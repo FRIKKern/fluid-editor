@@ -1,6 +1,6 @@
 {
-  "pass": 165,
-  "total": 165,
+  "pass": 179,
+  "total": 179,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -615,6 +615,10 @@
       "ok": true
     },
     {
+      "what": "Section tab keys S1: Edit Section opens with the focus on its panel",
+      "ok": true
+    },
+    {
       "what": "Section tab keys S1: Edit Section opens on Design, a press on it keeps the focus",
       "ok": true
     },
@@ -643,6 +647,10 @@
       "ok": true
     },
     {
+      "what": "Section tab keys S2: Edit Section opens with the focus on its panel",
+      "ok": true
+    },
+    {
       "what": "Section tab keys S2: Edit Section opens on Design, a press on it keeps the focus",
       "ok": true
     },
@@ -660,6 +668,54 @@
     },
     {
       "what": "Section tab keys S2: tabindex 0 on the open tab, -1 on the others, at the press and after each key",
+      "ok": true
+    },
+    {
+      "what": "Tab End Scrolling: a press on the first tab keeps the focus",
+      "ok": true
+    },
+    {
+      "what": "Tab End Scrolling: End 1",
+      "ok": true
+    },
+    {
+      "what": "Tab End Scrolling: ArrowRight 2",
+      "ok": true
+    },
+    {
+      "what": "Tab End Scrolling: End 3",
+      "ok": true
+    },
+    {
+      "what": "Tab End Text: a press on the first tab keeps the focus",
+      "ok": true
+    },
+    {
+      "what": "Tab End Text: End 1",
+      "ok": true
+    },
+    {
+      "what": "Tab End Text: ArrowRight 2",
+      "ok": true
+    },
+    {
+      "what": "Tab End Text: End 3",
+      "ok": true
+    },
+    {
+      "what": "Tab End Edit Section: a press on the first tab keeps the focus",
+      "ok": true
+    },
+    {
+      "what": "Tab End Edit Section: End 1",
+      "ok": true
+    },
+    {
+      "what": "Tab End Edit Section: ArrowRight 2",
+      "ok": true
+    },
+    {
+      "what": "Tab End Edit Section: End 3",
       "ok": true
     }
   ]

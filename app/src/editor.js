@@ -2576,7 +2576,9 @@ blockPanel.addEventListener('click', (e) => {
 // the last to the first and back, and open it, already 60 ms after the key; no block moves and Undo and Redo stay. Home and
 // End do nothing (CAP-T12TABKEYS.json T1 and T2, R1 and R2 alike, a Scrolling block's Content, Design and Animation tabs;
 // CAP-T12TEXTTABS.json A1 and A2, a Text block's Design and Animation: there the stopPropagation keeps the block still;
-// CAP-T12DRAGMID.json TK). Not read: ArrowUp and ArrowDown, a panel with four tabs, the phone view.
+// CAP-T12DRAGMID.json TK). End was read on the first tab, where it can't look like going to the last: nothing, on a Scrolling
+// block's panel and a Text block's; and on the second, the Scrolling panel's middle tab, nothing too (CAP-T12TABEND.json B and
+// X, R1 and R2 alike). Not read: ArrowUp and ArrowDown, a panel with four tabs, the phone view.
 blockPanel.addEventListener('keydown', (e) => {
   const t = e.target.closest?.('[data-btab]');
   if (!t || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
@@ -6808,7 +6810,9 @@ chrome.addEventListener('click', (e) => {
   if (!btn || !sid || btn.classList.contains('is-off')) return;
   const act = btn.dataset.sc;
   const k = model.sections.findIndex((x) => x.id === sid);
-  if (act === 'edit') { editSid = sid; segShown = null; panelFlat = S(sid).flat ? sid : null; heightShown = heightNaN.has(sid) && heightNaN.get(sid) === S(sid).customHeight ? [sid, '', ''] : null; panelPlace = null; sectionTab = 'Design'; customGap = false; secView = null; secMore = {}; filterOpen = tipOpen = false; addMenu.hidden = true; renderSectionPanel(); placeChrome(); return; }
+  // Edit Section opens with the focus on its panel, a dialog labelled 'Section editor form' (CAP-T12SECTABS.json 'opened', S1 and
+  // S2, R1 and R2 alike; read again in rowC's End reads). Not read: Edit Section pressed by a key; a ring on the panel (ours draws none).
+  if (act === 'edit') { editSid = sid; segShown = null; panelFlat = S(sid).flat ? sid : null; heightShown = heightNaN.has(sid) && heightNaN.get(sid) === S(sid).customHeight ? [sid, '', ''] : null; panelPlace = null; sectionTab = 'Design'; customGap = false; secView = null; secMore = {}; filterOpen = tipOpen = false; addMenu.hidden = true; renderSectionPanel(); placeChrome(); sectionPanel.focus({ preventScroll: true }); return; }
   // Add Block and Layers open over the section's top left (oracle screenshots: the Add Block
   // panel at the Layers box plus 5px, the Layers panel under the Layers button).
   const pill = chrome.querySelector('[data-sc-part="layers"]').getBoundingClientRect(), st = stage.getBoundingClientRect();
