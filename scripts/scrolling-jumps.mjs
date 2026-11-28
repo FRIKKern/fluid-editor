@@ -38,6 +38,9 @@
 // step at a time on the block as added, snug: a one-step fall moves the foot up by the line's fall, snapped to the pitch,
 // as a bigger fall does (150 leaves 1/2/6/26 for a line that needs 1/2/7/26). One Cmd+Z row: the next ones give back a
 // line that ran over with the rows refitted to it, which the desktop does not do yet (task-b4fedc8255866002).
+// C plans (CAP-T12HANDFOOT.json, R2; R1 read alike): L's one-step fall with the Text block starting between the new and the
+// old foot: on the new foot (C1, 11/2/13/10) it stays; on the old foot (C2, 12/2/14/10) it goes up with the foot, to
+// 11/2/13/10, and the section from 13 rows to 12.
 // D plans (CAP-T12DRAGKEPT.json, R2; R1 read alike): a drag that falls two steps or more in one move keeps a 2-row block's
 // rows as presses do (CAP-T12SHORT H): D1 150, 60, a drag 60 to 0 (1/2/3/26 stays, the Text block at 3/2/5/10); D2 the same
 // with a second Scrolling block (the phone stack turns, the second first, already while held); D3 150, a drag 150 to 60 to
@@ -53,6 +56,7 @@ import { viewport } from './lib/cmux.mjs';
 const runs = (f) => JSON.parse(readFileSync(new URL(`../parity/findings/${f}.json`, import.meta.url))).runs.R2;
 const STEPS = runs('CAP-T12HANDSTEPS');
 const SNUG = runs('CAP-T12SNUGFALL');
+const FOOT = runs('CAP-T12HANDFOOT');
 const JUMP = runs('CAP-T12DRAGJUMP'), GROW = runs('CAP-T12GROWSHORT'), ZERO = runs('CAP-T12FALLZERO'), KEYS = runs('CAP-T12RANGEKEYS'), SIZE = runs('CAP-T12SIZEFALL'), HAND = runs('CAP-T12HANDFALL'), KEPT = runs('CAP-T12DRAGKEPT'), SHARE = runs('CAP-T12PHONESHARE');
 const OUT = [90, 120, 150, 180];
 const R0 = [0, 30, 60, 90, 120, 150, 180];
@@ -95,6 +99,8 @@ const PLANS = {
   B1: { pre: L('8/2/13/10'), wave: 180, steps: [['slow 180>0', [180, 150, 120, 90, 60, 30, 0]]], z: 1, src: STEPS },
   B2: { pre: L('8/2/13/10'), wave: 180, steps: [['keys', 'ArrowLeft', 6]], z: 6, src: STEPS },
   E1: { pre: '', wave: 0, steps: [180, 150, 120, 90, 60, 30, 0], z: 1, src: SNUG, win: 1100 },
+  C1: { pre: L('11/2/13/10'), wave: 180, steps: [150], z: 1, src: FOOT },
+  C2: { pre: L('12/2/14/10'), wave: 180, steps: [150], z: 1, src: FOOT },
   D1: { pre: '', wave: 0, steps: [150, 60, ['jump 60>0', [60, 0]]], z: 0, src: KEPT },
   D2: { pre: '', wave: 0, steps: [150, 60, ['jump 60>0', [60, 0]]], z: 0, src: KEPT, second: 'Scrolling', noOpen: true },
   D3: { pre: '', wave: 0, steps: [150, ['jump 150>60>0', [150, 60, 0]]], z: 0, src: KEPT, noOpen: true },
