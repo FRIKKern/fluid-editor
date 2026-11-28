@@ -11,7 +11,7 @@
   "C1: the Text block at 11/2/13/10 starts on the new foot (11) and stays; the section keeps 12 rows.",
   "C2: the Text block at 12/2/14/10 starts on the old foot (12), under the new one, and goes up by the foot's fall to 11/2/13/10; the section goes from 13 rows to 12. So the desktop fall rule holds here too: a block that starts on or above the new foot stays, one under it follows the foot up.",
   "The press is one undo step: the first Cmd+Z gives back 1/2/12/26 with the Text block where it was placed (and the section's 13 rows in C2); the next one takes back the place. R1 and R2 read alike in every read (areas, rows, line, Undo and Redo).",
-  "Not read: a Text block that starts on row 11 and ends above the old foot, a drag or keys through the step, other window widths, the phone view."
+  "Not read: a one-row Text block on row 11 (11/2/12/10), a drag or keys through the step, other window widths, the phone view."
  ],
  "runs": {
   "R1": {
