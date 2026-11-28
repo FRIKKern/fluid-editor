@@ -271,6 +271,7 @@ function undo(button = false) {
   // The layout a section shows before Undo sets the step of the one it goes back to, with the Layouts panel open or
   // closed (restep: CAP-U10WALK2.json, CAP-U10UNDOCLOSED-A.json). Only sections the Undo changes, in the same mix.
   const was = new Map(model.sections.map((s) => { const m = s.id === layoutsSid ? layoutsMix : sectionMix(s); return [s.id, [JSON.stringify(s), m?.key, m?.list.length ? layoutShown(s, m, null) : null]]; }));
+  const lines = scrollLines();
   model = JSON.parse(undoStack.pop());
   for (const s of model.sections) {
     const [json, key, left] = was.get(s.id) || [];
@@ -288,7 +289,7 @@ function undo(button = false) {
   if (!sectionPanel.hidden && secSid()) segShown = [secSid(), Object.fromEntries(['height', 'valign'].map((a) => [a, sectionPanel.querySelector(`[data-sact="${a}"][aria-pressed="true"]`)?.dataset.v]))];
   renderAll();
   refitUndone(now);
-  refitScrollingUndone(now);
+  refitScrollingUndone(now, lines);
   syncLayouts();
   if (ed || bare) select(null); else backToField(held);
 }
@@ -3027,20 +3028,39 @@ function setFormRows(b, s, need, spare = false) {
 // (CAP-T12SHORT.json H, CAP-T12SHORTFALL.json HB and HE; HD back to 90 1/2/5/26 for 1/2/4/26), the same after a drag
 // (CAP-T12DRAGKEPT.json D1 and D2; D3's Cmd+Z back to 150 finds a line that fits), and back to
 // Medium after Small 1/2/8/26 for the stored 1/2/7/26 (CAP-T12SHORT.json I, CAP-T12SHORTFALL.json IB), each read twice alike.
-// A Cmd+Z that takes the value down keeps the stored rows: back to 0 after 150, 0 and 90 leaves the 1 row the fall left
-// (CAP-T12TWIN.json x). Not read: after a phone fall of two steps, Text Size in the phone view, the Text Size range (only
-// its S, M and L buttons were read), Redo; on the desktop a Cmd+Z
-// that takes back a growth on a block made taller by hand gives 1/2/2/26, other rows than it stored (CAP-T12SHORT.json A's
-// third; task-922e405a8986e82a). A block left taller than its line keeps its rows: G3's
-// block made 1/2/12/10 by hand, the Cmd+Z back to 150 gives 1/2/12/10 again (CAP-T12REFIT3.json, R1 and R2 alike).
-function refitScrollingUndone(prev) {
+// A Cmd+Z that takes the value down keeps the stored rows while they are no more than the restored line needs: back to 0
+// after 150, 0 and 90 leaves the 1 row the fall left (CAP-T12TWIN.json x), back to 90 after 180 the 1/2/5/26 its growth
+// made (CAP-T12DRAGJUMP.json JE), and a block as added, 1/2/3/26, stays (CAP-T12HANDUNDO.json X1; CAP-T12SHORT.json H's
+// third). On the desktop a block with more rows than that, made taller by hand, takes the fall rule from the stored rows
+// (setScrolling): its foot goes up by the line's fall, the line before the Cmd+Z less the restored one, snapped down to the
+// pitch, at least 1 row, so the line can run over. Made 1/2/4/26, 150 then Cmd+Z gives 1/2/2/26 (CAP-T12SHORT.json A's
+// third, CAP-T12HANDUNDO.json X2, X6, Bb, Bd); made 1/2/5/26 or 1/2/6/26 at 60, 180 then Cmd+Z 1/2/2/26 for a 94 px line
+// (X4, X5); made 1/2/8/26 at 120, 1/2/6/26 (Yb); made back to its line's own 1/2/4/26 at 60, the stored rows (Ya). A
+// block below follows the foot up from its stored area (X6: 8/2/10/10 to 6/2/8/10), a second Scrolling block on the top
+// row stays (X2), and the section keeps the rows under the lowest block; R1 to R3 alike. Not read: the phone view, Text
+// Size (only Wave Intensity is refitted down), Redo, a window other than 1600. Not read either: after a phone fall of two
+// steps, Text Size in the phone view, the Text Size range (only its S, M and L buttons were read). A block left taller
+// than its line keeps its rows in the phone view: G3's block made 1/2/12/10 by hand, the Cmd+Z back to 150 gives
+// 1/2/12/10 again (CAP-T12REFIT3.json, R1 and R2 alike).
+// lines: each Scrolling block's content height before the Cmd+Z (scrollLines), for the fall.
+const scrollLines = () => new Map(model.sections.flatMap((s) => s.blocks.filter((b) => b.type === 'scrolling').map((b) => [b.id, scrollContent(b)])));
+function refitScrollingUndone(prev, lines = new Map()) {
   const was = new Map(JSON.parse(prev).sections.flatMap((s) => s.blocks.map((b) => [b.id, b])));
   const up = (b, o) => (waveIn(b, bp) ?? 0) > (waveIn(o, bp) ?? 0) || (bp === 'desktop' && (b.size ?? 1.5) > (o.size ?? 1.5));
+  const down = (b, o) => bp === 'desktop' && (waveIn(b, bp) ?? 0) < (waveIn(o, bp) ?? 0) && lines.has(b.id);
   for (const s of model.sections) for (const b of s.blocks) {
     const o = was.get(b.id);
-    if (b.type !== 'scrolling' || !o || lay(b).hidden || !up(b, o) || !blockEl(b.id)?.offsetHeight) continue;
-    const a = lay(b).area, fit = Math.max(1, Math.ceil(contentRows(b, formPitch(b), false, false, true) - 0.13));
-    if (fit > a[2] - a[0]) scrollRows(b, a, fit, false, false, s);
+    if (b.type !== 'scrolling' || !o || lay(b).hidden || !blockEl(b.id)?.offsetHeight) continue;
+    const a = lay(b).area, rows = a[2] - a[0];
+    if (up(b, o)) {
+      const fit = Math.max(1, Math.ceil(contentRows(b, formPitch(b), false, false, true) - 0.13));
+      if (fit > rows) scrollRows(b, a, fit, false, false, s);
+    } else if (down(b, o)) {
+      const m = formPitch(b), fall = lines.get(b.id) - scrollContent(b);
+      if (fall <= 0 || rows <= contentRows(b, m)) continue;
+      const need = Math.max(1, Math.floor((rows * m.pitch - m.rg - fall) / m.pitch + 1e-6));
+      if (need < rows) scrollRows(b, a, need, false, true, s);
+    }
   }
 }
 // Newsletter's Undo and Redo (CAP-T12NLUNDO.json, its six reads all fit the rule pushed beside the predictions in
