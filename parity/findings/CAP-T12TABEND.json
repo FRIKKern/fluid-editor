@@ -1,0 +1,2009 @@
+{
+ "item": "CAP-T12TABEND",
+ "oracle": "/blocks-probe",
+ "capturedAt": "2026-11-28",
+ "engine": "chrome",
+ "question": "T12 (task-55f8b63493226f57, task-e766cbc13801a96c): End pressed on a panel's first tab, where it can't look like going to the last tab, and where the focus is as each panel opens. On Blocks Probe at a 1600 by 1000 window, a new blank section with a new Scrolling block and a Text block. B: the Scrolling block selected, Edit on its toolbar; X: the same on the Text block; S: Edit Section (Open Section Settings). Each: a real press on the panel's FIRST tab (Content, Design, Design), then End, ArrowRight, End, each a real key (Input.dispatchKeyEvent) 1.2 s apart in one DevTools session, read 60 ms and 1.2 s after each, then Escape. R1 and R2 are two sessions (probe-c.mjs in the lane folder). Exit without saving each time.",
+ "visited": "Blocks Probe",
+ "readsAre": "'tabs' holds each plan's states: [name, { focus: the focused element by tag, role, text (30 chars) and label; tabs: each tab's text, tag, aria-selected, tabindex and whether it has the focus; undo: Undo and Redo on; sy: the page frame's scrollY; sections: the page's section count }]. 'opened' is as the panel opened, before the press; 'start' after the press on the first tab; 'escaped' 1 s after the Escape.",
+ "answer": [
+  "End on the first tab does nothing on all three panels: the focus and the open tab stay on Content (Scrolling), Design (Text) and Design (Edit Section), 60 ms and 1.2 s after it, the page frame does not scroll, Undo and Redo stay (on, off). End on the second tab (after ArrowRight: Design, Animation, Background) does nothing too. R1 and R2 alike.",
+  "Each panel opens with the focus on the panel itself: a block's on a dialog labelled 'Block Editor Form', Edit Section's on a dialog labelled 'Section editor form', both sessions.",
+  "A block's panel opens on the tab its type last showed (R1 Content and Design, R2 Design and Animation, as CAP-T15EDITTAB): the press on the first tab opens it.",
+  "After Escape the focus is on BODY for a block's panel and on the top bar's Save button for Edit Section's, both sessions."
+ ],
+ "runs": {
+  "R1": {
+   "sessions": [
+    {
+     "at": "2026-11-28T18:01:21.664Z",
+     "frameWidth": 1600,
+     "sectionsBefore": 0,
+     "dirty": true,
+     "exitSteps": [
+      "top Exit",
+      "dialog Exit"
+     ]
+    }
+   ],
+   "log": [
+    "added section 0",
+    "added Scrolling yui_3_17_2_1_1795888883077_412",
+    "added Text yui_3_17_2_1_1795888883077_706",
+    "pressed Edit",
+    "B pressed Content",
+    "pressed Edit",
+    "X pressed Design",
+    "S pressed Design"
+   ],
+   "tabs": {
+    "R1 B first>tabkeys End,ArrowRight,End": {
+     "states": [
+      [
+       "opened",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "ContentDesignAnimationDream it",
+         "Block Editor Form"
+        ],
+        "tabs": [
+         [
+          "Content",
+          "BUTTON",
+          "true",
+          "0",
+          false
+         ],
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "start",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Content",
+         "Content"
+        ],
+        "tabs": [
+         [
+          "Content",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "End 1 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Content",
+         "Content"
+        ],
+        "tabs": [
+         [
+          "Content",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "End 1",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Content",
+         "Content"
+        ],
+        "tabs": [
+         [
+          "Content",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowRight 2 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "tabs": [
+         [
+          "Content",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowRight 2",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "tabs": [
+         [
+          "Content",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "End 3 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "tabs": [
+         [
+          "Content",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "End 3",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "tabs": [
+         [
+          "Content",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "escaped",
+       {
+        "focus": [
+         "BODY",
+         null,
+         "HomeWebsiteProducts & Services",
+         null
+        ],
+        "tabs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ]
+     ]
+    },
+    "R1 X first>tabkeys End,ArrowRight,End": {
+     "states": [
+      [
+       "opened",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationBackgroundStrok",
+         "Block Editor Form"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          false
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "start",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "End 1 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "End 1",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowRight 2 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Animation",
+         "Animation"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowRight 2",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Animation",
+         "Animation"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "End 3 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Animation",
+         "Animation"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "End 3",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Animation",
+         "Animation"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "escaped",
+       {
+        "focus": [
+         "BODY",
+         null,
+         "HomeWebsiteProducts & Services",
+         null
+        ],
+        "tabs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ]
+     ]
+    },
+    "R1 S first>tabkeys End,ArrowRight,End": {
+     "states": [
+      [
+       "opened",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignBackgroundColorsGridRow ",
+         "Section editor form"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "start",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "End 1 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "End 1",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowRight 2 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Background",
+         "Background"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowRight 2",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Background",
+         "Background"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "End 3 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Background",
+         "Background"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "End 3",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Background",
+         "Background"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "escaped",
+       {
+        "focus": [
+         "BUTTON",
+         null,
+         "Save",
+         null
+        ],
+        "tabs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ]
+     ]
+    }
+   }
+  },
+  "R2": {
+   "sessions": [
+    {
+     "at": "2026-11-28T18:02:58.304Z",
+     "frameWidth": 1600,
+     "sectionsBefore": 0,
+     "dirty": true,
+     "exitSteps": [
+      "top Exit",
+      "dialog Exit"
+     ]
+    }
+   ],
+   "log": [
+    "added section 0",
+    "added Scrolling yui_3_17_2_1_1795888965756_412",
+    "added Text yui_3_17_2_1_1795888965756_706",
+    "pressed Edit",
+    "B pressed Content",
+    "pressed Edit",
+    "X pressed Design",
+    "S pressed Design"
+   ],
+   "tabs": {
+    "R2 B first>tabkeys End,ArrowRight,End": {
+     "states": [
+      [
+       "opened",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "ContentDesignAnimationWave Int",
+         "Block Editor Form"
+        ],
+        "tabs": [
+         [
+          "Content",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          false
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "start",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Content",
+         "Content"
+        ],
+        "tabs": [
+         [
+          "Content",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "End 1 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Content",
+         "Content"
+        ],
+        "tabs": [
+         [
+          "Content",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "End 1",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Content",
+         "Content"
+        ],
+        "tabs": [
+         [
+          "Content",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowRight 2 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "tabs": [
+         [
+          "Content",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowRight 2",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "tabs": [
+         [
+          "Content",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "End 3 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "tabs": [
+         [
+          "Content",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "End 3",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "tabs": [
+         [
+          "Content",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "escaped",
+       {
+        "focus": [
+         "BODY",
+         null,
+         "HomeWebsiteProducts & Services",
+         null
+        ],
+        "tabs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ]
+     ]
+    },
+    "R2 X first>tabkeys End,ArrowRight,End": {
+     "states": [
+      [
+       "opened",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationTriggersPress +",
+         "Block Editor Form"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "true",
+          "0",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "start",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "End 1 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "End 1",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowRight 2 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Animation",
+         "Animation"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowRight 2",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Animation",
+         "Animation"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "End 3 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Animation",
+         "Animation"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "End 3",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Animation",
+         "Animation"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Animation",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "escaped",
+       {
+        "focus": [
+         "BODY",
+         null,
+         "HomeWebsiteProducts & Services",
+         null
+        ],
+        "tabs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ]
+     ]
+    },
+    "R2 S first>tabkeys End,ArrowRight,End": {
+     "states": [
+      [
+       "opened",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignBackgroundColorsGridRow ",
+         "Section editor form"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "start",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "End 1 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "End 1",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowRight 2 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Background",
+         "Background"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowRight 2",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Background",
+         "Background"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "End 3 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Background",
+         "Background"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "End 3",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Background",
+         "Background"
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "escaped",
+       {
+        "focus": [
+         "BUTTON",
+         null,
+         "Save",
+         null
+        ],
+        "tabs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ]
+     ]
+    }
+   }
+  }
+ }
+}
