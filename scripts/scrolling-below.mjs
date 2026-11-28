@@ -70,11 +70,12 @@ export const PLANS = [
   // CAP-T12SHORT H and I (R3, R4 alike; task-3a0edc5b392a8307), and CAP-T12SHORTFALL (R2, R1 alike): a fall of two steps or
   // more leaves the rows while the block has no more than the new line needs (Hs and He 0 after 60: 1/2/3/26; Hb with a Text
   // block), and moves the foot up by the fall from more (Hd: 180, 90, 0 to 1/2/2/26); a desktop Text Size fall does the same,
-  // a Text block below following as on a Wave fall (Is, Ib: Large, Medium 1/2/7/26, Small 1/2/5/26). No Cmd+Z rows: the
-  // oracle's first gives back other areas than the step's before (task-b4fedc8255866002).
-  ['Hs', 'desktop', '', 'Scrolling', [150, 60, 0], 0], ['Is', 'desktop', '', 'Scrolling', [150, 'Large text size', 'Medium text size', 'Small text size'], 0],
-  ['Hb', 'desktop', '', 'Text', [150, 60, 0], 0], ['Hd', 'desktop', '', 'Scrolling', [180, 90, 0], 0], ['He', 'desktop', '', 'Scrolling', [120, 60, 0], 0],
-  ['Ib', 'desktop', '', 'Text', [150, 'Large text size', 'Medium text size', 'Small text size'], 0],
+  // a Text block below following as on a Wave fall (Is, Ib: Large, Medium 1/2/7/26, Small 1/2/5/26). Each Cmd+Z until as
+  // built: one that takes the value or the size back up refits a line that ran over up to its rows (Hs's first 1/2/4/26 for
+  // the stored 1/2/3/26, the second block stretched with it; Is's first 1/2/8/26 for 1/2/7/26).
+  ['Hs', 'desktop', '', 'Scrolling', [150, 60, 0], 3], ['Is', 'desktop', '', 'Scrolling', [150, 'Large text size', 'Medium text size', 'Small text size'], 4],
+  ['Hb', 'desktop', '', 'Text', [150, 60, 0], 3], ['Hd', 'desktop', '', 'Scrolling', [180, 90, 0], 3], ['He', 'desktop', '', 'Scrolling', [120, 60, 0], 3],
+  ['Ib', 'desktop', '', 'Text', [150, 'Large text size', 'Medium text size', 'Small text size'], 4],
 ];
 const NAME = { ArrowLeft: 'ArrowLeft x1 1200' };
 
