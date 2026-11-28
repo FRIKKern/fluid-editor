@@ -17,7 +17,10 @@ for (const name of FULL ? ['CAP-Z3WALK', 'CAP-Z3PATH-EV', 'CAP-Z3PATH2-EV', 'CAP
   // The same steps read in later sessions (-EV2, -EV3 ...): each frames read must match every session's, as an oracle start can
   // move from one session to the next (task-558a0a5a964f1606).
   const again = [];
-  for (let n = 2; existsSync(new URL(`../parity/findings/${name}${n}.json`, import.meta.url)); n++) again.push(read(`${name}${n}`));
+  const at = (n) => existsSync(new URL(`../parity/findings/${name}${n}.json`, import.meta.url));
+  for (let n = 2; at(n); n++) again.push(read(`${name}${n}`));
+  // A gap in the numbers would leave the sessions after it out without a word.
+  for (let n = again.length + 3; n < 10; n++) if (at(n)) throw new Error(`${name}${n}.json is there but ${name}${again.length + 2}.json is not`);
   await rowReplay(S, { ...(FULL ? f : { ...f, steps: f.steps.filter((x) => !(x[0] === 'rowFrames' && SKIP.includes(x[4]))) }), again }, (what, ok, d) => {
     results.push({ name: `${name} ${what}`, ok: !!ok });
     if (!ok) console.log(`DIFF ${name} ${what}\n  ${d}`);
