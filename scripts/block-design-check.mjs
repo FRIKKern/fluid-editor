@@ -442,7 +442,8 @@ evalJs(S, `(async () => { fe.setBp('desktop'); await new Promise((res) => setTim
 // Real keys on Edit Section's tabs (CAP-T12SECTABS.json S1 and S2, R2; R1 read alike): a new blank section, Edit Section, a real
 // press on the open tab (Design), then ArrowRight, ArrowRight, ArrowLeft x3, and after Escape and Edit Section again ArrowLeft,
 // End, Home, 1.2 s apart. Each row: the focused tab and the open one as the oracle's read 1.2 s after the key, Undo and Redo as
-// before the key; per plan, the tabs' tabindex at the press and after every key (0 on the open tab, -1 on the others).
+// before the key; per plan, the tabs' tabindex at the press and after every key (0 on the open tab, -1 on the others), and
+// where the focus is as Edit Section opens.
 {
   const SR = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12SECTABS.json', import.meta.url))).runs.R2.tabs;
   const oracle = (st) => ({ focus: st.focus[1] === 'tab' ? st.focus[2] : st.focus[0], open: st.tabs.find((t) => t[2] === 'true')[0], tabindex: st.tabs.map((t) => t[3]).join('/') });
@@ -455,6 +456,9 @@ evalJs(S, `(async () => { fe.setBp('desktop'); await new Promise((res) => setTim
     mouse(S, 'move', h[0], h[1]); await pause(400);
     evalJs(S, `(async () => { document.querySelector('#section-chrome [data-sc="edit"]').click(); await new Promise((r) => setTimeout(r, 400)); return 'true'; })()`);
     const opened = now();
+    // Where the focus is as the panel opens: the panel itself on the oracle, a dialog labelled 'Section editor form' (task-e766cbc13801a96c).
+    const at = evalJs(S, `(() => { const a = document.activeElement; return JSON.stringify(a ? [a.tagName, a.getAttribute('role'), a.getAttribute('aria-label')] : null); })()`), want = [st.opened.focus[0], st.opened.focus[1], st.opened.focus[3]];
+    add(`Section tab keys ${P}: Edit Section opens with the focus on its panel`, JSON.stringify(at) === JSON.stringify(want), JSON.stringify([at, want]));
     const c = evalJs(S, `(() => { const r = document.querySelector('#section-panel [data-sact="tab"].is-on').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
     mouse(S, 'move', c[0], c[1]); await pause(60); mouse(S, 'down', c[0], c[1], { buttons: 1 }); await pause(40); mouse(S, 'up', c[0], c[1]); await pause(600);
     const start = now(), idx = [[start.tabindex, oracle(st.start).tabindex]];
