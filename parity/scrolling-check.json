@@ -1,7 +1,7 @@
 {
  "check": "a new Scrolling block's Design rows and their undo",
- "pass": 1589,
- "total": 1589,
+ "pass": 1594,
+ "total": 1594,
  "results": [
   {
    "what": "Wave Intensity 150: area",
@@ -5577,6 +5577,26 @@
   },
   {
    "what": "Jump N6: open>60>Medium text size>go>place 1 2/2/12/10>open>Small text size>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump N7: open",
+   "ok": true
+  },
+  {
+   "what": "Jump N7: open>30",
+   "ok": true
+  },
+  {
+   "what": "Jump N7: open>30>Medium text size",
+   "ok": true
+  },
+  {
+   "what": "Jump N7: open>30>Medium text size>go",
+   "ok": true
+  },
+  {
+   "what": "Jump N7: open>30>Medium text size>go>Z",
    "ok": true
   },
   {
