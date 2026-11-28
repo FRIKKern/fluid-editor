@@ -1,7 +1,7 @@
 {
  "check": "a new Scrolling block's Design rows and their undo",
- "pass": 1589,
- "total": 1589,
+ "pass": 1624,
+ "total": 1624,
  "results": [
   {
    "what": "Wave Intensity 150: area",
@@ -5580,6 +5580,26 @@
    "ok": true
   },
   {
+   "what": "Jump N7: open",
+   "ok": true
+  },
+  {
+   "what": "Jump N7: open>30",
+   "ok": true
+  },
+  {
+   "what": "Jump N7: open>30>Medium text size",
+   "ok": true
+  },
+  {
+   "what": "Jump N7: open>30>Medium text size>go",
+   "ok": true
+  },
+  {
+   "what": "Jump N7: open>30>Medium text size>go>Z",
+   "ok": true
+  },
+  {
    "what": "Jump L1: open>180>go>place 0 1/2/12/26>place 1 8/2/13/10>open",
    "ok": true
   },
@@ -5993,6 +6013,126 @@
   },
   {
    "what": "Jump E1: open>180>150>120>90>60>30>0>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump S1: open",
+   "ok": true
+  },
+  {
+   "what": "Jump S1: open>180",
+   "ok": true
+  },
+  {
+   "what": "Jump S1: open>180>drag slow 180>0 held 1 150 +80",
+   "ok": true
+  },
+  {
+   "what": "Jump S1: open>180>drag slow 180>0 held 2 120 +80",
+   "ok": true
+  },
+  {
+   "what": "Jump S1: open>180>drag slow 180>0 held 3 90 +80",
+   "ok": true
+  },
+  {
+   "what": "Jump S1: open>180>drag slow 180>0 held 4 60 +80",
+   "ok": true
+  },
+  {
+   "what": "Jump S1: open>180>drag slow 180>0 held 5 30 +80",
+   "ok": true
+  },
+  {
+   "what": "Jump S1: open>180>drag slow 180>0 held 6 0 +80",
+   "ok": true
+  },
+  {
+   "what": "Jump S1: open>180>drag slow 180>0",
+   "ok": true
+  },
+  {
+   "what": "Jump S1: open>180>drag slow 180>0>go",
+   "ok": true
+  },
+  {
+   "what": "Jump S1: open>180>drag slow 180>0>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump S1: open>180>drag slow 180>0>go>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump S2: open",
+   "ok": true
+  },
+  {
+   "what": "Jump S2: open>180",
+   "ok": true
+  },
+  {
+   "what": "Jump S2: open>180, the thumb pressed",
+   "ok": true
+  },
+  {
+   "what": "Jump S2: open>180, ArrowLeft 1 soon",
+   "ok": true
+  },
+  {
+   "what": "Jump S2: open>180, ArrowLeft 1",
+   "ok": true
+  },
+  {
+   "what": "Jump S2: open>180, ArrowLeft 2 soon",
+   "ok": true
+  },
+  {
+   "what": "Jump S2: open>180, ArrowLeft 2",
+   "ok": true
+  },
+  {
+   "what": "Jump S2: open>180, ArrowLeft 3 soon",
+   "ok": true
+  },
+  {
+   "what": "Jump S2: open>180, ArrowLeft 3",
+   "ok": true
+  },
+  {
+   "what": "Jump S2: open>180, ArrowLeft 4 soon",
+   "ok": true
+  },
+  {
+   "what": "Jump S2: open>180, ArrowLeft 4",
+   "ok": true
+  },
+  {
+   "what": "Jump S2: open>180, ArrowLeft 5 soon",
+   "ok": true
+  },
+  {
+   "what": "Jump S2: open>180, ArrowLeft 5",
+   "ok": true
+  },
+  {
+   "what": "Jump S2: open>180, ArrowLeft 6 soon",
+   "ok": true
+  },
+  {
+   "what": "Jump S2: open>180, ArrowLeft 6",
+   "ok": true
+  },
+  {
+   "what": "Jump S2: open>180>ArrowLeft x6 1200",
+   "ok": true
+  },
+  {
+   "what": "Jump S2: open>180>ArrowLeft x6 1200>go",
+   "ok": true
+  },
+  {
+   "what": "Jump S2: open>180>ArrowLeft x6 1200>go>Z",
    "ok": true
   },
   {

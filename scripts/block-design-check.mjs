@@ -402,17 +402,26 @@ evalJs(S, `(async () => { fe.setBp('desktop'); await new Promise((res) => setTim
 // Real keys on the panel's tabs (CAP-T12TABKEYS.json T1 and T2 on a Scrolling block, CAP-T12TEXTTABS.json A1 and A2 on a Text
 // block; R2 of each, R1 read alike): Edit, a real press on Design (it keeps the focus), then ArrowRight, ArrowRight, ArrowLeft x3,
 // and in a new panel ArrowLeft, End, Home, 1.2 s apart. Each row: the focused tab and the open one as the oracle's read 1.2 s after
-// the key, the block's area and Undo and Redo as before the key. A Scrolling block's redraw keeps it still anyway; a Text block
-// stays only because the key stops at the panel. And per plan, a row for the tabs' tabindex at the press and after every key:
-// 0 on the open tab, -1 on the others, as the oracle's.
+// the key, the block's area as the oracle's and Undo and Redo as before the key. A Scrolling block's redraw keeps it still anyway;
+// a Text block stays only because the key stops at the panel. And per plan, a row for the tabs' tabindex at the press and after
+// every key: 0 on the open tab, -1 on the others, as the oracle's. Each plan starts on a new section with both blocks just added,
+// and a row checks both land on the oracle's areas: a key that moved a block in one plan would leave the next at the left edge,
+// where ArrowLeft can't move it (task-e6009d43b3aae450).
 {
   const runs = (f) => JSON.parse(readFileSync(new URL(`../parity/findings/${f}.json`, import.meta.url))).runs.R2.tabs;
-  const ids = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 8, mobile: 8 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Scrolling'); await sleep(300); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); fe.addBlock(s.id, 'Text'); await sleep(300); const t = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(200); return JSON.stringify([b.id, t.id]); })()`);
+  const fresh = () => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 8, mobile: 8 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Scrolling'); await sleep(300); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); fe.addBlock(s.id, 'Text'); await sleep(300); const t = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(200); return JSON.stringify([b.id, t.id]); })()`);
   const now = (bid) => evalJs(S, `(() => { const a = document.activeElement, b = fe.model.sections[1].blocks.find((x) => x.id === ${JSON.stringify(bid)}); return JSON.stringify({ focus: a?.dataset?.btab ?? a?.tagName ?? null, open: document.querySelector('#block-panel [data-btab].is-on')?.dataset.btab ?? null, tabindex: [...document.querySelectorAll('#block-panel [data-btab]')].map((t) => t.getAttribute('tabindex')).join('/'), area: b.layout.desktop.area.join('/'), undo: [!document.getElementById('undo').disabled, !document.getElementById('redo').disabled].join('/') }); })()`);
   const oracle = (st) => ({ focus: st.focus[2], open: st.tabs.find((t) => t[2] === 'true')[0], tabindex: st.tabs.map((t) => t[3]).join('/') });
-  for (const [kind, bid, TK, name, open, prefix] of [['Scrolling', ids[0], runs('CAP-T12TABKEYS'), (p) => p, 'open', 'Tab keys'], ['Text', ids[1], runs('CAP-T12TEXTTABS'), (p) => ({ T1: 'A1', T2: 'A2' })[p], 'openText', 'Text tab keys']]) {
+  const reads = (f) => JSON.parse(readFileSync(new URL(`../parity/findings/${f}.json`, import.meta.url))).runs.R2.reads;
+  const areas = () => evalJs(S, `JSON.stringify(fe.model.sections[1].blocks.map((b) => b.layout.desktop.area.join('/')))`);
+  for (const [kind, bi, f, name, open, prefix] of [['Scrolling', 0, 'CAP-T12TABKEYS', (p) => p, 'open', 'Tab keys'], ['Text', 1, 'CAP-T12TEXTTABS', (p) => ({ T1: 'A1', T2: 'A2' })[p], 'openText', 'Text tab keys']]) {
+    const TK = runs(f);
     for (const [plan, keys] of [['T1', ['ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft']], ['T2', ['ArrowLeft', 'End', 'Home']]]) {
-      const P = name(plan);
+      const P = name(plan), bid = fresh()[bi];
+      // The oracle's areas of the Scrolling and the Text block, as it opened the panel and after the keys.
+      const at = (r) => r.layout.all.map((b) => b.desktop), want = at(reads(f)[`R2 ${P} ${open}`]), after = at(reads(f)[`R2 ${P} ${open}>tabkeys ${keys.join(',')}`]);
+      const have = areas();
+      add(`${prefix} ${P}: both blocks start on the oracle's areas`, JSON.stringify(have) === JSON.stringify(want), JSON.stringify([have, want]));
       evalJs(S, `(async () => { fe.select(${JSON.stringify(sid)}, ${JSON.stringify(bid)}); await new Promise((r) => setTimeout(r, 200)); document.querySelector('#block-toolbar [data-tb="edit"]').click(); await new Promise((r) => setTimeout(r, 400)); return 'true'; })()`);
       await pause(200);
       const c = evalJs(S, `(() => { const r = document.querySelector('#block-panel [data-btab="Design"]').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
@@ -423,11 +432,42 @@ evalJs(S, `(async () => { fe.setBp('desktop'); await new Promise((res) => setTim
         browser(S, 'press', k); await pause(1200);
         const w = now(bid), o = oracle(st[`${k} ${i + 1}`]);
         idx.push([w.tabindex, o.tabindex]);
-        add(`${prefix} ${P}: ${k} ${i + 1}`, w.focus === o.focus && w.open === o.open && w.area === start.area && w.undo === start.undo, JSON.stringify([w, o, start.area, start.undo]));
+        add(`${prefix} ${P}: ${k} ${i + 1}`, w.focus === o.focus && w.open === o.open && w.area === after[bi] && w.undo === start.undo, JSON.stringify([w, o, after[bi], start.undo]));
       }
       add(`${prefix} ${P}: tabindex 0 on the open tab, -1 on the others, at the press and after each key`, idx.every(([w, o]) => w === o), JSON.stringify(idx));
       evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
     }
+  }
+}
+// Real keys on Edit Section's tabs (CAP-T12SECTABS.json S1 and S2, R2; R1 read alike): a new blank section, Edit Section, a real
+// press on the open tab (Design), then ArrowRight, ArrowRight, ArrowLeft x3, and after Escape and Edit Section again ArrowLeft,
+// End, Home, 1.2 s apart. Each row: the focused tab and the open one as the oracle's read 1.2 s after the key, Undo and Redo as
+// before the key; per plan, the tabs' tabindex at the press and after every key (0 on the open tab, -1 on the others).
+{
+  const SR = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12SECTABS.json', import.meta.url))).runs.R2.tabs;
+  const oracle = (st) => ({ focus: st.focus[1] === 'tab' ? st.focus[2] : st.focus[0], open: st.tabs.find((t) => t[2] === 'true')[0], tabindex: st.tabs.map((t) => t[3]).join('/') });
+  const now = () => evalJs(S, `(() => { const a = document.activeElement, p = document.getElementById('section-panel'); return JSON.stringify({ focus: a?.dataset?.sact === 'tab' ? a.dataset.v : a?.tagName ?? null, open: p.hidden ? null : p.querySelector('[data-sact="tab"].is-on')?.dataset.v ?? null, tabindex: [...p.querySelectorAll('[data-sact="tab"]')].map((t) => t.getAttribute('tabindex')).join('/'), undo: [!document.getElementById('undo').disabled, !document.getElementById('redo').disabled].join('/') }); })()`);
+  evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 8, mobile: 8 }; fe.load(next); await sleep(300); return 'true'; })()`);
+  for (const [P, keys] of [['S1', ['ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft']], ['S2', ['ArrowLeft', 'End', 'Home']]]) {
+    const st = Object.fromEntries(SR[`R2 ${P} tabkeys ${keys.join(',')}`].states);
+    // The mouse over the section, then Edit Section on its bar.
+    const h = evalJs(S, `(() => { const f = document.getElementById('site-frame'), r = f.contentDocument.querySelectorAll('.page-section')[1].getBoundingClientRect(), o = f.getBoundingClientRect(); return JSON.stringify([o.left + r.left + 300, o.top + r.top + 60]); })()`);
+    mouse(S, 'move', h[0], h[1]); await pause(400);
+    evalJs(S, `(async () => { document.querySelector('#section-chrome [data-sc="edit"]').click(); await new Promise((r) => setTimeout(r, 400)); return 'true'; })()`);
+    const opened = now();
+    const c = evalJs(S, `(() => { const r = document.querySelector('#section-panel [data-sact="tab"].is-on').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+    mouse(S, 'move', c[0], c[1]); await pause(60); mouse(S, 'down', c[0], c[1], { buttons: 1 }); await pause(40); mouse(S, 'up', c[0], c[1]); await pause(600);
+    const start = now(), idx = [[start.tabindex, oracle(st.start).tabindex]];
+    add(`Section tab keys ${P}: Edit Section opens on Design, a press on it keeps the focus`, opened.open === oracle(st.opened).open && start.focus === oracle(st.start).focus && start.open === oracle(st.start).open, JSON.stringify([opened, start, oracle(st.opened), oracle(st.start)]));
+    for (const [i, k] of keys.entries()) {
+      browser(S, 'press', k); await pause(1200);
+      const w = now(), o = oracle(st[`${k} ${i + 1}`]);
+      idx.push([w.tabindex, o.tabindex]);
+      add(`Section tab keys ${P}: ${k} ${i + 1}`, w.focus === o.focus && w.open === o.open && w.undo === start.undo, JSON.stringify([w, o, start.undo]));
+    }
+    add(`Section tab keys ${P}: tabindex 0 on the open tab, -1 on the others, at the press and after each key`, idx.every(([w, o]) => w === o), JSON.stringify(idx));
+    browser(S, 'press', 'Escape'); await pause(400);
+    evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
   }
 }
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
