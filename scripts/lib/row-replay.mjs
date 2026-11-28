@@ -109,6 +109,9 @@ const pressEscape = (S) => browser(S, 'press', 'Escape');
 const openLayers = (S) => evalJs(S, `(() => { const s = fe.model.sections[1]; fe.select(s.id, s.blocks[0].id); document.querySelector('button[data-sc="layers"]').click(); return 1; })()`);
 // How far each start of an event-timed read sits from the oracle's, ours less the oracle's in ms, for row-check to print.
 export const startGaps = [];
+// How much later ours' first frame after the event could come before an event-timed read fails on it, in ms, per read and
+// session (the oracle's first frame plus the window's late end, less ours'), so row-check can print the least of them.
+export const firstRooms = [];
 // add(name, ok, detail). With no reads, as for predictions, ok is undefined and detail is what ours did.
 export async function rowReplay(S, finding, add) {
   viewport(S, 1600, 945);
@@ -151,6 +154,7 @@ export async function rowReplay(S, finding, add) {
         const want = fromFirst(howItMoved(x.frames, label), o1), have = fromFirst(moved, h1), win = startsIn(x.frames, x.t0);
         bad = bad.concat(Object.keys(want).filter((q) => (q.endsWith(' at') ? !onTime(want[q], have[q], win) : !closeTo(want[q], have[q]))).map((q) => `${k ? `session ${k + 1} ` : ''}${q}`));
         if (h1 > o1 + win.hi) bad.push(`${k ? `session ${k + 1} ` : ''}first frame (oracle ${o1}, ours ${h1})`);
+        if (event) firstRooms.push([o1 + win.hi - h1, `${name}${k ? ` (session ${k + 1})` : ''}: limit ${o1 + win.hi}, ours ${h1}`]);
         if (event && !k) for (const q of Object.keys(want)) if (q.endsWith(' at') && want[q] !== null && have[q] !== null) startGaps.push([have[q] - want[q], `${name}: ${q}`]);
         detail.push(`oracle${k ? ` (session ${k + 1})` : ''} ${JSON.stringify(want)}`);
         if (!k) detail.push(`ours ${JSON.stringify(have)}`);
