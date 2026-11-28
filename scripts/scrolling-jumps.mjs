@@ -50,7 +50,8 @@
 // D plans (CAP-T12DRAGKEPT.json, R2; R1 read alike): a drag that falls two steps or more in one move keeps a 2-row block's
 // rows as presses do (CAP-T12SHORT H): D1 150, 60, a drag 60 to 0 (1/2/3/26 stays, the Text block at 3/2/5/10); D2 the same
 // with a second Scrolling block (the phone stack turns, the second first, already while held); D3 150, a drag 150 to 60 to
-// 0. Each Cmd+Z until as built: back to 60 refits its 94 px line up to 1/2/4/26 (D2's second block stretched with it).
+// 0. Each Cmd+Z until as built: D1's and D2's back to 60 refits its 94 px line up to 1/2/4/26 (D2's second block
+// stretched with it); D3's back to 150 finds a line that fits.
 // D2 and D3 have no 'open' row (noOpen): in the oracle's session the
 // Cmd+Z of the plan before them left Redo on there.
 // Y plans (CAP-T12PHONESHARE.json, R2; R1 read alike), in the phone view, built there: two Text blocks under the Scrolling
