@@ -67,6 +67,12 @@ function startsIn(oracle, t0) {
   return { lo: Math.min(...firsts) + frame, hi: frame };
 }
 const onTime = (want, have, { lo, hi }) => want === null || have === null || (have >= want - lo && have <= want + hi);
+// An event-timed read's starts, from its first frame after the event. A drop's first frame waits for the drop's own work: the
+// oracle's came 32, 62, 71 and 20 ms after the let go of 'frames, Line dropped up 30' in four sessions (CAP-Z3PATH2-EV to -EV4),
+// with the slot gone on it every time and the ghost's fly a frame later. A move's comes at 1 ms either side. So each side's
+// starts count from its own first frame, and ours' first frame may come no later than the oracle's plus the window's late
+// end: a drop that holds the page 100 ms fails on that, a slot or ghost late after the first frame on its start.
+const fromFirst = (moved, t) => { const out = { ...moved }; for (const k of Object.keys(out)) if (k.endsWith(' at') && out[k] !== null) out[k] -= t; return out; };
 
 async function frames(S, label, dy, pre, drop) {
   const [cx, cy] = place(S, label);
@@ -134,12 +140,22 @@ export async function rowReplay(S, finding, add) {
     } else if (op === 'rowFrames') {
       const [label, , dy, name, pre = [], drop = false] = a, r = finding.reads[name];
       if (!r && Object.keys(finding.reads).length) continue;
-      const have = howItMoved(await frames(S, label, dy, pre, drop), label);
-      if (!r) { add(name, undefined, JSON.stringify(have)); continue; }
-      const want = howItMoved(r.frames, label), win = startsIn(r.frames, r.t0);
-      const bad = Object.keys(want).filter((k) => (k.endsWith(' at') ? !onTime(want[k], have[k], win) : !closeTo(want[k], have[k])));
-      if (r.t0 === 'event') for (const k of Object.keys(want)) if (k.endsWith(' at') && want[k] !== null && have[k] !== null) startGaps.push([have[k] - want[k], `${name}: ${k}`]);
-      add(name, !bad.length, `oracle ${JSON.stringify(want)}, ours ${JSON.stringify(have)}`);
+      const got = await frames(S, label, dy, pre, drop), moved = howItMoved(got, label);
+      if (!r) { add(name, undefined, JSON.stringify(moved)); continue; }
+      // The read in each stored session of these steps (the finding's own first, then its -EV2, -EV3 ...): ours must match every one.
+      // A later session without this read is a mistake in the files, not a pass.
+      const lost = (finding.again || []).map((g, j) => (g.reads[name]?.frames ? null : `session ${j + 2} has no such read`)).filter(Boolean);
+      let bad = [...lost], detail = [];
+      for (const [k, x] of [r, ...(finding.again || []).map((g) => g.reads[name]).filter((x) => x?.frames)].entries()) {
+        const event = x.t0 === 'event', [o1, h1] = [x.frames, got].map((f) => (event ? f[1]?.[0] ?? 0 : 0));
+        const want = fromFirst(howItMoved(x.frames, label), o1), have = fromFirst(moved, h1), win = startsIn(x.frames, x.t0);
+        bad = bad.concat(Object.keys(want).filter((q) => (q.endsWith(' at') ? !onTime(want[q], have[q], win) : !closeTo(want[q], have[q]))).map((q) => `${k ? `session ${k + 1} ` : ''}${q}`));
+        if (h1 > o1 + win.hi) bad.push(`${k ? `session ${k + 1} ` : ''}first frame (oracle ${o1}, ours ${h1})`);
+        if (event && !k) for (const q of Object.keys(want)) if (q.endsWith(' at') && want[q] !== null && have[q] !== null) startGaps.push([have[q] - want[q], `${name}: ${q}`]);
+        detail.push(`oracle${k ? ` (session ${k + 1})` : ''} ${JSON.stringify(want)}`);
+        if (!k) detail.push(`ours ${JSON.stringify(have)}`);
+      }
+      add(name, !bad.length, `${bad.length ? `off: ${bad.join(', ')}; ` : ''}${detail.join(', ')}`);
     } else if (op === 'press' && a[0] === 'Escape') { pressEscape(S);
     } else if (op === 'click' && a[0] === 'Open Layers Panel') { openLayers(S); await pause(200);
     } else if (op === 'read' && finding.reads[a[0]]?.zs) {
