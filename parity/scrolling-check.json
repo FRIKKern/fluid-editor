@@ -1,7 +1,7 @@
 {
  "check": "a new Scrolling block's Design rows and their undo",
- "pass": 1624,
- "total": 1624,
+ "pass": 1664,
+ "total": 1664,
  "results": [
   {
    "what": "Wave Intensity 150: area",
@@ -4792,6 +4792,18 @@
    "ok": true
   },
   {
+   "what": "Below Hs: open>150>60>0>go>z",
+   "ok": true
+  },
+  {
+   "what": "Below Hs: open>150>60>0>go>z>z",
+   "ok": true
+  },
+  {
+   "what": "Below Hs: open>150>60>0>go>z>z>z",
+   "ok": true
+  },
+  {
    "what": "Below Is: open",
    "ok": true
   },
@@ -4816,6 +4828,22 @@
    "ok": true
   },
   {
+   "what": "Below Is: open>150>Large text size>Medium text size>Small text size>go>z",
+   "ok": true
+  },
+  {
+   "what": "Below Is: open>150>Large text size>Medium text size>Small text size>go>z>z",
+   "ok": true
+  },
+  {
+   "what": "Below Is: open>150>Large text size>Medium text size>Small text size>go>z>z>z",
+   "ok": true
+  },
+  {
+   "what": "Below Is: open>150>Large text size>Medium text size>Small text size>go>z>z>z>z",
+   "ok": true
+  },
+  {
    "what": "Below Hb: open",
    "ok": true
   },
@@ -4833,6 +4861,18 @@
   },
   {
    "what": "Below Hb: open>150>60>0>go",
+   "ok": true
+  },
+  {
+   "what": "Below Hb: open>150>60>0>go>z",
+   "ok": true
+  },
+  {
+   "what": "Below Hb: open>150>60>0>go>z>z",
+   "ok": true
+  },
+  {
+   "what": "Below Hb: open>150>60>0>go>z>z>z",
    "ok": true
   },
   {
@@ -4856,6 +4896,18 @@
    "ok": true
   },
   {
+   "what": "Below Hd: open>180>90>0>go>z",
+   "ok": true
+  },
+  {
+   "what": "Below Hd: open>180>90>0>go>z>z",
+   "ok": true
+  },
+  {
+   "what": "Below Hd: open>180>90>0>go>z>z>z",
+   "ok": true
+  },
+  {
    "what": "Below He: open",
    "ok": true
   },
@@ -4873,6 +4925,18 @@
   },
   {
    "what": "Below He: open>120>60>0>go",
+   "ok": true
+  },
+  {
+   "what": "Below He: open>120>60>0>go>z",
+   "ok": true
+  },
+  {
+   "what": "Below He: open>120>60>0>go>z>z",
+   "ok": true
+  },
+  {
+   "what": "Below He: open>120>60>0>go>z>z>z",
    "ok": true
   },
   {
@@ -4897,6 +4961,22 @@
   },
   {
    "what": "Below Ib: open>150>Large text size>Medium text size>Small text size>go",
+   "ok": true
+  },
+  {
+   "what": "Below Ib: open>150>Large text size>Medium text size>Small text size>go>z",
+   "ok": true
+  },
+  {
+   "what": "Below Ib: open>150>Large text size>Medium text size>Small text size>go>z>z",
+   "ok": true
+  },
+  {
+   "what": "Below Ib: open>150>Large text size>Medium text size>Small text size>go>z>z>z",
+   "ok": true
+  },
+  {
+   "what": "Below Ib: open>150>Large text size>Medium text size>Small text size>go>z>z>z>z",
    "ok": true
   },
   {
@@ -6016,6 +6096,30 @@
    "ok": true
   },
   {
+   "what": "Jump E1: open>180>150>120>90>60>30>0>go>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump E1: open>180>150>120>90>60>30>0>go>Z>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump E1: open>180>150>120>90>60>30>0>go>Z>Z>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump E1: open>180>150>120>90>60>30>0>go>Z>Z>Z>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump E1: open>180>150>120>90>60>30>0>go>Z>Z>Z>Z>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump E1: open>180>150>120>90>60>30>0>go>Z>Z>Z>Z>Z>Z>Z",
+   "ok": true
+  },
+  {
    "what": "Jump S1: open",
    "ok": true
   },
@@ -6136,6 +6240,30 @@
    "ok": true
   },
   {
+   "what": "Jump S2: open>180>ArrowLeft x6 1200>go>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump S2: open>180>ArrowLeft x6 1200>go>Z>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump S2: open>180>ArrowLeft x6 1200>go>Z>Z>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump S2: open>180>ArrowLeft x6 1200>go>Z>Z>Z>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump S2: open>180>ArrowLeft x6 1200>go>Z>Z>Z>Z>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump S2: open>180>ArrowLeft x6 1200>go>Z>Z>Z>Z>Z>Z>Z",
+   "ok": true
+  },
+  {
    "what": "Jump C1: open>180>go>place 0 1/2/12/26>place 1 11/2/13/10>open",
    "ok": true
   },
@@ -6192,6 +6320,18 @@
    "ok": true
   },
   {
+   "what": "Jump D1: open>150>60>drag jump 60>0>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump D1: open>150>60>drag jump 60>0>go>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump D1: open>150>60>drag jump 60>0>go>Z>Z>Z",
+   "ok": true
+  },
+  {
    "what": "Jump D2: open>150",
    "ok": true
   },
@@ -6212,6 +6352,18 @@
    "ok": true
   },
   {
+   "what": "Jump D2: open>150>60>drag jump 60>0>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump D2: open>150>60>drag jump 60>0>go>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump D2: open>150>60>drag jump 60>0>go>Z>Z>Z",
+   "ok": true
+  },
+  {
    "what": "Jump D3: open>150",
    "ok": true
   },
@@ -6229,6 +6381,14 @@
   },
   {
    "what": "Jump D3: open>150>drag jump 150>60>0>go",
+   "ok": true
+  },
+  {
+   "what": "Jump D3: open>150>drag jump 150>60>0>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump D3: open>150>drag jump 150>60>0>go>Z>Z",
    "ok": true
   },
   {

@@ -120,7 +120,7 @@ const PLANS = {
   // Cs (CAP-T12SHORT.json C, R2; R1 read alike), on the desktop: a second Scrolling block (kind) on 1/2/3/26 under the first
   // made 1/2/4/26 by hand, a drag from 0 to 120, back to 0 and out to 120 again, a row held after each move: the growth keeps
   // the hand-made rows at 30 and 60, the second stays while it ends above the foot and is stretched once the foot is back on
-  // its end. No Cmd+Z row: the oracle's first gives the first block 1/2/2/26, not the 1/2/4/26 it was made (task-b4fedc8255866002).
+  // its end. No Cmd+Z row: the oracle's first gives the first block 1/2/2/26, not the 1/2/4/26 it was made (task-922e405a8986e82a).
   // Wt, Wl and Wd (CAP-T12DRAGFALL.json WT, WL and WD, R2; WT and WL read alike in R1, WD in R3), on the desktop with touch
   // emulation on, as the oracle's: as the drag's foot falls, a block at or under the old foot follows it up and one above it
   // stays; the growth out again takes every block below down. Wt and Wl: W's Text blocks, 0 out to 180, back to 90 and out
