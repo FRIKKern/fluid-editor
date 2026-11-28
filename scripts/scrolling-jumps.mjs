@@ -26,7 +26,9 @@
 // R2; R1 read alike): Text Size Medium to Small with a Text block placed at 2/2/12/10, between the top and the new foot: it
 // stays as the foot comes up (N4 at Wave 0 to 1/2/2/26, N5 at 30 and N6 at 60 to 1/2/3/26). Each N plan starts from the
 // section as added: real presses on Wave Intensity (N5 30, N6 60) and on Medium, a row after each, go, then the Text block
-// placed in the model. L plans (CAP-T12HANDFALL.json, R2; R1 read alike): a one-step fall, 180 to 150, on the Scrolling block
+// placed in the model. N7 (CAP-T12SIZEUNDO.json, R2; R1 read alike): from the section as added, presses on 30 and Medium, go
+// and one Cmd+Z: Medium is its own undo step, so the Cmd+Z gives back the 30 line and the section as built (1/2/3/26).
+// L plans (CAP-T12HANDFALL.json, R2; R1 read alike): a one-step fall, 180 to 150, on the Scrolling block
 // made 1/2/12/26 by hand (its line needs 1/2/7/26) takes one row, to 1/2/11/26, and a Text block placed at 8/2/13/10 (L1),
 // 8/2/12/10 (L2) or 6/2/12/10 (L3) stays.
 // A and B plans (CAP-T12HANDSTEPS.json, R2; R1 read alike): L's block made 1/2/12/26 by hand at 180, then 180 down to 0 one
@@ -56,6 +58,7 @@ import { viewport } from './lib/cmux.mjs';
 const runs = (f) => JSON.parse(readFileSync(new URL(`../parity/findings/${f}.json`, import.meta.url))).runs.R2;
 const STEPS = runs('CAP-T12HANDSTEPS');
 const SNUG = runs('CAP-T12SNUGFALL');
+const SIZEUNDO = runs('CAP-T12SIZEUNDO');
 const FOOT = runs('CAP-T12HANDFOOT');
 const JUMP = runs('CAP-T12DRAGJUMP'), GROW = runs('CAP-T12GROWSHORT'), ZERO = runs('CAP-T12FALLZERO'), KEYS = runs('CAP-T12RANGEKEYS'), SIZE = runs('CAP-T12SIZEFALL'), HAND = runs('CAP-T12HANDFALL'), KEPT = runs('CAP-T12DRAGKEPT'), SHARE = runs('CAP-T12PHONESHARE');
 const OUT = [90, 120, 150, 180];
@@ -89,6 +92,8 @@ const PLANS = {
   N4: { pre: 'open>Medium text size>go>place 1 2/2/12/10>', first: ['Medium text size'], place: [1, '2/2/12/10'], wave: 0, steps: ['Small text size'], z: 1, src: SIZE },
   N5: { pre: 'open>30>Medium text size>go>place 1 2/2/12/10>', first: [30, 'Medium text size'], place: [1, '2/2/12/10'], wave: 0, steps: ['Small text size'], z: 1, src: SIZE },
   N6: { pre: 'open>60>Medium text size>go>place 1 2/2/12/10>', first: [60, 'Medium text size'], place: [1, '2/2/12/10'], wave: 0, steps: ['Small text size'], z: 1, src: SIZE },
+  // redo: the build leaves Redo on, as the oracle's first 'open' read has it.
+  N7: { pre: '', wave: 0, steps: [30, 'Medium text size'], z: 1, src: SIZEUNDO, redo: true },
   L1: { pre: L('8/2/13/10'), wave: 180, steps: [150], z: 1, src: HAND },
   L2: { pre: L('8/2/12/10'), wave: 180, steps: [150], z: 1, src: HAND },
   L3: { pre: L('6/2/12/10'), wave: 180, steps: [150], z: 1, src: HAND },
@@ -136,7 +141,7 @@ export async function jumpRows({ qs, press, add, pause, browser, mouse, S }) {
     const p = PLANS[P], o = read(P, p.first ? 'open' : `${p.pre}open`).layout, me = o.all.find((b) => b.me), others = o.all.filter((b) => !b.me);
     // A phone plan's 'open' read has the phone rows; the desktop's are the section's as built.
     const rows = p.phone ? { desktop: read(P, 'default').layout.rows, mobile: o.rows } : { desktop: o.rows, mobile: 4 };
-    const spec = JSON.stringify({ rows, wave: p.wave, redo: !!p.first, second: p.second || 'Text', blocks: [me, ...others].map((b) => ({ desktop: area(b.desktop), mobile: area(b.phone) })) });
+    const spec = JSON.stringify({ rows, wave: p.wave, redo: !!(p.first || p.redo), second: p.second || 'Text', blocks: [me, ...others].map((b) => ({ desktop: area(b.desktop), mobile: area(b.phone) })) });
     return qs(`const W = ${spec}; const next = JSON.parse(JSON.stringify(fe.model)); next.sections = [next.sections[0]]; const s = next.sections[0]; s.rows = { ...W.rows }; s.blocks = []; s.phoneFollows = true; delete s.phoneStop; delete s.phoneEdited; fe.setBp('desktop'); fe.load(next); await sleep(300); fe.addBlock(s.id, 'Scrolling', true); await sleep(300); for (let k = 1; k < W.blocks.length; k++) { fe.addBlock(s.id, k === 1 ? W.second : 'Text', true); await sleep(300); } const m = JSON.parse(JSON.stringify(fe.model)), t = m.sections[0]; t.rows = { ...W.rows }; t.blocks.forEach((b, k) => { b.layout.desktop.area = W.blocks[k].desktop; b.layout.mobile.area = W.blocks[k].mobile; }); if (W.wave) t.blocks[0].wave = W.wave; fe.load(m); await sleep(300); fe.addSection(); await sleep(300); if (W.redo) { fe.addSection(); await sleep(300); fe.undo(); await sleep(300); } return JSON.stringify(t.blocks.map((b) => b.id));`);
   };
   let ids = [];
