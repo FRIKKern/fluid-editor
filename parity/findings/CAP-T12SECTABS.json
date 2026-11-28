@@ -1,0 +1,2423 @@
+{
+ "item": "CAP-T12SECTABS",
+ "oracle": "/blocks-probe",
+ "capturedAt": "2026-11-28",
+ "engine": "chrome",
+ "question": "T12 (task-6ce81d33d63c3fee): real keys on Edit Section's tabs, as CAP-T12TABKEYS and CAP-T12TEXTTABS did on a block panel's. On Blocks Probe at a 1600 by 1000 window, a new blank section, Edit Section (Open Section Settings), then a real press on the open tab (Design, which keeps the focus). S1: ArrowRight, ArrowRight, ArrowLeft, ArrowLeft, ArrowLeft; Escape, Edit Section again, a press on the open tab, S2: ArrowLeft, End, Home; each a real key (Input.dispatchKeyEvent) 1.2 s apart in one DevTools session, read 60 ms and 1.2 s after each. R1 and R2 are two sessions (probe-sec.mjs in the lane folder). Exit without saving each time.",
+ "visited": "Blocks Probe",
+ "readsAre": "'tabs' holds each plan's states: [name, { focus: the focused element by tag, role, text (30 chars) and label; list: the tablist's tag, role and aria-orientation; tabs: each tab's text, tag, aria-selected, tabindex and whether it has the focus; shows: the first 12 distinct texts the panel shows; undo: Undo and Redo on; sections: the page's section count }]. 'opened' is as Edit Section opened, before the press; 'start' after the press. 'afterEscape' is the same read after the first Escape.",
+ "answer": [
+  "The tabs are Design, Background and Colors in a tablist (no aria-orientation), buttons with role tab. Only the open tab has tabindex 0, the others -1, and it moves with the open tab.",
+  "Edit Section opens on Design with the focus on the panel itself (role dialog, 'Section editor form'), both times, after S1 ended on Colors. A press on Design keeps the focus on it.",
+  "ArrowRight and ArrowLeft move the focus to the next tab or the one before, round from the last to the first and back, and open it, already 60 ms after the key. Home and End do nothing. Undo and Redo stay as before (on, off), one section.",
+  "R1 and R2 are alike in every read."
+ ],
+ "runs": {
+  "R1": {
+   "sessions": [
+    {
+     "file": "sec-R1.json",
+     "ok": true,
+     "startedAt": "2026-11-28T14:34:59.200Z",
+     "sectionsBefore": 0,
+     "frameWidth": 1600,
+     "dirty": true,
+     "exitSteps": [
+      "top Exit",
+      "dialog Exit"
+     ]
+    }
+   ],
+   "log": [
+    "added section 0",
+    "S1 pressed Design",
+    "S2 pressed Design"
+   ],
+   "tabs": {
+    "R1 S1 tabkeys ArrowRight,ArrowRight,ArrowLeft,ArrowLeft,ArrowLeft": {
+     "states": [
+      [
+       "opened",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignBackgroundColorsGridRow ",
+         "Section editor form"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Grid",
+         "Row Count",
+         "Gap",
+         "Zero gap",
+         "Medium gap",
+         "Custom gap",
+         "Section",
+         "Fill Screen",
+         "Height"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "start",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Grid",
+         "Row Count",
+         "Gap",
+         "Zero gap",
+         "Medium gap",
+         "Custom gap",
+         "Section",
+         "Fill Screen",
+         "Height"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowRight 1 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Background",
+         "Background"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Image",
+         "Video",
+         "Art",
+         "Add an Image",
+         "20 MB max",
+         "Background Width",
+         "Full Bleed",
+         "Inset"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowRight 1",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Background",
+         "Background"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Image",
+         "Video",
+         "Art",
+         "Add an Image",
+         "20 MB max",
+         "Background Width",
+         "Full Bleed",
+         "Inset"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowRight 2 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Colors",
+         "Colors"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Color Theme Editor",
+         "Aa",
+         "Lightest 1",
+         "Lightest 2",
+         "Light 1",
+         "Light 2",
+         "Bright 1",
+         "Bright 2",
+         "Dark 1"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowRight 2",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Colors",
+         "Colors"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Color Theme Editor",
+         "Aa",
+         "Lightest 1",
+         "Lightest 2",
+         "Light 1",
+         "Light 2",
+         "Bright 1",
+         "Bright 2",
+         "Dark 1"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowLeft 3 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Background",
+         "Background"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Image",
+         "Video",
+         "Art",
+         "Add an Image",
+         "20 MB max",
+         "Background Width",
+         "Full Bleed",
+         "Inset"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowLeft 3",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Background",
+         "Background"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Image",
+         "Video",
+         "Art",
+         "Add an Image",
+         "20 MB max",
+         "Background Width",
+         "Full Bleed",
+         "Inset"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowLeft 4 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Grid",
+         "Row Count",
+         "Gap",
+         "Zero gap",
+         "Medium gap",
+         "Custom gap",
+         "Section",
+         "Fill Screen",
+         "Height"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowLeft 4",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Grid",
+         "Row Count",
+         "Gap",
+         "Zero gap",
+         "Medium gap",
+         "Custom gap",
+         "Section",
+         "Fill Screen",
+         "Height"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowLeft 5 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Colors",
+         "Colors"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Color Theme Editor",
+         "Aa",
+         "Lightest 1",
+         "Lightest 2",
+         "Light 1",
+         "Light 2",
+         "Bright 1",
+         "Bright 2",
+         "Dark 1"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowLeft 5",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Colors",
+         "Colors"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Color Theme Editor",
+         "Aa",
+         "Lightest 1",
+         "Lightest 2",
+         "Light 1",
+         "Light 2",
+         "Bright 1",
+         "Bright 2",
+         "Dark 1"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ]
+     ]
+    },
+    "R1 S2 tabkeys ArrowLeft,End,Home": {
+     "states": [
+      [
+       "opened",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignBackgroundColorsGridRow ",
+         "Section editor form"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Grid",
+         "Row Count",
+         "Gap",
+         "Zero gap",
+         "Medium gap",
+         "Custom gap",
+         "Section",
+         "Fill Screen",
+         "Height"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "start",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Grid",
+         "Row Count",
+         "Gap",
+         "Zero gap",
+         "Medium gap",
+         "Custom gap",
+         "Section",
+         "Fill Screen",
+         "Height"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowLeft 1 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Colors",
+         "Colors"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Color Theme Editor",
+         "Aa",
+         "Lightest 1",
+         "Lightest 2",
+         "Light 1",
+         "Light 2",
+         "Bright 1",
+         "Bright 2",
+         "Dark 1"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowLeft 1",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Colors",
+         "Colors"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Color Theme Editor",
+         "Aa",
+         "Lightest 1",
+         "Lightest 2",
+         "Light 1",
+         "Light 2",
+         "Bright 1",
+         "Bright 2",
+         "Dark 1"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "End 2 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Colors",
+         "Colors"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Color Theme Editor",
+         "Aa",
+         "Lightest 1",
+         "Lightest 2",
+         "Light 1",
+         "Light 2",
+         "Bright 1",
+         "Bright 2",
+         "Dark 1"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "End 2",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Colors",
+         "Colors"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Color Theme Editor",
+         "Aa",
+         "Lightest 1",
+         "Lightest 2",
+         "Light 1",
+         "Light 2",
+         "Bright 1",
+         "Bright 2",
+         "Dark 1"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "Home 3 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Colors",
+         "Colors"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Color Theme Editor",
+         "Aa",
+         "Lightest 1",
+         "Lightest 2",
+         "Light 1",
+         "Light 2",
+         "Bright 1",
+         "Bright 2",
+         "Dark 1"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "Home 3",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Colors",
+         "Colors"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Color Theme Editor",
+         "Aa",
+         "Lightest 1",
+         "Lightest 2",
+         "Light 1",
+         "Light 2",
+         "Bright 1",
+         "Bright 2",
+         "Dark 1"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ]
+     ]
+    }
+   },
+   "afterEscape": {
+    "focus": [
+     "BUTTON",
+     null,
+     "Save",
+     null
+    ],
+    "list": null,
+    "tabs": [],
+    "shows": [],
+    "undo": [
+     true,
+     false
+    ],
+    "sections": 1
+   }
+  },
+  "R2": {
+   "sessions": [
+    {
+     "file": "sec-R2.json",
+     "ok": true,
+     "startedAt": "2026-11-28T14:35:59.785Z",
+     "sectionsBefore": 0,
+     "frameWidth": 1600,
+     "dirty": true,
+     "exitSteps": [
+      "top Exit",
+      "dialog Exit"
+     ]
+    }
+   ],
+   "log": [
+    "added section 0",
+    "S1 pressed Design",
+    "S2 pressed Design"
+   ],
+   "tabs": {
+    "R2 S1 tabkeys ArrowRight,ArrowRight,ArrowLeft,ArrowLeft,ArrowLeft": {
+     "states": [
+      [
+       "opened",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignBackgroundColorsGridRow ",
+         "Section editor form"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Grid",
+         "Row Count",
+         "Gap",
+         "Zero gap",
+         "Medium gap",
+         "Custom gap",
+         "Section",
+         "Fill Screen",
+         "Height"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "start",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Grid",
+         "Row Count",
+         "Gap",
+         "Zero gap",
+         "Medium gap",
+         "Custom gap",
+         "Section",
+         "Fill Screen",
+         "Height"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowRight 1 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Background",
+         "Background"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Image",
+         "Video",
+         "Art",
+         "Add an Image",
+         "20 MB max",
+         "Background Width",
+         "Full Bleed",
+         "Inset"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowRight 1",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Background",
+         "Background"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Image",
+         "Video",
+         "Art",
+         "Add an Image",
+         "20 MB max",
+         "Background Width",
+         "Full Bleed",
+         "Inset"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowRight 2 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Colors",
+         "Colors"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Color Theme Editor",
+         "Aa",
+         "Lightest 1",
+         "Lightest 2",
+         "Light 1",
+         "Light 2",
+         "Bright 1",
+         "Bright 2",
+         "Dark 1"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowRight 2",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Colors",
+         "Colors"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Color Theme Editor",
+         "Aa",
+         "Lightest 1",
+         "Lightest 2",
+         "Light 1",
+         "Light 2",
+         "Bright 1",
+         "Bright 2",
+         "Dark 1"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowLeft 3 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Background",
+         "Background"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Image",
+         "Video",
+         "Art",
+         "Add an Image",
+         "20 MB max",
+         "Background Width",
+         "Full Bleed",
+         "Inset"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowLeft 3",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Background",
+         "Background"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Image",
+         "Video",
+         "Art",
+         "Add an Image",
+         "20 MB max",
+         "Background Width",
+         "Full Bleed",
+         "Inset"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowLeft 4 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Grid",
+         "Row Count",
+         "Gap",
+         "Zero gap",
+         "Medium gap",
+         "Custom gap",
+         "Section",
+         "Fill Screen",
+         "Height"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowLeft 4",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Grid",
+         "Row Count",
+         "Gap",
+         "Zero gap",
+         "Medium gap",
+         "Custom gap",
+         "Section",
+         "Fill Screen",
+         "Height"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowLeft 5 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Colors",
+         "Colors"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Color Theme Editor",
+         "Aa",
+         "Lightest 1",
+         "Lightest 2",
+         "Light 1",
+         "Light 2",
+         "Bright 1",
+         "Bright 2",
+         "Dark 1"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowLeft 5",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Colors",
+         "Colors"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Color Theme Editor",
+         "Aa",
+         "Lightest 1",
+         "Lightest 2",
+         "Light 1",
+         "Light 2",
+         "Bright 1",
+         "Bright 2",
+         "Dark 1"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ]
+     ]
+    },
+    "R2 S2 tabkeys ArrowLeft,End,Home": {
+     "states": [
+      [
+       "opened",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignBackgroundColorsGridRow ",
+         "Section editor form"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Grid",
+         "Row Count",
+         "Gap",
+         "Zero gap",
+         "Medium gap",
+         "Custom gap",
+         "Section",
+         "Fill Screen",
+         "Height"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "start",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Grid",
+         "Row Count",
+         "Gap",
+         "Zero gap",
+         "Medium gap",
+         "Custom gap",
+         "Section",
+         "Fill Screen",
+         "Height"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowLeft 1 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Colors",
+         "Colors"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Color Theme Editor",
+         "Aa",
+         "Lightest 1",
+         "Lightest 2",
+         "Light 1",
+         "Light 2",
+         "Bright 1",
+         "Bright 2",
+         "Dark 1"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "ArrowLeft 1",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Colors",
+         "Colors"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Color Theme Editor",
+         "Aa",
+         "Lightest 1",
+         "Lightest 2",
+         "Light 1",
+         "Light 2",
+         "Bright 1",
+         "Bright 2",
+         "Dark 1"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "End 2 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Colors",
+         "Colors"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Color Theme Editor",
+         "Aa",
+         "Lightest 1",
+         "Lightest 2",
+         "Light 1",
+         "Light 2",
+         "Bright 1",
+         "Bright 2",
+         "Dark 1"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "End 2",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Colors",
+         "Colors"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Color Theme Editor",
+         "Aa",
+         "Lightest 1",
+         "Lightest 2",
+         "Light 1",
+         "Light 2",
+         "Bright 1",
+         "Bright 2",
+         "Dark 1"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "Home 3 soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Colors",
+         "Colors"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Color Theme Editor",
+         "Aa",
+         "Lightest 1",
+         "Lightest 2",
+         "Light 1",
+         "Light 2",
+         "Bright 1",
+         "Bright 2",
+         "Dark 1"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ],
+      [
+       "Home 3",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Colors",
+         "Colors"
+        ],
+        "list": [
+         "DIV",
+         "tablist",
+         null
+        ],
+        "tabs": [
+         [
+          "Design",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Background",
+          "BUTTON",
+          "false",
+          "-1",
+          false
+         ],
+         [
+          "Colors",
+          "BUTTON",
+          "true",
+          "0",
+          true
+         ]
+        ],
+        "shows": [
+         "Design",
+         "Background",
+         "Colors",
+         "Color Theme Editor",
+         "Aa",
+         "Lightest 1",
+         "Lightest 2",
+         "Light 1",
+         "Light 2",
+         "Bright 1",
+         "Bright 2",
+         "Dark 1"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sections": 1
+       }
+      ]
+     ]
+    }
+   },
+   "afterEscape": {
+    "focus": [
+     "BUTTON",
+     null,
+     "Save",
+     null
+    ],
+    "list": null,
+    "tabs": [],
+    "shows": [],
+    "undo": [
+     true,
+     false
+    ],
+    "sections": 1
+   }
+  }
+ }
+}

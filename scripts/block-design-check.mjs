@@ -439,6 +439,37 @@ evalJs(S, `(async () => { fe.setBp('desktop'); await new Promise((res) => setTim
     }
   }
 }
+// Real keys on Edit Section's tabs (CAP-T12SECTABS.json S1 and S2, R2; R1 read alike): a new blank section, Edit Section, a real
+// press on the open tab (Design), then ArrowRight, ArrowRight, ArrowLeft x3, and after Escape and Edit Section again ArrowLeft,
+// End, Home, 1.2 s apart. Each row: the focused tab and the open one as the oracle's read 1.2 s after the key, Undo and Redo as
+// before the key; per plan, the tabs' tabindex at the press and after every key (0 on the open tab, -1 on the others).
+{
+  const SR = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12SECTABS.json', import.meta.url))).runs.R2.tabs;
+  const oracle = (st) => ({ focus: st.focus[1] === 'tab' ? st.focus[2] : st.focus[0], open: st.tabs.find((t) => t[2] === 'true')[0], tabindex: st.tabs.map((t) => t[3]).join('/') });
+  const now = () => evalJs(S, `(() => { const a = document.activeElement, p = document.getElementById('section-panel'); return JSON.stringify({ focus: a?.dataset?.sact === 'tab' ? a.dataset.v : a?.tagName ?? null, open: p.hidden ? null : p.querySelector('[data-sact="tab"].is-on')?.dataset.v ?? null, tabindex: [...p.querySelectorAll('[data-sact="tab"]')].map((t) => t.getAttribute('tabindex')).join('/'), undo: [!document.getElementById('undo').disabled, !document.getElementById('redo').disabled].join('/') }); })()`);
+  evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 8, mobile: 8 }; fe.load(next); await sleep(300); return 'true'; })()`);
+  for (const [P, keys] of [['S1', ['ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft']], ['S2', ['ArrowLeft', 'End', 'Home']]]) {
+    const st = Object.fromEntries(SR[`R2 ${P} tabkeys ${keys.join(',')}`].states);
+    // The mouse over the section, then Edit Section on its bar.
+    const h = evalJs(S, `(() => { const f = document.getElementById('site-frame'), r = f.contentDocument.querySelectorAll('.page-section')[1].getBoundingClientRect(), o = f.getBoundingClientRect(); return JSON.stringify([o.left + r.left + 300, o.top + r.top + 60]); })()`);
+    mouse(S, 'move', h[0], h[1]); await pause(400);
+    evalJs(S, `(async () => { document.querySelector('#section-chrome [data-sc="edit"]').click(); await new Promise((r) => setTimeout(r, 400)); return 'true'; })()`);
+    const opened = now();
+    const c = evalJs(S, `(() => { const r = document.querySelector('#section-panel [data-sact="tab"].is-on').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+    mouse(S, 'move', c[0], c[1]); await pause(60); mouse(S, 'down', c[0], c[1], { buttons: 1 }); await pause(40); mouse(S, 'up', c[0], c[1]); await pause(600);
+    const start = now(), idx = [[start.tabindex, oracle(st.start).tabindex]];
+    add(`Section tab keys ${P}: Edit Section opens on Design, a press on it keeps the focus`, opened.open === oracle(st.opened).open && start.focus === oracle(st.start).focus && start.open === oracle(st.start).open, JSON.stringify([opened, start, oracle(st.opened), oracle(st.start)]));
+    for (const [i, k] of keys.entries()) {
+      browser(S, 'press', k); await pause(1200);
+      const w = now(), o = oracle(st[`${k} ${i + 1}`]);
+      idx.push([w.tabindex, o.tabindex]);
+      add(`Section tab keys ${P}: ${k} ${i + 1}`, w.focus === o.focus && w.open === o.open && w.undo === start.undo, JSON.stringify([w, o, start.undo]));
+    }
+    add(`Section tab keys ${P}: tabindex 0 on the open tab, -1 on the others, at the press and after each key`, idx.every(([w, o]) => w === o), JSON.stringify(idx));
+    browser(S, 'press', 'Escape'); await pause(400);
+    evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+  }
+}
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nBlock design: ${pass}/${total}`);
 process.exit(pass === total ? 0 : 1);

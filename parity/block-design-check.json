@@ -1,6 +1,6 @@
 {
-  "pass": 153,
-  "total": 153,
+  "pass": 165,
+  "total": 165,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -612,6 +612,54 @@
     },
     {
       "what": "Text tab keys A2: tabindex 0 on the open tab, -1 on the others, at the press and after each key",
+      "ok": true
+    },
+    {
+      "what": "Section tab keys S1: Edit Section opens on Design, a press on it keeps the focus",
+      "ok": true
+    },
+    {
+      "what": "Section tab keys S1: ArrowRight 1",
+      "ok": true
+    },
+    {
+      "what": "Section tab keys S1: ArrowRight 2",
+      "ok": true
+    },
+    {
+      "what": "Section tab keys S1: ArrowLeft 3",
+      "ok": true
+    },
+    {
+      "what": "Section tab keys S1: ArrowLeft 4",
+      "ok": true
+    },
+    {
+      "what": "Section tab keys S1: ArrowLeft 5",
+      "ok": true
+    },
+    {
+      "what": "Section tab keys S1: tabindex 0 on the open tab, -1 on the others, at the press and after each key",
+      "ok": true
+    },
+    {
+      "what": "Section tab keys S2: Edit Section opens on Design, a press on it keeps the focus",
+      "ok": true
+    },
+    {
+      "what": "Section tab keys S2: ArrowLeft 1",
+      "ok": true
+    },
+    {
+      "what": "Section tab keys S2: End 2",
+      "ok": true
+    },
+    {
+      "what": "Section tab keys S2: Home 3",
+      "ok": true
+    },
+    {
+      "what": "Section tab keys S2: tabindex 0 on the open tab, -1 on the others, at the press and after each key",
       "ok": true
     }
   ]
