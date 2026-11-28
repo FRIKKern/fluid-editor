@@ -172,7 +172,7 @@ const shapeThumb = (id) => {
 };
 const VIDEO_FILTERS = ['None', 'Blur', 'Brightness', 'Contrast', 'Invert', 'Opacity', 'Saturate', 'Sepia'];
 export function sectionPanelHtml(s, o) {
-  const tab = (t) => `<button type="button" role="tab" class="sp-tab${t === o.tab ? ' is-on' : ''}" aria-selected="${t === o.tab}" data-sact="tab" data-v="${t}">${t}</button>`;
+  const tab = (t) => `<button type="button" role="tab" class="sp-tab${t === o.tab ? ' is-on' : ''}" aria-selected="${t === o.tab}" tabindex="${t === o.tab ? 0 : -1}" data-sact="tab" data-v="${t}">${t}</button>`;
   const seg = (act, v, label, on, html = label) => `<button type="button" class="sp-seg${on ? ' is-on' : ''}" data-sact="${act}" data-v="${v}" aria-label="${label}" aria-pressed="${on}" title="${label}">${html}</button>`;
   const row = (label, control, cls = '') => `<div class="sp-row ${cls}"><span class="sp-label">${label}</span><span class="sp-ctl">${control}</span></div>`;
   const sw = (act, on, label) => `<label class="sp-switch"><input type="checkbox" data-act="${act}" aria-label="${label}" ${on ? 'checked' : ''}><span aria-hidden="true"></span></label>`;
