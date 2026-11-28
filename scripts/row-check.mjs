@@ -2,7 +2,7 @@
 // where a drag starts, when rows pass, how they jump or slide, the ghost, a drop, Escape and z after.
 // Usage: npm run row-check (dev server on 5178, FLUID_SURFACE a cdp surface), under 2 min, writes nothing.
 // npm run row-check -- --full replays every read, about 9 min, and writes parity/row-check.json.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { rowReplay, startGaps } from './lib/row-replay.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
@@ -13,8 +13,15 @@ const SKIP = ['frames, Line up 80, down to 23', 'frames, Shape down 80, back to 
 // The -EV reads are CAP-Z3PATH's, CAP-Z3PATH2's and CAP-Z3SCORE's steps read again on the new trial with each frames read
 // timed from its own move or let go, so their starts get the narrow window (row-replay.mjs startsIn).
 for (const name of FULL ? ['CAP-Z3WALK', 'CAP-Z3PATH-EV', 'CAP-Z3PATH2-EV', 'CAP-Z3SCORE-EV'] : ['CAP-Z3SCORE-EV']) {
-  const f = JSON.parse(readFileSync(new URL(`../parity/findings/${name}.json`, import.meta.url)));
-  await rowReplay(S, FULL ? f : { ...f, steps: f.steps.filter((x) => !(x[0] === 'rowFrames' && SKIP.includes(x[4]))) }, (what, ok, d) => {
+  const read = (n) => JSON.parse(readFileSync(new URL(`../parity/findings/${n}.json`, import.meta.url))), f = read(name);
+  // The same steps read in later sessions (-EV2, -EV3 ...): each frames read must match every session's, as an oracle start can
+  // move from one session to the next (task-558a0a5a964f1606).
+  const again = [];
+  const at = (n) => existsSync(new URL(`../parity/findings/${name}${n}.json`, import.meta.url));
+  for (let n = 2; at(n); n++) again.push(read(`${name}${n}`));
+  // A gap in the numbers would leave the sessions after it out without a word.
+  for (let n = again.length + 3; n < 10; n++) if (at(n)) throw new Error(`${name}${n}.json is there but ${name}${again.length + 2}.json is not`);
+  await rowReplay(S, { ...(FULL ? f : { ...f, steps: f.steps.filter((x) => !(x[0] === 'rowFrames' && SKIP.includes(x[4]))) }), again }, (what, ok, d) => {
     results.push({ name: `${name} ${what}`, ok: !!ok });
     if (!ok) console.log(`DIFF ${name} ${what}\n  ${d}`);
   });
