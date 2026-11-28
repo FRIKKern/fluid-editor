@@ -3012,20 +3012,28 @@ function setFormRows(b, s, need, spare = false) {
   else { if (spare) s.rows[bp] += lowest() - low; growRows(s); }
   renderSectionDom(s.id);
 }
-// In the phone view a Cmd+Z that takes a Scrolling block's Wave Intensity back up (it undoes a fall) gives it at least the
-// rows that hold its line, as a growth to that value does, and the blocks below follow the foot: 180, 150 and 120 (1/2/8/10,
+// A Cmd+Z that takes a Scrolling block's Wave Intensity back up (it undoes a fall) gives it at least the rows that hold its
+// line, as a growth to that value does, and the blocks below follow the foot. In the phone view: 180, 150 and 120 (1/2/8/10,
 // 1/2/6/10, 1/2/6/10 kept as the line ran over), then the first Cmd+Z gives back 150 at 1/2/7/10, not the 1/2/6/10 the fall
 // left, with a Text block from 6/2/8/10 at 7/2/9/10 and the section 8 rows; the next 180 at 1/2/8/10, the next the section
-// as built (CAP-T12BELOW.json g, R1 and R2 alike, and CAP-T12DRAGEND.json g). A Cmd+Z that takes the value down keeps the stored
-// rows: back to 0 after 150, 0 and 90 leaves the 1 row the fall left (CAP-T12TWIN.json x). Not read: the same on the
-// desktop (it keeps the stored rows here), after a phone fall of two steps, Redo. A block left taller than its line keeps its
-// rows: G3's block made 1/2/12/10 by hand, the Cmd+Z back to 150 gives 1/2/12/10 again (CAP-T12REFIT3.json, R1 and R2 alike).
+// as built (CAP-T12BELOW.json g, R1 and R2 alike, and CAP-T12DRAGEND.json g). On the desktop the same, and for a Cmd+Z that
+// takes Text Size back up: at 1100, after presses 180 down to 0 one step at a time, the Cmd+Z back to 60 gives its 92 px
+// line 1/2/5/26, not the 1/2/4/26 the fall left, and back to 150 1/2/7/26 with the Text block from 6/2/8/10 at 7/2/9/10 and
+// the section 14 rows (CAP-T12SNUGFALL.json E1; ArrowLeft keys alike, CAP-T12SNUGSTEPS.json S2); at 1600, back to 60 after
+// 0 gives 1/2/4/26 for the stored 1/2/3/26, a second Scrolling block on its top row and columns stretched by the same row
+// (CAP-T12SHORT.json H, CAP-T12SHORTFALL.json HB, HD, HE), the same after a drag (CAP-T12DRAGKEPT.json D1 to D3), and back to
+// Medium after Small 1/2/8/26 for the stored 1/2/7/26 (CAP-T12SHORT.json I, CAP-T12SHORTFALL.json IB), each read twice alike.
+// A Cmd+Z that takes the value down keeps the stored rows: back to 0 after 150, 0 and 90 leaves the 1 row the fall left
+// (CAP-T12TWIN.json x). Not read: after a phone fall of two steps, Text Size in the phone view, Redo; on the desktop a Cmd+Z
+// that takes back a growth on a block made taller by hand gives 1/2/2/26, other rows than it stored (CAP-T12SHORT.json A's
+// third; task-922e405a8986e82a). A block left taller than its line keeps its rows: G3's
+// block made 1/2/12/10 by hand, the Cmd+Z back to 150 gives 1/2/12/10 again (CAP-T12REFIT3.json, R1 and R2 alike).
 function refitScrollingUndone(prev) {
-  if (bp !== 'mobile') return;
   const was = new Map(JSON.parse(prev).sections.flatMap((s) => s.blocks.map((b) => [b.id, b])));
+  const up = (b, o) => (waveIn(b, bp) ?? 0) > (waveIn(o, bp) ?? 0) || (bp === 'desktop' && (b.size ?? 1.5) > (o.size ?? 1.5));
   for (const s of model.sections) for (const b of s.blocks) {
     const o = was.get(b.id);
-    if (b.type !== 'scrolling' || !o || lay(b).hidden || !((waveIn(b, bp) ?? 0) > (waveIn(o, bp) ?? 0)) || !blockEl(b.id)?.offsetHeight) continue;
+    if (b.type !== 'scrolling' || !o || lay(b).hidden || !up(b, o) || !blockEl(b.id)?.offsetHeight) continue;
     const a = lay(b).area, fit = Math.max(1, Math.ceil(contentRows(b, formPitch(b), false, false, true) - 0.13));
     if (fit > a[2] - a[0]) scrollRows(b, a, fit, false, false, s);
   }
@@ -4275,14 +4283,14 @@ function accordionEscape() {
 // The other view stays, as an Accordion's does (inferred); for blocks below see setScrolling (CAP-T12PHONE3, CAP-T12BLOCKS).
 // keep: the panel stays as it is (an item's Text taken when the field is left, so a press that left it still lands).
 // Wave Intensity's rows on the desktop (CAP-T12WAVEDROP.json, 124 steps in six sessions, every path read twice): a line
-// that grows takes the rows that hold it; a line that falls by one step (30 px) lets them go to the rows that hold it, never
-// more than it had; a line that falls by two steps or more moves the block's foot up by the fall and snaps it down to the
-// row pitch, at least 1 row, so the line can run over (180 to 90 leaves 3 rows for a line that needs 4, 120 to 0 leaves 1).
-// Where between 30 and 60 px the second rule starts was not read (the range moves by 30). At 1600 wide a 30 px fall plus
-// the 11 px gap is just under a row (41.09), so the two rules give the same rows there; at 1100 (rows 21.75, pitch 32.75) a
-// one-step fall moves the foot up as a bigger fall does: 180 to 150 takes 1/2/8/26 to 1/2/6/26, not the 1/2/7/26 that
-// holds the 182 px line, 90 to 60 1/2/6/26 to 1/2/4/26 and 30 to 0 1/2/4/26 to 1/2/2/26 (CAP-T12SNUGFALL.json, R1 and R2
-// alike). So every desktop fall takes the foot rule (setScrolling). Not read: a drag or arrow keys at 1100, the items.
+// that grows takes the rows that hold it; a line that falls, by one step (30 px) or more, moves the block's foot up by the
+// fall and snaps it down to the row pitch, at least 1 row, never more than it had, so the line can run over (180 to 90
+// leaves 3 rows for a line that needs 4, 120 to 0 leaves 1). At 1600 wide a one-step fall plus the 11 px gap is just under
+// a row (41.09), so there the foot rule gives the rows that hold the new line, as WAVEDROP's one-step reads have it; that
+// wording holds at 1600 only. At 1100 (rows 21.75, pitch 32.75) they differ, and a one-step fall takes the foot rule: 180 to
+// 150 takes 1/2/8/26 to 1/2/6/26, not the 1/2/7/26 that holds the 182 px line, 90 to 60 1/2/6/26 to 1/2/4/26 and 30 to 0
+// 1/2/4/26 to 1/2/2/26, by presses (CAP-T12SNUGFALL.json) and by a drag one value at a time or ArrowLeft keys alike
+// (CAP-T12SNUGSTEPS.json), R1 and R2 alike. So every desktop fall takes the foot rule (setScrolling). Not read: the items.
 // The press's change after its input moves no
 // rows: the input took the step. Speed, Direction and Pause on hover move no rows either, also when a fall left the line
 // running over (CAP-T12WAVEREFIT.json, four orders, each read in two sessions); for Fade edges, Item Spacing, Text Size and a

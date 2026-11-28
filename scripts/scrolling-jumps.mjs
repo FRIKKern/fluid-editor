@@ -14,7 +14,7 @@
 // the first Text block placed at 3/2/5/10 (JH, a press on 90: it stays) or 6/2/8/10 (JI, a press on 120: it goes up to
 // 4/2/6/10); JJ is JI by a drag 180 to 120 in one move. G plans, the Scrolling block made 1/2/5/26 by hand and a Text block
 // that ends above its foot (Ga as added, 1/2/3/10; Gb and Gc at 2/2/4/10): it stays as 180 (a press; Gc a drag from 0)
-// takes the Scrolling block to 1/2/7/26. No Cmd+Z rows for G: the oracle's first gives 1/2/2/26 (task-b4fedc8255866002).
+// takes the Scrolling block to 1/2/7/26. No Cmd+Z rows for G: the oracle's first gives 1/2/2/26 (task-922e405a8986e82a).
 // JC (a drag 180 to 0 in one move) and JG (presses 90, 180, 0): the first Text block lands on the foot and the second goes up
 // by the first's move, not by the foot's. K1 and K2 (CAP-T12FALLZERO.json, R2; R1 read alike), as JG with the second Text
 // block in other columns (K1, placed at 8/14/10/20) or a third one under it (K2, 11/2/13/10): every block goes up by the
@@ -38,19 +38,20 @@
 // stays until the foot is above its top, then goes up with it, to 6/2/11/10.
 // E1 (CAP-T12SNUGFALL.json, R2; R1 read alike), at a 1100 window (rows 21.75 px, pitch 32.75): presses 180 down to 0 one
 // step at a time on the block as added, snug: a one-step fall moves the foot up by the line's fall, snapped to the pitch,
-// as a bigger fall does (150 leaves 1/2/6/26 for a line that needs 1/2/7/26). One Cmd+Z row: the next ones give back a
-// line that ran over with the rows refitted to it, which the desktop does not do yet (task-b4fedc8255866002).
+// as a bigger fall does (150 leaves 1/2/6/26 for a line that needs 1/2/7/26). Then each Cmd+Z until as built: one that
+// gives back a line that ran over refits the rows up to it (60's 92 px line at 1/2/5/26, 150's at 1/2/7/26).
 // S plans (CAP-T12SNUGSTEPS.json, R2; R1 read alike), at E1's 1100 window on the block as added: 180, then 180 down to 0
 // one step at a time by a drag one value at a time (S1) or six ArrowLeft keys 1.2 s apart (S2). Each step takes E1's
 // rows, by the foot rule: 1/2/6/26, 6, 6, 1/2/4/26, 4, 1/2/2/26, while held and after each key alike. S1's Cmd+Z takes
-// back the drag in one step; S2 has one Cmd+Z row, as E1 (task-b4fedc8255866002).
+// back the drag in one step; S2's each key, refitted as E1's.
 // C plans (CAP-T12HANDFOOT.json, R2; R1 read alike): L's one-step fall with the Text block starting between the new and the
 // old foot: on the new foot (C1, 11/2/13/10) it stays; on the old foot (C2, 12/2/14/10) it goes up with the foot, to
 // 11/2/13/10, and the section from 13 rows to 12.
 // D plans (CAP-T12DRAGKEPT.json, R2; R1 read alike): a drag that falls two steps or more in one move keeps a 2-row block's
 // rows as presses do (CAP-T12SHORT H): D1 150, 60, a drag 60 to 0 (1/2/3/26 stays, the Text block at 3/2/5/10); D2 the same
 // with a second Scrolling block (the phone stack turns, the second first, already while held); D3 150, a drag 150 to 60 to
-// 0. No Cmd+Z rows: a drag's gives back other areas. D2 and D3 have no 'open' row (noOpen): in the oracle's session the
+// 0. Each Cmd+Z until as built: back to 60 refits its 94 px line up to 1/2/4/26 (D2's second block stretched with it).
+// D2 and D3 have no 'open' row (noOpen): in the oracle's session the
 // Cmd+Z of the plan before them left Redo on there.
 // Y plans (CAP-T12PHONESHARE.json, R2; R1 read alike), in the phone view, built there: two Text blocks under the Scrolling
 // block, the first one row up (Y1, Y3, Y4: 2/2/4/10) or on the top row made 1/2/3/6 with the second at 5/6/7/10 (Y2). When
@@ -108,14 +109,14 @@ const PLANS = {
   A4: { pre: L('1/14/3/20'), wave: 180, steps: [0], z: 1, src: STEPS },
   B1: { pre: L('8/2/13/10'), wave: 180, steps: [['slow 180>0', [180, 150, 120, 90, 60, 30, 0]]], z: 1, src: STEPS },
   B2: { pre: L('8/2/13/10'), wave: 180, steps: [['keys', 'ArrowLeft', 6]], z: 6, src: STEPS },
-  E1: { pre: '', wave: 0, steps: [180, 150, 120, 90, 60, 30, 0], z: 1, src: SNUG, win: 1100 },
+  E1: { pre: '', wave: 0, steps: [180, 150, 120, 90, 60, 30, 0], z: 7, src: SNUG, win: 1100 },
   S1: { pre: '', wave: 0, steps: [180, ['slow 180>0', [180, 150, 120, 90, 60, 30, 0]]], z: 2, src: SNUGSTEPS, win: 1100 },
-  S2: { pre: '', wave: 0, steps: [180, ['keys', 'ArrowLeft', 6]], z: 1, src: SNUGSTEPS, win: 1100, redo: true },
+  S2: { pre: '', wave: 0, steps: [180, ['keys', 'ArrowLeft', 6]], z: 7, src: SNUGSTEPS, win: 1100, redo: true },
   C1: { pre: L('11/2/13/10'), wave: 180, steps: [150], z: 1, src: FOOT },
   C2: { pre: L('12/2/14/10'), wave: 180, steps: [150], z: 1, src: FOOT },
-  D1: { pre: '', wave: 0, steps: [150, 60, ['jump 60>0', [60, 0]]], z: 0, src: KEPT },
-  D2: { pre: '', wave: 0, steps: [150, 60, ['jump 60>0', [60, 0]]], z: 0, src: KEPT, second: 'Scrolling', noOpen: true },
-  D3: { pre: '', wave: 0, steps: [150, ['jump 150>60>0', [150, 60, 0]]], z: 0, src: KEPT, noOpen: true },
+  D1: { pre: '', wave: 0, steps: [150, 60, ['jump 60>0', [60, 0]]], z: 3, src: KEPT },
+  D2: { pre: '', wave: 0, steps: [150, 60, ['jump 60>0', [60, 0]]], z: 3, src: KEPT, second: 'Scrolling', noOpen: true },
+  D3: { pre: '', wave: 0, steps: [150, ['jump 150>60>0', [150, 60, 0]]], z: 2, src: KEPT, noOpen: true },
   // Y plans, in the phone view (CAP-T12PHONESHARE.json, R2; R1 read alike): the blocks under one that lands on the foot go up
   // by its move, as on the desktop.
   Y1: { pre: 'mobile>arr ArrowUp>', wave: 0, steps: [150, 0], z: 2, src: SHARE, phone: true },
