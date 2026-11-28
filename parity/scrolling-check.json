@@ -1,7 +1,7 @@
 {
  "check": "a new Scrolling block's Design rows and their undo",
- "pass": 1664,
- "total": 1664,
+ "pass": 1705,
+ "total": 1705,
  "results": [
   {
    "what": "Wave Intensity 150: area",
@@ -4712,6 +4712,10 @@
    "ok": true
   },
   {
+   "what": "Below As: place 0 1/2/4/26>open>150>0>180>go>z>z>z",
+   "ok": true
+  },
+  {
    "what": "Below Bs: place 1 1/2/3/10>place 0 1/2/5/10>open",
    "ok": true
   },
@@ -4729,6 +4733,10 @@
   },
   {
    "what": "Below Bs: place 1 1/2/3/10>place 0 1/2/5/10>open>180>0>go>z",
+   "ok": true
+  },
+  {
+   "what": "Below Bs: place 1 1/2/3/10>place 0 1/2/5/10>open>180>0>go>z>z",
    "ok": true
   },
   {
@@ -5300,6 +5308,10 @@
    "ok": true
   },
   {
+   "what": "Jump Ga: place 0 1/2/5/26>open>180>go>Z",
+   "ok": true
+  },
+  {
    "what": "Jump Gb: place 0 1/2/5/26>place 1 2/2/4/10>open",
    "ok": true
   },
@@ -5309,6 +5321,10 @@
   },
   {
    "what": "Jump Gb: place 0 1/2/5/26>place 1 2/2/4/10>open>180>go",
+   "ok": true
+  },
+  {
+   "what": "Jump Gb: place 0 1/2/5/26>place 1 2/2/4/10>open>180>go>Z",
    "ok": true
   },
   {
@@ -5345,6 +5361,10 @@
   },
   {
    "what": "Jump Gc: place 0 1/2/5/26>place 1 2/2/4/10>open>drag out 0>180>go",
+   "ok": true
+  },
+  {
+   "what": "Jump Gc: place 0 1/2/5/26>place 1 2/2/4/10>open>drag out 0>180>go>Z",
    "ok": true
   },
   {
@@ -6389,6 +6409,150 @@
   },
   {
    "what": "Jump D3: open>150>drag jump 150>60>0>go>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump X1: place 1 1/2/2/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump X1: place 1 1/2/2/10>open>150",
+   "ok": true
+  },
+  {
+   "what": "Jump X1: place 1 1/2/2/10>open>150>go",
+   "ok": true
+  },
+  {
+   "what": "Jump X1: place 1 1/2/2/10>open>150>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump X2: place 0 1/2/4/26>place 1 1/2/4/26>open",
+   "ok": true
+  },
+  {
+   "what": "Jump X2: place 0 1/2/4/26>place 1 1/2/4/26>open>150",
+   "ok": true
+  },
+  {
+   "what": "Jump X2: place 0 1/2/4/26>place 1 1/2/4/26>open>150>go",
+   "ok": true
+  },
+  {
+   "what": "Jump X2: place 0 1/2/4/26>place 1 1/2/4/26>open>150>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump X4: place 1 1/2/2/10>open>60>go>place 0 1/2/5/26>open",
+   "ok": true
+  },
+  {
+   "what": "Jump X4: place 1 1/2/2/10>open>60>go>place 0 1/2/5/26>open>180",
+   "ok": true
+  },
+  {
+   "what": "Jump X4: place 1 1/2/2/10>open>60>go>place 0 1/2/5/26>open>180>go",
+   "ok": true
+  },
+  {
+   "what": "Jump X4: place 1 1/2/2/10>open>60>go>place 0 1/2/5/26>open>180>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump X5: place 1 1/2/2/10>open>60>go>place 0 1/2/6/26>open",
+   "ok": true
+  },
+  {
+   "what": "Jump X5: place 1 1/2/2/10>open>60>go>place 0 1/2/6/26>open>180",
+   "ok": true
+  },
+  {
+   "what": "Jump X5: place 1 1/2/2/10>open>60>go>place 0 1/2/6/26>open>180>go",
+   "ok": true
+  },
+  {
+   "what": "Jump X5: place 1 1/2/2/10>open>60>go>place 0 1/2/6/26>open>180>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump X6: place 0 1/2/4/26>place 1 8/2/10/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump X6: place 0 1/2/4/26>place 1 8/2/10/10>open>150",
+   "ok": true
+  },
+  {
+   "what": "Jump X6: place 0 1/2/4/26>place 1 8/2/10/10>open>150>go",
+   "ok": true
+  },
+  {
+   "what": "Jump X6: place 0 1/2/4/26>place 1 8/2/10/10>open>150>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump Ya: place 1 1/2/2/10>open>60>go>place 0 1/2/5/26>place 0 1/2/4/26>open",
+   "ok": true
+  },
+  {
+   "what": "Jump Ya: place 1 1/2/2/10>open>60>go>place 0 1/2/5/26>place 0 1/2/4/26>open>180",
+   "ok": true
+  },
+  {
+   "what": "Jump Ya: place 1 1/2/2/10>open>60>go>place 0 1/2/5/26>place 0 1/2/4/26>open>180>go",
+   "ok": true
+  },
+  {
+   "what": "Jump Ya: place 1 1/2/2/10>open>60>go>place 0 1/2/5/26>place 0 1/2/4/26>open>180>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump Yb: place 1 1/2/2/10>open>120>go>place 0 1/2/8/26>open",
+   "ok": true
+  },
+  {
+   "what": "Jump Yb: place 1 1/2/2/10>open>120>go>place 0 1/2/8/26>open>180",
+   "ok": true
+  },
+  {
+   "what": "Jump Yb: place 1 1/2/2/10>open>120>go>place 0 1/2/8/26>open>180>go",
+   "ok": true
+  },
+  {
+   "what": "Jump Yb: place 1 1/2/2/10>open>120>go>place 0 1/2/8/26>open>180>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump Bb: place 0 1/2/5/26>open",
+   "ok": true
+  },
+  {
+   "what": "Jump Bb: place 0 1/2/5/26>open>150",
+   "ok": true
+  },
+  {
+   "what": "Jump Bb: place 0 1/2/5/26>open>150>go",
+   "ok": true
+  },
+  {
+   "what": "Jump Bb: place 0 1/2/5/26>open>150>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump Bd: place 0 1/2/4/26>open",
+   "ok": true
+  },
+  {
+   "what": "Jump Bd: place 0 1/2/4/26>open>150",
+   "ok": true
+  },
+  {
+   "what": "Jump Bd: place 0 1/2/4/26>open>150>go",
+   "ok": true
+  },
+  {
+   "what": "Jump Bd: place 0 1/2/4/26>open>150>go>Z",
    "ok": true
   },
   {
