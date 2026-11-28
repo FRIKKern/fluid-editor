@@ -54,6 +54,11 @@
 // stretched with it); D3's back to 150 finds a line that fits.
 // D2 and D3 have no 'open' row (noOpen): in the oracle's session the
 // Cmd+Z of the plan before them left Redo on there.
+// Na, Nb and Nd (CAP-T12NARROWFALL.json, R5, two rounds alike), at a 950 window (rows 18.78 px, pitch 29.78, under the
+// 30.6 where a one-step fall from a line over its rows could take the foot rule's other reading): from the block as added,
+// a fall of two steps or more leaves the line over its rows (Na 180 to 90: 1/2/5/26 for a 120 px line), and a one-step
+// fall from there keeps them (90 to 60, 1/2/5/26; Nb 180, 120, 90 at 1/2/6/26; Nd 150, 60, 30 at 1/2/4/26). Each Cmd+Z until
+// as built: the first refits the line that ran over up to its rows (Na 1/2/6/26), as at 1600 and 1100.
 // Y plans (CAP-T12PHONESHARE.json, R2; R1 read alike), in the phone view, built there: two Text blocks under the Scrolling
 // block, the first one row up (Y1, Y3, Y4: 2/2/4/10) or on the top row made 1/2/3/6 with the second at 5/6/7/10 (Y2). When
 // the fall takes the first onto the foot, the second goes up by its move, not by the foot's: Y1 and Y2 150 then 0, Y3 90,
@@ -67,6 +72,8 @@ const SNUG = runs('CAP-T12SNUGFALL');
 const SNUGSTEPS = runs('CAP-T12SNUGSTEPS');
 const SIZEUNDO = runs('CAP-T12SIZEUNDO');
 const FOOT = runs('CAP-T12HANDFOOT');
+// CAP-T12NARROWFALL's one session, R5, under R2's names.
+const NARROW = { reads: Object.fromEntries(Object.entries(JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12NARROWFALL.json', import.meta.url))).runs.R5.reads).map(([k, v]) => [k.replace(/^R5 /, 'R2 '), v])) };
 const JUMP = runs('CAP-T12DRAGJUMP'), GROW = runs('CAP-T12GROWSHORT'), ZERO = runs('CAP-T12FALLZERO'), KEYS = runs('CAP-T12RANGEKEYS'), SIZE = runs('CAP-T12SIZEFALL'), HAND = runs('CAP-T12HANDFALL'), KEPT = runs('CAP-T12DRAGKEPT'), SHARE = runs('CAP-T12PHONESHARE');
 const OUT = [90, 120, 150, 180];
 const R0 = [0, 30, 60, 90, 120, 150, 180];
@@ -118,6 +125,11 @@ const PLANS = {
   D1: { pre: '', wave: 0, steps: [150, 60, ['jump 60>0', [60, 0]]], z: 3, src: KEPT },
   D2: { pre: '', wave: 0, steps: [150, 60, ['jump 60>0', [60, 0]]], z: 3, src: KEPT, second: 'Scrolling', noOpen: true },
   D3: { pre: '', wave: 0, steps: [150, ['jump 150>60>0', [150, 60, 0]]], z: 2, src: KEPT, noOpen: true },
+  // Na, Nb, Nd (CAP-T12NARROWFALL.json) at a 950 window: a one-step fall from a line over its rows keeps them. Nb and Nd
+  // start with Redo on, as the oracle's 'open' read has it after the plan before them.
+  Na: { pre: '', wave: 0, steps: [180, 90, 60], z: 3, src: NARROW, win: 950 },
+  Nb: { pre: '', wave: 0, steps: [180, 120, 90], z: 3, src: NARROW, win: 950, redo: true },
+  Nd: { pre: '', wave: 0, steps: [150, 60, 30], z: 3, src: NARROW, win: 950, redo: true },
   // Y plans, in the phone view (CAP-T12PHONESHARE.json, R2; R1 read alike): the blocks under one that lands on the foot go up
   // by its move, as on the desktop.
   Y1: { pre: 'mobile>arr ArrowUp>', wave: 0, steps: [150, 0], z: 2, src: SHARE, phone: true },
