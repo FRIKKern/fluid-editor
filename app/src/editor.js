@@ -16,6 +16,7 @@ import { artSeg, artShuffled, clampArt } from './section-art-rows.js';
 import { linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
 import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps } from './phone-order.js';
 import { codeLines, gutterWidth } from './code-look.js';
+import { tabArrows } from './tab-keys.js';
 import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
 import { mdWrap, mdLines as mdLinesEdit, mdHeading, mdState, mdEnter, mdBackspace, mdLinkIn, mdSetLink, mdAddDefinition, mdChangeLink, mdRemoveLink } from './markdown-edit.js';
 import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, blockPanelPosition, CODE_PANEL_WIDTH, codeModalHtml, mdModalHtml, mdLinkSummaryHtml, linkBoxHtml, shapePickerHtml, shapeColorHtml, mapStylesHtml, DESIGN_FIELDS, designText, designRange, PAD_PCT, linkPopoverHtml, linkPopoverPosition, pinPopoverHtml, pinRangeValue , blendValue } from './block-panel.js';
@@ -6213,7 +6214,8 @@ function onSectionClick(e) {
   e.stopImmediatePropagation();
   const s = S(secSid());
   const { sact: act, v } = btn.dataset;
-  if (act === 'tab') { sectionTab = v; customGap = false; secView = null; secMore = {}; filterOpen = tipOpen = false; renderPanel(); if (editSid) renderSectionPanel(); return; }
+  // A press keeps the focus on the tab it opened, through the redraw, as the block panel's (CAP-T12SECTABS.json).
+  if (act === 'tab') { const had = sectionPanel.contains(btn); sectionTab = v; customGap = false; secView = null; secMore = {}; filterOpen = tipOpen = false; renderPanel(); if (editSid) renderSectionPanel(); if (had) sectionPanel.querySelector(`[data-sact="tab"][data-v="${v}"]`)?.focus(); return; }
   const redraw = () => { renderPanel(); if (editSid) renderSectionPanel(); };
   if (act === 'view') { secView = v || null; secMore = {}; const n = sectionPanel; n.scrollTop = 0; redraw(); n.scrollTop = 0; return; }
   if (act === 'filterOpen') { filterOpen = !filterOpen; redraw(); return; }
@@ -6392,6 +6394,8 @@ const secSid = () => editSid || sel?.sid || null;
 panel.addEventListener('click', onSectionClick, true);
 panel.addEventListener('change', onSectionChange);
 sectionPanel.addEventListener('click', onSectionClick, true);
+// Only Edit Section's open tab is a Tab stop (tabindex 0, the others -1), and arrow keys move between them (tab-keys.js).
+tabArrows(sectionPanel, '[data-sact="tab"]');
 sectionPanel.addEventListener('change', onSectionChange);
 sectionPanel.addEventListener('change', async (e) => {
   const input = e.target.closest('input[data-art-image]');

@@ -1,0 +1,1249 @@
+{
+ "item": "CAP-T12SIZEUNDO",
+ "oracle": "/blocks-probe",
+ "capturedAt": "2026-11-28",
+ "engine": "chrome",
+ "question": "T12 (task-8461bc4b4e50afb7): on the desktop, is a press on Text Size Medium its own undo step, right after a Wave Intensity press? Cmd+Z right after Medium: does it give back only the size (the 30 line and the rows it had), or the Wave step too, or nothing? On Blocks Probe, one new section with a new Scrolling block and a Text block added after it (desktop 1/2/3/26 and 1/2/3/10). Then 'open' (select the Scrolling block, Edit, Design), a press on Wave Intensity at 30, a press on Medium text size, a read after each, 'go' (Escape and a press on the page), and Cmd+Z until as built. R1 and R2 are two sessions (R1a, R2a, probe-z.mjs, plan N7, a 1600 window; read by oracleZ). Exit without saving each time.",
+ "visited": "Blocks Probe",
+ "readsAre": "As CAP-T12DRAGFALL: layout of the Scrolling block and every block in its section (me: the Scrolling block; line: its drawing's height; sel: selected; kind; desktop and phone areas, top in the section and height), the section rows in the view shown, the Scrolling block's height, line (marquee and svg: top in the block and height), Undo and Redo, the panel's ranges; 'wave' is the panel's Wave Intensity value. 'inputs' holds each drag's quick reads (states: [name, { t: the page's clock, L: the layout as in reads, st: value, focus (isRange: the range has it), Undo/Redo, selected blocks, lines }]) and its events by the page's clock from the first (log: type, ms, the range's value). The read's name is the run, the plan, and the steps in order, '>' between them ('Z' is Cmd+Z, skipped when the section is back as built).",
+ "answer": [
+  "30 keeps the block at 1/2/3/26 (its line 34 to 64 px, the section 8 rows). Medium takes the line to 123 px and the block to 1/2/5/26; the Text block (1/2/3/10) goes under its foot to 3/2/5/10 and the section to 10 rows. 'go' keeps it all.",
+  "The first Cmd+Z after Medium gives back the size alone: the 64 px line (Wave 30 kept), 1/2/3/26, the Text block at 1/2/3/10, the section 8 rows, Undo and Redo both on. So Medium is its own undo step, apart from the Wave press before it. The phone areas stay (1/2/3/10 and 3/2/5/10) in every read.",
+  "R1 and R2 read alike in every read (areas, rows, line, Undo and Redo, the panel's value).",
+  "Not read: the next Cmd+Z (the probe stops once the areas are as built), a Text Size press with no Wave press before it, a Small press, the phone view."
+ ],
+ "runs": {
+  "R1": {
+   "sessions": [
+    {
+     "file": "R1a.json",
+     "ok": true,
+     "startedAt": "2026-11-28T09:17:22.269Z",
+     "sectionsBefore": 0,
+     "frameWidth": 1600,
+     "dirty": true,
+     "exitSteps": [
+      "top Exit",
+      "dialog Exit"
+     ]
+    }
+   ],
+   "log": [
+    "N7 added Scrolling yui_3_17_2_1_1795857436225_1461",
+    "N7 added Text yui_3_17_2_1_1795857436225_1755",
+    "read R1 C1 default",
+    "read R1 C2 default",
+    "read R1 N7 default",
+    "read R1 A1 default",
+    "read R1 A2 default",
+    "pressed Edit",
+    "pressed Design",
+    "read R1 C1 open",
+    "wave press 179",
+    "read R1 C1 open>180",
+    "read R1 C1 open>180>go",
+    "read R1 C1 open>180>go>place 0 1/2/12/26",
+    "read R1 C1 open>180>go>place 0 1/2/12/26>place 1 11/2/13/10",
+    "pressed Edit",
+    "pressed Design",
+    "read R1 C1 open>180>go>place 0 1/2/12/26>place 1 11/2/13/10>open",
+    "wave press 150",
+    "read R1 C1 open>180>go>place 0 1/2/12/26>place 1 11/2/13/10>open>150",
+    "read R1 C1 open>180>go>place 0 1/2/12/26>place 1 11/2/13/10>open>150>go",
+    "Cmd+Z",
+    "read R1 C1 open>180>go>place 0 1/2/12/26>place 1 11/2/13/10>open>150>go>Z",
+    "Cmd+Z",
+    "read R1 C1 open>180>go>place 0 1/2/12/26>place 1 11/2/13/10>open>150>go>Z>Z",
+    "pressed Edit",
+    "pressed Design",
+    "read R1 C2 open",
+    "wave press 179",
+    "read R1 C2 open>180",
+    "read R1 C2 open>180>go",
+    "read R1 C2 open>180>go>place 0 1/2/12/26",
+    "read R1 C2 open>180>go>place 0 1/2/12/26>place 1 12/2/14/10",
+    "pressed Edit",
+    "pressed Design",
+    "read R1 C2 open>180>go>place 0 1/2/12/26>place 1 12/2/14/10>open",
+    "wave press 150",
+    "read R1 C2 open>180>go>place 0 1/2/12/26>place 1 12/2/14/10>open>150",
+    "read R1 C2 open>180>go>place 0 1/2/12/26>place 1 12/2/14/10>open>150>go",
+    "Cmd+Z",
+    "read R1 C2 open>180>go>place 0 1/2/12/26>place 1 12/2/14/10>open>150>go>Z",
+    "Cmd+Z",
+    "read R1 C2 open>180>go>place 0 1/2/12/26>place 1 12/2/14/10>open>150>go>Z>Z",
+    "pressed Edit",
+    "pressed Design",
+    "read R1 N7 open",
+    "wave press 30",
+    "read R1 N7 open>30",
+    "pressed Medium text size",
+    "read R1 N7 open>30>Medium text size",
+    "read R1 N7 open>30>Medium text size>go",
+    "Cmd+Z",
+    "read R1 N7 open>30>Medium text size>go>Z",
+    "N7 Z skipped: as built",
+    "N7 Z skipped: as built",
+    "pressed Edit",
+    "pressed Design",
+    "read R1 A1 open",
+    "wave press 179",
+    "read R1 A1 open>180",
+    "read R1 A1 open>180>go",
+    "read R1 A1 open>180>go>place 0 1/2/12/26",
+    "read R1 A1 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20",
+    "pressed Edit",
+    "pressed Design",
+    "read R1 A1 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open",
+    "rdrag 180>150>120>90>60>30>0 gap 300 each 80 end 80,400,1200",
+    "read R1 A1 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open>drag slow 180>0",
+    "read R1 A1 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open>drag slow 180>0>go",
+    "Cmd+Z",
+    "read R1 A1 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open>drag slow 180>0>go>Z",
+    "Cmd+Z",
+    "read R1 A1 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open>drag slow 180>0>go>Z>Z",
+    "pressed Edit",
+    "pressed Design",
+    "read R1 A2 open",
+    "wave press 179",
+    "read R1 A2 open>180",
+    "read R1 A2 open>180>go",
+    "read R1 A2 open>180>go>place 0 1/2/12/26",
+    "read R1 A2 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20",
+    "pressed Edit",
+    "pressed Design",
+    "read R1 A2 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open",
+    "akeysL ArrowLeft x6 gap 1200",
+    "read R1 A2 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open>ArrowLeft x6 1200",
+    "read R1 A2 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open>ArrowLeft x6 1200>go",
+    "Cmd+Z",
+    "read R1 A2 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open>ArrowLeft x6 1200>go>Z",
+    "Cmd+Z",
+    "read R1 A2 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open>ArrowLeft x6 1200>go>Z>Z",
+    "Cmd+Z",
+    "read R1 A2 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open>ArrowLeft x6 1200>go>Z>Z>Z",
+    "Cmd+Z",
+    "read R1 A2 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open>ArrowLeft x6 1200>go>Z>Z>Z>Z",
+    "Cmd+Z",
+    "read R1 A2 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open>ArrowLeft x6 1200>go>Z>Z>Z>Z>Z",
+    "Cmd+Z",
+    "read R1 A2 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open>ArrowLeft x6 1200>go>Z>Z>Z>Z>Z>Z",
+    "Cmd+Z",
+    "read R1 A2 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open>ArrowLeft x6 1200>go>Z>Z>Z>Z>Z>Z>Z"
+   ],
+   "reads": {
+    "R1 N7 default": {
+     "layout": {
+      "desktop": "1/2/3/26",
+      "phone": "1/2/3/10",
+      "rows": 8,
+      "rowSizes": "30.0938px",
+      "block": 71.2,
+      "marquee": [
+       18.6,
+       34
+      ],
+      "svg": [
+       22,
+       34
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 34,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/3/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 71.2
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "3/2/5/10",
+        "top": 0,
+        "height": 71.2
+       }
+      ]
+     }
+    },
+    "R1 N7 open": {
+     "layout": {
+      "desktop": "1/2/3/26",
+      "phone": "1/2/3/10",
+      "rows": 8,
+      "rowSizes": "30.0938px",
+      "block": 71.2,
+      "marquee": [
+       18.6,
+       34
+      ],
+      "svg": [
+       22,
+       34
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       true
+      ],
+      "ctl": [
+       [
+        "Animation",
+        null,
+        "css-1jjp8vb"
+       ],
+       [
+        "Small text size",
+        "true",
+        "css-9fjdvf"
+       ],
+       [
+        "Medium text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Large text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Animation direction left",
+        "true",
+        "css-99x3cu"
+       ],
+       [
+        "Animation direction right",
+        "false",
+        "css-10k8qz2"
+       ],
+       [
+        "Animation speed 0.5x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Animation speed 1x",
+        "true",
+        "css-1cl6kun"
+       ],
+       [
+        "Animation speed 2x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Pause on hover",
+        false,
+        "css-1h34l1u"
+       ],
+       [
+        "Fade edges",
+        false,
+        "css-1h34l1u"
+       ]
+      ],
+      "ranges": [
+       [
+        "Wave Intensity",
+        "0"
+       ],
+       [
+        "Item Spacing",
+        "0.5"
+       ]
+      ],
+      "all": [
+       {
+        "me": true,
+        "line": 34,
+        "sel": true,
+        "kind": "scrolling",
+        "desktop": "1/2/3/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 71.2
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "3/2/5/10",
+        "top": 0,
+        "height": 71.2
+       }
+      ]
+     },
+     "wave": [
+      "0",
+      ""
+     ]
+    },
+    "R1 N7 open>30": {
+     "layout": {
+      "desktop": "1/2/3/26",
+      "phone": "1/2/3/10",
+      "rows": 8,
+      "rowSizes": "30.0938px",
+      "block": 71.2,
+      "marquee": [
+       3.6,
+       64
+      ],
+      "svg": [
+       7,
+       64
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [
+       [
+        "Animation",
+        null,
+        "css-1jjp8vb"
+       ],
+       [
+        "Small text size",
+        "true",
+        "css-9fjdvf"
+       ],
+       [
+        "Medium text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Large text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Animation direction left",
+        "true",
+        "css-99x3cu"
+       ],
+       [
+        "Animation direction right",
+        "false",
+        "css-10k8qz2"
+       ],
+       [
+        "Animation speed 0.5x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Animation speed 1x",
+        "true",
+        "css-1cl6kun"
+       ],
+       [
+        "Animation speed 2x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Pause on hover",
+        false,
+        "css-1h34l1u"
+       ],
+       [
+        "Fade edges",
+        false,
+        "css-1h34l1u"
+       ]
+      ],
+      "ranges": [
+       [
+        "Wave Intensity",
+        "30"
+       ],
+       [
+        "Item Spacing",
+        "0.5"
+       ]
+      ],
+      "all": [
+       {
+        "me": true,
+        "line": 64,
+        "sel": true,
+        "kind": "scrolling",
+        "desktop": "1/2/3/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 71.2
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "3/2/5/10",
+        "top": 0,
+        "height": 71.2
+       }
+      ]
+     },
+     "wave": [
+      "30",
+      ""
+     ]
+    },
+    "R1 N7 open>30>Medium text size": {
+     "layout": {
+      "desktop": "1/2/5/26",
+      "phone": "1/2/3/10",
+      "rows": 10,
+      "rowSizes": "30.0938px",
+      "block": 153.4,
+      "marquee": [
+       15.2,
+       123
+      ],
+      "svg": [
+       24.5,
+       123
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [
+       [
+        "Animation",
+        null,
+        "css-1jjp8vb"
+       ],
+       [
+        "Small text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Medium text size",
+        "true",
+        "css-9fjdvf"
+       ],
+       [
+        "Large text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Animation direction left",
+        "true",
+        "css-99x3cu"
+       ],
+       [
+        "Animation direction right",
+        "false",
+        "css-10k8qz2"
+       ],
+       [
+        "Animation speed 0.5x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Animation speed 1x",
+        "true",
+        "css-1cl6kun"
+       ],
+       [
+        "Animation speed 2x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Pause on hover",
+        false,
+        "css-1h34l1u"
+       ],
+       [
+        "Fade edges",
+        false,
+        "css-1h34l1u"
+       ]
+      ],
+      "ranges": [
+       [
+        "Wave Intensity",
+        "30"
+       ],
+       [
+        "Item Spacing",
+        "0.5"
+       ]
+      ],
+      "all": [
+       {
+        "me": true,
+        "line": 123,
+        "sel": true,
+        "kind": "scrolling",
+        "desktop": "1/2/5/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 153.4
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "3/2/5/10",
+        "phone": "3/2/5/10",
+        "top": 82.2,
+        "height": 71.2
+       }
+      ]
+     },
+     "wave": [
+      "30",
+      ""
+     ]
+    },
+    "R1 N7 open>30>Medium text size>go": {
+     "layout": {
+      "desktop": "1/2/5/26",
+      "phone": "1/2/3/10",
+      "rows": 10,
+      "rowSizes": "30.0938px",
+      "block": 153.4,
+      "marquee": [
+       15.2,
+       123
+      ],
+      "svg": [
+       24.5,
+       123
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 123,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/5/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 153.4
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "3/2/5/10",
+        "phone": "3/2/5/10",
+        "top": 82.2,
+        "height": 71.2
+       }
+      ]
+     }
+    },
+    "R1 N7 open>30>Medium text size>go>Z": {
+     "layout": {
+      "desktop": "1/2/3/26",
+      "phone": "1/2/3/10",
+      "rows": 8,
+      "rowSizes": "30.0938px",
+      "block": 71.2,
+      "marquee": [
+       3.6,
+       64
+      ],
+      "svg": [
+       7,
+       64
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       true
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 64,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/3/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 71.2
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "3/2/5/10",
+        "top": 0,
+        "height": 71.2
+       }
+      ]
+     }
+    }
+   }
+  },
+  "R2": {
+   "sessions": [
+    {
+     "file": "R2a.json",
+     "ok": true,
+     "startedAt": "2026-11-28T09:31:02.383Z",
+     "sectionsBefore": 0,
+     "frameWidth": 1600,
+     "dirty": true,
+     "exitSteps": [
+      "top Exit",
+      "dialog Exit"
+     ]
+    }
+   ],
+   "log": [
+    "N7 added Scrolling yui_3_17_2_1_1795858256560_1461",
+    "N7 added Text yui_3_17_2_1_1795858256560_1755",
+    "read R2 C1 default",
+    "read R2 C2 default",
+    "read R2 N7 default",
+    "read R2 A1 default",
+    "read R2 A2 default",
+    "pressed Edit",
+    "pressed Design",
+    "read R2 C1 open",
+    "wave press 179",
+    "read R2 C1 open>180",
+    "read R2 C1 open>180>go",
+    "read R2 C1 open>180>go>place 0 1/2/12/26",
+    "read R2 C1 open>180>go>place 0 1/2/12/26>place 1 11/2/13/10",
+    "pressed Edit",
+    "pressed Design",
+    "read R2 C1 open>180>go>place 0 1/2/12/26>place 1 11/2/13/10>open",
+    "wave press 150",
+    "read R2 C1 open>180>go>place 0 1/2/12/26>place 1 11/2/13/10>open>150",
+    "read R2 C1 open>180>go>place 0 1/2/12/26>place 1 11/2/13/10>open>150>go",
+    "Cmd+Z",
+    "read R2 C1 open>180>go>place 0 1/2/12/26>place 1 11/2/13/10>open>150>go>Z",
+    "Cmd+Z",
+    "read R2 C1 open>180>go>place 0 1/2/12/26>place 1 11/2/13/10>open>150>go>Z>Z",
+    "pressed Edit",
+    "pressed Design",
+    "read R2 C2 open",
+    "wave press 179",
+    "read R2 C2 open>180",
+    "read R2 C2 open>180>go",
+    "read R2 C2 open>180>go>place 0 1/2/12/26",
+    "read R2 C2 open>180>go>place 0 1/2/12/26>place 1 12/2/14/10",
+    "pressed Edit",
+    "pressed Design",
+    "read R2 C2 open>180>go>place 0 1/2/12/26>place 1 12/2/14/10>open",
+    "wave press 150",
+    "read R2 C2 open>180>go>place 0 1/2/12/26>place 1 12/2/14/10>open>150",
+    "read R2 C2 open>180>go>place 0 1/2/12/26>place 1 12/2/14/10>open>150>go",
+    "Cmd+Z",
+    "read R2 C2 open>180>go>place 0 1/2/12/26>place 1 12/2/14/10>open>150>go>Z",
+    "Cmd+Z",
+    "read R2 C2 open>180>go>place 0 1/2/12/26>place 1 12/2/14/10>open>150>go>Z>Z",
+    "pressed Edit",
+    "pressed Design",
+    "read R2 N7 open",
+    "wave press 30",
+    "read R2 N7 open>30",
+    "pressed Medium text size",
+    "read R2 N7 open>30>Medium text size",
+    "read R2 N7 open>30>Medium text size>go",
+    "Cmd+Z",
+    "read R2 N7 open>30>Medium text size>go>Z",
+    "N7 Z skipped: as built",
+    "N7 Z skipped: as built",
+    "pressed Edit",
+    "pressed Design",
+    "read R2 A1 open",
+    "wave press 179",
+    "read R2 A1 open>180",
+    "read R2 A1 open>180>go",
+    "read R2 A1 open>180>go>place 0 1/2/12/26",
+    "read R2 A1 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20",
+    "pressed Edit",
+    "pressed Design",
+    "read R2 A1 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open",
+    "rdrag 180>150>120>90>60>30>0 gap 300 each 80 end 80,400,1200",
+    "read R2 A1 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open>drag slow 180>0",
+    "read R2 A1 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open>drag slow 180>0>go",
+    "Cmd+Z",
+    "read R2 A1 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open>drag slow 180>0>go>Z",
+    "Cmd+Z",
+    "read R2 A1 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open>drag slow 180>0>go>Z>Z",
+    "pressed Edit",
+    "pressed Design",
+    "read R2 A2 open",
+    "wave press 179",
+    "read R2 A2 open>180",
+    "read R2 A2 open>180>go",
+    "read R2 A2 open>180>go>place 0 1/2/12/26",
+    "read R2 A2 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20",
+    "pressed Edit",
+    "pressed Design",
+    "read R2 A2 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open",
+    "akeysL ArrowLeft x6 gap 1200",
+    "read R2 A2 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open>ArrowLeft x6 1200",
+    "read R2 A2 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open>ArrowLeft x6 1200>go",
+    "Cmd+Z",
+    "read R2 A2 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open>ArrowLeft x6 1200>go>Z",
+    "Cmd+Z",
+    "read R2 A2 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open>ArrowLeft x6 1200>go>Z>Z",
+    "Cmd+Z",
+    "read R2 A2 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open>ArrowLeft x6 1200>go>Z>Z>Z",
+    "Cmd+Z",
+    "read R2 A2 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open>ArrowLeft x6 1200>go>Z>Z>Z>Z",
+    "Cmd+Z",
+    "read R2 A2 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open>ArrowLeft x6 1200>go>Z>Z>Z>Z>Z",
+    "Cmd+Z",
+    "read R2 A2 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open>ArrowLeft x6 1200>go>Z>Z>Z>Z>Z>Z",
+    "Cmd+Z",
+    "read R2 A2 open>180>go>place 0 1/2/12/26>place 1 1/14/3/20>open>ArrowLeft x6 1200>go>Z>Z>Z>Z>Z>Z>Z"
+   ],
+   "reads": {
+    "R2 N7 default": {
+     "layout": {
+      "desktop": "1/2/3/26",
+      "phone": "1/2/3/10",
+      "rows": 8,
+      "rowSizes": "30.0938px",
+      "block": 71.2,
+      "marquee": [
+       18.6,
+       34
+      ],
+      "svg": [
+       22,
+       34
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 34,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/3/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 71.2
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "3/2/5/10",
+        "top": 0,
+        "height": 71.2
+       }
+      ]
+     }
+    },
+    "R2 N7 open": {
+     "layout": {
+      "desktop": "1/2/3/26",
+      "phone": "1/2/3/10",
+      "rows": 8,
+      "rowSizes": "30.0938px",
+      "block": 71.2,
+      "marquee": [
+       18.6,
+       34
+      ],
+      "svg": [
+       22,
+       34
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       true
+      ],
+      "ctl": [
+       [
+        "Animation",
+        null,
+        "css-1jjp8vb"
+       ],
+       [
+        "Small text size",
+        "true",
+        "css-9fjdvf"
+       ],
+       [
+        "Medium text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Large text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Animation direction left",
+        "true",
+        "css-99x3cu"
+       ],
+       [
+        "Animation direction right",
+        "false",
+        "css-10k8qz2"
+       ],
+       [
+        "Animation speed 0.5x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Animation speed 1x",
+        "true",
+        "css-1cl6kun"
+       ],
+       [
+        "Animation speed 2x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Pause on hover",
+        false,
+        "css-1h34l1u"
+       ],
+       [
+        "Fade edges",
+        false,
+        "css-1h34l1u"
+       ]
+      ],
+      "ranges": [
+       [
+        "Wave Intensity",
+        "0"
+       ],
+       [
+        "Item Spacing",
+        "0.5"
+       ]
+      ],
+      "all": [
+       {
+        "me": true,
+        "line": 34,
+        "sel": true,
+        "kind": "scrolling",
+        "desktop": "1/2/3/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 71.2
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "3/2/5/10",
+        "top": 0,
+        "height": 71.2
+       }
+      ]
+     },
+     "wave": [
+      "0",
+      ""
+     ]
+    },
+    "R2 N7 open>30": {
+     "layout": {
+      "desktop": "1/2/3/26",
+      "phone": "1/2/3/10",
+      "rows": 8,
+      "rowSizes": "30.0938px",
+      "block": 71.2,
+      "marquee": [
+       3.6,
+       64
+      ],
+      "svg": [
+       7,
+       64
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [
+       [
+        "Animation",
+        null,
+        "css-1jjp8vb"
+       ],
+       [
+        "Small text size",
+        "true",
+        "css-9fjdvf"
+       ],
+       [
+        "Medium text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Large text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Animation direction left",
+        "true",
+        "css-99x3cu"
+       ],
+       [
+        "Animation direction right",
+        "false",
+        "css-10k8qz2"
+       ],
+       [
+        "Animation speed 0.5x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Animation speed 1x",
+        "true",
+        "css-1cl6kun"
+       ],
+       [
+        "Animation speed 2x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Pause on hover",
+        false,
+        "css-1h34l1u"
+       ],
+       [
+        "Fade edges",
+        false,
+        "css-1h34l1u"
+       ]
+      ],
+      "ranges": [
+       [
+        "Wave Intensity",
+        "30"
+       ],
+       [
+        "Item Spacing",
+        "0.5"
+       ]
+      ],
+      "all": [
+       {
+        "me": true,
+        "line": 64,
+        "sel": true,
+        "kind": "scrolling",
+        "desktop": "1/2/3/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 71.2
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "3/2/5/10",
+        "top": 0,
+        "height": 71.2
+       }
+      ]
+     },
+     "wave": [
+      "30",
+      ""
+     ]
+    },
+    "R2 N7 open>30>Medium text size": {
+     "layout": {
+      "desktop": "1/2/5/26",
+      "phone": "1/2/3/10",
+      "rows": 10,
+      "rowSizes": "30.0938px",
+      "block": 153.4,
+      "marquee": [
+       15.2,
+       123
+      ],
+      "svg": [
+       24.5,
+       123
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [
+       [
+        "Animation",
+        null,
+        "css-1jjp8vb"
+       ],
+       [
+        "Small text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Medium text size",
+        "true",
+        "css-9fjdvf"
+       ],
+       [
+        "Large text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Animation direction left",
+        "true",
+        "css-99x3cu"
+       ],
+       [
+        "Animation direction right",
+        "false",
+        "css-10k8qz2"
+       ],
+       [
+        "Animation speed 0.5x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Animation speed 1x",
+        "true",
+        "css-1cl6kun"
+       ],
+       [
+        "Animation speed 2x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Pause on hover",
+        false,
+        "css-1h34l1u"
+       ],
+       [
+        "Fade edges",
+        false,
+        "css-1h34l1u"
+       ]
+      ],
+      "ranges": [
+       [
+        "Wave Intensity",
+        "30"
+       ],
+       [
+        "Item Spacing",
+        "0.5"
+       ]
+      ],
+      "all": [
+       {
+        "me": true,
+        "line": 123,
+        "sel": true,
+        "kind": "scrolling",
+        "desktop": "1/2/5/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 153.4
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "3/2/5/10",
+        "phone": "3/2/5/10",
+        "top": 82.2,
+        "height": 71.2
+       }
+      ]
+     },
+     "wave": [
+      "30",
+      ""
+     ]
+    },
+    "R2 N7 open>30>Medium text size>go": {
+     "layout": {
+      "desktop": "1/2/5/26",
+      "phone": "1/2/3/10",
+      "rows": 10,
+      "rowSizes": "30.0938px",
+      "block": 153.4,
+      "marquee": [
+       15.2,
+       123
+      ],
+      "svg": [
+       24.5,
+       123
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 123,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/5/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 153.4
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "3/2/5/10",
+        "phone": "3/2/5/10",
+        "top": 82.2,
+        "height": 71.2
+       }
+      ]
+     }
+    },
+    "R2 N7 open>30>Medium text size>go>Z": {
+     "layout": {
+      "desktop": "1/2/3/26",
+      "phone": "1/2/3/10",
+      "rows": 8,
+      "rowSizes": "30.0938px",
+      "block": 71.2,
+      "marquee": [
+       3.6,
+       64
+      ],
+      "svg": [
+       7,
+       64
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       true
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 64,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/3/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 71.2
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "3/2/5/10",
+        "top": 0,
+        "height": 71.2
+       }
+      ]
+     }
+    }
+   }
+  }
+ }
+}
