@@ -61,8 +61,10 @@ export const PLANS = [
   // CAP-T12SHORT A and B (task-1da13692169f8f73; R1 read alike): a block on the top row and columns that ends above the
   // Scrolling block's foot stays as it grows. As: a second Scrolling block on 1/2/3/26, the first made 1/2/4/26; 150 leaves it,
   // 0 takes the first to 1/2/2/26, and 180 then stretches it, now the longer, to 1/2/8/26. Bs: a Text block on 1/2/3/10, the
-  // Scrolling block made 1/2/5/10; 180 and 0 leave it.
-  ['As', 'desktop', 'place 0 1/2/4/26>', 'Scrolling', [150, 0, 180], 2], ['Bs', 'desktop', 'place 1 1/2/3/10>place 0 1/2/5/10>', 'Text', [180, 0], 1],
+  // Scrolling block made 1/2/5/10; 180 and 0 leave it. The Cmd+Z that takes back the growth from the rows made by hand (As's
+  // third, back before 150; Bs's second, back before 180) gives 1/2/2/26 and 1/2/2/10, the fall rule from the stored rows
+  // (CAP-T12HANDUNDO.json, task-922e405a8986e82a).
+  ['As', 'desktop', 'place 0 1/2/4/26>', 'Scrolling', [150, 0, 180], 3], ['Bs', 'desktop', 'place 1 1/2/3/10>place 0 1/2/5/10>', 'Text', [180, 0], 2],
   // CAP-T12SHORT D (R2, R1 alike; task-ec9304ac83796f57): two Scrolling blocks as added, on the desktop; each step sets the
   // phone stack from the desktop as it was before it. Ds: 150, Medium, Small (from both on 1/2/8/26: kept), Large (from the
   // first's 1/2/6/26 inside the second's 1/2/8/26: the second first).

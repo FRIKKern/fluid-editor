@@ -14,7 +14,7 @@
 // the first Text block placed at 3/2/5/10 (JH, a press on 90: it stays) or 6/2/8/10 (JI, a press on 120: it goes up to
 // 4/2/6/10); JJ is JI by a drag 180 to 120 in one move. G plans, the Scrolling block made 1/2/5/26 by hand and a Text block
 // that ends above its foot (Ga as added, 1/2/3/10; Gb and Gc at 2/2/4/10): it stays as 180 (a press; Gc a drag from 0)
-// takes the Scrolling block to 1/2/7/26. No Cmd+Z rows for G: the oracle's first gives 1/2/2/26 (task-922e405a8986e82a).
+// takes the Scrolling block to 1/2/7/26; the Cmd+Z gives 1/2/2/26, the fall rule from the rows made by hand (X plans).
 // JC (a drag 180 to 0 in one move) and JG (presses 90, 180, 0): the first Text block lands on the foot and the second goes up
 // by the first's move, not by the foot's. K1 and K2 (CAP-T12FALLZERO.json, R2; R1 read alike), as JG with the second Text
 // block in other columns (K1, placed at 8/14/10/20) or a third one under it (K2, 11/2/13/10): every block goes up by the
@@ -54,6 +54,13 @@
 // stretched with it); D3's back to 150 finds a line that fits.
 // D2 and D3 have no 'open' row (noOpen): in the oracle's session the
 // Cmd+Z of the plan before them left Redo on there.
+// X, Ya, Yb, Bb and Bd plans (CAP-T12HANDUNDO.json, R2; R1 read X alike, R2 read Ya and Yb twice; Bb and Bd from R3, read
+// twice there): a desktop Cmd+Z that takes back a Wave growth on a block made taller by hand takes the fall rule from the
+// stored rows: its foot goes up by the line's fall, snapped down to the pitch. X1 as added (the Text block made 1/2/2/10)
+// keeps 1/2/3/26 after 150; X2 (both Scrolling blocks made 1/2/4/26) and X6 (a Text block at 8/2/10/10) 1/2/2/26 after
+// 150, X2's second block staying 1/2/4/26 and X6's Text block going up to 6/2/8/10; X4 and X5 (60, made 1/2/5/26 or
+// 1/2/6/26) 1/2/2/26 after 180, the 94 px line running over; Ya (60, made back to 1/2/4/26) keeps it; Yb (120, made
+// 1/2/8/26) 1/2/6/26; Bb (made 1/2/5/26, a second Scrolling block) and Bd (made 1/2/4/26, a Text block) 1/2/2/26.
 // Y plans (CAP-T12PHONESHARE.json, R2; R1 read alike), in the phone view, built there: two Text blocks under the Scrolling
 // block, the first one row up (Y1, Y3, Y4: 2/2/4/10) or on the top row made 1/2/3/6 with the second at 5/6/7/10 (Y2). When
 // the fall takes the first onto the foot, the second goes up by its move, not by the foot's: Y1 and Y2 150 then 0, Y3 90,
@@ -67,6 +74,8 @@ const SNUG = runs('CAP-T12SNUGFALL');
 const SNUGSTEPS = runs('CAP-T12SNUGSTEPS');
 const SIZEUNDO = runs('CAP-T12SIZEUNDO');
 const FOOT = runs('CAP-T12HANDFOOT');
+// CAP-T12HANDUNDO's R2, with R3's Bb and Bd under R2's names.
+const UNDO = (() => { const r = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12HANDUNDO.json', import.meta.url))).runs; return { reads: { ...r.R2.reads, ...Object.fromEntries(Object.entries(r.R3.reads).filter(([k]) => /^R3 B[bd] /.test(k)).map(([k, v]) => [k.replace(/^R3 /, 'R2 '), v])) } }; })();
 const JUMP = runs('CAP-T12DRAGJUMP'), GROW = runs('CAP-T12GROWSHORT'), ZERO = runs('CAP-T12FALLZERO'), KEYS = runs('CAP-T12RANGEKEYS'), SIZE = runs('CAP-T12SIZEFALL'), HAND = runs('CAP-T12HANDFALL'), KEPT = runs('CAP-T12DRAGKEPT'), SHARE = runs('CAP-T12PHONESHARE');
 const OUT = [90, 120, 150, 180];
 const R0 = [0, 30, 60, 90, 120, 150, 180];
@@ -86,9 +95,9 @@ const PLANS = {
   JH: { pre: `${J}open>180>go>place 1 3/2/5/10>`, wave: 180, steps: [90], z: 1 },
   JI: { pre: `${J}open>180>go>place 1 6/2/8/10>`, wave: 180, steps: [120], z: 1 },
   JJ: { pre: `${J}open>180>go>place 1 6/2/8/10>`, wave: 180, steps: [['jump 180>120', [180, 120]]], z: 1 },
-  Ga: { pre: 'place 0 1/2/5/26>', wave: 0, steps: [180], z: 0, grow: true },
-  Gb: { pre: 'place 0 1/2/5/26>place 1 2/2/4/10>', wave: 0, steps: [180], z: 0, grow: true },
-  Gc: { pre: 'place 0 1/2/5/26>place 1 2/2/4/10>', wave: 0, steps: [['out 0>180', R0]], z: 0, grow: true },
+  Ga: { pre: 'place 0 1/2/5/26>', wave: 0, steps: [180], z: 1, grow: true },
+  Gb: { pre: 'place 0 1/2/5/26>place 1 2/2/4/10>', wave: 0, steps: [180], z: 1, grow: true },
+  Gc: { pre: 'place 0 1/2/5/26>place 1 2/2/4/10>', wave: 0, steps: [['out 0>180', R0]], z: 1, grow: true },
   K1: { pre: 'place 2 8/14/10/20>', wave: 0, steps: [90, 180, 0], z: 3, src: ZERO },
   K2: { pre: 'place 2 8/2/10/10>place 3 11/2/13/10>', wave: 0, steps: [90, 180, 0], z: 3, src: ZERO },
   M1: { pre: J, wave: 0, steps: [180, ['key', 'Home']], z: 2, src: KEYS },
@@ -118,6 +127,16 @@ const PLANS = {
   D1: { pre: '', wave: 0, steps: [150, 60, ['jump 60>0', [60, 0]]], z: 3, src: KEPT },
   D2: { pre: '', wave: 0, steps: [150, 60, ['jump 60>0', [60, 0]]], z: 3, src: KEPT, second: 'Scrolling', noOpen: true },
   D3: { pre: '', wave: 0, steps: [150, ['jump 150>60>0', [150, 60, 0]]], z: 2, src: KEPT, noOpen: true },
+  // X, Ya, Yb, Bb and Bd (CAP-T12HANDUNDO.json): a Cmd+Z of a growth on a block made taller by hand.
+  X1: { pre: 'place 1 1/2/2/10>', wave: 0, steps: [150], z: 1, src: UNDO },
+  X2: { pre: 'place 0 1/2/4/26>place 1 1/2/4/26>', wave: 0, steps: [150], z: 1, src: UNDO, second: 'Scrolling' },
+  X4: { pre: 'place 1 1/2/2/10>open>60>go>place 0 1/2/5/26>', wave: 60, steps: [180], z: 1, src: UNDO },
+  X5: { pre: 'place 1 1/2/2/10>open>60>go>place 0 1/2/6/26>', wave: 60, steps: [180], z: 1, src: UNDO },
+  X6: { pre: 'place 0 1/2/4/26>place 1 8/2/10/10>', wave: 0, steps: [150], z: 1, src: UNDO },
+  Ya: { pre: 'place 1 1/2/2/10>open>60>go>place 0 1/2/5/26>place 0 1/2/4/26>', wave: 60, steps: [180], z: 1, src: UNDO },
+  Yb: { pre: 'place 1 1/2/2/10>open>120>go>place 0 1/2/8/26>', wave: 120, steps: [180], z: 1, src: UNDO },
+  Bb: { pre: 'place 0 1/2/5/26>', wave: 0, steps: [150], z: 1, src: UNDO, second: 'Scrolling' },
+  Bd: { pre: 'place 0 1/2/4/26>', wave: 0, steps: [150], z: 1, src: UNDO },
   // Y plans, in the phone view (CAP-T12PHONESHARE.json, R2; R1 read alike): the blocks under one that lands on the foot go up
   // by its move, as on the desktop.
   Y1: { pre: 'mobile>arr ArrowUp>', wave: 0, steps: [150, 0], z: 2, src: SHARE, phone: true },
