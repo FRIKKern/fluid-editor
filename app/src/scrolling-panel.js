@@ -155,7 +155,10 @@ export function wireScrolling(panel, api) {
     const o = e.target.closest('button[data-scr-set]');
     if (!o || o.getAttribute('aria-checked') === 'true') return;
     const key = o.dataset.scrSet, v = o.dataset.v;
-    if (key === 'size') api.set((x) => { if (v === 'more') x.sizeMore = true; else { delete x.sizeMore; x.size = SCROLL_SIZES[v]; } }, `Text size ${v}`);
+    // more shows the size in rem and is no undo step: four Cmd+Z after Large, more and two falls in rem give the section as
+    // built (CAP-T12SIZERANGE.json, TA, TB, TA2 and TB2).
+    if (key === 'size' && v === 'more') api.quiet((x) => { x.sizeMore = true; });
+    else if (key === 'size') api.set((x) => { delete x.sizeMore; x.size = SCROLL_SIZES[v]; }, `Text size ${v}`);
     else api.set((x) => write(x, key, key === 'speed' ? Number(v) : v), `${key} ${v}`);
   });
   panel.addEventListener('change', (e) => {

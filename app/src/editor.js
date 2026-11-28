@@ -3028,8 +3028,10 @@ function setFormRows(b, s, need, spare = false) {
 // (CAP-T12DRAGKEPT.json D1 and D2; D3's Cmd+Z back to 150 finds a line that fits), and back to
 // Medium after Small 1/2/8/26 for the stored 1/2/7/26 (CAP-T12SHORT.json I, CAP-T12SHORTFALL.json IB), each read twice alike.
 // A Cmd+Z that takes the value down keeps the stored rows: back to 0 after 150, 0 and 90 leaves the 1 row the fall left
-// (CAP-T12TWIN.json x). Not read: after a phone fall of two steps, Text Size in the phone view, the Text Size range (only
-// its S, M and L buttons were read), Redo; on the desktop a Cmd+Z
+// (CAP-T12TWIN.json x). Text Size's more the same: back up to 5.6 rem after 3.7 gives 1/2/9/26 for the stored 1/2/8/26, the
+// Text block from 8/2/10/10 at 9/2/11/10 and the section 16 rows; back to 5 rem, whose line fits, the stored 1/2/8/26
+// (CAP-T12SIZERANGE.json TA and TB, two rounds alike). Not read: after a phone fall of two steps, Text Size in the phone view,
+// a drag on the Text Size range, Redo; on the desktop a Cmd+Z
 // that takes back a growth on a block made taller by hand gives 1/2/2/26, other rows than it stored (CAP-T12SHORT.json A's
 // third; task-922e405a8986e82a). A block left taller than its line keeps its rows: G3's
 // block made 1/2/12/10 by hand, the Cmd+Z back to 150 gives 1/2/12/10 again (CAP-T12REFIT3.json, R1 and R2 alike).
@@ -3039,7 +3041,9 @@ function refitScrollingUndone(prev) {
   for (const s of model.sections) for (const b of s.blocks) {
     const o = was.get(b.id);
     if (b.type !== 'scrolling' || !o || lay(b).hidden || !up(b, o) || !blockEl(b.id)?.offsetHeight) continue;
-    const a = lay(b).area, fit = Math.max(1, Math.ceil(contentRows(b, formPitch(b), false, false, true) - 0.13));
+    // The desktop's give is a growth's (contentRows): back to 5.6 rem a 281 px line over 7 rows (276.7 px) by 0.11 of a row
+    // takes 8 (CAP-T12SIZERANGE.json TB); the phone's 0.13 of a row.
+    const a = lay(b).area, m = formPitch(b), fit = bp === 'desktop' ? contentRows(b, m) : Math.max(1, Math.ceil(contentRows(b, m, false, false, true) - 0.13));
     if (fit > a[2] - a[0]) scrollRows(b, a, fit, false, false, s);
   }
 }
@@ -4344,11 +4348,16 @@ function setScrolling(change, label, before = JSON.stringify(model), live = fals
   // block made taller by hand in other columns.
   // A snug block takes it too (no test of the rows the old line needed): at 1100 wide 180 to 150 leaves 5 rows for a line
   // that needs 6 (CAP-T12SNUGFALL.json, above). A Text Size fall takes it from 60 px (not read under that: it refits).
-  const sized = bp === 'desktop' && w === w0 && /^Text size /.test(label);
+  // Text Size's more takes it too, typed in its field or pressed on its range (label 'size <rem>'): Large to 5 rem leaves
+  // 1/2/8/26, to 5.6 rem 1/2/8/26 too for a line that needs 1/2/9/26, and a Text block at 8/2/10/10 stays; then 3 or 3.7 rem
+  // 1/2/6/26, the Text block up to 6/2/8/10 (CAP-T12SIZERANGE.json TA and TB, two rounds alike). A press's change after its
+  // input (no fall left) keeps the rows the input left. Not read: a drag on the range, a fall in rem under 60 px.
+  const sized = bp === 'desktop' && w === w0 && /^(Text size|size) /.test(label);
   if (phone && fall > 0) need = phoneFall(m, rows0, c0, h0, fall, fit);
   else if (phone) need = fall < 0 ? Math.max(rows0, fit) : fit;
   else if ((w !== w0 && fall > 0) || (sized && fall >= m.pitch)) need = rows0 > fit ? Math.max(1, Math.floor((Math.max(h0, c0) - fall) / m.pitch + 1e-6)) : rows0;
   else if (w !== w0 && fall < 0) need = Math.max(rows0, fit);
+  else if (sized && fall === 0 && /^size /.test(label)) need = rows0;
   // Fade edges and Item Spacing keep them too, after a fall and on a block made taller by hand; Text Size refits to the new line
   // (CAP-T12REFIT2.json, R1 and R2 alike). Text Style keeps them as well: Paragraph after a fall leaves the rows and the line's
   // height as they were, on the desktop and in the phone view (CAP-T12BLOCKS.json, plans H and A, R1 and R2 alike). Not read:
@@ -4452,6 +4461,8 @@ function scrollRows(b, a, need, live, stay = false, s = S(sel.sid)) {
 wireScrolling(blockPanel, {
   block: () => (sel && !sel.more?.length && B(sel.sid, sel.bid)?.type === 'scrolling' ? B(sel.sid, sel.bid) : null),
   set: setScrolling,
+  // A change that is no undo step and moves no row (Text Size's more).
+  quiet: (change) => { change(B(sel.sid, sel.bid)); renderBlockPanel(); },
   snapshot: () => JSON.stringify(model),
   commit: (before, label, held = false, force = false) => { panelHeld = held; try { commit(before, label, force); } finally { panelHeld = false; } },
   // An arrow key under a second after the last one joins its step: the step it took is taken off, to be taken again.
