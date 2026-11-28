@@ -1,6 +1,6 @@
 {
-  "pass": 149,
-  "total": 149,
+  "pass": 153,
+  "total": 153,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -503,6 +503,10 @@
       "ok": true
     },
     {
+      "what": "Tab keys T1: both blocks start on the oracle's areas",
+      "ok": true
+    },
+    {
       "what": "Tab keys T1: Design pressed keeps the focus",
       "ok": true
     },
@@ -531,6 +535,10 @@
       "ok": true
     },
     {
+      "what": "Tab keys T2: both blocks start on the oracle's areas",
+      "ok": true
+    },
+    {
       "what": "Tab keys T2: Design pressed keeps the focus",
       "ok": true
     },
@@ -548,6 +556,10 @@
     },
     {
       "what": "Tab keys T2: tabindex 0 on the open tab, -1 on the others, at the press and after each key",
+      "ok": true
+    },
+    {
+      "what": "Text tab keys A1: both blocks start on the oracle's areas",
       "ok": true
     },
     {
@@ -576,6 +588,10 @@
     },
     {
       "what": "Text tab keys A1: tabindex 0 on the open tab, -1 on the others, at the press and after each key",
+      "ok": true
+    },
+    {
+      "what": "Text tab keys A2: both blocks start on the oracle's areas",
       "ok": true
     },
     {
