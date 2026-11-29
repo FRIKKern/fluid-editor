@@ -66,6 +66,11 @@
 // a fall of two steps or more leaves the line over its rows (Na 180 to 90: 1/2/5/26 for a 120 px line), and a one-step
 // fall from there keeps them (90 to 60, 1/2/5/26; Nb 180, 120, 90 at 1/2/6/26; Nd 150, 60, 30 at 1/2/4/26). Each Cmd+Z until
 // as built: the first refits the line that ran over up to its rows (Na 1/2/6/26), as at 1600 and 1100.
+// WJ and WK (CAP-T12UNDOOVER.json, R2; R1 read alike), at a 1100 window, where 90's 122 px line is 4.061 rows (the oracle's
+// Wave Intensity lands on steps of 30, so at 1600 no wave's line runs over by 0.03 to 0.10 of a row): 180, the block made
+// 1/2/9/26 by hand, the Text block placed at 1/14/3/20 (out of the foot's way), 90 (the foot rule leaves 1/2/5/26, the line
+// 0.061 over), then 0 (WJ) or 60 (WK). The Cmd+Z back up to 90 refits it to 1/2/6/26: a desktop Cmd+Z up gives a growth's
+// 0.02 of a row, not the phone's 0.13. (The finding's WH and WI, with the Text block left at 6/2/8/10, are not rows here.)
 // Y plans (CAP-T12PHONESHARE.json, R2; R1 read alike), in the phone view, built there: two Text blocks under the Scrolling
 // block, the first one row up (Y1, Y3, Y4: 2/2/4/10) or on the top row made 1/2/3/6 with the second at 5/6/7/10 (Y2). When
 // the fall takes the first onto the foot, the second goes up by its move, not by the foot's: Y1 and Y2 150 then 0, Y3 90,
@@ -78,6 +83,7 @@ const STEPS = runs('CAP-T12HANDSTEPS');
 const SNUG = runs('CAP-T12SNUGFALL');
 const SNUGSTEPS = runs('CAP-T12SNUGSTEPS');
 const SIZEUNDO = runs('CAP-T12SIZEUNDO');
+const UNDOOVER = runs('CAP-T12UNDOOVER');
 const FOOT = runs('CAP-T12HANDFOOT');
 // CAP-T12HANDUNDO's R2, with R3's Bb and Bd under R2's names.
 const UNDO = (() => { const r = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12HANDUNDO.json', import.meta.url))).runs; return { reads: { ...r.R2.reads, ...Object.fromEntries(Object.entries(r.R3.reads).filter(([k]) => /^R3 B[bd] /.test(k)).map(([k, v]) => [k.replace(/^R3 /, 'R2 '), v])) } }; })();
@@ -155,6 +161,9 @@ const PLANS = {
   // range), each Cmd+Z: the first, back to a size whose line ran over, refits it up to its rows (TB).
   TA: { pre: '', wave: 0, steps: [150, 'Large text size', 'more', 'sf:5', 'sf:3'], z: 4, src: SIZERANGE },
   TB: { pre: '', wave: 0, steps: [150, 'Large text size', 'more', 'sr:5', 'sr:3'], z: 4, src: SIZERANGE, redo: true },
+  // WJ, WK (CAP-T12UNDOOVER.json) at 1100: a Cmd+Z back up to a line 0.061 of a row over its stored rows refits it.
+  WJ: { pre: 'open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>', wave: 180, steps: [90, 0], z: 2, src: UNDOOVER, win: 1100 },
+  WK: { pre: 'open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>', wave: 180, steps: [90, 60], z: 2, src: UNDOOVER, win: 1100 },
   // Y plans, in the phone view (CAP-T12PHONESHARE.json, R2; R1 read alike): the blocks under one that lands on the foot go up
   // by its move, as on the desktop.
   Y1: { pre: 'mobile>arr ArrowUp>', wave: 0, steps: [150, 0], z: 2, src: SHARE, phone: true },
