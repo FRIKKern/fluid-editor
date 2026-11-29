@@ -547,7 +547,8 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
     evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
   }
 }
-// Paging keys with the focus on a block's panel itself (CAP-T12PANELKEYS.json, R1 and R2 alike; task-1af3e72acacd8602): per kind
+// Paging keys with the focus on a block's panel itself (CAP-T12PANELKEYS.json, R1 and R2 alike; task-1af3e72acacd8602), and where the
+// focus is as each kind's panel opens (task-94b474867bec0166): per kind
 // a new block on a new section as one undo step (Undo on, as on the oracle), a real press on its toolbar's Edit, then Space,
 // PageDown, End, PageUp and Home, 1.2 s apart. Each row: the focus still on the panel, every scroller in it where it was as the
 // panel opened, no undo step, the page frame not scrolled and the blocks' areas kept, as the oracle's read 1.2 s after the key
@@ -565,6 +566,11 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
     mouse(S, 'move', e[0], e[1]); await pause(150); mouse(S, 'down', e[0], e[1], { buttons: 1 }); await pause(40); mouse(S, 'up', e[0], e[1]); await pause(1000);
     const start = now();
     if (start.over) overs.push(kind);
+    // Where the focus is as the panel opens, 1 s after the press, by tag, role and label: the panel itself, a dialog labelled
+    // 'Block Editor Form', as each kind's 'opened' read in R1 and R2 (task-94b474867bec0166).
+    const at = evalJs(S, `(() => { const a = document.activeElement; return JSON.stringify(a ? [a.tagName, a.getAttribute('role'), a.getAttribute('aria-label')] : null); })()`);
+    const wants = ['R1', 'R2'].map((r) => PK[r]?.kinds[`${r} ${kind} keys ${KEYS.join(',')}`]?.states.find((x) => x[0] === 'opened')?.[1].focus).map((f) => (f ? JSON.stringify([f[0], f[1], f[3]]) : null));
+    add(`Panel open ${kind}: the focus is on the panel, as the oracle's`, wants.every((w) => w !== null && w === JSON.stringify(at)), JSON.stringify([at, wants]));
     for (const [i, k] of KEYS.entries()) {
       browser(S, 'press', k); await pause(1200);
       const w = now(), held = ['R1', 'R2'].map((r) => still(r, kind, k, i));

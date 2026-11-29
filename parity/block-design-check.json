@@ -1,6 +1,6 @@
 {
-  "pass": 238,
-  "total": 238,
+  "pass": 248,
+  "total": 248,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -751,6 +751,10 @@
       "ok": true
     },
     {
+      "what": "Panel open Text: the focus is on the panel, as the oracle's",
+      "ok": true
+    },
+    {
       "what": "Panel keys Text: Space 1 changes nothing",
       "ok": true
     },
@@ -768,6 +772,10 @@
     },
     {
       "what": "Panel keys Text: Home 5 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel open Image: the focus is on the panel, as the oracle's",
       "ok": true
     },
     {
@@ -791,6 +799,10 @@
       "ok": true
     },
     {
+      "what": "Panel open Shape: the focus is on the panel, as the oracle's",
+      "ok": true
+    },
+    {
       "what": "Panel keys Shape: Space 1 changes nothing",
       "ok": true
     },
@@ -808,6 +820,10 @@
     },
     {
       "what": "Panel keys Shape: Home 5 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel open Quote: the focus is on the panel, as the oracle's",
       "ok": true
     },
     {
@@ -831,6 +847,10 @@
       "ok": true
     },
     {
+      "what": "Panel open Accordion: the focus is on the panel, as the oracle's",
+      "ok": true
+    },
+    {
       "what": "Panel keys Accordion: Space 1 changes nothing",
       "ok": true
     },
@@ -848,6 +868,10 @@
     },
     {
       "what": "Panel keys Accordion: Home 5 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel open Markdown: the focus is on the panel, as the oracle's",
       "ok": true
     },
     {
@@ -871,6 +895,10 @@
       "ok": true
     },
     {
+      "what": "Panel open Scrolling: the focus is on the panel, as the oracle's",
+      "ok": true
+    },
+    {
       "what": "Panel keys Scrolling: Space 1 changes nothing",
       "ok": true
     },
@@ -888,6 +916,10 @@
     },
     {
       "what": "Panel keys Scrolling: Home 5 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel open Line: the focus is on the panel, as the oracle's",
       "ok": true
     },
     {
@@ -911,6 +943,10 @@
       "ok": true
     },
     {
+      "what": "Panel open Button: the focus is on the panel, as the oracle's",
+      "ok": true
+    },
+    {
       "what": "Panel keys Button: Space 1 changes nothing",
       "ok": true
     },
@@ -928,6 +964,10 @@
     },
     {
       "what": "Panel keys Button: Home 5 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel open Code: the focus is on the panel, as the oracle's",
       "ok": true
     },
     {
