@@ -1,6 +1,6 @@
 {
-  "pass": 248,
-  "total": 248,
+  "pass": 250,
+  "total": 250,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -992,6 +992,14 @@
     },
     {
       "what": "Panel keys: some panels run over, so a key could scroll them",
+      "ok": true
+    },
+    {
+      "what": "Section text edit: Edit Section on another section takes the focus out of the text, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Section text edit: Escape then puts the focus where the oracle's is",
       "ok": true
     }
   ]
