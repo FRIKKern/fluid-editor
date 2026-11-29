@@ -1,7 +1,7 @@
 {
  "check": "a new Scrolling block's Design rows and their undo",
- "pass": 1790,
- "total": 1790,
+ "pass": 1795,
+ "total": 1795,
  "results": [
   {
    "what": "Wave Intensity 150: area",
@@ -3428,6 +3428,10 @@
    "ok": true
   },
   {
+   "what": "Keys Jk: open>keys R L, the thumb pressed",
+   "ok": true
+  },
+  {
    "what": "Keys Jk: open>keys R L, ArrowRight 1",
    "ok": true
   },
@@ -3445,6 +3449,22 @@
   },
   {
    "what": "Keys Jk: open>keys R L>go",
+   "ok": true
+  },
+  {
+   "what": "Keys Jk: open>keys R L>go>z",
+   "ok": true
+  },
+  {
+   "what": "Keys Jk: open>keys R L>go>z, Undo and Redo",
+   "ok": true
+  },
+  {
+   "what": "Keys Jk: open>keys R L>go>z>z",
+   "ok": true
+  },
+  {
+   "what": "Keys Jk: open>keys R L>go>z>z, Undo and Redo",
    "ok": true
   },
   {
