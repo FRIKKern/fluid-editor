@@ -610,6 +610,53 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   add('Section text edit: Escape then puts the focus where the oracle\'s is', wantGone.every((x) => x !== null && x === gone), JSON.stringify([gone, wantGone]));
   evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
+// The section above during a text edit (CAP-T12SECABOVE.json H, R1 and R2 alike; task-c8c912df1b440b84): sections 1 (A) and 2
+// (B) each with a new Text block, B's text 560 px down the frame. With no edit the pointer on A brings its Edit Section up (a
+// control, and where the presses go). Then a text edit on B's (fe.edit), real keys a and b (a control), the pointer on B, then
+// on A: neither brings up an Edit Section or an Add Block. A real press on A's Edit Section spot ends the edit (no panel, the
+// text kept) and brings A's Edit Section up; a second real press opens A's panel with the focus on it, and real z, q then miss
+// the text. Each row holds the oracle's read of the same step in both sessions. Escape after (the oracle's focus went to Save)
+// is not held here.
+{
+  const SA = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12SECABOVE.json', import.meta.url))).runs;
+  const at = (r, P, n) => Object.fromEntries(SA[r]?.plans[`${r} ${P}`]?.states ?? [])[n];
+  const down = (o) => !!o && o.chrome.filter((c) => c[0] === 'Edit Section' || c[0] === 'Add Block').length >= 4 && o.chrome.filter((c) => c[0] === 'Edit Section' || c[0] === 'Add Block').every((c) => c[4] === 0 && c[7] !== 'hit');
+  const upOnA = (o) => !!o && o.chrome.some((c) => c[0] === 'Edit Section' && c[3] === 'A' && c[4] === 1 && c[7] === 'hit') && o.chrome.filter((c) => c[3] === 'B' && (c[0] === 'Edit Section' || c[0] === 'Add Block')).every((c) => c[4] === 0);
+  // The row above leaves its text edit open behind the panel, and fe.edit opens none while one is open.
+  const ids = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); for (const i of [1, 2]) { next.sections[i].blocks = []; next.sections[i].rows = { desktop: 8, mobile: 8 }; } fe.load(next); await sleep(300); const out = []; for (const i of [1, 2]) { fe.addBlock(fe.model.sections[i].id, 'Text', true); await sleep(300); out.push([fe.model.sections[i].id, fe.model.sections[i].blocks.at(-1).id]); fe.select(null); await sleep(150); } const f = document.getElementById('site-frame'), W = f.contentWindow, e = f.contentDocument.querySelector('.fe-block[data-block-id="' + out[1][1] + '"]'); W.scrollTo({ top: W.scrollY + e.getBoundingClientRect().top - 560, behavior: 'instant' }); await sleep(500); return JSON.stringify(out); })()`);
+  // Our chrome by part: [left, top, opacity down its ancestors, 'hit' when the element at its middle is it], or null when not drawn.
+  const now = () => evalJs(S, `(() => { const a = document.activeElement, f = document.getElementById('site-frame'), d = f.contentDocument, fa = d.activeElement, fr = f.getBoundingClientRect(), ch = document.getElementById('section-chrome'); const box = (e) => { const q = e.getBoundingClientRect(); return [Math.round(fr.left + q.left), Math.round(fr.top + q.top), Math.round(fr.left + q.right), Math.round(fr.top + q.bottom)]; }; const btn = (k) => { const e = ch.querySelector('[data-sc="' + k + '"]'); if (!e || ch.hidden) return null; const q = e.getBoundingClientRect(); if (!q.width) return null; let op = 1; for (let x = e; x && x.nodeType === 1; x = x.parentElement) op *= Number(getComputedStyle(x).opacity); const h = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return [Math.round(q.left + q.width / 2), Math.round(q.top + q.height / 2), Math.round(op * 100) / 100, !!h && (h === e || e.contains(h))]; }; const secs = d.querySelectorAll('.page-section'), tq = d.querySelector('.fe-block[data-block-id="${ids[1][1]}"]').getBoundingClientRect(); return JSON.stringify({ focus: a ? [a.tagName, a.getAttribute('role'), a.getAttribute('aria-label')] : null, inText: !!fa?.isContentEditable, text: (d.querySelector('.fe-block[data-block-id="${ids[1][1]}"] .sqs-html-content')?.textContent || '').replace(/\\s+/g, ' ').trim(), onScreen: tq.bottom > 0 && tq.top < f.contentWindow.innerHeight, panel: !document.getElementById('section-panel').hidden, chrome: ch.hidden ? null : fe.model.sections.findIndex((x) => x.id === (ch.dataset.key || '').split('|')[0]), edit: btn('edit'), addBlock: btn('add-block'), A: box(secs[1]), B: box(secs[2]) }); })()`);
+  const up = (b) => !!b && b[2] === 1 && b[3];
+  const move = async (x, y) => { mouse(S, 'move', x - 40, y - 10); await pause(150); mouse(S, 'move', x, y); await pause(700); };
+  const press = async (x, y) => { mouse(S, 'move', x, y); await pause(80); mouse(S, 'down', x, y, { buttons: 1 }); await pause(50); mouse(S, 'up', x, y); await pause(800); };
+  const p = now();
+  await move(p.A[0] + 500, Math.max(p.A[3] - 100, 130));
+  const free = now(), spot = up(free.edit) && free.chrome === 1 ? free.edit : null;
+  await move(p.A[0] + 500, 990);
+  evalJs(S, `(async () => { fe.edit(${JSON.stringify(ids[1][0])}, ${JSON.stringify(ids[1][1])}); await new Promise((res) => setTimeout(res, 500)); return 'true'; })()`);
+  for (const k of ['a', 'b']) browser(S, 'press', k);
+  await pause(800);
+  const typed = now(), control = !!spot && typed.inText && typed.text === 'ab' && typed.onScreen;
+  await move(Math.round(p.B[0] + (p.B[2] - p.B[0]) * 0.85), Math.round((Math.max(p.B[1], 120) + Math.min(p.B[3], 980)) / 2));
+  const onB = now();
+  await move(p.A[0] + 500, Math.max(p.A[3] - 100, 130));
+  const onA = now();
+  const oDown = ['R1', 'R2'].every((r) => down(at(r, 'H', 'pointer on B')) && down(at(r, 'H', 'pointer on A')) && down(at(r, 'K', 'pointer on A')) && at(r, 'H', 'pointer on A').frameFocus?.[1] === true && at(r, 'H', 'pointer on A').textBOnScreen);
+  add('Section above, text edit: the pointer on it or on the text\'s section brings up no Edit Section or Add Block, as the oracle\'s', control && [onB, onA].every((o) => o.inText && !up(o.edit) && !up(o.addBlock)) && oDown, JSON.stringify([typed, onB, onA, !!spot, oDown]));
+  if (spot) await press(spot[0], spot[1]);
+  const p1 = now();
+  const o1 = ['R1', 'R2'].every((r) => { const o = at(r, 'H', 'Edit Section'), ab = at(r, 'H', 'typed ab'); return !!o && !!ab && o.dialogs.length === 0 && o.frameFocus?.[1] === false && o.sel === null && JSON.stringify(o.texts) === JSON.stringify(ab.texts) && upOnA(o); });
+  add('Section above, text edit: a press on its Edit Section spot ends the edit and brings its Edit Section up, no panel, as the oracle\'s', control && !p1.panel && !p1.inText && p1.text === 'ab' && p1.chrome === 1 && up(p1.edit) && o1, JSON.stringify([p1, o1]));
+  if (up(p1.edit)) await press(p1.edit[0], p1.edit[1]);
+  const p2 = now();
+  for (const k of ['z', 'q']) browser(S, 'press', k);
+  await pause(1200);
+  const zq = now();
+  const o2 = ['R1', 'R2'].every((r) => { const o = at(r, 'H', 'Edit Section 2'), z = at(r, 'H', 'typed zq'), ab = at(r, 'H', 'typed ab'); return !!o && !!z && !!ab && JSON.stringify(o.dialogs) === JSON.stringify(['Section editor form']) && JSON.stringify([o.focus[0], o.focus[1], o.focus[3]]) === JSON.stringify(['DIV', 'dialog', 'Section editor form']) && JSON.stringify(z.focus) === JSON.stringify(o.focus) && JSON.stringify(z.texts) === JSON.stringify(ab.texts); });
+  add('Section above, text edit: a second press opens its panel with the focus on it, and keys miss the text, as the oracle\'s', control && up(p1.edit) && p2.panel && p2.chrome === 1 && JSON.stringify(p2.focus) === JSON.stringify(['DIV', 'dialog', 'Section editor form']) && zq.panel && JSON.stringify(zq.focus) === JSON.stringify(p2.focus) && !zq.inText && zq.text === 'ab' && o2, JSON.stringify([p2, zq, o2]));
+  browser(S, 'press', 'Escape'); await pause(800);
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nBlock design: ${pass}/${total}`);
 process.exit(pass === total ? 0 : 1);
