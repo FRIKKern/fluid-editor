@@ -1,7 +1,7 @@
 {
  "check": "a new Scrolling block's Design rows and their undo",
- "pass": 1729,
- "total": 1729,
+ "pass": 1751,
+ "total": 1751,
  "results": [
   {
    "what": "Wave Intensity 150: area",
@@ -6649,6 +6649,94 @@
   },
   {
    "what": "Jump Nd: open>150>60>30>go>Z>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump TA: open",
+   "ok": true
+  },
+  {
+   "what": "Jump TA: open>150",
+   "ok": true
+  },
+  {
+   "what": "Jump TA: open>150>Large text size",
+   "ok": true
+  },
+  {
+   "what": "Jump TA: open>150>Large text size>more",
+   "ok": true
+  },
+  {
+   "what": "Jump TA: open>150>Large text size>more>sf:5",
+   "ok": true
+  },
+  {
+   "what": "Jump TA: open>150>Large text size>more>sf:5>sf:3",
+   "ok": true
+  },
+  {
+   "what": "Jump TA: open>150>Large text size>more>sf:5>sf:3>go",
+   "ok": true
+  },
+  {
+   "what": "Jump TA: open>150>Large text size>more>sf:5>sf:3>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump TA: open>150>Large text size>more>sf:5>sf:3>go>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump TA: open>150>Large text size>more>sf:5>sf:3>go>Z>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump TA: open>150>Large text size>more>sf:5>sf:3>go>Z>Z>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump TB: open",
+   "ok": true
+  },
+  {
+   "what": "Jump TB: open>150",
+   "ok": true
+  },
+  {
+   "what": "Jump TB: open>150>Large text size",
+   "ok": true
+  },
+  {
+   "what": "Jump TB: open>150>Large text size>more",
+   "ok": true
+  },
+  {
+   "what": "Jump TB: open>150>Large text size>more>sr:5",
+   "ok": true
+  },
+  {
+   "what": "Jump TB: open>150>Large text size>more>sr:5>sr:3",
+   "ok": true
+  },
+  {
+   "what": "Jump TB: open>150>Large text size>more>sr:5>sr:3>go",
+   "ok": true
+  },
+  {
+   "what": "Jump TB: open>150>Large text size>more>sr:5>sr:3>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump TB: open>150>Large text size>more>sr:5>sr:3>go>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump TB: open>150>Large text size>more>sr:5>sr:3>go>Z>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump TB: open>150>Large text size>more>sr:5>sr:3>go>Z>Z>Z>Z",
    "ok": true
   },
   {
