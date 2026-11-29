@@ -3,6 +3,8 @@
 # Each job serves app/, starts its own headless Chrome (scripts/lib/chrome.mjs) and runs one check. The job's
 # summary has the check's pass count here and in main's stored result file; a red job uploads its log and result.
 # Red means the check failed with a result other than the one main stores, or wrote fewer rows than it (scripts/ci-count.mjs).
+# A check too long for one job runs as shards (scrolling-check --shard k-of-N), each job a share of its parts; the "shards
+# added up" job then sums their rows against main's stored total (scripts/ci-shards.mjs).
 # Run a few by hand: gh workflow run browser-checks --ref <branch> -f checks=text-check,mid-check
 name: browser-checks
 on:
@@ -27,22 +29,25 @@ jobs:
     timeout-minutes: 5
     outputs:
       matrix: ${{ steps.pick.outputs.matrix }}
+      sums: ${{ steps.pick.outputs.sums }}
+      sharded: ${{ steps.pick.outputs.sharded }}
     steps:
-      # name, extra args, job time limit in minutes, runner. Longest first, so they start first. A check that measures
+      # name, extra args, job time limit in minutes, runner, and for a sharded check its shard count. Longest first, so they start first. A check that measures
       # text in the editor's own font (Helvetica Neue, which Linux has no match for) or leans on a Mac key runs on macOS.
       # text-check runs twice: its 2-min sample on Linux, its --full replay on macOS (Meta+u underlines only on a Mac).
       # marks-check runs on both (about 45 min). On Linux 5 rows that measure Helvetica Neue text miss by their width alone,
       # excused for that only (fontRow in scripts/marks-check.mjs); macOS scores them in full. Its fades are read frame by
       # frame and its tip by the ms, so the macOS job turns off the kernel's timer coalescing first (see "Fonts and Chrome").
       # scrolling-check takes about 1.6 s a row on Linux and keeps growing (18 min at 607 rows; 20 min ran out at 638 of 647;
-      # 41 min at 1594 rows; 45 min ran out at 1661 of 1664). 120 min holds about 4,400 rows.
+      # 41 min at 1594 rows; 45 min ran out at 1661 of 1664; 44 min at 1752). So it runs as 3 shard jobs, shard k taking the
+      # parts whose place in its PARTS list is k-1 mod 3: at 1752 rows about 22, 13 and 9 min of rows. 120 min each.
       - id: pick
         env: { ONLY: "${{ inputs.checks }}" }
         run: |
           node -e '
           const L = "ubuntu-24.04", M = "macos-15";
           const all = [
-            ["scrolling-check", "", 120, L],
+            ["scrolling-check", "", 120, L, 3],
             ["marks-check", "", 75, L], ["marks-check", "", 75, M], ["neworder-check", "--full", 60, L], ["textpush-check", "", 45, L],
             ["code-check", "--full", 40, M], ["mid-check", "", 40, M], ["row-check", "--full", 30, L],
             ["text-check", "--full", 60, M], ["text-check", "", 20, L], ["x6-check", "", 40, L], ["form-check", "", 30, L],
@@ -60,8 +65,14 @@ jobs:
           const only = process.env.ONLY.split(",").map((s) => s.trim()).filter(Boolean);
           const unknown = only.filter((n) => !all.some(([c]) => c === n));
           if (unknown.length) { console.error(`not in the list: ${unknown.join(", ")}`); process.exit(1); }
-          const include = all.filter(([c]) => !only.length || only.includes(c)).map(([check, args, minutes, os]) => ({ check, args, minutes, joblimit: minutes + 5, os }));
-          require("fs").appendFileSync(process.env.GITHUB_OUTPUT, `matrix=${JSON.stringify({ include })}\n`);
+          const include = [], sums = [];
+          for (const [check, args, minutes, os, shards] of all.filter(([c]) => !only.length || only.includes(c))) {
+            const job = (shard) => include.push({ check, args: [args, shard && `--shard ${shard}`].filter(Boolean).join(" "), shard, minutes, joblimit: minutes + 5, os });
+            if (!shards) { job(""); continue; }
+            for (let k = 1; k <= shards; k++) job(`${k}-of-${shards}`);
+            sums.push({ check, n: shards });
+          }
+          require("fs").appendFileSync(process.env.GITHUB_OUTPUT, `matrix=${JSON.stringify({ include })}\nsums=${JSON.stringify({ include: sums })}\nsharded=${sums.length ? "yes" : "no"}\n`);
           console.log(include.map((c) => `${c.check} (${c.os})`).join(", "));
           '
   check:
@@ -128,15 +139,47 @@ jobs:
           npm run ${{ matrix.check }} ${{ matrix.args && format('-- {0}', matrix.args) }} 2>&1 | tee "$RUNNER_TEMP/out/${{ matrix.check }}.log" || code=$?
           echo "exit $code, took $(( $(date +%s) - start )) s"
           echo "$code" > "$RUNNER_TEMP/code"
-      # Red or green is decided here, against main's stored result file (scripts/ci-count.mjs says how).
+      # Red or green is decided here, against main's stored result file (scripts/ci-count.mjs says how). A shard is red unless it
+      # exits 0 with its result; its record goes to the shards job, which adds the shards up.
       - name: Count against main
         if: always()
         run: |
           cp parity/${{ matrix.check }}.json "$RUNNER_TEMP/out/" 2>/dev/null || true
-          node scripts/ci-count.mjs ${{ matrix.check }} "$(cat "$RUNNER_TEMP/code" 2>/dev/null)" "$RUNNER_TEMP/started"
+          if [ -n "${{ matrix.shard }}" ]; then mkdir -p "$RUNNER_TEMP/shard"; export SHARD_RECORD="$RUNNER_TEMP/shard/${{ matrix.check }}.${{ matrix.shard }}.json"; fi
+          node scripts/ci-count.mjs ${{ matrix.check }} "$(cat "$RUNNER_TEMP/code" 2>/dev/null)" "$RUNNER_TEMP/started" ${{ matrix.shard }}
+      - if: always() && matrix.shard
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shard ${{ matrix.check }} ${{ matrix.shard }}
+          path: ${{ runner.temp }}/shard/
+          retention-days: 14
       - if: failure() || cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.check }}${{ matrix.args && format(' {0}', matrix.args) }} (${{ matrix.os }})
           path: ${{ runner.temp }}/out/
           retention-days: 14
+  # A sharded check's rows added up against main's stored total, after every check job: red when a shard has no record (it ran
+  # out of time, was cancelled or never ran), failed, or a part ran in no shard or in two, or on fewer rows than main stores.
+  shards:
+    needs: [plan, check]
+    if: always() && needs.plan.outputs.sharded == 'yes'
+    name: ${{ matrix.check }} shards added up
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.sums) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 22 }
+      # No record found leaves the folder empty: ci-shards turns that red.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          pattern: shard ${{ matrix.check }} *
+          path: ${{ runner.temp }}/shard/
+          merge-multiple: true
+      - name: Add up the shards
+        run: node scripts/ci-shards.mjs ${{ matrix.check }} ${{ matrix.n }} "$RUNNER_TEMP/shard"

@@ -1,22 +1,35 @@
 // For .github/workflows/browser-checks.yml: after one check ran, compare the result file it wrote with the one main
 // stores, write a row to the job summary, and say whether the job is red.
-// Usage: node scripts/ci-count.mjs <name>-check <check's exit code> <file touched just before the check started>. Test: scripts/check-ci-count.mjs
+// Usage: node scripts/ci-count.mjs <name>-check <check's exit code> <file touched just before the check started> [<k>-of-<N>]. Test: scripts/check-ci-count.mjs
+// With <k>-of-<N> the job ran one shard of the check (scrolling-check --shard k-of-N), which writes
+// parity/<name>.shard-<k>-of-<N>.json: red unless it exited 0 with that file. Its rows are added up against main's stored
+// total by scripts/ci-shards.mjs, from the record this writes to $SHARD_RECORD (the exit code and the shard's result).
 // Red: the check failed and its result differs from main's stored one, or it wrote none. A check that fails with a result
 // identical to the stored one fails on the Mac too (named misses kept in the stored file): that job stays green with a warning,
 // so the job turns red when a merge changes what a check finds, not because main already stored misses.
 // Also red, whatever the exit code: the result has fewer rows (a smaller total) than the stored one, so rows were dropped
 // unseen (not run, skipped). More rows is fine. A check that writes no file on a plain run (text-check's sample) is not counted.
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, readFileSync, statSync } from 'node:fs';
+import { appendFileSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 
-const [name, codeArg, started] = process.argv.slice(2);
+const [name, codeArg, started, shard] = process.argv.slice(2);
 // No exit code (the step ran out of time or never got to the check) is red, never green.
 const code = /^\d+$/.test(codeArg ?? '') ? Number(codeArg) : null;
-const file = `parity/${name}.json`;
+if (shard !== undefined && !/^\d+-of-\d+$/.test(shard)) { console.log(`::error::shard ${JSON.stringify(shard)} is not <k>-of-<N>`); process.exit(1); }
+const file = shard ? `parity/${name}.shard-${shard}.json` : `parity/${name}.json`;
 const count = (j) => (j && Number.isFinite(j.pass) ? `${j.pass} of ${j.total}` : 'no count');
 let ci = null, stored = null;
 // Only a file this run wrote counts: the checkout already holds the stored one.
 try { if (statSync(file).mtimeMs > statSync(started).mtimeMs) ci = JSON.parse(readFileSync(file, 'utf8')); } catch {}
+if (shard) {
+  if (process.env.SHARD_RECORD) writeFileSync(process.env.SHARD_RECORD, `${JSON.stringify({ name, shard, code, result: ci })}\n`);
+  const red = code !== 0 || !ci || ci.shard !== shard;
+  const note = code === null ? 'no exit code: ran out of time or never ran' : !ci ? 'wrote no result file' : ci.shard !== shard ? `the result is shard ${ci.shard}'s` : code === 0 ? 'passed; ci-shards adds the shards up' : 'failed';
+  const row = `| ${name} ${shard} | exit ${code ?? '-'} | ${ci ? count(ci) : '-'} | ${ci?.parts?.join(', ') ?? '-'} | ${note} |`;
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `| shard | exit | CI | parts | |\n|---|---|---|---|---|\n${row}\n`);
+  console.log(row);
+  process.exit(red ? 1 : 0);
+}
 try { stored = JSON.parse(execFileSync('git', ['show', `HEAD:${file}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })); } catch {}
 const same = ci && stored && JSON.stringify(ci) === JSON.stringify(stored);
 const fewer = !!ci && Number.isFinite(stored?.total) && !(Number.isFinite(ci.total) && ci.total >= stored.total);
