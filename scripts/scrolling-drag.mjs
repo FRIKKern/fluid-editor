@@ -120,7 +120,8 @@ const PLANS = {
   // Cs (CAP-T12SHORT.json C, R2; R1 read alike), on the desktop: a second Scrolling block (kind) on 1/2/3/26 under the first
   // made 1/2/4/26 by hand, a drag from 0 to 120, back to 0 and out to 120 again, a row held after each move: the growth keeps
   // the hand-made rows at 30 and 60, the second stays while it ends above the foot and is stretched once the foot is back on
-  // its end. No Cmd+Z row: the oracle's first gives the first block 1/2/2/26, not the 1/2/4/26 it was made (task-922e405a8986e82a).
+  // its end. Its Cmd+Z takes the fall rule from the stored rows made by hand (setScrolling, refitScrollingUndone): the first
+  // block 1/2/2/26, not the 1/2/4/26 it was made, the second back to 1/2/3/26, 7 rows (CAP-T12SHORT.json C, R1 and R2 alike).
   // Wt, Wl and Wd (CAP-T12DRAGFALL.json WT, WL and WD, R2; WT and WL read alike in R1, WD in R3), on the desktop with touch
   // emulation on, as the oracle's: as the drag's foot falls, a block at or under the old foot follows it up and one above it
   // stays; the growth out again takes every block below down. Wt and Wl: W's Text blocks, 0 out to 180, back to 90 and out
@@ -131,7 +132,7 @@ const PLANS = {
   Wt: { phone: false, vals: WB, gap: 300, name: 'out back out no tap', z: 1, od: 'WT', pre: 'place 1 6/2/8/10>place 2 8/2/10/10>', start: true, fall: true, touch: true, held: { each: [80], end: [80] } },
   Wl: { phone: false, vals: WB, gap: 300, name: 'out back out tap label', z: 1, od: 'WL', pre: 'place 1 6/2/8/10>place 2 8/2/10/10>', start: true, fall: true, touch: true, tapAt: 9, held: { each: [80], end: [80] } },
   Wd: { phone: false, vals: OBO, gap: 300, name: 'out back out from 90', z: 2, od: 'WD', pre: 'place 2 8/2/10/10>', fall: true, touch: true, held: { each: [80], end: [80] } },
-  Cs: { phone: false, vals: [0, 30, 60, 90, 120, 90, 60, 30, 0, 30, 60, 90, 120], gap: 300, name: '0>120>0>120', z: 0, od: 'C', pre: 'place 0 1/2/4/26>', start: true, kind: 'Scrolling', short: true, held: { each: [80], end: [80] } },
+  Cs: { phone: false, vals: [0, 30, 60, 90, 120, 90, 60, 30, 0, 30, 60, 90, 120], gap: 300, name: '0>120>0>120', z: 1, od: 'C', pre: 'place 0 1/2/4/26>', start: true, kind: 'Scrolling', short: true, held: { each: [80], end: [80] } },
 };
 
 async function session(S) {

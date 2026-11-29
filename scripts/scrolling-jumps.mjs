@@ -71,7 +71,12 @@
 // Wave Intensity lands on steps of 30, so at 1600 no wave's line runs over by 0.03 to 0.10 of a row): 180, the block made
 // 1/2/9/26 by hand, the Text block placed at 1/14/3/20 (out of the foot's way), 90 (the foot rule leaves 1/2/5/26, the line
 // 0.061 over), then 0 (WJ) or 60 (WK). The Cmd+Z back up to 90 refits it to 1/2/6/26: a desktop Cmd+Z up gives a growth's
-// 0.02 of a row, not the phone's 0.13. (The finding's WH and WI, with the Text block left at 6/2/8/10, are not rows here.)
+// 0.02 of a row, not the phone's 0.13. WH and WI are the same with the Text block left where 180 took it, 6/2/8/10, ending
+// above the foot made by hand: the 90 takes it up by the foot's fall, to 2/2/4/10, as a block that starts above the old foot
+// goes up once the new foot is above its top. WL, WN and WP (CAP-T12HANDTEXT.json, R2; R1 read alike, and WH again): WL is
+// WH's 90 by a drag 180 to 90 in one move, with two Text blocks at 6/2/8/10 (both go up to 2/2/4/10, already while held);
+// in WN the Text block placed at 5/2/7/10 first, on the new foot, stays; in WP placed at 7/2/9/10, ending on the old foot,
+// it goes up by the same 4 rows, to 3/2/5/10.
 // Y plans (CAP-T12PHONESHARE.json, R2; R1 read alike), in the phone view, built there: two Text blocks under the Scrolling
 // block, the first one row up (Y1, Y3, Y4: 2/2/4/10) or on the top row made 1/2/3/6 with the second at 5/6/7/10 (Y2). When
 // the fall takes the first onto the foot, the second goes up by its move, not by the foot's: Y1 and Y2 150 then 0, Y3 90,
@@ -85,6 +90,7 @@ const SNUG = runs('CAP-T12SNUGFALL');
 const SNUGSTEPS = runs('CAP-T12SNUGSTEPS');
 const SIZEUNDO2 = runs('CAP-T12SIZEUNDO2');
 const UNDOOVER = runs('CAP-T12UNDOOVER');
+const HANDTEXT = runs('CAP-T12HANDTEXT');
 const FOOT = runs('CAP-T12HANDFOOT');
 // CAP-T12HANDUNDO's R2, with R3's Bb and Bd under R2's names.
 const UNDO = (() => { const r = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12HANDUNDO.json', import.meta.url))).runs; return { reads: { ...r.R2.reads, ...Object.fromEntries(Object.entries(r.R3.reads).filter(([k]) => /^R3 B[bd] /.test(k)).map(([k, v]) => [k.replace(/^R3 /, 'R2 '), v])) } }; })();
@@ -165,6 +171,14 @@ const PLANS = {
   // WJ, WK (CAP-T12UNDOOVER.json) at 1100: a Cmd+Z back up to a line 0.061 of a row over its stored rows refits it.
   WJ: { pre: 'open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>', wave: 180, steps: [90, 0], z: 2, src: UNDOOVER, win: 1100 },
   WK: { pre: 'open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>', wave: 180, steps: [90, 60], z: 2, src: UNDOOVER, win: 1100 },
+  // WH, WI (CAP-T12UNDOOVER.json): the Text block at 6/2/8/10, inside the rows made by hand, goes up with the foot's fall.
+  WH: { pre: 'open>180>go>place 0 1/2/9/26>', wave: 180, steps: [90, 0], z: 2, src: UNDOOVER, win: 1100 },
+  WI: { pre: 'open>180>go>place 0 1/2/9/26>', wave: 180, steps: [90, 60], z: 2, src: UNDOOVER, win: 1100 },
+  // WL, WN, WP (CAP-T12HANDTEXT.json): WH's fall by a drag (two Text blocks), and the Text block placed on the new foot or
+  // ending on the old foot.
+  WL: { pre: 'open>180>go>place 0 1/2/9/26>', wave: 180, steps: [['jump 180>90', [180, 90]]], z: 1, src: HANDTEXT, win: 1100 },
+  WN: { pre: 'open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>', wave: 180, steps: [90], z: 1, src: HANDTEXT, win: 1100 },
+  WP: { pre: 'open>180>go>place 0 1/2/9/26>place 1 7/2/9/10>', wave: 180, steps: [90], z: 1, src: HANDTEXT, win: 1100 },
   // Y plans, in the phone view (CAP-T12PHONESHARE.json, R2; R1 read alike): the blocks under one that lands on the foot go up
   // by its move, as on the desktop.
   Y1: { pre: 'mobile>arr ArrowUp>', wave: 0, steps: [150, 0], z: 2, src: SHARE, phone: true },

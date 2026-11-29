@@ -1,6 +1,6 @@
 {
-  "pass": 187,
-  "total": 187,
+  "pass": 250,
+  "total": 250,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -748,6 +748,258 @@
     },
     {
       "what": "Section Escape on its first tab: the focus lands where the oracle's does",
+      "ok": true
+    },
+    {
+      "what": "Panel open Text: the focus is on the panel, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Text: Space 1 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Text: PageDown 2 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Text: End 3 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Text: PageUp 4 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Text: Home 5 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel open Image: the focus is on the panel, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Image: Space 1 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Image: PageDown 2 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Image: End 3 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Image: PageUp 4 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Image: Home 5 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel open Shape: the focus is on the panel, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Shape: Space 1 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Shape: PageDown 2 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Shape: End 3 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Shape: PageUp 4 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Shape: Home 5 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel open Quote: the focus is on the panel, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Quote: Space 1 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Quote: PageDown 2 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Quote: End 3 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Quote: PageUp 4 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Quote: Home 5 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel open Accordion: the focus is on the panel, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Accordion: Space 1 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Accordion: PageDown 2 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Accordion: End 3 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Accordion: PageUp 4 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Accordion: Home 5 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel open Markdown: the focus is on the panel, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Markdown: Space 1 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Markdown: PageDown 2 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Markdown: End 3 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Markdown: PageUp 4 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Markdown: Home 5 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel open Scrolling: the focus is on the panel, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Scrolling: Space 1 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Scrolling: PageDown 2 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Scrolling: End 3 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Scrolling: PageUp 4 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Scrolling: Home 5 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel open Line: the focus is on the panel, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Line: Space 1 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Line: PageDown 2 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Line: End 3 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Line: PageUp 4 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Line: Home 5 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel open Button: the focus is on the panel, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Button: Space 1 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Button: PageDown 2 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Button: End 3 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Button: PageUp 4 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Button: Home 5 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel open Code: the focus is on the panel, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Code: Space 1 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Code: PageDown 2 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Code: End 3 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Code: PageUp 4 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys Code: Home 5 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel keys: some panels run over, so a key could scroll them",
+      "ok": true
+    },
+    {
+      "what": "Section text edit: Edit Section on another section takes the focus out of the text, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Section text edit: Escape then puts the focus where the oracle's is",
       "ok": true
     }
   ]

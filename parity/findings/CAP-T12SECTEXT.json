@@ -1,0 +1,1051 @@
+{
+ "item": "CAP-T12SECTEXT",
+ "oracle": "/blocks-probe",
+ "capturedAt": "2026-11-29",
+ "engine": "chrome",
+ "question": "T12 (task-d294c8f78d826e64): Edit Section pressed on another section while a Text block's text is being edited: where the focus goes, and whether typed keys still reach the text. On Blocks Probe at a 1600 by 1000 window: two new sections, A above B, a new Text block in each (empty). P1: a real double-click into A's text (a text edit opens, the caret in it), real keys a and b (a control: they land in the text), then Edit Section on B (hover, a real press on its Open Section Settings button), real keys z and q, read 1.2 s after, then Escape. P2 the same with B's text and Edit Section on A. R1 ran P1 then P2, R2 (another session) P2 then P1. Reads only; each session left with Exit Without Saving.",
+ "visited": "Blocks Probe",
+ "readsAre": "'plans' holds each plan's states: [name, { focus: the top page's focused element by tag, role, text (30 chars) and label; frameFocus: the page frame's focused element by tag, whether it is contenteditable and its block's id; sel: the frame's selection: its block's id, offset and whether collapsed; texts: per Text block (A's, then B's): [length, first 30, last 30, how many 'zq' in it] of its editable text; dialogs: the labels of the visible dialogs; undo: Undo and Redo on; sy: the page frame's scrollY }]. 'text edit' is 1.2 s after the double-click, 'typed ab' 0.8 s after the keys, 'Edit Section' 0.8 s after the press, 'typed zq' 1.2 s after the keys, 'escaped' 1 s after Escape.",
+ "answer": [
+  "With a text edit open (the caret in a Text block's text, the control keys a and b landing there), Edit Section on another section moves the focus out of the text: the top page's focus is on the panel itself (DIV, role dialog, label 'Section editor form') and the frame's on its BODY, 0.8 s after the press. P1 (text above, Edit Section below) and P2 (text below, Edit Section above), R1 and R2 alike.",
+  "Keys typed then (z, q) do not reach the text: 1.2 s after them each Text block's text is as it was after the control keys ('ab', no 'zq'), the focus is still on the panel, Undo and Redo stay (on, off). R1 and R2 alike.",
+  "Escape then closes the panel and puts the focus on the section's Edit Section button (BUTTON 'Edit Section', label 'Open Section Settings'), as CAP-T12SECESC E1 read with no text edit.",
+  "Not read: Edit Section on the text's own section (its button is not on screen during a text edit on ours; not tried on the oracle); keys other than letters; the phone view; touch."
+ ],
+ "runs": {
+  "R1": {
+   "session": {
+    "at": "2026-11-29T16:27:18.123Z",
+    "frameWidth": 1600,
+    "sectionsBefore": 0,
+    "log": [
+     "sections A 0, B 1",
+     "added Text yui_3_17_2_1_1795969626105_432 in 0",
+     "added Text yui_3_17_2_1_1795969626105_648 in 1"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ],
+    "order": [
+     "P1",
+     "P2"
+    ]
+   },
+   "plans": {
+    "R1 P1": {
+     "textIn": "A",
+     "editSectionOn": "B",
+     "states": [
+      [
+       "before",
+       {
+        "focus": [
+         "BUTTON",
+         null,
+         "",
+         "Open Layers Panel"
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": null,
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          0,
+          "",
+          "",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588
+       }
+      ],
+      [
+       "text edit",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795969626105_432"
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795969626105_432",
+         0,
+         true
+        ],
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          0,
+          "",
+          "",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 44
+       }
+      ],
+      [
+       "typed ab",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795969626105_432"
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795969626105_432",
+         2,
+         true
+        ],
+        "texts": [
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ],
+         [
+          0,
+          "",
+          "",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 44
+       }
+      ],
+      [
+       "Edit Section",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignBackgroundColorsGridRow ",
+         "Section editor form"
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795969626105_432",
+         0,
+         true
+        ],
+        "texts": [
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ],
+         [
+          0,
+          "",
+          "",
+          0
+         ]
+        ],
+        "dialogs": [
+         "Section editor form"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588
+       }
+      ],
+      [
+       "typed zq",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignBackgroundColorsGridRow ",
+         "Section editor form"
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795969626105_432",
+         0,
+         true
+        ],
+        "texts": [
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ],
+         [
+          0,
+          "",
+          "",
+          0
+         ]
+        ],
+        "dialogs": [
+         "Section editor form"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588
+       }
+      ],
+      [
+       "escaped",
+       {
+        "focus": [
+         "BUTTON",
+         null,
+         "Edit Section",
+         "Open Section Settings"
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795969626105_432",
+         0,
+         true
+        ],
+        "texts": [
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ],
+         [
+          0,
+          "",
+          "",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588
+       }
+      ]
+     ]
+    },
+    "R1 P2": {
+     "textIn": "B",
+     "editSectionOn": "A",
+     "states": [
+      [
+       "before",
+       {
+        "focus": [
+         "BUTTON",
+         null,
+         "Edit Section",
+         "Open Section Settings"
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795969626105_432",
+         0,
+         true
+        ],
+        "texts": [
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ],
+         [
+          0,
+          "",
+          "",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588
+       }
+      ],
+      [
+       "text edit",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795969626105_648"
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795969626105_648",
+         0,
+         true
+        ],
+        "texts": [
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ],
+         [
+          0,
+          "",
+          "",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588
+       }
+      ],
+      [
+       "typed ab",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795969626105_648"
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795969626105_648",
+         2,
+         true
+        ],
+        "texts": [
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588
+       }
+      ],
+      [
+       "Edit Section",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignBackgroundColorsGridRow ",
+         "Section editor form"
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": null,
+        "texts": [
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [
+         "Section editor form"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0
+       }
+      ],
+      [
+       "typed zq",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignBackgroundColorsGridRow ",
+         "Section editor form"
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": null,
+        "texts": [
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [
+         "Section editor form"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0
+       }
+      ],
+      [
+       "escaped",
+       {
+        "focus": [
+         "BUTTON",
+         null,
+         "Edit Section",
+         "Open Section Settings"
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": null,
+        "texts": [
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0
+       }
+      ]
+     ]
+    }
+   }
+  },
+  "R2": {
+   "session": {
+    "at": "2026-11-29T16:29:04.107Z",
+    "frameWidth": 1600,
+    "sectionsBefore": 0,
+    "log": [
+     "sections A 0, B 1",
+     "added Text yui_3_17_2_1_1795969732333_432 in 0",
+     "added Text yui_3_17_2_1_1795969732333_648 in 1"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ],
+    "order": [
+     "P2",
+     "P1"
+    ]
+   },
+   "plans": {
+    "R2 P2": {
+     "textIn": "B",
+     "editSectionOn": "A",
+     "states": [
+      [
+       "before",
+       {
+        "focus": [
+         "BUTTON",
+         null,
+         "",
+         "Open Layers Panel"
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": null,
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          0,
+          "",
+          "",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588
+       }
+      ],
+      [
+       "text edit",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795969732333_648"
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795969732333_648",
+         0,
+         true
+        ],
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          0,
+          "",
+          "",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588
+       }
+      ],
+      [
+       "typed ab",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795969732333_648"
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795969732333_648",
+         2,
+         true
+        ],
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588
+       }
+      ],
+      [
+       "Edit Section",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignBackgroundColorsGridRow ",
+         "Section editor form"
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": null,
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [
+         "Section editor form"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0
+       }
+      ],
+      [
+       "typed zq",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignBackgroundColorsGridRow ",
+         "Section editor form"
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": null,
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [
+         "Section editor form"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0
+       }
+      ],
+      [
+       "escaped",
+       {
+        "focus": [
+         "BUTTON",
+         null,
+         "Edit Section",
+         "Open Section Settings"
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": null,
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0
+       }
+      ]
+     ]
+    },
+    "R2 P1": {
+     "textIn": "A",
+     "editSectionOn": "B",
+     "states": [
+      [
+       "before",
+       {
+        "focus": [
+         "BUTTON",
+         null,
+         "Edit Section",
+         "Open Section Settings"
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": null,
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0
+       }
+      ],
+      [
+       "text edit",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795969732333_432"
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795969732333_432",
+         0,
+         true
+        ],
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0
+       }
+      ],
+      [
+       "typed ab",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795969732333_432"
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795969732333_432",
+         2,
+         true
+        ],
+        "texts": [
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0
+       }
+      ],
+      [
+       "Edit Section",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignBackgroundColorsGridRow ",
+         "Section editor form"
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795969732333_432",
+         0,
+         true
+        ],
+        "texts": [
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [
+         "Section editor form"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588
+       }
+      ],
+      [
+       "typed zq",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignBackgroundColorsGridRow ",
+         "Section editor form"
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795969732333_432",
+         0,
+         true
+        ],
+        "texts": [
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [
+         "Section editor form"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588
+       }
+      ],
+      [
+       "escaped",
+       {
+        "focus": [
+         "BUTTON",
+         null,
+         "Edit Section",
+         "Open Section Settings"
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795969732333_432",
+         0,
+         true
+        ],
+        "texts": [
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588
+       }
+      ]
+     ]
+    }
+   }
+  }
+ }
+}
