@@ -1,7 +1,7 @@
 {
  "check": "a new Scrolling block's Design rows and their undo",
- "pass": 1751,
- "total": 1751,
+ "pass": 1763,
+ "total": 1763,
  "results": [
   {
    "what": "Wave Intensity 150: area",
@@ -6737,6 +6737,54 @@
   },
   {
    "what": "Jump TB: open>150>Large text size>more>sr:5>sr:3>go>Z>Z>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump WJ: open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>open",
+   "ok": true
+  },
+  {
+   "what": "Jump WJ: open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>open>90",
+   "ok": true
+  },
+  {
+   "what": "Jump WJ: open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>open>90>0",
+   "ok": true
+  },
+  {
+   "what": "Jump WJ: open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>open>90>0>go",
+   "ok": true
+  },
+  {
+   "what": "Jump WJ: open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>open>90>0>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump WJ: open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>open>90>0>go>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump WK: open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>open",
+   "ok": true
+  },
+  {
+   "what": "Jump WK: open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>open>90",
+   "ok": true
+  },
+  {
+   "what": "Jump WK: open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>open>90>60",
+   "ok": true
+  },
+  {
+   "what": "Jump WK: open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>open>90>60>go",
+   "ok": true
+  },
+  {
+   "what": "Jump WK: open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>open>90>60>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump WK: open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>open>90>60>go>Z>Z",
    "ok": true
   },
   {
