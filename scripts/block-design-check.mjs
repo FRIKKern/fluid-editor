@@ -547,6 +547,35 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
     evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
   }
 }
+// Paging keys with the focus on a block's panel itself (CAP-T12PANELKEYS.json, R1 and R2 alike; task-1af3e72acacd8602): per kind
+// a new block on a new section as one undo step (Undo on, as on the oracle), a real press on its toolbar's Edit, then Space,
+// PageDown, End, PageUp and Home, 1.2 s apart. Each row: the focus still on the panel, every scroller in it where it was as the
+// panel opened, no undo step, the page frame not scrolled and the blocks' areas kept, as the oracle's read 1.2 s after the key
+// in both sessions held its own 'opened 1.2s' read (a session without the read is a mistake in the file, not a pass). The
+// oracle's scroller is a box inside its dialog, ours is #block-panel itself; 'over' in a row says whether ours runs over.
+{
+  const PK = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12PANELKEYS.json', import.meta.url))).runs, KEYS = ['Space', 'PageDown', 'End', 'PageUp', 'Home'];
+  const now = () => evalJs(S, `(() => { const p = document.getElementById('block-panel'), scr = [p, ...p.querySelectorAll('*')].filter((x) => x.scrollHeight > x.clientHeight + 1 && ['auto', 'scroll', 'overlay'].includes(getComputedStyle(x).overflowY)); return JSON.stringify({ focus: document.activeElement === p && !p.hidden, scr: scr.map((x) => Math.round(x.scrollTop)).join('/'), over: scr.includes(p), undo: [!document.getElementById('undo').disabled, !document.getElementById('redo').disabled].join('/'), steps: fe.undoDepth, sy: Math.round(document.getElementById('site-frame').contentWindow.scrollY), areas: fe.model.sections[1].blocks.map((b) => b.layout.desktop.area.join('/')).join(' ') }); })()`);
+  const still = (r, kind, k, i) => { const st = PK[r]?.kinds[`${r} ${kind} keys ${KEYS.join(',')}`]?.states; if (!st) return false; const o = Object.fromEntries(st), b = o['opened 1.2s'], a = o[`${k} ${i + 1}`]; return !!a && !!b && a.focus?.[3] === 'Block Editor Form' && a.dialog?.[4] === true && ['scr', 'tab', 'undo', 'sy', 'blocks'].every((x) => JSON.stringify(a[x]) === JSON.stringify(b[x])); };
+  const overs = [];
+  for (const kind of ['Text', 'Image', 'Shape', 'Quote', 'Accordion', 'Markdown', 'Scrolling', 'Line', 'Button', 'Code']) {
+    const c = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, ${JSON.stringify(kind)}, true); await sleep(400); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); document.getElementById('site-frame').contentDocument.querySelectorAll('.page-section')[1].scrollIntoView(); await sleep(300); fe.select(s.id, b.id); await sleep(300); const r = document.querySelector('#block-toolbar [data-tb="edit"]').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+    mouse(S, 'move', c[0], c[1]); await pause(250);
+    const e = evalJs(S, `(() => { const r = document.querySelector('#block-toolbar [data-tb="edit"]').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+    mouse(S, 'move', e[0], e[1]); await pause(150); mouse(S, 'down', e[0], e[1], { buttons: 1 }); await pause(40); mouse(S, 'up', e[0], e[1]); await pause(1000);
+    const start = now();
+    if (start.over) overs.push(kind);
+    for (const [i, k] of KEYS.entries()) {
+      browser(S, 'press', k); await pause(1200);
+      const w = now(), held = ['R1', 'R2'].map((r) => still(r, kind, k, i));
+      add(`Panel keys ${kind}: ${k} ${i + 1} changes nothing`, start.focus && w.focus && w.scr === start.scr && w.undo === start.undo && w.steps === start.steps && w.sy === start.sy && w.areas === start.areas && held.every(Boolean), JSON.stringify([w, start, held]));
+    }
+    browser(S, 'press', 'Escape'); await pause(500);
+    evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+  }
+  // The rows above hold something only where ours runs over: Text, Shape and Quote did at 1600 by 1000 (rowF, 2026-11-29).
+  add('Panel keys: some panels run over, so a key could scroll them', overs.length >= 2, JSON.stringify(overs));
+}
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nBlock design: ${pass}/${total}`);
 process.exit(pass === total ? 0 : 1);
