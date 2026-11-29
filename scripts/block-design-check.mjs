@@ -474,16 +474,20 @@ evalJs(S, `(async () => { fe.setBp('desktop'); await new Promise((res) => setTim
     evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
   }
 }
+// The focused element as the oracle's reads name it: BODY by its tag alone, anything else by tag, text (30 chars) and label.
+const focusKey = (f) => JSON.stringify(f[0] === 'BODY' ? ['BODY'] : [f[0], f[2], f[3]]);
+const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeElement; return JSON.stringify(a ? [a.tagName, a.getAttribute('role'), (a.textContent || '').trim().slice(0, 30), a.getAttribute('aria-label')] : [null]); })()`));
 // End on a panel's FIRST tab, where doing nothing can't look like going to the last tab (CAP-T12TABEND.json B, X and S, R2; R1
 // read alike; task-55f8b63493226f57): a Scrolling block's panel, a Text block's and Edit Section's, each opened on a new section,
 // a real press on the first tab, then End, ArrowRight, End, 1.2 s apart. Each row: the focused tab and the open one as the
 // oracle's read 1.2 s after the key, Undo and Redo as before the key, the page frame not scrolled; a row for the press; and a
-// row for where the focus is as the panel opens, the panel itself in R1 and R2 (task-6671383add074338).
+// row for where the focus is as the panel opens, the panel itself in R1 and R2 (task-6671383add074338). The Text block is added
+// as one undo step, so Undo and Save are on as on the oracle (R1 and R2 read Undo on, Redo off).
 {
   const TR = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12TABEND.json', import.meta.url))).runs, TE = TR.R2.tabs, KEYS = ['End', 'ArrowRight', 'End'];
   const oracle = (st) => ({ focus: st.focus[1] === 'tab' ? st.focus[2] : st.focus[0], open: st.tabs.find((t) => t[2] === 'true')[0] });
   const now = (sel, key) => evalJs(S, `(() => { const a = document.activeElement, tabs = [...document.querySelectorAll(${JSON.stringify(sel)})], v = (t) => t?.dataset[${JSON.stringify(key)}] ?? null; return JSON.stringify({ focus: tabs.includes(a) ? v(a) : a?.tagName ?? null, open: v(tabs.find((t) => t.classList.contains('is-on'))), undo: [!document.getElementById('undo').disabled, !document.getElementById('redo').disabled].join('/'), sy: Math.round(document.getElementById('site-frame').contentWindow.scrollY) }); })()`);
-  const fresh = () => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 8, mobile: 8 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Scrolling'); await sleep(300); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); fe.addBlock(s.id, 'Text'); await sleep(300); const t = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(200); return JSON.stringify([b.id, t.id]); })()`);
+  const fresh = () => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 8, mobile: 8 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Scrolling'); await sleep(300); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); fe.addBlock(s.id, 'Text', true); await sleep(300); const t = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(200); return JSON.stringify([b.id, t.id]); })()`);
   const press = async (sel) => { const c = evalJs(S, `(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`); mouse(S, 'move', c[0], c[1]); await pause(60); mouse(S, 'down', c[0], c[1], { buttons: 1 }); await pause(40); mouse(S, 'up', c[0], c[1]); await pause(600); };
   for (const [P, what, sel, key] of [['B', 'Scrolling', '#block-panel [data-btab]', 'btab'], ['X', 'Text', '#block-panel [data-btab]', 'btab'], ['S', 'Edit Section', '#section-panel [data-sact="tab"]', 'v']]) {
     const st = Object.fromEntries(TE[`R2 ${P} first>tabkeys ${KEYS.join(',')}`].states), ids = fresh();
@@ -506,7 +510,36 @@ evalJs(S, `(async () => { fe.setBp('desktop'); await new Promise((res) => setTim
       const w = now(sel, key), o = oracle(st[`${k} ${i + 1}`]);
       add(`Tab End ${what}: ${k} ${i + 1}`, w.focus === o.focus && w.open === o.open && w.undo === start.undo && w.sy === start.sy, JSON.stringify([w, o, start]));
     }
-    browser(S, 'press', 'Escape'); await pause(400);
+    // Where the focus is 1 s after the Escape, as the oracle's 'escaped' read in R1 and R2: BODY after a block's panel, the top
+    // bar's Save after Edit Section's, the Escape pressed on a tab (CAP-T12SECESC.json reads that alone; task-30458d9173fea84f).
+    browser(S, 'press', 'Escape'); await pause(1000);
+    const gone = focusNow(), wantGone = ['R1', 'R2'].map((r) => TR[r].tabs[`${r} ${P} first>tabkeys ${KEYS.join(',')}`]?.states.find((x) => x[0] === 'escaped')?.[1].focus).map((f) => (f ? focusKey(f) : null));
+    add(`Tab End ${what}: Escape leaves the focus where the oracle's is`, wantGone.every((w) => w !== null && w === gone), JSON.stringify([gone, wantGone]));
+    evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+  }
+}
+// Escape closing Edit Section, by where the focus is as it is pressed (CAP-T12SECESC.json, R1 E1 then E2, R2 E2 then E1; alike;
+// task-30458d9173fea84f): E1 on the panel itself, as it opens, puts the focus on the section's Edit Section button; E2, after a
+// real press on the panel's first tab, on the top bar's Save. Each on a new section with a new Text block as one undo step (Save
+// and Undo on, as on the oracle), a real Escape, read 1.2 s after: the focus by tag, text and label against both sessions, the
+// panel gone, Undo and Redo as before the Escape and the page frame not scrolled.
+{
+  const SE = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12SECESC.json', import.meta.url))).runs;
+  const page = () => evalJs(S, `(() => JSON.stringify({ shown: !document.getElementById('section-panel').hidden, undo: [!document.getElementById('undo').disabled, !document.getElementById('redo').disabled].join('/'), save: !document.getElementById('save').disabled, sy: Math.round(document.getElementById('site-frame').contentWindow.scrollY) }))()`);
+  for (const [E, what] of [['E1', 'on the panel'], ['E2', 'on its first tab']]) {
+    evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 8, mobile: 8 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(300); fe.select(null); await sleep(200); return 'true'; })()`);
+    const h = evalJs(S, `(() => { const f = document.getElementById('site-frame'), r = f.contentDocument.querySelectorAll('.page-section')[1].getBoundingClientRect(), o = f.getBoundingClientRect(); return JSON.stringify([o.left + r.left + 300, o.top + r.top + 60]); })()`);
+    mouse(S, 'move', h[0], h[1]); await pause(400);
+    evalJs(S, `(async () => { document.querySelector('#section-chrome [data-sc="edit"]').click(); await new Promise((r) => setTimeout(r, 400)); return 'true'; })()`);
+    await pause(200);
+    if (E === 'E2') {
+      const c = evalJs(S, `(() => { const r = document.querySelector('#section-panel [data-sact="tab"]:first-child').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+      mouse(S, 'move', c[0], c[1]); await pause(60); mouse(S, 'down', c[0], c[1], { buttons: 1 }); await pause(40); mouse(S, 'up', c[0], c[1]); await pause(800);
+    }
+    const before = page(), wants = ['R1', 'R2'].map((r) => SE[r]?.plans[`${r} ${E}`]?.states.find((x) => x[0] === 'Escape')?.[1].focus).map((f) => (f ? focusKey(f) : null));
+    browser(S, 'press', 'Escape'); await pause(1200);
+    const at = focusNow(), after = page();
+    add(`Section Escape ${what}: the focus lands where the oracle's does`, before.shown && before.save && before.undo === 'true/false' && !after.shown && after.undo === before.undo && after.sy === before.sy && wants.every((w) => w !== null && w === at), JSON.stringify([at, wants, before, after]));
     evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
   }
 }
