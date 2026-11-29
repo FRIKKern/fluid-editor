@@ -285,7 +285,8 @@ export async function dragRows({ qs, press, add, pause, browser, mouse, S }) {
         // E: a row held gap ms after the last move, then a real Escape, the pointer still held, and a row after it that also
         // holds the selection and the panel (the oracle's: nothing selected, the panel closed).
         if (p.escape) {
-          same(`Drag ${P}: ${k}>drag ${p.name} held`, read(P, `${k}>drag ${p.name} held`));
+          // The range's value too, from the held read's wave (the oracle's 90 there), as the other held rows check it.
+          { const q = read(P, `${k}>drag ${p.name} held`); same(`Drag ${P}: ${k}>drag ${p.name} held`, { ...q, value: q.wave[0] }); }
           await c.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
           await c.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
           await sleep(800);
