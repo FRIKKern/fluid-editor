@@ -4431,8 +4431,12 @@ function scrollRows(b, a, need, live, stay = false, s = S(sel.sid)) {
   const f0 = a[2], r0 = s.rows[bp], low = () => Math.max(...s.blocks.map((o) => o.layout[bp].area[2])), l0 = low();
   // A block that ends above the old foot, on the Scrolling block's rows, neither follows nor is stretched (twins below): in
   // the phone view a Text block on 3/2/5/10 inside a block made 1/2/12/10 by hand stays as the fall to 90 takes the foot to
-  // 10 (CAP-T12REFIT3.json G3, R1 and R2 alike).
-  const follows = (o) => { const q = o.layout[bp].area; return q[0] >= (stay ? a[0] + need + 1 : a[0]) && q[2] >= f0 && q[1] < a[3] && q[3] > a[1]; };
+  // 10 (CAP-T12REFIT3.json G3, R1 and R2 alike), and on a growth (CAP-T12GROWSHORT.json Ga to Gc). A desktop fall (stay) is
+  // the exception: once the new foot is above its top it goes up by the foot's fall, as one that ends lower does. At 1100,
+  // 180 takes the Text block as added to 6/2/8/10 under 1/2/8/26; the Scrolling block made 1/2/9/26 by hand, 90 takes it to
+  // 1/2/5/26 and the Text block up by 4, to 2/2/4/10, the section from 13 rows to 9 (CAP-T12UNDOOVER.json WH and WI, R1 and
+  // R2 alike). Not read: a Cmd+Z's fall (refitScrollingUndone) with such a block; it takes the same rule.
+  const follows = (o) => { const q = o.layout[bp].area; return q[0] >= (stay ? a[0] + need + 1 : a[0]) && (stay || q[2] >= f0) && q[1] < a[3] && q[3] > a[1]; };
   // A block with the Scrolling block's own area is stretched with it, not moved, in either view and of any kind: its top
   // stays, its end follows the foot down as it grows, and it stays as the foot falls. Two Scrolling blocks on 1/2/3/26, 150
   // takes both to 1/2/6/26 and 0 leaves the second there; a Text block on 1/2/3/10 under a Scrolling block made 1/2/3/10
