@@ -399,10 +399,14 @@ evalJs(S, `(async () => { fe.setBp('desktop'); await new Promise((res) => setTim
   await edit('tnl'); got.push(tabNow());
   add('Edit opens on the tab its type last showed', JSON.stringify(got) === JSON.stringify(['Content', 'Design', 'Content', 'Animation', 'Design']), JSON.stringify(got));
 }
+// A tab key adds no undo step, on either side (task-b7dbf21a46d5c94d): ours keeps Undo and Redo as before the key and the same
+// undo depth (a step on top of Undo already on would not show in the buttons), and the oracle's read keeps its Undo and Redo
+// as at its own start. The two start from other histories (the oracle's holds the added blocks), so each is held to its own.
+const heldStep = (w, start, o, o0) => w.undo === start.undo && w.steps === start.steps && JSON.stringify(o?.undo) === JSON.stringify(o0?.undo) && Array.isArray(o0?.undo);
 // Real keys on the panel's tabs (CAP-T12TABKEYS.json T1 and T2 on a Scrolling block, CAP-T12TEXTTABS.json A1 and A2 on a Text
 // block; R2 of each, R1 read alike): Edit, a real press on Design (it keeps the focus), then ArrowRight, ArrowRight, ArrowLeft x3,
 // and in a new panel ArrowLeft, End, Home, 1.2 s apart. Each row: the focused tab and the open one as the oracle's read 1.2 s after
-// the key, the block's area as the oracle's and Undo and Redo as before the key. A Scrolling block's redraw keeps it still anyway;
+// the key, the block's area as the oracle's and no undo step (heldStep). A Scrolling block's redraw keeps it still anyway;
 // a Text block stays only because the key stops at the panel. And per plan, a row for the tabs' tabindex at the press and after
 // every key: 0 on the open tab, -1 on the others, as the oracle's. Each plan starts on a new section with both blocks just added,
 // and a row checks both land on the oracle's areas: a key that moved a block in one plan would leave the next at the left edge,
@@ -410,7 +414,7 @@ evalJs(S, `(async () => { fe.setBp('desktop'); await new Promise((res) => setTim
 {
   const runs = (f) => JSON.parse(readFileSync(new URL(`../parity/findings/${f}.json`, import.meta.url))).runs.R2.tabs;
   const fresh = () => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 8, mobile: 8 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Scrolling'); await sleep(300); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); fe.addBlock(s.id, 'Text'); await sleep(300); const t = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(200); return JSON.stringify([b.id, t.id]); })()`);
-  const now = (bid) => evalJs(S, `(() => { const a = document.activeElement, b = fe.model.sections[1].blocks.find((x) => x.id === ${JSON.stringify(bid)}); return JSON.stringify({ focus: a?.dataset?.btab ?? a?.tagName ?? null, open: document.querySelector('#block-panel [data-btab].is-on')?.dataset.btab ?? null, tabindex: [...document.querySelectorAll('#block-panel [data-btab]')].map((t) => t.getAttribute('tabindex')).join('/'), area: b.layout.desktop.area.join('/'), undo: [!document.getElementById('undo').disabled, !document.getElementById('redo').disabled].join('/') }); })()`);
+  const now = (bid) => evalJs(S, `(() => { const a = document.activeElement, b = fe.model.sections[1].blocks.find((x) => x.id === ${JSON.stringify(bid)}); return JSON.stringify({ focus: a?.dataset?.btab ?? a?.tagName ?? null, open: document.querySelector('#block-panel [data-btab].is-on')?.dataset.btab ?? null, tabindex: [...document.querySelectorAll('#block-panel [data-btab]')].map((t) => t.getAttribute('tabindex')).join('/'), area: b.layout.desktop.area.join('/'), undo: [!document.getElementById('undo').disabled, !document.getElementById('redo').disabled].join('/'), steps: fe.undoDepth }); })()`);
   const oracle = (st) => ({ focus: st.focus[2], open: st.tabs.find((t) => t[2] === 'true')[0], tabindex: st.tabs.map((t) => t[3]).join('/') });
   const reads = (f) => JSON.parse(readFileSync(new URL(`../parity/findings/${f}.json`, import.meta.url))).runs.R2.reads;
   const areas = () => evalJs(S, `JSON.stringify(fe.model.sections[1].blocks.map((b) => b.layout.desktop.area.join('/')))`);
@@ -432,7 +436,7 @@ evalJs(S, `(async () => { fe.setBp('desktop'); await new Promise((res) => setTim
         browser(S, 'press', k); await pause(1200);
         const w = now(bid), o = oracle(st[`${k} ${i + 1}`]);
         idx.push([w.tabindex, o.tabindex]);
-        add(`${prefix} ${P}: ${k} ${i + 1}`, w.focus === o.focus && w.open === o.open && w.area === after[bi] && w.undo === start.undo, JSON.stringify([w, o, after[bi], start.undo]));
+        add(`${prefix} ${P}: ${k} ${i + 1}`, w.focus === o.focus && w.open === o.open && w.area === after[bi] && heldStep(w, start, st[`${k} ${i + 1}`], st.start), JSON.stringify([w, o, after[bi], start, st[`${k} ${i + 1}`].undo, st.start.undo]));
       }
       add(`${prefix} ${P}: tabindex 0 on the open tab, -1 on the others, at the press and after each key`, idx.every(([w, o]) => w === o), JSON.stringify(idx));
       evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
@@ -441,13 +445,13 @@ evalJs(S, `(async () => { fe.setBp('desktop'); await new Promise((res) => setTim
 }
 // Real keys on Edit Section's tabs (CAP-T12SECTABS.json S1 and S2, R2; R1 read alike): a new blank section, Edit Section, a real
 // press on the open tab (Design), then ArrowRight, ArrowRight, ArrowLeft x3, and after Escape and Edit Section again ArrowLeft,
-// End, Home, 1.2 s apart. Each row: the focused tab and the open one as the oracle's read 1.2 s after the key, Undo and Redo as
-// before the key; per plan, the tabs' tabindex at the press and after every key (0 on the open tab, -1 on the others), and
+// End, Home, 1.2 s apart. Each row: the focused tab and the open one as the oracle's read 1.2 s after the key, no undo
+// step (heldStep); per plan, the tabs' tabindex at the press and after every key (0 on the open tab, -1 on the others), and
 // where the focus is as Edit Section opens.
 {
   const SR = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12SECTABS.json', import.meta.url))).runs.R2.tabs;
   const oracle = (st) => ({ focus: st.focus[1] === 'tab' ? st.focus[2] : st.focus[0], open: st.tabs.find((t) => t[2] === 'true')[0], tabindex: st.tabs.map((t) => t[3]).join('/') });
-  const now = () => evalJs(S, `(() => { const a = document.activeElement, p = document.getElementById('section-panel'); return JSON.stringify({ focus: a?.dataset?.sact === 'tab' ? a.dataset.v : a?.tagName ?? null, open: p.hidden ? null : p.querySelector('[data-sact="tab"].is-on')?.dataset.v ?? null, tabindex: [...p.querySelectorAll('[data-sact="tab"]')].map((t) => t.getAttribute('tabindex')).join('/'), undo: [!document.getElementById('undo').disabled, !document.getElementById('redo').disabled].join('/') }); })()`);
+  const now = () => evalJs(S, `(() => { const a = document.activeElement, p = document.getElementById('section-panel'); return JSON.stringify({ focus: a?.dataset?.sact === 'tab' ? a.dataset.v : a?.tagName ?? null, open: p.hidden ? null : p.querySelector('[data-sact="tab"].is-on')?.dataset.v ?? null, tabindex: [...p.querySelectorAll('[data-sact="tab"]')].map((t) => t.getAttribute('tabindex')).join('/'), undo: [!document.getElementById('undo').disabled, !document.getElementById('redo').disabled].join('/'), steps: fe.undoDepth }); })()`);
   evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 8, mobile: 8 }; fe.load(next); await sleep(300); return 'true'; })()`);
   for (const [P, keys] of [['S1', ['ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft']], ['S2', ['ArrowLeft', 'End', 'Home']]]) {
     const st = Object.fromEntries(SR[`R2 ${P} tabkeys ${keys.join(',')}`].states);
@@ -467,7 +471,7 @@ evalJs(S, `(async () => { fe.setBp('desktop'); await new Promise((res) => setTim
       browser(S, 'press', k); await pause(1200);
       const w = now(), o = oracle(st[`${k} ${i + 1}`]);
       idx.push([w.tabindex, o.tabindex]);
-      add(`Section tab keys ${P}: ${k} ${i + 1}`, w.focus === o.focus && w.open === o.open && w.undo === start.undo, JSON.stringify([w, o, start.undo]));
+      add(`Section tab keys ${P}: ${k} ${i + 1}`, w.focus === o.focus && w.open === o.open && heldStep(w, start, st[`${k} ${i + 1}`], st.start), JSON.stringify([w, o, start, st[`${k} ${i + 1}`].undo, st.start.undo]));
     }
     add(`Section tab keys ${P}: tabindex 0 on the open tab, -1 on the others, at the press and after each key`, idx.every(([w, o]) => w === o), JSON.stringify(idx));
     browser(S, 'press', 'Escape'); await pause(400);
@@ -480,13 +484,13 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
 // End on a panel's FIRST tab, where doing nothing can't look like going to the last tab (CAP-T12TABEND.json B, X and S, R2; R1
 // read alike; task-55f8b63493226f57): a Scrolling block's panel, a Text block's and Edit Section's, each opened on a new section,
 // a real press on the first tab, then End, ArrowRight, End, 1.2 s apart. Each row: the focused tab and the open one as the
-// oracle's read 1.2 s after the key, Undo and Redo as before the key, the page frame not scrolled; a row for the press; and a
+// oracle's read 1.2 s after the key, no undo step (heldStep), the page frame not scrolled; a row for the press; and a
 // row for where the focus is as the panel opens, the panel itself in R1 and R2 (task-6671383add074338). The Text block is added
 // as one undo step, so Undo and Save are on as on the oracle (R1 and R2 read Undo on, Redo off).
 {
   const TR = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12TABEND.json', import.meta.url))).runs, TE = TR.R2.tabs, KEYS = ['End', 'ArrowRight', 'End'];
   const oracle = (st) => ({ focus: st.focus[1] === 'tab' ? st.focus[2] : st.focus[0], open: st.tabs.find((t) => t[2] === 'true')[0] });
-  const now = (sel, key) => evalJs(S, `(() => { const a = document.activeElement, tabs = [...document.querySelectorAll(${JSON.stringify(sel)})], v = (t) => t?.dataset[${JSON.stringify(key)}] ?? null; return JSON.stringify({ focus: tabs.includes(a) ? v(a) : a?.tagName ?? null, open: v(tabs.find((t) => t.classList.contains('is-on'))), undo: [!document.getElementById('undo').disabled, !document.getElementById('redo').disabled].join('/'), sy: Math.round(document.getElementById('site-frame').contentWindow.scrollY) }); })()`);
+  const now = (sel, key) => evalJs(S, `(() => { const a = document.activeElement, tabs = [...document.querySelectorAll(${JSON.stringify(sel)})], v = (t) => t?.dataset[${JSON.stringify(key)}] ?? null; return JSON.stringify({ focus: tabs.includes(a) ? v(a) : a?.tagName ?? null, open: v(tabs.find((t) => t.classList.contains('is-on'))), undo: [!document.getElementById('undo').disabled, !document.getElementById('redo').disabled].join('/'), steps: fe.undoDepth, sy: Math.round(document.getElementById('site-frame').contentWindow.scrollY) }); })()`);
   const fresh = () => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 8, mobile: 8 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Scrolling'); await sleep(300); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); fe.addBlock(s.id, 'Text', true); await sleep(300); const t = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(200); return JSON.stringify([b.id, t.id]); })()`);
   const press = async (sel) => { const c = evalJs(S, `(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`); mouse(S, 'move', c[0], c[1]); await pause(60); mouse(S, 'down', c[0], c[1], { buttons: 1 }); await pause(40); mouse(S, 'up', c[0], c[1]); await pause(600); };
   for (const [P, what, sel, key] of [['B', 'Scrolling', '#block-panel [data-btab]', 'btab'], ['X', 'Text', '#block-panel [data-btab]', 'btab'], ['S', 'Edit Section', '#section-panel [data-sact="tab"]', 'v']]) {
@@ -508,7 +512,7 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
     for (const [i, k] of KEYS.entries()) {
       browser(S, 'press', k); await pause(1200);
       const w = now(sel, key), o = oracle(st[`${k} ${i + 1}`]);
-      add(`Tab End ${what}: ${k} ${i + 1}`, w.focus === o.focus && w.open === o.open && w.undo === start.undo && w.sy === start.sy, JSON.stringify([w, o, start]));
+      add(`Tab End ${what}: ${k} ${i + 1}`, w.focus === o.focus && w.open === o.open && heldStep(w, start, st[`${k} ${i + 1}`], st.start) && w.sy === start.sy, JSON.stringify([w, o, start, st[`${k} ${i + 1}`].undo, st.start.undo]));
     }
     // Where the focus is 1 s after the Escape, as the oracle's 'escaped' read in R1 and R2: BODY after a block's panel, the top
     // bar's Save after Edit Section's, the Escape pressed on a tab (CAP-T12SECESC.json reads that alone; task-30458d9173fea84f).
