@@ -1,0 +1,729 @@
+{
+ "item": "CAP-T12SECESC",
+ "oracle": "/blocks-probe",
+ "capturedAt": "2026-11-29",
+ "engine": "chrome",
+ "question": "T12 (task-30458d9173fea84f): where the focus is after Escape closes Edit Section. On Blocks Probe at a 1600 by 1000 window, a new blank section. E1: Edit Section (Open Section Settings), then a real Escape (Input.dispatchKeyEvent) with the focus still on the panel itself. E2: Edit Section again, a real press on the panel's first tab (Design), then a real Escape with the focus on that tab. Read as opened, before the Escape, 60 ms and 1.2 s after it. R1 ran E1 then E2; R2 ran E2 then E1 (another session). Reads only; left with Exit Without Saving.",
+ "visited": "Blocks Probe",
+ "readsAre": "'plans' holds each plan's states: [name, { focus: the focused element by tag, role, text (30 chars), label, disabled, tabindex and box [left, top, width, height] (null box for BODY); saves: each visible top-bar Save button's box, disabled, aria-disabled and whether it has the focus; dialogs: labels of the visible dialogs; undo: Undo and Redo on; sy: the page frame's scrollY; sections: the page's section count }].",
+ "answer": [
+  "Escape with the focus on Edit Section's panel itself (E1) closes it and, 1.2 s after, the focus is on the section's Edit Section button (BUTTON, text 'Edit Section', label 'Open Section Settings'). R1 and R2 alike.",
+  "Escape with the focus on a tab inside the panel (E2, after a press on Design) closes it and the focus is on the top bar's Save (BUTTON 'Save', not disabled). R1 and R2 alike, so the order of E1 and E2 does not change it.",
+  "60 ms after the Escape the panel is still shown and the focus has not moved; by 1.2 s it is gone. Undo and Redo stay (on, off), the frame does not scroll.",
+  "Not read: Escape with the focus in a field of the panel, or on the page (BODY); Save disabled; the phone view."
+ ],
+ "runs": {
+  "R1": {
+   "session": {
+    "at": "2026-11-29T11:46:26.084Z",
+    "frameWidth": 1600,
+    "sectionsBefore": 0,
+    "log": [
+     "added section 0",
+     "E1 opened Edit Section",
+     "E2 opened Edit Section",
+     "E2 pressed Design"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ],
+    "order": [
+     "E1",
+     "E2"
+    ]
+   },
+   "plans": {
+    "R1 E1": {
+     "states": [
+      [
+       "opened",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignBackgroundColorsGridRow ",
+         "Section editor form",
+         false,
+         "0",
+         [
+          1258,
+          248,
+          320,
+          476
+         ]
+        ],
+        "saves": [
+         [
+          [
+           11,
+           9,
+           56,
+           38
+          ],
+          false,
+          null,
+          false
+         ]
+        ],
+        "dialogs": [
+         "Section editor form"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "before Escape",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignBackgroundColorsGridRow ",
+         "Section editor form",
+         false,
+         "0",
+         [
+          1258,
+          248,
+          320,
+          476
+         ]
+        ],
+        "saves": [
+         [
+          [
+           11,
+           9,
+           56,
+           38
+          ],
+          false,
+          null,
+          false
+         ]
+        ],
+        "dialogs": [
+         "Section editor form"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "Escape soon",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignBackgroundColorsGridRow ",
+         "Section editor form",
+         false,
+         "0",
+         [
+          1260,
+          251,
+          316,
+          470
+         ]
+        ],
+        "saves": [
+         [
+          [
+           11,
+           9,
+           56,
+           38
+          ],
+          false,
+          null,
+          false
+         ]
+        ],
+        "dialogs": [
+         "Section editor form"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "Escape",
+       {
+        "focus": [
+         "BUTTON",
+         null,
+         "Edit Section",
+         "Open Section Settings",
+         false,
+         null,
+         [
+          1407,
+          223,
+          164,
+          44
+         ]
+        ],
+        "saves": [
+         [
+          [
+           11,
+           9,
+           56,
+           38
+          ],
+          false,
+          null,
+          false
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ]
+     ]
+    },
+    "R1 E2": {
+     "states": [
+      [
+       "opened",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignBackgroundColorsGridRow ",
+         "Section editor form",
+         false,
+         "0",
+         [
+          1258,
+          248,
+          320,
+          476
+         ]
+        ],
+        "saves": [
+         [
+          [
+           11,
+           9,
+           56,
+           38
+          ],
+          false,
+          null,
+          false
+         ]
+        ],
+        "dialogs": [
+         "Section editor form"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "before Escape",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design",
+         false,
+         "0",
+         [
+          1280,
+          248,
+          46,
+          55
+         ]
+        ],
+        "saves": [
+         [
+          [
+           11,
+           9,
+           56,
+           38
+          ],
+          false,
+          null,
+          false
+         ]
+        ],
+        "dialogs": [
+         "Section editor form"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "Escape soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design",
+         false,
+         "0",
+         [
+          1282,
+          251,
+          45,
+          54
+         ]
+        ],
+        "saves": [
+         [
+          [
+           11,
+           9,
+           56,
+           38
+          ],
+          false,
+          null,
+          false
+         ]
+        ],
+        "dialogs": [
+         "Section editor form"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "Escape",
+       {
+        "focus": [
+         "BUTTON",
+         null,
+         "Save",
+         null,
+         false,
+         null,
+         [
+          11,
+          9,
+          56,
+          38
+         ]
+        ],
+        "saves": [
+         [
+          [
+           11,
+           9,
+           56,
+           38
+          ],
+          false,
+          null,
+          true
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ]
+     ]
+    }
+   }
+  },
+  "R2": {
+   "session": {
+    "at": "2026-11-29T11:47:20.482Z",
+    "frameWidth": 1600,
+    "sectionsBefore": 0,
+    "log": [
+     "added section 0",
+     "E2 opened Edit Section",
+     "E2 pressed Design",
+     "E1 opened Edit Section"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ],
+    "order": [
+     "E2",
+     "E1"
+    ]
+   },
+   "plans": {
+    "R2 E2": {
+     "states": [
+      [
+       "opened",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignBackgroundColorsGridRow ",
+         "Section editor form",
+         false,
+         "0",
+         [
+          1258,
+          248,
+          320,
+          476
+         ]
+        ],
+        "saves": [
+         [
+          [
+           11,
+           9,
+           56,
+           38
+          ],
+          false,
+          null,
+          false
+         ]
+        ],
+        "dialogs": [
+         "Section editor form"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "before Escape",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design",
+         false,
+         "0",
+         [
+          1280,
+          248,
+          46,
+          55
+         ]
+        ],
+        "saves": [
+         [
+          [
+           11,
+           9,
+           56,
+           38
+          ],
+          false,
+          null,
+          false
+         ]
+        ],
+        "dialogs": [
+         "Section editor form"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "Escape soon",
+       {
+        "focus": [
+         "BUTTON",
+         "tab",
+         "Design",
+         "Design",
+         false,
+         "0",
+         [
+          1282,
+          251,
+          45,
+          54
+         ]
+        ],
+        "saves": [
+         [
+          [
+           11,
+           9,
+           56,
+           38
+          ],
+          false,
+          null,
+          false
+         ]
+        ],
+        "dialogs": [
+         "Section editor form"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "Escape",
+       {
+        "focus": [
+         "BUTTON",
+         null,
+         "Save",
+         null,
+         false,
+         null,
+         [
+          11,
+          9,
+          56,
+          38
+         ]
+        ],
+        "saves": [
+         [
+          [
+           11,
+           9,
+           56,
+           38
+          ],
+          false,
+          null,
+          true
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ]
+     ]
+    },
+    "R2 E1": {
+     "states": [
+      [
+       "opened",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignBackgroundColorsGridRow ",
+         "Section editor form",
+         false,
+         "0",
+         [
+          1258,
+          248,
+          320,
+          476
+         ]
+        ],
+        "saves": [
+         [
+          [
+           11,
+           9,
+           56,
+           38
+          ],
+          false,
+          null,
+          false
+         ]
+        ],
+        "dialogs": [
+         "Section editor form"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "before Escape",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignBackgroundColorsGridRow ",
+         "Section editor form",
+         false,
+         "0",
+         [
+          1258,
+          248,
+          320,
+          476
+         ]
+        ],
+        "saves": [
+         [
+          [
+           11,
+           9,
+           56,
+           38
+          ],
+          false,
+          null,
+          false
+         ]
+        ],
+        "dialogs": [
+         "Section editor form"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "Escape soon",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignBackgroundColorsGridRow ",
+         "Section editor form",
+         false,
+         "0",
+         [
+          1260,
+          251,
+          316,
+          470
+         ]
+        ],
+        "saves": [
+         [
+          [
+           11,
+           9,
+           56,
+           38
+          ],
+          false,
+          null,
+          false
+         ]
+        ],
+        "dialogs": [
+         "Section editor form"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ],
+      [
+       "Escape",
+       {
+        "focus": [
+         "BUTTON",
+         null,
+         "Edit Section",
+         "Open Section Settings",
+         false,
+         null,
+         [
+          1407,
+          223,
+          164,
+          44
+         ]
+        ],
+        "saves": [
+         [
+          [
+           11,
+           9,
+           56,
+           38
+          ],
+          false,
+          null,
+          false
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1
+       }
+      ]
+     ]
+    }
+   }
+  }
+ }
+}

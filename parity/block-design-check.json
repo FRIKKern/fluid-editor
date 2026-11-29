@@ -1,6 +1,6 @@
 {
-  "pass": 182,
-  "total": 182,
+  "pass": 187,
+  "total": 187,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -691,6 +691,10 @@
       "ok": true
     },
     {
+      "what": "Tab End Scrolling: Escape leaves the focus where the oracle's is",
+      "ok": true
+    },
+    {
       "what": "Tab End Text: the panel opens with the focus on it",
       "ok": true
     },
@@ -711,6 +715,10 @@
       "ok": true
     },
     {
+      "what": "Tab End Text: Escape leaves the focus where the oracle's is",
+      "ok": true
+    },
+    {
       "what": "Tab End Edit Section: the panel opens with the focus on it",
       "ok": true
     },
@@ -728,6 +736,18 @@
     },
     {
       "what": "Tab End Edit Section: End 3",
+      "ok": true
+    },
+    {
+      "what": "Tab End Edit Section: Escape leaves the focus where the oracle's is",
+      "ok": true
+    },
+    {
+      "what": "Section Escape on the panel: the focus lands where the oracle's does",
+      "ok": true
+    },
+    {
+      "what": "Section Escape on its first tab: the focus lands where the oracle's does",
       "ok": true
     }
   ]
