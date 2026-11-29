@@ -83,6 +83,8 @@ const FOOT = runs('CAP-T12HANDFOOT');
 const UNDO = (() => { const r = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12HANDUNDO.json', import.meta.url))).runs; return { reads: { ...r.R2.reads, ...Object.fromEntries(Object.entries(r.R3.reads).filter(([k]) => /^R3 B[bd] /.test(k)).map(([k, v]) => [k.replace(/^R3 /, 'R2 '), v])) } }; })();
 // CAP-T12NARROWFALL's one session, R5, under R2's names.
 const NARROW = { reads: Object.fromEntries(Object.entries(JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12NARROWFALL.json', import.meta.url))).runs.R5.reads).map(([k, v]) => [k.replace(/^R5 /, 'R2 '), v])) };
+// CAP-T12SIZERANGE's one session, R6, under R2's names.
+const SIZERANGE = { reads: Object.fromEntries(Object.entries(JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12SIZERANGE.json', import.meta.url))).runs.R6.reads).map(([k, v]) => [k.replace(/^R6 /, 'R2 '), v])) };
 const JUMP = runs('CAP-T12DRAGJUMP'), GROW = runs('CAP-T12GROWSHORT'), ZERO = runs('CAP-T12FALLZERO'), KEYS = runs('CAP-T12RANGEKEYS'), SIZE = runs('CAP-T12SIZEFALL'), HAND = runs('CAP-T12HANDFALL'), KEPT = runs('CAP-T12DRAGKEPT'), SHARE = runs('CAP-T12PHONESHARE');
 const OUT = [90, 120, 150, 180];
 const R0 = [0, 30, 60, 90, 120, 150, 180];
@@ -149,6 +151,10 @@ const PLANS = {
   Na: { pre: '', wave: 0, steps: [180, 90, 60], z: 3, src: NARROW, win: 950 },
   Nb: { pre: '', wave: 0, steps: [180, 120, 90], z: 3, src: NARROW, win: 950, redo: true },
   Nd: { pre: '', wave: 0, steps: [150, 60, 30], z: 3, src: NARROW, win: 950, redo: true },
+  // TA, TB (CAP-T12SIZERANGE.json): Large at 150, Text Size's more, two falls in rem (TA typed in the field, TB pressed on the
+  // range), each Cmd+Z: the first, back to a size whose line ran over, refits it up to its rows (TB).
+  TA: { pre: '', wave: 0, steps: [150, 'Large text size', 'more', 'sf:5', 'sf:3'], z: 4, src: SIZERANGE },
+  TB: { pre: '', wave: 0, steps: [150, 'Large text size', 'more', 'sr:5', 'sr:3'], z: 4, src: SIZERANGE, redo: true },
   // Y plans, in the phone view (CAP-T12PHONESHARE.json, R2; R1 read alike): the blocks under one that lands on the foot go up
   // by its move, as on the desktop.
   Y1: { pre: 'mobile>arr ArrowUp>', wave: 0, steps: [150, 0], z: 2, src: SHARE, phone: true },
@@ -185,20 +191,31 @@ export async function jumpRows({ qs, press, add, pause, browser, mouse, S }) {
     return qs(`const W = ${spec}; const next = JSON.parse(JSON.stringify(fe.model)); next.sections = [next.sections[0]]; const s = next.sections[0]; s.rows = { ...W.rows }; s.blocks = []; s.phoneFollows = true; delete s.phoneStop; delete s.phoneEdited; fe.setBp('desktop'); fe.load(next); await sleep(300); fe.addBlock(s.id, 'Scrolling', true); await sleep(300); for (let k = 1; k < W.blocks.length; k++) { fe.addBlock(s.id, k === 1 ? W.second : 'Text', true); await sleep(300); } const m = JSON.parse(JSON.stringify(fe.model)), t = m.sections[0]; t.rows = { ...W.rows }; t.blocks.forEach((b, k) => { b.layout.desktop.area = W.blocks[k].desktop; b.layout.mobile.area = W.blocks[k].mobile; }); if (W.wave) t.blocks[0].wave = W.wave; fe.load(m); await sleep(300); fe.addSection(); await sleep(300); if (W.redo) { fe.addSection(); await sleep(300); fe.undo(); await sleep(300); } return JSON.stringify(t.blocks.map((b) => b.id));`);
   };
   let ids = [];
-  const OURS = () => `const s = fe.model.sections[0], bs = ${JSON.stringify(ids)}.map((id) => s.blocks.find((b) => b.id === id)), d = document.getElementById('site-frame').contentDocument, el = d.getElementById('block-' + bs[0].id), r = (v) => Math.round(v * 10) / 10; return JSON.stringify({ rows: s.rows[fe.bp], areas: bs.map((b) => b.layout.desktop.area.join('/') + '|' + b.layout.mobile.area.join('/')), line: r(el.querySelector('.marquee').getBoundingClientRect().height), undo: [!document.getElementById('undo').disabled, !document.getElementById('redo').disabled], wave: (() => { const p = document.getElementById('block-panel'), w = p.querySelector('[data-scr-range="wave"]'); return !p.hidden && w ? w.value : null; })() });`;
+  const OURS = () => `const s = fe.model.sections[0], bs = ${JSON.stringify(ids)}.map((id) => s.blocks.find((b) => b.id === id)), d = document.getElementById('site-frame').contentDocument, el = d.getElementById('block-' + bs[0].id), r = (v) => Math.round(v * 10) / 10; return JSON.stringify({ rows: s.rows[fe.bp], areas: bs.map((b) => b.layout.desktop.area.join('/') + '|' + b.layout.mobile.area.join('/')), line: r(el.querySelector('.marquee').getBoundingClientRect().height), undo: [!document.getElementById('undo').disabled, !document.getElementById('redo').disabled], wave: (() => { const p = document.getElementById('block-panel'), w = p.querySelector('[data-scr-range="wave"]'); return !p.hidden && w ? w.value : null; })(), size: (() => { const p = document.getElementById('block-panel'), z = p.querySelector('[data-scr-range="size"]'); return !p.hidden && z ? z.value : null; })() });`;
   const ours = () => qs(OURS());
   // Every block's areas in the order added, the section's rows, the line, Undo and Redo; on a step row the panel's value too.
   const same = (what, read, w = ours()) => {
     const o = read.layout, me = o.all.find((b) => b.me), want = [me, ...o.all.filter((b) => !b.me)].map((b) => `${b.desktop}|${b.phone}`);
-    const wave = read.wave ? read.wave[0] : null;
-    const ok = JSON.stringify(w.areas) === JSON.stringify(want) && w.rows === o.rows && near1(w.line, o.marquee[1]) && w.undo[0] === o.undo[0] && w.undo[1] === o.undo[1] && (wave == null || w.wave === wave);
-    add(what, ok, `${JSON.stringify(w)} (oracle ${JSON.stringify({ rows: o.rows, areas: want, line: o.marquee[1], undo: o.undo, wave })})`);
+    const wave = read.wave ? read.wave[0] : null, size = read.size?.find?.(([t]) => t === 'range')?.[1] ?? null;
+    const ok = JSON.stringify(w.areas) === JSON.stringify(want) && w.rows === o.rows && near1(w.line, o.marquee[1]) && w.undo[0] === o.undo[0] && w.undo[1] === o.undo[1] && (wave == null || w.wave === wave) && (size == null || w.size === size);
+    add(what, ok, `${JSON.stringify(w)} (oracle ${JSON.stringify({ rows: o.rows, areas: want, line: o.marquee[1], undo: o.undo, wave, size })})`);
   };
   const rangeX = (v) => qs(`const e = document.querySelector('#block-panel [data-scr-range="wave"]'); e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return JSON.stringify([r.left + r.width * ${Math.min(0.995, Math.max(0.005, v / 180))}, r.top + r.height / 2]);`);
-  // A press on Wave Intensity at a value, or on a Text Size button by its name, and a row after it.
+  // A press on Wave Intensity at a value, or on a Text Size button by its name, and a row after it. Text Size's more: 'more'
+  // presses its fourth choice; 'sf:<rem>' types the value in its field (a press, Cmd+A, the digits, Enter); 'sr:<rem>' presses
+  // its range where ours gives the value the oracle's press landed on (its read's size), ours' thumb 8 px wide.
   const step = async (P, k, v) => {
     if (typeof v === 'number') await press('#block-panel [data-scr-range="wave"]', v === 0 ? 0.005 : Math.min(0.995, v / 180));
-    else await press(`#block-panel [aria-label="${v}"]`);
+    else if (v === 'more') await press('#block-panel [data-scr-set="size"][data-v="more"]');
+    else if (/^sf:/.test(v)) {
+      await press('#block-panel [data-scr-field="size"]');
+      browser(S, 'press', 'Meta+a'); await pause(150);
+      for (const ch of v.slice(3)) { browser(S, 'press', ch); await pause(100); }
+      browser(S, 'press', 'Enter');
+    } else if (/^sr:/.test(v)) {
+      const want = Number(read(P, `${k}>${v}`).size.find(([t]) => t === 'range')[1]), w = Number(qs(`return JSON.stringify(document.querySelector('#block-panel [data-scr-range="size"]').getBoundingClientRect().width);`));
+      await press('#block-panel [data-scr-range="size"]', (4 + (w - 8) * (want - 1) / 49) / w);
+    } else await press(`#block-panel [aria-label="${v}"]`);
     await pause(1300);
     same(`Jump ${P}: ${k}>${v}`, read(P, `${k}>${v}`));
     return `${k}>${v}`;
