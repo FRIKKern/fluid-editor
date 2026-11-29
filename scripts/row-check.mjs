@@ -30,8 +30,8 @@ const pass = results.filter((r) => r.ok).length;
 // The spread of ours' starts against the oracle's, so a run on a slower machine shows how much of the window it used.
 if (startGaps.length) { const g = [...startGaps].sort((a, b) => a[0] - b[0]); const ms = (v) => `${v > 0 ? '+' : ''}${v}`; console.log(`Starts: ours ${ms(g[0][0])} to ${ms(g.at(-1)[0])} ms from the oracle's over ${g.length} (earliest ${g[0][1]}; latest ${g.at(-1)[1]})`); }
 // The least room on the first-frame bound: a slow runner's drift shows here before a read goes red, and a frozen drop shows
-// a negative room (task-9522c8aec56686d5).
-if (firstRooms.length) { const [r, at] = [...firstRooms].sort((p, q) => p[0] - q[0])[0]; console.log(`First frame: ${r} ms of room left at the least, over ${firstRooms.length} (${at})`); }
+// a negative room (task-9522c8aec56686d5). It counts read-sessions: each event-timed frames read once per stored session of it.
+if (firstRooms.length) { const [r, at] = [...firstRooms].sort((p, q) => p[0] - q[0])[0]; console.log(`First frame: ${r} ms of room left at the least, over ${firstRooms.length} read-sessions (${at})`); }
 console.log(`Row drags: ${pass} of ${results.length} reads match`);
 if (FULL) writeFileSync(new URL('../parity/row-check.json', import.meta.url), JSON.stringify({ check: 'Layers row drags', pass, total: results.length, results }, null, 2) + '\n');
 process.exit(pass === results.length ? 0 : 1);
