@@ -582,6 +582,34 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   // The rows above hold something only where ours runs over: Text, Shape and Quote did at 1600 by 1000 (rowF, 2026-11-29).
   add('Panel keys: some panels run over, so a key could scroll them', overs.length >= 2, JSON.stringify(overs));
 }
+// Edit Section on another section while a text edit is open (CAP-T12SECTEXT.json P1, R1 and R2 alike; task-d294c8f78d826e64):
+// sections 1 and 2 each with a new Text block, a text edit on section 1's (fe.edit), real keys a and b (a control: they land in
+// the text), the pointer onto section 2 and a real press on its Edit Section, then real keys z and q, read 1.2 s after. The row:
+// the control landed, the focus is on section 2's panel as the oracle's 'typed zq' read in both sessions (by tag, role and
+// label), the frame's focus is out of the text, and the text is as after the control, no 'zq', as the oracle's. Then Escape
+// puts the focus where the oracle's 'escaped' read has it. P2 (Edit Section on the section above) is read but not held here.
+{
+  const ST = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12SECTEXT.json', import.meta.url))).runs;
+  const at = (r, n) => Object.fromEntries(ST[r]?.plans[`${r} P1`]?.states ?? [])[n];
+  const ids = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); for (const i of [1, 2]) { next.sections[i].blocks = []; next.sections[i].rows = { desktop: 8, mobile: 8 }; } fe.load(next); await sleep(300); const out = []; for (const i of [1, 2]) { fe.addBlock(fe.model.sections[i].id, 'Text', true); await sleep(300); out.push([fe.model.sections[i].id, fe.model.sections[i].blocks.at(-1).id]); fe.select(null); await sleep(150); } document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="' + out[0][1] + '"]').scrollIntoView({ block: 'center' }); await sleep(300); fe.edit(out[0][0], out[0][1]); await sleep(500); return JSON.stringify(out); })()`);
+  const now = () => evalJs(S, `(() => { const a = document.activeElement, f = document.getElementById('site-frame'), fa = f.contentDocument.activeElement, t = (f.contentDocument.querySelector('.fe-block[data-block-id="${ids[0][1]}"] .sqs-html-content')?.textContent || '').replace(/\\s+/g, ' ').trim(); return JSON.stringify({ focus: a ? [a.tagName, a.getAttribute('role'), a.getAttribute('aria-label')] : null, inText: !!fa?.isContentEditable, text: t, panel: !document.getElementById('section-panel').hidden, chrome: fe.model.sections.findIndex((x) => x.id === (document.getElementById('section-chrome').dataset.key || '').split('|')[0]) }); })()`);
+  for (const k of ['a', 'b']) browser(S, 'press', k);
+  await pause(600);
+  const typed = now();
+  const h = evalJs(S, `(async () => { const f = document.getElementById('site-frame'), W = f.contentWindow, r0 = f.contentDocument.querySelectorAll('.page-section')[2].getBoundingClientRect(); W.scrollBy(0, r0.top - 120); await new Promise((res) => setTimeout(res, 400)); const r = f.contentDocument.querySelectorAll('.page-section')[2].getBoundingClientRect(), o = f.getBoundingClientRect(); return JSON.stringify([o.left + r.left + 500, o.top + r.top + 60]); })()`);
+  mouse(S, 'move', h[0] - 40, h[1] - 10); await pause(150); mouse(S, 'move', h[0], h[1]); await pause(400);
+  const c = evalJs(S, `(() => { const e = document.querySelector('#section-chrome [data-sc="edit"]'), r = e ? e.getBoundingClientRect() : null; return JSON.stringify(r && r.width ? [r.left + r.width / 2, r.top + r.height / 2] : null); })()`);
+  if (c) { mouse(S, 'move', c[0], c[1]); await pause(80); mouse(S, 'down', c[0], c[1], { buttons: 1 }); await pause(50); mouse(S, 'up', c[0], c[1]); await pause(800); }
+  for (const k of ['z', 'q']) browser(S, 'press', k);
+  await pause(1200);
+  const w = now(), wants = ['R1', 'R2'].map((r) => at(r, 'typed zq'));
+  const oracleOk = wants.every((o, j) => o && JSON.stringify([o.focus[0], o.focus[1], o.focus[3]]) === JSON.stringify(['DIV', 'dialog', 'Section editor form']) && o.frameFocus?.[1] === false && JSON.stringify(o.texts) === JSON.stringify(at(['R1', 'R2'][j], 'typed ab').texts) && o.texts[0][1] === 'ab' && o.texts[0][3] === 0);
+  add('Section text edit: Edit Section on another section takes the focus out of the text, as the oracle\'s', typed.inText && typed.text === 'ab' && !!c && w.panel && w.chrome === 2 && JSON.stringify(w.focus) === JSON.stringify(['DIV', 'dialog', 'Section editor form']) && !w.inText && w.text === 'ab' && oracleOk, JSON.stringify([typed, w, oracleOk]));
+  browser(S, 'press', 'Escape'); await pause(1000);
+  const gone = focusNow(), wantGone = ['R1', 'R2'].map((r) => at(r, 'escaped')?.focus).map((f) => (f ? focusKey(f) : null));
+  add('Section text edit: Escape then puts the focus where the oracle\'s is', wantGone.every((x) => x !== null && x === gone), JSON.stringify([gone, wantGone]));
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nBlock design: ${pass}/${total}`);
 process.exit(pass === total ? 0 : 1);
