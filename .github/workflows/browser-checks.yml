@@ -39,15 +39,17 @@ jobs:
       # excused for that only (fontRow in scripts/marks-check.mjs); macOS scores them in full. Its fades are read frame by
       # frame and its tip by the ms, so the macOS job turns off the kernel's timer coalescing first (see "Fonts and Chrome").
       # scrolling-check takes about 1.6 s a row on Linux and keeps growing (18 min at 607 rows; 20 min ran out at 638 of 647;
-      # 41 min at 1594 rows; 45 min ran out at 1661 of 1664; 44 min at 1752). So it runs as 3 shard jobs, shard k taking the
-      # parts whose place in its PARTS list is k-1 mod 3: at 1752 rows about 22, 13 and 9 min of rows. 120 min each.
+      # 41 min at 1594 rows; 45 min ran out at 1661 of 1664; 44 min at 1752). So it runs as 6 shard jobs, shard k taking the
+      # parts whose place in its PARTS list is k-1 mod 6. At 1751 rows the parts took (s, run 46212021978): walk 546, blocks 166,
+      # follow 51, views 44, drag 496, keys 118, pause 51, falls 91, below 376, jumps 625, refit 32, layouts 16, pages 32, so
+      # the shards take about 10.5, 4.3, 7.1, 11.2, 8.8 and 2.2 min of rows (3 shards had 22 min in one). 120 min each.
       - id: pick
         env: { ONLY: "${{ inputs.checks }}" }
         run: |
           node -e '
           const L = "ubuntu-24.04", M = "macos-15";
           const all = [
-            ["scrolling-check", "", 120, L, 3],
+            ["scrolling-check", "", 120, L, 6],
             ["marks-check", "", 75, L], ["marks-check", "", 75, M], ["neworder-check", "--full", 60, L], ["textpush-check", "", 45, L],
             ["code-check", "--full", 40, M], ["mid-check", "", 40, M], ["row-check", "--full", 30, L],
             ["text-check", "--full", 60, M], ["text-check", "", 20, L], ["x6-check", "", 40, L], ["form-check", "", 30, L],

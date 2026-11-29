@@ -43,6 +43,8 @@ import { standinPanelOf, PLAN_PARTS, planHeight } from './standin-panels.js';
 import { tileOf } from './standin-tiles.js';
 import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveIn } from './scrolling-panel.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
+import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
+import { holdPanelPaging } from './panel-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, phoneMenuPlace } from './phone-overrides.js';
 import { newField, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, formView, setFormView, bindPhonePrefix } from './form-fields.js';
 
@@ -678,7 +680,9 @@ toolbar.addEventListener('click', (e) => {
   // A button's Edit panel opens on Content (parity/findings/BUTTONEDIT.json).
   if (act === 'edit' && dialogOf(b)) { designOpen = bid; dlgTab = dialogOf(b).tabs?.[0] || null; updateUi(); return; } // T12's older dialogs (dialogs.js)
   // Edit opens on the tab this block type's panel last showed, kept for the session; none yet: the type's first (CAP-T15EDITTAB.json).
-  if (act === 'edit') { kidSizeOpen = null; designOpen = bid; designTab = tabOfType.get(b.standin || b.type) || (b.type === 'form' || b.type === 'button' || b.type === 'embed' || b.type === 'accordion' || b.type === 'image' || b.type === 'social' || b.type === 'map' || (b.type === 'video' && !b.html) || (b.type === 'code' && b.html != null) || b.type === 'markdown' || b.type === 'scrolling' || b.standin === 'newsletter' || standinPanelOf(b) ? 'Content' : 'Design'); updateUi(); return; }
+  // It opens with the focus on the panel, a dialog labelled 'Block Editor Form' (CAP-T12TABEND.json 'opened', a Scrolling and a Text
+  // block, R1 and R2 alike). Not read: Edit pressed by a key, another block kind, a ring on the panel (ours draws none).
+  if (act === 'edit') { kidSizeOpen = null; designOpen = bid; designTab = tabOfType.get(b.standin || b.type) || (b.type === 'form' || b.type === 'button' || b.type === 'embed' || b.type === 'accordion' || b.type === 'image' || b.type === 'social' || b.type === 'map' || (b.type === 'video' && !b.html) || (b.type === 'code' && b.html != null) || b.type === 'markdown' || b.type === 'scrolling' || b.standin === 'newsletter' || standinPanelOf(b) ? 'Content' : 'Design'); updateUi(); if (!blockPanel.hidden) blockPanel.focus({ preventScroll: true }); return; }
   // The toolbar link button opens the same link editor, centred under the button and 7px
   // below it (measured 2026-11-04 on the oracle demo button).
   if (act === 'link' && (b.type === 'button' || b.type === 'stack' || b.type === 'image')) {
@@ -1909,8 +1913,9 @@ function onKey(e) {
   // With a Scrolling block's panel open and the focus on the page, not in the panel (a drag's range blurred), an arrow key
   // moves nothing: one real ArrowRight after the let go leaves the value, the rows, the block's areas and Undo and Redo as
   // they were (CAP-T12DRAGMID.json BK, BO, BL and BN, R1 to R4 alike, desktop). Not read: ArrowUp and ArrowDown (inferred),
-  // the phone view (inferred), another block kind's panel, the focus on the panel itself, an arrow with a modifier.
-  if (ARROWS[e.key] && sel && !gesture && !mod && !e.altKey && !e.shiftKey && designOpen === sel.bid && !blockPanel.hidden && !blockPanel.contains(e.target) && B(sel.sid, sel.bid)?.type === 'scrolling') { e.preventDefault(); return; }
+  // the phone view (inferred), another block kind's panel, the focus on the panel itself (where Edit leaves it: kept as on the
+  // page, as before the panel took the focus), an arrow with a modifier.
+  if (ARROWS[e.key] && sel && !gesture && !mod && !e.altKey && !e.shiftKey && designOpen === sel.bid && !blockPanel.hidden && (e.target === blockPanel || !blockPanel.contains(e.target)) && B(sel.sid, sel.bid)?.type === 'scrolling') { e.preventDefault(); return; }
   // A child picked from Layers lives in its stack: arrow keys do nothing (S3.json fromLayers.arrowKeys).
   if (ARROWS[e.key] && sel && !gesture && parentStack(sel.sid, sel.bid)) { e.preventDefault(); return; }
   if (ARROWS[e.key] && sel && !gesture && mod) {
@@ -2050,6 +2055,7 @@ let imageView = null; // the image Shape picker's tab, or null
 let fxView = null; // the Image Effect panel: 'list', 'settings' or null
 let fxOpen = []; // its settings groups that are open: they all start closed
 const blockPanel = $('block-panel');
+holdPanelPaging(blockPanel);
 const dialogEl = $('block-dialog');
 dialogEl.addEventListener('scroll', () => dialogEl.style.setProperty('--dl-scroll', `${dialogEl.scrollTop}px`));
 let dlgTab = null; // the open tab of T12's dialog
@@ -4427,8 +4433,12 @@ function scrollRows(b, a, need, live, stay = false, s = S(sel.sid)) {
   const f0 = a[2], r0 = s.rows[bp], low = () => Math.max(...s.blocks.map((o) => o.layout[bp].area[2])), l0 = low();
   // A block that ends above the old foot, on the Scrolling block's rows, neither follows nor is stretched (twins below): in
   // the phone view a Text block on 3/2/5/10 inside a block made 1/2/12/10 by hand stays as the fall to 90 takes the foot to
-  // 10 (CAP-T12REFIT3.json G3, R1 and R2 alike).
-  const follows = (o) => { const q = o.layout[bp].area; return q[0] >= (stay ? a[0] + need + 1 : a[0]) && q[2] >= f0 && q[1] < a[3] && q[3] > a[1]; };
+  // 10 (CAP-T12REFIT3.json G3, R1 and R2 alike), and on a growth (CAP-T12GROWSHORT.json Ga to Gc). A desktop fall (stay) is
+  // the exception: once the new foot is above its top it goes up by the foot's fall, as one that ends lower does. At 1100,
+  // 180 takes the Text block as added to 6/2/8/10 under 1/2/8/26; the Scrolling block made 1/2/9/26 by hand, 90 takes it to
+  // 1/2/5/26 and the Text block up by 4, to 2/2/4/10, the section from 13 rows to 9 (CAP-T12UNDOOVER.json WH and WI, R1 and
+  // R2 alike). Not read: a Cmd+Z's fall (refitScrollingUndone) or a Text Size fall with such a block; both take the same rule.
+  const follows = (o) => { const q = o.layout[bp].area; return q[0] >= (stay ? a[0] + need + 1 : a[0]) && (stay || q[2] >= f0) && q[1] < a[3] && q[3] > a[1]; };
   // A block with the Scrolling block's own area is stretched with it, not moved, in either view and of any kind: its top
   // stays, its end follows the foot down as it grows, and it stays as the foot falls. Two Scrolling blocks on 1/2/3/26, 150
   // takes both to 1/2/6/26 and 0 leaves the second there; a Text block on 1/2/3/10 under a Scrolling block made 1/2/3/10
@@ -6439,6 +6449,7 @@ panel.addEventListener('change', onSectionChange);
 sectionPanel.addEventListener('click', onSectionClick, true);
 // Only Edit Section's open tab is a Tab stop (tabindex 0, the others -1), and arrow keys move between them (tab-keys.js).
 tabArrows(sectionPanel, '[data-sact="tab"]');
+watchSectionEscape(sectionPanel, () => !!editSid);
 sectionPanel.addEventListener('change', onSectionChange);
 sectionPanel.addEventListener('change', async (e) => {
   const input = e.target.closest('input[data-art-image]');
@@ -8122,7 +8133,7 @@ function boot() {
   frame.contentDocument.documentElement.addEventListener('pointerleave', () => setHover(null));
   frame.contentDocument.addEventListener('pointerdown', () => { closeFloating(); closeSectionPanel(); }, true);
   frame.contentDocument.addEventListener('contextmenu', onContextMenu);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeFloating(); closeSectionPanel(); if (designOpen) { designOpen = null; updateUi(); } } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const back = takeSectionEscape(), was = editSid; closeFloating(); closeSectionPanel(); if (was && !editSid) back?.(chrome)?.focus({ preventScroll: true }); if (designOpen) { designOpen = null; updateUi(); } } });
   frame.contentDocument.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !vAlignOpen && pinPop.hidden) { closeFloating(); closeSectionPanel(); } }); // An open toolbar menu is onKey's, and the block stays selected
   doc = frame.contentDocument;
   win = frame.contentWindow;

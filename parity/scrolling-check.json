@@ -1,7 +1,7 @@
 {
  "check": "a new Scrolling block's Design rows and their undo",
- "pass": 1751,
- "total": 1751,
+ "pass": 1790,
+ "total": 1790,
  "results": [
   {
    "what": "Wave Intensity 150: area",
@@ -3264,6 +3264,10 @@
    "ok": true
   },
   {
+   "what": "Drag Cs: open>drag 0>120>0>120>go>z",
+   "ok": true
+  },
+  {
    "what": "Keys K: open>90",
    "ok": true
   },
@@ -5700,6 +5704,10 @@
    "ok": true
   },
   {
+   "what": "Jump N7: open>30>Medium text size>go>Z>Z",
+   "ok": true
+  },
+  {
    "what": "Jump L1: open>180>go>place 0 1/2/12/26>place 1 8/2/13/10>open",
    "ok": true
   },
@@ -6737,6 +6745,154 @@
   },
   {
    "what": "Jump TB: open>150>Large text size>more>sr:5>sr:3>go>Z>Z>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump WJ: open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>open",
+   "ok": true
+  },
+  {
+   "what": "Jump WJ: open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>open>90",
+   "ok": true
+  },
+  {
+   "what": "Jump WJ: open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>open>90>0",
+   "ok": true
+  },
+  {
+   "what": "Jump WJ: open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>open>90>0>go",
+   "ok": true
+  },
+  {
+   "what": "Jump WJ: open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>open>90>0>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump WJ: open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>open>90>0>go>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump WK: open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>open",
+   "ok": true
+  },
+  {
+   "what": "Jump WK: open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>open>90",
+   "ok": true
+  },
+  {
+   "what": "Jump WK: open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>open>90>60",
+   "ok": true
+  },
+  {
+   "what": "Jump WK: open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>open>90>60>go",
+   "ok": true
+  },
+  {
+   "what": "Jump WK: open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>open>90>60>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump WK: open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>open>90>60>go>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump WH: open>180>go>place 0 1/2/9/26>open",
+   "ok": true
+  },
+  {
+   "what": "Jump WH: open>180>go>place 0 1/2/9/26>open>90",
+   "ok": true
+  },
+  {
+   "what": "Jump WH: open>180>go>place 0 1/2/9/26>open>90>0",
+   "ok": true
+  },
+  {
+   "what": "Jump WH: open>180>go>place 0 1/2/9/26>open>90>0>go",
+   "ok": true
+  },
+  {
+   "what": "Jump WH: open>180>go>place 0 1/2/9/26>open>90>0>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump WH: open>180>go>place 0 1/2/9/26>open>90>0>go>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump WI: open>180>go>place 0 1/2/9/26>open",
+   "ok": true
+  },
+  {
+   "what": "Jump WI: open>180>go>place 0 1/2/9/26>open>90",
+   "ok": true
+  },
+  {
+   "what": "Jump WI: open>180>go>place 0 1/2/9/26>open>90>60",
+   "ok": true
+  },
+  {
+   "what": "Jump WI: open>180>go>place 0 1/2/9/26>open>90>60>go",
+   "ok": true
+  },
+  {
+   "what": "Jump WI: open>180>go>place 0 1/2/9/26>open>90>60>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump WI: open>180>go>place 0 1/2/9/26>open>90>60>go>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump WL: open>180>go>place 0 1/2/9/26>open",
+   "ok": true
+  },
+  {
+   "what": "Jump WL: open>180>go>place 0 1/2/9/26>open>drag jump 180>90 held 1 90 +80",
+   "ok": true
+  },
+  {
+   "what": "Jump WL: open>180>go>place 0 1/2/9/26>open>drag jump 180>90",
+   "ok": true
+  },
+  {
+   "what": "Jump WL: open>180>go>place 0 1/2/9/26>open>drag jump 180>90>go",
+   "ok": true
+  },
+  {
+   "what": "Jump WL: open>180>go>place 0 1/2/9/26>open>drag jump 180>90>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump WN: open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump WN: open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>open>90",
+   "ok": true
+  },
+  {
+   "what": "Jump WN: open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>open>90>go",
+   "ok": true
+  },
+  {
+   "what": "Jump WN: open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>open>90>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump WP: open>180>go>place 0 1/2/9/26>place 1 7/2/9/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump WP: open>180>go>place 0 1/2/9/26>place 1 7/2/9/10>open>90",
+   "ok": true
+  },
+  {
+   "what": "Jump WP: open>180>go>place 0 1/2/9/26>place 1 7/2/9/10>open>90>go",
+   "ok": true
+  },
+  {
+   "what": "Jump WP: open>180>go>place 0 1/2/9/26>place 1 7/2/9/10>open>90>go>Z",
    "ok": true
   },
   {

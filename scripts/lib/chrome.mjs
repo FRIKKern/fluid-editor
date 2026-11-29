@@ -1,5 +1,6 @@
 // Start a headless Chrome on a port, or find the one already there. One profile per port, so
 // checkouts run side by side. TMPDIR must be /tmp/: Chrome hangs with the default one on this Mac.
+// MacAppCodeSignClone off: each start otherwise leaves a full copy of Chrome in /var/folders when it is killed (7,141 on 2026-11-29).
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
@@ -16,7 +17,7 @@ export async function startChrome(port, { waitMs = 60000, stopMs = 5000 } = {}) 
   if (await chromeUp(port)) { try { return Number(readFileSync(pidFile, 'utf8')); } catch { return null; } }
   mkdirSync(dir, { recursive: true });
   const chrome = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-  const child = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, '--window-size=1880,1000', '--hide-scrollbars=false', '--force-device-scale-factor=1', 'about:blank'], { detached: true, stdio: 'ignore', env: { ...process.env, TMPDIR: '/tmp/' } });
+  const child = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, '--window-size=1880,1000', '--hide-scrollbars=false', '--force-device-scale-factor=1', '--disable-features=MacAppCodeSignClone', 'about:blank'], { detached: true, stdio: 'ignore', env: { ...process.env, TMPDIR: '/tmp/' } });
   child.unref();
   let gone = false;
   child.on('exit', () => { gone = true; });

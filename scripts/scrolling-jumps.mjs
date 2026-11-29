@@ -26,8 +26,9 @@
 // R2; R1 read alike): Text Size Medium to Small with a Text block placed at 2/2/12/10, between the top and the new foot: it
 // stays as the foot comes up (N4 at Wave 0 to 1/2/2/26, N5 at 30 and N6 at 60 to 1/2/3/26). Each N plan starts from the
 // section as added: real presses on Wave Intensity (N5 30, N6 60) and on Medium, a row after each, go, then the Text block
-// placed in the model. N7 (CAP-T12SIZEUNDO.json, R2; R1 read alike): from the section as added, presses on 30 and Medium, go
-// and one Cmd+Z: Medium is its own undo step, so the Cmd+Z gives back the 30 line and the section as built (1/2/3/26).
+// placed in the model. N7 (CAP-T12SIZEUNDO2.json, R2; R1 read alike; CAP-T12SIZEUNDO.json read the first Cmd+Z the same):
+// from the section as added, presses on 30 and Medium, go and two Cmd+Z: Medium is its own undo step, so the first gives
+// back the 30 line and the section as built (1/2/3/26), and the second the Wave press (the 34 line), Undo still on.
 // L plans (CAP-T12HANDFALL.json, R2; R1 read alike): a one-step fall, 180 to 150, on the Scrolling block
 // made 1/2/12/26 by hand (its line needs 1/2/7/26) takes one row, to 1/2/11/26, and a Text block placed at 8/2/13/10 (L1),
 // 8/2/12/10 (L2) or 6/2/12/10 (L3) stays.
@@ -66,6 +67,16 @@
 // a fall of two steps or more leaves the line over its rows (Na 180 to 90: 1/2/5/26 for a 120 px line), and a one-step
 // fall from there keeps them (90 to 60, 1/2/5/26; Nb 180, 120, 90 at 1/2/6/26; Nd 150, 60, 30 at 1/2/4/26). Each Cmd+Z until
 // as built: the first refits the line that ran over up to its rows (Na 1/2/6/26), as at 1600 and 1100.
+// WJ and WK (CAP-T12UNDOOVER.json, R2; R1 read alike), at a 1100 window, where 90's 122 px line is 4.061 rows (the oracle's
+// Wave Intensity lands on steps of 30, so at 1600 no wave's line runs over by 0.03 to 0.10 of a row): 180, the block made
+// 1/2/9/26 by hand, the Text block placed at 1/14/3/20 (out of the foot's way), 90 (the foot rule leaves 1/2/5/26, the line
+// 0.061 over), then 0 (WJ) or 60 (WK). The Cmd+Z back up to 90 refits it to 1/2/6/26: a desktop Cmd+Z up gives a growth's
+// 0.02 of a row, not the phone's 0.13. WH and WI are the same with the Text block left where 180 took it, 6/2/8/10, ending
+// above the foot made by hand: the 90 takes it up by the foot's fall, to 2/2/4/10, as a block that starts above the old foot
+// goes up once the new foot is above its top. WL, WN and WP (CAP-T12HANDTEXT.json, R2; R1 read alike, and WH again): WL is
+// WH's 90 by a drag 180 to 90 in one move, with two Text blocks at 6/2/8/10 (both go up to 2/2/4/10, already while held);
+// in WN the Text block placed at 5/2/7/10 first, on the new foot, stays; in WP placed at 7/2/9/10, ending on the old foot,
+// it goes up by the same 4 rows, to 3/2/5/10.
 // Y plans (CAP-T12PHONESHARE.json, R2; R1 read alike), in the phone view, built there: two Text blocks under the Scrolling
 // block, the first one row up (Y1, Y3, Y4: 2/2/4/10) or on the top row made 1/2/3/6 with the second at 5/6/7/10 (Y2). When
 // the fall takes the first onto the foot, the second goes up by its move, not by the foot's: Y1 and Y2 150 then 0, Y3 90,
@@ -77,7 +88,9 @@ const runs = (f) => JSON.parse(readFileSync(new URL(`../parity/findings/${f}.jso
 const STEPS = runs('CAP-T12HANDSTEPS');
 const SNUG = runs('CAP-T12SNUGFALL');
 const SNUGSTEPS = runs('CAP-T12SNUGSTEPS');
-const SIZEUNDO = runs('CAP-T12SIZEUNDO');
+const SIZEUNDO2 = runs('CAP-T12SIZEUNDO2');
+const UNDOOVER = runs('CAP-T12UNDOOVER');
+const HANDTEXT = runs('CAP-T12HANDTEXT');
 const FOOT = runs('CAP-T12HANDFOOT');
 // CAP-T12HANDUNDO's R2, with R3's Bb and Bd under R2's names.
 const UNDO = (() => { const r = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12HANDUNDO.json', import.meta.url))).runs; return { reads: { ...r.R2.reads, ...Object.fromEntries(Object.entries(r.R3.reads).filter(([k]) => /^R3 B[bd] /.test(k)).map(([k, v]) => [k.replace(/^R3 /, 'R2 '), v])) } }; })();
@@ -114,11 +127,11 @@ const PLANS = {
   M3: { pre: J, wave: 0, steps: [180, ['key', 'PageDown']], z: 2, src: KEYS },
   M4: { pre: J, wave: 0, steps: [90, ['key', 'PageUp']], z: 2, src: KEYS },
   // first: the presses from the section as added (its first 'open' read) before the place; place: [block, desktop area].
+  // redo: the build leaves Redo on, as the oracle's first 'open' read has it.
   N4: { pre: 'open>Medium text size>go>place 1 2/2/12/10>', first: ['Medium text size'], place: [1, '2/2/12/10'], wave: 0, steps: ['Small text size'], z: 1, src: SIZE },
   N5: { pre: 'open>30>Medium text size>go>place 1 2/2/12/10>', first: [30, 'Medium text size'], place: [1, '2/2/12/10'], wave: 0, steps: ['Small text size'], z: 1, src: SIZE },
   N6: { pre: 'open>60>Medium text size>go>place 1 2/2/12/10>', first: [60, 'Medium text size'], place: [1, '2/2/12/10'], wave: 0, steps: ['Small text size'], z: 1, src: SIZE },
-  // redo: the build leaves Redo on, as the oracle's first 'open' read has it.
-  N7: { pre: '', wave: 0, steps: [30, 'Medium text size'], z: 1, src: SIZEUNDO, redo: true },
+  N7: { pre: '', wave: 0, steps: [30, 'Medium text size'], z: 2, src: SIZEUNDO2 },
   L1: { pre: L('8/2/13/10'), wave: 180, steps: [150], z: 1, src: HAND },
   L2: { pre: L('8/2/12/10'), wave: 180, steps: [150], z: 1, src: HAND },
   L3: { pre: L('6/2/12/10'), wave: 180, steps: [150], z: 1, src: HAND },
@@ -155,6 +168,17 @@ const PLANS = {
   // range), each Cmd+Z: the first, back to a size whose line ran over, refits it up to its rows (TB).
   TA: { pre: '', wave: 0, steps: [150, 'Large text size', 'more', 'sf:5', 'sf:3'], z: 4, src: SIZERANGE },
   TB: { pre: '', wave: 0, steps: [150, 'Large text size', 'more', 'sr:5', 'sr:3'], z: 4, src: SIZERANGE, redo: true },
+  // WJ, WK (CAP-T12UNDOOVER.json) at 1100: a Cmd+Z back up to a line 0.061 of a row over its stored rows refits it.
+  WJ: { pre: 'open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>', wave: 180, steps: [90, 0], z: 2, src: UNDOOVER, win: 1100 },
+  WK: { pre: 'open>180>go>place 0 1/2/9/26>place 1 1/14/3/20>', wave: 180, steps: [90, 60], z: 2, src: UNDOOVER, win: 1100 },
+  // WH, WI (CAP-T12UNDOOVER.json): the Text block at 6/2/8/10, inside the rows made by hand, goes up with the foot's fall.
+  WH: { pre: 'open>180>go>place 0 1/2/9/26>', wave: 180, steps: [90, 0], z: 2, src: UNDOOVER, win: 1100 },
+  WI: { pre: 'open>180>go>place 0 1/2/9/26>', wave: 180, steps: [90, 60], z: 2, src: UNDOOVER, win: 1100 },
+  // WL, WN, WP (CAP-T12HANDTEXT.json): WH's fall by a drag (two Text blocks), and the Text block placed on the new foot or
+  // ending on the old foot.
+  WL: { pre: 'open>180>go>place 0 1/2/9/26>', wave: 180, steps: [['jump 180>90', [180, 90]]], z: 1, src: HANDTEXT, win: 1100 },
+  WN: { pre: 'open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>', wave: 180, steps: [90], z: 1, src: HANDTEXT, win: 1100 },
+  WP: { pre: 'open>180>go>place 0 1/2/9/26>place 1 7/2/9/10>', wave: 180, steps: [90], z: 1, src: HANDTEXT, win: 1100 },
   // Y plans, in the phone view (CAP-T12PHONESHARE.json, R2; R1 read alike): the blocks under one that lands on the foot go up
   // by its move, as on the desktop.
   Y1: { pre: 'mobile>arr ArrowUp>', wave: 0, steps: [150, 0], z: 2, src: SHARE, phone: true },
@@ -307,8 +331,9 @@ export async function jumpRows({ qs, press, add, pause, browser, mouse, S }) {
         for (let i = 1; i < xs.length; i++) {
           await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: xs[i][0], y, button: 'left', buttons: 1 });
           await sleep(80);
+          // The range's value too (the oracle's st.value), as the key rows check it: a range left behind while held is a miss.
           const n = `held ${i} ${vals[i]} +80`;
-          same(`Jump ${P}: ${k}>drag ${name} ${n}`, { layout: states[n].L }, await oursIn());
+          same(`Jump ${P}: ${k}>drag ${name} ${n}`, { layout: states[n].L, wave: [states[n].st.value] }, await oursIn());
           if (i < xs.length - 1) await sleep(220);
         }
         await c.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: xs.at(-1)[0], y, button: 'left', buttons: 0, clickCount: 1 });
