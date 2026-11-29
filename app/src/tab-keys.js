@@ -8,8 +8,8 @@
 //   CAP-T12TEXTTABS.json A1 and A2, a Text block's Design and Animation: there the stopPropagation keeps the block still;
 //   CAP-T12DRAGMID.json TK). End on the first tab, on a Scrolling block's panel and a Text block's, and on the Scrolling
 //   panel's middle tab: nothing (CAP-T12TABEND.json B and X, R1 and R2 alike).
-// The tab it moves to takes the focus before the click, so each panel's click handler, which keeps the focus on a tab that had
-// it through its redraw, keeps it there.
+// The click can draw the panel again (the block panel does when a list in it is open, before it reads where the focus was), so
+// the focus then goes to the tab it opened, found again by its place among the panel's tabs.
 // Not read: ArrowUp and ArrowDown, a panel with four tabs, the phone view.
 export function tabArrows(panel, selector) {
   panel.addEventListener('keydown', (e) => {
@@ -18,7 +18,8 @@ export function tabArrows(panel, selector) {
     e.preventDefault(); e.stopPropagation();
     const tabs = [...t.parentElement.querySelectorAll(selector)];
     const to = tabs[(tabs.indexOf(t) + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
-    to.focus();
+    const k = [...panel.querySelectorAll(selector)].indexOf(to);
     to.click();
+    [...panel.querySelectorAll(selector)][k]?.focus();
   });
 }
