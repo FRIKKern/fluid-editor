@@ -22,7 +22,25 @@ const S = process.env.FLUID_SURFACE;
 const R = JSON.parse(readFileSync(new URL('../parity/findings/CAP-ROWSSCROLLING2.json', import.meta.url))).tabs.Design.rows;
 let pass = 0, total = 0;
 const results = [];
-const add = (what, ok, detail) => { total++; if (ok) pass++; results.push({ what, ok: !!ok }); console.log(`${what.padEnd(40)} ${ok ? 'match' : `DIFF ${detail}`}`); };
+// --shard k-of-N, as browser-checks runs this check (N jobs): only the parts whose place in PARTS, counted from 0, is k-1
+// mod N. Each part builds its own block first. A full run (no flag) runs every part in this order and writes
+// parity/scrolling-check.json; a shard writes parity/scrolling-check.shard-k-of-N.json, which scripts/ci-shards.mjs adds up
+// against the stored total. part(name) is asked once for each part, in PARTS order. In a shard a row added outside the
+// parts it runs throws, so a row left outside part() can't run in every shard unseen.
+const PARTS = ['walk', 'blocks', 'follow', 'views', 'drag', 'keys', 'pause', 'falls', 'below', 'jumps', 'refit', 'layouts', 'pages'];
+const shardAt = process.argv.indexOf('--shard'), shardArg = shardAt < 0 ? null : /^(\d+)-of-(\d+)$/.exec(process.argv[shardAt + 1] ?? '');
+if (shardAt >= 0 && !(shardArg && Number(shardArg[1]) >= 1 && Number(shardArg[1]) <= Number(shardArg[2]))) throw new Error('--shard takes k-of-N, 1 <= k <= N');
+const shard = shardArg && { k: Number(shardArg[1]), n: Number(shardArg[2]) };
+let asked = 0, on = !shard;
+const ran = [];
+const part = (name) => {
+  if (PARTS[asked] !== name) throw new Error(`part ${name} asked where ${PARTS[asked] ?? 'no part'} is due`);
+  on = !shard || asked % shard.n === shard.k - 1;
+  asked++;
+  if (on) ran.push(name);
+  return on;
+};
+const add = (what, ok, detail) => { if (!on) throw new Error(`row "${what}" outside the parts this shard runs (${ran.join(', ')}): gate it with part()`); total++; if (ok) pass++; results.push({ what, ok: !!ok }); console.log(`${what.padEnd(40)} ${ok ? 'match' : `DIFF ${detail}`}`); };
 // The read's "area a > b", "section rows a > b" and word boxes for a row, by its press name.
 const changeOf = (name) => {
   const ch = R.find((r) => r.name === name && r.change).change, two = (p) => ch.find((c) => c.startsWith(p))?.split(' > ');
@@ -57,6 +75,22 @@ const expect = (what, name, k = 1) => {
   return now;
 };
 
+// The moving text's reads and helpers, for the walk and the pages parts.
+const WV = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12WAVE.json', import.meta.url))).runs;
+const O2 = WV['scroll2-a'].reads, O3 = WV['scroll3-a'].reads, O4 = WV['scroll4-a'].reads;
+const fresh = () => qs(`const next = JSON.parse(JSON.stringify(fe.model)); next.sections = [next.sections[0]]; const s = next.sections[0]; s.rows = { desktop: 8, mobile: 8 }; s.blocks = []; fe.setBp('desktop'); fe.load(next); await sleep(300); fe.addBlock(s.id, 'Scrolling', true); await sleep(300); const b = fe.model.sections[0].blocks[0]; fe.select(s.id, b.id); await sleep(200); document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(600); return 'true';`);
+const wave = (lens = []) => qs(`const b = fe.model.sections[0].blocks[0], d = document.getElementById('site-frame').contentDocument, W = d.defaultView, el = b && d.getElementById('block-' + b.id); const fe0 = el && el.closest('.fe-block'), p = el && el.querySelector('.marquee-path'), tp = el && el.querySelector('textPath'), svg = el && el.querySelector('.marquee-svg'); const disp = el && el.querySelector('.marquee-display'); const mask = disp ? W.getComputedStyle(disp).maskImage : null; if (!p || !tp) return JSON.stringify({ none: true, mask }); const bb = fe0.getBoundingClientRect(), mq = el.querySelector('.marquee').getBoundingClientRect(), ctm = p.getScreenCTM(); const pts = ${JSON.stringify(lens)}.map((s) => { const q = p.getPointAtLength(s), sp = new W.DOMPoint(q.x, q.y).matrixTransform(ctm); return [sp.x - mq.left, sp.y - mq.top]; }); const m = [], t0 = W.performance.now(); await new Promise((res) => { const tick = () => { m.push([W.performance.now() - t0, Number(tp.getAttribute('startOffset'))]); if (W.performance.now() - t0 < 1500) W.requestAnimationFrame(tick); else res(); }; W.requestAnimationFrame(tick); }); let T = 0, D = 0; for (let i = 1; i < m.length; i++) { const dv = m[i][1] - m[i - 1][1]; if (Math.abs(dv) < 50) { T += m[i][0] - m[i - 1][0]; D += dv; } } const fs = parseFloat(W.getComputedStyle(svg).fontSize), gapPx = Number(el.querySelector('.marquee').dataset.spacing) * fs, ws = [...el.querySelectorAll('.marquee-item')].map((e) => Math.round(e.getBoundingClientRect().width)); return JSON.stringify({ set: Math.round(ws.reduce((a, v) => a + v + gapPx, 0) * 10) / 10, block: bb.width, mqTop: mq.top - bb.top, mqH: mq.height, L: p.getTotalLength(), pts, rate: T ? D / T * 1000 : 0, lo: Math.min(...m.map((x) => x[1])), hi: Math.max(...m.map((x) => x[1])), h: parseFloat(svg.style.height), shift: parseFloat(svg.style.transform.slice(11)), xs: [...tp.querySelectorAll('tspan')].slice(0, 4).map((t) => Number(t.getAttribute('x'))), mask });`);
+// Points in the line's own box (the oracle's .Marquee, ours .marquee): the block around it snaps to grid rows, a layout matter.
+const ptsOff = (o, w) => (o.points && w.pts ? Math.max(...o.points.map((q, k) => Math.hypot(w.pts[k][0] - q[3] + o.marquee[0], w.pts[k][1] - q[4] + o.marquee[1]))) : Infinity);
+// The emoji item's width is the system font's (24 on a Mac as on the oracle, 31 on Linux), so the set and the later items are
+// checked against this page's own measure spans, and the oracle's numbers only up to the first gap ("Dream it" is the web font;
+// its rounded width may land 1 px off at a rounding edge: Linux reads 639.8 for the oracle's 640.8 at Large).
+const itemsAt = (w, o) => !w.none && Math.abs(w.xs[0]) <= 0.05 && Math.abs(w.xs[1] - o.tspanX[1]) <= 1.05 && Math.abs(w.xs[2] - w.set) <= 0.15 && (w.xs[3] == null || Math.abs(w.xs[3] - w.set - w.xs[1]) <= 0.15);
+const moves = (what, o, tol) => { const w = wave(); add(`${what}: ${o.motion.pxPerS} px/s`, !w.none && Math.abs(w.rate - o.motion.pxPerS) <= tol && w.lo > -w.set - 0.5 && w.hi <= 0, w.none ? 'no text path' : `${w.rate.toFixed(2)} px/s, ${w.lo}..${w.hi}`); };
+const drawn = (what, o, pointsFrom = o) => { const w = wave((pointsFrom.points || []).map((q) => q[0])); add(`${what}: path ${o.pathLength} long`, !w.none && Math.abs(w.L - o.pathLength) <= 0.6, w.none ? 'no text path' : `${w.L.toFixed(2)}`); add(`${what}: path points`, !w.none && ptsOff(pointsFrom, w) <= 0.6, w.none ? 'no text path' : `off by ${ptsOff(pointsFrom, w).toFixed(2)}`); add(`${what}: drawing ${o.svgHeight} high, down ${o.svgShift}`, !w.none && Math.abs(w.h - o.svgHeight) <= 0.5 && Math.abs(w.shift - o.svgShift) <= 0.05, w.none ? 'no text path' : `${w.h}, ${w.shift}`); return w; };
+// The walk: the oracle's rows walk, a drag, the Content list, the moving text, Attach link, the wave's rows, the phone presses.
+// (Not indented, to keep the diff to its edges.)
+if (part('walk')) {
 if (!(await press('#block-panel [data-btab="Design"]'))) add('Design tab', false, 'not found');
 // Wave Intensity: the walk pressed its range at 150 of 180.
 await press('#block-panel [data-scr-range="wave"]', 150 / 180);
@@ -160,18 +194,6 @@ else {
 // The moving text (CAP-T12WAVE.json, read twice on the oracle at 1600 by 1000, nothing saved): a fresh block, each Design
 // row pressed by the real mouse, then the text path's start offset over 1.5 s by animation frame and the path's points at
 // the oracle's lengths, in block coordinates.
-const WV = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12WAVE.json', import.meta.url))).runs;
-const O2 = WV['scroll2-a'].reads, O3 = WV['scroll3-a'].reads, O4 = WV['scroll4-a'].reads;
-const fresh = () => qs(`const next = JSON.parse(JSON.stringify(fe.model)); next.sections = [next.sections[0]]; const s = next.sections[0]; s.rows = { desktop: 8, mobile: 8 }; s.blocks = []; fe.setBp('desktop'); fe.load(next); await sleep(300); fe.addBlock(s.id, 'Scrolling', true); await sleep(300); const b = fe.model.sections[0].blocks[0]; fe.select(s.id, b.id); await sleep(200); document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(600); return 'true';`);
-const wave = (lens = []) => qs(`const b = fe.model.sections[0].blocks[0], d = document.getElementById('site-frame').contentDocument, W = d.defaultView, el = b && d.getElementById('block-' + b.id); const fe0 = el && el.closest('.fe-block'), p = el && el.querySelector('.marquee-path'), tp = el && el.querySelector('textPath'), svg = el && el.querySelector('.marquee-svg'); const disp = el && el.querySelector('.marquee-display'); const mask = disp ? W.getComputedStyle(disp).maskImage : null; if (!p || !tp) return JSON.stringify({ none: true, mask }); const bb = fe0.getBoundingClientRect(), mq = el.querySelector('.marquee').getBoundingClientRect(), ctm = p.getScreenCTM(); const pts = ${JSON.stringify(lens)}.map((s) => { const q = p.getPointAtLength(s), sp = new W.DOMPoint(q.x, q.y).matrixTransform(ctm); return [sp.x - mq.left, sp.y - mq.top]; }); const m = [], t0 = W.performance.now(); await new Promise((res) => { const tick = () => { m.push([W.performance.now() - t0, Number(tp.getAttribute('startOffset'))]); if (W.performance.now() - t0 < 1500) W.requestAnimationFrame(tick); else res(); }; W.requestAnimationFrame(tick); }); let T = 0, D = 0; for (let i = 1; i < m.length; i++) { const dv = m[i][1] - m[i - 1][1]; if (Math.abs(dv) < 50) { T += m[i][0] - m[i - 1][0]; D += dv; } } const fs = parseFloat(W.getComputedStyle(svg).fontSize), gapPx = Number(el.querySelector('.marquee').dataset.spacing) * fs, ws = [...el.querySelectorAll('.marquee-item')].map((e) => Math.round(e.getBoundingClientRect().width)); return JSON.stringify({ set: Math.round(ws.reduce((a, v) => a + v + gapPx, 0) * 10) / 10, block: bb.width, mqTop: mq.top - bb.top, mqH: mq.height, L: p.getTotalLength(), pts, rate: T ? D / T * 1000 : 0, lo: Math.min(...m.map((x) => x[1])), hi: Math.max(...m.map((x) => x[1])), h: parseFloat(svg.style.height), shift: parseFloat(svg.style.transform.slice(11)), xs: [...tp.querySelectorAll('tspan')].slice(0, 4).map((t) => Number(t.getAttribute('x'))), mask });`);
-// Points in the line's own box (the oracle's .Marquee, ours .marquee): the block around it snaps to grid rows, a layout matter.
-const ptsOff = (o, w) => (o.points && w.pts ? Math.max(...o.points.map((q, k) => Math.hypot(w.pts[k][0] - q[3] + o.marquee[0], w.pts[k][1] - q[4] + o.marquee[1]))) : Infinity);
-// The emoji item's width is the system font's (24 on a Mac as on the oracle, 31 on Linux), so the set and the later items are
-// checked against this page's own measure spans, and the oracle's numbers only up to the first gap ("Dream it" is the web font;
-// its rounded width may land 1 px off at a rounding edge: Linux reads 639.8 for the oracle's 640.8 at Large).
-const itemsAt = (w, o) => !w.none && Math.abs(w.xs[0]) <= 0.05 && Math.abs(w.xs[1] - o.tspanX[1]) <= 1.05 && Math.abs(w.xs[2] - w.set) <= 0.15 && (w.xs[3] == null || Math.abs(w.xs[3] - w.set - w.xs[1]) <= 0.15);
-const moves = (what, o, tol) => { const w = wave(); add(`${what}: ${o.motion.pxPerS} px/s`, !w.none && Math.abs(w.rate - o.motion.pxPerS) <= tol && w.lo > -w.set - 0.5 && w.hi <= 0, w.none ? 'no text path' : `${w.rate.toFixed(2)} px/s, ${w.lo}..${w.hi}`); };
-const drawn = (what, o, pointsFrom = o) => { const w = wave((pointsFrom.points || []).map((q) => q[0])); add(`${what}: path ${o.pathLength} long`, !w.none && Math.abs(w.L - o.pathLength) <= 0.6, w.none ? 'no text path' : `${w.L.toFixed(2)}`); add(`${what}: path points`, !w.none && ptsOff(pointsFrom, w) <= 0.6, w.none ? 'no text path' : `off by ${ptsOff(pointsFrom, w).toFixed(2)}`); add(`${what}: drawing ${o.svgHeight} high, down ${o.svgShift}`, !w.none && Math.abs(w.h - o.svgHeight) <= 0.5 && Math.abs(w.shift - o.svgShift) <= 0.05, w.none ? 'no text path' : `${w.h}, ${w.shift}`); return w; };
 await fresh();
 if (!(await press('#block-panel [data-btab="Design"]'))) add('Design tab', false, 'not found');
 moves('A new block moves left', O4.default, 2);
@@ -581,28 +603,35 @@ add('Remove Link: no link, Attach link again', unlinked.href === null && unlinke
       sameP(`Phone press ${P}: ${done.join('>')}, let go`, PH[`R2 ${P} ${done.join('>')} let go`].layout);
     } }
   qs(`fe.setBp('desktop'); await sleep(400); return 'true';`); }
-// A Scrolling block among other blocks (CAP-T12BLOCKS.json): which blocks follow its foot, and Cmd+Z (scrolling-blocks.mjs).
-await blockRows({ qs, press, add, pause, browser, mouse, S });
-// After a wave fall in the phone view the phone still follows a desktop move (CAP-T12FOLLOW.json, scrolling-follow.mjs).
-await followRows({ qs, press, add, pause, browser, mouse, S });
-await viewRows({ qs, press, add, pause, browser, mouse, S });
-// A Wave Intensity drag's undo steps (CAP-T12WAVEDRAG.json): scrolling-drag.mjs.
-await dragRows({ qs, press, add, pause, browser, mouse, S });
-// Arrow keys on Wave Intensity (CAP-T12WAVEKEYS.json): scrolling-keys.mjs.
-await keyRows({ qs, press, add, pause, browser, mouse, S });
-// A drag let go on the value a pause left, and a press on another block during a drag (CAP-T12PAUSEBACK.json): scrolling-pause.mjs.
-await pauseRows({ qs, press, add, pause, browser, mouse, S });
-// A big fall with a Text block on the top row (CAP-T12TOPFALL.json): scrolling-falls.mjs.
-await fallRows({ qs, press, add, pause, browser, mouse, S });
-// The blocks below as the Wave falls by one step, on the desktop and in the phone view (CAP-T12BELOW.json): scrolling-below.mjs.
-await belowRows({ qs, press, add, pause, browser, mouse, S });
-// Which blocks follow the foot on a desktop fall of two steps or more, and as it grows past hand-made rows (CAP-T12DRAGJUMP.json,
-// CAP-T12GROWSHORT.json): scrolling-jumps.mjs.
-await jumpRows({ qs, press, add, pause, browser, mouse, S });
-// A Cmd+Z that takes the wave back up, then a desktop move; one in the phone view taking back a desktop fall (CAP-T12REFIT3.json): scrolling-refit.mjs.
-await refitRows({ qs, press, add, pause, browser, mouse, S });
-// A phone Wave Intensity on a View Layouts pick's Scrolling turn, then the next picks (scrolling-layouts.mjs).
-await layoutRows({ qs, press, add, pause, browser, mouse, S });
+}
+// The parts in scrolling-*.mjs, in PARTS order.
+const MODULES = [
+  // A Scrolling block among other blocks (CAP-T12BLOCKS.json): which blocks follow its foot, and Cmd+Z (scrolling-blocks.mjs).
+  ['blocks', blockRows],
+  // After a wave fall in the phone view the phone still follows a desktop move (CAP-T12FOLLOW.json, scrolling-follow.mjs).
+  ['follow', followRows],
+  ['views', viewRows],
+  // A Wave Intensity drag's undo steps (CAP-T12WAVEDRAG.json): scrolling-drag.mjs.
+  ['drag', dragRows],
+  // Arrow keys on Wave Intensity (CAP-T12WAVEKEYS.json): scrolling-keys.mjs.
+  ['keys', keyRows],
+  // A drag let go on the value a pause left, and a press on another block during a drag (CAP-T12PAUSEBACK.json): scrolling-pause.mjs.
+  ['pause', pauseRows],
+  // A big fall with a Text block on the top row (CAP-T12TOPFALL.json): scrolling-falls.mjs.
+  ['falls', fallRows],
+  // The blocks below as the Wave falls by one step, on the desktop and in the phone view (CAP-T12BELOW.json): scrolling-below.mjs.
+  ['below', belowRows],
+  // Which blocks follow the foot on a desktop fall of two steps or more, and as it grows past hand-made rows (CAP-T12DRAGJUMP.json,
+  // CAP-T12GROWSHORT.json): scrolling-jumps.mjs.
+  ['jumps', jumpRows],
+  // A Cmd+Z that takes the wave back up, then a desktop move; one in the phone view taking back a desktop fall (CAP-T12REFIT3.json): scrolling-refit.mjs.
+  ['refit', refitRows],
+  // A phone Wave Intensity on a View Layouts pick's Scrolling turn, then the next picks (scrolling-layouts.mjs).
+  ['layouts', layoutRows],
+];
+for (const [name, rows] of MODULES) if (part(name)) await rows({ qs, press, add, pause, browser, mouse, S });
+// The pages part. (Not indented, to keep the diff to its edges.)
+if (part('pages')) {
 // Outside the editor the same loop moves the words (marquee.js): in Preview, on the saved page and on the exported page,
 // 60 px/s left at 1x as in the editor (O4.default), and Pause on hover stops them only under the mouse. A rate of 0 with
 // the mouse off the block is a frozen line, not a pause. Real mouse moves; Save is a real press.
@@ -647,8 +676,17 @@ await onPage('The saved page', 'http:');
 const exported = qs(`const { exportHtml } = await import('./src/render.js'); const css = await (await fetch('src/site.css')).text(); return JSON.stringify(URL.createObjectURL(new Blob([exportHtml(JSON.parse(localStorage.getItem('fluid-editor:model:v2')), css)], { type: 'text/html' })));`);
 goto(S, exported); await pause(1500);
 await onPage('The exported page', 'blob:');
+}
 // The cases are counted: a findings change that drops a row must not shrink the check unseen.
-const CASES = 1751;
-writeFileSync(new URL('../parity/scrolling-check.json', import.meta.url), `${JSON.stringify({ check: 'a new Scrolling block\'s Design rows and their undo', pass, total, results }, null, 1)}\n`);
+if (asked !== PARTS.length) throw new Error(`${asked} of ${PARTS.length} parts asked: each part in PARTS needs its part() call`);
+const check = 'a new Scrolling block\'s Design rows and their undo';
+if (shard) {
+  const name = `${shard.k}-of-${shard.n}`;
+  writeFileSync(new URL(`../parity/scrolling-check.shard-${name}.json`, import.meta.url), `${JSON.stringify({ check, shard: name, parts: ran, all: PARTS, pass, total, results }, null, 1)}\n`);
+  console.log(`\n${pass}/${total} match in shard ${name} (${ran.join(', ') || 'no parts'})`);
+  process.exit(pass === total && total > 0 ? 0 : 1);
+}
+const CASES = 1764;
+writeFileSync(new URL('../parity/scrolling-check.json', import.meta.url), `${JSON.stringify({ check, pass, total, results }, null, 1)}\n`);
 console.log(`\n${pass}/${total} match${total === CASES ? '' : ` (expected ${CASES} cases)`}`);
 process.exit(pass === total && total === CASES ? 0 : 1);

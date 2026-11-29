@@ -1,7 +1,7 @@
 // Cases for scripts/ci-count.mjs, which turns each browser-checks job red or green. Each case runs it in a throwaway git
 // repo under the OS temp folder whose HEAD stores parity/x6-check.json at 647 of 647 (and coverage-check.json with no total),
 // then writes the run's result after the "started" file, as a check in the job would.
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, utimesSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -14,14 +14,20 @@ const git = (...args) => { const r = spawnSync('git', ['-c', 'user.name=t', '-c'
 const started = join(dir, 'started');
 const put = (name, v) => writeFileSync(join(dir, 'parity', `${name}.json`), typeof v === 'string' ? v : JSON.stringify(v, null, 2) + '\n');
 // The started file is dated 10 s back, so a result written now counts as this run's; `stale` dates it ahead instead.
-const run = (name, code, result, { stale = false } = {}) => {
+// With `shard` the run is one shard job's (k-of-N): its result goes to parity/<name>.shard-<k>-of-<N>.json and the record
+// ci-count writes for scripts/ci-shards.mjs is read back.
+const record = join(dir, 'record.json');
+const run = (name, code, result, { stale = false, shard } = {}) => {
   git('checkout', '-q', '--', 'parity');
-  if (result !== undefined) put(name, result);
+  rmSync(record, { force: true });
+  if (result !== undefined) put(shard ? `${name}.shard-${shard}` : name, result);
   writeFileSync(started, '');
   const t = Date.now() / 1000 + (stale ? 10 : -10);
   utimesSync(started, t, t);
-  const r = spawnSync('node', [script, name, String(code ?? ''), started], { cwd: dir, env: clean(), encoding: 'utf8' });
-  return { code: r.status, out: r.stdout + r.stderr };
+  const r = spawnSync('node', [script, name, String(code ?? ''), started, ...(shard ? [shard] : [])], { cwd: dir, env: { ...clean(), SHARD_RECORD: record }, encoding: 'utf8' });
+  let rec = null;
+  try { rec = JSON.parse(readFileSync(record, 'utf8')); } catch {}
+  return { code: r.status, out: r.stdout + r.stderr, rec };
 };
 
 let pass = 0, total = 0;
@@ -65,6 +71,18 @@ try {
   add('exit 1 with no result: red', r.code === 1, r.out);
   r = run('x6-check', null, x6(647, 647));
   add('no exit code: red', r.code === 1, r.out);
+  // A shard job: no compare with main's total (ci-shards adds the shards up), red unless it exits 0 with its own result.
+  const sh = (p, t, shard = '2-of-3') => ({ ...x6(p, t), shard, parts: ['b'], all: ['a', 'b', 'c'] });
+  r = run('x6-check', 0, sh(40, 40), { shard: '2-of-3' });
+  add('shard 2-of-3, exit 0 with its 40 rows: green, and its record says so', r.code === 0 && r.rec?.code === 0 && r.rec?.shard === '2-of-3' && r.rec?.result?.total === 40, r.out);
+  r = run('x6-check', 0, undefined, { shard: '2-of-3', stale: true });
+  add('shard, exit 0 with no result written this run: red', r.code === 1 && r.rec?.result === null, r.out);
+  r = run('x6-check', 0, sh(40, 40, '1-of-3'), { shard: '2-of-3' });
+  add('shard 2-of-3 whose file says shard 1-of-3: red', r.code === 1, r.out);
+  r = run('x6-check', 1, sh(39, 40), { shard: '2-of-3' });
+  add('shard, exit 1: red', r.code === 1 && r.rec?.code === 1, r.out);
+  r = run('x6-check', null, undefined, { shard: '2-of-3' });
+  add('shard, no exit code: red, recorded as null', r.code === 1 && r.rec && r.rec.code === null, r.out);
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

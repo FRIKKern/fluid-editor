@@ -1,3 +1,4 @@
 node_modules/
 fixtures/raw
 .DS_Store
+parity/*.shard-*.json
