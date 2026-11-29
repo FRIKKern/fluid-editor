@@ -44,13 +44,14 @@ is('one that exits throws without waiting out its time', exits.threw && exits.ms
 is('and leaves no pid on file', !existsSync(pidFile));
 
 // Up after the old 10 s would be fine too: here, up after a short wait, its pid returned and on file.
-process.env.CHROME = fake('slow', `#!${process.execPath}\nconst p = process.argv.find((a) => a.startsWith('--remote-debugging-port=')).split('=')[1];\nsetTimeout(() => require('node:http').createServer((q, s) => s.end('{}')).listen(+p, '127.0.0.1'), 500);\nsetTimeout(() => process.exit(0), 20000);\n`);
+process.env.CHROME = fake('slow', `#!${process.execPath}\nrequire('node:fs').writeFileSync(${JSON.stringify(join(dir, 'argv'))}, JSON.stringify(process.argv));\nconst p = process.argv.find((a) => a.startsWith('--remote-debugging-port=')).split('=')[1];\nsetTimeout(() => require('node:http').createServer((q, s) => s.end('{}')).listen(+p, '127.0.0.1'), 500);\nsetTimeout(() => process.exit(0), 20000);\n`);
 const pid = await startChrome(port, { waitMs: 60000 });
 is('a slow start returns its pid', alive(pid) && await chromeUp(port));
 is('and has it on file', readFileSync(pidFile, 'utf8') === String(pid));
+is('and starts Chrome with no code-sign clone', JSON.parse(readFileSync(join(dir, 'argv'), 'utf8')).includes('--disable-features=MacAppCodeSignClone'));
 process.kill(pid);
 
 rmSync(dir, { recursive: true, force: true });
 rmSync(`/tmp/fluid-editor-chrome-${port}`, { recursive: true, force: true });
 if (bad.length) { console.error(`start-chrome: ${bad.join('; ')}`); process.exit(1); }
-console.log('start-chrome ok: 8 cases');
+console.log('start-chrome ok: 9 cases');
