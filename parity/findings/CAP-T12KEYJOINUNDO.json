@@ -1,0 +1,1350 @@
+{
+ "item": "CAP-T12KEYJOINUNDO",
+ "oracle": "/blocks-probe",
+ "capturedAt": "2026-11-29",
+ "engine": "chrome",
+ "question": "T12 (task-4afb89f95c50bd86, from CAP-T12KEYJOIN J): arrow keys on Wave Intensity from the value as added, Right then Left 300 ms apart, ending on that value: what does the first Cmd+Z after them give? CAP-T12KEYJOIN's J read no Cmd+Z: its section was back as built, and its probe skips Cmd+Z there so it never takes back another plan's blocks. Here one plan per session, so a Cmd+Z can reach only this plan's own section. On Blocks Probe at a 1600 by 1000 window, one new section with a new Scrolling block and a Text block added after it, made on the desktop (desktop 1/2/3/26 and 1/2/3/10). The Scrolling block selected, Edit, Design ('open'), then, through one DevTools session, a press on the range's thumb at the value it shows (0) and ArrowRight then ArrowLeft 300 ms apart (rawKeyDown and keyUp), a state at each key's gap and 1.2 s after; Escape ('go'); then Cmd+Z twice with no as-built skip ('z'), a read after each. R1 and R2 are two sessions. Ours' row was not written as a prediction: CAP-T12KEYJOIN L (the same keys after a press at 90) gave the rule. R2's first two tries stopped at enterEdit (the site frame showed its Private Site page); nothing was pressed, and a reload of the editor page cleared it. Nothing saved: each session left by Exit Without Saving.",
+ "visited": "Blocks Probe",
+ "readsAre": "As CAP-T12KEYJOIN: reads hold the layout of the Scrolling block and every block in its section (me: the Scrolling block; desktop and phone areas, top and height), the section rows in the view shown, the line (marquee: top in the block and height), Undo and Redo ([Undo on, Redo on]); 'wave' the panel's Wave Intensity value while it is open. keys: the run of keys, the value it started from (v0), the keys ([key, modifiers, gap ms]) and the states (the range's value, the focus, Undo and Redo, the selected blocks and the lines), named by the key and its place. The read's name is the run, the plan, and the steps in order, '>' between them ('z' is Cmd+Z with no skip).",
+ "answer": [
+  "Q, desktop, one plan per session: from 0 as added (1/2/3/26 and the Text block 1/2/3/10, phone 1/2/3/10 and 3/2/5/10, 8 rows), the thumb pressed, then ArrowRight (30) and ArrowLeft (0) 300 ms apart: the range keeps the focus, Undo on and Redo off after each key and 1.2 s after; the areas and rows stay as built. Escape keeps it. The first Cmd+Z changes nothing that shows (the areas, 8 rows, the block 71.2 high) and turns Redo on, Undo staying on. So the two keys leave one undo step that ends where it began, as from 90 (CAP-T12KEYJOIN L). The second Cmd+Z takes back the Text block's add. R1 and R2 read alike."
+ ],
+ "runs": {
+  "R1": {
+   "sessions": [
+    {
+     "file": "Q1.json",
+     "ok": true,
+     "startedAt": "2026-11-29T19:49:21.978Z",
+     "sectionsBefore": 0,
+     "frameWidth": 1600,
+     "dirty": true,
+     "exitSteps": [
+      "top Exit",
+      "dialog Exit"
+     ]
+    }
+   ],
+   "log": [
+    "Q added Scrolling yui_3_17_2_1_1795981763537_412",
+    "Q added Text yui_3_17_2_1_1795981763537_706",
+    "read R1 Q default",
+    "pressed Edit",
+    "pressed Design",
+    "read R1 Q open",
+    "kseq [[\"ArrowRight\",0,300],[\"ArrowLeft\",0,300]]",
+    "read R1 Q open>keys R L",
+    "read R1 Q open>keys R L>go",
+    "Cmd+Z",
+    "read R1 Q open>keys R L>go>z",
+    "Cmd+Z",
+    "read R1 Q open>keys R L>go>z>z"
+   ],
+   "reads": {
+    "R1 Q default": {
+     "layout": {
+      "desktop": "1/2/3/26",
+      "phone": "1/2/3/10",
+      "rows": 8,
+      "rowSizes": "30.0938px",
+      "block": 71.2,
+      "marquee": [
+       18.6,
+       34
+      ],
+      "svg": [
+       22,
+       34
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 34,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/3/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 71.2
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "3/2/5/10",
+        "top": 0,
+        "height": 71.2
+       }
+      ]
+     }
+    },
+    "R1 Q open": {
+     "layout": {
+      "desktop": "1/2/3/26",
+      "phone": "1/2/3/10",
+      "rows": 8,
+      "rowSizes": "30.0938px",
+      "block": 71.2,
+      "marquee": [
+       18.6,
+       34
+      ],
+      "svg": [
+       22,
+       34
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [
+       [
+        "Animation",
+        null,
+        "css-1jjp8vb"
+       ],
+       [
+        "Small text size",
+        "true",
+        "css-9fjdvf"
+       ],
+       [
+        "Medium text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Large text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Animation direction left",
+        "true",
+        "css-99x3cu"
+       ],
+       [
+        "Animation direction right",
+        "false",
+        "css-10k8qz2"
+       ],
+       [
+        "Animation speed 0.5x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Animation speed 1x",
+        "true",
+        "css-1cl6kun"
+       ],
+       [
+        "Animation speed 2x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Pause on hover",
+        false,
+        "css-1h34l1u"
+       ],
+       [
+        "Fade edges",
+        false,
+        "css-1h34l1u"
+       ]
+      ],
+      "ranges": [
+       [
+        "Wave Intensity",
+        "0"
+       ],
+       [
+        "Item Spacing",
+        "0.5"
+       ]
+      ],
+      "all": [
+       {
+        "me": true,
+        "line": 34,
+        "sel": true,
+        "kind": "scrolling",
+        "desktop": "1/2/3/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 71.2
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "3/2/5/10",
+        "top": 0,
+        "height": 71.2
+       }
+      ]
+     },
+     "wave": [
+      "0",
+      ""
+     ]
+    },
+    "R1 Q open>keys R L": {
+     "layout": {
+      "desktop": "1/2/3/26",
+      "phone": "1/2/3/10",
+      "rows": 8,
+      "rowSizes": "30.0938px",
+      "block": 71.2,
+      "marquee": [
+       18.6,
+       34
+      ],
+      "svg": [
+       22,
+       34
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [
+       [
+        "Animation",
+        null,
+        "css-1jjp8vb"
+       ],
+       [
+        "Small text size",
+        "true",
+        "css-9fjdvf"
+       ],
+       [
+        "Medium text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Large text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Animation direction left",
+        "true",
+        "css-99x3cu"
+       ],
+       [
+        "Animation direction right",
+        "false",
+        "css-10k8qz2"
+       ],
+       [
+        "Animation speed 0.5x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Animation speed 1x",
+        "true",
+        "css-1cl6kun"
+       ],
+       [
+        "Animation speed 2x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Pause on hover",
+        false,
+        "css-1h34l1u"
+       ],
+       [
+        "Fade edges",
+        false,
+        "css-1h34l1u"
+       ]
+      ],
+      "ranges": [
+       [
+        "Wave Intensity",
+        "0"
+       ],
+       [
+        "Item Spacing",
+        "0.5"
+       ]
+      ],
+      "all": [
+       {
+        "me": true,
+        "line": 34,
+        "sel": true,
+        "kind": "scrolling",
+        "desktop": "1/2/3/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 71.2
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "3/2/5/10",
+        "top": 0,
+        "height": 71.2
+       }
+      ]
+     },
+     "wave": [
+      "0",
+      ""
+     ]
+    },
+    "R1 Q open>keys R L>go": {
+     "layout": {
+      "desktop": "1/2/3/26",
+      "phone": "1/2/3/10",
+      "rows": 8,
+      "rowSizes": "30.0938px",
+      "block": 71.2,
+      "marquee": [
+       18.6,
+       34
+      ],
+      "svg": [
+       22,
+       34
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 34,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/3/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 71.2
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "3/2/5/10",
+        "top": 0,
+        "height": 71.2
+       }
+      ]
+     }
+    },
+    "R1 Q open>keys R L>go>z": {
+     "layout": {
+      "desktop": "1/2/3/26",
+      "phone": "1/2/3/10",
+      "rows": 8,
+      "rowSizes": "30.0938px",
+      "block": 71.2,
+      "marquee": [
+       18.6,
+       34
+      ],
+      "svg": [
+       22,
+       34
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       true
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 34,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/3/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 71.2
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "3/2/5/10",
+        "top": 0,
+        "height": 71.2
+       }
+      ]
+     }
+    },
+    "R1 Q open>keys R L>go>z>z": {
+     "layout": {
+      "desktop": "1/2/3/26",
+      "phone": "1/2/3/10",
+      "rows": 8,
+      "rowSizes": "30.0938px",
+      "block": 71.2,
+      "marquee": [
+       18.6,
+       34
+      ],
+      "svg": [
+       22,
+       34
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       true
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 34,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/3/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 71.2
+       }
+      ]
+     }
+    }
+   },
+   "keys": {
+    "R1 Q open>keys R L": {
+     "v0": 0,
+     "seq": [
+      [
+       "ArrowRight",
+       0,
+       300
+      ],
+      [
+       "ArrowLeft",
+       0,
+       300
+      ]
+     ],
+     "states": [
+      [
+       "pressed",
+       {
+        "value": "0",
+        "focus": {
+         "tag": "INPUT",
+         "type": "range",
+         "isRange": true,
+         "sameRangeLabel": "Wave Intensity",
+         "label": "Wave Intensity",
+         "inFrame": false,
+         "frameFocus": null
+        },
+        "undo": [
+         true,
+         false
+        ],
+        "selected": [
+         "yui_3_17_2_1_1795981763537_412"
+        ],
+        "lines": [
+         [
+          "yui_3_17_2_1_1795981763537_412",
+          34
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowRight 1 soon",
+       {
+        "value": "30",
+        "focus": {
+         "tag": "INPUT",
+         "type": "range",
+         "isRange": true,
+         "sameRangeLabel": "Wave Intensity",
+         "label": "Wave Intensity",
+         "inFrame": false,
+         "frameFocus": null
+        },
+        "undo": [
+         true,
+         false
+        ],
+        "selected": [
+         "yui_3_17_2_1_1795981763537_412"
+        ],
+        "lines": [
+         [
+          "yui_3_17_2_1_1795981763537_412",
+          64
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowRight 1",
+       {
+        "value": "30",
+        "focus": {
+         "tag": "INPUT",
+         "type": "range",
+         "isRange": true,
+         "sameRangeLabel": "Wave Intensity",
+         "label": "Wave Intensity",
+         "inFrame": false,
+         "frameFocus": null
+        },
+        "undo": [
+         true,
+         false
+        ],
+        "selected": [
+         "yui_3_17_2_1_1795981763537_412"
+        ],
+        "lines": [
+         [
+          "yui_3_17_2_1_1795981763537_412",
+          64
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowLeft 2 soon",
+       {
+        "value": "0",
+        "focus": {
+         "tag": "INPUT",
+         "type": "range",
+         "isRange": true,
+         "sameRangeLabel": "Wave Intensity",
+         "label": "Wave Intensity",
+         "inFrame": false,
+         "frameFocus": null
+        },
+        "undo": [
+         true,
+         false
+        ],
+        "selected": [
+         "yui_3_17_2_1_1795981763537_412"
+        ],
+        "lines": [
+         [
+          "yui_3_17_2_1_1795981763537_412",
+          34
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowLeft 2",
+       {
+        "value": "0",
+        "focus": {
+         "tag": "INPUT",
+         "type": "range",
+         "isRange": true,
+         "sameRangeLabel": "Wave Intensity",
+         "label": "Wave Intensity",
+         "inFrame": false,
+         "frameFocus": null
+        },
+        "undo": [
+         true,
+         false
+        ],
+        "selected": [
+         "yui_3_17_2_1_1795981763537_412"
+        ],
+        "lines": [
+         [
+          "yui_3_17_2_1_1795981763537_412",
+          34
+         ]
+        ]
+       }
+      ],
+      [
+       "after",
+       {
+        "value": "0",
+        "focus": {
+         "tag": "INPUT",
+         "type": "range",
+         "isRange": true,
+         "sameRangeLabel": "Wave Intensity",
+         "label": "Wave Intensity",
+         "inFrame": false,
+         "frameFocus": null
+        },
+        "undo": [
+         true,
+         false
+        ],
+        "selected": [
+         "yui_3_17_2_1_1795981763537_412"
+        ],
+        "lines": [
+         [
+          "yui_3_17_2_1_1795981763537_412",
+          34
+         ]
+        ]
+       }
+      ]
+     ],
+     "inputs": [
+      [
+       "pointerdown",
+       0,
+       "0"
+      ],
+      [
+       "pointerup",
+       85,
+       "0"
+      ],
+      [
+       "input",
+       1310,
+       "30"
+      ],
+      [
+       "change",
+       1428,
+       "30"
+      ],
+      [
+       "input",
+       1813,
+       "0"
+      ],
+      [
+       "change",
+       1855,
+       "0"
+      ]
+     ]
+    }
+   }
+  },
+  "R2": {
+   "sessions": [
+    {
+     "file": "Q2.json",
+     "ok": true,
+     "startedAt": "2026-11-29T19:52:52.885Z",
+     "sectionsBefore": 0,
+     "frameWidth": 1600,
+     "dirty": true,
+     "exitSteps": [
+      "top Exit",
+      "dialog Exit"
+     ]
+    }
+   ],
+   "log": [
+    "Q added Scrolling yui_3_17_2_1_1795981954564_430",
+    "Q added Text yui_3_17_2_1_1795981954564_724",
+    "read R2 Q default",
+    "pressed Edit",
+    "pressed Design",
+    "read R2 Q open",
+    "kseq [[\"ArrowRight\",0,300],[\"ArrowLeft\",0,300]]",
+    "read R2 Q open>keys R L",
+    "read R2 Q open>keys R L>go",
+    "Cmd+Z",
+    "read R2 Q open>keys R L>go>z",
+    "Cmd+Z",
+    "read R2 Q open>keys R L>go>z>z"
+   ],
+   "reads": {
+    "R2 Q default": {
+     "layout": {
+      "desktop": "1/2/3/26",
+      "phone": "1/2/3/10",
+      "rows": 8,
+      "rowSizes": "30.0938px",
+      "block": 71.2,
+      "marquee": [
+       18.6,
+       34
+      ],
+      "svg": [
+       22,
+       34
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 34,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/3/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 71.2
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "3/2/5/10",
+        "top": 0,
+        "height": 71.2
+       }
+      ]
+     }
+    },
+    "R2 Q open": {
+     "layout": {
+      "desktop": "1/2/3/26",
+      "phone": "1/2/3/10",
+      "rows": 8,
+      "rowSizes": "30.0938px",
+      "block": 71.2,
+      "marquee": [
+       18.6,
+       34
+      ],
+      "svg": [
+       22,
+       34
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [
+       [
+        "Animation",
+        null,
+        "css-1jjp8vb"
+       ],
+       [
+        "Small text size",
+        "true",
+        "css-9fjdvf"
+       ],
+       [
+        "Medium text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Large text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Animation direction left",
+        "true",
+        "css-99x3cu"
+       ],
+       [
+        "Animation direction right",
+        "false",
+        "css-10k8qz2"
+       ],
+       [
+        "Animation speed 0.5x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Animation speed 1x",
+        "true",
+        "css-1cl6kun"
+       ],
+       [
+        "Animation speed 2x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Pause on hover",
+        false,
+        "css-1h34l1u"
+       ],
+       [
+        "Fade edges",
+        false,
+        "css-1h34l1u"
+       ]
+      ],
+      "ranges": [
+       [
+        "Wave Intensity",
+        "0"
+       ],
+       [
+        "Item Spacing",
+        "0.5"
+       ]
+      ],
+      "all": [
+       {
+        "me": true,
+        "line": 34,
+        "sel": true,
+        "kind": "scrolling",
+        "desktop": "1/2/3/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 71.2
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "3/2/5/10",
+        "top": 0,
+        "height": 71.2
+       }
+      ]
+     },
+     "wave": [
+      "0",
+      ""
+     ]
+    },
+    "R2 Q open>keys R L": {
+     "layout": {
+      "desktop": "1/2/3/26",
+      "phone": "1/2/3/10",
+      "rows": 8,
+      "rowSizes": "30.0938px",
+      "block": 71.2,
+      "marquee": [
+       18.6,
+       34
+      ],
+      "svg": [
+       22,
+       34
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [
+       [
+        "Animation",
+        null,
+        "css-1jjp8vb"
+       ],
+       [
+        "Small text size",
+        "true",
+        "css-9fjdvf"
+       ],
+       [
+        "Medium text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Large text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Animation direction left",
+        "true",
+        "css-99x3cu"
+       ],
+       [
+        "Animation direction right",
+        "false",
+        "css-10k8qz2"
+       ],
+       [
+        "Animation speed 0.5x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Animation speed 1x",
+        "true",
+        "css-1cl6kun"
+       ],
+       [
+        "Animation speed 2x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Pause on hover",
+        false,
+        "css-1h34l1u"
+       ],
+       [
+        "Fade edges",
+        false,
+        "css-1h34l1u"
+       ]
+      ],
+      "ranges": [
+       [
+        "Wave Intensity",
+        "0"
+       ],
+       [
+        "Item Spacing",
+        "0.5"
+       ]
+      ],
+      "all": [
+       {
+        "me": true,
+        "line": 34,
+        "sel": true,
+        "kind": "scrolling",
+        "desktop": "1/2/3/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 71.2
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "3/2/5/10",
+        "top": 0,
+        "height": 71.2
+       }
+      ]
+     },
+     "wave": [
+      "0",
+      ""
+     ]
+    },
+    "R2 Q open>keys R L>go": {
+     "layout": {
+      "desktop": "1/2/3/26",
+      "phone": "1/2/3/10",
+      "rows": 8,
+      "rowSizes": "30.0938px",
+      "block": 71.2,
+      "marquee": [
+       18.6,
+       34
+      ],
+      "svg": [
+       22,
+       34
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 34,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/3/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 71.2
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "3/2/5/10",
+        "top": 0,
+        "height": 71.2
+       }
+      ]
+     }
+    },
+    "R2 Q open>keys R L>go>z": {
+     "layout": {
+      "desktop": "1/2/3/26",
+      "phone": "1/2/3/10",
+      "rows": 8,
+      "rowSizes": "30.0938px",
+      "block": 71.2,
+      "marquee": [
+       18.6,
+       34
+      ],
+      "svg": [
+       22,
+       34
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       true
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 34,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/3/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 71.2
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "3/2/5/10",
+        "top": 0,
+        "height": 71.2
+       }
+      ]
+     }
+    },
+    "R2 Q open>keys R L>go>z>z": {
+     "layout": {
+      "desktop": "1/2/3/26",
+      "phone": "1/2/3/10",
+      "rows": 8,
+      "rowSizes": "30.0938px",
+      "block": 71.2,
+      "marquee": [
+       18.6,
+       34
+      ],
+      "svg": [
+       22,
+       34
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       true
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 34,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/3/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 71.2
+       }
+      ]
+     }
+    }
+   },
+   "keys": {
+    "R2 Q open>keys R L": {
+     "v0": 0,
+     "seq": [
+      [
+       "ArrowRight",
+       0,
+       300
+      ],
+      [
+       "ArrowLeft",
+       0,
+       300
+      ]
+     ],
+     "states": [
+      [
+       "pressed",
+       {
+        "value": "0",
+        "focus": {
+         "tag": "INPUT",
+         "type": "range",
+         "isRange": true,
+         "sameRangeLabel": "Wave Intensity",
+         "label": "Wave Intensity",
+         "inFrame": false,
+         "frameFocus": null
+        },
+        "undo": [
+         true,
+         false
+        ],
+        "selected": [
+         "yui_3_17_2_1_1795981954564_430"
+        ],
+        "lines": [
+         [
+          "yui_3_17_2_1_1795981954564_430",
+          34
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowRight 1 soon",
+       {
+        "value": "30",
+        "focus": {
+         "tag": "INPUT",
+         "type": "range",
+         "isRange": true,
+         "sameRangeLabel": "Wave Intensity",
+         "label": "Wave Intensity",
+         "inFrame": false,
+         "frameFocus": null
+        },
+        "undo": [
+         true,
+         false
+        ],
+        "selected": [
+         "yui_3_17_2_1_1795981954564_430"
+        ],
+        "lines": [
+         [
+          "yui_3_17_2_1_1795981954564_430",
+          64
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowRight 1",
+       {
+        "value": "30",
+        "focus": {
+         "tag": "INPUT",
+         "type": "range",
+         "isRange": true,
+         "sameRangeLabel": "Wave Intensity",
+         "label": "Wave Intensity",
+         "inFrame": false,
+         "frameFocus": null
+        },
+        "undo": [
+         true,
+         false
+        ],
+        "selected": [
+         "yui_3_17_2_1_1795981954564_430"
+        ],
+        "lines": [
+         [
+          "yui_3_17_2_1_1795981954564_430",
+          64
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowLeft 2 soon",
+       {
+        "value": "0",
+        "focus": {
+         "tag": "INPUT",
+         "type": "range",
+         "isRange": true,
+         "sameRangeLabel": "Wave Intensity",
+         "label": "Wave Intensity",
+         "inFrame": false,
+         "frameFocus": null
+        },
+        "undo": [
+         true,
+         false
+        ],
+        "selected": [
+         "yui_3_17_2_1_1795981954564_430"
+        ],
+        "lines": [
+         [
+          "yui_3_17_2_1_1795981954564_430",
+          34
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowLeft 2",
+       {
+        "value": "0",
+        "focus": {
+         "tag": "INPUT",
+         "type": "range",
+         "isRange": true,
+         "sameRangeLabel": "Wave Intensity",
+         "label": "Wave Intensity",
+         "inFrame": false,
+         "frameFocus": null
+        },
+        "undo": [
+         true,
+         false
+        ],
+        "selected": [
+         "yui_3_17_2_1_1795981954564_430"
+        ],
+        "lines": [
+         [
+          "yui_3_17_2_1_1795981954564_430",
+          34
+         ]
+        ]
+       }
+      ],
+      [
+       "after",
+       {
+        "value": "0",
+        "focus": {
+         "tag": "INPUT",
+         "type": "range",
+         "isRange": true,
+         "sameRangeLabel": "Wave Intensity",
+         "label": "Wave Intensity",
+         "inFrame": false,
+         "frameFocus": null
+        },
+        "undo": [
+         true,
+         false
+        ],
+        "selected": [
+         "yui_3_17_2_1_1795981954564_430"
+        ],
+        "lines": [
+         [
+          "yui_3_17_2_1_1795981954564_430",
+          34
+         ]
+        ]
+       }
+      ]
+     ],
+     "inputs": [
+      [
+       "pointerdown",
+       0,
+       "0"
+      ],
+      [
+       "pointerup",
+       86,
+       "0"
+      ],
+      [
+       "input",
+       1293,
+       "30"
+      ],
+      [
+       "change",
+       1353,
+       "30"
+      ],
+      [
+       "input",
+       1667,
+       "0"
+      ],
+      [
+       "change",
+       1708,
+       "0"
+      ]
+     ]
+    }
+   }
+  }
+ }
+}
