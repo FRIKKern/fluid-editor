@@ -1,0 +1,4773 @@
+{
+ "item": "CAP-T12SECABOVE",
+ "oracle": "/blocks-probe",
+ "capturedAt": "2026-11-29",
+ "engine": "chrome",
+ "question": "T12 (task-c8c912df1b440b84): a Text block's text being edited in the lower of two sections (B), its text on screen: the pointer on the section above (A), which chrome shows, and what a real press on A's Edit Section spot does. On Blocks Probe at a 1600 by 1000 window: two new sections, A above B, a new Text block in each (empty). H: a real double-click into B's text, real keys a and b (a control), the frame scrolled so B's text sits 560 px down; the pointer on B (85% across, away from the text), read; the pointer on A (500 px in, 100 px above its bottom), read; a real press on the middle of A's Edit Section button (it is in the page, hidden), read 0.8 s after; then the pointer there again and a second real press, read 0.8 s after; real keys z and q, read 1.2 s after; Escape. K: the same text edit and keys, the frame scrolled as ui.hoverSection(A) does (A's top 80 px down; the page stops at its top), read; the pointer on A, read; no press; Escape twice. R1 ran H then K, R2 (another session) K then H. Reads only; each session left with Exit Without Saving.",
+ "visited": "Blocks Probe",
+ "readsAre": "'plans' holds each plan's states: [name, { focus: the top page's focused element by tag, role, text (30 chars) and label; frameFocus: the frame's focused element by tag, whether it is contenteditable and its block's id; sel: the frame's selection: its block's id, offset and whether collapsed; texts: per Text block (A's, then B's): [length, first 30, last 30, how many 'zq']; dialogs: the labels of the visible dialogs; undo: Undo and Redo on; sy: the frame's scrollY; A, B, textB: their boxes in top-page px [left, top, right, bottom]; textBOnScreen: B's text inside the frame's window; chrome: each top-page button named Edit Section, Add Section or Add Block as [name, left, top, the section whose band (its top less 70 px to its bottom) holds that top, the product of its and its ancestors' opacity, its visibility, its pointer-events, 'hit' when the element at its middle is it or inside it, else that element's tag] }]. The Layers button was not matched by name (its label is 'Open Layers Panel'), so the chrome lists hold no Layers row. The reads follow the steps by 0.7 s (pointer), 0.8 s (press) and 1.2 s (keys). The PNGs (outline and Layers) stay in the lane folder, out of git.",
+ "answer": [
+  "With a text edit open in B and B's text on screen, neither section's Edit Section nor Add Block is up: each button is in the page at opacity 0 and visibility hidden, and the element at its middle is the editor frame, with the pointer on B and with the pointer on A. R1 and R2, H and K alike (K: A's top 80 px down, B's text still on screen).",
+  "A real press on A's Edit Section spot then opens no panel (no dialog): it ends the text edit (the frame's focus moves to a SECTION, its selection goes, the text stays as after the control keys) and A's Edit Section and Add Block come up (opacity 1, visible, hit). B's stay down. R1 and R2 alike.",
+  "A second real press on the same spot opens A's panel with the focus on it (DIV, role dialog, label 'Section editor form'), and z, q typed then do not reach the text. R1 and R2 alike. So CAP-T12SECTEXT's P2 read, taken through ui.openSectionPanel (which presses again while no panel is open), counted two presses.",
+  "Seen on the screenshots only (not in the reads): with the pointer on A during the edit, A's outline is lit and the Layers box stays at B's top left; after the first press A's whole chrome is up (Layers, Add Block, the card, Add Section).",
+  "Escape after the second press put the focus on Save in both sessions (CAP-T12SECTEXT read the Edit Section button there): not held here.",
+  "Not read: the text's own section's chrome during the edit beyond the pointer-on-B read; the phone view; touch; a text off screen."
+ ],
+ "runs": {
+  "R1": {
+   "session": {
+    "at": "2026-11-29T19:58:39.496Z",
+    "order": [
+     "H",
+     "K"
+    ],
+    "frameWidth": 1600,
+    "sectionsBefore": 0,
+    "log": [
+     "sections A 0, B 1",
+     "added Text yui_3_17_2_1_1795982307719_432 in 0",
+     "added Text yui_3_17_2_1_1795982307719_648 in 1",
+     "H: A's Edit Section found"
+    ],
+    "leftWith": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "plans": {
+    "R1 H": {
+     "states": [
+      [
+       "before",
+       {
+        "focus": [
+         "BUTTON",
+         null,
+         "",
+         "Open Layers Panel"
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": null,
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          0,
+          "",
+          "",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "A": [
+         0,
+         -533,
+         1600,
+         135
+        ],
+        "B": [
+         0,
+         135,
+         1600,
+         758
+        ],
+        "textB": [
+         100,
+         288,
+         559,
+         359
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          -412,
+          "A",
+          0,
+          "hidden",
+          "none",
+          null
+         ],
+         [
+          "Add Block",
+          83,
+          70,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          73,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          117,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "SPAN"
+         ],
+         [
+          "Add Section",
+          744,
+          117,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Block",
+          83,
+          161,
+          "B",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Edit Section",
+          1407,
+          164,
+          "B",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Section",
+          744,
+          741,
+          "B",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ]
+        ]
+       }
+      ],
+      [
+       "text edit",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795982307719_648"
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795982307719_648",
+         0,
+         true
+        ],
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          0,
+          "",
+          "",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "A": [
+         0,
+         -533,
+         1600,
+         135
+        ],
+        "B": [
+         0,
+         135,
+         1600,
+         758
+        ],
+        "textB": [
+         100,
+         288,
+         559,
+         359
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          -412,
+          "A",
+          0,
+          "hidden",
+          "none",
+          null
+         ],
+         [
+          "Add Block",
+          83,
+          70,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          73,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          117,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          117,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Block",
+          83,
+          150,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          153,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          741,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ]
+        ]
+       }
+      ],
+      [
+       "typed ab",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795982307719_648"
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795982307719_648",
+         2,
+         true
+        ],
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "A": [
+         0,
+         -533,
+         1600,
+         135
+        ],
+        "B": [
+         0,
+         135,
+         1600,
+         758
+        ],
+        "textB": [
+         100,
+         288,
+         559,
+         359
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          -412,
+          "A",
+          0,
+          "hidden",
+          "none",
+          null
+         ],
+         [
+          "Add Block",
+          83,
+          70,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          73,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          117,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          117,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Block",
+          83,
+          150,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          153,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          741,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ]
+        ]
+       }
+      ],
+      [
+       "placed",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795982307719_648"
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795982307719_648",
+         2,
+         true
+        ],
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 261,
+        "A": [
+         0,
+         -206,
+         1600,
+         462
+        ],
+        "B": [
+         0,
+         462,
+         1600,
+         1085
+        ],
+        "textB": [
+         100,
+         615,
+         559,
+         686
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          -85,
+          "A",
+          0,
+          "hidden",
+          "none",
+          null
+         ],
+         [
+          "Add Block",
+          83,
+          70,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          73,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Block",
+          83,
+          477,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          480,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1068,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ],
+      [
+       "pointer on B",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795982307719_648"
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795982307719_648",
+         2,
+         true
+        ],
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 261,
+        "A": [
+         0,
+         -206,
+         1600,
+         462
+        ],
+        "B": [
+         0,
+         462,
+         1600,
+         1085
+        ],
+        "textB": [
+         100,
+         615,
+         559,
+         686
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          -85,
+          "A",
+          0,
+          "hidden",
+          "none",
+          null
+         ],
+         [
+          "Add Block",
+          83,
+          70,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          73,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Block",
+          83,
+          477,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          480,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1068,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ],
+      [
+       "pointer on A",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795982307719_648"
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795982307719_648",
+         2,
+         true
+        ],
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 261,
+        "A": [
+         0,
+         -206,
+         1600,
+         462
+        ],
+        "B": [
+         0,
+         462,
+         1600,
+         1085
+        ],
+        "textB": [
+         100,
+         615,
+         559,
+         686
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          -85,
+          "A",
+          0,
+          "hidden",
+          "none",
+          null
+         ],
+         [
+          "Add Block",
+          83,
+          70,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          73,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Block",
+          83,
+          477,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          480,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1068,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ],
+      [
+       "Edit Section",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "SECTION",
+         false,
+         null
+        ],
+        "sel": null,
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 261,
+        "A": [
+         0,
+         -206,
+         1600,
+         462
+        ],
+        "B": [
+         0,
+         462,
+         1600,
+         1085
+        ],
+        "textB": [
+         100,
+         615,
+         559,
+         686
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          -85,
+          "A",
+          1,
+          "visible",
+          "none",
+          null
+         ],
+         [
+          "Add Block",
+          83,
+          81,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Edit Section",
+          1407,
+          84,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "SPAN"
+         ],
+         [
+          "Add Block",
+          83,
+          477,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          480,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1068,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ],
+      [
+       "pointer back on A",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "SECTION",
+         false,
+         null
+        ],
+        "sel": null,
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 261,
+        "A": [
+         0,
+         -206,
+         1600,
+         462
+        ],
+        "B": [
+         0,
+         462,
+         1600,
+         1085
+        ],
+        "textB": [
+         100,
+         615,
+         559,
+         686
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          -85,
+          "A",
+          1,
+          "visible",
+          "none",
+          null
+         ],
+         [
+          "Add Block",
+          83,
+          81,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Edit Section",
+          1407,
+          84,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "SPAN"
+         ],
+         [
+          "Add Block",
+          83,
+          477,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          480,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1068,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ],
+      [
+       "Edit Section 2",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignBackgroundColorsGridRow ",
+         "Section editor form"
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": null,
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [
+         "Section editor form"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 261,
+        "A": [
+         0,
+         -206,
+         1600,
+         462
+        ],
+        "B": [
+         0,
+         462,
+         1600,
+         1085
+        ],
+        "textB": [
+         100,
+         615,
+         559,
+         686
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          -85,
+          "A",
+          0,
+          "hidden",
+          "none",
+          null
+         ],
+         [
+          "Edit Section",
+          1407,
+          73,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "DIV"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          480,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1068,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ],
+      [
+       "typed zq",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignBackgroundColorsGridRow ",
+         "Section editor form"
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": null,
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [
+         "Section editor form"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 261,
+        "A": [
+         0,
+         -206,
+         1600,
+         462
+        ],
+        "B": [
+         0,
+         462,
+         1600,
+         1085
+        ],
+        "textB": [
+         100,
+         615,
+         559,
+         686
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          -85,
+          "A",
+          0,
+          "hidden",
+          "none",
+          null
+         ],
+         [
+          "Edit Section",
+          1407,
+          73,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "DIV"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          480,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1068,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ],
+      [
+       "escaped",
+       {
+        "focus": [
+         "BUTTON",
+         null,
+         "Save",
+         null
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": null,
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 261,
+        "A": [
+         0,
+         -206,
+         1600,
+         462
+        ],
+        "B": [
+         0,
+         462,
+         1600,
+         1085
+        ],
+        "textB": [
+         100,
+         615,
+         559,
+         686
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          -85,
+          "A",
+          1,
+          "visible",
+          "none",
+          null
+         ],
+         [
+          "Add Block",
+          83,
+          81,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Edit Section",
+          1407,
+          84,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "SPAN"
+         ],
+         [
+          "Add Block",
+          83,
+          477,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          480,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1068,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ]
+     ]
+    },
+    "R1 K": {
+     "states": [
+      [
+       "before",
+       {
+        "focus": [
+         "BUTTON",
+         null,
+         "Save",
+         null
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": null,
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 261,
+        "A": [
+         0,
+         -206,
+         1600,
+         462
+        ],
+        "B": [
+         0,
+         462,
+         1600,
+         1085
+        ],
+        "textB": [
+         100,
+         615,
+         559,
+         686
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          -85,
+          "A",
+          1,
+          "visible",
+          "none",
+          null
+         ],
+         [
+          "Add Block",
+          83,
+          81,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Edit Section",
+          1407,
+          84,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "SPAN"
+         ],
+         [
+          "Add Block",
+          83,
+          477,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          480,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1068,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ],
+      [
+       "text edit",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795982307719_648"
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795982307719_648",
+         2,
+         true
+        ],
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 261,
+        "A": [
+         0,
+         -206,
+         1600,
+         462
+        ],
+        "B": [
+         0,
+         462,
+         1600,
+         1085
+        ],
+        "textB": [
+         100,
+         615,
+         559,
+         686
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          -85,
+          "A",
+          0,
+          "hidden",
+          "none",
+          null
+         ],
+         [
+          "Add Block",
+          83,
+          70,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          73,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Block",
+          83,
+          477,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          480,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1068,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ],
+      [
+       "typed ab",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795982307719_648"
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795982307719_648",
+         4,
+         true
+        ],
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          4,
+          "abab",
+          "abab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 261,
+        "A": [
+         0,
+         -206,
+         1600,
+         462
+        ],
+        "B": [
+         0,
+         462,
+         1600,
+         1085
+        ],
+        "textB": [
+         100,
+         615,
+         559,
+         686
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          -85,
+          "A",
+          0,
+          "hidden",
+          "none",
+          null
+         ],
+         [
+          "Add Block",
+          83,
+          70,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          73,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Block",
+          83,
+          477,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          480,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1068,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ],
+      [
+       "A at 80",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795982307719_648"
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795982307719_648",
+         4,
+         true
+        ],
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          4,
+          "abab",
+          "abab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "A": [
+         0,
+         55,
+         1600,
+         723
+        ],
+        "B": [
+         0,
+         723,
+         1600,
+         1346
+        ],
+        "textB": [
+         100,
+         876,
+         559,
+         947
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          176,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Block",
+          83,
+          209,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          212,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          705,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          705,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Block",
+          83,
+          738,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          741,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1329,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ],
+      [
+       "pointer on A",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795982307719_648"
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795982307719_648",
+         4,
+         true
+        ],
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          4,
+          "abab",
+          "abab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "A": [
+         0,
+         55,
+         1600,
+         723
+        ],
+        "B": [
+         0,
+         723,
+         1600,
+         1346
+        ],
+        "textB": [
+         100,
+         876,
+         559,
+         947
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          176,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Block",
+          83,
+          209,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          212,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          705,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          705,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Block",
+          83,
+          738,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          741,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1329,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ],
+      [
+       "escaped",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795982307719_648"
+        ],
+        "sel": null,
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          4,
+          "abab",
+          "abab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "A": [
+         0,
+         55,
+         1600,
+         723
+        ],
+        "B": [
+         0,
+         723,
+         1600,
+         1346
+        ],
+        "textB": [
+         100,
+         876,
+         559,
+         947
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          176,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Block",
+          83,
+          220,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Edit Section",
+          1407,
+          223,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Section",
+          744,
+          705,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Section",
+          744,
+          705,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "SPAN"
+         ],
+         [
+          "Add Block",
+          83,
+          738,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          741,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1329,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ]
+     ]
+    }
+   }
+  },
+  "R2": {
+   "session": {
+    "at": "2026-11-29T20:00:39.431Z",
+    "order": [
+     "K",
+     "H"
+    ],
+    "frameWidth": 1600,
+    "sectionsBefore": 0,
+    "log": [
+     "sections A 0, B 1",
+     "added Text yui_3_17_2_1_1795982427572_432 in 0",
+     "added Text yui_3_17_2_1_1795982427572_648 in 1",
+     "H: A's Edit Section found"
+    ],
+    "leftWith": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "plans": {
+    "R2 K": {
+     "states": [
+      [
+       "before",
+       {
+        "focus": [
+         "BUTTON",
+         null,
+         "",
+         "Open Layers Panel"
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": null,
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          0,
+          "",
+          "",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "A": [
+         0,
+         -533,
+         1600,
+         135
+        ],
+        "B": [
+         0,
+         135,
+         1600,
+         758
+        ],
+        "textB": [
+         100,
+         288,
+         559,
+         359
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          -412,
+          "A",
+          0,
+          "hidden",
+          "none",
+          null
+         ],
+         [
+          "Add Block",
+          83,
+          70,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          73,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          117,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "SPAN"
+         ],
+         [
+          "Add Section",
+          744,
+          117,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Block",
+          83,
+          161,
+          "B",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Edit Section",
+          1407,
+          164,
+          "B",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Section",
+          744,
+          741,
+          "B",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ]
+        ]
+       }
+      ],
+      [
+       "text edit",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795982427572_648"
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795982427572_648",
+         0,
+         true
+        ],
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          0,
+          "",
+          "",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "A": [
+         0,
+         -533,
+         1600,
+         135
+        ],
+        "B": [
+         0,
+         135,
+         1600,
+         758
+        ],
+        "textB": [
+         100,
+         288,
+         559,
+         359
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          -412,
+          "A",
+          0,
+          "hidden",
+          "none",
+          null
+         ],
+         [
+          "Add Block",
+          83,
+          70,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          73,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          117,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          117,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Block",
+          83,
+          150,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          153,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          741,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ]
+        ]
+       }
+      ],
+      [
+       "typed ab",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795982427572_648"
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795982427572_648",
+         2,
+         true
+        ],
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "A": [
+         0,
+         -533,
+         1600,
+         135
+        ],
+        "B": [
+         0,
+         135,
+         1600,
+         758
+        ],
+        "textB": [
+         100,
+         288,
+         559,
+         359
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          -412,
+          "A",
+          0,
+          "hidden",
+          "none",
+          null
+         ],
+         [
+          "Add Block",
+          83,
+          70,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          73,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          117,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          117,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Block",
+          83,
+          150,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          153,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          741,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ]
+        ]
+       }
+      ],
+      [
+       "A at 80",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795982427572_648"
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795982427572_648",
+         2,
+         true
+        ],
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "A": [
+         0,
+         55,
+         1600,
+         723
+        ],
+        "B": [
+         0,
+         723,
+         1600,
+         1346
+        ],
+        "textB": [
+         100,
+         876,
+         559,
+         947
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          176,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Block",
+          83,
+          209,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          212,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          705,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          705,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Block",
+          83,
+          738,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          741,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1329,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ],
+      [
+       "pointer on A",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795982427572_648"
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795982427572_648",
+         2,
+         true
+        ],
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "A": [
+         0,
+         55,
+         1600,
+         723
+        ],
+        "B": [
+         0,
+         723,
+         1600,
+         1346
+        ],
+        "textB": [
+         100,
+         876,
+         559,
+         947
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          176,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Block",
+          83,
+          209,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          212,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          705,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          705,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Block",
+          83,
+          738,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          741,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1329,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ],
+      [
+       "escaped",
+       {
+        "focus": [
+         "BODY",
+         null,
+         "HomeWebsiteProducts & Services",
+         null
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": null,
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "A": [
+         0,
+         55,
+         1600,
+         723
+        ],
+        "B": [
+         0,
+         723,
+         1600,
+         1346
+        ],
+        "textB": [
+         100,
+         876,
+         559,
+         947
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          176,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Block",
+          83,
+          220,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Edit Section",
+          1407,
+          223,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Section",
+          744,
+          705,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Section",
+          744,
+          705,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "SPAN"
+         ],
+         [
+          "Add Block",
+          83,
+          738,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          741,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1329,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ]
+     ]
+    },
+    "R2 H": {
+     "states": [
+      [
+       "before",
+       {
+        "focus": [
+         "BODY",
+         null,
+         "HomeWebsiteProducts & Services",
+         null
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": null,
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "A": [
+         0,
+         55,
+         1600,
+         723
+        ],
+        "B": [
+         0,
+         723,
+         1600,
+         1346
+        ],
+        "textB": [
+         100,
+         876,
+         559,
+         947
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          176,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Block",
+          83,
+          220,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Edit Section",
+          1407,
+          223,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Section",
+          744,
+          705,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Section",
+          744,
+          705,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "SPAN"
+         ],
+         [
+          "Add Block",
+          83,
+          738,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          741,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1329,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ],
+      [
+       "text edit",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795982427572_648"
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795982427572_648",
+         2,
+         true
+        ],
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          2,
+          "ab",
+          "ab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "A": [
+         0,
+         55,
+         1600,
+         723
+        ],
+        "B": [
+         0,
+         723,
+         1600,
+         1346
+        ],
+        "textB": [
+         100,
+         876,
+         559,
+         947
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          176,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Block",
+          83,
+          209,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          212,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          705,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          705,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Block",
+          83,
+          738,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          741,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1329,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ],
+      [
+       "typed ab",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795982427572_648"
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795982427572_648",
+         4,
+         true
+        ],
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          4,
+          "abab",
+          "abab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "A": [
+         0,
+         55,
+         1600,
+         723
+        ],
+        "B": [
+         0,
+         723,
+         1600,
+         1346
+        ],
+        "textB": [
+         100,
+         876,
+         559,
+         947
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          176,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Block",
+          83,
+          209,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          212,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          705,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          705,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Block",
+          83,
+          738,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          741,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1329,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ],
+      [
+       "placed",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795982427572_648"
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795982427572_648",
+         4,
+         true
+        ],
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          4,
+          "abab",
+          "abab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 261,
+        "A": [
+         0,
+         -206,
+         1600,
+         462
+        ],
+        "B": [
+         0,
+         462,
+         1600,
+         1085
+        ],
+        "textB": [
+         100,
+         615,
+         559,
+         686
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          -85,
+          "A",
+          0,
+          "hidden",
+          "none",
+          null
+         ],
+         [
+          "Add Block",
+          83,
+          70,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          73,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Block",
+          83,
+          477,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          480,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1068,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ],
+      [
+       "pointer on B",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795982427572_648"
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795982427572_648",
+         4,
+         true
+        ],
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          4,
+          "abab",
+          "abab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 261,
+        "A": [
+         0,
+         -206,
+         1600,
+         462
+        ],
+        "B": [
+         0,
+         462,
+         1600,
+         1085
+        ],
+        "textB": [
+         100,
+         615,
+         559,
+         686
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          -85,
+          "A",
+          0,
+          "hidden",
+          "none",
+          null
+         ],
+         [
+          "Add Block",
+          83,
+          70,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          73,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Block",
+          83,
+          477,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          480,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1068,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ],
+      [
+       "pointer on A",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "DIV",
+         true,
+         "yui_3_17_2_1_1795982427572_648"
+        ],
+        "sel": [
+         "yui_3_17_2_1_1795982427572_648",
+         4,
+         true
+        ],
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          4,
+          "abab",
+          "abab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 261,
+        "A": [
+         0,
+         -206,
+         1600,
+         462
+        ],
+        "B": [
+         0,
+         462,
+         1600,
+         1085
+        ],
+        "textB": [
+         100,
+         615,
+         559,
+         686
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          -85,
+          "A",
+          0,
+          "hidden",
+          "none",
+          null
+         ],
+         [
+          "Add Block",
+          83,
+          70,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          73,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Block",
+          83,
+          477,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          480,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1068,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ],
+      [
+       "Edit Section",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "SECTION",
+         false,
+         null
+        ],
+        "sel": null,
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          4,
+          "abab",
+          "abab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 261,
+        "A": [
+         0,
+         -206,
+         1600,
+         462
+        ],
+        "B": [
+         0,
+         462,
+         1600,
+         1085
+        ],
+        "textB": [
+         100,
+         615,
+         559,
+         686
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          -85,
+          "A",
+          1,
+          "visible",
+          "none",
+          null
+         ],
+         [
+          "Add Block",
+          83,
+          81,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Edit Section",
+          1407,
+          84,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "SPAN"
+         ],
+         [
+          "Add Block",
+          83,
+          477,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          480,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1068,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ],
+      [
+       "pointer back on A",
+       {
+        "focus": [
+         "IFRAME",
+         null,
+         "",
+         null
+        ],
+        "frameFocus": [
+         "SECTION",
+         false,
+         null
+        ],
+        "sel": null,
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          4,
+          "abab",
+          "abab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 261,
+        "A": [
+         0,
+         -206,
+         1600,
+         462
+        ],
+        "B": [
+         0,
+         462,
+         1600,
+         1085
+        ],
+        "textB": [
+         100,
+         615,
+         559,
+         686
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          -85,
+          "A",
+          1,
+          "visible",
+          "none",
+          null
+         ],
+         [
+          "Add Block",
+          83,
+          81,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Edit Section",
+          1407,
+          84,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "SPAN"
+         ],
+         [
+          "Add Block",
+          83,
+          477,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          480,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1068,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ],
+      [
+       "Edit Section 2",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignBackgroundColorsGridRow ",
+         "Section editor form"
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": null,
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          4,
+          "abab",
+          "abab",
+          0
+         ]
+        ],
+        "dialogs": [
+         "Section editor form"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 261,
+        "A": [
+         0,
+         -206,
+         1600,
+         462
+        ],
+        "B": [
+         0,
+         462,
+         1600,
+         1085
+        ],
+        "textB": [
+         100,
+         615,
+         559,
+         686
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          -85,
+          "A",
+          0,
+          "hidden",
+          "none",
+          null
+         ],
+         [
+          "Edit Section",
+          1407,
+          73,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "DIV"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          480,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1068,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ],
+      [
+       "typed zq",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignBackgroundColorsGridRow ",
+         "Section editor form"
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": null,
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          4,
+          "abab",
+          "abab",
+          0
+         ]
+        ],
+        "dialogs": [
+         "Section editor form"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 261,
+        "A": [
+         0,
+         -206,
+         1600,
+         462
+        ],
+        "B": [
+         0,
+         462,
+         1600,
+         1085
+        ],
+        "textB": [
+         100,
+         615,
+         559,
+         686
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          -85,
+          "A",
+          0,
+          "hidden",
+          "none",
+          null
+         ],
+         [
+          "Edit Section",
+          1407,
+          73,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "DIV"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          480,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1068,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ],
+      [
+       "escaped",
+       {
+        "focus": [
+         "BUTTON",
+         null,
+         "Save",
+         null
+        ],
+        "frameFocus": [
+         "BODY",
+         false,
+         null
+        ],
+        "sel": null,
+        "texts": [
+         [
+          0,
+          "",
+          "",
+          0
+         ],
+         [
+          4,
+          "abab",
+          "abab",
+          0
+         ]
+        ],
+        "dialogs": [],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 261,
+        "A": [
+         0,
+         -206,
+         1600,
+         462
+        ],
+        "B": [
+         0,
+         462,
+         1600,
+         1085
+        ],
+        "textB": [
+         100,
+         615,
+         559,
+         686
+        ],
+        "textBOnScreen": true,
+        "chrome": [
+         [
+          "Add Section",
+          744,
+          -85,
+          "A",
+          1,
+          "visible",
+          "none",
+          null
+         ],
+         [
+          "Add Block",
+          83,
+          81,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Edit Section",
+          1407,
+          84,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          1,
+          "visible",
+          "none",
+          "hit"
+         ],
+         [
+          "Add Section",
+          744,
+          444,
+          "A",
+          0,
+          "hidden",
+          "none",
+          "SPAN"
+         ],
+         [
+          "Add Block",
+          83,
+          477,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Edit Section",
+          1407,
+          480,
+          "B",
+          0,
+          "hidden",
+          "none",
+          "IFRAME#sqs-site-frame"
+         ],
+         [
+          "Add Section",
+          744,
+          1068,
+          "B",
+          0,
+          "hidden",
+          "none",
+          null
+         ]
+        ]
+       }
+      ]
+     ]
+    }
+   }
+  }
+ }
+}
