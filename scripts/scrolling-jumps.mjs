@@ -317,8 +317,9 @@ export async function jumpRows({ qs, press, add, pause, browser, mouse, S }) {
         for (let i = 1; i < xs.length; i++) {
           await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: xs[i][0], y, button: 'left', buttons: 1 });
           await sleep(80);
+          // The range's value too (the oracle's st.value), as the key rows check it: a range left behind while held is a miss.
           const n = `held ${i} ${vals[i]} +80`;
-          same(`Jump ${P}: ${k}>drag ${name} ${n}`, { layout: states[n].L }, await oursIn());
+          same(`Jump ${P}: ${k}>drag ${name} ${n}`, { layout: states[n].L, wave: [states[n].st.value] }, await oursIn());
           if (i < xs.length - 1) await sleep(220);
         }
         await c.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: xs.at(-1)[0], y, button: 'left', buttons: 0, clickCount: 1 });
