@@ -1,6 +1,6 @@
 {
-  "pass": 253,
-  "total": 253,
+  "pass": 262,
+  "total": 262,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -1012,6 +1012,42 @@
     },
     {
       "what": "Section above, text edit: a second press opens its panel with the focus on it, and keys miss the text, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Section above, text edit: Escape after the second press puts the focus where the oracle's is",
+      "ok": true
+    },
+    {
+      "what": "Section Escape scrolled: section 0's content box at 9 px, the focus lands where the oracle's does",
+      "ok": true
+    },
+    {
+      "what": "Section Escape scrolled: section 0's content box at -11 px, the focus lands where the oracle's does",
+      "ok": true
+    },
+    {
+      "what": "Section Escape scrolled: section 0's content box at -61 px, the focus lands where the oracle's does",
+      "ok": true
+    },
+    {
+      "what": "Section Escape scrolled: section 2's content box at 347 px, the focus lands where the oracle's does",
+      "ok": true
+    },
+    {
+      "what": "Section Escape scrolled: section 2's content box at 7 px, the focus lands where the oracle's does",
+      "ok": true
+    },
+    {
+      "what": "Section Escape scrolled: section 2's content box at -1 px, the focus lands where the oracle's does",
+      "ok": true
+    },
+    {
+      "what": "Section Escape scrolled: section 2's content box at -4 px, the focus lands where the oracle's does",
+      "ok": true
+    },
+    {
+      "what": "Section Escape scrolled: section 2's content box at -53 px, the focus lands where the oracle's does",
       "ok": true
     }
   ]
