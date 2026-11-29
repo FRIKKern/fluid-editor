@@ -1,6 +1,6 @@
 {
-  "pass": 179,
-  "total": 179,
+  "pass": 182,
+  "total": 182,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -671,6 +671,10 @@
       "ok": true
     },
     {
+      "what": "Tab End Scrolling: the panel opens with the focus on it",
+      "ok": true
+    },
+    {
       "what": "Tab End Scrolling: a press on the first tab keeps the focus",
       "ok": true
     },
@@ -687,6 +691,10 @@
       "ok": true
     },
     {
+      "what": "Tab End Text: the panel opens with the focus on it",
+      "ok": true
+    },
+    {
       "what": "Tab End Text: a press on the first tab keeps the focus",
       "ok": true
     },
@@ -700,6 +708,10 @@
     },
     {
       "what": "Tab End Text: End 3",
+      "ok": true
+    },
+    {
+      "what": "Tab End Edit Section: the panel opens with the focus on it",
       "ok": true
     },
     {

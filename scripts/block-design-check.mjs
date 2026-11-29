@@ -477,9 +477,10 @@ evalJs(S, `(async () => { fe.setBp('desktop'); await new Promise((res) => setTim
 // End on a panel's FIRST tab, where doing nothing can't look like going to the last tab (CAP-T12TABEND.json B, X and S, R2; R1
 // read alike; task-55f8b63493226f57): a Scrolling block's panel, a Text block's and Edit Section's, each opened on a new section,
 // a real press on the first tab, then End, ArrowRight, End, 1.2 s apart. Each row: the focused tab and the open one as the
-// oracle's read 1.2 s after the key, Undo and Redo as before the key, the page frame not scrolled; and a row for the press.
+// oracle's read 1.2 s after the key, Undo and Redo as before the key, the page frame not scrolled; a row for the press; and a
+// row for where the focus is as the panel opens, the panel itself in R1 and R2 (task-6671383add074338).
 {
-  const TE = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12TABEND.json', import.meta.url))).runs.R2.tabs, KEYS = ['End', 'ArrowRight', 'End'];
+  const TR = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12TABEND.json', import.meta.url))).runs, TE = TR.R2.tabs, KEYS = ['End', 'ArrowRight', 'End'];
   const oracle = (st) => ({ focus: st.focus[1] === 'tab' ? st.focus[2] : st.focus[0], open: st.tabs.find((t) => t[2] === 'true')[0] });
   const now = (sel, key) => evalJs(S, `(() => { const a = document.activeElement, tabs = [...document.querySelectorAll(${JSON.stringify(sel)})], v = (t) => t?.dataset[${JSON.stringify(key)}] ?? null; return JSON.stringify({ focus: tabs.includes(a) ? v(a) : a?.tagName ?? null, open: v(tabs.find((t) => t.classList.contains('is-on'))), undo: [!document.getElementById('undo').disabled, !document.getElementById('redo').disabled].join('/'), sy: Math.round(document.getElementById('site-frame').contentWindow.scrollY) }); })()`);
   const fresh = () => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 8, mobile: 8 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Scrolling'); await sleep(300); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); fe.addBlock(s.id, 'Text'); await sleep(300); const t = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(200); return JSON.stringify([b.id, t.id]); })()`);
@@ -492,6 +493,11 @@ evalJs(S, `(async () => { fe.setBp('desktop'); await new Promise((res) => setTim
       evalJs(S, `(async () => { document.querySelector('#section-chrome [data-sc="edit"]').click(); await new Promise((r) => setTimeout(r, 400)); return 'true'; })()`);
     } else evalJs(S, `(async () => { fe.select(${JSON.stringify(sid)}, ${JSON.stringify(ids[P === 'B' ? 0 : 1])}); await new Promise((r) => setTimeout(r, 200)); document.querySelector('#block-toolbar [data-tb="edit"]').click(); await new Promise((r) => setTimeout(r, 400)); return 'true'; })()`);
     await pause(200);
+    // The focus as the panel opened, by tag, role and label, in both sessions: a dialog labelled 'Block Editor Form' for a block's
+    // panel, 'Section editor form' for Edit Section's. A session without the read is a mistake in the file, not a pass.
+    const at = evalJs(S, `(() => { const a = document.activeElement; return JSON.stringify(a ? [a.tagName, a.getAttribute('role'), a.getAttribute('aria-label')] : null); })()`);
+    const wants = ['R1', 'R2'].map((r) => TR[r].tabs[`${r} ${P} first>tabkeys ${KEYS.join(',')}`]?.states.find((x) => x[0] === 'opened')?.[1].focus).map((f) => (f ? JSON.stringify([f[0], f[1], f[3]]) : null));
+    add(`Tab End ${what}: the panel opens with the focus on it`, wants.every((w) => w !== null && w === JSON.stringify(at)), JSON.stringify([at, wants]));
     await press(`${sel}:first-child`);
     const start = now(sel, key);
     add(`Tab End ${what}: a press on the first tab keeps the focus`, start.focus === oracle(st.start).focus && start.open === oracle(st.start).open, JSON.stringify([start, oracle(st.start)]));
