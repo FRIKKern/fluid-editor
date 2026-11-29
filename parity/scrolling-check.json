@@ -1,7 +1,7 @@
 {
  "check": "a new Scrolling block's Design rows and their undo",
- "pass": 1789,
- "total": 1789,
+ "pass": 1790,
+ "total": 1790,
  "results": [
   {
    "what": "Wave Intensity 150: area",
@@ -3261,6 +3261,10 @@
   },
   {
    "what": "Drag Cs: open>drag 0>120>0>120>go",
+   "ok": true
+  },
+  {
+   "what": "Drag Cs: open>drag 0>120>0>120>go>z",
    "ok": true
   },
   {
