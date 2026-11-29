@@ -1,6 +1,6 @@
 {
-  "pass": 250,
-  "total": 250,
+  "pass": 253,
+  "total": 253,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -1000,6 +1000,18 @@
     },
     {
       "what": "Section text edit: Escape then puts the focus where the oracle's is",
+      "ok": true
+    },
+    {
+      "what": "Section above, text edit: the pointer on it or on the text's section brings up no Edit Section or Add Block, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Section above, text edit: a press on its Edit Section spot ends the edit and brings its Edit Section up, no panel, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Section above, text edit: a second press opens its panel with the focus on it, and keys miss the text, as the oracle's",
       "ok": true
     }
   ]

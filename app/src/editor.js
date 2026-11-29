@@ -2579,21 +2579,8 @@ blockPanel.addEventListener('click', (e) => {
   if (had) blockPanel.querySelector(`[data-btab="${designTab}"]`)?.focus();
 });
 
-// ArrowRight and ArrowLeft on a focused tab of the block panel move the focus to the next tab or the one before, round from
-// the last to the first and back, and open it, already 60 ms after the key; no block moves and Undo and Redo stay. Home and
-// End do nothing (CAP-T12TABKEYS.json T1 and T2, R1 and R2 alike, a Scrolling block's Content, Design and Animation tabs;
-// CAP-T12TEXTTABS.json A1 and A2, a Text block's Design and Animation: there the stopPropagation keeps the block still;
-// CAP-T12DRAGMID.json TK). End was read on the first tab, where it can't look like going to the last: nothing, on a Scrolling
-// block's panel and a Text block's; and on the second, the Scrolling panel's middle tab, nothing too (CAP-T12TABEND.json B and
-// X, R1 and R2 alike). Not read: ArrowUp and ArrowDown, a panel with four tabs, the phone view.
-blockPanel.addEventListener('keydown', (e) => {
-  const t = e.target.closest?.('[data-btab]');
-  if (!t || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
-  e.preventDefault(); e.stopPropagation();
-  const tabs = [...t.parentElement.querySelectorAll('[data-btab]')], to = tabs[(tabs.indexOf(t) + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length].dataset.btab;
-  tabs.find((x) => x.dataset.btab === to).click();
-  blockPanel.querySelector(`[data-btab="${to}"]`)?.focus();
-});
+// The block panel's tab arrow keys: the rule and its reads are in tab-keys.js.
+tabArrows(blockPanel, '[data-btab]');
 // Drag the panel by its header (U13). Tabs and other controls in the header still click. The panel
 // holds the pointer: over the canvas iframe the moves would otherwise go to the iframe and the panel stop.
 blockPanel.addEventListener('pointerdown', (e) => {
