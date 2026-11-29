@@ -252,17 +252,19 @@ export async function dragRows({ qs, press, add, pause, browser, mouse, S }) {
           for (const o of i === xs.length - 1 ? p.held.end : p.held.each) {
             await sleep(o - t); t = o;
             const n = `held ${i} ${p.vals[i]} +${o}`;
-            same(`Drag ${P}: ${k}>drag ${p.name} ${n}`, { layout: states[n].L }, false, await oursIn());
+            // The range's value too (the oracle's st.value), as the jumps module's held rows check it: a range left behind while
+            // held is a miss.
+            same(`Drag ${P}: ${k}>drag ${p.name} ${n}`, { layout: states[n].L, value: states[n].st?.value }, false, await oursIn());
           }
           // Wl: half a gap after the move to vals[tapAt], a real touch tap (touch emulation on) on the Wave Intensity label,
           // as the oracle's; rows before it and 80 ms after its touchEnd.
           if (p.tapAt === i) {
             const tp = qs(`const e = document.querySelector('#block-panel .bp-scr-wave .sp-label'), r = e.getBoundingClientRect(); return JSON.stringify([r.left + r.width * 0.3, r.top + r.height / 2]);`);
             await sleep(p.gap / 2 - t); t = p.gap / 2;
-            same(`Drag ${P}: ${k}>drag ${p.name} held before tap`, { layout: states['held before tap'].L }, false, await oursIn());
+            same(`Drag ${P}: ${k}>drag ${p.name} held before tap`, { layout: states['held before tap'].L, value: states['held before tap'].st?.value }, false, await oursIn());
             await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: tp[0], y: tp[1], id: 7, radiusX: 2, radiusY: 2, force: 1 }] }); await sleep(100);
             await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(80); t += 180;
-            same(`Drag ${P}: ${k}>drag ${p.name} tap +80`, { layout: states['tap +80'].L }, false, await oursIn());
+            same(`Drag ${P}: ${k}>drag ${p.name} tap +80`, { layout: states['tap +80'].L, value: states['tap +80'].st?.value }, false, await oursIn());
           }
           if (i < xs.length - 1) await sleep(Math.max(0, p.gap - t));
         }
