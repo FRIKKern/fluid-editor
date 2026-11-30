@@ -240,7 +240,7 @@ function phoneFollowsMove(s, was, foot = false, lag = false) {
 // shows its value before the blur, so the blur takes nothing, and gets the typing back after the redraw.
 const leaveField = () => {
   // A Scrolling block's range keeps the focus through Cmd+Z and Cmd+Shift+Z there (CAP-T12KEYJOIN.json M and N: Wave
-  // Intensity on the desktop; Item Spacing, Text Size's range and the phone view inferred, not read).
+  // Intensity on the desktop; CAP-T12RANGEUNDO.json S, T and P: Item Spacing, Text Size's range, Wave Intensity in the phone view).
   const r = document.activeElement?.closest?.('#block-panel input[type="range"][data-scr-range]');
   if (r) return { q: `input[type="range"][data-scr-range="${r.dataset.scrRange}"]`, text: null, range: true };
   const f = document.activeElement?.closest?.('#block-panel input[data-afield], #block-panel input[type="text"][data-design]');
@@ -2096,6 +2096,9 @@ let embedData = false;
 let spView = null;
 let accView = null; // 'acc-item:<n>' or 'acc-dividers'
 let scrView = null; // a Scrolling item's view: { bid, n }
+// Text Size's more is the panel's, not the block's: the block it was pressed on while its panel stays open. Opened again, the
+// panel shows the choice whose size the block has, more only for a size that is none (CAP-T12RANGEUNDO.json T and U).
+let scrMore = null;
 let accGrew = false; // an edit in the item view on show made the block grow
 let imageView = null; // the image Shape picker's tab, or null
 let fxView = null; // the Image Effect panel: 'list', 'settings' or null
@@ -2119,12 +2122,13 @@ function renderBlockPanel() {
   if (!dialogEl.hidden) { dialogEl.hidden = true; dialogEl.dataset.key = ''; }
   if (!sel || sel.bid !== linkPop.dataset.bid) closeLinkPopover();
   if (!b && accView) for (const li of doc.querySelectorAll('.accordion-item[data-is-open]')) if (li.previousElementSibling || li.parentElement.dataset.isExpandedFirstItem !== 'true') li.removeAttribute('data-is-open');
-  if (!b) { anim = { ...ANIM_LIST }; syncAnimView(null); blendOpen = false; bstyleOpen = false; fihOpen = false; embedData = false; spView = null; accView = null; scrView = null; imageView = null; ffView = null; showFormPost(null); fxView = null; panelMoved = null; if (!blockPanel.hidden) { blockPanel.hidden = true; } if (designOpen && (!sel || designOpen !== sel.bid)) designOpen = null; return; }
+  if (!b) { anim = { ...ANIM_LIST }; syncAnimView(null); blendOpen = false; bstyleOpen = false; fihOpen = false; embedData = false; spView = null; accView = null; scrView = null; scrMore = null; imageView = null; ffView = null; showFormPost(null); fxView = null; panelMoved = null; if (!blockPanel.hidden) { blockPanel.hidden = true; } if (designOpen && (!sel || designOpen !== sel.bid)) designOpen = null; return; }
   if (b.type !== 'image' || b.mode !== 'shape' || designTab !== 'Design') imageView = null; // undo can leave Shape
   if (b.type !== 'image' || b.empty || designTab !== 'Design') fxView = null;
   if (fxView === 'settings' && !b.effect) fxView = 'list'; // undo can take the effect away
   if (b.type !== 'accordion' || (accView?.startsWith('acc-item:') && !b.items[Number(accView.slice(9))])) accView = null; // undo can take the item away
   if (scrView && (scrView.bid !== b.id || b.type !== 'scrolling' || scrView.n >= (b.items || [0]).length)) scrView = null; // undo can take the item away
+  if (scrMore !== b.id) scrMore = null;
   const content = b.type === 'button' ? { label: b.label, href: b.href, pages: siteLinkGroups() } : b.type === 'image' ? { src: b.src, href: b.href, pages: siteLinkGroups(), alt: b.alt, filename: b.filename, empty: !!b.empty, focal: b.focal, aspect: b.aspect, lightbox: !!b.lightbox }
     : b.type === 'video' && !b.html ? { kind: 'video', description: b.description, video: b.video }
     : b.type === 'markdown' ? { kind: 'markdown', text: b.text || '' }
@@ -2137,7 +2141,7 @@ function renderBlockPanel() {
     : b.type === 'embed' ? { kind: 'embed', html: b.html, as: b.embedAs || 'link', url: b.embedUrl, invalid: b.embedInvalid, description: b.description }
     : b.standin === 'quote' ? { kind: 'quote', ...quoteOf(b), appear: b.appear }
     : b.standin === 'newsletter' ? { kind: 'newsletter', ...newsletterOf(b), post: postOf(b), pages: siteLinkGroups() }
-    : b.type === 'scrolling' ? { kind: 'scrolling', ...scrollOf(b, bp), href: b.href, linkHeld: scrollLinkHeld(b), pages: siteLinkGroups(), item: scrView?.bid === b.id && designTab === 'Content' ? scrView.n : null }
+    : b.type === 'scrolling' ? { kind: 'scrolling', ...scrollOf(b, bp), sizeMore: scrMore === b.id, href: b.href, linkHeld: scrollLinkHeld(b), pages: siteLinkGroups(), item: scrView?.bid === b.id && designTab === 'Content' ? scrView.n : null }
     : standinPanelOf(b) ? { kind: 'standin', name: b.label, values: b.sp || {} } : null;
   if (spView && (spView.bid !== b.id || content?.kind !== 'standin')) spView = null;
   if ((!content || content.kind === 'line') && designTab === 'Content') designTab = 'Design';
@@ -2172,6 +2176,7 @@ function renderBlockPanel() {
   if (b.type === 'accordion') showAccordionItem(b);
   placeBlockPanel();
   blockPanel.hidden = false;
+  placeBlendList();
   const lookNow = blockPanel.querySelector('.bp-code.is-look textarea');
   if (lookNow && lookKeep?.value === lookNow.value) { adoptFolds(lookNow, lookKeep.folds); lookNow.setSelectionRange(lookKeep.start, lookKeep.end, lookKeep.dir); lookNow.scrollTop = lookKeep.top; } // the band stays when focus leaves (CAP-T10LOOK.json)
   paintCode(lookNow); // measures, so it must be showing
@@ -2578,7 +2583,20 @@ function placeBlockPanel() {
   if (parentStack(sel.sid, sel.bid)) p.left = Math.min(box.right + frame.getBoundingClientRect().left - stage.getBoundingClientRect().left + 18, stage.getBoundingClientRect().width - 340);
   blockPanel.style.left = `${p.left}px`;
   blockPanel.style.top = `${p.top}px`;
+  placeBlendList();
   formMessage.sync();
+}
+// The open Blend Mode list sits in the window, not in the panel's scroll, so a panel that ends above its foot does not cut
+// it off (task-887cc77a0a475e92). It has its toggle's left and width, its top 1 under the toggle's, and when that runs past
+// the window its foot stays 16 above the window's (CAP-T12BLENDFIT.json: Text 436 under a toggle at 435; Shape 584 under
+// 728 at 1000 tall and 484 under 604 at 900, a 400 tall list). Where it goes when the panel scrolls under it is not read.
+function placeBlendList() {
+  const doc = blockPanel.hidden ? null : blockPanel.querySelector('.bp-blend-doc'), t = doc && blockPanel.querySelector('[data-blend-toggle]');
+  if (!t) return;
+  const r = t.getBoundingClientRect();
+  doc.style.left = `${r.left}px`;
+  doc.style.width = `${r.width}px`;
+  doc.style.top = `${Math.min(r.top + 1, innerHeight - 16 - doc.offsetHeight)}px`;
 }
 blockPanel.addEventListener('click', (e) => {
   if (shapeUi?.kind === 'animopts') closeShapePop();
@@ -2599,9 +2617,8 @@ blockPanel.addEventListener('click', (e) => {
   const st = e.target.closest('[data-stack]');
   if (st && sel) { stackAct(st.dataset.stack); return; }
   const o = e.target.closest('[data-blend]');
-  // A press on an option first focuses the list's box, which the pick then draws away: the panel takes the focus back, as
-  // before the box (where the oracle's focus goes after a pick is not read).
-  if (o && sel) { blendOpen = false; setDesign('blend', o.dataset.blend === 'normal' ? null : o.dataset.blend); if (!blockPanel.hidden && !blockPanel.contains(document.activeElement)) blockPanel.focus({ preventScroll: true }); return; }
+  // A press on an option picks it, closes the list and puts the focus on the toggle (CAP-T12BLENDKEYS.json: T1, R1, R2).
+  if (o && sel) { blendOpen = false; setDesign('blend', o.dataset.blend === 'normal' ? null : o.dataset.blend); if (!blockPanel.hidden) blockPanel.querySelector('[data-blend-toggle]')?.focus({ preventScroll: true }); return; }
   if (blendOpen && !e.target.closest('.bp-listbox')) { blendOpen = false; renderBlockPanel(); }
   if (e.target.closest('[data-bpstyle-toggle]')) { bstyleOpen = !bstyleOpen; renderBlockPanel(); return; }
   if (e.target.closest('[data-bpstyle-edit]')) { bstyleOpen = false; setSiteStyles(true); ssView = 'Buttons'; renderSsPanel(); return; }
@@ -2800,7 +2817,24 @@ blockPanel.addEventListener('keydown', (e) => {
   if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); blendOpen = !blendOpen; renderBlockPanel(); }
   // Enter that opens the list puts the focus on the list's box, as the oracle's does (CAP-T12BLENDENTER.json; Space not read).
   if (t && e.key === 'Enter' && blendOpen) blockPanel.querySelector('.bp-blend-doc')?.focus({ preventScroll: true });
+  if (blendOpen && e.target.matches('.bp-blend-doc') && !e.metaKey && !e.ctrlKey && !e.altKey) blendBoxKey(e);
 });
+// Keys with the focus on the open list's box (CAP-T12BLENDKEYS.json, R1 and R3; Shift+Tab R4 and R5). ArrowDown does nothing
+// and ArrowUp scrolls the list to its foot; neither picks, moves the block or makes an undo step (onKey on the document would
+// move the block, so they stop here). Enter, Space, Tab and Shift+Tab close the list, pick nothing and put the focus on the
+// toggle. Not read: Shift with an arrow, ArrowLeft and ArrowRight, Home, End, typed letters.
+function blendBoxKey(e) {
+  if (e.shiftKey && e.key !== 'Tab') return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault(); e.stopPropagation();
+    const list = e.target.querySelector('.bp-listbox');
+    if (e.key === 'ArrowUp' && list) list.scrollTop = list.scrollHeight;
+  } else if (e.key === 'Enter' || e.key === ' ' || e.key === 'Tab') {
+    e.preventDefault(); e.stopPropagation();
+    blendOpen = false; renderBlockPanel();
+    blockPanel.querySelector('[data-blend-toggle]')?.focus({ preventScroll: true });
+  }
+}
 
 // Image Fit, Fill and Shape (parity/findings/IMAGEMODES.json), one undo step each.
 blockPanel.addEventListener('click', (e) => {
@@ -4525,8 +4559,8 @@ function scrollRows(b, a, need, live, stay = false, s = S(sel.sid)) {
 wireScrolling(blockPanel, {
   block: () => (sel && !sel.more?.length && B(sel.sid, sel.bid)?.type === 'scrolling' ? B(sel.sid, sel.bid) : null),
   set: setScrolling,
-  // A change that is no undo step and moves no row (Text Size's more).
-  quiet: (change) => { change(B(sel.sid, sel.bid)); renderBlockPanel(); },
+  // Text Size's more on or off: the panel's, no undo step and no change to the block.
+  more: (on) => { scrMore = on ? sel.bid : null; if (on) renderBlockPanel(); },
   snapshot: () => JSON.stringify(model),
   commit: (before, label, held = false, force = false) => { panelHeld = held; try { commit(before, label, force); } finally { panelHeld = false; } },
   // An arrow key under a second after the last one joins its step: the step it took is taken off, to be taken again.
@@ -4822,7 +4856,7 @@ async function readPicture(file) {
 // Not read, so left to the field: Cmd+Shift+Z in a Design field with typing not yet taken, and Cmd+Z there with nothing to undo.
 // A Scrolling block's range keeps the focus after a press or a key (CAP-T12WAVEKEYS.json), and Cmd+Z and Cmd+Shift+Z
 // there are the page's and leave it the focus (CAP-T12KEYJOIN.json M and N, two runs each, Wave Intensity on the desktop;
-// the other ranges and the phone view inferred, not read).
+// CAP-T12RANGEUNDO.json S, T and P, two runs each, Item Spacing, Text Size's range and Wave Intensity in the phone view).
 const pageUndoIn = (e) => (e.metaKey || e.ctrlKey) && e.code === 'KeyZ' && (e.target.matches('input[data-afield], input[type="range"][data-scr-range]')
   || (e.target.matches('input[type="text"][data-design]') && (e.target.value === e.target.defaultValue || (!e.shiftKey && undoStack.length > 0))));
 // The typing kept through an undo is taken by Enter or the blur, as typing is; inferred, not read.
