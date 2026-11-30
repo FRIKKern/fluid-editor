@@ -7,9 +7,6 @@ const ROOT = new URL('..', import.meta.url);
 const DIRS = ['app', 'scripts', 'parity'];
 const BINARY = /\.(png|jpe?g|gif|webp|ico|woff2?|ttf|otf|mp4|webm)$/i;
 
-// Each of these still holds path strings. A file comes off as soon as it is clean, and this list ends empty.
-const PATHS_LEFT = new Set();
-
 const MARKER = /^(<{7}|>{7})/m;
 const PATH_DATA = /<path\b|\bd=["']|(?:^|[^A-Za-z])[Mm]\s*-?[\d.]+[ ,]+-?[\d.]+\s*[LlCcQqAaZzHhVvSsTtMm-]/;
 
@@ -60,12 +57,10 @@ for (const name of readdirSync(FINDINGS).filter((n) => n.endsWith('.json'))) {
   if (text.includes('squarespace.com')) fails.push(`names the trial site: parity/findings/${name}: findings hold a path, no URL`);
   let json;
   try { json = JSON.parse(text); } catch (e) { fails.push(`does not parse: parity/findings/${name}: ${e.message}`); continue; }
-  const found = hasPath(json);
-  if (found && !PATHS_LEFT.has(name)) fails.push(`SVG path string (O2): parity/findings/${name}: keep numbers and labels`);
-  if (!found && PATHS_LEFT.has(name)) fails.push(`no path left in ${name}: take it off PATHS_LEFT in scripts/check-findings.mjs`);
+  if (hasPath(json)) fails.push(`SVG path string (O2): parity/findings/${name}: keep numbers and labels`);
   if (name === 'UNREAD.json') for (const c of staleCounts(json)) fails.push(`UNREAD.json counts, ${c}`);
 }
 
 for (const f of fails) console.log(f);
-console.log(fails.length ? `check-findings: ${fails.length} failed` : `findings ok: ${count} files, no markers, ${PATHS_LEFT.size} left with path strings`);
+console.log(fails.length ? `check-findings: ${fails.length} failed` : `findings ok: ${count} files, no markers, no path strings`);
 process.exit(fails.length ? 1 : 0);
