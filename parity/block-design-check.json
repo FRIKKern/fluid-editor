@@ -1,6 +1,6 @@
 {
-  "pass": 300,
-  "total": 300,
+  "pass": 301,
+  "total": 301,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -1200,6 +1200,10 @@
     },
     {
       "what": "Thickness Text: on the custom choice, by an arrow or a press, the size it left stays checked",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: a loaded strokePx with no strokeSize starts custom at the stored value",
       "ok": true
     }
   ]
