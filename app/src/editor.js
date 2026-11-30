@@ -7782,9 +7782,9 @@ function onContextMenu(e) {
   closeFloating();
   contextMenu.innerHTML = contextMenuHtml({ canPaste: !!blockClip, phone: bp === 'mobile', tile: tileName(B(sid, blk.dataset.blockId)), alone: S(sid).blocks.length < 2 });
   const fr = frame.getBoundingClientRect(), st = stage.getBoundingClientRect();
-  contextMenu.style.left = `${Math.min(fr.left - st.left + e.clientX, st.width - 180)}px`;
-  contextMenu.style.top = `${Math.min(fr.top - st.top + e.clientY, st.height - 400)}px`;
   contextMenu.hidden = false;
+  contextMenu.style.left = `${Math.max(0, Math.min(fr.left - st.left + e.clientX, st.width - contextMenu.offsetWidth))}px`;
+  contextMenu.style.top = `${Math.max(0, Math.min(fr.top - st.top + e.clientY, st.height - contextMenu.offsetHeight))}px`;
 }
 contextMenu.addEventListener('mousedown', (e) => e.preventDefault());
 contextMenu.addEventListener('click', (e) => {
