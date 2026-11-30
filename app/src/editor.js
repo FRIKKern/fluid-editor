@@ -868,6 +868,8 @@ function normalize(sid) {
   const top = m.r.top;
   let moved = 0;
   const next = s.blocks.map((b) => {
+    // A block hidden in this view is display:none, so it has no rect: it keeps its area.
+    if (lay(b).hidden) return lay(b).area;
     const br = blockEl(b.id).getBoundingClientRect();
     const a = lay(b).area;
     const r0 = Math.max(1, Math.round((br.top - top) / m.pitch) + 1);
