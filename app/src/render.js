@@ -999,7 +999,11 @@ export function bindVideoPlayer(document, live = () => true) {
   });
   document.addEventListener('timeupdate', (e) => {
     const p = e.target.closest?.('.native-video-player'), s = p?.querySelector('.vp-seek');
-    if (s && Number.isFinite(e.target.duration)) s.value = e.target.currentTime / e.target.duration * 100;
+    if (!s || !Number.isFinite(e.target.duration)) return;
+    s.value = e.target.currentTime / e.target.duration * 100;
+    // A screen reader reads the slider as a time, '0:12 of 1:05', not as a percent.
+    const t = (x) => { x = Math.floor(x); const h = Math.floor(x / 3600), m = Math.floor(x / 60) % 60, sec = String(x % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`; };
+    s.setAttribute('aria-valuetext', `${t(e.target.currentTime)} of ${t(e.target.duration)}`);
   }, true);
 }
 export const VIDEO_SCRIPT = `(${bindVideoPlayer})(document);`;
