@@ -1,6 +1,6 @@
 {
-  "pass": 305,
-  "total": 305,
+  "pass": 306,
+  "total": 306,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -1220,6 +1220,10 @@
     },
     {
       "what": "Background Text: Enter first uses up the first press, then Space turns it on",
+      "ok": true
+    },
+    {
+      "what": "Background Text: Space and Enter on the switch raise no page error",
       "ok": true
     }
   ]
