@@ -6,8 +6,12 @@ import { toolbarHtml } from '../app/src/toolbar.js';
 import { addBlockMenuHtml, layersPanelHtml } from '../app/src/menus.js';
 import { mixTiles, layoutTheme } from '../app/src/section-layouts.js';
 import { addSectionPanelHtml } from '../app/src/add-section.js';
+import { fontListTop } from '../app/src/font-list.js';
+import { phoneButtonHtml, PHONE_MENU_HTML } from '../app/src/phone-overrides.js';
 import { LAYOUTS } from '../app/src/section-layouts-data.js';
 import { TYPE_LAYOUTS, MIX_LAYOUTS, MIX_TILES } from '../app/src/section-layouts-types.js';
+import { accordionContentHtml } from '../app/src/block-panel.js';
+import { scrollingContentHtml } from '../app/src/scrolling-panel.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'edit layouts duplicate save up down remove';
@@ -26,6 +30,11 @@ const tb = toolbarHtml(['up', 'align'], { first: true }, { open: true });
 const tbBtn = (act) => (tb.match(new RegExp(`<button[^>]*data-tb="${act}"[^>]*>`)) || [''])[0];
 if (!tbBtn('up').includes('aria-disabled="true"')) errors.push('toolbar: an off Move Up lacks aria-disabled="true"');
 if (!tbBtn('align').includes('aria-expanded="true"')) errors.push('toolbar: Align with its menu open lacks aria-expanded="true"');
+// The phone overrides menu: a named list of li rows only, each row focusable, its button saying whether it is open.
+if (!/<ul[^>]*id="phone-menu"[^>]*aria-label="[^"]+"/.test(readFileSync(new URL('../app/index.html', import.meta.url), 'utf8'))) errors.push('phone overrides menu has no name');
+if (/<(?!\/?li\b)[a-z]/.test(PHONE_MENU_HTML)) errors.push('phone overrides menu: a child of its ul is not an li');
+if ((PHONE_MENU_HTML.match(/role="menuitem"/g) || []).length !== (PHONE_MENU_HTML.match(/role="menuitem" tabindex="-1"/g) || []).length) errors.push('phone overrides menu: a row takes no focus');
+if (!phoneButtonHtml(true).includes('aria-expanded="false"')) errors.push('phone overrides button lacks aria-expanded');
 // A Layers row's icon is its type's Add Block tile icon, at 22 px (the tile's is 16): every type read with both in view
 // (CAP-U9ICONS.json, two runs). Our icons are our own (O2); this holds that the two places draw the same one.
 const U9 = JSON.parse(readFileSync(new URL('../parity/findings/CAP-U9ICONS.json', import.meta.url))).reads;
@@ -58,6 +67,14 @@ try {
 } catch (e) { errors.push(`Add a Section: Saved with an entry without a section throws: ${e.message}`); }
 // A section's theme may come as its class name: theme-dark turns as dark does, to bright.
 if (layoutTheme('theme-dark') !== 'bright' || layoutTheme('dark') !== 'bright') errors.push(`View Layouts theme: theme-dark gives ${layoutTheme('theme-dark')}, dark gives ${layoutTheme('dark')}, want bright`);
+// In a short window the font list keeps 8 from the top, so its search box stays on screen.
+if (!(fontListTop(400, 500) >= 8)) errors.push(`font list in a 500 tall window: top ${fontListTop(400, 500)}, want at least 8`);
+// An Accordion or Scrolling item whose words are emptied keeps a name on its row button and its trash.
+const rowNames = (html) => [...html.matchAll(/class="bp-acc-(?:name|trash)"[^>]*aria-label="([^"]*)"/g)].map((m) => m[1]).join(' | ');
+const accNames = rowNames(accordionContentHtml({ items: [{ title: '' }, { title: 'Two' }] }, null));
+if (accNames !== 'Item 1 | Delete Item 1 | Two | Delete Two') errors.push(`Accordion rows with an empty item named: ${accNames}`);
+const scrNames = rowNames(scrollingContentHtml({ items: ['  ', 'Dream it'] }));
+if (scrNames !== 'Item 1 | Delete Item 1 | Dream it | Delete Dream it') errors.push(`Scrolling rows with an empty item named: ${scrNames}`);
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);

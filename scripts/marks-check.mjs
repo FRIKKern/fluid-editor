@@ -4295,4 +4295,4 @@ const cpuHeld = throttle ? await throttle.check() : true;
 if (throttle) await throttle.close();
 else writeFileSync(new URL('../parity/marks-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails, ...(known.length && { known }) }, null, 2)}\n`);
 if (!cpuHeld) console.log(`CPU throttle ${THROTTLE}x was lost during the run`);
-if (fails.length || pass + known.length !== total || !cpuHeld) process.exit(1);
+if (fails.length || pass + known.length !== total || total === 0 || !cpuHeld) process.exit(1);

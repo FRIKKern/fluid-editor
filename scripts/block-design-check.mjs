@@ -1062,6 +1062,77 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   browser(S, 'press', 'Escape'); await pause(400);
   evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
+// A loaded Text block that stores a strokePx but no strokeSize (a saved page can hold one; the panel does not make it) keeps the
+// stored value when custom Thickness is picked: the range shows it, the border draws it, and custom is checked (no size is left).
+// One that stores strokeSize S next to an older strokePx starts custom from S's own (CAP-T12THICKKEYS.json). Not on the oracle: a
+// saved page keeps what it stored (task-9d1cce7d9f69dc8e).
+{
+  const pick = (design) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); fe.select(null); const n = JSON.parse(JSON.stringify(fe.model)); const x = n.sections[1].blocks.at(-1); x.design = ${JSON.stringify(design)}; delete x.designMobile; fe.load(n); await sleep(350); const id = x.id, p = document.getElementById('block-panel'), fr = document.getElementById('site-frame'); fe.select(s.id, id); await sleep(200); if (p.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(250); p.querySelector('[data-btab="Design"]')?.click(); await sleep(200); const looks = () => { const r = [...p.querySelectorAll('[role=radio][data-dset="strokeSize"]')], rg = p.querySelector('input[type=range][data-design="strokePx"]'), tx = p.querySelector('input[type=text][data-design="strokePx"]'), m = fe.model.sections[1].blocks.find((o) => o.id === id), sq = fr.contentDocument.querySelector('.fe-block-' + id + ' .sqs-block'); return { checked: r.filter((e) => e.getAttribute('aria-checked') === 'true').map((e) => e.dataset.v), range: rg ? [rg.value, tx?.value ?? null] : [], model: [m.design?.strokeSize ?? null, m.design?.strokePx ?? null], border: sq ? fr.contentWindow.getComputedStyle(sq).borderTopWidth : null }; }; const before = looks(); p.querySelector('[data-dset="strokeSize"][data-v="custom"]').click(); await sleep(400); const after = looks(); document.activeElement?.blur?.(); fe.select(null); await sleep(200); return JSON.stringify({ before, after }); })()`);
+  const kept = pick({ stroke: 'solid', strokePx: 9 }), fromS = pick({ stroke: 'solid', strokeSize: 'S', strokePx: 9 });
+  const want = { before: { checked: ['S'], range: [], model: [null, 9], border: '2px' }, after: { checked: ['custom'], range: ['9', '9px'], model: ['custom', 9], border: '9px' } };
+  const wantS = { before: { checked: ['S'], range: [], model: ['S', 9], border: '2px' }, after: { checked: ['S'], range: ['2', '2px'], model: ['custom', 2], border: '2px' } };
+  add('Thickness Text: a loaded strokePx with no strokeSize starts custom at the stored value', JSON.stringify(kept) === JSON.stringify(want) && JSON.stringify(fromS) === JSON.stringify(wantS), JSON.stringify([kept, fromS]));
+}
+// A Video block panel's Corner row in the Tab order (CAP-T12VIDEOCORNER.json, sessions 1 and 2; task-7085544d67333449). From the
+// Design tab Tab goes to Add fill, the Stroke choice (No Stroke), the Corner field, the Uniform/Individual choice (one stop), then
+// More actions; Shift+Tab back the same way. With the corner at 20 a Reset button sits between the field and the choice; Tab
+// straight after typing 20 goes from the field to the choice. A new Video, a real press on Edit, the Design tab by a script click
+// with the focus put on it (the oracle's real press on the tab leaves the focus there), then real keys; 20 typed over the field's
+// text (Input.insertText), as on the oracle. Per step where the focus is, the choice's tabindexes, and the focus in the panel.
+{
+  const VC = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12VIDEOCORNER.json', import.meta.url))).runs;
+  const now = () => evalJs(S, `(() => { const a = document.activeElement, p = document.getElementById('block-panel'), r = [...p.querySelectorAll('[role=radio][data-stack^="corners:"]')]; const where = !a || a === document.body ? 'body' : a.getAttribute('role') === 'tab' ? 'tab ' + a.textContent.trim() : a.matches('[data-stack-field="corner"]') ? 'Corner field ' + a.value : a.matches('[data-stack^="corners:"]') ? (a.dataset.stack === 'corners:1' ? 'Individual' : 'Uniform') : a.matches('[data-stack="cornerreset"]') ? 'Reset' : a.getAttribute('aria-label') || '?' + (a.textContent || '').trim().slice(0, 30); return JSON.stringify({ panel: !p.hidden && p.contains(a), where, ti: r.map((x) => x.getAttribute('tabindex')).join() }); })()`);
+  const where = (q) => { const f = q.focus; if (f[1] === 'tab') return `tab ${f[2]}`; if (f[0] === 'INPUT' && f[8] === 'text' && f[12] === 'Corner') return `Corner field ${f[10]}`; if (/corner radii/.test(f[3] || '')) return f[3].split(' ')[0]; if (f[3] === 'Reset to default value') return 'Reset'; return f[3] || `?${f[2]}`; };
+  const wantOf = (run) => run.steps.map(([n, q]) => [n, where(q), q.corner.map((x) => x[2]).join(), q.focus[7]]);
+  const c = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Video', true); await sleep(400); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); document.getElementById('site-frame').contentDocument.querySelectorAll('.page-section')[1].scrollIntoView(); await sleep(300); fe.select(s.id, b.id); await sleep(300); const r = document.querySelector('#block-toolbar [data-tb="edit"]').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+  mouse(S, 'move', c[0], c[1]); await pause(250); mouse(S, 'down', c[0], c[1], { buttons: 1 }); await pause(40); mouse(S, 'up', c[0], c[1]); await pause(1000);
+  const toDesign = () => evalJs(S, `(async () => { const p = document.getElementById('block-panel'); p.querySelector('[data-btab="Design"]').click(); await new Promise((r) => setTimeout(r, 400)); p.querySelector('[data-btab="Design"]').focus(); return 'true'; })()`);
+  toDesign(); await pause(300);
+  const step = async (name, k, wait = 450) => { if (k) browser(S, 'press', k); await pause(wait); const q = now(); return [name, q.where, q.ti, q.panel]; };
+  const zero = [await step('Design pressed')];
+  for (const [n] of VC['S1 corner 0'].steps.slice(1)) zero.push(await step(n, n.startsWith('Shift+Tab') ? 'Shift+Tab' : 'Tab'));
+  const want0 = ['S1 corner 0', 'S2 corner 0'].map((k) => wantOf(VC[k]));
+  add('Corner Video, 0: Tab and Shift+Tab through the Corner row', want0.every((w) => JSON.stringify(w) === JSON.stringify(zero)), JSON.stringify([zero, want0[0]]));
+  // Corner 20, on the same block: the focus is back on the Design tab.
+  const twenty = [await step('Design pressed')];
+  for (const [n] of VC['S1 corner 20'].steps.slice(1)) {
+    if (n === 'typed 20') { browser(S, 'fill', '#block-panel input[data-stack-field="corner"]', '20'); twenty.push(await step(n, null, 300)); continue; }
+    twenty.push(await step(n, n.startsWith('Shift+Tab') ? 'Shift+Tab' : 'Tab', n === 'Tab after 20' ? 900 : 450));
+  }
+  const want20 = ['S1 corner 20', 'S2 corner 20'].map((k) => wantOf(VC[k]));
+  add('Corner Video, 20: the Reset button between the field and the choice', want20.every((w) => JSON.stringify(w) === JSON.stringify(twenty)), JSON.stringify([twenty, want20[0]]));
+  browser(S, 'press', 'Escape'); await pause(400);
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
+// Space and Enter on a Text block panel's Background switch (CAP-T12BGKEYS.json; task-ca1a05e6bffb4f3d). The first Space or Enter
+// after Edit opened the panel does nothing; then each Space turns the switch over and Enter never does; the focus stays on it.
+// Each oracle run's keys on a new Text: a real press on Edit, the focus put on the switch (a script focus is no key), then real
+// keys. G (Space, Enter, Space, Space, Enter, Enter) in sessions 1 to 4; Enter first: H (session 2) and Q (session 4). Per step:
+// the focus on the switch, the switch on, the focus in the panel.
+{
+  const BG = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12BGKEYS.json', import.meta.url))).runs;
+  const now = () => evalJs(S, `(() => { const a = document.activeElement, p = document.getElementById('block-panel'), on = !!a?.matches?.('input[data-design="background"]'); return JSON.stringify([on, on ? a.checked : null, !p.hidden && p.contains(a)]); })()`);
+  const wantOf = (run) => run.steps.map(([n, q]) => { const on = q.focus[3] === 'Background' && q.focus[8] === 'checkbox'; return [n, on, on ? q.focus[11] : null, q.focus[7]]; });
+  const play = async (keys) => {
+    const c = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); document.getElementById('site-frame').contentDocument.querySelectorAll('.page-section')[1].scrollIntoView(); await sleep(300); fe.select(s.id, b.id); await sleep(300); const r = document.querySelector('#block-toolbar [data-tb="edit"]').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+    mouse(S, 'move', c[0], c[1]); await pause(250); mouse(S, 'down', c[0], c[1], { buttons: 1 }); await pause(40); mouse(S, 'up', c[0], c[1]); await pause(1000);
+    evalJs(S, `(() => { document.querySelector('#block-panel input[data-design="background"]').focus(); return 'true'; })()`);
+    await pause(250);
+    const seq = [['arrived', ...now()]];
+    for (const k of keys) { browser(S, 'press', k); await pause(900); seq.push([k, ...now()]); }
+    browser(S, 'press', 'Escape'); await pause(400);
+    evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+    return seq;
+  };
+  const runs = (re) => Object.entries(BG).filter(([k]) => re.test(k)).map(([, run]) => wantOf(run));
+  const G = runs(/ G$/), E = runs(/ [HQ]$/), longest = (w) => w.reduce((a, x) => (x.length > a.length ? x : a), []);
+  // The Enter-first runs play first, so G only passes if Edit gives the next panel its first press back.
+  const e = [];
+  for (const w of E) e.push(await play(w.slice(1).map((x) => x[0])));
+  const g = await play(longest(G).slice(1).map((x) => x[0]));
+  add('Background Text: the first Space does nothing, then Space turns it over, Enter never', G.length >= 4 && G.every((w) => JSON.stringify(w) === JSON.stringify(g.slice(0, w.length))), JSON.stringify([g, longest(G)]));
+  add('Background Text: Enter first uses up the first press, then Space turns it on', E.length >= 2 && E.every((w, i) => JSON.stringify(w) === JSON.stringify(e[i])), JSON.stringify([e, E]));
+}
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nBlock design: ${pass}/${total}`);
-process.exit(pass === total ? 0 : 1);
+process.exit(pass === total && total > 0 ? 0 : 1);

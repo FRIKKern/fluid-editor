@@ -11,6 +11,9 @@ import { rowsJs, labelsJs } from './lib/panel-rows.mjs';
 const S = process.env.FLUID_SURFACE;
 if (!S?.startsWith('cdp:')) { console.error('coverage-check: set FLUID_SURFACE=cdp:<port>'); process.exit(2); }
 const STORE = process.argv.includes('--store');
+// Any other argument is refused before the browser is used: a misspelt --store would run the short way, write nothing and exit 0.
+const stray = process.argv.slice(2).find((a) => a !== '--store');
+if (stray !== undefined) { console.error(`coverage-check refused, nothing ran: unknown argument ${stray}; it takes only --store`); process.exit(2); }
 const here = (p) => new URL(`../${p}`, import.meta.url);
 const ORACLE = JSON.parse(readFileSync(here('parity/findings/CAP-COVERAGE.json')));
 const LIST = here('parity/coverage-check.json');

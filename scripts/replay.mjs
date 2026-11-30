@@ -1,6 +1,6 @@
 // H7 and Gate C: replay every trace in our editor through cmux and compare the
 // end state with the oracle's. Writes parity/gate-c.json.
-// Usage: node scripts/replay.mjs [--surface surface:42] [--url http://127.0.0.1:5178/index.html?replay] [trace ids…]
+// Usage: FLUID_SURFACE=<ref> node scripts/replay.mjs [--surface <ref> (default FLUID_SURFACE)] [--url http://127.0.0.1:5178/index.html?replay] [trace ids…]
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, waitFor, goto, viewport, resetViewport, pause } from './lib/cmux.mjs';
 import { ensureVisible } from './lib/cmux.mjs';
@@ -8,14 +8,22 @@ import { diffStates } from './lib/trace.mjs';
 import { modelFor } from './lib/trace-model.mjs';
 import { BASE } from './lib/base.mjs';
 
+// Arguments are checked before any browser call: surface refs change between sessions, so there is no default
+// surface, and a misspelt flag or a flag with no value is refused instead of being read as a trace id or skipped.
 const args = process.argv.slice(2);
-const arg = (n, d) => {
-  const i = args.indexOf(`--${n}`);
-  return i >= 0 ? args[i + 1] : d;
-};
-const surface = arg('surface', process.env.FLUID_SURFACE || 'surface:59');
-const url = arg('url', `${BASE}/index.html?replay`);
-const only = args.filter((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--'));
+const refuse = (why) => { console.error(`replay refused, nothing ran: ${why}`); process.exit(2); };
+const opts = {}, only = [];
+for (let i = 0; i < args.length; i++) {
+  const a = args[i];
+  if (!a.startsWith('--')) { only.push(a); continue; }
+  if (a !== '--surface' && a !== '--url') refuse(`unknown flag ${a}; known: --surface, --url`);
+  const v = args[++i];
+  if (!v || v.startsWith('--')) refuse(`${a} needs a value`);
+  opts[a.slice(2)] = v;
+}
+const surface = opts.surface || process.env.FLUID_SURFACE;
+if (!surface) refuse('set FLUID_SURFACE (eval "$(node scripts/surfaces.mjs)") or pass --surface.');
+const url = opts.url || `${BASE}/index.html?replay`;
 const dir = new URL('../traces/', import.meta.url);
 const traces = readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8'))).filter((t) => !only.length || only.includes(t.id));
 // A misspelt id would be dropped silently and the run would pass on the rest, so every given id must name a trace.

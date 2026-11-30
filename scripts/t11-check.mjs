@@ -719,4 +719,4 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
 
 writeFileSync(new URL('../parity/t11-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nT11: ${pass}/${total}`);
-process.exit(pass === total ? 0 : 1);
+process.exit(pass === total && total > 0 ? 0 : 1);

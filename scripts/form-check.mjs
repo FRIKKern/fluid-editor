@@ -699,4 +699,4 @@ add('Reset all overrides: Lightbox off, the form back, the button off', ov.reset
 add('Push to desktop: Lightbox on desktop, places kept, the button off', ov.push[0] === OV.push[0].disabled && !ov.push[1].length && ov.push[2] && ov.push[3] && ov.push[4], JSON.stringify(ov.push));
 writeFileSync(new URL('../parity/form-check.json', import.meta.url), `${JSON.stringify({ check: 'Add Block > Form', pass, total, results }, null, 1)}\n`);
 console.log(`Form: ${pass} of ${total} checks match`);
-process.exit(pass === total ? 0 : 1);
+process.exit(pass === total && total > 0 ? 0 : 1);

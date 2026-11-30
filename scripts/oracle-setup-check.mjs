@@ -12,6 +12,11 @@ import { fileURLToPath } from 'node:url';
 import { profileDir } from './lib/chrome.mjs';
 
 const args = process.argv.slice(2);
+// Only --live and --since <day>: a misspelt flag (--lve) would otherwise run offline and could pass.
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === '--since') i++;
+  else if (args[i] !== '--live') { console.error(`oracle-setup-check: unknown argument ${args[i]}; takes --live and --since YYYY-MM-DD`); process.exit(2); }
+}
 const opt = (n) => { const i = args.indexOf(`--${n}`); return i < 0 ? null : args[i + 1]; };
 const LIVE = args.includes('--live'), SINCE = opt('since');
 if (SINCE !== null && !/^\d{4}-\d{2}-\d{2}$/.test(SINCE)) { console.error('oracle-setup-check: --since takes YYYY-MM-DD, the day the trial started'); process.exit(2); }

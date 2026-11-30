@@ -186,3 +186,20 @@ jobs:
           merge-multiple: true
       - name: Add up the shards
         run: node scripts/ci-shards.mjs ${{ matrix.check }} ${{ matrix.n }} "$RUNNER_TEMP/shard"
+      # The shards' rows put back in the check's parts order (scripts/stitch-shards.mjs), as one full run would store them:
+      # compared with the file this commit stores (in the job summary), and uploaded as "stitched <check>" for a PR that adds
+      # rows to commit with its CASES. Information only: it never turns the job red.
+      - name: Stitch the shards
+        if: always()
+        continue-on-error: true
+        run: |
+          mkdir -p "$RUNNER_TEMP/stitched"
+          node scripts/stitch-shards.mjs ${{ matrix.check }} "$RUNNER_TEMP/shard" --compare | tee -a "$GITHUB_STEP_SUMMARY" || true
+          node scripts/stitch-shards.mjs ${{ matrix.check }} "$RUNNER_TEMP/shard" --out "$RUNNER_TEMP/stitched/${{ matrix.check }}.json"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stitched ${{ matrix.check }}
+          path: ${{ runner.temp }}/stitched/
+          if-no-files-found: ignore
+          retention-days: 14

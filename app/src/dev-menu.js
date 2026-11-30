@@ -1,5 +1,6 @@
 // The developer menu (#dev-toggle, #dev-pop) opens and closes on its button, and closes on a press anywhere outside
-// .dev-menu (the editor or the page canvas, which is an iframe and so needs its own listener) or on Escape.
+// .dev-menu (the editor or the page canvas, which is an iframe and so needs its own listener) or on Escape, which moves
+// the focus to the button when it was inside the menu.
 // aria-expanded on the button always says whether #dev-pop is open.
 const toggle = document.getElementById('dev-toggle');
 const pop = document.getElementById('dev-pop');
@@ -11,7 +12,13 @@ function setOpen(open) {
 }
 const close = () => { if (!pop.hidden) setOpen(false); };
 const pressAway = (e) => { if (!e.target.closest?.('.dev-menu')) close(); };
-const escape = (e) => { if (e.key === 'Escape') close(); };
+// Escape with the focus on a menu item hands it back to the button, so it does not stay on a hidden item.
+const escape = (e) => {
+  if (e.key !== 'Escape' || pop.hidden) return;
+  const inside = pop.contains(document.activeElement);
+  close();
+  if (inside) toggle.focus();
+};
 
 toggle.addEventListener('click', () => setOpen(pop.hidden));
 document.addEventListener('pointerdown', pressAway, true);

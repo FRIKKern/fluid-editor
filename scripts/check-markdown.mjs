@@ -2,10 +2,10 @@
 // 25 more (CAP-T10MD9.json) and 4 on an empty block and rules (CAP-93MDEMBED.json); 38 unsafe inputs
 // (raw HTML treated as untrusted); and a four-tick fence holding a three-tick line and a
 // definition-shaped line, both kept as code. Also the Link button on fences and definitions, and the
-// unsafe inputs' script and data hrefs through the link editor, social links and published buttons.
+// unsafe inputs' script and data hrefs through the link editor, social links, published buttons and stored text links.
 // Runs in npm run check.
 import { readFileSync } from 'node:fs';
-import { markdownHtml } from '../app/src/markdown.js';
+import { markdownHtml, unwrapUnsafeLinks } from '../app/src/markdown.js';
 import { mdLinkIn } from '../app/src/markdown-edit.js';
 import { linkValue } from '../app/src/link-kinds.js';
 import { safeHref, socialKind } from '../app/src/render.js';
@@ -63,6 +63,10 @@ for (const [name, v, at, want] of [
   ['definition under text', 'p\n[a]: x\n\n[a]', 13, null],
   ['first definition wins', '[a]\n\n[a]: x\n[a]: y', 1, 'x'],
   ['definition in <>', '[a]\n\n[a]: <u>', 1, 'u'],
+  ['inline title', '[a](https://x.org "T")', 1, 'https://x.org'],
+  ['inline <> with a space', '[a](<https://x.org/a b>)', 1, 'https://x.org/a b'],
+  ['balanced parens', '[a](https://en.wikipedia.org/wiki/F_(b))', 1, 'https://en.wikipedia.org/wiki/F_(b)'],
+  ['escaped paren', '[a](x\\)y)', 1, 'x)y'],
 ]) {
   const l = mdLinkIn(v, at, at), got = l ? l.href : 'no link';
   n++;
@@ -102,6 +106,15 @@ for (const h of scriptHrefs) {
   n++;
   if (got[0] !== '' || got[1] !== null || got[2] !== '') { bad++; console.error(`Unsafe href ${JSON.stringify(h)}: linkValue ${JSON.stringify(got[0])}, socialKind ${JSON.stringify(got[1])}, safeHref ${JSON.stringify(got[2])}`); }
 }
+// A stored Text block or form message link with such an href keeps its words and loses the link.
+for (const h of scriptHrefs) {
+  const out = unwrapUnsafeLinks(`<p>a <a href="${h.replace(/"/g, '&quot;')}" target="_blank"><strong>x</strong></a> b</p>`);
+  n++;
+  if (out !== '<p>a <strong>x</strong> b</p>') { bad++; console.error(`Stored link ${JSON.stringify(h)}: ${out}`); }
+}
+n++;
+const kept = '<p><a href="https://example.com/x">x</a> <a href="#top">y</a></p>';
+if (unwrapUnsafeLinks(kept) !== kept) { bad++; console.error(`Stored safe links: ${unwrapUnsafeLinks(kept)}`); }
 n++;
 if (linkValue('example.com/x') !== 'https://example.com/x') { bad++; console.error(`linkValue example.com/x: ${JSON.stringify(linkValue('example.com/x'))}`); }
 if (bad) { console.error(`Markdown: ${bad} of ${n} wrong`); process.exit(1); }

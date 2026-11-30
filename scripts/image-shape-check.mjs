@@ -135,4 +135,4 @@ add('After a pick: a new image opens on Fit', next.id !== bid && next.shape === 
 add('After a pick: the first image keeps its shape', R(`${M}.imageShape`) === 'gear', R(`${M}.imageShape`));
 writeFileSync(new URL('../parity/image-shape-check.json', import.meta.url), `${JSON.stringify({ check: 'an image Shape picker', pass, total, results }, null, 1)}\n`);
 console.log(`Image shapes: ${pass} of ${total} checks match`);
-process.exit(pass === total ? 0 : 1);
+process.exit(total && pass === total ? 0 : 1);
