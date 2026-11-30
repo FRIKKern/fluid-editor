@@ -1,6 +1,8 @@
 // P5: compare section colors (background, paragraph, heading, button) between the oracle
 // page in the editor frame and our page. Writes parity/colors-<slug>.json.
 // Usage: node scripts/color-diff.mjs --path /contact --ours http://127.0.0.1:5178/page.html?page=contact [--slug contact]
+//   [--oracle-frame surface:40 (default ORACLE_SURFACE)] [--surface surface:59 (default FLUID_SURFACE)]
+//   --ours defaults to page.html on the dev server (127.0.0.1, port FLUID_PORT or 5178).
 import { writeFileSync } from 'node:fs';
 import { evalJs, waitFor, goto, viewport, pause, ensureVisible } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
