@@ -99,6 +99,9 @@ async function readType(type) {
 }
 
 const only = opt('types') ? opt('types').split(',') : TILES;
+// A misspelt --types name would read nothing and still write. Stop before any browser call.
+const unknownTiles = only.filter((t) => !TILES.includes(t));
+if (unknownTiles.length) { console.error(`oracle-coverage: unknown --types tile ${unknownTiles.join(', ')}; known: ${TILES.join(', ')}`); process.exit(2); }
 if (!args.includes('--chrome')) {
   const todo = only.filter((t) => TILES.includes(t));
   for (let n = 0; n < todo.length; n += BATCH) {
