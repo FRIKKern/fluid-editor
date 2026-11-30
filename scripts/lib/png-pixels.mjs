@@ -7,10 +7,14 @@ export function pngPixels(file) {
   const png = readFileSync(file); let p = 8, w = 0, h = 0, bpp = 4; const idat = [];
   while (p < png.length) {
     const len = png.readUInt32BE(p), type = png.toString('latin1', p + 4, p + 8), d = png.subarray(p + 8, p + 8 + len);
-    if (type === 'IHDR') { w = d.readUInt32BE(0); h = d.readUInt32BE(4); bpp = d[9] === 6 ? 4 : 3; }
+    if (type === 'IHDR') {
+      if (d[8] !== 8 || (d[9] !== 2 && d[9] !== 6) || d[12] !== 0) throw new Error(`${file}: pngPixels reads 8-bit RGB or RGBA without interlace; this PNG has bit depth ${d[8]}, colour type ${d[9]}, interlace ${d[12]}`);
+      w = d.readUInt32BE(0); h = d.readUInt32BE(4); bpp = d[9] === 6 ? 4 : 3;
+    }
     if (type === 'IDAT') idat.push(d);
     p += 12 + len;
   }
+  if (!w) throw new Error(`${file}: pngPixels found no IHDR; not a PNG it can read`);
   const raw = inflateSync(Buffer.concat(idat)), stride = w * bpp, rows = [];
   let prev = Buffer.alloc(stride);
   for (let r = 0; r < h; r++) {
