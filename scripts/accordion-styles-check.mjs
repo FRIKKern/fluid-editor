@@ -241,4 +241,4 @@ add('Escape keeps a typed title; one undo takes it and the rows back', escd[1].s
 
 writeFileSync(new URL('../parity/accordion-styles-check.json', import.meta.url), `${JSON.stringify({ check: 'accordion Icon, Title, Description, Dividers, grip', pass, total, results }, null, 1)}\n`);
 console.log(`Accordion styles: ${pass} of ${total} checks match`);
-process.exit(pass === total ? 0 : 1);
+process.exit(total && pass === total ? 0 : 1);
