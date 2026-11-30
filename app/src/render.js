@@ -458,7 +458,7 @@ function videoPlayerHtml(b) {
   // Settings (CAP-T7SETTINGS.json): one row, Speed, which swaps for the list. The player's look is ours.
   const speeds = ['0.5x', '0.75x', 'Normal', '1.25x', '1.5x', '1.75x', '2x'].map((s) => `<button type="button" role="menuitemradio" class="vp-row" aria-checked="${s === 'Normal'}" data-vp-rate="${s === 'Normal' ? 1 : parseFloat(s)}">${s}</button>`).join('');
   const menu = `<div class="vp-menu" hidden><div class="vp-home" role="menu" aria-label="Settings"><button type="button" role="menuitem" class="vp-row" data-vp-menu="speed"><span>Speed</span><span class="vp-now">Normal</span></button></div><div class="vp-speeds" role="menu" aria-label="Speed" hidden><button type="button" role="menuitem" class="vp-row vp-back" data-vp-menu="home" aria-label="Go back to previous menu">Speed</button>${speeds}</div></div>`;
-  const full = controls !== 'full' ? '' : `<button type="button" class="vp-btn" data-vp="mute" aria-label="${muted ? 'Unmute' : 'Mute'}">${svg('M4 9v6h4l5 4V5L8 9z')}</button><input class="vp-volume" data-vp="volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume"><button type="button" class="vp-btn" data-vp="settings" aria-label="Settings" aria-haspopup="menu" aria-expanded="false">${svg('M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z')}</button><button type="button" class="vp-btn" data-vp="fullscreen" aria-label="Enter fullscreen">${svg('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5')}</button>`;
+  const full = controls !== 'full' ? '' : `<button type="button" class="vp-btn" data-vp="mute" aria-label="${muted ? 'Unmute' : 'Mute'}">${svg('M4 9v6h4l5 4V5L8 9z')}</button><input class="vp-volume" data-vp="volume" type="range" min="0" max="1" step="0.05" value="${muted ? 0 : 1}" aria-label="Volume"><button type="button" class="vp-btn" data-vp="settings" aria-label="Settings" aria-haspopup="menu" aria-expanded="false">${svg('M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z')}</button><button type="button" class="vp-btn" data-vp="fullscreen" aria-label="Enter fullscreen">${svg('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5')}</button>`;
   const ui = controls === 'none' ? '' : `<button type="button" class="vp-play" data-vp="play" aria-label="Play">${svg('M8 5v14l11-7z')}</button><div class="vp-bar"><input class="vp-seek" data-vp="seek" type="range" min="0" max="100" step="0.01" value="0" aria-label="Seek">${full}</div>${controls === 'full' ? menu : ''}`;
   return `<div class="${videoBoxClass(b)}" style="max-width:100%"><div class="embed-block-wrapper"><div class="sqs-native-video" data-config-settings="${escapeHtml(JSON.stringify(settings))}" data-config-loading="${v.lazy === 'eager' ? 'eager' : 'lazy'}"><div class="native-video-player video-player" style="aspect-ratio:${ratio};"><video src="${escapeHtml(v.src)}"${v.thumb && v.thumbSrc ? ` poster="${escapeHtml(v.thumbSrc)}"` : ''} playsinline${muted ? ' muted' : ''}${on('loop') ? ' loop' : ''}${on('autoPlay') ? ' autoplay' : ''}></video>${ui}</div></div></div></div>`;
 }
@@ -964,7 +964,8 @@ export function bindVideoPlayer(document, live = () => true) {
   // Each button's name says what a press will do (VIDEOPLAYER.json).
   const name = (p, k, label) => p?.querySelector(`[data-vp="${k}"]`)?.setAttribute('aria-label', label);
   for (const t of ['play', 'pause', 'ended']) document.addEventListener(t, (e) => { const p = e.target.closest?.('.native-video-player'); p?.classList.toggle('is-playing', t === 'play'); name(p, 'play', t === 'play' ? 'Pause' : 'Play'); }, true);
-  document.addEventListener('volumechange', (e) => name(e.target.closest?.('.native-video-player'), 'mute', e.target.muted ? 'Unmute' : 'Mute'), true);
+  // While muted the Volume slider sits at 0; otherwise it shows the video's volume.
+  document.addEventListener('volumechange', (e) => { const p = e.target.closest?.('.native-video-player'), s = p?.querySelector('.vp-volume'); name(p, 'mute', e.target.muted ? 'Unmute' : 'Mute'); if (s) s.value = e.target.muted ? 0 : e.target.volume; }, true);
   document.addEventListener('fullscreenchange', () => { for (const p of document.querySelectorAll('.native-video-player')) name(p, 'fullscreen', document.fullscreenElement === p ? 'Exit fullscreen' : 'Enter fullscreen'); });
   document.addEventListener('click', (e) => {
     const p = live() && vpOf(e); if (!p) return;
@@ -988,7 +989,8 @@ export function bindVideoPlayer(document, live = () => true) {
     const p = live() && vpOf(e); if (!p) return;
     const v = p.querySelector('video'), act = e.target.dataset.vp;
     if (act === 'seek' && Number.isFinite(v.duration)) v.currentTime = e.target.value / 100 * v.duration;
-    if (act === 'volume') v.volume = Number(e.target.value);
+    // Moving Volume above 0 unmutes the video (they start muted); 0 mutes it.
+    if (act === 'volume') { v.volume = Number(e.target.value); v.muted = v.volume === 0; }
   });
   document.addEventListener('timeupdate', (e) => {
     const p = e.target.closest?.('.native-video-player'), s = p?.querySelector('.vp-seek');
