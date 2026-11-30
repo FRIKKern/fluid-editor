@@ -134,10 +134,13 @@ export function formPostHtml(b) {
   return `<div class="form-post form-post--${p.position}"><div class="form-submission-text form-submission-text--align-${p.align}">${messageHtml(p.message)}</div>${p.html ? `<div class="form-submission-html">${p.html}</div>` : ''}</div>`;
 }
 // In a frame, as our editor's Preview is, a redirect stays put and shows the message.
+// A redirect safeUrl refuses, such as javascript:, is none.
+const redirectOf = (p) => (p.redirect && p.href && safeUrl(p.href) ? p.href : '');
+// The target rides on the form as data-redirect, so page.html can point /<page> at page.html?page=<page>.
+export const formRedirectAttr = (b) => { const href = redirectOf(postOf(b)); return href ? ` data-redirect="${e(href)}"` : ''; };
 export function formSubmitJs(b) {
   const p = postOf(b);
-  // A redirect safeUrl refuses, such as javascript:, is none.
-  return `var w=this.parentNode;${p.redirect && p.href && safeUrl(p.href) ? `if(top===self){${p.newTab ? `window.open(${JSON.stringify(p.href)},'_blank')` : `location.href=${JSON.stringify(p.href)}`};return false}` : ''}w.classList.add('is-submitted');return false`;
+  return `var w=this.parentNode;${redirectOf(p) ? `if(top===self){${p.newTab ? `window.open(this.dataset.redirect,'_blank')` : `location.href=this.dataset.redirect`};return false}` : ''}w.classList.add('is-submitted');return false`;
 }
 
 // A form's Lightbox (FORMFIELDS.json, lightbox). The button and its rows are read. What the button
