@@ -1062,6 +1062,17 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   browser(S, 'press', 'Escape'); await pause(400);
   evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
+// A loaded Text block that stores a strokePx but no strokeSize (a saved page can hold one; the panel does not make it) keeps the
+// stored value when custom Thickness is picked: the range shows it, the border draws it, and custom is checked (no size is left).
+// One that stores strokeSize S next to an older strokePx starts custom from S's own (CAP-T12THICKKEYS.json). Not on the oracle: a
+// saved page keeps what it stored (task-9d1cce7d9f69dc8e).
+{
+  const pick = (design) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); fe.select(null); const n = JSON.parse(JSON.stringify(fe.model)); const x = n.sections[1].blocks.at(-1); x.design = ${JSON.stringify(design)}; delete x.designMobile; fe.load(n); await sleep(350); const id = x.id, p = document.getElementById('block-panel'), fr = document.getElementById('site-frame'); fe.select(s.id, id); await sleep(200); if (p.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(250); p.querySelector('[data-btab="Design"]')?.click(); await sleep(200); const looks = () => { const r = [...p.querySelectorAll('[role=radio][data-dset="strokeSize"]')], rg = p.querySelector('input[type=range][data-design="strokePx"]'), tx = p.querySelector('input[type=text][data-design="strokePx"]'), m = fe.model.sections[1].blocks.find((o) => o.id === id), sq = fr.contentDocument.querySelector('.fe-block-' + id + ' .sqs-block'); return { checked: r.filter((e) => e.getAttribute('aria-checked') === 'true').map((e) => e.dataset.v), range: rg ? [rg.value, tx?.value ?? null] : [], model: [m.design?.strokeSize ?? null, m.design?.strokePx ?? null], border: sq ? fr.contentWindow.getComputedStyle(sq).borderTopWidth : null }; }; const before = looks(); p.querySelector('[data-dset="strokeSize"][data-v="custom"]').click(); await sleep(400); const after = looks(); document.activeElement?.blur?.(); fe.select(null); await sleep(200); return JSON.stringify({ before, after }); })()`);
+  const kept = pick({ stroke: 'solid', strokePx: 9 }), fromS = pick({ stroke: 'solid', strokeSize: 'S', strokePx: 9 });
+  const want = { before: { checked: ['S'], range: [], model: [null, 9], border: '2px' }, after: { checked: ['custom'], range: ['9', '9px'], model: ['custom', 9], border: '9px' } };
+  const wantS = { before: { checked: ['S'], range: [], model: ['S', 9], border: '2px' }, after: { checked: ['S'], range: ['2', '2px'], model: ['custom', 2], border: '2px' } };
+  add('Thickness Text: a loaded strokePx with no strokeSize starts custom at the stored value', JSON.stringify(kept) === JSON.stringify(want) && JSON.stringify(fromS) === JSON.stringify(wantS), JSON.stringify([kept, fromS]));
+}
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nBlock design: ${pass}/${total}`);
 process.exit(pass === total ? 0 : 1);
