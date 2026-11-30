@@ -701,7 +701,9 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
 export function blockPanelPosition(block, frame, stage, width = 320) {
   const ox = frame.left - stage.left, oy = frame.top - stage.top;
   const left = Math.max(0, Math.min(ox + block.right + 18, stage.width - width - 20));
-  const top = Math.max(oy + 8, Math.min(oy + block.top + 3, stage.height - 500 - 8));
+  // The top is the block's top on the screen, rounded, plus 2; low in the window the foot stops 18 above the window's
+  // (CAP-T12PANELTOP.json, J1 J2 J4 J5 at a 1000 tall window). The 8 at the top is not read (a block above the window's top).
+  const top = Math.max(oy + 8, Math.min(Math.round(frame.top + block.top) + 2 - stage.top, stage.height - 500 - 18));
   return { left, top };
 }
 
