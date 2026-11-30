@@ -32,6 +32,16 @@ function checkState(s, where, errors) {
   }
 }
 
+// Each kind's own fields, as in the format above; replay.mjs needs them to perform the gesture.
+const isBy = (by) => Number.isFinite(by?.cols) && Number.isFinite(by?.rows);
+function checkGesture(g, errors) {
+  if (g.kind === 'key' && !(Array.isArray(g.keys) && g.keys.length && g.keys.every((k) => typeof k === 'string' && k))) errors.push('gesture.keys must list the keys pressed');
+  if ((g.kind === 'drag' || g.kind === 'resize') && !isBy(g.by)) errors.push(`a ${g.kind} gesture.by must be { cols, rows } numbers`);
+  if (g.kind === 'drag' && g.grab !== undefined && !(Array.isArray(g.grab) && g.grab.length === 2 && g.grab.every(Number.isFinite))) errors.push('gesture.grab must be [fx, fy]');
+  if (g.kind === 'resize' && !['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].includes(g.handle)) errors.push('a resize gesture.handle must be one of n, s, e, w, ne, nw, se, sw');
+  if (g.kind === 'button' && !(typeof g.button === 'string' && g.button)) errors.push('a button gesture.button must name the button');
+}
+
 export function validate(t, file = t.id) {
   const errors = [];
   if (!/^T\d{4}-[a-z0-9-]+$/.test(t.id || '')) errors.push('id must look like T0001-short-name');
@@ -45,6 +55,7 @@ export function validate(t, file = t.id) {
   checkState(t.after, 'after', errors);
   if (!KINDS.includes(t.gesture?.kind)) errors.push(`gesture.kind must be one of ${KINDS.join(', ')}`);
   if (!t.before?.blocks?.[t.gesture?.target]) errors.push('gesture.target must be a block in before');
+  checkGesture(t.gesture || {}, errors);
   if (t.undo?.restored !== true) errors.push('undo.restored must be true: the oracle was left changed');
   return errors;
 }
