@@ -242,9 +242,11 @@ function start(img, onSave, onFail) {
       st.box = [x, y, w, h2];
       placeFrame();
     };
-    const up = () => {
+    // A cancelled drag puts the frame back where it started and leaves no undo step.
+    const up = (ev) => {
       removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
       frame.classList.remove('is-drag');
+      if (ev?.type === 'pointercancel') { st.box = [...start]; placeFrame(); return; }
       if (!same(old.box, st.box)) { past.push(old); future = []; render(); }
     };
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
