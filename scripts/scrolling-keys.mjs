@@ -9,7 +9,8 @@
 // R2; R1 read alike): a run of keys a set time apart, each with its own key and modifiers. Jk: from 0 as added, Right then
 // Left 300 ms apart, one plan in its session, so the section is built by the two adds alone and Cmd+Z reaches only them:
 // the first Cmd+Z shows no change and turns Redo on, Undo staying on (one step that ends on 0), the second takes back the
-// Text block's add; Lk: 90, then the same (one step that ends on 90: the first Cmd+Z shows no change and turns Redo on);
+// Text block's add; Lk: 90, then the same, built by the adds as Jk (one step that ends on 90: the first Cmd+Z shows no
+// change and turns Redo on, the second takes 90 back, Undo staying on from the adds);
 // Mk: 90, Right, then Cmd+Z, Cmd+Shift+Z and Right 300 ms apart, the range keeping the focus; Nk: 90, then Right, Cmd+Z,
 // Cmd+Shift+Z and Right 200 ms apart. In Mk and Nk the last key is a step of its own: Cmd+Z gives 120, then 90.
 // Sk, Tk and Pk (CAP-T12RANGEUNDO.json S, T and P, R2; R1 read alike): Mk's keys on Item Spacing (Sk, from 0.5 as added),
@@ -27,6 +28,7 @@ const CODE = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, z: 90 
 // Plan: the view, the press (none: from the value as added), then [key, times, gap ms, no thumb press first] for each run
 // of keys, a seq of [key, modifiers (4 Meta, 8 Shift), gap ms] after them, and the Cmd+Z count. od: the finding's plan.
 // undoRead: read from CAP-T12KEYJOINUNDO, its Cmd+Z reads named 'z' (no as-built skip), each with a row for Undo and Redo;
+// zUndo: a row for Undo and Redo after each Cmd+Z too, read from the plan's own finding (Lk: L's '>go>Z' reads, R6; R5 alike);
 // asAdded: the blocks left where the adds put them (the oracle's areas as added), so the adds are ours' undo steps too.
 // ranged: read from CAP-T12RANGEUNDO; range the data-scr-range the keys act on, pre the steps after the press ('more' presses
 // Text Size's more, 'on <label>' only names the range), peek a read with the panel opened again after each Cmd+Z, and each
@@ -38,7 +40,7 @@ const PLANS = {
   M: { phone: true, press: 90, keys: [['ArrowRight', 2, 1200]], z: 2 },
   R: { phone: false, press: 180, keys: [['ArrowRight', 1, 1200], ['ArrowDown', 2, 1200, true]], z: 3 },
   Jk: { od: 'Q', undoRead: true, asAdded: true, run: 'R2', phone: false, press: null, keys: [], seq: { name: 'R L', keys: [['ArrowRight', 0, 300], ['ArrowLeft', 0, 300]] }, z: 2 },
-  Lk: { od: 'L', phone: false, press: 90, keys: [], seq: { name: 'R L', keys: [['ArrowRight', 0, 300], ['ArrowLeft', 0, 300]] }, z: 2 },
+  Lk: { od: 'L', zUndo: true, asAdded: true, phone: false, press: 90, keys: [], seq: { name: 'R L', keys: [['ArrowRight', 0, 300], ['ArrowLeft', 0, 300]] }, z: 2 },
   Mk: { od: 'M', phone: false, press: 90, keys: [['ArrowRight', 1, 1200]], seq: { name: 'z Z R', noThumb: true, keys: [['z', 4, 300], ['z', 12, 300], ['ArrowRight', 0, 300]] }, z: 3 },
   // F1, F2 (CAP-T12FRAMEKEYS.json, R2; R1 read alike): 90, then the focus put in the page's frame (no thumb press, the panel
   // open) and one real ArrowRight (F1) or ArrowDown (F2): nothing moves, the value stays, the focus stays in the frame.
@@ -170,7 +172,7 @@ export async function keyRows({ qs, press, add, pause, browser, mouse, S }) {
       k += '>z'; const zr = readOf(P, p.undoRead ? k : k.replace(/>z/g, p.od || p.frame ? '>Z' : '>z'));
       same(`Keys ${P}: ${k}`, zr, p.ranged);
       // Undo and Redo after the Cmd+Z, read with the areas (the oracle's Undo stays on from the blocks' adds).
-      if (p.undoRead) { const u = qs(`const u = document.getElementById('undo'), z = document.getElementById('redo'); return JSON.stringify([!!u && !u.disabled, !!z && !z.disabled]);`); add(`Keys ${P}: ${k}, Undo and Redo`, u[0] === zr.layout.undo[0] && u[1] === zr.layout.undo[1], `${JSON.stringify(u)} (oracle ${JSON.stringify(zr.layout.undo)})`); }
+      if (p.undoRead || p.zUndo) { const u = qs(`const u = document.getElementById('undo'), z = document.getElementById('redo'); return JSON.stringify([!!u && !u.disabled, !!z && !z.disabled]);`); add(`Keys ${P}: ${k}, Undo and Redo`, u[0] === zr.layout.undo[0] && u[1] === zr.layout.undo[1], `${JSON.stringify(u)} (oracle ${JSON.stringify(zr.layout.undo)})`); }
       if (p.peek) await peek();
     }
     qs(`fe.select(null); fe.setBp('desktop'); await sleep(400); return 'true';`);
