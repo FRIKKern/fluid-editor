@@ -11,7 +11,8 @@ import * as fmt from './text-format.js';
 import { LINK_ENDINGS } from './link-endings.js';
 import { cleanPaste, insertPaste } from './paste.js';
 import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js';
-import { sectionChromeHtml, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, PANEL_BAND_CLOSES_AT, layoutsOpenTop } from './section-chrome.js';
+import { sectionChromeHtml, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue } from './section-chrome.js';
+const showActValue = (input, s) => { const v = input.type === 'text' && sectionActValue(s, input.dataset.act); if (typeof v === 'string') input.value = v; };
 import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutsPickTop, sectionLook, layoutTheme, layoutShown, restep, words as blockWords } from './section-layouts.js';
 import { artSeg, artShuffled, clampArt } from './section-art-rows.js';
 import { linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
@@ -6412,7 +6413,7 @@ function onSectionChange(e) {
     return;
   } else {
     const v = Math.round(input.type === 'text' ? parseFloat(input.value) : Number(input.value));
-    if (!Number.isFinite(v)) { showGap(input, s); return; }
+    if (!Number.isFinite(v)) { showActValue(input, s); return; }
     if (act === 'dividerWidth') { s.dividerWidth = Math.min(150, Math.max(1, v)); if (s.dividerWidth === 100) delete s.dividerWidth; }
     if (act === 'dividerHeight') { s.dividerHeight = Math.min(150, Math.max(1, v)); if (s.dividerHeight === 6) delete s.dividerHeight; }
     if (act === 'dividerThickness') s.dividerThickness = Math.min(50, Math.max(1, v));
@@ -6422,16 +6423,9 @@ function onSectionChange(e) {
     if (act === 'gap' && Math.min(50, Math.max(0, v)) !== s.gap) { s.rowGap = s.rowGap ?? s.gap; s.gap = Math.min(50, Math.max(0, v)); }
     if (act === 'rowGap' && Math.min(50, Math.max(0, v)) !== (s.rowGap ?? s.gap)) s.rowGap = Math.min(50, Math.max(0, v));
   }
-  if (JSON.stringify(model) === before) { showGap(input, s); return; }
+  if (JSON.stringify(model) === before) { showActValue(input, s); return; } // refused or no change: the box shows the section's value
   renderSectionDom(s.id);
   commit(before, `Section ${s.id} ${act} set to ${input.type === 'checkbox' ? input.checked : input.value}`);
-}
-
-// A typed Column gap or Row gap the section does not take shows the section's gap again, as the other number fields do.
-function showGap(input, s) {
-  if (input.type !== 'text') return;
-  if (input.dataset.act === 'gap') input.value = s.gap;
-  if (input.dataset.act === 'rowGap') input.value = s.rowGap ?? s.gap;
 }
 
 // ---------- section chrome (U9, U10) ----------
