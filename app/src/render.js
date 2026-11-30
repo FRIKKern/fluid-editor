@@ -1028,14 +1028,17 @@ export function bindVideoPlayer(document, live = () => true) {
     // Moving Volume above 0 unmutes the video (they start muted); 0 mutes it.
     if (act === 'volume') { v.volume = Number(e.target.value); v.muted = v.volume === 0; }
   });
-  document.addEventListener('timeupdate', (e) => {
+  // Metadata sets the text too, so an unplayed video's slider reads '0:00 of 1:05', not a bare 0.
+  const seekText = (e) => {
     const p = e.target.closest?.('.native-video-player'), s = p?.querySelector('.vp-seek');
     if (!s || !Number.isFinite(e.target.duration)) return;
     s.value = e.target.currentTime / e.target.duration * 100;
     // A screen reader reads the slider as a time, '0:12 of 1:05', not as a percent.
     const t = (x) => { x = Math.floor(x); const h = Math.floor(x / 3600), m = Math.floor(x / 60) % 60, sec = String(x % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`; };
     s.setAttribute('aria-valuetext', `${t(e.target.currentTime)} of ${t(e.target.duration)}`);
-  }, true);
+  };
+  document.addEventListener('timeupdate', seekText, true);
+  document.addEventListener('loadedmetadata', seekText, true);
 }
 export const VIDEO_SCRIPT = `(${bindVideoPlayer})(document);`;
 
