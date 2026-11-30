@@ -6482,7 +6482,9 @@ function onSectionChange(e) {
   const act = input.dataset.act;
   if (act === 'artRange' || act === 'artCheck') {
     if (!s.bgArt) return;
-    s.bgArt = { ...s.bgArt, set: { ...s.bgArt.set, [input.dataset.k]: act === 'artCheck' ? input.checked : clampArt(input) } };
+    const v = act === 'artCheck' ? input.checked : clampArt(input);
+    if (v === null) { renderPanel(); if (editSid) renderSectionPanel(); return; } // a typed non-number: the stored value comes back, no step
+    s.bgArt = { ...s.bgArt, set: { ...s.bgArt.set, [input.dataset.k]: v } };
     if (JSON.stringify(model) === before) return;
     commit(before, `Art ${input.getAttribute('aria-label')} changed`);
     renderPanel(); if (editSid) renderSectionPanel();
