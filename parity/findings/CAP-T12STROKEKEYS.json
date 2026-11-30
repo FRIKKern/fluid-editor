@@ -1,0 +1,1378 @@
+{
+ "item": "CAP-T12STROKEKEYS",
+ "oracle": "/blocks-probe",
+ "capturedAt": "2026-11-30",
+ "engine": "chrome",
+ "question": "T12 (task-84bd9538b4ab47de): Tab and the arrow keys on a Text block panel's Stroke choices. On Blocks Probe at a 1600 by 1000 window, a new Text block on a new section (No Stroke picked), a real press on Edit, then real Tabs (Input.dispatchKeyEvent) from the panel until the focus is on a radio, each read 250 ms after; then ArrowRight, ArrowRight, ArrowLeft, ArrowDown, ArrowUp, Tab and Shift+Tab, each read 700 ms after. R4 and R5 are two sessions, each left with Exit Without Saving. R3 is kept for its Tabs only.",
+ "visited": "Blocks Probe",
+ "readsAre": "Per run, 'steps': [name, { focus: tag, role, text 30, label, aria-expanded, aria-checked, tabindex, inside the Block Editor Form, type, name, value, checked, label text; onBlend: the focus is the Blend Mode toggle; stroke: the Stroke radios (input type radio, name Stroke, hidden): label, aria-checked, tabindex, focused; undo: Undo and Redo on; blocks: the section's blocks: id, mix-blend-mode, grid-area }].",
+ "answer": [
+  "From the panel, Tab 1 is the Design tab, Tab 2 the Background switch (a checkbox), Tab 3 the Stroke group's picked choice (No Stroke: a hidden radio input named Stroke; it has tabindex 0, the other two -1). R4 and R5 alike; R3 read the same tags and Tab 3's tabindex 0 (its probe did not yet read the input's type, name or label), and then Tab 4 on the Blend Mode toggle, as CAP-T12BLENDENTER's R1 and R2 read: the Stroke group is one stop.",
+  "With the focus on a Stroke choice, ArrowRight picks the next one and moves the focus to it (No Stroke to Solid, then Solid to Dashed); ArrowLeft picks the one before (Dashed to Solid); ArrowDown the next (Solid to Dashed), ArrowUp the one before (Dashed to Solid). Each time the picked choice is the focused one and has tabindex 0. Undo and Redo as before (Undo was already on). R4 and R5 alike.",
+  "With Solid picked the panel shows Stroke Color and Thickness rows; Tab from the Stroke group goes to the Stroke Color button. Shift+Tab from there comes back to the picked choice (Solid). R4 and R5 alike.",
+  "Not read: an arrow past the last choice or before the first; Shift or another modifier with an arrow; Space or Enter on a choice; other block kinds; the phone view."
+ ],
+ "runs": {
+  "R3": {
+   "session": {
+    "at": "2026-11-30T06:05:47.670Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "log": [
+     "added section 0 for Text",
+     "added Text yui_3_17_2_1_1796018737265_430",
+     "pressed Edit at 166,260",
+     "pressed Edit at 166,260",
+     "pressed Edit at 166,260",
+     "pressed Edit at 166,260",
+     "pressed Edit at 166,260",
+     "pressed Edit at 166,260",
+     "phase D error: Error: Edit is covered"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "opened",
+     {
+      "focus": [
+       "DIV",
+       "dialog",
+       "DesignAnimationBackgroundStrok",
+       "Block Editor Form",
+       null,
+       null,
+       "0",
+       true
+      ],
+      "onBlend": false,
+      "stroke": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796018737265_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 1",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true
+      ],
+      "onBlend": false,
+      "stroke": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796018737265_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true
+      ],
+      "onBlend": false,
+      "stroke": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796018737265_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 3",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "No Stroke",
+       null,
+       null,
+       "0",
+       true
+      ],
+      "onBlend": false,
+      "stroke": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796018737265_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 4",
+     {
+      "focus": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       null,
+       "0",
+       true
+      ],
+      "onBlend": true,
+      "stroke": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796018737265_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "R4": {
+   "session": {
+    "at": "2026-11-30T06:09:07.727Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "log": [
+     "added section 0 for Text",
+     "added Text yui_3_17_2_1_1796018937219_430",
+     "pressed Edit at 166,260",
+     "pressed Edit at 166,260"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "opened",
+     {
+      "focus": [
+       "DIV",
+       "dialog",
+       "DesignAnimationBackgroundStrok",
+       "Block Editor Form",
+       null,
+       null,
+       "0",
+       true,
+       null,
+       null,
+       null,
+       null,
+       ""
+      ],
+      "onBlend": false,
+      "stroke": [
+       [
+        "No Stroke",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Solid Stroke",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Dashed Stroke",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796018937219_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 1",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true,
+       "button",
+       "TabsField-1",
+       "0",
+       null,
+       ""
+      ],
+      "onBlend": false,
+      "stroke": [
+       [
+        "No Stroke",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Solid Stroke",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Dashed Stroke",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796018937219_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "onBlend": false,
+      "stroke": [
+       [
+        "No Stroke",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Solid Stroke",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Dashed Stroke",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796018937219_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 3",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "No Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "onBlend": false,
+      "stroke": [
+       [
+        "No Stroke",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Solid Stroke",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Dashed Stroke",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796018937219_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowRight",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Solid Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "onBlend": false,
+      "stroke": [
+       [
+        "No Stroke",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Solid Stroke",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Dashed Stroke",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796018937219_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10"
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowRight",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Dashed Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "onBlend": false,
+      "stroke": [
+       [
+        "No Stroke",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Solid Stroke",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Dashed Stroke",
+        "true",
+        "0",
+        true
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796018937219_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10"
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowLeft",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Solid Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "onBlend": false,
+      "stroke": [
+       [
+        "No Stroke",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Solid Stroke",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Dashed Stroke",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796018937219_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10"
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowDown",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Dashed Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "onBlend": false,
+      "stroke": [
+       [
+        "No Stroke",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Solid Stroke",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Dashed Stroke",
+        "true",
+        "0",
+        true
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796018937219_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10"
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowUp",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Solid Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "onBlend": false,
+      "stroke": [
+       [
+        "No Stroke",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Solid Stroke",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Dashed Stroke",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796018937219_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10"
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "Stroke Color",
+       "Stroke Color",
+       null,
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "onBlend": false,
+      "stroke": [
+       [
+        "No Stroke",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Solid Stroke",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Dashed Stroke",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796018937219_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10"
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Solid Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "onBlend": false,
+      "stroke": [
+       [
+        "No Stroke",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Solid Stroke",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Dashed Stroke",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796018937219_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10"
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "R5": {
+   "session": {
+    "at": "2026-11-30T06:17:57.287Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "log": [
+     "added section 0 for Text",
+     "added Text yui_3_17_2_1_1796019466796_430",
+     "pressed Edit at 166,260",
+     "pressed Edit at 166,260"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "opened",
+     {
+      "focus": [
+       "DIV",
+       "dialog",
+       "DesignAnimationBackgroundStrok",
+       "Block Editor Form",
+       null,
+       null,
+       "0",
+       true,
+       null,
+       null,
+       null,
+       null,
+       ""
+      ],
+      "onBlend": false,
+      "stroke": [
+       [
+        "No Stroke",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Solid Stroke",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Dashed Stroke",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796019466796_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 1",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true,
+       "button",
+       "TabsField-1",
+       "0",
+       null,
+       ""
+      ],
+      "onBlend": false,
+      "stroke": [
+       [
+        "No Stroke",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Solid Stroke",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Dashed Stroke",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796019466796_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "onBlend": false,
+      "stroke": [
+       [
+        "No Stroke",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Solid Stroke",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Dashed Stroke",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796019466796_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 3",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "No Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "onBlend": false,
+      "stroke": [
+       [
+        "No Stroke",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Solid Stroke",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Dashed Stroke",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796019466796_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowRight",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Solid Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "onBlend": false,
+      "stroke": [
+       [
+        "No Stroke",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Solid Stroke",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Dashed Stroke",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796019466796_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10"
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowRight",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Dashed Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "onBlend": false,
+      "stroke": [
+       [
+        "No Stroke",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Solid Stroke",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Dashed Stroke",
+        "true",
+        "0",
+        true
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796019466796_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10"
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowLeft",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Solid Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "onBlend": false,
+      "stroke": [
+       [
+        "No Stroke",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Solid Stroke",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Dashed Stroke",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796019466796_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10"
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowDown",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Dashed Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "onBlend": false,
+      "stroke": [
+       [
+        "No Stroke",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Solid Stroke",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Dashed Stroke",
+        "true",
+        "0",
+        true
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796019466796_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10"
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowUp",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Solid Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "onBlend": false,
+      "stroke": [
+       [
+        "No Stroke",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Solid Stroke",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Dashed Stroke",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796019466796_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10"
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "Stroke Color",
+       "Stroke Color",
+       null,
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "onBlend": false,
+      "stroke": [
+       [
+        "No Stroke",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Solid Stroke",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Dashed Stroke",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796019466796_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10"
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Solid Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "onBlend": false,
+      "stroke": [
+       [
+        "No Stroke",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Solid Stroke",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Dashed Stroke",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796019466796_430",
+        "normal",
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10"
+       ]
+      ]
+     }
+    ]
+   ]
+  }
+ }
+}

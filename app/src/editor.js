@@ -19,6 +19,7 @@ import { linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-ki
 import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps } from './phone-order.js';
 import { codeLines, gutterWidth } from './code-look.js';
 import { tabArrows } from './tab-keys.js';
+import { strokeArrows } from './stroke-keys.js';
 import { blockKeyAction } from './block-keys.js';
 import { zKeyStep } from './z-keys.js';
 import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
@@ -2629,6 +2630,8 @@ blockPanel.addEventListener('click', (e) => {
 
 // The block panel's tab arrow keys: the rule and its reads are in tab-keys.js.
 tabArrows(blockPanel, '[data-btab]');
+// The Stroke choices are one Tab stop, moved by the arrow keys: stroke-keys.js.
+strokeArrows(blockPanel);
 // Drag the panel by its header (U13). Tabs and other controls in the header still click. The panel
 // holds the pointer: over the canvas iframe the moves would otherwise go to the iframe and the panel stop.
 blockPanel.addEventListener('pointerdown', (e) => {

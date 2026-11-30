@@ -744,6 +744,35 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   add('Blend Enter Text: Escape then closes the list and the panel, the focus where the oracle\'s is', w.panel && !g.panel && g.lists.length === 0 && wantGone.every((x) => x !== null && x === gone), JSON.stringify([g, gone, wantGone]));
   evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
+// A Text block panel's Stroke choices are one Tab stop moved by the arrow keys (CAP-T12STROKEKEYS.json; task-84bd9538b4ab47de).
+// A new Text block on a new section, a real press on Edit, real Tabs from the panel: the oracle's third reaches the picked choice
+// (No Stroke) and its fourth the Blend Mode toggle (R3, R4, R5; CAP-T12BLENDENTER R1 and R2). Then from the choice ArrowRight,
+// ArrowRight, ArrowLeft, ArrowDown, ArrowUp, Tab and Shift+Tab: which choice is picked and which has the focus after each, as in
+// R4 and R5; the block's top-left grid line stays.
+{
+  const SK = Object.values(JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12STROKEKEYS.json', import.meta.url))).runs);
+  const now = () => evalJs(S, `(() => { const a = document.activeElement, p = document.getElementById('block-panel'), r = [...p.querySelectorAll('[role=radio][data-dset="stroke"]')]; const b = fe.model.sections[1].blocks.at(-1); return JSON.stringify({ panel: !p.hidden && p.contains(a), stroke: r.map((x) => [x.getAttribute('aria-label'), x.getAttribute('aria-checked'), x.getAttribute('tabindex') ?? '0', x === a]), onBlend: !!a && a.matches('[data-blend-toggle]'), name: a ? (a.textContent || '').trim() || a.getAttribute('aria-label') : null, tag: a?.tagName ?? null, area: b?.layout.desktop.area.join('/') ?? null }); })()`);
+  const c = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); document.getElementById('site-frame').contentDocument.querySelectorAll('.page-section')[1].scrollIntoView(); await sleep(300); fe.select(s.id, b.id); await sleep(300); const r = document.querySelector('#block-toolbar [data-tb="edit"]').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+  mouse(S, 'move', c[0], c[1]); await pause(250); mouse(S, 'down', c[0], c[1], { buttons: 1 }); await pause(40); mouse(S, 'up', c[0], c[1]); await pause(1000);
+  const start = now(), tabs = [];
+  for (let t = 1; t <= 4; t++) { browser(S, 'press', 'Tab'); await pause(250); tabs.push(now()); }
+  const picked = (q) => q.stroke.filter((x) => x[1] === 'true').map((x) => x[0]), focused = (q) => q.stroke.filter((x) => x[3]).map((x) => x[0]);
+  const at = SK.map((run) => run.steps.findIndex(([n, q]) => q.focus?.[0] === 'INPUT' && q.focus?.[6] === '0' && n.startsWith('Tab ')));
+  const fourth = SK.filter((run) => run.steps.some(([n]) => n === 'Tab 4')).map((run) => Object.fromEntries(run.steps)['Tab 4'].onBlend);
+  // The oracle's choice is a radio input reached by the third Tab with the fourth on Blend Mode: ours the same by index.
+  add('Stroke Text: one Tab stop, on the picked choice', start.panel && at.length >= 3 && at.every((i, n) => SK[n].steps[i][0] === 'Tab 3') && fourth.length >= 1 && fourth.every(Boolean) && JSON.stringify(focused(tabs[2])) === '["No Stroke"]' && tabs[2].stroke.map((x) => x[2]).join() === '0,-1,-1' && tabs[3].onBlend, JSON.stringify([tabs.map((q) => [q.tag, q.name, focused(q)]), at, fourth]));
+  // The block's top-left grid line stays (a stroke makes a Text one row taller on the oracle as on ours, so the far lines move).
+  const corner = (area) => (area || '').split('/').slice(0, 2).join('/');
+  const corners = (q) => JSON.stringify((q.blocks?.[0]?.[2] || '').split('|').map((g) => corner(g.replace('grid-area:', '').trim())));
+  browser(S, 'press', 'Shift+Tab'); await pause(400);
+  const back = now(), seq = [];
+  for (const k of ['ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Tab', 'Shift+Tab']) { browser(S, 'press', k); await pause(700); const q = now(); seq.push([k, picked(q), focused(q), q.tag === 'BUTTON' && q.name === 'Stroke Color', corner(q.area) === corner(start.area)]); }
+  const label = (r) => (r[0].includes('Stroke') ? r[0] : null);
+  const want = SK.filter((run) => run.steps.some(([n]) => n === 'Shift+Tab')).map((run) => { const i = run.steps.findIndex(([n]) => n === 'Tab 3'); const c0 = corners(run.steps[i][1]); return run.steps.slice(i + 1).map(([n, q]) => [n, q.stroke.filter((x) => x[1] === 'true').map(label), q.stroke.filter((x) => x[3]).map(label), q.focus[0] === 'BUTTON' && q.focus[2] === 'Stroke Color', corners(q) === c0]); });
+  add('Stroke Text: the arrow keys pick and move the focus, Tab leaves', JSON.stringify(focused(back)) === '["No Stroke"]' && want.length >= 2 && want.every((w) => JSON.stringify(w) === JSON.stringify(seq)), JSON.stringify([seq, want]));
+  browser(S, 'press', 'Escape'); await pause(400);
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nBlock design: ${pass}/${total}`);
 process.exit(pass === total ? 0 : 1);

@@ -1,6 +1,6 @@
 {
-  "pass": 273,
-  "total": 273,
+  "pass": 275,
+  "total": 275,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -327,11 +327,11 @@
       "ok": true
     },
     {
-      "what": "Text Design, tabs alone: Tab, 16 stops",
+      "what": "Text Design, tabs alone: Tab, 14 stops",
       "ok": true
     },
     {
-      "what": "Text Design, tabs alone: Shift+Tab, 16 stops",
+      "what": "Text Design, tabs alone: Shift+Tab, 14 stops",
       "ok": true
     },
     {
@@ -1092,6 +1092,14 @@
     },
     {
       "what": "Blend Enter Text: Escape then closes the list and the panel, the focus where the oracle's is",
+      "ok": true
+    },
+    {
+      "what": "Stroke Text: one Tab stop, on the picked choice",
+      "ok": true
+    },
+    {
+      "what": "Stroke Text: the arrow keys pick and move the focus, Tab leaves",
       "ok": true
     }
   ]
