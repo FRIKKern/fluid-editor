@@ -69,8 +69,18 @@ export const dialogValue = (b, k) => b?.[k] ?? DIALOG_DEFAULTS[k];
 // An emptied box was not read on the oracle; one empty cell is our guess.
 const chartRows = (data) => (data.length ? data : [['']]);
 export const chartOf = (b) => ({ type: dialogValue(b, 'chartType'), flip: dialogValue(b, 'chartFlip'), title: dialogValue(b, 'chartTitle'), caption: dialogValue(b, 'chartCaption'), legend: dialogValue(b, 'chartLegend'), palette: dialogValue(b, 'chartPalette'), data: chartRows(dialogValue(b, 'chartData')) });
-export const chartCsv = (data) => data.map((r) => r.join(',')).join('\n');
-export const parseCsv = (text) => text.split(/\r?\n/).filter((l) => l.trim()).map((l) => l.split(',').map((c) => c.trim()));
+// Plain CSV quoting: a cell holding a comma, a quote or edge spaces is written in quotes with its quotes doubled, so Update reads it back whole.
+const csvCell = (c) => (/[",]|^\s|\s$/.test(c) ? `"${c.replaceAll('"', '""')}"` : c);
+export const chartCsv = (data) => data.map((r) => r.map(csvCell).join(',')).join('\n');
+const CSV_CELL = /\s*(?:"((?:[^"]|"")*)"\s*|([^,]*))(,|$)/y;
+const csvLine = (l) => {
+  const cells = [];
+  let m;
+  CSV_CELL.lastIndex = 0;
+  do { m = CSV_CELL.exec(l); cells.push(m[1] !== undefined ? m[1].replaceAll('""', '"') : m[2].trim()); } while (m[3] === ',');
+  return cells;
+};
+export const parseCsv = (text) => text.split(/\r?\n/).filter((l) => l.trim()).map(csvLine);
 
 export const DIALOGS = {
   Instagram: {
