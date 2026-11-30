@@ -472,8 +472,9 @@ function startGapDrag(e, row) {
   const { sid, bid } = sel, b = B(sid, bid), before = JSON.stringify(model);
   const g0 = b.gap ?? 20, p0 = row ? e.clientX : e.clientY;
   const move = (ev) => { b.gap = Math.max(0, g0 + Math.round(((row ? ev.clientX : ev.clientY) - p0) / 2)); renderSectionDom(sid); };
-  const up = () => { win.removeEventListener('pointermove', move); win.removeEventListener('pointerup', up); commit(before, `Gap set on ${bid}`); };
-  win.addEventListener('pointermove', move); win.addEventListener('pointerup', up);
+  const up = () => { for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) win.removeEventListener(t, f); commit(before, `Gap set on ${bid}`); };
+  try { doc.documentElement.setPointerCapture(e.pointerId); } catch {} // the handle is redrawn each move; a let-go off the canvas still ends it
+  win.addEventListener('pointermove', move); win.addEventListener('pointerup', up); win.addEventListener('pointercancel', up);
 }
 
 function drawSelection() {
@@ -7483,11 +7484,10 @@ chrome.addEventListener('pointerdown', (e) => {
     if (n !== s.rows[bp]) { s.rows[bp] = n; renderSectionDom(sid); placeChrome(); }
   };
   const up = () => {
-    window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+    for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) window.removeEventListener(t, f);
     commit(before, `Rows of ${sid}: ${s.rows[bp]}`);
   };
-  window.addEventListener('pointermove', move);
-  window.addEventListener('pointerup', up);
+  for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) window.addEventListener(t, f);
 });
 
 const styleMenu = $('button-style-menu');
