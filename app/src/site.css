@@ -714,9 +714,10 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .vp-bar { position: absolute; left: 10px; right: 10px; bottom: 8px; display: flex; align-items: center; gap: 8px; color: #fff; }
 .vp-seek { flex: 1; min-width: 0; height: 14px; margin: 0; accent-color: #fff; }
 .vp-volume { width: 70px; height: 14px; margin: 0; accent-color: #fff; }
-/* The controls hide while it plays, unless the pointer is over it (CAP-T7SETTINGS.json). */
-.is-playing .vp-play { display: none; }
-.is-playing:not(:hover) .vp-bar { opacity: 0; }
+/* The controls hide while it plays, unless the pointer is over it (CAP-T7SETTINGS.json). Pause stays
+   in the tab order and shows on keyboard focus; the bar stays while one of its controls has focus. */
+.is-playing .vp-play:not(:focus-visible) { opacity: 0; pointer-events: none; }
+.is-playing:not(:hover):not(:has(:focus-visible)) .vp-bar:not(:focus-within) { opacity: 0; }
 /* Settings: 164 wide with one row, 160 with the list, rows of 32.4, 12 above the bar (CAP-T7SETTINGS.json). */
 .vp-menu { position: absolute; right: 10px; bottom: 44px; box-sizing: border-box; width: 164px; padding: 8px 0; border-radius: 4px; background: rgba(255, 255, 255, .95); color: #1c1c1c; font-size: 13px; }
 .vp-menu:has(.vp-speeds:not([hidden])) { width: 160px; }
