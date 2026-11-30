@@ -4,12 +4,14 @@
 // section below another, a real press at the block's corner or side, as the oracle's was, so a one-row block's overlapping handles
 // decide the same. Rows are compared from the block's start, as the oracle's section sometimes had others above. Writes parity/x6-check.json.
 // Usage: FLUID_SURFACE=cdp:<port> npm run x6-check [-- CAP-A,CAP-B] (a comma list replays only those findings and writes no result).
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, drag, browser, mouse } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const FILES = (process.argv[2] ? process.argv[2].split(',') : ['CAP-X6PULLS', 'CAP-X6AGAIN', 'CAP-X6ONEROW', 'CAP-X6STEPS', 'CAP-X6FLOORS', 'CAP-X6FLOORSPHONE', 'CAP-X6PHONEFLOORS', 'CAP-68PULL', 'CAP-X6SUMMARYPHONE', 'CAP-X6DESKROWS', 'CAP-X6PHONEROWS', 'CAP-X6FARSETTLE', 'CAP-X6SUMMARYWALK', 'CAP-X6SUMMARYFAR', 'CAP-X6SUMMARYFAR2']);
+const missing = FILES.filter((f) => !existsSync(new URL(`../parity/findings/${f}.json`, import.meta.url)));
+if (missing.length) { console.error(`x6-check: no finding ${missing.join(', ')} in parity/findings`); process.exit(2); }
 ensureVisible(S);
 viewport(S, 1600, 1000);
 goto(S, `${BASE}/index.html`); await pause(1500);

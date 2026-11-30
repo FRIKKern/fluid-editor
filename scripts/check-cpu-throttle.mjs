@@ -99,5 +99,5 @@ try {
 } finally {
   for (const stop of stops) stop();
 }
-out(`CPU throttle cases: ${pass} of ${total} pass`);
-process.exit(pass === total ? 0 : 1);
+out(`CPU throttle cases: ${pass} of ${total} pass (holds 18)`);
+process.exit(pass === total && total === 18 ? 0 : 1);

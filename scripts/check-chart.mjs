@@ -23,8 +23,9 @@ if (isMainThread) {
   let fails = 0, total = 0;
   const lines = [];
   const is = (what, ok) => { total++; if (!ok) { fails++; lines.push(`chart DIFF ${what}`); } };
+  // A Chart block is a shape with standin 'chart', as the editor adds it (editor.js STANDIN_TYPES); type 'chart' renders no chart.
   const base = demoModel().sections[0], layout = base.blocks[0].layout;
-  const render = (block) => renderSection({ ...base, blocks: [{ id: 'c', layout, type: 'chart', ...block }] }, { sections: [] });
+  const render = (block) => renderSection({ ...base, blocks: [{ id: 'c', layout, type: 'shape', standin: 'chart', label: 'Chart', ...block }] }, { sections: [] });
 
   // A Line Chart's ticks run from at or under the lowest value to at or over the highest, in at most 7 even steps.
   for (const [lo, hi] of [[30, 120], [3, 12], [150, 250]]) {
@@ -45,6 +46,13 @@ if (isMainThread) {
     const items = [...html.matchAll(/<li><span style="background-color:([^"]*)"><\/span>([^<]*)<\/li>/g)].map((m) => [m[1], m[2]]);
     is(`Pie legend with Flip ${flip ? 'on' : 'off'} names ${rows.join(', ')} (${items.map((i) => i[1]).join(', ')})`, items.length === rows.length && items.every(([, t], n) => t === rows[n]));
     is(`Pie legend with Flip ${flip ? 'on' : 'off'} is in the slice colours`, items.length > 0 && items.every(([c], n) => c === pal[n % pal.length]));
+  }
+
+  // A Pie whose only row above 0 is A draws A's whole disc in the first colour; rows of 0 or below draw no slice.
+  for (const data of [[['', 'v'], ['A', '5'], ['B', '0']], [['', 'v'], ['A', '5'], ['B', '-3']]]) {
+    const svg = render({ chartType: 'Pie Chart', chartData: data }).match(/<svg[^>]*>(.*?)<\/svg>/s)?.[1] ?? '';
+    const marks = [...svg.matchAll(/<(circle|path) [^>]*fill="([^"]*)"/g)];
+    is(`Pie ${JSON.stringify(data.slice(1))} draws one disc in ${pal[0]} (${marks.map((m) => `${m[1]} ${m[2]}`).join(', ')})`, marks.length === 1 && marks[0][1] === 'circle' && marks[0][2] === pal[0]);
   }
 
   // An emptied Import/Export box stores no rows; the Chart still renders.

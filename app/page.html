@@ -21,12 +21,14 @@ import { siteStylesHead } from './src/site-style-packs.js';
 import { MARQUEE_SCRIPT } from './src/marquee.js';
 import { LIGHTBOX_SCRIPT } from './src/lightbox.js';
 import { bindPhonePrefix } from './src/form-fields.js';
-import { KEY } from './src/model-key.js';
+import { keyFor } from './src/model-key.js';
 import { rowOn, bindTriggers, startPageMotion } from './src/animations.js';
 // ?page=home renders another imported trial-site page (app/src/pages/home.js).
 const slug = new URLSearchParams(location.search).get('page');
 // ?saved renders the model the editor last saved in this browser (Exit opens it).
-const saved = (() => { if (!new URLSearchParams(location.search).has('saved')) return null; try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } })();
+// Each page has its own save (keyFor), so ?page=about&saved shows the About page's.
+const keep = new URLSearchParams(location.search).has('saved');
+const saved = (() => { if (!keep || !keyFor(slug)) return null; try { return JSON.parse(localStorage.getItem(keyFor(slug))); } catch { return null; } })();
 // Only a bare page name is imported; an unknown or odd slug renders the demo with one warning.
 const pageModel = async (name) => {
   try {
@@ -47,9 +49,12 @@ document.getElementById('page').insertAdjacentHTML('afterend', renderFooter(mode
 const PAGES = new Set(['home', 'services', 'about', 'contact']); // the files in app/src/pages
 // A form's After Submit redirect is its data-redirect, which its submit reads, so it follows too.
 for (const [el, attr] of [...document.querySelectorAll('a[href^="/"]')].map((a) => [a, 'href']).concat([...document.querySelectorAll('form[data-redirect^="/"]')].map((f) => [f, 'data-redirect']))) {
-  const m = /^\/([a-z0-9-]*)\/?(?=[?#]|$)/.exec(el.getAttribute(attr));
+  const v = el.getAttribute(attr);
+  const m = /^\/([a-z0-9-]*)\/?(?=[?#]|$)/.exec(v);
   const name = m && (m[1] || 'home');
-  if (name && PAGES.has(name)) el.setAttribute(attr, `page.html?page=${name}`);
+  // The rest of the link stays: /about#team opens that section, a ?query joins with &.
+  // Opened with &saved, the link keeps it: that page shows its own save too.
+  if (name && PAGES.has(name)) el.setAttribute(attr, `page.html?page=${name}${keep ? '&saved' : ''}${v.slice(m[0].length).replace(/^\?/, '&')}`);
 }
 // innerHTML leaves a code or embed block's scripts inert: each is made again so it runs, in order.
 for (const old of document.querySelectorAll('#page script, #footer-sections script')) {
@@ -70,7 +75,9 @@ bindPhonePrefix(document); // a phone field's +code follows its country
 // Block animations play here as they do in Preview: Loop, On Appear, On Scroll, Follow, On Hover, On Press.
 const phone = matchMedia('(max-width: 767px)');
 const rowsOf = (id) => { for (const sec of model.sections || []) { const b = (sec.blocks || []).find((x) => x.id === id); if (b) return b.animations && b.animations.map((a) => rowOn(a, phone.matches ? 'mobile' : 'desktop')); } return null; };
-bindTriggers(document, rowsOf, () => true);
+// Hover and Press rest too while the visitor asks for less motion.
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+bindTriggers(document, rowsOf, () => !calm.matches);
 startPageMotion(document, rowsOf, { calm: true }); // honours prefers-reduced-motion
 // Crossing 767 px plays that view's rows: the motion starts over (stopping the old one first).
 phone.addEventListener('change', () => startPageMotion(document, rowsOf, { calm: true }));

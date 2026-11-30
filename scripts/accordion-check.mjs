@@ -242,6 +242,15 @@ mouse(S, 'move', sp[0], sp[1]); await pause(60); mouse(S, 'down', sp[0], sp[1], 
 const pA = [descOf(), Q(`return JSON.stringify(blocks().find((b) => b !== acc()).items ?? null);`)];
 Q(`fe.undo(); await sleep(400); return 'true';`); const pB = descOf();
 add('Typed, then a press on the Shape: the Accordion keeps it, one undo step', pA[0] === DESC && pA[1] === null && pB === DEF, JSON.stringify([pA, pB]));
+// A long title typed on the phone refits with the field still focused, as a typed description does (inferred from
+// CAP-T12ACCDESC.json; the title's typing is not read), to CAP-ACCPHONE7.json's long title; one undo takes the whole typing.
+const titleOf = () => Q(`return JSON.stringify(acc().items[0].title);`);
+const typeTitle = () => Q(`const t = panel.querySelector('[data-content="accTitle"]'); t.focus(); for (const v of ['${LONG.slice(0, 40)}', '${LONG}']) { t.value = v; t.dispatchEvent(new Event('input', { bubbles: true })); await sleep(250); } await sleep(200); return JSON.stringify(document.activeElement === t);`);
+await start('mobile'); await openPanel(); await pressAcc('open:0');
+const tStart = [stack(), titleOf()], tKept = typeTitle();
+add('A typed title, still focused', stack() === pair(P7['long title']) && tKept === true, `${stack()} ${tKept}`);
+Q(`fe.undo(); await sleep(400); document.activeElement?.blur(); await sleep(400); return 'true';`);
+add('A typed title is one undo step', JSON.stringify([stack(), titleOf()]) === JSON.stringify(tStart), JSON.stringify([stack(), titleOf(), tStart]));
 // The toolbar.
 await start('desktop', true); await pick();
 add('Desktop bar and spacing', ours() === theirs(BAR['desktop bar'], 90), ours());

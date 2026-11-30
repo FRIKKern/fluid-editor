@@ -198,7 +198,11 @@ function effectPage(doc, makeGl) {
   };
   const frame = () => {
     if (!live.size) { running = false; return; }
-    const time = (W.performance.now() - start) / 1000, dpr = Math.min(W.devicePixelRatio || 1, 2);
+    // Reduced motion holds every effect at its first frame on a published page and in Preview; the editor canvas keeps
+    // moving, as marquee.js does. Inferred, not read on the oracle.
+    const editing = !!W.frameElement && !doc.body.classList.contains('is-preview');
+    const still = !editing && W.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const time = still ? 0 : (W.performance.now() - start) / 1000, dpr = Math.min(W.devicePixelRatio || 1, 2);
     for (const [box, s] of live) {
       if (!s.ready) continue;
       const q = box.getBoundingClientRect();

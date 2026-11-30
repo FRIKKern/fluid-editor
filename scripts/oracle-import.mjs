@@ -13,6 +13,15 @@ import { designOf } from './lib/design-read.mjs';
 import { HOST, DEMO } from './lib/oracle-site.mjs';
 
 const args = process.argv.slice(2);
+// Every flag takes a value. An unknown or valueless flag, or a slug that is not a plain name
+// (it becomes a file name below), refuses before anything is read or written.
+const FLAGS = ['--surface', '--slug', '--title', '--path'];
+const refuse = (why) => { console.error(`oracle-import refused, nothing ran: ${why}`); process.exit(2); };
+for (let i = 0; i < args.length; i += 2) {
+  if (!FLAGS.includes(args[i])) refuse(`unknown argument ${args[i]} (flags: ${FLAGS.join(', ')})`);
+  if (args[i + 1] === undefined || args[i + 1].startsWith('--')) refuse(`${args[i]} needs a value`);
+}
+if (args.includes('--slug') && !/^[a-z0-9-]+$/.test(args[args.indexOf('--slug') + 1])) refuse('--slug must match /^[a-z0-9-]+$/');
 const surface = args.includes('--surface') ? args[args.indexOf('--surface') + 1] : process.env.ORACLE_SURFACE;
 // Refs change between sessions (scripts/surfaces.mjs): a default could drive whatever tab holds it now.
 if (!surface) { console.error('oracle-import refused, nothing ran: set ORACLE_SURFACE (eval "$(node scripts/surfaces.mjs)") or pass --surface.'); process.exit(2); }

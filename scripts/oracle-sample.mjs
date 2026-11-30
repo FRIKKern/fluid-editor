@@ -13,7 +13,16 @@ import { tabsJs } from './lib/panel-rows.mjs';
 import { hasName, noRows, onNoList, reachesOut, WIDE_NOTE } from './lib/press-names.mjs';
 import { controlsJs, lookJs, lookDiff, change, findAt, findValue, readTwice, REFUSE } from './lib/sample-look.mjs';
 
-if (process.argv.includes('--round2') && process.argv.includes('--round3')) { console.error('oracle-sample: name one round, --round2 or --round3'); process.exit(2); }
+// Arguments first: a typo such as `--round 2` would run round one and write its reads over SAMPLE-ROWS.json.
+const refuse = (why) => { console.error(`oracle-sample refused, nothing ran: ${why}`); process.exit(2); };
+for (let i = 2; i < process.argv.length; i++) {
+  const a = process.argv[i];
+  if (a === '--round2' || a === '--round3') continue;
+  if (a !== '--page') refuse(`unknown argument ${a}; known: --page <title>, --round2, --round3`);
+  const v = process.argv[++i];
+  if (!v || v.startsWith('--')) refuse('--page needs a page title');
+}
+if (process.argv.includes('--round2') && process.argv.includes('--round3')) refuse('name one round, --round2 or --round3');
 const S = process.env.ORACLE_SURFACE;
 if (!S?.startsWith('cdp:')) { console.error('oracle-sample: set ORACLE_SURFACE=cdp:<port>'); process.exit(2); }
 const args = process.argv.slice(2), i0 = args.indexOf('--page'), PAGE = i0 < 0 ? 'Gestures Probe' : args[i0 + 1];

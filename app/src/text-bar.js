@@ -6,6 +6,7 @@
 // (docs/decisions/0005). Link opens the link editor (E7);
 // Text Color opens the palette, Text Highlight applies at once.
 import { STYLES, TEXT_COLORS } from './text-format.js';
+import { mapAria, hueAria } from './color-math.js';
 
 const svg = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const I = {
@@ -50,7 +51,7 @@ export function messageBarHtml(style, open, on = {}, linkOff = false) {
   const items = [
     `<button type="button" class="tx-btn" aria-label="Squarespace AI" title="Squarespace AI (out of scope)" data-unbuilt disabled>${svg(I.ai)}</button>`,
     sep,
-    `<button type="button" class="tx-style" style="width:${STYLE_WIDTHS[style] || 121}px" data-fmt="style-menu" aria-label="Text Style" aria-expanded="${open === 'style'}">${styleLabel}${svg(I.chevron)}</button>`,
+    `<button type="button" class="tx-style" style="width:${STYLE_WIDTHS[style] || 121}px" data-fmt="style-menu" aria-label="Text Style" aria-haspopup="menu" aria-expanded="${open === 'style'}">${styleLabel}${svg(I.chevron)}</button>`,
     sep,
     mark('bold', 'Bold'), mark('italic', 'Italic'), mark('underline', 'Underline'),
     `<button type="button" class="tx-btn${on.link ? ' is-on' : ''}${linkOff ? ' is-faded' : ''}" data-fmt="link" aria-label="Link" title="Link"${linkOff ? ' aria-disabled="true"' : ''}>${svg(I.link)}</button>`,
@@ -66,11 +67,11 @@ export function textBarHtml(style, open, color = null, custom = null, checked = 
   const items = [
     `<button type="button" class="tx-btn" aria-label="Squarespace AI" title="Squarespace AI (out of scope)" data-unbuilt disabled>${svg(I.ai)}</button>`,
     sep,
-    `<button type="button" class="tx-style" data-fmt="style-menu" aria-label="Text Style" aria-expanded="${open === 'style'}">${styleLabel}${svg(I.chevron)}</button>`,
+    `<button type="button" class="tx-style" data-fmt="style-menu" aria-label="Text Style" aria-haspopup="menu" aria-expanded="${open === 'style'}">${styleLabel}${svg(I.chevron)}</button>`,
     sep,
-    btn('bold', 'Bold', { checked: checked.bold }), btn('italic', 'Italic', { checked: checked.italic }), `<button type="button" class="tx-btn" data-fmt="color-menu" aria-label="Text Color" title="Text Color" aria-expanded="${open === 'color'}">${svg(I.color)}</button>`, btn('scaled', 'Scaled Text', { checked: checked.scaled }), btn('highlight', 'Text Highlight'), btn('link', 'Link'),
+    btn('bold', 'Bold', { checked: checked.bold }), btn('italic', 'Italic', { checked: checked.italic }), `<button type="button" class="tx-btn" data-fmt="color-menu" aria-label="Text Color" title="Text Color" aria-haspopup="dialog" aria-expanded="${open === 'color'}">${svg(I.color)}</button>`, btn('scaled', 'Scaled Text', { checked: checked.scaled }), btn('highlight', 'Text Highlight'), btn('link', 'Link'),
     sep,
-    `<button type="button" class="tx-btn" data-fmt="align-menu" aria-label="Text Alignment" aria-expanded="${open === 'align'}">${svg(I['align:left'])}</button>`,
+    `<button type="button" class="tx-btn" data-fmt="align-menu" aria-label="Text Alignment" aria-haspopup="menu" aria-expanded="${open === 'align'}">${svg(I['align:left'])}</button>`,
     sep,
     btn('quote', 'Quote', { checked: checked.quote }), btn('bullet', 'Bullet List', { checked: checked.bullet }), btn('numbered', 'Numbered List', { checked: checked.numbered }),
     sep,
@@ -87,7 +88,7 @@ export function textBarHtml(style, open, color = null, custom = null, checked = 
   // an Alpha field that changes nothing (`custom` holds the tab's color, null for Palette).
   const tab = (label, on) => `<button type="button" role="tab" class="tx-ctab${on ? ' is-on' : ''}" aria-selected="${on}" data-ctab="${label}">${label}</button>`;
   const palette = `<div class="tx-swatches">${TEXT_COLORS.map(([l, k, rgb]) => `<label class="tx-swatch"><span style="background:${rgb}"></span><input type="checkbox" aria-label="${l}" data-fmt="color" data-v="${k}" ${color === k ? 'checked' : ''}></label>`).join('')}</div>`;
-  const customTab = custom && `<div class="tx-cmap"><i class="tx-cthumb" role="slider" aria-label="Color Map"></i></div><div class="tx-chue"><i class="tx-cthumb" role="slider" aria-label="Hue slider"></i></div><div class="tx-cfields"><input type="text" aria-label="Hex" spellcheck="false" value="${custom.hex}"><input type="text" aria-label="Alpha" value="100%"></div>`;
+  const customTab = custom && `<div class="tx-cmap"><i class="tx-cthumb" role="slider" aria-label="Color Map" ${mapAria(custom.s ?? 0, custom.v ?? 0)}></i></div><div class="tx-chue"><i class="tx-cthumb" role="slider" aria-label="Hue slider" ${hueAria(custom.h ?? 0)}></i></div><div class="tx-cfields"><input type="text" aria-label="Hex" spellcheck="false" value="${custom.hex}"><input type="text" aria-label="Alpha" value="100%"></div>`;
   const colorMenu = open === 'color' ? `<div class="tx-pop tx-colors${custom ? ' is-custom' : ''}" role="dialog" aria-label="Text Color"><div class="tx-ctabs" role="tablist">${tab('Palette', !custom)}${tab('Custom', !!custom)}</div>${custom ? customTab : palette}</div>` : '';
   return `<div class="tx-row">${items}</div>${styleMenu}${alignMenu}${colorMenu}`;
 }

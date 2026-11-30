@@ -21,10 +21,10 @@ export function blockMenuKeys({ menu, sub, openSub }) {
   };
   const onKey = (m) => (e) => {
     const it = e.target.closest?.('[role="menuitem"]');
-    if (e.key === 'Escape') { menu.hidden = true; sub.hidden = true; giveBack(); }
+    if (e.key === 'Escape') { menu.hidden = true; sub.hidden = true; menu.querySelector('.is-sub')?.setAttribute('aria-expanded', 'false'); giveBack(); }
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') step(m, e.key === 'ArrowDown' ? 1 : -1);
     else if (e.key === 'ArrowRight' && m === menu && it && openSub(it)) items(sub)[0]?.focus();
-    else if (e.key === 'ArrowLeft' && m === sub) { sub.hidden = true; menu.querySelector('.is-sub')?.focus(); }
+    else if (e.key === 'ArrowLeft' && m === sub) { sub.hidden = true; const row = menu.querySelector('.is-sub'); row?.setAttribute('aria-expanded', 'false'); row?.focus(); }
     else return;
     e.preventDefault(); e.stopPropagation();
   };

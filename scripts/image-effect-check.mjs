@@ -174,4 +174,4 @@ add('The page draws it, the picture hidden', page && page.w > 0 && page.a === 25
 
 writeFileSync(new URL('../parity/image-effect-check.json', import.meta.url), `${JSON.stringify({ check: 'Image Effect', pass, total, results }, null, 1)}\n`);
 console.log(`Image effect: ${pass} of ${total} checks match`);
-process.exit(pass === total ? 0 : 1);
+process.exit(total && pass === total ? 0 : 1);

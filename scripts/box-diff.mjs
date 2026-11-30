@@ -5,7 +5,7 @@
 // One page, our CSS swapped in for each captured section (no other change):
 //                node scripts/box-diff.mjs --oracle <url> --swap
 // The oracle in the editor's preview instead of a URL:  --oracle-frame <surface> [--oracle-path /about]
-// Options: --surface surface:45 (default FLUID_SURFACE) --widths 375,767,768,1280,1920 --tolerance 1
+// Options: --surface <surface> (else FLUID_SURFACE; one is required) --widths 375,767,768,1280,1920 --tolerance 1
 //          --no-sections  --report <name> (parity/<name>.json)  --fault (break our CSS on purpose)
 import { readFileSync, writeFileSync } from 'node:fs';
 import { browser, evalJs, waitFor, goto, viewport, resetViewport, pause, requireSameEngine, engine } from './lib/cmux.mjs';
@@ -18,7 +18,20 @@ const arg = (n, d) => {
   const i = args.indexOf(`--${n}`);
   return i >= 0 ? args[i + 1] : d;
 };
-const surface = arg('surface', process.env.FLUID_SURFACE || 'surface:59');
+// Checked before any browser call: a misspelt flag (--repot x) was skipped and the run wrote over gate-b.json,
+// --report with no value wrote parity/undefined.json, and with no FLUID_SURFACE it drove an old fixed surface.
+const stop = (why) => { console.error(`box-diff refused, nothing ran: ${why}`); process.exit(2); };
+const VALUED = ['--surface', '--oracle', '--ours', '--oracle-frame', '--oracle-path', '--report', '--widths', '--tolerance'];
+const FLAGS = ['--swap', '--fault', '--no-sections'];
+const stray = args.filter((a, i) => !VALUED.includes(a) && !FLAGS.includes(a) && !VALUED.includes(args[i - 1]));
+if (stray.length) stop(`unknown flag ${stray.join(', ')}; known: ${[...VALUED, ...FLAGS].join(', ')}`);
+// --widths and --tolerance give their own reason below.
+for (const f of VALUED.slice(0, 6)) {
+  const i = args.indexOf(f);
+  if (i >= 0 && (!args[i + 1] || args[i + 1].startsWith('--'))) stop(`${f} needs a value`);
+}
+const surface = arg('surface', process.env.FLUID_SURFACE);
+if (!surface) stop('set FLUID_SURFACE (eval "$(node scripts/surfaces.mjs)") or pass --surface.');
 const oracle = arg('oracle');
 const ours = arg('ours');
 const swap = args.includes('--swap');
@@ -29,8 +42,18 @@ const oracleFrame = arg('oracle-frame');
 if (oracleFrame) requireSameEngine(surface, 'Gate B (box-diff)', oracleFrame);
 // --fault breaks our CSS on purpose (desktop rows 0.0215 to 0.03) to prove the gate can fail.
 const fault = args.includes('--fault');
-const widths = arg('widths', '375,767,768,1280,1920').split(',').map(Number);
-const tol = Number(arg('tolerance', '1'));
+// A bad value would be NaN: no box is ever more than NaN off, so every block would pass. Refuse it.
+const refuse = (name, raw, want) => {
+  console.error(`--${name} needs ${want}, got ${raw === undefined ? 'nothing' : JSON.stringify(raw)}`);
+  process.exit(2);
+};
+const num = (s) => (typeof s === 'string' && s.trim() !== '' ? Number(s) : NaN);
+const rawWidths = arg('widths', '375,767,768,1280,1920');
+const widths = typeof rawWidths === 'string' ? rawWidths.split(',').map(num) : [NaN];
+if (!widths.every((w) => Number.isFinite(w) && w > 0)) refuse('widths', rawWidths, 'a comma list of widths above 0');
+const rawTol = arg('tolerance', '1');
+const tol = num(rawTol);
+if (!(Number.isFinite(tol) && tol >= 0)) refuse('tolerance', rawTol, 'a number of pixels, 0 or more');
 if ((!oracle && !oracleFrame) || (!ours && !swap)) throw new Error('need --oracle <url> or --oracle-frame <surface>, and either --ours <url> or --swap');
 
 const MEASURE = `(async () => {
@@ -141,6 +164,11 @@ async function measureFrame(width) {
 
 if (ensureVisible(surface)) console.log(`${surface} was hidden; moved it to its own pane`);
 const map = swap ? swapCss() : null;
+// With nothing to swap in, both measures read the oracle's own CSS and every block passes. Refuse it.
+if (map && !Object.keys(map).length) {
+  console.error(`box-diff --swap: no section swapped: no fixture in fixtures/index.json is from ${new URL(oracle).host}`);
+  process.exit(1);
+}
 const report = { gate: 'B', engine: engine(surface), oracle: oracle || `editor preview on ${oracleFrame.startsWith('cdp:') ? 'headless Chrome' : oracleFrame}`, ours: ours || 'swap: same page with our CSS', tolerance: tol, widths: [], pass: 0, total: 0 };
 for (const w of widths) {
   const a = oracleFrame ? await measureFrame(w) : await measure(oracle, w);
@@ -156,6 +184,8 @@ for (const w of widths) {
   // A block only ours draws is a miss too, and a width where the oracle measured nothing has nothing to pass.
   for (const key of Object.keys(b.boxes)) if (!(key in a.boxes)) { n++; fails.push({ block: key, reason: 'only on ours' }); }
   if (!Object.keys(a.boxes).length) { n++; fails.push({ block: '(none)', reason: 'no blocks measured on the oracle at this width' }); }
+  // --swap with no section swapped measures the oracle against itself: a skip-pass, so a fail.
+  if (map && !b.swapped) { n++; fails.push({ block: '(none)', reason: 'no section swapped' }); }
   report.widths.push({ width: w, blocks: n, pass: n - fails.length, swappedSections: b.swapped, fails });
   report.pass += n - fails.length;
   report.total += n;

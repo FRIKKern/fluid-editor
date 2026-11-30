@@ -3,16 +3,12 @@
 // read: which block (by z), its desktop and phone area, in order, the section's rows where read, and that the
 // phone draws those rows. Usage: npm run neworder-check runs a sample in under 2 min and lists every named miss;
 // -- --full replays every read, about 25 min, and writes parity/neworder-check.json; npm run textpush-check runs --text.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, mouse, drag, browser, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { STUB_JS } from './lib/clip-guard.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
-viewport(S, 1600, 1000);
-goto(S, `${BASE}/index.html`);
-await pause(1200);
-
 // Named misses, with no rule read yet.
 // A section's first phone edit keeps the page order (CAP-A2PHONEEDIT), which a sort by phone row can't see.
 // A same-z pair over each other on desktop: the page order shows which one paints on top (CAP-A2SAMEZ).
@@ -25,6 +21,11 @@ const TEXT = process.argv[2] === '--text', FULL = process.argv[2] === '--full';
 const SAMPLE = { 'CAP-NEWORDER3': [1], 'CAP-A2SAMEZ': [0], 'CAP-NEWORDER7': [3], 'CAP-DESKMOVE5': [6], 'CAP-TURNTEST4': [3], 'CAP-CYCLE4': [1], 'CAP-A2EDITS': [3, 9], 'CAP-A2ROUND2': [10], 'CAP-A2DELETE': [1], 'CAP-A2STOPNEW': [3], 'CAP-A2TYPED3': [4], 'CAP-A2TYPEDNEW': [0], 'CAP-LONGDRAG': [0], 'CAP-98SPLIT': [0], 'CAP-TEXTPUSH5': [1, 15], 'CAP-TEXTPUSH7': [2, 9] };
 const ONLY = TEXT ? ['CAP-TEXTPUSH', 'CAP-TEXTPUSH2', 'CAP-TEXTPUSH3', 'CAP-TEXTPUSH4', 'CAP-TEXTPUSH5', 'CAP-TEXTPUSH6', 'CAP-TEXTPUSH7', 'CAP-TEXTSECOND'] : process.argv[2] && !FULL ? process.argv[2].split(',') : null;
 const FILES = ONLY ?? (FULL ? ['CAP-NEWORDER', 'CAP-NEWORDER2', 'CAP-NEWORDER3', 'CAP-NEWORDER4', 'CAP-NEWORDER5', 'CAP-NEWORDER6', 'CAP-DESKMOVE', 'CAP-DESKMOVE2', 'CAP-DESKMOVE3', 'CAP-DESKMOVE4', 'CAP-DESKMOVE5', 'CAP-DESKMOVE6', 'CAP-DESKMOVE7', 'CAP-DESKMOVE8', 'CAP-DESKMOVE9', 'CAP-ORDER', 'CAP-TURNTEST', 'CAP-TURNTEST2', 'CAP-CYCLE', 'CAP-CYCLE2', 'CAP-CYCLE3', 'CAP-TURNTEST3', 'CAP-CYCLE4', 'CAP-NEWORDER7', 'CAP-TURNTEST4', 'CAP-A2EDITS', 'CAP-A2EDITS2', 'CAP-A2ROUND1', 'CAP-A2ROUND2', 'CAP-A2DELETE', 'CAP-A2STOPNEW', 'CAP-A2TYPED3', 'CAP-A2TYPEDNEW', 'CAP-A2FRESH', 'CAP-A2SHRINKWHY', 'CAP-A2SHRINKWHY2', 'CAP-A2SHRINKB', 'CAP-A2SHRINKB2', 'CAP-A2SHRINKB1', 'CAP-A2PHONEEDIT', 'CAP-A2SECONDEDIT', 'CAP-A2RESIZEAHEAD', 'CAP-A2SAMEZ', 'CAP-TEXTSHRINK', 'CAP-LONGDRAG', 'CAP-98', 'CAP-98-AGAIN', 'CAP-98SPLIT'] : Object.keys(SAMPLE));
+const missing = FILES.filter((f) => !existsSync(new URL(`../parity/findings/${f}.json`, import.meta.url)));
+if (missing.length) { console.error(`neworder-check: no finding ${missing.join(', ')} in parity/findings`); process.exit(2); }
+viewport(S, 1600, 1000);
+goto(S, `${BASE}/index.html`);
+await pause(1200);
 let quiet = false; // nothing selected since the last Escape, so another one is a wasted call
 // After typing, the first Escape only closes the editor, so the next one counts too.
 let loud = 0;

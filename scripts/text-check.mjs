@@ -1,9 +1,11 @@
 // E4: apply each text toolbar action in our editor to the first word of the paragraph the
 // oracle probe used (demo section 2, block 2) and compare the HTML with
 // parity/findings/TEXTOPS.json, and the five palette colors and the highlight with
-// parity/findings/TEXTCOLOR.json. Writes parity/text-check.json.
-// Usage: npm run text-check (dev server on 5178, FLUID_SURFACE a visible tab), under 2 min.
-// npm run text-check -- --full also replays every CAP-E4 file with real keys, about 7 min.
+// parity/findings/TEXTCOLOR.json.
+// Usage: npm run text-check (dev server on 5178, FLUID_SURFACE a visible tab), under 2 min; writes nothing.
+// npm run text-check -- --full also replays every CAP-E4 file with real keys, about 7 min, and writes parity/text-check.json.
+// Exit 0: every action matches. 1: a diff, or no cases ran. 2: all that ran match but some cases could not run
+// (timing off, not a pass or a fail), or an unknown argument was refused.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, waitFor, cdp, browser, mouse, drag, cleanStart } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
@@ -12,6 +14,9 @@ import { takesText } from './oracle/takes-text.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const FULL = process.argv.includes('--full');
+// Any other argument is refused before the browser is used: a misspelt --full would run the short way, write nothing and exit 0.
+const stray = process.argv.slice(2).find((a) => a !== '--full');
+if (stray !== undefined) { console.error(`text-check refused, nothing ran: unknown argument ${stray}; it takes only --full`); process.exit(2); }
 // A clean editor as soon as it has booted: its stored page gone.
 const fresh = () => { goto(S, `${BASE}/index.html?replay`); waitFor(S, 'window.fe'); evalJs(S, `(() => { localStorage.clear(); return 'true'; })()`); goto(S, `${BASE}/index.html`); waitFor(S, 'window.fe'); };
 const F = JSON.parse(readFileSync(new URL('../parity/findings/TEXTOPS.json', import.meta.url)));
