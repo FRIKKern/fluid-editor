@@ -2976,7 +2976,12 @@ blockPanel.addEventListener('pointerdown', (e) => {
   let xy = at(e);
   showFocal(ring, xy);
   const move = (ev) => { xy = at(ev); showFocal(ring, xy); };
-  const up = () => { fr.removeEventListener('pointermove', move); fr.removeEventListener('pointerup', up); fr.removeEventListener('pointercancel', up); writeFocal(before, xy); ring.focus(); };
+  const up = (ev) => {
+    fr.removeEventListener('pointermove', move); fr.removeEventListener('pointerup', up); fr.removeEventListener('pointercancel', up);
+    // A cancelled drag puts the point back where it was, with no undo step.
+    if (ev.type === 'pointercancel') showFocal(ring, B(sel.sid, sel.bid).focal || [0.5, 0.5]); else writeFocal(before, xy);
+    ring.focus();
+  };
   // Captured: the pointer may cross the canvas, which is another document.
   fr.setPointerCapture(e.pointerId);
   fr.addEventListener('pointermove', move);
@@ -7239,7 +7244,12 @@ function colorDrag(e, apply) {
   e.preventDefault();
   const before = JSON.stringify(model), r = e.target.closest('[data-cmap],[data-chue],[data-calpha]').getBoundingClientRect();
   const run = (ev) => { apply(Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height)), ev.clientX - r.left, r); applySiteStyles(); };
-  const up = () => { window.removeEventListener('pointermove', run); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); commit(before, 'Site Styles: color'); renderAll(); fitHeader(); };
+  const up = (ev) => {
+    window.removeEventListener('pointermove', run); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+    // A cancelled drag puts the color back, with no undo step.
+    if (ev.type === 'pointercancel') model = JSON.parse(before); else commit(before, 'Site Styles: color');
+    renderAll(); fitHeader();
+  };
   window.addEventListener('pointermove', run);
   window.addEventListener('pointerup', up);
   window.addEventListener('pointercancel', up);
