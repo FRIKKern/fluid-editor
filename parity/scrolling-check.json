@@ -1,7 +1,7 @@
 {
  "check": "a new Scrolling block's Design rows and their undo",
- "pass": 1799,
- "total": 1799,
+ "pass": 1857,
+ "total": 1857,
  "results": [
   {
    "what": "Wave Intensity 150: area",
@@ -3649,6 +3649,238 @@
   },
   {
    "what": "Keys Nk: open>90>keys R z Z R>go>z>z>z",
+   "ok": true
+  },
+  {
+   "what": "Keys Sk: open",
+   "ok": true
+  },
+  {
+   "what": "Keys Sk: open>on Item Spacing",
+   "ok": true
+  },
+  {
+   "what": "Keys Sk: open>on Item Spacing>ArrowRight x1 1200, the thumb pressed",
+   "ok": true
+  },
+  {
+   "what": "Keys Sk: open>on Item Spacing>ArrowRight x1 1200, key 1",
+   "ok": true
+  },
+  {
+   "what": "Keys Sk: open>on Item Spacing>ArrowRight x1 1200",
+   "ok": true
+  },
+  {
+   "what": "Keys Sk: open>on Item Spacing>ArrowRight x1 1200>keys z Z R, Meta+z 1",
+   "ok": true
+  },
+  {
+   "what": "Keys Sk: open>on Item Spacing>ArrowRight x1 1200>keys z Z R, Meta+Shift+z 2",
+   "ok": true
+  },
+  {
+   "what": "Keys Sk: open>on Item Spacing>ArrowRight x1 1200>keys z Z R, ArrowRight 3",
+   "ok": true
+  },
+  {
+   "what": "Keys Sk: open>on Item Spacing>ArrowRight x1 1200>keys z Z R, 1.2 s after",
+   "ok": true
+  },
+  {
+   "what": "Keys Sk: open>on Item Spacing>ArrowRight x1 1200>keys z Z R",
+   "ok": true
+  },
+  {
+   "what": "Keys Sk: open>on Item Spacing>ArrowRight x1 1200>keys z Z R>go",
+   "ok": true
+  },
+  {
+   "what": "Keys Sk: open>on Item Spacing>ArrowRight x1 1200>keys z Z R>go>z",
+   "ok": true
+  },
+  {
+   "what": "Keys Sk: open>on Item Spacing>ArrowRight x1 1200>keys z Z R>go>z, Undo and Redo",
+   "ok": true
+  },
+  {
+   "what": "Keys Sk: open>on Item Spacing>ArrowRight x1 1200>keys z Z R>go>z>peek",
+   "ok": true
+  },
+  {
+   "what": "Keys Sk: open>on Item Spacing>ArrowRight x1 1200>keys z Z R>go>z>peek>z",
+   "ok": true
+  },
+  {
+   "what": "Keys Sk: open>on Item Spacing>ArrowRight x1 1200>keys z Z R>go>z>peek>z, Undo and Redo",
+   "ok": true
+  },
+  {
+   "what": "Keys Sk: open>on Item Spacing>ArrowRight x1 1200>keys z Z R>go>z>peek>z>peek",
+   "ok": true
+  },
+  {
+   "what": "Keys Tk: open",
+   "ok": true
+  },
+  {
+   "what": "Keys Tk: open>more",
+   "ok": true
+  },
+  {
+   "what": "Keys Tk: open>more>on Text Size",
+   "ok": true
+  },
+  {
+   "what": "Keys Tk: open>more>on Text Size>ArrowRight x1 1200, the thumb pressed",
+   "ok": true
+  },
+  {
+   "what": "Keys Tk: open>more>on Text Size>ArrowRight x1 1200, key 1",
+   "ok": true
+  },
+  {
+   "what": "Keys Tk: open>more>on Text Size>ArrowRight x1 1200",
+   "ok": true
+  },
+  {
+   "what": "Keys Tk: open>more>on Text Size>ArrowRight x1 1200>keys z Z R, Meta+z 1",
+   "ok": true
+  },
+  {
+   "what": "Keys Tk: open>more>on Text Size>ArrowRight x1 1200>keys z Z R, Meta+Shift+z 2",
+   "ok": true
+  },
+  {
+   "what": "Keys Tk: open>more>on Text Size>ArrowRight x1 1200>keys z Z R, ArrowRight 3",
+   "ok": true
+  },
+  {
+   "what": "Keys Tk: open>more>on Text Size>ArrowRight x1 1200>keys z Z R, 1.2 s after",
+   "ok": true
+  },
+  {
+   "what": "Keys Tk: open>more>on Text Size>ArrowRight x1 1200>keys z Z R",
+   "ok": true
+  },
+  {
+   "what": "Keys Tk: open>more>on Text Size>ArrowRight x1 1200>keys z Z R>go",
+   "ok": true
+  },
+  {
+   "what": "Keys Tk: open>more>on Text Size>ArrowRight x1 1200>keys z Z R>go>z",
+   "ok": true
+  },
+  {
+   "what": "Keys Tk: open>more>on Text Size>ArrowRight x1 1200>keys z Z R>go>z, Undo and Redo",
+   "ok": true
+  },
+  {
+   "what": "Keys Tk: open>more>on Text Size>ArrowRight x1 1200>keys z Z R>go>z>peek",
+   "ok": true
+  },
+  {
+   "what": "Keys Tk: open>more>on Text Size>ArrowRight x1 1200>keys z Z R>go>z>peek>z",
+   "ok": true
+  },
+  {
+   "what": "Keys Tk: open>more>on Text Size>ArrowRight x1 1200>keys z Z R>go>z>peek>z, Undo and Redo",
+   "ok": true
+  },
+  {
+   "what": "Keys Tk: open>more>on Text Size>ArrowRight x1 1200>keys z Z R>go>z>peek>z>peek",
+   "ok": true
+  },
+  {
+   "what": "Keys Uk: open",
+   "ok": true
+  },
+  {
+   "what": "Keys Uk: open>more",
+   "ok": true
+  },
+  {
+   "what": "Keys Uk: open>more>go",
+   "ok": true
+  },
+  {
+   "what": "Keys Uk: open>more>go>peek",
+   "ok": true
+  },
+  {
+   "what": "Keys Pk: mobile>open>90",
+   "ok": true
+  },
+  {
+   "what": "Keys Pk: mobile>open>90>ArrowRight x1 1200, the thumb pressed",
+   "ok": true
+  },
+  {
+   "what": "Keys Pk: mobile>open>90>ArrowRight x1 1200, key 1",
+   "ok": true
+  },
+  {
+   "what": "Keys Pk: mobile>open>90>ArrowRight x1 1200",
+   "ok": true
+  },
+  {
+   "what": "Keys Pk: mobile>open>90>ArrowRight x1 1200>keys z Z R, Meta+z 1",
+   "ok": true
+  },
+  {
+   "what": "Keys Pk: mobile>open>90>ArrowRight x1 1200>keys z Z R, Meta+Shift+z 2",
+   "ok": true
+  },
+  {
+   "what": "Keys Pk: mobile>open>90>ArrowRight x1 1200>keys z Z R, ArrowRight 3",
+   "ok": true
+  },
+  {
+   "what": "Keys Pk: mobile>open>90>ArrowRight x1 1200>keys z Z R, 1.2 s after",
+   "ok": true
+  },
+  {
+   "what": "Keys Pk: mobile>open>90>ArrowRight x1 1200>keys z Z R",
+   "ok": true
+  },
+  {
+   "what": "Keys Pk: mobile>open>90>ArrowRight x1 1200>keys z Z R>go",
+   "ok": true
+  },
+  {
+   "what": "Keys Pk: mobile>open>90>ArrowRight x1 1200>keys z Z R>go>z",
+   "ok": true
+  },
+  {
+   "what": "Keys Pk: mobile>open>90>ArrowRight x1 1200>keys z Z R>go>z, Undo and Redo",
+   "ok": true
+  },
+  {
+   "what": "Keys Pk: mobile>open>90>ArrowRight x1 1200>keys z Z R>go>z>peek",
+   "ok": true
+  },
+  {
+   "what": "Keys Pk: mobile>open>90>ArrowRight x1 1200>keys z Z R>go>z>peek>z",
+   "ok": true
+  },
+  {
+   "what": "Keys Pk: mobile>open>90>ArrowRight x1 1200>keys z Z R>go>z>peek>z, Undo and Redo",
+   "ok": true
+  },
+  {
+   "what": "Keys Pk: mobile>open>90>ArrowRight x1 1200>keys z Z R>go>z>peek>z>peek",
+   "ok": true
+  },
+  {
+   "what": "Keys Pk: mobile>open>90>ArrowRight x1 1200>keys z Z R>go>z>peek>z>peek>z",
+   "ok": true
+  },
+  {
+   "what": "Keys Pk: mobile>open>90>ArrowRight x1 1200>keys z Z R>go>z>peek>z>peek>z, Undo and Redo",
+   "ok": true
+  },
+  {
+   "what": "Keys Pk: mobile>open>90>ArrowRight x1 1200>keys z Z R>go>z>peek>z>peek>z>peek",
    "ok": true
   },
   {
