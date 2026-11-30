@@ -31,20 +31,29 @@ import { takesText } from './oracle/takes-text.mjs';
 import { STUB_JS } from './lib/clip-guard.mjs';
 import { runSteps, waitUntil } from './oracle/run-steps.mjs';
 
+const args = process.argv.slice(2);
+const USAGE = `usage: ORACLE_SURFACE=cdp:<port> node scripts/oracle-capture.mjs <recipe> [--again]
+       ... node scripts/oracle-capture.mjs --list
+       ... node scripts/oracle-capture.mjs --name WHAT [--question '...'] [--page TITLE] --steps '[["toPage","Gestures Probe"],["read","a",{}]]' [--again]
+Steps and reads: the comment at the top of scripts/oracle-capture.mjs.`;
+if (args.includes('--help') || args.includes('-h')) { console.log(USAGE); process.exit(0); }
+const refuse = (why) => { console.error(`oracle-capture refused, nothing ran: ${why}`); process.exit(2); };
 const S = process.env.ORACLE_SURFACE;
 if (!S?.startsWith('cdp:')) { console.error('oracle-capture drives a headless Chrome: set ORACLE_SURFACE=cdp:<port> (scripts/oracle-headless.mjs).'); process.exit(2); }
-const args = process.argv.slice(2);
 const opt = (n) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : null);
 if (args.includes('--list')) { for (const [k, r] of Object.entries(RECIPES)) console.log(k.padEnd(18), r.question); process.exit(0); }
 const name = opt('name') || args[0];
-const recipe = opt('steps') ? { question: opt('question') || name, steps: JSON.parse(opt('steps')) } : RECIPES[name];
+// The name becomes parity/findings/<name>.json: never a flag (`--steps` with no --name) and never a path.
+if (!name || name.startsWith('-') || /[\\/]/.test(name)) refuse(`the finding name "${name ?? ''}" ${!name ? 'is missing' : name.startsWith('-') ? 'is a flag: pass --name WHAT' : 'holds a slash'}.\n${USAGE}`);
+let steps = null;
+if (opt('steps') !== null) { try { steps = JSON.parse(opt('steps')); } catch (e) { refuse(`--steps is not JSON (${e.message}).`); } if (!Array.isArray(steps) || !steps.every(Array.isArray)) refuse('--steps must be a JSON list of steps, each a list.'); }
+const recipe = steps ? { question: opt('question') || name, steps } : RECIPES[name];
 if (!recipe) { console.error(`no recipe ${name}; --list shows them`); process.exit(2); }
 // 0006: what may run where, settled before anything opens.
 const DEMO = 'How Fluid Engine works';
 const fromSteps = !!opt('steps');
 let pageTitle = recipe.page || opt('page') || (fromSteps ? null : DEMO);
 const READS_ONLY = new Set(['enter', 'exit', 'toPage', 'pause', 'read', 'shot', 'view', 'window', 'frame', 'unframe', 'listen', 'hover', 'hoverBlock', 'tipDelay', 'tipRead']);
-const refuse = (why) => { console.error(`oracle-capture refused, nothing ran: ${why}`); process.exit(2); };
 if (!pageTitle && recipe.steps[0]?.[0] !== 'toPage') refuse('--steps needs --page or toPage as its first step.');
 // A read label is written once: a second read or ring with the same label overwrote the first (CAP-X2RESIZED.json's Markdown).
 { const seen = new Set(); for (const [op, label] of recipe.steps) if ((op === 'read' || op === 'ring') && seen.has(label)) refuse(`the label "${label}" is used twice: each read needs its own.`); else if (op === 'read' || op === 'ring') seen.add(label); }
