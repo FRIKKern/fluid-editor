@@ -6405,19 +6405,26 @@ function onSectionChange(e) {
     return;
   } else {
     const v = Math.round(input.type === 'text' ? parseFloat(input.value) : Number(input.value));
-    if (!Number.isFinite(v)) return;
+    if (!Number.isFinite(v)) { showGap(input, s); return; }
     if (act === 'dividerWidth') { s.dividerWidth = Math.min(150, Math.max(1, v)); if (s.dividerWidth === 100) delete s.dividerWidth; }
     if (act === 'dividerHeight') { s.dividerHeight = Math.min(150, Math.max(1, v)); if (s.dividerHeight === 6) delete s.dividerHeight; }
     if (act === 'dividerThickness') s.dividerThickness = Math.min(50, Math.max(1, v));
     if (act === 'dividerAlign') { s.dividerAlign = Math.min(1000, Math.max(-1000, v)); if (!s.dividerAlign) delete s.dividerAlign; }
     if (act === 'bgFilterStrength') s.bgFilterStrength = Math.min(100, Math.max(0, v));
     if (act === 'rows') s.rows[bp] = Math.min(10000, Math.max(Number(input.min), v));
-    if (act === 'gap') { s.rowGap = s.rowGap ?? s.gap; s.gap = Math.min(50, Math.max(0, v)); }
-    if (act === 'rowGap') s.rowGap = Math.min(50, Math.max(0, v));
+    if (act === 'gap' && Math.min(50, Math.max(0, v)) !== s.gap) { s.rowGap = s.rowGap ?? s.gap; s.gap = Math.min(50, Math.max(0, v)); }
+    if (act === 'rowGap' && Math.min(50, Math.max(0, v)) !== (s.rowGap ?? s.gap)) s.rowGap = Math.min(50, Math.max(0, v));
   }
-  if (JSON.stringify(model) === before) return;
+  if (JSON.stringify(model) === before) { showGap(input, s); return; }
   renderSectionDom(s.id);
   commit(before, `Section ${s.id} ${act} set to ${input.type === 'checkbox' ? input.checked : input.value}`);
+}
+
+// A typed Column gap or Row gap the section does not take shows the section's gap again, as the other number fields do.
+function showGap(input, s) {
+  if (input.type !== 'text') return;
+  if (input.dataset.act === 'gap') input.value = s.gap;
+  if (input.dataset.act === 'rowGap') input.value = s.rowGap ?? s.gap;
 }
 
 // ---------- section chrome (U9, U10) ----------
