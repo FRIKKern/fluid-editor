@@ -1,6 +1,8 @@
 // oracle-capture refuses a recipe that reads into one label twice, before anything opens (CAP-X2RESIZED.json lost a read that way),
 // a finding named after a flag or holding a slash, --steps that is not JSON or names an unknown step; --help prints the usage.
+// The other oracle scripts refuse with no named surface, and on the bad inputs listed in `others`.
 import { spawnSync } from 'node:child_process';
+import { dirname } from 'node:path';
 const run = (steps) => spawnSync(process.execPath, [new URL('./oracle-capture.mjs', import.meta.url).pathname, '--name', 'LABELS', '--steps', JSON.stringify(steps)], { env: { ...process.env, ORACLE_SURFACE: 'cdp:1' }, encoding: 'utf8', timeout: 20000 });
 const cases = [
   ['read twice', [['toPage', 'Gestures Probe'], ['read', 'a', {}], ['read', 'a', {}]]],
@@ -19,8 +21,28 @@ const refusals = [
   ['--steps with an unknown step', ['--name', 'LABELS', '--page', 'Gestures Probe', '--steps', '[["toPage","Gestures Probe"],["nope"]]'], /refused, nothing ran: there is no step nope/],
 ];
 for (const [name, a, re] of refusals) { const r = raw(...a); const ok = r.status === 2 && re.test(r.stderr); if (ok) pass++; else console.log(`DIFF ${name}: exit ${r.status}, ${r.stderr.trim().split('\n')[0]}`); }
+// The other oracle scripts refuse before any browser call: no named surface, or input they would misread.
+// A bare env (node's folder on PATH, no cmux) so a refusal that slipped would fail fast instead of driving a tab.
+const bare = (file, a, env) => spawnSync(process.execPath, [new URL(`./${file}`, import.meta.url).pathname, ...a], { env: { PATH: dirname(process.execPath), ...env }, encoding: 'utf8', timeout: 5000 });
+const W = { ORACLE_DEMO_WRITES: '1' }, C = { ORACLE_SURFACE: 'cdp:1' }, NO_SURFACE = /refused, nothing ran: set ORACLE_SURFACE/;
+const others = [
+  ['oracle-build.mjs', [], W, 2, NO_SURFACE],
+  ['oracle-probe.mjs', [], W, 2, NO_SURFACE],
+  ['inventory.mjs', [], W, 2, NO_SURFACE],
+  ['color-diff.mjs', [], {}, 2, NO_SURFACE],
+  ['oracle-import.mjs', [], {}, 2, NO_SURFACE],
+  ['oracle-record.mjs', [], {}, 2, NO_SURFACE],
+  ['oracle-coverage.mjs', [], {}, 2, /oracle-coverage: set ORACLE_SURFACE=cdp:<port>/],
+  ['oracle-coverage.mjs', ['--types', 'Txt'], C, 2, /oracle-coverage: unknown --types tile Txt;/],
+  ['oracle-build.mjs', ['--to', '20'], { ...W, ...C }, 2, /oracle-build: --from and --to must be whole numbers .*--to 20\)/],
+  ['replay.mjs', ['T9999-nope'], {}, 1, /replay: no trace in traces\/ for T9999-nope/],
+  ['capture.mjs', ['--delay', 'x'], {}, 2, /--delay needs a number of milliseconds, 1000 or more, got "x"/],
+  ['headless.mjs', [], { CDP_PORT: 'x' }, 2, /CDP_PORT must be a port number \(1-65535\), got "x"/],
+  ['oracle-headless.mjs', [], { CDP_PORT: 'x' }, 2, /oracle-headless: CDP_PORT must be a port number \(1-65535\), got "x"/],
+];
+for (const [file, a, env, code, re] of others) { const r = bare(file, a, env); const ok = r.status === code && re.test(r.stderr); if (ok) pass++; else console.log(`DIFF ${[file, ...a].join(' ')}: exit ${r.status}${r.error ? ` (${r.error.code})` : ''}, ${(r.stderr || '').trim().split('\n')[0]}`); }
 const h = raw('--help'), helpOk = h.status === 0 && /^usage: /.test(h.stdout) && !/no recipe/.test(h.stdout + h.stderr);
 if (helpOk) pass++; else console.log(`DIFF --help: exit ${h.status}, ${(h.stdout + h.stderr).trim().split('\n')[0]}`);
-const total = cases.length + refusals.length + 1;
+const total = cases.length + refusals.length + others.length + 1;
 console.log(`capture labels ok: ${pass} of ${total}`);
 if (pass !== total) process.exit(1);
