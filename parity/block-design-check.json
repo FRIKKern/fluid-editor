@@ -1,6 +1,6 @@
 {
-  "pass": 273,
-  "total": 273,
+  "pass": 277,
+  "total": 277,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -1092,6 +1092,22 @@
     },
     {
       "what": "Blend Enter Text: Escape then closes the list and the panel, the focus where the oracle's is",
+      "ok": true
+    },
+    {
+      "what": "Blend fit Shape: the list's foot 16 above the window's",
+      "ok": true
+    },
+    {
+      "what": "Blend fit Shape: the options in view are the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Blend fit Shape: a press on Multiply picks it",
+      "ok": true
+    },
+    {
+      "what": "Blend fit Text: the list at its toggle, 1 under its top",
       "ok": true
     }
   ]
