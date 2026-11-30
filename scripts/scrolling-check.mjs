@@ -9,6 +9,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, mouse, moves as heldMoves, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+import { KEY } from '../app/src/model-key.js';
 import { blockRows } from './scrolling-blocks.mjs';
 import { followRows } from './scrolling-follow.mjs';
 import { viewRows } from './scrolling-views.mjs';
@@ -679,7 +680,7 @@ await press('#save'); await pause(400);
 goto(S, `${BASE}/page.html?saved`); await pause(1500);
 await onPage('The saved page', 'http:');
 // The exported page (Export's own HTML, render.js exportHtml) of the same saved model, opened as a page of its own.
-const exported = qs(`const { exportHtml } = await import('./src/render.js'); const css = await (await fetch('src/site.css')).text(); return JSON.stringify(URL.createObjectURL(new Blob([exportHtml(JSON.parse(localStorage.getItem('fluid-editor:model:v2')), css)], { type: 'text/html' })));`);
+const exported = qs(`const { exportHtml } = await import('./src/render.js'); const css = await (await fetch('src/site.css')).text(); return JSON.stringify(URL.createObjectURL(new Blob([exportHtml(JSON.parse(localStorage.getItem(${JSON.stringify(KEY)})), css)], { type: 'text/html' })));`);
 goto(S, exported); await pause(1500);
 await onPage('The exported page', 'blob:');
 }
