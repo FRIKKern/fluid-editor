@@ -7,6 +7,14 @@ import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync } from 
 import { createHash } from 'node:crypto';
 
 const root = new URL('../fixtures/', import.meta.url);
+if (process.argv[2] && !/^\d{4}-\d{2}-\d{2}$/.test(process.argv[2])) {
+  console.error(`capturedAt must be YYYY-MM-DD, not '${process.argv[2]}'`);
+  process.exit(2);
+}
+if (!existsSync(new URL('raw/', root))) {
+  console.error('fixtures/raw/ is missing: run npm run capture first');
+  process.exit(2);
+}
 const fallbackDate = process.argv[2] || new Date().toISOString().slice(0, 10);
 const prev = existsSync(new URL('index.json', root)) ? JSON.parse(readFileSync(new URL('index.json', root), 'utf8')) : [];
 const prevBySha = new Map(prev.map((p) => [p.sha256, p]));
