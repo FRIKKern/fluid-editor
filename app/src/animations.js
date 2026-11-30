@@ -326,13 +326,16 @@ export function bindTriggers(doc, rowsOf, live = () => doc.body.classList.contai
     if (!live()) return;
     const el = e.target.closest?.('.fe-block');
     if (!el || !rowsOf(el.dataset.blockId)?.length) return;
-    if ((type === 'pointerover' || type === 'pointerout') && e.relatedTarget && el.contains(e.relatedTarget)) return;
+    if (/^(pointerover|pointerout|focusin|focusout)$/.test(type) && e.relatedTarget && el.contains(e.relatedTarget)) return;
     if (!states.has(el)) states.set(el, { over: false, down: false, last: null });
     set(states.get(el));
     go(el);
   });
   on('pointerover', (s) => { s.over = true; });
   on('pointerout', (s) => { s.over = false; s.down = false; });
+  // A keyboard user Tabbing into or out of the block counts as the pointer coming or going.
+  on('focusin', (s) => { s.over = true; });
+  on('focusout', (s) => { s.over = false; s.down = false; });
   on('pointerdown', (s) => { s.down = true; s.over = true; });
   on('pointerup', (s) => { s.down = false; });
 }
