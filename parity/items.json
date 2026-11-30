@@ -483,7 +483,10 @@
       "0005: the published accordion, which needs a Save on the trial site",
       "0005: Zola's and Bandsintown's content, from their own services, with an account or listing; their 5 resize misses stay named in resize-check",
       "0005: stand-in rows that need an account, a lookup or a collection, row by row in the decision",
-      "0005: what a saved page does with a Quote's Appear pick (the lead's ruling)"
+      "0005: what a saved page does with a Quote's Appear pick (the lead's ruling)",
+      "0005: where the email sign-up block sends its sign-ups, rows for outside services that write off the page; ours shows them faded",
+      "0005: what the email sign-up block draws once a visitor really signs up, which writes to an outside service; the editor's after-sign-up pane is built",
+      "0005: the email sign-up block's pointer out to the host's guide, on two of its panes; ours keeps it as faded words"
     ]
   },
   {
