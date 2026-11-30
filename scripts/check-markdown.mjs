@@ -63,6 +63,10 @@ for (const [name, v, at, want] of [
   ['definition under text', 'p\n[a]: x\n\n[a]', 13, null],
   ['first definition wins', '[a]\n\n[a]: x\n[a]: y', 1, 'x'],
   ['definition in <>', '[a]\n\n[a]: <u>', 1, 'u'],
+  ['inline title', '[a](https://x.org "T")', 1, 'https://x.org'],
+  ['inline <> with a space', '[a](<https://x.org/a b>)', 1, 'https://x.org/a b'],
+  ['balanced parens', '[a](https://en.wikipedia.org/wiki/F_(b))', 1, 'https://en.wikipedia.org/wiki/F_(b)'],
+  ['escaped paren', '[a](x\\)y)', 1, 'x)y'],
 ]) {
   const l = mdLinkIn(v, at, at), got = l ? l.href : 'no link';
   n++;
