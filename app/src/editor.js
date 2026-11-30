@@ -5898,7 +5898,8 @@ function updateUi() {
   if (!addMenu.hidden && !S(addMenu.dataset.sid)) addMenu.hidden = true;
   $('undo').disabled = !undoStack.length && !(editing && (!editing.atMark || editing.marks.length > 1));
   $('redo').disabled = !redoStack.length;
-  const dirty = JSON.stringify(model) !== savedJson;
+  // Words typed but not yet in the model count too: else Save stays off while typing on a saved page.
+  const dirty = JSON.stringify(model) !== savedJson || !!(editing && !editing.atMark && editing.ce.innerHTML !== B(editing.sid, editing.bid).html);
   $('save').disabled = !dirty;
   // The oracle's status line stays "Page · Published" with unsaved changes; only Save
   // turns on (parity/findings/EXIT.json).
@@ -8001,6 +8002,7 @@ document.addEventListener('click', (e) => {
 $('undo').addEventListener('click', (e) => { const skip = !!undoClosedLink && e.detail > 0 && undoClosedLink === undoStepNow(); undoClosedLink = null; if (skip) { updateUi(); return; } undo(true); });
 $('redo').addEventListener('click', redo);
 $('save').addEventListener('click', () => {
+  if (editing) finishTextEdit(); // The words still in the edit go in, as with Exit
   if (persist()) {
     savedJson = JSON.stringify(model);
     note('Saved to this browser');
@@ -8076,7 +8078,7 @@ document.addEventListener('keydown', onBarKey);
 frameBarKeys();
 function onBarKey(e) {
   if (!(e.metaKey || e.ctrlKey)) return;
-  if (e.code === 'KeyS' && !e.shiftKey && !e.altKey) { e.preventDefault(); if (!$('save').disabled) $('save').click(); }
+  if (e.code === 'KeyS' && !e.shiftKey && !e.altKey) { e.preventDefault(); if (editing) finishTextEdit(); if (!$('save').disabled) $('save').click(); }
   if (e.code === 'KeyP' && e.shiftKey && !e.altKey) { e.preventDefault(); if (siteStyles.hidden) $('preview').click(); } // Site Styles hides Preview
 }
 function frameBarKeys() {
@@ -8094,6 +8096,7 @@ $('reset').addEventListener('click', () => {
   commit(before, 'Reset to the demo page');
 });
 $('export').addEventListener('click', async () => {
+  if (editing) finishTextEdit(); // The words still in the edit go in the file
   const css = await (await fetch('src/site.css')).text();
   const blob = new Blob([exportHtml(model, css)], { type: 'text/html' });
   const a = document.createElement('a');
