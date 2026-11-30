@@ -11,6 +11,10 @@ let blocks = 0, bleed = 0, overlapSections = 0, sticky = 0, zMax = 0;
 const overlaps = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 for (const fx of index) {
   const s = parseSectionCss(readFileSync(new URL(fx.file, root), 'utf8'));
+  if (!s) {
+    console.error(`corpus-report: ${fx.file}: parse failed`);
+    process.exit(1);
+  }
   gaps[s.gap] = (gaps[s.gap] || 0) + 1;
   const rg = s.rowGap ?? s.gap;
   rowGaps[rg] = (rowGaps[rg] || 0) + 1;
