@@ -20,7 +20,7 @@ import { join } from 'node:path';
 
 const args = process.argv.slice(2), compare = args.includes('--compare'), outAt = args.indexOf('--out');
 const outFile = outAt < 0 ? null : args[outAt + 1];
-const [name, from] = args.filter((a, i) => a !== '--compare' && i !== outAt && i !== outAt + 1);
+const [name, from] = args.filter((a, i) => a !== '--compare' && (outAt < 0 || (i !== outAt && i !== outAt + 1)));
 const stop = (why) => { console.log(`stitch-shards: ${why}`); process.exit(1); };
 if (!/^[a-z0-9-]+-check$/.test(name ?? '') || !from || (outAt >= 0 && !outFile)) stop('usage: node scripts/stitch-shards.mjs <name>-check <run id | folder> [--compare] [--out <file>]');
 
@@ -34,8 +34,10 @@ const files = [];
 const walk = (d) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (f.endsWith('.json')) files.push(p); } };
 try { walk(dir); } catch { stop(`no records folder ${dir}`); }
 const records = [];
-for (const f of files) { try { const r = JSON.parse(readFileSync(f, 'utf8')); if (r?.name === name) records.push(r); } catch { stop(`${f} is not JSON`); } }
+let notJson = null;
+for (const f of files) { try { const r = JSON.parse(readFileSync(f, 'utf8')); if (r?.name === name) records.push(r); } catch { notJson ??= f; } }
 if (temp) rmSync(temp, { recursive: true, force: true });
+if (notJson) stop(`${notJson} is not JSON`);
 
 const bad = [];
 const n = Number(/-of-(\d+)$/.exec(records[0]?.shard ?? '')?.[1] ?? 0);
