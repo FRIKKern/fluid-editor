@@ -13,7 +13,8 @@ const fake = (name, body) => { const f = join(dir, name); writeFileSync(f, body,
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const gone = async (pid) => { const by = Date.now() + 10000; while (alive(pid) && Date.now() < by) await wait(20); return !alive(pid); };
 const bad = [];
-const is = (what, ok) => { if (!ok) bad.push(what); };
+let ran = 0;
+const is = (what, ok) => { ran++; if (!ok) bad.push(what); };
 // The stand-in's pid comes from the pid file while the start waits: under load a stand-in can be stopped before its own first line runs.
 const fails = async (waitMs) => {
   const t0 = Date.now();
@@ -53,5 +54,6 @@ process.kill(pid);
 
 rmSync(dir, { recursive: true, force: true });
 rmSync(profileDir(port), { recursive: true, force: true });
+if (!ran) bad.push('no cases ran');
 if (bad.length) { console.error(`start-chrome: ${bad.join('; ')}`); process.exit(1); }
-console.log('start-chrome ok: 9 cases');
+console.log(`start-chrome ok: ${ran} cases`);
