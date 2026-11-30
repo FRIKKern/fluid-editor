@@ -48,6 +48,7 @@ import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveI
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { holdPanelPaging } from './panel-keys.js';
+import { blockMenuKeys } from './menu-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, phoneMenuPlace } from './phone-overrides.js';
 import { newField, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, formView, setFormView, bindPhonePrefix } from './form-fields.js';
 
@@ -7802,6 +7803,9 @@ function onContextMenu(e) {
   contextMenu.hidden = false;
   contextMenu.style.left = `${Math.max(0, Math.min(fr.left - st.left + e.clientX, st.width - contextMenu.offsetWidth))}px`;
   contextMenu.style.top = `${Math.max(0, Math.min(fr.top - st.top + e.clientY, st.height - contextMenu.offsetHeight))}px`;
+
+  const bid = blk.dataset.blockId;
+  menuKeys.opened(() => blockEl(bid)); // From the keyboard the focus goes into the menu (menu-keys.js)
 }
 contextMenu.addEventListener('mousedown', (e) => e.preventDefault());
 contextMenu.addEventListener('click', (e) => {
@@ -7916,6 +7920,8 @@ arrangeMenu.addEventListener('click', (e) => {
   renderSectionDom(sel.sid);
   commit(before, `${it.getAttribute('aria-label')} from the block menu`);
 });
+// The block menu's keys: the rule is in menu-keys.js.
+const menuKeys = blockMenuKeys({ menu: contextMenu, sub: arrangeMenu, openSub: (it) => !it.disabled && !!sel && openSubmenu(it) });
 
 function onHover(e) {
   if (document.body.classList.contains('is-preview')) return;
@@ -8138,6 +8144,7 @@ function boot() {
   frame.contentDocument.documentElement.addEventListener('pointerleave', () => setHover(null));
   frame.contentDocument.addEventListener('pointerdown', () => { closeFloating(); closeSectionPanel(); }, true);
   frame.contentDocument.addEventListener('contextmenu', onContextMenu);
+  menuKeys.watch(frame.contentDocument);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const back = takeSectionEscape(), was = editSid; closeFloating(); closeSectionPanel(); if (was && !editSid) back?.(chrome)?.focus({ preventScroll: true }); if (designOpen) { designOpen = null; updateUi(); } } });
   frame.contentDocument.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !vAlignOpen && pinPop.hidden) { closeFloating(); closeSectionPanel(); } }); // An open toolbar menu is onKey's, and the block stays selected
   doc = frame.contentDocument;
