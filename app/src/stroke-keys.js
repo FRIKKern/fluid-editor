@@ -48,3 +48,20 @@ export function strokeArrows(panel) {
     [...panel.querySelectorAll(THICKNESS)][k]?.focus();
   });
 }
+// The Background switch (a checkbox): the first Space or Enter after Edit opened the panel does nothing; then each Space turns
+// it over, and Enter never does; the focus stays on it (CAP-T12BGKEYS.json: G in sessions 1 to 4, Enter first in 2 and 4). A
+// wait, an arrow key or Tab away and back before it don't use up that first press; after it, Tab away and back doesn't bring it
+// back (J, K, M, P: read once each). Not read: other block kinds, the panel opened again on the same block, the phone view.
+let bgFresh = true;
+export const bgKeysFresh = () => { bgFresh = true; };
+export function backgroundKeys(panel) {
+  let eat = false;
+  const on = (e) => e.target.matches?.('input[type="checkbox"][data-design="background"]') && !e.metaKey && !e.ctrlKey && !e.altKey;
+  panel.addEventListener('keydown', (e) => {
+    if (!on(e) || (e.key !== ' ' && e.key !== 'Enter') || !bgFresh) return;
+    bgFresh = false;
+    if (e.key === ' ') { e.preventDefault(); eat = true; }
+  });
+  // A checkbox turns over on Space's keyup: hold that one back too.
+  panel.addEventListener('keyup', (e) => { if (eat && e.key === ' ') { e.preventDefault(); eat = false; } });
+}
