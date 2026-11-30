@@ -658,7 +658,7 @@ function placeToolbar() {
   const el = blockEl(sel.bid);
   if (!b || !el) { toolbar.hidden = true; return; }
   const z = zInfo(sel.sid, b);
-  const align = { current: lay(b).justify || 'flex-start', open: vAlignOpen === sel.bid, menu: barMenu, stackDir: stackAxes(b, bp).direction, hAlign: b.halign || 'center', hNamed: b.type === 'image' };
+  const align = { current: lay(b).justify || 'flex-start', open: vAlignOpen === sel.bid, menu: barMenu, stackDir: stackAxes(b, bp).direction, hAlign: b.halign || 'center', hNamed: b.type === 'image', popover: barPopover() };
   const key = `${sel.bid}|${bp}|${JSON.stringify(z)}|${b.buttonStyle || ""}|${b.fit || ''}|${b.video?.src ? 1 : ''}|${JSON.stringify(align)}`;
   if (toolbar.dataset.key !== key) {
     const inStack = !!parentStack(sel.sid, sel.bid);
@@ -5019,7 +5019,14 @@ function drawLinkBox(b) {
 }
 // Closing by a key hands the focus back to the toolbar's button, the block still selected (CAP-E7REOPEN2.json).
 // The toolbar's button stays lit while its editor is open, with no tip (CAP-E7REOPEN2.json).
-function markLinkBar() { toolbar.querySelector('[data-tb="link"]')?.classList.toggle('tb-open', !linkPop.hidden && linkFromBar); }
+function markLinkBar() {
+  toolbar.querySelector('[data-tb="link"]')?.classList.toggle('tb-open', !linkPop.hidden && linkFromBar);
+  // Pin and Link say whether their popover is open.
+  const open = barPopover();
+  for (const k of ['pin', 'link']) toolbar.querySelector(`[data-tb="${k}"]`)?.setAttribute('aria-expanded', String(open === k));
+}
+// Which toolbar popover is open: 'pin', 'link' (the editor opened from the bar) or null.
+function barPopover() { return !$('pin-popover').hidden ? 'pin' : !linkPop.hidden && linkFromBar ? 'link' : null; }
 function closeLinkToBar() {
   const back = linkFromBar;
   closeLinkPopover();
@@ -7644,6 +7651,8 @@ function setPin(change, label) {
   if (lay(b).sticky) openPin(pinPop.dataset.sid, pinPop.dataset.bid);
   else pinPop.hidden = true; // Remove Pin closes the popover (CAP-U4PINTO.json, CAP-U4UNPIN.json: no Offset field, both reads).
 }
+// Both popovers open and close from many places; the toolbar's aria-expanded follows them.
+for (const pop of [pinPop, linkPop]) new MutationObserver(() => markLinkBar()).observe(pop, { attributes: true, attributeFilter: ['hidden'] });
 pinPop.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
 pinPop.addEventListener('click', (e) => {
   const o = e.target.closest('[data-pin]');
