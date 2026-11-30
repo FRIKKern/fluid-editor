@@ -1879,8 +1879,9 @@ function onKey(e) {
     commit(before, 'Hid on desktop with Cmd+Shift+H');
     return;
   }
-  // Cmd+C and Cmd+V copy and paste blocks (the oracle's right-click menu shows the shortcuts).
-  if (mod && !e.shiftKey && !e.altKey && !gesture && (e.code === 'KeyC' || e.code === 'KeyV') && !e.target.closest?.('input, textarea, select, [contenteditable="true"]')) {
+  // Cmd+C and Cmd+V copy and paste blocks (the oracle's right-click menu shows the shortcuts). Not in Preview: the
+  // pointer may still be over a section there, and a paste would add a block to the previewed page.
+  if (mod && !e.shiftKey && !e.altKey && !gesture && !document.body.classList.contains('is-preview') && (e.code === 'KeyC' || e.code === 'KeyV') && !e.target.closest?.('input, textarea, select, [contenteditable="true"]')) {
     if (e.code === 'KeyC' && sel) { e.preventDefault(); copyBlocks(); return; }
     const to = sel?.sid || hoverSid;
     if (e.code === 'KeyV' && blockClip && to) {
