@@ -2,7 +2,7 @@
 // Read, do one gesture, read, undo until Undo is disabled, then reload and check
 // that the saved layout came back. Refuses to start if the page has unsaved changes.
 //
-// node scripts/oracle-record.mjs --surface surface:40 --id T0001-key-right --journey J07 \
+// node scripts/oracle-record.mjs --surface <ref> (default ORACLE_SURFACE, required) --id T0001-key-right --journey J07 \
 //   --items R1,R4,Y1 --section 0 --target first --keys ArrowRight
 import { writeFileSync, readFileSync } from 'node:fs';
 import { browser, evalJs, waitFor, reload, pause, engine } from './lib/cmux.mjs';
@@ -16,7 +16,9 @@ const arg = (n, d) => {
   const i = args.indexOf(`--${n}`);
   return i >= 0 ? args[i + 1] : d;
 };
-const surface = arg('surface', process.env.ORACLE_SURFACE || 'surface:40');
+const surface = arg('surface', process.env.ORACLE_SURFACE);
+// Refs change between sessions (scripts/surfaces.mjs): a default could drive whatever tab holds it now.
+if (!surface) { console.error('oracle-record refused, nothing ran: set ORACLE_SURFACE (eval "$(node scripts/surfaces.mjs)") or pass --surface.'); process.exit(2); }
 const index = Number(arg('section', '0'));
 const keys = arg('keys', 'ArrowRight').split(',');
 const id = arg('id');

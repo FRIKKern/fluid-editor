@@ -3,7 +3,7 @@
 //   fixtures/oracle/demo-page.json   the stamped snapshot: sections, blocks, styles
 //   fixtures/css/<host>--<id>.css     each section's published CSS, for Gate A
 //   app/src/demo-data.js              our demo model, generated from the snapshot
-// Usage: node scripts/oracle-import.mjs [--surface surface:40]
+// Usage: node scripts/oracle-import.mjs [--surface <ref> (default ORACLE_SURFACE, required)] [--slug demo --title <page title> --path <page path>]
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { evalJs } from './lib/cmux.mjs';
@@ -13,7 +13,9 @@ import { designOf } from './lib/design-read.mjs';
 import { HOST, DEMO } from './lib/oracle-site.mjs';
 
 const args = process.argv.slice(2);
-const surface = args.includes('--surface') ? args[args.indexOf('--surface') + 1] : process.env.ORACLE_SURFACE || 'surface:40';
+const surface = args.includes('--surface') ? args[args.indexOf('--surface') + 1] : process.env.ORACLE_SURFACE;
+// Refs change between sessions (scripts/surfaces.mjs): a default could drive whatever tab holds it now.
+if (!surface) { console.error('oracle-import refused, nothing ran: set ORACLE_SURFACE (eval "$(node scripts/surfaces.mjs)") or pass --surface.'); process.exit(2); }
 // --title "Home" --slug home imports another page of the trial site; the default is the demo page.
 const opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d);
 const SLUG = opt('slug', 'demo');
