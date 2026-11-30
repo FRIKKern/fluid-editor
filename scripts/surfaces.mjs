@@ -1,6 +1,6 @@
 // Find (or open) the two browser tabs the scripts need and print their refs:
 //   ORACLE_SURFACE  the trial site editor (EDITOR in scripts/lib/oracle-site.mjs, set by FLUID_ORACLE_SITE)
-//   FLUID_SURFACE   our editor on the dev server (127.0.0.1:5178)
+//   FLUID_SURFACE   our editor on the dev server (127.0.0.1, port FLUID_PORT or 5178)
 // cmux surface refs change between sessions, so run this first:  eval "$(node scripts/surfaces.mjs)"
 // The oracle tab gets a 1600 by 1000 viewport: a narrow pane shows the editor sidebar and
 // hides toolbar items.
