@@ -539,7 +539,7 @@ add('Remove Link: no link, Attach link again', unlinked.href === null && unlinke
       if (l.startsWith('spacing ')) await press('#block-panel [data-scr-range="spacing"]', 0.9); else await press(`#block-panel ${P2[l]}`);
       await pause(300);
       const o = RF[`R2 ${P} ${done}`].layout, want = controls(o);
-      const got = qs(`const b = fe.model.sections[0].blocks[0]; return JSON.stringify(JSON.stringify([!!b.fadeEdges, b.sizeMore ? 'more' : ({ 1.5: 'S', 4: 'M', 8: 'L' })[b.size ?? 1.5] ?? String(b.size), b.speed ?? 1, b.spacing ?? 0.5]));`);
+      const got = qs(`const b = fe.model.sections[0].blocks[0]; return JSON.stringify(JSON.stringify([!!b.fadeEdges, ({ 1.5: 'S', 4: 'M', 8: 'L' })[b.size ?? 1.5] ?? String(b.size), b.speed ?? 1, b.spacing ?? 0.5]));`);
       if (got !== want) add(`Refit after a fall ${P}: ${done}`, false, `controls ${got} (oracle ${want})`); else same(`Refit after a fall ${P}: ${done}`, o);
       qs(`fe.select(null); await sleep(300); return 'true';`);
       same(`Refit after a fall ${P}: ${done}, let go`, RF[`R2 ${P} ${done} let go`].layout);
@@ -601,7 +601,7 @@ add('Remove Link: no link, Attach link again', unlinked.href === null && unlinke
         if (typeof st === 'number') await waveTo(st); else if (st.startsWith('spacing ')) await press('#block-panel [data-scr-range="spacing"]', 0.9); else await press(`#block-panel ${P3[st]}`);
         await pause(300); done.push(String(st));
         const k = done.join('>'), o = PH[`R2 ${P} ${k}`].layout;
-        const got = qs(`const b = fe.model.sections[0].blocks[0]; return JSON.stringify(JSON.stringify([!!b.fadeEdges, b.sizeMore ? 'more' : ({ 1.5: 'S', 4: 'M', 8: 'L' })[b.size ?? 1.5] ?? String(b.size), b.speed ?? 1, b.spacing ?? 0.5]));`);
+        const got = qs(`const b = fe.model.sections[0].blocks[0]; return JSON.stringify(JSON.stringify([!!b.fadeEdges, ({ 1.5: 'S', 4: 'M', 8: 'L' })[b.size ?? 1.5] ?? String(b.size), b.speed ?? 1, b.spacing ?? 0.5]));`);
         const wave = qs(`const b = fe.model.sections[0].blocks[0]; return JSON.stringify(b.waveMobile ?? b.wave ?? 0);`);
         // The press must have landed: the block's wave, Fade edges, Text Size, Speed and Item Spacing as the oracle's panel.
         if (got !== controls(o) || String(wave) !== o.ranges.find((r) => r[0] === 'Wave Intensity')[1]) add(`Phone press ${P}: ${k}`, false, `controls ${got} wave ${wave} (oracle ${controls(o)} ${JSON.stringify(o.ranges)})`); else sameP(`Phone press ${P}: ${k}`, o);
@@ -693,7 +693,7 @@ if (shard) {
   console.log(`\n${pass}/${total} match in shard ${name} (${ran.join(', ') || 'no parts'})`);
   process.exit(pass === total && total > 0 ? 0 : 1);
 }
-const CASES = 1799;
+const CASES = 1857;
 writeFileSync(new URL('../parity/scrolling-check.json', import.meta.url), `${JSON.stringify({ check, pass, total, results }, null, 1)}\n`);
 console.log(`\n${pass}/${total} match${total === CASES ? '' : ` (expected ${CASES} cases)`}`);
 process.exit(pass === total && total === CASES ? 0 : 1);
