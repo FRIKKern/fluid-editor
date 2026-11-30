@@ -3918,7 +3918,7 @@ shapePop.addEventListener('pointerdown', (e) => {
     const map = e.target.closest('.sh-map'), hue = e.target.closest('.sh-hue'), area = map || hue;
     if (!area) return;
     e.preventDefault();
-    const u = shapeUi, before = JSON.stringify(model), r = area.getBoundingClientRect();
+    const u = shapeUi, before = JSON.stringify(model), k0 = { ...u.custom }, r = area.getBoundingClientRect();
     const step = (ev) => {
       const x = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), y = Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height)), k = u.custom;
       if (map) { k.s = x; k.v = 1 - y; } else k.h = Math.max(0, Math.min(1, (ev.clientX - r.left - 11) / (r.width - 22))) * 360;
@@ -3927,7 +3927,12 @@ shapePop.addEventListener('pointerdown', (e) => {
       renderSectionDom(u.sid);
       renderShapePop();
     };
-    const up = () => { removeEventListener('pointermove', step); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); commit(before, 'Section color changed'); if (editSid) renderSectionPanel(); };
+    const up = (m) => {
+      removeEventListener('pointermove', step); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      if (m.type === 'pointercancel') { model = JSON.parse(before); u.custom = { ...k0 }; renderSectionDom(u.sid); if (shapeUi === u) renderShapePop(); } // a cancelled drag puts the color back, no undo step
+      else commit(before, 'Section color changed');
+      if (editSid) renderSectionPanel();
+    };
     addEventListener('pointermove', step); addEventListener('pointerup', up); addEventListener('pointercancel', up); step(e);
     return;
   }
@@ -3935,7 +3940,7 @@ shapePop.addEventListener('pointerdown', (e) => {
   const map = e.target.closest('.sh-map'), hue = e.target.closest('.sh-hue'), area = map || hue;
   if (!area) return;
   e.preventDefault();
-  const key = shapeUi.kind, before = JSON.stringify(model), r = area.getBoundingClientRect();
+  const ui = shapeUi, key = ui.kind, sid = sel.sid, before = JSON.stringify(model), k0 = { ...ui.custom }, r = area.getBoundingClientRect();
   const step = (ev) => {
     const x = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), y = Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height)), u = shapeUi.custom;
     if (map) { u.s = x; u.v = 1 - y; } else u.h = Math.max(0, Math.min(1, (ev.clientX - r.left - 11) / (r.width - 22))) * 360;
@@ -3945,7 +3950,12 @@ shapePop.addEventListener('pointerdown', (e) => {
     renderSectionDom(sel.sid);
     renderShapePop();
   };
-  const up = () => { removeEventListener('pointermove', step); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); commit(before, `${key} changed`); renderBlockPanel(); };
+  const up = (m) => {
+    removeEventListener('pointermove', step); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    if (m.type === 'pointercancel') { model = JSON.parse(before); ui.custom = { ...k0 }; renderSectionDom(sid); if (shapeUi === ui) renderShapePop(); } // a cancelled drag puts the color back, no undo step
+    else commit(before, `${key} changed`);
+    renderBlockPanel();
+  };
   addEventListener('pointermove', step);
   addEventListener('pointerup', up);
   addEventListener('pointercancel', up);
