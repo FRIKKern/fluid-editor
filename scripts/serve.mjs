@@ -12,7 +12,9 @@ const port = Number(process.argv[2] || process.env.FLUID_PORT || 5178);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.ico': 'image/x-icon' };
 
 createServer(async (req, res) => {
-  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+  let path;
+  try { path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, ''); }
+  catch { res.writeHead(400, { 'Cache-Control': 'no-store' }).end('bad request'); return; }
   const file = join(root, path.endsWith('/') ? `${path}index.html` : path);
   if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
   try {
