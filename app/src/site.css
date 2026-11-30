@@ -436,9 +436,10 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 /* A phone's own Wave Intensity (CAP-T12WAVEVIEWS.json). */
 @media (max-width: 767px) { .marquee { height: calc(1.4em + var(--marquee-wave-m, var(--marquee-wave, 120px))); } }
 .marquee.is-paragraph { letter-spacing: normal; }
-/* The words are measured hidden and drawn along a wave by marquee.js (CAP-T12WAVE.json). Fade edges masks the drawing. */
+/* The words are measured hidden and drawn along a wave by marquee.js (CAP-T12WAVE.json). Fade edges masks the drawing.
+   clip-path, not visibility, hides them: they keep their boxes for marquee.js and stay readable to screen readers. */
 .marquee-display { position: relative; flex: 1; align-self: stretch; min-width: 0; }
-.marquee-text { position: absolute; left: 0; top: 0; visibility: hidden; }
+.marquee-text { position: absolute; left: 0; top: 0; clip-path: inset(50%); }
 .marquee-item { display: inline-block; }
 .sqs-block-scrolling { position: relative; }
 .marquee-hitbox { position: absolute; inset: 0; z-index: 1; }
