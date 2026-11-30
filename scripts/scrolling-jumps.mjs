@@ -78,7 +78,14 @@
 // in WN the Text block placed at 5/2/7/10 first, on the new foot, stays; in WP placed at 7/2/9/10, ending on the old foot,
 // it goes up by the same 4 rows, to 3/2/5/10. WQ (CAP-T12HANDLOW.json, R2; R1 read alike) is WN with a second Text block at
 // 10/2/12/10, under the old foot: the first stays, the second goes up by 3, to 7/2/9/10 just under it, not by the foot's 4,
-// the section 10 rows (a first block that followed would land on the foot and leave the second where it was).
+// the section 10 rows (a first block that followed would land on the foot and leave the second where it was). XA
+// (CAP-T12HANDSPREAD.json, R2; R1 read alike) is WQ with a third Text block at 10/14/12/22, outside the first's columns:
+// it goes up by the same 3, to 7/14/9/22, not by the foot's 4 (the block that stays holds back every follower).
+// XB and XC (CAP-T12HANDEDGE.json, R2; R1 read alike): the second Text block at 7/2/9/10, its top on the first's end, is
+// not held back, it goes up by the foot's 4 to 3/2/5/10; at 8/2/10/10, a row lower, it goes up by 1 only, to 7/2/9/10.
+// XD, XE and XF (CAP-T12TWINEDGE.json, R2; R1 read alike): the first Text block a twin on the top row ending at the old foot
+// (XD 1/2/9/10), or ending there from lower down (XE 5/2/9/10), or a twin ending above it (XF 1/2/7/10), the second on its
+// end (9/2/11/10; XF 7/2/9/10): 90 leaves both, as the foot's fall would take the second into the first.
 // Y plans (CAP-T12PHONESHARE.json, R2; R1 read alike), in the phone view, built there: two Text blocks under the Scrolling
 // block, the first one row up (Y1, Y3, Y4: 2/2/4/10) or on the top row made 1/2/3/6 with the second at 5/6/7/10 (Y2). When
 // the fall takes the first onto the foot, the second goes up by its move, not by the foot's: Y1 and Y2 150 then 0, Y3 90,
@@ -94,6 +101,9 @@ const SIZEUNDO2 = runs('CAP-T12SIZEUNDO2');
 const UNDOOVER = runs('CAP-T12UNDOOVER');
 const HANDTEXT = runs('CAP-T12HANDTEXT');
 const HANDLOW = runs('CAP-T12HANDLOW');
+const SPREAD = runs('CAP-T12HANDSPREAD');
+const EDGE = runs('CAP-T12HANDEDGE');
+const TWINEDGE = runs('CAP-T12TWINEDGE');
 const FOOT = runs('CAP-T12HANDFOOT');
 // CAP-T12HANDUNDO's R2, with R3's Bb and Bd under R2's names.
 const UNDO = (() => { const r = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12HANDUNDO.json', import.meta.url))).runs; return { reads: { ...r.R2.reads, ...Object.fromEntries(Object.entries(r.R3.reads).filter(([k]) => /^R3 B[bd] /.test(k)).map(([k, v]) => [k.replace(/^R3 /, 'R2 '), v])) } }; })();
@@ -184,6 +194,15 @@ const PLANS = {
   WP: { pre: 'open>180>go>place 0 1/2/9/26>place 1 7/2/9/10>', wave: 180, steps: [90], z: 1, src: HANDTEXT, win: 1100 },
   // WQ (CAP-T12HANDLOW.json): WN with a second Text block under the old foot.
   WQ: { pre: 'open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>', wave: 180, steps: [90], z: 1, src: HANDLOW, win: 1100 },
+  // XA (CAP-T12HANDSPREAD.json): WQ with a third Text block in other columns, under the old foot.
+  XA: { pre: 'open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>place 3 10/14/12/22>', wave: 180, steps: [90], z: 1, src: SPREAD, win: 1100 },
+  // XB, XC (CAP-T12HANDEDGE.json): the second Text block's top on the first's end, or a row under it.
+  XB: { pre: 'open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 7/2/9/10>', wave: 180, steps: [90], z: 1, src: EDGE, win: 1100 },
+  XC: { pre: 'open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 8/2/10/10>', wave: 180, steps: [90], z: 1, src: EDGE, win: 1100 },
+  // XD, XE, XF (CAP-T12TWINEDGE.json): the second Text block's top on the end of a first that stays, a top-row twin or not.
+  XD: { pre: 'open>180>go>place 0 1/2/9/26>place 1 1/2/9/10>place 2 9/2/11/10>', wave: 180, steps: [90], z: 1, src: TWINEDGE, win: 1100 },
+  XE: { pre: 'open>180>go>place 0 1/2/9/26>place 1 5/2/9/10>place 2 9/2/11/10>', wave: 180, steps: [90], z: 1, src: TWINEDGE, win: 1100 },
+  XF: { pre: 'open>180>go>place 0 1/2/9/26>place 1 1/2/7/10>place 2 7/2/9/10>', wave: 180, steps: [90], z: 1, src: TWINEDGE, win: 1100 },
   // Y plans, in the phone view (CAP-T12PHONESHARE.json, R2; R1 read alike): the blocks under one that lands on the foot go up
   // by its move, as on the desktop.
   Y1: { pre: 'mobile>arr ArrowUp>', wave: 0, steps: [150, 0], z: 2, src: SHARE, phone: true },
@@ -203,7 +222,15 @@ async function session(S) {
   return { send, close: () => ws.close() };
 }
 
-export async function jumpRows({ qs, press, add, pause, browser, mouse, S }) {
+// Two parts of scrolling-check run these plans, in PLANS order: jumps the plans before E1, jumps2 E1 and every plan after
+// it (the snug, foot, kept, undo, narrow, Text Size range, hand-made and phone-share plans), so neither part nears the
+// 15 min of rows a part may take on browser-checks (scripts/ci-shards.mjs). A new plan at the end lands in jumps2.
+const NAMES = Object.keys(PLANS), CUT = NAMES.indexOf('E1');
+if (CUT < 1) throw new Error('scrolling-jumps.mjs: no plan E1 to cut the jumps parts at');
+export const jumpRows = (c) => planRows(c, NAMES.slice(0, CUT));
+export const jumpRows2 = (c) => planRows(c, NAMES.slice(CUT));
+
+async function planRows({ qs, press, add, pause, browser, mouse, S }, names) {
   const area = (t) => t.split('/').map(Number);
   const near1 = (a, b) => Math.abs(a - b) <= 1;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -249,7 +276,8 @@ export async function jumpRows({ qs, press, add, pause, browser, mouse, S }) {
     same(`Jump ${P}: ${k}>${v}`, read(P, `${k}>${v}`));
     return `${k}>${v}`;
   };
-  for (const [P, p] of Object.entries(PLANS)) {
+  for (const P of names) {
+    const p = PLANS[P];
     // win: the plan's window width (the oracle's), back to 1600 after it.
     if (p.win) { viewport(S, p.win, 1000); await pause(1200); }
     ids = build(P);

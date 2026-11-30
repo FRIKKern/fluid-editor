@@ -1,5 +1,5 @@
-// T12: a new Scrolling block, checked against the oracle's reads in 13 parts, run in this order (PARTS below): walk, blocks,
-// follow, views, drag, keys, pause, falls, below, jumps, refit, layouts, pages. The walk replays the oracle's Design rows walk
+// T12: a new Scrolling block, checked against the oracle's reads in 14 parts, run in this order (PARTS below): walk, blocks,
+// follow, views, drag, keys, pause, falls, below, jumps, jumps2, refit, layouts, pages. The walk replays the oracle's Design rows walk
 // (CAP-ROWSSCROLLING2.json; CAP-ROWSSCROLLING.json read alike): Wave Intensity to 150, Text Style to Paragraph, Medium and
 // Large each and back to Small, Item Spacing 0.6em, reading the block's area, the section's rows and the first two words'
 // boxes after each, then each Cmd+Z back one step. The other parts take their rows from scripts/scrolling-<part>.mjs (pages
@@ -18,7 +18,7 @@ import { keyRows } from './scrolling-keys.mjs';
 import { pauseRows } from './scrolling-pause.mjs';
 import { fallRows } from './scrolling-falls.mjs';
 import { belowRows } from './scrolling-below.mjs';
-import { jumpRows } from './scrolling-jumps.mjs';
+import { jumpRows, jumpRows2 } from './scrolling-jumps.mjs';
 import { refitRows } from './scrolling-refit.mjs';
 import { layoutRows } from './scrolling-layouts.mjs';
 
@@ -31,18 +31,22 @@ const results = [];
 // mod N. Each part builds its own block first. A full run (no flag) runs every part in this order and writes
 // parity/scrolling-check.json; a shard writes parity/scrolling-check.shard-k-of-N.json, which scripts/ci-shards.mjs adds up
 // against the stored total. part(name) is asked once for each part, in PARTS order. In a shard a row added outside the
-// parts it runs throws, so a row left outside part() can't run in every shard unseen.
-const PARTS = ['walk', 'blocks', 'follow', 'views', 'drag', 'keys', 'pause', 'falls', 'below', 'jumps', 'refit', 'layouts', 'pages'];
+// parts it runs throws, so a row left outside part() can't run in every shard unseen. A shard's result also holds each
+// part's seconds, from its part() call to the next one or the end (secs), which ci-shards holds to its limit.
+const PARTS = ['walk', 'blocks', 'follow', 'views', 'drag', 'keys', 'pause', 'falls', 'below', 'jumps', 'jumps2', 'refit', 'layouts', 'pages'];
 const shardAt = process.argv.indexOf('--shard'), shardArg = shardAt < 0 ? null : /^(\d+)-of-(\d+)$/.exec(process.argv[shardAt + 1] ?? '');
 if (shardAt >= 0 && !(shardArg && Number(shardArg[1]) >= 1 && Number(shardArg[1]) <= Number(shardArg[2]))) throw new Error('--shard takes k-of-N, 1 <= k <= N');
 const shard = shardArg && { k: Number(shardArg[1]), n: Number(shardArg[2]) };
 let asked = 0, on = !shard;
-const ran = [];
+const ran = [], secs = {};
+let since = 0;
+const lap = () => { if (on && ran.length) secs[ran.at(-1)] = Math.round((Date.now() - since) / 1000); };
 const part = (name) => {
   if (PARTS[asked] !== name) throw new Error(`part ${name} asked where ${PARTS[asked] ?? 'no part'} is due`);
+  lap();
   on = !shard || asked % shard.n === shard.k - 1;
   asked++;
-  if (on) ran.push(name);
+  if (on) { ran.push(name); since = Date.now(); }
   return on;
 };
 const add = (what, ok, detail) => { if (!on) throw new Error(`row "${what}" outside the parts this shard runs (${ran.join(', ')}): gate it with part()`); total++; if (ok) pass++; results.push({ what, ok: !!ok }); console.log(`${what.padEnd(40)} ${ok ? 'match' : `DIFF ${detail}`}`); };
@@ -539,7 +543,7 @@ add('Remove Link: no link, Attach link again', unlinked.href === null && unlinke
       if (l.startsWith('spacing ')) await press('#block-panel [data-scr-range="spacing"]', 0.9); else await press(`#block-panel ${P2[l]}`);
       await pause(300);
       const o = RF[`R2 ${P} ${done}`].layout, want = controls(o);
-      const got = qs(`const b = fe.model.sections[0].blocks[0]; return JSON.stringify(JSON.stringify([!!b.fadeEdges, b.sizeMore ? 'more' : ({ 1.5: 'S', 4: 'M', 8: 'L' })[b.size ?? 1.5] ?? String(b.size), b.speed ?? 1, b.spacing ?? 0.5]));`);
+      const got = qs(`const b = fe.model.sections[0].blocks[0]; return JSON.stringify(JSON.stringify([!!b.fadeEdges, ({ 1.5: 'S', 4: 'M', 8: 'L' })[b.size ?? 1.5] ?? String(b.size), b.speed ?? 1, b.spacing ?? 0.5]));`);
       if (got !== want) add(`Refit after a fall ${P}: ${done}`, false, `controls ${got} (oracle ${want})`); else same(`Refit after a fall ${P}: ${done}`, o);
       qs(`fe.select(null); await sleep(300); return 'true';`);
       same(`Refit after a fall ${P}: ${done}, let go`, RF[`R2 ${P} ${done} let go`].layout);
@@ -601,7 +605,7 @@ add('Remove Link: no link, Attach link again', unlinked.href === null && unlinke
         if (typeof st === 'number') await waveTo(st); else if (st.startsWith('spacing ')) await press('#block-panel [data-scr-range="spacing"]', 0.9); else await press(`#block-panel ${P3[st]}`);
         await pause(300); done.push(String(st));
         const k = done.join('>'), o = PH[`R2 ${P} ${k}`].layout;
-        const got = qs(`const b = fe.model.sections[0].blocks[0]; return JSON.stringify(JSON.stringify([!!b.fadeEdges, b.sizeMore ? 'more' : ({ 1.5: 'S', 4: 'M', 8: 'L' })[b.size ?? 1.5] ?? String(b.size), b.speed ?? 1, b.spacing ?? 0.5]));`);
+        const got = qs(`const b = fe.model.sections[0].blocks[0]; return JSON.stringify(JSON.stringify([!!b.fadeEdges, ({ 1.5: 'S', 4: 'M', 8: 'L' })[b.size ?? 1.5] ?? String(b.size), b.speed ?? 1, b.spacing ?? 0.5]));`);
         const wave = qs(`const b = fe.model.sections[0].blocks[0]; return JSON.stringify(b.waveMobile ?? b.wave ?? 0);`);
         // The press must have landed: the block's wave, Fade edges, Text Size, Speed and Item Spacing as the oracle's panel.
         if (got !== controls(o) || String(wave) !== o.ranges.find((r) => r[0] === 'Wave Intensity')[1]) add(`Phone press ${P}: ${k}`, false, `controls ${got} wave ${wave} (oracle ${controls(o)} ${JSON.stringify(o.ranges)})`); else sameP(`Phone press ${P}: ${k}`, o);
@@ -629,8 +633,9 @@ const MODULES = [
   // The blocks below as the Wave falls by one step, on the desktop and in the phone view (CAP-T12BELOW.json): scrolling-below.mjs.
   ['below', belowRows],
   // Which blocks follow the foot on a desktop fall of two steps or more, and as it grows past hand-made rows (CAP-T12DRAGJUMP.json,
-  // CAP-T12GROWSHORT.json): scrolling-jumps.mjs.
+  // CAP-T12GROWSHORT.json): scrolling-jumps.mjs, its plans in two parts (jumps2 from E1 on), so neither nears ci-shards' limit.
   ['jumps', jumpRows],
+  ['jumps2', jumpRows2],
   // A Cmd+Z that takes the wave back up, then a desktop move; one in the phone view taking back a desktop fall (CAP-T12REFIT3.json): scrolling-refit.mjs.
   ['refit', refitRows],
   // A phone Wave Intensity on a View Layouts pick's Scrolling turn, then the next picks (scrolling-layouts.mjs).
@@ -689,11 +694,12 @@ if (asked !== PARTS.length) throw new Error(`${asked} of ${PARTS.length} parts a
 const check = 'a new Scrolling block\'s Design rows and their undo';
 if (shard) {
   const name = `${shard.k}-of-${shard.n}`;
-  writeFileSync(new URL(`../parity/scrolling-check.shard-${name}.json`, import.meta.url), `${JSON.stringify({ check, shard: name, parts: ran, all: PARTS, pass, total, results }, null, 1)}\n`);
+  lap();
+  writeFileSync(new URL(`../parity/scrolling-check.shard-${name}.json`, import.meta.url), `${JSON.stringify({ check, shard: name, parts: ran, all: PARTS, secs, pass, total, results }, null, 1)}\n`);
   console.log(`\n${pass}/${total} match in shard ${name} (${ran.join(', ') || 'no parts'})`);
   process.exit(pass === total && total > 0 ? 0 : 1);
 }
-const CASES = 1799;
+const CASES = 1883;
 writeFileSync(new URL('../parity/scrolling-check.json', import.meta.url), `${JSON.stringify({ check, pass, total, results }, null, 1)}\n`);
 console.log(`\n${pass}/${total} match${total === CASES ? '' : ` (expected ${CASES} cases)`}`);
 process.exit(pass === total && total === CASES ? 0 : 1);

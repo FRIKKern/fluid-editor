@@ -1,4 +1,6 @@
-// T9: Add Block > Form makes a real form block, against parity/findings/FORMADD.json.
+// T9: Add Block > Form makes a real form block, against parity/findings/FORMADD.json,
+// FORMFIELDS.json (field kinds, lightbox, follow-up rows) and CAP-L6MENU.json (phone overrides).
+// Also holds a submit with a required field empty.
 // Writes parity/form-check.json. FLUID_SURFACE=cdp:<port> npm run form-check.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag, browser } from './lib/cmux.mjs';
@@ -328,8 +330,9 @@ add('Attach link: the link menu with its lists, a page sets it', pos.menu && pos
 const back = inPage(`document.querySelector('.lk-input') && document.body.click(); await sleep(60); await ff('post-mode:message'); P.scrollTop = 200; await sleep(60); const r = P.querySelector('[data-ff="back"]').getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); const stay = [P.scrollTop > 0, !!hit.closest('[data-ff="back"]')]; P.scrollTop = 0; await ff('back'); const W = form().parentNode; const out = { stay, home: !!P.querySelector('.sp-tab'), view: W.classList.contains('is-post-view'), form: doc.defaultView.getComputedStyle(form()).visibility, kept: b().post.message }; return JSON.stringify(out);`);
 add('Post-Submit scrolled: Back stays on top', back.stay[0] && back.stay[1], JSON.stringify(back.stay));
 add('Back: the form returns, the words are kept', back.home && !back.view && back.form === 'visible' && back.kept === '<p>Thanks a lot</p>', JSON.stringify(back));
-const sent = inPage(`form().requestSubmit(); await sleep(60); const W = form().parentNode, out = [W.classList.contains('is-submitted'), doc.defaultView.getComputedStyle(W.querySelector('.form-post')).display, doc.defaultView.getComputedStyle(form()).visibility, doc.defaultView.getComputedStyle(form().querySelector('.form-submit')).visibility]; W.classList.remove('is-submitted'); return JSON.stringify(out);`);
-add('A submit in the Preview frame draws the message, the form goes', sent.join() === 'true,flex,hidden,hidden', sent.join());
+const sent = inPage(`const W = form().parentNode, held = () => [...form().querySelectorAll('input, select, textarea')].filter((c) => !c.checkValidity()); const empty = held().length; form().requestSubmit(); await sleep(60); const kept = W.classList.contains('is-submitted'); for (const c of held()) { if (c.type === 'radio' || c.type === 'checkbox') c.checked = true; else if (c.tagName === 'SELECT') c.selectedIndex = [...c.options].findIndex((o) => o.value); else c.value = { email: 'a@b.co', date: '2026-01-01', time: '12:00' }[c.type] || 'a'; } const left = held().length; form().requestSubmit(); await sleep(60); const out = [W.classList.contains('is-submitted'), doc.defaultView.getComputedStyle(W.querySelector('.form-post')).display, doc.defaultView.getComputedStyle(form()).visibility, doc.defaultView.getComputedStyle(form().querySelector('.form-submit')).visibility]; W.classList.remove('is-submitted'); form().reset(); return JSON.stringify({ out, empty, kept, left });`);
+add('A submit with a required field empty is held, no message', sent.empty > 0 && sent.kept === false, JSON.stringify(sent));
+add('A submit in the Preview frame draws the message, the form goes', sent.left === 0 && sent.out.join() === 'true,flex,hidden,hidden', JSON.stringify(sent));
 // Follow-up questions: an option's menu, each tile's editor, the routes back, what draws in Preview.
 const FU = FF.followUp;
 const leavePreview = () => evalJs(S, `(async () => { const d = document.getElementById('site-frame').contentDocument; if (d.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await new Promise((res) => setTimeout(res, 300)); } return 'true'; })()`);

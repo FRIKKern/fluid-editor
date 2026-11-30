@@ -1,7 +1,9 @@
 // Doc rules from QUALITY.md: README stays at or under 80 lines, every relative
 // link in a tracked Markdown file points at a file that exists (and, for a
 // #anchor into Markdown, at a heading there), every table row has as many cells
-// as its header, and the generated pictures and PARITY.md match parity/items.json.
+// as its header, the generated pictures and PARITY.md match parity/items.json,
+// every scripts/check-*.mjs runs in npm run check and is named in QUALITY.md,
+// and README's plain-Node guard count equals the checks npm run check runs.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,42 +16,49 @@ const stripCode = (text) => text.replace(/```[\s\S]*?```/g, '');
 
 // Heading anchors as GitHub makes them: inline markup dropped, lower case,
 // punctuation dropped, spaces to -, repeats suffixed -1, -2.
-const anchorCache = new Map();
-function anchorsOf(abs) {
-  if (anchorCache.has(abs)) return anchorCache.get(abs);
+function anchorsIn(markdown) {
   const seen = new Map();
   const anchors = new Set();
-  for (const [, raw] of stripCode(fs.readFileSync(abs, 'utf8')).matchAll(/^ {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/gm)) {
+  for (const [, raw] of stripCode(markdown).matchAll(/^ {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/gm)) {
     const text = raw.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/<[^>]+>/g, '').replace(/[`*~]/g, '');
     const base = text.trim().toLowerCase().replace(/[^\p{L}\p{N}\p{M}\s_-]/gu, '').replace(/\s/g, '-');
     const n = seen.get(base) ?? 0;
     seen.set(base, n + 1);
     anchors.add(n ? `${base}-${n}` : base);
   }
-  anchorCache.set(abs, anchors);
   return anchors;
+}
+const anchorCache = new Map();
+function anchorsOf(abs) {
+  if (!anchorCache.has(abs)) anchorCache.set(abs, anchorsIn(fs.readFileSync(abs, 'utf8')));
+  return anchorCache.get(abs);
+}
+
+// Link errors in one file's text; exists and anchors are passed in so the proofs below can plant them.
+function linkErrors(file, markdown, exists = fs.existsSync, anchors = anchorsOf) {
+  const out = [];
+  for (const [, target] of stripCode(markdown).matchAll(/\]\(([^)\s]+)\)/g)) {
+    if (/^(https?:|mailto:)/.test(target)) continue;
+    const [rel, anchor] = target.split('#');
+    const abs = rel ? path.join(root, path.dirname(file), rel) : path.join(root, file);
+    if (!exists(abs)) out.push(`${file}: broken link ${target}`);
+    else if (anchor && /\.md$/i.test(abs) && !anchors(abs).has(decodeURIComponent(anchor).toLowerCase())) out.push(`${file}: no heading for ${target}`);
+  }
+  return out;
 }
 
 const readmeLines = fs.readFileSync(path.join(root, 'README.md'), 'utf8').trimEnd().split('\n').length;
 if (readmeLines > 80) errors.push(`README.md: ${readmeLines} lines, cap is 80`);
 
-for (const file of files) {
-  const text = stripCode(fs.readFileSync(path.join(root, file), 'utf8'));
-  for (const [, target] of text.matchAll(/\]\(([^)\s]+)\)/g)) {
-    if (/^(https?:|mailto:)/.test(target)) continue;
-    const [rel, anchor] = target.split('#');
-    const abs = rel ? path.join(root, path.dirname(file), rel) : path.join(root, file);
-    if (!fs.existsSync(abs)) errors.push(`${file}: broken link ${target}`);
-    else if (anchor && /\.md$/i.test(abs) && !anchorsOf(abs).has(decodeURIComponent(anchor).toLowerCase())) errors.push(`${file}: no heading for ${target}`);
-  }
-}
+for (const file of files) errors.push(...linkErrors(file, fs.readFileSync(path.join(root, file), 'utf8')));
 
 // Table rows: cells split on pipes that are not escaped (\\|), outer pipes
 // dropped; fenced code is skipped, so line numbers stay true.
 const cellsOf = (line) => line.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '').split(/(?<!\\)\|/).length;
 const delimiter = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
-for (const file of files) {
-  const lines = fs.readFileSync(path.join(root, file), 'utf8').split('\n');
+function tableErrors(file, markdown) {
+  const out = [];
+  const lines = markdown.split('\n');
   let fence = null;
   let header = 0;
   for (let i = 0; i < lines.length; i++) {
@@ -59,14 +68,26 @@ for (const file of files) {
     if (fence) continue;
     if (header) {
       if (!line.includes('|') || !line.trim()) header = 0;
-      else if (cellsOf(line) !== header) errors.push(`${file}:${i + 1}: table row has ${cellsOf(line)} cells, header has ${header}`);
+      else if (cellsOf(line) !== header) out.push(`${file}:${i + 1}: table row has ${cellsOf(line)} cells, header has ${header}`);
     } else if (line.includes('|') && i + 1 < lines.length && lines[i + 1].includes('-') && delimiter.test(lines[i + 1])) {
       header = cellsOf(line);
-      if (cellsOf(lines[i + 1]) !== header) errors.push(`${file}:${i + 2}: table delimiter has ${cellsOf(lines[i + 1])} cells, header has ${header}`);
+      if (cellsOf(lines[i + 1]) !== header) out.push(`${file}:${i + 2}: table delimiter has ${cellsOf(lines[i + 1])} cells, header has ${header}`);
       i++;
     }
   }
+  return out;
 }
+for (const file of files) errors.push(...tableErrors(file, fs.readFileSync(path.join(root, file), 'utf8')));
+
+// Proof that the link and table rules can fail, on planted Markdown held in memory.
+const proof = (name, ok) => { if (!ok) errors.push(`the guard itself: ${name}`); };
+const plantedQuality = anchorsIn('# Quality\n\n## Gate A: `fast` checks\n\n```\n# not a heading\n```\n');
+const plantedLinks = (target) => linkErrors('README.md', `see [it](${target})`, () => true, () => plantedQuality);
+proof('a #anchor with no heading fails', plantedLinks('QUALITY.md#nope').length === 1);
+proof('a real heading\'s anchor passes', plantedLinks('QUALITY.md#gate-a-fast-checks').length === 0);
+proof('a heading inside fenced code is no anchor', plantedLinks('QUALITY.md#not-a-heading').length === 1);
+proof('a two-cell row under three columns fails', tableErrors('t.md', '| a | b | c |\n|---|---|---|\n| 1 | 2 | 3 |\n| 1 | 2 |\n').length === 1);
+proof('a full row and an escaped pipe pass', tableErrors('t.md', '| a | b | c |\n|---|---|---|\n| 1 | 2 \\| x | 3 |\n').length === 0);
 
 // Every scripts/check-*.mjs runs in `npm run check` and is named in QUALITY.md,
 // and README's guard count equals the chain's length, so a new guard can't be

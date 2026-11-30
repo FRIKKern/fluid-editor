@@ -16,9 +16,11 @@ import { EDITOR, HOST, HOST_RE } from './lib/oracle-site.mjs';
 
 const ORACLE = EDITOR;
 const args = process.argv.slice(2);
-const port = Number(process.env.CDP_PORT);
+const rawPort = process.env.CDP_PORT || '';
+const port = Number(rawPort);
 const say = (m) => console.error(`oracle-headless: ${m}`);
-if (!port) { say('set CDP_PORT to your lane\'s oracle port: eval "$(CDP_PORT=<port> node scripts/oracle-headless.mjs)"'); process.exit(2); }
+if (!rawPort) { say('set CDP_PORT to your lane\'s oracle port: eval "$(CDP_PORT=<port> node scripts/oracle-headless.mjs)"'); process.exit(2); }
+if (!/^\d+$/.test(rawPort) || port < 1 || port > 65535) { say(`CDP_PORT must be a port number (1-65535), got "${rawPort}"`); process.exit(2); }
 
 function findTab() {
   if (args.includes('--from')) return args[args.indexOf('--from') + 1];

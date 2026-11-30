@@ -147,4 +147,4 @@ add('Product stacked with a Text: H Hug 150 tall, then W Hug 300 wide', hTyped &
 
 writeFileSync(new URL('../parity/tiles-check.json', import.meta.url), `${JSON.stringify({ check: 'what the plain stand-in tiles draw', pass, total, results }, null, 1)}\n`);
 console.log(`Tiles: ${pass} of ${total} checks match`);
-process.exit(pass === total ? 0 : 1);
+process.exit(total && pass === total ? 0 : 1);

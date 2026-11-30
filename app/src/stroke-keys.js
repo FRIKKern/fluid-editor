@@ -1,0 +1,50 @@
+// A block panel's Stroke choices (No Stroke, Solid, Dashed) are one Tab stop, as on the oracle (CAP-T12STROKEKEYS.json, a Text
+// block, R4 and R5 alike; R3 read the Tabs only). Tab from the field before reaches the picked choice, and the next Tab leaves the
+// group; Shift+Tab comes back to the picked one. With the focus on a choice, ArrowRight and ArrowDown pick the next one and
+// ArrowLeft and ArrowUp the one before, the focus on it. The markup gives only the picked choice tabindex 0 (block-panel.js
+// strokeSegs). The key stops at the panel, so the block does not move. The click draws the panel again, so the focus then goes
+// to the choice it picked, found again by its place among the panel's choices.
+// Not read: an arrow past the last choice or before the first (ours goes round, as a group of native radio inputs does, which the
+// oracle's are), Shift or another modifier with an arrow, other block kinds (every panel that draws strokeSegs gets this), the
+// phone view.
+// The Thickness choices (S, M, L and the custom one) are one Tab stop the same way (CAP-T12THICKKEYS.json, J1 to J3): the arrows
+// go round all four, and an arrow onto the custom one shows its range with the size it left (setDesign in editor.js). The
+// oracle keeps that size checked while the custom choice has the focus, and so does ours (thickness() in block-panel.js,
+// CAP-T12THICKPICK.json).
+// Not read: undo steps per arrow, a modifier with an arrow, other block kinds (every panel that draws thickness() gets this).
+// The Padding choices (S, M, L and the custom one, under a background or a stroke) are one Tab stop too (CAP-T12PADKEYS.json, K1 to
+// K4), but only ArrowLeft and ArrowRight move them, round all four; ArrowDown and ArrowUp do nothing (they still stop here, so the
+// block does not move). An arrow onto the custom one picks it, with the size it left (setDesign in editor.js).
+// Not read: undo steps per arrow, a modifier with an arrow, other block kinds (every panel that draws padRows gets this).
+export const STROKE = '[role=radio][data-dset="stroke"]';
+export const THICKNESS = '[data-rove="thickness"] > [role=radio]';
+export const PADDING = '[data-rove="pad"] > [role=radio]';
+// Corner's Uniform and Individual choice the same way as Padding's (CAP-T12CORNERKEYS.json, K1 and K2): ArrowLeft and ArrowRight
+// move and pick, ArrowDown and ArrowUp do nothing. Not read: an arrow past either end (ours goes round, as Padding's does on the
+// oracle), undo steps, a modifier, other block kinds (every panel that draws stackCornerRow gets this: Text, Video, the Stack).
+export const CORNER = '[data-rove="corner"] > [role=radio]';
+export function strokeArrows(panel) {
+  panel.addEventListener('keydown', (e) => {
+    const sel = [STROKE, THICKNESS, PADDING, CORNER].find((s) => e.target.closest?.(s));
+    const t = sel && e.target.closest(sel);
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!t || !step || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+    e.preventDefault(); e.stopPropagation();
+    if ((sel === PADDING || sel === CORNER) && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) return;
+    const group = [...t.parentElement.querySelectorAll(sel)];
+    const to = group[(group.indexOf(t) + step + group.length) % group.length];
+    const k = [...panel.querySelectorAll(sel)].indexOf(to);
+    to.click();
+    [...panel.querySelectorAll(sel)][k]?.focus();
+  });
+  // A real press on a Thickness choice leaves the focus on it, as on the oracle (CAP-T12THICKPICK.json, K1 and K2: on M, then on
+  // the custom one). The click draws the panel again first (editor.js listens before this), so the choice is found again by its
+  // place in its old group. Only a press (detail > 0): the arrows' and the checks' click() focus as they need. Not read for the
+  // other groups.
+  panel.addEventListener('click', (e) => {
+    const t = e.detail > 0 && e.target.closest?.(THICKNESS);
+    if (!t || panel.contains(t)) return;
+    const k = [...t.parentElement.querySelectorAll(':scope > [role=radio]')].indexOf(t);
+    [...panel.querySelectorAll(THICKNESS)][k]?.focus();
+  });
+}

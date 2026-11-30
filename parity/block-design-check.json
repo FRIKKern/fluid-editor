@@ -1,6 +1,6 @@
 {
-  "pass": 273,
-  "total": 273,
+  "pass": 300,
+  "total": 300,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -327,11 +327,11 @@
       "ok": true
     },
     {
-      "what": "Text Design, tabs alone: Tab, 16 stops",
+      "what": "Text Design, tabs alone: Tab, 14 stops",
       "ok": true
     },
     {
-      "what": "Text Design, tabs alone: Shift+Tab, 16 stops",
+      "what": "Text Design, tabs alone: Shift+Tab, 14 stops",
       "ok": true
     },
     {
@@ -1092,6 +1092,114 @@
     },
     {
       "what": "Blend Enter Text: Escape then closes the list and the panel, the focus where the oracle's is",
+      "ok": true
+    },
+    {
+      "what": "Blend fit Shape: the list's foot 16 above the window's",
+      "ok": true
+    },
+    {
+      "what": "Blend fit Shape: the options in view are the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Blend fit Shape: a press on Multiply picks it",
+      "ok": true
+    },
+    {
+      "what": "Blend fit Text: the list at its toggle, 1 under its top",
+      "ok": true
+    },
+    {
+      "what": "Blend keys Text: ArrowDown on the open list's box, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Blend keys Text: ArrowUp on the open list's box, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Blend keys Text: Enter on the open list's box, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Blend keys Text: Space on the open list's box, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Blend keys Text: Tab on the open list's box, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Blend keys Text: Shift+Tab on the open list's box, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Blend keys Text: a press on Multiply puts the focus on the toggle",
+      "ok": true
+    },
+    {
+      "what": "Stroke Text: one Tab stop, on the picked choice",
+      "ok": true
+    },
+    {
+      "what": "Stroke Text: the arrow keys pick and move the focus, Tab leaves",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: one Tab stop, on the picked choice",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: the arrow keys go round S, M, L and custom, Tab leaves",
+      "ok": true
+    },
+    {
+      "what": "Panel place Shape: at the set-up, the oracle's top and toggle",
+      "ok": true
+    },
+    {
+      "what": "Panel place Shape: its top the block's, rounded, plus 2",
+      "ok": true
+    },
+    {
+      "what": "Panel place Shape: low in the window, its foot 18 above the window's",
+      "ok": true
+    },
+    {
+      "what": "Blend side Text: the open list has no padding",
+      "ok": true
+    },
+    {
+      "what": "Blend side Text: ArrowRight on the open list's box closes it, the focus on the toggle",
+      "ok": true
+    },
+    {
+      "what": "Blend side Text: ArrowLeft on the open list's box closes it, the focus on the toggle",
+      "ok": true
+    },
+    {
+      "what": "Padding Text, stroke: one Tab stop, on the picked choice",
+      "ok": true
+    },
+    {
+      "what": "Padding Text, stroke: ArrowLeft and ArrowRight go round S, M, L and custom, Up and Down do nothing, Tab leaves",
+      "ok": true
+    },
+    {
+      "what": "Padding Text, background: one Tab stop, the arrows pick, Tab leaves",
+      "ok": true
+    },
+    {
+      "what": "Corner Text: Tab goes to the Corner field, then the choice (one stop), then Padding; Shift+Tab back",
+      "ok": true
+    },
+    {
+      "what": "Corner Text: ArrowLeft and ArrowRight pick Uniform or Individual, Up and Down do nothing, Tab leaves",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: on the custom choice, by an arrow or a press, the size it left stays checked",
       "ok": true
     }
   ]

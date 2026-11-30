@@ -148,4 +148,4 @@ add('back returns to the cards', evalJs(S, `(() => JSON.stringify(!!document.que
 
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
-if (pass !== total) process.exit(1);
+if (!total || pass !== total) process.exit(1);

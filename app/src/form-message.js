@@ -122,6 +122,7 @@ export function messageBox({ panel, bar, stage, linkPop, openLink }) {
     setToggles(bar, on, true);
     link?.classList.toggle('is-on', !!on.link);
     link?.classList.toggle('is-faded', linkOff);
+    if (linkOff) link?.setAttribute('aria-disabled', 'true'); else link?.removeAttribute('aria-disabled');
   };
   function hide() { bar.hidden = true; menu = null; under = null; box = null; }
   // A press is one undo step. What was typed before it is its own.

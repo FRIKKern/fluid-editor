@@ -3,7 +3,7 @@
 // three quarters, a text field by a few typed letters. It goes one level into a Navigate row, to read it, and comes back.
 // It presses only what has a name, and reloads if a panel has no named way out. It never presses what REFUSE names or what UNREAD marks `no` on this tile. A tab whose note says it reaches further is read, nothing pressed.
 // A field that can reach outside (URL, ID, name lookup, a service's name) isn't typed in, and the tile's presses stop there.
-//   ORACLE_SURFACE=cdp:<port> node scripts/oracle-rows.mjs --type Quote [--page 'Gestures Probe'] [--only Design] [--name CAP-ROWSQUOTE]
+//   ORACLE_SURFACE=cdp:<port> node scripts/oracle-rows.mjs --type Quote [--page 'Gestures Probe'] [--only Design] [--name CAP-ROWSQUOTE] [--read-only]
 // Writes parity/findings/CAP-ROWS<TILE>.json after each tab, so a stop loses little.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { evalJs, pause, mouse, browser, goto } from './lib/cmux.mjs';
@@ -11,6 +11,7 @@ import { pressOnTop } from './oracle/press.mjs';
 import { enterEdit, exitWithoutSaving, addSection, addBlock, sectionCount, escape, select } from './oracle/ui.mjs';
 import { tabsJs } from './lib/panel-rows.mjs';
 import { BACK_NAME, hasName, noRows, onNoList, reachesOut, WIDE_NOTE } from './lib/press-names.mjs';
+import { TILES } from './lib/oracle-site.mjs';
 
 const S = process.env.ORACLE_SURFACE;
 if (!S?.startsWith('cdp:')) { console.error('oracle-rows: set ORACLE_SURFACE=cdp:<port>'); process.exit(2); }
@@ -18,6 +19,7 @@ const args = process.argv.slice(2);
 const opt = (n) => { const i = args.indexOf(`--${n}`); return i < 0 ? null : args[i + 1]; };
 const TYPE = opt('type'), PAGE = opt('page') || 'Gestures Probe', ONLY = opt('only');
 if (!TYPE) { console.error('oracle-rows: --type'); process.exit(2); }
+if (!TILES.includes(TYPE)) { console.error(`oracle-rows: unknown --type ${TYPE}; known: ${TILES.join(', ')}`); process.exit(2); }
 const NAME = opt('name') || `CAP-ROWS${TYPE.toUpperCase().replace(/[^A-Z]/g, '')}`;
 const FILE = new URL(`../parity/findings/${NAME}.json`, import.meta.url);
 const out = existsSync(FILE) ? JSON.parse(readFileSync(FILE)) : { item: 'T12', capturedAt: new Date().toISOString().slice(0, 10), question: `${TYPE}: each row's name, kind and default, and what a change does on the block.`, tile: TYPE, tabs: {}, errors: [] };

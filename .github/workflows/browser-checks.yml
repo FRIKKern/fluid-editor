@@ -40,9 +40,10 @@ jobs:
       # frame and its tip by the ms, so the macOS job turns off the kernel's timer coalescing first (see "Fonts and Chrome").
       # scrolling-check takes about 1.6 s a row on Linux and keeps growing (18 min at 607 rows; 20 min ran out at 638 of 647;
       # 41 min at 1594 rows; 45 min ran out at 1661 of 1664; 44 min at 1752). So it runs as 6 shard jobs, shard k taking the
-      # parts whose place in its PARTS list is k-1 mod 6. At 1751 rows the parts took (s, run 46212021978): walk 546, blocks 166,
-      # follow 51, views 44, drag 496, keys 118, pause 51, falls 91, below 376, jumps 625, refit 32, layouts 16, pages 32, so
-      # the shards take about 10.5, 4.3, 7.1, 11.2, 8.8 and 2.2 min of rows (3 shards had 22 min in one). 120 min each.
+      # parts whose place in its PARTS list is k-1 mod 6. A part runs whole in one shard, so the shards job turns red on a part
+      # over 15 min of rows (ci-shards.mjs): split it, as jumps was. At 1861 rows the parts took (s, run 46427598687): walk 610,
+      # blocks 164, follow 51, views 43, drag 505, keys 176, pause 56, falls 91, below 392, jumps 339, jumps2 395, refit 37,
+      # layouts 18, pages 37, so the shards take about 11.4, 4.9, 7.4, 6.4, 15.0 and 3.6 min of rows. 120 min each.
       - id: pick
         env: { ONLY: "${{ inputs.checks }}" }
         run: |

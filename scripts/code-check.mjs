@@ -8,6 +8,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, browser, drag, mouse } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+import { near } from './lib/near.mjs';
 import { lookJs } from './lib/sample-look.mjs';
 
 const FULL = process.argv.includes('--full');
@@ -278,12 +279,11 @@ const open = () => evalJs(S, `(() => { document.querySelector('#block-panel [dat
 add('Expand opens the view', open() === true);
 add('The view is modal', evalJs(S, `(() => JSON.stringify(document.querySelector('#code-modal .code-modal-box').getAttribute('aria-modal')))()`) === 'true');
 const box = (sel) => `(() => { const r = document.querySelector('#code-modal ${sel}').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })()`;
-const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 1);
 const geo = evalJs(S, `(() => JSON.stringify({ box: ${box('.code-modal-box')}, close: ${box('.code-modal-close')}, mode: ${box('select')}, editor: ${box('.bp-code')}, scrim: ${box('.code-modal-scrim')}, c: (() => { const s = getComputedStyle(document.querySelector('.code-modal-scrim')); return [s.backgroundColor, s.opacity]; })() }))()`);
-add('View 900 by 675, centred', near(geo.box, M.expand.modal.box), geo.box);
+add('View 900 by 675, centred', near(geo.box, M.expand.modal.box, 1), geo.box);
 add('Close in its place', Math.abs(geo.close[0] - M.expand.modal.close.box[0]) <= 1 && Math.abs(geo.close[1] - M.expand.modal.close.box[1]) <= 1 && geo.close[3] === 44, geo.close);
-add('Mode 406 wide, in its place', near(geo.mode, M.expand.modal.mode), geo.mode);
-add('Editor 834 by 471, in its place', near(geo.editor, M.expand.modal.editor), geo.editor);
+add('Mode 406 wide, in its place', near(geo.mode, M.expand.modal.mode, 1), geo.mode);
+add('Editor 834 by 471, in its place', near(geo.editor, M.expand.modal.editor, 1), geo.editor);
 add('Scrim colour and opacity', geo.c[0] === M.expand.modal.scrim.color && geo.c[1] === M.expand.modal.scrim.opacity, geo.c);
 const typeModal = (text) => evalJs(S, `(() => { const t = document.querySelector('#code-modal textarea'); t.focus(); t.select(); document.execCommand('insertText', false, ${JSON.stringify(text)}); return 'true'; })()`);
 typeModal('<p>one</p>'); await pause(200);

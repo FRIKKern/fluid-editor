@@ -34,3 +34,6 @@ export const HOST_RE = new RegExp(HOST.replace(/\./g, '\\.'));
 export const DEMO = { title: 'How Fluid Engine works', path: '/how-fluid-engine-works' };
 export const BLOCKS_PROBE = { title: 'Blocks Probe', path: '/blocks-probe' };
 export const GESTURES_PROBE = { title: 'Gestures Probe', path: '/gestures-probe' };
+
+// The Add Block menu's tiles, by name: oracle-coverage walks them, oracle-rows refuses a --type not on it.
+export const TILES = ['Text', 'Image', 'Button', 'Video', 'Form', 'Accordion', 'Shape', 'Scrolling', 'Line', 'Product', 'Pricing Plan', 'Donation', 'Scheduling', 'Summary', 'Newsletter', 'Quote', 'Audio', 'Calendar', 'Map', 'Menu', 'Chart', 'Code', 'Markdown', 'Embed', 'Social Links', 'Search Field', 'Page Link', 'Tag Cloud', 'RSS', 'Archive', 'Instagram', 'Tock', 'SoundCloud', 'Flickr', 'OpenTable', 'Zola', 'Bandsintown'];

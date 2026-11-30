@@ -61,7 +61,12 @@ function swapCss() {
   const host = new URL(oracle).host;
   const map = {};
   for (const fx of index.filter((f) => new URL(f.url).host === host)) {
-    const css = sectionCss(parseSectionCss(readFileSync(new URL(`../fixtures/${fx.file}`, import.meta.url), 'utf8')));
+    const parsed = parseSectionCss(readFileSync(new URL(`../fixtures/${fx.file}`, import.meta.url), 'utf8'));
+    if (!parsed) {
+      console.error(`box-diff: ${fx.file}: parse failed`);
+      process.exit(1);
+    }
+    const css = sectionCss(parsed);
     map[fx.sectionId] = fault ? css.replace('--row-height-scaling-factor: 0.0215', '--row-height-scaling-factor: 0.03') : css;
   }
   return map;

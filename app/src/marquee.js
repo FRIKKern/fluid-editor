@@ -70,9 +70,12 @@ export function runMarquees(document) {
       if (!build(m, st) || !st.set) continue;
       const right = m.dataset.direction === 'right', v = 60 * (Number(m.dataset.speed) || 1);
       if (st.offset == null) st.offset = right ? -st.set : 0;
-      // The hover is the block's: Attach link's hitbox lies over the line (render.js).
-      const paused = m.dataset.pause === 'true' && !editing && (m.closest('.sqs-block-scrolling') || m).matches(':hover');
-      if (!paused) st.offset += (right ? v : -v) * dt;
+      // The hover is the block's: Attach link's hitbox lies over the line (render.js). Keyboard focus on that link pauses too.
+      const paused = m.dataset.pause === 'true' && !editing && (m.closest('.sqs-block-scrolling') || m).matches(':hover, :focus-within');
+      // Reduced motion holds the words at their first place on a published page and in Preview; the editor canvas keeps
+      // moving. Inferred, not read on the oracle.
+      const still = !editing && win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!paused && !still) st.offset += (right ? v : -v) * dt;
       while (st.offset <= -st.set) st.offset += st.set;
       while (st.offset > 0) st.offset -= st.set;
       st.tp.setAttribute('startOffset', r1(st.offset));

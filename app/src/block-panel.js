@@ -58,7 +58,8 @@ function buttonContentHtml(c) {
 // Content tab of an image block, in the oracle's order (parity/findings/IMAGEMODES.json): the
 // picture with Replace, Edit and Remove, then Link, Alternate Filename and Image alt text. Those
 // labels are all that is measured, so the sizes follow the button's Content tab. Replace reads a
-// file from this computer; Edit, the oracle's full-screen image editor, is not built.
+// file from this computer; Edit opens the Edit menu, whose Edit image is the full-screen image editor
+// (image-editor.js). Only the menu's two AI rows, Edit with AI and Reshoot, are not built.
 const addBox = (title, note, act) => `<button type="button" class="bp-add-box"${act ? ` data-image-act="${act}"` : ' disabled data-unbuilt title="Not built yet"'} aria-label="${title}"><span class="bp-add-plus" aria-hidden="true">${pi('<path d="M12 5v14M5 12h14"/>')}</span><strong>${title}</strong><small>${note}</small></button>`;
 function imageContentHtml(c) {
   // A new image (MEDIAEMPTY.json): Add an Image takes a picture from this computer, nothing is uploaded.
@@ -355,24 +356,33 @@ function stackFillRow(d) {
 function stackCornerRow(d, always = false) {
   if (!always && !d.background && !d.stroke) return '';
   const each = d.corners;
-  const seg = (v, label, on, icon) => `<button type="button" role="radio" class="st-corner-btn${on ? ' is-on' : ''}" aria-checked="${on}" aria-label="${label}" data-stack="corners:${v}">${pi(icon)}</button>`;
+  // The choice is one Tab stop (only the picked one has tabindex 0), moved by ArrowLeft and ArrowRight (stroke-keys.js), and the
+  // field comes before it in the Tab order: Corner field, choice, then the four fields (CAP-T12CORNERKEYS.json). Placed absolutely
+  // (editor-shell.css), so the order here does not move them.
+  const seg = (v, label, on, icon) => `<button type="button" role="radio" class="st-corner-btn${on ? ' is-on' : ''}" aria-checked="${on}" tabindex="${on ? 0 : -1}" aria-label="${label}" data-stack="corners:${v}">${pi(icon)}</button>`;
   const four = each ? `<span class="st-corners">${[['Top left', 0], ['Top right', 1], ['Bottom right', 2], ['Bottom left', 3]].map(([n, k]) => `<input type="text" aria-label="${n} corner radius" data-stack-field="c${k}" value="${each[k]}">`).join('')}</span>` : '';
-  return `<div class="sp-row st-row-corner${each ? ' is-four' : ''}"><span class="sp-label">Corner</span><span class="st-corner-seg" role="radiogroup" aria-label="Corner">${seg(0, 'Uniform corner radii', !each, '<rect x="6" y="6" width="12" height="12" rx="3"/>')}${seg(1, 'Individual corner radii', !!each, '<path d="M6 10V6h4M14 6h4v4M18 14v4h-4M10 18H6v-4"/>')}</span><label class="st-corner-field"><input type="text" aria-label="Corner" data-stack-field="corner" value="${each ? (each.every((v) => v === each[0]) ? `${each[0]}px` : 'Mixed') : `${d.corner || 0}px`}">${always && !each ? '<span class="bp-vscrub is-bare" data-scrub="corner" aria-hidden="true"></span>' : ''}${always && (d.corner || each) ? '<button type="button" class="st-corner-reset" aria-label="Reset to default value" data-stack="cornerreset">×</button>' : ''}</label>${four}</div>`;
+  return `<div class="sp-row st-row-corner${each ? ' is-four' : ''}"><span class="sp-label">Corner</span><label class="st-corner-field"><input type="text" aria-label="Corner" data-stack-field="corner" value="${each ? (each.every((v) => v === each[0]) ? `${each[0]}px` : 'Mixed') : `${d.corner || 0}px`}">${always && !each ? '<span class="bp-vscrub is-bare" data-scrub="corner" aria-hidden="true"></span>' : ''}${always && (d.corner || each) ? '<button type="button" class="st-corner-reset" aria-label="Reset to default value" data-stack="cornerreset">×</button>' : ''}</label><span class="st-corner-seg" role="radiogroup" aria-label="Corner" data-rove="corner">${seg(0, 'Uniform corner radii', !each, '<rect x="6" y="6" width="12" height="12" rx="3"/>')}${seg(1, 'Individual corner radii', !!each, '<path d="M6 10V6h4M14 6h4v4M18 14v4h-4M10 18H6v-4"/>')}</span>${four}</div>`;
 }
 
 // A value with a range under it (BLOCKDESIGN.json): Blur Amount and custom Padding.
 const rangeRow = (label, key, v, unit, max) => `<div class="bp-range"><div class="bp-range-head"><span class="sp-label">${label}</span><input type="text" aria-label="${label}" data-design="${key}" value="${v}${unit}"></div><input type="range" aria-label="${label}" data-design="${key}" min="0" max="${max}" step="1" value="${v}"></div>`;
 const colorRow = (label, act, color) => `<div class="sp-row"><span class="sp-label">${label}</span><span class="sp-ctl"><button type="button" class="bp-swatch sh-swatch-btn" data-shape-act="${act}" aria-label="${label}"><i style="background:${esc(color)}"></i></button></span></div>`;
-const sml = (d, key, def, labels) => ['S', 'M', 'L'].map((k, n) => `<button type="button" role="radio" class="sp-seg sp-txt${(d[key] || def) === k ? ' is-on' : ''}" aria-checked="${(d[key] || def) === k}" data-dset="${key}" data-v="${k}" aria-label="${labels ? labels[n] : k}">${k}</button>`).join('');
-const dots = (d, key, label) => `<button type="button" role="radio" class="sp-seg sp-txt${d[key] === 'custom' ? ' is-on' : ''}" aria-checked="${d[key] === 'custom'}" data-dset="${key}" data-v="custom" aria-label="${label}">···</button>`;
-const thickness = (d, def) => `<div class="sp-row"><span class="sp-label">Thickness</span><span class="sp-ctl">${sml(d, 'strokeSize', def)}${dots(d, 'strokeSize', 'Custom thickness')}</span></div>`
+// rove: one Tab stop, only the picked choice takes the focus from Tab (Thickness and Padding: stroke-keys.js, CAP-T12THICKKEYS.json,
+// CAP-T12PADKEYS.json).
+// pick: the choice aria-checked follows, when it is not the picked one (Thickness: the size a custom one started from).
+const sml = (d, key, def, labels, rove = false, pick) => ['S', 'M', 'L'].map((k, n) => `<button type="button" role="radio" class="sp-seg sp-txt${(d[key] || def) === k ? ' is-on' : ''}" aria-checked="${(pick ?? (d[key] || def)) === k}"${rove ? ` tabindex="${(d[key] || def) === k ? 0 : -1}"` : ''} data-dset="${key}" data-v="${k}" aria-label="${labels ? labels[n] : k}">${k}</button>`).join('');
+const dots = (d, key, label, rove = false, pick) => `<button type="button" role="radio" class="sp-seg sp-txt${d[key] === 'custom' ? ' is-on' : ''}" aria-checked="${(pick ?? d[key]) === 'custom'}"${rove ? ` tabindex="${d[key] === 'custom' ? 0 : -1}"` : ''} data-dset="${key}" data-v="custom" aria-label="${label}">···</button>`;
+// With the custom one picked, the oracle keeps the size it started from checked, while the custom one holds the Tab stop and its
+// range shows (CAP-T12THICKPICK.json). d.strokeFrom is that size, while ours remembers it (thickFrom in editor.js).
+const thickness = (d, def) => `<div class="sp-row"><span class="sp-label">Thickness</span><span class="sp-ctl" data-rove="thickness">${sml(d, 'strokeSize', def, null, true, d.strokeSize === 'custom' ? d.strokeFrom : undefined)}${dots(d, 'strokeSize', 'Custom thickness', true, d.strokeSize === 'custom' ? d.strokeFrom : undefined)}</span></div>`
   + (d.strokeSize === 'custom' ? `<div class="sp-row sh-range"><input type="range" min="0" max="50" step="1" data-design="strokePx" aria-label="Thickness" value="${d.strokePx ?? STROKE_PX[def]}"><input type="text" data-design="strokePx" aria-label="Thickness value" value="${d.strokePx ?? STROKE_PX[def]}px"></div>` : '');
 export const PAD_PCT = { S: 3, M: 6, L: 12 };
 
 // Stroke (parity/findings/STROKE.json): No, Solid and Dashed Stroke; with a stroke, Stroke Color,
 // Thickness S/M/L, Corner and Padding S/M/L. Only the Stack's Stroke Color swatch is not built.
 function strokeSegs(cur, kind = '') {
-  const seg = (key, val, label, on, icon) => `<button type="button" role="radio" class="sp-seg${on ? ' is-on' : ''}" aria-checked="${on}" data-dset="${key}" data-v="${val}" aria-label="${label}">${icon}</button>`;
+  // One Tab stop: only the picked choice takes the focus from Tab (stroke-keys.js, CAP-T12STROKEKEYS.json).
+  const seg = (key, val, label, on, icon) => `<button type="button" role="radio" class="sp-seg${on ? ' is-on' : ''}" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-dset="${key}" data-v="${val}" aria-label="${label}">${icon}</button>`;
   return `<div class="sp-row"><span class="sp-label">Stroke</span><span class="sp-ctl${kind}">${seg('stroke', '', 'No Stroke', !cur, pi('<circle cx="12" cy="12" r="7"/><path d="M7 17L17 7"/>'))}${seg('stroke', 'solid', 'Solid Stroke', cur === 'solid', pi('<path d="M5 12h14"/>'))}${seg('stroke', 'dashed', 'Dashed Stroke', cur === 'dashed', pi('<path d="M4 12h3M10.5 12h3M17 12h3"/>'))}</span></div>`;
 }
 function strokeRows(d, stack = false, shape = false) {
@@ -395,10 +405,11 @@ function videoAppearanceRows(d) {
   const line = d.stroke ? `<div class="sp-row"><span class="sp-label">Thickness</span><span class="sp-ctl"><label class="bp-vfield"><input type="text" aria-label="Thickness" data-design="strokePx" value="${d.strokePx ?? 6}px"><span class="bp-vscrub" data-scrub="strokePx" aria-hidden="true"><svg width="14" height="8" viewBox="0 0 14 8" fill="none" stroke="currentColor" stroke-width="1"><path d="M4 .5.5 4 4 7.5M10 .5 13.5 4 10 7.5"/></svg></span></label></span></div>${colorRow('Color', 'strokeColor', ink(d.strokeColor)).replace('sp-row', 'sp-row bp-vcolor')}` : '';
   return `<div class="bp-vrows"><div class="sp-row"><span class="sp-label">Background</span><span class="sp-ctl">${fill}</span></div>${pads}${strokeSegs(d.stroke || '', ' bp-vsegs')}${line}${stackCornerRow(d, true)}</div>${d.corner || d.corners?.some(Boolean) ? '<p class="bp-vhint">Design settings may obscure video controls.</p>' : ''}`;
 }
-// With a background or a stroke (BLOCKDESIGN.json): Corner, then Padding S, M, L or two ranges from 0 to 20.
+// With a background or a stroke (BLOCKDESIGN.json): Corner, then Padding S, M, L or two ranges from 0 to 20. One Tab stop, moved
+// by ArrowLeft and ArrowRight (stroke-keys.js, CAP-T12PADKEYS.json).
 function padRows(d) {
   const custom = d.pad === 'custom';
-  return `<div class="bp-subhead">Padding</div><div class="bp-seg4" role="radiogroup" aria-label="Padding">${sml(d, 'pad', custom ? '' : 'M', ['small block background padding', 'medium block background padding', 'large block background padding'])}${dots(d, 'pad', 'Custom block background padding')}</div>`
+  return `<div class="bp-subhead">Padding</div><div class="bp-seg4" role="radiogroup" aria-label="Padding" data-rove="pad">${sml(d, 'pad', custom ? '' : 'M', ['small block background padding', 'medium block background padding', 'large block background padding'], true)}${dots(d, 'pad', 'Custom block background padding', true)}</div>`
     + (custom ? rangeRow('Top &amp; Bottom', 'padY', d.padY ?? 6, '%', 20) + rangeRow('Left &amp; Right', 'padX', d.padX ?? 6, '%', 20) : '');
 }
 // Blur (BLOCKDESIGN.json): Backdrop to start, or Element, with an amount from 0 to 100.
@@ -698,7 +709,9 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
 export function blockPanelPosition(block, frame, stage, width = 320) {
   const ox = frame.left - stage.left, oy = frame.top - stage.top;
   const left = Math.max(0, Math.min(ox + block.right + 18, stage.width - width - 20));
-  const top = Math.max(oy + 8, Math.min(oy + block.top + 3, stage.height - 500 - 8));
+  // The top is the block's top on the screen, rounded, plus 2; low in the window the foot stops 18 above the window's
+  // (CAP-T12PANELTOP.json, J1 J2 J4 J5 at a 1000 tall window). The 8 at the top is not read (a block above the window's top).
+  const top = Math.max(oy + 8, Math.min(Math.round(frame.top + block.top) + 2 - stage.top, stage.height - 500 - 18));
   return { left, top };
 }
 

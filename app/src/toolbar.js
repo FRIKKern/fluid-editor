@@ -95,7 +95,8 @@ export function toolbarItems(type, bp, z, fit = false, inStack = false) {
 }
 
 // Align Vertically's menu (parity/findings/TOOLBARS.json alignMenu): Top, Center, Bottom. The
-// toolbar button shows the current one and is grey while the menu is open.
+// toolbar button shows the current one and is grey while the menu is open. aria-pressed names
+// the current choice in each menu for screen readers.
 const VALIGN = [['flex-start', 'Align Top', 'align'], ['center', 'Align Center', 'alignCenter'], ['flex-end', 'Align Bottom', 'alignBottom']];
 // Stack Options and Align Horizontally have the same menu (S3.json stackOptions, fitButton).
 const BAR_MENUS = {
@@ -105,7 +106,7 @@ const BAR_MENUS = {
 };
 export function alignMenuHtml(current, menu = 'align') {
   const [prefix, items] = BAR_MENUS[menu];
-  return `<div class="tb-vmenu" data-for="${menu}">${items.map(([v, label, icon]) => `<button type="button" class="tb-btn${v === current ? ' tb-open' : ''}" data-tb="${prefix}:${v}" aria-label="${label}" data-tip="${label}">${svg(icon)}</button>`).join('')}</div>`;
+  return `<div class="tb-vmenu" data-for="${menu}">${items.map(([v, label, icon]) => `<button type="button" class="tb-btn${v === current ? ' tb-open' : ''}" data-tb="${prefix}:${v}" aria-label="${label}" aria-pressed="${v === current}" data-tip="${label}">${svg(icon)}</button>`).join('')}</div>`;
 }
 
 export function toolbarHtml(items, z, align = {}) {
@@ -118,7 +119,8 @@ export function toolbarHtml(items, z, align = {}) {
     const hNow = k === 'halign' && align.hNamed ? BAR_MENUS.halign[1].find(([v]) => v === align.hAlign) : null;
     const html = k === 'align' ? svg(VALIGN.find(([v]) => v === align.current)?.[2] || 'align') : hNow ? svg(hNow[2]) : b.html;
     const name = hNow ? hNow[1] : b.label;
-    const aria = (off ? ' aria-disabled="true"' : '') + (k in BAR_MENUS ? ` aria-expanded="${!!open}"` : '');
+    // Pin and Link open a popover (the Pin popover, the link editor): align.popover names the open one.
+    const aria = (off ? ' aria-disabled="true"' : '') + (k in BAR_MENUS ? ` aria-expanded="${!!open}"` : k === 'pin' || k === 'link' ? ` aria-expanded="${align.popover === k}"` : '');
     return `<button type="button" class="tb-btn ${b.cls || ''}${off ? ' is-off' : ''}${open ? ' tb-open' : ''}" data-tb="${k}" aria-label="${name}"${aria} data-tip="${hNow ? name : b.tip || b.label}"${b.keys ? ` data-tip-keys="${b.keys}"` : ''}>${html}</button>`;
   }).join('') + (align.open ? alignMenuHtml(align.menu === 'stackopts' ? align.stackDir : align.menu === 'halign' ? align.hAlign : align.current, align.menu) : '');
 }

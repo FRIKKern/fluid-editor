@@ -49,4 +49,4 @@ for (const [page, { images }] of Object.entries(F.pages)) {
 
 writeFileSync(new URL('../parity/image-import-check.json', import.meta.url), `${JSON.stringify({ check: 'Image import', pass, total, results }, null, 1)}\n`);
 console.log(`Image import: ${pass} of ${total} checks match`);
-process.exit(pass === total ? 0 : 1);
+process.exit(total && pass === total ? 0 : 1);

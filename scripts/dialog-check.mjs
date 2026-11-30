@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, mouse, browser, drag } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+import { near } from './lib/near.mjs';
 import { pngPixels } from './lib/png-pixels.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
@@ -13,7 +14,6 @@ const D = read('CAP-DIALOGS.json');
 let pass = 0, total = 0;
 const results = [];
 const add = (what, ok, detail = '') => { total++; if (ok) pass++; results.push({ what, ok: !!ok }); console.log(`${what.padEnd(58)} ${ok ? 'match' : `DIFF ${detail}`}`); };
-const near = (a, b, t = 1) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= t);
 
 // Each tile's reads and the tab each was taken on. The oracle's block was 8 columns wide, its right edge at 559.4
 // (Calendar 12 wide, 794.5); its frame starts 55 below the window's top.
@@ -91,7 +91,7 @@ for (const [tile, d] of Object.entries(D.dialogs)) {
   const t = TILES[tile];
   let s = state(id);
   add(`${tile}: Edit opens its dialog, no toolbar or panel`, s.open && !s.toolbar && !s.panel, JSON.stringify(s));
-  add(`${tile}: box by the block's right edge, size`, near(s.box, [d.box[0] - t.right, d.box[1] - FRAME_TOP, d.box[2], d.box[3]]), `${s.box.map((v) => v.toFixed(1))}, oracle ${[d.box[0] - t.right, d.box[1] - FRAME_TOP, d.box[2], d.box[3]].map((v) => v.toFixed(1))}`);
+  add(`${tile}: box by the block's right edge, size`, near(s.box, [d.box[0] - t.right, d.box[1] - FRAME_TOP, d.box[2], d.box[3]], 1), `${s.box.map((v) => v.toFixed(1))}, oracle ${[d.box[0] - t.right, d.box[1] - FRAME_TOP, d.box[2], d.box[3]].map((v) => v.toFixed(1))}`);
   add(`${tile}: title "${d.title}"`, s.title === d.title, s.title);
   const want = oracleRows(tile);
   if (d.tabs[0] !== '(no tabs)') {
@@ -420,4 +420,4 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
 }
 writeFileSync(new URL('../parity/dialog-check.json', import.meta.url), `${JSON.stringify({ pass, total, results }, null, 1)}\n`);
 console.log(`\n${pass} of ${total}`);
-process.exit(pass === total ? 0 : 1);
+process.exit(total && pass === total ? 0 : 1);
