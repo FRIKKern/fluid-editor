@@ -1,5 +1,9 @@
-// T10: our Markdown reader against the oracle's HTML for each sample (parity/findings/CAP-T10MD.json),
-// and raw HTML treated as untrusted. Runs in npm run check.
+// T10: our Markdown reader against the oracle's HTML for 19 samples (parity/findings/CAP-T10MD.json),
+// 25 more (CAP-T10MD9.json) and 4 on an empty block and rules (CAP-93MDEMBED.json); 38 unsafe inputs
+// (raw HTML treated as untrusted); and a four-tick fence holding a three-tick line and a
+// definition-shaped line, both kept as code. Also the Link button on fences and definitions, and the
+// unsafe inputs' script and data hrefs through the link editor, social links and published buttons.
+// Runs in npm run check.
 import { readFileSync } from 'node:fs';
 import { markdownHtml } from '../app/src/markdown.js';
 import { mdLinkIn } from '../app/src/markdown-edit.js';
