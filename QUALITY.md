@@ -76,7 +76,7 @@ The rest of `npm run check`, each a `node scripts/check-*.mjs` in plain Node:
 - `check-sample`: the behaviour sample's score can't pass what differs.
 - `check-search`: Add Block's search shows the oracle's tiles, in menu order, for every query read.
 - `check-cases-total`: a check that counts its own cases stores that many rows.
-- `check-docs`: README at or under 80 lines, relative links resolve, the generated pictures and `docs/PARITY.md` match `parity/items.json`.
+- `check-docs`: README at or under 80 lines, relative links resolve, the generated pictures and `docs/PARITY.md` match `parity/items.json` (on a push to main that drift only warns; housekeeping refreshes them).
 
 The dev server (`npm run dev`, scripts/serve.mjs) sends `Cache-Control: no-store`. Set `FLUID_PORT` to run a checkout on its own port (default 5178), and `CDP_PORT` to give it its own headless Chrome: `FLUID_PORT=5201 CDP_PORT=9341`. Under python's http.server a WebKit tab kept old modules, so a check could measure code older than the checkout.
 
