@@ -6685,6 +6685,18 @@ for (const host of [panel, sectionPanel]) {
   });
 }
 function chromeSid() { return editSid || sel?.sid || hoverSid; }
+// Which of the section's panels is open: Layers, Add Block, Edit Section's or View Layouts'.
+function chromeOpen(sid) {
+  if (!layersPanel.hidden && layersPanel.dataset.sid === sid) return 'layers';
+  if (!addMenu.hidden && addMenu.dataset.sid === sid) return 'add-block';
+  if (editSid === sid) return 'edit';
+  return layoutsSid === sid ? 'layouts' : null;
+}
+// Set in place, not by a rebuild, so the pressed button keeps the focus.
+function markChromeOpen() {
+  const open = chromeOpen(chromeSid());
+  for (const b of chrome.querySelectorAll('button[data-sc][aria-expanded]')) b.setAttribute('aria-expanded', String(b.dataset.sc === open));
+}
 // The chrome fades out over 0.15s when the mouse leaves, and the outline over 0.2s; a gesture takes it away at once
 // (SECTIONBAR.json, fade; CAP-U9FADE.json). Add Section takes 0.2s too, on its opacity (CAP-U9ADDFADE.json). Those two fade
 // there too, moving to another section and in a gesture, and Add Section on selecting a block: each as a copy left behind
@@ -6763,7 +6775,8 @@ function placeChrome() {
   // A rebuild in place keeps the outline lit. Coming back during its fade, it runs back from where it is.
   // Selecting a block takes Add Section away, and letting the block go brings it back: both over 0.2 s (CAP-U9ADDFADE3.json).
   if (chrome.dataset.key !== key && !newSection) { if (blockSelected) addSectionAway(); chrome.classList.toggle('is-add-in', chrome.dataset.key?.split('|')[4] === 'true' && !blockSelected); }
-  if (chrome.dataset.key !== key) { if (!newSection) chrome.classList.remove('is-outline-in'); chrome.innerHTML = sectionChromeHtml({ first: k === 0, last: k === model.sections.length - 1, phone, blockSelected, layouts: hasLayouts }); chrome.dataset.key = key; }
+  if (chrome.dataset.key !== key) { if (!newSection) chrome.classList.remove('is-outline-in'); chrome.innerHTML = sectionChromeHtml({ first: k === 0, last: k === model.sections.length - 1, phone, blockSelected, layouts: hasLayouts, open: chromeOpen(sid) }); chrome.dataset.key = key; }
+  markChromeOpen();
   if (appears) { chrome.classList.remove('is-in'); void chrome.offsetWidth; chrome.classList.add('is-in'); }
   if (newSection) { chrome.classList.remove('is-outline-in', 'is-add-in'); void chrome.offsetWidth; chrome.classList.add('is-add-in'); if (!outlineStays) chrome.classList.add('is-outline-in'); runCopiesBack(sid); }
   if (outlineMoves) { chrome.classList.remove('is-outline-in'); void chrome.offsetWidth; chrome.classList.add('is-outline-in'); runCopiesBack(oSid); }
@@ -6912,8 +6925,9 @@ function openLayouts(sid) {
   layoutsPanel.style.top = `${layoutsPlace.top}px`;
   readLayoutsLook();
   renderLayouts();
+  markChromeOpen();
 }
-function closeLayouts() { layoutsSid = null; layoutsPanel.hidden = true; }
+function closeLayouts() { layoutsSid = null; layoutsPanel.hidden = true; markChromeOpen(); }
 const dividerPx = (s) => (s.divider ? ((s.dividerHeight ?? 6) / 100) * frame.getBoundingClientRect().width : 0);
 // After each pick: up to where it would open on the section as it now is, never down, and not above the section's
 // top + 140 (CAP-VIEWLAYOUTS.json afterPick, CAP-U10READ4.json, CAP-U10READ6.json).
@@ -7017,6 +7031,7 @@ chrome.addEventListener('click', (e) => {
     addMenu.style.left = `${pill.left - st.left + 5}px`; addMenu.style.top = `${pill.top - st.top + 1}px`;
     addMenu.dataset.sid = sid; addMenu.hidden = false;
     addMenu.querySelector('input')?.focus();
+    markChromeOpen();
     return;
   }
   if (act === 'layers') {
@@ -7025,6 +7040,7 @@ chrome.addEventListener('click', (e) => {
     renderLayersPanel();
     layersPanel.style.left = `${pill.left - st.left}px`; layersPanel.style.top = `${pill.bottom - st.top + 11}px`;
     layersPanel.hidden = false;
+    markChromeOpen();
     return;
   }
   if (act === 'add-section-above' || act === 'add-section-below') { openAddSection(sid, act.endsWith('below'), btn); return; }
