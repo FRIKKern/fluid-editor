@@ -1,6 +1,6 @@
 {
-  "pass": 273,
-  "total": 273,
+  "pass": 280,
+  "total": 280,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -1092,6 +1092,34 @@
     },
     {
       "what": "Blend Enter Text: Escape then closes the list and the panel, the focus where the oracle's is",
+      "ok": true
+    },
+    {
+      "what": "Blend keys Text: ArrowDown on the open list's box, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Blend keys Text: ArrowUp on the open list's box, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Blend keys Text: Enter on the open list's box, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Blend keys Text: Space on the open list's box, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Blend keys Text: Tab on the open list's box, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Blend keys Text: Shift+Tab on the open list's box, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Blend keys Text: a press on Multiply puts the focus on the toggle",
       "ok": true
     }
   ]
