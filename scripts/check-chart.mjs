@@ -23,8 +23,9 @@ if (isMainThread) {
   let fails = 0, total = 0;
   const lines = [];
   const is = (what, ok) => { total++; if (!ok) { fails++; lines.push(`chart DIFF ${what}`); } };
+  // A Chart block is a shape with standin 'chart', as the editor adds it (editor.js STANDIN_TYPES); type 'chart' renders no chart.
   const base = demoModel().sections[0], layout = base.blocks[0].layout;
-  const render = (block) => renderSection({ ...base, blocks: [{ id: 'c', layout, type: 'chart', ...block }] }, { sections: [] });
+  const render = (block) => renderSection({ ...base, blocks: [{ id: 'c', layout, type: 'shape', standin: 'chart', label: 'Chart', ...block }] }, { sections: [] });
 
   // A Line Chart's ticks run from at or under the lowest value to at or over the highest, in at most 7 even steps.
   for (const [lo, hi] of [[30, 120], [3, 12], [150, 250]]) {
