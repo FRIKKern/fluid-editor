@@ -363,19 +363,26 @@ function applySiteStyles() {
   themeColors = null;
   onStylesApplied?.();
 }
+// A redraw swaps in new block elements; when the focus sat on a block there, it goes to the selected block again
+// instead of falling to the body.
+const blockHadFocus = (root) => !!root && root.contains(doc.activeElement) && !!doc.activeElement.closest('.fe-block, .stack-child-container');
+const refocusSelected = (had) => { if (had && sel?.bid) blockEl(sel.bid)?.focus({ preventScroll: true }); };
 function renderAll() {
   dropMissingSelection();
   applySiteStyles();
   renderHeaderOnce();
-  doc.getElementById('page').innerHTML = renderPage(model);
+  const page = doc.getElementById('page'), had = blockHadFocus(page);
+  page.innerHTML = renderPage(model);
   fitHeader();
   for (const s of model.sections) decorate(s.id);
   drawSelection();
+  refocusSelected(had);
   updateUi();
 }
 
 function renderSectionDom(sid) {
   const ids = [sid, ...model.sections.filter((s) => s.blocks.some((b) => b.codeOf === sid)).map((s) => s.id)];
+  const had = [...new Set(ids)].some((id) => blockHadFocus(sectionEl(id)));
   for (const id of new Set(ids)) {
     const tmp = doc.createElement('div');
     tmp.innerHTML = renderSection(S(id), model);
@@ -385,6 +392,7 @@ function renderSectionDom(sid) {
   renderHeaderOnce();
   fitHeader();
   drawSelection();
+  refocusSelected(had);
 }
 
 function decorate(sid) {
@@ -6899,6 +6907,7 @@ addMenu.addEventListener('click', (e) => {
   addBlock(sid, b.dataset.add);
   addMenu.hidden = true;
   renderSectionDom(sid);
+  refocusSelected(true);
   frameToLanded(sel.bid);
   commit(before, `Added ${b.dataset.add} to ${sid}`);
 });
