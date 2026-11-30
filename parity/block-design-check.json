@@ -1,6 +1,6 @@
 {
-  "pass": 286,
-  "total": 286,
+  "pass": 288,
+  "total": 288,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -1144,6 +1144,14 @@
     },
     {
       "what": "Stroke Text: the arrow keys pick and move the focus, Tab leaves",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: one Tab stop, on the picked choice",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: the arrow keys go round S, M, L and custom, Tab leaves",
       "ok": true
     }
   ]
