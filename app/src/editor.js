@@ -1076,13 +1076,15 @@ function startMarquee(e, fe) {
     boxTouched = { sid, ids: touched.filter((id) => !priorIds.includes(id)) };
     if (prior) drawSelection(); else select(pick(touched));
   };
-  const up = () => {
+  const up = (ev) => {
     doc.removeEventListener('pointermove', move);
     doc.removeEventListener('pointerup', up);
     doc.removeEventListener('pointercancel', up);
     marquee = false;
     boxUp = false;
     box?.remove();
+    // A cancelled press or box is no let-go: the selection from before it comes back.
+    if (ev?.type === 'pointercancel') { select(prior); return; }
     if (!box) { select(null); return; }
     // A group takes in what the box touched, one block gives way to it (CAP-X13SEL3.json, CAP-X13SEL5.json).
     if (touched.length) select(pick(prior?.more?.length && prior.sid === sid ? [...new Set([...priorIds, ...touched])] : touched));
