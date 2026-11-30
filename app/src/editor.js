@@ -3,6 +3,7 @@
 // on commit; during a gesture we change inline styles and editor layers.
 import { escapeHtml, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, bindVideoPlayer, watchShapeRects, rectPath, cornerFor, shapeFill, phoneOwn, FOLLOW_DESKTOP, setLiveView, ruleForget, quoteOf, newsletterOf, PHONE_HEIGHTS, phoneHeightAt, phoneHeightOf } from './render.js';
 import { imageShapeById } from './image-shapes.js';
+import { renewIds } from './block-ids.js';
 import { openImageEditor } from './image-editor.js';
 import { EFFECTS, IMAGE_EFFECT_SCRIPT, effectData, effectDefaults, paintEffectTiles, shuffleEffect } from './image-effects.js';
 import { socialLook, ACCORDION_STYLES, ACCORDION_ICON, ACCORDION_LINE, ACCORDION_PAD, ACCORDION_WIDTH, BLEND_MODES, renderPage, renderSection, renderHeader, headerTheme, HEADER_SCRIPT, exportHtml, LAST_LINE, COLS, DESIGN_DEFAULTS, STROKE_PX, designBag, designFor, ACCORDION_DESCRIPTION, stackAxes, kidSize, kidSizeKey, DEFAULT_SOCIAL, socialKind, mapOf, MAP_ZOOMS } from './render.js';
@@ -5996,7 +5997,7 @@ function duplicateBlock(sid, bid) {
   const s = S(sid);
   const orig = B(sid, bid);
   const copy = JSON.parse(JSON.stringify(orig));
-  copy.id = `${orig.type}-${Date.now().toString(36)}`;
+  renewIds(copy, `${orig.type}-${Date.now().toString(36)}`);
   // A child's copy lands right after it, selected (S3.json children).
   const stack = parentStack(sid, bid);
   if (stack) {
@@ -6050,7 +6051,7 @@ function pasteBlocks(sid) {
   const s = S(sid);
   const ids = blockClip.map((src, n) => {
     const copy = JSON.parse(JSON.stringify(src));
-    copy.id = `${src.type}-${Date.now().toString(36)}-${n}`;
+    renewIds(copy, `${src.type}-${Date.now().toString(36)}-${n}`);
     const d = copy.layout.desktop.area;
     const w = d[3] - d[1];
     const taken = (a) => s.blocks.some((b) => b.layout.desktop.area.join() === a.join());
@@ -6872,9 +6873,8 @@ chrome.addEventListener('click', (e) => {
   if (act === 'up' && k > 0) [model.sections[k - 1], model.sections[k]] = [model.sections[k], model.sections[k - 1]];
   if (act === 'down' && k < model.sections.length - 1) [model.sections[k + 1], model.sections[k]] = [model.sections[k], model.sections[k + 1]];
   if (act === 'duplicate') {
-    const copy = JSON.parse(JSON.stringify(model.sections[k]));
-    copy.id = newId();
-    for (const b of copy.blocks) b.id = `yui_copy_${newId()}`;
+    const copy = { ...JSON.parse(JSON.stringify(model.sections[k])), id: newId() };
+    for (const b of copy.blocks) renewIds(b, `yui_copy_${newId()}`);
     model.sections.splice(k + 1, 0, copy);
   }
   if (act === 'remove') {
@@ -7634,7 +7634,7 @@ addSectionPanel.addEventListener('click', (e) => {
   if (saved && addSectionAt) {
     const s = JSON.parse(JSON.stringify(saved.section));
     s.id = newId();
-    for (const b of s.blocks) b.id = `yui_copy_${newId()}`;
+    for (const b of s.blocks) renewIds(b, `yui_copy_${newId()}`);
     insert(s, 'Added a saved section');
   }
 });
