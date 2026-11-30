@@ -236,7 +236,7 @@ function morph(el, to, a, ms, then) {
   };
   s.raf = win.requestAnimationFrame(frame);
 }
-const seconds = (a) => { const d = parseFloat(a.duration); return (Number.isFinite(d) ? Math.max(d, 0) : 0.4) * 1000; };
+export const seconds = (a) => { const d = parseFloat(a.duration); return (Number.isFinite(d) ? Math.max(d, 0) : 0.4) * 1000; };
 const HOLD = 500; // how long a preview stays at its end (0.3s and 0.5s runs read the same)
 const SCROLL_PREVIEW = 1000; // a row's Preview on On Scroll, with no scroll needed
 
