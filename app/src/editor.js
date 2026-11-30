@@ -5403,13 +5403,15 @@ function openVideoTip(btn) {
   over.className = 'video-tip-over';
   box.className = 'video-tip-box';
   box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-label', 'Video Storage');
   box.textContent = 'A video you add stays in this tab. Nothing is uploaded.';
   box.style.cssText = `left:${P.left + 10}px;top:${q.top - 64}px`;
-  const close = () => { over.remove(); box.remove(); document.removeEventListener('keydown', onKey, true); btn.focus(); };
+  const close = () => { over.remove(); box.remove(); document.removeEventListener('keydown', onKey, true); btn.setAttribute('aria-expanded', 'false'); btn.focus(); };
   const onKey = (e) => { if (e.key !== 'Escape') return; e.preventDefault(); e.stopImmediatePropagation(); close(); };
   over.addEventListener('click', close);
   document.addEventListener('keydown', onKey, true);
   document.body.append(over, box);
+  btn.setAttribute('aria-expanded', 'true');
 }
 blockPanel.addEventListener('click', (e) => { const t = e.target.closest('[data-video-tip]'); if (t) { e.preventDefault(); e.stopPropagation(); openVideoTip(t); } });
 blockPanel.addEventListener('change', onDesignChange, true);
