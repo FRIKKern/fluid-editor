@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+import { near } from './lib/near.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/BUTTONDESIGN.json', import.meta.url)));
@@ -11,7 +12,6 @@ const finding = (n) => JSON.parse(readFileSync(new URL(`../parity/findings/${n}.
 let pass = 0, total = 0;
 const results = [];
 const add = (what, ok, detail) => { total++; if (ok) pass++; results.push({ what, ok }); console.log(`${what.padEnd(40)} ${ok ? 'match' : `DIFF ${detail}`}`); };
-const near = (a, b, tol = 1) => a.length === b.length && a.every((v, n) => Math.abs(v - b[n]) <= tol);
 const sleep = 'const sleep = (ms) => new Promise((res) => setTimeout(res, ms));';
 
 ensureVisible(S);
@@ -40,21 +40,21 @@ const setArea = async (area) => { evalJs(S, `(async () => { ${sleep} const next 
 await openDesign();
 add('Design rows on Fill', rows().join() === [...F.designRows.fill].join(), rows());
 let x = read();
-add('Fill box', near(x.a, F.box.fill.a) && x.pad === F.box.fill.padding && classes(x.cls[0], F.box.fill.container), JSON.stringify(x));
+add('Fill box', near(x.a, F.box.fill.a, 1) && x.pad === F.box.fill.padding && classes(x.cls[0], F.box.fill.container), JSON.stringify(x));
 evalJs(S, `(() => { window.__start = JSON.stringify(fe.model); return 'true'; })()`);
 const restore = async () => { evalJs(S, `(async () => { fe.load(JSON.parse(window.__start)); return 'true'; })()`); await pause(300); };
 await press('Fit');
 add('Design rows on Fit', rows().join() === [...F.designRows.fit].join(), rows());
 x = read();
-add('Fit box', near(x.a, F.box.fit.a) && x.pad === F.box.fit.padding && classes(x.cls[0], F.box.fit.container), JSON.stringify(x));
+add('Fit box', near(x.a, F.box.fit.a, 1) && x.pad === F.box.fit.padding && classes(x.cls[0], F.box.fit.container), JSON.stringify(x));
 await press('Align Left'); x = read();
-add('Fit, Align Left', near(x.a, F.box.fitLeft.a) && classes(x.cls[0], F.box.fitLeft.container), JSON.stringify(x));
+add('Fit, Align Left', near(x.a, F.box.fitLeft.a, 1) && classes(x.cls[0], F.box.fitLeft.container), JSON.stringify(x));
 await press('Align Right'); x = read();
-add('Fit, Align Right', near(x.a, F.box.fitRight.a) && classes(x.cls[0], F.box.fitRight.container), JSON.stringify(x));
+add('Fit, Align Right', near(x.a, F.box.fitRight.a, 1) && classes(x.cls[0], F.box.fitRight.container), JSON.stringify(x));
 evalJs(S, `(() => { fe.undo(); return 'true'; })()`); await pause(250); x = read();
 add('Undo of Align Right is one step', classes(x.cls[0], F.box.fitLeft.container), JSON.stringify(x));
 await press('Align Right'); await press('Fill'); x = read();
-add('Fill keeps the alignment class', near(x.a, F.box.fillAfterRight.a) && classes(x.cls[0], F.box.fillAfterRight.container), JSON.stringify(x));
+add('Fill keeps the alignment class', near(x.a, F.box.fillAfterRight.a, 1) && classes(x.cls[0], F.box.fillAfterRight.container), JSON.stringify(x));
 await restore();
 
 // The style list.
@@ -73,9 +73,9 @@ evalJs(S, `(() => { document.getElementById('site-styles-toggle').click(); retur
 // Pulls on Fit, then on Fill.
 await openDesign(); await press('Fit');
 await setArea([1, 2, 7, 8]); x = await pull('s', 0, -4);
-add('Fit: rows stop at 2', x.area.join() === F.fitPulls.steps[2][1].join() && near(x.a, F.fitPulls.steps[2][2]), JSON.stringify(x));
-x = await pull('e', -1, 0); add('Fit e -1', x.area.join() === F.fitPulls.steps[3][1].join() && near(x.a, F.fitPulls.steps[3][2]), JSON.stringify(x));
-x = await pull('e', -1, 0); add('Fit e -1 again', x.area.join() === F.fitPulls.steps[4][1].join() && near(x.a, F.fitPulls.steps[4][2]), JSON.stringify(x));
+add('Fit: rows stop at 2', x.area.join() === F.fitPulls.steps[2][1].join() && near(x.a, F.fitPulls.steps[2][2], 1), JSON.stringify(x));
+x = await pull('e', -1, 0); add('Fit e -1', x.area.join() === F.fitPulls.steps[3][1].join() && near(x.a, F.fitPulls.steps[3][2], 1), JSON.stringify(x));
+x = await pull('e', -1, 0); add('Fit e -1 again', x.area.join() === F.fitPulls.steps[4][1].join() && near(x.a, F.fitPulls.steps[4][2], 1), JSON.stringify(x));
 x = await pull('e', -1, 0); add('Fit e -1: wraps, one more row', x.area.join() === F.fitPulls.steps[5][1].join() && near(x.a, F.fitPulls.steps[5][2], 1.5), JSON.stringify(x));
 x = await pull('e', -1, 0); add('Fit e -1: 3 columns is the least', x.area.join() === F.fitPulls.steps[6][1].join(), JSON.stringify(x));
 x = await pull('s', 0, -2); add('Fit s -2 stays', x.area.join() === F.fitPulls.steps[7][1].join(), JSON.stringify(x));
@@ -97,14 +97,14 @@ evalJs(S, `(() => { fe.select(null); document.getElementById('bp-mobile').click(
 viewport(S, 1600, 1000);
 await openDesign();
 x = read();
-add('Phone follows Fit: one container', x.count === 1 && near(x.a.slice(2), F.phone.desktopFit.a.slice(2)), JSON.stringify(x));
+add('Phone follows Fit: one container', x.count === 1 && near(x.a.slice(2), F.phone.desktopFit.a.slice(2), 1), JSON.stringify(x));
 await press('Fill'); x = read();
 add('Phone Fill adds system_mobile', x.count === 2 && x.cls[1].includes('system_mobile') && near(x.a, F.phone.mobileFill.a, 1), JSON.stringify(x));
 await press('Fit'); await press('Align Left'); x = read();
-add('Phone Fit, Align Left', x.cls[1].includes('--left') && near(x.a.slice(0, 1).concat(x.a.slice(2)), [0, ...F.phone.mobileFitLeft.a.slice(2)]), JSON.stringify(x));
+add('Phone Fit, Align Left', x.cls[1].includes('--left') && near(x.a.slice(0, 1).concat(x.a.slice(2)), [0, ...F.phone.mobileFitLeft.a.slice(2)], 1), JSON.stringify(x));
 evalJs(S, `(() => { fe.select(null); document.getElementById('bp-desktop').click(); return 'true'; })()`); await pause(700);
 await openDesign(); await press('Align Right'); x = read();
-add('Desktop change leaves the phone', x.cls[0].includes('--right') && x.cls[1].includes('--left') && near(x.a, F.box.fitRight.a), JSON.stringify(x));
+add('Desktop change leaves the phone', x.cls[0].includes('--right') && x.cls[1].includes('--left') && near(x.a, F.box.fitRight.a, 1), JSON.stringify(x));
 
 // A phone's least size, Fit and Fill (CAP-T5HANDLES.json, CAP-T5PHONE.json).
 const oracleLink = (r) => { const b = r.block.box, a = (r.sel || r.inside).find((e) => e.tag === 'a').box; return [a[0] - b[0], a[1] - b[1], a[2], a[3]]; };

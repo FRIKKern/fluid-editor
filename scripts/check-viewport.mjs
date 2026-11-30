@@ -105,6 +105,19 @@ await Promise.all([
   }),
 ]);
 
+// An op it does not know is refused by name, never run as nothing; no Chrome on the port fails at once, naming the port.
+await Promise.all([
+  ['an unknown op', { port: 1, op: 'nope' }, /unknown cdp op "nope"/],
+  ['a port with no Chrome', { port: 1, op: 'eval', js: '1' }, /no headless Chrome on port 1\b/],
+].map(([what, cmd, want]) => new Promise((r) => {
+  const t0 = Date.now();
+  execFile(process.execPath, [cdpRun, JSON.stringify(cmd)], { timeout: 3000 }, (e, out, err) => {
+    const code = e ? (e.killed ? 'killed after 3 s' : e.code) : 0;
+    if (code !== 1 || !want.test(String(err))) bad.push(`${what}: want exit 1 matching ${want} within 3 s, got exit ${code} after ${Date.now() - t0} ms ${String(err).trim()}`);
+    r();
+  });
+})));
+
 if (bad.length) { console.error(`check-viewport: ${bad.length} failed\n  ${bad.join('\n  ')}`); process.exit(1); }
-console.log("check-viewport: the viewport op reaches a window size that lands late, also after a retry, fails loudly on one it cannot reach, and signals only its own narrow process");
+console.log("check-viewport: the viewport op reaches a window size that lands late, also after a retry, fails loudly on one it cannot reach, signals only its own narrow process, and refuses an unknown op or a port with no Chrome at once");
 process.exit(0);

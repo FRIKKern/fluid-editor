@@ -7,6 +7,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, requireSameEngine, mouse, cleanStart } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+import { near } from './lib/near.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/TOOLBARGEO.json', import.meta.url)));
@@ -15,7 +16,6 @@ ensureVisible(S);
 viewport(S, 1600, 1000);
 cleanStart(S, BASE);
 goto(S, `${BASE}/index.html?replay`); await pause(2500);
-const near = (a, b) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= 1);
 let pass = 0, total = 0;
 const results = [];
 for (const [name, [si, bi]] of Object.entries(F.cases)) {
@@ -38,11 +38,11 @@ for (const [name, [si, bi]] of Object.entries(F.cases)) {
   const checks = [];
   const add = (what, ok, detail) => { total++; if (ok) pass++; checks.push({ what, ok }); if (!ok) console.log(`  ${name}: ${what} ${detail || ''}`); };
   add('frame top', r.frameTop === o.frameTop, `oracle ${o.frameTop} ours ${r.frameTop}`);
-  add('block place', near(r.block, o.block.slice(0, 2)), `oracle ${o.block} ours ${r.block}`);
-  add('toolbar box', near(r.bar, o.bar.box), `oracle ${o.bar.box} ours ${r.bar}`);
+  add('block place', near(r.block, o.block.slice(0, 2), 1), `oracle ${o.block} ours ${r.block}`);
+  add('toolbar box', near(r.bar, o.bar.box, 1), `oracle ${o.bar.box} ours ${r.bar}`);
   add('labels', JSON.stringify(r.buttons.map((b) => b.label)) === JSON.stringify(o.buttons.map((b) => b.label)), `oracle ${o.buttons.map((b) => b.label)} ours ${r.buttons.map((b) => b.label)}`);
-  for (const [k, ob] of o.buttons.entries()) { const ours = r.buttons[k]; add(`${ob.label} box`, !!ours && near(ours.box, ob.box), `oracle ${ob.box} ours ${ours?.box}`); }
-  add('separators', r.seps.length === o.seps.length && r.seps.every((b, k) => near(b, o.seps[k].box)), `oracle ${o.seps.map((x) => x.box[0])} ours ${r.seps.map((x) => x[0])}`);
+  for (const [k, ob] of o.buttons.entries()) { const ours = r.buttons[k]; add(`${ob.label} box`, !!ours && near(ours.box, ob.box, 1), `oracle ${ob.box} ours ${ours?.box}`); }
+  add('separators', r.seps.length === o.seps.length && r.seps.every((b, k) => near(b, o.seps[k].box, 1)), `oracle ${o.seps.map((x) => x.box[0])} ours ${r.seps.map((x) => x[0])}`);
   add('rings', r.rings === 'rgb(2, 122, 255) -1px 1px, rgb(108, 164, 244) -2px 1px', r.rings);
   results.push({ name, checks });
   console.log(`${name}: ${checks.filter((c) => c.ok).length} of ${checks.length}`);
@@ -68,7 +68,7 @@ for (const i of ['0', '7']) {
   const add = (what, ok, detail) => { total++; if (ok) pass++; if (!ok) console.log(`  section ${i}: ${what} ${detail || ''}`); return ok; };
   let n = 0, k0 = total;
   add('section place', Math.abs(r.secTop - h.section[1]) <= 1, `oracle ${h.section[1]} ours ${r.secTop}`);
-  add('card box', near(r.card, h.card.box), `oracle ${h.card.box} ours ${r.card}`);
+  add('card box', near(r.card, h.card.box, 1), `oracle ${h.card.box} ours ${r.card}`);
   const seen = new Set();
   // Newest first: the section's own toolbar is listed after the one above it, if that one shows too.
   for (const b of [...h.buttons].reverse()) {
@@ -76,7 +76,7 @@ for (const i of ['0', '7']) {
     const key = LABEL[b.label] || (b.label === 'Add Section' ? (b.box[1] < h.section[3] / 2 ? 'add-section-above' : 'add-section-below') : null);
     if (!key || seen.has(key)) continue;
     seen.add(key);
-    add(`${b.label} box`, !!r.boxes[key] && near(r.boxes[key], b.box), `oracle ${b.box} ours ${r.boxes[key]}`);
+    add(`${b.label} box`, !!r.boxes[key] && near(r.boxes[key], b.box, 1), `oracle ${b.box} ours ${r.boxes[key]}`);
   }
   console.log(`section ${i}: ${total - k0} checks`);
 }
@@ -132,13 +132,13 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   r.steps.again = r.again;
   // The block's top is judged by how far each step moved it from its start read, as the oracle's moved from its own.
   const top0 = Math.round(P.start.block.box[1]);
-  for (const name of ['Offset X 200', 'Offset Y 100', 'Rotate 30', 'Scale X 150']) { total++; const box = P[name].block.box.map(Math.round), still = near(r.steps[name], r.start), same = r.moved[name].every((v, k) => k === 1 ? Math.abs((v - r.block[1]) - (box[1] - top0)) <= 2 : Math.abs(v - box[k]) <= 2); if (still && same) pass++; else console.log(`DIFF panel under ${name}: at ${r.start}, then ${r.steps[name]}; block ${r.moved[name]} from ${r.block}, oracle ${box} from top ${top0}`); results.push({ name: `panel stays under ${name}`, same: still && same }); }
+  for (const name of ['Offset X 200', 'Offset Y 100', 'Rotate 30', 'Scale X 150']) { total++; const box = P[name].block.box.map(Math.round), still = near(r.steps[name], r.start, 1), same = r.moved[name].every((v, k) => k === 1 ? Math.abs((v - r.block[1]) - (box[1] - top0)) <= 2 : Math.abs(v - box[k]) <= 2); if (still && same) pass++; else console.log(`DIFF panel under ${name}: at ${r.start}, then ${r.steps[name]}; block ${r.moved[name]} from ${r.block}, oracle ${box} from top ${top0}`); results.push({ name: `panel stays under ${name}`, same: still && same }); }
   // The oracle's panel closed on Escape and opened again on Edit (CAP-PANELSTILL2.json's answer): a panel that never
   // closes, or one that a select alone brings back, would sit at its first place too, so both are read.
   total++; const closed = r.openBefore && r.closed && r.selected && r.closedSelected && r.shownWhileSelected === 0; if (closed) pass++; else console.log(`DIFF panel closed on Escape: open before ${r.openBefore}, gone after Escape ${r.closed}, pressed block selected ${r.selected}, gone 800 ms after ${r.closedSelected}, shown in ${r.shownWhileSelected} reads`); results.push({ name: 'panel closed on Escape, still closed when selected again', same: closed });
   // Opened again where it first opened, as the oracle's opened-again read sits from its start read.
   const oa = P2['opened again'].panelBox.box, o0 = P.start.panelBox.box, moved = [r.steps.again[0] - r.start[0], r.steps.again[1] - r.start[1]], omoved = [oa[0] - o0[0], oa[1] - o0[1]];
-  total++; const again = r.reopened && near(moved, omoved); if (again) pass++; else console.log(`DIFF panel opened again: shown ${r.reopened}, at ${r.steps.again}, at first ${r.start}; moved ${moved}, oracle ${omoved}`); results.push({ name: 'panel opened again beside the box', same: again });
+  total++; const again = r.reopened && near(moved, omoved, 1); if (again) pass++; else console.log(`DIFF panel opened again: shown ${r.reopened}, at ${r.steps.again}, at first ${r.start}; moved ${moved}, oracle ${omoved}`); results.push({ name: 'panel opened again beside the box', same: again });
 }
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');

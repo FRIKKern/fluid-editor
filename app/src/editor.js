@@ -658,7 +658,7 @@ function placeToolbar() {
   const el = blockEl(sel.bid);
   if (!b || !el) { toolbar.hidden = true; return; }
   const z = zInfo(sel.sid, b);
-  const align = { current: lay(b).justify || 'flex-start', open: vAlignOpen === sel.bid, menu: barMenu, stackDir: stackAxes(b, bp).direction, hAlign: b.halign || 'center', hNamed: b.type === 'image' };
+  const align = { current: lay(b).justify || 'flex-start', open: vAlignOpen === sel.bid, menu: barMenu, stackDir: stackAxes(b, bp).direction, hAlign: b.halign || 'center', hNamed: b.type === 'image', popover: barPopover() };
   const key = `${sel.bid}|${bp}|${JSON.stringify(z)}|${b.buttonStyle || ""}|${b.fit || ''}|${b.video?.src ? 1 : ''}|${JSON.stringify(align)}`;
   if (toolbar.dataset.key !== key) {
     const inStack = !!parentStack(sel.sid, sel.bid);
@@ -1879,8 +1879,9 @@ function onKey(e) {
     commit(before, 'Hid on desktop with Cmd+Shift+H');
     return;
   }
-  // Cmd+C and Cmd+V copy and paste blocks (the oracle's right-click menu shows the shortcuts).
-  if (mod && !e.shiftKey && !e.altKey && !gesture && (e.code === 'KeyC' || e.code === 'KeyV') && !e.target.closest?.('input, textarea, select, [contenteditable="true"]')) {
+  // Cmd+C and Cmd+V copy and paste blocks (the oracle's right-click menu shows the shortcuts). Not in Preview: the
+  // pointer may still be over a section there, and a paste would add a block to the previewed page.
+  if (mod && !e.shiftKey && !e.altKey && !gesture && !document.body.classList.contains('is-preview') && (e.code === 'KeyC' || e.code === 'KeyV') && !e.target.closest?.('input, textarea, select, [contenteditable="true"]')) {
     if (e.code === 'KeyC' && sel) { e.preventDefault(); copyBlocks(); return; }
     const to = sel?.sid || hoverSid;
     if (e.code === 'KeyV' && blockClip && to) {
@@ -3833,6 +3834,7 @@ shapePop.addEventListener('pointerdown', (e) => {
   if (!hit || shapeUi?.kind !== 'anchor') return;
   e.preventDefault();
   const input = hit.closest('.sc-box').querySelector('input'), k = input.dataset.anchor, x0 = e.clientX, start = parseFloat(input.value.replace(/,/g, '')), before = JSON.stringify(model), b = B(sel.sid, sel.bid), bag = designBag(bp);
+  const had = b[bag] ? JSON.parse(JSON.stringify(b[bag])) : null;
   let moved = false;
   const move = (ev) => {
     const dx = ev.clientX - x0;
@@ -3844,8 +3846,18 @@ shapePop.addEventListener('pointerdown', (e) => {
     b[bag] = { ...(b[bag] || {}), ...(bag === 'designMobile' ? { ox, oy } : {}), [k]: v };
     renderSectionDom(sel.sid);
   };
+  const stop = () => { for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) removeEventListener(t, f); removeEventListener('keydown', esc, true); };
+  // Escape ends the drag where it began: the anchor goes back and no undo step is made; the popup's own Escape then closes it.
+  const esc = (ev) => {
+    if (ev.key !== 'Escape') return;
+    stop();
+    if (!moved) return;
+    if (had) b[bag] = had; else delete b[bag];
+    input.value = anchorText(start);
+    renderSectionDom(sel.sid);
+  };
   const up = () => {
-    for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) removeEventListener(t, f);
+    stop();
     if (!moved) return;
     if (bag === 'design' && b.design[k] === DESIGN_DEFAULTS[k]) { delete b.design[k]; if (!Object.keys(b.design).length) delete b.design; }
     commit(before, `Anchor ${k}`);
@@ -3855,6 +3867,7 @@ shapePop.addEventListener('pointerdown', (e) => {
   addEventListener('pointermove', move);
   addEventListener('pointerup', up);
   addEventListener('pointercancel', up);
+  addEventListener('keydown', esc, true);
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && shapeUi?.kind === 'anchor') { e.preventDefault(); e.stopPropagation(); closeShapePop(); } }, true); // the focus may be nowhere after a press or a drag: the block stays selected
 shapePop.addEventListener('keydown', (e) => { if (e.key !== 'Enter' || !e.target.matches('[data-anchor]')) return; e.target.blur(); e.target.focus(); });
@@ -5007,7 +5020,14 @@ function drawLinkBox(b) {
 }
 // Closing by a key hands the focus back to the toolbar's button, the block still selected (CAP-E7REOPEN2.json).
 // The toolbar's button stays lit while its editor is open, with no tip (CAP-E7REOPEN2.json).
-function markLinkBar() { toolbar.querySelector('[data-tb="link"]')?.classList.toggle('tb-open', !linkPop.hidden && linkFromBar); }
+function markLinkBar() {
+  toolbar.querySelector('[data-tb="link"]')?.classList.toggle('tb-open', !linkPop.hidden && linkFromBar);
+  // Pin and Link say whether their popover is open.
+  const open = barPopover();
+  for (const k of ['pin', 'link']) toolbar.querySelector(`[data-tb="${k}"]`)?.setAttribute('aria-expanded', String(open === k));
+}
+// Which toolbar popover is open: 'pin', 'link' (the editor opened from the bar) or null.
+function barPopover() { return !$('pin-popover').hidden ? 'pin' : !linkPop.hidden && linkFromBar ? 'link' : null; }
 function closeLinkToBar() {
   const back = linkFromBar;
   closeLinkPopover();
@@ -6482,7 +6502,9 @@ function onSectionChange(e) {
   const act = input.dataset.act;
   if (act === 'artRange' || act === 'artCheck') {
     if (!s.bgArt) return;
-    s.bgArt = { ...s.bgArt, set: { ...s.bgArt.set, [input.dataset.k]: act === 'artCheck' ? input.checked : clampArt(input) } };
+    const v = act === 'artCheck' ? input.checked : clampArt(input);
+    if (v === null) { renderPanel(); if (editSid) renderSectionPanel(); return; } // a typed non-number: the stored value comes back, no step
+    s.bgArt = { ...s.bgArt, set: { ...s.bgArt.set, [input.dataset.k]: v } };
     if (JSON.stringify(model) === before) return;
     commit(before, `Art ${input.getAttribute('aria-label')} changed`);
     renderPanel(); if (editSid) renderSectionPanel();
@@ -7411,7 +7433,7 @@ siteStyles.addEventListener('change', (e) => {
     return;
   }
   if (e.target.matches('[data-ss-oradius]')) {
-    const n = Number(e.target.value), o = formOption(model.siteStyles, ssFormKind), i = Number(e.target.dataset.ssOradius);
+    const n = parseFloat(e.target.value), o = formOption(model.siteStyles, ssFormKind), i = Number(e.target.dataset.ssOradius);
     if (!Number.isFinite(n) || n < 0) { renderSsPanel(); return; }
     setFormKind('corner', { radii: o.multi ? o.radii.map((r, k) => (k === i ? n : r)) : o.radii.map(() => n) });
     return;
@@ -7422,13 +7444,13 @@ siteStyles.addEventListener('change', (e) => {
     return;
   }
   if (e.target.matches('[data-ss-fradius]')) {
-    const n = Number(e.target.value), f = formValues(model.siteStyles), i = Number(e.target.dataset.ssFradius);
+    const n = parseFloat(e.target.value), f = formValues(model.siteStyles), i = Number(e.target.dataset.ssFradius);
     if (!Number.isFinite(n) || n < 0) { renderSsPanel(); return; }
     setForms('corner', { radii: f.multi ? f.radii.map((r, k) => (k === i ? n : r)) : f.radii.map(() => n) });
     return;
   }
   if (e.target.matches('[data-ss-radius]')) {
-    const n = Number(e.target.value), v = tierValues(model.siteStyles, resolveSiteStyles(model.siteStyles).button, ssTier), i = Number(e.target.dataset.ssRadius);
+    const n = parseFloat(e.target.value), v = tierValues(model.siteStyles, resolveSiteStyles(model.siteStyles).button, ssTier), i = Number(e.target.dataset.ssRadius);
     if (!Number.isFinite(n) || n < 0) { renderSsPanel(); return; }
     setTier('corner', { radii: v.multi ? v.radii.map((r, k) => (k === i ? n : r)) : v.radii.map(() => n) });
     return;
@@ -7630,6 +7652,8 @@ function setPin(change, label) {
   if (lay(b).sticky) openPin(pinPop.dataset.sid, pinPop.dataset.bid);
   else pinPop.hidden = true; // Remove Pin closes the popover (CAP-U4PINTO.json, CAP-U4UNPIN.json: no Offset field, both reads).
 }
+// Both popovers open and close from many places; the toolbar's aria-expanded follows them.
+for (const pop of [pinPop, linkPop]) new MutationObserver(() => markLinkBar()).observe(pop, { attributes: true, attributeFilter: ['hidden'] });
 pinPop.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
 pinPop.addEventListener('click', (e) => {
   const o = e.target.closest('[data-pin]');
@@ -7672,7 +7696,8 @@ pinPop.addEventListener('focusout', (e) => { if (e.target.matches('[data-pin-off
 pinPop.addEventListener('keydown', (e) => {
   if (!e.metaKey && !e.ctrlKey) e.stopPropagation();
   if (e.key === 'Enter' && e.target.matches('[data-pin-offset]')) applyPinField(e.target, false);
-  if (e.key === 'Escape') pinPop.hidden = true;
+  // Escape hands the focus back to the toolbar's Pin button, not to the body.
+  if (e.key === 'Escape') { pinPop.hidden = true; document.querySelector('#block-toolbar [data-tb="pin"]')?.focus(); }
 });
 
 
@@ -8236,8 +8261,9 @@ function boot() {
   frame.contentDocument.addEventListener('keyup', (e) => { if (!editing?.caretGone) return; win.getSelection().removeAllRanges(); if (!e.metaKey && !e.ctrlKey) editing.caretGone = false; });
   frame.contentWindow.addEventListener('scroll', () => { letGoOutOfView(); placeToolbar(); placeChrome(); placeLayouts(); placeBlockPanel(); placePhoneLines(); placeThemeChips(); if (editing) renderTextBar(); }, { passive: true });
   // The canvas changes width when the layout switches; place the overlays again once it has.
-  // Watch the canvas page itself: it reflows after the canvas element changes width.
-  new frame.contentWindow.ResizeObserver(() => { placeToolbar(); placeChrome(); placeLayouts(); placeBlockPanel(); placePhoneLines(); placeThemeChips(); if (editing) renderTextBar(); }).observe(frame.contentDocument.body);
+  // Watch the canvas page itself: it reflows after the canvas element changes width. Not View Layouts: a pick reflows the
+  // page too, and pickMovesLayouts has placed the panel for it already; the window's resize below places it.
+  new frame.contentWindow.ResizeObserver(() => { placeToolbar(); placeChrome(); placeBlockPanel(); placePhoneLines(); placeThemeChips(); if (editing) renderTextBar(); }).observe(frame.contentDocument.body);
   window.addEventListener('resize', () => { placeToolbar(); placeChrome(); placeLayouts(); placeBlockPanel(); if (editing) renderTextBar(); });
   frame.contentDocument.addEventListener('pointermove', onHover);
   frame.contentDocument.addEventListener('pointerover', onHoverSection);

@@ -4,13 +4,14 @@
 import { siteStylesHead } from './site-style-packs.js';
 import { shapeById } from './shapes.js';
 import { markdownHtml, markdownParts, safeUrl } from './markdown.js';
-import { bindPhonePrefix, formFieldHtml, formLightboxHtml, formPostHtml, formSubmitJs, formView, phoneAlign, phoneStyle } from './form-fields.js';
+import { bindPhonePrefix, formFieldHtml, formLightboxHtml, formPostHtml, formRedirectAttr, formSubmitJs, formView, phoneAlign, phoneStyle } from './form-fields.js';
 import { imageShapeById } from './image-shapes.js';
 import { effectData, IMAGE_EFFECT_SCRIPT } from './image-effects.js';
 import { ASPECTS, galleryOf, chartOf, CHART_PALETTES } from './dialogs.js';
 import { tileOf, tileHtml } from './standin-tiles.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { LIGHTBOX_SCRIPT } from './lightbox.js';
+import { MOTION_SCRIPT } from './animations.js';
 
 export const COLS = { mobile: 8, desktop: 24 };
 // Column lines: 1 is the left edge of the left gutter track,
@@ -257,7 +258,9 @@ export function socialHtml(b, model) {
     // Knockout draws differently, so a phone that differs from the desktop on it carries its own picture.
     const twoArts = (style === 'knockout') !== (mStyle === 'knockout');
     const svgs = twoArts ? `<svg class="sqs-svg-icon--social si-desk" viewBox="0 0 64 64">${art(style)}</svg><svg class="sqs-svg-icon--social si-phone" viewBox="0 0 64 64">${art(mStyle, '-m')}</svg>` : `<svg class="sqs-svg-icon--social" viewBox="0 0 64 64">${art(style)}</svg>`;
-    return `<a class="sqs-svg-icon--wrapper ${k.net}-unauth" href="${escapeHtml(safeHref(l.url))}" target="_blank" aria-label="${escapeHtml(l.aria || k.aria)}"><div>${svgs}</div></a>`;
+    // A refused or empty address keeps its icon but links nowhere, rather than to the page itself.
+    const href = safeHref(l.url), to = href ? ` href="${escapeHtml(href)}" target="_blank"` : '';
+    return `<a class="sqs-svg-icon--wrapper ${k.net}-unauth"${to} aria-label="${escapeHtml(l.aria || k.aria)}"><div>${svgs}</div></a>`;
   }).join('');
   return `<div class="sqs-block socialaccountlinks-v2-block sqs-block-socialaccountlinks-v2" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-svg-icon--outer social-icon-alignment-${b.align || 'left'} social-icons-color-black social-icons-size-${word}${b.iconBorder ? ` social-icons-shape-${b.iconBorder}` : ''} social-icons-style-${style}"${phoneAttrs} style="${vars}"><nav class="sqs-svg-icon--list">${links}</nav></div></div></div>`;
 }
@@ -549,7 +552,7 @@ function blockInner(b, model) {
       // First Input Highlight (FORMADD.json): a layer over the form's first control only.
       let fx = b.highlight;
       const ctl = (html) => { if (!fx) return html; const k = fx; fx = null; return `<span class="form-fx-box">${html}<span class="form-input-effects"><span class="form-fx form-fx--${k}"></span></span></span>`; };
-      const form = `<div class="form-wrapper">${formPostHtml(b)}<form class="fe-form" onsubmit="${formSubmitJs(b).replace(/"/g, '&quot;')}">${(b.fields || []).map((f) => formFieldHtml(f, ctl)).join('')}<div class="form-button-wrapper form-button-wrapper--align-${formView(b).buttonAlign}${phoneAlign('form-button-wrapper', b)}"><button class="form-submit sqs-button-element--${formView(b).buttonStyle}${phoneStyle(b)}" type="submit">${e(b.button || 'Send')}</button></div></form></div>`;
+      const form = `<div class="form-wrapper">${formPostHtml(b)}<form class="fe-form"${formRedirectAttr(b)} onsubmit="${formSubmitJs(b).replace(/"/g, '&quot;')}">${(b.fields || []).map((f) => formFieldHtml(f, ctl)).join('')}<div class="form-button-wrapper form-button-wrapper--align-${formView(b).buttonAlign}${phoneAlign('form-button-wrapper', b)}"><button class="form-submit sqs-button-element--${formView(b).buttonStyle}${phoneStyle(b)}" type="submit">${e(b.button || 'Send')}</button></div></form></div>`;
       return `<div class="sqs-block form-block sqs-block-form" id="block-${b.id}"><div class="sqs-block-content">${formBody(b, form)}</div></div>`;
     }
     case 'scrolling': {
@@ -918,11 +921,12 @@ export function renderSection(s, model) {
 // items, 2vw before the actions.
 // The header takes the first section's theme (parity/findings/CAP-HEADERTHEME.json).
 export const headerTheme = (model) => (model.sections?.[0]?.theme || '').replace(/^theme-/, '');
+// The menu button names the nav it opens (aria-controls), so assistive tech links the two.
 export function renderHeader(h, theme = '') {
   if (!h) return '';
   const nav = (h.nav || []).map((n) => `<a class="header-nav-item" href="${escapeHtml(safeHref(n.href) || '#')}">${escapeHtml(n.label)}</a>`).join('');
   const actions = (h.actions || []).map((n) => `<a class="header-action" href="${escapeHtml(safeHref(n.href) || '#')}">${escapeHtml(n.label)}</a>`).join('');
-  return `<header class="site-header" id="header" data-section-theme="${escapeHtml(theme)}" data-collapse-below="${h.collapseBelow || 817}"><div class="header-inner"><a class="header-title" href="/">${escapeHtml(h.title)}</a><nav class="header-nav">${nav}</nav><div class="header-actions">${actions}</div><button class="header-burger" type="button" aria-label="Open Menu"><span></span><span></span></button></div></header>`;
+  return `<header class="site-header" id="header" data-section-theme="${escapeHtml(theme)}" data-collapse-below="${h.collapseBelow || 817}"><div class="header-inner"><a class="header-title" href="/">${escapeHtml(h.title)}</a><nav class="header-nav" id="header-nav">${nav}</nav><div class="header-actions">${actions}</div><button class="header-burger" type="button" aria-label="Open Menu" aria-controls="header-nav"><span></span><span></span></button></div></header>`;
 }
 
 export const HEADER_SCRIPT = `(() => {
@@ -1055,6 +1059,20 @@ export function exportHtml(model, siteCss) {
   liveView = null;
   try { return exportPage(model, siteCss); } finally { liveView = was; }
 }
+// Block animations play in the file as on the published page (page.html): each block's rows as JSON, and the player.
+function motionScript(model) {
+  const rows = {};
+  for (const sec of model.sections || []) for (const b of sec.blocks || []) if (b.animations?.length) rows[b.id] = b.animations;
+  if (!Object.keys(rows).length) return '';
+  return `
+(() => { ${MOTION_SCRIPT}
+const ROWS = ${JSON.stringify(rows).replace(/</g, '\\u003c')}, phone = matchMedia('(max-width: 767px)');
+const rowsOf = (id) => ROWS[id] && ROWS[id].map((a) => rowOn(a, phone.matches ? 'mobile' : 'desktop'));
+bindTriggers(document, rowsOf, () => true);
+startPageMotion(document, rowsOf, { calm: true });
+phone.addEventListener('change', () => startPageMotion(document, rowsOf, { calm: true }));
+})();`;
+}
 function exportPage(model, siteCss) {
   return `<!doctype html>
 <html lang="en">
@@ -1080,7 +1098,7 @@ ${LIGHTBOX_SCRIPT}
 ${SHAPE_SCRIPT}
 ${MARQUEE_SCRIPT}
 (${bindPhonePrefix})(document);
-(() => { ${IMAGE_EFFECT_SCRIPT} })();</script>
+(() => { ${IMAGE_EFFECT_SCRIPT} })();${motionScript(model)}</script>
 </body>
 </html>
 `;

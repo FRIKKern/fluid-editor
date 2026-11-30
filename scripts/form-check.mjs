@@ -1,4 +1,6 @@
-// T9: Add Block > Form makes a real form block, against parity/findings/FORMADD.json.
+// T9: Add Block > Form makes a real form block, against parity/findings/FORMADD.json,
+// FORMFIELDS.json (field kinds, lightbox, follow-up rows) and CAP-L6MENU.json (phone overrides).
+// Also holds a submit with a required field empty.
 // Writes parity/form-check.json. FLUID_SURFACE=cdp:<port> npm run form-check.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag, browser } from './lib/cmux.mjs';

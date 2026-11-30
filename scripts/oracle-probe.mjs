@@ -17,6 +17,14 @@ const which = process.argv[2];
 // this file's own `which ===` tests, so a new probe is known the moment it is written.
 const PROBES = [...readFileSync(new URL(import.meta.url), 'utf8').matchAll(/^if \(which === '([A-Z0-9]+)'\)/gm)].map((m) => m[1]);
 if (!PROBES.includes(which)) { console.error(`oracle-probe refused, nothing ran: ${which ? `no probe named ${which}` : 'no probe named'}. Probes: ${PROBES.join(' ')}`); process.exit(2); }
+// A JSON option that does not parse would throw mid-run, in edit mode, sometimes after presses. Check it first.
+const JSON_ARGS = { SETTINGS: [3], OPTION: [3], TEXTOPS: [3], AUTOSCROLL: [3], NEAR: [4], TOOLBARGEO: [3], SNAP: [3], DESIGN: [5], BLEND: [5], SECTIONBAR: [3], UNBUILT: [3], T13: [3] };
+if (which === 'OPTION' && !process.argv[3]) { console.error('oracle-probe refused, nothing ran: OPTION needs argument 1, a JSON [tab, label].'); process.exit(2); }
+for (const n of JSON_ARGS[which] || []) {
+  const a = process.argv[n];
+  if (!a) continue;
+  try { JSON.parse(a); } catch (e) { console.error(`oracle-probe refused, nothing ran: ${which} argument ${n - 2} is not JSON (${a}): ${e.message}`); process.exit(2); }
+}
 const PAGE = DEMO.path;
 const today = new Date().toISOString().slice(0, 10);
 
