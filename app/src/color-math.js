@@ -4,7 +4,8 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const trim = (v) => Number(v.toFixed(2));
 
 export function hslToRgb(value) {
-  const [h, s, l] = String(value).split(',').map(parseFloat);
+  const [t, s, l] = String(value).split(',').map(parseFloat);
+  const h = ((t % 360) + 360) % 360; // a typed or turned hue may be negative or past 360
   const a = (s / 100) * Math.min(l, 100 - l) / 100;
   const part = (n) => { const k = (n + h / 30) % 12; return Math.round(255 * (l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
   return [part(0), part(8), part(4)];
