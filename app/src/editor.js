@@ -6187,15 +6187,22 @@ function startKidResize(e, dir) {
     if (axisW) { el.dataset[`${m}w`] = 'fixed'; el.style.setProperty(`--kid-${m}w`, `${z.w}px`); }
     if (axisH) { el.dataset[`${m}h`] = 'fixed'; el.style.setProperty(`--kid-${m}h`, `${z.h}px`); }
   };
-  const up = (ev) => {
-    win.removeEventListener('pointermove', apply); win.removeEventListener('pointerup', up);
+  const on = [[win, 'pointermove', apply], [win, 'pointerup', up], [win, 'pointercancel', up], [win, 'keydown', up], [window, 'keydown', up]];
+  function up(ev) { // a cancelled touch or Escape puts the size back with no undo step
+    if (ev.type === 'keydown' && ev.key !== 'Escape') return;
+    for (const [o, t, f] of on) o.removeEventListener(t, f, true);
+    if (ev.type !== 'pointerup') {
+      if (ev.type === 'keydown') { ev.preventDefault(); ev.stopImmediatePropagation(); }
+      return renderSectionDom(sid);
+    }
     const z = size(ev);
     if (ev.clientX === x0 && ev.clientY === y0) return;
     b[kidSizeKey(bp)] = { ...b[kidSizeKey(bp)], ...(axisW ? { w: `${Math.round(z.w)}px` } : {}), ...(axisH ? { h: `${Math.round(z.h)}px` } : {}) };
     renderSectionDom(sid);
     commit(before, `Resized ${bid} in its stack`);
-  };
-  win.addEventListener('pointermove', apply); win.addEventListener('pointerup', up);
+  }
+  try { doc.documentElement.setPointerCapture(e.pointerId); } catch {} // a let-go over the panel or top bar still ends it
+  for (const [o, t, f] of on) o.addEventListener(t, f, true);
 }
 
 // Stack Blocks (S3, parity/findings/S3.json). A row when the blocks' centres spread wider than
