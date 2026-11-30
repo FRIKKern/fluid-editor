@@ -78,6 +78,6 @@ export function backgroundKeys(panel) {
     bgFresh = false;
     if (e.key === ' ') { e.preventDefault(); eat = true; }
   });
-  // A checkbox turns over on Space's keyup: hold that one back too.
+  // Holding back the keydown is enough in Chrome (review-3 plant a); the keyup, where a checkbox turns over, is held back too.
   panel.addEventListener('keyup', (e) => { if (eat && e.key === ' ') { e.preventDefault(); eat = false; } });
 }
