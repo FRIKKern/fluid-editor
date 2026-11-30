@@ -1114,7 +1114,8 @@ function motionScript(model) {
 (() => { ${MOTION_SCRIPT}
 const ROWS = ${JSON.stringify(rows).replace(/</g, '\\u003c')}, phone = matchMedia('(max-width: 767px)');
 const rowsOf = (id) => ROWS[id] && ROWS[id].map((a) => rowOn(a, phone.matches ? 'mobile' : 'desktop'));
-bindTriggers(document, rowsOf, () => true);
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+bindTriggers(document, rowsOf, () => !calm.matches);
 startPageMotion(document, rowsOf, { calm: true });
 phone.addEventListener('change', () => startPageMotion(document, rowsOf, { calm: true }));
 })();`;
