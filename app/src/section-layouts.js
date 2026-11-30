@@ -114,7 +114,7 @@ const area = (v) => v.split('/').map(Number);
 // A layout that sets a theme turns the theme the section had on opening into this one, for all 11 starts
 // (parity/findings/CAP-VIEWLAYOUTS.json, priorState).
 const THEME_TURN = { '': 'dark', white: 'dark', 'white-bold': 'black-bold', light: 'black', 'light-bold': 'bright', 'bright-inverse': 'bright', bright: 'bright-inverse', dark: 'bright', 'dark-bold': 'white-bold', black: 'white', 'black-bold': 'bright' };
-export const layoutTheme = (theme) => THEME_TURN[theme || ''];
+export const layoutTheme = (theme) => THEME_TURN[(theme || '').replace(/^theme-/, '')];
 
 // A pick also sets each text block's alignment, both ways: centred when its desktop columns sit evenly around the
 // middle (start line + end line = 28), left otherwise (CAP-U10ALIGN-A.json, 6 of 6 seen; CAP-U10ALIGNPREDICT.json,
