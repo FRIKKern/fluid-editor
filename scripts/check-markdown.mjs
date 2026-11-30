@@ -8,7 +8,9 @@ let bad = 0, n = 0;
 const steps = F.steps;
 for (let k = 0; k < steps.length; k++) {
   if (steps[k][0] !== 'setCode') continue;
-  const name = steps.slice(k + 1, k + 4).find((s) => s[0] === 'read')[1], want = F.reads[name].htmlOf.replace(/©/g, '&copy;'), got = markdownHtml(steps[k][1]);
+  const read = steps.slice(k + 1, k + 4).find((s) => s[0] === 'read');
+  if (!read) { bad++; console.error(`CAP-T10MD step ${k}: setCode with no read`); continue; }
+  const name = read[1], want = F.reads[name].htmlOf.replace(/©/g, '&copy;'), got = markdownHtml(steps[k][1]);
   n++;
   if (got !== want) { bad++; console.error(`Markdown ${name}:\n  ours   ${JSON.stringify(got)}\n  oracle ${JSON.stringify(want)}`); }
 }
@@ -19,7 +21,9 @@ const squeeze = (t) => t.replace(/\s+/g, ' ').replace(/> </g, '><').trim();
 let n9 = 0;
 for (let k = 0; k < F9.steps.length; k++) {
   if (F9.steps[k][0] !== 'setCode') continue;
-  const name = F9.steps.slice(k + 1).find((s) => s[0] === 'read')[1], want = F9.reads[name].htmlOf.replace(/©/g, '&copy;');
+  const read = F9.steps.slice(k + 1).find((s) => s[0] === 'read');
+  if (!read) { bad++; console.error(`CAP-T10MD9 step ${k}: setCode with no read`); continue; }
+  const name = read[1], want = F9.reads[name].htmlOf.replace(/©/g, '&copy;');
   const got = markdownHtml(F9.steps[k][1]) || F9.reads['empty on the page'].htmlOf; // nothing to show is the placeholder, and the block writes that
   n9++; n++;
   if (squeeze(got) !== squeeze(want)) { bad++; console.error(`Markdown ${name}:\n  ours   ${JSON.stringify(got)}\n  oracle ${JSON.stringify(want)}`); }
