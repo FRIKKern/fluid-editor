@@ -323,21 +323,32 @@ function list(lines, start, ctx) {
   return { html: `<${tagName}${ordered && n !== 1 ? ` start="${n}"` : ''}>\n${html}</${tagName}>\n`, next: i };
 }
 
+// What the reader takes each line for: 'code' on or inside a fence, a definition { label, href, title }, or null.
+// A fence ends only on a run of its mark at least as long as the opener, as blocks() reads it. A definition can't
+// interrupt a paragraph: under one it is text (CAP-T10MD9.json).
+export function markdownLineKinds(lines) {
+  const kinds = [];
+  let fence = null, above;
+  for (const raw of lines) {
+    const f = raw.match(FENCE), r = !fence && !f && raw.match(REF);
+    if (fence) { if (f && f[1][0] === fence[0] && f[1].length >= fence.length && !f[2]) fence = null; kinds.push('code'); }
+    else if (f) { fence = f[1]; kinds.push('code'); }
+    else if (r && !/^ {4}/.test(raw) && (!above?.trim() || HEADING.test(above) || HR.test(above))) { kinds.push({ label: r[1], href: r[2].replace(/^<|>$/g, ''), title: r[3] ? r[3].slice(1, -1) : null }); continue; }
+    else kinds.push(null);
+    above = raw;
+  }
+  return kinds;
+}
+export const refKey = (label) => label.toLowerCase().replace(/\s+/g, ' ').trim();
+
 // The blocks, each ending in a new line. Options: scriptNote is written where a script was, onScript is told of one.
 export function markdownParts(source, opts = {}) {
   const refs = new Map(), lines = [];
-  let fence = null;
-  for (const raw of String(source).replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n')) {
-    const f = raw.match(FENCE);
-    // A fence ends only on a run of its mark at least as long as the opener, as blocks() reads it.
-    if (fence) { if (f && f[1][0] === fence[0] && f[1].length >= fence.length && !f[2]) fence = null; lines.push(raw); continue; }
-    if (f) { fence = f[1]; lines.push(raw); continue; }
-    const r = raw.match(REF);
-    const above = lines.at(-1);
-    // A definition can't interrupt a paragraph: under one it is text (CAP-T10MD9.json).
-    if (r && !/^ {4}/.test(raw) && (!above?.trim() || HEADING.test(above) || HR.test(above))) { const key = r[1].toLowerCase().replace(/\s+/g, ' ').trim(); if (!refs.has(key)) refs.set(key, { href: r[2].replace(/^<|>$/g, ''), title: r[3] ? r[3].slice(1, -1) : null }); continue; }
-    lines.push(raw);
-  }
+  const raws = String(source).replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n'), kinds = markdownLineKinds(raws);
+  raws.forEach((raw, i) => {
+    const k = kinds[i];
+    if (k && k !== 'code') { if (!refs.has(refKey(k.label))) refs.set(refKey(k.label), { href: k.href, title: k.title }); } else lines.push(raw);
+  });
   return blocks(lines, { refs, ...opts });
 }
 // The Markdown block's page: no new lines between blocks. A script is dropped.
