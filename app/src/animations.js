@@ -481,14 +481,17 @@ export function stopPageMotion() {
   motion.els.forEach(clear);
   motion = null;
 }
-export function startPageMotion(doc, rowsOf) {
+// The published page passes calm: a visitor who asked for less motion gets no Loop or Follow,
+// and On Appear blocks stand at rest. Preview passes nothing and keeps playing.
+export function startPageMotion(doc, rowsOf, { calm = false } = {}) {
   stopPageMotion();
   const win = doc.defaultView, els = new Set(), appear = [], scroll = [], follow = [];
+  const still = calm && !!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   for (const el of doc.querySelectorAll('.fe-block')) {
     const rows = rowsOf(el.dataset.blockId) || [];
     const row = (t) => rows.find((a) => a.trigger === t);
     const a = row('scroll') || row('appear') || row('loop') || row('follow');
-    if (!a) continue;
+    if (!a || (still && a.trigger !== 'scroll')) continue;
     els.add(el);
     if (a.trigger === 'follow') { follow.push({ el, a, c: chaser(el, a), away: [1, 0] }); continue; }
     if (a.trigger === 'loop') { runLoop(el, a); continue; }
