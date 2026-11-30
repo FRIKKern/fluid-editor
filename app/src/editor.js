@@ -7840,9 +7840,11 @@ addSectionPanel.addEventListener('click', (e) => {
     insert(s, 'Added a saved section');
   }
 });
-// A modal dialog: Tab and Shift+Tab go round its own controls and never reach the editor behind.
+// A modal dialog: Tab and Shift+Tab go round its own controls, and no key reaches the editor behind.
 addSectionPanel.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { e.stopPropagation(); closeAddSection(); return; }
+  // Other keys stay here too: Cmd+Z would undo the page behind, Delete take its block, Cmd+Shift+P hide the dialog in Preview.
+  if (e.key !== 'Tab' && e.key !== 'Enter' && e.key !== ' ') { e.stopPropagation(); if (e.metaKey || e.ctrlKey) e.preventDefault(); return; }
   if (e.key !== 'Tab') return;
   const all = [...addSectionPanel.querySelectorAll('button, a[href]')].filter((x) => !x.disabled), at = all.indexOf(document.activeElement);
   if (!all.length) return;
