@@ -141,16 +141,17 @@ export const postOf = (b) => ({ redirect: false, message: 'Thank you!', align: '
 export const messageHtml = (m) => (!m ? '' : /^\s*<(p|h[1-4]|pre)[\s>]/i.test(m) ? m : m.split('\n').map((l) => `<p>${e(l)}</p>`).join(''));
 export function formPostHtml(b) {
   const p = postOf(b);
-  return `<div class="form-post form-post--${p.position}"><div class="form-submission-text form-submission-text--align-${p.align}">${unwrapUnsafeLinks(messageHtml(p.message))}</div>${p.html ? `<div class="form-submission-html">${p.html}</div>` : ''}</div>`;
+  return `<div class="form-post form-post--${p.position}"><div class="form-submission-text form-submission-text--align-${p.align}" role="status" tabindex="-1">${unwrapUnsafeLinks(messageHtml(p.message))}</div>${p.html ? `<div class="form-submission-html">${p.html}</div>` : ''}</div>`;
 }
 // In a frame, as our editor's Preview is, a redirect stays put and shows the message.
 // A redirect safeUrl refuses, such as javascript:, is none.
 const redirectOf = (p) => (p.redirect && p.href && safeUrl(p.href) ? p.href : '');
 // The target rides on the form as data-redirect, so page.html can point /<page> at page.html?page=<page>.
 export const formRedirectAttr = (b) => { const href = redirectOf(postOf(b)); return href ? ` data-redirect="${e(href)}"` : ''; };
+// The message takes the focus from the now hidden button, so a screen reader reads it.
 export function formSubmitJs(b) {
   const p = postOf(b);
-  return `var w=this.parentNode;${redirectOf(p) ? `if(top===self){${p.newTab ? `window.open(this.dataset.redirect,'_blank')` : `location.href=this.dataset.redirect`};return false}` : ''}w.classList.add('is-submitted');return false`;
+  return `var w=this.parentNode;${redirectOf(p) ? `if(top===self){${p.newTab ? `window.open(this.dataset.redirect,'_blank')` : `location.href=this.dataset.redirect`};return false}` : ''}w.classList.add('is-submitted');var t=w.querySelector('.form-submission-text');if(t)t.focus();return false`;
 }
 
 // A form's Lightbox (FORMFIELDS.json, lightbox). The button and its rows are read. What the button

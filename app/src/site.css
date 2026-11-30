@@ -521,6 +521,7 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .form-post--middle { justify-content: center; }
 .form-post--bottom { justify-content: flex-end; }
 .form-submission-text { margin-top: 20px; }
+.form-submission-text:focus { outline: none; }
 .form-submission-text--align-center { text-align: center; }
 .form-submission-text--align-right { text-align: right; }
 .form-submission-text p { margin: 16px 0; white-space: pre-wrap; }
