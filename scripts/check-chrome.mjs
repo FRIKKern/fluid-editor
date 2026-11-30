@@ -3,7 +3,8 @@
 import { readFileSync } from 'node:fs';
 import { sectionChromeHtml } from '../app/src/section-chrome.js';
 import { addBlockMenuHtml, layersPanelHtml } from '../app/src/menus.js';
-import { mixTiles } from '../app/src/section-layouts.js';
+import { mixTiles, layoutTheme } from '../app/src/section-layouts.js';
+import { addSectionPanelHtml } from '../app/src/add-section.js';
 import { LAYOUTS } from '../app/src/section-layouts-data.js';
 import { TYPE_LAYOUTS, MIX_LAYOUTS, MIX_TILES } from '../app/src/section-layouts-types.js';
 
@@ -41,6 +42,12 @@ for (const [name, lists] of [['', LAYOUTS], [' alone', TYPE_LAYOUTS], [' mix', M
     if (L.tile < need - 0.05) errors.push(`View Layouts${name} ${key} tile ${n}: ${L.tile} tall, its ${L.rows} rows need ${need.toFixed(1)}`);
   });
 }
+// A stored Saved entry with no section (an old format, a hand edit) is skipped, not a crash of the Add a Section panel.
+try {
+  if (typeof addSectionPanelHtml('Saved', [{ id: 'a', name: 'x' }]) !== 'string') errors.push('Add a Section: Saved with an entry without a section gives no panel');
+} catch (e) { errors.push(`Add a Section: Saved with an entry without a section throws: ${e.message}`); }
+// A section's theme may come as its class name: theme-dark turns as dark does, to bright.
+if (layoutTheme('theme-dark') !== 'bright' || layoutTheme('dark') !== 'bright') errors.push(`View Layouts theme: theme-dark gives ${layoutTheme('theme-dark')}, dark gives ${layoutTheme('dark')}, want bright`);
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
