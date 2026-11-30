@@ -52,3 +52,6 @@ const checked = a.reduce((n, s, i) => n + ['background', 'paragraph', 'heading',
 console.log(`${slug}: ${checked - diffs.length} of ${checked} colors match`);
 for (const d of diffs.slice(0, 6)) console.log(`  section ${d.section} (${d.theme || 'default'}) ${d.key}: oracle ${d.oracle}, ours ${d.ours}`);
 writeFileSync(new URL(`../parity/colors-${slug}.json`, import.meta.url), JSON.stringify({ path, checked, pass: checked - diffs.length, diffs }, null, 2) + '\n');
+// Passes only when every compared color is equal and at least one color was compared (no skip-pass).
+if (!checked) console.error(`${slug}: no colors compared, failing`);
+process.exit(checked && !diffs.length ? 0 : 1);
