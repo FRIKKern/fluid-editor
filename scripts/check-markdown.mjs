@@ -3,6 +3,8 @@
 import { readFileSync } from 'node:fs';
 import { markdownHtml } from '../app/src/markdown.js';
 import { mdLinkIn } from '../app/src/markdown-edit.js';
+import { linkValue } from '../app/src/link-kinds.js';
+import { safeHref, socialKind } from '../app/src/render.js';
 
 const F = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T10MD.json', import.meta.url)));
 let bad = 0, n = 0;
@@ -87,5 +89,16 @@ for (const s of UNSAFE) {
   ].filter(Boolean));
   if (why.length) { bad++; console.error(`Unsafe ${JSON.stringify(s)}: ${why.join(', ')}\n  ${html}`); }
 }
+// The same script and data hrefs typed in the link editor, a social link or a published button are no link at all.
+const scriptHrefs = UNSAFE.flatMap((s) => [...s.matchAll(/href="([^"]*)"|\]\(([^\s()]+(?:\([^\s)]*\))?)|^\[r\]: (\S+)/gm)].map((m) => m[1] ?? m[2] ?? m[3]))
+  .filter((h) => /(?:java|vb)script:|data:/i.test(h.replace(/\s/g, '')));
+if (scriptHrefs.length < 8) { bad++; console.error(`expected at least 8 script or data hrefs in UNSAFE, read ${scriptHrefs.length}`); }
+for (const h of scriptHrefs) {
+  const got = [linkValue(h), socialKind(h), safeHref(h)];
+  n++;
+  if (got[0] !== '' || got[1] !== null || got[2] !== '') { bad++; console.error(`Unsafe href ${JSON.stringify(h)}: linkValue ${JSON.stringify(got[0])}, socialKind ${JSON.stringify(got[1])}, safeHref ${JSON.stringify(got[2])}`); }
+}
+n++;
+if (linkValue('example.com/x') !== 'https://example.com/x') { bad++; console.error(`linkValue example.com/x: ${JSON.stringify(linkValue('example.com/x'))}`); }
 if (bad) { console.error(`Markdown: ${bad} of ${n} wrong`); process.exit(1); }
 console.log(`Markdown: ${n} of ${n} match`);
