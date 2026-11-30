@@ -161,8 +161,14 @@ const inkOn = (css) => {
   const [r, g, b] = hex ? [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)) : (css.match(/\d+(\.\d+)?/g) || [255, 255, 255]).map(Number);
   return 0.299 * r + 0.587 * g + 0.114 * b > 140 ? '#000' : '#fff';
 };
-const LB_OPEN = "if(document.querySelector('.fluid-engine.is-editing')&&!document.body.classList.contains('is-preview'))return;var n=this.parentNode.nextElementSibling.cloneNode(true);n.querySelectorAll('[id^=fe-field-]').forEach(function(x){x.id+='-lb'});n.querySelectorAll('[for^=fe-field-]').forEach(function(x){x.htmlFor+='-lb'});n.querySelectorAll('[aria-labelledby^=fe-field-]').forEach(function(x){x.setAttribute('aria-labelledby',x.getAttribute('aria-labelledby')+'-lb')});n.classList.add('is-open');document.body.append(n)";
-const LB_CLOSE = "this.closest('.form-lightbox').remove()";
+const LB_OPEN = "if(document.querySelector('.fluid-engine.is-editing')&&!document.body.classList.contains('is-preview'))return;var n=this.parentNode.nextElementSibling.cloneNode(true);n.querySelectorAll('[id^=fe-field-]').forEach(function(x){x.id+='-lb'});n.querySelectorAll('[for^=fe-field-]').forEach(function(x){x.htmlFor+='-lb'});n.querySelectorAll('[aria-labelledby^=fe-field-]').forEach(function(x){x.setAttribute('aria-labelledby',x.getAttribute('aria-labelledby')+'-lb')});n.classList.add('is-open');document.body.append(n);"
+  // A dialog: the focus goes to its first field, Tab wraps inside it, Escape closes it, and closing
+  // puts the focus back on the button that opened it.
+  + "n.h=this;var L=function(){return [].filter.call(n.querySelectorAll('a[href],button,input,select,textarea,[tabindex]'),function(x){return !x.disabled&&x.tabIndex>=0&&x.getClientRects().length})};"
+  + "var f=L(),g=f.filter(function(x){return !x.classList.contains('form-lightbox-close')})[0]||f[0];g&&g.focus();"
+  + "n.onkeydown=function(e){if(e.key==='Escape'){e.preventDefault();n.remove();n.h.focus();return}if(e.key!=='Tab')return;var t=L(),a=t[0],z=t[t.length-1],c=document.activeElement;"
+  + "if(!a)return e.preventDefault();if(e.shiftKey?c===a||!n.contains(c):c===z){e.preventDefault();(e.shiftKey?z:a).focus()}}";
+const LB_CLOSE = "var l=this.closest('.form-lightbox');l.remove();l.h&&l.h.focus()";
 // Lightbox, its Button Text and Background Color, Button Alignment and Button Style are per view: the
 // phone follows desktop on each one until the phone changes that one, and then keeps it (FORMFIELDS.json,
 // phone). The form's own Button Text is one value for both views.
@@ -184,7 +190,7 @@ export function formLightboxHtml(b, form) {
   const phoneBg = m.lightboxBg === bg ? '' : `;--lb-bg-phone:${e(m.lightboxBg)};--lb-ink-phone:${inkOn(m.lightboxBg)}`;
   const word = d.lightboxText === m.lightboxText ? e(d.lightboxText || 'Open Form') : `<span class="lb-word--desktop">${e(d.lightboxText || 'Open Form')}</span><span class="lb-word--phone">${e(m.lightboxText || 'Open Form')}</span>`;
   return `<div class="lightbox-handle-wrapper lightbox-handle-wrapper--align-${d.buttonAlign}${phoneAlign('lightbox-handle-wrapper', b)}"><button type="button" class="lightbox-handle sqs-button-element--${d.buttonStyle}${phoneStyle(b)}" onclick="${LB_OPEN}">${word}</button></div>`
-    + `<div class="form-lightbox"><div class="form-lightbox-shade" onclick="${LB_CLOSE}"></div><div class="form-lightbox-box${phoneBg ? ' form-lightbox-box--phone' : ''}" style="--lb-bg:${e(bg)};--lb-ink:${inkOn(bg)}${phoneBg}"><button type="button" class="form-lightbox-close" aria-label="Close" onclick="${LB_CLOSE}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>${form}</div></div>`;
+    + `<div class="form-lightbox"><div class="form-lightbox-shade" onclick="${LB_CLOSE}"></div><div class="form-lightbox-box${phoneBg ? ' form-lightbox-box--phone' : ''}" role="dialog" aria-modal="true" aria-label="${e(d.lightboxText || 'Open Form')}" style="--lb-bg:${e(bg)};--lb-ink:${inkOn(bg)}${phoneBg}"><button type="button" class="form-lightbox-close" aria-label="Close" onclick="${LB_CLOSE}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>${form}</div></div>`;
 }
 
 // The panel's views.
