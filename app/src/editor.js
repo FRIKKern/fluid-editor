@@ -483,11 +483,17 @@ function drawGapHandles(b, el) {
 }
 function startGapDrag(e, row) {
   const { sid, bid } = sel, b = B(sid, bid), before = JSON.stringify(model);
-  const g0 = b.gap ?? 20, p0 = row ? e.clientX : e.clientY;
+  const g = b.gap, g0 = g ?? 20, p0 = row ? e.clientX : e.clientY;
   const move = (ev) => { b.gap = Math.max(0, g0 + Math.round(((row ? ev.clientX : ev.clientY) - p0) / 2)); renderSectionDom(sid); };
-  const up = () => { for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) win.removeEventListener(t, f); commit(before, `Gap set on ${bid}`); };
+  const on = [[win, 'pointermove', move], [win, 'pointerup', up], [win, 'pointercancel', up], [win, 'keydown', up], [window, 'keydown', up]];
+  function up(ev) { // Escape puts the gap back with no undo step, and the stack stays selected (J07)
+    if (ev.type === 'keydown' && ev.key !== 'Escape') return;
+    for (const [o, t, f] of on) o.removeEventListener(t, f, true);
+    if (ev.type !== 'keydown') return commit(before, `Gap set on ${bid}`);
+    ev.preventDefault(); ev.stopImmediatePropagation(); if (g === undefined) delete b.gap; else b.gap = g; renderSectionDom(sid);
+  }
   try { doc.documentElement.setPointerCapture(e.pointerId); } catch {} // the handle is redrawn each move; a let-go off the canvas still ends it
-  win.addEventListener('pointermove', move); win.addEventListener('pointerup', up); win.addEventListener('pointercancel', up);
+  for (const [o, t, f] of on) o.addEventListener(t, f, true);
 }
 
 function drawSelection() {
