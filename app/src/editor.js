@@ -2955,6 +2955,12 @@ blockPanel.addEventListener('change', (e) => {
   if (!b || (b.type !== 'shape' && b.type !== 'image')) return;
   const before = JSON.stringify(model);
   const typed = document.activeElement === f ? f.dataset.shape : null; // Enter keeps the focus, and with it Reset (CAP-L6RESET.json)
+  // A typed non-number puts the stored value back, with no undo step.
+  if ((f.dataset.shape === 'radius' || f.dataset.shape?.startsWith('corner:')) && f.value !== 'Mixed' && !Number.isFinite(parseFloat(f.value))) {
+    renderBlockPanel();
+    if (typed) blockPanel.querySelector(`input[data-shape="${typed}"]`)?.focus();
+    return;
+  }
   if (f.dataset.shape === 'radius') {
     if (f.value === 'Mixed') return;
     const v = Math.max(0, Math.min(1000, parseFloat(f.value) || 0)), cur = cornerFor(b, bp).corners;
@@ -4642,7 +4648,8 @@ blockPanel.addEventListener('change', (e) => {
   const before = accRangeBefore ?? JSON.stringify(model);
   accRangeBefore = null;
   const key = (r || f).dataset.accRange || f.dataset.accField;
-  const v = r ? Number(r.value) : Math.max(Number(f.dataset.min), Math.min(Number(f.dataset.max), parseFloat(f.value) || 0));
+  if (!r && !Number.isFinite(parseFloat(f.value))) return renderBlockPanel(); // a typed non-number puts the stored value back
+  const v = r ? Number(r.value) : Math.max(Number(f.dataset.min), Math.min(Number(f.dataset.max), parseFloat(f.value)));
   setAccordion((b) => writeAccValue(b, key, v), `${key} ${v}`, before);
 }, true);
 // The reorder grip (CAP-ACCORDION2.json): a drag moves the item, the canvas follows, one undo step.
