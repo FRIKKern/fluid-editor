@@ -8008,6 +8008,8 @@ function frameBarKeys() {
   frame.contentDocument?.addEventListener('keydown', onBarKey);
 }
 $('reset').addEventListener('click', () => {
+  if (editing) finishTextEdit(); // else its close writes the typed text into the demo block with the same id
+  closeFloating(); closeSectionPanel();
   const before = JSON.stringify(model);
   model = demoModel();
   ruleForget();
