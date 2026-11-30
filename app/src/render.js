@@ -11,14 +11,10 @@ import { ASPECTS, galleryOf, chartOf, CHART_PALETTES } from './dialogs.js';
 import { tileOf, tileHtml } from './standin-tiles.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
 
-export const BPS = ['mobile', 'desktop'];
 export const COLS = { mobile: 8, desktop: 24 };
 // Column lines: 1 is the left edge of the left gutter track,
 // COLS + 3 is the right edge of the right gutter track.
 export const LAST_LINE = { mobile: COLS.mobile + 3, desktop: COLS.desktop + 3 };
-export const BREAKPOINT = 768;
-export const ROW_SCALE = 0.0215;
-export const MOBILE_ROW_MIN = 24;
 
 const f1 = (n) => Number(n).toFixed(1);
 const areaText = (a) => a.join('/');
