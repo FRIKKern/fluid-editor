@@ -4259,7 +4259,15 @@ function closeCodeModal() {
 }
 for (const t of ['pointerdown', 'mousedown']) codeModal.addEventListener(t, (e) => e.stopPropagation());
 codeModal.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('[data-code-modal="close"]')) closeCodeModal(); });
-codeModal.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); closeCodeModal(); } });
+// A modal view: Tab and Shift+Tab go round its own controls (Close, the Mode row or Markdown bar, the code).
+codeModal.addEventListener('keydown', (e) => {
+  e.stopPropagation();
+  if (e.key === 'Escape') { e.preventDefault(); closeCodeModal(); return; }
+  if (e.key !== 'Tab' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const all = [...codeModal.querySelectorAll('.code-modal-box :is(button, select, input, textarea, a[href])')].filter((x) => !x.disabled && !x.closest('[hidden]')), at = all.indexOf(document.activeElement);
+  if (!all.length) return;
+  if (at < 0 || (e.shiftKey ? at === 0 : at === all.length - 1)) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0].focus(); }
+});
 codeModal.addEventListener('input', (e) => {
   if (!e.target.matches('textarea')) return;
   codeDraft.html = fullOf(e.target);
