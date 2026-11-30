@@ -737,7 +737,6 @@ toolbar.addEventListener('click', (e) => {
     m.dataset.sid = sid; m.dataset.bid = bid; m.hidden = false;
     return;
   }
-  if (act === 'primary' || act === 'link') { note(`${btn.getAttribute('aria-label')}: not built yet`); updateUi(); return; }
   const before = JSON.stringify(model);
   if (act === 'z+' || act === 'z-') zSwap(sid, b, act === 'z+');
   if (act === 'up' || act === 'down') moveInStack(sid, b, act === 'up');
@@ -2031,7 +2030,7 @@ function onPaste(e) {
 
 // Edit > Design (parity/findings/DESIGN.json): Background and Blur switches, Opacity,
 // Rotate, Scale X and Y, Offset X and Y, Skew X and Y. The values go into the block's
-// transform-vars rule (render.js designCss). Stroke and Blend Mode are not built.
+// transform-vars rule (render.js designCss), with Stroke and Blend Mode.
 let designOpen = null;
 let designTab = 'Design';
 const tabOfType = new Map(); // a block type's last panel tab (CAP-T15EDITTAB.json)
@@ -5266,9 +5265,7 @@ blockPanel.addEventListener('change', onDesignChange, true);
 
 // The text toolbar (E4, parity/findings/TEXTOPS.json), in the oracle's order: Text Style,
 // Bold, Italic, Quote, Bullet List, Numbered List, Strike, Outdent, Indent, Text Alignment,
-// Clear Formatting. Not built: Squarespace AI, Text Color, Scaled Text, Text Highlight, Link.
-const TEXT_ACTIONS = [['bold', 'Bold'], ['italic', 'Italic'], ['quote', 'Quote'], ['bullet', 'Bullet List'], ['numbered', 'Numbered List'], ['strike', 'Strike'],
-  ['outdent', 'Outdent'], ['indent', 'Indent'], ['align:left', 'Align left'], ['align:center', 'Align center'], ['align:right', 'Align right'], ['align:justify', 'Align justify'], ['clear', 'Clear Formatting']];
+// Clear Formatting, Text Color, Scaled Text, Text Highlight and Link. Not built: Squarespace AI.
 const textBar = $('text-bar');
 let textMenu = null; // 'style' | 'align' | null
 // The checked swatch: the color span around the selection, else the palette color equal to
@@ -6871,7 +6868,6 @@ chrome.addEventListener('click', (e) => {
   if (act === 'add-section-above' || act === 'add-section-below') { openAddSection(sid, act.endsWith('below')); return; }
   if (act === 'save') { saveSection(sid); return; }
   if (act === 'layouts') { if (!btn.hasAttribute('data-unbuilt')) openLayouts(sid); else { note('View Layouts: not built for these blocks'); updateUi(); } return; }
-  if (act.startsWith('add-section')) { note(`${btn.getAttribute('aria-label')}: not built yet`); updateUi(); return; }
   const before = JSON.stringify(model);
   if (act === 'up' && k > 0) [model.sections[k - 1], model.sections[k]] = [model.sections[k], model.sections[k - 1]];
   if (act === 'down' && k < model.sections.length - 1) [model.sections[k + 1], model.sections[k]] = [model.sections[k], model.sections[k + 1]];
