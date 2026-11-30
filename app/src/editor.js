@@ -2543,7 +2543,7 @@ blockPanel.addEventListener('keydown', (e) => {
 // Reset shows only while its field has focus (CAP-L6RESET.json), so the press must leave the focus there.
 blockPanel.addEventListener('mousedown', (e) => { if (e.target.closest('.sc-reset')) e.preventDefault(); });
 const CORNER_RANGE = [0, 1000];
-const caretAtEnd = (i) => { if (!i) return; i.focus(); i.setSelectionRange(i.value.length, i.value.length); };
+const caretAtEnd = (i) => { if (!i) return; i.focus(); if (i.selectionStart !== null) i.setSelectionRange(i.value.length, i.value.length); }; // a checkbox has no selection: it takes the focus only
 // A drag on a field's edge moves its value, one undo step when let go. A click does nothing.
 blockPanel.addEventListener('pointerdown', (e) => {
   const hit = e.target.closest('.sc-hit');
