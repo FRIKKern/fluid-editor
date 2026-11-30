@@ -73,7 +73,7 @@ npm run status     # progress per milestone and area
 npm run capture && npm run fixtures   # grow the corpus politely, then extract CSS
 node scripts/box-diff.mjs --surface cdp:<ours> --oracle-frame cdp:<oracle> --oracle-path /how-fluid-engine-works --ours http://127.0.0.1:<port>/page.html   # Gate B, headless Chrome
 node scripts/oracle-record.mjs --page <title> --path <path> --id T0002-… --journey J07 --keys ArrowDown   # H6, on an oracle page that is not the demo
-node scripts/replay.mjs           # Gate C: replay every trace in our editor
+FLUID_SURFACE=<ref> node scripts/replay.mjs   # Gate C: replay every trace in our editor
 eval "$(npm run -s surfaces)"; ORACLE_DEMO_WRITES=1 npm run review   # gap inventory, pixel diff, Barkpark paper; demo clicks, only when the lead asks (0006)
 ```
 
