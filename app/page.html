@@ -24,7 +24,17 @@ import { KEY } from './src/model-key.js';
 const slug = new URLSearchParams(location.search).get('page');
 // ?saved renders the model the editor last saved in this browser (Exit opens it).
 const saved = (() => { if (!new URLSearchParams(location.search).has('saved')) return null; try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } })();
-const model = saved || (slug ? { header: demoModel().header, ...(await import(`./src/pages/${slug}.js`)).PAGE } : demoModel());
+// Only a bare page name is imported; an unknown or odd slug renders the demo with one warning.
+const pageModel = async (name) => {
+  try {
+    if (!/^[a-z0-9-]+$/.test(name)) throw new Error('not a page name');
+    return { header: demoModel().header, ...(await import(`./src/pages/${name}.js`)).PAGE };
+  } catch {
+    console.warn(`page.html: no page "${name}", showing the demo`);
+    return demoModel();
+  }
+};
+const model = saved || (slug ? await pageModel(slug) : demoModel());
 document.head.insertAdjacentHTML('beforeend', siteStylesHead(model.siteStyles));
 document.getElementById('header-slot').outerHTML = renderHeader(model.header, headerTheme(model));
 document.getElementById('page').innerHTML = renderPage(model);
