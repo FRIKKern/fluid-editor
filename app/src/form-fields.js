@@ -132,10 +132,17 @@ function oneFieldHtml(f, ctl) {
     case 'x': return `<div class="form-item">${title}${affix('@')}</div>`;
     case 'date': return `<div class="form-item">${title}${pick('date')}</div>`;
     case 'time': return `<div class="form-item form-time">${title}${pick('time')}<p class="caption-text">in Central European Time</p></div>`;
-    case 'file': return `<div class="form-item">${title}<div class="file-upload"><label><input type="file" id="${id}"${db}${rq}><span class="file-upload-in"><span class="file-upload-ic">${UPLOAD}</span><span>Add a File</span></span></label></div></div>`;
+    case 'file': return `<div class="form-item">${title}<div class="file-upload"><label><input type="file" id="${id}"${db}${fileAttrs(f)}${rq}><span class="file-upload-in"><span class="file-upload-ic">${UPLOAD}</span><span>Add a File</span></span></label></div></div>`;
     case 'hidden': return '';
     default: return `<div class="form-item">${title}${ctl(`<input type="${f.kind === 'email' ? 'email' : 'text'}" id="${id}"${db}${ph(f)}${rq}>`)}${f.signup ? `<div class="form-signup"><label><input type="checkbox"><span>${e(f.signup)}</span></label></div>` : ''}</div>`;
   }
+}
+
+// A File Upload takes the switched-on types' extensions, and more than one file when its max allows.
+// The switch on with no type picked restricts nothing.
+function fileAttrs(f) {
+  const exts = [...new Set(FILE_TYPES.filter((_, i) => f.fileTypes?.[i]).flatMap((t) => t.match(/\.\w+/g)))];
+  return `${exts.length ? ` accept="${exts.join(',')}"` : ''}${(f.maxFiles || 1) > 1 ? ' multiple' : ''}`;
 }
 
 // After a submit (FORMFIELDS.json, postSubmit). The editor shows it while its view is open; a real
