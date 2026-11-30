@@ -9,7 +9,8 @@
 // phone view.
 // The Thickness choices (S, M, L and the custom one) are one Tab stop the same way (CAP-T12THICKKEYS.json, J1 to J3): the arrows
 // go round all four, and an arrow onto the custom one shows its range with the size it left (setDesign in editor.js). The
-// oracle keeps that size checked while the custom choice has the focus; ours checks the custom choice (not matched here).
+// oracle keeps that size checked while the custom choice has the focus, and so does ours (thickness() in block-panel.js,
+// CAP-T12THICKPICK.json).
 // Not read: undo steps per arrow, a modifier with an arrow, other block kinds (every panel that draws thickness() gets this).
 // The Padding choices (S, M, L and the custom one, under a background or a stroke) are one Tab stop too (CAP-T12PADKEYS.json, K1 to
 // K4), but only ArrowLeft and ArrowRight move them, round all four; ArrowDown and ArrowUp do nothing (they still stop here, so the
