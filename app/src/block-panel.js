@@ -504,7 +504,8 @@ function socialDesignHtml(c, d, open, pairs) {
 // Map (T11.json): the map's values stay on the block.
 const mapThumb = (id) => `<svg class="bp-map-thumb" viewBox="0 0 400 400" style="${mapVars(id)}" aria-hidden="true">${mapArt(false)}</svg>`;
 export const mapStylesHtml = (cur) => MAP_STYLES.map(([name, id]) => `<button type="button" role="option" aria-selected="${id === cur}" class="bp-map-opt${id === cur ? ' is-on' : ''}" data-map-pick="${id}">${mapThumb(id)}<span>${name}</span>${id === cur ? pi('<path d="M5 12l5 5 9-10"/>') : ''}</button>`).join('');
-// A form's Content tab (FORMADD.json). Form Name and Button Text work; the others are shown faded.
+// A form's Content tab (FORMADD.json). Form Name and Button Text are fields; Edit Form Fields and Edit Post-Submit open
+// their views. Manage Submissions, Export Form Submissions, Additional Storage and Google reCAPTCHA are shown faded.
 function formContentHtml(c) {
   const f = (key, label, v) => `<label class="bp-form-f"><span>${label}</span><input type="text" aria-label="${label}" data-content="${key}" value="${esc(v)}"></label>`;
   const row = (label, v = '') => `<button type="button" class="bp-form-nav" disabled data-unbuilt title="Not built yet"><span>${label}</span>${v ? `<em>${v}</em>` : ''}${pi('<path d="M9 6l6 6-6 6"/>')}</button>`;
@@ -533,7 +534,7 @@ function formDesignHtml(c, open) {
 const quoteContentHtml = (c) => [['quote', 'Quote', 'Add a quote'], ['source', 'Source', 'Add a quote source']]
   .map(([k, l, ph]) => `<div class="bp-qf"><label class="bp-soccap" for="bp-q-${k}">${l}</label><textarea id="bp-q-${k}" class="bp-qta" rows="1" aria-label="${l}" placeholder="${ph}" data-content="${k}" spellcheck="false">${esc(c[k])}</textarea></div>`).join('');
 // Newsletter's tabs (CAP-T12NEWSLETTER.json). Title, Description, Disclaimer, Button Text and Show Name Field change the
-// block; Form Name is kept. Description and Disclaimer are plain fields here: a new line makes a paragraph on the block.
+// block; Form Name is kept. Description and Disclaimer are rich text boxes on the short bar (nlArea, below).
 // The Form Name tip, Require First and Last Name and Post-Submit as CAP-T12NLPOST.json read them. Learn More and the
 // Storage rows are out of scope (0005): a link out, and form storage.
 const nlCap = (k, label) => `<label class="bp-nl-cap" for="bp-nl-${k}">${label}</label>`;

@@ -79,9 +79,9 @@ body.show-inspector:not(.is-replay) .panel { display: block; }
 .btn.is-on { background: #e8f0fe; border-color: #1169f7; }
 .group [role=tablist] { margin-bottom: 8px; }
 /* Exit Without Saving? (parity/findings/TOPBAR.json, dialog) */
-.exit-overlay { position: fixed; inset: 0; z-index: 19; background: rgba(231, 231, 231, 0.6); animation: exit-fade 0.2s; }
+.exit-overlay { position: fixed; inset: 0; z-index: 80; background: rgba(231, 231, 231, 0.6); animation: exit-fade 0.2s; }
 .exit-overlay[hidden] { display: none; }
-.exit-dialog { position: fixed; top: 45px; left: 78px; width: 342px; box-sizing: border-box; padding: 27px 33px 16px; background: #fff; color: #0e0e0e; box-shadow: rgba(0, 0, 0, 0.12) 0 16px 64px, rgba(0, 0, 0, 0.08) 0 0 1px; z-index: 20; font: 400 14px/22px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: -0.14px; animation: exit-in 0.2s; }
+.exit-dialog { position: fixed; top: 45px; left: 78px; width: 342px; box-sizing: border-box; padding: 27px 33px 16px; background: #fff; color: #0e0e0e; box-shadow: rgba(0, 0, 0, 0.12) 0 16px 64px, rgba(0, 0, 0, 0.08) 0 0 1px; z-index: 81; font: 400 14px/22px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: -0.14px; animation: exit-in 0.2s; }
 .exit-dialog[hidden] { display: none; }
 .exit-dialog p { margin: 0; }
 .exit-dialog .exit-title { font-weight: 600; }
