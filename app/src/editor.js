@@ -7324,14 +7324,17 @@ function colorDrag(e, apply) {
   const before = JSON.stringify(model), r = e.target.closest('[data-cmap],[data-chue],[data-calpha]').getBoundingClientRect();
   const run = (ev) => { apply(Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height)), ev.clientX - r.left, r); applySiteStyles(); };
   const up = (ev) => {
-    window.removeEventListener('pointermove', run); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
-    // A cancelled drag puts the color back, with no undo step.
-    if (ev.type === 'pointercancel') model = JSON.parse(before); else commit(before, 'Site Styles: color');
+    window.removeEventListener('pointermove', run); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); window.removeEventListener('keydown', esc, true);
+    // A cancelled drag, or Escape mid-drag, puts the color back, with no undo step.
+    if (ev.type !== 'pointerup') model = JSON.parse(before); else commit(before, 'Site Styles: color');
     renderAll(); fitHeader();
   };
+  // Window capture runs before the popup's own document Escape, so the key ends the drag and goes no further.
+  const esc = (ev) => { if (ev.key !== 'Escape') return; ev.preventDefault(); ev.stopPropagation(); up(ev); };
   window.addEventListener('pointermove', run);
   window.addEventListener('pointerup', up);
   window.addEventListener('pointercancel', up);
+  window.addEventListener('keydown', esc, true);
   run(e);
 }
 function mapOrHue(kind, x, y, rgb, set) {
