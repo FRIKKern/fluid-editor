@@ -28,7 +28,7 @@ const sizeKey = (c) => (c.sizeMore ? 'more' : Object.keys(SCROLL_SIZES).find((k)
 // the desktop keeps its line and rows; until then the phone follows the desktop's (CAP-T12WAVEVIEWS.json, R1 and R2 alike).
 // waveIn is the stored value (none on an imported block, which draws 120; render.js).
 export const waveIn = (b, view) => (view === 'mobile' && b.waveMobile != null ? b.waveMobile : b.wave);
-export const scrollOf = (b, view = 'desktop') => ({ items: scrollItems(b), wave: waveIn(b, view) ?? 0, size: b.size ?? 1.5, sizeMore: !!b.sizeMore, style: b.scrollStyle || 'heading', direction: b.direction || 'left', speed: b.speed ?? 1, pause: !!b.pauseHover, fade: !!b.fadeEdges, spacing: b.spacing ?? 0.5 });
+export const scrollOf = (b, view = 'desktop') => ({ items: scrollItems(b), wave: waveIn(b, view) ?? 0, size: b.size ?? 1.5, style: b.scrollStyle || 'heading', direction: b.direction || 'left', speed: b.speed ?? 1, pause: !!b.pauseHover, fade: !!b.fadeEdges, spacing: b.spacing ?? 0.5 });
 const num = (v) => Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 });
 
 const grip = '<span class="bp-acc-grip bp-scr-grip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>';
@@ -74,8 +74,8 @@ export function scrollingDesignHtml(c) {
 // The presses. api: block() the selected Scrolling block or null; set(change, label, before, live, keep) changes it (one undo
 // step unless live; live 'drag' for a range's moves while held); snapshot() the model; commit(before, label, held, force) takes a step for what is in the model (held: the
 // panel is left as it is; force: a step also when nothing changed); view(n) opens item
-// n's view, or Content's list with null; phone() is true in the phone view; quiet(change) changes the block with no undo
-// step (Text Size's more); undos() counts the Undo and Redo runs so far; merge(before) drops the last undo step when it
+// n's view, or Content's list with null; phone() is true in the phone view; more(on) shows Text Size's more or not (the
+// panel's, no undo step); undos() counts the Undo and Redo runs so far; merge(before) drops the last undo step when it
 // is the one before left and says whether it did, so a key joins that step.
 let flushText = () => {};
 export function wireScrolling(panel, api) {
@@ -158,9 +158,11 @@ export function wireScrolling(panel, api) {
     if (!o || o.getAttribute('aria-checked') === 'true') return;
     const key = o.dataset.scrSet, v = o.dataset.v;
     // more shows the size in rem and is no undo step: four Cmd+Z after Large, more and two falls in rem give the section as
-    // built (CAP-T12SIZERANGE.json, TA, TB, TA2 and TB2).
-    if (key === 'size' && v === 'more') api.quiet((x) => { x.sizeMore = true; });
-    else if (key === 'size') api.set((x) => { delete x.sizeMore; x.size = SCROLL_SIZES[v]; }, `Text size ${v}`);
+    // built (CAP-T12SIZERANGE.json, TA, TB, TA2 and TB2). It is the panel's, not the block's: more, Escape and the panel
+    // opened again shows Small for 1.5; after more and keys, Cmd+Z back to 1.5 keeps the range while the panel stays open,
+    // and opened again it shows Small (CAP-T12RANGEUNDO.json U and T, R1 and R2 alike).
+    if (key === 'size' && v === 'more') api.more(true);
+    else if (key === 'size') { api.more(false); api.set((x) => { x.size = SCROLL_SIZES[v]; }, `Text size ${v}`); }
     else api.set((x) => write(x, key, key === 'speed' ? Number(v) : v), `${key} ${v}`);
   });
   panel.addEventListener('change', (e) => {
