@@ -148,7 +148,9 @@ function start(img, onSave, onFail) {
     paint();
   }
   function step(change) { const old = JSON.parse(JSON.stringify(st)); change(st); if (same(old, st)) return; past.push(old); future = []; render(); }
-  const close = () => { root.remove(); removeEventListener('keydown', onKey, true); };
+  const close = () => { root.remove(); removeEventListener('keydown', onKey, true); removeEventListener('resize', onResize); };
+  // A window resize re-centres the picture, the crop frame and the bar under it.
+  const onResize = () => { under.innerHTML = underHtml(); paint(); };
 
   root.addEventListener('click', (e) => {
     const t = e.target.closest('button');
@@ -260,5 +262,6 @@ function start(img, onSave, onFail) {
     if (!root.contains(e.target) && !mod) e.preventDefault();
   };
   addEventListener('keydown', onKey, true);
+  addEventListener('resize', onResize);
   try { render(); root.focus({ preventScroll: true }); } catch { close(); onFail?.(); }
 }
