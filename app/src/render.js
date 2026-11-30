@@ -1033,7 +1033,7 @@ function exportPage(model, siteCss) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(model.title)}</title>
+<title>${escapeHtml(model.title || 'Page')}</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;1,400&display=swap">
 <style>${siteCss}</style>
 ${siteStylesHead(model.siteStyles)}
