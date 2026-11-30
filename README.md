@@ -56,6 +56,7 @@ A grid editor that behaves like Squarespace Fluid Engine, 1:1. Same grid, same p
 
 ```
 app/          the editor: index.html shell, site.html canvas, src/ renderer + editor
+              page.html published page (Exit, Gate B); help-markdown.html, help-embed.html help pages
 fixtures/     oracle CSS per section (css/, index.json); raw pages stay local
 parity/       items.json (one home for item status), gate results
 scripts/      gates, generators for the pictures, doc checks
