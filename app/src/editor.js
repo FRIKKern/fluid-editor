@@ -7432,7 +7432,7 @@ siteStyles.addEventListener('change', (e) => {
     return;
   }
   if (e.target.matches('[data-ss-oradius]')) {
-    const n = Number(e.target.value), o = formOption(model.siteStyles, ssFormKind), i = Number(e.target.dataset.ssOradius);
+    const n = parseFloat(e.target.value), o = formOption(model.siteStyles, ssFormKind), i = Number(e.target.dataset.ssOradius);
     if (!Number.isFinite(n) || n < 0) { renderSsPanel(); return; }
     setFormKind('corner', { radii: o.multi ? o.radii.map((r, k) => (k === i ? n : r)) : o.radii.map(() => n) });
     return;
@@ -7443,13 +7443,13 @@ siteStyles.addEventListener('change', (e) => {
     return;
   }
   if (e.target.matches('[data-ss-fradius]')) {
-    const n = Number(e.target.value), f = formValues(model.siteStyles), i = Number(e.target.dataset.ssFradius);
+    const n = parseFloat(e.target.value), f = formValues(model.siteStyles), i = Number(e.target.dataset.ssFradius);
     if (!Number.isFinite(n) || n < 0) { renderSsPanel(); return; }
     setForms('corner', { radii: f.multi ? f.radii.map((r, k) => (k === i ? n : r)) : f.radii.map(() => n) });
     return;
   }
   if (e.target.matches('[data-ss-radius]')) {
-    const n = Number(e.target.value), v = tierValues(model.siteStyles, resolveSiteStyles(model.siteStyles).button, ssTier), i = Number(e.target.dataset.ssRadius);
+    const n = parseFloat(e.target.value), v = tierValues(model.siteStyles, resolveSiteStyles(model.siteStyles).button, ssTier), i = Number(e.target.dataset.ssRadius);
     if (!Number.isFinite(n) || n < 0) { renderSsPanel(); return; }
     setTier('corner', { radii: v.multi ? v.radii.map((r, k) => (k === i ? n : r)) : v.radii.map(() => n) });
     return;
