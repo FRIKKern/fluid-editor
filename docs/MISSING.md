@@ -37,19 +37,13 @@ For each editor state, the inventory lists every visible control and label of th
 | preview | Preview mode (top bar) | 8 | 6 | 0 | 1 | 0 | 0 | 1 | 0.14% |
 | add-section-menu | Add Section on a section edge | 25 | 25 | 0 | 0 | 0 | 0 | 0 | 14.73% |
 | view-layouts | View Layouts of a section | 11 | 8 | 0 | 2 | 0 | 1 | 0 | 0.27% |
-| button-link | Link popover of a button block | 26 | 15 | 1 | 2 | 0 | 0 | 8 | 4.19% |
+| button-link | Link popover of a button block | 26 | 15 | 0 | 2 | 0 | 0 | 8 | 4.19% |
 | phone-section-hover | Phone layout, pointer over a section | 19 | 15 | 0 | 2 | 0 | 1 | 1 | 0.21% |
 | text-style-menu | Writing, the Text Style menu open | 35 | 32 | 0 | 2 | 0 | 0 | 0 | 1.48% |
 | text-align-menu | Writing, the Text Alignment menu open | 31 | 28 | 0 | 2 | 0 | 0 | 0 | 0.62% |
 | text-link | Writing, the Link popover open | 27 | 24 | 0 | 2 | 0 | 0 | 0 | 2.52% |
 | text-color | Writing, the Text Color popover open | 29 | 24 | 0 | 2 | 0 | 0 | 1 | 1.3% |
 | site-styles | Site Styles panel (top bar) | 21 | 18 | 0 | 2 | 0 | 0 | 0 | 1.89% |
-
-## UNTRACKED (1)
-
-| Label | Kind | States | Items |
-|---|---|---|---|
-| Blocks Probe/blocks-probe | option | button-link |  |
 
 ## Mentioned (3)
 
