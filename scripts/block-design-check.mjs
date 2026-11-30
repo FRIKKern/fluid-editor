@@ -728,11 +728,16 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   let tabs = 0;
   for (let t = 1; t <= 10 && !now().onBlend; t++) { browser(S, 'press', 'Tab'); await pause(250); tabs = t; }
   const onToggle = now();
-  browser(S, 'press', 'Enter'); await pause(1200);
+  browser(S, 'press', 'Enter'); await pause(60);
+  const soon = now();
+  await pause(1140);
   const w = now();
   const fk = (f) => JSON.stringify(f.slice(0, 4));
-  const wants = ['R1', 'R2'].map((r) => at(r, 'Enter')).map((o) => (o && o.lists.length === 1 && o.lists[0][2] === 16 && o.lists[0][3] === 'Normal' && o.blend?.[4] === 'true' ? fk(o.focus) : null));
-  add('Blend Enter Text: Enter on the toggle opens the list with the focus on its box, as the oracle\'s', start.panel && onToggle.onBlend && w.panel && w.expanded === 'true' && w.lists.length === 1 && w.lists[0][0] === 16 && w.lists[0][1] === 'Normal' && w.lists[0][2] && w.undo === start.undo && w.steps === start.steps && w.blend === start.blend && wants.every((x) => x !== null && x === fk(w.focus)), JSON.stringify([w, wants, tabs]));
+  const want = (n) => ['R1', 'R2'].map((r) => at(r, n)).map((o) => (o && o.lists.length === 1 && o.lists[0][2] === 16 && o.lists[0][3] === 'Normal' && o.blend?.[4] === 'true' ? fk(o.focus) : null));
+  const opened = (q, ws) => q.panel && q.expanded === 'true' && q.lists.length === 1 && q.lists[0][0] === 16 && q.lists[0][1] === 'Normal' && q.lists[0][2] && q.undo === start.undo && q.steps === start.steps && q.blend === start.blend && ws.every((x) => x !== null && x === fk(q.focus));
+  const wants = want('Enter'), wantSoon = want('Enter soon');
+  // 60 ms after the Enter, as the oracle's 'Enter soon' read, and 1.2 s after, as its 'Enter' read.
+  add('Blend Enter Text: Enter on the toggle opens the list with the focus on its box, as the oracle\'s', start.panel && onToggle.onBlend && opened(soon, wantSoon) && opened(w, wants), JSON.stringify([soon, w, wants, wantSoon, tabs]));
   browser(S, 'press', 'Escape'); await pause(1200);
   const g = now(), gone = focusNow(), wantGone = ['R1', 'R2'].map((r) => at(r, 'Escape')).map((o) => (o && o.dialog === null && o.lists.length === 0 ? focusKey(o.focus) : null));
   add('Blend Enter Text: Escape then closes the list and the panel, the focus where the oracle\'s is', w.panel && !g.panel && g.lists.length === 0 && wantGone.every((x) => x !== null && x === gone), JSON.stringify([g, gone, wantGone]));
