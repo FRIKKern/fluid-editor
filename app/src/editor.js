@@ -8002,7 +8002,7 @@ contextMenu.addEventListener('click', (e) => {
   if (!it || it.disabled || !sel) return;
   const act = it.dataset.cm;
   if (openSubmenu(it)) return;
-  contextMenu.hidden = true; arrangeMenu.hidden = true;
+  contextMenu.hidden = true; arrangeMenu.hidden = true; subClosed();
   if (it.hasAttribute('data-unbuilt')) { note(`${it.getAttribute('aria-label')}: not built yet`); updateUi(); return; }
   if (act === 'copy') { copyBlocks(); return; }
   const before = JSON.stringify(model);
@@ -8077,22 +8077,27 @@ function openSubmenu(it) {
   arrangeMenu.style.top = `${r.top - st.top}px`;
   arrangeMenu.hidden = false;
   // The row whose submenu is open stays lit while the pointer is on the submenu (CAP-U11LIT.json).
-  contextMenu.querySelectorAll('.is-sub').forEach((x) => x.classList.remove('is-sub'));
+  subClosed();
   it.classList.add('is-sub');
+  it.setAttribute('aria-expanded', 'true');
   return true;
+}
+// No row's submenu is open: the row is no longer lit, and says so (aria-expanded).
+function subClosed() {
+  contextMenu.querySelectorAll('.is-sub').forEach((x) => { x.classList.remove('is-sub'); x.setAttribute('aria-expanded', 'false'); });
 }
 // A hover opens a row's submenu, as on the oracle.
 contextMenu.addEventListener('mouseover', (e) => {
   const it = e.target.closest('button[data-cm]');
   if (!it || !sel || (!it.disabled && openSubmenu(it))) return;
   arrangeMenu.hidden = true;
-  contextMenu.querySelectorAll('.is-sub').forEach((x) => x.classList.remove('is-sub'));
+  subClosed();
 });
 arrangeMenu.addEventListener('mousedown', (e) => e.preventDefault());
 arrangeMenu.addEventListener('click', (e) => {
   const it = e.target.closest('button[data-cm]');
   if (!it || it.disabled || !sel) return;
-  arrangeMenu.hidden = true; contextMenu.hidden = true;
+  arrangeMenu.hidden = true; contextMenu.hidden = true; subClosed();
   const act = it.dataset.cm;
   if (it.hasAttribute('data-unbuilt')) { note(`${it.getAttribute('aria-label')}: not built yet`); updateUi(); return; }
   if (act === 'pcopy-transforms') { copyTransforms(); return; }
