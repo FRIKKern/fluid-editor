@@ -4,10 +4,12 @@
 //            a table -> one <p> with the cell text run together
 //   inline   b, strong -> <strong>; i, em -> <em>; u stays; s, strike, del -> line-through span; a style
 //            on any tag does the same, weight 500 up (PASTE.json, samples, marks by style), and b or i set to normal are none;
-//            a keeps target and href only; br stays; mark gets the editor's highlight style;
+//            a keeps target and href only, and the href only when safeUrl passes it; br stays; mark gets the editor's highlight style;
 //            img is dropped; every other tag (span, font, code, sup, sub, o:p) keeps only its text
 //   text     inline styles, classes and alignment are dropped; runs of white space collapse
 //   plain    one <p> per line; empty lines are dropped
+
+import { safeUrl } from './markdown.js';
 
 const STRIKE = 'text-decoration: line-through;';
 const MARK = 'background: #7676764D; padding: 3px 0px; margin: -3px 0px; color: inherit;';
@@ -33,7 +35,7 @@ function inline(doc, node, out) {
   if (tag === 'A') {
     const a = doc.createElement('a');
     if (node.getAttribute('target')) a.setAttribute('target', node.getAttribute('target'));
-    if (node.getAttribute('href')) a.setAttribute('href', node.getAttribute('href'));
+    if (node.getAttribute('href') && safeUrl(node.getAttribute('href'))) a.setAttribute('href', node.getAttribute('href'));
     wrap(a);
   }
   out.push(...nodes);

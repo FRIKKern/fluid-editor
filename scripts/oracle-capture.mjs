@@ -274,8 +274,6 @@ function read(what) {
 }
 
 const pagePath = pageTitle ? pathOf(pageTitle) : null;
-// enter opens the page from the page list. If it times out the tab has hung, which happens now and then after leaving the editor: open a new tab in the same Chrome and close the old one.
-{ const here = evalJs(S, 'JSON.stringify(location.href)'); if (/^http/.test(here)) { goto(S, new URL(here).origin + '/config/pages'); await pause(6000); } }
 // Any other step that writes a read: a label an earlier step took is refused, and that step's error says so.
 let stepNo = -1;
 const readOwner = {};
@@ -765,6 +763,8 @@ const STEPS = {
   shot: (label) => { if (process.env.SHOTS) { mkdirSync(process.env.SHOTS, { recursive: true }); browser(S, 'screenshot', '--out', `${process.env.SHOTS}/${name}-${label}.png`); } },
   read: (label, what) => { finding.reads[label] = read(what); },
 };
+// A misspelt step is refused here, before the page list opens, not by runSteps after the earlier steps ran.
+{ const unknown = recipe.steps.map(([op]) => op).filter((op) => !STEPS[op]); if (unknown.length) refuse(`there is no step ${[...new Set(unknown)].join(', ')}.`); }
 
 // These don't act on the page, or are how it gets there.
 const NO_PAGE_NEEDED = new Set(['enter', 'toPage', 'exit', 'pause', 'window', 'frame', 'unframe', 'moveAt']);
@@ -775,6 +775,8 @@ let stubbed = false;
 // The read-back: the page's sections and blocks when the run first reaches it, and again after Exit Without Saving and a reload.
 const countPage = () => { try { return evalJs(S, `(() => { const d = document.getElementById('sqs-site-frame')?.contentDocument; if (!d) return JSON.stringify(null); return JSON.stringify({ path: d.location.pathname, sections: d.querySelectorAll('main#page .page-section').length, blocks: d.querySelectorAll('main#page .fe-block').length }); })()`); } catch { return null; } };
 const pagesBefore = {};
+// enter opens the page from the page list. If it times out the tab has hung, which happens now and then after leaving the editor: open a new tab in the same Chrome and close the old one.
+{ const here = evalJs(S, 'JSON.stringify(location.href)'); if (/^http/.test(here)) { goto(S, new URL(here).origin + '/config/pages'); await pause(6000); } }
 // A step that fails ends the run (scripts/oracle/run-steps.mjs). Whatever happens, it then leaves without saving and writes the reads it has.
 try {
   await runSteps(recipe.steps, {

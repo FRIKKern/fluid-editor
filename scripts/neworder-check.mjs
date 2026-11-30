@@ -135,4 +135,4 @@ if (!FULL && !TEXT && !ONLY) {
 }
 console.log(`Phone order: ${cases.length - fails.length - known.length} of ${cases.length} match, ${known.length} named known miss`);
 if (FULL || TEXT) writeFileSync(new URL(TEXT ? '../parity/textpush-check.json' : '../parity/neworder-check.json', import.meta.url), `${JSON.stringify({ check: 'phone order of a section built here', pass: cases.length - fails.length - known.length, total: cases.length, known: known.map((c) => c.name), fails: fails.map((c) => c.name) }, null, 2)}\n`);
-process.exit(fails.length ? 1 : 0);
+process.exit(cases.length && !fails.length ? 0 : 1);

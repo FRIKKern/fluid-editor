@@ -1,8 +1,8 @@
 // Render docs/MISSING.md from parity/inventory.json (scripts/inventory.mjs): per editor state,
 // what the oracle shows that our editor does not, untracked gaps first. Never edit the output.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { coverage } from './lib/coverage.mjs';
-import { items } from './lib/board.mjs';
+import { items, writeIfChanged } from './lib/board.mjs';
 
 const inv = JSON.parse(readFileSync(new URL('../parity/inventory.json', import.meta.url), 'utf8'));
 // Match the gaps against the current items, so a new item counts without a new oracle run.
@@ -51,10 +51,9 @@ for (const st of ORDER) {
     by.get(k).states.push(r.state);
   }
   lines.push(`## ${st[0].toUpperCase()}${st.slice(1)} (${by.size})`, '', '| Label | Kind | States | Items |', '|---|---|---|---|');
-  for (const r of by.values()) lines.push(`| ${cell(r.label)} | ${r.kind === 'control' ? r.role : 'text'} | ${r.states.join(', ')} | ${[...r.items, ...r.outOfScope].join(', ')} |`);
+  for (const r of by.values()) lines.push(`| ${cell(r.label)} | ${r.kind === 'control' ? r.role : 'text'} | ${r.states.join(', ')} | ${[...new Set([...r.items, ...r.outOfScope])].join(', ')} |`);
   lines.push('');
 }
 const errors = inv.states.filter((s) => s.error);
 if (errors.length) lines.push('## States that did not run cleanly', '', ...errors.map((s) => `- ${s.name}: ${s.error}`), '');
-writeFileSync(new URL('../docs/MISSING.md', import.meta.url), lines.join('\n'));
-console.log(`wrote docs/MISSING.md: ${inv.states.length} states`);
+writeIfChanged(new URL('../docs/MISSING.md', import.meta.url), lines.join('\n'), `docs/MISSING.md: ${inv.states.length} states`);

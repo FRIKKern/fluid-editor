@@ -10,7 +10,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { browser, evalJs, goto, viewport, pause, waitFor, screenshot, requireSameEngine } from './lib/cmux.mjs';
 import { BUTTON } from './oracle/snippets.mjs';
-import { trackedBy } from './lib/coverage.mjs';
+import { coverage } from './lib/coverage.mjs';
 import { select, click, escape, deselect, hoverSection, openSectionPanel, blockIds } from './oracle/ui.mjs';
 import { BASE } from './lib/base.mjs';
 import { EDITOR, HOST } from './lib/oracle-site.mjs';
@@ -284,11 +284,7 @@ for (const [name, what, oDrive, uDrive] of STATES) {
   const key = (x) => x.label.toLowerCase();
   const uCanvas = new Set(uList.filter((x) => x.where !== 'panel').map(key));
   const uPanel = new Set(uList.filter((x) => x.where === 'panel').map(key));
-  const missing = oList.filter((x) => !uCanvas.has(key(x))).map((x) => {
-    const t = trackedBy(x.label);
-    const status = uPanel.has(key(x)) ? 'side panel only' : t.outOfScope.length ? 'out of scope' : t.listed.length ? 'tracked' : t.mentioned.length ? 'mentioned' : 'UNTRACKED';
-    return { ...x, status, items: t.listed.length ? t.listed : t.mentioned.slice(0, 6), outOfScope: t.outOfScope };
-  });
+  const missing = oList.filter((x) => !uCanvas.has(key(x))).map((x) => coverage(uPanel.has(key(x)) ? { ...x, status: 'side panel only' } : x));
   const present = oList.length - missing.length;
   report.states.push({ name, what, oracle: oList.length, present, missing, error });
   save();

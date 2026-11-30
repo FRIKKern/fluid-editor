@@ -43,4 +43,4 @@ for (const [name, want] of Object.entries(F.totals)) {
 const pass = results.filter((r) => r.ok).length;
 console.log(`Auto-scroll: ${pass} of ${results.length} holds within 10px`);
 writeFileSync(new URL('../parity/autoscroll-check.json', import.meta.url), JSON.stringify({ check: 'auto-scroll totals', tolerance: 10, pass, total: results.length, results }, null, 2) + '\n');
-process.exit(pass === results.length ? 0 : 1);
+process.exit(results.length && pass === results.length ? 0 : 1);

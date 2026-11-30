@@ -197,4 +197,4 @@ for (const [file, name, fx, [gx, gy], mx, my, width = 1600] of GRABS) {
 viewport(S, 1600, 1000);
 console.log(`Snap points: ${pass} of ${total} walks match`);
 writeFileSync(new URL('../parity/snap-check.json', import.meta.url), JSON.stringify({ check: 'where a held drag or resize takes the next line', tolerance: 1, pass, total, results }, null, 2) + '\n');
-process.exit(pass === total ? 0 : 1);
+process.exit(total && pass === total ? 0 : 1);

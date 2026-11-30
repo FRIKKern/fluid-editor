@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, mouse } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+import { near } from './lib/near.mjs';
 import { filterPixel, startState, toneOf, saturationFactor, ratioBox } from '../app/src/image-edit.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
@@ -11,7 +12,6 @@ const F = JSON.parse(readFileSync(new URL('../parity/findings/IMAGEEDITOR.json',
 let pass = 0, total = 0;
 const results = [];
 const add = (what, ok, detail = '') => { total++; if (ok) pass++; results.push({ what, ok }); console.log(`${what.padEnd(48)} ${ok ? 'match' : `DIFF ${detail}`}`); };
-const near = (a, b, t = 1.5) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= t);
 
 // The arithmetic against what the oracle drew.
 for (const [name, list] of Object.entries(F.filter.samples)) {

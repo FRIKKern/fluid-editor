@@ -18,9 +18,9 @@ For each editor state, the inventory lists every visible control and label of th
 | idle | Edit mode, nothing selected | 10 | 8 | 0 | 2 | 0 | 0 | 0 | 0.04% |
 | section-hover | Pointer over a section | 20 | 16 | 0 | 2 | 0 | 2 | 0 | 0.27% |
 | section-design | Edit Section, Design tab | 23 | 20 | 0 | 2 | 0 | 1 | 0 |  |
-| section-background | Edit Section, Background tab | 22 | 16 | 0 | 2 | 0 | 1 | 1 |  |
+| section-background | Edit Section, Background tab | 22 | 16 | 0 | 2 | 0 | 1 | 2 |  |
 | section-colors | Edit Section, Colors tab | 21 | 18 | 0 | 2 | 0 | 1 | 0 |  |
-| add-block-menu | Add Block menu of a section | 26 | 19 | 0 | 2 | 0 | 0 | 0 |  |
+| add-block-menu | Add Block menu of a section | 26 | 19 | 0 | 2 | 0 | 1 | 0 |  |
 | layers | Layers panel of a section | 24 | 20 | 0 | 2 | 0 | 2 | 0 | 3.91% |
 | text-selected | A text block selected | 19 | 17 | 0 | 2 | 0 | 0 | 0 | 0.24% |
 | text-writing | Writing in a text block, a word selected | 27 | 24 | 0 | 2 | 0 | 0 | 0 | 0.63% |
@@ -37,19 +37,13 @@ For each editor state, the inventory lists every visible control and label of th
 | preview | Preview mode (top bar) | 8 | 6 | 0 | 1 | 0 | 0 | 1 | 0.14% |
 | add-section-menu | Add Section on a section edge | 25 | 25 | 0 | 0 | 0 | 0 | 0 | 14.73% |
 | view-layouts | View Layouts of a section | 11 | 8 | 0 | 2 | 0 | 1 | 0 | 0.27% |
-| button-link | Link popover of a button block | 26 | 15 | 1 | 2 | 0 | 0 | 8 | 4.19% |
+| button-link | Link popover of a button block | 26 | 15 | 0 | 2 | 0 | 0 | 8 | 4.19% |
 | phone-section-hover | Phone layout, pointer over a section | 19 | 15 | 0 | 2 | 0 | 1 | 1 | 0.21% |
 | text-style-menu | Writing, the Text Style menu open | 35 | 32 | 0 | 2 | 0 | 0 | 0 | 1.48% |
 | text-align-menu | Writing, the Text Alignment menu open | 31 | 28 | 0 | 2 | 0 | 0 | 0 | 0.62% |
 | text-link | Writing, the Link popover open | 27 | 24 | 0 | 2 | 0 | 0 | 0 | 2.52% |
-| text-color | Writing, the Text Color popover open | 29 | 24 | 0 | 2 | 0 | 0 | 1 | 1.3% |
+| text-color | Writing, the Text Color popover open | 29 | 24 | 0 | 2 | 0 | 0 | 2 | 1.3% |
 | site-styles | Site Styles panel (top bar) | 21 | 18 | 0 | 2 | 0 | 0 | 0 | 1.89% |
-
-## UNTRACKED (1)
-
-| Label | Kind | States | Items |
-|---|---|---|---|
-| Blocks Probe/blocks-probe | option | button-link |  |
 
 ## Mentioned (3)
 
@@ -59,13 +53,14 @@ For each editor state, the inventory lists every visible control and label of th
 | Page · Published | text | idle, section-hover, section-design, section-background, section-colors, add-block-menu, layers, text-selected, text-writing, text-edit-design, text-edit-animation, shape-selected, shape-edit, button-selected, button-edit, group-selected, phone-idle, phone-text-selected, view-layouts, button-link, phone-section-hover, text-style-menu, text-align-menu, text-link, text-color, site-styles | Y3 |
 | Stroke | text | shape-edit | P5, T6, T7, T9, T11, T12 |
 
-## Tracked (9)
+## Tracked (10)
 
 | Label | Kind | States | Items |
 |---|---|---|---|
 | Open Section Settings | button | section-hover, layers, phone-section-hover | U9 |
 | View Layouts | button | section-hover, layers | U9 |
 | DesignBackgroundColors | button | section-design, section-background, section-colors | U9 |
+| Sell | text | add-block-menu | U10 |
 | More actions | combobox | text-edit-design | T15 |
 | Animation list actions | combobox | text-edit-animation | T15 |
 | Add a new animation | button | text-edit-animation | T15 |
@@ -73,10 +68,11 @@ For each editor state, the inventory lists every visible control and label of th
 | Triggers | text | text-edit-animation | T15 |
 | Layouts | button | view-layouts | U10 |
 
-## Done since the inventory (15)
+## Done since the inventory (17)
 
 | Label | Kind | States | Items |
 |---|---|---|---|
+| Video | radio | section-background | U5 |
 | Add an Image20 MB max | button | section-background | P5 |
 | Click and drag to reposition block editor form | button | text-edit-design, text-edit-animation, shape-edit, button-edit | U13 |
 | Individual corner radii | radio | shape-edit | T4, T6 |
@@ -92,18 +88,16 @@ For each editor state, the inventory lists every visible control and label of th
 | Hidden Navigation | text | button-link | E7 |
 | Text | text | phone-section-hover | U5 |
 | Palette | tab | text-color | E4 |
+| Custom | tab | text-color | E4 |
 
-## Out of scope (10)
+## Out of scope (7)
 
 | Label | Kind | States | Items |
 |---|---|---|---|
-| Video | radio | section-background | U5, P5, T7 |
-| Art | radio | section-background | P5, P5 |
+| Art | radio | section-background | P5 |
 | Product | button | add-block-menu | T12, U3, U9, U5 |
-| Pricing Plan | button | add-block-menu | U5, U5 |
+| Pricing Plan | button | add-block-menu | U5 |
 | Donation | button | add-block-menu | T12, L5, U3, U9, U5 |
-| Scheduling | button | add-block-menu | U5, U10, U5 |
-| Sell | text | add-block-menu | U10, T2, U5 |
-| Squarespace AI | button | text-writing, text-style-menu, text-align-menu, text-link, text-color | E4, E4 |
-| Custom | tab | text-color | E4, T10 |
+| Scheduling | button | add-block-menu | U5, U10 |
+| Squarespace AI | button | text-writing, text-style-menu, text-align-menu, text-link, text-color | E4 |
 | Subscribe | button | site-styles | U12 |

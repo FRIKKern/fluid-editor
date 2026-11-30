@@ -47,4 +47,4 @@ for (const [label, c] of Object.entries(F.changes)) {
 }
 console.log(`Block design: ${pass} of ${total} styles match`);
 writeFileSync(new URL('../parity/design-edit-check.json', import.meta.url), JSON.stringify({ check: 'block design in the editor', pass, total, results }, null, 2) + '\n');
-process.exit(pass === total ? 0 : 1);
+process.exit(total && pass === total ? 0 : 1);

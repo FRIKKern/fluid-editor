@@ -171,6 +171,17 @@ const shapeThumb = (id) => {
   return `<svg viewBox="0 0 60 50" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,0 60,0 ${line.split(' ').reverse().join(' ')}" fill="#2e2e2e"/></svg>`;
 };
 const VIDEO_FILTERS = ['None', 'Blur', 'Brightness', 'Contrast', 'Invert', 'Opacity', 'Saturate', 'Sepia'];
+// What an Edit Section text box shows for the section, with its unit, as sectionPanelHtml draws it.
+// A typed value the section refuses or already has puts this back in the box.
+export function sectionActValue(s, act) {
+  const thick = typeof s.dividerThickness === 'number' ? s.dividerThickness : { S: 2, M: 6, L: 15 }[s.dividerThickness || 'M'];
+  return {
+    dividerWidth: `${s.dividerWidth ?? 100}vw`, dividerHeight: `${s.dividerHeight ?? 6}vw`, dividerThickness: `${thick}px`,
+    dividerAlign: `${s.dividerAlign || 0}px`, bgFilterStrength: `${s.bgFilterStrength || 0}`,
+    gap: `${s.gap}`, rowGap: `${s.rowGap ?? s.gap}`, customHeight: `${s.customHeight}`, anchor: s.anchor || '',
+  }[act];
+}
+
 export function sectionPanelHtml(s, o) {
   const tab = (t) => `<button type="button" role="tab" class="sp-tab${t === o.tab ? ' is-on' : ''}" aria-selected="${t === o.tab}" tabindex="${t === o.tab ? 0 : -1}" data-sact="tab" data-v="${t}">${t}</button>`;
   const seg = (act, v, label, on, html = label) => `<button type="button" class="sp-seg${on ? ' is-on' : ''}" data-sact="${act}" data-v="${v}" aria-label="${label}" aria-pressed="${on}" title="${label}">${html}</button>`;

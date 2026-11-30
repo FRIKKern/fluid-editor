@@ -12,7 +12,7 @@ These checks run beside the gates:
 
 | Check | Compares | Passes when |
 |---|---|---|
-| `scripts/color-diff.mjs` | Section background, heading, paragraph and button colors on each oracle page against ours | Equal for every section |
+| `npm run colors -- --path <page>` | Section background, heading, paragraph and button colors on each oracle page against ours | Equal for every section, at least one color compared |
 | `npm run section-check` | Each Edit Section option measured on the oracle (`parity/findings/SETTINGS.json`, `VALIGN-TOP.json`, `FILL-SCREEN.json`) against our section with the same setting | Section height, wrapper padding and grid height within 1px, theme colors equal |
 | `npm run text-check` | The HTML of each text toolbar action on the oracle (`parity/findings/TEXTOPS.json`), the Custom color tab and the look of quotes, lists and monospace (`parity/findings/TEXTCOLOR.json`) and, with real keys and presses, a caret, nesting, Clear Formatting, undo steps by time and an empty Text's hint (`CAP-E4*.json`, `CAP-TEXTEMPTY.json`, `CAP-T3EMPTY*.json`, all of them with `npm run text-check -- --full`, about 7 min; the default run has CAP-E4CARET and CAP-TEXTEMPTY and is under 2 min) against the same action in our editor | Equal after dropping a bare `white-space: pre-wrap` style |
 | `npm run neworder-check` | The phone order and desktop areas of sections built here against the oracle's reads, by real mouse and keys: a sample of 19 sections in under 2 min, every named miss listed (`parity/neworder-known.json`); `-- --full` replays all 882 reads, about 25 min. `npm run textpush-check` replays the 207 reads of text that grows or shrinks, about 13 min | Same blocks, order and rows; only named misses differ |
@@ -32,7 +32,7 @@ These checks run beside the gates:
 | `npm run image-design-check` | Focal point, Corner, Overlay, Lightbox and Stretch on a new image with a picture, through real presses, against `parity/findings/IMAGEDESIGN.json`: card and row positions, what the canvas draws, the lightbox in preview | Boxes within 1.5px, rows within 2px, one undo step each |
 | `npm run image-effect-check` | Image Effect on a new image with a picture, through real presses, against `parity/findings/IMAGEEFFECT.json`: the tiles, each effect's rows, presets, Interaction, what a seg, slider and field do, the canvas on the picture, the saved page | Boxes within 1.5px, row tops within 3px, names, ranges and defaults exact, one undo step each |
 | `npm run image-editor-check` | The Edit menu and the full-screen image editor on a new image, through real presses, against `parity/findings/IMAGEEDITOR.json`: bar, rows, frames at each ratio, drags, flips, turns, Filter order and Strength, Cancel and Save; the filter curves and slider rules against the measured pixel values | Boxes within 1.5 to 3px, filters within 4 levels on average, one undo step each |
-| `npm run image-import-check` | What the importer takes from an image on a page, against `parity/findings/IMAGEIMPORT.json`: each field from the oracle's reads, then all 15 saved images on the imported pages by picture box, corner, mode and clip. Writes `parity/image-import-check.json`. | Same fields, boxes within 1.5px |
+| `npm run image-import-check` | What the importer takes from an image on a page, against `parity/findings/IMAGEIMPORT.json`: each field from the oracle's reads, then all 15 saved images on the imported pages by picture box, corner, mode and clip | Same fields, boxes within 1.5px, every row in `parity/image-import-check.json` |
 | `npm run image-shape-check` | An image's Shape picker (`parity/findings/IMAGESHAPES.json`) against a new image with a picture in our editor, with real presses | Equal names, order and boxes, the clip follows the pick, one undo step, a new image opens on Fit |
 | `npm run site-styles-check` | What each style pack and Base Size press set on the oracle's page, its popovers and the five disclosure views (`parity/findings/SITESTYLES2.json`) against the same controls in our editor | Same page values for all 38 packs and each Base Size press, popover boxes equal, view labels within 3px, one undo step |
 | `npm run marks-check` | Small marks of the editor chrome as read on the oracle (`parity/findings/MARKS.json`): where a dragged block panel can go, how the grid is drawn, hover, handles, pill, layers, the custom height's field and held slider (`parity/findings/CAP-P3FIELD.json`) | The same limits, the panel back at its first place after Escape, the grid's box, tile, cell and look at 1600, 1280 and on phones; rings, pill, handle boxes and z values in every state |
@@ -44,7 +44,7 @@ These checks run beside the gates:
 | `npm run block-design-check` | A new text block through the menu: Stroke, Stroke Color, Thickness, Background, Background Color, Corner, Padding, Blur and More actions in the oracle's order, with the rows they add, against `parity/findings/BLOCKDESIGN.json`; no row under the panel's tabs after Tab, Shift+Tab or a scroll | Heights and paddings within 0.6px, same rows, areas and values, one undo step |
 | `npm run t11-check` | A new Line, Map and Social Links through the menu: boxes, classes, sizes, borders, styles, rows, labels, the grip, the list and its dialog, the Map fields, styles, Zoom ladder, typed Zoom and switches, how narrow Social Links goes, its Thickness field, each on a phone too, against `parity/findings/T11.json`, `CAP-T11ZOOM.json` and `CAP-T11SOCIAL.json` | Boxes within 1px, same words and values, every row in `parity/t11-check.json` |
 | `npm run scrolling-check` | A new Scrolling block on a headless Chrome whose scrollbars take no width, with real mouse and keys: the Design rows walk (`parity/findings/CAP-ROWSSCROLLING2.json`) with Cmd+Z back each step, the wave path, the Link rows, Escape and undo, then the row modules it imports (`scripts/scrolling-blocks.mjs`, `-follow`, `-views`, `-drag`, `-keys`, `-pause`, `-falls`, `-below`, `-jumps`, `-refit`, `-layouts`) for Wave Intensity presses, drags, arrow keys and falls on the desktop and phone, and the moving words in Preview, the saved and the exported page, against `parity/findings/CAP-T12*.json`. Runs as 6 shards in browser-checks (`-- --shard k-of-N`); writes `parity/scrolling-check.json` | Same areas, rows and orders, word and block boxes within 1px (most within 0.15px), path length within 0.6px, 1795 of 1795 |
-| `npm run video-check` | A video from a real file picked in the panel (nothing uploaded): the markup, Content rows, Aspect ratio, Lazy Loading, the three buttons, Player controls, Align Vertically, Corner, Remove and the published player against `parity/findings/VIDEOPLAYER.json` | Same rows, labels, boxes and values |
+| `npm run video-check` | A video from a real file picked in the panel (nothing uploaded): the markup, Content rows, Aspect ratio, Lazy Loading, the three buttons, Player controls, Align Vertically, Corner, Remove and the published player against `parity/findings/VIDEOPLAYER.json` | Same rows, labels, boxes and values, every row in `parity/video-check.json` |
 | `npm run resize-check` | Each block type we build, added through the menu and pulled by three handles with the mouse, and a picture in Fit, Fill and Shape, against `parity/findings/BLOCKTYPES.json` | Equal grid areas |
 | `npm run x6-check` | Pulls per type against the oracle's reads, with width floors on both layouts (`parity/findings/CAP-X6*.json`) | Equal grid areas, rows named where a stand-in has no content |
 | `npm run standin-check` | Quote, Chart, SoundCloud, Flickr and Instagram: boxes inside, the least rows at each width, rows after widening, against `parity/findings/STANDINS.json` | Boxes within 1.5px, same rows, every row in `parity/standin-check.json` |
@@ -88,17 +88,39 @@ For cmux tabs, run `eval "$(npm run -s surfaces)"` first: it finds or opens the 
 
 The oracle also runs in headless Chrome, one per lane, in edit mode at the same time (docs/decisions/0006): `eval "$(CDP_PORT=<port> node scripts/oracle-headless.mjs)"` exports `ORACLE_SURFACE=cdp:<port>` and copies the login from a cmux tab. Stop your own `ORACLE_CHROME_PID` when done.
 
+## M6 checklist
+
+M6 (docs/ROADMAP.md) passes when each row's proof holds. Each item's status is in `parity/items.json`.
+
+| Area | Item | Proof |
+|---|---|---|
+| History | Y1 one undo step per gesture | Gate C undo pass (`parity/gate-c.json`, T0001 to T0003); `npm run mid-check` on `CAP-82UNDO.json` |
+| History | Y2 undo grouping while typing | `npm run text-check -- --full` on `TEXTUNDO.json`, `CAP-Y2*.json` |
+| Save and publish | Y3 Save, Exit and the exit question | `parity/findings/EXIT.json` against ours |
+| Save and publish | Y5 published page has no layout JavaScript | Scripted cmux run on the prototype, 2026-11-03; no stored trace |
+| Save and publish | J13 published page equals the preview | Gate B |
+| Copy | Y4 copy and paste | `npm run mid-check` on `CAP-COPYPASTE.json`, `CAP-SYNTHCLIP.json`; `KEYS.json`, `KEYS2.json` |
+| Accessibility | A1 ARIA roles grid and gridcell | Scripted cmux run on the prototype, 2026-11-03; no stored trace |
+| Accessibility | A3 Tab order, arrow moves, resize with keys | `parity/findings/KEYS.json`, `KEYS2.json` against ours |
+| Accessibility | J14 every journey with the keyboard alone | recording |
+| DOM order | A2 DOM order of blocks | `node scripts/corpus-order.mjs` (`A2-CORPUS.json`); `parity/findings/CAP-ORDER.json` |
+
 ## Finding what is missing
 
 The gates check what we built. The inventory finds what we did not think of:
 
 ```
-npm run inventory -- --shots <dir>   drive the oracle and ours through the same editor states,
+ORACLE_DEMO_WRITES=1 npm run inventory -- --shots <dir>
+                                      drive the oracle and ours through the same editor states,
                                       list every visible control and label, keep what ours lacks
 npm run missing                       docs/MISSING.md from parity/inventory.json
 npm run visual-diff -- --shots <dir>  per state, the canvas pixels that differ, and an
                                       oracle | ours | difference image for the paper
 npm run publish-review -- --shots <dir>   the same, with screenshot pairs, as a Barkpark paper
+FLUID_PORT=<port> FLUID_SURFACE=cdp:<port> npm run coverage-check -- [--store]
+                                      panel names on the oracle and not ours, and ours and not the
+                                      oracle, against parity/findings/CAP-COVERAGE.json; exit 1 when
+                                      the list moved, --store writes it to parity/coverage-check.json
 ```
 
 To ask the oracle one question, use one command. It never saves, and it leaves through Exit Without Saving:
@@ -106,11 +128,11 @@ To ask the oracle one question, use one command. It never saves, and it leaves t
 ```
 ORACLE_SURFACE=cdp:<port> node scripts/oracle-capture.mjs --list     the questions in scripts/oracle/recipes.mjs
 ORACLE_SURFACE=cdp:<port> node scripts/oracle-capture.mjs CAP-LINK   writes parity/findings/CAP-LINK.json
-... --again to replace a finding, SHOTS=<dir> for screenshots, --name X --steps '[...]' for a new question
+... --again to replace a finding, SHOTS=<dir> for screenshots, --name X --page '<probe page>' --steps '[...]' for a new question
 ORACLE_SURFACE=cdp:<port> node scripts/oracle-readback.mjs           after a probe: palette, theme rows, Fonts, Buttons, Forms against stored lists
 ```
 
-`npm run review` runs all four in order.
+`npm run review` runs all four in order. The inventory, and so the review, clicks in edit mode on the demo page and refuses without `ORACLE_DEMO_WRITES=1`; set it only when the lead asks for the run (docs/decisions/0006).
 
 Every gap is matched against `parity/items.json`. An item lists the oracle labels it covers in `controls`; a gap no item lists or names is UNTRACKED, and a new item is due.
 

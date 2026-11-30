@@ -5,11 +5,11 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { clean, git as gitIn } from './lib/temp-git.mjs';
 
 const script = new URL('./ci-shards.mjs', import.meta.url).pathname;
 const dir = mkdtempSync(join(tmpdir(), 'check-ci-shards-'));
-const clean = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_') && k !== 'GITHUB_STEP_SUMMARY'));
-const git = (...args) => { const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args], { cwd: dir, env: clean(), encoding: 'utf8' }); if (r.status) throw new Error(`git ${args.join(' ')}: ${r.stderr}`); return r.stdout; };
+const git = (...args) => gitIn(dir, ...args);
 const ALL = ['a', 'b', 'c', 'd', 'e'];
 const rec = (k, n, parts, rows, { code = 0, name = 'x-check', all = ALL } = {}) => ({ name, shard: `${k}-of-${n}`, code, result: rows === null ? null : { check: 'x', shard: `${k}-of-${n}`, parts, all, pass: rows, total: rows, results: [] } });
 const good = () => [rec(1, 3, ['a', 'd'], 4), rec(2, 3, ['b', 'e'], 4), rec(3, 3, ['c'], 2)];
@@ -18,7 +18,7 @@ const run = (records, n = 3) => {
   const at = join(dir, `records-${runs++}`);
   mkdirSync(at);
   records.forEach((r, i) => writeFileSync(join(at, `${i}.json`), JSON.stringify(r)));
-  const r = spawnSync('node', [script, 'x-check', String(n), at], { cwd: dir, env: clean(), encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [script, 'x-check', String(n), at], { cwd: dir, env: clean(), encoding: 'utf8' });
   return { code: r.status, out: r.stdout + r.stderr };
 };
 

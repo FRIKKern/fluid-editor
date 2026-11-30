@@ -5,9 +5,32 @@ export const isBack = (label) => BACK_NAME.test(String(label || '').trim());
 // A row's own name, or its place in a row that has a heading ("Block Alignment", option 2).
 export const hasName = (c) => !!c.name && !(/^option \d+$/.test(c.name) && !c.row);
 
-// A row UNREAD marks `no` on this tile is never pressed or typed in. UNREAD's walk entries read "Tile: A, B. Why."
+// The walk's rows decision 0005 (stand-in rows, T12) rules out. UNREAD leaves them out, so the walker keeps them here.
+export const RULED_OUT = {
+  Product: ['CREATE NEW PRODUCT'],
+  Donation: ['Set Up Payment Processor', 'Funds', 'General Fund', 'Fund Dropdown Label'],
+  Scheduling: ['Get started with Acuity Scheduling', 'SET UP', 'ADD EXISTING SCHEDULE'],
+  Summary: ['There are no Collection Pages', 'No metadata found'],
+  Newsletter: ['Squarespace', 'Other Storage Options'],
+  Audio: ['UPLOAD FILE'],
+  Calendar: ['There are no collections'],
+  Map: ['Additional Terms of Service', 'Privacy Policy'],
+  'Page Link': ['the list of pages'],
+  'Tag Cloud': ['There are no collections'],
+  RSS: ['There are no collections'],
+  Archive: ['No collections found'],
+  Instagram: ['Connected Account', 'Add an Account', 'There is no valid account connected yet'],
+  Tock: ['Join Tock', 'ALREADY A CUSTOMER'],
+  SoundCloud: ['Enter a SoundCloud URL here'],
+  Flickr: ['Connected Account'],
+  OpenTable: ['OpenTable Restaurant ID'],
+  Zola: ['Registry Name'],
+  Bandsintown: ['Band Name'],
+};
+
+// A row UNREAD marks `no` on this tile, or 0005 rules out, is never pressed or typed in. UNREAD's walk entries read "Tile: A, B. Why."
 export const noRows = (unread, tile) => {
-  const names = new Set();
+  const names = new Set((RULED_OUT[tile] || []).map((n) => n.toLowerCase()));
   for (const e of unread.entries || []) {
     if (e.safeRead !== 'no' || !e.what?.startsWith(`${tile}: `)) continue;
     const list = e.what.slice(tile.length + 2).split(/\. (?=[A-Z])/)[0].replace(/\.$/, '');

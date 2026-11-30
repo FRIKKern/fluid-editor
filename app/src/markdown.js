@@ -30,7 +30,7 @@ const decode = (s) => String(s).replace(/&(#\d{1,7}|#x[\da-f]{1,6}|[a-z][a-z\d]{
 export function safeUrl(u) {
   const bare = decode(u).replace(/[\x00-\x20\x7f-\xa0\xad\u{200b}-\u{200f}\u{2028}\u{2029}\u{feff}]/gu, '');
   const scheme = bare.match(/^([^/?#:]*):/);
-  return !scheme || /^(?:https?|mailto|tel)$/i.test(scheme[1]);
+  return !scheme || /^(?:https?|mailto|tel|sms)$/i.test(scheme[1]);
 }
 
 const ATTRS = /([^\s=/"'<>`]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s"'=<>`]+))?/g;
@@ -329,8 +329,9 @@ export function markdownParts(source, opts = {}) {
   let fence = null;
   for (const raw of String(source).replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n')) {
     const f = raw.match(FENCE);
-    if (fence) { if (f && f[1][0] === fence && !f[2]) fence = null; lines.push(raw); continue; }
-    if (f) { fence = f[1][0]; lines.push(raw); continue; }
+    // A fence ends only on a run of its mark at least as long as the opener, as blocks() reads it.
+    if (fence) { if (f && f[1][0] === fence[0] && f[1].length >= fence.length && !f[2]) fence = null; lines.push(raw); continue; }
+    if (f) { fence = f[1]; lines.push(raw); continue; }
     const r = raw.match(REF);
     const above = lines.at(-1);
     // A definition can't interrupt a paragraph: under one it is text (CAP-T10MD9.json).

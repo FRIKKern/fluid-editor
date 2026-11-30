@@ -364,7 +364,9 @@ export function addHighlight(doc, root, sel) {
   el.className = 'sqsrte-text-highlight';
   el.setAttribute('data-text-attribute-id', (doc.defaultView.crypto || crypto).randomUUID());
   wrapRange(doc, sel, el);
-  if (!el.nextSibling?.length && !el.nextSibling?.nextSibling) { el.nextSibling?.remove(); el.after(doc.createElement('br')); }
+  // At the end: nothing follows, or only an empty text node does.
+  const next = el.nextSibling;
+  if (!next || (next.nodeType === 3 && !next.length && !next.nextSibling)) { next?.remove(); el.after(doc.createElement('br')); }
   return true;
 }
 
@@ -393,7 +395,10 @@ export function setLink(doc, root, sel, range, href) {
     if (e.contains(range.endContainer)) r.setEnd(range.endContainer, range.endOffset);
     return r;
   }) : [range];
-  const wraps = parts.filter((r) => !r.collapsed).map((r) => {
+  // End of one paragraph to the start of the next holds no letters: nothing to link.
+  const filled = parts.filter((r) => !r.collapsed);
+  if (!filled.length) return false;
+  const wraps = filled.map((r) => {
     const wrap = doc.createElement('a');
     wrap.setAttribute('href', href);
     wrap.append(r.extractContents());

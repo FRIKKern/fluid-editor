@@ -6,11 +6,10 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { clean, git as gitIn } from './lib/temp-git.mjs';
 
 const script = new URL('./check-claims.mjs', import.meta.url).pathname;
 const dir = mkdtempSync(join(tmpdir(), 'check-claims-')), decoy = mkdtempSync(join(tmpdir(), 'check-claims-decoy-'));
-const clean = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
-const gitIn = (cwd, ...args) => { const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args], { cwd, env: clean(), encoding: 'utf8' }); if (r.status) throw new Error(`git ${args.join(' ')}: ${r.stderr}`); return r.stdout; };
 const git = (...args) => gitIn(dir, ...args);
 // The decoy: one commit, then named in GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE as a hook would name the real repo.
 gitIn(decoy, 'init', '-q', '-b', 'main'); writeFileSync(join(decoy, 'f'), 'decoy'); gitIn(decoy, 'add', '-A'); gitIn(decoy, 'commit', '-qm', 'decoy');
@@ -21,7 +20,7 @@ const put = (f, v) => { mkdirSync(join(dir, 'parity'), { recursive: true }); wri
 const store = (n, msg) => { put('near-check.json', { pass: n, total: n }); git('add', '-A'); git('commit', '-qm', msg); };
 const claim = (...evidence) => put('items.json', evidence.map((e, i) => ({ id: `X${i}`, evidence: e })));
 // CI comes only from a case that sets it: GitHub Actions sets CI for this test too.
-const run = (root = dir, more = {}) => { const { CI, ...env } = clean(); const r = spawnSync('node', [script], { env: { ...env, CLAIMS_ROOT: root, ...more }, encoding: 'utf8' }); return { code: r.status, out: r.stdout + r.stderr }; };
+const run = (root = dir, more = {}) => { const { CI, ...env } = clean(); const r = spawnSync(process.execPath, [script], { env: { ...env, CLAIMS_ROOT: root, ...more }, encoding: 'utf8' }); return { code: r.status, out: r.stdout + r.stderr }; };
 
 let pass = 0, total = 0;
 const add = (what, ok, detail) => { total++; if (ok) pass++; console.log(`${what.padEnd(64)} ${ok ? 'ok' : `FAIL ${detail}`}`); };

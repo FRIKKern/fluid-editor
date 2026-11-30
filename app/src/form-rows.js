@@ -144,9 +144,13 @@ function fontCss(styles, v) {
 
 export function formCss(styles, headFamily) {
   if (!styles?.form && !styles?.forms) return '';
-  const v = formValues(styles), [t, r, b, l] = formPadding(v), field = '.fe-form input[type=text], .fe-form input[type=email], .fe-form textarea, .fe-form select';
-  const [fill, edge] = FADE[v.hover];
-  return `${formColorCss(styles)}${field} { border-radius: ${formRadius(v)}; padding: ${t}px ${r}px ${b}px ${l}px; border: ${v.thick}px solid ${v.border ? `hsla(var(--ff-edge), calc(${edge} * var(--ff-edge-a, 1)))` : 'transparent'}; background: hsla(var(--ff-bg), calc(${v.fill ? fill : 0} * var(--ff-bg-a, 1))); }
+  const v = formValues(styles), [t, r, b, l] = formPadding(v), field = '.fe-form input[type=text], .fe-form input[type=email], .fe-form input[type=date], .fe-form input[type=time], .fe-form textarea, .fe-form select';
+  const [fill, edge] = FADE[v.hover], radius = formRadius(v), border = `${v.thick}px solid ${v.border ? `hsla(var(--ff-edge), calc(${edge} * var(--ff-edge-a, 1)))` : 'transparent'}`;
+  // A prefixed field's box is the span around the input: it takes the field's corners and edge, and the input inside keeps the right-hand corners.
+  const corners = radius.split(' '), tr = corners[1] ?? corners[0], br = corners[2] ?? corners[0];
+  return `${formColorCss(styles)}${field} { border-radius: ${radius}; padding: ${t}px ${r}px ${b}px ${l}px; border: ${border}; background: hsla(var(--ff-bg), calc(${v.fill ? fill : 0} * var(--ff-bg-a, 1))); }
+.fe-form .form-affix { border-radius: ${radius}; border: ${border}; }
+.fe-form .form-affix input[type=text] { border-radius: 0 ${tr} ${br} 0; }
 .fe-form input[type=text], .fe-form input[type=email] { height: auto; }
 .fe-form legend, .fe-form label.title { padding-bottom: ${v.label}px; }
 .fe-form .description { padding-bottom: ${v.desc}px; }

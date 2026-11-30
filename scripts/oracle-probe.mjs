@@ -12,6 +12,10 @@ import { DEMO } from './lib/oracle-site.mjs';
 if (!process.env.ORACLE_DEMO_WRITES) { console.error('oracle-probe refused, nothing ran: it writes unsaved on the demo page. Set ORACLE_DEMO_WRITES=1 only if the lead has asked for this probe (0006).'); process.exit(2); }
 const S = process.env.ORACLE_SURFACE || 'surface:40';
 const which = process.argv[2];
+// A missing or mistyped probe would enter edit mode, run nothing and exit 0. The names come from
+// this file's own `which ===` tests, so a new probe is known the moment it is written.
+const PROBES = [...readFileSync(new URL(import.meta.url), 'utf8').matchAll(/^if \(which === '([A-Z0-9]+)'\)/gm)].map((m) => m[1]);
+if (!PROBES.includes(which)) { console.error(`oracle-probe refused, nothing ran: ${which ? `no probe named ${which}` : 'no probe named'}. Probes: ${PROBES.join(' ')}`); process.exit(2); }
 const PAGE = DEMO.path;
 const today = new Date().toISOString().slice(0, 10);
 

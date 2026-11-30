@@ -2,9 +2,9 @@
 // Read, do one gesture, read, undo until Undo is disabled, then reload and check
 // that the saved layout came back. Refuses to start if the page has unsaved changes.
 //
-// node scripts/oracle-record.mjs --surface surface:40 --id T0001-key-right --journey J07 \
+// node scripts/oracle-record.mjs --surface <ref> (default ORACLE_SURFACE, required) --id T0001-key-right --journey J07 \
 //   --items R1,R4,Y1 --section 0 --target first --keys ArrowRight
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync } from 'node:fs';
 import { browser, evalJs, waitFor, reload, pause, engine } from './lib/cmux.mjs';
 import { READY, LOADED, ENTER_EDIT, READ, SELECT, KEY, BUTTON } from './oracle/snippets.mjs';
 import { validate, diffStates } from './lib/trace.mjs';
@@ -16,13 +16,19 @@ const arg = (n, d) => {
   const i = args.indexOf(`--${n}`);
   return i >= 0 ? args[i + 1] : d;
 };
-const surface = arg('surface', process.env.ORACLE_SURFACE || 'surface:40');
+const surface = arg('surface', process.env.ORACLE_SURFACE);
+// Refs change between sessions (scripts/surfaces.mjs): a default could drive whatever tab holds it now.
+if (!surface) { console.error('oracle-record refused, nothing ran: set ORACLE_SURFACE (eval "$(node scripts/surfaces.mjs)") or pass --surface.'); process.exit(2); }
 const index = Number(arg('section', '0'));
 const keys = arg('keys', 'ArrowRight').split(',');
 const id = arg('id');
 const pageTitle = arg('page', DEMO.title);
 const pagePath = arg('path', DEMO.path);
 if (!id) throw new Error('--id is required, like T0001-key-right');
+// The trace is filed under its journey; a missing one must not fall back to J07 silently.
+const journey = arg('journey');
+const journeys = new Set(readFileSync(new URL('../JOURNEYS.md', import.meta.url), 'utf8').match(/^\| (J\d{2}) \|/gm)?.map((l) => l.slice(2, 5)));
+if (!journeys.has(journey)) throw new Error(`--journey is required and must be a JOURNEYS.md id, like J07${journey ? ` (got ${journey})` : ''}`);
 // A recording presses and undoes on its page. The traces name the demo page's blocks, so it stays the default, but say so (0006).
 if (pageTitle === DEMO.title && !process.env.ORACLE_DEMO_WRITES) { console.error('oracle-record refused, nothing ran: on the demo page it writes unsaved. Pass --page and --path, or set ORACLE_DEMO_WRITES=1 only if the lead has asked for this recording (0006).'); process.exit(2); }
 
@@ -134,7 +140,7 @@ if (left.length) throw new Error(`The oracle did not come back to the saved layo
 if (also.length && !gesture.also) gesture.also = also;
 const trace = {
   id,
-  journey: arg('journey', 'J07'),
+  journey,
   items: arg('items', 'R1').split(','),
   oracle: { editor: EDITOR, page: pagePath, capturedAt: new Date().toISOString().slice(0, 10), frameWidth: before.frameWidth, engine: engine(surface) },
   layout: before.layout,

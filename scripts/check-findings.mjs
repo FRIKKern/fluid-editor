@@ -1,6 +1,6 @@
 // Things a person shouldn't have to remember before a push: no conflict markers in app, scripts or parity, every finding
 // parses, no finding names the trial site or holds an SVG path string (O2: measurements and labels only), and UNREAD's
-// counts match its rows.
+// counts match its rows and each row names known items, a known state and a yes/no safeRead.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 
 const ROOT = new URL('..', import.meta.url);
@@ -24,6 +24,21 @@ function staleCounts(unread) {
   return [...new Set([...Object.keys(want), ...Object.keys(seen)])].filter((k) => seen[k] !== want[k]).map((k) => `${k}: says ${seen[k]}, rows give ${want[k]}`);
 }
 
+const ITEMS = new Set(JSON.parse(readFileSync(new URL('parity/items.json', ROOT), 'utf8')).map((i) => i.id));
+const STATES = ['read', 'notPressed', 'open'], SAFE = ['yes', 'no'];
+
+// An entry's item may be a comma list, as in "T12, U5"; each part must be an item in parity/items.json.
+function badEntries(unread, items = ITEMS) {
+  const out = [];
+  (unread.entries || []).forEach((e, i) => {
+    const at = `entry ${i + 1} (${e.what ?? 'no what'})`;
+    for (const id of String(e.item ?? '').split(',').map((s) => s.trim())) if (!items.has(id)) out.push(`${at}: item "${id}" is not in parity/items.json`);
+    if (!STATES.includes(e.state)) out.push(`${at}: state "${e.state}" is not one of ${STATES.join(', ')}`);
+    if (!SAFE.includes(e.safeRead)) out.push(`${at}: safeRead "${e.safeRead}" is not yes or no`);
+  });
+  return out;
+}
+
 const fails = [];
 
 // Proof that each guard can fail, on planted text. The marker is built here, so this file holds none.
@@ -36,6 +51,11 @@ proof('path markup', hasPath({ a: '<path fill="red"/>' }));
 proof('a letter d is no path', !hasPath({ d: 'darkAccent' }));
 proof('words with numbers are no path', !hasPath({ a: 'left 5, bottom 0, 34 by 0', b: 'zoom. 5 gives 0.3', c: 'M 12 x 3' }));
 proof('stale counts', staleCounts({ counts: { total: 2 }, entries: [{}] }).length > 0);
+const known = new Set(['T12', 'U5']), ok = { item: 'T12, U5', state: 'read', safeRead: 'yes' };
+proof('a known comma list passes', badEntries({ entries: [ok] }, known).length === 0);
+proof('an unknown item', badEntries({ entries: [{ ...ok, item: 'T12, sweep' }] }, known).length === 1);
+proof('an unknown state', badEntries({ entries: [{ ...ok, state: 'done' }] }, known).length === 1);
+proof('an unknown safeRead', badEntries({ entries: [{ ...ok, safeRead: 'maybe' }] }, known).length === 1);
 
 function* files(url) {
   for (const name of readdirSync(url)) {
@@ -58,7 +78,10 @@ for (const name of readdirSync(FINDINGS).filter((n) => n.endsWith('.json'))) {
   let json;
   try { json = JSON.parse(text); } catch (e) { fails.push(`does not parse: parity/findings/${name}: ${e.message}`); continue; }
   if (hasPath(json)) fails.push(`SVG path string (O2): parity/findings/${name}: keep numbers and labels`);
-  if (name === 'UNREAD.json') for (const c of staleCounts(json)) fails.push(`UNREAD.json counts, ${c}`);
+  if (name === 'UNREAD.json') {
+    for (const c of staleCounts(json)) fails.push(`UNREAD.json counts, ${c}`);
+    for (const c of badEntries(json)) fails.push(`UNREAD.json ${c}`);
+  }
 }
 
 for (const f of fails) console.log(f);

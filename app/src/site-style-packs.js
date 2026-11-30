@@ -80,8 +80,10 @@ export function paletteVars(c) {
 const byId = (list, id) => list.find((x) => x.id === id);
 
 // What the site's picks come to. A theme sets colors, fonts and buttons at once; a later pack of
-// one kind replaces that part. `styles` is { theme, palette, font, button, colors, themeRows }, ids from
-// the tables, colors the palette's own edits. `picked`: a popover's palette or theme has been chosen.
+// one kind replaces that part. It reads five keys of `styles`: theme, palette, font, button (ids from
+// the tables) and colors (the palette's own edits). The store holds more (themeRows, type, base, space,
+// anim, buttons, form, forms, fontAssign, imageBlocks); their own rows read those, not this.
+// `picked`: a popover's palette or theme has been chosen.
 export function resolveSiteStyles(styles) {
   if (!styles) return { vars: null, font: null, button: null, picked: false };
   const t = styles.theme ? byId(THEMES, styles.theme) : null;
