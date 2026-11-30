@@ -43,7 +43,9 @@ const part = (name) => {
 const add = (what, ok, detail) => { if (!on) throw new Error(`row "${what}" outside the parts this shard runs (${ran.join(', ')}): gate it with part()`); total++; if (ok) pass++; results.push({ what, ok: !!ok }); console.log(`${what.padEnd(40)} ${ok ? 'match' : `DIFF ${detail}`}`); };
 // The read's "area a > b", "section rows a > b" and word boxes for a row, by its press name.
 const changeOf = (name) => {
-  const ch = R.find((r) => r.name === name && r.change).change, two = (p) => ch.find((c) => c.startsWith(p))?.split(' > ');
+  const row = R.find((r) => r.name === name && r.change);
+  if (!row) throw new Error(`CAP-ROWSSCROLLING2.json has no change for row ${name}`);
+  const ch = row.change, two = (p) => ch.find((c) => c.startsWith(p))?.split(' > ');
   const words = ch.filter((c) => /^(H1|P)\.Marquee-item b:/.test(c)).map((c) => c.replace(/^.*b: /, '').split(' > ').map((s) => s.split(',').map(Number)));
   return { area: two('area ')?.map((s) => s.replace('area ', '').replace(/ /g, '')), rows: two('section rows ')?.map((s) => Number(s.replace('section rows ', ''))), words };
 };
