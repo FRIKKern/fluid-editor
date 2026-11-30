@@ -62,4 +62,4 @@ try {
   rmSync(dir, { recursive: true, force: true });
 }
 console.log(`ci-shards cases: ${pass} of ${total}`);
-process.exit(pass === total ? 0 : 1);
+process.exit(pass === total && total === 14 ? 0 : 1);
