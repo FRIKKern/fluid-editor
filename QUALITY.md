@@ -100,6 +100,10 @@ npm run missing                       docs/MISSING.md from parity/inventory.json
 npm run visual-diff -- --shots <dir>  per state, the canvas pixels that differ, and an
                                       oracle | ours | difference image for the paper
 npm run publish-review -- --shots <dir>   the same, with screenshot pairs, as a Barkpark paper
+FLUID_PORT=<port> FLUID_SURFACE=cdp:<port> npm run coverage-check -- [--store]
+                                      panel names on the oracle and not ours, and ours and not the
+                                      oracle, against parity/findings/CAP-COVERAGE.json; exit 1 when
+                                      the list moved, --store writes it to parity/coverage-check.json
 ```
 
 To ask the oracle one question, use one command. It never saves, and it leaves through Exit Without Saving:
