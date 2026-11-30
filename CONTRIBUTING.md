@@ -12,7 +12,7 @@ item in parity/items.json ─► trace on the oracle (if unknown) ─► branch 
 - **Items live in [`parity/items.json`](parity/items.json).** Statuses are `done`, `partial`, `open` and `unknown`. A done item names its evidence: a gate report, a trace file or a screenshot.
 - **One item per PR** where it fits. Name the item in the title: `G5: snap to other blocks' edges`.
 - **Evidence on close:** what ran, where to see it, screenshots for anything visible.
-- **Fixtures arrive only through the scripts.** Save the raw page in `fixtures/raw/<host>.html`, then `node scripts/extract-fixtures.mjs`.
+- **Fixtures arrive only through the scripts.** Run `npm run capture` (sites in `fixtures/sites.txt`) or save the raw page in `fixtures/raw/<host>.html`, then `node scripts/extract-fixtures.mjs`.
 
 ## Before you push
 
