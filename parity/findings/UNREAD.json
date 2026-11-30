@@ -1024,7 +1024,7 @@
       "result": "Greyed in W and H, as on a row. Ours offers it."
     },
     {
-      "item": "sweep",
+      "item": "P3",
       "what": "CAP-P3FIELD real keys 12.5",
       "source": "the period sweep, asked by the lead: the press had no period key until #218",
       "safeRead": "yes",
@@ -1035,7 +1035,7 @@
       "result": "Mattered, re-read key by key. 125 stands: the field drops the period."
     },
     {
-      "item": "sweep",
+      "item": "T10",
       "what": "CAP-T10MD5 keys example.test",
       "source": "the period sweep, asked by the lead: the press had no period key until #218",
       "safeRead": "yes",
@@ -1046,7 +1046,7 @@
       "result": "No re-read: the read shows the period, so it arrived."
     },
     {
-      "item": "sweep",
+      "item": "E4",
       "what": "CAP-E4ENDS keysFast foo.xx",
       "source": "the period sweep, asked by the lead: the press had no period key until #218",
       "safeRead": "yes",
@@ -1057,7 +1057,7 @@
       "result": "No re-read: read after the fix."
     },
     {
-      "item": "sweep",
+      "item": "P3",
       "what": "marks-check hKeys 12.5, against CAP-P3FIELD's value",
       "source": "the period sweep, asked by the lead: the press had no period key until #218",
       "safeRead": "yes",
