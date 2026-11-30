@@ -979,7 +979,8 @@ export const MENU_SCRIPT = `(() => {
 // `live` says no. The published page gets this function's own text.
 export function bindVideoPlayer(document, live = () => true) {
   const vpOf = (e) => e.target.closest('.native-video-player');
-  const vpClose = () => { for (const m of document.querySelectorAll('.vp-menu')) { m.hidden = true; m.querySelector('.vp-home').hidden = false; m.querySelector('.vp-speeds').hidden = true; m.closest('.native-video-player').querySelector('[data-vp="settings"]').setAttribute('aria-expanded', 'false'); } };
+  // vpClose(keep) closes every menu but the one inside the player keep.
+  const vpClose = (keep) => { for (const m of document.querySelectorAll('.vp-menu')) { if (m.closest('.native-video-player') === keep) continue; m.hidden = true; m.querySelector('.vp-home').hidden = false; m.querySelector('.vp-speeds').hidden = true; m.closest('.native-video-player').querySelector('[data-vp="settings"]').setAttribute('aria-expanded', 'false'); } };
   // The rows of the list that shows, Settings or Speed. Opening or swapping a list focuses its first row.
   const vpRows = (menu) => [...menu.querySelectorAll('[role="menu"]:not([hidden]) .vp-row')];
   // Escape closes the menus; if the focus was inside one, it goes back to that player's Settings button.
@@ -1000,7 +1001,9 @@ export function bindVideoPlayer(document, live = () => true) {
   document.addEventListener('volumechange', (e) => { const p = e.target.closest?.('.native-video-player'), s = p?.querySelector('.vp-volume'); name(p, 'mute', e.target.muted ? 'Unmute' : 'Mute'); if (s) { s.value = e.target.muted ? 0 : e.target.volume; s.setAttribute('aria-valuetext', e.target.muted ? 'Muted' : `${Math.round(e.target.volume * 100)}%`); } }, true);
   document.addEventListener('fullscreenchange', () => { for (const p of document.querySelectorAll('.native-video-player')) name(p, 'fullscreen', document.fullscreenElement === p ? 'Exit fullscreen' : 'Enter fullscreen'); });
   document.addEventListener('click', (e) => {
-    const p = live() && vpOf(e); if (!p) return;
+    if (!live()) return;
+    // A press outside a player closes the menu open in it.
+    const p = vpOf(e); vpClose(p); if (!p) return;
     const v = p.querySelector('video'), act = e.target.closest('[data-vp]')?.dataset.vp, menu = p.querySelector('.vp-menu');
     const swap = e.target.closest('[data-vp-menu]'), rate = e.target.closest('[data-vp-rate]');
     if (swap || rate) {
