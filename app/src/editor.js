@@ -7107,9 +7107,10 @@ function colorDrag(e, apply) {
   e.preventDefault();
   const before = JSON.stringify(model), r = e.target.closest('[data-cmap],[data-chue],[data-calpha]').getBoundingClientRect();
   const run = (ev) => { apply(Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height)), ev.clientX - r.left, r); applySiteStyles(); };
-  const up = () => { window.removeEventListener('pointermove', run); window.removeEventListener('pointerup', up); commit(before, 'Site Styles: color'); renderAll(); fitHeader(); };
+  const up = () => { window.removeEventListener('pointermove', run); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); commit(before, 'Site Styles: color'); renderAll(); fitHeader(); };
   window.addEventListener('pointermove', run);
   window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', up);
   run(e);
 }
 function mapOrHue(kind, x, y, rgb, set) {

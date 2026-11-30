@@ -241,11 +241,11 @@ function start(img, onSave, onFail) {
       placeFrame();
     };
     const up = () => {
-      removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
       frame.classList.remove('is-drag');
       if (!same(old.box, st.box)) { past.push(old); future = []; render(); }
     };
-    addEventListener('pointermove', move); addEventListener('pointerup', up);
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   });
   // Keys stay in the editor: the page under it never sees them. Escape is Cancel (or Resume while it asks),
   // Cmd+Z and Cmd+Shift+Z step the editor's own undo; a text field keeps its own.
