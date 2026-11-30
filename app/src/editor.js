@@ -2333,13 +2333,20 @@ function dialogPress(e) {
 // A phone's dotted labels and its button right of the Animation tab, on any block with that tab.
 const phoneMenu = $('phone-menu');
 phoneMenu.innerHTML = PHONE_MENU_HTML;
-const closePhoneMenu = () => { phoneMenu.hidden = true; };
+const phoneBtn = () => blockPanel.querySelector('[data-phone-btn]');
+const phoneItems = () => [...phoneMenu.querySelectorAll('[role=menuitem]')];
+// Closed, the button says so; a key that closed it gives the focus back to the button.
+const closePhoneMenu = (refocus) => {
+  phoneMenu.hidden = true;
+  phoneBtn()?.setAttribute('aria-expanded', 'false');
+  if (refocus) phoneBtn()?.focus();
+};
 function drawPhoneControls(b) {
   const tabs = blockPanel.querySelector('.sp-tabs');
   if (bp !== 'mobile') { closePhoneMenu(); return; }
   markPhoneLabels(blockPanel, b);
   if (designTab === 'Animation') { markAnimLabels(blockPanel, b.animations?.[anim.i]?.phone); closePhoneMenu(); return; }
-  if (tabs?.querySelector('[data-btab="Animation"]')) tabs.insertAdjacentHTML('beforeend', phoneButtonHtml(hasOverrides(b)));
+  if (tabs?.querySelector('[data-btab="Animation"]')) { tabs.insertAdjacentHTML('beforeend', phoneButtonHtml(hasOverrides(b))); phoneBtn().setAttribute('aria-expanded', String(!phoneMenu.hidden)); }
   else closePhoneMenu();
 }
 blockPanel.addEventListener('click', (e) => {
@@ -2350,9 +2357,19 @@ blockPanel.addEventListener('click', (e) => {
   phoneMenu.style.left = `${at.left}px`;
   phoneMenu.style.top = `${at.top}px`;
   phoneMenu.hidden = false;
+  btn.setAttribute('aria-expanded', 'true');
+  phoneItems()[0].focus();
 });
 document.addEventListener('pointerdown', (e) => { if (!phoneMenu.hidden && !e.target.closest('#phone-menu, [data-phone-btn]')) closePhoneMenu(); }, true);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !phoneMenu.hidden) { e.preventDefault(); e.stopPropagation(); closePhoneMenu(); } }, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !phoneMenu.hidden) { e.preventDefault(); e.stopPropagation(); closePhoneMenu(true); } }, true);
+// Arrows, Home and End move through the rows; Enter or Space presses one; Tab leaves the menu closed.
+phoneMenu.addEventListener('keydown', (e) => {
+  const items = phoneItems(), at = items.indexOf(document.activeElement);
+  const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[e.key];
+  if (to != null) { e.preventDefault(); items[(to + items.length) % items.length].focus(); }
+  else if ((e.key === 'Enter' || e.key === ' ') && at >= 0) { e.preventDefault(); items[at].click(); }
+  else if (e.key === 'Tab') closePhoneMenu();
+});
 phoneMenu.addEventListener('click', (e) => {
   const act = e.target.closest('[data-phone-act]')?.dataset.phoneAct;
   if (!act || !sel) return;

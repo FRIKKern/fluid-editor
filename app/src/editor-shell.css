@@ -695,8 +695,8 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .phone-menu { position: fixed; z-index: 30023; box-sizing: border-box; width: 166.75px; margin: 0; padding: 0; list-style: none; background: #fff; box-shadow: rgba(0, 0, 0, 0.12) 0 4px 16px, rgba(0, 0, 0, 0.08) 0 0 1px; }
 .phone-menu[hidden] { display: none; }
 .phone-menu li { box-sizing: border-box; height: 46px; padding: 12px 22px; font: 500 14px/22px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; white-space: nowrap; cursor: pointer; }
-.phone-menu li:hover { background: #f2f2f2; }
-.phone-menu [role=separator] { height: 1px; background: #e7e7e7; }
+.phone-menu li:hover, .phone-menu li:focus { background: #f2f2f2; outline: none; }
+.phone-menu [role=separator] { height: 1px; padding: 0; background: #e7e7e7; cursor: default; }
 .block-panel .bp-sub { position: sticky; top: 0; z-index: 3; background: #fff; }
 
 /* Text Color popover (parity/findings/TEXTCOLOR.json): 254 by 123, two 115 by 55 tabs, five
