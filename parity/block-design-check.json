@@ -1,6 +1,6 @@
 {
-  "pass": 306,
-  "total": 306,
+  "pass": 310,
+  "total": 310,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -1224,6 +1224,22 @@
     },
     {
       "what": "Background Text: Space and Enter on the switch raise no page error",
+      "ok": true
+    },
+    {
+      "what": "Corner Video, fill and stroke: Shift+Tab after typing goes to the stroke Color",
+      "ok": true
+    },
+    {
+      "what": "Corner Video, fill and stroke: Tab after typing goes to the choice",
+      "ok": true
+    },
+    {
+      "what": "Corner Video, 0 over 20: Tab goes to the hidden Reset, then the choice",
+      "ok": true
+    },
+    {
+      "what": "Corner Video, 0 over 20: Shift+Tab after typing goes to No Stroke",
       "ok": true
     }
   ]
