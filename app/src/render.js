@@ -1028,7 +1028,7 @@ export const SHAPE_SCRIPT = `(${watchShapeRects})(document, ${rectPath});`;
 // more. This behaviour is inferred from the block's labels, not measured on a published page.
 export const ACCORDION_SCRIPT = `document.addEventListener('click', (e) => {
   const b = e.target.closest('.accordion-item__click-target');
-  if (!b) return;
+  if (!b || (window.frameElement && !document.body.classList.contains('is-preview'))) return; // while editing a press selects
   const li = b.closest('.accordion-item'), open = !li.hasAttribute('data-is-open'), ul = li.parentElement;
   if (open && ul.dataset.shouldAllowMultipleOpenItems !== 'true') for (const o of ul.querySelectorAll('[data-is-open]')) { o.removeAttribute('data-is-open'); o.querySelector('.accordion-item__click-target').setAttribute('aria-expanded', 'false'); }
   if (open) li.setAttribute('data-is-open', 'true'); else li.removeAttribute('data-is-open');
