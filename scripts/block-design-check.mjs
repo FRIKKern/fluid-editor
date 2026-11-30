@@ -654,8 +654,38 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   const zq = now();
   const o2 = ['R1', 'R2'].every((r) => { const o = at(r, 'H', 'Edit Section 2'), z = at(r, 'H', 'typed zq'), ab = at(r, 'H', 'typed ab'); return !!o && !!z && !!ab && JSON.stringify(o.dialogs) === JSON.stringify(['Section editor form']) && JSON.stringify([o.focus[0], o.focus[1], o.focus[3]]) === JSON.stringify(['DIV', 'dialog', 'Section editor form']) && JSON.stringify(z.focus) === JSON.stringify(o.focus) && JSON.stringify(z.texts) === JSON.stringify(ab.texts); });
   add('Section above, text edit: a second press opens its panel with the focus on it, and keys miss the text, as the oracle\'s', control && up(p1.edit) && p2.panel && p2.chrome === 1 && JSON.stringify(p2.focus) === JSON.stringify(['DIV', 'dialog', 'Section editor form']) && zq.panel && JSON.stringify(zq.focus) === JSON.stringify(p2.focus) && !zq.inText && zq.text === 'ab' && o2, JSON.stringify([p2, zq, o2]));
-  browser(S, 'press', 'Escape'); await pause(800);
+  // Escape then, 1 s after, as the 'escaped' read in both sessions: the top bar's Save, as A's content box is scrolled above the
+  // frame's top (CAP-T12SECSCROLL.json; task-76acb0f01d1c4fa0).
+  browser(S, 'press', 'Escape'); await pause(1000);
+  const gone = focusNow(), shut = now(), wantGone = ['R1', 'R2'].map((r) => at(r, 'H', 'escaped')?.focus).map((f) => (f ? focusKey(f) : null));
+  add('Section above, text edit: Escape after the second press puts the focus where the oracle\'s is', zq.panel && !shut.panel && wantGone.every((x) => x !== null && x === gone), JSON.stringify([gone, wantGone, shut.A]));
   evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
+// Escape from Edit Section's panel itself, by how far the section is scrolled (CAP-T12SECSCROLL.json; task-76acb0f01d1c4fa0): the
+// section's Edit Section button while its content box (.content-wrapper) is on screen, the top bar's Save once that box's top is
+// more than 2.5 px above the frame's top. Section 0 (under the site header, its content box 139 px down, as the oracle's A) and
+// section 2 (47 px down, as B), each scrolled (instant) so its content box's top sits where one plan read in two sessions had
+// it; the pointer onto the section, a real press on its Edit Section, a real Escape, read 1 s after. Each row: the panel opened
+// with the focus on it, our box where the oracle's was (1 px), the focus as both sessions' 'escaped' read, the panel gone and
+// the frame not scrolled.
+{
+  const SS = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12SECSCROLL.json', import.meta.url))).runs;
+  evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); for (const i of [1, 2]) { next.sections[i].blocks = []; next.sections[i].rows = { desktop: 8, mobile: 8 }; } fe.load(next); await sleep(300); for (const i of [1, 2]) { fe.addBlock(fe.model.sections[i].id, 'Text', true); await sleep(300); fe.select(null); await sleep(150); } return 'true'; })()`);
+  const now = (i) => evalJs(S, `(() => { const a = document.activeElement, f = document.getElementById('site-frame'), cw = f.contentDocument.querySelectorAll('.page-section')[${i}].querySelector('.content-wrapper'); return JSON.stringify({ focus: a ? [a.tagName, a.getAttribute('role'), a.getAttribute('aria-label')] : null, panel: !document.getElementById('section-panel').hidden, top: Math.round(cw.getBoundingClientRect().top * 10) / 10, sy: Math.round(f.contentWindow.scrollY) }); })()`);
+  for (const [i, sec, plan, runs] of [[0, 'A', 'G:A:-130', ['R4', 'R8']], [0, 'A', 'G:A:-150', ['R4', 'R5']], [0, 'A', 'G:A:-200', ['R3', 'R8']], [2, 'B', 'G:B:300', ['R3', 'R9']], [2, 'B', 'G:B:-40', ['R3', 'R5']], [2, 'B', 'G:B:-48', ['R7', 'R8']], [2, 'B', 'G:B:-51', ['R7', 'R9']], [2, 'B', 'G:B:-100', ['R5', 'R9']]]) {
+    const ps = runs.map((r) => SS[r]?.plans[`${r} ${plan}`]);
+    const want = ps.map((p) => (p?.section === sec && p.escaped ? focusKey(p.escaped) : null)), top = ps[0]?.contentTop ?? null;
+    const sameTop = ps.every((p) => p && p.contentTop === top);
+    const h = evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); const f = document.getElementById('site-frame'), W = f.contentWindow, s = f.contentDocument.querySelectorAll('.page-section')[${i}]; W.scrollTo({ top: W.scrollY + s.querySelector('.content-wrapper').getBoundingClientRect().top - (${top ?? 0}), behavior: 'instant' }); await new Promise((res) => setTimeout(res, 400)); const r = s.getBoundingClientRect(), o = f.getBoundingClientRect(); return JSON.stringify([o.left + r.left + 500, o.top + Math.round((Math.max(r.top, 70) + Math.min(r.bottom, f.clientHeight - 20)) / 2)]); })()`);
+    mouse(S, 'move', h[0] - 40, h[1] - 10); await pause(150); mouse(S, 'move', h[0], h[1]); await pause(600);
+    const c = evalJs(S, `(() => { const ch = document.getElementById('section-chrome'), e = ch.querySelector('[data-sc="edit"]'), r = e && !ch.hidden ? e.getBoundingClientRect() : null; return JSON.stringify(r && r.width && (ch.dataset.key || '').split('|')[0] === fe.model.sections[${i}].id ? [r.left + r.width / 2, r.top + r.height / 2] : null); })()`);
+    if (c) { mouse(S, 'move', c[0], c[1]); await pause(80); mouse(S, 'down', c[0], c[1], { buttons: 1 }); await pause(50); mouse(S, 'up', c[0], c[1]); await pause(900); }
+    const open = now(i);
+    browser(S, 'press', 'Escape'); await pause(1000);
+    const gone = focusNow(), after = now(i);
+    add(`Section Escape scrolled: ${sec === 'A' ? 'section 0' : 'section 2'}'s content box at ${top} px, the focus lands where the oracle's does`, !!c && sameTop && open.panel && JSON.stringify(open.focus) === JSON.stringify(['DIV', 'dialog', 'Section editor form']) && Math.abs(open.top - top) <= 1 && !after.panel && after.sy === open.sy && want.every((w) => w !== null && w === gone), JSON.stringify([gone, want, open, after]));
+  }
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nBlock design: ${pass}/${total}`);
