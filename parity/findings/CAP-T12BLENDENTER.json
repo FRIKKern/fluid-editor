@@ -1,0 +1,917 @@
+{
+ "item": "CAP-T12BLENDENTER",
+ "oracle": "/blocks-probe",
+ "capturedAt": "2026-11-30",
+ "engine": "chrome",
+ "question": "T12 (task-56e0f9cbdd4f6758): Enter on a block panel's Blend Mode toggle: where the focus goes and what opens. On Blocks Probe at a 1600 by 1000 window: a new blank section, a new Text block, a press to select it, a real press on its toolbar's Edit (the panel opens with the focus on it), then real Tab presses (Input.dispatchKeyEvent) until the focus is on the Blend Mode toggle, each step read; then a real Enter, read 60 ms and 1.2 s after; then a real Escape, read 1.2 s after. R1 and R2 are two sessions. Reads only, nothing picked; each session left with Exit Without Saving.",
+ "visited": "Blocks Probe",
+ "readsAre": "'states' per run: [name, { focus: tag, role, text (30 chars), label, aria-expanded, aria-haspopup, inside the Block Editor Form; onBlend: the focus is the Blend Mode toggle; blend: the toggle as found (role button, aria-haspopup listbox, text starting 'Blend Mode'), same fields; dialog: the open Block Editor Form's label and whether it holds the focus; tab: the open tab; lists: each open listbox or menu outside the page frame: role, label, option count, the selected option, left, top, width, height, holds the focus, is inside the focused element and the focused element's tabindex (these two in R2 only: R1 ran before they were added); undo: Undo and Redo on; sy: the page frame's scrollY; blocks: the section's blocks by id and mix-blend-mode }]. 'opened' is 1 s after the press on Edit, 'Tab <n>' 250 ms after the nth Tab, 'Enter soon' 60 ms after Enter, 'Enter' 1.2 s after, 'Escape' 1.2 s after Escape, 'escaped' after a second Escape.",
+ "answer": [
+  "From the panel itself, the fourth Tab reaches the Blend Mode toggle (DIV, role button, aria-haspopup listbox, aria-expanded false, text 'Blend ModeNormal'), after the Design tab, the Background field and the Stroke group's one stop ('No Stroke'). R1 and R2 alike.",
+  "Enter there opens the list: one listbox with the 16 modes, Normal selected; the toggle's aria-expanded turns true. The focus moves to the list's box: a DIV with role document (text 'NormalMultiplyScreenOverlayDar...', no label), outside the Block Editor Form dialog; R2 read that it holds the listbox and has tabindex 0. 60 ms and 1.2 s after alike; Undo and Redo and the block's blend mode stay. R1 and R2 alike.",
+  "Escape then closes the list and the panel at once; the focus is on BODY. R1 and R2 alike.",
+  "Not read: Space on the toggle; a press on the toggle; arrow keys, Tab or Enter in the open list; other block kinds (Shape has a Blend Mode too); the phone view."
+ ],
+ "runs": {
+  "R1": {
+   "session": {
+    "at": "2026-11-30T01:12:07.109Z",
+    "frameWidth": 1600,
+    "sectionsBefore": 0,
+    "log": [
+     "added section 0 for Text",
+     "added Text yui_3_17_2_1_1796001114967_430",
+     "pressed Edit",
+     "Text: Blend Mode reached by Tab 4"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "states": [
+    [
+     "opened",
+     {
+      "focus": [
+       "DIV",
+       "dialog",
+       "DesignAnimationBackgroundStrok",
+       "Block Editor Form",
+       null,
+       null,
+       true
+      ],
+      "onBlend": false,
+      "blend": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       "listbox",
+       true
+      ],
+      "dialog": [
+       "Block Editor Form",
+       true
+      ],
+      "tab": [
+       "Design"
+      ],
+      "lists": [],
+      "undo": [
+       true,
+       false
+      ],
+      "sy": 0,
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796001114967_430",
+        "normal"
+       ]
+      ]
+     }
+    ],
+    [
+     "opened 1s",
+     {
+      "focus": [
+       "DIV",
+       "dialog",
+       "DesignAnimationBackgroundStrok",
+       "Block Editor Form",
+       null,
+       null,
+       true
+      ],
+      "onBlend": false,
+      "blend": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       "listbox",
+       true
+      ],
+      "dialog": [
+       "Block Editor Form",
+       true
+      ],
+      "tab": [
+       "Design"
+      ],
+      "lists": [],
+      "undo": [
+       true,
+       false
+      ],
+      "sy": 0,
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796001114967_430",
+        "normal"
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 1",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       true
+      ],
+      "onBlend": false,
+      "blend": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       "listbox",
+       true
+      ],
+      "dialog": [
+       "Block Editor Form",
+       true
+      ],
+      "tab": [
+       "Design"
+      ],
+      "lists": [],
+      "undo": [
+       true,
+       false
+      ],
+      "sy": 0,
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796001114967_430",
+        "normal"
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       true
+      ],
+      "onBlend": false,
+      "blend": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       "listbox",
+       true
+      ],
+      "dialog": [
+       "Block Editor Form",
+       true
+      ],
+      "tab": [
+       "Design"
+      ],
+      "lists": [],
+      "undo": [
+       true,
+       false
+      ],
+      "sy": 0,
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796001114967_430",
+        "normal"
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 3",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "No Stroke",
+       null,
+       null,
+       true
+      ],
+      "onBlend": false,
+      "blend": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       "listbox",
+       true
+      ],
+      "dialog": [
+       "Block Editor Form",
+       true
+      ],
+      "tab": [
+       "Design"
+      ],
+      "lists": [],
+      "undo": [
+       true,
+       false
+      ],
+      "sy": 0,
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796001114967_430",
+        "normal"
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 4",
+     {
+      "focus": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       "listbox",
+       true
+      ],
+      "onBlend": true,
+      "blend": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       "listbox",
+       true
+      ],
+      "dialog": [
+       "Block Editor Form",
+       true
+      ],
+      "tab": [
+       "Design"
+      ],
+      "lists": [],
+      "undo": [
+       true,
+       false
+      ],
+      "sy": 0,
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796001114967_430",
+        "normal"
+       ]
+      ]
+     }
+    ],
+    [
+     "Enter soon",
+     {
+      "focus": [
+       "DIV",
+       "document",
+       "NormalMultiplyScreenOverlayDar",
+       null,
+       null,
+       null,
+       false
+      ],
+      "onBlend": false,
+      "blend": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "true",
+       "listbox",
+       true
+      ],
+      "dialog": [
+       "Block Editor Form",
+       false
+      ],
+      "tab": [
+       "Design"
+      ],
+      "lists": [
+       [
+        "listbox",
+        null,
+        16,
+        "Normal",
+        589,
+        447,
+        298,
+        400,
+        false
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "sy": 0,
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796001114967_430",
+        "normal"
+       ]
+      ]
+     }
+    ],
+    [
+     "Enter",
+     {
+      "focus": [
+       "DIV",
+       "document",
+       "NormalMultiplyScreenOverlayDar",
+       null,
+       null,
+       null,
+       false
+      ],
+      "onBlend": false,
+      "blend": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "true",
+       "listbox",
+       true
+      ],
+      "dialog": [
+       "Block Editor Form",
+       false
+      ],
+      "tab": [
+       "Design"
+      ],
+      "lists": [
+       [
+        "listbox",
+        null,
+        16,
+        "Normal",
+        589,
+        447,
+        298,
+        400,
+        false
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "sy": 0,
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796001114967_430",
+        "normal"
+       ]
+      ]
+     }
+    ],
+    [
+     "Escape",
+     {
+      "focus": [
+       "BODY",
+       null,
+       "HomeWebsiteProducts & Services",
+       null,
+       null,
+       null,
+       false
+      ],
+      "onBlend": false,
+      "blend": null,
+      "dialog": null,
+      "tab": null,
+      "lists": [],
+      "undo": [
+       true,
+       false
+      ],
+      "sy": 0,
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796001114967_430",
+        "normal"
+       ]
+      ]
+     }
+    ],
+    [
+     "escaped",
+     {
+      "focus": [
+       "BODY",
+       null,
+       "HomeWebsiteProducts & Services",
+       null,
+       null,
+       null,
+       false
+      ],
+      "onBlend": false,
+      "blend": null,
+      "dialog": null,
+      "tab": null,
+      "lists": [],
+      "undo": [
+       true,
+       false
+      ],
+      "sy": 0,
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796001114967_430",
+        "normal"
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "R2": {
+   "session": {
+    "at": "2026-11-30T01:13:24.199Z",
+    "frameWidth": 1600,
+    "sectionsBefore": 0,
+    "log": [
+     "added section 0 for Text",
+     "added Text yui_3_17_2_1_1796001192386_430",
+     "pressed Edit",
+     "Text: Blend Mode reached by Tab 4"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "states": [
+    [
+     "opened",
+     {
+      "focus": [
+       "DIV",
+       "dialog",
+       "DesignAnimationBackgroundStrok",
+       "Block Editor Form",
+       null,
+       null,
+       true
+      ],
+      "onBlend": false,
+      "blend": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       "listbox",
+       true
+      ],
+      "dialog": [
+       "Block Editor Form",
+       true
+      ],
+      "tab": [
+       "Design"
+      ],
+      "lists": [],
+      "undo": [
+       true,
+       false
+      ],
+      "sy": 0,
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796001192386_430",
+        "normal"
+       ]
+      ]
+     }
+    ],
+    [
+     "opened 1s",
+     {
+      "focus": [
+       "DIV",
+       "dialog",
+       "DesignAnimationBackgroundStrok",
+       "Block Editor Form",
+       null,
+       null,
+       true
+      ],
+      "onBlend": false,
+      "blend": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       "listbox",
+       true
+      ],
+      "dialog": [
+       "Block Editor Form",
+       true
+      ],
+      "tab": [
+       "Design"
+      ],
+      "lists": [],
+      "undo": [
+       true,
+       false
+      ],
+      "sy": 0,
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796001192386_430",
+        "normal"
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 1",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       true
+      ],
+      "onBlend": false,
+      "blend": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       "listbox",
+       true
+      ],
+      "dialog": [
+       "Block Editor Form",
+       true
+      ],
+      "tab": [
+       "Design"
+      ],
+      "lists": [],
+      "undo": [
+       true,
+       false
+      ],
+      "sy": 0,
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796001192386_430",
+        "normal"
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       true
+      ],
+      "onBlend": false,
+      "blend": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       "listbox",
+       true
+      ],
+      "dialog": [
+       "Block Editor Form",
+       true
+      ],
+      "tab": [
+       "Design"
+      ],
+      "lists": [],
+      "undo": [
+       true,
+       false
+      ],
+      "sy": 0,
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796001192386_430",
+        "normal"
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 3",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "No Stroke",
+       null,
+       null,
+       true
+      ],
+      "onBlend": false,
+      "blend": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       "listbox",
+       true
+      ],
+      "dialog": [
+       "Block Editor Form",
+       true
+      ],
+      "tab": [
+       "Design"
+      ],
+      "lists": [],
+      "undo": [
+       true,
+       false
+      ],
+      "sy": 0,
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796001192386_430",
+        "normal"
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 4",
+     {
+      "focus": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       "listbox",
+       true
+      ],
+      "onBlend": true,
+      "blend": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       "listbox",
+       true
+      ],
+      "dialog": [
+       "Block Editor Form",
+       true
+      ],
+      "tab": [
+       "Design"
+      ],
+      "lists": [],
+      "undo": [
+       true,
+       false
+      ],
+      "sy": 0,
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796001192386_430",
+        "normal"
+       ]
+      ]
+     }
+    ],
+    [
+     "Enter soon",
+     {
+      "focus": [
+       "DIV",
+       "document",
+       "NormalMultiplyScreenOverlayDar",
+       null,
+       null,
+       null,
+       false
+      ],
+      "onBlend": false,
+      "blend": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "true",
+       "listbox",
+       true
+      ],
+      "dialog": [
+       "Block Editor Form",
+       false
+      ],
+      "tab": [
+       "Design"
+      ],
+      "lists": [
+       [
+        "listbox",
+        null,
+        16,
+        "Normal",
+        589,
+        447,
+        298,
+        400,
+        false,
+        true,
+        "0"
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "sy": 0,
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796001192386_430",
+        "normal"
+       ]
+      ]
+     }
+    ],
+    [
+     "Enter",
+     {
+      "focus": [
+       "DIV",
+       "document",
+       "NormalMultiplyScreenOverlayDar",
+       null,
+       null,
+       null,
+       false
+      ],
+      "onBlend": false,
+      "blend": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "true",
+       "listbox",
+       true
+      ],
+      "dialog": [
+       "Block Editor Form",
+       false
+      ],
+      "tab": [
+       "Design"
+      ],
+      "lists": [
+       [
+        "listbox",
+        null,
+        16,
+        "Normal",
+        589,
+        447,
+        298,
+        400,
+        false,
+        true,
+        "0"
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "sy": 0,
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796001192386_430",
+        "normal"
+       ]
+      ]
+     }
+    ],
+    [
+     "Escape",
+     {
+      "focus": [
+       "BODY",
+       null,
+       "HomeWebsiteProducts & Services",
+       null,
+       null,
+       null,
+       false
+      ],
+      "onBlend": false,
+      "blend": null,
+      "dialog": null,
+      "tab": null,
+      "lists": [],
+      "undo": [
+       true,
+       false
+      ],
+      "sy": 0,
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796001192386_430",
+        "normal"
+       ]
+      ]
+     }
+    ],
+    [
+     "escaped",
+     {
+      "focus": [
+       "BODY",
+       null,
+       "HomeWebsiteProducts & Services",
+       null,
+       null,
+       null,
+       false
+      ],
+      "onBlend": false,
+      "blend": null,
+      "dialog": null,
+      "tab": null,
+      "lists": [],
+      "undo": [
+       true,
+       false
+      ],
+      "sy": 0,
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796001192386_430",
+        "normal"
+       ]
+      ]
+     }
+    ]
+   ]
+  }
+ }
+}
