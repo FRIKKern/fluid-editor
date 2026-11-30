@@ -312,8 +312,6 @@ function videoBlendRow(cur) {
   return `<div class="sp-row bp-image-sel bp-vblend"><span class="sp-label">Blend Mode</span><button type="button" role="combobox" class="an-sel" data-image-sel="vblend" data-cur="${cur}" aria-haspopup="listbox"><span>${name}</span>${pi('<path d="M7 10l5 5 5-5"/>')}</button></div>`;
 }
 
-// Stroke (parity/findings/STROKE.json): No, Solid and Dashed Stroke; with a stroke, Stroke Color
-// (not built), Thickness S/M/L, Corner and Padding S/M/L.
 // The Stack's Layout group (parity/findings/S3.json panel): Direction, Position, Gap and Padding.
 const POS_Y = [['flex-start', 'Top'], ['center', 'Center'], ['flex-end', 'Bottom']];
 const POS_X = [['flex-start', 'Left'], ['center', 'Center'], ['flex-end', 'Right']];
@@ -369,6 +367,8 @@ const thickness = (d, def) => `<div class="sp-row"><span class="sp-label">Thickn
   + (d.strokeSize === 'custom' ? `<div class="sp-row sh-range"><input type="range" min="0" max="50" step="1" data-design="strokePx" aria-label="Thickness" value="${d.strokePx ?? STROKE_PX[def]}"><input type="text" data-design="strokePx" aria-label="Thickness value" value="${d.strokePx ?? STROKE_PX[def]}px"></div>` : '');
 export const PAD_PCT = { S: 3, M: 6, L: 12 };
 
+// Stroke (parity/findings/STROKE.json): No, Solid and Dashed Stroke; with a stroke, Stroke Color,
+// Thickness S/M/L, Corner and Padding S/M/L. Only the Stack's Stroke Color swatch is not built.
 function strokeSegs(cur, kind = '') {
   const seg = (key, val, label, on, icon) => `<button type="button" role="radio" class="sp-seg${on ? ' is-on' : ''}" aria-checked="${on}" data-dset="${key}" data-v="${val}" aria-label="${label}">${icon}</button>`;
   return `<div class="sp-row"><span class="sp-label">Stroke</span><span class="sp-ctl${kind}">${seg('stroke', '', 'No Stroke', !cur, pi('<circle cx="12" cy="12" r="7"/><path d="M7 17L17 7"/>'))}${seg('stroke', 'solid', 'Solid Stroke', cur === 'solid', pi('<path d="M5 12h14"/>'))}${seg('stroke', 'dashed', 'Dashed Stroke', cur === 'dashed', pi('<path d="M4 12h3M10.5 12h3M17 12h3"/>'))}</span></div>`;
@@ -607,19 +607,19 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
       else pairs.push(`<div class="bp-trow"><span class="sp-label">${f[1]}</span>${box(f)}</div>`);
     }
     pairs.push(`<div class="bp-trow"><span class="sp-label">Anchor</span><button type="button" class="bp-anchor" data-shape-act="anchor" aria-label="Position" aria-haspopup="true">${anchorGlyph(d.ox, d.oy)}</button></div>`);
-    // A video (MEDIAEMPTY.json, CAP-T7DESIGN2.json): Appearance, Transforms, Effects.
     if (content?.kind === 'social') body = socialDesignHtml(content, d, open, pairs.join(''));
     else if (content?.kind === 'map') body = mapDesignHtml(content, pairs.join(''));
+    // A video (MEDIAEMPTY.json, CAP-T7DESIGN2.json): Appearance, Transforms, Effects.
     else if (content?.kind === 'video') body = '<div class="bp-thead"><span>Appearance</span></div>' + videoAppearanceRows(d)
       + `<div class="bp-thead"><span>Transforms</span>${MORE}</div>${pairs.join('')}`
       + '<div class="bp-thead bp-vfx"><span>Effects</span></div>' + videoBlendRow(d.blend || 'normal') + blurRows(d);
-    // Code, embed and Line blocks (CODEEMBED.json, T11.json) and a form as a Lightbox button have the transforms alone.
     else if (content?.kind === 'standin') {
       const sp = STANDIN_PANELS[content.name];
       body = standinDesignHtml(content)
         + (sp.look ? `<div class="bp-look-rows">${appearanceRows(d)}${blendRow(d.blend || 'normal', open === 'blend', true)}${blurRows(d)}</div>` : '')
         + (sp.transforms ? `<div class="bp-thead"><span>Transforms</span>${MORE}</div>${pairs.join('')}` : '');
     }
+    // Code, embed and Line blocks (CODEEMBED.json, T11.json) and a form as a Lightbox button have the transforms alone.
     else if (content?.kind === 'code' || content?.kind === 'embed' || content?.kind === 'line' || (content?.kind === 'form' && content.lightbox)) body = `<div class="bp-thead"><span>Transforms</span>${MORE}</div>${pairs.join('')}`;
     // A shape's Design tab (parity/findings/SHAPESTYLES.json):
     // shape style, Corner radius with Uniform or Individual radii, Stretch, Color, Blend Mode,
