@@ -6,6 +6,8 @@
 //   blocks     Quote <blockquote><p>, lists <ul|ol data-rte-list="default"><li><p>,
 //              Indent data-indent="n" with margin-left n * 40px, alignment style="text-align: x"
 
+import { safeUrl } from './markdown.js';
+
 export const STYLES = [
   ['Heading 1', 'h1'], ['Heading 2', 'h2'], ['Heading 3', 'h3'], ['Heading 4', 'h4'],
   ['Paragraph 1', 'p.sqsrte-large'], ['Paragraph 2', 'p'], ['Paragraph 3', 'p.sqsrte-small'], ['Monospace', 'pre'],
@@ -372,13 +374,15 @@ export function addHighlight(doc, root, sel) {
 
 // Link (E7, parity/findings/TEXTLINK.json): the oracle wraps the selected text in
 // <a href="..."> with no other attribute. Inside an existing link the href changes; an empty
-// href removes the link. Returns false when there is nothing to link.
+// href removes the link. Returns false when there is nothing to link, or when safeUrl refuses
+// the href (javascript:, data:): the text stays as it was.
 export function linkAt(root, range) {
   let n = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
   while (n && n !== root && n.tagName !== 'A') n = n.parentElement;
   return n && n !== root ? n : null;
 }
 export function setLink(doc, root, sel, range, href) {
+  if (href && !safeUrl(href)) return false;
   const a = linkAt(root, range);
   if (a) {
     if (href) a.setAttribute('href', href);
