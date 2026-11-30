@@ -1,7 +1,7 @@
 // Doc rules from QUALITY.md: README stays at or under 80 lines, every relative
 // link in a tracked Markdown file points at a file that exists (and, for a
-// #anchor into Markdown, at a heading there), and the generated pictures and
-// PARITY.md match parity/items.json.
+// #anchor into Markdown, at a heading there), every table row has as many cells
+// as its header, and the generated pictures and PARITY.md match parity/items.json.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -41,6 +41,30 @@ for (const file of files) {
     const abs = rel ? path.join(root, path.dirname(file), rel) : path.join(root, file);
     if (!fs.existsSync(abs)) errors.push(`${file}: broken link ${target}`);
     else if (anchor && /\.md$/i.test(abs) && !anchorsOf(abs).has(decodeURIComponent(anchor).toLowerCase())) errors.push(`${file}: no heading for ${target}`);
+  }
+}
+
+// Table rows: cells split on pipes that are not escaped (\\|), outer pipes
+// dropped; fenced code is skipped, so line numbers stay true.
+const cellsOf = (line) => line.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '').split(/(?<!\\)\|/).length;
+const delimiter = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+for (const file of files) {
+  const lines = fs.readFileSync(path.join(root, file), 'utf8').split('\n');
+  let fence = null;
+  let header = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const mark = line.match(/^ {0,3}(`{3,}|~{3,})/);
+    if (mark && (!fence || mark[1][0] === fence[0] && mark[1].length >= fence.length)) { fence = fence ? null : mark[1]; header = 0; continue; }
+    if (fence) continue;
+    if (header) {
+      if (!line.includes('|') || !line.trim()) header = 0;
+      else if (cellsOf(line) !== header) errors.push(`${file}:${i + 1}: table row has ${cellsOf(line)} cells, header has ${header}`);
+    } else if (line.includes('|') && i + 1 < lines.length && lines[i + 1].includes('-') && delimiter.test(lines[i + 1])) {
+      header = cellsOf(line);
+      if (cellsOf(lines[i + 1]) !== header) errors.push(`${file}:${i + 2}: table delimiter has ${cellsOf(lines[i + 1])} cells, header has ${header}`);
+      i++;
+    }
   }
 }
 
