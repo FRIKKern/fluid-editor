@@ -1,7 +1,8 @@
 // P5: compare section colors (background, paragraph, heading, button) between the oracle
 // page in the editor frame and our page. Writes parity/colors-<slug>.json.
 // Usage: node scripts/color-diff.mjs --path /contact --ours http://127.0.0.1:5178/page.html?page=contact [--slug contact]
-//   [--oracle-frame surface:40 (default ORACLE_SURFACE)] [--surface surface:59 (default FLUID_SURFACE)]
+//   [--oracle-frame <ref> (default ORACLE_SURFACE)] [--surface <ref> (default FLUID_SURFACE)]
+//   Both refs are required: run eval "$(node scripts/surfaces.mjs)" first. Refs change between sessions, so there is no default.
 //   --ours defaults to page.html on the dev server (127.0.0.1, port FLUID_PORT or 5178).
 import { writeFileSync } from 'node:fs';
 import { evalJs, waitFor, goto, viewport, pause, ensureVisible } from './lib/cmux.mjs';
@@ -10,8 +11,9 @@ import { DEMO } from './lib/oracle-site.mjs';
 
 const args = process.argv.slice(2);
 const arg = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d);
-const oracle = arg('oracle-frame', process.env.ORACLE_SURFACE || 'surface:40');
-const surface = arg('surface', process.env.FLUID_SURFACE || 'surface:59');
+const oracle = arg('oracle-frame', process.env.ORACLE_SURFACE);
+const surface = arg('surface', process.env.FLUID_SURFACE);
+if (!oracle || !surface) { console.error('color-diff refused, nothing ran: set ORACLE_SURFACE and FLUID_SURFACE (eval "$(node scripts/surfaces.mjs)") or pass --oracle-frame and --surface.'); process.exit(2); }
 const path = arg('path', DEMO.path);
 const ours = arg('ours', `${BASE}/page.html`);
 const slug = arg('slug', 'demo');
