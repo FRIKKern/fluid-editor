@@ -55,7 +55,7 @@ import { blockMenuKeys } from './menu-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, phoneMenuPlace } from './phone-overrides.js';
 import { newField, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, formView, setFormView, bindPhonePrefix } from './form-fields.js';
 
-import { KEY } from './model-key.js';
+import { keyFor } from './model-key.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
 const $ = (id) => document.getElementById(id);
 const frame = $('site-frame');
@@ -63,7 +63,20 @@ const panel = $('panel');
 const stage = $('stage');
 
 const centerLine = () => (1 + LAST_LINE[bp]) / 2; // the middle of the canvas: line 14, on phones line 6
-let model = load() ?? demoModel();
+// ?page=about edits that imported page (app/src/pages) instead of the demo, saved under its own key (keyFor).
+const pageStart = async (name) => {
+  try {
+    if (!keyFor(name)) throw new Error('not a page name');
+    return { header: demoModel().header, ...(await import(`./pages/${name}.js`)).PAGE };
+  } catch {
+    return null;
+  }
+};
+let page = new URLSearchParams(location.search).get('page') || null;
+const pageModel = page && await pageStart(page);
+if (!pageModel) page = null; // an unknown or odd name edits the demo
+const startModel = () => (page ? structuredClone(pageModel) : demoModel());
+let model = load() ?? startModel();
 let savedJson = JSON.stringify(model);
 let bp = 'desktop';
 setLiveView(bp); // the frame draws Blur and Background color for the view it shows (render.js liveStyle)
@@ -83,7 +96,7 @@ let win = null;
 // ---------- storage ----------
 function load() {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(keyFor(page));
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -91,7 +104,7 @@ function load() {
 }
 function persist() {
   try {
-    localStorage.setItem(KEY, JSON.stringify(model));
+    localStorage.setItem(keyFor(page), JSON.stringify(model));
     return true;
   } catch {
     return false;
@@ -8289,7 +8302,7 @@ $('save').addEventListener('click', () => {
 // Exit (Y3, parity/findings/EXIT.json): with unsaved changes the oracle asks "Exit Without
 // Saving?" with Save and Exit and no Cancel; Escape closes the question and keeps editing.
 // Exit discards the changes. Ours then opens the published page with the saved model.
-const leave = () => { location.href = 'page.html?saved'; };
+const leave = () => { location.href = page ? `page.html?page=${page}&saved` : 'page.html?saved'; };
 function showExitDialog(on) {
   $('exit-dialog').hidden = $('exit-overlay').hidden = !on;
   $(on ? 'exit-save' : 'exit').focus(); // The question holds the keys; closing it gives them back to Exit
@@ -8374,11 +8387,11 @@ $('reset').addEventListener('click', () => {
   if (editing) finishTextEdit(); // else its close writes the typed text into the demo block with the same id
   closeFloating(); closeSectionPanel();
   const before = JSON.stringify(model);
-  model = demoModel();
+  model = startModel(); // the open page only: an imported page goes back to its import
   ruleForget();
   sel = null;
   renderAll();
-  commit(before, 'Reset to the demo page');
+  commit(before, page ? 'Reset to the imported page' : 'Reset to the demo page');
 });
 $('export').addEventListener('click', async () => {
   if (editing) finishTextEdit(); // The words still in the edit go in the file
