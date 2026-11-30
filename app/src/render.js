@@ -654,6 +654,11 @@ function designRule(b, d, phone, live = false) {
   const imageCorner = phone && b.type === 'image' && (b.designMobile.corners || 'corner' in b.designMobile) ? `\n    .fe-block-${b.id} .fluid-image-container { border-radius: ${cornerFor(b, 'mobile').css || '0'} !important; }` : '';
   // An Image's phone Corner stays in the rule: where the editor keeps it is not read.
   if (live && phone) return imageCorner;
+  // A Text's Background brings the theme's ink (site.css .sqs-background-enabled), but the page
+  // sets that class from desktop alone; a phone that differs sets or drops the ink itself.
+  const ink = phone && b.type === 'text' && !d.background !== !b.design?.background
+    ? `\n    .fe-block-${b.id} .sqs-block-html${d.background ? ' { --section-ink: var(--text-on-bg); --heading-color: var(--text-on-bg); color: var(--text-on-bg); }' : '.sqs-background-enabled { --section-ink: inherit; --heading-color: inherit; color: inherit; }'}`
+    : '';
   return `${imageCorner}
     .fe-block-${b.id} {
       --opacity: ${d.opacity}%;
@@ -671,7 +676,7 @@ function designRule(b, d, phone, live = false) {
       opacity: var(--opacity, 1);
       transform: var(--block-transform);
       transform-origin: var(--origin-x) var(--origin-y);${b.type === 'shape' || live ? '' : d.blur ? `\n      ${d.blurKind === 'element' ? 'filter' : 'backdrop-filter'}: blur(${d.blurPx ?? 15}px);${phone && off ? ` ${d.blurKind === 'element' ? 'backdrop-filter' : 'filter'}: none;` : ''}` : off ? '\n      backdrop-filter: none; filter: none;' : ''}
-    }${contentsBlur}${live ? '' : d.background ? `\n    .fe-block-${b.id}${b.type === 'stack' ? ' >' : ''} .sqs-block { background-color: ${d.bgClear ? 'transparent' : d.bgColor || (b.type === 'text' ? 'var(--text-bg, rgb(255, 255, 255))' : 'rgb(255, 255, 255)')}; }` : clear ? `\n    .fe-block-${b.id}${b.type === 'stack' ? ' >' : ''} .sqs-block { background-color: transparent; }` : ''}
+    }${contentsBlur}${live ? '' : d.background ? `\n    .fe-block-${b.id}${b.type === 'stack' ? ' >' : ''} .sqs-block { background-color: ${d.bgClear ? 'transparent' : d.bgColor || (b.type === 'text' ? 'var(--text-bg, rgb(255, 255, 255))' : 'rgb(255, 255, 255)')}; }` : clear ? `\n    .fe-block-${b.id}${b.type === 'stack' ? ' >' : ''} .sqs-block { background-color: transparent; }` : ''}${ink}
   `;
 }
 export function designCss(b, live = false, rule = null) {
