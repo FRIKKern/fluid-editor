@@ -4579,14 +4579,18 @@ function scrollRows(b, a, need, live, stay = false, s = S(sel.sid)) {
     // (CAP-T12HANDEDGE.json XB and XC, R1 and R2 alike). Its top on the end of a first that the foot's 4 would take it into,
     // it stays: a top-row twin ending at the old foot (1/2/9/10) or a block ending there from lower down (5/2/9/10) with the
     // second at 9/2/11/10, or a twin ending above it (1/2/7/10) with the second at 7/2/9/10, the section staying 13 rows
-    // (CAP-T12TWINEDGE.json XD, XE and XF, R1 and R2 alike). A smaller move can run into another block that stays, so it is
-    // worked out again until none does. Not read: a block that stays in other columns, a drag's, a Cmd+Z's or a Text Size
-    // fall with such a block (all take the same rule).
-    if (stay) for (let held = true; held;) {
-      held = false;
+    // (CAP-T12TWINEDGE.json XD, XE and XF, R1 and R2 alike). Only the foot's own fall decides which blocks hold: the move
+    // stops under the lowest end among them and is not worked out again, even when it then takes a follower into another
+    // block that stays. Blocks that stay at 2/2/4/6 and 4/6/6/10 (either added first), a follower at 6/2/8/10: the foot's 4
+    // would take it into the first, so it goes up by 2, to 4/2/6/10, right over the second; one at 7/2/8/10 goes up by 3, to
+    // 4/2/5/10; two followers, 7/2/9/10 over a block at 5/2/6/10 and 6/14/8/22 under one at 2/14/4/22, go up by 2, to 5/2/7/10
+    // and 4/14/6/22 (CAP-T12HANDPASS.json XH, XK, XI and XJ, R1 and R2 alike). Not read: a block that stays in other
+    // columns, a drag's, a Cmd+Z's or a Text Size fall with such a block (all take the same rule).
+    if (stay) {
+      const fall = up;
       for (const o of below) {
         const q = o.layout[bp].area;
-        for (const x of blocks) { const r = x.layout[bp].area; if (!below.includes(x) && r[2] <= q[0] && r[0] < q[2] + up && r[1] < q[3] && r[3] > q[1] && r[2] - q[0] > up) { up = r[2] - q[0]; held = true; } }
+        for (const x of blocks) { const r = x.layout[bp].area; if (!below.includes(x) && r[2] <= q[0] && r[0] < q[2] + fall && r[1] < q[3] && r[3] > q[1] && r[2] - q[0] > up) up = r[2] - q[0]; }
       }
     }
     for (const o of below) { const q = o.layout[bp].area, h = q[2] - q[0], top = q[0] + up <= a[0] ? foot : q[0] + up; q[0] = top; q[2] = top + h; }
