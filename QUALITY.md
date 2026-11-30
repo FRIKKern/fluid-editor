@@ -93,7 +93,8 @@ The oracle also runs in headless Chrome, one per lane, in edit mode at the same 
 The gates check what we built. The inventory finds what we did not think of:
 
 ```
-npm run inventory -- --shots <dir>   drive the oracle and ours through the same editor states,
+ORACLE_DEMO_WRITES=1 npm run inventory -- --shots <dir>
+                                      drive the oracle and ours through the same editor states,
                                       list every visible control and label, keep what ours lacks
 npm run missing                       docs/MISSING.md from parity/inventory.json
 npm run visual-diff -- --shots <dir>  per state, the canvas pixels that differ, and an
@@ -106,11 +107,11 @@ To ask the oracle one question, use one command. It never saves, and it leaves t
 ```
 ORACLE_SURFACE=cdp:<port> node scripts/oracle-capture.mjs --list     the questions in scripts/oracle/recipes.mjs
 ORACLE_SURFACE=cdp:<port> node scripts/oracle-capture.mjs CAP-LINK   writes parity/findings/CAP-LINK.json
-... --again to replace a finding, SHOTS=<dir> for screenshots, --name X --steps '[...]' for a new question
+... --again to replace a finding, SHOTS=<dir> for screenshots, --name X --page '<probe page>' --steps '[...]' for a new question
 ORACLE_SURFACE=cdp:<port> node scripts/oracle-readback.mjs           after a probe: palette, theme rows, Fonts, Buttons, Forms against stored lists
 ```
 
-`npm run review` runs all four in order.
+`npm run review` runs all four in order. The inventory, and so the review, clicks in edit mode on the demo page and refuses without `ORACLE_DEMO_WRITES=1`; set it only when the lead asks for the run (docs/decisions/0006).
 
 Every gap is matched against `parity/items.json`. An item lists the oracle labels it covers in `controls`; a gap no item lists or names is UNTRACKED, and a new item is due.
 
