@@ -1,6 +1,6 @@
 {
-  "pass": 272,
-  "total": 272,
+  "pass": 273,
+  "total": 273,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -160,6 +160,10 @@
     },
     {
       "what": "A pick closes it",
+      "ok": true
+    },
+    {
+      "what": "Paste is greyed until transforms are copied",
       "ok": true
     },
     {
