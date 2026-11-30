@@ -80,7 +80,7 @@ function easeRows(a, withTimes = true) {
   return h + timingField(a, 'Duration', 'duration') + timingField(a, 'Delay', 'delay');
 }
 const EDGES = [['Top', 'M4 18h16M8 6h8v8H8z'], ['Middle', 'M4 12h16M8 6h8v12H8z'], ['Bottom', 'M4 6h16M8 10h8v8H8z']];
-const edges = (key, cur) => `<span class="an-edges">${EDGES.map(([n, d]) => `<button type="button" class="an-edge${n === cur ? ' is-on' : ''}" data-anim="edge" data-key="${key}" data-v="${n}" aria-label="${n}">${svg(`<path d="${d}"/>`, 18)}</button>`).join('')}</span>`;
+const edges = (key, cur) => `<span class="an-edges">${EDGES.map(([n, d]) => `<button type="button" class="an-edge${n === cur ? ' is-on' : ''}" data-anim="edge" data-key="${key}" data-v="${n}" aria-label="${n}" aria-pressed="${n === cur}">${svg(`<path d="${d}"/>`, 18)}</button>`).join('')}</span>`;
 function scrollRows(a) {
   let h = line('When', select('when', a.when)) + line('Action', select('action', a.action));
   if (a.action === 'Passes') h += line('Start', edges('startEdge', a.startEdge)) + timingField(a, 'Passes', 'startPasses') + line('End', edges('endEdge', a.endEdge)) + timingField(a, 'Passes', 'endPasses');
