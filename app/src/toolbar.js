@@ -118,7 +118,8 @@ export function toolbarHtml(items, z, align = {}) {
     const hNow = k === 'halign' && align.hNamed ? BAR_MENUS.halign[1].find(([v]) => v === align.hAlign) : null;
     const html = k === 'align' ? svg(VALIGN.find(([v]) => v === align.current)?.[2] || 'align') : hNow ? svg(hNow[2]) : b.html;
     const name = hNow ? hNow[1] : b.label;
-    return `<button type="button" class="tb-btn ${b.cls || ''}${off ? ' is-off' : ''}${open ? ' tb-open' : ''}" data-tb="${k}" aria-label="${name}" data-tip="${hNow ? name : b.tip || b.label}"${b.keys ? ` data-tip-keys="${b.keys}"` : ''}>${html}</button>`;
+    const aria = (off ? ' aria-disabled="true"' : '') + (k in BAR_MENUS ? ` aria-expanded="${!!open}"` : '');
+    return `<button type="button" class="tb-btn ${b.cls || ''}${off ? ' is-off' : ''}${open ? ' tb-open' : ''}" data-tb="${k}" aria-label="${name}"${aria} data-tip="${hNow ? name : b.tip || b.label}"${b.keys ? ` data-tip-keys="${b.keys}"` : ''}>${html}</button>`;
   }).join('') + (align.open ? alignMenuHtml(align.menu === 'stackopts' ? align.stackDir : align.menu === 'halign' ? align.hAlign : align.current, align.menu) : '');
 }
 
@@ -142,15 +143,16 @@ const GICON = {
 export const GROUP_ALIGNS = [['left', 'Align Left'], ['hcenter', 'Align Horizontal Center'], ['right', 'Align Right'], ['top', 'Align Top'], ['vcenter', 'Align Vertical Center'], ['bottom', 'Align Bottom']];
 export function groupToolbarHtml(alignOpen, z = { shows: true, above: true, below: true }, phone = false) {
   const b = (act, label, icon, extra = '') => `<button type="button" class="tb-btn" data-tb="${act}" aria-label="${label}" title="${label}"${extra}>${icon}</button>`;
-  const g = (k) => svg(GICON[k]).replace('stroke-width="1.6"', 'stroke-width="1.6"');
+  const g = (k) => svg(GICON[k]);
+  const zb = (act, label, icon, on) => b(act, label, svg(icon), on ? '' : ' aria-disabled="true"').replace('class="tb-btn"', `class="tb-btn${on ? '' : ' is-off'}"`);
   return [
     b('stack', 'Stack Blocks', g('stack')),
     '<span class="tb-sep" aria-hidden="true"></span>',
     b('align-menu', 'Align Group', g('align'), ` aria-expanded="${!!alignOpen}"`),
     ...(z.shows ? [
       '<span class="tb-sep" aria-hidden="true"></span>',
-      b('z+', 'Move Forward', svg('forward')).replace('class="tb-btn"', `class="tb-btn${z.above ? '' : ' is-off'}"`),
-      b('z-', 'Move Backward', svg('backward')).replace('class="tb-btn"', `class="tb-btn${z.below ? '' : ' is-off'}"`),
+      zb('z+', 'Move Forward', 'forward', z.above),
+      zb('z-', 'Move Backward', 'backward', z.below),
     ] : []),
     '<span class="tb-sep" aria-hidden="true"></span>',
     ...(phone ? [] : [b('gduplicate', 'Duplicate', svg(ICON.duplicate))]),
