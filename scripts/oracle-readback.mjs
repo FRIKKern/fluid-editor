@@ -19,6 +19,10 @@ import { VIEWS, DEEP, DEEP_BACK, LISTS, READ_VIEW } from './oracle/style-views.m
 import { FOOTER_FILE, FOOTER_PATHS, FOOTER_READ, compareFooter } from './oracle/footer.mjs';
 import { EDITOR, ORIGIN, BLOCKS_PROBE } from './lib/oracle-site.mjs';
 
+// A typo like --store-theme would run the whole read and store nothing: any other argument stops it before the first browser call.
+const FLAGS = ['--store', '--store-themes', '--footer-only', '--store-footer'];
+const unknown = process.argv.slice(2).filter((a) => !FLAGS.includes(a));
+if (unknown.length) { console.error(`oracle-readback refused, nothing ran: unknown ${unknown.join(' ')}; it takes only ${FLAGS.join(', ')}.`); process.exit(2); }
 const S = process.env.ORACLE_SURFACE;
 if (!S) { console.error('oracle-readback: set ORACLE_SURFACE'); process.exit(2); }
 const PAGES = EDITOR, PAGE = BLOCKS_PROBE.title, PAGE_PATH = BLOCKS_PROBE.path;
