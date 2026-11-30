@@ -50,6 +50,7 @@ import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimL
 import { newField, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, formView, setFormView, bindPhonePrefix } from './form-fields.js';
 
 import { KEY } from './model-key.js';
+import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
 const $ = (id) => document.getElementById(id);
 const frame = $('site-frame');
 const panel = $('panel');
@@ -3429,15 +3430,11 @@ blockPanel.addEventListener('change', (e) => {
   const c = e.target.closest('input[data-content^="map"], input[data-content="formName"], input[data-content="button"]');
   if (c) { const k = c.dataset.content, v = c.value; c.blur(); setMap((b) => { if (v) b[k] = v; else delete b[k]; }, `${k} changed`); }
 });
-function closeSocialConfirm() { styleConfirm.hidden = true; styleConfirm.classList.remove('is-social'); socConfirmRow = null; }
 let socConfirmRow = null;
 function showSocialConfirm(n) {
+  styleConfirmKind = null;
   socConfirmRow = n;
-  $('ss-confirm-title').textContent = 'Remove social link?';
-  $('ss-confirm-body').textContent = 'Removing a social link will remove it from all social link areas.';
-  $('ss-confirm-reset').textContent = 'Delete';
-  styleConfirm.classList.add('is-social');
-  styleConfirm.hidden = false;
+  askConfirm(styleConfirm, { title: 'Remove social link?', body: 'Removing a social link will remove it from all social link areas.', yes: 'Delete', social: true });
 }
 
 // A shape's Shape style, corners, Color and Stroke Color (parity/findings/SHAPESTYLES.json). Each
@@ -7360,29 +7357,28 @@ function setBaseSize(px) {
 // Reset asks first, as on the oracle. Reset clears the pack picked in that view; the theme stays.
 const styleConfirm = $('ss-confirm');
 let styleConfirmKind = null;
-function hideStyleConfirm() { styleConfirm.hidden = true; styleConfirmKind = null; }
+// One hide for every question: it clears the social row and the last question's classes too.
+function hideStyleConfirm() { closeConfirm(styleConfirm); styleConfirmKind = null; socConfirmRow = null; }
+watchConfirmEscape(styleConfirm);
 function showStyleConfirm(kind) {
+  socConfirmRow = null;
   styleConfirmKind = kind;
-  const word = kind === 'font' ? 'font' : kind === 'form' ? 'form' : 'button', box = styleConfirm.querySelector('.ss-confirm-box');
-  box.classList.toggle('is-tall', kind === 'match');
-  $('ss-confirm-reset').classList.toggle('is-plain', kind === 'match' || kind === 'apply');
-  $('ss-confirm-reset').textContent = kind === 'match' ? 'Continue' : kind === 'apply' ? 'Apply to all' : 'Reset';
+  const word = kind === 'font' ? 'font' : kind === 'form' ? 'form' : 'button', yes = kind === 'match' ? 'Continue' : kind === 'apply' ? 'Apply to all' : 'Reset';
   if (kind === 'match' || kind === 'apply' || kind === 'tier') {
     // The first two are the oracle's words. Reset of one type is ours: the oracle's was not pressed (decision 0005).
-    $('ss-confirm-title').textContent = kind === 'match' ? 'Match style of primary button?' : kind === 'apply' ? 'Apply to all buttons?' : `Reset ${TIER_NAMES[ssTier]} Button`;
-    $('ss-confirm-body').textContent = kind === 'match' ? `Your ${ssTier} button settings will be replaced to match the primary button style.` : kind === 'apply' ? 'Secondary and tertiary buttons will match new primary button styles.' : 'Are you sure you want to reset this button to its default settings?';
-    styleConfirm.hidden = false;
+    const title = kind === 'match' ? 'Match style of primary button?' : kind === 'apply' ? 'Apply to all buttons?' : `Reset ${TIER_NAMES[ssTier]} Button`;
+    const body = kind === 'match' ? `Your ${ssTier} button settings will be replaced to match the primary button style.` : kind === 'apply' ? 'Secondary and tertiary buttons will match new primary button styles.' : 'Are you sure you want to reset this button to its default settings?';
+    askConfirm(styleConfirm, { title, body, yes, plain: kind !== 'tier', tall: kind === 'match' });
     return;
   }
   // Reset Color Theme is ours: the oracle's was not pressed (decision 0005), so these words are our own.
-  $('ss-confirm-title').textContent = kind === 'theme' ? 'Reset Color Theme' : `Reset ${word === 'font' ? 'Font' : word === 'form' ? 'Form' : 'Button'} Pack`;
-  $('ss-confirm-body').textContent = kind === 'theme' ? 'Are you sure you want to reset this color theme to its default settings?' : `Are you sure you want to reset this ${word} pack to its default settings?`;
-  styleConfirm.hidden = false;
+  const title = kind === 'theme' ? 'Reset Color Theme' : `Reset ${word === 'font' ? 'Font' : word === 'form' ? 'Form' : 'Button'} Pack`;
+  askConfirm(styleConfirm, { title, body: kind === 'theme' ? 'Are you sure you want to reset this color theme to its default settings?' : `Are you sure you want to reset this ${word} pack to its default settings?`, yes });
 }
 styleConfirm.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (socConfirmRow != null) { const n = socConfirmRow, yes = b.id === 'ss-confirm-reset'; closeSocialConfirm(); if (yes) { socView = null; changeSocialList((l) => l.splice(n, 1), 'Social link deleted'); } return; }
+  if (socConfirmRow != null) { const n = socConfirmRow, yes = b.id === 'ss-confirm-reset'; hideStyleConfirm(); if (yes) { socView = null; changeSocialList((l) => l.splice(n, 1), 'Social link deleted'); } return; }
   const kind = styleConfirmKind;
   hideStyleConfirm();
   if (b.id !== 'ss-confirm-reset') return;
