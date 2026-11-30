@@ -12,12 +12,18 @@ const journeys = new Set(
 );
 const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
 const errors = [];
+const stale = [];
+// QUALITY.md: recapture a trace older than 30 days. Printed, never failed: recapture needs the oracle.
+const daysOld = (d) => Math.floor((Date.now() - Date.parse(`${d}T00:00:00Z`)) / 864e5);
 for (const f of files) {
   const t = JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
   for (const e of validate(t, f)) errors.push(`traces/${f}: ${e}`);
   for (const i of t.items || []) if (!ids.has(i)) errors.push(`traces/${f}: item ${i} is not in parity/items.json`);
+  const at = t.oracle?.capturedAt;
+  if (at && daysOld(at) > 30) stale.push(`traces/${f}: captured ${at}, ${daysOld(at)} days ago; recapture on the oracle`);
   if (t.journey && !journeys.has(t.journey)) errors.push(`traces/${f}: journey ${t.journey} is not in JOURNEYS.md`);
 }
+if (stale.length) console.log(`${stale.length} traces past 30 days:\n${stale.join('\n')}`);
 if (!files.length) errors.push('traces/: no traces, nothing to check');
 if (errors.length) {
   console.error(errors.join('\n'));

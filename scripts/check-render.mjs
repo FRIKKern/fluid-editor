@@ -53,6 +53,9 @@ for (const x of failures.slice(0, verbose ? failures.length : 5)) {
   lines.push(`- ${x.file}: ${x.reason}`);
   if (x.want) lines.push(`  want: ...${x.want}...`, `  got:  ...${x.got}...`);
 }
+// QUALITY.md: recapture a fixture older than 30 days. Printed, never failed: recapture needs the oracle.
+const staleFixtures = index.filter((f) => f.capturedAt && Date.now() - Date.parse(`${f.capturedAt}T00:00:00Z`) > 30 * 864e5).length;
+if (staleFixtures) lines.push(`${staleFixtures} of ${total} fixtures captured more than 30 days ago; recapture on the oracle`);
 console.log(lines.join('\n'));
 
 const report = { gate: 'A', pass, total, sites: perSite.size, oldestCapture: index.map((f) => f.capturedAt).sort()[0] || null, failures: failures.map(({ file, reason }) => ({ file, reason })) };
