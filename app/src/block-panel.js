@@ -151,8 +151,8 @@ function embedContentHtml(c, open) {
 }
 
 // Content tab of an accordion (parity/findings/ACCORDION.json): the items, each with a trash and a
-// way in, and Add Item. An item's view has Back, Title, Description, Duplicate and Delete. The
-// handles that reorder items are not built.
+// way in, and Add Item. An item's view has Back, Title, Description, Duplicate and Delete. Each
+// row's grip moves its item, one undo step (editor.js .bp-acc-grip; parity/findings/CAP-ACCORDION2.json).
 const backRow = (act, title) => `<div class="bp-sub"><button type="button" class="bp-back" data-acc="${act}">${pi('<path d="M15 6l-6 6 6 6"/>')}Back</button><span>${esc(title)}</span></div>`;
 function accordionContentHtml(c, open) {
   if (open?.startsWith('acc-item:')) {
