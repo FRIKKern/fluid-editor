@@ -5,11 +5,14 @@
 // Red: a shard has no record (its job ran out of time, was cancelled or never ran), a shard exited other than 0 or wrote no
 // result, a shard is recorded twice or is not one of 1-of-N to N-of-N, the shards disagree on the check's parts or a part ran
 // in none of them or in two, or the rows add up to fewer than main stores (a row was dropped). More rows is fine, as in ci-count.
+// Also red: a shard's result gives no seconds for a part it ran (secs), or a part took over PART_LIMIT s of rows, so it
+// would soon fill its shard's job alone (more shards can't split one part): split it into two parts.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const [name, nArg, dir] = process.argv.slice(2);
+const PART_LIMIT = 15 * 60;
 const n = /^[1-9]\d*$/.test(nArg ?? '') ? Number(nArg) : 0;
 const bad = [];
 if (!n) bad.push(`the shard count ${JSON.stringify(nArg ?? '')} is not a number`);
@@ -39,9 +42,14 @@ for (let k = 1; k <= n; k++) {
     pass += j.pass; total += j.total;
     if (all === null) all = j.all;
     else if (JSON.stringify(all) !== JSON.stringify(j.all)) bad.push(`shard ${s} lists other parts than shard 1-of-${n}`);
-    for (const p of j.parts) ranIn.set(p, [...(ranIn.get(p) ?? []), s]);
+    for (const p of j.parts) {
+      ranIn.set(p, [...(ranIn.get(p) ?? []), s]);
+      const t = j.secs?.[p];
+      if (!Number.isFinite(t)) bad.push(`shard ${s} gives no seconds for part ${p}`);
+      else if (t > PART_LIMIT) bad.push(`part ${p} took ${t} s of rows in shard ${s}, over the ${PART_LIMIT} s a part may take: split it into two parts`);
+    }
   }
-  rows.push(`| ${name} ${s} | ${r ? `exit ${r.code ?? '-'}` : '-'} | ${ok ? `${j.pass} of ${j.total}` : '-'} | ${ok ? j.parts.join(', ') || 'no parts' : '-'} | ${note} |`);
+  rows.push(`| ${name} ${s} | ${r ? `exit ${r.code ?? '-'}` : '-'} | ${ok ? `${j.pass} of ${j.total}` : '-'} | ${ok ? j.parts.map((p) => `${p} ${j.secs?.[p] ?? '?'} s`).join(', ') || 'no parts' : '-'} | ${note} |`);
 }
 for (const p of all ?? []) if ((ranIn.get(p) ?? []).length !== 1) bad.push(`part ${p} ran in ${(ranIn.get(p) ?? []).length ? (ranIn.get(p) ?? []).join(' and ') : 'no shard'}`);
 for (const p of ranIn.keys()) if (all && !all.includes(p)) bad.push(`part ${p} is not in the check's parts`);

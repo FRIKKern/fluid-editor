@@ -208,7 +208,15 @@ async function session(S) {
   return { send, close: () => ws.close() };
 }
 
-export async function jumpRows({ qs, press, add, pause, browser, mouse, S }) {
+// Two parts of scrolling-check run these plans, in PLANS order: jumps the plans before E1, jumps2 E1 and every plan after
+// it (the snug, foot, kept, undo, narrow, Text Size range, hand-made and phone-share plans), so neither part nears the
+// 15 min of rows a part may take on browser-checks (scripts/ci-shards.mjs). A new plan at the end lands in jumps2.
+const NAMES = Object.keys(PLANS), CUT = NAMES.indexOf('E1');
+if (CUT < 1) throw new Error('scrolling-jumps.mjs: no plan E1 to cut the jumps parts at');
+export const jumpRows = (c) => planRows(c, NAMES.slice(0, CUT));
+export const jumpRows2 = (c) => planRows(c, NAMES.slice(CUT));
+
+async function planRows({ qs, press, add, pause, browser, mouse, S }, names) {
   const area = (t) => t.split('/').map(Number);
   const near1 = (a, b) => Math.abs(a - b) <= 1;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -254,7 +262,8 @@ export async function jumpRows({ qs, press, add, pause, browser, mouse, S }) {
     same(`Jump ${P}: ${k}>${v}`, read(P, `${k}>${v}`));
     return `${k}>${v}`;
   };
-  for (const [P, p] of Object.entries(PLANS)) {
+  for (const P of names) {
+    const p = PLANS[P];
     // win: the plan's window width (the oracle's), back to 1600 after it.
     if (p.win) { viewport(S, p.win, 1000); await pause(1200); }
     ids = build(P);
