@@ -1,0 +1,485 @@
+{
+ "item": "CAP-T12BLENDSIDE",
+ "oracle": "/blocks-probe",
+ "capturedAt": "2026-11-30",
+ "engine": "chrome",
+ "question": "T12 (task-4c1809534c3e1ac2): the open Blend Mode list's padding, and ArrowRight and ArrowLeft with the focus on the list's box. On Blocks Probe at a 1600 by 1000 window, a new Text block on a new section, a real press on Edit, real Tabs (Input.dispatchKeyEvent) to the Blend Mode toggle, a real Enter (the list opens with the focus on its box); then every point down the list's box at its middle and across it 22 under its top is hit-tested for an option; then the key, read 60 ms and 1.2 s after. ArrowRight: J1 and J2 (phase L). ArrowLeft: J6 and J7 (phase M). Each session left with Exit Without Saving.",
+ "visited": "Blocks Probe",
+ "readsAre": "Per run, 'pad': the list's box [left, top, width, height], its CSS padding, the points not on an option (first 40) and their count; 'steps': [name, { focus: tag, role, text 30, label, aria-expanded, aria-checked, tabindex, inside the Block Editor Form; onBlend: the focus is the Blend Mode toggle; lists: open listboxes' boxes; dialogFocus: the Block Editor Form holds the focus; undo: Undo and Redo on; blocks: the section's blocks: grid-area per view }].",
+ "answer": [
+  "The open list has no padding: every point down its box's middle and across it 22 under its top is on an option, and its CSS padding is 0 (J1, J2, J6, J7). So a press in the list's box always lands on an option.",
+  "ArrowRight with the focus on the open list's box closes the list and puts the focus on the Blend Mode toggle, inside the Block Editor Form, already at 60 ms; nothing is picked, the block does not move and Undo does not change (J1, J2).",
+  "ArrowLeft does the same (J6, J7).",
+  "Not read: Shift, Alt, Cmd or Ctrl with ArrowLeft or ArrowRight; Home, End, PageUp, PageDown or a typed letter on the box; a Shape block's list."
+ ],
+ "runs": {
+  "J1": {
+   "key": "ArrowRight",
+   "session": {
+    "at": "2026-11-30T10:06:29.394Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "pad": {
+    "box": [
+     589,
+     436,
+     298,
+     400
+    ],
+    "pad": [
+     "0px",
+     "0px",
+     "0px",
+     "0px"
+    ],
+    "miss": [],
+    "nMiss": 0
+   },
+   "steps": [
+    [
+     "Enter (open)",
+     {
+      "focus": [
+       "DIV",
+       "document",
+       "NormalMultiplyScreenOverlayDar",
+       null,
+       null,
+       null,
+       "0",
+       false
+      ],
+      "onBlend": false,
+      "lists": [
+       [
+        589,
+        436,
+        298,
+        400
+       ]
+      ],
+      "dialogFocus": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+      ]
+     }
+    ],
+    [
+     "ArrowRight soon",
+     {
+      "focus": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       null,
+       "0",
+       true
+      ],
+      "onBlend": true,
+      "lists": [],
+      "dialogFocus": true,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+      ]
+     }
+    ],
+    [
+     "ArrowRight",
+     {
+      "focus": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       null,
+       "0",
+       true
+      ],
+      "onBlend": true,
+      "lists": [],
+      "dialogFocus": true,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+      ]
+     }
+    ]
+   ]
+  },
+  "J2": {
+   "key": "ArrowRight",
+   "session": {
+    "at": "2026-11-30T10:11:06.300Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "pad": {
+    "box": [
+     589,
+     436,
+     298,
+     400
+    ],
+    "pad": [
+     "0px",
+     "0px",
+     "0px",
+     "0px"
+    ],
+    "miss": [],
+    "nMiss": 0
+   },
+   "steps": [
+    [
+     "Enter (open)",
+     {
+      "focus": [
+       "DIV",
+       "document",
+       "NormalMultiplyScreenOverlayDar",
+       null,
+       null,
+       null,
+       "0",
+       false
+      ],
+      "onBlend": false,
+      "lists": [
+       [
+        589,
+        436,
+        298,
+        400
+       ]
+      ],
+      "dialogFocus": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+      ]
+     }
+    ],
+    [
+     "ArrowRight soon",
+     {
+      "focus": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       null,
+       "0",
+       true
+      ],
+      "onBlend": true,
+      "lists": [],
+      "dialogFocus": true,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+      ]
+     }
+    ],
+    [
+     "ArrowRight",
+     {
+      "focus": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       null,
+       "0",
+       true
+      ],
+      "onBlend": true,
+      "lists": [],
+      "dialogFocus": true,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+      ]
+     }
+    ]
+   ]
+  },
+  "J6": {
+   "key": "ArrowLeft",
+   "session": {
+    "at": "2026-11-30T12:07:20.532Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "pad": {
+    "box": [
+     589,
+     447,
+     298,
+     400
+    ],
+    "pad": [
+     "0px",
+     "0px",
+     "0px",
+     "0px"
+    ],
+    "miss": [],
+    "nMiss": 0
+   },
+   "steps": [
+    [
+     "Enter (open)",
+     {
+      "focus": [
+       "DIV",
+       "document",
+       "NormalMultiplyScreenOverlayDar",
+       null,
+       null,
+       null,
+       "0",
+       false
+      ],
+      "onBlend": false,
+      "lists": [
+       [
+        589,
+        447,
+        298,
+        400
+       ]
+      ],
+      "dialogFocus": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+      ]
+     }
+    ],
+    [
+     "ArrowLeft soon",
+     {
+      "focus": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       null,
+       "0",
+       true
+      ],
+      "onBlend": true,
+      "lists": [],
+      "dialogFocus": true,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+      ]
+     }
+    ],
+    [
+     "ArrowLeft",
+     {
+      "focus": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       null,
+       "0",
+       true
+      ],
+      "onBlend": true,
+      "lists": [],
+      "dialogFocus": true,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+      ]
+     }
+    ]
+   ]
+  },
+  "J7": {
+   "key": "ArrowLeft",
+   "session": {
+    "at": "2026-11-30T12:08:31.944Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "pad": {
+    "box": [
+     589,
+     447,
+     298,
+     400
+    ],
+    "pad": [
+     "0px",
+     "0px",
+     "0px",
+     "0px"
+    ],
+    "miss": [],
+    "nMiss": 0
+   },
+   "steps": [
+    [
+     "Enter (open)",
+     {
+      "focus": [
+       "DIV",
+       "document",
+       "NormalMultiplyScreenOverlayDar",
+       null,
+       null,
+       null,
+       "0",
+       false
+      ],
+      "onBlend": false,
+      "lists": [
+       [
+        589,
+        447,
+        298,
+        400
+       ]
+      ],
+      "dialogFocus": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+      ]
+     }
+    ],
+    [
+     "ArrowLeft soon",
+     {
+      "focus": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       null,
+       "0",
+       true
+      ],
+      "onBlend": true,
+      "lists": [],
+      "dialogFocus": true,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+      ]
+     }
+    ],
+    [
+     "ArrowLeft",
+     {
+      "focus": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       null,
+       "0",
+       true
+      ],
+      "onBlend": true,
+      "lists": [],
+      "dialogFocus": true,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+      ]
+     }
+    ]
+   ]
+  }
+ }
+}

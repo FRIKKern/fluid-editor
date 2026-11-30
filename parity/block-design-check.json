@@ -1,6 +1,6 @@
 {
-  "pass": 291,
-  "total": 291,
+  "pass": 294,
+  "total": 294,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -1164,6 +1164,18 @@
     },
     {
       "what": "Panel place Shape: low in the window, its foot 18 above the window's",
+      "ok": true
+    },
+    {
+      "what": "Blend side Text: the open list has no padding",
+      "ok": true
+    },
+    {
+      "what": "Blend side Text: ArrowRight on the open list's box closes it, the focus on the toggle",
+      "ok": true
+    },
+    {
+      "what": "Blend side Text: ArrowLeft on the open list's box closes it, the focus on the toggle",
       "ok": true
     }
   ]
