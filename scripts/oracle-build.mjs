@@ -4,7 +4,11 @@
 // Usage: node scripts/oracle-build.mjs [--from 0] [--to 7]
 import { writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { SECTIONS } from './oracle/demo-spec.mjs';
-import { sectionCount, addSection, addBlock, pasteHtml, escape, deselect, place, save, blockIds, removeBlock } from './oracle/ui.mjs';
+import { sectionCount, addSection, addBlock, pasteHtml, escape, deselect, place, save, blockIds, removeBlock, SURFACE } from './oracle/ui.mjs';
+
+// It builds and saves sections on the demo page (0006). Say so to run it, and name the oracle surface.
+if (!process.env.ORACLE_DEMO_WRITES) { console.error('oracle-build refused, nothing ran: it builds and saves on the demo page. Set ORACLE_DEMO_WRITES=1 only if the lead has asked for this build (0006).'); process.exit(2); }
+if (!SURFACE) { console.error('oracle-build refused, nothing ran: set ORACLE_SURFACE (eval "$(node scripts/surfaces.mjs)").'); process.exit(2); }
 
 const args = process.argv.slice(2);
 const opt = (n, d) => (args.includes(`--${n}`) ? Number(args[args.indexOf(`--${n}`) + 1]) : d);
