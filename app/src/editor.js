@@ -7632,7 +7632,7 @@ onStylesApplied = () => {
 
 // The row handle (S4, parity/findings/S4.json): dragging it changes the section's row count by
 // the drag distance over one row step (row plus gap), rounded, never below the lowest row the
-// blocks need; one undo step per drag.
+// blocks need; one undo step per drag. A cancelled touch or Escape puts the rows back with no undo step.
 chrome.addEventListener('pointerdown', (e) => {
   const h = e.target.closest('.sc-rows');
   if (!h || e.button !== 0) return;
@@ -7652,11 +7652,15 @@ chrome.addEventListener('pointerdown', (e) => {
     const n = Math.max(need, start + Math.round((ev.clientY - y0) / step));
     if (n !== s.rows[bp]) { s.rows[bp] = n; renderSectionDom(sid); placeChrome(); }
   };
-  const up = () => {
-    for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) window.removeEventListener(t, f);
-    commit(before, `Rows of ${sid}: ${s.rows[bp]}`);
-  };
-  for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) window.addEventListener(t, f);
+  const on = [[window, 'pointermove', move], [window, 'pointerup', up], [window, 'pointercancel', up], [window, 'keydown', up], [win, 'keydown', up]];
+  function up(ev) {
+    if (ev.type === 'keydown' && ev.key !== 'Escape') return;
+    for (const [o, t, f] of on) o?.removeEventListener(t, f, true);
+    if (ev.type === 'pointerup') return commit(before, `Rows of ${sid}: ${s.rows[bp]}`);
+    if (ev.type === 'keydown') { ev.preventDefault(); ev.stopImmediatePropagation(); }
+    if (s.rows[bp] !== start) { s.rows[bp] = start; renderSectionDom(sid); placeChrome(); }
+  }
+  for (const [o, t, f] of on) o?.addEventListener(t, f, true);
 });
 
 const styleMenu = $('button-style-menu');
