@@ -6,10 +6,10 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+import { near } from './lib/near.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/IMAGEMODES.json', import.meta.url)));
-const near = (a, b) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= 1);
 // Where a picture of aspect a sits in a block W by H: as large as fits, centred. [left, top, width, height].
 const contain = (W, H, a) => { const w = Math.min(W, H * a); const h = w / a; return [(W - w) / 2, (H - h) / 2, w, h]; };
 const RULE = {
@@ -24,12 +24,12 @@ const add = (what, ok, detail) => { total++; if (ok) pass++; results.push({ what
 
 for (const [mode, rule] of Object.entries(RULE)) {
   const o = F[mode];
-  add(`${mode} rule on the oracle`, near(o.container, rule(o.block[2], o.block[3])), `oracle ${o.container}, rule ${rule(o.block[2], o.block[3])}`);
+  add(`${mode} rule on the oracle`, near(o.container, rule(o.block[2], o.block[3]), 1), `oracle ${o.container}, rule ${rule(o.block[2], o.block[3])}`);
 }
 
 // The shape and Fit images found on the oracle's pages, wide and tall blocks alike. A sample the
 // finding marks unexplained is not counted.
-for (const x of F.samples.filter((y) => !y.unexplained)) add(`sample ${x.block.join('x')}`, near(x.box, contain(x.block[0], x.block[1], x.aspect)), `oracle ${x.box}, rule ${contain(x.block[0], x.block[1], x.aspect)}`);
+for (const x of F.samples.filter((y) => !y.unexplained)) add(`sample ${x.block.join('x')}`, near(x.box, contain(x.block[0], x.block[1], x.aspect), 1), `oracle ${x.box}, rule ${contain(x.block[0], x.block[1], x.aspect)}`);
 
 ensureVisible(S);
 viewport(S, 1600, 1000);
@@ -48,8 +48,8 @@ for (const mode of ['Fit', 'Shape', 'Fill']) {
   const r = press(mode);
   if (!r) { add(`${mode} button`, false, 'no button in the panel'); continue; }
   const want = RULE[mode](r.block[0], r.block[1]);
-  add(`${mode} box`, near(r.box, want), `ours ${r.box.map((v) => v.toFixed(1))}, rule ${want.map((v) => v.toFixed(1))}`);
-  add(`${mode} keeps the block size`, near(r.block, start.block), `block ${r.block}, was ${start.block}`);
+  add(`${mode} box`, near(r.box, want, 1), `ours ${r.box.map((v) => v.toFixed(1))}, rule ${want.map((v) => v.toFixed(1))}`);
+  add(`${mode} keeps the block size`, near(r.block, start.block, 1), `block ${r.block}, was ${start.block}`);
   add(`${mode} pressed`, r.on.length === 1 && r.on[0] === mode, `pressed ${r.on}`);
   add(`${mode} clip`, (mode === 'Shape') === (r.clip !== 'none'), `clip ${r.clip}`);
 }
