@@ -6436,7 +6436,7 @@ panel.addEventListener('change', onSectionChange);
 sectionPanel.addEventListener('click', onSectionClick, true);
 // Only Edit Section's open tab is a Tab stop (tabindex 0, the others -1), and arrow keys move between them (tab-keys.js).
 tabArrows(sectionPanel, '[data-sact="tab"]');
-watchSectionEscape(sectionPanel, () => !!editSid);
+watchSectionEscape(sectionPanel, () => editSid);
 sectionPanel.addEventListener('change', onSectionChange);
 sectionPanel.addEventListener('change', async (e) => {
   const input = e.target.closest('input[data-art-image]');

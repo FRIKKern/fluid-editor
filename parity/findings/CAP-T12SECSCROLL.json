@@ -1,0 +1,924 @@
+{
+ "item": "CAP-T12SECSCROLL",
+ "oracle": "/blocks-probe",
+ "capturedAt": "2026-11-30",
+ "engine": "chrome",
+ "question": "T12 (task-76acb0f01d1c4fa0): where Escape puts the focus after Edit Section opened, with the focus on the panel itself, by how far the section is scrolled. CAP-T12SECABOVE H (a text edit, two presses) went to Save where CAP-T12SECESC E1 went to the Edit Section button. On Blocks Probe at 1600 by 1000, two new sections, A (the first, under the site header) and B (below it, the last), a new Text block in each. Each plan scrolls the page frame (instant), moves the pointer onto the section, makes a real press on its visible Edit Section (CDP mouse events), reads, makes a real Escape and reads 1 s after. N: B's text 560 px down the frame (A scrolled 261 px above the frame's top). F: as N, after a real press on A's empty canvas. H: as CAP-T12SECABOVE H (a text edit in B, keys a b, a first press on A's Edit Section spot ends the edit, a second opens the panel). E: ui.openSectionPanel on A (A at the frame's top). T: A at the frame's top. L: B 80 px down. G:<A|B>:<px>: that section's top px below the frame's top (negative: above). Nine sessions; each plan's order is in 'order'. A top-page focusin/focusout/mousedown/keydown log runs through each plan. Reads only; each session left with Exit Without Saving.",
+ "visited": "Blocks Probe",
+ "readsAre": "runs.<R>.plans['<R> <plan>']: section (A or B), sectionTop and contentTop (px below the frame's top, negative above; contentTop is the section's content box, .content-wrapper, 139 px below A's top and 47 px below B's, read in R6 and in R7 directly), escaped (the focus 1 s after the Escape: tag, role, text, label), and states [name, { focus, frameFocus, dialogs, undo, sy, A and B boxes in top-page px, contentTop, editSection: each Edit Section button [name, left, top, band, opacity, 'hit' when it is at its own middle], texts }], plus 'events' [ms, kind, ...]. 'summary' lists every plan: [plan, section, sectionTop, contentTop, focus after Escape].",
+ "answer": [
+  "With the focus on Edit Section's panel itself, Escape closes it and puts the focus on the section's Edit Section button while the section's content box is on screen, and on the top bar's Save once that box's top is scrolled more than about 2.5 px above the frame's top. A: contentTop -2 kept the button (R7, R8), -3 went to Save (R7, R9). B: -1 kept it (R7, R8), -4 went to Save (R7, R9). Every plan agrees: contentTop -2 to +347 kept the button, -3 to -122 went to Save, on A and on B, in 9 sessions.",
+  "It is not the text edit: at the same scroll (A's content box 122 px above the frame's top), N (no edit) went to Save in R1 and R2, and F (a canvas press first) and H went to Save in R1. H also went to Save in both sessions of CAP-T12SECABOVE. It is not the button being stuck to the frame's top: B at -40 (contentTop +7) has its Edit Section held at the frame's top and keeps it. The pressed button stays in the page, at the same place, in every plan (R5, R7); only where the focus goes differs.",
+  "Not read: a section whose content box sits elsewhere in it (another section height or padding), so the content box and the grid's top (105.6 px lower here) are not told apart; the phone view; Escape with the focus in a field; a section taller than the frame scrolled to its middle with its top far above (the -122 read is the furthest)."
+ ],
+ "summary": [
+  ["R1 N", "A", -261, -122, "Save"],
+  ["R1 F", "A", -261, -122, "Save"],
+  ["R1 H", "A", -261, -122, "Save"],
+  ["R2 E", "A", 0, 139, "Edit Section"],
+  ["R2 T", "A", 0, 139, "Edit Section"],
+  ["R2 L", "B", 80, 127, "Edit Section"],
+  ["R2 N", "A", -261, -122, "Save"],
+  ["R3 G:A:-40", "A", -40, 99, "Edit Section"],
+  ["R3 G:A:-200", "A", -200, -61, "Save"],
+  ["R3 G:B:-40", "B", -40, 7, "Edit Section"],
+  ["R3 G:B:300", "B", 300, 347, "Edit Section"],
+  ["R4 G:A:-60", "A", -60, 79, "Edit Section"],
+  ["R4 G:A:-100", "A", -100, 39, "Edit Section"],
+  ["R4 G:A:-130", "A", -130, 9, "Edit Section"],
+  ["R4 G:A:-150", "A", -150, -11, "Save"],
+  ["R4 G:A:-170", "A", -170, -31, "Save"],
+  ["R5 G:B:-10", "B", -10, 37, "Edit Section"],
+  ["R5 G:B:-40", "B", -40, 7, "Edit Section"],
+  ["R5 G:B:-100", "B", -100, -53, "Save"],
+  ["R5 G:A:-140", "A", -140, -1, "Edit Section"],
+  ["R5 G:A:-150", "A", -150, -11, "Save"],
+  ["R6 G:A:-143", "A", -143, -4, "Save"],
+  ["R6 G:A:-147", "A", -147, -8, "Save"],
+  ["R6 G:B:-55", "B", -55, -8, "Save"],
+  ["R6 G:B:-70", "B", -70, -23, "Save"],
+  ["R6 G:B:-85", "B", -85, -38, "Save"],
+  ["R7 G:A:-141", "A", -141, -2, "Edit Section"],
+  ["R7 G:A:-142", "A", -142, -3, "Save"],
+  ["R7 G:B:-45", "B", -45, 2, "Edit Section"],
+  ["R7 G:B:-48", "B", -48, -1, "Edit Section"],
+  ["R7 G:B:-51", "B", -51, -4, "Save"],
+  ["R8 G:A:-130", "A", -130, 9, "Edit Section"],
+  ["R8 G:A:-141", "A", -141, -2, "Edit Section"],
+  ["R8 G:A:-200", "A", -200, -61, "Save"],
+  ["R8 G:B:-48", "B", -48, -1, "Edit Section"],
+  ["R9 G:B:-51", "B", -51, -4, "Save"],
+  ["R9 G:B:-100", "B", -100, -53, "Save"],
+  ["R9 G:B:300", "B", 300, 347, "Edit Section"],
+  ["R9 G:A:-142", "A", -142, -3, "Save"]
+ ],
+ "runs": {
+  "R1": {
+   "session": {
+    "at": "2026-11-29T23:19:33.041Z",
+    "frameWidth": 1600,
+    "sectionsBefore": 0,
+    "order": [
+     "N",
+     "F",
+     "H"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ],
+    "log": [
+     "sections A 0, B 1",
+     "added Text yui_3_17_2_1_1795994360970_432 in 0",
+     "added Text yui_3_17_2_1_1795994360970_648 in 1",
+     "N press 1 at [1489,106]",
+     "N: panel opened on press 1",
+     "F press 1 at [1489,106]",
+     "F: panel opened on press 1",
+     "H press 1 at [1489,95]",
+     "H press 2 at [1489,106]",
+     "H: panel opened on press 2"
+    ]
+   },
+   "plans": {
+    "R1 N": {
+     "section": "A",
+     "sectionTop": -261,
+     "contentTop": -122,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Save",
+      null
+     ],
+     "states": [["before",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":261,"A":[0,-206,1600,462],"B":[0,462,1600,1085],"contentTop":-122,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,480,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":261,"A":[0,-206,1600,462],"B":[0,462,1600,1085],"contentTop":-122,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,480,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["pointer on A",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":261,"A":[0,-206,1600,462],"B":[0,462,1600,1085],"contentTop":-122,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,480,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":261,"A":[0,-206,1600,462],"B":[0,462,1600,1085],"contentTop":-122,"editSection":[["Edit Section",1407,73,"A",0,"DIV"],["Edit Section",1407,480,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":261,"A":[0,-206,1600,462],"B":[0,462,1600,1085],"contentTop":-122,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,480,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["events",[[1370,"mousedown","SPAN Edit Section","BODY HomeWebsiteProducts & Se"],[1371,"focusin","BUTTON Open Section Settings","null"],[1456,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[1456,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[2495,"keydown","Escape","DIV dialog Section editor form"],[2741,"focusout","DIV dialog Section editor form","null"],[2747,"focusin","BUTTON Save","null"]]]]
+    },
+    "R1 F": {
+     "section": "A",
+     "sectionTop": -261,
+     "contentTop": -122,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Save",
+      null
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":261,"A":[0,-206,1600,462],"B":[0,462,1600,1085],"contentTop":-122,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,480,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":261,"A":[0,-206,1600,462],"B":[0,462,1600,1085],"contentTop":-122,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,480,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["canvas press",{"focus":["IFRAME",null,"",null],"frameFocus":["SECTION",false],"dialogs":[],"undo":[true,false],"sy":261,"A":[0,-206,1600,462],"B":[0,462,1600,1085],"contentTop":-122,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,480,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["pointer on A",{"focus":["IFRAME",null,"",null],"frameFocus":["SECTION",false],"dialogs":[],"undo":[true,false],"sy":261,"A":[0,-206,1600,462],"B":[0,462,1600,1085],"contentTop":-122,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,480,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":261,"A":[0,-206,1600,462],"B":[0,462,1600,1085],"contentTop":-122,"editSection":[["Edit Section",1407,73,"A",0,"DIV"],["Edit Section",1407,480,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":261,"A":[0,-206,1600,462],"B":[0,462,1600,1085],"contentTop":-122,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,480,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["events",[[7361,"focusout","BUTTON Save","null"],[7365,"frame focusin","SECTION"],[9638,"mousedown","SPAN Edit Section","IFRAME"],[9638,"focusin","BUTTON Open Section Settings","null"],[9719,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[9719,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[10747,"keydown","Escape","DIV dialog Section editor form"],[10993,"focusout","DIV dialog Section editor form","null"],[10999,"focusin","BUTTON Save","null"]]]]
+    },
+    "R1 H": {
+     "section": "A",
+     "sectionTop": -261,
+     "contentTop": -122,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Save",
+      null
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":261,"A":[0,-206,1600,462],"B":[0,462,1600,1085],"contentTop":-122,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,480,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["text edit",{"focus":["IFRAME",null,"",null],"frameFocus":["DIV",true],"dialogs":[],"undo":[true,false],"sy":261,"A":[0,-206,1600,462],"B":[0,462,1600,1085],"contentTop":-122,"editSection":[["Edit Section",1407,73,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,480,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["typed ab",{"focus":["IFRAME",null,"",null],"frameFocus":["DIV",true],"dialogs":[],"undo":[true,false],"sy":261,"A":[0,-206,1600,462],"B":[0,462,1600,1085],"contentTop":-122,"editSection":[["Edit Section",1407,73,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,480,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[2,"ab"]]}],["placed",{"focus":["IFRAME",null,"",null],"frameFocus":["DIV",true],"dialogs":[],"undo":[true,false],"sy":261,"A":[0,-206,1600,462],"B":[0,462,1600,1085],"contentTop":-122,"editSection":[["Edit Section",1407,73,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,480,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[2,"ab"]]}],["pointer on A",{"focus":["IFRAME",null,"",null],"frameFocus":["DIV",true],"dialogs":[],"undo":[true,false],"sy":261,"A":[0,-206,1600,462],"B":[0,462,1600,1085],"contentTop":-122,"editSection":[["Edit Section",1407,73,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,480,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[2,"ab"]]}],["press 1",{"focus":["IFRAME",null,"",null],"frameFocus":["SECTION",false],"dialogs":[],"undo":[true,false],"sy":261,"A":[0,-206,1600,462],"B":[0,462,1600,1085],"contentTop":-122,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,480,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[2,"ab"]]}],["press 2",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":261,"A":[0,-206,1600,462],"B":[0,462,1600,1085],"contentTop":-122,"editSection":[["Edit Section",1407,73,"A",0,"DIV"],["Edit Section",1407,480,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[2,"ab"]]}],["escaped",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":261,"A":[0,-206,1600,462],"B":[0,462,1600,1085],"contentTop":-122,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,480,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[2,"ab"]]}],["events",[[15887,"focusout","BUTTON Save","null"],[15892,"frame focusin","DIV"],[16031,"frame focusin","DIV"],[20346,"frame focusin","SECTION"],[22552,"mousedown","SPAN Edit Section","IFRAME"],[22553,"focusin","BUTTON Open Section Settings","null"],[22637,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[22637,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[23692,"keydown","Escape","DIV dialog Section editor form"],[23940,"focusout","DIV dialog Section editor form","null"],[23945,"focusin","BUTTON Save","null"]]]]
+    }
+   }
+  },
+  "R2": {
+   "session": {
+    "at": "2026-11-29T23:21:59.078Z",
+    "frameWidth": 1600,
+    "sectionsBefore": 0,
+    "order": [
+     "E",
+     "T",
+     "L",
+     "N"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ],
+    "log": [
+     "sections A 0, B 1",
+     "added Text yui_3_17_2_1_1795994507303_432 in 0",
+     "added Text yui_3_17_2_1_1795994507303_648 in 1",
+     "T press 1 at [1489,244.640625]",
+     "T: panel opened on press 1",
+     "L press 1 at [1489,186]",
+     "L: panel opened on press 1",
+     "N press 1 at [1489,106]",
+     "N: panel opened on press 1"
+    ]
+   },
+   "plans": {
+    "R2 E": {
+     "section": "A",
+     "sectionTop": 0,
+     "contentTop": 139,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Edit Section",
+      "Open Section Settings"
+     ],
+     "states": [["before",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":0,"A":[0,55,1600,723],"B":[0,723,1600,1346],"contentTop":139,"editSection":[["Edit Section",1407,223,"A",1,"hit"],["Edit Section",1407,741,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["opened",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":0,"A":[0,55,1600,723],"B":[0,723,1600,1346],"contentTop":139,"editSection":[["Edit Section",1407,212,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,741,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":0,"A":[0,55,1600,723],"B":[0,723,1600,1346],"contentTop":139,"editSection":[["Edit Section",1407,223,"A",1,"hit"],["Edit Section",1407,741,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["events",[[1909,"mousedown","SPAN Edit Section","BODY HomeWebsiteProducts & Se"],[1909,"focusin","BUTTON Open Section Settings","null"],[1962,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[1962,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[4504,"keydown","Escape","DIV dialog Section editor form"],[4749,"focusout","DIV dialog Section editor form","null"],[4754,"focusin","BUTTON Open Section Settings","null"]]]]
+    },
+    "R2 T": {
+     "section": "A",
+     "sectionTop": 0,
+     "contentTop": 139,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Edit Section",
+      "Open Section Settings"
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":0,"A":[0,55,1600,723],"B":[0,723,1600,1346],"contentTop":139,"editSection":[["Edit Section",1407,223,"A",1,"hit"],["Edit Section",1407,741,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":0,"A":[0,55,1600,723],"B":[0,723,1600,1346],"contentTop":139,"editSection":[["Edit Section",1407,223,"A",1,"hit"],["Edit Section",1407,741,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["pointer on A",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":0,"A":[0,55,1600,723],"B":[0,723,1600,1346],"contentTop":139,"editSection":[["Edit Section",1407,223,"A",1,"hit"],["Edit Section",1407,741,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":0,"A":[0,55,1600,723],"B":[0,723,1600,1346],"contentTop":139,"editSection":[["Edit Section",1407,212,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,741,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":0,"A":[0,55,1600,723],"B":[0,723,1600,1346],"contentTop":139,"editSection":[["Edit Section",1407,223,"A",1,"hit"],["Edit Section",1407,741,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["events",[[10428,"mousedown","SPAN Edit Section","BUTTON Open Section Settings"],[10514,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[10514,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[11539,"keydown","Escape","DIV dialog Section editor form"],[11794,"focusout","DIV dialog Section editor form","null"],[11798,"focusin","BUTTON Open Section Settings","null"]]]]
+    },
+    "R2 L": {
+     "section": "B",
+     "sectionTop": 80,
+     "contentTop": 127,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Edit Section",
+      "Open Section Settings"
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":588,"A":[0,-533,1600,135],"B":[0,135,1600,758],"contentTop":127,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,153,"B",0,"BUTTON"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":588,"A":[0,-533,1600,135],"B":[0,135,1600,758],"contentTop":127,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,153,"B",0,"BUTTON"]],"texts":[[0,""],[0,""]]}],["pointer on B",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":588,"A":[0,-533,1600,135],"B":[0,135,1600,758],"contentTop":127,"editSection":[["Edit Section",1407,73,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,164,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":588,"A":[0,-533,1600,135],"B":[0,135,1600,758],"contentTop":127,"editSection":[["Edit Section",1407,73,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,153,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":588,"A":[0,-533,1600,135],"B":[0,135,1600,758],"contentTop":127,"editSection":[["Edit Section",1407,73,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,164,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["events",[[16427,"focusout","BUTTON Open Section Settings","null"],[17490,"mousedown","SPAN Edit Section","BODY HomeWebsiteProducts & Se"],[17491,"focusin","BUTTON Open Section Settings","null"],[17569,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[17570,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[18586,"keydown","Escape","DIV dialog Section editor form"],[18832,"focusout","DIV dialog Section editor form","null"],[18836,"focusin","BUTTON Open Section Settings","null"]]]]
+    },
+    "R2 N": {
+     "section": "A",
+     "sectionTop": -261,
+     "contentTop": -122,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Save",
+      null
+     ],
+     "states": [["before",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":261,"A":[0,-206,1600,462],"B":[0,462,1600,1085],"contentTop":-122,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,480,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":261,"A":[0,-206,1600,462],"B":[0,462,1600,1085],"contentTop":-122,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,480,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["pointer on A",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":261,"A":[0,-206,1600,462],"B":[0,462,1600,1085],"contentTop":-122,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,480,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":261,"A":[0,-206,1600,462],"B":[0,462,1600,1085],"contentTop":-122,"editSection":[["Edit Section",1407,73,"A",0,"DIV"],["Edit Section",1407,480,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":261,"A":[0,-206,1600,462],"B":[0,462,1600,1085],"contentTop":-122,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,480,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["events",[[24375,"mousedown","SPAN Edit Section","BODY HomeWebsiteProducts & Se"],[24376,"focusin","BUTTON Open Section Settings","null"],[24455,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[24455,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[25451,"keydown","Escape","DIV dialog Section editor form"],[25693,"focusout","DIV dialog Section editor form","null"],[25698,"focusin","BUTTON Save","null"]]]]
+    }
+   }
+  },
+  "R3": {
+   "session": {
+    "at": "2026-11-29T23:24:36.689Z",
+    "frameWidth": 1600,
+    "sectionsBefore": 0,
+    "order": [
+     "G:A:-40",
+     "G:A:-200",
+     "G:B:-40",
+     "G:B:300"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ],
+    "log": [
+     "sections A 0, B 1",
+     "added Text yui_3_17_2_1_1795994664964_432 in 0",
+     "added Text yui_3_17_2_1_1795994664964_648 in 1",
+     "G:A:-40: frame top 55, section [0,15,1600,683]",
+     "G:A:-40 press 1 at [1489,204.640625]",
+     "G:A:-40: panel opened on press 1",
+     "G:A:-200: frame top 55, section [0,-145,1600,523]",
+     "G:A:-200 press 1 at [1489,106]",
+     "G:A:-200: panel opened on press 1",
+     "G:B:-40: frame top 55, section [0,15,1600,638]",
+     "G:B:-40 press 1 at [1489,106]",
+     "G:B:-40: panel opened on press 1",
+     "G:B:300: frame top 55, section [0,355,1600,978]",
+     "G:B:300 press 1 at [1489,406]",
+     "G:B:300: panel opened on press 1"
+    ]
+   },
+   "plans": {
+    "R3 G:A:-40": {
+     "section": "A",
+     "sectionTop": -40,
+     "contentTop": 99,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Edit Section",
+      "Open Section Settings"
+     ],
+     "states": [["before",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":40,"A":[0,15,1600,683],"B":[0,683,1600,1306],"contentTop":99,"editSection":[["Edit Section",1407,183,"A",1,"hit"],["Edit Section",1407,701,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":40,"A":[0,15,1600,683],"B":[0,683,1600,1306],"contentTop":99,"editSection":[["Edit Section",1407,183,"A",1,"hit"],["Edit Section",1407,701,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["pointer on A",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":40,"A":[0,15,1600,683],"B":[0,683,1600,1306],"contentTop":99,"editSection":[["Edit Section",1407,183,"A",1,"hit"],["Edit Section",1407,701,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":40,"A":[0,15,1600,683],"B":[0,683,1600,1306],"contentTop":99,"editSection":[["Edit Section",1407,172,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,701,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":40,"A":[0,15,1600,683],"B":[0,683,1600,1306],"contentTop":99,"editSection":[["Edit Section",1407,183,"A",1,"hit"],["Edit Section",1407,701,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["events",[[1422,"mousedown","SPAN Edit Section","BODY HomeWebsiteProducts & Se"],[1422,"focusin","BUTTON Open Section Settings","null"],[1509,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[1509,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[2613,"keydown","Escape","DIV dialog Section editor form"],[2885,"focusout","DIV dialog Section editor form","null"],[2896,"focusin","BUTTON Open Section Settings","null"]]]]
+    },
+    "R3 G:A:-200": {
+     "section": "A",
+     "sectionTop": -200,
+     "contentTop": -61,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Save",
+      null
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":200,"A":[0,-145,1600,523],"B":[0,523,1600,1146],"contentTop":-61,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,541,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":200,"A":[0,-145,1600,523],"B":[0,523,1600,1146],"contentTop":-61,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,541,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["pointer on A",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":200,"A":[0,-145,1600,523],"B":[0,523,1600,1146],"contentTop":-61,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,541,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":200,"A":[0,-145,1600,523],"B":[0,523,1600,1146],"contentTop":-61,"editSection":[["Edit Section",1407,73,"A",0,"DIV#TabsField-2"],["Edit Section",1407,541,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":200,"A":[0,-145,1600,523],"B":[0,523,1600,1146],"contentTop":-61,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,541,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["events",[[8869,"mousedown","SPAN Edit Section","BUTTON Open Section Settings"],[8975,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[8976,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[9987,"keydown","Escape","DIV dialog Section editor form"],[10230,"focusout","DIV dialog Section editor form","null"],[10235,"focusin","BUTTON Save","null"]]]]
+    },
+    "R3 G:B:-40": {
+     "section": "B",
+     "sectionTop": -40,
+     "contentTop": 7,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Edit Section",
+      "Open Section Settings"
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":708,"A":[0,-653,1600,15],"B":[0,15,1600,638],"contentTop":7,"editSection":[["Edit Section",1407,44,"B",1,"hit"],["Edit Section",1407,73,"B",0,"BUTTON"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":708,"A":[0,-653,1600,15],"B":[0,15,1600,638],"contentTop":7,"editSection":[["Edit Section",1407,44,"B",1,"hit"],["Edit Section",1407,73,"B",0,"BUTTON"]],"texts":[[0,""],[0,""]]}],["pointer on B",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":708,"A":[0,-653,1600,15],"B":[0,15,1600,638],"contentTop":7,"editSection":[["Edit Section",1407,33,"B",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":708,"A":[0,-653,1600,15],"B":[0,15,1600,638],"contentTop":7,"editSection":[["Edit Section",1407,33,"B",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,73,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":708,"A":[0,-653,1600,15],"B":[0,15,1600,638],"contentTop":7,"editSection":[["Edit Section",1407,33,"B",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["events",[[16535,"mousedown","SPAN Edit Section","BUTTON Save"],[16536,"focusout","BUTTON Save","BUTTON Open Section Settings"],[16536,"focusin","BUTTON Open Section Settings","BUTTON Save"],[16615,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[16615,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[17769,"keydown","Escape","DIV dialog Section editor form"],[18018,"focusout","DIV dialog Section editor form","null"],[18022,"focusin","BUTTON Open Section Settings","null"]]]]
+    },
+    "R3 G:B:300": {
+     "section": "B",
+     "sectionTop": 300,
+     "contentTop": 347,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Edit Section",
+      "Open Section Settings"
+     ],
+     "states": [["before",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":368,"A":[0,-313,1600,355],"B":[0,355,1600,978],"contentTop":347,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,373,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":368,"A":[0,-313,1600,355],"B":[0,355,1600,978],"contentTop":347,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,373,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["pointer on B",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":368,"A":[0,-313,1600,355],"B":[0,355,1600,978],"contentTop":347,"editSection":[["Edit Section",1407,73,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,384,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":368,"A":[0,-313,1600,355],"B":[0,355,1600,978],"contentTop":347,"editSection":[["Edit Section",1407,73,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,373,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":368,"A":[0,-313,1600,355],"B":[0,355,1600,978],"contentTop":347,"editSection":[["Edit Section",1407,73,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,384,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["events",[[24186,"mousedown","SPAN Edit Section","BODY HomeWebsiteProducts & Se"],[24186,"focusin","BUTTON Open Section Settings","null"],[24265,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[24265,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[25338,"keydown","Escape","DIV dialog Section editor form"],[25581,"focusout","DIV dialog Section editor form","null"],[25584,"focusin","BUTTON Open Section Settings","null"]]]]
+    }
+   }
+  },
+  "R4": {
+   "session": {
+    "at": "2026-11-29T23:27:03.042Z",
+    "frameWidth": 1600,
+    "sectionsBefore": 0,
+    "order": [
+     "G:A:-60",
+     "G:A:-100",
+     "G:A:-130",
+     "G:A:-150",
+     "G:A:-170"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ],
+    "log": [
+     "sections A 0, B 1",
+     "added Text yui_3_17_2_1_1795994811377_432 in 0",
+     "added Text yui_3_17_2_1_1795994811377_648 in 1",
+     "G:A:-60: frame top 55, section [0,-5,1600,663]",
+     "G:A:-60 press 1 at [1489,184.640625]",
+     "G:A:-60: panel opened on press 1",
+     "G:A:-100: frame top 55, section [0,-45,1600,623]",
+     "G:A:-100 press 1 at [1489,144.640625]",
+     "G:A:-100: panel opened on press 1",
+     "G:A:-130: frame top 55, section [0,-75,1600,593]",
+     "G:A:-130 press 1 at [1489,114.640625]",
+     "G:A:-130: panel opened on press 1",
+     "G:A:-150: frame top 55, section [0,-95,1600,573]",
+     "G:A:-150 press 1 at [1489,106]",
+     "G:A:-150: panel opened on press 1",
+     "G:A:-170: frame top 55, section [0,-115,1600,553]",
+     "G:A:-170 press 1 at [1489,106]",
+     "G:A:-170: panel opened on press 1"
+    ]
+   },
+   "plans": {
+    "R4 G:A:-60": {
+     "section": "A",
+     "sectionTop": -60,
+     "contentTop": 79,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Edit Section",
+      "Open Section Settings"
+     ],
+     "states": [["before",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":60,"A":[0,-5,1600,663],"B":[0,663,1600,1286],"contentTop":79,"editSection":[["Edit Section",1407,163,"A",1,"hit"],["Edit Section",1407,681,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":60,"A":[0,-5,1600,663],"B":[0,663,1600,1286],"contentTop":79,"editSection":[["Edit Section",1407,163,"A",1,"hit"],["Edit Section",1407,681,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["pointer on A",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":60,"A":[0,-5,1600,663],"B":[0,663,1600,1286],"contentTop":79,"editSection":[["Edit Section",1407,163,"A",1,"hit"],["Edit Section",1407,681,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":60,"A":[0,-5,1600,663],"B":[0,663,1600,1286],"contentTop":79,"editSection":[["Edit Section",1407,152,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,681,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":60,"A":[0,-5,1600,663],"B":[0,663,1600,1286],"contentTop":79,"editSection":[["Edit Section",1407,163,"A",1,"hit"],["Edit Section",1407,681,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["events",[[1680,"mousedown","SPAN Edit Section","BODY HomeWebsiteProducts & Se"],[1680,"focusin","BUTTON Open Section Settings","null"],[1763,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[1764,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[2775,"keydown","Escape","DIV dialog Section editor form"],[3027,"focusout","DIV dialog Section editor form","null"],[3031,"focusin","BUTTON Open Section Settings","null"]]]]
+    },
+    "R4 G:A:-100": {
+     "section": "A",
+     "sectionTop": -100,
+     "contentTop": 39,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Edit Section",
+      "Open Section Settings"
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":100,"A":[0,-45,1600,623],"B":[0,623,1600,1246],"contentTop":39,"editSection":[["Edit Section",1407,123,"A",1,"hit"],["Edit Section",1407,641,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":100,"A":[0,-45,1600,623],"B":[0,623,1600,1246],"contentTop":39,"editSection":[["Edit Section",1407,123,"A",1,"hit"],["Edit Section",1407,641,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["pointer on A",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":100,"A":[0,-45,1600,623],"B":[0,623,1600,1246],"contentTop":39,"editSection":[["Edit Section",1407,123,"A",1,"hit"],["Edit Section",1407,641,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":100,"A":[0,-45,1600,623],"B":[0,623,1600,1246],"contentTop":39,"editSection":[["Edit Section",1407,112,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,641,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":100,"A":[0,-45,1600,623],"B":[0,623,1600,1246],"contentTop":39,"editSection":[["Edit Section",1407,123,"A",1,"hit"],["Edit Section",1407,641,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["events",[[8829,"mousedown","SPAN Edit Section","BUTTON Open Section Settings"],[8907,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[8907,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[9954,"keydown","Escape","DIV dialog Section editor form"],[10211,"focusout","DIV dialog Section editor form","null"],[10215,"focusin","BUTTON Open Section Settings","null"]]]]
+    },
+    "R4 G:A:-130": {
+     "section": "A",
+     "sectionTop": -130,
+     "contentTop": 9,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Edit Section",
+      "Open Section Settings"
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":130,"A":[0,-75,1600,593],"B":[0,593,1600,1216],"contentTop":9,"editSection":[["Edit Section",1407,93,"A",1,"hit"],["Edit Section",1407,611,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":130,"A":[0,-75,1600,593],"B":[0,593,1600,1216],"contentTop":9,"editSection":[["Edit Section",1407,93,"A",1,"hit"],["Edit Section",1407,611,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["pointer on A",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":130,"A":[0,-75,1600,593],"B":[0,593,1600,1216],"contentTop":9,"editSection":[["Edit Section",1407,93,"A",1,"hit"],["Edit Section",1407,611,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":130,"A":[0,-75,1600,593],"B":[0,593,1600,1216],"contentTop":9,"editSection":[["Edit Section",1407,82,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,611,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":130,"A":[0,-75,1600,593],"B":[0,593,1600,1216],"contentTop":9,"editSection":[["Edit Section",1407,93,"A",1,"hit"],["Edit Section",1407,611,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["events",[[16195,"mousedown","SPAN Edit Section","BUTTON Open Section Settings"],[16291,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[16292,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[17438,"keydown","Escape","DIV dialog Section editor form"],[17683,"focusout","DIV dialog Section editor form","null"],[17687,"focusin","BUTTON Open Section Settings","null"]]]]
+    },
+    "R4 G:A:-150": {
+     "section": "A",
+     "sectionTop": -150,
+     "contentTop": -11,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Save",
+      null
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":150,"A":[0,-95,1600,573],"B":[0,573,1600,1196],"contentTop":-11,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,591,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":150,"A":[0,-95,1600,573],"B":[0,573,1600,1196],"contentTop":-11,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,591,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["pointer on A",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":150,"A":[0,-95,1600,573],"B":[0,573,1600,1196],"contentTop":-11,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,591,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":150,"A":[0,-95,1600,573],"B":[0,573,1600,1196],"contentTop":-11,"editSection":[["Edit Section",1407,73,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,591,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":150,"A":[0,-95,1600,573],"B":[0,573,1600,1196],"contentTop":-11,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,591,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["events",[[23529,"mousedown","SPAN Edit Section","BUTTON Open Section Settings"],[23614,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[23614,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[24606,"keydown","Escape","DIV dialog Section editor form"],[24846,"focusout","DIV dialog Section editor form","null"],[24851,"focusin","BUTTON Save","null"]]]]
+    },
+    "R4 G:A:-170": {
+     "section": "A",
+     "sectionTop": -170,
+     "contentTop": -31,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Save",
+      null
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":170,"A":[0,-115,1600,553],"B":[0,553,1600,1176],"contentTop":-31,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,571,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":170,"A":[0,-115,1600,553],"B":[0,553,1600,1176],"contentTop":-31,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,571,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["pointer on A",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":170,"A":[0,-115,1600,553],"B":[0,553,1600,1176],"contentTop":-31,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,571,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":170,"A":[0,-115,1600,553],"B":[0,553,1600,1176],"contentTop":-31,"editSection":[["Edit Section",1407,73,"A",0,"DIV#TabsField-5"],["Edit Section",1407,571,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":170,"A":[0,-115,1600,553],"B":[0,553,1600,1176],"contentTop":-31,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,571,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["events",[[30993,"mousedown","SPAN Edit Section","BUTTON Save"],[30993,"focusout","BUTTON Save","BUTTON Open Section Settings"],[30994,"focusin","BUTTON Open Section Settings","BUTTON Save"],[31076,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[31077,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[32130,"keydown","Escape","DIV dialog Section editor form"],[32375,"focusout","DIV dialog Section editor form","null"],[32385,"focusin","BUTTON Save","null"]]]]
+    }
+   }
+  },
+  "R5": {
+   "session": {
+    "at": "2026-11-29T23:29:02.970Z",
+    "frameWidth": 1600,
+    "sectionsBefore": 0,
+    "order": [
+     "G:B:-10",
+     "G:B:-40",
+     "G:B:-100",
+     "G:A:-140",
+     "G:A:-150"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ],
+    "log": [
+     "sections A 0, B 1",
+     "added Text yui_3_17_2_1_1795994930853_432 in 0",
+     "added Text yui_3_17_2_1_1795994930853_648 in 1",
+     "G:B:-10: frame top 55, section [0,45,1600,668]",
+     "G:B:-10 press 1 at [1489,106]",
+     "G:B:-10: panel opened on press 1",
+     "G:B:-40: frame top 55, section [0,15,1600,638]",
+     "G:B:-40 press 1 at [1489,106]",
+     "G:B:-40: panel opened on press 1",
+     "G:B:-100: frame top 55, section [0,-45,1600,578]",
+     "G:B:-100 press 1 at [1489,106]",
+     "G:B:-100: panel opened on press 1",
+     "G:A:-140: frame top 55, section [0,-85,1600,583]",
+     "G:A:-140 press 1 at [1489,106]",
+     "G:A:-140: panel opened on press 1",
+     "G:A:-150: frame top 55, section [0,-95,1600,573]",
+     "G:A:-150 press 1 at [1489,106]",
+     "G:A:-150: panel opened on press 1"
+    ]
+   },
+   "plans": {
+    "R5 G:B:-10": {
+     "section": "B",
+     "sectionTop": -10,
+     "contentTop": 37,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Edit Section",
+      "Open Section Settings"
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"","Open Layers Panel"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":678,"A":[0,-623,1600,45],"B":[0,45,1600,668],"contentTop":37,"editSection":[["Edit Section",1407,63,"B",0,"BUTTON"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"","Open Layers Panel"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":678,"A":[0,-623,1600,45],"B":[0,45,1600,668],"contentTop":37,"editSection":[["Edit Section",1407,63,"B",0,"BUTTON"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["pointer on B",{"focus":["BUTTON",null,"","Open Layers Panel"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":678,"A":[0,-623,1600,45],"B":[0,45,1600,668],"contentTop":37,"editSection":[["Edit Section",1407,63,"B",0,"BUTTON"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":678,"A":[0,-623,1600,45],"B":[0,45,1600,668],"contentTop":37,"editSection":[["Edit Section",1407,63,"B",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,73,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":678,"A":[0,-623,1600,45],"B":[0,45,1600,668],"contentTop":37,"editSection":[["Edit Section",1407,63,"B",0,"BUTTON"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["events",[[1430,"mousedown","SPAN Edit Section","BUTTON Open Layers Panel"],[1430,"focusout","BUTTON Open Layers Panel","BUTTON Open Section Settings"],[1430,"focusin","BUTTON Open Section Settings","BUTTON Open Layers Panel"],[1514,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[1515,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[2515,"keydown","Escape","DIV dialog Section editor form"],[2758,"focusout","DIV dialog Section editor form","null"],[2762,"focusin","BUTTON Open Section Settings","null"]]]]
+    },
+    "R5 G:B:-40": {
+     "section": "B",
+     "sectionTop": -40,
+     "contentTop": 7,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Edit Section",
+      "Open Section Settings"
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":708,"A":[0,-653,1600,15],"B":[0,15,1600,638],"contentTop":7,"editSection":[["Edit Section",1407,33,"B",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":708,"A":[0,-653,1600,15],"B":[0,15,1600,638],"contentTop":7,"editSection":[["Edit Section",1407,33,"B",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["pointer on B",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":708,"A":[0,-653,1600,15],"B":[0,15,1600,638],"contentTop":7,"editSection":[["Edit Section",1407,33,"B",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":708,"A":[0,-653,1600,15],"B":[0,15,1600,638],"contentTop":7,"editSection":[["Edit Section",1407,33,"B",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,73,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":708,"A":[0,-653,1600,15],"B":[0,15,1600,638],"contentTop":7,"editSection":[["Edit Section",1407,33,"B",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["events",[[8778,"mousedown","SPAN Edit Section","BUTTON Open Section Settings"],[8858,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[8859,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[9852,"keydown","Escape","DIV dialog Section editor form"],[10095,"focusout","DIV dialog Section editor form","null"],[10099,"focusin","BUTTON Open Section Settings","null"]]]]
+    },
+    "R5 G:B:-100": {
+     "section": "B",
+     "sectionTop": -100,
+     "contentTop": -53,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Save",
+      null
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":768,"A":[0,-713,1600,-45],"B":[0,-45,1600,578],"contentTop":-53,"editSection":[["Edit Section",1407,-27,"B",0,null],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":768,"A":[0,-713,1600,-45],"B":[0,-45,1600,578],"contentTop":-53,"editSection":[["Edit Section",1407,-27,"B",0,null],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["pointer on B",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":768,"A":[0,-713,1600,-45],"B":[0,-45,1600,578],"contentTop":-53,"editSection":[["Edit Section",1407,-27,"B",0,null],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":768,"A":[0,-713,1600,-45],"B":[0,-45,1600,578],"contentTop":-53,"editSection":[["Edit Section",1407,-27,"B",0,null],["Edit Section",1407,73,"B",0,"DIV#TabsField-3"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":768,"A":[0,-713,1600,-45],"B":[0,-45,1600,578],"contentTop":-53,"editSection":[["Edit Section",1407,-27,"B",0,null],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["events",[[15929,"mousedown","SPAN Edit Section","BUTTON Open Section Settings"],[16009,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[16009,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[17053,"keydown","Escape","DIV dialog Section editor form"],[17295,"focusout","DIV dialog Section editor form","null"],[17304,"focusin","BUTTON Save","null"]]]]
+    },
+    "R5 G:A:-140": {
+     "section": "A",
+     "sectionTop": -140,
+     "contentTop": -1,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Edit Section",
+      "Open Section Settings"
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":140,"A":[0,-85,1600,583],"B":[0,583,1600,1206],"contentTop":-1,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,601,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":140,"A":[0,-85,1600,583],"B":[0,583,1600,1206],"contentTop":-1,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,601,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["pointer on A",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":140,"A":[0,-85,1600,583],"B":[0,583,1600,1206],"contentTop":-1,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,601,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":140,"A":[0,-85,1600,583],"B":[0,583,1600,1206],"contentTop":-1,"editSection":[["Edit Section",1407,73,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,601,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":140,"A":[0,-85,1600,583],"B":[0,583,1600,1206],"contentTop":-1,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,601,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["events",[[23212,"mousedown","SPAN Edit Section","BUTTON Save"],[23213,"focusout","BUTTON Save","BUTTON Open Section Settings"],[23213,"focusin","BUTTON Open Section Settings","BUTTON Save"],[23293,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[23293,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[24325,"keydown","Escape","DIV dialog Section editor form"],[24578,"focusout","DIV dialog Section editor form","null"],[24584,"focusin","BUTTON Open Section Settings","null"]]]]
+    },
+    "R5 G:A:-150": {
+     "section": "A",
+     "sectionTop": -150,
+     "contentTop": -11,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Save",
+      null
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":150,"A":[0,-95,1600,573],"B":[0,573,1600,1196],"contentTop":-11,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,591,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":150,"A":[0,-95,1600,573],"B":[0,573,1600,1196],"contentTop":-11,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,591,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["pointer on A",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":150,"A":[0,-95,1600,573],"B":[0,573,1600,1196],"contentTop":-11,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,591,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":150,"A":[0,-95,1600,573],"B":[0,573,1600,1196],"contentTop":-11,"editSection":[["Edit Section",1407,73,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,591,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":150,"A":[0,-95,1600,573],"B":[0,573,1600,1196],"contentTop":-11,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,591,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["events",[[30329,"mousedown","SPAN Edit Section","BUTTON Open Section Settings"],[30405,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[30405,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[31456,"keydown","Escape","DIV dialog Section editor form"],[31697,"focusout","DIV dialog Section editor form","null"],[31703,"focusin","BUTTON Save","null"]]]]
+    }
+   }
+  },
+  "R6": {
+   "session": {
+    "at": "2026-11-29T23:31:32.371Z",
+    "frameWidth": 1600,
+    "sectionsBefore": 0,
+    "order": [
+     "G:A:-143",
+     "G:A:-147",
+     "G:B:-55",
+     "G:B:-70",
+     "G:B:-85"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ],
+    "log": [
+     "sections A 0, B 1",
+     "added Text yui_3_17_2_1_1795995080661_432 in 0",
+     "added Text yui_3_17_2_1_1795995080661_648 in 1",
+     "G:A:-143: frame top 55, section [0,-88,1600,580]",
+     "G:A:-143 press 1 at [1489,106]",
+     "G:A:-143: panel opened on press 1",
+     "G:A:-147: frame top 55, section [0,-92,1600,576]",
+     "G:A:-147 press 1 at [1489,106]",
+     "G:A:-147: panel opened on press 1",
+     "G:B:-55: frame top 55, section [0,0,1600,623]",
+     "G:B:-55 press 1 at [1489,106]",
+     "G:B:-55: panel opened on press 1",
+     "G:B:-70: frame top 55, section [0,-15,1600,608]",
+     "G:B:-70 press 1 at [1489,106]",
+     "G:B:-70: panel opened on press 1",
+     "G:B:-85: frame top 55, section [0,-30,1600,593]",
+     "G:B:-85 press 1 at [1489,106]",
+     "G:B:-85: panel opened on press 1"
+    ],
+    "geometry": [
+     {
+      "h": 668,
+      "pad": [
+       "138.641px",
+       "0px"
+      ],
+      "cw": [
+       [
+        139,
+        529
+       ]
+      ],
+      "fe": [
+       [
+        244,
+        318
+       ]
+      ]
+     },
+     {
+      "h": 624,
+      "pad": [
+       "0px",
+       "0px"
+      ],
+      "cw": [
+       [
+        47,
+        529
+       ]
+      ],
+      "fe": [
+       [
+        153,
+        318
+       ]
+      ]
+     }
+    ]
+   },
+   "plans": {
+    "R6 G:A:-143": {
+     "section": "A",
+     "sectionTop": -143,
+     "contentTop": -4,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Save",
+      null
+     ],
+     "states": [["before",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":143,"A":[0,-88,1600,580],"B":[0,580,1600,1203],"contentTop":-4,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,598,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":143,"A":[0,-88,1600,580],"B":[0,580,1600,1203],"contentTop":-4,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,598,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["pointer on A",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":143,"A":[0,-88,1600,580],"B":[0,580,1600,1203],"contentTop":-4,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,598,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":143,"A":[0,-88,1600,580],"B":[0,580,1600,1203],"contentTop":-4,"editSection":[["Edit Section",1407,73,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,598,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":143,"A":[0,-88,1600,580],"B":[0,580,1600,1203],"contentTop":-4,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,598,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["events",[[1929,"mousedown","SPAN Edit Section","BODY HomeWebsiteProducts & Se"],[1930,"focusin","BUTTON Open Section Settings","null"],[2040,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[2040,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[3115,"keydown","Escape","DIV dialog Section editor form"],[3359,"focusout","DIV dialog Section editor form","null"],[3365,"focusin","BUTTON Save","null"]]]]
+    },
+    "R6 G:A:-147": {
+     "section": "A",
+     "sectionTop": -147,
+     "contentTop": -8,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Save",
+      null
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":147,"A":[0,-92,1600,576],"B":[0,576,1600,1199],"contentTop":-8,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,594,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":147,"A":[0,-92,1600,576],"B":[0,576,1600,1199],"contentTop":-8,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,594,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["pointer on A",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":147,"A":[0,-92,1600,576],"B":[0,576,1600,1199],"contentTop":-8,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,594,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":147,"A":[0,-92,1600,576],"B":[0,576,1600,1199],"contentTop":-8,"editSection":[["Edit Section",1407,73,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,594,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":147,"A":[0,-92,1600,576],"B":[0,576,1600,1199],"contentTop":-8,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,594,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["events",[[9577,"mousedown","SPAN Edit Section","BUTTON Save"],[9578,"focusout","BUTTON Save","BUTTON Open Section Settings"],[9578,"focusin","BUTTON Open Section Settings","BUTTON Save"],[9659,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[9660,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[10754,"keydown","Escape","DIV dialog Section editor form"],[11001,"focusout","DIV dialog Section editor form","null"],[11009,"focusin","BUTTON Save","null"]]]]
+    },
+    "R6 G:B:-55": {
+     "section": "B",
+     "sectionTop": -55,
+     "contentTop": -8,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Save",
+      null
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":723,"A":[0,-668,1600,0],"B":[0,0,1600,623],"contentTop":-8,"editSection":[["Edit Section",1407,29,"B",1,"DIV"],["Edit Section",1407,73,"B",0,"BUTTON"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":723,"A":[0,-668,1600,0],"B":[0,0,1600,623],"contentTop":-8,"editSection":[["Edit Section",1407,29,"B",1,"DIV"],["Edit Section",1407,73,"B",0,"BUTTON"]],"texts":[[0,""],[0,""]]}],["pointer on B",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":723,"A":[0,-668,1600,0],"B":[0,0,1600,623],"contentTop":-8,"editSection":[["Edit Section",1407,18,"B",0,"UL"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":723,"A":[0,-668,1600,0],"B":[0,0,1600,623],"contentTop":-8,"editSection":[["Edit Section",1407,18,"B",0,"UL"],["Edit Section",1407,73,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":723,"A":[0,-668,1600,0],"B":[0,0,1600,623],"contentTop":-8,"editSection":[["Edit Section",1407,18,"B",0,"UL"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["events",[[17347,"mousedown","SPAN Edit Section","BUTTON Save"],[17347,"focusout","BUTTON Save","BUTTON Open Section Settings"],[17348,"focusin","BUTTON Open Section Settings","BUTTON Save"],[17433,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[17433,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[18539,"keydown","Escape","DIV dialog Section editor form"],[18781,"focusout","DIV dialog Section editor form","null"],[18794,"focusin","BUTTON Save","null"]]]]
+    },
+    "R6 G:B:-70": {
+     "section": "B",
+     "sectionTop": -70,
+     "contentTop": -23,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Save",
+      null
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":738,"A":[0,-683,1600,-15],"B":[0,-15,1600,608],"contentTop":-23,"editSection":[["Edit Section",1407,3,"B",0,"UL"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":738,"A":[0,-683,1600,-15],"B":[0,-15,1600,608],"contentTop":-23,"editSection":[["Edit Section",1407,3,"B",0,"UL"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["pointer on B",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":738,"A":[0,-683,1600,-15],"B":[0,-15,1600,608],"contentTop":-23,"editSection":[["Edit Section",1407,3,"B",0,"UL"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":738,"A":[0,-683,1600,-15],"B":[0,-15,1600,608],"contentTop":-23,"editSection":[["Edit Section",1407,3,"B",0,"UL"],["Edit Section",1407,73,"B",0,"DIV#TabsField-4"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":738,"A":[0,-683,1600,-15],"B":[0,-15,1600,608],"contentTop":-23,"editSection":[["Edit Section",1407,3,"B",0,"UL"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["events",[[25032,"mousedown","SPAN Edit Section","BUTTON Save"],[25033,"focusout","BUTTON Save","BUTTON Open Section Settings"],[25033,"focusin","BUTTON Open Section Settings","BUTTON Save"],[25132,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[25132,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[26171,"keydown","Escape","DIV dialog Section editor form"],[26414,"focusout","DIV dialog Section editor form","null"],[26420,"focusin","BUTTON Save","null"]]]]
+    },
+    "R6 G:B:-85": {
+     "section": "B",
+     "sectionTop": -85,
+     "contentTop": -38,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Save",
+      null
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":753,"A":[0,-698,1600,-30],"B":[0,-30,1600,593],"contentTop":-38,"editSection":[["Edit Section",1407,-12,"B",0,"UL"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":753,"A":[0,-698,1600,-30],"B":[0,-30,1600,593],"contentTop":-38,"editSection":[["Edit Section",1407,-12,"B",0,"UL"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["pointer on B",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":753,"A":[0,-698,1600,-30],"B":[0,-30,1600,593],"contentTop":-38,"editSection":[["Edit Section",1407,-12,"B",0,"UL"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":753,"A":[0,-698,1600,-30],"B":[0,-30,1600,593],"contentTop":-38,"editSection":[["Edit Section",1407,-12,"B",0,"UL"],["Edit Section",1407,73,"B",0,"DIV#TabsField-5"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":753,"A":[0,-698,1600,-30],"B":[0,-30,1600,593],"contentTop":-38,"editSection":[["Edit Section",1407,-12,"B",0,"UL"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["events",[[32579,"mousedown","SPAN Edit Section","BUTTON Save"],[32580,"focusout","BUTTON Save","BUTTON Open Section Settings"],[32580,"focusin","BUTTON Open Section Settings","BUTTON Save"],[32661,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[32661,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[33663,"keydown","Escape","DIV dialog Section editor form"],[33908,"focusout","DIV dialog Section editor form","null"],[33913,"focusin","BUTTON Save","null"]]]]
+    }
+   }
+  },
+  "R7": {
+   "session": {
+    "at": "2026-11-29T23:33:55.276Z",
+    "frameWidth": 1600,
+    "sectionsBefore": 0,
+    "order": [
+     "G:A:-141",
+     "G:A:-142",
+     "G:B:-45",
+     "G:B:-48",
+     "G:B:-51"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ],
+    "log": [
+     "sections A 0, B 1",
+     "added Text yui_3_17_2_1_1795995223304_432 in 0",
+     "added Text yui_3_17_2_1_1795995223304_648 in 1",
+     "G:A:-141: frame top 55, section [0,-86,1600,582]",
+     "G:A:-141 press 1 at [1489,106]",
+     "G:A:-141: panel opened on press 1",
+     "G:A:-142: frame top 55, section [0,-87,1600,581]",
+     "G:A:-142 press 1 at [1489,106]",
+     "G:A:-142: panel opened on press 1",
+     "G:B:-45: frame top 55, section [0,10,1600,633]",
+     "G:B:-45 press 1 at [1489,106]",
+     "G:B:-45: panel opened on press 1",
+     "G:B:-48: frame top 55, section [0,7,1600,630]",
+     "G:B:-48 press 1 at [1489,106]",
+     "G:B:-48: panel opened on press 1",
+     "G:B:-51: frame top 55, section [0,4,1600,627]",
+     "G:B:-51 press 1 at [1489,106]",
+     "G:B:-51: panel opened on press 1"
+    ],
+    "contentTops": {
+     "G:A:-141": [
+      -2,
+      574
+     ],
+     "G:A:-142": [
+      -3,
+      573
+     ],
+     "G:B:-45": [
+      -574,
+      2
+     ],
+     "G:B:-48": [
+      -577,
+      -1
+     ],
+     "G:B:-51": [
+      -580,
+      -4
+     ]
+    }
+   },
+   "plans": {
+    "R7 G:A:-141": {
+     "section": "A",
+     "sectionTop": -141,
+     "contentTop": -2,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Edit Section",
+      "Open Section Settings"
+     ],
+     "states": [["before",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":141,"A":[0,-86,1600,582],"B":[0,582,1600,1205],"contentTop":-2,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,600,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":141,"A":[0,-86,1600,582],"B":[0,582,1600,1205],"contentTop":-2,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,600,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["pointer on A",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":141,"A":[0,-86,1600,582],"B":[0,582,1600,1205],"contentTop":-2,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,600,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":141,"A":[0,-86,1600,582],"B":[0,582,1600,1205],"contentTop":-2,"editSection":[["Edit Section",1407,73,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,600,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":141,"A":[0,-86,1600,582],"B":[0,582,1600,1205],"contentTop":-2,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,600,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["events",[[1560,"mousedown","SPAN Edit Section","BODY HomeWebsiteProducts & Se"],[1560,"focusin","BUTTON Open Section Settings","null"],[1647,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[1647,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[2730,"keydown","Escape","DIV dialog Section editor form"],[2993,"focusout","DIV dialog Section editor form","null"],[2999,"focusin","BUTTON Open Section Settings","null"]]]]
+    },
+    "R7 G:A:-142": {
+     "section": "A",
+     "sectionTop": -142,
+     "contentTop": -3,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Save",
+      null
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":142,"A":[0,-87,1600,581],"B":[0,581,1600,1204],"contentTop":-3,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,599,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":142,"A":[0,-87,1600,581],"B":[0,581,1600,1204],"contentTop":-3,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,599,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["pointer on A",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":142,"A":[0,-87,1600,581],"B":[0,581,1600,1204],"contentTop":-3,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,599,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":142,"A":[0,-87,1600,581],"B":[0,581,1600,1204],"contentTop":-3,"editSection":[["Edit Section",1407,73,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,599,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":142,"A":[0,-87,1600,581],"B":[0,581,1600,1204],"contentTop":-3,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,599,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["events",[[9216,"mousedown","SPAN Edit Section","BUTTON Open Section Settings"],[9318,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[9318,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[10336,"keydown","Escape","DIV dialog Section editor form"],[10579,"focusout","DIV dialog Section editor form","null"],[10585,"focusin","BUTTON Save","null"]]]]
+    },
+    "R7 G:B:-45": {
+     "section": "B",
+     "sectionTop": -45,
+     "contentTop": 2,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Edit Section",
+      "Open Section Settings"
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":713,"A":[0,-658,1600,10],"B":[0,10,1600,633],"contentTop":2,"editSection":[["Edit Section",1407,39,"B",1,"hit"],["Edit Section",1407,73,"B",0,"BUTTON"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":713,"A":[0,-658,1600,10],"B":[0,10,1600,633],"contentTop":2,"editSection":[["Edit Section",1407,39,"B",1,"hit"],["Edit Section",1407,73,"B",0,"BUTTON"]],"texts":[[0,""],[0,""]]}],["pointer on B",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":713,"A":[0,-658,1600,10],"B":[0,10,1600,633],"contentTop":2,"editSection":[["Edit Section",1407,28,"B",0,"DIV"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":713,"A":[0,-658,1600,10],"B":[0,10,1600,633],"contentTop":2,"editSection":[["Edit Section",1407,28,"B",0,"DIV"],["Edit Section",1407,73,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":713,"A":[0,-658,1600,10],"B":[0,10,1600,633],"contentTop":2,"editSection":[["Edit Section",1407,28,"B",0,"DIV"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["events",[[16723,"mousedown","SPAN Edit Section","BUTTON Save"],[16723,"focusout","BUTTON Save","BUTTON Open Section Settings"],[16723,"focusin","BUTTON Open Section Settings","BUTTON Save"],[16803,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[16803,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[17819,"keydown","Escape","DIV dialog Section editor form"],[18072,"focusout","DIV dialog Section editor form","null"],[18076,"focusin","BUTTON Open Section Settings","null"]]]]
+    },
+    "R7 G:B:-48": {
+     "section": "B",
+     "sectionTop": -48,
+     "contentTop": -1,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Edit Section",
+      "Open Section Settings"
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":716,"A":[0,-661,1600,7],"B":[0,7,1600,630],"contentTop":-1,"editSection":[["Edit Section",1407,25,"B",0,"DIV"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":716,"A":[0,-661,1600,7],"B":[0,7,1600,630],"contentTop":-1,"editSection":[["Edit Section",1407,25,"B",0,"DIV"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["pointer on B",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":716,"A":[0,-661,1600,7],"B":[0,7,1600,630],"contentTop":-1,"editSection":[["Edit Section",1407,25,"B",0,"DIV"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":716,"A":[0,-661,1600,7],"B":[0,7,1600,630],"contentTop":-1,"editSection":[["Edit Section",1407,25,"B",0,"DIV"],["Edit Section",1407,73,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":716,"A":[0,-661,1600,7],"B":[0,7,1600,630],"contentTop":-1,"editSection":[["Edit Section",1407,25,"B",0,"DIV"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["events",[[24261,"mousedown","SPAN Edit Section","BUTTON Open Section Settings"],[24349,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[24349,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[25427,"keydown","Escape","DIV dialog Section editor form"],[25673,"focusout","DIV dialog Section editor form","null"],[25678,"focusin","BUTTON Open Section Settings","null"]]]]
+    },
+    "R7 G:B:-51": {
+     "section": "B",
+     "sectionTop": -51,
+     "contentTop": -4,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Save",
+      null
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":719,"A":[0,-664,1600,4],"B":[0,4,1600,627],"contentTop":-4,"editSection":[["Edit Section",1407,22,"B",0,"UL"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":719,"A":[0,-664,1600,4],"B":[0,4,1600,627],"contentTop":-4,"editSection":[["Edit Section",1407,22,"B",0,"UL"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["pointer on B",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":719,"A":[0,-664,1600,4],"B":[0,4,1600,627],"contentTop":-4,"editSection":[["Edit Section",1407,22,"B",0,"UL"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":719,"A":[0,-664,1600,4],"B":[0,4,1600,627],"contentTop":-4,"editSection":[["Edit Section",1407,22,"B",0,"UL"],["Edit Section",1407,73,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":719,"A":[0,-664,1600,4],"B":[0,4,1600,627],"contentTop":-4,"editSection":[["Edit Section",1407,22,"B",0,"UL"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["events",[[31624,"mousedown","SPAN Edit Section","BUTTON Open Section Settings"],[31707,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[31707,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[32735,"keydown","Escape","DIV dialog Section editor form"],[32978,"focusout","DIV dialog Section editor form","null"],[32983,"focusin","BUTTON Save","null"]]]]
+    }
+   }
+  },
+  "R8": {
+   "session": {
+    "at": "2026-11-29T23:38:11.837Z",
+    "frameWidth": 1600,
+    "sectionsBefore": 0,
+    "order": [
+     "G:A:-130",
+     "G:A:-141",
+     "G:A:-200",
+     "G:B:-48"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ],
+    "log": [
+     "sections A 0, B 1",
+     "added Text yui_3_17_2_1_1795995480204_432 in 0",
+     "added Text yui_3_17_2_1_1795995480204_648 in 1",
+     "G:A:-130: frame top 55, section [0,-75,1600,593]",
+     "G:A:-130 press 1 at [1489,114.640625]",
+     "G:A:-130: panel opened on press 1",
+     "G:A:-141: frame top 55, section [0,-86,1600,582]",
+     "G:A:-141 press 1 at [1489,106]",
+     "G:A:-141: panel opened on press 1",
+     "G:A:-200: frame top 55, section [0,-145,1600,523]",
+     "G:A:-200 press 1 at [1489,106]",
+     "G:A:-200: panel opened on press 1",
+     "G:B:-48: frame top 55, section [0,7,1600,630]",
+     "G:B:-48 press 1 at [1489,106]",
+     "G:B:-48: panel opened on press 1"
+    ]
+   },
+   "plans": {
+    "R8 G:A:-130": {
+     "section": "A",
+     "sectionTop": -130,
+     "contentTop": 9,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Edit Section",
+      "Open Section Settings"
+     ],
+     "states": [["before",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":130,"A":[0,-75,1600,593],"B":[0,593,1600,1216],"contentTop":9,"editSection":[["Edit Section",1407,93,"A",1,"hit"],["Edit Section",1407,611,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":130,"A":[0,-75,1600,593],"B":[0,593,1600,1216],"contentTop":9,"editSection":[["Edit Section",1407,93,"A",1,"hit"],["Edit Section",1407,611,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["pointer on A",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":130,"A":[0,-75,1600,593],"B":[0,593,1600,1216],"contentTop":9,"editSection":[["Edit Section",1407,93,"A",1,"hit"],["Edit Section",1407,611,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":130,"A":[0,-75,1600,593],"B":[0,593,1600,1216],"contentTop":9,"editSection":[["Edit Section",1407,82,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,611,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":130,"A":[0,-75,1600,593],"B":[0,593,1600,1216],"contentTop":9,"editSection":[["Edit Section",1407,93,"A",1,"hit"],["Edit Section",1407,611,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["events",[[1716,"mousedown","SPAN Edit Section","BODY HomeWebsiteProducts & Se"],[1716,"focusin","BUTTON Open Section Settings","null"],[1837,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[1837,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[2914,"keydown","Escape","DIV dialog Section editor form"],[3169,"focusout","DIV dialog Section editor form","null"],[3173,"focusin","BUTTON Open Section Settings","null"]]]]
+    },
+    "R8 G:A:-141": {
+     "section": "A",
+     "sectionTop": -141,
+     "contentTop": -2,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Edit Section",
+      "Open Section Settings"
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":141,"A":[0,-86,1600,582],"B":[0,582,1600,1205],"contentTop":-2,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,600,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":141,"A":[0,-86,1600,582],"B":[0,582,1600,1205],"contentTop":-2,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,600,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["pointer on A",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":141,"A":[0,-86,1600,582],"B":[0,582,1600,1205],"contentTop":-2,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,600,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":141,"A":[0,-86,1600,582],"B":[0,582,1600,1205],"contentTop":-2,"editSection":[["Edit Section",1407,73,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,600,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":141,"A":[0,-86,1600,582],"B":[0,582,1600,1205],"contentTop":-2,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,600,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["events",[[9521,"mousedown","SPAN Edit Section","BUTTON Open Section Settings"],[9606,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[9606,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[10652,"keydown","Escape","DIV dialog Section editor form"],[10902,"focusout","DIV dialog Section editor form","null"],[10906,"focusin","BUTTON Open Section Settings","null"]]]]
+    },
+    "R8 G:A:-200": {
+     "section": "A",
+     "sectionTop": -200,
+     "contentTop": -61,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Save",
+      null
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":200,"A":[0,-145,1600,523],"B":[0,523,1600,1146],"contentTop":-61,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,541,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":200,"A":[0,-145,1600,523],"B":[0,523,1600,1146],"contentTop":-61,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,541,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["pointer on A",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":200,"A":[0,-145,1600,523],"B":[0,523,1600,1146],"contentTop":-61,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,541,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":200,"A":[0,-145,1600,523],"B":[0,523,1600,1146],"contentTop":-61,"editSection":[["Edit Section",1407,73,"A",0,"DIV#TabsField-3"],["Edit Section",1407,541,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":200,"A":[0,-145,1600,523],"B":[0,523,1600,1146],"contentTop":-61,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,541,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["events",[[16969,"mousedown","SPAN Edit Section","BUTTON Open Section Settings"],[17047,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[17047,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[18137,"keydown","Escape","DIV dialog Section editor form"],[18395,"focusout","DIV dialog Section editor form","null"],[18401,"focusin","BUTTON Save","null"]]]]
+    },
+    "R8 G:B:-48": {
+     "section": "B",
+     "sectionTop": -48,
+     "contentTop": -1,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Edit Section",
+      "Open Section Settings"
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":716,"A":[0,-661,1600,7],"B":[0,7,1600,630],"contentTop":-1,"editSection":[["Edit Section",1407,36,"B",1,"hit"],["Edit Section",1407,73,"B",0,"BUTTON"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":716,"A":[0,-661,1600,7],"B":[0,7,1600,630],"contentTop":-1,"editSection":[["Edit Section",1407,36,"B",1,"hit"],["Edit Section",1407,73,"B",0,"BUTTON"]],"texts":[[0,""],[0,""]]}],["pointer on B",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":716,"A":[0,-661,1600,7],"B":[0,7,1600,630],"contentTop":-1,"editSection":[["Edit Section",1407,25,"B",0,"DIV"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":716,"A":[0,-661,1600,7],"B":[0,7,1600,630],"contentTop":-1,"editSection":[["Edit Section",1407,25,"B",0,"DIV"],["Edit Section",1407,73,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":716,"A":[0,-661,1600,7],"B":[0,7,1600,630],"contentTop":-1,"editSection":[["Edit Section",1407,25,"B",0,"DIV"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["events",[[24537,"mousedown","SPAN Edit Section","BUTTON Save"],[24538,"focusout","BUTTON Save","BUTTON Open Section Settings"],[24538,"focusin","BUTTON Open Section Settings","BUTTON Save"],[24640,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[24640,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[25694,"keydown","Escape","DIV dialog Section editor form"],[25945,"focusout","DIV dialog Section editor form","null"],[25949,"focusin","BUTTON Open Section Settings","null"]]]]
+    }
+   }
+  },
+  "R9": {
+   "session": {
+    "at": "2026-11-29T23:39:58.188Z",
+    "frameWidth": 1600,
+    "sectionsBefore": 0,
+    "order": [
+     "G:B:-51",
+     "G:B:-100",
+     "G:B:300",
+     "G:A:-142"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ],
+    "log": [
+     "sections A 0, B 1",
+     "added Text yui_3_17_2_1_1795995586296_432 in 0",
+     "added Text yui_3_17_2_1_1795995586296_648 in 1",
+     "G:B:-51: frame top 55, section [0,4,1600,627]",
+     "G:B:-51 press 1 at [1489,106]",
+     "G:B:-51: panel opened on press 1",
+     "G:B:-100: frame top 55, section [0,-45,1600,578]",
+     "G:B:-100 press 1 at [1489,106]",
+     "G:B:-100: panel opened on press 1",
+     "G:B:300: frame top 55, section [0,355,1600,978]",
+     "G:B:300 press 1 at [1489,406]",
+     "G:B:300: panel opened on press 1",
+     "G:A:-142: frame top 55, section [0,-87,1600,581]",
+     "G:A:-142 press 1 at [1489,106]",
+     "G:A:-142: panel opened on press 1"
+    ]
+   },
+   "plans": {
+    "R9 G:B:-51": {
+     "section": "B",
+     "sectionTop": -51,
+     "contentTop": -4,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Save",
+      null
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"","Open Layers Panel"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":719,"A":[0,-664,1600,4],"B":[0,4,1600,627],"contentTop":-4,"editSection":[["Edit Section",1407,22,"B",0,"UL"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"","Open Layers Panel"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":719,"A":[0,-664,1600,4],"B":[0,4,1600,627],"contentTop":-4,"editSection":[["Edit Section",1407,22,"B",0,"UL"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["pointer on B",{"focus":["BUTTON",null,"","Open Layers Panel"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":719,"A":[0,-664,1600,4],"B":[0,4,1600,627],"contentTop":-4,"editSection":[["Edit Section",1407,22,"B",0,"UL"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":719,"A":[0,-664,1600,4],"B":[0,4,1600,627],"contentTop":-4,"editSection":[["Edit Section",1407,22,"B",0,"UL"],["Edit Section",1407,73,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":719,"A":[0,-664,1600,4],"B":[0,4,1600,627],"contentTop":-4,"editSection":[["Edit Section",1407,22,"B",0,"UL"],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["events",[[1698,"mousedown","SPAN Edit Section","BUTTON Open Layers Panel"],[1698,"focusout","BUTTON Open Layers Panel","BUTTON Open Section Settings"],[1698,"focusin","BUTTON Open Section Settings","BUTTON Open Layers Panel"],[1806,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[1806,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[2887,"keydown","Escape","DIV dialog Section editor form"],[3130,"focusout","DIV dialog Section editor form","null"],[3136,"focusin","BUTTON Save","null"]]]]
+    },
+    "R9 G:B:-100": {
+     "section": "B",
+     "sectionTop": -100,
+     "contentTop": -53,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Save",
+      null
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":768,"A":[0,-713,1600,-45],"B":[0,-45,1600,578],"contentTop":-53,"editSection":[["Edit Section",1407,-27,"B",0,null],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":768,"A":[0,-713,1600,-45],"B":[0,-45,1600,578],"contentTop":-53,"editSection":[["Edit Section",1407,-27,"B",0,null],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["pointer on B",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":768,"A":[0,-713,1600,-45],"B":[0,-45,1600,578],"contentTop":-53,"editSection":[["Edit Section",1407,-27,"B",0,null],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":768,"A":[0,-713,1600,-45],"B":[0,-45,1600,578],"contentTop":-53,"editSection":[["Edit Section",1407,-27,"B",0,null],["Edit Section",1407,73,"B",0,"DIV#TabsField-2"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":768,"A":[0,-713,1600,-45],"B":[0,-45,1600,578],"contentTop":-53,"editSection":[["Edit Section",1407,-27,"B",0,null],["Edit Section",1407,84,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["events",[[9016,"mousedown","SPAN Edit Section","BUTTON Save"],[9017,"focusout","BUTTON Save","BUTTON Open Section Settings"],[9017,"focusin","BUTTON Open Section Settings","BUTTON Save"],[9105,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[9106,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[10139,"keydown","Escape","DIV dialog Section editor form"],[10382,"focusout","DIV dialog Section editor form","null"],[10388,"focusin","BUTTON Save","null"]]]]
+    },
+    "R9 G:B:300": {
+     "section": "B",
+     "sectionTop": 300,
+     "contentTop": 347,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Edit Section",
+      "Open Section Settings"
+     ],
+     "states": [["before",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":368,"A":[0,-313,1600,355],"B":[0,355,1600,978],"contentTop":347,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,373,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":368,"A":[0,-313,1600,355],"B":[0,355,1600,978],"contentTop":347,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,373,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["pointer on B",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":368,"A":[0,-313,1600,355],"B":[0,355,1600,978],"contentTop":347,"editSection":[["Edit Section",1407,73,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,384,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":368,"A":[0,-313,1600,355],"B":[0,355,1600,978],"contentTop":347,"editSection":[["Edit Section",1407,73,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,373,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Edit Section","Open Section Settings"],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":368,"A":[0,-313,1600,355],"B":[0,355,1600,978],"contentTop":347,"editSection":[["Edit Section",1407,73,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,384,"B",1,"hit"]],"texts":[[0,""],[0,""]]}],["events",[[16140,"mousedown","SPAN Edit Section","BUTTON Save"],[16140,"focusout","BUTTON Save","BUTTON Open Section Settings"],[16140,"focusin","BUTTON Open Section Settings","BUTTON Save"],[16237,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[16238,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[17380,"keydown","Escape","DIV dialog Section editor form"],[17628,"focusout","DIV dialog Section editor form","null"],[17632,"focusin","BUTTON Open Section Settings","null"]]]]
+    },
+    "R9 G:A:-142": {
+     "section": "A",
+     "sectionTop": -142,
+     "contentTop": -3,
+     "escaped": [
+      "BUTTON",
+      null,
+      "Save",
+      null
+     ],
+     "states": [["before",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":142,"A":[0,-87,1600,581],"B":[0,581,1600,1204],"contentTop":-3,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,599,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["placed",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":142,"A":[0,-87,1600,581],"B":[0,581,1600,1204],"contentTop":-3,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,599,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["pointer on A",{"focus":["BODY",null,"HomeWebsiteProducts & Services",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":142,"A":[0,-87,1600,581],"B":[0,581,1600,1204],"contentTop":-3,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,599,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["press 1",{"focus":["DIV","dialog","DesignBackgroundColorsGridRow ","Section editor form"],"frameFocus":["BODY",false],"dialogs":["Section editor form"],"undo":[true,false],"sy":142,"A":[0,-87,1600,581],"B":[0,581,1600,1204],"contentTop":-3,"editSection":[["Edit Section",1407,73,"A",0,"IFRAME#sqs-site-frame"],["Edit Section",1407,599,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["escaped",{"focus":["BUTTON",null,"Save",null],"frameFocus":["BODY",false],"dialogs":[],"undo":[true,false],"sy":142,"A":[0,-87,1600,581],"B":[0,581,1600,1204],"contentTop":-3,"editSection":[["Edit Section",1407,84,"A",1,"hit"],["Edit Section",1407,599,"B",0,"IFRAME#sqs-site-frame"]],"texts":[[0,""],[0,""]]}],["events",[[23589,"mousedown","SPAN Edit Section","BODY HomeWebsiteProducts & Se"],[23589,"focusin","BUTTON Open Section Settings","null"],[23667,"focusout","BUTTON Open Section Settings","DIV dialog Section editor form"],[23667,"focusin","DIV dialog Section editor form","BUTTON Open Section Settings"],[24663,"keydown","Escape","DIV dialog Section editor form"],[24904,"focusout","DIV dialog Section editor form","null"],[24910,"focusin","BUTTON Save","null"]]]]
+    }
+   }
+  }
+ }
+}
