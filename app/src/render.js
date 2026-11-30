@@ -277,7 +277,14 @@ function lineAxis(vals) {
   const u = 10 ** Math.floor(Math.log10(hi - lo)), on = (v, s) => Math.abs(v / s - Math.round(v / s)) < 1e-6;
   const nice = (s) => { const e = 10 ** Math.floor(Math.log10(s) + 1e-9); return NICE_STEPS.includes(+(s / e).toFixed(6)); };
   const from = Math.floor(lo / u) * u;
-  for (let to = Math.ceil(hi / u) * u; ; to += u) for (let n = 7; n >= 1; n--) { const s = (to - from) / n; if (nice(s) && on(from, s) && on(to, s)) return [from, to, s]; }
+  const top = Math.ceil(hi / u) * u;
+  for (let to = top; to <= top + 20 * u + u / 2; to += u) for (let n = 7; n >= 1; n--) { const s = (to - from) / n; if (nice(s) && on(from, s) && on(to, s)) return [from, to, s]; }
+  // No nice step sits on both ends (30 to 120, 3 to 12): the start moves down to a multiple of the smallest nice step that
+  // spans the values in at most 7 steps.
+  for (let e = u / 10; ; e *= 10) for (const k of NICE_STEPS) {
+    const s = k * e, f = Math.floor(lo / s + 1e-9) * s, t = Math.ceil(hi / s - 1e-9) * s;
+    if (Math.round((t - f) / s) <= 7) return [+f.toPrecision(12), +t.toPrecision(12), +s.toPrecision(12)];
+  }
 }
 function chartHtml(b) {
   // A series added from the + (CAP-T12CHARTCELLS3.json) is drawn beside the first: bars side by side in each label's band, a
