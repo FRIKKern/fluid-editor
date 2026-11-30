@@ -1,6 +1,8 @@
-// Checks every traces/*.json against the format in scripts/lib/trace.mjs, and
-// that each trace's items exist in parity/items.json and its journey is a row of
-// JOURNEYS.md's table. No traces fails (no skip-pass).
+// Checks every traces/*.json against the format in scripts/lib/trace.mjs (each
+// gesture kind's own fields and a required undo.afterUndo included), and that
+// each trace's items exist in parity/items.json and its journey is a row of
+// JOURNEYS.md's table. No traces fails (no skip-pass). Traces past 30 days are
+// listed, never failed.
 import { readdirSync, readFileSync } from 'node:fs';
 import { validate } from './lib/trace.mjs';
 import { items } from './lib/board.mjs';

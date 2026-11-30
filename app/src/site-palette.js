@@ -1,5 +1,5 @@
 // Edit Palette and the color popover of Edit Color Theme's rows (U12, parity/findings/CAP-THEMEROWS.json).
-import { hslToRgb, rgbToHex, rgbToHsv, hexOf, rgbToHslParts } from './color-math.js';
+import { hslToRgb, rgbToHex, rgbToHsv, hexOf, rgbToHslParts, mapAria, hueAria } from './color-math.js';
 import { PRESETS } from './theme-rows-data.js';
 import { CIRCLE_ROLES, roleOfCircle } from './theme-rows.js';
 
@@ -15,11 +15,11 @@ export const FORMATS = { Hex: ['Hex'], RGB: ['Red', 'Green', 'Blue'], HSL: ['Hue
 const strip = (colors) => `<span class="ss-strip">${colors.map((c) => `<span style="background:${c}"></span>`).join('')}</span>`;
 function mapHtml(rgb, hue) {
   const [, s, v] = rgbToHsv(rgb);
-  return `<div class="ss-map" data-cmap style="background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(${hue},100%,50%))"><span class="ss-handle" role="slider" aria-label="Color Map" style="left:${s * 100}%;top:${(1 - v) * 100}%;background:${rgbToHex(rgb)}"></span></div>`;
+  return `<div class="ss-map" data-cmap style="background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(${hue},100%,50%))"><span class="ss-handle" role="slider" aria-label="Color Map" ${mapAria(s, v)} style="left:${s * 100}%;top:${(1 - v) * 100}%;background:${rgbToHex(rgb)}"></span></div>`;
 }
 // A track's handle stops 11px short of each end.
 const onTrack = (f) => `left:calc(11px + ${f} * (100% - 22px))`;
-const hueHtml = (hue) => `<div class="ss-hue" data-chue><span class="ss-handle" role="slider" aria-label="Hue slider" style="${onTrack(hue / 360)};background:hsl(${hue},100%,50%)"></span></div>`;
+const hueHtml = (hue) => `<div class="ss-hue" data-chue><span class="ss-handle" role="slider" aria-label="Hue slider" ${hueAria(hue)} style="${onTrack(hue / 360)};background:hsl(${hue},100%,50%)"></span></div>`;
 function values(rgb, format) {
   if (format === 'RGB') return rgb;
   if (format === 'HSL') return rgbToHslParts(rgb).map(Math.round);
@@ -32,13 +32,13 @@ function formatRow(rgb, format, open, extra = '') {
 
 export function paletteHtml(v, pal, five) {
   const now = v[pal.swatch], rgb = hslToRgb(now), hue = parseFloat(now);
-  const tabs = ['Presets', 'From Image', 'From Color'].map((t) => `<button type="button" class="ss-tab${pal.tab === t ? ' is-on' : ''}" data-pal-tab="${t}" aria-label="${t}">${t}</button>`).join('');
+  const tabs = ['Presets', 'From Image', 'From Color'].map((t) => `<button type="button" class="ss-tab${pal.tab === t ? ' is-on' : ''}" role="tab" aria-selected="${pal.tab === t}" data-pal-tab="${t}" aria-label="${t}">${t}</button>`).join('');
   let body = '';
   if (pal.tab === 'Presets') body = PRESETS.map((p, i) => `<button type="button" class="ss-pal-row" data-pal-preset="${i}" aria-label="Palette with accent ${p[2]}">${strip(p)}</button>`).join('');
   else if (pal.tab === 'From Color') body = FROM_COLOR.map(([name], i) => { const t = fromColor(v.accent, i); return `<div class="ss-from-l">${name}</div><button type="button" class="ss-pal-row" data-pal-from="${i}" aria-label="${name}">${strip([v.white, t.lightAccent, v.accent, t.darkAccent, v.black].map((c) => `hsl(${c})`))}</button>`; }).join('');
   else body = '<div class="ss-drop" data-unbuilt><svg class="ss-drop-i" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="M16 24V9M10 15l6-6 6 6"/></svg><span class="ss-drop-t">Drop an image here, or click to browse.</span></div>';
   return `<div class="ss-swatches">${SWATCHES.map(([n, k]) => `<button type="button" class="ss-swatch${pal.swatch === k ? ' is-on' : ''}" role="checkbox" aria-checked="${pal.swatch === k}" data-pal-swatch="${k}" aria-label="${n} ${hexOf(v[k])}" style="background:${five[k]}"></button>`).join('')}</div>
-    ${mapHtml(rgb, hue)}${hueHtml(hue)}${formatRow(rgb, pal.format, pal.list)}<div class="ss-tabs">${tabs}</div>${body}`;
+    ${mapHtml(rgb, hue)}${hueHtml(hue)}${formatRow(rgb, pal.format, pal.list)}<div class="ss-tabs" role="tablist" aria-label="Palette source">${tabs}</div>${body}`;
 }
 
 // The small popover: the five palette circles, Custom color and the opacity track. Custom color adds the map, hue,
@@ -47,7 +47,7 @@ export function dotPopHtml(value, dot, v) {
   const rgb = value.rgb || hslToRgb(v[value.role]), a = value.a ?? 1, hue = rgbToHslParts(rgb)[0];
   const circle = (c) => { const role = roleOfCircle(c), hex = hexOf(v[role]), on = !value.rgb && value.role === role; return `<label class="ss-circle${on ? ' is-on' : ''}"><input type="checkbox" data-dot-role="${role}" aria-label="Color ${hex}"${on ? ' checked' : ''}><span style="background:${hex}"></span></label>`; };
   const circles = CIRCLE_ROLES.map(circle).join('');
-  const opacity = `<div class="ss-alpha" data-calpha style="--c:${rgb.join(',')}"><span class="ss-handle" role="slider" aria-label="Opacity slider" aria-valuenow="${a}" style="${onTrack(a)};background:rgba(${rgb.join(',')},${a})"></span></div>`;
+  const opacity = `<div class="ss-alpha" data-calpha style="--c:${rgb.join(',')}"><span class="ss-handle" role="slider" aria-label="Opacity slider" aria-valuenow="${Math.round(a * 100)}" aria-valuemin="0" aria-valuemax="100" aria-valuetext="${Math.round(a * 100)}%" style="${onTrack(a)};background:rgba(${rgb.join(',')},${a})"></span></div>`;
   if (!dot.custom) return `<div class="ss-circles">${circles}<button type="button" class="ss-plus" data-dot-custom aria-label="Custom color">${svg('<path d="M12 5v14M5 12h14"/>')}</button></div>${opacity}`;
   const sixth = `<label class="ss-circle${value.rgb ? ' is-on' : ''}"><input type="checkbox" aria-label="Color rgb(${rgb.join(', ')})"${value.rgb ? ' checked' : ''} data-dot-custom><span style="background:${rgbToHex(rgb)}"></span></label>`;
   const alphaBox = `<label class="ss-hex-in ss-hex-a"><input type="text" data-calpha-in aria-label="Alpha" value="${Math.round(a * 100)}%"></label>`;

@@ -119,8 +119,8 @@ export function toolbarHtml(items, z, align = {}) {
     const hNow = k === 'halign' && align.hNamed ? BAR_MENUS.halign[1].find(([v]) => v === align.hAlign) : null;
     const html = k === 'align' ? svg(VALIGN.find(([v]) => v === align.current)?.[2] || 'align') : hNow ? svg(hNow[2]) : b.html;
     const name = hNow ? hNow[1] : b.label;
-    // Pin and Link open a popover (the Pin popover, the link editor): align.popover names the open one.
-    const aria = (off ? ' aria-disabled="true"' : '') + (k in BAR_MENUS ? ` aria-expanded="${!!open}"` : k === 'pin' || k === 'link' ? ` aria-expanded="${align.popover === k}"` : '');
+    // Pin, Link and a Button's style button open a popover or menu: align.popover names the open one.
+    const aria = (off ? ' aria-disabled="true"' : '') + (k in BAR_MENUS ? ` aria-expanded="${!!open}"` : k === 'pin' || k === 'link' || k === 'primary' ? ` aria-expanded="${align.popover === k}"` : '');
     return `<button type="button" class="tb-btn ${b.cls || ''}${off ? ' is-off' : ''}${open ? ' tb-open' : ''}" data-tb="${k}" aria-label="${name}"${aria} data-tip="${hNow ? name : b.tip || b.label}"${b.keys ? ` data-tip-keys="${b.keys}"` : ''}>${html}</button>`;
   }).join('') + (align.open ? alignMenuHtml(align.menu === 'stackopts' ? align.stackDir : align.menu === 'halign' ? align.hAlign : align.current, align.menu) : '');
 }

@@ -18,6 +18,10 @@ import { EDITOR, HOST } from './lib/oracle-site.mjs';
 // It clicks in the demo page's editor, and a click there can land on anything (0006). Say so to run it.
 if (!process.env.ORACLE_DEMO_WRITES) { console.error('inventory refused, nothing ran: it clicks in edit mode on the demo page. Set ORACLE_DEMO_WRITES=1 only if the lead has asked for this run (0006).'); process.exit(2); }
 const args = process.argv.slice(2);
+// A typo like --shot ran the whole inventory with no screenshots: any other flag stops it here.
+const FLAGS = ['--shots', '--only'];
+const unknown = args.filter((a, i) => !FLAGS.includes(a) && !FLAGS.includes(args[i - 1]));
+if (unknown.length) { console.error(`inventory refused, nothing ran: unknown ${unknown.join(' ')}; it takes only ${FLAGS.join(' <value>, ')} <value>.`); process.exit(2); }
 const arg = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d);
 const O = process.env.ORACLE_SURFACE;
 const U = process.env.FLUID_SURFACE;

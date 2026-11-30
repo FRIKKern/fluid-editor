@@ -335,6 +335,10 @@ const labels = () => q(`return JSON.stringify([...panel.querySelectorAll('.an-ro
 add('On Scroll Passes: its rows', labels().join() === 'When,Action,Start,Passes,End,Passes,Ease,Iterations', labels());
 add('On Scroll: a grey Scroll to preview', q(`const b = panel.querySelector('.an-footbtn'); return JSON.stringify(b.disabled && b.textContent === 'Scroll to preview');`));
 add('On Scroll: edges chosen Top and Bottom', q(`return JSON.stringify([...panel.querySelectorAll('.an-edge.is-on')].map((e) => e.getAttribute('aria-label')));`).join() === 'Top,Bottom', '');
+const pressed = () => q(`return JSON.stringify([...panel.querySelectorAll('.an-edge')].map((e) => e.getAttribute('aria-pressed') === String(e.classList.contains('is-on')) ? e.getAttribute('aria-pressed') : 'x'));`);
+await clickSel(`panel.querySelector('[data-anim="edge"][data-key="startEdge"][data-v="Middle"]')`);
+add('Start edge Middle: the Middle button reads as pressed', pressed().join() === 'false,true,false,false,false,true', pressed());
+await clickSel(`panel.querySelector('[data-anim="edge"][data-key="startEdge"][data-v="Top"]')`);
 add('Edge buttons: boxes as read', (() => { const o = F.views.scrollPasses.c.filter((x) => /\|(Top|Middle|Bottom)\|/.test(x)).map((x) => x.split('|').pop().split(',').map(Number)); const v = q(`return JSON.stringify([...panel.querySelectorAll('.an-edge')].map((e) => rel(e)));`); return o.length === 6 && v.length === 6 && v.every((b, i) => nearBox(b, o[i], 2)); })());
 const pickAt = async (n, name) => { await clickSel(`panel.querySelectorAll('.an-sel')[${n}]`); await clickSel(`[...pop.querySelectorAll('[data-an-opt]')].find((e) => e.textContent === ${JSON.stringify(name)})`); };
 await clickSel(`panel.querySelectorAll('.an-sel')[1]`);
@@ -1015,4 +1019,4 @@ add('After a pick: the first block keeps its row', (await model()).length === 1)
 
 writeFileSync(new URL('../parity/anim-check.json', import.meta.url), JSON.stringify({ pass, total, ...(known.length && { known }), results }, null, 2) + '\n');
 console.log(`\nAnimation: ${pass}/${total}${known.length ? `, ${known.length} named known miss` : ''}`);
-process.exit(pass + known.length === total ? 0 : 1);
+process.exit(pass + known.length === total && total > 0 ? 0 : 1);

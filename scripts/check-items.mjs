@@ -1,6 +1,8 @@
-// Rules for parity/items.json from QUALITY.md: unique ids, known statuses and
-// milestones, and every done item names its evidence, and every finding or
-// trace file the evidence cites by its whole path exists.
+// Rules for parity/items.json from QUALITY.md: it has rows, unique ids, known
+// statuses, milestones in docs/ROADMAP.md, a title and an area on every item,
+// evidence on every done item, every finding or trace file the evidence cites
+// by its whole path exists, and each out-of-scope part cites a decision that
+// names the item.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { items, milestones } from './lib/board.mjs';
 

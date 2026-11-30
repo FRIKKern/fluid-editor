@@ -12,6 +12,9 @@ import { near } from './lib/near.mjs';
 import { lookJs } from './lib/sample-look.mjs';
 
 const FULL = process.argv.includes('--full');
+// Any other argument is refused before the browser is used: a misspelt --full would run the short way, write nothing and exit 0.
+const stray = process.argv.slice(2).find((a) => a !== '--full');
+if (stray !== undefined) { console.error(`code-check refused, nothing ran: unknown argument ${stray}; it takes only --full`); process.exit(2); }
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/CODEEMBED.json', import.meta.url)));
 const M = JSON.parse(readFileSync(new URL('../parity/findings/CODEMODAL.json', import.meta.url)));

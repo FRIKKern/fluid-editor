@@ -1,7 +1,7 @@
 // A form's fields (parity/findings/FORMFIELDS.json): what each kind draws on the page, and the
 // Edit Form Fields views. A label ending in (required) is a required field, as in FORMADD.json.
 import { escapeHtml as e } from './render.js';
-import { safeUrl } from './markdown.js';
+import { safeUrl, unwrapUnsafeLinks } from './markdown.js';
 import { COUNTRIES, PHONE_COUNTRIES } from './form-countries.js';
 import { lookBox } from './code-look.js';
 
@@ -60,9 +60,17 @@ const PICK_ICONS = {
 };
 const UPLOAD = '<svg viewBox="0 0 22 22" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M11 17V6M6.5 10.5L11 6l4.5 4.5M4 3h14"/></svg>';
 const LIKERT = ['Strongly Disagree', 'Disagree', 'Neutral', 'Agree', 'Strongly Agree'];
-const desc = (f, tag = 'p') => (f.description ? `<${tag} class="description">${e(f.description)}</${tag}>` : '');
+// A description's id is its control's plus -desc; the control's aria-describedby names it to a screen reader.
+const desc = (f, tag = 'p', id = '') => (f.description ? `<${tag} class="description"${id ? ` id="${id}-desc"` : ''}>${e(f.description)}</${tag}>` : '');
+const describedBy = (f, id) => (f.description ? ` aria-describedby="${id}-desc"` : '');
 const ph = (f) => (f.placeholder ? ` placeholder="${e(f.placeholder)}"` : '');
-const caption = (t, cls = '') => `<label class="caption"><span class="caption-row${cls}">${req(t)}</span></label>`;
+// A control's id, unique on the page and so in its form; its label's for names it to a screen reader.
+let fieldId = 0;
+const nid = () => `fe-field-${++fieldId}`;
+const forId = (id) => (id ? ` for="${id}"` : '');
+// A second copy of a form on the page (desktop and phone differ on Lightbox) takes its own ids.
+export const otherFieldIds = (html) => html.replace(/ (id|for|aria-labelledby|aria-describedby)="fe-field-/g, ' $1="fe-field-v');
+const caption = (t, cls = '', id = '') => `<label class="caption"${forId(id)}><span class="caption-row${cls}">${req(t)}</span></label>`;
 
 // Follow-up questions (FORMFIELDS.json, followUp). Kept per option in f.follow, next to f.options.
 export const followOf = (f, i) => f.follow?.[i] || [];
@@ -84,46 +92,58 @@ export function moveOption(f, from, to) {
   if (f.follow) { f.follow.length = Math.max(f.follow.length, f.options.length); const [l] = f.follow.splice(from, 1); f.follow.splice(to, 0, l); }
 }
 // They draw under the field, in option order, only for what a visitor picked. While editing none draws.
-const followJs = (skip) => `if(document.querySelector('.fluid-engine.is-editing')&&!document.body.classList.contains('is-preview'))return;if(event.target.closest('.followup-question-container'))return;var t=this.firstElementChild,s=t.querySelector('select'),a=t.querySelectorAll('input'),q=t.querySelectorAll('fieldset.item');this.querySelectorAll(':scope > .followup-question-container').forEach(function(x){var i=+x.dataset.fu;x.hidden=!(q.length?q[i].querySelector('input:checked'):s?s.selectedIndex-${skip}===i:a[i].checked)})`;
+// A hidden one sits in a disabled fieldset, so its required control does not hold the form's submit.
+const followJs = (skip) => `if(document.querySelector('.fluid-engine.is-editing')&&!document.body.classList.contains('is-preview'))return;if(event.target.closest('.followup-question-container'))return;var t=this.firstElementChild,s=t.querySelector('select'),a=t.querySelectorAll('input'),q=t.querySelectorAll('fieldset.item');this.querySelectorAll(':scope > .followup-question-container').forEach(function(x){var i=+x.dataset.fu;x.firstElementChild.disabled=x.hidden=!(q.length?q[i].querySelector('input:checked'):s?s.selectedIndex-${skip}===i:a[i].checked)})`;
 // A required Checkbox needs one box ticked: every box is required until one is, then none is.
 const BOX_JS = "var a=this.querySelectorAll(':scope > .option input'),n=[].some.call(a,function(x){return x.checked});a.forEach(function(x){x.required=!n})";
 let radioGroup = 0; // a name per group, so a press on one radio lets go of the other
 export function formFieldHtml(f, ctl) {
   const html = oneFieldHtml(f, ctl);
   if (!f.follow?.some((l) => l?.length)) return html;
-  const after = f.follow.flatMap((l, i) => (l || []).map((x) => `<div class="followup-question-container" data-fu="${i}" hidden>${oneFieldHtml(x, (h) => h)}</div>`)).join('');
+  const after = f.follow.flatMap((l, i) => (l || []).map((x) => `<div class="followup-question-container" data-fu="${i}" hidden><fieldset class="followup-fields" disabled>${oneFieldHtml(x, (h) => h)}</fieldset></div>`)).join('');
   return `<div class="form-followed" onchange="${followJs(f.placeholder != null ? 1 : 0)}">${html}${after}</div>`;
 }
 // One field on the page. ctl wraps the form's first control for First Input Highlight.
 // A required field's control is required too, so the browser holds a submit with it empty.
 function oneFieldHtml(f, ctl) {
   const rq = isRequired(f.label) ? ' required' : '';
-  const title = `<label class="title">${req(f.label)}</label>${desc(f)}`;
-  const legend = `<legend>${req(f.label)}</legend>${desc(f)}`;
-  const affix = (sign, wide = false) => ctl(`<span class="form-affix${wide ? '' : ' form-affix--short'}"><span class="form-input-prefix">${e(sign)}</span><input type="text"${ph(f)}${rq}></span>`);
-  const pick = (type) => ctl(`<span class="form-pick"><input type="${type}"${rq}><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true">${PICK_ICONS[type]}</svg></span>`);
+  const id = nid();
+  const db = describedBy(f, id);
+  const title = `<label class="title"${forId(id)}>${req(f.label)}</label>${desc(f, 'p', id)}`;
+  const legend = `<legend>${req(f.label)}</legend>${desc(f, 'p', id)}`;
+  const affix = (sign, wide = false) => ctl(`<span class="form-affix${wide ? '' : ' form-affix--short'}"><span class="form-input-prefix">${e(sign)}</span><input type="text" id="${id}"${db}${ph(f)}${rq}></span>`);
+  const pick = (type) => ctl(`<span class="form-pick"><input type="${type}" id="${id}"${db}${rq}><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true">${PICK_ICONS[type]}</svg></span>`);
   switch (f.kind) {
     case 'name': {
       const parts = (f.parts || []).filter((_, i) => !f.hide?.[i]);
-      return `<fieldset class="form-item form-name">${legend}<div class="name-parts">${parts.map((p) => `<div class="field">${caption(p)}${ctl(`<input type="text"${isRequired(p) ? ' required' : ''}>`)}</div>`).join('')}</div></fieldset>`;
+      return `<fieldset class="form-item form-name"${db}>${legend}<div class="name-parts">${parts.map((p) => { const pid = nid(); return `<div class="field">${caption(p, '', pid)}${ctl(`<input type="text" id="${pid}"${isRequired(p) ? ' required' : ''}>`)}</div>`; }).join('')}</div></fieldset>`;
     }
-    case 'textarea': return `<div class="form-item">${title}${ctl(`<textarea${ph(f)}${rq}></textarea>`)}</div>`;
+    case 'textarea': return `<div class="form-item">${title}${ctl(`<textarea id="${id}"${db}${ph(f)}${rq}></textarea>`)}</div>`;
     case 'checkbox':
-    case 'radio': { const group = `form-radio-${++radioGroup}`; const box = f.kind === 'checkbox' && rq; return `<fieldset class="form-item form-checkbox${f.kind === 'radio' ? ' form-radio' : ''}${f.loose ? ' form-checkbox--loose' : ''}"${box ? ` onchange="${BOX_JS}"` : ''}>${legend}${(f.options || []).map((o) => `<div class="option"><label><input type="${f.kind}"${f.kind === 'radio' ? ` name="${group}"${rq}` : rq}><span>${e(o)}</span></label></div>`).join('')}</fieldset>`; }
-    case 'select': return `<div class="form-item form-select">${title}${ctl(`<span class="form-select-box"><select${f.placeholder != null ? ' class="is-empty"' : ''}${rq}>${f.placeholder != null ? `<option${rq && ' value=""'}>${e(f.placeholder)}</option>` : ''}${(f.options || []).map((o) => `<option>${e(o)}</option>`).join('')}</select>${CHEVRON}</span>`)}</div>`;
-    case 'survey': return `<div class="form-item form-survey">${title}${(f.options || []).map((o) => { const group = `form-radio-${++radioGroup}`; return `<fieldset class="item"><legend class="question">${e(o)}</legend><div class="likert-options">${LIKERT.map((l) => `<div class="option"><label><input type="radio" name="${group}"${rq}><span>${l}</span></label></div>`).join('')}</div></fieldset>`; }).join('')}</div>`;
-    case 'phone': return `<fieldset class="form-item form-phone">${legend}<div class="phone-parts">${f.countryCode ? `<div class="field field-country">${caption('Country')}${ctl(`<span class="form-select-box"><select>${countryOptions(PHONE_COUNTRIES, true)}</select>${CHEVRON}</span>`)}</div><div class="field">${caption('Number')}${ctl(`<span class="form-affix"><span class="form-input-prefix">+47</span><input type="text"${rq}></span>`)}</div>` : `<div class="field">${ctl(`<input type="text"${rq}>`)}</div>`}</div></fieldset>`;
-    case 'address': return `<fieldset class="form-item form-address">${legend}<div class="field">${caption('Country', ' caption-row--lead')}${ctl(`<span class="form-select-box"><select>${countryOptions()}</select>${CHEVRON}</span>`)}</div><div class="field">${caption(`Address Line 1${REQ}`)}<input type="text"></div><div class="field">${caption('Address Line 2')}<input type="text"></div><div class="address-row"><div class="field">${caption(`Postal Code${REQ}`)}<input type="text"></div><div class="field">${caption(`City / Town${REQ}`)}<input type="text"></div></div></fieldset>`;
+    case 'radio': { const group = `form-radio-${++radioGroup}`; const box = f.kind === 'checkbox' && rq; return `<fieldset class="form-item form-checkbox${f.kind === 'radio' ? ' form-radio' : ''}${f.loose ? ' form-checkbox--loose' : ''}"${db}${box ? ` onchange="${BOX_JS}"` : ''}>${legend}${(f.options || []).map((o) => `<div class="option"><label><input type="${f.kind}"${f.kind === 'radio' ? ` name="${group}"${rq}` : rq}><span>${e(o)}</span></label></div>`).join('')}</fieldset>`; }
+    case 'select': return `<div class="form-item form-select">${title}${ctl(`<span class="form-select-box"><select id="${id}"${db}${f.placeholder != null ? ' class="is-empty"' : ''}${rq}>${f.placeholder != null ? `<option${rq && ' value=""'}>${e(f.placeholder)}</option>` : ''}${(f.options || []).map((o) => `<option>${e(o)}</option>`).join('')}</select>${CHEVRON}</span>`)}</div>`;
+    // No one control to point at: the title names the questions' group. It stays a label.title for the form's CSS.
+    case 'survey': return `<div class="form-item form-survey" role="group" aria-labelledby="${id}-title"${db}><label class="title" id="${id}-title">${req(f.label)}</label>${desc(f, 'p', id)}${(f.options || []).map((o) => { const group = `form-radio-${++radioGroup}`; return `<fieldset class="item"><legend class="question">${e(o)}</legend><div class="likert-options">${LIKERT.map((l) => `<div class="option"><label><input type="radio" name="${group}"${rq}><span>${l}</span></label></div>`).join('')}</div></fieldset>`; }).join('')}</div>`;
+    // A Phone with no captions is named by its legend. Its number brings up a phone pad, as a Number's brings up a digit pad.
+    case 'phone': { const cid = nid(); return `<fieldset class="form-item form-phone"${db}><legend id="${id}-legend">${req(f.label)}</legend>${desc(f, 'p', id)}<div class="phone-parts">${f.countryCode ? `<div class="field field-country">${caption('Country', '', cid)}${ctl(`<span class="form-select-box"><select id="${cid}">${countryOptions(PHONE_COUNTRIES, true)}</select>${CHEVRON}</span>`)}</div><div class="field">${caption('Number', '', id)}${ctl(`<span class="form-affix"><span class="form-input-prefix">+47</span><input type="text" inputmode="tel" id="${id}"${rq}></span>`)}</div>` : `<div class="field">${ctl(`<input type="text" inputmode="tel" id="${id}" aria-labelledby="${id}-legend"${rq}>`)}</div>`}</div></fieldset>`; }
+    case 'address': { const [a1, a2, pc, ct] = [nid(), nid(), nid(), nid()]; return `<fieldset class="form-item form-address"${db}>${legend}<div class="field">${caption('Country', ' caption-row--lead', id)}${ctl(`<span class="form-select-box"><select id="${id}">${countryOptions()}</select>${CHEVRON}</span>`)}</div><div class="field">${caption(`Address Line 1${REQ}`, '', a1)}<input type="text" id="${a1}"${rq}></div><div class="field">${caption('Address Line 2', '', a2)}<input type="text" id="${a2}"></div><div class="address-row"><div class="field">${caption(`Postal Code${REQ}`, '', pc)}<input type="text" id="${pc}"${rq}></div><div class="field">${caption(`City / Town${REQ}`, '', ct)}<input type="text" id="${ct}"${rq}></div></div></fieldset>`; }
     case 'line': return `<div class="form-item form-line${f.underline ? ' underline' : ''}"><div class="title">${req(f.label)}</div>${desc(f, 'div')}</div>`;
     case 'website': return `<div class="form-item">${title}${affix('http://', true)}</div>`;
     case 'currency': return `<div class="form-item">${title}${affix(f.symbol ?? '$')}</div>`;
     case 'x': return `<div class="form-item">${title}${affix('@')}</div>`;
     case 'date': return `<div class="form-item">${title}${pick('date')}</div>`;
     case 'time': return `<div class="form-item form-time">${title}${pick('time')}<p class="caption-text">in Central European Time</p></div>`;
-    case 'file': return `<div class="form-item">${title}<div class="file-upload"><label><input type="file"${rq}><span class="file-upload-in"><span class="file-upload-ic">${UPLOAD}</span><span>Add a File</span></span></label></div></div>`;
+    case 'file': return `<div class="form-item">${title}<div class="file-upload"><label><input type="file" id="${id}"${db}${fileAttrs(f)}${rq}><span class="file-upload-in"><span class="file-upload-ic">${UPLOAD}</span><span>Add a File</span></span></label></div></div>`;
     case 'hidden': return '';
-    default: return `<div class="form-item">${title}${ctl(`<input type="${f.kind === 'email' ? 'email' : 'text'}"${ph(f)}${rq}>`)}${f.signup ? `<div class="form-signup"><label><input type="checkbox"><span>${e(f.signup)}</span></label></div>` : ''}</div>`;
+    default: return `<div class="form-item">${title}${ctl(`<input type="${f.kind === 'email' ? 'email' : 'text'}"${f.kind === 'number' ? ' inputmode="decimal"' : ''} id="${id}"${db}${ph(f)}${rq}>`)}${f.signup ? `<div class="form-signup"><label><input type="checkbox"><span>${e(f.signup)}</span></label></div>` : ''}</div>`;
   }
+}
+
+// A File Upload takes the switched-on types' extensions, and more than one file when its max allows.
+// The switch on with no type picked restricts nothing.
+function fileAttrs(f) {
+  const exts = [...new Set(FILE_TYPES.filter((_, i) => f.fileTypes?.[i]).flatMap((t) => t.match(/\.\w+/g)))];
+  return `${exts.length ? ` accept="${exts.join(',')}"` : ''}${(f.maxFiles || 1) > 1 ? ' multiple' : ''}`;
 }
 
 // After a submit (FORMFIELDS.json, postSubmit). The editor shows it while its view is open; a real
@@ -133,16 +153,17 @@ export const postOf = (b) => ({ redirect: false, message: 'Thank you!', align: '
 export const messageHtml = (m) => (!m ? '' : /^\s*<(p|h[1-4]|pre)[\s>]/i.test(m) ? m : m.split('\n').map((l) => `<p>${e(l)}</p>`).join(''));
 export function formPostHtml(b) {
   const p = postOf(b);
-  return `<div class="form-post form-post--${p.position}"><div class="form-submission-text form-submission-text--align-${p.align}">${messageHtml(p.message)}</div>${p.html ? `<div class="form-submission-html">${p.html}</div>` : ''}</div>`;
+  return `<div class="form-post form-post--${p.position}"><div class="form-submission-text form-submission-text--align-${p.align}" role="status" tabindex="-1">${unwrapUnsafeLinks(messageHtml(p.message))}</div>${p.html ? `<div class="form-submission-html">${p.html}</div>` : ''}</div>`;
 }
 // In a frame, as our editor's Preview is, a redirect stays put and shows the message.
 // A redirect safeUrl refuses, such as javascript:, is none.
 const redirectOf = (p) => (p.redirect && p.href && safeUrl(p.href) ? p.href : '');
 // The target rides on the form as data-redirect, so page.html can point /<page> at page.html?page=<page>.
 export const formRedirectAttr = (b) => { const href = redirectOf(postOf(b)); return href ? ` data-redirect="${e(href)}"` : ''; };
+// The message takes the focus from the now hidden button, so a screen reader reads it.
 export function formSubmitJs(b) {
   const p = postOf(b);
-  return `var w=this.parentNode;${redirectOf(p) ? `if(top===self){${p.newTab ? `window.open(this.dataset.redirect,'_blank')` : `location.href=this.dataset.redirect`};return false}` : ''}w.classList.add('is-submitted');return false`;
+  return `var w=this.parentNode;${redirectOf(p) ? `if(top===self){${p.newTab ? `window.open(this.dataset.redirect,'_blank')` : `location.href=this.dataset.redirect`};return false}` : ''}w.classList.add('is-submitted');var t=w.querySelector('.form-submission-text');if(t)t.focus();return false`;
 }
 
 // A form's Lightbox (FORMFIELDS.json, lightbox). The button and its rows are read. What the button
@@ -152,8 +173,14 @@ const inkOn = (css) => {
   const [r, g, b] = hex ? [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)) : (css.match(/\d+(\.\d+)?/g) || [255, 255, 255]).map(Number);
   return 0.299 * r + 0.587 * g + 0.114 * b > 140 ? '#000' : '#fff';
 };
-const LB_OPEN = "if(document.querySelector('.fluid-engine.is-editing')&&!document.body.classList.contains('is-preview'))return;var n=this.parentNode.nextElementSibling.cloneNode(true);n.classList.add('is-open');document.body.append(n)";
-const LB_CLOSE = "this.closest('.form-lightbox').remove()";
+const LB_OPEN = "if(document.querySelector('.fluid-engine.is-editing')&&!document.body.classList.contains('is-preview'))return;var n=this.parentNode.nextElementSibling.cloneNode(true);n.querySelectorAll('[id^=fe-field-]').forEach(function(x){x.id+='-lb'});n.querySelectorAll('[for^=fe-field-]').forEach(function(x){x.htmlFor+='-lb'});['aria-labelledby','aria-describedby'].forEach(function(a){n.querySelectorAll('['+a+'^=fe-field-]').forEach(function(x){x.setAttribute(a,x.getAttribute(a)+'-lb')})});n.classList.add('is-open');document.body.append(n);"
+  // A dialog: the focus goes to its first field, Tab wraps inside it, Escape closes it, and closing
+  // puts the focus back on the button that opened it.
+  + "n.h=this;var L=function(){return [].filter.call(n.querySelectorAll('a[href],button,input,select,textarea,[tabindex]'),function(x){return !x.disabled&&x.tabIndex>=0&&x.getClientRects().length})};"
+  + "var f=L(),g=f.filter(function(x){return !x.classList.contains('form-lightbox-close')})[0]||f[0];g&&g.focus();"
+  + "n.onkeydown=function(e){if(e.key==='Escape'){e.preventDefault();n.remove();n.h.focus();return}if(e.key!=='Tab')return;var t=L(),a=t[0],z=t[t.length-1],c=document.activeElement;"
+  + "if(!a)return e.preventDefault();if(e.shiftKey?c===a||!n.contains(c):c===z){e.preventDefault();(e.shiftKey?z:a).focus()}}";
+const LB_CLOSE = "var l=this.closest('.form-lightbox');l.remove();l.h&&l.h.focus()";
 // Lightbox, its Button Text and Background Color, Button Alignment and Button Style are per view: the
 // phone follows desktop on each one until the phone changes that one, and then keeps it (FORMFIELDS.json,
 // phone). The form's own Button Text is one value for both views.
@@ -174,8 +201,8 @@ export function formLightboxHtml(b, form) {
   const d = formView(b), m = formView(b, 'mobile'), bg = d.lightboxBg;
   const phoneBg = m.lightboxBg === bg ? '' : `;--lb-bg-phone:${e(m.lightboxBg)};--lb-ink-phone:${inkOn(m.lightboxBg)}`;
   const word = d.lightboxText === m.lightboxText ? e(d.lightboxText || 'Open Form') : `<span class="lb-word--desktop">${e(d.lightboxText || 'Open Form')}</span><span class="lb-word--phone">${e(m.lightboxText || 'Open Form')}</span>`;
-  return `<div class="lightbox-handle-wrapper lightbox-handle-wrapper--align-${d.buttonAlign}${phoneAlign('lightbox-handle-wrapper', b)}"><button type="button" class="lightbox-handle sqs-button-element--${d.buttonStyle}${phoneStyle(b)}" onclick="${LB_OPEN}">${word}</button></div>`
-    + `<div class="form-lightbox"><div class="form-lightbox-shade" onclick="${LB_CLOSE}"></div><div class="form-lightbox-box${phoneBg ? ' form-lightbox-box--phone' : ''}" style="--lb-bg:${e(bg)};--lb-ink:${inkOn(bg)}${phoneBg}"><button type="button" class="form-lightbox-close" aria-label="Close" onclick="${LB_CLOSE}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>${form}</div></div>`;
+  return `<div class="lightbox-handle-wrapper lightbox-handle-wrapper--align-${d.buttonAlign}${phoneAlign('lightbox-handle-wrapper', b)}"><button type="button" class="lightbox-handle sqs-button-element--${d.buttonStyle}${phoneStyle(b)}" aria-haspopup="dialog" onclick="${LB_OPEN}">${word}</button></div>`
+    + `<div class="form-lightbox"><div class="form-lightbox-shade" onclick="${LB_CLOSE}"></div><div class="form-lightbox-box${phoneBg ? ' form-lightbox-box--phone' : ''}" role="dialog" aria-modal="true" aria-label="${e(d.lightboxText || 'Open Form')}" style="--lb-bg:${e(bg)};--lb-ink:${inkOn(bg)}${phoneBg}"><button type="button" class="form-lightbox-close" aria-label="Close" onclick="${LB_CLOSE}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>${form}</div></div>`;
 }
 
 // The panel's views.

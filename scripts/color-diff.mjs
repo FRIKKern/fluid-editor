@@ -10,6 +10,14 @@ import { BASE } from './lib/base.mjs';
 import { DEMO } from './lib/oracle-site.mjs';
 
 const args = process.argv.slice(2);
+// Every flag takes a value. A misspelt --pth compared the demo page under the given slug, and a
+// valueless last flag went on as undefined: either refuses before any tab is driven.
+const FLAGS = ['--path', '--ours', '--slug', '--oracle-frame', '--surface'];
+const refuse = (why) => { console.error(`color-diff refused, nothing ran: ${why}`); process.exit(2); };
+for (let i = 0; i < args.length; i += 2) {
+  if (!FLAGS.includes(args[i])) refuse(`unknown argument ${args[i]} (flags: ${FLAGS.join(', ')})`);
+  if (args[i + 1] === undefined || args[i + 1].startsWith('--')) refuse(`${args[i]} needs a value`);
+}
 const arg = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d);
 const oracle = arg('oracle-frame', process.env.ORACLE_SURFACE);
 const surface = arg('surface', process.env.FLUID_SURFACE);

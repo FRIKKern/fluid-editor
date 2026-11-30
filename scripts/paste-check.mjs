@@ -9,6 +9,9 @@ import { replay } from './lib/text-replay.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const FULL = process.argv.includes('--full');
+// Any other argument is refused before the browser is used: a misspelt --full would run the short way, write nothing and exit 0.
+const stray = process.argv.slice(2).find((a) => a !== '--full');
+if (stray !== undefined) { console.error(`paste-check refused, nothing ran: unknown argument ${stray}; it takes only --full`); process.exit(2); }
 const F = JSON.parse(readFileSync(new URL('../parity/findings/PASTE.json', import.meta.url))).samples;
 const norm = (h) => h.replace(/ data-rte-preserve-empty="true"/g, '').replace(/ style="white-space: ?pre-wrap;?"/g, '');
 

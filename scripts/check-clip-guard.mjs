@@ -29,5 +29,5 @@ is('no native copy, cut or paste in it', !/'(copy|cut|paste)'/.test(commands));
 is('stand-in events for Meta+c, x, v only', JSON.stringify(CLIP_EVENTS) === JSON.stringify({ 'Meta+c': 'copy', 'Meta+x': 'cut', 'Meta+v': 'paste' }));
 for (const [what, js] of [['stub', STUB_JS], ['arm', ARM_JS], ['copy', fireJs('copy')], ['cut', fireJs('cut')], ['paste', fireJs('paste')]]) { let ok = true; try { new Function(`return ${js}`); } catch { ok = false; } is(`the ${what} script parses`, ok); }
 
-console.log(`clip guard ${fails ? 'FAILS' : 'ok'}: ${total - fails} of ${total}`);
-process.exit(fails ? 1 : 0);
+console.log(`clip guard ${fails || total !== 33 ? 'FAILS' : 'ok'}: ${total - fails} of ${total} (holds 33)`);
+process.exit(fails === 0 && total === 33 ? 0 : 1);

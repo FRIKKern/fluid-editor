@@ -68,13 +68,13 @@ traces/       recorded oracle gestures, replayed by Gate C
 
 ```sh
 npm run dev        # the editor on http://127.0.0.1:5178
-npm run check      # 27 plain-Node guards: render, design, items, traces, claims, docs and more
+npm run check      # 28 plain-Node guards: render, design, items, traces, claims, docs and more
 npm run status     # progress per milestone and area
 npm run capture && npm run fixtures   # grow the corpus politely, then extract CSS
 node scripts/box-diff.mjs --surface cdp:<ours> --oracle-frame cdp:<oracle> --oracle-path /how-fluid-engine-works --ours http://127.0.0.1:<port>/page.html   # Gate B, headless Chrome
 node scripts/oracle-record.mjs --page <title> --path <path> --id T0002-… --journey J07 --keys ArrowDown   # H6, on an oracle page that is not the demo
-node scripts/replay.mjs           # Gate C: replay every trace in our editor
-eval "$(npm run -s surfaces)"; npm run review   # gap inventory, pixel diff, Barkpark paper
+FLUID_SURFACE=<ref> node scripts/replay.mjs   # Gate C: replay every trace in our editor
+eval "$(npm run -s surfaces)"; ORACLE_DEMO_WRITES=1 npm run review   # gap inventory, pixel diff, Barkpark paper; demo clicks, only when the lead asks (0006)
 ```
 
 The oracle is a Squarespace trial site, set by `FLUID_ORACLE_SITE` and driven through cmux. A new trial follows [QUALITY.md, "A new trial"](QUALITY.md#a-new-trial). Its page "How Fluid Engine works" is built by `scripts/oracle-build.mjs` ([0004](docs/decisions/0004-oracle-page-and-preview-frame.md)). `app/page.html` is our published version of it.

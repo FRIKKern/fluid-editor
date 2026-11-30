@@ -4,6 +4,10 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { designCss } from '../app/src/render.js';
 import { designOf } from './lib/design-read.mjs';
+import { hslToRgb } from '../app/src/color-math.js';
+
+// A negative hue is the same color as its turn past 0: -90 is 270.
+if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
 if (!F.rules.length) throw new Error('fixtures/design.json is empty');
