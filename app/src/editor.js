@@ -5581,17 +5581,41 @@ function pickCustomColor() {
   onTextInput();
   paintCustomColor();
 }
+// The selection as text offsets in root, and back: a color span moves no letters, so they survive a restored innerHTML.
+function textOffsets(root) {
+  const s0 = win.getSelection();
+  if (!s0.rangeCount || !root.contains(s0.getRangeAt(0).startContainer)) return null;
+  const r = s0.getRangeAt(0), at = (n, o) => { const q = doc.createRange(); q.setStart(root, 0); q.setEnd(n, o); return q.toString().length; };
+  return [at(r.startContainer, r.startOffset), at(r.endContainer, r.endOffset)];
+}
+function selectOffsets(root, [a, b]) {
+  const w = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT), r = doc.createRange();
+  let n, seen = 0, start = false;
+  while ((n = w.nextNode())) {
+    const end = seen + n.length;
+    if (!start && a <= end) { r.setStart(n, a - seen); start = true; }
+    if (start && b <= end) { r.setEnd(n, b - seen); win.getSelection().removeAllRanges(); win.getSelection().addRange(r); return; }
+    seen = end;
+  }
+}
 function dragCustomColor(e, el, read) {
+  // A cancelled drag puts the text and the picker back as they were at the press.
+  const ed = editing, was = ed?.ce.innerHTML, sel = ed && textOffsets(ed.ce), color = customColor && { ...customColor };
+  const cancel = () => {
+    up();
+    if (ed && editing === ed && ed.ce.innerHTML !== was) { ed.ce.innerHTML = was; if (sel) selectOffsets(ed.ce, sel); onTextInput(); }
+    if (customColor && color) { customColor = color; paintCustomColor(); }
+  };
   const move = (ev) => {
     const r = el.getBoundingClientRect();
     read(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height)));
     customColor.hex = hsvToHex(customColor);
     pickCustomColor();
   };
-  const up = () => { for (const t of ['pointerup', 'pointercancel']) document.removeEventListener(t, up); document.removeEventListener('pointermove', move); };
+  const up = () => { document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', cancel); document.removeEventListener('pointermove', move); };
   document.addEventListener('pointermove', move);
   document.addEventListener('pointerup', up);
-  document.addEventListener('pointercancel', up);
+  document.addEventListener('pointercancel', cancel);
   move(e);
 }
 textBar.addEventListener('pointerdown', (e) => {
