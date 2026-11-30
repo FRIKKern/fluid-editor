@@ -3546,6 +3546,8 @@ const shapePop = document.createElement('div');
 shapePop.id = 'shape-pop';
 shapePop.hidden = true;
 document.body.append(shapePop);
+// The popup's role matches what it holds: options sit in a listbox, menu items in a menu, the rest in a named dialog.
+function popRole(role, label) { shapePop.setAttribute('role', role); shapePop.setAttribute('aria-label', label); }
 function closeShapePop() { shapeUi = null; shapePop.hidden = true; blockPanel.querySelector('.bp-anchor')?.removeAttribute('aria-expanded'); blockPanel.querySelector('.st-color.is-open')?.classList.remove('is-open'); }
 const MAP_ORDER = [1, 2, 3, 5, 4, 6]; // Original, Grayscale, Satellite, Dark, Light, Blue
 // An Appear pick plays the effect once on the Quote, in the editor (CAP-T12QUOTEAPPEAR3.json, CAP-T12QUOTEAPPEAR4.json, two
@@ -3642,6 +3644,7 @@ function renderSectionPop() {
   const custom = u.custom && (u.custom.hex === toHex(c.rgb) ? u.custom : { ...u.custom, ...hexToHsv(toHex(c.rgb)), hex: toHex(c.rgb) });
   if (custom) u.custom = custom;
   shapePop.className = 'is-color';
+  popRole('dialog', 'Section color');
   shapePop.innerHTML = shapeColorHtml({ swatches: fmt.TEXT_COLORS.map(([, , rgb]) => toHex(colorParts(rgb).rgb).toUpperCase()), rgb: c.rgb, a: c.a, hsl: hslOf(c.rgb), custom, set: secColorSet(u), opacity: secColorSet(u) });
   shapePop.hidden = false;
   const a = sectionPanel.querySelector(`[data-sp-color="${u.section}"]`)?.getBoundingClientRect(), h = shapePop.offsetHeight;
@@ -3660,6 +3663,7 @@ function renderShapePop() {
   if (kind === 'anchor') {
     const { ox, oy } = designFor(b, bp), btn = blockPanel.querySelector('[data-shape-act="anchor"]')?.getBoundingClientRect();
     shapePop.className = 'is-anchor';
+    popRole('dialog', 'Position');
     if (shapePop.querySelector('.an-anchor-head')) paintAnchorPop(ox, oy); else shapePop.innerHTML = anchorPopHtml(ox, oy);
     shapePop.hidden = false;
     // Its bottom on the button's bottom, 11 right of the panel, 311 left of it unless 11 stay free at the screen's edge (CAP-L6ANCHOR.json).
@@ -3668,20 +3672,25 @@ function renderShapePop() {
   }
   if (kind === 'animopts') {
     const u = shapeUi, one = u.mode === 'row' ? ' animation' : ' animations', a = animRows()[anim.i];
+    popRole('listbox', u.mode === 'sel' ? 'Animation options' : `Copy or paste${one}`);
     if (u.mode === 'sel') { shapePop.innerHTML = animOptionsHtml(u.key, a?.[u.key]); shapePop.style.cssText = `left:${u.rect.left - 9}px;top:${u.rect.top}px`; }
     else { shapePop.innerHTML = `<button type="button" role="option" data-an-clip="copy">Copy${one}</button><button type="button" role="option" data-an-clip="paste"${animClip ? '' : ' disabled'}>Paste${one}</button>`; shapePop.style.cssText = `left:${u.rect.left - 54}px;top:${u.rect.top - 6}px`; }
   } else if (kind === 'editmenu') {
     // Edit (IMAGEEDITOR.json). The two AI rows need an AI service behind them: not built.
     const icon = (d) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">${d}</svg>`, ai = '<em>AI</em>';
+    popRole('menu', 'Edit');
     shapePop.innerHTML = `<button type="button" role="menuitem" disabled data-unbuilt title="Needs an AI service">${icon('<path d="M4 20l1-4L16 5l3 3L8 19z"/>')}Edit with AI ${ai}</button><button type="button" role="menuitem" disabled data-unbuilt title="Needs an AI service">${icon('<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3"/>')}Reshoot ${ai}</button><button type="button" role="menuitem" data-image-edit>${icon('<rect x="4" y="5" width="16" height="14"/><path d="M4 16l5-5 4 4 3-3 4 4"/>')}Edit image</button>`;
     shapePop.style.cssText = `left:${shapeUi.rect.left - 315.5}px;top:${shapeUi.rect.top + 40}px`;
   } else if (kind === 'fxmenu') {
     // Interaction (IMAGEEFFECT.json): a list over its row, the current one on the row with a check.
-    shapePop.innerHTML = EFFECTS[b.effect.kind].groups.flatMap(([, rows]) => rows).find((r) => r[2] === shapeUi.key)[3].map((o) => `<button type="button" role="option" class="${o === b.effect[shapeUi.key] ? 'is-cur' : ''}" data-fx-opt="${o}">${o}${o === b.effect[shapeUi.key] ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 12l4 4 8-9"/></svg>' : ''}</button>`).join('');
+    const row = EFFECTS[b.effect.kind].groups.flatMap(([, rows]) => rows).find((r) => r[2] === shapeUi.key);
+    popRole('listbox', row[1]);
+    shapePop.innerHTML = row[3].map((o) => `<button type="button" role="option" class="${o === b.effect[shapeUi.key] ? 'is-cur' : ''}" data-fx-opt="${o}">${o}${o === b.effect[shapeUi.key] ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 12l4 4 8-9"/></svg>' : ''}</button>`).join('');
     shapePop.style.cssText = `left:${P.left + 11}px;top:${shapeUi.rect.top - 5}px`;
   } else if (kind === 'appear') {
     // What a pick does on the page is not read: it is kept on the block.
     const cur = b.appear || APPEAR[0];
+    popRole('listbox', 'Appear');
     shapePop.innerHTML = APPEAR.map((o) => `<button type="button" role="option" class="${o === cur ? 'is-cur' : ''}" aria-selected="${o === cur}" data-appear-opt="${o}">${o}</button>`).join('');
     // Low in the window, the list moves up and its foot sits 11 above the window's (CAP-T12APPEARLOW.json: 700 tall, row at 623).
     const top = Math.max(8, Math.min(shapeUi.rect.top - 25, innerHeight - 11 - (APPEAR.length * 45 + 11))); // rows 45, padding 5 and 6
@@ -3691,29 +3700,35 @@ function renderShapePop() {
     const video = shapeUi.key === 'vblend', blend = video || shapeUi.key === 'blend', list = blend ? BLEND_MODES : ['Light Overlay', 'Dark Overlay'];
     const on = video ? blockPanel.querySelector('[data-image-sel="vblend"]')?.dataset.cur || 'normal' : b.overlayBlend || 'normal';
     const cur = blend ? BLEND_MODES.find((m) => blendValue(m) === on) : b.lightboxTheme === 'light' ? 'Light Overlay' : 'Dark Overlay';
+    popRole('listbox', blend ? 'Blend Mode' : 'Lightbox Theme');
     shapePop.innerHTML = list.map((o) => `<button type="button" role="option" class="${o === cur ? 'is-cur' : ''}" data-image-opt="${o}">${o}</button>`).join('');
     shapePop.style.cssText = `left:${shapeUi.rect.left - 9}px;top:${shapeUi.rect.top}px;max-height:${video ? Math.min(220, innerHeight - shapeUi.rect.top - 8) : innerHeight - shapeUi.rect.top - 8}px;overflow:auto`;
   } else if (kind === 'ffmenu') {
     // An option's menu (followUp.menu): its right edge 4 left of the button, 40 below the button's top.
-    shapePop.innerHTML = `${ffView.startsWith('ff-fu:') ? '' : '<button type="button" data-ff-pop="follow">Add follow-up question</button>'}<button type="button" class="is-red" data-ff-pop="delete">Delete Option</button>`;
+    popRole('menu', 'Option');
+    shapePop.innerHTML = `${ffView.startsWith('ff-fu:') ? '' : '<button type="button" role="menuitem" data-ff-pop="follow">Add follow-up question</button>'}<button type="button" role="menuitem" class="is-red" data-ff-pop="delete">Delete Option</button>`;
     shapePop.style.cssText = `right:${innerWidth - shapeUi.rect.left + 4}px;top:${shapeUi.rect.top + 40}px`;
   } else if (kind === 'accmenu') {
     const key = shapeUi.key, list = key === 'icon' ? [['plus', 'Plus'], ['arrow', 'Arrow']] : key === 'scrollStyle' ? [['heading', 'Heading'], ['paragraph', 'Paragraph']] : Object.entries(ACCORDION_STYLES).filter(([k]) => key === 'titleStyle' || k[0] === 'p');
     const cur = key === 'icon' ? b.icon || 'plus' : b[key] || { titleStyle: 'h4', scrollStyle: 'heading' }[key] || 'p2', at = list.findIndex(([k]) => k === cur);
     const icon = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">${d}</svg>`;
     const glyph = { plus: '<path d="M4 12h16M12 4v16"/>', arrow: '<path d="M6 9l6 6 6-6"/>' };
+    popRole('listbox', { icon: 'Icon', scrollStyle: 'Scroll style', titleStyle: 'Title style' }[key] || 'Text style');
     shapePop.innerHTML = list.map(([k, l]) => `<button type="button" role="option" class="${k === cur ? 'is-cur' : ''}" data-acc-opt="${k}" aria-selected="${k === cur}">${key === 'icon' ? `<i>${icon(glyph[k])}</i>` : ''}<span>${l}</span>${k === cur ? icon('<path d="M5 12l5 5 9-10"/>') : ''}</button>`).join('');
     shapePop.style.cssText = `left:${shapeUi.rect.left}px;top:${Math.max(60, shapeUi.rect.top - at * 45)}px`;
   } else if (kind === 'more') {
+    popRole('listbox', 'Transforms');
     shapePop.innerHTML = `<button type="button" role="option" data-more="copy">Copy transforms</button><button type="button" role="option" data-more="paste"${transformClip ? '' : ' disabled'}>Paste transforms</button>`;
     const r = blockPanel.querySelector('.bp-more').getBoundingClientRect();
     shapePop.style.cssText = `left:${r.left - 54}px;top:${r.top - 6}px`;
   } else if (kind === 'mapstyle') {
     // The chosen row sits over the picker (T11.json): rows of 88 and 6px above the first.
     const cur = mapOf(b).style, at = [...MAP_ORDER].indexOf(cur), r = blockPanel.querySelector('.bp-map-style').getBoundingClientRect();
+    popRole('listbox', 'Map style');
     shapePop.innerHTML = mapStylesHtml(cur);
     shapePop.style.cssText = `left:${r.left}px;top:${Math.max(60, r.top - at * 88 - 6)}px`;
   } else if (kind === 'style') {
+    popRole('dialog', 'Shape style');
     shapePop.innerHTML = shapePickerHtml(b.shape);
     const top = Math.max(60, P.top - 85);
     shapePop.style.cssText = `left:${P.left + 22}px;top:${top}px;max-height:${innerHeight - top - 8}px`;
@@ -3721,6 +3736,7 @@ function renderShapePop() {
     const c = colorParts(shapeColorOf(b, kind));
     const custom = shapeUi.custom && (shapeUi.custom.hex === toHex(c.rgb) ? shapeUi.custom : { ...shapeUi.custom, ...hexToHsv(toHex(c.rgb)), hex: toHex(c.rgb) });
     if (custom) shapeUi.custom = custom;
+    popRole('dialog', { bgColor: 'Background color', strokeColor: 'Stroke color', overlay: 'Overlay color', lightboxBg: 'Lightbox background color' }[kind] || 'Color');
     const video = b.type === 'video' && (kind === 'bgColor' || kind === 'strokeColor'), unset = video && designFor(b, bp)[kind] === '';
     shapePop.innerHTML = shapeColorHtml({ swatches: fmt.TEXT_COLORS.map(([, , rgb]) => toHex(colorParts(rgb).rgb).toUpperCase()), rgb: c.rgb, a: c.a, hsl: hslOf(c.rgb), custom, unset, tabs: video && kind === 'bgColor', set: video ? !unset : kind === 'overlay' ? !!b.overlayColor : kind === 'color' ? phoneSet(b, 'color', b.color) : kind === 'lightboxBg' ? !!b.lightboxBg : kind === 'bgColor' ? !!designFor(b, bp).bgColor : b.type === 'shape' ? strokeColorSet(b) : true, opacity: video ? kind === 'bgColor' : !(kind === 'strokeColor' && b.type === 'shape') || strokeColorSet(b) });
     const anchor = blockPanel.querySelector(`[data-shape-act="${kind}"]`)?.getBoundingClientRect();
