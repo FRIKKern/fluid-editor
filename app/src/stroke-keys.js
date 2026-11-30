@@ -11,15 +11,21 @@
 // go round all four, and an arrow onto the custom one shows its range with the size it left (setDesign in editor.js). The
 // oracle keeps that size checked while the custom choice has the focus; ours checks the custom choice (not matched here).
 // Not read: undo steps per arrow, a modifier with an arrow, other block kinds (every panel that draws thickness() gets this).
+// The Padding choices (S, M, L and the custom one, under a background or a stroke) are one Tab stop too (CAP-T12PADKEYS.json, K1 to
+// K4), but only ArrowLeft and ArrowRight move them, round all four; ArrowDown and ArrowUp do nothing (they still stop here, so the
+// block does not move). An arrow onto the custom one picks it, with the size it left (setDesign in editor.js).
+// Not read: undo steps per arrow, a modifier with an arrow, other block kinds (every panel that draws padRows gets this).
 export const STROKE = '[role=radio][data-dset="stroke"]';
 export const THICKNESS = '[data-rove="thickness"] > [role=radio]';
+export const PADDING = '[data-rove="pad"] > [role=radio]';
 export function strokeArrows(panel) {
   panel.addEventListener('keydown', (e) => {
-    const sel = [STROKE, THICKNESS].find((s) => e.target.closest?.(s));
+    const sel = [STROKE, THICKNESS, PADDING].find((s) => e.target.closest?.(s));
     const t = sel && e.target.closest(sel);
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!t || !step || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
     e.preventDefault(); e.stopPropagation();
+    if (sel === PADDING && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) return;
     const group = [...t.parentElement.querySelectorAll(sel)];
     const to = group[(group.indexOf(t) + step + group.length) % group.length];
     const k = [...panel.querySelectorAll(sel)].indexOf(to);

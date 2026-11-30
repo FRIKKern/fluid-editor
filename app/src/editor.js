@@ -2810,7 +2810,8 @@ function setDesign(k, v) {
     const cur = designFor(b, bp);
     // Add fill after a Reset on a video shows what Reset left: no fill, a black stroke (CAP-T7COLOR.json, CAP-T7COLOR4.json).
     if (k === 'background' && v && b.type === 'video') { if (cur.bgColor === '') d.bgClear = 1; if (cur.strokeColor === '') d.strokeColor = 'rgb(0, 0, 0)'; }
-    if (k === 'pad' && v === 'custom') { d.padY = cur.padY ?? PAD_PCT[cur.pad] ?? 6; d.padX = cur.padX ?? PAD_PCT[cur.pad] ?? 6; }
+    // From S, M or L that size's own, not an older custom value (CAP-T12PADKEYS.json: S then custom shows 3% after an earlier 12%).
+    if (k === 'pad' && v === 'custom') { const left = cur.pad === 'custom' ? null : PAD_PCT[cur.pad || 'M']; d.padY = left ?? cur.padY ?? 6; d.padX = left ?? cur.padX ?? 6; }
     // From S, M or L that size's own, not an older custom value (CAP-T12THICKKEYS.json: S then custom shows 2 after an earlier custom at 15).
     if (k === 'strokeSize' && v === 'custom') { const def = b.type === 'shape' ? 'M' : 'S', left = cur.strokeSize === 'custom' ? null : cur.strokeSize || def; d.strokePx = left ? STROKE_PX[left] : cur.strokePx ?? STROKE_PX[def]; }
     if (Object.keys(d).length) b[bag] = d; else delete b[bag];

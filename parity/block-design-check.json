@@ -1,6 +1,6 @@
 {
-  "pass": 294,
-  "total": 294,
+  "pass": 297,
+  "total": 297,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -1176,6 +1176,18 @@
     },
     {
       "what": "Blend side Text: ArrowLeft on the open list's box closes it, the focus on the toggle",
+      "ok": true
+    },
+    {
+      "what": "Padding Text, stroke: one Tab stop, on the picked choice",
+      "ok": true
+    },
+    {
+      "what": "Padding Text, stroke: ArrowLeft and ArrowRight go round S, M, L and custom, Up and Down do nothing, Tab leaves",
+      "ok": true
+    },
+    {
+      "what": "Padding Text, background: one Tab stop, the arrows pick, Tab leaves",
       "ok": true
     }
   ]
