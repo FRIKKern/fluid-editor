@@ -9,9 +9,9 @@
 // R2; R1 read alike): a run of keys a set time apart, each with its own key and modifiers. Jk: from 0 as added, Right then
 // Left 300 ms apart, one plan in its session, so the section is built by the two adds alone and Cmd+Z reaches only them:
 // the first Cmd+Z shows no change and turns Redo on, Undo staying on (one step that ends on 0), the second takes back the
-// Text block's add; Lk: 90, then the same (one step that ends on 90: the first Cmd+Z shows no change and turns Redo on); Mk: 90, Right, then Cmd+Z, Cmd+Shift+Z and Right 300 ms apart, the range keeping the
-// focus; Nk: 90, then Right, Cmd+Z, Cmd+Shift+Z and Right 200 ms apart. In Mk and Nk the last key is a step of its own:
-// Cmd+Z gives 120, then 90.
+// Text block's add; Lk: 90, then the same (one step that ends on 90: the first Cmd+Z shows no change and turns Redo on);
+// Mk: 90, Right, then Cmd+Z, Cmd+Shift+Z and Right 300 ms apart, the range keeping the focus; Nk: 90, then Right, Cmd+Z,
+// Cmd+Shift+Z and Right 200 ms apart. In Mk and Nk the last key is a step of its own: Cmd+Z gives 120, then 90.
 import { readFileSync } from 'node:fs';
 
 const OK = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12WAVEKEYS.json', import.meta.url))).runs.R2;
