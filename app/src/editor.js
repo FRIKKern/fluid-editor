@@ -6459,9 +6459,10 @@ sectionPanel.addEventListener('change', async (e) => {
   const input = e.target.closest('input[data-art-image]');
   if (!input?.files[0] || !S(secSid())?.bgArt) return;
   const s = S(secSid()), before = JSON.stringify(model);
-  const src = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(input.files[0]); });
-  if (!src) return;
-  s.bgArt = { ...s.bgArt, set: { ...s.bgArt.set, custom: src } };
+  if (input.files[0].size > 20 * 1024 * 1024) { note('That picture is over 20 MB'); updateUi(); return; }
+  const pic = await readPicture(input.files[0]).catch(() => null);
+  if (!pic) { note('That file is not a picture'); updateUi(); return; }
+  s.bgArt = { ...s.bgArt, set: { ...s.bgArt.set, custom: pic.src } };
   commit(before, 'Art image set');
   renderPanel(); if (editSid) renderSectionPanel();
 });
@@ -6514,6 +6515,7 @@ for (const host of [panel, sectionPanel]) {
       return;
     }
     if (fb && fb.files[0] && secSid()) {
+      if (fb.files[0].size > 20 * 1024 * 1024) { note('That picture is over 20 MB'); updateUi(); return; }
       const pic = await readPicture(fb.files[0]).catch(() => null);
       if (!pic) { note('That file is not a picture'); updateUi(); return; }
       const before = JSON.stringify(model), s = S(secSid());
