@@ -1,7 +1,7 @@
 {
  "check": "a new Scrolling block's Design rows and their undo",
- "pass": 1857,
- "total": 1857,
+ "pass": 1861,
+ "total": 1861,
  "results": [
   {
    "what": "Wave Intensity 150: area",
@@ -7161,6 +7161,22 @@
   },
   {
    "what": "Jump WQ: open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump XA: open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>place 3 10/14/12/22>open",
+   "ok": true
+  },
+  {
+   "what": "Jump XA: open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>place 3 10/14/12/22>open>90",
+   "ok": true
+  },
+  {
+   "what": "Jump XA: open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>place 3 10/14/12/22>open>90>go",
+   "ok": true
+  },
+  {
+   "what": "Jump XA: open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>place 3 10/14/12/22>open>90>go>Z",
    "ok": true
   },
   {
