@@ -86,6 +86,10 @@
 // XD, XE and XF (CAP-T12TWINEDGE.json, R2; R1 read alike): the first Text block a twin on the top row ending at the old foot
 // (XD 1/2/9/10), or ending there from lower down (XE 5/2/9/10), or a twin ending above it (XF 1/2/7/10), the second on its
 // end (9/2/11/10; XF 7/2/9/10): 90 leaves both, as the foot's fall would take the second into the first.
+// XH, XK, XI and XJ (CAP-T12HANDPASS.json, R2; R1 read alike): two blocks that stay, 2/2/4/6 and 4/6/6/10 (XK added the
+// other way round), the follower at 6/2/8/10 (XI 7/2/8/10): the foot's 4 would take it into 2/2/4/6, so 90 takes it up by 2
+// (XI 3), to 4/2/6/10 (XI 4/2/5/10), right over 4/6/6/10: the smaller move is not worked out again. XJ: followers at 7/2/9/10
+// (over a one-row block at 5/2/6/10) and 6/14/8/22 (under one at 2/14/4/22) both go up by 2, to 5/2/7/10 and 4/14/6/22.
 // Y plans (CAP-T12PHONESHARE.json, R2; R1 read alike), in the phone view, built there: two Text blocks under the Scrolling
 // block, the first one row up (Y1, Y3, Y4: 2/2/4/10) or on the top row made 1/2/3/6 with the second at 5/6/7/10 (Y2). When
 // the fall takes the first onto the foot, the second goes up by its move, not by the foot's: Y1 and Y2 150 then 0, Y3 90,
@@ -104,6 +108,7 @@ const HANDLOW = runs('CAP-T12HANDLOW');
 const SPREAD = runs('CAP-T12HANDSPREAD');
 const EDGE = runs('CAP-T12HANDEDGE');
 const TWINEDGE = runs('CAP-T12TWINEDGE');
+const PASS = runs('CAP-T12HANDPASS');
 const FOOT = runs('CAP-T12HANDFOOT');
 // CAP-T12HANDUNDO's R2, with R3's Bb and Bd under R2's names.
 const UNDO = (() => { const r = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12HANDUNDO.json', import.meta.url))).runs; return { reads: { ...r.R2.reads, ...Object.fromEntries(Object.entries(r.R3.reads).filter(([k]) => /^R3 B[bd] /.test(k)).map(([k, v]) => [k.replace(/^R3 /, 'R2 '), v])) } }; })();
@@ -203,6 +208,11 @@ const PLANS = {
   XD: { pre: 'open>180>go>place 0 1/2/9/26>place 1 1/2/9/10>place 2 9/2/11/10>', wave: 180, steps: [90], z: 1, src: TWINEDGE, win: 1100 },
   XE: { pre: 'open>180>go>place 0 1/2/9/26>place 1 5/2/9/10>place 2 9/2/11/10>', wave: 180, steps: [90], z: 1, src: TWINEDGE, win: 1100 },
   XF: { pre: 'open>180>go>place 0 1/2/9/26>place 1 1/2/7/10>place 2 7/2/9/10>', wave: 180, steps: [90], z: 1, src: TWINEDGE, win: 1100 },
+  // XH, XK, XI, XJ (CAP-T12HANDPASS.json): a move held by one block that stays takes a follower into another; not worked out again.
+  XH: { pre: 'open>180>go>place 0 1/2/9/26>place 1 4/6/6/10>place 2 2/2/4/6>place 3 6/2/8/10>', wave: 180, steps: [90], z: 1, src: PASS, win: 1100 },
+  XK: { pre: 'open>180>go>place 0 1/2/9/26>place 1 2/2/4/6>place 2 4/6/6/10>place 3 6/2/8/10>', wave: 180, steps: [90], z: 1, src: PASS, win: 1100 },
+  XI: { pre: 'open>180>go>place 0 1/2/9/26>place 1 4/6/6/10>place 2 2/2/4/6>place 3 7/2/8/10>', wave: 180, steps: [90], z: 1, src: PASS, win: 1100 },
+  XJ: { pre: 'open>180>go>place 0 1/2/9/26>place 1 7/2/9/10>place 2 5/2/6/10>place 3 6/14/8/22>place 4 2/14/4/22>', wave: 180, steps: [90], z: 1, src: PASS, win: 1100 },
   // Y plans, in the phone view (CAP-T12PHONESHARE.json, R2; R1 read alike): the blocks under one that lands on the foot go up
   // by its move, as on the desktop.
   Y1: { pre: 'mobile>arr ArrowUp>', wave: 0, steps: [150, 0], z: 2, src: SHARE, phone: true },
