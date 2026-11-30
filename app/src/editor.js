@@ -7627,11 +7627,17 @@ function saveSection(sid) {
   note(writeSaved([...savedSections(), { id: newId(), name, section: JSON.parse(JSON.stringify(s)) }]) ? `Saved section: ${name}` : 'This browser has no room to save the section');
   updateUi();
 }
-function renderAddSection() {
+// The redraw replaces the pressed control, so focus goes back to its new copy (else to Close):
+// with focus on the body, the panel's own keydown never sees Escape.
+function renderAddSection(pressed) {
   const nav = addSectionPanel.querySelector('.as-nav');
   const top = nav ? nav.scrollTop : 0;
+  const had = addSectionPanel.contains(document.activeElement) ? document.activeElement : pressed;
+  const key = had?.dataset.asCat != null ? `[data-as-cat="${CSS.escape(had.dataset.asCat)}"]`
+    : had?.dataset.asView != null ? `[data-as-view="${CSS.escape(had.dataset.asView)}"]` : null;
   addSectionPanel.innerHTML = addSectionPanelHtml(addSectionCat, savedSections(), addSectionSize);
   addSectionPanel.querySelector('.as-nav').scrollTop = top;
+  if (had) (addSectionPanel.querySelector(key) || addSectionPanel.querySelector('.as-close')).focus({ preventScroll: true });
 }
 function openAddSection(sid, below) {
   closeFloating(); closeSectionPanel();
@@ -7650,9 +7656,9 @@ addSectionPanel.addEventListener('click', (e) => {
   if (!a) return;
   e.preventDefault();
   if (a.dataset.as === 'close') { closeAddSection(); return; }
-  if (a.dataset.asView) { addSectionSize = a.dataset.asView; renderAddSection(); return; }
-  if (a.dataset.asCat) { addSectionCat = a.dataset.asCat; renderAddSection(); return; }
-  if (a.dataset.asUnsave) { writeSaved(savedSections().filter((x) => x.id !== a.dataset.asUnsave)); renderAddSection(); return; }
+  if (a.dataset.asView) { addSectionSize = a.dataset.asView; renderAddSection(a); return; }
+  if (a.dataset.asCat) { addSectionCat = a.dataset.asCat; renderAddSection(a); return; }
+  if (a.dataset.asUnsave) { writeSaved(savedSections().filter((x) => x.id !== a.dataset.asUnsave)); renderAddSection(a); return; }
   const insert = (s, label) => {
     const before = JSON.stringify(model);
     const i = model.sections.findIndex((x) => x.id === addSectionAt.sid);
