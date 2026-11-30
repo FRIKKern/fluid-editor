@@ -2492,8 +2492,7 @@ blockPanel.addEventListener('pointerdown', (e) => {
   };
   // Let go: the focus goes to the input, the caret at its end, and the bar goes.
   const up = () => {
-    removeEventListener('pointermove', move);
-    removeEventListener('pointerup', up);
+    for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) removeEventListener(t, f);
     if (!moved) return;
     box.classList.remove('is-scrub');
     if (corner) { commit(before, 'Corner'); renderBlockPanel(); caretAtEnd(blockPanel.querySelector('[data-shape="radius"]')); return; }
@@ -2503,8 +2502,9 @@ blockPanel.addEventListener('pointerdown', (e) => {
     renderBlockPanel();
     caretAtEnd(blockPanel.querySelector(`input[data-afield="${key}"]`));
   };
-  addEventListener('pointermove', move);
-  addEventListener('pointerup', up);
+  // The field holds the pointer: a let-go over the canvas iframe would otherwise never end the drag. A cancel ends it too.
+  try { hit.setPointerCapture(e.pointerId); } catch {}
+  for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) addEventListener(t, f);
 });
 blockPanel.addEventListener('mouseover', (e) => {
   const st = e.target.closest?.('.an-stage');
@@ -2597,9 +2597,8 @@ blockPanel.addEventListener('pointerdown', (e) => {
     blockPanel.style.top = `${Math.max(22, Math.min(ev.clientY - dy, innerHeight + 22 - r.height)) - st.top}px`;
     panelMoved = designOpen;
   };
-  const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
-  window.addEventListener('pointermove', move);
-  window.addEventListener('pointerup', up);
+  const up = () => { for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) window.removeEventListener(t, f); };
+  for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) window.addEventListener(t, f);
 });
 
 // The Stack's Design panel (S3.json panel), one undo step each. Direction and Position belong to
@@ -3776,8 +3775,7 @@ shapePop.addEventListener('pointerdown', (e) => {
     renderSectionDom(sel.sid);
   };
   const up = () => {
-    removeEventListener('pointermove', move);
-    removeEventListener('pointerup', up);
+    for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) removeEventListener(t, f);
     if (!moved) return;
     if (bag === 'design' && b.design[k] === DESIGN_DEFAULTS[k]) { delete b.design[k]; if (!Object.keys(b.design).length) delete b.design; }
     commit(before, `Anchor ${k}`);
