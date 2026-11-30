@@ -28,7 +28,7 @@ export function fontRowsHtml(styles, key, query = '') {
 }
 
 export function fontListHtml(styles, key, query = '') {
-  return `<div class="ss-fl-top"><label class="ss-fl-search"><input type="text" aria-label="Search all fonts" placeholder="Search all fonts" value="${query.replace(/"/g, '&quot;')}"><button type="button" class="ss-fl-i" aria-label="Filter by language or script" data-unbuilt>${GLOBE}</button></label><button type="button" class="ss-fl-i ss-fl-up" aria-label="Upload and manage custom fonts" data-unbuilt>${UPLOAD}</button></div>
+  return `<div class="ss-fl-top"><label class="ss-fl-search"><input type="text" aria-label="Search all fonts" placeholder="Search all fonts" value="${query.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}"><button type="button" class="ss-fl-i" aria-label="Filter by language or script" data-unbuilt>${GLOBE}</button></label><button type="button" class="ss-fl-i ss-fl-up" aria-label="Upload and manage custom fonts" data-unbuilt>${UPLOAD}</button></div>
   <div class="ss-fl-scroll">${fontRowsHtml(styles, key, query)}</div>`;
 }
 // A name's own font, for its row only: just the letters it needs, when its row comes into view.
