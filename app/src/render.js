@@ -979,7 +979,12 @@ export const MENU_SCRIPT = `(() => {
 
 // The player's own buttons, on a published page and in preview. In edit mode a click there selects, and
 // `live` says no. The published page gets this function's own text.
-export function bindVideoPlayer(document, live = () => true) {
+export function bindVideoPlayer(document, live = () => true, calm = false) {
+  // The published page and the export pass calm: a visitor who asked for less motion gets no autoplay, on a block
+  // video or a section background; a block video's Play button still starts it. Inferred, not read on the oracle.
+  if (calm && document.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    for (const v of document.querySelectorAll('video[autoplay]')) { v.removeAttribute('autoplay'); v.autoplay = false; v.pause(); }
+  }
   const vpOf = (e) => e.target.closest('.native-video-player');
   // vpClose(keep) closes every menu but the one inside the player keep.
   const vpClose = (keep) => { for (const m of document.querySelectorAll('.vp-menu')) { if (m.closest('.native-video-player') === keep) continue; m.hidden = true; m.querySelector('.vp-home').hidden = false; m.querySelector('.vp-speeds').hidden = true; m.closest('.native-video-player').querySelector('[data-vp="settings"]').setAttribute('aria-expanded', 'false'); } };
@@ -1042,7 +1047,7 @@ export function bindVideoPlayer(document, live = () => true) {
   document.addEventListener('timeupdate', seekText, true);
   document.addEventListener('loadedmetadata', seekText, true);
 }
-export const VIDEO_SCRIPT = `(${bindVideoPlayer})(document);`;
+export const VIDEO_SCRIPT = `(${bindVideoPlayer})(document, undefined, true);`;
 
 // The path of a rectangle with corners, as read (CAP-T6CORNERS.json). W and H are the box in whole px, w the
 // stroke, radii top left, top right, bottom right, bottom left. Radii that don't fit shrink together as
