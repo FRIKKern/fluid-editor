@@ -2751,6 +2751,8 @@ function setDesign(k, v) {
 blockPanel.addEventListener('keydown', (e) => {
   const t = e.target.closest('[data-blend-toggle]');
   if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); blendOpen = !blendOpen; renderBlockPanel(); }
+  // Enter that opens the list puts the focus on the list's box, as the oracle's does (CAP-T12BLENDENTER.json; Space not read).
+  if (t && e.key === 'Enter' && blendOpen) blockPanel.querySelector('.bp-blend-doc')?.focus({ preventScroll: true });
 });
 
 // Image Fit, Fill and Shape (parity/findings/IMAGEMODES.json), one undo step each.
