@@ -354,8 +354,9 @@ function chartHtml(b) {
   }
   // Flipped, the legend names the rows in their colours, and a one-series chart has none (CAP-T12CHARTSERIES.json, CAP-T12CHARTLEGEND2.json:
   // two and three series, the switch on; CAP-T12CHARTASK.json, CAP-T12CHARTLOOK.json: one series).
-  const keys = c.flip ? c.data.slice(1).map((r) => r[0] || '') : Array.from({ length: ns }, (_, k) => c.data[0][k + 1] || '');
-  const legend = c.legend && (!c.flip || ns > 1) ? `<div class="chart-block-legend"><figcaption class="legend-content"><ul class="${c.type === 'Line Chart' ? 'line' : 'bar'}-legend">${keys.map((t, k) => `<li><span style="background-color:${pal[k % pal.length]}"></span>${escapeHtml(t)}</li>`).join('')}</ul></figcaption></div>` : '';
+  // A Pie's slices are its rows, so its legend names the rows whatever Flip is set to (inferred: one item per slice in its colour).
+  const pie = c.type === 'Pie Chart', keys = c.flip || pie ? c.data.slice(1).map((r) => r[0] || '') : Array.from({ length: ns }, (_, k) => c.data[0][k + 1] || '');
+  const legend = c.legend && (pie || !c.flip || ns > 1) ? `<div class="chart-block-legend"><figcaption class="legend-content"><ul class="${c.type === 'Line Chart' ? 'line' : 'bar'}-legend">${keys.map((t, k) => `<li><span style="background-color:${pal[k % pal.length]}"></span>${escapeHtml(t)}</li>`).join('')}</ul></figcaption></div>` : '';
   return `${c.title ? `<h2 class="fe-chart-title">${escapeHtml(c.title)}</h2>` : ''}<div class="fe-chart"><div class="fe-chart-plot">${isBar ? lines : ''}<svg viewBox="0 0 459 229" aria-hidden="true">${axis}${marks}</svg></div></div>${legend}${c.caption ? `<div class="chart-block-caption"><figcaption>${escapeHtml(c.caption)}</figcaption></div>` : ''}`;
 }
 export const QUOTE_TEXT = { quote: 'Whatever it is, the way you tell your story online can make all the difference.', source: 'Quote Source' };
