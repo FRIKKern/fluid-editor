@@ -3,7 +3,7 @@
 // Runs in the browser and in Node.
 import { siteStylesHead } from './site-style-packs.js';
 import { shapeById } from './shapes.js';
-import { markdownHtml, markdownParts } from './markdown.js';
+import { markdownHtml, markdownParts, safeUrl } from './markdown.js';
 import { formFieldHtml, formLightboxHtml, formPostHtml, formSubmitJs, formView, phoneAlign, phoneStyle } from './form-fields.js';
 import { imageShapeById } from './image-shapes.js';
 import { effectData, IMAGE_EFFECT_SCRIPT } from './image-effects.js';
@@ -223,7 +223,9 @@ const GLYPHS = {
 };
 const NAMED = { instagram: 'Instagram', facebook: 'Facebook', twitter: 'Twitter', youtube: 'YouTube' };
 // What the list shows for a link: a site we know gets its icon and only the path as its name.
+// A scheme safeUrl refuses, such as javascript: or data:, is no link (URL not found).
 export function socialKind(url) {
+  if (!safeUrl(url)) return null;
   let u = null;
   try { u = new URL(url); } catch { return null; }
   const net = /^https?:$/.test(u.protocol) ? Object.keys(NAMED).find((n) => u.hostname.replace(/^www\./, '') === `${n}.com`) : null;
