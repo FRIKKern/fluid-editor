@@ -25,7 +25,7 @@ These checks run beside the gates:
 | `npm run chrome-check` | The oracle's block toolbar and selection rings for 5 selected blocks (`parity/findings/TOOLBARGEO.json`) against ours on the same blocks; Move Forward and Backward with real presses (`CAP-U4ZPRESS.json`, `CAP-U4ZSTACK.json`, `CAP-U4ZPIN.json`) | Toolbar, button and separator boxes within 1px, same labels, same ring colors |
 | `node scripts/check-findings.mjs` (in `npm run check`) | `app`, `scripts` and `parity` for conflict markers, every finding for bad JSON and SVG path strings, and `UNREAD.json`'s counts against its rows | None of them |
 | `node scripts/check-chrome.mjs` (in `npm run check`) | The section buttons we draw when hovering, on phones and with a block selected | The list the oracle shows in each view |
-| `node scripts/check-markdown.mjs` (in `npm run check`) | Our Markdown parser against the oracle's HTML for 19 samples (`parity/findings/CAP-T10MD.json`), 25 more (`CAP-T10MD9.json`) and 4 on an empty block and rules (`CAP-93MDEMBED.json`), and 38 unsafe inputs | Equal HTML, no script, handler or script link left |
+| `node scripts/check-markdown.mjs` (in `npm run check`) | Our Markdown parser against the oracle's HTML for 19 samples (`parity/findings/CAP-T10MD.json`), 25 more (`CAP-T10MD9.json`) and 4 on an empty block and rules (`CAP-93MDEMBED.json`), 38 unsafe inputs, and a four-tick fence holding a three-tick line and a definition-shaped line | Equal HTML, no script, handler or script link left, both lines kept as code |
 | `node scripts/check-design.mjs` (in `npm run check`) | The 111 block design rules of the corpus (`fixtures/design.json`) against our render of the same values | Equal after collapsing white space |
 | `npm run design-edit-check` | The styles 10 Edit > Design values gave on the oracle (`parity/findings/DESIGN.json`) against the same values set in our editor | Equal computed opacity, transform, backdrop filter and background |
 | `npm run image-check` | Where the picture sits for Fit, Fill and Shape on the oracle (`parity/findings/IMAGEMODES.json`) against the same buttons in our editor | Picture box within 1px of the measured rule, block size unchanged, one undo step |
@@ -50,7 +50,7 @@ These checks run beside the gates:
 | `npm run standin-check` | Quote, Chart, SoundCloud, Flickr and Instagram: boxes inside, the least rows at each width, rows after widening, against `parity/findings/STANDINS.json` | Boxes within 1.5px, same rows, every row in `parity/standin-check.json` |
 | `npm run dialog-check` | The nine older dialogs (Instagram, Flickr, Tag Cloud, Chart, Calendar, Page Link, RSS, SoundCloud, Bandsintown) from Edit on a new block: the box by the block's edge, title, tabs and every read row's box; Escape and a press on the block leave it open, a press beside closes it and lets the block go; Aspect Ratio, Crop Images, Show Title, Open Links in New Window, Tags and Chart's rows with one undo step each, the 14 palettes' colours, the first control's focus ring, against `CAP-DIALOGS.json`, `CAP-T12D*.json` and `CAP-ROWS*.json` | Boxes within 1px, words within 1.5px, same rows, every row in `parity/dialog-check.json` |
 | `npm run tiles-check` | What the plain stand-in tiles draw inside: each run of the oracle's press reads played again on the tile's panel (switches and buttons pressed, menus picked by value), then the leaf boxes of the drawn parts after each press (words by their centres; a word's width and the description's height, which follow the font, left out), against `parity/findings/CAP-T12PRESS-*.json`, and a second run's boxes for Menu and Archive (`CAP-ROWSMENU.json`, `CAP-ROWSARCHIVE.json`) | Boxes within 1.5px, every row in `parity/tiles-check.json` |
-| `npm run menu-check` | The block menu on each of the 37 tiles, alone in a section: Copy Properties and Paste Properties or not, the menu's height, a grey Arrange; with a second block Arrange opens, and on the top block Move forward and Move to front are grey, against `CAP-MENUS.json` | Same rows and greys on every tile, height within 1px, every row in `parity/menu-check.json` |
+| `npm run menu-check` | The block menu on each of the 37 tiles, alone in a section: Copy Properties and Paste Properties or not, the menu's height, a grey Arrange; with a second block Arrange opens, on the top block Move forward and Move to front are grey, and on the bottom block (inferred) Move backward and Move to back, against `CAP-MENUS.json` | Same rows and greys on every tile, height within 1px, every row in `parity/menu-check.json` |
 | `npm run form-check` | Add Block > Form through the menu: its area, every field's box and look, the panel's rows, Form Name and Button Text, against `parity/findings/FORMADD.json` | Boxes within 1.5px, same words and values |
 | `npm run code-check` | What each code mode, Display Source Code and Embed data wrote on the oracle (`parity/findings/CODEEMBED.json`), and the rows after each step of the `CAP-T10*.json` walks, with 31 sequences read after their predictions were pushed (`CAP-T10FRESH.json`), against the same input in our editor, with real keys. Default under 2 min; `-- --full` also replays the row walks, every read edit and Link press, the last score and its named misses, tips and the phone chains, 10 to 12 min, and writes the result file | Equal HTML, same rows and panel size, one undo step |
 | `npm run fold-check` | Folding in the Code and Markdown editors, with real keys and presses, against `parity/findings/CAP-T10FOLD*.json`: which lines take a chevron in each Mode, what a fold shows, the line numbers it skips, what keys and presses beside it do. Writes `parity/fold-check.json` | Every row matches; no rows fails |
@@ -58,17 +58,17 @@ These checks run beside the gates:
 
 The rest of `npm run check`, each a `node scripts/check-*.mjs` in plain Node:
 
-- `check-render`: Gate A on the captured corpus; an empty corpus fails.
+- `check-render`: Gate A on the captured corpus, each fixture's sha256 against `fixtures/index.json`, and the alignment wrapper on Shape and an image that is not empty, on no other type; an empty corpus fails. Fixtures past 30 days are listed, never failed.
 - `check-start-chrome`: starting Chrome never leaves one running when it throws.
 - `check-viewport`: the cdp viewport op leaves the page at the inner size asked for, or fails.
-- `check-items`: `parity/items.json` has unique ids, known statuses and milestones, and evidence on every done item.
+- `check-items`: `parity/items.json` has rows, unique ids, known statuses, milestones in `docs/ROADMAP.md`, a title and an area, evidence on every done item, every finding or trace file the evidence cites, and a decision for each out-of-scope part that names the item.
 - `check-oracle-site`: only `scripts/lib/oracle-site.mjs` names the trial site.
 - `check-claims`: every "<name>-check N of M" claim in `parity/items.json` names a stored run.
 - `check-claims-test`: cases for check-claims, a squash merge included.
 - `check-ci-count`: cases for `scripts/ci-count.mjs`, which turns each browser-checks job red or green.
 - `check-ci-shards`: cases for `scripts/ci-shards.mjs`, which adds up a sharded check's jobs.
 - `check-cpu-throttle`: a Chrome session that closes or goes quiet fails the throttle, never hangs it.
-- `check-traces`: every `traces/*.json` has the trace format and names known items; no traces fails.
+- `check-traces`: every `traces/*.json` has the trace format, names known items and a journey in `JOURNEYS.md`; no traces fails. Traces past 30 days are listed, never failed.
 - `check-press-names`: the row walker presses by name and never guesses.
 - `check-readback`: the read-back comparison can't pass a narrowed read.
 - `check-clip-guard`: which keys the clipboard guard stops, and when it lets one go.
@@ -78,7 +78,7 @@ The rest of `npm run check`, each a `node scripts/check-*.mjs` in plain Node:
 - `check-sample`: the behaviour sample's score can't pass what differs.
 - `check-search`: Add Block's search shows the oracle's tiles, in menu order, for every query read.
 - `check-cases-total`: a check that counts its own cases stores that many rows.
-- `check-docs`: README at or under 80 lines, relative links resolve, the generated pictures and `docs/PARITY.md` match `parity/items.json` (on a push to main that drift only warns; housekeeping refreshes them).
+- `check-docs`: README at or under 80 lines, relative links resolve, each `#anchor` into Markdown has its heading, each table row and delimiter has the header's cell count, the generated pictures and `docs/PARITY.md` match `parity/items.json` (on a push to main that drift only warns; housekeeping refreshes them).
 
 The dev server (`npm run dev`, scripts/serve.mjs) sends `Cache-Control: no-store`. Set `FLUID_PORT` to run a checkout on its own port (default 5178), and `CDP_PORT` to give it its own headless Chrome: `FLUID_PORT=5201 CDP_PORT=9341`. Under python's http.server a WebKit tab kept old modules, so a check could measure code older than the checkout.
 
