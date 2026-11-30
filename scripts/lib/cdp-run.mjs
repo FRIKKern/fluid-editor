@@ -12,22 +12,31 @@ import { isClipKey, CLIP_EVENTS, STUBBED_JS, ARM_JS, fireJs, refusal } from './c
 
 const cmd = JSON.parse(process.argv[2]);
 const base = `http://127.0.0.1:${cmd.port}`;
-const list = await (await fetch(`${base}/json/list`)).json();
+// No Chrome on the port, or one that goes away mid-call: fail at once, naming the port, never hang the caller.
+const gone = `no headless Chrome on port ${cmd.port}`;
+const fail = (why) => { console.error(why); process.exit(1); };
+const getJson = async (path, opts) => { try { return await (await fetch(`${base}${path}`, opts)).json(); } catch { fail(gone); } };
+const list = await getJson('/json/list');
 // A stray chrome:// tab must never become the page we drive.
 let page = list.find((t) => t.type === 'page' && !t.url.startsWith('chrome://'));
-if (!page) page = await (await fetch(`${base}/json/new?about:blank`, { method: 'PUT' })).json();
+if (!page) page = await getJson('/json/new?about:blank', { method: 'PUT' });
 const ws = new WebSocket(page.webSocketDebuggerUrl);
-await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; }).catch(() => fail(gone));
 let seq = 0;
 const pending = new Map();
 const contexts = [];
-const send = (method, params = {}) => new Promise((res) => { const id = ++seq; pending.set(id, res); ws.send(JSON.stringify({ id, method, params })); });
+const closed = () => new Error(`headless Chrome on port ${cmd.port} closed the connection`);
+const send = (method, params = {}) => new Promise((res, rej) => {
+  if (ws.readyState > WebSocket.OPEN) return rej(closed());
+  const id = ++seq; pending.set(id, { res, rej }); ws.send(JSON.stringify({ id, method, params }));
+});
+ws.addEventListener('close', () => { for (const { rej } of pending.values()) rej(closed()); pending.clear(); });
 ws.onmessage = (m) => {
   const msg = JSON.parse(m.data);
-  if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
+  if (msg.id && pending.has(msg.id)) { pending.get(msg.id).res(msg); pending.delete(msg.id); }
   if (msg.method === 'Runtime.executionContextCreated') contexts.push(msg.params.context);
   // Leaving a dirty page raises "Leave site?". Going ahead discards the edits: it never saves.
-  if (msg.method === 'Page.javascriptDialogOpening' && msg.params.type === 'beforeunload') send('Page.handleJavaScriptDialog', { accept: true });
+  if (msg.method === 'Page.javascriptDialogOpening' && msg.params.type === 'beforeunload') send('Page.handleJavaScriptDialog', { accept: true }).catch(() => {});
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
