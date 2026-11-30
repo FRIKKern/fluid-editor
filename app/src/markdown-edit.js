@@ -184,15 +184,23 @@ export function mdAddDefinition(v, link, href, s, e) {
   const last = kindsOf(v.split('\n')).at(-1);
   return { value: `${v}${last && last !== 'code' ? '\n' : '\n\n'}[${link.label}]: ${href}`, start: s, end: e };
 }
+// An address as the page reader (markdown.js link()) takes it back unchanged: a space only inside <>, and parentheses
+// as written only when balanced one deep, else each one escaped. A backslash is escaped, as the reader drops one.
+const linkDest = (href) => {
+  const h = href.replace(/\\/g, '\\\\');
+  if (/\s/.test(h) && !/[<>\n]/.test(h)) return `<${h}>`;
+  const d = h.replace(/\s/g, encodeURIComponent);
+  return /^(?:[^()]|\((?:[^()])*\))*$/.test(d) ? d : d.replace(/[()]/g, '\\$&');
+};
 // A selection becomes the link's words. With only a caret, the address is its own words.
 export function mdSetLink(v, s, e, href) {
-  const link = `[${s === e ? href : v.slice(s, e)}](${href})`, at = s + link.length;
+  const link = `[${s === e ? href : v.slice(s, e)}](${linkDest(href)})`, at = s + link.length;
   return { value: v.slice(0, s) + link + v.slice(e), start: at, end: at };
 }
 export function mdChangeLink(v, link, href) {
   // A reference's address is its definition's, so every reference to it changes (CAP-T10FIX7.json, CAP-T10FORM.json).
   if (link.label != null) { const d = defLine(v, link.label); return { value: v.slice(0, d.url) + href + v.slice(d.urlEnd), start: link.end, end: link.end }; }
-  const next = `[${link.text}](${href})`, at = link.start + next.length;
+  const next = `[${link.text}](${linkDest(href)})`, at = link.start + next.length;
   return { value: v.slice(0, link.start) + next + v.slice(link.end), start: at, end: at };
 }
 export function mdRemoveLink(v, link) {
