@@ -1905,7 +1905,8 @@ function onKey(e) {
   }
   if (mod && e.key.toLowerCase() === 'z') {
     e.preventDefault();
-    if (gesture) return;
+    // Not in Preview: Undo and Redo are hidden there, and a step would change the previewed page unseen.
+    if (gesture || document.body.classList.contains('is-preview')) return;
     if (e.shiftKey) redo();
     else undo();
     return;
