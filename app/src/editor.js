@@ -4867,16 +4867,19 @@ blockPanel.addEventListener('pointerdown', (e) => {
     ghost.style.transform = `translateY(${dy}px)`;
     rows.forEach((r, n) => { r.style.transform = n === from ? `translateY(${(to - from) * h}px)` : n > from && n <= to ? `translateY(${-h}px)` : n < from && n >= to ? `translateY(${h}px)` : ''; });
   };
-  const up = () => {
+  const on = [[g, 'pointermove', move], [g, 'pointerup', up], [g, 'pointercancel', up], [window, 'keydown', up, true], [win, 'keydown', up, true]];
+  function up(ev) { // a pointercancel or Escape puts the rows back: no move, no undo step, the panel stays open
+    if (ev.type === 'keydown' && ev.key !== 'Escape') return;
     ghost.remove();
-    g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
-    if (to === from) { renderBlockPanel(); return; }
+    for (const [o, t, f, c] of on) o.removeEventListener(t, f, !!c);
+    if (ev.type === 'keydown') { ev.preventDefault(); ev.stopImmediatePropagation(); }
+    if (ev.type !== 'pointerup' || to === from) { renderBlockPanel(); return; }
     if (social) changeSocialList((l) => { const [it] = l.splice(from, 1); l.splice(to, 0, it); }, `Social link moved to ${to + 1}`);
     else if (ffRow || ffOpt) setForm((b) => { if (ffOpt) { moveOption(ffField(b), from, to); return; } const [it] = b.fields.splice(from, 1); b.fields.splice(to, 0, it); }, `Field moved to ${to + 1}`);
     else if (scr) setScrolling((b) => { b.items = [...scrollItems(b)]; const [it] = b.items.splice(from, 1); b.items.splice(to, 0, it); }, `Item moved to ${to + 1}`);
     else setAccordion((b) => { const [it] = b.items.splice(from, 1); b.items.splice(to, 0, it); }, `Item moved to ${to + 1}`);
-  };
-  g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+  }
+  for (const [o, t, f, c] of on) o.addEventListener(t, f, !!c);
 });
 // Icon, Title style and Description style (ACCORDIONSTYLES.json): the chosen row lies over the button.
 blockPanel.addEventListener('click', (e) => {
