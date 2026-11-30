@@ -1862,7 +1862,7 @@ function onKey(e) {
     }
   }
   // Shift+S stacks the selection (the oracle's right-click menu shows the shortcut).
-  if (sel && !gesture && e.shiftKey && !mod && !e.altKey && e.code === 'KeyS') {
+  if (sel && !gesture && e.shiftKey && !mod && !e.altKey && e.code === 'KeyS' && !parentStack(sel.sid, sel.bid)) {
     e.preventDefault();
     const before = JSON.stringify(model);
     const sid = sel.sid;
