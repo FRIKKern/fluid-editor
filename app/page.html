@@ -47,9 +47,11 @@ document.getElementById('page').insertAdjacentHTML('afterend', renderFooter(mode
 const PAGES = new Set(['home', 'services', 'about', 'contact']); // the files in app/src/pages
 // A form's After Submit redirect is its data-redirect, which its submit reads, so it follows too.
 for (const [el, attr] of [...document.querySelectorAll('a[href^="/"]')].map((a) => [a, 'href']).concat([...document.querySelectorAll('form[data-redirect^="/"]')].map((f) => [f, 'data-redirect']))) {
-  const m = /^\/([a-z0-9-]*)\/?(?=[?#]|$)/.exec(el.getAttribute(attr));
+  const v = el.getAttribute(attr);
+  const m = /^\/([a-z0-9-]*)\/?(?=[?#]|$)/.exec(v);
   const name = m && (m[1] || 'home');
-  if (name && PAGES.has(name)) el.setAttribute(attr, `page.html?page=${name}`);
+  // The rest of the link stays: /about#team opens that section, a ?query joins with &.
+  if (name && PAGES.has(name)) el.setAttribute(attr, `page.html?page=${name}${v.slice(m[0].length).replace(/^\?/, '&')}`);
 }
 // innerHTML leaves a code or embed block's scripts inert: each is made again so it runs, in order.
 for (const old of document.querySelectorAll('#page script, #footer-sections script')) {

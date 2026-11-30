@@ -262,7 +262,7 @@ export function socialHtml(b, model) {
     const href = safeHref(l.url), to = href ? ` href="${escapeHtml(href)}" target="_blank"` : '';
     return `<a class="sqs-svg-icon--wrapper ${k.net}-unauth"${to} aria-label="${escapeHtml(l.aria || k.aria)}"><div>${svgs}</div></a>`;
   }).join('');
-  return `<div class="sqs-block socialaccountlinks-v2-block sqs-block-socialaccountlinks-v2" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-svg-icon--outer social-icon-alignment-${b.align || 'left'} social-icons-color-black social-icons-size-${word}${b.iconBorder ? ` social-icons-shape-${b.iconBorder}` : ''} social-icons-style-${style}"${phoneAttrs} style="${vars}"><nav class="sqs-svg-icon--list">${links}</nav></div></div></div>`;
+  return `<div class="sqs-block socialaccountlinks-v2-block sqs-block-socialaccountlinks-v2" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-svg-icon--outer social-icon-alignment-${b.align || 'left'} social-icons-color-black social-icons-size-${word}${b.iconBorder ? ` social-icons-shape-${b.iconBorder}` : ''} social-icons-style-${style}"${phoneAttrs} style="${vars}"><nav class="sqs-svg-icon--list" aria-label="Social links">${links}</nav></div></div></div>`;
 }
 
 // Map (T11.json): the block's values are the oracle's; the map itself is our own drawing, as the
@@ -543,7 +543,9 @@ function blockInner(b, model) {
       const clipDef = shape ? `<svg class="fe-image-clip" width="0" height="0" aria-hidden="true"><clipPath id="fe-image-clip-${b.id}" clipPathUnits="objectBoundingBox"><path d="${shape.d}"/></clipPath></svg>` : '';
       // Image Effect (IMAGEEFFECT.json): over the picture and under the overlay. The picture hides once it draws.
       const effect = b.effect && b.src ? `<div class="imageEffectContainer" data-effect="${escapeHtml(effectData(b.effect))}"><canvas></canvas></div>` : '';
-      const inner = b.src ? `<div class="fluid-image-container has-picture" style="${r}${aspect}${clip}"><img src="${escapeHtml(b.src)}" alt="${alt}"${focal}>${effect}${overlay}</div>${clipDef}`
+      // With Lightbox on the picture is a button: Tab reaches it, Enter or Space opens it (lightbox.js).
+      const opens = b.lightbox ? ` tabindex="0" role="button" aria-label="${alt || 'Open image'}"` : '';
+      const inner = b.src ? `<div class="fluid-image-container has-picture" style="${r}${aspect}${clip}"${opens}><img src="${escapeHtml(b.src)}" alt="${alt}"${focal}>${effect}${overlay}</div>${clipDef}`
         : `<div class="fluid-image-container" style="${r}${aspect}${clip}"${alt ? ` role="img" aria-label="${alt}"` : ''}>${overlay}</div>${clipDef}`;
       // A new block has no picture yet (MEDIAEMPTY.json): the editor shows a white box with a +.
       if (b.empty) return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-image image-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="fluid-image-component-empty-state-node"><input class="fluid-image-input" type="file" accept="image/*" tabindex="-1" aria-hidden="true"><span class="fluid-image-add" aria-hidden="true"><svg viewBox="0 0 22 22" width="22" height="22"><path d="M11 3v16M3 11h16" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></div></div></div>`;
@@ -934,7 +936,7 @@ export function renderHeader(h, theme = '') {
   if (!h) return '';
   const nav = (h.nav || []).map((n) => `<a class="header-nav-item" href="${escapeHtml(safeHref(n.href) || '#')}">${escapeHtml(n.label)}</a>`).join('');
   const actions = (h.actions || []).map((n) => `<a class="header-action" href="${escapeHtml(safeHref(n.href) || '#')}">${escapeHtml(n.label)}</a>`).join('');
-  return `<header class="site-header" id="header" data-section-theme="${escapeHtml(theme)}" data-collapse-below="${h.collapseBelow || 817}"><div class="header-inner"><a class="header-title" href="/">${escapeHtml(h.title)}</a><nav class="header-nav" id="header-nav">${nav}</nav><div class="header-actions">${actions}</div><button class="header-burger" type="button" aria-label="Open Menu" aria-controls="header-nav"><span></span><span></span></button></div></header>`;
+  return `<header class="site-header" id="header" data-section-theme="${escapeHtml(theme)}" data-collapse-below="${h.collapseBelow || 817}"><div class="header-inner"><a class="header-title" href="/">${escapeHtml(h.title)}</a><nav class="header-nav" id="header-nav" aria-label="Main">${nav}</nav><div class="header-actions">${actions}</div><button class="header-burger" type="button" aria-label="Open Menu" aria-controls="header-nav"><span></span><span></span></button></div></header>`;
 }
 
 export const HEADER_SCRIPT = `(() => {

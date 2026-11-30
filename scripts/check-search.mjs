@@ -2,6 +2,7 @@
 // the tiles it shows, in menu order, or No Results.
 import { readFileSync } from 'node:fs';
 import { addBlockMenuHtml } from '../app/src/menus.js';
+import { fontListHtml } from '../app/src/font-list.js';
 import { SEARCH_WORDS } from '../app/src/search-words.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
@@ -15,6 +16,13 @@ for (const f of ['CAP-U5WORDS', 'CAP-U5PHRASES', 'CAP-U5RULE']) {
     total++;
     const got = shown(q);
     if (got.join() !== want.join()) errors.push(`${f} "${q}": oracle ${want.join(', ')}; ours ${got.join(', ')}`);
+  }
+}
+// A typed & or " is written back into the search box's value as typed, escaped once: never bare, never twice.
+for (const [q, want] of [['&', 'value="&amp;"'], ['&amp;', 'value="&amp;amp;"'], ['"', 'value="&quot;"']]) {
+  for (const [box, html] of [['Add Block', addBlockMenuHtml([['Text']], q)], ['font list', fontListHtml({}, 'h', q)]]) {
+    total++;
+    if (!html.includes(want)) errors.push(`${box} search "${q}": wants ${want}; ours ${html.match(/value="[^"]*"?/)?.[0]}`);
   }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }

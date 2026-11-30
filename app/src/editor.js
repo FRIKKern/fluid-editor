@@ -490,11 +490,12 @@ function startGapDrag(e, row) {
   const g = b.gap, g0 = g ?? 20, p0 = row ? e.clientX : e.clientY;
   const move = (ev) => { b.gap = Math.max(0, g0 + Math.round(((row ? ev.clientX : ev.clientY) - p0) / 2)); renderSectionDom(sid); };
   const on = [[win, 'pointermove', move], [win, 'pointerup', up], [win, 'pointercancel', up], [win, 'keydown', up], [window, 'keydown', up]];
-  function up(ev) { // Escape puts the gap back with no undo step, and the stack stays selected (J07)
+  function up(ev) { // Escape or a pointercancel puts the gap back with no undo step, and the stack stays selected (J07)
     if (ev.type === 'keydown' && ev.key !== 'Escape') return;
     for (const [o, t, f] of on) o.removeEventListener(t, f, true);
-    if (ev.type !== 'keydown') return commit(before, `Gap set on ${bid}`);
-    ev.preventDefault(); ev.stopImmediatePropagation(); if (g === undefined) delete b.gap; else b.gap = g; renderSectionDom(sid);
+    if (ev.type === 'pointerup') return commit(before, `Gap set on ${bid}`);
+    if (ev.type === 'keydown') { ev.preventDefault(); ev.stopImmediatePropagation(); }
+    if (g === undefined) delete b.gap; else b.gap = g; renderSectionDom(sid);
   }
   try { doc.documentElement.setPointerCapture(e.pointerId); } catch {} // the handle is redrawn each move; a let-go off the canvas still ends it
   for (const [o, t, f] of on) o.addEventListener(t, f, true);
@@ -753,11 +754,12 @@ toolbar.addEventListener('click', (e) => {
   }
   if (act === 'primary' && b.type === 'button') {
     const m = $('button-style-menu');
-    if (!m.hidden) { m.hidden = true; return; }
+    if (!m.hidden) { m.hidden = true; markLinkBar(); return; }
     m.innerHTML = buttonStyleMenuHtml(b.buttonStyle || 'primary');
     const r = btn.getBoundingClientRect(), st = stage.getBoundingClientRect();
     m.style.left = `${r.left - 37 - st.left}px`; m.style.top = `${r.bottom + 12 - st.top}px`;
     m.dataset.sid = sid; m.dataset.bid = bid; m.hidden = false;
+    markLinkBar();
     return;
   }
   const before = JSON.stringify(model);
@@ -1905,7 +1907,8 @@ function onKey(e) {
   }
   if (mod && e.key.toLowerCase() === 'z') {
     e.preventDefault();
-    if (gesture) return;
+    // Not in Preview: Undo and Redo are hidden there, and a step would change the previewed page unseen.
+    if (gesture || document.body.classList.contains('is-preview')) return;
     if (e.shiftKey) redo();
     else undo();
     return;
@@ -1914,6 +1917,8 @@ function onKey(e) {
     if (boxUp || leftRings && !sel) return;
     // An open menu or popover goes first; the block stays selected until the next Escape.
     if (vAlignOpen || !pinPop.hidden) { closeFloating(); return; }
+    // The Button's style menu hands the focus back to the toolbar's Primary button, like the Pin popover does.
+    if (!styleMenu.hidden) { closeFloating(); toolbar.querySelector('[data-tb="primary"]')?.focus({ preventScroll: true }); return; }
     if (gesture && gesture.type !== 'pending') cancelGesture();
     else {
       // A typed accordion field keeps its text: Escape commits it first (CAP-T12READS-H.json).
@@ -2548,10 +2553,19 @@ blockPanel.addEventListener('pointerdown', (e) => {
     }
   };
   // Let go: the focus goes to the input, the caret at its end, and the bar goes.
-  const up = () => {
-    for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) removeEventListener(t, f);
-    if (!moved) return;
+  const up = (m) => {
+    if (m.type === 'keydown' && m.key !== 'Escape') return;
+    for (const [o, t, f] of on) o?.removeEventListener(t, f, true);
+    if (!moved) return; // Escape before any move is the field's own
     box.classList.remove('is-scrub');
+    // Escape or a cancel mid-scrub puts the model back from before the press and redraws it, no undo step; the panel stays open.
+    if (m.type !== 'pointerup') {
+      if (m.type === 'keydown') { m.preventDefault(); m.stopImmediatePropagation(); }
+      model = JSON.parse(before);
+      renderSectionDom(sel.sid);
+      renderBlockPanel();
+      return;
+    }
     if (corner) { commit(before, 'Corner'); renderBlockPanel(); caretAtEnd(blockPanel.querySelector('[data-shape="radius"]')); return; }
     // The drag is one undo step: the change takes the model from before it (CAP-T15CHEAP.json undo).
     if (dk) { rangeDrag = { before, fit: null }; input.focus(); input.dispatchEvent(new Event('change', { bubbles: true })); return; }
@@ -2561,7 +2575,8 @@ blockPanel.addEventListener('pointerdown', (e) => {
   };
   // The field holds the pointer: a let-go over the canvas iframe would otherwise never end the drag. A cancel ends it too.
   try { hit.setPointerCapture(e.pointerId); } catch {}
-  for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) addEventListener(t, f);
+  const on = [[window, 'pointermove', move], [window, 'pointerup', up], [window, 'pointercancel', up], [window, 'keydown', up], [win, 'keydown', up]];
+  for (const [o, t, f] of on) o?.addEventListener(t, f, true);
 });
 blockPanel.addEventListener('mouseover', (e) => {
   const st = e.target.closest?.('.an-stage');
@@ -3533,6 +3548,8 @@ const shapePop = document.createElement('div');
 shapePop.id = 'shape-pop';
 shapePop.hidden = true;
 document.body.append(shapePop);
+// The popup's role matches what it holds: options sit in a listbox, menu items in a menu, the rest in a named dialog.
+function popRole(role, label) { shapePop.setAttribute('role', role); shapePop.setAttribute('aria-label', label); }
 function closeShapePop() { shapeUi = null; shapePop.hidden = true; blockPanel.querySelector('.bp-anchor')?.removeAttribute('aria-expanded'); blockPanel.querySelector('.st-color.is-open')?.classList.remove('is-open'); }
 const MAP_ORDER = [1, 2, 3, 5, 4, 6]; // Original, Grayscale, Satellite, Dark, Light, Blue
 // An Appear pick plays the effect once on the Quote, in the editor (CAP-T12QUOTEAPPEAR3.json, CAP-T12QUOTEAPPEAR4.json, two
@@ -3629,6 +3646,7 @@ function renderSectionPop() {
   const custom = u.custom && (u.custom.hex === toHex(c.rgb) ? u.custom : { ...u.custom, ...hexToHsv(toHex(c.rgb)), hex: toHex(c.rgb) });
   if (custom) u.custom = custom;
   shapePop.className = 'is-color';
+  popRole('dialog', 'Section color');
   shapePop.innerHTML = shapeColorHtml({ swatches: fmt.TEXT_COLORS.map(([, , rgb]) => toHex(colorParts(rgb).rgb).toUpperCase()), rgb: c.rgb, a: c.a, hsl: hslOf(c.rgb), custom, set: secColorSet(u), opacity: secColorSet(u) });
   shapePop.hidden = false;
   const a = sectionPanel.querySelector(`[data-sp-color="${u.section}"]`)?.getBoundingClientRect(), h = shapePop.offsetHeight;
@@ -3647,6 +3665,7 @@ function renderShapePop() {
   if (kind === 'anchor') {
     const { ox, oy } = designFor(b, bp), btn = blockPanel.querySelector('[data-shape-act="anchor"]')?.getBoundingClientRect();
     shapePop.className = 'is-anchor';
+    popRole('dialog', 'Position');
     if (shapePop.querySelector('.an-anchor-head')) paintAnchorPop(ox, oy); else shapePop.innerHTML = anchorPopHtml(ox, oy);
     shapePop.hidden = false;
     // Its bottom on the button's bottom, 11 right of the panel, 311 left of it unless 11 stay free at the screen's edge (CAP-L6ANCHOR.json).
@@ -3655,20 +3674,25 @@ function renderShapePop() {
   }
   if (kind === 'animopts') {
     const u = shapeUi, one = u.mode === 'row' ? ' animation' : ' animations', a = animRows()[anim.i];
+    popRole('listbox', u.mode === 'sel' ? 'Animation options' : `Copy or paste${one}`);
     if (u.mode === 'sel') { shapePop.innerHTML = animOptionsHtml(u.key, a?.[u.key]); shapePop.style.cssText = `left:${u.rect.left - 9}px;top:${u.rect.top}px`; }
     else { shapePop.innerHTML = `<button type="button" role="option" data-an-clip="copy">Copy${one}</button><button type="button" role="option" data-an-clip="paste"${animClip ? '' : ' disabled'}>Paste${one}</button>`; shapePop.style.cssText = `left:${u.rect.left - 54}px;top:${u.rect.top - 6}px`; }
   } else if (kind === 'editmenu') {
     // Edit (IMAGEEDITOR.json). The two AI rows need an AI service behind them: not built.
     const icon = (d) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">${d}</svg>`, ai = '<em>AI</em>';
+    popRole('menu', 'Edit');
     shapePop.innerHTML = `<button type="button" role="menuitem" disabled data-unbuilt title="Needs an AI service">${icon('<path d="M4 20l1-4L16 5l3 3L8 19z"/>')}Edit with AI ${ai}</button><button type="button" role="menuitem" disabled data-unbuilt title="Needs an AI service">${icon('<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3"/>')}Reshoot ${ai}</button><button type="button" role="menuitem" data-image-edit>${icon('<rect x="4" y="5" width="16" height="14"/><path d="M4 16l5-5 4 4 3-3 4 4"/>')}Edit image</button>`;
     shapePop.style.cssText = `left:${shapeUi.rect.left - 315.5}px;top:${shapeUi.rect.top + 40}px`;
   } else if (kind === 'fxmenu') {
     // Interaction (IMAGEEFFECT.json): a list over its row, the current one on the row with a check.
-    shapePop.innerHTML = EFFECTS[b.effect.kind].groups.flatMap(([, rows]) => rows).find((r) => r[2] === shapeUi.key)[3].map((o) => `<button type="button" role="option" class="${o === b.effect[shapeUi.key] ? 'is-cur' : ''}" data-fx-opt="${o}">${o}${o === b.effect[shapeUi.key] ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 12l4 4 8-9"/></svg>' : ''}</button>`).join('');
+    const row = EFFECTS[b.effect.kind].groups.flatMap(([, rows]) => rows).find((r) => r[2] === shapeUi.key);
+    popRole('listbox', row[1]);
+    shapePop.innerHTML = row[3].map((o) => `<button type="button" role="option" class="${o === b.effect[shapeUi.key] ? 'is-cur' : ''}" data-fx-opt="${o}">${o}${o === b.effect[shapeUi.key] ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 12l4 4 8-9"/></svg>' : ''}</button>`).join('');
     shapePop.style.cssText = `left:${P.left + 11}px;top:${shapeUi.rect.top - 5}px`;
   } else if (kind === 'appear') {
     // What a pick does on the page is not read: it is kept on the block.
     const cur = b.appear || APPEAR[0];
+    popRole('listbox', 'Appear');
     shapePop.innerHTML = APPEAR.map((o) => `<button type="button" role="option" class="${o === cur ? 'is-cur' : ''}" aria-selected="${o === cur}" data-appear-opt="${o}">${o}</button>`).join('');
     // Low in the window, the list moves up and its foot sits 11 above the window's (CAP-T12APPEARLOW.json: 700 tall, row at 623).
     const top = Math.max(8, Math.min(shapeUi.rect.top - 25, innerHeight - 11 - (APPEAR.length * 45 + 11))); // rows 45, padding 5 and 6
@@ -3678,29 +3702,35 @@ function renderShapePop() {
     const video = shapeUi.key === 'vblend', blend = video || shapeUi.key === 'blend', list = blend ? BLEND_MODES : ['Light Overlay', 'Dark Overlay'];
     const on = video ? blockPanel.querySelector('[data-image-sel="vblend"]')?.dataset.cur || 'normal' : b.overlayBlend || 'normal';
     const cur = blend ? BLEND_MODES.find((m) => blendValue(m) === on) : b.lightboxTheme === 'light' ? 'Light Overlay' : 'Dark Overlay';
+    popRole('listbox', blend ? 'Blend Mode' : 'Lightbox Theme');
     shapePop.innerHTML = list.map((o) => `<button type="button" role="option" class="${o === cur ? 'is-cur' : ''}" data-image-opt="${o}">${o}</button>`).join('');
     shapePop.style.cssText = `left:${shapeUi.rect.left - 9}px;top:${shapeUi.rect.top}px;max-height:${video ? Math.min(220, innerHeight - shapeUi.rect.top - 8) : innerHeight - shapeUi.rect.top - 8}px;overflow:auto`;
   } else if (kind === 'ffmenu') {
     // An option's menu (followUp.menu): its right edge 4 left of the button, 40 below the button's top.
-    shapePop.innerHTML = `${ffView.startsWith('ff-fu:') ? '' : '<button type="button" data-ff-pop="follow">Add follow-up question</button>'}<button type="button" class="is-red" data-ff-pop="delete">Delete Option</button>`;
+    popRole('menu', 'Option');
+    shapePop.innerHTML = `${ffView.startsWith('ff-fu:') ? '' : '<button type="button" role="menuitem" data-ff-pop="follow">Add follow-up question</button>'}<button type="button" role="menuitem" class="is-red" data-ff-pop="delete">Delete Option</button>`;
     shapePop.style.cssText = `right:${innerWidth - shapeUi.rect.left + 4}px;top:${shapeUi.rect.top + 40}px`;
   } else if (kind === 'accmenu') {
     const key = shapeUi.key, list = key === 'icon' ? [['plus', 'Plus'], ['arrow', 'Arrow']] : key === 'scrollStyle' ? [['heading', 'Heading'], ['paragraph', 'Paragraph']] : Object.entries(ACCORDION_STYLES).filter(([k]) => key === 'titleStyle' || k[0] === 'p');
     const cur = key === 'icon' ? b.icon || 'plus' : b[key] || { titleStyle: 'h4', scrollStyle: 'heading' }[key] || 'p2', at = list.findIndex(([k]) => k === cur);
     const icon = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">${d}</svg>`;
     const glyph = { plus: '<path d="M4 12h16M12 4v16"/>', arrow: '<path d="M6 9l6 6 6-6"/>' };
+    popRole('listbox', { icon: 'Icon', scrollStyle: 'Scroll style', titleStyle: 'Title style' }[key] || 'Text style');
     shapePop.innerHTML = list.map(([k, l]) => `<button type="button" role="option" class="${k === cur ? 'is-cur' : ''}" data-acc-opt="${k}" aria-selected="${k === cur}">${key === 'icon' ? `<i>${icon(glyph[k])}</i>` : ''}<span>${l}</span>${k === cur ? icon('<path d="M5 12l5 5 9-10"/>') : ''}</button>`).join('');
     shapePop.style.cssText = `left:${shapeUi.rect.left}px;top:${Math.max(60, shapeUi.rect.top - at * 45)}px`;
   } else if (kind === 'more') {
+    popRole('listbox', 'Transforms');
     shapePop.innerHTML = `<button type="button" role="option" data-more="copy">Copy transforms</button><button type="button" role="option" data-more="paste"${transformClip ? '' : ' disabled'}>Paste transforms</button>`;
     const r = blockPanel.querySelector('.bp-more').getBoundingClientRect();
     shapePop.style.cssText = `left:${r.left - 54}px;top:${r.top - 6}px`;
   } else if (kind === 'mapstyle') {
     // The chosen row sits over the picker (T11.json): rows of 88 and 6px above the first.
     const cur = mapOf(b).style, at = [...MAP_ORDER].indexOf(cur), r = blockPanel.querySelector('.bp-map-style').getBoundingClientRect();
+    popRole('listbox', 'Map style');
     shapePop.innerHTML = mapStylesHtml(cur);
     shapePop.style.cssText = `left:${r.left}px;top:${Math.max(60, r.top - at * 88 - 6)}px`;
   } else if (kind === 'style') {
+    popRole('dialog', 'Shape style');
     shapePop.innerHTML = shapePickerHtml(b.shape);
     const top = Math.max(60, P.top - 85);
     shapePop.style.cssText = `left:${P.left + 22}px;top:${top}px;max-height:${innerHeight - top - 8}px`;
@@ -3708,6 +3738,7 @@ function renderShapePop() {
     const c = colorParts(shapeColorOf(b, kind));
     const custom = shapeUi.custom && (shapeUi.custom.hex === toHex(c.rgb) ? shapeUi.custom : { ...shapeUi.custom, ...hexToHsv(toHex(c.rgb)), hex: toHex(c.rgb) });
     if (custom) shapeUi.custom = custom;
+    popRole('dialog', { bgColor: 'Background color', strokeColor: 'Stroke color', overlay: 'Overlay color', lightboxBg: 'Lightbox background color' }[kind] || 'Color');
     const video = b.type === 'video' && (kind === 'bgColor' || kind === 'strokeColor'), unset = video && designFor(b, bp)[kind] === '';
     shapePop.innerHTML = shapeColorHtml({ swatches: fmt.TEXT_COLORS.map(([, , rgb]) => toHex(colorParts(rgb).rgb).toUpperCase()), rgb: c.rgb, a: c.a, hsl: hslOf(c.rgb), custom, unset, tabs: video && kind === 'bgColor', set: video ? !unset : kind === 'overlay' ? !!b.overlayColor : kind === 'color' ? phoneSet(b, 'color', b.color) : kind === 'lightboxBg' ? !!b.lightboxBg : kind === 'bgColor' ? !!designFor(b, bp).bgColor : b.type === 'shape' ? strokeColorSet(b) : true, opacity: video ? kind === 'bgColor' : !(kind === 'strokeColor' && b.type === 'shape') || strokeColorSet(b) });
     const anchor = blockPanel.querySelector(`[data-shape-act="${kind}"]`)?.getBoundingClientRect();
@@ -3757,9 +3788,9 @@ shapePop.addEventListener('click', (e) => {
   }
   if (!sel || !shapeUi) return;
   if (e.target.closest('[data-image-edit]')) {
-    const { sid, bid } = sel, b = B(sid, bid);
+    const { sid, bid } = sel, b = B(sid, bid), opener = blockPanel.querySelector('[data-image-act="edit"]');
     closeShapePop();
-    openImageEditor({ src: b.src, onFail: () => note('The picture could not be opened'), onSave: ({ src, aspect }) => { if (sel?.bid === bid) setShape((x) => { x.src = src; x.aspect = aspect; }, `image edit on ${bid}`); } });
+    openImageEditor({ src: b.src, opener, onFail: () => note('The picture could not be opened'), onSave: ({ src, aspect }) => { if (sel?.bid === bid) setShape((x) => { x.src = src; x.aspect = aspect; }, `image edit on ${bid}`); } });
     return;
   }
   const fxo = e.target.closest('[data-fx-opt]');
@@ -3945,12 +3976,14 @@ shapePop.addEventListener('pointerdown', (e) => {
       renderShapePop();
     };
     const up = (m) => {
-      removeEventListener('pointermove', step); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
-      if (m.type === 'pointercancel') { model = JSON.parse(before); u.custom = { ...k0 }; renderSectionDom(u.sid); if (shapeUi === u) renderShapePop(); } // a cancelled drag puts the color back, no undo step
+      removeEventListener('pointermove', step); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); removeEventListener('keydown', esc, true);
+      if (m.type !== 'pointerup') { model = JSON.parse(before); u.custom = { ...k0 }; renderSectionDom(u.sid); if (shapeUi === u) renderShapePop(); } // a cancelled or escaped drag puts the color back, no undo step
       else commit(before, 'Section color changed');
       if (editSid) renderSectionPanel();
     };
-    addEventListener('pointermove', step); addEventListener('pointerup', up); addEventListener('pointercancel', up); step(e);
+    // Escape ends the drag as a cancel does, before the popup's own Escape closes it.
+    const esc = (ev) => { if (ev.key === 'Escape') up(ev); };
+    addEventListener('pointermove', step); addEventListener('pointerup', up); addEventListener('pointercancel', up); addEventListener('keydown', esc, true); step(e);
     return;
   }
   if (!sel || !shapeUi?.custom) return;
@@ -3968,14 +4001,17 @@ shapePop.addEventListener('pointerdown', (e) => {
     renderShapePop();
   };
   const up = (m) => {
-    removeEventListener('pointermove', step); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
-    if (m.type === 'pointercancel') { model = JSON.parse(before); ui.custom = { ...k0 }; renderSectionDom(sid); if (shapeUi === ui) renderShapePop(); } // a cancelled drag puts the color back, no undo step
+    removeEventListener('pointermove', step); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); removeEventListener('keydown', esc, true);
+    if (m.type !== 'pointerup') { model = JSON.parse(before); ui.custom = { ...k0 }; renderSectionDom(sid); if (shapeUi === ui) renderShapePop(); } // a cancelled or escaped drag puts the color back, no undo step
     else commit(before, `${key} changed`);
     renderBlockPanel();
   };
+  // Escape ends the drag as a cancel does, before the popup's own Escape closes it.
+  const esc = (ev) => { if (ev.key === 'Escape') up(ev); };
   addEventListener('pointermove', step);
   addEventListener('pointerup', up);
   addEventListener('pointercancel', up);
+  addEventListener('keydown', esc, true);
   step(e);
 });
 for (const t of ['mousedown']) shapePop.addEventListener(t, (e) => e.stopPropagation());
@@ -4258,7 +4294,15 @@ function closeCodeModal() {
 }
 for (const t of ['pointerdown', 'mousedown']) codeModal.addEventListener(t, (e) => e.stopPropagation());
 codeModal.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('[data-code-modal="close"]')) closeCodeModal(); });
-codeModal.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); closeCodeModal(); } });
+// A modal view: Tab and Shift+Tab go round its own controls (Close, the Mode row or Markdown bar, the code).
+codeModal.addEventListener('keydown', (e) => {
+  e.stopPropagation();
+  if (e.key === 'Escape') { e.preventDefault(); closeCodeModal(); return; }
+  if (e.key !== 'Tab' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const all = [...codeModal.querySelectorAll('.code-modal-box :is(button, select, input, textarea, a[href])')].filter((x) => !x.disabled && !x.closest('[hidden]')), at = all.indexOf(document.activeElement);
+  if (!all.length) return;
+  if (at < 0 || (e.shiftKey ? at === 0 : at === all.length - 1)) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0].focus(); }
+});
 codeModal.addEventListener('input', (e) => {
   if (!e.target.matches('textarea')) return;
   codeDraft.html = fullOf(e.target);
@@ -5058,12 +5102,12 @@ function drawLinkBox(b) {
 // The toolbar's button stays lit while its editor is open, with no tip (CAP-E7REOPEN2.json).
 function markLinkBar() {
   toolbar.querySelector('[data-tb="link"]')?.classList.toggle('tb-open', !linkPop.hidden && linkFromBar);
-  // Pin and Link say whether their popover is open.
+  // Pin, Link and a Button's style button say whether their popover or menu is open.
   const open = barPopover();
-  for (const k of ['pin', 'link']) toolbar.querySelector(`[data-tb="${k}"]`)?.setAttribute('aria-expanded', String(open === k));
+  for (const k of ['pin', 'link', 'primary']) toolbar.querySelector(`[data-tb="${k}"]`)?.setAttribute('aria-expanded', String(open === k));
 }
-// Which toolbar popover is open: 'pin', 'link' (the editor opened from the bar) or null.
-function barPopover() { return !$('pin-popover').hidden ? 'pin' : !linkPop.hidden && linkFromBar ? 'link' : null; }
+// Which toolbar popover is open: 'pin', 'link' (the editor opened from the bar), 'primary' (the button style menu) or null.
+function barPopover() { return !$('pin-popover').hidden ? 'pin' : !linkPop.hidden && linkFromBar ? 'link' : !$('button-style-menu').hidden ? 'primary' : null; }
 function closeLinkToBar() {
   const back = linkFromBar;
   closeLinkPopover();
@@ -5403,13 +5447,15 @@ function openVideoTip(btn) {
   over.className = 'video-tip-over';
   box.className = 'video-tip-box';
   box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-label', 'Video Storage');
   box.textContent = 'A video you add stays in this tab. Nothing is uploaded.';
   box.style.cssText = `left:${P.left + 10}px;top:${q.top - 64}px`;
-  const close = () => { over.remove(); box.remove(); document.removeEventListener('keydown', onKey, true); btn.focus(); };
+  const close = () => { over.remove(); box.remove(); document.removeEventListener('keydown', onKey, true); btn.setAttribute('aria-expanded', 'false'); btn.focus(); };
   const onKey = (e) => { if (e.key !== 'Escape') return; e.preventDefault(); e.stopImmediatePropagation(); close(); };
   over.addEventListener('click', close);
   document.addEventListener('keydown', onKey, true);
   document.body.append(over, box);
+  btn.setAttribute('aria-expanded', 'true');
 }
 blockPanel.addEventListener('click', (e) => { const t = e.target.closest('[data-video-tip]'); if (t) { e.preventDefault(); e.stopPropagation(); openVideoTip(t); } });
 blockPanel.addEventListener('change', onDesignChange, true);
@@ -6683,6 +6729,18 @@ for (const host of [panel, sectionPanel]) {
   });
 }
 function chromeSid() { return editSid || sel?.sid || hoverSid; }
+// Which of the section's panels is open: Layers, Add Block, Edit Section's or View Layouts'.
+function chromeOpen(sid) {
+  if (!layersPanel.hidden && layersPanel.dataset.sid === sid) return 'layers';
+  if (!addMenu.hidden && addMenu.dataset.sid === sid) return 'add-block';
+  if (editSid === sid) return 'edit';
+  return layoutsSid === sid ? 'layouts' : null;
+}
+// Set in place, not by a rebuild, so the pressed button keeps the focus.
+function markChromeOpen() {
+  const open = chromeOpen(chromeSid());
+  for (const b of chrome.querySelectorAll('button[data-sc][aria-expanded]')) b.setAttribute('aria-expanded', String(b.dataset.sc === open));
+}
 // The chrome fades out over 0.15s when the mouse leaves, and the outline over 0.2s; a gesture takes it away at once
 // (SECTIONBAR.json, fade; CAP-U9FADE.json). Add Section takes 0.2s too, on its opacity (CAP-U9ADDFADE.json). Those two fade
 // there too, moving to another section and in a gesture, and Add Section on selecting a block: each as a copy left behind
@@ -6761,7 +6819,8 @@ function placeChrome() {
   // A rebuild in place keeps the outline lit. Coming back during its fade, it runs back from where it is.
   // Selecting a block takes Add Section away, and letting the block go brings it back: both over 0.2 s (CAP-U9ADDFADE3.json).
   if (chrome.dataset.key !== key && !newSection) { if (blockSelected) addSectionAway(); chrome.classList.toggle('is-add-in', chrome.dataset.key?.split('|')[4] === 'true' && !blockSelected); }
-  if (chrome.dataset.key !== key) { if (!newSection) chrome.classList.remove('is-outline-in'); chrome.innerHTML = sectionChromeHtml({ first: k === 0, last: k === model.sections.length - 1, phone, blockSelected, layouts: hasLayouts }); chrome.dataset.key = key; }
+  if (chrome.dataset.key !== key) { if (!newSection) chrome.classList.remove('is-outline-in'); chrome.innerHTML = sectionChromeHtml({ first: k === 0, last: k === model.sections.length - 1, phone, blockSelected, layouts: hasLayouts, open: chromeOpen(sid) }); chrome.dataset.key = key; }
+  markChromeOpen();
   if (appears) { chrome.classList.remove('is-in'); void chrome.offsetWidth; chrome.classList.add('is-in'); }
   if (newSection) { chrome.classList.remove('is-outline-in', 'is-add-in'); void chrome.offsetWidth; chrome.classList.add('is-add-in'); if (!outlineStays) chrome.classList.add('is-outline-in'); runCopiesBack(sid); }
   if (outlineMoves) { chrome.classList.remove('is-outline-in'); void chrome.offsetWidth; chrome.classList.add('is-outline-in'); runCopiesBack(oSid); }
@@ -6910,8 +6969,9 @@ function openLayouts(sid) {
   layoutsPanel.style.top = `${layoutsPlace.top}px`;
   readLayoutsLook();
   renderLayouts();
+  markChromeOpen();
 }
-function closeLayouts() { layoutsSid = null; layoutsPanel.hidden = true; }
+function closeLayouts() { layoutsSid = null; layoutsPanel.hidden = true; markChromeOpen(); }
 const dividerPx = (s) => (s.divider ? ((s.dividerHeight ?? 6) / 100) * frame.getBoundingClientRect().width : 0);
 // After each pick: up to where it would open on the section as it now is, never down, and not above the section's
 // top + 140 (CAP-VIEWLAYOUTS.json afterPick, CAP-U10READ4.json, CAP-U10READ6.json).
@@ -7015,6 +7075,7 @@ chrome.addEventListener('click', (e) => {
     addMenu.style.left = `${pill.left - st.left + 5}px`; addMenu.style.top = `${pill.top - st.top + 1}px`;
     addMenu.dataset.sid = sid; addMenu.hidden = false;
     addMenu.querySelector('input')?.focus();
+    markChromeOpen();
     return;
   }
   if (act === 'layers') {
@@ -7023,6 +7084,7 @@ chrome.addEventListener('click', (e) => {
     renderLayersPanel();
     layersPanel.style.left = `${pill.left - st.left}px`; layersPanel.style.top = `${pill.bottom - st.top + 11}px`;
     layersPanel.hidden = false;
+    markChromeOpen();
     return;
   }
   if (act === 'add-section-above' || act === 'add-section-below') { openAddSection(sid, act.endsWith('below'), btn); return; }
@@ -7634,7 +7696,7 @@ onStylesApplied = () => {
 
 // The row handle (S4, parity/findings/S4.json): dragging it changes the section's row count by
 // the drag distance over one row step (row plus gap), rounded, never below the lowest row the
-// blocks need; one undo step per drag.
+// blocks need; one undo step per drag. A cancelled touch or Escape puts the rows back with no undo step.
 chrome.addEventListener('pointerdown', (e) => {
   const h = e.target.closest('.sc-rows');
   if (!h || e.button !== 0) return;
@@ -7654,11 +7716,15 @@ chrome.addEventListener('pointerdown', (e) => {
     const n = Math.max(need, start + Math.round((ev.clientY - y0) / step));
     if (n !== s.rows[bp]) { s.rows[bp] = n; renderSectionDom(sid); placeChrome(); }
   };
-  const up = () => {
-    for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) window.removeEventListener(t, f);
-    commit(before, `Rows of ${sid}: ${s.rows[bp]}`);
-  };
-  for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) window.addEventListener(t, f);
+  const on = [[window, 'pointermove', move], [window, 'pointerup', up], [window, 'pointercancel', up], [window, 'keydown', up], [win, 'keydown', up]];
+  function up(ev) {
+    if (ev.type === 'keydown' && ev.key !== 'Escape') return;
+    for (const [o, t, f] of on) o?.removeEventListener(t, f, true);
+    if (ev.type === 'pointerup') return commit(before, `Rows of ${sid}: ${s.rows[bp]}`);
+    if (ev.type === 'keydown') { ev.preventDefault(); ev.stopImmediatePropagation(); }
+    if (s.rows[bp] !== start) { s.rows[bp] = start; renderSectionDom(sid); placeChrome(); }
+  }
+  for (const [o, t, f] of on) o?.addEventListener(t, f, true);
 });
 
 const styleMenu = $('button-style-menu');
@@ -7667,6 +7733,7 @@ styleMenu.addEventListener('click', (e) => {
   const o = e.target.closest('[data-bstyle]');
   if (!o) return;
   styleMenu.hidden = true;
+  markLinkBar();
   setButtonStyle(styleMenu.dataset.sid, styleMenu.dataset.bid, o.dataset.bstyle);
 });
 
@@ -7684,10 +7751,19 @@ function openPin(sid, bid) {
   const b = B(sid, bid);
   pinPop.dataset.sid = sid; pinPop.dataset.bid = bid;
   pinPop.innerHTML = pinPopoverHtml(lay(b).sticky);
+  placePinPop();
+  pinPop.hidden = false;
+}
+function placePinPop() {
   const btn = document.querySelector('#block-toolbar [data-tb="pin"]');
   const st = stage.getBoundingClientRect();
   if (btn) { const r = btn.getBoundingClientRect(); pinPop.style.left = `${Math.max(8, r.left + r.width / 2 - 124 - st.left)}px`; pinPop.style.top = `${r.bottom + 7 - st.top}px`; }
-  pinPop.hidden = false;
+}
+// A canvas scroll or window resize moves the toolbar; Pin's popover and the bar's Link editor go with their button.
+function placeBarPopovers() {
+  if (toolbar.hidden) return;
+  if (!pinPop.hidden) placePinPop();
+  if (!linkPop.hidden && linkFromBar) placeLinkPop();
 }
 function setPin(change, label) {
   const b = B(pinPop.dataset.sid, pinPop.dataset.bid);
@@ -7824,9 +7900,11 @@ addSectionPanel.addEventListener('click', (e) => {
     insert(s, 'Added a saved section');
   }
 });
-// A modal dialog: Tab and Shift+Tab go round its own controls and never reach the editor behind.
+// A modal dialog: Tab and Shift+Tab go round its own controls, and no key reaches the editor behind.
 addSectionPanel.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { e.stopPropagation(); closeAddSection(); return; }
+  // Other keys stay here too: Cmd+Z would undo the page behind, Delete take its block, Cmd+Shift+P hide the dialog in Preview.
+  if (e.key !== 'Tab' && e.key !== 'Enter' && e.key !== ' ') { e.stopPropagation(); if (e.metaKey || e.ctrlKey) e.preventDefault(); return; }
   if (e.key !== 'Tab') return;
   const all = [...addSectionPanel.querySelectorAll('button, a[href]')].filter((x) => !x.disabled), at = all.indexOf(document.activeElement);
   if (!all.length) return;
@@ -7991,7 +8069,7 @@ contextMenu.addEventListener('click', (e) => {
   if (!it || it.disabled || !sel) return;
   const act = it.dataset.cm;
   if (openSubmenu(it)) return;
-  contextMenu.hidden = true; arrangeMenu.hidden = true;
+  contextMenu.hidden = true; arrangeMenu.hidden = true; subClosed();
   if (it.hasAttribute('data-unbuilt')) { note(`${it.getAttribute('aria-label')}: not built yet`); updateUi(); return; }
   if (act === 'copy') { copyBlocks(); return; }
   const before = JSON.stringify(model);
@@ -8066,22 +8144,27 @@ function openSubmenu(it) {
   arrangeMenu.style.top = `${r.top - st.top}px`;
   arrangeMenu.hidden = false;
   // The row whose submenu is open stays lit while the pointer is on the submenu (CAP-U11LIT.json).
-  contextMenu.querySelectorAll('.is-sub').forEach((x) => x.classList.remove('is-sub'));
+  subClosed();
   it.classList.add('is-sub');
+  it.setAttribute('aria-expanded', 'true');
   return true;
+}
+// No row's submenu is open: the row is no longer lit, and says so (aria-expanded).
+function subClosed() {
+  contextMenu.querySelectorAll('.is-sub').forEach((x) => { x.classList.remove('is-sub'); x.setAttribute('aria-expanded', 'false'); });
 }
 // A hover opens a row's submenu, as on the oracle.
 contextMenu.addEventListener('mouseover', (e) => {
   const it = e.target.closest('button[data-cm]');
   if (!it || !sel || (!it.disabled && openSubmenu(it))) return;
   arrangeMenu.hidden = true;
-  contextMenu.querySelectorAll('.is-sub').forEach((x) => x.classList.remove('is-sub'));
+  subClosed();
 });
 arrangeMenu.addEventListener('mousedown', (e) => e.preventDefault());
 arrangeMenu.addEventListener('click', (e) => {
   const it = e.target.closest('button[data-cm]');
   if (!it || it.disabled || !sel) return;
-  arrangeMenu.hidden = true; contextMenu.hidden = true;
+  arrangeMenu.hidden = true; contextMenu.hidden = true; subClosed();
   const act = it.dataset.cm;
   if (it.hasAttribute('data-unbuilt')) { note(`${it.getAttribute('aria-label')}: not built yet`); updateUi(); return; }
   if (act === 'pcopy-transforms') { copyTransforms(); return; }
@@ -8152,13 +8235,17 @@ $('exit').addEventListener('click', () => {
 $('exit-overlay').addEventListener('click', () => showExitDialog(false));
 $('exit-save').addEventListener('click', () => { showExitDialog(false); $('save').click(); if (JSON.stringify(model) === savedJson) leave(); });
 $('exit-discard').addEventListener('click', () => { model = JSON.parse(savedJson); leave(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('exit-dialog').hidden) { e.preventDefault(); showExitDialog(false); } }, true);
-// The question is modal: Tab and Shift+Tab go round Save and Exit and never reach the editor behind.
-$('exit-dialog').addEventListener('keydown', (e) => {
-  if (e.key !== 'Tab') return;
+// The question is modal: no key reaches the editor or its panels behind it. Escape closes only the question,
+// Tab and Shift+Tab go round Save and Exit, Enter and Space press the focused one; Delete, arrows and Cmd+Z do nothing.
+window.addEventListener('keydown', (e) => {
+  if ($('exit-dialog').hidden) return;
+  e.stopPropagation();
   const all = [$('exit-save'), $('exit-discard')], at = all.indexOf(document.activeElement);
-  if (at < 0 || (e.shiftKey ? at === 0 : at === all.length - 1)) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0].focus(); }
-});
+  if (e.key === 'Escape') { e.preventDefault(); showExitDialog(false); return; }
+  if (e.key === 'Tab') { if (at < 0 || (e.shiftKey ? at === 0 : at === all.length - 1)) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0].focus(); } return; }
+  if ((e.key === 'Enter' || e.key === ' ') && at >= 0) return;
+  if (e.metaKey || e.ctrlKey || e.key.startsWith('Arrow') || e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Enter' || e.key === ' ') e.preventDefault();
+}, true);
 
 // The bar's tooltips (parity/findings/TOPBAR.json, tips): centered under the control, kept 11px from
 // the left and 22px from the right, with no delay and no fade. Icon buttons sit 11.5px above theirs.
@@ -8320,12 +8407,12 @@ function watchEmptyText() {
 function boot() {
   watchEmptyText();
   frame.contentDocument.addEventListener('keyup', (e) => { if (!editing?.caretGone) return; win.getSelection().removeAllRanges(); if (!e.metaKey && !e.ctrlKey) editing.caretGone = false; });
-  frame.contentWindow.addEventListener('scroll', () => { letGoOutOfView(); placeToolbar(); placeChrome(); placeLayouts(); placeBlockPanel(); placePhoneLines(); placeThemeChips(); if (editing) renderTextBar(); }, { passive: true });
+  frame.contentWindow.addEventListener('scroll', () => { letGoOutOfView(); placeToolbar(); placeChrome(); placeLayouts(); placeBlockPanel(); placePhoneLines(); placeThemeChips(); placeBarPopovers(); if (editing) renderTextBar(); }, { passive: true });
   // The canvas changes width when the layout switches; place the overlays again once it has.
   // Watch the canvas page itself: it reflows after the canvas element changes width. Not View Layouts: a pick reflows the
   // page too, and pickMovesLayouts has placed the panel for it already; the window's resize below places it.
   new frame.contentWindow.ResizeObserver(() => { placeToolbar(); placeChrome(); placeBlockPanel(); placePhoneLines(); placeThemeChips(); if (editing) renderTextBar(); }).observe(frame.contentDocument.body);
-  window.addEventListener('resize', () => { placeToolbar(); placeChrome(); placeLayouts(); placeBlockPanel(); if (editing) renderTextBar(); });
+  window.addEventListener('resize', () => { placeToolbar(); placeChrome(); placeLayouts(); placeBlockPanel(); placeBarPopovers(); if (editing) renderTextBar(); });
   frame.contentDocument.addEventListener('pointermove', onHover);
   frame.contentDocument.addEventListener('pointerover', onHoverSection);
   frame.contentDocument.documentElement.addEventListener('pointerleave', () => setHover(null));
