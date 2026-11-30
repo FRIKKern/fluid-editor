@@ -1,7 +1,7 @@
 // A form's fields (parity/findings/FORMFIELDS.json): what each kind draws on the page, and the
 // Edit Form Fields views. A label ending in (required) is a required field, as in FORMADD.json.
 import { escapeHtml as e } from './render.js';
-import { safeUrl } from './markdown.js';
+import { safeUrl, unwrapUnsafeLinks } from './markdown.js';
 import { COUNTRIES, PHONE_COUNTRIES } from './form-countries.js';
 import { lookBox } from './code-look.js';
 
@@ -133,7 +133,7 @@ export const postOf = (b) => ({ redirect: false, message: 'Thank you!', align: '
 export const messageHtml = (m) => (!m ? '' : /^\s*<(p|h[1-4]|pre)[\s>]/i.test(m) ? m : m.split('\n').map((l) => `<p>${e(l)}</p>`).join(''));
 export function formPostHtml(b) {
   const p = postOf(b);
-  return `<div class="form-post form-post--${p.position}"><div class="form-submission-text form-submission-text--align-${p.align}">${messageHtml(p.message)}</div>${p.html ? `<div class="form-submission-html">${p.html}</div>` : ''}</div>`;
+  return `<div class="form-post form-post--${p.position}"><div class="form-submission-text form-submission-text--align-${p.align}">${unwrapUnsafeLinks(messageHtml(p.message))}</div>${p.html ? `<div class="form-submission-html">${p.html}</div>` : ''}</div>`;
 }
 // In a frame, as our editor's Preview is, a redirect stays put and shows the message.
 // A redirect safeUrl refuses, such as javascript:, is none.
