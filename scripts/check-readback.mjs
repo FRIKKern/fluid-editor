@@ -172,7 +172,6 @@ is('no link target or email in the footer base', !/https?:|@/.test(JSON.stringif
   const notRead = run({ notRead: ['Fonts: press: none'] }, '--store');
   is('a set not read stores nothing', notRead.code === 2 && notRead.stored === '');
 }
-if (bad.length) { console.error(`read-back compare: ${bad.join('; ')}`); process.exit(1); }
 // Fonts > Buttons and Miscellaneous hold the same lists as Paragraphs, Buttons three times over; a form font holds Style and Size.
 const para = lists['Fonts > Paragraphs'].combos.map((c) => c[1].map(([n]) => n));
 is('Fonts > Buttons holds Paragraphs\' 3 lists for each of 3 buttons', eq(lists['Fonts > Buttons'].combos.map((c) => c[1].map(([n]) => n)), [...para, ...para, ...para]));
@@ -189,4 +188,5 @@ is('stored Forms > Colors pass', THEMES.every((t) => compareFormColors(t, fc[t])
 is('Forms > Colors with a row changed fails', compareFormColors(THEMES[0], fc[THEMES[0]].map((r, i) => (i === 1 ? [r[0], r[1], r[2], r[3], 'rgb(1, 2, 3)', r[5]] : r))).length > 0);
 is('a theme nothing is stored for fails', compareFormColors('Nowhere', fc[THEMES[0]]).length > 0);
 is('Forms > Colors holds each theme\'s Form rows in CAP-THEMEROWS', THEMES.every((t) => { const c = colorsOf(t); return fc[t].slice(1, 27).every((r, i) => r[0] === NAMES[formStart + i] && r[4] === c[formStart + i]); }));
+if (bad.length) { console.error(`read-back compare: ${bad.join('; ')}`); process.exit(1); }
 console.log(`read-back compare ok: ${NAMES.length} rows, ${THEMES.length} themes, ${expected.length} views, ${Object.keys(lists).length} sets of lists, ${STYLES.families.length} font names`);

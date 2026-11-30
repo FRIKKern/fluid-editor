@@ -232,7 +232,7 @@ function morph(el, to, a, ms, then) {
   };
   s.raf = win.requestAnimationFrame(frame);
 }
-const seconds = (a) => (parseFloat(a.duration) || 0.4) * 1000;
+const seconds = (a) => { const d = parseFloat(a.duration); return (Number.isFinite(d) ? Math.max(d, 0) : 0.4) * 1000; };
 const HOLD = 500; // how long a preview stays at its end (0.3s and 0.5s runs read the same)
 const SCROLL_PREVIEW = 1000; // a row's Preview on On Scroll, with no scroll needed
 
@@ -270,7 +270,7 @@ export function playTile(square, a) {
 // The editor's stage square when the mouse comes onto it (CAP-T15STAGE3.json, CAP-T15STAGE6-*.json): every pose's scale is
 // squared. Hover and Press go out in 1.5 times the Duration, hold and come back; a Continuous Loop runs out twice in the
 // Duration and stays at the End until the mouse leaves, a Ping Pong one out and back once (CAP-T15STAGE7-*.json); On Appear
-// and On Scroll go from their Start as their Preview does. Follow's play is read (CAP-T15STAGE7-FOLLOW6.json), not drawn.
+// and On Scroll go from their Start as their Preview does. followStage draws Follow on the stage from the table below.
 // Follow on the stage: a table, not a model. The two agreed reads (CAP-T15STAGE6-FOLLOW.json, CAP-T15STAGE7-FOLLOW6.json), at
 // Scale 150% by 150% with every other setting blank (Attract, Block, Smoothing 1, Radius 100%, Bounce 0.5), aligned where each
 // starts to move and averaged (within 0.02 where both run): the share of the way from rest to the Range pose, its scale squared
@@ -398,8 +398,9 @@ function runLoop(el, a) {
   const t0 = win.performance.now() + (parseFloat(a.delay) || 0) * 1000;
   s.win = win;
   const frame = (now) => {
-    const t = ((now - t0) / ms) % (both ? 2 : 1);
-    if (now >= t0) { s.pose = t < 1 ? between(REST_N, end, curve(a, t)) : between(end, REST_N, curve(a, t - 1)); write(el, s); }
+    // A 0s Loop holds its End.
+    const t = ((now - t0) / Math.max(ms, 1)) % (both ? 2 : 1);
+    if (now >= t0) { s.pose = ms <= 0 ? { ...end } : t < 1 ? between(REST_N, end, curve(a, t)) : between(end, REST_N, curve(a, t - 1)); write(el, s); }
     s.raf = win.requestAnimationFrame(frame);
   };
   s.raf = win.requestAnimationFrame(frame);

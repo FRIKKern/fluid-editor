@@ -210,7 +210,7 @@ svg.sqs-shape:not(.is-square) { position: absolute; inset: 0; }
   justify-content: var(--stack-justify-content, flex-start); align-items: var(--stack-align-items, flex-start);
 }
 /* In a column every child is as wide as the stack; a Shape takes the height left, at least 150px.
-   A drawn Product, Menu or Archive tile (standin-tiles.js) is a plain Shape here too.
+   A drawn Product, Menu, Archive or Search Field tile (standin-tiles.js) is a plain Shape here too.
    W and H by child: Fill, Hug (a Shape is 300 by 150) or a size. In a row the children
    share the width evenly and take their own height, and a Shape fills the stack's height
    (parity/findings/S3.json). */
@@ -824,6 +824,10 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .archive-layout-list .archive-group { padding-bottom: 0; break-inside: avoid; }
 .archive-layout-list .archive-group-name { font-size: 16px; line-height: 22.4px; }
 .archive-layout-list.archive-columns .archive-groups { column-count: 2; column-gap: 60px; }
+/* Search Field (CAP-T12PRESS-D.json, read at 459.3 wide): the input full width, 51 high, 16px, its text rgb(0, 0, 0) on Dark and
+   rgb(247, 247, 247) on Light, on no fill. Its border, padding and placeholder colour are not read: ours are none and inherited. */
+.search-input { box-sizing: border-box; display: block; appearance: none; width: 100%; height: 51px; margin: 0; padding: 0; border: 0; background: rgba(0, 0, 0, 0); font: inherit; font-size: 16px; line-height: normal; font-weight: 400; color: rgb(0, 0, 0); }
+.search-block.color-light .search-input { color: rgb(247, 247, 247); }
 /* Newsletter (CAP-T12NEWSLETTER.json, read at 10 columns, 576.8 wide). Float puts the email field and the button on one
    line when they fit, a space apart; Stack puts them under each other. The heading is an h2 at Heading 3's size (41.2px),
    1.2 high. Its margins stay

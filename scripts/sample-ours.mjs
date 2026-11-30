@@ -3,6 +3,7 @@
 // predictions: they are pushed before scripts/oracle-sample.mjs reads the same changes on the oracle.
 //   FLUID_PORT=<port> FLUID_SURFACE=cdp:<port> node scripts/sample-ours.mjs     writes parity/findings/SAMPLE-ROWS.json
 //   ... sample-ours.mjs --round2   the same picks again, each read at about 1.1 s and at 3 s, into round2.ours
+//   ... sample-ours.mjs --round3   the same again, into round3.ours (one round per run: --round2 with --round3 exits 2)
 //   node scripts/sample-ours.mjs --score                                       scores the file, once the oracle is read
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, pause, viewport } from './lib/cmux.mjs';
@@ -32,6 +33,7 @@ if (process.argv.includes('--score')) {
   process.exit(0);
 }
 
+if (process.argv.includes('--round2') && process.argv.includes('--round3')) { console.error('sample-ours: name one round, --round2 or --round3'); process.exit(2); }
 const S = process.env.FLUID_SURFACE, PORT = process.env.FLUID_PORT;
 if (!S?.startsWith('cdp:') || !PORT) { console.error('sample-ours: set FLUID_PORT and FLUID_SURFACE=cdp:<port>'); process.exit(2); }
 const BASE = `http://127.0.0.1:${PORT}`;

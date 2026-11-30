@@ -16,16 +16,19 @@ const inv = JSON.parse(readFileSync(new URL('../parity/inventory.json', import.m
 const out = { capturedAt: inv.capturedAt, crop: CROP, fuzz: FUZZ, states: [] };
 for (const s of inv.states) {
   const a = `${shots}/${s.name}-oracle.png`, b = `${shots}/${s.name}-ours.png`;
-  if (!existsSync(a) || !existsSync(b)) continue;
+  if (!existsSync(a) || !existsSync(b)) { console.error(`skipped ${s.name}: no ${!existsSync(a) ? a : b}`); continue; }
   const ca = `${shots}/${s.name}-oracle-canvas.png`, cb = `${shots}/${s.name}-ours-canvas.png`, d = `${shots}/${s.name}-diff.png`, t = `${shots}/${s.name}-triptych.png`;
   execFileSync('magick', [a, '-crop', CROP, '+repage', ca]);
   execFileSync('magick', [b, '-crop', CROP, '+repage', cb]);
   // compare prints the count of differing pixels on stderr and exits 1 when they differ.
   const r = spawnSync('compare', ['-fuzz', FUZZ, '-metric', 'AE', '-highlight-color', '#ff0050', '-lowlight-color', '#ffffff10', ca, cb, d], { encoding: 'utf8' });
+  if (r.error) { console.error(`compare could not run for ${s.name}: ${r.error.message}`); process.exit(1); }
   const px = Math.round(parseFloat(String(r.stderr).trim().split(/\s/)[0]));
+  if (r.status > 1 || !Number.isFinite(px)) { console.error(`compare gave no pixel count for ${s.name}: ${String(r.stderr).trim()}`); process.exit(1); }
   execFileSync('magick', [ca, cb, d, '-resize', '50%', '+append', t]);
   const share = Math.round((px / (1583 * 945)) * 10000) / 100;
   out.states.push({ name: s.name, differingPixels: px, percent: share });
   console.log(`${s.name.padEnd(20)} ${String(share).padStart(6)}% of the canvas differs`);
 }
+if (!out.states.length) { console.error(`no state had both screenshots in ${shots}; parity/visual.json left as it was`); process.exit(1); }
 writeFileSync(new URL('../parity/visual.json', import.meta.url), JSON.stringify(out, null, 2) + '\n');

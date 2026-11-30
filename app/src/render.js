@@ -11,14 +11,10 @@ import { ASPECTS, galleryOf, chartOf, CHART_PALETTES } from './dialogs.js';
 import { tileOf, tileHtml } from './standin-tiles.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
 
-export const BPS = ['mobile', 'desktop'];
 export const COLS = { mobile: 8, desktop: 24 };
 // Column lines: 1 is the left edge of the left gutter track,
 // COLS + 3 is the right edge of the right gutter track.
 export const LAST_LINE = { mobile: COLS.mobile + 3, desktop: COLS.desktop + 3 };
-export const BREAKPOINT = 768;
-export const ROW_SCALE = 0.0215;
-export const MOBILE_ROW_MIN = 24;
 
 const f1 = (n) => Number(n).toFixed(1);
 const areaText = (a) => a.join('/');
@@ -520,7 +516,7 @@ function blockInner(b, model) {
       // Image Effect (IMAGEEFFECT.json): over the picture and under the overlay. The picture hides once it draws.
       const effect = b.effect && b.src ? `<div class="imageEffectContainer" data-effect="${escapeHtml(effectData(b.effect))}"><canvas></canvas></div>` : '';
       const inner = b.src ? `<div class="fluid-image-container has-picture" style="${r}${aspect}${clip}"><img src="${escapeHtml(b.src)}" alt="${alt}"${focal}>${effect}${overlay}</div>${clipDef}`
-        : `<div class="fluid-image-container" style="${r}${aspect}${clip}" role="img" aria-label="${alt}">${overlay}</div>${clipDef}`;
+        : `<div class="fluid-image-container" style="${r}${aspect}${clip}"${alt ? ` role="img" aria-label="${alt}"` : ''}>${overlay}</div>${clipDef}`;
       // A new block has no picture yet (MEDIAEMPTY.json): the editor shows a white box with a +.
       if (b.empty) return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-image image-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="fluid-image-component-empty-state-node"><input class="fluid-image-input" type="file" accept="image/*" tabindex="-1" aria-hidden="true"><span class="fluid-image-add" aria-hidden="true"><svg viewBox="0 0 22 22" width="22" height="22"><path d="M11 3v16M3 11h16" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></div></div></div>`;
       const pic = b.href && !b.lightbox ? `<a class="sqs-block-image-link" href="${escapeHtml(b.href)}"${b.newTab ? ' target="_blank"' : ''}>${inner}</a>` : inner;
@@ -933,8 +929,6 @@ export const MENU_SCRIPT = `(() => {
   addEventListener('resize', () => { if (!header.classList.contains('is-collapsed')) set(false); });
 })();`;
 
-// On a published page a title opens and closes its item, one at a time unless the block allows
-// more. This behaviour is inferred from the block's labels, not measured on a published page.
 // The player's own buttons, on a published page and in preview. In edit mode a click there selects, and
 // `live` says no. The published page gets this function's own text.
 export function bindVideoPlayer(document, live = () => true) {
@@ -1003,6 +997,8 @@ export function watchShapeRects(doc, path) {
 }
 export const SHAPE_SCRIPT = `(${watchShapeRects})(document, ${rectPath});`;
 
+// On a published page a title opens and closes its item, one at a time unless the block allows
+// more. This behaviour is inferred from the block's labels, not measured on a published page.
 export const ACCORDION_SCRIPT = `document.addEventListener('click', (e) => {
   const b = e.target.closest('.accordion-item__click-target');
   if (!b) return;

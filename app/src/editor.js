@@ -1,7 +1,7 @@
 // Editor shell. The page renders inside an iframe (like #sqs-site-frame), so
 // media queries see the preview width. All gestures write to the model only
 // on commit; during a gesture we change inline styles and editor layers.
-import { DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, bindVideoPlayer, watchShapeRects, rectPath, cornerFor, shapeFill, phoneOwn, FOLLOW_DESKTOP, setLiveView, ruleForget, quoteOf, newsletterOf, PHONE_HEIGHTS, phoneHeightAt, phoneHeightOf } from './render.js';
+import { escapeHtml, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, bindVideoPlayer, watchShapeRects, rectPath, cornerFor, shapeFill, phoneOwn, FOLLOW_DESKTOP, setLiveView, ruleForget, quoteOf, newsletterOf, PHONE_HEIGHTS, phoneHeightAt, phoneHeightOf } from './render.js';
 import { imageShapeById } from './image-shapes.js';
 import { openImageEditor } from './image-editor.js';
 import { EFFECTS, IMAGE_EFFECT_SCRIPT, effectData, effectDefaults, paintEffectTiles, shuffleEffect } from './image-effects.js';
@@ -48,7 +48,7 @@ import { holdPanelPaging } from './panel-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, phoneMenuPlace } from './phone-overrides.js';
 import { newField, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, formView, setFormView, bindPhonePrefix } from './form-fields.js';
 
-const KEY = 'fluid-editor:model:v2';
+import { KEY } from './model-key.js';
 const $ = (id) => document.getElementById(id);
 const frame = $('site-frame');
 const panel = $('panel');
@@ -326,7 +326,7 @@ function redo() {
 function dropMissingSelection() {
   if (!sel) return;
   const s = model.sections.find((x) => x.id === sel.sid);
-  const ids = [sel.bid, ...(sel.more || [])].filter((id) => s?.blocks.some((b) => b.id === id));
+  const ids = [sel.bid, ...(sel.more || [])].filter((id) => s && B(sel.sid, id));
   sel = ids.length ? { sid: sel.sid, bid: ids[0], more: ids.slice(1) } : null;
 }
 
@@ -472,8 +472,9 @@ function startGapDrag(e, row) {
   const { sid, bid } = sel, b = B(sid, bid), before = JSON.stringify(model);
   const g0 = b.gap ?? 20, p0 = row ? e.clientX : e.clientY;
   const move = (ev) => { b.gap = Math.max(0, g0 + Math.round(((row ? ev.clientX : ev.clientY) - p0) / 2)); renderSectionDom(sid); };
-  const up = () => { win.removeEventListener('pointermove', move); win.removeEventListener('pointerup', up); commit(before, `Gap set on ${bid}`); };
-  win.addEventListener('pointermove', move); win.addEventListener('pointerup', up);
+  const up = () => { for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) win.removeEventListener(t, f); commit(before, `Gap set on ${bid}`); };
+  try { doc.documentElement.setPointerCapture(e.pointerId); } catch {} // the handle is redrawn each move; a let-go off the canvas still ends it
+  win.addEventListener('pointermove', move); win.addEventListener('pointerup', up); win.addEventListener('pointercancel', up);
 }
 
 function drawSelection() {
@@ -736,7 +737,6 @@ toolbar.addEventListener('click', (e) => {
     m.dataset.sid = sid; m.dataset.bid = bid; m.hidden = false;
     return;
   }
-  if (act === 'primary' || act === 'link') { note(`${btn.getAttribute('aria-label')}: not built yet`); updateUi(); return; }
   const before = JSON.stringify(model);
   if (act === 'z+' || act === 'z-') zSwap(sid, b, act === 'z+');
   if (act === 'up' || act === 'down') moveInStack(sid, b, act === 'up');
@@ -1861,7 +1861,7 @@ function onKey(e) {
     }
   }
   // Shift+S stacks the selection (the oracle's right-click menu shows the shortcut).
-  if (sel && !gesture && e.shiftKey && !mod && !e.altKey && e.code === 'KeyS') {
+  if (sel && !gesture && e.shiftKey && !mod && !e.altKey && e.code === 'KeyS' && !parentStack(sel.sid, sel.bid)) {
     e.preventDefault();
     const before = JSON.stringify(model);
     const sid = sel.sid;
@@ -2030,7 +2030,7 @@ function onPaste(e) {
 
 // Edit > Design (parity/findings/DESIGN.json): Background and Blur switches, Opacity,
 // Rotate, Scale X and Y, Offset X and Y, Skew X and Y. The values go into the block's
-// transform-vars rule (render.js designCss). Stroke and Blend Mode are not built.
+// transform-vars rule (render.js designCss), with Stroke and Blend Mode.
 let designOpen = null;
 let designTab = 'Design';
 const tabOfType = new Map(); // a block type's last panel tab (CAP-T15EDITTAB.json)
@@ -5269,9 +5269,7 @@ blockPanel.addEventListener('change', onDesignChange, true);
 
 // The text toolbar (E4, parity/findings/TEXTOPS.json), in the oracle's order: Text Style,
 // Bold, Italic, Quote, Bullet List, Numbered List, Strike, Outdent, Indent, Text Alignment,
-// Clear Formatting. Not built: Squarespace AI, Text Color, Scaled Text, Text Highlight, Link.
-const TEXT_ACTIONS = [['bold', 'Bold'], ['italic', 'Italic'], ['quote', 'Quote'], ['bullet', 'Bullet List'], ['numbered', 'Numbered List'], ['strike', 'Strike'],
-  ['outdent', 'Outdent'], ['indent', 'Indent'], ['align:left', 'Align left'], ['align:center', 'Align center'], ['align:right', 'Align right'], ['align:justify', 'Align justify'], ['clear', 'Clear Formatting']];
+// Clear Formatting, Text Color, Scaled Text, Text Highlight and Link. Not built: Squarespace AI.
 const textBar = $('text-bar');
 let textMenu = null; // 'style' | 'align' | null
 // The checked swatch: the color span around the selection, else the palette color equal to
@@ -5891,7 +5889,7 @@ function renderPanel() {
     parts.push(`<div class="group" data-dev><h3>Page</h3><p class="hint">Click a block to select it. Drag to move. Pull a handle to resize. Double-click text to edit. Arrow keys move one cell. Esc cancels, Cmd+Z undoes.</p></div>`);
   }
   // data-dev marks readouts for developers; the inventory (scripts/inventory.mjs) skips them.
-  parts.push(`<div class="group" data-dev><h3>Activity</h3><pre class="log">${notes.join('\n') || 'Nothing yet'}</pre></div>`);
+  parts.push(`<div class="group" data-dev><h3>Activity</h3><pre class="log">${escapeHtml(notes.join('\n')) || 'Nothing yet'}</pre></div>`);
   panel.innerHTML = parts.join('');
 }
 
@@ -6408,19 +6406,26 @@ function onSectionChange(e) {
     return;
   } else {
     const v = Math.round(input.type === 'text' ? parseFloat(input.value) : Number(input.value));
-    if (!Number.isFinite(v)) return;
+    if (!Number.isFinite(v)) { showGap(input, s); return; }
     if (act === 'dividerWidth') { s.dividerWidth = Math.min(150, Math.max(1, v)); if (s.dividerWidth === 100) delete s.dividerWidth; }
     if (act === 'dividerHeight') { s.dividerHeight = Math.min(150, Math.max(1, v)); if (s.dividerHeight === 6) delete s.dividerHeight; }
     if (act === 'dividerThickness') s.dividerThickness = Math.min(50, Math.max(1, v));
     if (act === 'dividerAlign') { s.dividerAlign = Math.min(1000, Math.max(-1000, v)); if (!s.dividerAlign) delete s.dividerAlign; }
     if (act === 'bgFilterStrength') s.bgFilterStrength = Math.min(100, Math.max(0, v));
     if (act === 'rows') s.rows[bp] = Math.min(10000, Math.max(Number(input.min), v));
-    if (act === 'gap') { s.rowGap = s.rowGap ?? s.gap; s.gap = Math.min(50, Math.max(0, v)); }
-    if (act === 'rowGap') s.rowGap = Math.min(50, Math.max(0, v));
+    if (act === 'gap' && Math.min(50, Math.max(0, v)) !== s.gap) { s.rowGap = s.rowGap ?? s.gap; s.gap = Math.min(50, Math.max(0, v)); }
+    if (act === 'rowGap' && Math.min(50, Math.max(0, v)) !== (s.rowGap ?? s.gap)) s.rowGap = Math.min(50, Math.max(0, v));
   }
-  if (JSON.stringify(model) === before) return;
+  if (JSON.stringify(model) === before) { showGap(input, s); return; }
   renderSectionDom(s.id);
   commit(before, `Section ${s.id} ${act} set to ${input.type === 'checkbox' ? input.checked : input.value}`);
+}
+
+// A typed Column gap or Row gap the section does not take shows the section's gap again, as the other number fields do.
+function showGap(input, s) {
+  if (input.type !== 'text') return;
+  if (input.dataset.act === 'gap') input.value = s.gap;
+  if (input.dataset.act === 'rowGap') input.value = s.rowGap ?? s.gap;
 }
 
 // ---------- section chrome (U9, U10) ----------
@@ -6867,7 +6872,6 @@ chrome.addEventListener('click', (e) => {
   if (act === 'add-section-above' || act === 'add-section-below') { openAddSection(sid, act.endsWith('below')); return; }
   if (act === 'save') { saveSection(sid); return; }
   if (act === 'layouts') { if (!btn.hasAttribute('data-unbuilt')) openLayouts(sid); else { note('View Layouts: not built for these blocks'); updateUi(); } return; }
-  if (act.startsWith('add-section')) { note(`${btn.getAttribute('aria-label')}: not built yet`); updateUi(); return; }
   const before = JSON.stringify(model);
   if (act === 'up' && k > 0) [model.sections[k - 1], model.sections[k]] = [model.sections[k], model.sections[k - 1]];
   if (act === 'down' && k < model.sections.length - 1) [model.sections[k + 1], model.sections[k]] = [model.sections[k], model.sections[k + 1]];
@@ -7487,11 +7491,10 @@ chrome.addEventListener('pointerdown', (e) => {
     if (n !== s.rows[bp]) { s.rows[bp] = n; renderSectionDom(sid); placeChrome(); }
   };
   const up = () => {
-    window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+    for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) window.removeEventListener(t, f);
     commit(before, `Rows of ${sid}: ${s.rows[bp]}`);
   };
-  window.addEventListener('pointermove', move);
-  window.addEventListener('pointerup', up);
+  for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) window.addEventListener(t, f);
 });
 
 const styleMenu = $('button-style-menu');
@@ -7590,8 +7593,8 @@ function savedSections() { try { return JSON.parse(localStorage.getItem(SAVED_KE
 function writeSaved(list) { try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); return true; } catch { return false; } }
 function saveSection(sid) {
   const s = S(sid);
-  const text = s.blocks.map((b) => b.html || '').join(' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-  const name = text ? text.split(' ').slice(0, 5).join(' ') : 'Blank section';
+  const html = s.blocks.map((b) => b.html || '').join(' ').replace(/<[^>]+>/g, ' '); // entities read as text; a no-break space stays
+  const text = new DOMParser().parseFromString(html, 'text/html').body.textContent.replace(/[ \t\n\r\f]+/g, ' ').trim(), name = text ? text.split(' ').slice(0, 5).join(' ') : 'Blank section';
   note(writeSaved([...savedSections(), { id: newId(), name, section: JSON.parse(JSON.stringify(s)) }]) ? `Saved section: ${name}` : 'This browser has no room to save the section');
   updateUi();
 }
@@ -7653,9 +7656,8 @@ addMenu.addEventListener('input', (e) => {
 // A block's tile name, as the add menu and Layers name it: a stand-in's label, else its type.
 const tileName = (b) => { const n = b.label && b.type === 'shape' ? b.label : b.type; return n[0].toUpperCase() + n.slice(1); };
 function layerRows(s) {
-  const named = tileName;
-  const row = (b, kidOf) => ({ id: b.id, kidOf, type: named(b), on: sel?.bid === b.id, hidden: !!lay(b).hidden,
-    label: b.type === 'text' ? (b.html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() || 'Text' : named(b) });
+  const row = (b, kidOf) => ({ id: b.id, kidOf, type: tileName(b), on: sel?.bid === b.id, hidden: !!lay(b).hidden,
+    label: b.type === 'text' ? (b.html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() || 'Text' : tileName(b) });
   // A stack's children follow it, one step in (S3.json children).
   return [...s.blocks].sort((a, b) => lay(b).z - lay(a).z).flatMap((b) => [row(b), ...(b.children || []).map((c) => row(c, b.id))]);
 }
@@ -7682,6 +7684,7 @@ layersPanel.addEventListener('click', (e) => {
   if (li && B(layersPanel.dataset.sid, li.dataset.layer) && lay(B(layersPanel.dataset.sid, li.dataset.layer)).hidden) return;
   if (li) { select({ sid: layersPanel.dataset.sid, bid: li.dataset.layer }); renderLayersPanel(); }
 });
+layersPanel.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('li[data-layer]')) { e.preventDefault(); e.stopPropagation(); e.target.click(); } }); // a focused row answers Enter and Space as a click (J14)
 // Dragging a row (Z3, parity/findings/LAYERS.json): it follows the pointer over a blue slot, the other
 // rows make way when its edge crosses their center, and the drop numbers the blocks 1 to n, the front
 // row highest. One undo step.
@@ -7786,9 +7789,9 @@ function onContextMenu(e) {
   closeFloating();
   contextMenu.innerHTML = contextMenuHtml({ canPaste: !!blockClip, phone: bp === 'mobile', tile: tileName(B(sid, blk.dataset.blockId)), alone: S(sid).blocks.length < 2 });
   const fr = frame.getBoundingClientRect(), st = stage.getBoundingClientRect();
-  contextMenu.style.left = `${Math.min(fr.left - st.left + e.clientX, st.width - 180)}px`;
-  contextMenu.style.top = `${Math.min(fr.top - st.top + e.clientY, st.height - 400)}px`;
   contextMenu.hidden = false;
+  contextMenu.style.left = `${Math.max(0, Math.min(fr.left - st.left + e.clientX, st.width - contextMenu.offsetWidth))}px`;
+  contextMenu.style.top = `${Math.max(0, Math.min(fr.top - st.top + e.clientY, st.height - contextMenu.offsetHeight))}px`;
 }
 contextMenu.addEventListener('mousedown', (e) => e.preventDefault());
 contextMenu.addEventListener('click', (e) => {
@@ -8083,7 +8086,6 @@ function setPreview(on) {
   if (on) { closeFloating(); closeSectionPanel(); designOpen = null; animStopPreview(); if (editing) finishTextEdit(); select(null); syncAnimView(null); startPageMotion(doc, rowsOfBlock); }
 }
 $('preview').addEventListener('click', () => setPreview(!document.body.classList.contains('is-preview')));
-$('dev-toggle').addEventListener('click', () => { $('dev-pop').hidden = !$('dev-pop').hidden; });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('is-preview')) setPreview(false); });
 $('bp-desktop').addEventListener('click', () => setBp('desktop'));
 $('bp-mobile').addEventListener('click', () => setBp('mobile'));
@@ -8117,7 +8119,7 @@ function boot() {
   frame.contentWindow.addEventListener('scroll', () => { letGoOutOfView(); placeToolbar(); placeChrome(); placeLayouts(); placeBlockPanel(); placePhoneLines(); placeThemeChips(); if (editing) renderTextBar(); }, { passive: true });
   // The canvas changes width when the layout switches; place the overlays again once it has.
   // Watch the canvas page itself: it reflows after the canvas element changes width.
-  new frame.contentWindow.ResizeObserver(() => { placeToolbar(); placeChrome(); placeBlockPanel(); placePhoneLines(); }).observe(frame.contentDocument.body);
+  new frame.contentWindow.ResizeObserver(() => { placeToolbar(); placeChrome(); placeBlockPanel(); placePhoneLines(); placeThemeChips(); }).observe(frame.contentDocument.body);
   window.addEventListener('resize', () => { placeToolbar(); placeChrome(); });
   frame.contentDocument.addEventListener('pointermove', onHover);
   frame.contentDocument.addEventListener('pointerover', onHoverSection);

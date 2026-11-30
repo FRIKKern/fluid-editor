@@ -4,7 +4,9 @@
 // Two pages:     node scripts/box-diff.mjs --oracle <url> --ours <url>
 // One page, our CSS swapped in for each captured section (no other change):
 //                node scripts/box-diff.mjs --oracle <url> --swap
-// Options: --surface surface:45 --widths 375,767,768,1280,1920 --tolerance 1
+// The oracle in the editor's preview instead of a URL:  --oracle-frame <surface> [--oracle-path /about]
+// Options: --surface surface:45 (default FLUID_SURFACE) --widths 375,767,768,1280,1920 --tolerance 1
+//          --no-sections  --report <name> (parity/<name>.json)  --fault (break our CSS on purpose)
 import { readFileSync, writeFileSync } from 'node:fs';
 import { browser, evalJs, waitFor, goto, viewport, resetViewport, pause, requireSameEngine, engine } from './lib/cmux.mjs';
 import { ensureVisible } from './lib/cmux.mjs';

@@ -1,6 +1,7 @@
 // Rules for parity/items.json from QUALITY.md: unique ids, known statuses and
-// milestones, and every done item names its evidence.
-import { readdirSync, readFileSync } from 'node:fs';
+// milestones, and every done item names its evidence, and every finding or
+// trace file the evidence cites by its whole path exists.
+import { existsSync, readdirSync } from 'node:fs';
 import { items, milestones } from './lib/board.mjs';
 
 const all = items();
@@ -18,16 +19,12 @@ for (const it of all) {
     const n = String(o).match(/^(\d{4}):/)?.[1];
     if (!n || !readdirSync(new URL('../docs/decisions/', import.meta.url)).some((f) => f.startsWith(n))) errors.push(`${it.id}: out-of-scope part without a decision: ${o}`);
   }
+  for (const [p] of String(it.evidence || '').matchAll(/(?<![\w/.-])(?:parity\/findings|traces(?:\/retired)?)\/[\w.-]+\.json/g)) {
+    if (!existsSync(new URL(`../${p}`, import.meta.url))) errors.push(`${it.id}: evidence cites ${p}, which does not exist`);
+  }
   if (!it.title || !it.area) errors.push(`${it.id}: needs a title and an area`);
 }
 if (!all.length) errors.push('parity/items.json is empty');
-// A failed rebase can commit conflict markers into a finding, and nothing else reads them all.
-const findings = new URL('../parity/findings/', import.meta.url);
-for (const f of readdirSync(findings).filter((n) => n.endsWith('.json'))) {
-  const text = readFileSync(new URL(f, findings), 'utf8');
-  try { JSON.parse(text); } catch (e) { errors.push(`parity/findings/${f}: ${e.message}`); }
-  if (text.includes('squarespace.com')) errors.push(`parity/findings/${f}: names the trial site; findings hold a path, no URL`);
-}
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);

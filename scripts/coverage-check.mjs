@@ -163,8 +163,10 @@ if (!existsSync(LIST)) { console.log('coverage-check: nothing stored', JSON.stri
 const old = JSON.parse(readFileSync(LIST));
 const key = (x) => JSON.stringify(x);
 let moved = 0;
-for (const k of Object.keys(list)) {
-  const a = new Set(old[k].map(key)), b = new Set(list[k].map(key));
+// Every list on either side: one only stored shows as GONE rows, one only new as NEW rows.
+const lists = new Set([...Object.keys(list), ...Object.keys(old).filter((k) => Array.isArray(old[k]))]);
+for (const k of lists) {
+  const a = new Set((old[k] || []).map(key)), b = new Set((list[k] || []).map(key));
   for (const x of b) if (!a.has(x)) { moved++; console.log(`NEW ${k}: ${x}`); }
   for (const x of a) if (!b.has(x)) { moved++; console.log(`GONE ${k}: ${x}`); }
 }

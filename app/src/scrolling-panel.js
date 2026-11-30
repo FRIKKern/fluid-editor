@@ -172,6 +172,12 @@ export function wireScrolling(panel, api) {
     const key = (r || f).dataset.scrRange || f.dataset.scrField, before = rangeBefore?.key === key && rangeBefore.bid === b.id && rangeBefore.at === api.snapshot() ? rangeBefore.snap : null;
     const drag = before != null && !!rangeBefore.drag;
     rangeBefore = null;
+    // A typed non-number shows the old value again and takes no step, as the other number fields do (editor.js, animations.js).
+    if (!r && !Number.isFinite(parseFloat(f.value))) {
+      const w = panel.querySelector(`[data-scr-range="${key}"]`);
+      if (w) f.value = `${num(w.value)}${f.dataset.unit}`;
+      return;
+    }
     const v = r ? Number(r.value) : Math.max(Number(f.dataset.min), Math.min(Number(f.dataset.max), Math.round((parseFloat(f.value) || 0) * 10) / 10));
     // Arrow keys on Wave Intensity (CAP-T12WAVEKEYS.json, R1 and R2 alike): each key moves it one step of 30 and the range
     // keeps the focus, also after a press on it; keys 1.2 s apart are an undo step each, three keys within half a second

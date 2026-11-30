@@ -2,7 +2,8 @@
 // and every row of every tab of its panel, by name and kind. Then the editor's own bars. It presses Add Block, the tile,
 // Edit, tabs and the names in CHROME, each on top, and refuses anything named reset, save, delete or remove. It types nothing.
 // It writes parity/findings/CAP-COVERAGE.json after each type, so a stop loses little. scripts/coverage-check.mjs compares.
-//   ORACLE_SURFACE=cdp:<port> node scripts/oracle-coverage.mjs [--types Text,Image] [--phone] [--chrome] [--batch 8]
+//   ORACLE_SURFACE=cdp:<port> node scripts/oracle-coverage.mjs [--types Text,Image] [--phone] [--chrome] [--batch 8] [--page <title>]
+// --page names the probe page (default BLOCKS_PROBE in scripts/lib/oracle-site.mjs).
 // --phone reads the same panels in the phone view, into each type's phone. --chrome reads only the bars.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { evalJs, pause, goto } from './lib/cmux.mjs';
@@ -98,6 +99,9 @@ async function readType(type) {
 }
 
 const only = opt('types') ? opt('types').split(',') : TILES;
+// A misspelt --types name would read nothing and still write. Stop before any browser call.
+const unknownTiles = only.filter((t) => !TILES.includes(t));
+if (unknownTiles.length) { console.error(`oracle-coverage: unknown --types tile ${unknownTiles.join(', ')}; known: ${TILES.join(', ')}`); process.exit(2); }
 if (!args.includes('--chrome')) {
   const todo = only.filter((t) => TILES.includes(t));
   for (let n = 0; n < todo.length; n += BATCH) {

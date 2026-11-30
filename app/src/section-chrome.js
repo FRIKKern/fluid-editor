@@ -115,7 +115,7 @@ export const sectionPanelGone = ({ secTop, secBottom }) => Math.max(secTop, pane
 // A push from below that would put the panel's bottom past the window doesn't happen: it stays. It is held at 0, and
 // closes once high is above -421 in the window. Refit 1 (CAP-U9BAND-PREDICT.json): seen 2110 of 2110 steps within 1 px
 // (CAP-U9SCROLL2, -SCROLL3, -CLOSE, -TALL2); fresh 529 of 540 (CAP-U9BAND.json), the misses three 40 px jumps on one walk.
-export const PANEL_BAND_CLOSES_AT = -421;
+export const PANEL_BAND_CLOSES_AT = PANEL_CLOSES_AT;
 export function sectionPanelScrolled({ prev, H, low, high }) {
   let p = Math.max(prev, low);
   if (Math.round(p) > H - 476 && low > prev) p = prev;
@@ -211,7 +211,7 @@ export function sectionPanelHtml(s, o) {
     body = head('Grid')
       + row('Row Count', `<input class="sp-num" type="number" data-act="rows" aria-label="Row Count" min="${o.minRows}" max="10000" value="${s.rows[o.bp]}">`)
       + row('Gap', seg('gap', 'zero', 'Zero gap', gk === 'zero', pi(PI.gapZero)) + seg('gap', 'medium', 'Medium gap', gk === 'medium', pi(PI.gapMedium)) + seg('gap', 'custom', 'Custom gap', gk === 'custom', pi(PI.more)))
-      + (gk === 'custom' ? row('Column gap', `<input type="range" data-act="gap" aria-label="Column gap slider" min="0" max="50" value="${s.gap}"><span class="sp-val">${s.gap}</span>`) + row('Row gap', `<input type="range" data-act="rowGap" aria-label="Row gap slider" min="0" max="50" value="${s.rowGap ?? s.gap}"><span class="sp-val">${s.rowGap ?? s.gap}</span>`) : '')
+      + (gk === 'custom' ? row('Column gap', `<input type="range" data-act="gap" aria-label="Column gap slider" min="0" max="50" value="${s.gap}"><input type="text" inputmode="numeric" class="sp-val" data-act="gap" aria-label="Column gap" value="${s.gap}">`) + row('Row gap', `<input type="range" data-act="rowGap" aria-label="Row gap slider" min="0" max="50" value="${s.rowGap ?? s.gap}"><input type="text" inputmode="numeric" class="sp-val" data-act="rowGap" aria-label="Row gap" value="${s.rowGap ?? s.gap}">`) : '')
       + head('Section')
       + row('Fill Screen', sw('fill', o.fill, 'Fill Screen'))
       + (o.fill ? row('Height', seg('height', 'small', 'S', s.height === 'small') + seg('height', 'medium', 'M', s.height === 'medium') + seg('height', 'large', 'L', s.height === 'large') + seg('height', 'custom', 'Custom height', s.height === 'custom', pi(PI.more)))

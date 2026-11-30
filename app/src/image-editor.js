@@ -215,17 +215,17 @@ function start(img, onSave, onFail) {
     if (!h) return;
     e.preventDefault();
     const start = [...st.box], x0 = e.clientX, y0 = e.clientY, old = JSON.parse(JSON.stringify(st)), [W, H] = turned(NW, NH, st.rot);
-    const locked = st.ratio !== 'Custom', aspect = (start[2] * W) / (start[3] * H), MIN = 40 / Math.min(box.w, box.h);
+    const locked = st.ratio !== 'Custom', aspect = (start[2] * W) / (start[3] * H), MX = 40 / box.w, MY = 40 / box.h;
     frame.classList.add('is-drag');
     const move = (m) => {
       const dx = (m.clientX - x0) / box.w, dy = (m.clientY - y0) / box.h;
       let [x, y, w, h2] = start;
       if (h === 'move') { x = Math.max(0, Math.min(1 - w, x + dx)); y = Math.max(0, Math.min(1 - h2, y + dy)); } else {
         let l = x, t = y, r = x + w, b = y + h2;
-        if (h.includes('w')) l = Math.max(0, Math.min(r - MIN, l + dx));
-        if (h.includes('e')) r = Math.min(1, Math.max(l + MIN, r + dx));
-        if (h.includes('n')) t = Math.max(0, Math.min(b - MIN, t + dy));
-        if (h.includes('s')) b = Math.min(1, Math.max(t + MIN, b + dy));
+        if (h.includes('w')) l = Math.max(0, Math.min(r - MX, l + dx));
+        if (h.includes('e')) r = Math.min(1, Math.max(l + MX, r + dx));
+        if (h.includes('n')) t = Math.max(0, Math.min(b - MY, t + dy));
+        if (h.includes('s')) b = Math.min(1, Math.max(t + MY, b + dy));
         if (locked) {
           // Keep the ratio from the corner across: the shorter of the two sizes wins.
           const px = Math.min((r - l) * W, (b - t) * H * aspect), nw = px / W, nh = px / aspect / H;
