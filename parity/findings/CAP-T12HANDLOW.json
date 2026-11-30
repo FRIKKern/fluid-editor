@@ -1,0 +1,2422 @@
+{
+ "item": "CAP-T12HANDLOW",
+ "oracle": "/blocks-probe",
+ "capturedAt": "2026-11-29",
+ "engine": "chrome",
+ "question": "T12 (task-7b85a66cafe4b175, from CAP-T12HANDTEXT.json WN): on a desktop Wave Intensity fall, a Text block that starts on the new foot stays (WN); where does a second Text block, lower, under the old foot, go? A block on the new foot that followed would land on the foot, and the lower one would then go up by its move (0); one that stays leaves the lower one to follow the foot. On Blocks Probe at the 1100 by 1000 window (rows 21.75 px, pitch 32.75), one new section with a new Scrolling block and two Text blocks added after it, as added. Select the Scrolling block, Edit, Design ('open'), a press on Wave Intensity at 180, Escape ('go'), the Scrolling block made 1/2/9/26 by hand ('place 0 1/2/9/26'), the first Text block placed at 5/2/7/10 and the second at 10/2/12/10; 'open' again, a press on 90, go, and Cmd+Z until the section is back as built ('Z', skipped when it is), a read after each. R1 and R2 are two sessions. Ours' rows were not written as predictions. R2's first try stopped before any press (the editor page had not loaded after its reload); R2 here is its rerun. Nothing saved: each session left by Exit Without Saving.",
+ "visited": "Blocks Probe",
+ "readsAre": "As CAP-T12DRAGFALL: layout of the Scrolling block and every block in its section (me: the Scrolling block; line: its drawing's height; sel: selected; kind; desktop and phone areas, top in the section and height), the section rows in the view shown, the Scrolling block's height, line (marquee and svg: top in the block and height), Undo and Redo, the panel's ranges; 'wave' is the panel's Wave Intensity value. 'inputs' holds each drag's quick reads (states: [name, { t: the page's clock, L: the layout as in reads, st: value, focus (isRange: the range has it), Undo/Redo, selected blocks, lines }]) and its events by the page's clock from the first (log: type, ms, the range's value). The read's name is the run, the plan, and the steps in order, '>' between them ('Z' is Cmd+Z, skipped when the section is back as built).",
+ "answer": [
+  "WQ, at 1100: 180 takes the Scrolling block to 1/2/8/26 and both Text blocks as added under it to 6/2/8/10, 13 rows; the Scrolling block made 1/2/9/26 by hand, the first Text block placed at 5/2/7/10 (on the new foot to come) and the second at 10/2/12/10 (a row under the old foot). 90 takes the foot to 1/2/5/26: the first Text block stays at 5/2/7/10, as WN's (CAP-T12HANDTEXT.json); the second goes up by 3, to 7/2/9/10, just under the first, not by the foot's fall of 4 (6/2/8/10, onto the first), and not left where it was; the section 10 rows. Escape keeps it. The first Cmd+Z takes the 90 back (1/2/9/26, 5/2/7/10 and 10/2/12/10, 13 rows, Redo on); the next ones take back the places, then the 180. R1 and R2 read alike, all 15 reads."
+ ],
+ "runs": {
+  "R1": {
+   "sessions": [
+    {
+     "file": "WQ1.json",
+     "ok": true,
+     "startedAt": "2026-11-29T20:15:56.609Z",
+     "sectionsBefore": 0,
+     "frameWidth": 1100,
+     "dirty": true,
+     "exitSteps": [
+      "top Exit",
+      "dialog Exit"
+     ]
+    }
+   ],
+   "log": [
+    "WQ added Scrolling yui_3_17_2_1_1795983350533_430",
+    "WQ added Text yui_3_17_2_1_1795983350533_720",
+    "WQ added Text yui_3_17_2_1_1795983350533_935",
+    "read R1 WQ default",
+    "pressed Edit",
+    "pressed Design",
+    "read R1 WQ open",
+    "wave press 179",
+    "read R1 WQ open>180",
+    "read R1 WQ open>180>go",
+    "WQ place 0 1/2/9/26 -> 1/2/9/26",
+    "read R1 WQ open>180>go>place 0 1/2/9/26",
+    "WQ place 1 5/2/7/10 -> 5/2/7/10",
+    "read R1 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10",
+    "WQ place 2 10/2/12/10 -> 10/2/12/10",
+    "read R1 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10",
+    "pressed Edit",
+    "pressed Design",
+    "read R1 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open",
+    "wave press 90",
+    "read R1 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90",
+    "read R1 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90>go",
+    "Cmd+Z",
+    "read R1 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90>go>Z",
+    "Cmd+Z",
+    "read R1 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90>go>Z>Z",
+    "Cmd+Z",
+    "read R1 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90>go>Z>Z>Z",
+    "Cmd+Z",
+    "read R1 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90>go>Z>Z>Z>Z",
+    "Cmd+Z",
+    "read R1 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90>go>Z>Z>Z>Z>Z",
+    "WQ Z skipped: as built",
+    "WQ Z skipped: as built"
+   ],
+   "reads": {
+    "R1 WQ default": {
+     "layout": {
+      "desktop": "1/2/3/26",
+      "phone": "1/2/3/10",
+      "rows": 8,
+      "rowSizes": "21.75px",
+      "block": 54.5,
+      "marquee": [
+       11.3,
+       32
+      ],
+      "svg": [
+       14.4,
+       32
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 32,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/3/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "3/2/5/10",
+        "top": 0,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "5/2/7/10",
+        "top": 0,
+        "height": 54.5
+       }
+      ]
+     }
+    },
+    "R1 WQ open": {
+     "layout": {
+      "desktop": "1/2/3/26",
+      "phone": "1/2/3/10",
+      "rows": 8,
+      "rowSizes": "21.75px",
+      "block": 54.5,
+      "marquee": [
+       11.3,
+       32
+      ],
+      "svg": [
+       14.4,
+       32
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [
+       [
+        "Animation",
+        null,
+        "css-1jjp8vb"
+       ],
+       [
+        "Small text size",
+        "true",
+        "css-9fjdvf"
+       ],
+       [
+        "Medium text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Large text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Animation direction left",
+        "true",
+        "css-99x3cu"
+       ],
+       [
+        "Animation direction right",
+        "false",
+        "css-10k8qz2"
+       ],
+       [
+        "Animation speed 0.5x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Animation speed 1x",
+        "true",
+        "css-1cl6kun"
+       ],
+       [
+        "Animation speed 2x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Pause on hover",
+        false,
+        "css-1h34l1u"
+       ],
+       [
+        "Fade edges",
+        false,
+        "css-1h34l1u"
+       ]
+      ],
+      "ranges": [
+       [
+        "Wave Intensity",
+        "0"
+       ],
+       [
+        "Item Spacing",
+        "0.5"
+       ]
+      ],
+      "all": [
+       {
+        "me": true,
+        "line": 32,
+        "sel": true,
+        "kind": "scrolling",
+        "desktop": "1/2/3/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "3/2/5/10",
+        "top": 0,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "5/2/7/10",
+        "top": 0,
+        "height": 54.5
+       }
+      ]
+     },
+     "wave": [
+      "0",
+      ""
+     ],
+     "size": []
+    },
+    "R1 WQ open>180": {
+     "layout": {
+      "desktop": "1/2/8/26",
+      "phone": "1/2/3/10",
+      "rows": 13,
+      "rowSizes": "21.75px",
+      "block": 218.3,
+      "marquee": [
+       3.1,
+       212
+      ],
+      "svg": [
+       6.3,
+       212
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [
+       [
+        "Animation",
+        null,
+        "css-1jjp8vb"
+       ],
+       [
+        "Small text size",
+        "true",
+        "css-9fjdvf"
+       ],
+       [
+        "Medium text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Large text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Animation direction left",
+        "true",
+        "css-99x3cu"
+       ],
+       [
+        "Animation direction right",
+        "false",
+        "css-10k8qz2"
+       ],
+       [
+        "Animation speed 0.5x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Animation speed 1x",
+        "true",
+        "css-1cl6kun"
+       ],
+       [
+        "Animation speed 2x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Pause on hover",
+        false,
+        "css-1h34l1u"
+       ],
+       [
+        "Fade edges",
+        false,
+        "css-1h34l1u"
+       ]
+      ],
+      "ranges": [
+       [
+        "Wave Intensity",
+        "180"
+       ],
+       [
+        "Item Spacing",
+        "0.5"
+       ]
+      ],
+      "all": [
+       {
+        "me": true,
+        "line": 212,
+        "sel": true,
+        "kind": "scrolling",
+        "desktop": "1/2/8/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 218.3
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "6/2/8/10",
+        "phone": "3/2/5/10",
+        "top": 163.8,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "6/2/8/10",
+        "phone": "5/2/7/10",
+        "top": 163.8,
+        "height": 54.5
+       }
+      ]
+     },
+     "wave": [
+      "180",
+      ""
+     ],
+     "size": []
+    },
+    "R1 WQ open>180>go": {
+     "layout": {
+      "desktop": "1/2/8/26",
+      "phone": "1/2/3/10",
+      "rows": 13,
+      "rowSizes": "21.75px",
+      "block": 218.3,
+      "marquee": [
+       3.1,
+       212
+      ],
+      "svg": [
+       6.3,
+       212
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 212,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/8/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 218.3
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "6/2/8/10",
+        "phone": "3/2/5/10",
+        "top": 163.8,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "6/2/8/10",
+        "phone": "5/2/7/10",
+        "top": 163.8,
+        "height": 54.5
+       }
+      ]
+     }
+    },
+    "R1 WQ open>180>go>place 0 1/2/9/26": {
+     "layout": {
+      "desktop": "1/2/9/26",
+      "phone": "1/2/3/10",
+      "rows": 13,
+      "rowSizes": "21.75px",
+      "block": 251,
+      "marquee": [
+       19.5,
+       212
+      ],
+      "svg": [
+       22.7,
+       212
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 212,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/9/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 251
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "6/2/8/10",
+        "phone": "3/2/5/10",
+        "top": 163.8,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "6/2/8/10",
+        "phone": "5/2/7/10",
+        "top": 163.8,
+        "height": 54.5
+       }
+      ]
+     }
+    },
+    "R1 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10": {
+     "layout": {
+      "desktop": "1/2/9/26",
+      "phone": "1/2/3/10",
+      "rows": 13,
+      "rowSizes": "21.75px",
+      "block": 251,
+      "marquee": [
+       19.5,
+       212
+      ],
+      "svg": [
+       22.7,
+       212
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 212,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/9/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 251
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "5/2/7/10",
+        "phone": "3/2/5/10",
+        "top": 131,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "6/2/8/10",
+        "phone": "5/2/7/10",
+        "top": 163.8,
+        "height": 54.5
+       }
+      ]
+     }
+    },
+    "R1 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10": {
+     "layout": {
+      "desktop": "1/2/9/26",
+      "phone": "1/2/3/10",
+      "rows": 13,
+      "rowSizes": "21.75px",
+      "block": 251,
+      "marquee": [
+       19.5,
+       212
+      ],
+      "svg": [
+       22.7,
+       212
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 212,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/9/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 251
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "5/2/7/10",
+        "phone": "3/2/5/10",
+        "top": 131,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "10/2/12/10",
+        "phone": "5/2/7/10",
+        "top": 294.8,
+        "height": 54.5
+       }
+      ]
+     }
+    },
+    "R1 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open": {
+     "layout": {
+      "desktop": "1/2/9/26",
+      "phone": "1/2/3/10",
+      "rows": 13,
+      "rowSizes": "21.75px",
+      "block": 251,
+      "marquee": [
+       19.5,
+       212
+      ],
+      "svg": [
+       22.7,
+       212
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [
+       [
+        "Animation",
+        null,
+        "css-1jjp8vb"
+       ],
+       [
+        "Small text size",
+        "true",
+        "css-9fjdvf"
+       ],
+       [
+        "Medium text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Large text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Animation direction left",
+        "true",
+        "css-99x3cu"
+       ],
+       [
+        "Animation direction right",
+        "false",
+        "css-10k8qz2"
+       ],
+       [
+        "Animation speed 0.5x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Animation speed 1x",
+        "true",
+        "css-1cl6kun"
+       ],
+       [
+        "Animation speed 2x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Pause on hover",
+        false,
+        "css-1h34l1u"
+       ],
+       [
+        "Fade edges",
+        false,
+        "css-1h34l1u"
+       ]
+      ],
+      "ranges": [
+       [
+        "Wave Intensity",
+        "180"
+       ],
+       [
+        "Item Spacing",
+        "0.5"
+       ]
+      ],
+      "all": [
+       {
+        "me": true,
+        "line": 212,
+        "sel": true,
+        "kind": "scrolling",
+        "desktop": "1/2/9/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 251
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "5/2/7/10",
+        "phone": "3/2/5/10",
+        "top": 131,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "10/2/12/10",
+        "phone": "5/2/7/10",
+        "top": 294.8,
+        "height": 54.5
+       }
+      ]
+     },
+     "wave": [
+      "180",
+      ""
+     ],
+     "size": []
+    },
+    "R1 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90": {
+     "layout": {
+      "desktop": "1/2/5/26",
+      "phone": "1/2/3/10",
+      "rows": 10,
+      "rowSizes": "22.25px 21.75px",
+      "block": 122,
+      "marquee": [
+       0,
+       122
+      ],
+      "svg": [
+       3.2,
+       122
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [
+       [
+        "Animation",
+        null,
+        "css-1jjp8vb"
+       ],
+       [
+        "Small text size",
+        "true",
+        "css-9fjdvf"
+       ],
+       [
+        "Medium text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Large text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Animation direction left",
+        "true",
+        "css-99x3cu"
+       ],
+       [
+        "Animation direction right",
+        "false",
+        "css-10k8qz2"
+       ],
+       [
+        "Animation speed 0.5x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Animation speed 1x",
+        "true",
+        "css-1cl6kun"
+       ],
+       [
+        "Animation speed 2x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Pause on hover",
+        false,
+        "css-1h34l1u"
+       ],
+       [
+        "Fade edges",
+        false,
+        "css-1h34l1u"
+       ]
+      ],
+      "ranges": [
+       [
+        "Wave Intensity",
+        "90"
+       ],
+       [
+        "Item Spacing",
+        "0.5"
+       ]
+      ],
+      "all": [
+       {
+        "me": true,
+        "line": 122,
+        "sel": true,
+        "kind": "scrolling",
+        "desktop": "1/2/5/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 122
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "5/2/7/10",
+        "phone": "3/2/5/10",
+        "top": 133,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "7/2/9/10",
+        "phone": "5/2/7/10",
+        "top": 198.5,
+        "height": 54.5
+       }
+      ]
+     },
+     "wave": [
+      "90",
+      ""
+     ],
+     "size": []
+    },
+    "R1 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90>go": {
+     "layout": {
+      "desktop": "1/2/5/26",
+      "phone": "1/2/3/10",
+      "rows": 10,
+      "rowSizes": "22.25px 21.75px",
+      "block": 122,
+      "marquee": [
+       0,
+       122
+      ],
+      "svg": [
+       3.2,
+       122
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 122,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/5/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 122
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "5/2/7/10",
+        "phone": "3/2/5/10",
+        "top": 133,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "7/2/9/10",
+        "phone": "5/2/7/10",
+        "top": 198.5,
+        "height": 54.5
+       }
+      ]
+     }
+    },
+    "R1 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90>go>Z": {
+     "layout": {
+      "desktop": "1/2/9/26",
+      "phone": "1/2/3/10",
+      "rows": 13,
+      "rowSizes": "21.75px",
+      "block": 251,
+      "marquee": [
+       19.5,
+       212
+      ],
+      "svg": [
+       22.7,
+       212
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       true
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 212,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/9/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 251
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "5/2/7/10",
+        "phone": "3/2/5/10",
+        "top": 131,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "10/2/12/10",
+        "phone": "5/2/7/10",
+        "top": 294.8,
+        "height": 54.5
+       }
+      ]
+     }
+    },
+    "R1 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90>go>Z>Z": {
+     "layout": {
+      "desktop": "1/2/9/26",
+      "phone": "1/2/3/10",
+      "rows": 13,
+      "rowSizes": "21.75px",
+      "block": 251,
+      "marquee": [
+       19.5,
+       212
+      ],
+      "svg": [
+       22.7,
+       212
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       true
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 212,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/9/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 251
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "5/2/7/10",
+        "phone": "3/2/5/10",
+        "top": 131,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "6/2/8/10",
+        "phone": "5/2/7/10",
+        "top": 163.8,
+        "height": 54.5
+       }
+      ]
+     }
+    },
+    "R1 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90>go>Z>Z>Z": {
+     "layout": {
+      "desktop": "1/2/9/26",
+      "phone": "1/2/3/10",
+      "rows": 13,
+      "rowSizes": "21.75px",
+      "block": 251,
+      "marquee": [
+       19.5,
+       212
+      ],
+      "svg": [
+       22.7,
+       212
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       true
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 212,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/9/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 251
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "6/2/8/10",
+        "phone": "3/2/5/10",
+        "top": 163.8,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "6/2/8/10",
+        "phone": "5/2/7/10",
+        "top": 163.8,
+        "height": 54.5
+       }
+      ]
+     }
+    },
+    "R1 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90>go>Z>Z>Z>Z": {
+     "layout": {
+      "desktop": "1/2/8/26",
+      "phone": "1/2/3/10",
+      "rows": 13,
+      "rowSizes": "21.75px",
+      "block": 218.3,
+      "marquee": [
+       3.1,
+       212
+      ],
+      "svg": [
+       6.3,
+       212
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       true
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 212,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/8/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 218.3
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "6/2/8/10",
+        "phone": "3/2/5/10",
+        "top": 163.8,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "6/2/8/10",
+        "phone": "5/2/7/10",
+        "top": 163.8,
+        "height": 54.5
+       }
+      ]
+     }
+    },
+    "R1 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90>go>Z>Z>Z>Z>Z": {
+     "layout": {
+      "desktop": "1/2/3/26",
+      "phone": "1/2/3/10",
+      "rows": 8,
+      "rowSizes": "21.75px",
+      "block": 54.5,
+      "marquee": [
+       11.3,
+       32
+      ],
+      "svg": [
+       14.4,
+       32
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       true
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 32,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/3/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "3/2/5/10",
+        "top": 0,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "5/2/7/10",
+        "top": 0,
+        "height": 54.5
+       }
+      ]
+     }
+    }
+   }
+  },
+  "R2": {
+   "sessions": [
+    {
+     "file": "WQ2.json",
+     "ok": true,
+     "startedAt": "2026-11-29T20:18:43.443Z",
+     "sectionsBefore": 0,
+     "frameWidth": 1100,
+     "dirty": true,
+     "exitSteps": [
+      "top Exit",
+      "dialog Exit"
+     ]
+    }
+   ],
+   "log": [
+    "WQ added Scrolling yui_3_17_2_1_1795983507410_430",
+    "WQ added Text yui_3_17_2_1_1795983507410_720",
+    "WQ added Text yui_3_17_2_1_1795983507410_935",
+    "read R2 WQ default",
+    "pressed Edit",
+    "pressed Design",
+    "read R2 WQ open",
+    "wave press 179",
+    "read R2 WQ open>180",
+    "read R2 WQ open>180>go",
+    "WQ place 0 1/2/9/26 -> 1/2/9/26",
+    "read R2 WQ open>180>go>place 0 1/2/9/26",
+    "WQ place 1 5/2/7/10 -> 5/2/7/10",
+    "read R2 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10",
+    "WQ place 2 10/2/12/10 -> 10/2/12/10",
+    "read R2 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10",
+    "pressed Edit",
+    "pressed Design",
+    "read R2 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open",
+    "wave press 90",
+    "read R2 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90",
+    "read R2 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90>go",
+    "Cmd+Z",
+    "read R2 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90>go>Z",
+    "Cmd+Z",
+    "read R2 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90>go>Z>Z",
+    "Cmd+Z",
+    "read R2 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90>go>Z>Z>Z",
+    "Cmd+Z",
+    "read R2 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90>go>Z>Z>Z>Z",
+    "Cmd+Z",
+    "read R2 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90>go>Z>Z>Z>Z>Z",
+    "WQ Z skipped: as built",
+    "WQ Z skipped: as built"
+   ],
+   "reads": {
+    "R2 WQ default": {
+     "layout": {
+      "desktop": "1/2/3/26",
+      "phone": "1/2/3/10",
+      "rows": 8,
+      "rowSizes": "21.75px",
+      "block": 54.5,
+      "marquee": [
+       11.3,
+       32
+      ],
+      "svg": [
+       14.4,
+       32
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 32,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/3/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "3/2/5/10",
+        "top": 0,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "5/2/7/10",
+        "top": 0,
+        "height": 54.5
+       }
+      ]
+     }
+    },
+    "R2 WQ open": {
+     "layout": {
+      "desktop": "1/2/3/26",
+      "phone": "1/2/3/10",
+      "rows": 8,
+      "rowSizes": "21.75px",
+      "block": 54.5,
+      "marquee": [
+       11.3,
+       32
+      ],
+      "svg": [
+       14.4,
+       32
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [
+       [
+        "Animation",
+        null,
+        "css-1jjp8vb"
+       ],
+       [
+        "Small text size",
+        "true",
+        "css-9fjdvf"
+       ],
+       [
+        "Medium text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Large text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Animation direction left",
+        "true",
+        "css-99x3cu"
+       ],
+       [
+        "Animation direction right",
+        "false",
+        "css-10k8qz2"
+       ],
+       [
+        "Animation speed 0.5x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Animation speed 1x",
+        "true",
+        "css-1cl6kun"
+       ],
+       [
+        "Animation speed 2x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Pause on hover",
+        false,
+        "css-1h34l1u"
+       ],
+       [
+        "Fade edges",
+        false,
+        "css-1h34l1u"
+       ]
+      ],
+      "ranges": [
+       [
+        "Wave Intensity",
+        "0"
+       ],
+       [
+        "Item Spacing",
+        "0.5"
+       ]
+      ],
+      "all": [
+       {
+        "me": true,
+        "line": 32,
+        "sel": true,
+        "kind": "scrolling",
+        "desktop": "1/2/3/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "3/2/5/10",
+        "top": 0,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "5/2/7/10",
+        "top": 0,
+        "height": 54.5
+       }
+      ]
+     },
+     "wave": [
+      "0",
+      ""
+     ],
+     "size": []
+    },
+    "R2 WQ open>180": {
+     "layout": {
+      "desktop": "1/2/8/26",
+      "phone": "1/2/3/10",
+      "rows": 13,
+      "rowSizes": "21.75px",
+      "block": 218.3,
+      "marquee": [
+       3.1,
+       212
+      ],
+      "svg": [
+       6.3,
+       212
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [
+       [
+        "Animation",
+        null,
+        "css-1jjp8vb"
+       ],
+       [
+        "Small text size",
+        "true",
+        "css-9fjdvf"
+       ],
+       [
+        "Medium text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Large text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Animation direction left",
+        "true",
+        "css-99x3cu"
+       ],
+       [
+        "Animation direction right",
+        "false",
+        "css-10k8qz2"
+       ],
+       [
+        "Animation speed 0.5x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Animation speed 1x",
+        "true",
+        "css-1cl6kun"
+       ],
+       [
+        "Animation speed 2x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Pause on hover",
+        false,
+        "css-1h34l1u"
+       ],
+       [
+        "Fade edges",
+        false,
+        "css-1h34l1u"
+       ]
+      ],
+      "ranges": [
+       [
+        "Wave Intensity",
+        "180"
+       ],
+       [
+        "Item Spacing",
+        "0.5"
+       ]
+      ],
+      "all": [
+       {
+        "me": true,
+        "line": 212,
+        "sel": true,
+        "kind": "scrolling",
+        "desktop": "1/2/8/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 218.3
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "6/2/8/10",
+        "phone": "3/2/5/10",
+        "top": 163.8,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "6/2/8/10",
+        "phone": "5/2/7/10",
+        "top": 163.8,
+        "height": 54.5
+       }
+      ]
+     },
+     "wave": [
+      "180",
+      ""
+     ],
+     "size": []
+    },
+    "R2 WQ open>180>go": {
+     "layout": {
+      "desktop": "1/2/8/26",
+      "phone": "1/2/3/10",
+      "rows": 13,
+      "rowSizes": "21.75px",
+      "block": 218.3,
+      "marquee": [
+       3.1,
+       212
+      ],
+      "svg": [
+       6.3,
+       212
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 212,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/8/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 218.3
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "6/2/8/10",
+        "phone": "3/2/5/10",
+        "top": 163.8,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "6/2/8/10",
+        "phone": "5/2/7/10",
+        "top": 163.8,
+        "height": 54.5
+       }
+      ]
+     }
+    },
+    "R2 WQ open>180>go>place 0 1/2/9/26": {
+     "layout": {
+      "desktop": "1/2/9/26",
+      "phone": "1/2/3/10",
+      "rows": 13,
+      "rowSizes": "21.75px",
+      "block": 251,
+      "marquee": [
+       19.5,
+       212
+      ],
+      "svg": [
+       22.7,
+       212
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 212,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/9/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 251
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "6/2/8/10",
+        "phone": "3/2/5/10",
+        "top": 163.8,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "6/2/8/10",
+        "phone": "5/2/7/10",
+        "top": 163.8,
+        "height": 54.5
+       }
+      ]
+     }
+    },
+    "R2 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10": {
+     "layout": {
+      "desktop": "1/2/9/26",
+      "phone": "1/2/3/10",
+      "rows": 13,
+      "rowSizes": "21.75px",
+      "block": 251,
+      "marquee": [
+       19.5,
+       212
+      ],
+      "svg": [
+       22.7,
+       212
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 212,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/9/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 251
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "5/2/7/10",
+        "phone": "3/2/5/10",
+        "top": 131,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "6/2/8/10",
+        "phone": "5/2/7/10",
+        "top": 163.8,
+        "height": 54.5
+       }
+      ]
+     }
+    },
+    "R2 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10": {
+     "layout": {
+      "desktop": "1/2/9/26",
+      "phone": "1/2/3/10",
+      "rows": 13,
+      "rowSizes": "21.75px",
+      "block": 251,
+      "marquee": [
+       19.5,
+       212
+      ],
+      "svg": [
+       22.7,
+       212
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 212,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/9/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 251
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "5/2/7/10",
+        "phone": "3/2/5/10",
+        "top": 131,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "10/2/12/10",
+        "phone": "5/2/7/10",
+        "top": 294.8,
+        "height": 54.5
+       }
+      ]
+     }
+    },
+    "R2 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open": {
+     "layout": {
+      "desktop": "1/2/9/26",
+      "phone": "1/2/3/10",
+      "rows": 13,
+      "rowSizes": "21.75px",
+      "block": 251,
+      "marquee": [
+       19.5,
+       212
+      ],
+      "svg": [
+       22.7,
+       212
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [
+       [
+        "Animation",
+        null,
+        "css-1jjp8vb"
+       ],
+       [
+        "Small text size",
+        "true",
+        "css-9fjdvf"
+       ],
+       [
+        "Medium text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Large text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Animation direction left",
+        "true",
+        "css-99x3cu"
+       ],
+       [
+        "Animation direction right",
+        "false",
+        "css-10k8qz2"
+       ],
+       [
+        "Animation speed 0.5x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Animation speed 1x",
+        "true",
+        "css-1cl6kun"
+       ],
+       [
+        "Animation speed 2x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Pause on hover",
+        false,
+        "css-1h34l1u"
+       ],
+       [
+        "Fade edges",
+        false,
+        "css-1h34l1u"
+       ]
+      ],
+      "ranges": [
+       [
+        "Wave Intensity",
+        "180"
+       ],
+       [
+        "Item Spacing",
+        "0.5"
+       ]
+      ],
+      "all": [
+       {
+        "me": true,
+        "line": 212,
+        "sel": true,
+        "kind": "scrolling",
+        "desktop": "1/2/9/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 251
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "5/2/7/10",
+        "phone": "3/2/5/10",
+        "top": 131,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "10/2/12/10",
+        "phone": "5/2/7/10",
+        "top": 294.8,
+        "height": 54.5
+       }
+      ]
+     },
+     "wave": [
+      "180",
+      ""
+     ],
+     "size": []
+    },
+    "R2 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90": {
+     "layout": {
+      "desktop": "1/2/5/26",
+      "phone": "1/2/3/10",
+      "rows": 10,
+      "rowSizes": "22.25px 21.75px",
+      "block": 122,
+      "marquee": [
+       0,
+       122
+      ],
+      "svg": [
+       3.2,
+       122
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [
+       [
+        "Animation",
+        null,
+        "css-1jjp8vb"
+       ],
+       [
+        "Small text size",
+        "true",
+        "css-9fjdvf"
+       ],
+       [
+        "Medium text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Large text size",
+        "false",
+        "css-1t62xde"
+       ],
+       [
+        "Animation direction left",
+        "true",
+        "css-99x3cu"
+       ],
+       [
+        "Animation direction right",
+        "false",
+        "css-10k8qz2"
+       ],
+       [
+        "Animation speed 0.5x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Animation speed 1x",
+        "true",
+        "css-1cl6kun"
+       ],
+       [
+        "Animation speed 2x",
+        "false",
+        "css-1x1syg4"
+       ],
+       [
+        "Pause on hover",
+        false,
+        "css-1h34l1u"
+       ],
+       [
+        "Fade edges",
+        false,
+        "css-1h34l1u"
+       ]
+      ],
+      "ranges": [
+       [
+        "Wave Intensity",
+        "90"
+       ],
+       [
+        "Item Spacing",
+        "0.5"
+       ]
+      ],
+      "all": [
+       {
+        "me": true,
+        "line": 122,
+        "sel": true,
+        "kind": "scrolling",
+        "desktop": "1/2/5/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 122
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "5/2/7/10",
+        "phone": "3/2/5/10",
+        "top": 133,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "7/2/9/10",
+        "phone": "5/2/7/10",
+        "top": 198.5,
+        "height": 54.5
+       }
+      ]
+     },
+     "wave": [
+      "90",
+      ""
+     ],
+     "size": []
+    },
+    "R2 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90>go": {
+     "layout": {
+      "desktop": "1/2/5/26",
+      "phone": "1/2/3/10",
+      "rows": 10,
+      "rowSizes": "22.25px 21.75px",
+      "block": 122,
+      "marquee": [
+       0,
+       122
+      ],
+      "svg": [
+       3.2,
+       122
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       false
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 122,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/5/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 122
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "5/2/7/10",
+        "phone": "3/2/5/10",
+        "top": 133,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "7/2/9/10",
+        "phone": "5/2/7/10",
+        "top": 198.5,
+        "height": 54.5
+       }
+      ]
+     }
+    },
+    "R2 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90>go>Z": {
+     "layout": {
+      "desktop": "1/2/9/26",
+      "phone": "1/2/3/10",
+      "rows": 13,
+      "rowSizes": "21.75px",
+      "block": 251,
+      "marquee": [
+       19.5,
+       212
+      ],
+      "svg": [
+       22.7,
+       212
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       true
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 212,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/9/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 251
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "5/2/7/10",
+        "phone": "3/2/5/10",
+        "top": 131,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "10/2/12/10",
+        "phone": "5/2/7/10",
+        "top": 294.8,
+        "height": 54.5
+       }
+      ]
+     }
+    },
+    "R2 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90>go>Z>Z": {
+     "layout": {
+      "desktop": "1/2/9/26",
+      "phone": "1/2/3/10",
+      "rows": 13,
+      "rowSizes": "21.75px",
+      "block": 251,
+      "marquee": [
+       19.5,
+       212
+      ],
+      "svg": [
+       22.7,
+       212
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       true
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 212,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/9/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 251
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "5/2/7/10",
+        "phone": "3/2/5/10",
+        "top": 131,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "6/2/8/10",
+        "phone": "5/2/7/10",
+        "top": 163.8,
+        "height": 54.5
+       }
+      ]
+     }
+    },
+    "R2 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90>go>Z>Z>Z": {
+     "layout": {
+      "desktop": "1/2/9/26",
+      "phone": "1/2/3/10",
+      "rows": 13,
+      "rowSizes": "21.75px",
+      "block": 251,
+      "marquee": [
+       19.5,
+       212
+      ],
+      "svg": [
+       22.7,
+       212
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       true
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 212,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/9/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 251
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "6/2/8/10",
+        "phone": "3/2/5/10",
+        "top": 163.8,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "6/2/8/10",
+        "phone": "5/2/7/10",
+        "top": 163.8,
+        "height": 54.5
+       }
+      ]
+     }
+    },
+    "R2 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90>go>Z>Z>Z>Z": {
+     "layout": {
+      "desktop": "1/2/8/26",
+      "phone": "1/2/3/10",
+      "rows": 13,
+      "rowSizes": "21.75px",
+      "block": 218.3,
+      "marquee": [
+       3.1,
+       212
+      ],
+      "svg": [
+       6.3,
+       212
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       true
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 212,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/8/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 218.3
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "6/2/8/10",
+        "phone": "3/2/5/10",
+        "top": 163.8,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "6/2/8/10",
+        "phone": "5/2/7/10",
+        "top": 163.8,
+        "height": 54.5
+       }
+      ]
+     }
+    },
+    "R2 WQ open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>open>90>go>Z>Z>Z>Z>Z": {
+     "layout": {
+      "desktop": "1/2/3/26",
+      "phone": "1/2/3/10",
+      "rows": 8,
+      "rowSizes": "21.75px",
+      "block": 54.5,
+      "marquee": [
+       11.3,
+       32
+      ],
+      "svg": [
+       14.4,
+       32
+      ],
+      "paragraph": false,
+      "h1": true,
+      "styleShown": [],
+      "undo": [
+       true,
+       true
+      ],
+      "ctl": [],
+      "ranges": [],
+      "all": [
+       {
+        "me": true,
+        "line": 32,
+        "sel": false,
+        "kind": "scrolling",
+        "desktop": "1/2/3/26",
+        "phone": "1/2/3/10",
+        "top": 0,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "3/2/5/10",
+        "top": 0,
+        "height": 54.5
+       },
+       {
+        "me": false,
+        "line": null,
+        "sel": false,
+        "kind": "other",
+        "desktop": "1/2/3/10",
+        "phone": "5/2/7/10",
+        "top": 0,
+        "height": 54.5
+       }
+      ]
+     }
+    }
+   }
+  }
+ }
+}
