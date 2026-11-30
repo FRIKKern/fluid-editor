@@ -137,6 +137,8 @@ function maskCode(line) {
   }
 }
 const LINK_DEF = /^ {0,3}\[([^\]\n]+)\]:[ \t]*(\S+)/;
+// A label as the page reader matches it: case and runs of white space don't count, and the first definition wins.
+const labelKey = (l) => l.toLowerCase().replace(/\s+/g, ' ').trim();
 // The first link a selection or caret touches, its edges too: [text](url), [text][label], [text][] or [text]. A fence holds
 // none, an image or an escaped bracket isn't one, and a definition's own line holds none. href is the url, inline or from a
 // definition, or null when there is none (PRED-T10FIX.json).
@@ -147,7 +149,7 @@ function* linksOf(v) {
   const defs = new Map();
   for (const line of lines) {
     if (/^(```+|~~~+)/.test(line)) fence = !fence;
-    else if (!fence) { const d = LINK_DEF.exec(line); if (d) defs.set(d[1].toLowerCase(), d[2]); }
+    else if (!fence) { const d = LINK_DEF.exec(line); if (d && !defs.has(labelKey(d[1]))) defs.set(labelKey(d[1]), d[2]); }
   }
   fence = false;
   for (const line of lines) {
@@ -155,7 +157,7 @@ function* linksOf(v) {
     else if (!fence && !LINK_DEF.test(line)) {
       for (const m of maskCode(line).matchAll(/(?<![!\\])\[(?:([^\]\n]*)\](?:\(([^)\n]*)\)|\[([^\]\n]*)\])|([^\]\n]*[^\]\s][^\]\n]*)\])/g)) {
         const start = from + m.index, text = m[1] ?? m[4], label = m[2] == null ? m[3] || text : null;
-        yield { start, end: start + m[0].length, text, label, href: m[2] ?? defs.get(label?.toLowerCase()) ?? null };
+        yield { start, end: start + m[0].length, text, label, href: m[2] ?? (label == null ? undefined : defs.get(labelKey(label))) ?? null };
       }
     }
     from += line.length + 1;
@@ -170,7 +172,7 @@ function defLine(v, label) {
   let from = 0, fence = false, at = null;
   for (const line of v.split('\n')) {
     if (/^(```+|~~~+)/.test(line)) fence = !fence;
-    else if (!fence) { const d = LINK_DEF.exec(line); if (d && d[1].toLowerCase() === label.toLowerCase()) at = { from, to: from + line.length, url: from + d[0].length - d[2].length, urlEnd: from + d[0].length }; }
+    else if (!fence) { const d = LINK_DEF.exec(line); if (d && !at && labelKey(d[1]) === labelKey(label)) at = { from, to: from + line.length, url: from + d[0].length - d[2].length, urlEnd: from + d[0].length }; }
     from += line.length + 1;
   }
   return at;
@@ -195,7 +197,7 @@ export function mdChangeLink(v, link, href) {
 export function mdRemoveLink(v, link) {
   let at = link.start + link.text.length, value = v.slice(0, link.start) + link.text + v.slice(link.end);
   // The definition goes too, with the blank line above it, unless another reference still uses it (CAP-T10FIX3.json, CAP-T10FORM.json).
-  if (link.label != null && ![...linksOf(value)].some((l) => l.label?.toLowerCase() === link.label.toLowerCase())) {
+  if (link.label != null && ![...linksOf(value)].some((l) => l.label != null && labelKey(l.label) === labelKey(link.label))) {
     const d = defLine(value, link.label);
     if (d) {
       let a = d.from, b = d.to;
