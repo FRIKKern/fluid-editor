@@ -1649,6 +1649,9 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .bp-fih-line { display: block; width: 44px; height: 2px; background: linear-gradient(to right, transparent, #0e0e0e, transparent); }
 .bp-fih-box { display: block; width: 58px; height: 18px; border: 2px solid #d9d9d9; }
 .bp-fih-tile.is-on .bp-fih-box { border-color: #0e0e0e; }
+.bp-form-more > span { text-decoration: underline; }
+.bp-form-owner { display: block; width: 100%; height: 45px; margin-top: 6px; padding: 0; border: 0; border-bottom: 1px solid #e6e6e6; background: none; font: inherit; color: inherit; text-align: left; }
+.bp-form-trial { padding-left: 20px; }
 .bp-form-act { font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; }
 /* The Forms view's sub panels (parity/findings/CAP-FORMSUBS.json). */
 .ss-fx-h { margin: 24px 0 13px; color: #0e0e0e; font-size: 14px; line-height: 18px; }

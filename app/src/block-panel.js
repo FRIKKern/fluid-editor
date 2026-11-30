@@ -503,16 +503,20 @@ function socialDesignHtml(c, d, open, pairs) {
 const mapThumb = (id) => `<svg class="bp-map-thumb" viewBox="0 0 400 400" style="${mapVars(id)}" aria-hidden="true">${mapArt(false)}</svg>`;
 export const mapStylesHtml = (cur) => MAP_STYLES.map(([name, id]) => `<button type="button" role="option" aria-selected="${id === cur}" class="bp-map-opt${id === cur ? ' is-on' : ''}" data-map-pick="${id}">${mapThumb(id)}<span>${name}</span>${id === cur ? pi('<path d="M5 12l5 5 9-10"/>') : ''}</button>`).join('');
 // A form's Content tab (FORMADD.json). Form Name and Button Text are fields; Edit Form Fields and Edit Post-Submit open
-// their views. Manage Submissions, Export Form Submissions, Additional Storage and Google reCAPTCHA are shown faded.
+// their views. Manage Submissions, Export Form Submissions, Learn more, the owner's address (none shown, 0005), Additional
+// Storage and Google reCAPTCHA are shown faded.
 function formContentHtml(c) {
   const f = (key, label, v) => `<label class="bp-form-f"><span>${label}</span><input type="text" aria-label="${label}" data-content="${key}" value="${esc(v)}"></label>`;
-  const row = (label, v = '') => `<button type="button" class="bp-form-nav" disabled data-unbuilt title="Not built yet"><span>${label}</span>${v ? `<em>${v}</em>` : ''}${pi('<path d="M9 6l6 6-6 6"/>')}</button>`;
+  const row = (label, v = '') => `<button type="button" class="bp-form-nav" aria-label="Navigate to ${label}" disabled data-unbuilt title="Not built yet"><span>${label}</span>${v ? `<em>${v}</em>` : ''}${pi('<path d="M9 6l6 6-6 6"/>')}</button>`;
   const act = (label) => `<button type="button" class="bp-form-act" disabled data-unbuilt title="Not built yet">${label}</button>`;
   const head = (t) => `<div class="bp-subhead">${t}</div>`;
   const go = `<button type="button" class="bp-form-nav" aria-label="Navigate to Edit Form Fields" data-ff="list"><span>Edit Form Fields</span>${pi('<path d="M9 6l6 6-6 6"/>')}</button>`;
   return f('formName', 'Form Name', c.formName) + f('button', 'Button Text', c.button) + go
     + head('Submissions') + go.replace(/Edit Form Fields/g, 'Edit Post-Submit').replace('data-ff="list"', 'data-ff="post"') + act('Manage Submissions') + act('Export Form Submissions')
-    + head('Email Notification') + row('Additional Storage') + row('Google reCAPTCHA', 'On');
+    + '<div class="bp-form-note bp-form-more"><span data-unbuilt title="Not built yet">Learn more</span></div>'
+    + head('Email Notification') + '<button type="button" class="bp-form-owner" disabled data-unbuilt title="Not built yet">Site owner\'s email</button>'
+    + '<div class="bp-form-note">Receive an email for each form response.</div><div class="bp-form-note bp-form-trial">Email notifications are disabled during trial</div>'
+    + row('Additional Storage') + row('Google reCAPTCHA', 'On');
 }
 // A form's own Design rows (parity/findings/FORMADD.json). Form Style reaches every form on the site:
 // shown as the oracle shows it, its list is not built and was read only.
