@@ -47,6 +47,13 @@ if (isMainThread) {
     is(`Pie legend with Flip ${flip ? 'on' : 'off'} is in the slice colours`, items.length > 0 && items.every(([c], n) => c === pal[n % pal.length]));
   }
 
+  // A Pie whose only row above 0 is A draws A's whole disc in the first colour; rows of 0 or below draw no slice.
+  for (const data of [[['', 'v'], ['A', '5'], ['B', '0']], [['', 'v'], ['A', '5'], ['B', '-3']]]) {
+    const svg = render({ chartType: 'Pie Chart', chartData: data }).match(/<svg[^>]*>(.*?)<\/svg>/s)?.[1] ?? '';
+    const marks = [...svg.matchAll(/<(circle|path) [^>]*fill="([^"]*)"/g)];
+    is(`Pie ${JSON.stringify(data.slice(1))} draws one disc in ${pal[0]} (${marks.map((m) => `${m[1]} ${m[2]}`).join(', ')})`, marks.length === 1 && marks[0][1] === 'circle' && marks[0][2] === pal[0]);
+  }
+
   // An emptied Import/Export box stores no rows; the Chart still renders.
   for (const type of ['Bar Chart', 'Line Chart', 'Pie Chart']) {
     let ok = true;
