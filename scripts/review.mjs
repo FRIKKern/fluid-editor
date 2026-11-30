@@ -8,6 +8,9 @@ import { mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
 const args = process.argv.slice(2);
+// A typo like --no-publsh ran the whole review and then published it: any other flag stops it here.
+const bad = args.filter((a, i) => a === '--only' ? !args[i + 1] || args[i + 1].startsWith('--') : a !== '--no-publish' && args[i - 1] !== '--only');
+if (bad.length) { console.error(`review refused, nothing ran: ${bad.map((a) => (a === '--only' ? '--only needs a value' : `unknown ${a}`)).join(', ')}; it takes only --no-publish and --only <state,state>.`); process.exit(2); }
 const shots = `${tmpdir()}/fluid-editor-review-${new Date().toISOString().slice(0, 10)}`;
 mkdirSync(shots, { recursive: true });
 const node = (script, extra = []) => execFileSync(process.execPath, [new URL(script, import.meta.url).pathname, ...extra], { stdio: 'inherit' });
