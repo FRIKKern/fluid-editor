@@ -20,6 +20,7 @@ import { IMAGE_EFFECT_SCRIPT } from './src/image-effects.js';
 import { siteStylesHead } from './src/site-style-packs.js';
 import { MARQUEE_SCRIPT } from './src/marquee.js';
 import { LIGHTBOX_SCRIPT } from './src/lightbox.js';
+import { bindPhonePrefix } from './src/form-fields.js';
 import { KEY } from './src/model-key.js';
 import { rowOn, bindTriggers, startPageMotion } from './src/animations.js';
 // ?page=home renders another imported trial-site page (app/src/pages/home.js).
@@ -57,6 +58,7 @@ new Function(LIGHTBOX_SCRIPT)();
 new Function(SHAPE_SCRIPT)();
 new Function(IMAGE_EFFECT_SCRIPT)();
 new Function(MARQUEE_SCRIPT)();
+bindPhonePrefix(document); // a phone field's +code follows its country
 // Block animations play here as they do in Preview: Loop, On Appear, On Scroll, Follow, On Hover, On Press.
 const phone = matchMedia('(max-width: 767px)');
 const rowsOf = (id) => { for (const sec of model.sections || []) { const b = (sec.blocks || []).find((x) => x.id === id); if (b) return b.animations && b.animations.map((a) => rowOn(a, phone.matches ? 'mobile' : 'desktop')); } return null; };
