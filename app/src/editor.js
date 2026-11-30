@@ -4163,6 +4163,7 @@ function closeCodeModal() {
     commit(before, 'Code changed');
   }
   renderBlockPanel();
+  blockPanel.querySelector('[data-code-expand]')?.focus(); // back to Expand, where the keyboard was
 }
 for (const t of ['pointerdown', 'mousedown']) codeModal.addEventListener(t, (e) => e.stopPropagation());
 codeModal.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('[data-code-modal="close"]')) closeCodeModal(); });
