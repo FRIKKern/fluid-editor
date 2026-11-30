@@ -12,7 +12,7 @@ These checks run beside the gates:
 
 | Check | Compares | Passes when |
 |---|---|---|
-| `scripts/color-diff.mjs` | Section background, heading, paragraph and button colors on each oracle page against ours | Equal for every section |
+| `npm run colors -- --path <page>` | Section background, heading, paragraph and button colors on each oracle page against ours | Equal for every section, at least one color compared |
 | `npm run section-check` | Each Edit Section option measured on the oracle (`parity/findings/SETTINGS.json`, `VALIGN-TOP.json`, `FILL-SCREEN.json`) against our section with the same setting | Section height, wrapper padding and grid height within 1px, theme colors equal |
 | `npm run text-check` | The HTML of each text toolbar action on the oracle (`parity/findings/TEXTOPS.json`), the Custom color tab and the look of quotes, lists and monospace (`parity/findings/TEXTCOLOR.json`) and, with real keys and presses, a caret, nesting, Clear Formatting, undo steps by time and an empty Text's hint (`CAP-E4*.json`, `CAP-TEXTEMPTY.json`, `CAP-T3EMPTY*.json`, all of them with `npm run text-check -- --full`, about 7 min; the default run has CAP-E4CARET and CAP-TEXTEMPTY and is under 2 min) against the same action in our editor | Equal after dropping a bare `white-space: pre-wrap` style |
 | `npm run neworder-check` | The phone order and desktop areas of sections built here against the oracle's reads, by real mouse and keys: a sample of 19 sections in under 2 min, every named miss listed (`parity/neworder-known.json`); `-- --full` replays all 882 reads, about 25 min. `npm run textpush-check` replays the 207 reads of text that grows or shrinks, about 13 min | Same blocks, order and rows; only named misses differ |
