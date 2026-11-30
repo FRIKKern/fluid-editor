@@ -364,7 +364,9 @@ export function addHighlight(doc, root, sel) {
   el.className = 'sqsrte-text-highlight';
   el.setAttribute('data-text-attribute-id', (doc.defaultView.crypto || crypto).randomUUID());
   wrapRange(doc, sel, el);
-  if (!el.nextSibling?.length && !el.nextSibling?.nextSibling) { el.nextSibling?.remove(); el.after(doc.createElement('br')); }
+  // At the end: nothing follows, or only an empty text node does.
+  const next = el.nextSibling;
+  if (!next || (next.nodeType === 3 && !next.length && !next.nextSibling)) { next?.remove(); el.after(doc.createElement('br')); }
   return true;
 }
 
