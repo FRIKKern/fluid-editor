@@ -1486,6 +1486,7 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 #shape-pop.is-editmenu button:disabled { color: #9a9a9a; cursor: default; }
 #shape-pop.is-editmenu em { padding: 0 3px; border: 1px solid currentColor; border-radius: 2px; font-size: 10px; font-style: normal; font-weight: 500; line-height: 14px; }
 #image-editor { position: fixed; inset: 0; z-index: 100000; background: #fff; color: #0e0e0e; overflow: hidden; }
+#image-editor:focus { outline: none; }
 #image-editor button { font: inherit; color: inherit; cursor: pointer; }
 .ie-bar { position: absolute; inset: 0 0 auto; z-index: 2; height: 55px; border-bottom: 1px solid #e7e7e7; box-sizing: content-box; }
 .ie-save, .ie-cancel, .ie-hist { position: absolute; top: 9px; height: 37px; padding: 0; border: 0; background: none; border-radius: 3px; }

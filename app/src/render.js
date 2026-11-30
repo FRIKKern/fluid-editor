@@ -3,7 +3,7 @@
 // Runs in the browser and in Node.
 import { siteStylesHead } from './site-style-packs.js';
 import { shapeById } from './shapes.js';
-import { markdownHtml, markdownParts } from './markdown.js';
+import { markdownHtml, markdownParts, safeUrl } from './markdown.js';
 import { formFieldHtml, formLightboxHtml, formPostHtml, formSubmitJs, formView, phoneAlign, phoneStyle } from './form-fields.js';
 import { imageShapeById } from './image-shapes.js';
 import { effectData, IMAGE_EFFECT_SCRIPT } from './image-effects.js';
@@ -221,9 +221,13 @@ const GLYPHS = {
   facebookRound: 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm1.6 6.6V7.4c0-.5.3-.8.8-.8H16V4.4h-2.2C11.9 4.4 10.8 5.6 10.8 7.4v1.2H9v2.4h1.8V20h2.8v-9H16l.4-2.4h-2.8z',
   url: 'M8 7h3v2H8a3 3 0 0 0 0 6h3v2H8A5 5 0 0 1 8 7zm5 0h3a5 5 0 0 1 0 10h-3v-2h3a3 3 0 0 0 0-6h-3V7zM8 11h8v2H8z',
 };
+// A stored href the published page may write: a scheme safeUrl refuses, such as javascript:, becomes none.
+export const safeHref = (u) => (u && safeUrl(String(u)) ? String(u) : '');
 const NAMED = { instagram: 'Instagram', facebook: 'Facebook', twitter: 'Twitter', youtube: 'YouTube' };
 // What the list shows for a link: a site we know gets its icon and only the path as its name.
+// A scheme safeUrl refuses, such as javascript: or data:, is no link (URL not found).
 export function socialKind(url) {
+  if (!safeUrl(url)) return null;
   let u = null;
   try { u = new URL(url); } catch { return null; }
   const net = /^https?:$/.test(u.protocol) ? Object.keys(NAMED).find((n) => u.hostname.replace(/^www\./, '') === `${n}.com`) : null;
@@ -250,7 +254,7 @@ export function socialHtml(b, model) {
     // Knockout draws differently, so a phone that differs from the desktop on it carries its own picture.
     const twoArts = (style === 'knockout') !== (mStyle === 'knockout');
     const svgs = twoArts ? `<svg class="sqs-svg-icon--social si-desk" viewBox="0 0 64 64">${art(style)}</svg><svg class="sqs-svg-icon--social si-phone" viewBox="0 0 64 64">${art(mStyle, '-m')}</svg>` : `<svg class="sqs-svg-icon--social" viewBox="0 0 64 64">${art(style)}</svg>`;
-    return `<a class="sqs-svg-icon--wrapper ${k.net}-unauth" href="${escapeHtml(l.url)}" target="_blank" aria-label="${escapeHtml(l.aria || k.aria)}"><div>${svgs}</div></a>`;
+    return `<a class="sqs-svg-icon--wrapper ${k.net}-unauth" href="${escapeHtml(safeHref(l.url))}" target="_blank" aria-label="${escapeHtml(l.aria || k.aria)}"><div>${svgs}</div></a>`;
   }).join('');
   return `<div class="sqs-block socialaccountlinks-v2-block sqs-block-socialaccountlinks-v2" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-svg-icon--outer social-icon-alignment-${b.align || 'left'} social-icons-color-black social-icons-size-${word}${b.iconBorder ? ` social-icons-shape-${b.iconBorder}` : ''} social-icons-style-${style}"${phoneAttrs} style="${vars}"><nav class="sqs-svg-icon--list">${links}</nav></div></div></div>`;
 }
@@ -459,7 +463,7 @@ function blockInner(b, model) {
         // Fit, Fill and Alignment per view (parity/findings/BUTTONDESIGN.json): a phone follows the
         // desktop until it is changed; then it has a container of its own. A button stacked once
         // stops filling its block (parity/findings/S3.json fitButton).
-        const box = (sys, o = {}) => `<div class="sqs-block-button-container sqs-button-block-container-system_${sys} sqs-block-button-container--${o.align || 'center'}${o.fit ? '' : ' sqs-stretched'}" data-button-size="${size}" data-button-type="${type}"><a class="sqs-block-button-element--${size} sqs-button-element--${type} sqs-block-button-element" href="${escapeHtml(b.href || '')}"${b.newTab && b.href ? ' target="_blank"' : ''}>${escapeHtml(b.label)}</a></div>`;
+        const box = (sys, o = {}) => `<div class="sqs-block-button-container sqs-button-block-container-system_${sys} sqs-block-button-container--${o.align || 'center'}${o.fit ? '' : ' sqs-stretched'}" data-button-size="${size}" data-button-type="${type}"><a class="sqs-block-button-element--${size} sqs-button-element--${type} sqs-block-button-element" href="${escapeHtml(safeHref(b.href))}"${b.newTab && safeHref(b.href) ? ' target="_blank"' : ''}>${escapeHtml(b.label)}</a></div>`;
         return `<div class="sqs-block button-block sqs-block-button" data-block-type="53" id="block-${b.id}"><div class="sqs-block-content">${box('desktop', { fit: b.fit, align: b.halign })}${b.btnMobile ? box('mobile', b.btnMobile) : ''}</div></div>`;
       }
     case 'shape': {
@@ -519,7 +523,8 @@ function blockInner(b, model) {
         : `<div class="fluid-image-container" style="${r}${aspect}${clip}"${alt ? ` role="img" aria-label="${alt}"` : ''}>${overlay}</div>${clipDef}`;
       // A new block has no picture yet (MEDIAEMPTY.json): the editor shows a white box with a +.
       if (b.empty) return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-image image-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="fluid-image-component-empty-state-node"><input class="fluid-image-input" type="file" accept="image/*" tabindex="-1" aria-hidden="true"><span class="fluid-image-add" aria-hidden="true"><svg viewBox="0 0 22 22" width="22" height="22"><path d="M11 3v16M3 11h16" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></div></div></div>`;
-      const pic = b.href && !b.lightbox ? `<a class="sqs-block-image-link" href="${escapeHtml(b.href)}"${b.newTab ? ' target="_blank"' : ''}>${inner}</a>` : inner;
+      // A link around a picture with no alt is named by where it goes.
+      const pic = safeHref(b.href) && !b.lightbox ? `<a class="sqs-block-image-link" href="${escapeHtml(safeHref(b.href))}"${alt ? '' : ` aria-label="${escapeHtml(b.href)}"`}${b.newTab ? ' target="_blank"' : ''}>${inner}</a>` : inner;
       // The measured chain (parity/findings/BLOCKTYPES.json): an image holds the alignment wrapper.
       return `<div class="sqs-block image-block sqs-block-image sqs-stretched${mode}" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="fluid-image-component-root image-block-outer-wrapper design-layout-fluid image-position-center"><div class="fluid-image-animation-wrapper sqs-image sqs-block-alignment-wrapper">${pic}</div></div></div></div>`;
     }
@@ -545,7 +550,7 @@ function blockInner(b, model) {
       // A phone's own Wave Intensity (scrolling-panel.js waveIn) draws under 768 wide, with its height (site.css).
       // Attach link puts one link over the whole block, target _self (CAP-T12SCROLLLIST.json scroll10-a: a page pick, /about).
       const motion = ` data-marquee-id="${escapeHtml(b.id)}" data-wave="${b.wave ?? 120}"${b.waveMobile != null ? ` data-wave-m="${b.waveMobile}"` : ''} data-spacing="${b.spacing ?? 0.5}" data-speed="${b.speed ?? 1}" data-direction="${b.direction || 'left'}"${b.pauseHover ? ' data-pause="true"' : ''}`;
-      return `<div class="sqs-block scrolling-block sqs-block-scrolling" id="block-${b.id}">${b.href ? `<a class="marquee-hitbox" href="${escapeHtml(b.href)}" target="${b.newTab ? '_blank' : '_self'}"></a>` : ''}<div class="sqs-block-content"><div class="marquee${b.scrollStyle === 'paragraph' ? ' is-paragraph' : ''}${b.fadeEdges ? ' is-fade' : ''}" style="--marquee-font-size-value:${b.size || 5}${b.wave != null ? `;--marquee-wave:${b.wave}px` : ''}${b.waveMobile != null ? `;--marquee-wave-m:${b.waveMobile}px` : ''}"${motion}><div class="marquee-display"><span class="marquee-text">${words}</span><svg class="marquee-svg" aria-hidden="true"></svg></div></div></div></div>`;
+      return `<div class="sqs-block scrolling-block sqs-block-scrolling" id="block-${b.id}">${safeHref(b.href) ? `<a class="marquee-hitbox" href="${escapeHtml(safeHref(b.href))}" aria-label="${escapeHtml((b.items || [b.text || '']).join(' ').trim() || b.href)}" target="${b.newTab ? '_blank' : '_self'}"></a>` : ''}<div class="sqs-block-content"><div class="marquee${b.scrollStyle === 'paragraph' ? ' is-paragraph' : ''}${b.fadeEdges ? ' is-fade' : ''}" style="--marquee-font-size-value:${b.size || 5}${b.wave != null ? `;--marquee-wave:${b.wave}px` : ''}${b.waveMobile != null ? `;--marquee-wave-m:${b.waveMobile}px` : ''}"${motion}><div class="marquee-display"><span class="marquee-text">${words}</span><svg class="marquee-svg" aria-hidden="true"></svg></div></div></div></div>`;
     }
     case 'line': {
       // Line block (T11.json): a 17px content box in the middle of the block, a 1px rule in the middle of that.
@@ -896,8 +901,8 @@ export function renderSection(s, model) {
 export const headerTheme = (model) => (model.sections?.[0]?.theme || '').replace(/^theme-/, '');
 export function renderHeader(h, theme = '') {
   if (!h) return '';
-  const nav = (h.nav || []).map((n) => `<a class="header-nav-item" href="${escapeHtml(n.href || '#')}">${escapeHtml(n.label)}</a>`).join('');
-  const actions = (h.actions || []).map((n) => `<a class="header-action" href="${escapeHtml(n.href || '#')}">${escapeHtml(n.label)}</a>`).join('');
+  const nav = (h.nav || []).map((n) => `<a class="header-nav-item" href="${escapeHtml(safeHref(n.href) || '#')}">${escapeHtml(n.label)}</a>`).join('');
+  const actions = (h.actions || []).map((n) => `<a class="header-action" href="${escapeHtml(safeHref(n.href) || '#')}">${escapeHtml(n.label)}</a>`).join('');
   return `<header class="site-header" id="header" data-section-theme="${escapeHtml(theme)}" data-collapse-below="${h.collapseBelow || 817}"><div class="header-inner"><a class="header-title" href="/">${escapeHtml(h.title)}</a><nav class="header-nav">${nav}</nav><div class="header-actions">${actions}</div><button class="header-burger" type="button" aria-label="Open Menu"><span></span><span></span></button></div></header>`;
 }
 

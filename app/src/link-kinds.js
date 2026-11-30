@@ -1,3 +1,5 @@
+import { safeUrl } from './markdown.js';
+
 // What a link is, read from its href (parity/findings/LINKMENU.json). URL, Email and Phone share
 // one href on the block; the form in the link editor is rebuilt from it on reopening.
 export function linkKind(href) {
@@ -7,8 +9,9 @@ export function linkKind(href) {
   return 'url';
 }
 
-// A typed domain gets https:// (LINKMENU.json, one read: example.com/x). A path or a lone word stays.
-export const linkValue = (v) => { const t = String(v).trim(); return /^[a-z0-9-]+(\.[a-z0-9-]+)+([/?#].*)?$/i.test(t) ? `https://${t}` : t; };
+// A typed domain gets https:// (LINKMENU.json, one read: example.com/x). A path or a lone word stays;
+// a scheme safeUrl refuses, such as javascript: or data:, is no link at all.
+export const linkValue = (v) => { const t = String(v).trim(); return /^[a-z0-9-]+(\.[a-z0-9-]+)+([/?#].*)?$/i.test(t) ? `https://${t}` : safeUrl(t) ? t : ''; };
 
 const decode = (v) => { try { return decodeURIComponent(v); } catch { return v; } };
 

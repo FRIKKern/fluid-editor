@@ -57,9 +57,9 @@ export const barHtml = (v, range) => `<span class="sc-bar" aria-hidden="true"><i
 // The bar's range for each of the eight values, in the order of REST. Scale, Offset and Skew fit their reads; typed values go past them.
 export const POSE_RANGE = [[0, 100], [-360, 360], [0, 200], [0, 200], [-1000, 1000], [-1000, 1000], [-60, 60], [-60, 60]];
 
-const field = (key, value, reset, extra = '') => {
+const field = (key, value, reset, extra = '', label = '') => {
   const pose = /:(\d)/.exec(key);
-  return `<span class="an-box sc-box${extra}" data-field="${key}">${pose ? barHtml(value, POSE_RANGE[pose[1]]) : ''}<input type="text" data-afield="${key}" value="${esc(commas(value))}" autocomplete="off" spellcheck="false">${HITS}${extra.includes('is-axis') ? `<b class="an-axis">${key.endsWith('X') ? 'X' : 'Y'}</b>` : ARROWS}${resetBtn(`data-anim="reset" data-key="${key}"`, reset)}</span>`;
+  return `<span class="an-box sc-box${extra}" data-field="${key}">${pose ? barHtml(value, POSE_RANGE[pose[1]]) : ''}<input type="text" data-afield="${key}" aria-label="${esc(label)}" value="${esc(commas(value))}" autocomplete="off" spellcheck="false">${HITS}${extra.includes('is-axis') ? `<b class="an-axis">${key.endsWith('X') ? 'X' : 'Y'}</b>` : ARROWS}${resetBtn(`data-anim="reset" data-key="${key}"`, reset)}</span>`;
 };
 const line = (label, control) => `<div class="an-f"><span class="an-l">${label}</span>${control}</div>`;
 const select = (key, value, glyph = '') => `<button type="button" class="an-sel" data-anim="sel" data-key="${key}" aria-haspopup="listbox">${glyph}<span>${esc(value)}</span>${CHEVRON}</button>`;
@@ -67,11 +67,11 @@ const select = (key, value, glyph = '') => `<button type="button" class="an-sel"
 const POSE_ROWS = [['Opacity', 0], ['Rotate', 1], ['Scale', 2, 3], ['Offset', 4, 5], ['Skew', 6, 7]];
 function poseHtml(a, key) {
   const p = a[key] || REST;
-  const one = (i, axis) => field(`${key}:${i}${axis || ''}`, p[i], p[i] !== REST[i], axis ? ' is-axis' : '');
-  return POSE_ROWS.map(([l, i, j]) => `<div class="an-f an-p"><span class="an-l">${l}</span><span class="an-pv-row${j ? ' is-pair' : ''}">${j ? one(i, 'X') + one(j, 'Y') : one(i)}</span></div>`).join('')
+  const one = (l, i, axis) => field(`${key}:${i}${axis || ''}`, p[i], p[i] !== REST[i], axis ? ' is-axis' : '', axis ? `${l} ${axis}` : l);
+  return POSE_ROWS.map(([l, i, j]) => `<div class="an-f an-p"><span class="an-l">${l}</span><span class="an-pv-row${j ? ' is-pair' : ''}">${j ? one(l, i, 'X') + one(l, j, 'Y') : one(l, i)}</span></div>`).join('')
     + (hasPoseNote(a.trigger) ? '<p class="an-note">Values are relative to design settings</p>' : '');
 }
-function timingField(a, label, key) { return line(label, field(key, a[key], a[key] !== defaultOf(a, key))); }
+function timingField(a, label, key) { return line(label, field(key, a[key], a[key] !== defaultOf(a, key), '', label)); }
 function easeRows(a, withTimes = true) {
   let h = line('Ease', select('ease', a.ease, easeGlyph(a)));
   if (a.ease === 'Custom') h += `<div class="an-f an-cease"><span class="an-cbox"><i>(</i><input type="text" data-afield="custom" aria-label="Custom Ease" value="${esc(a.custom || '0, 0, 1, 1')}" autocomplete="off" spellcheck="false"><i>)</i></span></div>`;

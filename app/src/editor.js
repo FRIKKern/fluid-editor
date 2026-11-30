@@ -11,8 +11,9 @@ import * as fmt from './text-format.js';
 import { LINK_ENDINGS } from './link-endings.js';
 import { cleanPaste, insertPaste } from './paste.js';
 import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js';
-import { sectionChromeHtml, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, PANEL_BAND_CLOSES_AT, layoutsOpenTop } from './section-chrome.js';
-import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutsPickTop, sectionLook, layoutTheme, layoutShown, restep } from './section-layouts.js';
+import { sectionChromeHtml, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue } from './section-chrome.js';
+const showActValue = (input, s) => { const v = input.type === 'text' && sectionActValue(s, input.dataset.act); if (typeof v === 'string') input.value = v; };
+import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutsPickTop, sectionLook, layoutTheme, layoutShown, restep, words as blockWords } from './section-layouts.js';
 import { artSeg, artShuffled, clampArt } from './section-art-rows.js';
 import { linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
 import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps } from './phone-order.js';
@@ -50,6 +51,7 @@ import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimL
 import { newField, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, formView, setFormView, bindPhonePrefix } from './form-fields.js';
 
 import { KEY } from './model-key.js';
+import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
 const $ = (id) => document.getElementById(id);
 const frame = $('site-frame');
 const panel = $('panel');
@@ -362,19 +364,26 @@ function applySiteStyles() {
   themeColors = null;
   onStylesApplied?.();
 }
+// A redraw swaps in new block elements; when the focus sat on a block there, it goes to the selected block again
+// instead of falling to the body.
+const blockHadFocus = (root) => !!root && root.contains(doc.activeElement) && !!doc.activeElement.closest('.fe-block, .stack-child-container');
+const refocusSelected = (had) => { if (had && sel?.bid) blockEl(sel.bid)?.focus({ preventScroll: true }); };
 function renderAll() {
   dropMissingSelection();
   applySiteStyles();
   renderHeaderOnce();
-  doc.getElementById('page').innerHTML = renderPage(model);
+  const page = doc.getElementById('page'), had = blockHadFocus(page);
+  page.innerHTML = renderPage(model);
   fitHeader();
   for (const s of model.sections) decorate(s.id);
   drawSelection();
+  refocusSelected(had);
   updateUi();
 }
 
 function renderSectionDom(sid) {
   const ids = [sid, ...model.sections.filter((s) => s.blocks.some((b) => b.codeOf === sid)).map((s) => s.id)];
+  const had = [...new Set(ids)].some((id) => blockHadFocus(sectionEl(id)));
   for (const id of new Set(ids)) {
     const tmp = doc.createElement('div');
     tmp.innerHTML = renderSection(S(id), model);
@@ -384,6 +393,7 @@ function renderSectionDom(sid) {
   renderHeaderOnce();
   fitHeader();
   drawSelection();
+  refocusSelected(had);
 }
 
 function decorate(sid) {
@@ -859,6 +869,8 @@ function normalize(sid) {
   const top = m.r.top;
   let moved = 0;
   const next = s.blocks.map((b) => {
+    // A block hidden in this view is display:none, so it has no rect: it keeps its area.
+    if (lay(b).hidden) return lay(b).area;
     const br = blockEl(b.id).getBoundingClientRect();
     const a = lay(b).area;
     const r0 = Math.max(1, Math.round((br.top - top) / m.pitch) + 1);
@@ -2492,8 +2504,7 @@ blockPanel.addEventListener('pointerdown', (e) => {
   };
   // Let go: the focus goes to the input, the caret at its end, and the bar goes.
   const up = () => {
-    removeEventListener('pointermove', move);
-    removeEventListener('pointerup', up);
+    for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) removeEventListener(t, f);
     if (!moved) return;
     box.classList.remove('is-scrub');
     if (corner) { commit(before, 'Corner'); renderBlockPanel(); caretAtEnd(blockPanel.querySelector('[data-shape="radius"]')); return; }
@@ -2503,8 +2514,9 @@ blockPanel.addEventListener('pointerdown', (e) => {
     renderBlockPanel();
     caretAtEnd(blockPanel.querySelector(`input[data-afield="${key}"]`));
   };
-  addEventListener('pointermove', move);
-  addEventListener('pointerup', up);
+  // The field holds the pointer: a let-go over the canvas iframe would otherwise never end the drag. A cancel ends it too.
+  try { hit.setPointerCapture(e.pointerId); } catch {}
+  for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) addEventListener(t, f);
 });
 blockPanel.addEventListener('mouseover', (e) => {
   const st = e.target.closest?.('.an-stage');
@@ -2597,9 +2609,8 @@ blockPanel.addEventListener('pointerdown', (e) => {
     blockPanel.style.top = `${Math.max(22, Math.min(ev.clientY - dy, innerHeight + 22 - r.height)) - st.top}px`;
     panelMoved = designOpen;
   };
-  const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
-  window.addEventListener('pointermove', move);
-  window.addEventListener('pointerup', up);
+  const up = () => { for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) window.removeEventListener(t, f); };
+  for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) window.addEventListener(t, f);
 });
 
 // The Stack's Design panel (S3.json panel), one undo step each. Direction and Position belong to
@@ -3430,15 +3441,11 @@ blockPanel.addEventListener('change', (e) => {
   const c = e.target.closest('input[data-content^="map"], input[data-content="formName"], input[data-content="button"]');
   if (c) { const k = c.dataset.content, v = c.value; c.blur(); setMap((b) => { if (v) b[k] = v; else delete b[k]; }, `${k} changed`); }
 });
-function closeSocialConfirm() { styleConfirm.hidden = true; styleConfirm.classList.remove('is-social'); socConfirmRow = null; }
 let socConfirmRow = null;
 function showSocialConfirm(n) {
+  styleConfirmKind = null;
   socConfirmRow = n;
-  $('ss-confirm-title').textContent = 'Remove social link?';
-  $('ss-confirm-body').textContent = 'Removing a social link will remove it from all social link areas.';
-  $('ss-confirm-reset').textContent = 'Delete';
-  styleConfirm.classList.add('is-social');
-  styleConfirm.hidden = false;
+  askConfirm(styleConfirm, { title: 'Remove social link?', body: 'Removing a social link will remove it from all social link areas.', yes: 'Delete', social: true });
 }
 
 // A shape's Shape style, corners, Color and Stroke Color (parity/findings/SHAPESTYLES.json). Each
@@ -3776,8 +3783,7 @@ shapePop.addEventListener('pointerdown', (e) => {
     renderSectionDom(sel.sid);
   };
   const up = () => {
-    removeEventListener('pointermove', move);
-    removeEventListener('pointerup', up);
+    for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) removeEventListener(t, f);
     if (!moved) return;
     if (bag === 'design' && b.design[k] === DESIGN_DEFAULTS[k]) { delete b.design[k]; if (!Object.keys(b.design).length) delete b.design; }
     commit(before, `Anchor ${k}`);
@@ -4722,8 +4728,10 @@ blockPanel.addEventListener('change', async (e) => {
   const tf = e.target.closest('input[data-video-thumb-file]');
   if (tf) {
     e.stopImmediatePropagation();
-    const pic = tf.files[0] && await readPicture(tf.files[0]).catch(() => null);
-    if (pic) setVideo((v) => { v.thumbSrc = pic.src; }, 'Video thumbnail');
+    if (!tf.files[0]) return;
+    const pic = await readPicture(tf.files[0]).catch(() => null);
+    if (!pic) { tf.value = ''; note('That file is not a picture'); updateUi(); return; }
+    setVideo((v) => { v.thumbSrc = pic.src; }, 'Video thumbnail');
     return;
   }
   const f = e.target.closest('input[data-video-file]');
@@ -4761,7 +4769,7 @@ blockPanel.addEventListener('change', async (e) => {
   const file = f.files[0];
   if (!file) return;
   const pic = await readPicture(file).catch(() => null);
-  if (!pic) { note('That file is not a picture'); updateUi(); return; }
+  if (!pic) { f.value = ''; note('That file is not a picture'); updateUi(); return; }
   setButton((b) => { b.src = pic.src; b.aspect = pic.aspect; b.filename = file.name; delete b.empty; }, 'Image replaced');
   renderBlockPanel();
 }, true);
@@ -5856,7 +5864,9 @@ function textFall(ed, live, target, lost, height) {
 
 // ---------- panel ----------
 function updateUi() {
-  if (!layersPanel.hidden && S(layersPanel.dataset.sid)) renderLayersPanel(); // it follows a Remove or an undo
+  // Layers and Add Block close when their section is removed or undone away, else a pick acts on a gone section.
+  if (!layersPanel.hidden) { if (S(layersPanel.dataset.sid)) renderLayersPanel(); else layersPanel.hidden = true; }
+  if (!addMenu.hidden && !S(addMenu.dataset.sid)) addMenu.hidden = true;
   $('undo').disabled = !undoStack.length && !(editing && (!editing.atMark || editing.marks.length > 1));
   $('redo').disabled = !redoStack.length;
   const dirty = JSON.stringify(model) !== savedJson;
@@ -6413,7 +6423,7 @@ function onSectionChange(e) {
     return;
   } else {
     const v = Math.round(input.type === 'text' ? parseFloat(input.value) : Number(input.value));
-    if (!Number.isFinite(v)) { showGap(input, s); return; }
+    if (!Number.isFinite(v)) { showActValue(input, s); return; }
     if (act === 'dividerWidth') { s.dividerWidth = Math.min(150, Math.max(1, v)); if (s.dividerWidth === 100) delete s.dividerWidth; }
     if (act === 'dividerHeight') { s.dividerHeight = Math.min(150, Math.max(1, v)); if (s.dividerHeight === 6) delete s.dividerHeight; }
     if (act === 'dividerThickness') s.dividerThickness = Math.min(50, Math.max(1, v));
@@ -6423,16 +6433,9 @@ function onSectionChange(e) {
     if (act === 'gap' && Math.min(50, Math.max(0, v)) !== s.gap) { s.rowGap = s.rowGap ?? s.gap; s.gap = Math.min(50, Math.max(0, v)); }
     if (act === 'rowGap' && Math.min(50, Math.max(0, v)) !== (s.rowGap ?? s.gap)) s.rowGap = Math.min(50, Math.max(0, v));
   }
-  if (JSON.stringify(model) === before) { showGap(input, s); return; }
+  if (JSON.stringify(model) === before) { showActValue(input, s); return; } // refused or no change: the box shows the section's value
   renderSectionDom(s.id);
   commit(before, `Section ${s.id} ${act} set to ${input.type === 'checkbox' ? input.checked : input.value}`);
-}
-
-// A typed Column gap or Row gap the section does not take shows the section's gap again, as the other number fields do.
-function showGap(input, s) {
-  if (input.type !== 'text') return;
-  if (input.dataset.act === 'gap') input.value = s.gap;
-  if (input.dataset.act === 'rowGap') input.value = s.rowGap ?? s.gap;
 }
 
 // ---------- section chrome (U9, U10) ----------
@@ -6912,6 +6915,7 @@ addMenu.addEventListener('click', (e) => {
   addBlock(sid, b.dataset.add);
   addMenu.hidden = true;
   renderSectionDom(sid);
+  refocusSelected(true);
   frameToLanded(sel.bid);
   commit(before, `Added ${b.dataset.add} to ${sid}`);
 });
@@ -6928,7 +6932,7 @@ let fontPop = null; // the open font list: { key, query, watch }
 let dot = null; // the open color popover: { row, custom, format, list }, and form: the theme when it is a Forms > Colors row
 function themeRows() {
   themeColors = themeColors || readThemeColors();
-  const used = new Set(model.sections.map((s) => s.theme || 'light'));
+  const used = new Set(model.sections.map((s) => (s.theme || '').replace(/^theme-/, '') || 'light'));
   return THEMES.map(([name, v]) => ({ name, ...themeColors[v], used: used.has(v) }));
 }
 function pageButtonTiers() {
@@ -7372,29 +7376,28 @@ function setBaseSize(px) {
 // Reset asks first, as on the oracle. Reset clears the pack picked in that view; the theme stays.
 const styleConfirm = $('ss-confirm');
 let styleConfirmKind = null;
-function hideStyleConfirm() { styleConfirm.hidden = true; styleConfirmKind = null; }
+// One hide for every question: it clears the social row and the last question's classes too.
+function hideStyleConfirm() { closeConfirm(styleConfirm); styleConfirmKind = null; socConfirmRow = null; }
+watchConfirmEscape(styleConfirm);
 function showStyleConfirm(kind) {
+  socConfirmRow = null;
   styleConfirmKind = kind;
-  const word = kind === 'font' ? 'font' : kind === 'form' ? 'form' : 'button', box = styleConfirm.querySelector('.ss-confirm-box');
-  box.classList.toggle('is-tall', kind === 'match');
-  $('ss-confirm-reset').classList.toggle('is-plain', kind === 'match' || kind === 'apply');
-  $('ss-confirm-reset').textContent = kind === 'match' ? 'Continue' : kind === 'apply' ? 'Apply to all' : 'Reset';
+  const word = kind === 'font' ? 'font' : kind === 'form' ? 'form' : 'button', yes = kind === 'match' ? 'Continue' : kind === 'apply' ? 'Apply to all' : 'Reset';
   if (kind === 'match' || kind === 'apply' || kind === 'tier') {
     // The first two are the oracle's words. Reset of one type is ours: the oracle's was not pressed (decision 0005).
-    $('ss-confirm-title').textContent = kind === 'match' ? 'Match style of primary button?' : kind === 'apply' ? 'Apply to all buttons?' : `Reset ${TIER_NAMES[ssTier]} Button`;
-    $('ss-confirm-body').textContent = kind === 'match' ? `Your ${ssTier} button settings will be replaced to match the primary button style.` : kind === 'apply' ? 'Secondary and tertiary buttons will match new primary button styles.' : 'Are you sure you want to reset this button to its default settings?';
-    styleConfirm.hidden = false;
+    const title = kind === 'match' ? 'Match style of primary button?' : kind === 'apply' ? 'Apply to all buttons?' : `Reset ${TIER_NAMES[ssTier]} Button`;
+    const body = kind === 'match' ? `Your ${ssTier} button settings will be replaced to match the primary button style.` : kind === 'apply' ? 'Secondary and tertiary buttons will match new primary button styles.' : 'Are you sure you want to reset this button to its default settings?';
+    askConfirm(styleConfirm, { title, body, yes, plain: kind !== 'tier', tall: kind === 'match' });
     return;
   }
   // Reset Color Theme is ours: the oracle's was not pressed (decision 0005), so these words are our own.
-  $('ss-confirm-title').textContent = kind === 'theme' ? 'Reset Color Theme' : `Reset ${word === 'font' ? 'Font' : word === 'form' ? 'Form' : 'Button'} Pack`;
-  $('ss-confirm-body').textContent = kind === 'theme' ? 'Are you sure you want to reset this color theme to its default settings?' : `Are you sure you want to reset this ${word} pack to its default settings?`;
-  styleConfirm.hidden = false;
+  const title = kind === 'theme' ? 'Reset Color Theme' : `Reset ${word === 'font' ? 'Font' : word === 'form' ? 'Form' : 'Button'} Pack`;
+  askConfirm(styleConfirm, { title, body: kind === 'theme' ? 'Are you sure you want to reset this color theme to its default settings?' : `Are you sure you want to reset this ${word} pack to its default settings?`, yes });
 }
 styleConfirm.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (socConfirmRow != null) { const n = socConfirmRow, yes = b.id === 'ss-confirm-reset'; closeSocialConfirm(); if (yes) { socView = null; changeSocialList((l) => l.splice(n, 1), 'Social link deleted'); } return; }
+  if (socConfirmRow != null) { const n = socConfirmRow, yes = b.id === 'ss-confirm-reset'; hideStyleConfirm(); if (yes) { socView = null; changeSocialList((l) => l.splice(n, 1), 'Social link deleted'); } return; }
   const kind = styleConfirmKind;
   hideStyleConfirm();
   if (b.id !== 'ss-confirm-reset') return;
@@ -7599,7 +7602,8 @@ function savedSections() { try { return JSON.parse(localStorage.getItem(SAVED_KE
 function writeSaved(list) { try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); return true; } catch { return false; } }
 function saveSection(sid) {
   const s = S(sid);
-  const html = s.blocks.map((b) => b.html || '').join(' ').replace(/<[^>]+>/g, ' '); // entities read as text; a no-break space stays
+  // A stack's blocks count too; entities read as text; a no-break space stays.
+  const html = s.blocks.flatMap((b) => [b, ...(b.children || [])]).map(blockWords).join(' ');
   const text = new DOMParser().parseFromString(html, 'text/html').body.textContent.replace(/[ \t\n\r\f]+/g, ' ').trim(), name = text ? text.split(' ').slice(0, 5).join(' ') : 'Blank section';
   note(writeSaved([...savedSections(), { id: newId(), name, section: JSON.parse(JSON.stringify(s)) }]) ? `Saved section: ${name}` : 'This browser has no room to save the section');
   updateUi();
@@ -7663,7 +7667,7 @@ addMenu.addEventListener('input', (e) => {
 const tileName = (b) => { const n = b.label && b.type === 'shape' ? b.label : b.type; return n[0].toUpperCase() + n.slice(1); };
 function layerRows(s) {
   const row = (b, kidOf) => ({ id: b.id, kidOf, type: tileName(b), on: sel?.bid === b.id, hidden: !!lay(b).hidden,
-    label: b.type === 'text' ? (b.html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() || 'Text' : tileName(b) });
+    label: b.type === 'text' ? blockWords(b) || 'Text' : tileName(b) });
   // A stack's children follow it, one step in (S3.json children).
   return [...s.blocks].sort((a, b) => lay(b).z - lay(a).z).flatMap((b) => [row(b), ...(b.children || []).map((c) => row(c, b.id))]);
 }
@@ -8022,6 +8026,8 @@ function frameBarKeys() {
   frame.contentDocument?.addEventListener('keydown', onBarKey);
 }
 $('reset').addEventListener('click', () => {
+  if (editing) finishTextEdit(); // else its close writes the typed text into the demo block with the same id
+  closeFloating(); closeSectionPanel();
   const before = JSON.stringify(model);
   model = demoModel();
   ruleForget();

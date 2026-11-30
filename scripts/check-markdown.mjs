@@ -6,10 +6,15 @@ import { markdownHtml } from '../app/src/markdown.js';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T10MD.json', import.meta.url)));
 let bad = 0, n = 0;
 const steps = F.steps;
+// The read that belongs to the setCode at k: only up to the next setCode, so a lost read never borrows the next sample's.
+const readOf = (steps, k) => {
+  for (let j = k + 1; j < steps.length && steps[j][0] !== 'setCode'; j++) if (steps[j][0] === 'read') return steps[j];
+};
 for (let k = 0; k < steps.length; k++) {
   if (steps[k][0] !== 'setCode') continue;
-  const read = steps.slice(k + 1, k + 4).find((s) => s[0] === 'read');
+  const read = readOf(steps, k);
   if (!read) { bad++; console.error(`CAP-T10MD step ${k}: setCode with no read`); continue; }
+  if (!F.reads[read[1]]) { bad++; console.error(`CAP-T10MD step ${k}: read "${read[1]}" has no entry in reads`); continue; }
   const name = read[1], want = F.reads[name].htmlOf.replace(/©/g, '&copy;'), got = markdownHtml(steps[k][1]);
   n++;
   if (got !== want) { bad++; console.error(`Markdown ${name}:\n  ours   ${JSON.stringify(got)}\n  oracle ${JSON.stringify(want)}`); }
@@ -21,8 +26,9 @@ const squeeze = (t) => t.replace(/\s+/g, ' ').replace(/> </g, '><').trim();
 let n9 = 0;
 for (let k = 0; k < F9.steps.length; k++) {
   if (F9.steps[k][0] !== 'setCode') continue;
-  const read = F9.steps.slice(k + 1).find((s) => s[0] === 'read');
+  const read = readOf(F9.steps, k);
   if (!read) { bad++; console.error(`CAP-T10MD9 step ${k}: setCode with no read`); continue; }
+  if (!F9.reads[read[1]]) { bad++; console.error(`CAP-T10MD9 step ${k}: read "${read[1]}" has no entry in reads`); continue; }
   const name = read[1], want = F9.reads[name].htmlOf.replace(/©/g, '&copy;');
   const got = markdownHtml(F9.steps[k][1]) || F9.reads['empty on the page'].htmlOf; // nothing to show is the placeholder, and the block writes that
   n9++; n++;

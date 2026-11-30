@@ -51,7 +51,7 @@ for (const st of ORDER) {
     by.get(k).states.push(r.state);
   }
   lines.push(`## ${st[0].toUpperCase()}${st.slice(1)} (${by.size})`, '', '| Label | Kind | States | Items |', '|---|---|---|---|');
-  for (const r of by.values()) lines.push(`| ${cell(r.label)} | ${r.kind === 'control' ? r.role : 'text'} | ${r.states.join(', ')} | ${[...r.items, ...r.outOfScope].join(', ')} |`);
+  for (const r of by.values()) lines.push(`| ${cell(r.label)} | ${r.kind === 'control' ? r.role : 'text'} | ${r.states.join(', ')} | ${[...new Set([...r.items, ...r.outOfScope])].join(', ')} |`);
   lines.push('');
 }
 const errors = inv.states.filter((s) => s.error);
