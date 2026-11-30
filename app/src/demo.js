@@ -4,7 +4,7 @@
 import { DEMO } from './demo-data.js';
 
 // The oracle's header (read 2026-11-03); the importer does not capture it yet.
-const HEADER = { title: 'Your Site Title', nav: [{ label: 'Services' }, { label: 'About' }, { label: 'Contact' }], actions: [{ label: 'Login' }] };
+const HEADER = { title: 'Your Site Title', nav: [{ label: 'Services', href: '/services' }, { label: 'About', href: '/about' }, { label: 'Contact', href: '/contact' }], actions: [{ label: 'Login' }] };
 
 export function demoModel() {
   return { header: HEADER, ...JSON.parse(JSON.stringify(DEMO)) };

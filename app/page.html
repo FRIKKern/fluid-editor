@@ -43,6 +43,13 @@ document.head.insertAdjacentHTML('beforeend', siteStylesHead(model.siteStyles));
 document.getElementById('header-slot').outerHTML = renderHeader(model.header, headerTheme(model));
 document.getElementById('page').innerHTML = renderPage(model);
 document.getElementById('page').insertAdjacentHTML('afterend', renderFooter(model));
+// A link to / or /<slug> of an imported page opens that page here; /contact alone is a missing file.
+const PAGES = new Set(['home', 'services', 'about', 'contact']); // the files in app/src/pages
+for (const a of document.querySelectorAll('a[href^="/"]')) {
+  const m = /^\/([a-z0-9-]*)\/?(?=[?#]|$)/.exec(a.getAttribute('href'));
+  const name = m && (m[1] || 'home');
+  if (name && PAGES.has(name)) a.setAttribute('href', `page.html?page=${name}`);
+}
 // innerHTML leaves a code or embed block's scripts inert: each is made again so it runs, in order.
 for (const old of document.querySelectorAll('#page script, #footer-sections script')) {
   const s = document.createElement('script');
