@@ -1,7 +1,7 @@
 // Editor shell. The page renders inside an iframe (like #sqs-site-frame), so
 // media queries see the preview width. All gestures write to the model only
 // on commit; during a gesture we change inline styles and editor layers.
-import { DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, bindVideoPlayer, watchShapeRects, rectPath, cornerFor, shapeFill, phoneOwn, FOLLOW_DESKTOP, setLiveView, ruleForget, quoteOf, newsletterOf, PHONE_HEIGHTS, phoneHeightAt, phoneHeightOf } from './render.js';
+import { escapeHtml, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, bindVideoPlayer, watchShapeRects, rectPath, cornerFor, shapeFill, phoneOwn, FOLLOW_DESKTOP, setLiveView, ruleForget, quoteOf, newsletterOf, PHONE_HEIGHTS, phoneHeightAt, phoneHeightOf } from './render.js';
 import { imageShapeById } from './image-shapes.js';
 import { openImageEditor } from './image-editor.js';
 import { EFFECTS, IMAGE_EFFECT_SCRIPT, effectData, effectDefaults, paintEffectTiles, shuffleEffect } from './image-effects.js';
@@ -5888,7 +5888,7 @@ function renderPanel() {
     parts.push(`<div class="group" data-dev><h3>Page</h3><p class="hint">Click a block to select it. Drag to move. Pull a handle to resize. Double-click text to edit. Arrow keys move one cell. Esc cancels, Cmd+Z undoes.</p></div>`);
   }
   // data-dev marks readouts for developers; the inventory (scripts/inventory.mjs) skips them.
-  parts.push(`<div class="group" data-dev><h3>Activity</h3><pre class="log">${notes.join('\n') || 'Nothing yet'}</pre></div>`);
+  parts.push(`<div class="group" data-dev><h3>Activity</h3><pre class="log">${escapeHtml(notes.join('\n')) || 'Nothing yet'}</pre></div>`);
   panel.innerHTML = parts.join('');
 }
 
@@ -7593,8 +7593,8 @@ function savedSections() { try { return JSON.parse(localStorage.getItem(SAVED_KE
 function writeSaved(list) { try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); return true; } catch { return false; } }
 function saveSection(sid) {
   const s = S(sid);
-  const text = s.blocks.map((b) => b.html || '').join(' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-  const name = text ? text.split(' ').slice(0, 5).join(' ') : 'Blank section';
+  const html = s.blocks.map((b) => b.html || '').join(' ').replace(/<[^>]+>/g, ' '); // entities read as text; a no-break space stays
+  const text = new DOMParser().parseFromString(html, 'text/html').body.textContent.replace(/[ \t\n\r\f]+/g, ' ').trim(), name = text ? text.split(' ').slice(0, 5).join(' ') : 'Blank section';
   note(writeSaved([...savedSections(), { id: newId(), name, section: JSON.parse(JSON.stringify(s)) }]) ? `Saved section: ${name}` : 'This browser has no room to save the section');
   updateUi();
 }
