@@ -2917,7 +2917,7 @@ blockPanel.addEventListener('keydown', (e) => {
   const ring = e.target.closest('.bp-focal'), step = { ArrowLeft: [-0.1, 0], ArrowRight: [0.1, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.key];
   if (!ring || !step || !sel) return;
   e.preventDefault(); e.stopPropagation();
-  const before = JSON.stringify(model), cur = B(sel.sid, sel.bid).focal || [0.5, 0.5], xy = [focalAt(cur[0] + step[0]), focalAt(cur[1] + step[1])];
+  const before = JSON.stringify(model), cur = B(sel.sid, sel.bid).focal || [0.5, 0.5], xy = [0, 1].map((i) => Math.round(focalAt(cur[i] + step[i]) * 1000) / 1000);
   showFocal(ring, xy);
   writeFocal(before, xy);
 });
