@@ -1124,6 +1124,9 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
     evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
     return seq;
   };
+  // A page error while the keys play fails a row: a Space that turned the switch over threw in caretAtEnd (setSelectionRange
+  // on a checkbox; task-fc7fb33adb392ea3).
+  evalJs(S, `(() => { window.__bgErrs = []; if (!window.__bgErrOn) { window.__bgErrOn = true; addEventListener('error', (e) => window.__bgErrs.push(String(e.message))); } return 'true'; })()`);
   const runs = (re) => Object.entries(BG).filter(([k]) => re.test(k)).map(([, run]) => wantOf(run));
   const G = runs(/ G$/), E = runs(/ [HQ]$/), longest = (w) => w.reduce((a, x) => (x.length > a.length ? x : a), []);
   // The Enter-first runs play first, so G only passes if Edit gives the next panel its first press back.
@@ -1132,6 +1135,8 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   const g = await play(longest(G).slice(1).map((x) => x[0]));
   add('Background Text: the first Space does nothing, then Space turns it over, Enter never', G.length >= 4 && G.every((w) => JSON.stringify(w) === JSON.stringify(g.slice(0, w.length))), JSON.stringify([g, longest(G)]));
   add('Background Text: Enter first uses up the first press, then Space turns it on', E.length >= 2 && E.every((w, i) => JSON.stringify(w) === JSON.stringify(e[i])), JSON.stringify([e, E]));
+  const errs = evalJs(S, `(() => JSON.stringify(window.__bgErrs ?? null))()`);
+  add('Background Text: Space and Enter on the switch raise no page error', Array.isArray(errs) && errs.length === 0, JSON.stringify(errs));
 }
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nBlock design: ${pass}/${total}`);
