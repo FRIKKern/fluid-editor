@@ -155,9 +155,12 @@ function bezier([x1, y1, x2, y2], t) {
   return 3 * (1 - u) ** 2 * u * y1 + 3 * (1 - u) * u * u * y2 + u ** 3;
 }
 function spring(bounce, seconds, t) {
+  bounce = Number.isFinite(bounce) ? Math.min(1, Math.max(0, bounce)) : 0.3; // a typed Bounce, held to 0..1 as the drag is
   const z = Math.max(0.05, 1 - bounce);
   const w = bounce >= 0.95 ? 6.4 / seconds : 7.4 / (z * seconds);
-  const s = t * seconds, wd = w * Math.sqrt(1 - z * z);
+  const s = t * seconds;
+  if (z >= 1) return 1 - Math.exp(-w * s) * (1 + w * s); // Bounce 0: critically damped, no ring
+  const wd = w * Math.sqrt(1 - z * z);
   return 1 - Math.exp(-z * w * s) * (Math.cos(wd * s) + (z * w / wd) * Math.sin(wd * s));
 }
 // Progress at t, from 0 to 1 of the run; it can pass 1 and come back.
