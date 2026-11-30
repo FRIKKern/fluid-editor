@@ -24,7 +24,7 @@ export function addSectionPanelHtml(current = 'Intro', saved = [], size = 'mediu
   const item = (label, extra = '') => `<a href="#" class="as-item${label === current ? ' is-on' : ''}" data-as-cat="${esc(label)}" aria-current="${label === current}">${esc(label)}</a>${extra}`;
   const groups = ADD_SECTION_GROUPS.map(([g, cats]) => `<div class="as-group">${g}</div>${cats.map((c) => item(c)).join('')}`).join('');
   const tiles = Array.from({ length: 4 }, (_, n) => `<div class="as-tile as-tile-${n % 2 ? 'tall' : 'wide'}" data-unbuilt></div>`).join('');
-  return `<div class="as-dialog" role="dialog" aria-label="Add a Section">
+  return `<div class="as-dialog" role="dialog" aria-modal="true" aria-label="Add a Section">
     <h2 class="as-title">Add a Section</h2>
     <button type="button" class="as-close" data-as="close" aria-label="Close">${svg(X, 20)}</button>
     <div class="as-views" role="radiogroup" aria-label="View size">${view('small', 'Small', '<path d="M5 5h3v3H5zM10.5 5h3v3h-3zM16 5h3v3h-3zM5 10.5h3v3H5zM10.5 10.5h3v3h-3zM16 10.5h3v3h-3zM5 16h3v3H5zM10.5 16h3v3h-3zM16 16h3v3h-3z"/>')}${view('medium', 'Medium', '<path d="M5 5h6v6H5zM13 5h6v6h-6zM5 13h6v6H5zM13 13h6v6h-6z"/>')}${view('large', 'Large', '<path d="M6 6h12v12H6z"/>')}</div>

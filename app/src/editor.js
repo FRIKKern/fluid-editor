@@ -7677,7 +7677,14 @@ addSectionPanel.addEventListener('click', (e) => {
     insert(s, 'Added a saved section');
   }
 });
-addSectionPanel.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeAddSection(); } });
+// A modal dialog: Tab and Shift+Tab go round its own controls and never reach the editor behind.
+addSectionPanel.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { e.stopPropagation(); closeAddSection(); return; }
+  if (e.key !== 'Tab') return;
+  const all = [...addSectionPanel.querySelectorAll('button, a[href]')].filter((x) => !x.disabled), at = all.indexOf(document.activeElement);
+  if (!all.length) return;
+  if (at < 0 || (e.shiftKey ? at === 0 : at === all.length - 1)) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0].focus(); }
+});
 
 function closeFloating() { if (vAlignOpen) { vAlignOpen = null; placeToolbar(); } $('button-style-menu').hidden = true; $('pin-popover').hidden = true; addMenu.hidden = true; layersPanel.hidden = true; contextMenu.hidden = true; $('arrange-menu').hidden = true; if (linkPop.dataset.cleared) closeLinkPopover(); linkPop.hidden = true; markLinkBar(); closeLayouts(); }
 addMenu.addEventListener('input', (e) => {
