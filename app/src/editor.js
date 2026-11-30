@@ -3804,13 +3804,16 @@ shapePop.addEventListener('change', (e) => {
   if (t.matches('[data-color-alpha]')) { write({ rgb: c.rgb, a: Number(t.value) / 100 }); return; }
   if (t.matches('[data-color-format]')) { shapeUi.custom.format = t.value; renderShapePop(); return; }
   if (t.matches('[data-color-field]')) {
-    const f = t.dataset.colorField, n = parseFloat(t.value);
-    if (f === 'Alpha') { if (Number.isFinite(n)) write({ rgb: c.rgb, a: Math.max(0, Math.min(100, n)) / 100 }); return; }
-    if (f === 'Hex') { if (/^#?[0-9a-f]{6}$/i.test(t.value)) write({ rgb: rgbOf(`#${t.value.replace('#', '')}`), a: c.a }); return; }
-    if (!Number.isFinite(n)) return;
-    if (['Red', 'Green', 'Blue'].includes(f)) { const rgb = [...c.rgb]; rgb[['Red', 'Green', 'Blue'].indexOf(f)] = Math.max(0, Math.min(255, Math.round(n))); write({ rgb, a: c.a }); return; }
-    const hsl = hslOf(c.rgb); hsl[['Hue', 'Saturation', 'Lightness'].indexOf(f)] = n;
-    write({ rgb: rgbFromHsl(hsl[0], hsl[1], hsl[2]), a: c.a });
+    // A bad entry redraws the popup, so the field shows the current color again; numbers clamp to their range.
+    const f = t.dataset.colorField, n = parseFloat(t.value), clamp = (hi) => Math.max(0, Math.min(hi, n));
+    if (f === 'Hex') { if (/^#?[0-9a-f]{6}$/i.test(t.value.trim())) write({ rgb: rgbOf(`#${t.value.trim().replace('#', '')}`), a: c.a }); else renderShapePop(); return; }
+    if (!Number.isFinite(n)) { renderShapePop(); return; }
+    if (f === 'Alpha') { write({ rgb: c.rgb, a: clamp(100) / 100 }); return; }
+    if (['Red', 'Green', 'Blue'].includes(f)) { const rgb = [...c.rgb]; rgb[['Red', 'Green', 'Blue'].indexOf(f)] = Math.round(clamp(255)); write({ rgb, a: c.a }); return; }
+    const i = ['Hue', 'Saturation', 'Lightness'].indexOf(f), hsl = hslOf(c.rgb);
+    if (i < 0) { renderShapePop(); return; }
+    hsl[i] = clamp(i ? 100 : 360);
+    write({ rgb: rgbFromHsl(hsl[0], hsl[1], hsl[2]).map((v) => Math.max(0, Math.min(255, v))), a: c.a });
   }
 });
 // The format menu's list, below it and over the popup's edge (CAP-T6CUSTOM.json). The select stays as its value.
