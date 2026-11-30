@@ -3816,6 +3816,7 @@ shapePop.addEventListener('pointerdown', (e) => {
   };
   addEventListener('pointermove', move);
   addEventListener('pointerup', up);
+  addEventListener('pointercancel', up);
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && shapeUi?.kind === 'anchor') { e.preventDefault(); e.stopPropagation(); closeShapePop(); } }, true); // the focus may be nowhere after a press or a drag: the block stays selected
 shapePop.addEventListener('keydown', (e) => { if (e.key !== 'Enter' || !e.target.matches('[data-anchor]')) return; e.target.blur(); e.target.focus(); });
@@ -3876,8 +3877,8 @@ shapePop.addEventListener('pointerdown', (e) => {
       renderSectionDom(u.sid);
       renderShapePop();
     };
-    const up = () => { removeEventListener('pointermove', step); removeEventListener('pointerup', up); commit(before, 'Section color changed'); if (editSid) renderSectionPanel(); };
-    addEventListener('pointermove', step); addEventListener('pointerup', up); step(e);
+    const up = () => { removeEventListener('pointermove', step); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); commit(before, 'Section color changed'); if (editSid) renderSectionPanel(); };
+    addEventListener('pointermove', step); addEventListener('pointerup', up); addEventListener('pointercancel', up); step(e);
     return;
   }
   if (!sel || !shapeUi?.custom) return;
@@ -3894,9 +3895,10 @@ shapePop.addEventListener('pointerdown', (e) => {
     renderSectionDom(sel.sid);
     renderShapePop();
   };
-  const up = () => { removeEventListener('pointermove', step); removeEventListener('pointerup', up); commit(before, `${key} changed`); renderBlockPanel(); };
+  const up = () => { removeEventListener('pointermove', step); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); commit(before, `${key} changed`); renderBlockPanel(); };
   addEventListener('pointermove', step);
   addEventListener('pointerup', up);
+  addEventListener('pointercancel', up);
   step(e);
 });
 for (const t of ['mousedown']) shapePop.addEventListener(t, (e) => e.stopPropagation());
@@ -5224,8 +5226,8 @@ blockPanel.addEventListener('pointerdown', (e) => {
   const show = (v) => { b[bag] = { ...(b[bag] || {}), [k]: v }; renderSectionDom(sel.sid); input.value = `${v}${unit}`; };
   const move = (m) => show(valueAt(m.clientX));
   const up = (m) => {
-    removeEventListener('pointermove', move); removeEventListener('pointerup', up);
-    const v = valueAt(m.clientX);
+    removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    const v = m.type === 'pointercancel' ? start : valueAt(m.clientX); // a cancelled pull puts the value back, no undo step
     b[bag] = { ...(b[bag] || {}) };
     if (had === undefined) delete b[bag][k]; else b[bag][k] = had;
     renderSectionDom(sel.sid);
@@ -5233,7 +5235,7 @@ blockPanel.addEventListener('pointerdown', (e) => {
     input.value = String(v);
     input.dispatchEvent(new Event('change', { bubbles: true }));
   };
-  addEventListener('pointermove', move); addEventListener('pointerup', up);
+  addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 });
 // The four Corner fields take the same pull from anywhere on them, and a press with no pull goes on into the field (CAP-T7CORNERS.json, CAP-T7CORNERS2.json).
 blockPanel.addEventListener('pointerdown', (e) => {
@@ -5245,9 +5247,9 @@ blockPanel.addEventListener('pointerdown', (e) => {
   const paint = (v) => { const now = [...designFor(b, bp).corners]; now[n] = v; b[bag] = { ...(b[bag] || {}), corners: now }; renderSectionDom(sel.sid); input.value = String(v); input.setSelectionRange(0, 0); };
   const move = (m) => { if (!pulled && Math.abs(m.clientX - x0) < 3) return; if (!pulled) { pulled = true; input.setPointerCapture(e.pointerId); } m.preventDefault(); paint(valueAt(m.clientX)); };
   const up = (m) => {
-    removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+    removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
     if (!pulled) return;
-    const v = valueAt(m.clientX), k = input.dataset.stackField;
+    const v = m.type === 'pointercancel' ? start : valueAt(m.clientX), k = input.dataset.stackField; // a cancelled pull puts the value back
     b[bag] = { ...(b[bag] || {}) };
     if (had === undefined) delete b[bag].corners; else b[bag].corners = had;
     renderSectionDom(sel.sid);
@@ -5256,7 +5258,7 @@ blockPanel.addEventListener('pointerdown', (e) => {
     input.dispatchEvent(new Event('change', { bubbles: true }));
     blockPanel.querySelector(`.st-corners input[data-stack-field="${k}"]`)?.focus();
   };
-  addEventListener('pointermove', move); addEventListener('pointerup', up);
+  addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 });
 function onDesignChange(e) {
   const input = e.target.closest('input[data-design]');
@@ -5414,9 +5416,10 @@ function dragCustomColor(e, el, read) {
     customColor.hex = hsvToHex(customColor);
     pickCustomColor();
   };
-  const up = () => { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); };
+  const up = () => { for (const t of ['pointerup', 'pointercancel']) document.removeEventListener(t, up); document.removeEventListener('pointermove', move); };
   document.addEventListener('pointermove', move);
   document.addEventListener('pointerup', up);
+  document.addEventListener('pointercancel', up);
   move(e);
 }
 textBar.addEventListener('pointerdown', (e) => {
