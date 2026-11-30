@@ -2083,6 +2083,10 @@ let designOpen = null;
 let designTab = 'Design';
 const tabOfType = new Map(); // a block type's last panel tab (CAP-T15EDITTAB.json)
 let blendOpen = false;
+// The size a block's custom Thickness started from (S, M or L): its panel keeps that size checked while custom is picked, as the
+// oracle's does (CAP-T12THICKPICK.json, K1 and K2: by an arrow or a press). Kept here, not in the model. Not read: the panel opened
+// again, or the custom range moved.
+let thickFrom = null;
 let bstyleOpen = false;
 let fihOpen = false;
 // The Animation tab (T15): which view, for which row of b.animations. i is null while a new row
@@ -2165,7 +2169,8 @@ function renderBlockPanel() {
   const button = buttonView ? { style: b.buttonStyle || 'primary', fit: !!buttonView.fit, align: buttonView.align || 'center' } : null;
   const lookWas = blockPanel.dataset.bid === b.id && !blockPanel.hidden ? blockPanel.querySelector('.bp-code.is-look textarea') : null;
   const lookKeep = lookWas && { value: fullOf(lookWas), folds: foldsOf(lookWas), start: lookWas.selectionStart, end: lookWas.selectionEnd, dir: lookWas.selectionDirection, top: lookWas.scrollTop };
-  blockPanel.innerHTML = blockPanelHtml(designFor(b, bp), designTab, content, (b.type === 'form' || b.standin === 'newsletter') && designTab === 'Content' && ffView ? ffView : b.type === 'social' && designTab === 'Content' && socView ? socView : b.type === 'accordion' && accView ? accView : spView ? `sp-view:${spView.label}` : imageView ? `image-shape:${imageView}` : fxView ? 'image-fx' : designTab === 'Content' && embedData ? 'embed-data' : designTab === 'Animation' ? animListHtml(animRowsOf(b), bp === 'mobile', bp === 'mobile' ? { order: animPhoneOrder(b.animations || []), own: (b.animations || []).map((a) => !!a.phone) } : {}) : (blendOpen ? 'blend' : bstyleOpen ? 'bstyle' : null), shape, image, stack, button, kid);
+  const dShown = designFor(b, bp), from = thickFrom?.id === b.id && thickFrom.bp === bp && dShown.strokeSize === 'custom' ? thickFrom.size : null;
+  blockPanel.innerHTML = blockPanelHtml(from ? { ...dShown, strokeFrom: from } : dShown, designTab, content, (b.type === 'form' || b.standin === 'newsletter') && designTab === 'Content' && ffView ? ffView : b.type === 'social' && designTab === 'Content' && socView ? socView : b.type === 'accordion' && accView ? accView : spView ? `sp-view:${spView.label}` : imageView ? `image-shape:${imageView}` : fxView ? 'image-fx' : designTab === 'Content' && embedData ? 'embed-data' : designTab === 'Animation' ? animListHtml(animRowsOf(b), bp === 'mobile', bp === 'mobile' ? { order: animPhoneOrder(b.animations || []), own: (b.animations || []).map((a) => !!a.phone) } : {}) : (blendOpen ? 'blend' : bstyleOpen ? 'bstyle' : null), shape, image, stack, button, kid);
   // The phone's Transforms head has no More actions (CAP-COVERAGE.json, difference 77).
   if (bp === 'mobile') for (const m of blockPanel.querySelectorAll('.bp-more')) m.remove();
   if (blockPanel.dataset.bid !== b.id || (anim.i != null && !b.animations?.[anim.i]) || (anim.view === 'editor' && anim.i == null)) anim = { ...ANIM_LIST }; // another block, or undo took the row away
@@ -2813,7 +2818,8 @@ function setDesign(k, v) {
     // From S, M or L that size's own, not an older custom value (CAP-T12PADKEYS.json: S then custom shows 3% after an earlier 12%).
     if (k === 'pad' && v === 'custom') { const left = cur.pad === 'custom' ? null : PAD_PCT[cur.pad || 'M']; d.padY = left ?? cur.padY ?? 6; d.padX = left ?? cur.padX ?? 6; }
     // From S, M or L that size's own, not an older custom value (CAP-T12THICKKEYS.json: S then custom shows 2 after an earlier custom at 15).
-    if (k === 'strokeSize' && v === 'custom') { const def = b.type === 'shape' ? 'M' : 'S', left = cur.strokeSize === 'custom' ? null : cur.strokeSize || def; d.strokePx = left ? STROKE_PX[left] : cur.strokePx ?? STROKE_PX[def]; }
+    if (k === 'strokeSize' && v === 'custom') { const def = b.type === 'shape' ? 'M' : 'S', left = cur.strokeSize === 'custom' ? null : cur.strokeSize || def; d.strokePx = left ? STROKE_PX[left] : cur.strokePx ?? STROKE_PX[def]; if (left) thickFrom = { id: b.id, bp, size: left }; }
+    else if (k === 'strokeSize') thickFrom = null;
     if (Object.keys(d).length) b[bag] = d; else delete b[bag];
   });
   commit(before, `${k} set on ${b.id}`);
