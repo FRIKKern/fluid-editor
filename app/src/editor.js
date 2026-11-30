@@ -7277,6 +7277,8 @@ function renderDotPop() {
 function openDotPop(i, rowEl, form = null) {
   const r = rowEl.getBoundingClientRect();
   dot = { row: i, form, custom: false, format: 'RGB', list: false, center: r.top + r.height / 2 };
+  // The popup is named for the row that opened it, so a screen reader does not announce an unnamed dialog.
+  dotPop.setAttribute('aria-label', `${rowEl.getAttribute('aria-label') || 'Row'} color`);
   renderDotPop();
 }
 function changeRow(label, change) {
@@ -7523,6 +7525,7 @@ function openStylePopover(kind) {
   renderStylePopover();
   const card = siteStyles.querySelector(`[data-ss-pop="${kind}"]`);
   card.setAttribute('aria-expanded', 'true');
+  stylePop.setAttribute('aria-label', `${kind} style pack`);
   const p = stylePopoverPosition(kind, card.getBoundingClientRect().top, frame.getBoundingClientRect().right, innerHeight);
   stylePop.style.left = `${p.left}px`; stylePop.style.top = `${p.top}px`; stylePop.style.height = `${p.height}px`;
   stylePop.hidden = false;
