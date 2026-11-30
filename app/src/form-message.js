@@ -5,6 +5,7 @@ import * as fmt from './text-format.js';
 import { messageBarHtml } from './text-bar.js';
 import { setToggles } from './text-toggles.js';
 import { cleanPaste, insertPaste } from './paste.js';
+import { safeUrl } from './markdown.js';
 
 const KEEP = new Set(['P', 'H1', 'H2', 'H3', 'H4', 'PRE', 'CODE', 'STRONG', 'EM', 'U', 'A', 'BR', 'MARK']);
 const STYLE_KEYS = { Digit6: 'h1', Digit5: 'h2', Digit4: 'h3', Digit3: 'h4', Digit2: 'p.sqsrte-large', Digit1: 'p', Digit0: 'p.sqsrte-small', KeyM: 'pre' };
@@ -12,13 +13,15 @@ const MARK_KEYS = { KeyB: 'bold', KeyI: 'italic', KeyU: 'underline' };
 const MARK_TAGS = { bold: 'STRONG', italic: 'EM', underline: 'U' };
 
 // What the box holds, as the model keeps it: only the tags the bar can make, and '' when it has no text.
+// A link keeps its href only when safeUrl takes it: http, https, mailto, tel, relative or #anchor.
 export function cleanMessage(box) {
   if (!box.textContent.trim()) return '';
   const copy = box.cloneNode(true);
   const walk = (n) => {
     for (const c of [...n.children]) {
       walk(c);
-      if (!KEEP.has(c.tagName)) { c.replaceWith(...c.childNodes); continue; }
+      // A link whose href would run on a press (javascript: and the like) keeps only its text.
+      if (!KEEP.has(c.tagName) || (c.tagName === 'A' && c.hasAttribute('href') && !safeUrl(c.getAttribute('href')))) { c.replaceWith(...c.childNodes); continue; }
       for (const a of [...c.attributes]) if (!(c.tagName === 'A' && (a.name === 'href' || a.name === 'target')) && !(c.tagName === 'MARK' && a.name === 'style') && !(c.tagName === 'P' && a.name === 'class' && /^sqsrte-(large|small)$/.test(a.value))) c.removeAttribute(a.name);
     }
   };
