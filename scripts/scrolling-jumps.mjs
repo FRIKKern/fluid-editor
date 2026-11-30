@@ -86,6 +86,8 @@
 // XD, XE and XF (CAP-T12TWINEDGE.json, R2; R1 read alike): the first Text block a twin on the top row ending at the old foot
 // (XD 1/2/9/10), or ending there from lower down (XE 5/2/9/10), or a twin ending above it (XF 1/2/7/10), the second on its
 // end (9/2/11/10; XF 7/2/9/10): 90 leaves both, as the foot's fall would take the second into the first.
+// XG (CAP-T12HANDGAP.json, R2; R1 read alike): a one-row block that stays at 5/2/6/10 and a follower at 6/2/8/10: 90 takes
+// the follower up by the foot's 4, to 2/2/4/10, wholly over that block with row 4 between; the section 13 rows to 10.
 // XH, XK, XI and XJ (CAP-T12HANDPASS.json, R2; R1 read alike): two blocks that stay, 2/2/4/6 and 4/6/6/10 (XK added the
 // other way round), the follower at 6/2/8/10 (XI 7/2/8/10): the foot's 4 would take it into 2/2/4/6, so 90 takes it up by 2
 // (XI 3), to 4/2/6/10 (XI 4/2/5/10), right over 4/6/6/10: the smaller move is not worked out again. XJ: followers at 7/2/9/10
@@ -108,6 +110,7 @@ const HANDLOW = runs('CAP-T12HANDLOW');
 const SPREAD = runs('CAP-T12HANDSPREAD');
 const EDGE = runs('CAP-T12HANDEDGE');
 const TWINEDGE = runs('CAP-T12TWINEDGE');
+const GAP = runs('CAP-T12HANDGAP');
 const PASS = runs('CAP-T12HANDPASS');
 const FOOT = runs('CAP-T12HANDFOOT');
 // CAP-T12HANDUNDO's R2, with R3's Bb and Bd under R2's names.
@@ -208,6 +211,8 @@ const PLANS = {
   XD: { pre: 'open>180>go>place 0 1/2/9/26>place 1 1/2/9/10>place 2 9/2/11/10>', wave: 180, steps: [90], z: 1, src: TWINEDGE, win: 1100 },
   XE: { pre: 'open>180>go>place 0 1/2/9/26>place 1 5/2/9/10>place 2 9/2/11/10>', wave: 180, steps: [90], z: 1, src: TWINEDGE, win: 1100 },
   XF: { pre: 'open>180>go>place 0 1/2/9/26>place 1 1/2/7/10>place 2 7/2/9/10>', wave: 180, steps: [90], z: 1, src: TWINEDGE, win: 1100 },
+  // XG (CAP-T12HANDGAP.json): the foot's fall takes the follower wholly over a block that stays, with a row between.
+  XG: { pre: 'open>180>go>place 0 1/2/9/26>place 1 5/2/6/10>place 2 6/2/8/10>', wave: 180, steps: [90], z: 1, src: GAP, win: 1100 },
   // XH, XK, XI, XJ (CAP-T12HANDPASS.json): a move held by one block that stays takes a follower into another; not worked out again.
   XH: { pre: 'open>180>go>place 0 1/2/9/26>place 1 4/6/6/10>place 2 2/2/4/6>place 3 6/2/8/10>', wave: 180, steps: [90], z: 1, src: PASS, win: 1100 },
   XK: { pre: 'open>180>go>place 0 1/2/9/26>place 1 2/2/4/6>place 2 4/6/6/10>place 3 6/2/8/10>', wave: 180, steps: [90], z: 1, src: PASS, win: 1100 },
