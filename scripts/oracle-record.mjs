@@ -18,6 +18,20 @@ const arg = (n, d) => {
 };
 const USAGE = 'usage: node scripts/oracle-record.mjs --surface <ref> --id T0001-key-right --journey J07 [--items ..] [--keys ..]';
 const refuse = (why) => { console.error(`oracle-record refused, nothing ran: ${why}`); process.exit(2); };
+// Check every flag before the oracle loads: a misspelt --shfit would record a plain drag, and
+// --section x or --by 1,x would put NaN deep into a page script or the gesture.
+const VALUE_FLAGS = ['surface', 'id', 'journey', 'page', 'path', 'section', 'keys', 'target', 'also', 'drag', 'resize', 'by', 'grab', 'button', 'items'];
+const SWITCHES = ['mobile', 'shift', 'alt', 'allow-no-change'];
+const NUMBERS = ['section', 'by', 'drag', 'grab', 'also'];
+for (let i = 0; i < args.length; i++) {
+  const a = args[i];
+  const name = a.startsWith('--') ? a.slice(2) : null;
+  if (name !== null && SWITCHES.includes(name)) continue;
+  if (name === null || !VALUE_FLAGS.includes(name)) refuse(`unknown argument ${a}. ${USAGE}`);
+  const v = args[++i];
+  if (v === undefined || v.startsWith('--')) refuse(`--${name} needs a value. ${USAGE}`);
+  if (NUMBERS.includes(name) && !v.split(',').every((x) => x.trim() !== '' && Number.isFinite(Number(x)))) refuse(`--${name} takes numbers, comma-separated (got ${v}). ${USAGE}`);
+}
 const surface = arg('surface', process.env.ORACLE_SURFACE);
 // Refs change between sessions (scripts/surfaces.mjs): a default could drive whatever tab holds it now.
 if (!surface) { console.error('oracle-record refused, nothing ran: set ORACLE_SURFACE (eval "$(node scripts/surfaces.mjs)") or pass --surface.'); process.exit(2); }
