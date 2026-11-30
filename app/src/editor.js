@@ -8175,13 +8175,17 @@ $('exit').addEventListener('click', () => {
 $('exit-overlay').addEventListener('click', () => showExitDialog(false));
 $('exit-save').addEventListener('click', () => { showExitDialog(false); $('save').click(); if (JSON.stringify(model) === savedJson) leave(); });
 $('exit-discard').addEventListener('click', () => { model = JSON.parse(savedJson); leave(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('exit-dialog').hidden) { e.preventDefault(); showExitDialog(false); } }, true);
-// The question is modal: Tab and Shift+Tab go round Save and Exit and never reach the editor behind.
-$('exit-dialog').addEventListener('keydown', (e) => {
-  if (e.key !== 'Tab') return;
+// The question is modal: no key reaches the editor or its panels behind it. Escape closes only the question,
+// Tab and Shift+Tab go round Save and Exit, Enter and Space press the focused one; Delete, arrows and Cmd+Z do nothing.
+window.addEventListener('keydown', (e) => {
+  if ($('exit-dialog').hidden) return;
+  e.stopPropagation();
   const all = [$('exit-save'), $('exit-discard')], at = all.indexOf(document.activeElement);
-  if (at < 0 || (e.shiftKey ? at === 0 : at === all.length - 1)) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0].focus(); }
-});
+  if (e.key === 'Escape') { e.preventDefault(); showExitDialog(false); return; }
+  if (e.key === 'Tab') { if (at < 0 || (e.shiftKey ? at === 0 : at === all.length - 1)) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0].focus(); } return; }
+  if ((e.key === 'Enter' || e.key === ' ') && at >= 0) return;
+  if (e.metaKey || e.ctrlKey || e.key.startsWith('Arrow') || e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Enter' || e.key === ' ') e.preventDefault();
+}, true);
 
 // The bar's tooltips (parity/findings/TOPBAR.json, tips): centered under the control, kept 11px from
 // the left and 22px from the right, with no delay and no fade. Icon buttons sit 11.5px above theirs.
