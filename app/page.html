@@ -72,6 +72,8 @@ const phone = matchMedia('(max-width: 767px)');
 const rowsOf = (id) => { for (const sec of model.sections || []) { const b = (sec.blocks || []).find((x) => x.id === id); if (b) return b.animations && b.animations.map((a) => rowOn(a, phone.matches ? 'mobile' : 'desktop')); } return null; };
 bindTriggers(document, rowsOf, () => true);
 startPageMotion(document, rowsOf, { calm: true }); // honours prefers-reduced-motion
+// Crossing 767 px plays that view's rows: the motion starts over (stopping the old one first).
+phone.addEventListener('change', () => startPageMotion(document, rowsOf, { calm: true }));
 document.documentElement.dataset.rendered = 'true';
 </script>
 </body>
