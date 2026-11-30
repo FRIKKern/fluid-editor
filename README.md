@@ -65,11 +65,11 @@ scripts/      gates, generators for the pictures, doc checks
 
 ```sh
 npm run dev        # the editor on http://127.0.0.1:5178
-npm run check      # Gate A, item, trace and doc rules
+npm run check      # 25 plain-Node guards: render, design, items, traces, claims, docs and more
 npm run status     # progress per milestone and area
 npm run capture && npm run fixtures   # grow the corpus politely, then extract CSS
-node scripts/box-diff.mjs --oracle <url> --swap      # Gate B in a cmux tab
-node scripts/oracle-record.mjs --id T0002-… --keys ArrowDown   # H6, on the oracle
+node scripts/box-diff.mjs --surface cdp:<ours> --oracle-frame cdp:<oracle> --oracle-path /how-fluid-engine-works --ours http://127.0.0.1:<port>/page.html   # Gate B, headless Chrome
+node scripts/oracle-record.mjs --page <title> --path <path> --id T0002-… --keys ArrowDown   # H6, on an oracle page that is not the demo
 node scripts/replay.mjs           # Gate C: replay every trace in our editor
 eval "$(npm run -s surfaces)"; npm run review   # gap inventory, pixel diff, Barkpark paper
 ```
