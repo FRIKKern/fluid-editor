@@ -1,0 +1,3785 @@
+{
+ "item": "CAP-T12CORNERKEYS",
+ "oracle": "/blocks-probe",
+ "capturedAt": "2026-11-30",
+ "engine": "chrome",
+ "question": "T12 (task-23bc64074e491b32): Tab and Shift+Tab through a Text block panel's Corner row, and the arrow keys on its Uniform/Individual choice. On Blocks Probe at a 1600 by 1000 window, a new Text block on a new section, a real press on Edit, then real keys (Input.dispatchKeyEvent): Tabs from the panel to the Stroke radio, each read 250 ms after; ArrowRight (Solid), read 900 ms after; Tabs on to the Thickness radio (S), each read 300 ms after; Tabs on until the focus is on the Blend Mode toggle, each read 400 ms after; Shift+Tabs back until the focus is on the Thickness radio, each read 400 ms after; Tabs on to the Corner choice; then ArrowRight, ArrowLeft, ArrowDown, ArrowUp, Tab and Shift+Tab, each read 800 ms after; K2 then ArrowRight, ArrowDown, ArrowUp, Tab, Shift+Tab and ArrowLeft. K1 and K2 are two sessions, each left with Exit Without Saving.",
+ "visited": "Blocks Probe",
+ "readsAre": "Per run, 'steps': [name, { focus: tag, role, text 30, aria-label, aria-expanded, aria-checked, tabindex, inside the Block Editor Form, type, name, value, checked, label text; corner: the Corner choices (buttons, role radio): aria-label, aria-checked, tabindex, focused; fields: the panel's corner text fields (aria-label or null, value, top); onBlend: the focus is on the Blend Mode toggle; undo: Undo and Redo on; blocks: the section's blocks: grid-area per view, box }].",
+ "answer": [
+  "With Solid picked, from the Thickness choice (S) Tab goes to the Corner text field (0px, no aria-label; its label is Corner), then to the Corner choice's picked button (Uniform corner radii), then to Padding's picked choice (M), then to the Blend Mode toggle. Shift+Tab goes back the same way. K1 and K2 alike.",
+  "The Corner choice (Uniform corner radii, Individual corner radii: buttons with role radio) is one Tab stop: only the picked one has tabindex 0, the other -1. K1 and K2 alike.",
+  "ArrowRight on Uniform moves the focus to Individual and picks it: four corner fields show (Top left, Top right, Bottom right, Bottom left corner radius). ArrowLeft on Individual goes back to Uniform and picks it; the four fields go (still drawn 800 ms after, gone at the next read). ArrowDown and ArrowUp do nothing, on Uniform (K1, K2) and on Individual (K2). The picked, focused choice has tabindex 0. ArrowRight on Individual and ArrowLeft on Uniform were not read (no wrap read).",
+  "With Individual picked, Tab from it goes to the Top left corner radius field and Shift+Tab comes back to it (K2 only). With Uniform picked, Tab from it goes to Padding's picked choice and Shift+Tab comes back (K1, K2).",
+  "The block's top-left grid lines and Undo and Redo do not change over the keys.",
+  "Not read: how many undo steps the arrows make; ArrowRight on Individual or ArrowLeft on Uniform; Shift or another modifier with an arrow; Space or Enter on a choice; other block kinds; the phone view."
+ ],
+ "runs": {
+  "K1": {
+   "session": {
+    "at": "2026-11-30T14:44:50.870Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "opened",
+     {
+      "focus": [
+       "DIV",
+       "dialog",
+       "DesignAnimationBackgroundStrok",
+       "Block Editor Form",
+       null,
+       null,
+       "0",
+       true,
+       null,
+       null,
+       null,
+       null,
+       ""
+      ],
+      "corner": [],
+      "fields": [
+       [
+        null,
+        "100%",
+        600
+       ],
+       [
+        null,
+        "0\u00b0",
+        651
+       ],
+       [
+        null,
+        "100%",
+        702
+       ],
+       [
+        null,
+        "100%",
+        702
+       ],
+       [
+        null,
+        "0px",
+        753
+       ],
+       [
+        null,
+        "0px",
+        753
+       ],
+       [
+        null,
+        "0\u00b0",
+        804
+       ],
+       [
+        null,
+        "0\u00b0",
+        804
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         287.6,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 1",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true,
+       "button",
+       "TabsField-2",
+       "0",
+       null,
+       ""
+      ],
+      "corner": [],
+      "fields": [
+       [
+        null,
+        "100%",
+        600
+       ],
+       [
+        null,
+        "0\u00b0",
+        651
+       ],
+       [
+        null,
+        "100%",
+        702
+       ],
+       [
+        null,
+        "100%",
+        702
+       ],
+       [
+        null,
+        "0px",
+        753
+       ],
+       [
+        null,
+        "0px",
+        753
+       ],
+       [
+        null,
+        "0\u00b0",
+        804
+       ],
+       [
+        null,
+        "0\u00b0",
+        804
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         287.6,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "corner": [],
+      "fields": [
+       [
+        null,
+        "100%",
+        600
+       ],
+       [
+        null,
+        "0\u00b0",
+        651
+       ],
+       [
+        null,
+        "100%",
+        702
+       ],
+       [
+        null,
+        "100%",
+        702
+       ],
+       [
+        null,
+        "0px",
+        753
+       ],
+       [
+        null,
+        "0px",
+        753
+       ],
+       [
+        null,
+        "0\u00b0",
+        804
+       ],
+       [
+        null,
+        "0\u00b0",
+        804
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         287.6,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 3",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "No Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "corner": [],
+      "fields": [
+       [
+        null,
+        "100%",
+        600
+       ],
+       [
+        null,
+        "0\u00b0",
+        651
+       ],
+       [
+        null,
+        "100%",
+        702
+       ],
+       [
+        null,
+        "100%",
+        702
+       ],
+       [
+        null,
+        "0px",
+        753
+       ],
+       [
+        null,
+        "0px",
+        753
+       ],
+       [
+        null,
+        "0\u00b0",
+        804
+       ],
+       [
+        null,
+        "0\u00b0",
+        804
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         287.6,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Stroke ArrowRight",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Solid Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to thickness 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "Stroke Color",
+       "Stroke Color",
+       null,
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to thickness 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "S",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Thickness",
+       "on",
+       true,
+       "S"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab on 1",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0px",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab on 2",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab on 3",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "M",
+       "medium block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab on 4",
+     {
+      "focus": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       null,
+       "0",
+       true,
+       null,
+       null,
+       null,
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": true,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab back 1",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "M",
+       "medium block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab back 2",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab back 3",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0px",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab back 4",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "S",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Thickness",
+       "on",
+       true,
+       "S"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 1",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0px",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 2",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowRight",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Individual corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "option-custom",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "true",
+        "0",
+        true
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        "Top left corner radius",
+        "0",
+        588
+       ],
+       [
+        "Top right corner radius",
+        "0",
+        588
+       ],
+       [
+        "Bottom right corner radius",
+        "0",
+        588
+       ],
+       [
+        "Bottom left corner radius",
+        "0",
+        588
+       ],
+       [
+        null,
+        "100%",
+        849.1
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowLeft",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        "Top left corner radius",
+        "0",
+        588
+       ],
+       [
+        "Top right corner radius",
+        "0",
+        588
+       ],
+       [
+        "Bottom right corner radius",
+        "0",
+        588
+       ],
+       [
+        "Bottom left corner radius",
+        "0",
+        588
+       ],
+       [
+        null,
+        "100%",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowDown",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowUp",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "M",
+       "medium block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "K2": {
+   "session": {
+    "at": "2026-11-30T14:49:17.558Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "opened",
+     {
+      "focus": [
+       "DIV",
+       "dialog",
+       "DesignAnimationBackgroundStrok",
+       "Block Editor Form",
+       null,
+       null,
+       "0",
+       true,
+       null,
+       null,
+       null,
+       null,
+       ""
+      ],
+      "corner": [],
+      "fields": [
+       [
+        null,
+        "100%",
+        600
+       ],
+       [
+        null,
+        "0\u00b0",
+        651
+       ],
+       [
+        null,
+        "100%",
+        702
+       ],
+       [
+        null,
+        "100%",
+        702
+       ],
+       [
+        null,
+        "0px",
+        753
+       ],
+       [
+        null,
+        "0px",
+        753
+       ],
+       [
+        null,
+        "0\u00b0",
+        804
+       ],
+       [
+        null,
+        "0\u00b0",
+        804
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         287.6,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 1",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true,
+       "button",
+       "TabsField-2",
+       "0",
+       null,
+       ""
+      ],
+      "corner": [],
+      "fields": [
+       [
+        null,
+        "100%",
+        600
+       ],
+       [
+        null,
+        "0\u00b0",
+        651
+       ],
+       [
+        null,
+        "100%",
+        702
+       ],
+       [
+        null,
+        "100%",
+        702
+       ],
+       [
+        null,
+        "0px",
+        753
+       ],
+       [
+        null,
+        "0px",
+        753
+       ],
+       [
+        null,
+        "0\u00b0",
+        804
+       ],
+       [
+        null,
+        "0\u00b0",
+        804
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         287.6,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "corner": [],
+      "fields": [
+       [
+        null,
+        "100%",
+        600
+       ],
+       [
+        null,
+        "0\u00b0",
+        651
+       ],
+       [
+        null,
+        "100%",
+        702
+       ],
+       [
+        null,
+        "100%",
+        702
+       ],
+       [
+        null,
+        "0px",
+        753
+       ],
+       [
+        null,
+        "0px",
+        753
+       ],
+       [
+        null,
+        "0\u00b0",
+        804
+       ],
+       [
+        null,
+        "0\u00b0",
+        804
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         287.6,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 3",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "No Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "corner": [],
+      "fields": [
+       [
+        null,
+        "100%",
+        600
+       ],
+       [
+        null,
+        "0\u00b0",
+        651
+       ],
+       [
+        null,
+        "100%",
+        702
+       ],
+       [
+        null,
+        "100%",
+        702
+       ],
+       [
+        null,
+        "0px",
+        753
+       ],
+       [
+        null,
+        "0px",
+        753
+       ],
+       [
+        null,
+        "0\u00b0",
+        804
+       ],
+       [
+        null,
+        "0\u00b0",
+        804
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         287.6,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Stroke ArrowRight",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Solid Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to thickness 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "Stroke Color",
+       "Stroke Color",
+       null,
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to thickness 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "S",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Thickness",
+       "on",
+       true,
+       "S"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab on 1",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0px",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab on 2",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab on 3",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "M",
+       "medium block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab on 4",
+     {
+      "focus": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       null,
+       "0",
+       true,
+       null,
+       null,
+       null,
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": true,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab back 1",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "M",
+       "medium block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab back 2",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab back 3",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0px",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab back 4",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "S",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Thickness",
+       "on",
+       true,
+       "S"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 1",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0px",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 2",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowRight",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Individual corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "option-custom",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "true",
+        "0",
+        true
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        "Top left corner radius",
+        "0",
+        588
+       ],
+       [
+        "Top right corner radius",
+        "0",
+        588
+       ],
+       [
+        "Bottom right corner radius",
+        "0",
+        588
+       ],
+       [
+        "Bottom left corner radius",
+        "0",
+        588
+       ],
+       [
+        null,
+        "100%",
+        849
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowLeft",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        "Top left corner radius",
+        "0",
+        588
+       ],
+       [
+        "Top right corner radius",
+        "0",
+        588
+       ],
+       [
+        "Bottom right corner radius",
+        "0",
+        588
+       ],
+       [
+        "Bottom left corner radius",
+        "0",
+        588
+       ],
+       [
+        null,
+        "100%",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowDown",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowUp",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "M",
+       "medium block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        null,
+        "100%",
+        834
+       ],
+       [
+        null,
+        "0\u00b0",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowRight",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Individual corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "option-custom",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "true",
+        "0",
+        true
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        "Top left corner radius",
+        "0",
+        588
+       ],
+       [
+        "Top right corner radius",
+        "0",
+        588
+       ],
+       [
+        "Bottom right corner radius",
+        "0",
+        588
+       ],
+       [
+        "Bottom left corner radius",
+        "0",
+        588
+       ],
+       [
+        null,
+        "100%",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowDown",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Individual corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "option-custom",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "true",
+        "0",
+        true
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        "Top left corner radius",
+        "0",
+        588
+       ],
+       [
+        "Top right corner radius",
+        "0",
+        588
+       ],
+       [
+        "Bottom right corner radius",
+        "0",
+        588
+       ],
+       [
+        "Bottom left corner radius",
+        "0",
+        588
+       ],
+       [
+        null,
+        "100%",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowUp",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Individual corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "option-custom",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "true",
+        "0",
+        true
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        "Top left corner radius",
+        "0",
+        588
+       ],
+       [
+        "Top right corner radius",
+        "0",
+        588
+       ],
+       [
+        "Bottom right corner radius",
+        "0",
+        588
+       ],
+       [
+        "Bottom left corner radius",
+        "0",
+        588
+       ],
+       [
+        null,
+        "100%",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Top left corner radius",
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "true",
+        "0",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        "Top left corner radius",
+        "0",
+        588
+       ],
+       [
+        "Top right corner radius",
+        "0",
+        588
+       ],
+       [
+        "Bottom right corner radius",
+        "0",
+        588
+       ],
+       [
+        "Bottom left corner radius",
+        "0",
+        588
+       ],
+       [
+        null,
+        "100%",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Individual corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "option-custom",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "true",
+        "0",
+        true
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        "Top left corner radius",
+        "0",
+        588
+       ],
+       [
+        "Top right corner radius",
+        "0",
+        588
+       ],
+       [
+        "Bottom right corner radius",
+        "0",
+        588
+       ],
+       [
+        "Bottom left corner radius",
+        "0",
+        588
+       ],
+       [
+        null,
+        "100%",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowLeft",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "fields": [
+       [
+        null,
+        "0px",
+        537
+       ],
+       [
+        "Top left corner radius",
+        "0",
+        588
+       ],
+       [
+        "Top right corner radius",
+        "0",
+        588
+       ],
+       [
+        "Bottom right corner radius",
+        "0",
+        588
+       ],
+       [
+        "Bottom left corner radius",
+        "0",
+        588
+       ],
+       [
+        null,
+        "100%",
+        885
+       ]
+      ],
+      "onBlend": false,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ]
+   ]
+  }
+ }
+}

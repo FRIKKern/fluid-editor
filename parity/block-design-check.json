@@ -1,6 +1,6 @@
 {
-  "pass": 297,
-  "total": 297,
+  "pass": 299,
+  "total": 299,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -1188,6 +1188,14 @@
     },
     {
       "what": "Padding Text, background: one Tab stop, the arrows pick, Tab leaves",
+      "ok": true
+    },
+    {
+      "what": "Corner Text: Tab goes to the Corner field, then the choice (one stop), then Padding; Shift+Tab back",
+      "ok": true
+    },
+    {
+      "what": "Corner Text: ArrowLeft and ArrowRight pick Uniform or Individual, Up and Down do nothing, Tab leaves",
       "ok": true
     }
   ]
