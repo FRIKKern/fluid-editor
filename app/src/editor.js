@@ -326,7 +326,7 @@ function redo() {
 function dropMissingSelection() {
   if (!sel) return;
   const s = model.sections.find((x) => x.id === sel.sid);
-  const ids = [sel.bid, ...(sel.more || [])].filter((id) => s?.blocks.some((b) => b.id === id));
+  const ids = [sel.bid, ...(sel.more || [])].filter((id) => s && B(sel.sid, id));
   sel = ids.length ? { sid: sel.sid, bid: ids[0], more: ids.slice(1) } : null;
 }
 
