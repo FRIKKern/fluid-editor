@@ -1,6 +1,7 @@
 // Rules for parity/items.json from QUALITY.md: unique ids, known statuses and
-// milestones, and every done item names its evidence.
-import { readdirSync } from 'node:fs';
+// milestones, and every done item names its evidence, and every finding or
+// trace file the evidence cites by its whole path exists.
+import { existsSync, readdirSync } from 'node:fs';
 import { items, milestones } from './lib/board.mjs';
 
 const all = items();
@@ -17,6 +18,9 @@ for (const it of all) {
   for (const o of it.outOfScope || []) {
     const n = String(o).match(/^(\d{4}):/)?.[1];
     if (!n || !readdirSync(new URL('../docs/decisions/', import.meta.url)).some((f) => f.startsWith(n))) errors.push(`${it.id}: out-of-scope part without a decision: ${o}`);
+  }
+  for (const [p] of String(it.evidence || '').matchAll(/(?<![\w/.-])(?:parity\/findings|traces(?:\/retired)?)\/[\w.-]+\.json/g)) {
+    if (!existsSync(new URL(`../${p}`, import.meta.url))) errors.push(`${it.id}: evidence cites ${p}, which does not exist`);
   }
   if (!it.title || !it.area) errors.push(`${it.id}: needs a title and an area`);
 }
