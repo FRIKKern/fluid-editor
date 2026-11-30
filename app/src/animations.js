@@ -232,7 +232,7 @@ function morph(el, to, a, ms, then) {
   };
   s.raf = win.requestAnimationFrame(frame);
 }
-const seconds = (a) => (parseFloat(a.duration) || 0.4) * 1000;
+const seconds = (a) => { const d = parseFloat(a.duration); return (Number.isFinite(d) ? Math.max(d, 0) : 0.4) * 1000; };
 const HOLD = 500; // how long a preview stays at its end (0.3s and 0.5s runs read the same)
 const SCROLL_PREVIEW = 1000; // a row's Preview on On Scroll, with no scroll needed
 
@@ -398,8 +398,9 @@ function runLoop(el, a) {
   const t0 = win.performance.now() + (parseFloat(a.delay) || 0) * 1000;
   s.win = win;
   const frame = (now) => {
-    const t = ((now - t0) / ms) % (both ? 2 : 1);
-    if (now >= t0) { s.pose = t < 1 ? between(REST_N, end, curve(a, t)) : between(end, REST_N, curve(a, t - 1)); write(el, s); }
+    // A 0s Loop holds its End.
+    const t = ((now - t0) / Math.max(ms, 1)) % (both ? 2 : 1);
+    if (now >= t0) { s.pose = ms <= 0 ? { ...end } : t < 1 ? between(REST_N, end, curve(a, t)) : between(end, REST_N, curve(a, t - 1)); write(el, s); }
     s.raf = win.requestAnimationFrame(frame);
   };
   s.raf = win.requestAnimationFrame(frame);
