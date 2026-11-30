@@ -8014,7 +8014,7 @@ frameBarKeys();
 function onBarKey(e) {
   if (!(e.metaKey || e.ctrlKey)) return;
   if (e.code === 'KeyS' && !e.shiftKey && !e.altKey) { e.preventDefault(); if (!$('save').disabled) $('save').click(); }
-  if (e.code === 'KeyP' && e.shiftKey && !e.altKey) { e.preventDefault(); $('preview').click(); }
+  if (e.code === 'KeyP' && e.shiftKey && !e.altKey) { e.preventDefault(); if (siteStyles.hidden) $('preview').click(); } // Site Styles hides Preview
 }
 function frameBarKeys() {
   frame.addEventListener('load', () => frame.contentDocument.addEventListener('keydown', onBarKey));
