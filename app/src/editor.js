@@ -4472,7 +4472,7 @@ function scrollRows(b, a, need, live, stay = false, s = S(sel.sid)) {
     // just under it: at 1100, the Scrolling block made 1/2/9/26 by hand, a Text block at 5/2/7/10 (on the new foot) and one
     // at 10/2/12/10, 90 takes the foot to 1/2/5/26, leaves the first and takes the second up by 3 to 7/2/9/10, not by the
     // foot's 4, the section from 13 rows to 10 (CAP-T12HANDLOW.json WQ, R1 and R2 alike). Not read: a block that stays in
-    // other columns, or one on the top row, a Cmd+Z's or a Text Size fall with such a block (all take the same rule).
+    // other columns, or one on the top row, a drag's, a Cmd+Z's or a Text Size fall with such a block (all take the same rule).
     if (stay) for (const o of below) {
       const q = o.layout[bp].area;
       for (const x of blocks) { const r = x.layout[bp].area; if (!below.includes(x) && r[2] <= q[0] && r[1] < q[3] && r[3] > q[1]) up = Math.max(up, r[2] - q[0]); }
