@@ -226,6 +226,9 @@ const STATES = [
     `await pick(${S2}, 1); await press('#block-toolbar [data-tb="write"]'); await press('#text-bar [data-fmt="color"]')`],
   ['site-styles', 'Site Styles panel (top bar)', async () => { await oCmuxClick(oByLabel('Toggle Site Styles editing'), 2000); }, `await press('[aria-label="Toggle Site Styles editing"]')`],
 ];
+// A misspelt --only name would match nothing and still open the oracle. Stop before that.
+const unknownStates = only.filter((n) => !STATES.some((x) => x[0] === n));
+if (unknownStates.length) { console.error(`inventory: unknown --only state ${unknownStates.join(', ')}; known: ${STATES.map((x) => x[0]).join(', ')}`); process.exit(2); }
 
 // ---------- coverage ---------- (scripts/lib/coverage.mjs)
 
