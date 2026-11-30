@@ -3,9 +3,9 @@
 // (exact, case-insensitive): those are "tracked". A label whose whole phrase only appears in an
 // item's text is "mentioned" (probably tracked, worth a look). Anything else is UNTRACKED: a gap
 // nobody wrote down. A label named in an item's outOfScope list is "out of scope".
-import { readFileSync } from 'node:fs';
+import { items as readItems } from './board.mjs';
 
-const items = JSON.parse(readFileSync(new URL('../../parity/items.json', import.meta.url), 'utf8'));
+const items = readItems();
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export function trackedBy(label) {
