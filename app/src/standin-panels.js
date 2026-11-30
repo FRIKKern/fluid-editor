@@ -1,5 +1,5 @@
 // The panels of the stand-ins that keep their plain tile (T12): each tab's rows as the oracle shows them, from
-// CAP-T12PANELS-A.json to -C.json, and what a press does from CAP-T12PRESS-A.json to -D.json. The tile itself stays
+// CAP-T12PANELS-A.json to -C.json, and what a press does from CAP-T12PRESS-A.json to -E.json. The tile itself stays
 // a sized stand-in (0005), or draws its content (standin-tiles.js). A press keeps its value and the rows: where the oracle's
 // rows move (Product, Menu, Summary, Archive) no rule was found, a named miss in T12.
 // Rows that need an account, a lookup, a collection or a payment are drawn faded and do nothing (0005's stand-in line).
@@ -25,7 +25,7 @@ const navOut = (label, sub) => () => `<button type="button" class="bp-sp-nav" ar
 const card = (title, text) => () => `<button type="button" class="bp-sp-card" ${OUT}><span><b>${title}</b><em>${text}</em></span>${pi('<path d="M5 12h14M13 6l6 6-6 6"/>')}</button>`;
 const box = (text) => () => `<div class="bp-sp-box">${text}</div>`;
 const tile = () => () => `<div class="bp-sp-tile" ${OUT}></div>`;
-// Audio's rows: a two-way choice the panel's width, a faded upload box, side fields, a row that opens a view not built.
+// Audio's rows: a two-way choice the panel's width, a faded upload box, side fields, a row that opens the Podcast view (VIEWS).
 const pair = (key, opts, def) => (v) => seg(key, 'Audio Source', opts, def)(v).replace('class="bp-sp-seg"', 'class="bp-sp-seg is-wide"');
 const upload = (text) => () => `<button type="button" class="bp-sp-up" ${OUT}>${pi('<path d="M12 20V6M6 12l6-6 6 6M5 4h14"/>')}<span>${text}</span></button>`;
 const side = (key, label) => (v) => `<div class="bp-sp-side"><span class="sp-label">${label}</span><input type="text" aria-label="${label}" data-sp-field="${key}" value="${esc(v[key] ?? '')}" autocomplete="off" spellcheck="false"></div>`;
