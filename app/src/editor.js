@@ -4907,6 +4907,7 @@ blockPanel.addEventListener('change', async (e) => {
   if (tf) {
     e.stopImmediatePropagation();
     if (!tf.files[0]) return;
+    if (tf.files[0].size > 20 * 1024 * 1024) { tf.value = ''; note('That picture is over 20 MB'); updateUi(); return; }
     const pic = await readPicture(tf.files[0]).catch(() => null);
     if (!pic) { tf.value = ''; note('That file is not a picture'); updateUi(); return; }
     setVideo((v) => { v.thumbSrc = pic.src; }, 'Video thumbnail');
@@ -4946,6 +4947,7 @@ blockPanel.addEventListener('change', async (e) => {
   e.stopImmediatePropagation();
   const file = f.files[0];
   if (!file) return;
+  if (file.size > 20 * 1024 * 1024) { f.value = ''; note('That picture is over 20 MB'); updateUi(); return; }
   const pic = await readPicture(file).catch(() => null);
   if (!pic) { f.value = ''; note('That file is not a picture'); updateUi(); return; }
   setButton((b) => { b.src = pic.src; b.aspect = pic.aspect; b.filename = file.name; delete b.empty; }, 'Image replaced');
