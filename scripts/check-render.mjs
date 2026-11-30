@@ -74,6 +74,12 @@ const wrapperOk = WITH.every(wrapped) && !WITHOUT.some(wrapped);
 console.log(`Alignment wrapper on the right types: ${wrapperOk ? 'yes' : 'NO'}`);
 if (!wrapperOk) process.exitCode = 1;
 
+// Product Block Alignment centres and right-aligns its details (CAP-ROWSPRODUCT.json): left draws none, the others theirs.
+const productAlign = (pdAlign) => renderSection({ ...base, blocks: [{ id: 'p', layout, type: 'shape', label: 'Product', sp: pdAlign ? { pdAlign } : {} }] }, { sections: [] }).match(/<div class="productDetails"([^>]*)>/)?.[1];
+const alignOk = productAlign() === '' && productAlign('left') === '' && productAlign('center') === ' style="text-align:center"' && productAlign('right') === ' style="text-align:right"';
+console.log(`Product Block Alignment centres and right-aligns its details: ${alignOk ? 'yes' : 'NO'}`);
+if (!alignOk) process.exitCode = 1;
+
 // Each imported page saves on its own: no name is the demo's key, a page name a key of its own, an odd name none.
 const keysOk = keyFor() === KEY && keyFor('home') !== KEY && keyFor('home') !== keyFor('about') && keyFor('../x') === null;
 console.log(`Each page saved under its own key: ${keysOk ? 'yes' : 'NO'}`);

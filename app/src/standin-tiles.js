@@ -9,6 +9,7 @@ const on = (v, key, def) => (v[key] ?? def) !== false;
 // Read at 6 columns (341.7 wide, CAP-T12PRESS-A.json and CAP-ROWSPRODUCT.json) and 3 (165.3, CAP-T12PRESS-E.json):
 // Original draws the empty image 3:2 and 1:1 square (read in both runs); the other ratios take their names (inferred).
 // The description's text past its first 60 letters is not read: ours draws those 60.
+// Block Alignment sets the details' text-align; the title, as wide as its words, moves with it (CAP-ROWSPRODUCT.json).
 const PRODUCT_RATIO = { '1:1': '1 / 1', '3:2': '3 / 2', '2:3': '2 / 3', '4:3': '4 / 3', '3:4': '3 / 4', '16:9': '16 / 9', Original: '3 / 2' };
 const PLUS = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>';
 const MINUS = '<svg viewBox="0 0 17 17" width="17" height="17" aria-hidden="true"><path d="M2.3 8.5h13.1" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>';
@@ -20,7 +21,8 @@ function productHtml(b) {
   const price = on(v, 'pdPrice', true) ? '<div class="product-price">NOK&nbsp;25.00</div>' : '';
   const desc = v.pdDesc ? '<div class="product-excerpt"><p>Designed for ease, this solution offers reliable performance</p></div>' : '';
   const cart = v.pdCart ? `<div class="product-cart"><div class="product-quantity"><div class="product-quantity-row"><button type="button" class="decrease-button" tabindex="-1" aria-label="Decrease">${MINUS}</button><input value="1" aria-label="Quantity" tabindex="-1" readonly><button type="button" class="increase-button" tabindex="-1" aria-label="Increase">${PLUS17}</button></div></div><button type="button" class="sqs-add-to-cart-button" tabindex="-1"><span class="add-to-cart-text">Add to cart</span></button></div>` : '';
-  return `<div class="product-block">${image}<div class="productDetails">${title}${price}${desc}${cart}</div></div>`;
+  const align = v.pdAlign === 'center' || v.pdAlign === 'right' ? ` style="text-align:${v.pdAlign}"` : '';
+  return `<div class="product-block">${image}<div class="productDetails"${align}>${title}${price}${desc}${cart}</div></div>`;
 }
 
 // Menu: its text as menus, sections and items (the Formatting Help's patterns), read on the default text (CAP-T12PANELS-B.json,
