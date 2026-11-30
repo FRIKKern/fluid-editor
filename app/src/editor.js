@@ -5853,7 +5853,9 @@ function textFall(ed, live, target, lost, height) {
 
 // ---------- panel ----------
 function updateUi() {
-  if (!layersPanel.hidden && S(layersPanel.dataset.sid)) renderLayersPanel(); // it follows a Remove or an undo
+  // Layers and Add Block close when their section is removed or undone away, else a pick acts on a gone section.
+  if (!layersPanel.hidden) { if (S(layersPanel.dataset.sid)) renderLayersPanel(); else layersPanel.hidden = true; }
+  if (!addMenu.hidden && !S(addMenu.dataset.sid)) addMenu.hidden = true;
   $('undo').disabled = !undoStack.length && !(editing && (!editing.atMark || editing.marks.length > 1));
   $('redo').disabled = !redoStack.length;
   const dirty = JSON.stringify(model) !== savedJson;
