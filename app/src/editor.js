@@ -5279,44 +5279,50 @@ blockPanel.addEventListener('pointerdown', (e) => {
   if (!grip || !sel) return;
   e.preventDefault();
   grip.setPointerCapture(e.pointerId); // or a pull off the panel, over a video's frame, never hears the rest
-  const input = grip.parentElement.querySelector('input[data-design], input[data-stack-field]'), b = B(sel.sid, sel.bid), bag = designBag(bp), k = grip.dataset.scrub;
+  const input = grip.parentElement.querySelector('input[data-design], input[data-stack-field]'), sid = sel.sid, b = B(sid, sel.bid), bag = designBag(bp), k = grip.dataset.scrub;
   const unit = input.value.endsWith('%') ? '%' : 'px', start = parseFloat(input.value) || 0, x0 = e.clientX, had = b[bag]?.[k], valueAt = (x) => Math.min(RANGE_LIMITS[k] ?? 1000, Math.max(0, start + Math.round((x - x0) * SCRUB_PER_PX)));
-  const show = (v) => { b[bag] = { ...(b[bag] || {}), [k]: v }; renderSectionDom(sel.sid); input.value = `${v}${unit}`; };
+  const show = (v) => { b[bag] = { ...(b[bag] || {}), [k]: v }; renderSectionDom(sid); input.value = `${v}${unit}`; };
   const move = (m) => show(valueAt(m.clientX));
-  const up = (m) => {
-    removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
-    const v = m.type === 'pointercancel' ? start : valueAt(m.clientX); // a cancelled pull puts the value back, no undo step
+  const on = [[window, 'pointermove', move], [window, 'pointerup', up], [window, 'pointercancel', up], [window, 'keydown', up], [win, 'keydown', up]];
+  function up(m) {
+    if (m.type === 'keydown' && m.key !== 'Escape') return;
+    for (const [o, t, f] of on) o.removeEventListener(t, f, true);
+    if (m.type === 'keydown') { m.preventDefault(); m.stopImmediatePropagation(); } // Escape is a cancel too; the block stays selected
+    const v = m.type === 'pointerup' ? valueAt(m.clientX) : start; // a cancelled pull puts the value back, no undo step
     b[bag] = { ...(b[bag] || {}) };
     if (had === undefined) delete b[bag][k]; else b[bag][k] = had;
-    renderSectionDom(sel.sid);
+    renderSectionDom(sid);
     if (v === start) { input.value = `${start}${unit}`; return; }
     input.value = String(v);
     input.dispatchEvent(new Event('change', { bubbles: true }));
-  };
-  addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  }
+  for (const [o, t, f] of on) o.addEventListener(t, f, true);
 });
 // The four Corner fields take the same pull from anywhere on them, and a press with no pull goes on into the field (CAP-T7CORNERS.json, CAP-T7CORNERS2.json).
 blockPanel.addEventListener('pointerdown', (e) => {
   const input = e.target.closest?.('.st-corners input[data-stack-field]');
   if (!input || !sel || e.button) return;
-  const b = B(sel.sid, sel.bid), bag = designBag(bp), n = Number(input.dataset.stackField[1]), had = b[bag]?.corners, x0 = e.clientX, start = parseFloat(input.value) || 0;
+  const sid = sel.sid, b = B(sid, sel.bid), bag = designBag(bp), n = Number(input.dataset.stackField[1]), had = b[bag]?.corners, x0 = e.clientX, start = parseFloat(input.value) || 0;
   const valueAt = (x) => Math.min(1000, Math.max(0, start + Math.round((x - x0) * SCRUB_PER_PX)));
   let pulled = false;
-  const paint = (v) => { const now = [...designFor(b, bp).corners]; now[n] = v; b[bag] = { ...(b[bag] || {}), corners: now }; renderSectionDom(sel.sid); input.value = String(v); input.setSelectionRange(0, 0); };
+  const paint = (v) => { const now = [...designFor(b, bp).corners]; now[n] = v; b[bag] = { ...(b[bag] || {}), corners: now }; renderSectionDom(sid); input.value = String(v); input.setSelectionRange(0, 0); };
   const move = (m) => { if (!pulled && Math.abs(m.clientX - x0) < 3) return; if (!pulled) { pulled = true; input.setPointerCapture(e.pointerId); } m.preventDefault(); paint(valueAt(m.clientX)); };
-  const up = (m) => {
-    removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
-    if (!pulled) return;
-    const v = m.type === 'pointercancel' ? start : valueAt(m.clientX), k = input.dataset.stackField; // a cancelled pull puts the value back
+  const on = [[window, 'pointermove', move], [window, 'pointerup', up], [window, 'pointercancel', up], [window, 'keydown', up], [win, 'keydown', up]];
+  function up(m) {
+    if (m.type === 'keydown' && m.key !== 'Escape') return;
+    for (const [o, t, f] of on) o.removeEventListener(t, f, true);
+    if (!pulled) return; // Escape before any pull is the field's own
+    if (m.type === 'keydown') { m.preventDefault(); m.stopImmediatePropagation(); } // Escape mid-pull is a cancel; the block stays selected
+    const v = m.type === 'pointerup' ? valueAt(m.clientX) : start, k = input.dataset.stackField; // a cancelled pull puts the value back
     b[bag] = { ...(b[bag] || {}) };
     if (had === undefined) delete b[bag].corners; else b[bag].corners = had;
-    renderSectionDom(sel.sid);
+    renderSectionDom(sid);
     if (v === start) { input.value = String(start); return; }
     input.value = String(v);
     input.dispatchEvent(new Event('change', { bubbles: true }));
     blockPanel.querySelector(`.st-corners input[data-stack-field="${k}"]`)?.focus();
-  };
-  addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  }
+  for (const [o, t, f] of on) o.addEventListener(t, f, true);
 });
 function onDesignChange(e) {
   const input = e.target.closest('input[data-design]');
