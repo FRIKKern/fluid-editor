@@ -1,0 +1,2529 @@
+{
+ "item": "CAP-T12BLENDFIT",
+ "oracle": "/blocks-probe",
+ "capturedAt": "2026-11-30",
+ "engine": "chrome",
+ "question": "T12 (task-887cc77a0a475e92): where a block panel's open Blend Mode list sits, and whether each option can be pressed. On Blocks Probe at a 1600 by 1000 window: a new blank section and a new Shape block, a press to select it, a real press on its toolbar's Edit, then a real press on the Blend Mode toggle's centre, read 1.8 s after; then a real press on Multiply's centre, read 1.8 s after. Text: a new Text block on its own section, Edit, real Tabs to the toggle, a real Enter, read 1 s after (five times per session, once before each key of CAP-T12BLENDKEYS). T1, R1, R2 and R3 are four sessions, each left with Exit Without Saving.",
+ "visited": "Blocks Probe",
+ "readsAre": "Per run, 'Shape' and 'Text': inner (window height), toggle and list (left, top, width, height of the Blend Mode toggle and the open listbox), sh (the listbox's scrollHeight; it is the element that scrolls), first (per option: its text and whether the element at its centre is the option or inside it, at the list's first scroll), picked (Shape: after the press on Multiply, the block's mix-blend-mode, the number of open lists and whether the panel is open). 'states' keeps the probe's reads the values come from.",
+ "answer": [
+  "The open list is 400 tall and scrolls (16 options 45 apart, scrollHeight 720), outside the Block Editor Form dialog, at its toggle's left and width (472 and 298 for a Shape, 589 and 298 for a Text). T1, R1, R2 and R3 alike.",
+  "A Text's list has its top 1 under the toggle's: 436 under 435 (R1), 447 under 446 (R3).",
+  "A Shape's toggle sits at 728, so a list 1 under it would end at 1129; its foot is 16 above the window's instead (top 584, foot 984). T1, R1 and R2 alike. R2 also read it at a 1600 by 900 window: toggle at 604, list at 484, foot 884, 16 above the window's (one read; the frame's width there was not recorded).",
+  "At the list's first scroll the centres of Normal to Hard Light (9) are on their options; Soft Light and below are under the list's foot. A real press on Multiply's centre picks it (the block's mix-blend-mode is multiply), closes the list and leaves the panel open. T1, R1 and R2 alike.",
+  "Not read: where the list goes when the panel scrolls under it, or when the window is shorter than the list; a list with less room above than it needs; other block kinds; the phone view."
+ ],
+ "runs": {
+  "T1": {
+   "session": {
+    "at": "2026-11-30T05:56:07.990Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "log": [
+     "added section 0 for Shape",
+     "added Shape yui_3_17_2_1_1796018157942_430",
+     "pressed Edit at 126,260",
+     "pressed Blend Mode toggle at 621,751",
+     "pressed Multiply at 621,651",
+     "pressed Blend Mode toggle again at 621,751",
+     "pressed Normal at 621,606"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "Shape": {
+    "inner": 1000,
+    "toggle": [
+     472,
+     728,
+     298,
+     46
+    ],
+    "list": [
+     472,
+     584,
+     298,
+     400
+    ],
+    "sh": 720,
+    "first": [
+     [
+      "Normal",
+      true
+     ],
+     [
+      "Multiply",
+      true
+     ],
+     [
+      "Screen",
+      true
+     ],
+     [
+      "Overlay",
+      true
+     ],
+     [
+      "Darken",
+      true
+     ],
+     [
+      "Lighten",
+      true
+     ],
+     [
+      "Color Dodge",
+      true
+     ],
+     [
+      "Color Burn",
+      true
+     ],
+     [
+      "Hard Light",
+      true
+     ],
+     [
+      "Soft Light",
+      false
+     ],
+     [
+      "Difference",
+      false
+     ],
+     [
+      "Exclusion",
+      false
+     ],
+     [
+      "Hue",
+      false
+     ],
+     [
+      "Saturation",
+      false
+     ],
+     [
+      "Color",
+      false
+     ],
+     [
+      "Luminosity",
+      false
+     ]
+    ],
+    "picked": {
+     "blend": "multiply",
+     "lists": 0,
+     "panel": true
+    },
+    "states": [
+     [
+      "opened",
+      {
+       "focus": [
+        "DIV",
+        "dialog",
+        "DesignAnimationShape styleStre",
+        "Block Editor Form",
+        null,
+        null,
+        "0",
+        true
+       ],
+       "onBlend": false,
+       "blend": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true,
+        [
+         472,
+         728,
+         298,
+         46
+        ],
+        true
+       ],
+       "dialog": [
+        "Block Editor Form",
+        [
+         461,
+         301,
+         320,
+         500
+        ],
+        true
+       ],
+       "dscr": [
+        [
+         "DIV",
+         null,
+         0,
+         948,
+         447,
+         [
+          461,
+          356,
+          320,
+          447
+         ]
+        ]
+       ],
+       "tab": [
+        "Design"
+       ],
+       "lists": [],
+       "radios": [
+        [
+         "Uniform corner radii",
+         "true",
+         "0",
+         false,
+         517
+        ],
+        [
+         "Individual corner ra",
+         "false",
+         "-1",
+         false,
+         517
+        ]
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "sy": 0,
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018157942_430",
+         "normal",
+         "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8"
+        ]
+       ]
+      }
+     ],
+     [
+      "toggle pressed 1.8s",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "blend": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "true",
+        null,
+        "0",
+        true,
+        [
+         472,
+         728,
+         298,
+         46
+        ],
+        false
+       ],
+       "dialog": [
+        "Block Editor Form",
+        [
+         461,
+         301,
+         320,
+         500
+        ],
+        false
+       ],
+       "dscr": [
+        [
+         "DIV",
+         null,
+         0,
+         948,
+         447,
+         [
+          461,
+          356,
+          320,
+          447
+         ]
+        ]
+       ],
+       "tab": [
+        "Design"
+       ],
+       "lists": [
+        {
+         "role": "listbox",
+         "box": [
+          472,
+          584,
+          298,
+          400
+         ],
+         "scr": [
+          [
+           "UL",
+           "listbox",
+           0,
+           720,
+           400,
+           [
+            472,
+            584,
+            298,
+            400
+           ]
+          ]
+         ],
+         "inDialog": false,
+         "holdsFocus": false,
+         "focusHolds": true,
+         "ad": null,
+         "opts": [
+          [
+           "Normal",
+           "true",
+           "k5sF2L71MRkD7erD",
+           null,
+           583,
+           46,
+           true,
+           false,
+           false
+          ],
+          [
+           "Multiply",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           628,
+           46,
+           true,
+           false,
+           false
+          ],
+          [
+           "Screen",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           673,
+           46,
+           true,
+           false,
+           false
+          ],
+          [
+           "Overlay",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           718,
+           46,
+           true,
+           false,
+           true
+          ],
+          [
+           "Darken",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           763,
+           46,
+           true,
+           false,
+           false
+          ],
+          [
+           "Lighten",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           808,
+           46,
+           true,
+           false,
+           false
+          ],
+          [
+           "Color Dodge",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           853,
+           46,
+           true,
+           false,
+           false
+          ],
+          [
+           "Color Burn",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           898,
+           46,
+           true,
+           false,
+           false
+          ],
+          [
+           "Hard Light",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           943,
+           46,
+           true,
+           false,
+           false
+          ],
+          [
+           "Soft Light",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           988,
+           46,
+           false,
+           false,
+           false
+          ],
+          [
+           "Difference",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           1033,
+           46,
+           false,
+           false,
+           false
+          ],
+          [
+           "Exclusion",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           1078,
+           46,
+           false,
+           false,
+           false
+          ],
+          [
+           "Hue",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           1123,
+           46,
+           false,
+           false,
+           false
+          ],
+          [
+           "Saturation",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           1168,
+           46,
+           false,
+           false,
+           false
+          ],
+          [
+           "Color",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           1213,
+           46,
+           false,
+           false,
+           false
+          ],
+          [
+           "Luminosity",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           1258,
+           46,
+           false,
+           false,
+           false
+          ]
+         ]
+        }
+       ],
+       "radios": [
+        [
+         "Uniform corner radii",
+         "true",
+         "0",
+         false,
+         517
+        ],
+        [
+         "Individual corner ra",
+         "false",
+         "-1",
+         false,
+         517
+        ]
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "sy": 0,
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018157942_430",
+         "normal",
+         "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8"
+        ]
+       ]
+      }
+     ],
+     [
+      "Multiply pressed 1.8s",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeMultiply",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "blend": [
+        "DIV",
+        "button",
+        "Blend ModeMultiply",
+        null,
+        "false",
+        null,
+        "0",
+        true,
+        [
+         472,
+         728,
+         298,
+         46
+        ],
+        true
+       ],
+       "dialog": [
+        "Block Editor Form",
+        [
+         461,
+         301,
+         320,
+         500
+        ],
+        true
+       ],
+       "dscr": [
+        [
+         "DIV",
+         null,
+         0,
+         948,
+         447,
+         [
+          461,
+          356,
+          320,
+          447
+         ]
+        ]
+       ],
+       "tab": [
+        "Design"
+       ],
+       "lists": [],
+       "radios": [
+        [
+         "Uniform corner radii",
+         "true",
+         "0",
+         false,
+         517
+        ],
+        [
+         "Individual corner ra",
+         "false",
+         "-1",
+         false,
+         517
+        ]
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "sy": 0,
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018157942_430",
+         "multiply",
+         "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8"
+        ]
+       ]
+      }
+     ]
+    ]
+   }
+  },
+  "R1": {
+   "session": {
+    "at": "2026-11-30T05:57:44.106Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "log": [
+     "added section 0 for Shape",
+     "added Shape yui_3_17_2_1_1796018253676_430",
+     "pressed Edit at 126,260",
+     "pressed Blend Mode toggle at 621,751",
+     "pressed Multiply at 621,651",
+     "pressed Blend Mode toggle again at 621,751",
+     "pressed Normal at 621,606",
+     "added section 1 for Text",
+     "added Text yui_3_17_2_1_1796018253676_693",
+     "pressed Edit at 166,249",
+     "pressed Edit at 166,249",
+     "pressed Edit at 166,249",
+     "pressed Edit at 166,249",
+     "pressed Edit at 166,249",
+     "phase C error: Error: addSection: no new section appeared",
+     "phase D error: Error: addSection: no new section appeared"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "Shape": {
+    "inner": 1000,
+    "toggle": [
+     472,
+     728,
+     298,
+     46
+    ],
+    "list": [
+     472,
+     584,
+     298,
+     400
+    ],
+    "sh": 720,
+    "first": [
+     [
+      "Normal",
+      true
+     ],
+     [
+      "Multiply",
+      true
+     ],
+     [
+      "Screen",
+      true
+     ],
+     [
+      "Overlay",
+      true
+     ],
+     [
+      "Darken",
+      true
+     ],
+     [
+      "Lighten",
+      true
+     ],
+     [
+      "Color Dodge",
+      true
+     ],
+     [
+      "Color Burn",
+      true
+     ],
+     [
+      "Hard Light",
+      true
+     ],
+     [
+      "Soft Light",
+      false
+     ],
+     [
+      "Difference",
+      false
+     ],
+     [
+      "Exclusion",
+      false
+     ],
+     [
+      "Hue",
+      false
+     ],
+     [
+      "Saturation",
+      false
+     ],
+     [
+      "Color",
+      false
+     ],
+     [
+      "Luminosity",
+      false
+     ]
+    ],
+    "picked": {
+     "blend": "multiply",
+     "lists": 0,
+     "panel": true
+    },
+    "states": [
+     [
+      "opened",
+      {
+       "focus": [
+        "DIV",
+        "dialog",
+        "DesignAnimationShape styleStre",
+        "Block Editor Form",
+        null,
+        null,
+        "0",
+        true
+       ],
+       "onBlend": false,
+       "blend": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true,
+        [
+         472,
+         728,
+         298,
+         46
+        ],
+        true
+       ],
+       "dialog": [
+        "Block Editor Form",
+        [
+         461,
+         301,
+         320,
+         500
+        ],
+        true
+       ],
+       "dscr": [
+        [
+         "DIV",
+         null,
+         0,
+         948,
+         447,
+         [
+          461,
+          356,
+          320,
+          447
+         ]
+        ]
+       ],
+       "tab": [
+        "Design"
+       ],
+       "lists": [],
+       "radios": [
+        [
+         "Uniform corner radii",
+         "true",
+         "0",
+         false,
+         517
+        ],
+        [
+         "Individual corner ra",
+         "false",
+         "-1",
+         false,
+         517
+        ]
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "sy": 0,
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018253676_430",
+         "normal",
+         "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8"
+        ]
+       ]
+      }
+     ],
+     [
+      "toggle pressed 1.8s",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "blend": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "true",
+        null,
+        "0",
+        true,
+        [
+         472,
+         728,
+         298,
+         46
+        ],
+        false
+       ],
+       "dialog": [
+        "Block Editor Form",
+        [
+         461,
+         301,
+         320,
+         500
+        ],
+        false
+       ],
+       "dscr": [
+        [
+         "DIV",
+         null,
+         0,
+         948,
+         447,
+         [
+          461,
+          356,
+          320,
+          447
+         ]
+        ]
+       ],
+       "tab": [
+        "Design"
+       ],
+       "lists": [
+        {
+         "role": "listbox",
+         "box": [
+          472,
+          584,
+          298,
+          400
+         ],
+         "scr": [
+          [
+           "UL",
+           "listbox",
+           0,
+           720,
+           400,
+           [
+            472,
+            584,
+            298,
+            400
+           ]
+          ]
+         ],
+         "inDialog": false,
+         "holdsFocus": false,
+         "focusHolds": true,
+         "ad": null,
+         "opts": [
+          [
+           "Normal",
+           "true",
+           "k5sF2L71MRkD7erD",
+           null,
+           583,
+           46,
+           true,
+           false,
+           false
+          ],
+          [
+           "Multiply",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           628,
+           46,
+           true,
+           false,
+           false
+          ],
+          [
+           "Screen",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           673,
+           46,
+           true,
+           false,
+           false
+          ],
+          [
+           "Overlay",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           718,
+           46,
+           true,
+           false,
+           true
+          ],
+          [
+           "Darken",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           763,
+           46,
+           true,
+           false,
+           false
+          ],
+          [
+           "Lighten",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           808,
+           46,
+           true,
+           false,
+           false
+          ],
+          [
+           "Color Dodge",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           853,
+           46,
+           true,
+           false,
+           false
+          ],
+          [
+           "Color Burn",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           898,
+           46,
+           true,
+           false,
+           false
+          ],
+          [
+           "Hard Light",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           943,
+           46,
+           true,
+           false,
+           false
+          ],
+          [
+           "Soft Light",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           988,
+           46,
+           false,
+           false,
+           false
+          ],
+          [
+           "Difference",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           1033,
+           46,
+           false,
+           false,
+           false
+          ],
+          [
+           "Exclusion",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           1078,
+           46,
+           false,
+           false,
+           false
+          ],
+          [
+           "Hue",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           1123,
+           46,
+           false,
+           false,
+           false
+          ],
+          [
+           "Saturation",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           1168,
+           46,
+           false,
+           false,
+           false
+          ],
+          [
+           "Color",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           1213,
+           46,
+           false,
+           false,
+           false
+          ],
+          [
+           "Luminosity",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           1258,
+           46,
+           false,
+           false,
+           false
+          ]
+         ]
+        }
+       ],
+       "radios": [
+        [
+         "Uniform corner radii",
+         "true",
+         "0",
+         false,
+         517
+        ],
+        [
+         "Individual corner ra",
+         "false",
+         "-1",
+         false,
+         517
+        ]
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "sy": 0,
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018253676_430",
+         "normal",
+         "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8"
+        ]
+       ]
+      }
+     ],
+     [
+      "Multiply pressed 1.8s",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeMultiply",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "blend": [
+        "DIV",
+        "button",
+        "Blend ModeMultiply",
+        null,
+        "false",
+        null,
+        "0",
+        true,
+        [
+         472,
+         728,
+         298,
+         46
+        ],
+        true
+       ],
+       "dialog": [
+        "Block Editor Form",
+        [
+         461,
+         301,
+         320,
+         500
+        ],
+        true
+       ],
+       "dscr": [
+        [
+         "DIV",
+         null,
+         0,
+         948,
+         447,
+         [
+          461,
+          356,
+          320,
+          447
+         ]
+        ]
+       ],
+       "tab": [
+        "Design"
+       ],
+       "lists": [],
+       "radios": [
+        [
+         "Uniform corner radii",
+         "true",
+         "0",
+         false,
+         517
+        ],
+        [
+         "Individual corner ra",
+         "false",
+         "-1",
+         false,
+         517
+        ]
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "sy": 0,
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018253676_430",
+         "multiply",
+         "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8"
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "Text": {
+    "inner": 1000,
+    "toggle": [
+     589,
+     435,
+     298,
+     46
+    ],
+    "list": [
+     589,
+     436,
+     298,
+     400
+    ],
+    "sh": 720,
+    "states": [
+     [
+      "Enter (open)",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "blend": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "true",
+        null,
+        "0",
+        true,
+        [
+         589,
+         435,
+         298,
+         46
+        ],
+        false
+       ],
+       "dialog": [
+        "Block Editor Form",
+        [
+         578,
+         290,
+         320,
+         500
+        ],
+        false
+       ],
+       "dscr": [
+        [
+         "DIV",
+         null,
+         0,
+         576,
+         447,
+         [
+          578,
+          345,
+          320,
+          447
+         ]
+        ]
+       ],
+       "tab": [
+        "Design"
+       ],
+       "lists": [
+        {
+         "role": "listbox",
+         "box": [
+          589,
+          436,
+          298,
+          400
+         ],
+         "scr": [
+          [
+           "UL",
+           "listbox",
+           0,
+           720,
+           400,
+           [
+            589,
+            436,
+            298,
+            400
+           ]
+          ]
+         ],
+         "inDialog": false,
+         "holdsFocus": false,
+         "focusHolds": true,
+         "ad": null,
+         "opts": [
+          [
+           "Normal",
+           "true",
+           "k5sF2L71MRkD7erD",
+           null,
+           435,
+           46,
+           true,
+           false,
+           false
+          ],
+          [
+           "Multiply",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           480,
+           46,
+           true,
+           false,
+           false
+          ],
+          [
+           "Screen",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           525,
+           46,
+           true,
+           false,
+           false
+          ],
+          [
+           "Overlay",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           570,
+           46,
+           true,
+           false,
+           false
+          ],
+          [
+           "Darken",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           615,
+           46,
+           true,
+           false,
+           false
+          ],
+          [
+           "Lighten",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           660,
+           46,
+           true,
+           false,
+           false
+          ],
+          [
+           "Color Dodge",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           705,
+           46,
+           true,
+           false,
+           false
+          ],
+          [
+           "Color Burn",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           750,
+           46,
+           true,
+           false,
+           false
+          ],
+          [
+           "Hard Light",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           795,
+           46,
+           true,
+           false,
+           false
+          ],
+          [
+           "Soft Light",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           840,
+           46,
+           false,
+           false,
+           false
+          ],
+          [
+           "Difference",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           885,
+           46,
+           false,
+           false,
+           false
+          ],
+          [
+           "Exclusion",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           930,
+           46,
+           false,
+           false,
+           false
+          ],
+          [
+           "Hue",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           975,
+           46,
+           false,
+           false,
+           false
+          ],
+          [
+           "Saturation",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           1020,
+           46,
+           false,
+           false,
+           false
+          ],
+          [
+           "Color",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           1065,
+           46,
+           false,
+           false,
+           false
+          ],
+          [
+           "Luminosity",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           1110,
+           46,
+           false,
+           false,
+           false
+          ]
+         ]
+        }
+       ],
+       "radios": [],
+       "undo": [
+        true,
+        false
+       ],
+       "sy": 588,
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018253676_693",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ]
+    ]
+   }
+  },
+  "R2": {
+   "session": {
+    "at": "2026-11-30T06:01:56.896Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "log": [
+     "added section 0 for Shape",
+     "added Shape yui_3_17_2_1_1796018506687_430",
+     "pressed Edit at 126,260",
+     "pressed Blend Mode toggle at 621,751",
+     "pressed Multiply at 621,651",
+     "pressed Blend Mode toggle again at 621,751",
+     "pressed Normal at 621,606",
+     "added section 1 for Text",
+     "added Text yui_3_17_2_1_1796018506687_693",
+     "pressed Edit at 166,249",
+     "B ArrowDown: no blend",
+     "pressed Edit at 166,249",
+     "B ArrowUp: no blend",
+     "pressed Edit at 166,249",
+     "B Enter: no blend",
+     "pressed Edit at 166,249",
+     "B Tab: no blend",
+     "pressed Edit at 166,249",
+     "B Space: no blend",
+     "pressed Edit at 166,249",
+     "phase D error: Error: nothing labelled Edit",
+     "pressed Edit at 1059,200",
+     "pressed Blend Mode toggle (900) at 1196,627"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "Shape": {
+    "inner": 1000,
+    "toggle": [
+     472,
+     728,
+     298,
+     46
+    ],
+    "list": [
+     472,
+     584,
+     298,
+     400
+    ],
+    "sh": 720,
+    "first": [
+     [
+      "Normal",
+      true
+     ],
+     [
+      "Multiply",
+      true
+     ],
+     [
+      "Screen",
+      true
+     ],
+     [
+      "Overlay",
+      true
+     ],
+     [
+      "Darken",
+      true
+     ],
+     [
+      "Lighten",
+      true
+     ],
+     [
+      "Color Dodge",
+      true
+     ],
+     [
+      "Color Burn",
+      true
+     ],
+     [
+      "Hard Light",
+      true
+     ],
+     [
+      "Soft Light",
+      false
+     ],
+     [
+      "Difference",
+      false
+     ],
+     [
+      "Exclusion",
+      false
+     ],
+     [
+      "Hue",
+      false
+     ],
+     [
+      "Saturation",
+      false
+     ],
+     [
+      "Color",
+      false
+     ],
+     [
+      "Luminosity",
+      false
+     ]
+    ],
+    "picked": {
+     "blend": "multiply",
+     "lists": 0,
+     "panel": true
+    },
+    "states": [
+     [
+      "opened",
+      {
+       "focus": [
+        "DIV",
+        "dialog",
+        "DesignAnimationShape styleStre",
+        "Block Editor Form",
+        null,
+        null,
+        "0",
+        true
+       ],
+       "onBlend": false,
+       "blend": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true,
+        [
+         472,
+         728,
+         298,
+         46
+        ],
+        true
+       ],
+       "dialog": [
+        "Block Editor Form",
+        [
+         461,
+         301,
+         320,
+         500
+        ],
+        true
+       ],
+       "dscr": [
+        [
+         "DIV",
+         null,
+         0,
+         948,
+         447,
+         [
+          461,
+          356,
+          320,
+          447
+         ]
+        ]
+       ],
+       "tab": [
+        "Design"
+       ],
+       "lists": [],
+       "radios": [
+        [
+         "Uniform corner radii",
+         "true",
+         "0",
+         false,
+         517
+        ],
+        [
+         "Individual corner ra",
+         "false",
+         "-1",
+         false,
+         517
+        ]
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "sy": 0,
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018506687_430",
+         "normal",
+         "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8"
+        ]
+       ]
+      }
+     ],
+     [
+      "toggle pressed 1.8s",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "blend": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "true",
+        null,
+        "0",
+        true,
+        [
+         472,
+         728,
+         298,
+         46
+        ],
+        false
+       ],
+       "dialog": [
+        "Block Editor Form",
+        [
+         461,
+         301,
+         320,
+         500
+        ],
+        false
+       ],
+       "dscr": [
+        [
+         "DIV",
+         null,
+         0,
+         948,
+         447,
+         [
+          461,
+          356,
+          320,
+          447
+         ]
+        ]
+       ],
+       "tab": [
+        "Design"
+       ],
+       "lists": [
+        {
+         "role": "listbox",
+         "box": [
+          472,
+          584,
+          298,
+          400
+         ],
+         "scr": [
+          [
+           "UL",
+           "listbox",
+           0,
+           720,
+           400,
+           [
+            472,
+            584,
+            298,
+            400
+           ]
+          ]
+         ],
+         "inDialog": false,
+         "holdsFocus": false,
+         "focusHolds": true,
+         "ad": null,
+         "opts": [
+          [
+           "Normal",
+           "true",
+           "k5sF2L71MRkD7erD",
+           null,
+           583,
+           46,
+           true,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Multiply",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           628,
+           46,
+           true,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Screen",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           673,
+           46,
+           true,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Overlay",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           718,
+           46,
+           true,
+           false,
+           true,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Darken",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           763,
+           46,
+           true,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Lighten",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           808,
+           46,
+           true,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Color Dodge",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           853,
+           46,
+           true,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Color Burn",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           898,
+           46,
+           true,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Hard Light",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           943,
+           46,
+           true,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Soft Light",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           988,
+           46,
+           false,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Difference",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           1033,
+           46,
+           false,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Exclusion",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           1078,
+           46,
+           false,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Hue",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           1123,
+           46,
+           false,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Saturation",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           1168,
+           46,
+           false,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Color",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           1213,
+           46,
+           false,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Luminosity",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           1258,
+           46,
+           false,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ]
+         ]
+        }
+       ],
+       "radios": [
+        [
+         "Uniform corner radii",
+         "true",
+         "0",
+         false,
+         517
+        ],
+        [
+         "Individual corner ra",
+         "false",
+         "-1",
+         false,
+         517
+        ]
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "sy": 0,
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018506687_430",
+         "normal",
+         "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8"
+        ]
+       ]
+      }
+     ],
+     [
+      "Multiply pressed 1.8s",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeMultiply",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "blend": [
+        "DIV",
+        "button",
+        "Blend ModeMultiply",
+        null,
+        "false",
+        null,
+        "0",
+        true,
+        [
+         472,
+         728,
+         298,
+         46
+        ],
+        true
+       ],
+       "dialog": [
+        "Block Editor Form",
+        [
+         461,
+         301,
+         320,
+         500
+        ],
+        true
+       ],
+       "dscr": [
+        [
+         "DIV",
+         null,
+         0,
+         948,
+         447,
+         [
+          461,
+          356,
+          320,
+          447
+         ]
+        ]
+       ],
+       "tab": [
+        "Design"
+       ],
+       "lists": [],
+       "radios": [
+        [
+         "Uniform corner radii",
+         "true",
+         "0",
+         false,
+         517
+        ],
+        [
+         "Individual corner ra",
+         "false",
+         "-1",
+         false,
+         517
+        ]
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "sy": 0,
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018506687_430",
+         "multiply",
+         "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8"
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "Shape900": {
+    "inner": 900,
+    "toggle": [
+     1047,
+     604,
+     298,
+     46
+    ],
+    "list": [
+     1047,
+     484,
+     298,
+     400
+    ],
+    "sh": 720,
+    "dialog": [
+     1036,
+     177,
+     320,
+     500
+    ]
+   }
+  },
+  "R3": {
+   "session": {
+    "at": "2026-11-30T06:05:47.670Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "log": [
+     "added section 0 for Text",
+     "added Text yui_3_17_2_1_1796018737265_430",
+     "pressed Edit at 166,260",
+     "pressed Edit at 166,260",
+     "pressed Edit at 166,260",
+     "pressed Edit at 166,260",
+     "pressed Edit at 166,260",
+     "pressed Edit at 166,260",
+     "phase D error: Error: Edit is covered"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "Text": {
+    "inner": 1000,
+    "toggle": [
+     589,
+     446,
+     298,
+     46
+    ],
+    "list": [
+     589,
+     447,
+     298,
+     400
+    ],
+    "sh": 720,
+    "states": [
+     [
+      "Enter (open)",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "blend": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "true",
+        null,
+        "0",
+        true,
+        [
+         589,
+         446,
+         298,
+         46
+        ],
+        false
+       ],
+       "dialog": [
+        "Block Editor Form",
+        [
+         578,
+         301,
+         320,
+         500
+        ],
+        false
+       ],
+       "dscr": [
+        [
+         "DIV",
+         null,
+         0,
+         576,
+         447,
+         [
+          578,
+          356,
+          320,
+          447
+         ]
+        ]
+       ],
+       "tab": [
+        "Design"
+       ],
+       "lists": [
+        {
+         "role": "listbox",
+         "box": [
+          589,
+          447,
+          298,
+          400
+         ],
+         "scr": [
+          [
+           "UL",
+           "listbox",
+           0,
+           720,
+           400,
+           [
+            589,
+            447,
+            298,
+            400
+           ]
+          ]
+         ],
+         "inDialog": false,
+         "holdsFocus": false,
+         "focusHolds": true,
+         "ad": null,
+         "opts": [
+          [
+           "Normal",
+           "true",
+           "k5sF2L71MRkD7erD",
+           null,
+           446,
+           46,
+           true,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Multiply",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           491,
+           46,
+           true,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Screen",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           536,
+           46,
+           true,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Overlay",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           581,
+           46,
+           true,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Darken",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           626,
+           46,
+           true,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Lighten",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           671,
+           46,
+           true,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Color Dodge",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           716,
+           46,
+           true,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Color Burn",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           761,
+           46,
+           true,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Hard Light",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           806,
+           46,
+           true,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Soft Light",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           851,
+           46,
+           false,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Difference",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           896,
+           46,
+           false,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Exclusion",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           941,
+           46,
+           false,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Hue",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           986,
+           46,
+           false,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Saturation",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           1031,
+           46,
+           false,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Color",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           1076,
+           46,
+           false,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ],
+          [
+           "Luminosity",
+           "false",
+           "k5sF2L71MRkD7erD",
+           null,
+           1121,
+           46,
+           false,
+           false,
+           false,
+           "rgba(0, 0, 0, 0)",
+           "data-focused"
+          ]
+         ]
+        }
+       ],
+       "radios": [],
+       "undo": [
+        true,
+        false
+       ],
+       "sy": 0,
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018737265_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ]
+    ]
+   }
+  }
+ }
+}

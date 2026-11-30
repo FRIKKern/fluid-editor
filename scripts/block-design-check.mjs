@@ -744,6 +744,43 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   add('Blend Enter Text: Escape then closes the list and the panel, the focus where the oracle\'s is', w.panel && !g.panel && g.lists.length === 0 && wantGone.every((x) => x !== null && x === gone), JSON.stringify([g, gone, wantGone]));
   evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
+// Where the open Blend Mode list sits (CAP-T12BLENDFIT.json; task-887cc77a0a475e92). On the oracle the list is 400 tall over
+// 16 rows of 45, at its toggle's left and width, its top 1 under the toggle's, unless that runs past the window: then its foot is
+// 16 above the window's (a Shape's toggle at 728: T1, R1 and R2; a Text's at 435 and 446: R1 and R3). A new Shape and a new Text
+// on a new section, a real press on Edit, then on the toggle; read 800 ms after. For the Shape, the options whose centre is on
+// the option at the list's first scroll are the oracle's; each option, scrolled into view in the list, has its centre on it; a
+// real press on Multiply's centre picks Multiply and closes the list, as on the oracle (on main it lands on the page frame).
+{
+  const BF = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12BLENDFIT.json', import.meta.url))).runs;
+  const R = (q) => q.map((v) => Math.round(v * 2) / 2);
+  const oracle = (kind) => Object.entries(BF).flatMap(([r, run]) => (run[kind] ? [[r, run[kind]]] : []));
+  const fit = () => evalJs(S, `(() => { const p = document.getElementById('block-panel'), t = p.querySelector('[data-blend-toggle]'), L = p.querySelector('.bp-listbox'); if (!t || !L || p.hidden) return JSON.stringify(null); const R = (e) => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.width, q.height]; }; const hit = (o) => { const q = o.getBoundingClientRect(), h = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return !!h && (h === o || o.contains(h)); }; const opts = [...L.querySelectorAll('[role=option]')]; const first = opts.map((o) => [o.textContent.trim(), hit(o)]); const each = opts.map((o) => { L.scrollTop = o.getBoundingClientRect().top - L.getBoundingClientRect().top + L.scrollTop - (L.clientHeight - o.offsetHeight) / 2; return hit(o); }); L.scrollTop = 0; return JSON.stringify({ inner: innerHeight, toggle: R(t), list: R(L), sh: L.scrollHeight, first, each }); })()`);
+  const shape = (o) => ({ dl: o.list[0] - o.toggle[0], dw: o.list[2] - o.toggle[2], h: o.list[3], sh: o.sh, foot: o.inner - o.list[1] - o.list[3], under: o.toggle[1] + 1 + o.list[3] > o.inner - 16 });
+  for (const kind of ['Shape', 'Text']) {
+    const c = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, ${JSON.stringify(kind)}, true); await sleep(400); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); document.getElementById('site-frame').contentDocument.querySelectorAll('.page-section')[1].scrollIntoView(); await sleep(300); fe.select(s.id, b.id); await sleep(300); const r = document.querySelector('#block-toolbar [data-tb="edit"]').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+    mouse(S, 'move', c[0], c[1]); await pause(250); mouse(S, 'down', c[0], c[1], { buttons: 1 }); await pause(40); mouse(S, 'up', c[0], c[1]); await pause(1000);
+    const t = evalJs(S, `(() => { const r = document.querySelector('#block-panel [data-blend-toggle]')?.getBoundingClientRect(); return JSON.stringify(r ? [r.left + r.width / 2, r.top + r.height / 2] : null); })()`);
+    if (t) { mouse(S, 'move', t[0], t[1]); await pause(150); mouse(S, 'down', t[0], t[1], { buttons: 1 }); await pause(40); mouse(S, 'up', t[0], t[1]); await pause(800); }
+    const w = t && fit(), wants = oracle(kind);
+    if (kind === 'Text') {
+      const got = w && R([w.list[0] - w.toggle[0], w.list[1] - w.toggle[1], w.list[2] - w.toggle[2], w.list[3], w.sh]);
+      const want = wants.map(([, o]) => R([o.list[0] - o.toggle[0], o.list[1] - o.toggle[1], o.list[2] - o.toggle[2], o.list[3], o.sh]));
+      add('Blend fit Text: the list at its toggle, 1 under its top', !!got && wants.length >= 2 && want.every((x) => JSON.stringify(x) === JSON.stringify(got)), JSON.stringify([got, want]));
+    } else {
+      const got = w && shape(w), want = wants.map(([, o]) => shape(o));
+      add('Blend fit Shape: the list\'s foot 16 above the window\'s', !!got && wants.length >= 2 && want.every((x) => JSON.stringify(R(Object.values(x).map(Number))) === JSON.stringify(R(Object.values(got).map(Number)))), JSON.stringify([got, want]));
+      const first = w && JSON.stringify(w.first), wantFirst = wants.map(([, o]) => JSON.stringify(o.first));
+      add('Blend fit Shape: the options in view are the oracle\'s', !!w && wants.length >= 2 && wantFirst.every((x) => x === first) && w.each.every(Boolean), JSON.stringify([w?.first, w?.each, wantFirst]));
+      const m = evalJs(S, `(() => { const o = document.querySelector('#block-panel [data-blend="multiply"]'); if (!o) return JSON.stringify(null); const r = o.getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+      if (m) { mouse(S, 'move', m[0], m[1]); await pause(150); mouse(S, 'down', m[0], m[1], { buttons: 1 }); await pause(40); mouse(S, 'up', m[0], m[1]); await pause(800); }
+      const after = evalJs(S, `JSON.stringify({ panel: !document.getElementById('block-panel').hidden, lists: document.querySelectorAll('#block-panel [role=listbox]').length, blend: fe.model.sections[1].blocks.at(-1)?.design?.blend ?? null })`);
+      const wantPick = wants.map(([, o]) => o.picked);
+      add('Blend fit Shape: a press on Multiply picks it', !!m && after.panel && after.lists === 0 && after.blend === 'multiply' && wantPick.length >= 2 && wantPick.every((x) => x?.blend === 'multiply' && x.lists === 0 && x.panel), JSON.stringify([after, wantPick]));
+    }
+    browser(S, 'press', 'Escape'); await pause(400);
+    evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+  }
+}
 // Keys with the focus on the open Blend Mode list's box (CAP-T12BLENDKEYS.json; task-85a448d659c1a92a). Per key, a new Text block
 // on a new section, a real press on Edit, real Tabs to the toggle, a real Enter (the list opens with the focus on its box), then
 // the key, read 60 ms and 1.2 s after (an arrow then once more). ArrowDown changes nothing; ArrowUp scrolls the list to its foot
