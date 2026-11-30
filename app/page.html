@@ -35,6 +35,7 @@ const pageModel = async (name) => {
   }
 };
 const model = saved || (slug ? await pageModel(slug) : demoModel());
+if (model.title) document.title = model.title;
 document.head.insertAdjacentHTML('beforeend', siteStylesHead(model.siteStyles));
 document.getElementById('header-slot').outerHTML = renderHeader(model.header, headerTheme(model));
 document.getElementById('page').innerHTML = renderPage(model);

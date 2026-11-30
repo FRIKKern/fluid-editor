@@ -18,7 +18,7 @@ Out of scope now:
 
 - **Squarespace AI in the text toolbar (E4).** It is a hosted text service. Our toolbar has no AI button.
 - **What Save does on the live site, drafts, and revision conflicts (Y3).** Measuring them means saving the trial site, or two editors at once. Probes never save (O1). Our editor saves to the browser.
-- **The Sell group of the Add Block menu (U5).** Product, donation and member blocks need a Squarespace store or account.
+- **The Sell group of the Add Block menu (U5, T2).** Product, donation and member blocks need a Squarespace store or account. T2 reads the alignment wrapper on every type outside it.
 - **What is behind Pricing Plan and Scheduling (U5).** Pricing Plan needs a pricing plan on the account and Scheduling is an Acuity frame. Ours has both tiles and their default sizes, with a stand-in block.
 - **The Upgrade note in a Code block's panel (T10).** It shows when a script is in the code and is about the trial's plan, not the editor. Ours leaves it out.
 - **Subscribe in the Site Styles panel (U12).** It is the trial account's billing button. It is not part of the editor.

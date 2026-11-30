@@ -329,8 +329,9 @@ export function markdownParts(source, opts = {}) {
   let fence = null;
   for (const raw of String(source).replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n')) {
     const f = raw.match(FENCE);
-    if (fence) { if (f && f[1][0] === fence && !f[2]) fence = null; lines.push(raw); continue; }
-    if (f) { fence = f[1][0]; lines.push(raw); continue; }
+    // A fence ends only on a run of its mark at least as long as the opener, as blocks() reads it.
+    if (fence) { if (f && f[1][0] === fence[0] && f[1].length >= fence.length && !f[2]) fence = null; lines.push(raw); continue; }
+    if (f) { fence = f[1]; lines.push(raw); continue; }
     const r = raw.match(REF);
     const above = lines.at(-1);
     // A definition can't interrupt a paragraph: under one it is text (CAP-T10MD9.json).

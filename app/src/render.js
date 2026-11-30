@@ -441,7 +441,7 @@ function videoPlayerHtml(b) {
   // Settings (CAP-T7SETTINGS.json): one row, Speed, which swaps for the list. The player's look is ours.
   const speeds = ['0.5x', '0.75x', 'Normal', '1.25x', '1.5x', '1.75x', '2x'].map((s) => `<button type="button" role="menuitemradio" class="vp-row" aria-checked="${s === 'Normal'}" data-vp-rate="${s === 'Normal' ? 1 : parseFloat(s)}">${s}</button>`).join('');
   const menu = `<div class="vp-menu" hidden><div class="vp-home"><button type="button" class="vp-row" data-vp-menu="speed"><span>Speed</span><span class="vp-now">Normal</span></button></div><div class="vp-speeds" hidden><button type="button" class="vp-row vp-back" data-vp-menu="home" aria-label="Go back to previous menu">Speed</button>${speeds}</div></div>`;
-  const full = controls !== 'full' ? '' : `<button type="button" class="vp-btn" data-vp="mute" aria-label="Mute">${svg('M4 9v6h4l5 4V5L8 9z')}</button><input class="vp-volume" data-vp="volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume"><button type="button" class="vp-btn" data-vp="settings" aria-label="Settings" aria-expanded="false">${svg('M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z')}</button><button type="button" class="vp-btn" data-vp="fullscreen" aria-label="Enter fullscreen">${svg('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5')}</button>`;
+  const full = controls !== 'full' ? '' : `<button type="button" class="vp-btn" data-vp="mute" aria-label="${on('muted') ? 'Unmute' : 'Mute'}">${svg('M4 9v6h4l5 4V5L8 9z')}</button><input class="vp-volume" data-vp="volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume"><button type="button" class="vp-btn" data-vp="settings" aria-label="Settings" aria-expanded="false">${svg('M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z')}</button><button type="button" class="vp-btn" data-vp="fullscreen" aria-label="Enter fullscreen">${svg('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5')}</button>`;
   const ui = controls === 'none' ? '' : `<button type="button" class="vp-play" data-vp="play" aria-label="Play">${svg('M8 5v14l11-7z')}</button><div class="vp-bar"><input class="vp-seek" data-vp="seek" type="range" min="0" max="100" step="0.01" value="0" aria-label="Seek">${full}</div>${controls === 'full' ? menu : ''}`;
   return `<div class="${videoBoxClass(b)}" style="max-width:100%"><div class="embed-block-wrapper"><div class="sqs-native-video" data-config-settings="${escapeHtml(JSON.stringify(settings))}" data-config-loading="${v.lazy === 'eager' ? 'eager' : 'lazy'}"><div class="native-video-player video-player" style="aspect-ratio:${ratio};"><video src="${escapeHtml(v.src)}"${v.thumb && v.thumbSrc ? ` poster="${escapeHtml(v.thumbSrc)}"` : ''} playsinline${on('muted') ? ' muted' : ''}${on('loop') ? ' loop' : ''}${on('autoPlay') ? ' autoplay' : ''}></video>${ui}</div></div></div></div>`;
 }
@@ -516,7 +516,7 @@ function blockInner(b, model) {
       // Image Effect (IMAGEEFFECT.json): over the picture and under the overlay. The picture hides once it draws.
       const effect = b.effect && b.src ? `<div class="imageEffectContainer" data-effect="${escapeHtml(effectData(b.effect))}"><canvas></canvas></div>` : '';
       const inner = b.src ? `<div class="fluid-image-container has-picture" style="${r}${aspect}${clip}"><img src="${escapeHtml(b.src)}" alt="${alt}"${focal}>${effect}${overlay}</div>${clipDef}`
-        : `<div class="fluid-image-container" style="${r}${aspect}${clip}" role="img" aria-label="${alt}">${overlay}</div>${clipDef}`;
+        : `<div class="fluid-image-container" style="${r}${aspect}${clip}"${alt ? ` role="img" aria-label="${alt}"` : ''}>${overlay}</div>${clipDef}`;
       // A new block has no picture yet (MEDIAEMPTY.json): the editor shows a white box with a +.
       if (b.empty) return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-image image-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="fluid-image-component-empty-state-node"><input class="fluid-image-input" type="file" accept="image/*" tabindex="-1" aria-hidden="true"><span class="fluid-image-add" aria-hidden="true"><svg viewBox="0 0 22 22" width="22" height="22"><path d="M11 3v16M3 11h16" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></div></div></div>`;
       const pic = b.href && !b.lightbox ? `<a class="sqs-block-image-link" href="${escapeHtml(b.href)}"${b.newTab ? ' target="_blank"' : ''}>${inner}</a>` : inner;
@@ -935,7 +935,11 @@ export function bindVideoPlayer(document, live = () => true) {
   const vpOf = (e) => e.target.closest('.native-video-player');
   const vpClose = () => { for (const m of document.querySelectorAll('.vp-menu')) { m.hidden = true; m.querySelector('.vp-home').hidden = false; m.querySelector('.vp-speeds').hidden = true; m.closest('.native-video-player').querySelector('[data-vp="settings"]').setAttribute('aria-expanded', 'false'); } };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') vpClose(); });
-  for (const t of ['play', 'pause', 'ended']) document.addEventListener(t, (e) => { e.target.closest?.('.native-video-player')?.classList.toggle('is-playing', t === 'play'); }, true);
+  // Each button's name says what a press will do (VIDEOPLAYER.json).
+  const name = (p, k, label) => p?.querySelector(`[data-vp="${k}"]`)?.setAttribute('aria-label', label);
+  for (const t of ['play', 'pause', 'ended']) document.addEventListener(t, (e) => { const p = e.target.closest?.('.native-video-player'); p?.classList.toggle('is-playing', t === 'play'); name(p, 'play', t === 'play' ? 'Pause' : 'Play'); }, true);
+  document.addEventListener('volumechange', (e) => name(e.target.closest?.('.native-video-player'), 'mute', e.target.muted ? 'Unmute' : 'Mute'), true);
+  document.addEventListener('fullscreenchange', () => { for (const p of document.querySelectorAll('.native-video-player')) name(p, 'fullscreen', document.fullscreenElement === p ? 'Exit fullscreen' : 'Enter fullscreen'); });
   document.addEventListener('click', (e) => {
     const p = live() && vpOf(e); if (!p) return;
     const v = p.querySelector('video'), act = e.target.closest('[data-vp]')?.dataset.vp, menu = p.querySelector('.vp-menu');
@@ -950,7 +954,7 @@ export function bindVideoPlayer(document, live = () => true) {
     if (e.target.closest('.vp-menu')) return;
     if (menu && !menu.hidden) { vpClose(); return; }
     if (act === 'mute') v.muted = !v.muted;
-    else if (act === 'fullscreen') p.requestFullscreen?.();
+    else if (act === 'fullscreen') { if (document.fullscreenElement === p) document.exitFullscreen?.(); else p.requestFullscreen?.(); }
     else if (act === 'seek' || act === 'volume') return;
     else if (v.paused) v.play(); else v.pause();
   });
@@ -1029,7 +1033,7 @@ function exportPage(model, siteCss) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(model.title)}</title>
+<title>${escapeHtml(model.title || 'Page')}</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;1,400&display=swap">
 <style>${siteCss}</style>
 ${siteStylesHead(model.siteStyles)}

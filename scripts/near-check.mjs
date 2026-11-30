@@ -45,4 +45,4 @@ for (const run of F.runs) {
 }
 console.log(`Near flags: ${pass} of ${total} match`);
 writeFileSync(new URL('../parity/near-check.json', import.meta.url), JSON.stringify({ check: 'data-is-near-dragged-block', pass, total, results }, null, 2) + '\n');
-process.exit(pass === total ? 0 : 1);
+process.exit(total && pass === total ? 0 : 1);

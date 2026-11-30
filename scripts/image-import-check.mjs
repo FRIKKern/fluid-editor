@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+import { near } from './lib/near.mjs';
 import { imageContent } from './lib/image-read.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
@@ -10,7 +11,6 @@ const F = JSON.parse(readFileSync(new URL('../parity/findings/IMAGEIMPORT.json',
 let pass = 0, total = 0;
 const results = [];
 const add = (what, ok, detail = '') => { total++; if (ok) pass++; results.push({ what, ok }); console.log(`${what.padEnd(48)} ${ok ? 'match' : `DIFF ${detail}`}`); };
-const near = (a, b, t = 1.5) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= t);
 
 // The read gives the fields a block keeps.
 const P = F.probe;

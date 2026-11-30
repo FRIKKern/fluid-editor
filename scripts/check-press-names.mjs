@@ -14,11 +14,11 @@ is('a choice under a heading', hasName({ name: 'option 2', row: 'Block Alignment
 is('a choice with no heading', hasName({ name: 'option 2', row: '' }), false);
 is('nothing at all', hasName({ name: '', row: '' }), false);
 const unread = JSON.parse(readFileSync(new URL('../parity/findings/UNREAD.json', import.meta.url), 'utf8'));
-is('UNREAD: Zola Registry Name', onNoList({ name: 'Registry Name', row: 'x' }, noRows(unread, 'Zola')), true);
-is('UNREAD: Zola Add Padding', onNoList({ name: 'Add Padding', row: 'Add Padding' }, noRows(unread, 'Zola')), false);
-is('UNREAD: Donation Funds', onNoList({ name: 'Navigate to Funds', row: 'x' }, noRows(unread, 'Donation')), true);
-is('UNREAD: a row under General Fund', onNoList({ name: 'x', row: 'General Fund' }, noRows(unread, 'Donation')), true);
-is('UNREAD: Summary empty menu', onNoList({ name: 'No metadata found', row: 'x' }, noRows(unread, 'Summary')), true);
+is('no rows: Zola Registry Name', onNoList({ name: 'Registry Name', row: 'x' }, noRows(unread, 'Zola')), true);
+is('no rows: Zola Add Padding', onNoList({ name: 'Add Padding', row: 'Add Padding' }, noRows(unread, 'Zola')), false);
+is('no rows: Donation Funds', onNoList({ name: 'Navigate to Funds', row: 'x' }, noRows(unread, 'Donation')), true);
+is('no rows: a row under General Fund', onNoList({ name: 'x', row: 'General Fund' }, noRows(unread, 'Donation')), true);
+is('no rows: Summary empty menu', onNoList({ name: 'No metadata found', row: 'x' }, noRows(unread, 'Summary')), true);
 is('reach: an ID', reachesOut({ kind: 'field', name: 'OpenTable Restaurant ID' }), true);
 is('reach: a URL', reachesOut({ kind: 'area', name: 'Enter a SoundCloud URL here' }), true);
 is('reach: a lookup', reachesOut({ kind: 'field', name: 'Registry Name' }), true);

@@ -11,6 +11,7 @@ what "works"     ─► JOURNEYS.md (J01–J14)
 how good         ─► QUALITY.md (gates A, B, C and oracle rules O1–O4)
 why              ─► docs/decisions/NNNN-*.md (supersede, never edit)
 the oracle       ─► FLUID_ORACLE_SITE (scripts/lib/oracle-site.mjs), headless: scripts/oracle-headless.mjs
+oracle answers   ─► parity/findings/<ID>.json (oracle-capture.mjs)
 a new trial      ─► QUALITY.md, "A new trial"; scripts/oracle-setup-check.mjs
 ```
 

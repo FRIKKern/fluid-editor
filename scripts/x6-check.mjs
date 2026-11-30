@@ -91,4 +91,4 @@ for (const file of FILES) {
 }
 console.log(`X6 pulls: ${pass} of ${total} reads match, ${known} with their rows named unbuilt`);
 if (!process.argv[2]) writeFileSync(new URL('../parity/x6-check.json', import.meta.url), JSON.stringify({ check: 'pulls per type against the oracle', tolerance: 0, pass, total, known, results }, null, 2) + '\n');
-process.exit(pass === total ? 0 : 1);
+process.exit(total && pass === total ? 0 : 1);

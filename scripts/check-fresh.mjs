@@ -93,13 +93,14 @@ export function freshFails(f, predText, gitTime) {
 }
 
 const fails = [];
+let proofs = 0;
 
 // Proof the guard can fail, on a planted finding.
 {
   const text = JSON.stringify({ cases: { one: ['a', 'a again'] } });
   const sha256 = createHash('sha256').update(text).digest('hex');
   const good = { startedAt: '2026-11-09T12:00:00.000Z', predictions: { file: 'P.json', commit: 'abc1234', committedAt: '2026-11-09T11:00:00Z', sha256 }, reads: { a: { x: 1, y: 2 }, 'a again': { y: 2, x: 1 } } };
-  const proof = (why, ok) => { if (!ok) fails.push(`the guard itself: ${why}`); };
+  const proof = (why, ok) => { proofs++; if (!ok) fails.push(`the guard itself: ${why}`); };
   proof('a good round passes', freshFails(good, text, '2026-11-09T12:00:00+01:00').length === 0);
   proof('predictions committed after the read started fail', freshFails({ ...good, predictions: { ...good.predictions, committedAt: '2026-11-09T12:30:00Z' } }, text, null).length > 0);
   proof('a commit time other than the recorded one fails', freshFails(good, text, '2026-11-09T12:30:00Z').length > 0);
@@ -140,4 +141,4 @@ for (const n of toCheck(found)) {
 for (const name of GRANDFATHERED) if (!files.has(`${name}.json`)) fails.push(`grandfathered ${name}.json is gone: take it off the list`);
 
 if (fails.length) { console.error(`check-fresh: ${fails.length} problem(s)\n  ${fails.join('\n  ')}`); process.exit(1); }
-console.log(`check-fresh: ${fresh} fresh round(s) hold, ${GRANDFATHERED.size} from before are grandfathered, 13 guard proofs hold`);
+console.log(`check-fresh: ${fresh} fresh round(s) hold, ${GRANDFATHERED.size} from before are grandfathered, ${proofs} guard proofs hold`);

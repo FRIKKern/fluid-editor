@@ -3,6 +3,7 @@
 // on commit; during a gesture we change inline styles and editor layers.
 import { escapeHtml, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, bindVideoPlayer, watchShapeRects, rectPath, cornerFor, shapeFill, phoneOwn, FOLLOW_DESKTOP, setLiveView, ruleForget, quoteOf, newsletterOf, PHONE_HEIGHTS, phoneHeightAt, phoneHeightOf } from './render.js';
 import { imageShapeById } from './image-shapes.js';
+import { renewIds } from './block-ids.js';
 import { openImageEditor } from './image-editor.js';
 import { EFFECTS, IMAGE_EFFECT_SCRIPT, effectData, effectDefaults, paintEffectTiles, shuffleEffect } from './image-effects.js';
 import { socialLook, ACCORDION_STYLES, ACCORDION_ICON, ACCORDION_LINE, ACCORDION_PAD, ACCORDION_WIDTH, BLEND_MODES, renderPage, renderSection, renderHeader, headerTheme, HEADER_SCRIPT, exportHtml, LAST_LINE, COLS, DESIGN_DEFAULTS, STROKE_PX, designBag, designFor, ACCORDION_DESCRIPTION, stackAxes, kidSize, kidSizeKey, DEFAULT_SOCIAL, socialKind, mapOf, MAP_ZOOMS } from './render.js';
@@ -1935,7 +1936,7 @@ function onKey(e) {
     return;
   }
   if (ARROWS[e.key] && sel && !gesture) {
-    e.preventDefault();
+    e.preventDefault(); if (e.shiftKey) return; // Shift+Arrow leaves the block where it is (KEYS.json).
     normalize(sel.sid);
     const before = JSON.stringify(model);
     const [dr, dc] = ARROWS[e.key];
@@ -6006,7 +6007,7 @@ function duplicateBlock(sid, bid) {
   const s = S(sid);
   const orig = B(sid, bid);
   const copy = JSON.parse(JSON.stringify(orig));
-  copy.id = `${orig.type}-${Date.now().toString(36)}`;
+  renewIds(copy, `${orig.type}-${Date.now().toString(36)}`);
   // A child's copy lands right after it, selected (S3.json children).
   const stack = parentStack(sid, bid);
   if (stack) {
@@ -6060,7 +6061,7 @@ function pasteBlocks(sid) {
   const s = S(sid);
   const ids = blockClip.map((src, n) => {
     const copy = JSON.parse(JSON.stringify(src));
-    copy.id = `${src.type}-${Date.now().toString(36)}-${n}`;
+    renewIds(copy, `${src.type}-${Date.now().toString(36)}-${n}`);
     const d = copy.layout.desktop.area;
     const w = d[3] - d[1];
     const taken = (a) => s.blocks.some((b) => b.layout.desktop.area.join() === a.join());
@@ -6882,9 +6883,8 @@ chrome.addEventListener('click', (e) => {
   if (act === 'up' && k > 0) [model.sections[k - 1], model.sections[k]] = [model.sections[k], model.sections[k - 1]];
   if (act === 'down' && k < model.sections.length - 1) [model.sections[k + 1], model.sections[k]] = [model.sections[k], model.sections[k + 1]];
   if (act === 'duplicate') {
-    const copy = JSON.parse(JSON.stringify(model.sections[k]));
-    copy.id = newId();
-    for (const b of copy.blocks) b.id = `yui_copy_${newId()}`;
+    const copy = { ...JSON.parse(JSON.stringify(model.sections[k])), id: newId() };
+    for (const b of copy.blocks) renewIds(b, `yui_copy_${newId()}`);
     model.sections.splice(k + 1, 0, copy);
   }
   if (act === 'remove') {
@@ -7644,7 +7644,7 @@ addSectionPanel.addEventListener('click', (e) => {
   if (saved && addSectionAt) {
     const s = JSON.parse(JSON.stringify(saved.section));
     s.id = newId();
-    for (const b of s.blocks) b.id = `yui_copy_${newId()}`;
+    for (const b of s.blocks) renewIds(b, `yui_copy_${newId()}`);
     insert(s, 'Added a saved section');
   }
 });
@@ -7662,9 +7662,8 @@ addMenu.addEventListener('input', (e) => {
 // A block's tile name, as the add menu and Layers name it: a stand-in's label, else its type.
 const tileName = (b) => { const n = b.label && b.type === 'shape' ? b.label : b.type; return n[0].toUpperCase() + n.slice(1); };
 function layerRows(s) {
-  const named = tileName;
-  const row = (b, kidOf) => ({ id: b.id, kidOf, type: named(b), on: sel?.bid === b.id, hidden: !!lay(b).hidden,
-    label: b.type === 'text' ? (b.html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() || 'Text' : named(b) });
+  const row = (b, kidOf) => ({ id: b.id, kidOf, type: tileName(b), on: sel?.bid === b.id, hidden: !!lay(b).hidden,
+    label: b.type === 'text' ? (b.html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() || 'Text' : tileName(b) });
   // A stack's children follow it, one step in (S3.json children).
   return [...s.blocks].sort((a, b) => lay(b).z - lay(a).z).flatMap((b) => [row(b), ...(b.children || []).map((c) => row(c, b.id))]);
 }
@@ -7691,6 +7690,7 @@ layersPanel.addEventListener('click', (e) => {
   if (li && B(layersPanel.dataset.sid, li.dataset.layer) && lay(B(layersPanel.dataset.sid, li.dataset.layer)).hidden) return;
   if (li) { select({ sid: layersPanel.dataset.sid, bid: li.dataset.layer }); renderLayersPanel(); }
 });
+layersPanel.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('li[data-layer]')) { e.preventDefault(); e.stopPropagation(); e.target.click(); } }); // a focused row answers Enter and Space as a click (J14)
 // Dragging a row (Z3, parity/findings/LAYERS.json): it follows the pointer over a blue slot, the other
 // rows make way when its edge crosses their center, and the drop numbers the blocks 1 to n, the front
 // row highest. One undo step.
@@ -7952,8 +7952,8 @@ $('save').addEventListener('click', () => {
 // Exit discards the changes. Ours then opens the published page with the saved model.
 const leave = () => { location.href = 'page.html?saved'; };
 function showExitDialog(on) {
-  $('exit-dialog').hidden = !on;
-  $('exit-overlay').hidden = !on;
+  $('exit-dialog').hidden = $('exit-overlay').hidden = !on;
+  $(on ? 'exit-save' : 'exit').focus(); // The question holds the keys; closing it gives them back to Exit
 }
 $('exit').addEventListener('click', () => {
   if (editing) finishTextEdit();
@@ -8034,10 +8034,10 @@ $('export').addEventListener('click', async () => {
   const blob = new Blob([exportHtml(model, css)], { type: 'text/html' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'fluid-demo.html';
+  a.download = `${String(model.title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'page'}.html`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  note('Exported fluid-demo.html');
+  note(`Exported ${a.download}`);
   updateUi();
 });
 
@@ -8125,7 +8125,7 @@ function boot() {
   frame.contentWindow.addEventListener('scroll', () => { letGoOutOfView(); placeToolbar(); placeChrome(); placeLayouts(); placeBlockPanel(); placePhoneLines(); placeThemeChips(); if (editing) renderTextBar(); }, { passive: true });
   // The canvas changes width when the layout switches; place the overlays again once it has.
   // Watch the canvas page itself: it reflows after the canvas element changes width.
-  new frame.contentWindow.ResizeObserver(() => { placeToolbar(); placeChrome(); placeBlockPanel(); placePhoneLines(); }).observe(frame.contentDocument.body);
+  new frame.contentWindow.ResizeObserver(() => { placeToolbar(); placeChrome(); placeBlockPanel(); placePhoneLines(); placeThemeChips(); }).observe(frame.contentDocument.body);
   window.addEventListener('resize', () => { placeToolbar(); placeChrome(); });
   frame.contentDocument.addEventListener('pointermove', onHover);
   frame.contentDocument.addEventListener('pointerover', onHoverSection);
@@ -8157,7 +8157,7 @@ function boot() {
     if (e.target === doc.documentElement && gesture && gesture.type !== 'pending' && e.pointerId === gesture.pointerId) onUp(e);
   });
   doc.addEventListener('dblclick', onDblClick);
-  doc.addEventListener('keydown', onKey);
+  doc.addEventListener('keydown', onKey); doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('is-preview')) setPreview(false); }); // a press on the previewed page moves keys here
   doc.addEventListener('click', (e) => {
     if (e.target.closest('a')) e.preventDefault();
   });

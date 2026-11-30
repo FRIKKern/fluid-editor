@@ -1,5 +1,5 @@
 // oracle-capture refuses a recipe that reads into one label twice, before anything opens (CAP-X2RESIZED.json lost a read that way),
-// a finding named after a flag or holding a slash, and --steps that is not JSON; --help prints the usage.
+// a finding named after a flag or holding a slash, --steps that is not JSON or names an unknown step; --help prints the usage.
 import { spawnSync } from 'node:child_process';
 const run = (steps) => spawnSync(process.execPath, [new URL('./oracle-capture.mjs', import.meta.url).pathname, '--name', 'LABELS', '--steps', JSON.stringify(steps)], { env: { ...process.env, ORACLE_SURFACE: 'cdp:1' }, encoding: 'utf8', timeout: 20000 });
 const cases = [
@@ -16,6 +16,7 @@ const refusals = [
   ['--name with a slash', ['--name', '../x', '--steps', GOOD], /refused, nothing ran: the finding name "\.\.\/x" holds a slash/],
   ['--steps not JSON', ['--name', 'LABELS', '--steps', '[["enter"'], /refused, nothing ran: --steps is not JSON/],
   ['--steps not a list of steps', ['--name', 'LABELS', '--steps', '{"a":1}'], /refused, nothing ran: --steps must be a JSON list/],
+  ['--steps with an unknown step', ['--name', 'LABELS', '--page', 'Gestures Probe', '--steps', '[["toPage","Gestures Probe"],["nope"]]'], /refused, nothing ran: there is no step nope/],
 ];
 for (const [name, a, re] of refusals) { const r = raw(...a); const ok = r.status === 2 && re.test(r.stderr); if (ok) pass++; else console.log(`DIFF ${name}: exit ${r.status}, ${r.stderr.trim().split('\n')[0]}`); }
 const h = raw('--help'), helpOk = h.status === 0 && /^usage: /.test(h.stdout) && !/no recipe/.test(h.stdout + h.stderr);

@@ -5,9 +5,15 @@
 //              than 23px to the canvas top
 //   buttons    36px squares 4px apart, 3px radius; icons 22px (Pin 20px) in #0e0e0e, Remove
 //              #db3642, unavailable #b7b7b7; separators 1 by 20px #e7e7e7
-//   per type   text: Write, Edit | Align Vertically, Pin, [Move Forward, Move Backward] | Duplicate, Remove
+//   per type   (desktop; [Move] is Move Forward, Move Backward)
+//              text: Write, Edit | Align Vertically, Pin, [Move] | Duplicate, Remove
+//              line: Edit, Align Vertically, Pin, [Move] | Duplicate, Remove
 //              button: Edit | Primary, Link, Pin, Duplicate, Remove
-//              others: Edit | Pin, [Move Forward, Move Backward] | Duplicate, Remove
+//              fitted button: Edit | Primary, Link, Align Horizontally, Align Vertically, Pin | Duplicate, Remove
+//              image: Edit | Link, Align Horizontally, Align Vertically, Pin, [Move] | Duplicate, Remove
+//              stack: Edit | Link, Stack Options, Pin, [Move], Duplicate, Remove
+//              shape, map: Edit | Pin, [Move] | Duplicate, Remove
+//              others: Edit | Align Vertically, Pin, [Move] | Duplicate, Remove
 //              Move Forward and Backward show when the block overlaps another block, or when a
 //              block in its section is pinned in that layout.
 //   phones     Duplicate gives way to Move Up and Move Down, off at the top and the bottom of the

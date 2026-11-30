@@ -17,6 +17,8 @@ const HEART = '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6
 const X = '<path d="M6 6l12 12M18 6L6 18"/>';
 
 export function addSectionPanelHtml(current = 'Intro', saved = [], size = 'medium') {
+  // Stored entries come from browser storage as is; one without a section (an old format, a hand edit) is skipped.
+  const list = saved.filter((x) => Array.isArray(x?.section?.blocks));
   const view = (v, label, icon) => `<button type="button" role="radio" class="as-view${v === size ? ' is-on' : ''}" aria-checked="${v === size}" aria-label="${label}" data-as-view="${v}">${svg(icon)}</button>`;
   const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const item = (label, extra = '') => `<a href="#" class="as-item${label === current ? ' is-on' : ''}" data-as-cat="${esc(label)}" aria-current="${label === current}">${esc(label)}</a>${extra}`;
@@ -34,7 +36,7 @@ export function addSectionPanelHtml(current = 'Intro', saved = [], size = 'mediu
       <span class="as-terms">AI Terms apply</span>
     </nav>
     ${current === 'Saved'
-    ? `<div class="as-templates">${saved.length ? `<div class="as-saved-list">${saved.map((x) => `<div class="as-saved-tile"><button type="button" class="as-saved-add" data-as-saved="${esc(x.id)}" aria-label="Add ${esc(x.name)}"><strong>${esc(x.name)}</strong><span>${x.section.blocks.length} block${x.section.blocks.length === 1 ? '' : 's'}</span></button><button type="button" class="as-saved-remove" data-as-unsave="${esc(x.id)}" aria-label="Remove ${esc(x.name)} from Saved">${svg(X)}</button></div>`).join('')}</div>` : '<p class="as-note">No saved sections yet. Save Section on a section keeps it here.</p>'}</div>`
+    ? `<div class="as-templates">${list.length ? `<div class="as-saved-list">${list.map((x) => `<div class="as-saved-tile"><button type="button" class="as-saved-add" data-as-saved="${esc(x.id)}" aria-label="Add ${esc(x.name)}"><strong>${esc(x.name)}</strong><span>${x.section.blocks.length} block${x.section.blocks.length === 1 ? '' : 's'}</span></button><button type="button" class="as-saved-remove" data-as-unsave="${esc(x.id)}" aria-label="Remove ${esc(x.name)} from Saved">${svg(X)}</button></div>`).join('')}</div>` : '<p class="as-note">No saved sections yet. Save Section on a section keeps it here.</p>'}</div>`
     : `<div class="as-templates" data-unbuilt title="Section templates are not built"><p class="as-note">Section templates are not built yet. Add Blank adds an empty section.</p><div class="as-grid is-${size}">${tiles}</div></div>`}
   </div>`;
 }

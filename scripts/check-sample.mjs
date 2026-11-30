@@ -19,6 +19,8 @@ is('the other way misses', !scoreOne(up, down).match);
 is('another alignment misses', !scoreOne({ align: ['start', 'center'] }, { align: ['start', 'right'] }).match);
 is('another colour still matches', scoreOne({ color: ['a', 'b'] }, { color: ['a', 'c'] }).match);
 const f = JSON.parse(readFileSync(new URL('../parity/findings/SAMPLE-ROWS.json', import.meta.url)));
+is('SAMPLE-ROWS holds picks', Array.isArray(f.picks) && f.picks.length > 0);
+f.picks ||= [];
 is('picks hold tile, tab, kind, row and name', f.picks.every((p) => p.tile && p.tab && p.kind && p.row && p.name));
 is('every oracle read has an ours prediction', f.picks.every((p) => !p.oracle?.diff || p.ours?.diff));
 is('no more than three picks a tile', Object.values(f.picks.reduce((m, p) => ({ ...m, [p.tile]: (m[p.tile] || 0) + 1 }), {})).every((n) => n <= 3));

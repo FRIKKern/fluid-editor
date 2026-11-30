@@ -1,7 +1,11 @@
-// T12: a new Scrolling block's Design rows replayed from the oracle's rows walk (CAP-ROWSSCROLLING2.json; CAP-ROWSSCROLLING.json
-// read alike): Wave Intensity to 150, Text Style to Paragraph, Medium and Large each and back to Small, Item Spacing 0.6em.
-// After each: the block's area, the section's rows and the first two words' boxes (left and width); then each Cmd+Z goes back
-// one step to the new block. Presses are real mouse input. Writes parity/scrolling-check.json. Usage: FLUID_SURFACE=cdp:<port> npm run scrolling-check.
+// T12: a new Scrolling block, checked against the oracle's reads in 13 parts, run in this order (PARTS below): walk, blocks,
+// follow, views, drag, keys, pause, falls, below, jumps, refit, layouts, pages. The walk replays the oracle's Design rows walk
+// (CAP-ROWSSCROLLING2.json; CAP-ROWSSCROLLING.json read alike): Wave Intensity to 150, Text Style to Paragraph, Medium and
+// Large each and back to Small, Item Spacing 0.6em, reading the block's area, the section's rows and the first two words'
+// boxes after each, then each Cmd+Z back one step. The other parts take their rows from scripts/scrolling-<part>.mjs (pages
+// lives here). Presses are real mouse input. Usage: FLUID_SURFACE=cdp:<port> npm run scrolling-check [-- --shard k-of-N].
+// A full run writes parity/scrolling-check.json; --shard k-of-N runs only part k and every Nth part after it, and writes
+// parity/scrolling-check.shard-k-of-N.json, as browser-checks does.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, mouse, moves as heldMoves, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
@@ -43,7 +47,9 @@ const part = (name) => {
 const add = (what, ok, detail) => { if (!on) throw new Error(`row "${what}" outside the parts this shard runs (${ran.join(', ')}): gate it with part()`); total++; if (ok) pass++; results.push({ what, ok: !!ok }); console.log(`${what.padEnd(40)} ${ok ? 'match' : `DIFF ${detail}`}`); };
 // The read's "area a > b", "section rows a > b" and word boxes for a row, by its press name.
 const changeOf = (name) => {
-  const ch = R.find((r) => r.name === name && r.change).change, two = (p) => ch.find((c) => c.startsWith(p))?.split(' > ');
+  const row = R.find((r) => r.name === name && r.change);
+  if (!row) throw new Error(`CAP-ROWSSCROLLING2.json has no change for row ${name}`);
+  const ch = row.change, two = (p) => ch.find((c) => c.startsWith(p))?.split(' > ');
   const words = ch.filter((c) => /^(H1|P)\.Marquee-item b:/.test(c)).map((c) => c.replace(/^.*b: /, '').split(' > ').map((s) => s.split(',').map(Number)));
   return { area: two('area ')?.map((s) => s.replace('area ', '').replace(/ /g, '')), rows: two('section rows ')?.map((s) => Number(s.replace('section rows ', ''))), words };
 };
