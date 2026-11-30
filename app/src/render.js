@@ -933,8 +933,6 @@ export const MENU_SCRIPT = `(() => {
   addEventListener('resize', () => { if (!header.classList.contains('is-collapsed')) set(false); });
 })();`;
 
-// On a published page a title opens and closes its item, one at a time unless the block allows
-// more. This behaviour is inferred from the block's labels, not measured on a published page.
 // The player's own buttons, on a published page and in preview. In edit mode a click there selects, and
 // `live` says no. The published page gets this function's own text.
 export function bindVideoPlayer(document, live = () => true) {
@@ -1003,6 +1001,8 @@ export function watchShapeRects(doc, path) {
 }
 export const SHAPE_SCRIPT = `(${watchShapeRects})(document, ${rectPath});`;
 
+// On a published page a title opens and closes its item, one at a time unless the block allows
+// more. This behaviour is inferred from the block's labels, not measured on a published page.
 export const ACCORDION_SCRIPT = `document.addEventListener('click', (e) => {
   const b = e.target.closest('.accordion-item__click-target');
   if (!b) return;
