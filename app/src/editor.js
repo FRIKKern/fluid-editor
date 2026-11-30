@@ -8065,14 +8065,14 @@ layersPanel.addEventListener('pointerdown', (e) => {
   const stop = () => {
     document.removeEventListener('pointermove', move);
     document.removeEventListener('pointerup', up);
-    document.removeEventListener('pointercancel', up);
+    document.removeEventListener('pointercancel', giveUp);
     doc.removeEventListener('pointerup', giveUp);
     document.removeEventListener('keydown', onEscape, true);
     doc.removeEventListener('keydown', onEscape, true);
     li.classList.remove('is-slot');
     rows.forEach((r) => r.getAnimations().forEach((a) => a.cancel()));
   };
-  // The page's frame keeps its own moves and release. Let go over it, or press Escape: nothing moves and the
+  // The page's frame keeps its own moves and release. Let go over it, press Escape, or lose the pointer: nothing moves and the
   // panel closes (CAP-Z3PATH.json, CAP-Z3PATH2.json).
   const giveUp = () => {
     stop();
@@ -8101,7 +8101,7 @@ layersPanel.addEventListener('pointerdown', (e) => {
   };
   document.addEventListener('pointermove', move);
   document.addEventListener('pointerup', up);
-  document.addEventListener('pointercancel', up);
+  document.addEventListener('pointercancel', giveUp);
   doc.addEventListener('pointerup', giveUp);
   document.addEventListener('keydown', onEscape, true);
   doc.addEventListener('keydown', onEscape, true);
