@@ -29,10 +29,12 @@ const slug = (row) => row.toLowerCase().replace(/ /g, '-').replace(/-color$/, ''
 // Rows that reach a block we draw. Field Accent is the focus ring on every field (CAP-U12ACCENT2.json). The others hold their color in a
 // variable, as on the oracle's page: Field Accessory drew nothing in any state read (at rest, picked, focused on six kinds of field).
 const PARTS = {
-  Title: ['legend, label.title', 'color'],
+  Title: ['legend:not(.question), label.title', 'color'],
   Description: ['.description', 'color'],
+  Caption: ['.caption-row', 'color'],
   Input: ['input[type=text], input[type=email], textarea, select', 'color'],
   Option: ['.form-checkbox .option label, .form-signup label', 'color'],
+  'Survey Title': ['.form-survey legend.question', 'color'],
   'Button Background': ['.form-submit', 'background-color'],
   'Button Text': ['.form-submit', 'color'],
   'Stroke Color': ['', 'border-color'],
