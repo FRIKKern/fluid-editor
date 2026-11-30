@@ -6998,7 +6998,7 @@ chrome.addEventListener('click', (e) => {
     layersPanel.hidden = false;
     return;
   }
-  if (act === 'add-section-above' || act === 'add-section-below') { openAddSection(sid, act.endsWith('below')); return; }
+  if (act === 'add-section-above' || act === 'add-section-below') { openAddSection(sid, act.endsWith('below'), btn); return; }
   if (act === 'save') { saveSection(sid); return; }
   if (act === 'layouts') { if (!btn.hasAttribute('data-unbuilt')) openLayouts(sid); else { note('View Layouts: not built for these blocks'); updateUi(); } return; }
   const before = JSON.stringify(model);
@@ -7718,7 +7718,7 @@ pinPop.addEventListener('keydown', (e) => {
 
 // Add a Section (U10): the panel remembers where the new section goes.
 const addSectionPanel = $('add-section-panel');
-let addSectionAt = null;
+let addSectionAt = null, addSectionOpener = null;
 let addSectionCat = 'Intro';
 let addSectionSize = 'medium';
 // Save Section keeps a copy of the section in this browser; Saved in Add a Section lists them
@@ -7746,9 +7746,10 @@ function renderAddSection(pressed) {
   addSectionPanel.querySelector('.as-nav').scrollTop = top;
   if (had) (addSectionPanel.querySelector(key) || addSectionPanel.querySelector('.as-close')).focus({ preventScroll: true });
 }
-function openAddSection(sid, below) {
+function openAddSection(sid, below, opener) {
   closeFloating(); closeSectionPanel();
   addSectionAt = { sid, below };
+  addSectionOpener = opener || null;
   addSectionCat = 'Intro';
   addSectionSize = 'medium';
   addSectionPanel.innerHTML = '';
@@ -7756,7 +7757,14 @@ function openAddSection(sid, below) {
   addSectionPanel.hidden = false;
   addSectionPanel.querySelector('.as-close').focus();
 }
-function closeAddSection() { addSectionPanel.hidden = true; addSectionAt = null; }
+// A close that adds nothing gives the focus back to the Add Section button that opened it.
+function closeAddSection(back = true) {
+  addSectionPanel.hidden = true; addSectionAt = null;
+  const o = addSectionOpener; addSectionOpener = null;
+  // The section's buttons may have been redrawn meanwhile: then its new copy takes the focus.
+  const to = o?.isConnected ? o : o && chrome.querySelector(`button[data-sc="${o.dataset.sc}"]`);
+  if (back && to) to.focus({ preventScroll: true });
+}
 addSectionPanel.addEventListener('click', (e) => {
   if (e.target === addSectionPanel) { closeAddSection(); return; }
   const a = e.target.closest('[data-as], [data-as-cat], [data-as-view], [data-as-saved], [data-as-unsave], .as-item, .as-classic');
@@ -7770,7 +7778,7 @@ addSectionPanel.addEventListener('click', (e) => {
     const before = JSON.stringify(model);
     const i = model.sections.findIndex((x) => x.id === addSectionAt.sid);
     model.sections.splice(i < 0 ? model.sections.length : i + (addSectionAt.below ? 1 : 0), 0, s);
-    closeAddSection();
+    closeAddSection(false);
     commit(before, label);
     renderAll();
     feEl(s.id)?.closest('section')?.scrollIntoView({ block: 'center' });
