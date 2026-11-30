@@ -19,8 +19,9 @@ import { EDITOR, HOST } from './lib/oracle-site.mjs';
 if (!process.env.ORACLE_DEMO_WRITES) { console.error('inventory refused, nothing ran: it clicks in edit mode on the demo page. Set ORACLE_DEMO_WRITES=1 only if the lead has asked for this run (0006).'); process.exit(2); }
 const args = process.argv.slice(2);
 const arg = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d);
-const O = process.env.ORACLE_SURFACE || 'surface:40';
-const U = process.env.FLUID_SURFACE || 'surface:59';
+const O = process.env.ORACLE_SURFACE;
+const U = process.env.FLUID_SURFACE;
+if (!O || !U) { console.error('inventory refused, nothing ran: set ORACLE_SURFACE and FLUID_SURFACE (eval "$(node scripts/surfaces.mjs)").'); process.exit(2); }
 const shots = arg('shots', null);
 const only = (arg('only', '') || '').split(',').filter(Boolean);
 requireSameEngine(U, 'the inventory', O);
