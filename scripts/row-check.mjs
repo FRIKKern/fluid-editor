@@ -34,4 +34,4 @@ if (startGaps.length) { const g = [...startGaps].sort((a, b) => a[0] - b[0]); co
 if (firstRooms.length) { const [r, at] = [...firstRooms].sort((p, q) => p[0] - q[0])[0]; console.log(`First frame: ${r} ms of room left at the least, over ${firstRooms.length} read-sessions (${at})`); }
 console.log(`Row drags: ${pass} of ${results.length} reads match`);
 if (FULL) writeFileSync(new URL('../parity/row-check.json', import.meta.url), JSON.stringify({ check: 'Layers row drags', pass, total: results.length, results }, null, 2) + '\n');
-process.exit(pass === results.length ? 0 : 1);
+process.exit(results.length && pass === results.length ? 0 : 1);
