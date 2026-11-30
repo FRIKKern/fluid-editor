@@ -17,7 +17,7 @@ const NONE = 'There are no collections.';
 
 // Row kinds: text (12px), help (11px grey), label, select, field, check, slider (a count over its track), num (a
 // number left of its track), empty, notice, heading, pages, layouts, grid, area, button.
-// key: the block value a live row changes. out: ruled out by 0005, faded. unbuilt: in scope, built later.
+// key: the block value a live row changes. out: ruled out by 0005, faded.
 const galleryDesign = (title) => {
   const d = title ? 66 : 0;
   return [
@@ -190,10 +190,10 @@ const TICK = '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-h
 const LAYOUT_ICONS = { Slideshow: '<rect x="2" y="2" width="28" height="16"/><rect x="2" y="22" width="7" height="6"/><rect x="12.5" y="22" width="7" height="6"/><rect x="23" y="22" width="7" height="6"/>', Carousel: '<rect x="8" y="4" width="16" height="22"/><path d="M2 4v22M30 4v22M5 4v22M27 4v22"/>', Grid: '<rect x="4" y="4" width="10" height="10"/><rect x="18" y="4" width="10" height="10"/><rect x="4" y="18" width="10" height="10"/><rect x="18" y="18" width="10" height="10"/>', Stacked: '<rect x="2" y="2" width="28" height="18"/><path d="M2 24h28M2 24v4M30 24v4"/>' };
 
 function rowHtml(r, cw, b, pages) {
-  const off = r.out || r.unbuilt;
+  const off = r.out;
   // A row that takes the focus is not disabled: a field is read only, a menu keeps its first option (it takes no press or key but Tab).
   const dis = !off ? '' : !r.focus ? ' disabled' : r.k === 'field' ? ' readonly aria-disabled="true" data-unbuilt' : ' aria-disabled="true" data-unbuilt onmousedown="event.preventDefault()" onkeydown="if (event.key !== \'Tab\') event.preventDefault()"';
-  const cls = `dl-row dl-${r.k}${r.out ? ' is-out' : ''}${r.unbuilt ? ' is-unbuilt' : ''}`;
+  const cls = `dl-row dl-${r.k}${r.out ? ' is-out' : ''}`;
   const at = (y, h, x = 33, w = cw) => `style="top:${y}px;left:${x}px;width:${w}px${h != null ? `;height:${h}px` : ''}"`;
   const v = r.key ? dialogValue(b, r.key) : r.value;
   const data = r.key ? ` data-dl="${r.key}"` : '';

@@ -14,8 +14,8 @@
 .dl-rule { z-index: 2; box-shadow: 0 -22px 0 22px #f6f6f6; }
 .dl-tab { flex: 1; height: 45px; padding: 0; border: 0; border-bottom: 1px solid #e4e4e4; background: none; color: #797979; font: inherit; cursor: pointer; }
 .dl-tab.is-on { color: #3e3e3e; border-bottom-color: #3e3e3e; }
-.dl-row.is-out, .dl-row.is-unbuilt { opacity: .45; }
-.dl-row.is-out *, .dl-row.is-unbuilt * { cursor: default; }
+.dl-row.is-out { opacity: .45; }
+.dl-row.is-out * { cursor: default; }
 .dl-learn { display: inline; padding: 0; border: 0; border-bottom: 1px solid #797979; background: none; color: inherit; font: inherit; line-height: 15px; cursor: pointer; }
 .dl-help { color: #797979; font-size: 11px; }
 .dl-help .dl-learn { line-height: 14px; }
