@@ -1,6 +1,6 @@
 {
-  "pass": 301,
-  "total": 301,
+  "pass": 303,
+  "total": 303,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -1204,6 +1204,14 @@
     },
     {
       "what": "Thickness Text: a loaded strokePx with no strokeSize starts custom at the stored value",
+      "ok": true
+    },
+    {
+      "what": "Background Text: the first Space does nothing, then Space turns it over, Enter never",
+      "ok": true
+    },
+    {
+      "what": "Background Text: Enter first uses up the first press, then Space turns it on",
       "ok": true
     }
   ]

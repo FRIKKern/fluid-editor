@@ -1073,6 +1073,34 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   const wantS = { before: { checked: ['S'], range: [], model: ['S', 9], border: '2px' }, after: { checked: ['S'], range: ['2', '2px'], model: ['custom', 2], border: '2px' } };
   add('Thickness Text: a loaded strokePx with no strokeSize starts custom at the stored value', JSON.stringify(kept) === JSON.stringify(want) && JSON.stringify(fromS) === JSON.stringify(wantS), JSON.stringify([kept, fromS]));
 }
+// Space and Enter on a Text block panel's Background switch (CAP-T12BGKEYS.json; task-ca1a05e6bffb4f3d). The first Space or Enter
+// after Edit opened the panel does nothing; then each Space turns the switch over and Enter never does; the focus stays on it.
+// Each oracle run's keys on a new Text: a real press on Edit, the focus put on the switch (a script focus is no key), then real
+// keys. G (Space, Enter, Space, Space, Enter, Enter) in sessions 1 to 4; Enter first: H (session 2) and Q (session 4). Per step:
+// the focus on the switch, the switch on, the focus in the panel.
+{
+  const BG = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12BGKEYS.json', import.meta.url))).runs;
+  const now = () => evalJs(S, `(() => { const a = document.activeElement, p = document.getElementById('block-panel'), on = !!a?.matches?.('input[data-design="background"]'); return JSON.stringify([on, on ? a.checked : null, !p.hidden && p.contains(a)]); })()`);
+  const wantOf = (run) => run.steps.map(([n, q]) => { const on = q.focus[3] === 'Background' && q.focus[8] === 'checkbox'; return [n, on, on ? q.focus[11] : null, q.focus[7]]; });
+  const play = async (keys) => {
+    const c = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); document.getElementById('site-frame').contentDocument.querySelectorAll('.page-section')[1].scrollIntoView(); await sleep(300); fe.select(s.id, b.id); await sleep(300); const r = document.querySelector('#block-toolbar [data-tb="edit"]').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+    mouse(S, 'move', c[0], c[1]); await pause(250); mouse(S, 'down', c[0], c[1], { buttons: 1 }); await pause(40); mouse(S, 'up', c[0], c[1]); await pause(1000);
+    evalJs(S, `(() => { document.querySelector('#block-panel input[data-design="background"]').focus(); return 'true'; })()`);
+    await pause(250);
+    const seq = [['arrived', ...now()]];
+    for (const k of keys) { browser(S, 'press', k); await pause(900); seq.push([k, ...now()]); }
+    browser(S, 'press', 'Escape'); await pause(400);
+    evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+    return seq;
+  };
+  const runs = (re) => Object.entries(BG).filter(([k]) => re.test(k)).map(([, run]) => wantOf(run));
+  const G = runs(/ G$/), E = runs(/ [HQ]$/), longest = (w) => w.reduce((a, x) => (x.length > a.length ? x : a), []);
+  const g = await play(longest(G).slice(1).map((x) => x[0]));
+  add('Background Text: the first Space does nothing, then Space turns it over, Enter never', G.length >= 4 && G.every((w) => JSON.stringify(w) === JSON.stringify(g.slice(0, w.length))), JSON.stringify([g, longest(G)]));
+  const e = [];
+  for (const w of E) e.push(await play(w.slice(1).map((x) => x[0])));
+  add('Background Text: Enter first uses up the first press, then Space turns it on', E.length >= 2 && E.every((w, i) => JSON.stringify(w) === JSON.stringify(e[i])), JSON.stringify([e, E]));
+}
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nBlock design: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);
