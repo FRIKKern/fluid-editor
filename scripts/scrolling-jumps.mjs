@@ -81,6 +81,8 @@
 // the section 10 rows (a first block that followed would land on the foot and leave the second where it was). XA
 // (CAP-T12HANDSPREAD.json, R2; R1 read alike) is WQ with a third Text block at 10/14/12/22, outside the first's columns:
 // it goes up by the same 3, to 7/14/9/22, not by the foot's 4 (the block that stays holds back every follower).
+// XB and XC (CAP-T12HANDEDGE.json, R2; R1 read alike): the second Text block at 7/2/9/10, its top on the first's end, is
+// not held back, it goes up by the foot's 4 to 3/2/5/10; at 8/2/10/10, a row lower, it goes up by 1 only, to 7/2/9/10.
 // Y plans (CAP-T12PHONESHARE.json, R2; R1 read alike), in the phone view, built there: two Text blocks under the Scrolling
 // block, the first one row up (Y1, Y3, Y4: 2/2/4/10) or on the top row made 1/2/3/6 with the second at 5/6/7/10 (Y2). When
 // the fall takes the first onto the foot, the second goes up by its move, not by the foot's: Y1 and Y2 150 then 0, Y3 90,
@@ -97,6 +99,7 @@ const UNDOOVER = runs('CAP-T12UNDOOVER');
 const HANDTEXT = runs('CAP-T12HANDTEXT');
 const HANDLOW = runs('CAP-T12HANDLOW');
 const SPREAD = runs('CAP-T12HANDSPREAD');
+const EDGE = runs('CAP-T12HANDEDGE');
 const FOOT = runs('CAP-T12HANDFOOT');
 // CAP-T12HANDUNDO's R2, with R3's Bb and Bd under R2's names.
 const UNDO = (() => { const r = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12HANDUNDO.json', import.meta.url))).runs; return { reads: { ...r.R2.reads, ...Object.fromEntries(Object.entries(r.R3.reads).filter(([k]) => /^R3 B[bd] /.test(k)).map(([k, v]) => [k.replace(/^R3 /, 'R2 '), v])) } }; })();
@@ -189,6 +192,9 @@ const PLANS = {
   WQ: { pre: 'open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>', wave: 180, steps: [90], z: 1, src: HANDLOW, win: 1100 },
   // XA (CAP-T12HANDSPREAD.json): WQ with a third Text block in other columns, under the old foot.
   XA: { pre: 'open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 10/2/12/10>place 3 10/14/12/22>', wave: 180, steps: [90], z: 1, src: SPREAD, win: 1100 },
+  // XB, XC (CAP-T12HANDEDGE.json): the second Text block's top on the first's end, or a row under it.
+  XB: { pre: 'open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 7/2/9/10>', wave: 180, steps: [90], z: 1, src: EDGE, win: 1100 },
+  XC: { pre: 'open>180>go>place 0 1/2/9/26>place 1 5/2/7/10>place 2 8/2/10/10>', wave: 180, steps: [90], z: 1, src: EDGE, win: 1100 },
   // Y plans, in the phone view (CAP-T12PHONESHARE.json, R2; R1 read alike): the blocks under one that lands on the foot go up
   // by its move, as on the desktop.
   Y1: { pre: 'mobile>arr ArrowUp>', wave: 0, steps: [150, 0], z: 2, src: SHARE, phone: true },

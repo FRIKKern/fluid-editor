@@ -699,7 +699,7 @@ if (shard) {
   console.log(`\n${pass}/${total} match in shard ${name} (${ran.join(', ') || 'no parts'})`);
   process.exit(pass === total && total > 0 ? 0 : 1);
 }
-const CASES = 1861;
+const CASES = 1869;
 writeFileSync(new URL('../parity/scrolling-check.json', import.meta.url), `${JSON.stringify({ check, pass, total, results }, null, 1)}\n`);
 console.log(`\n${pass}/${total} match${total === CASES ? '' : ` (expected ${CASES} cases)`}`);
 process.exit(pass === total && total === CASES ? 0 : 1);

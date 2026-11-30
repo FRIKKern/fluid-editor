@@ -4572,11 +4572,14 @@ function scrollRows(b, a, need, live, stay = false, s = S(sel.sid)) {
     // at 10/2/12/10, 90 takes the foot to 1/2/5/26, leaves the first and takes the second up by 3 to 7/2/9/10, not by the
     // foot's 4, the section from 13 rows to 10 (CAP-T12HANDLOW.json WQ, R1 and R2 alike). The move is one for all of them:
     // a third Text block at 10/14/12/22, in other columns, goes up by the same 3, to 7/14/9/22, not by the foot's 4
-    // (CAP-T12HANDSPREAD.json XA, R1 and R2 alike). Not read: a block that stays in other columns, or one on the top row,
-    // a drag's, a Cmd+Z's or a Text Size fall with such a block (all take the same rule).
+    // (CAP-T12HANDSPREAD.json XA, R1 and R2 alike). Only a block that starts below the end of the one that stays is held
+    // back: with the second Text block at 7/2/9/10, its top on the first's end, 90 takes it up by the foot's 4 to 3/2/5/10
+    // and the section to 11 rows; at 8/2/10/10, a row lower, it goes up by 1 to 7/2/9/10 (CAP-T12HANDEDGE.json XB and XC,
+    // R1 and R2 alike). Not read: a block that stays in other columns, or one on the top row, a drag's, a Cmd+Z's or a Text
+    // Size fall with such a block (all take the same rule).
     if (stay) for (const o of below) {
       const q = o.layout[bp].area;
-      for (const x of blocks) { const r = x.layout[bp].area; if (!below.includes(x) && r[2] <= q[0] && r[1] < q[3] && r[3] > q[1]) up = Math.max(up, r[2] - q[0]); }
+      for (const x of blocks) { const r = x.layout[bp].area; if (!below.includes(x) && r[2] < q[0] && r[1] < q[3] && r[3] > q[1]) up = Math.max(up, r[2] - q[0]); }
     }
     for (const o of below) { const q = o.layout[bp].area, h = q[2] - q[0], top = q[0] + up <= a[0] ? foot : q[0] + up; q[0] = top; q[2] = top + h; }
     if (bp === 'mobile' && dy) footAt = '';
