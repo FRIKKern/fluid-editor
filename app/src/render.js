@@ -279,7 +279,11 @@ export const mapVars = (style) => ['land', 'water', 'park', 'hill', 'road', 'ink
 const NICE_STEPS = [1, 2, 4, 5, 8];
 function lineAxis(vals) {
   const lo = Math.min(...vals), hi = Math.max(...vals);
-  if (!(hi > lo)) { const t = Math.max(1, hi), s = 10 ** Math.floor(Math.log10(t)); return [0, (Math.floor(t / s) + 1) * s, s]; }
+  // Equal values: from 0 up past them, or, when they are below 0, from a step below them up to 0 (inferred).
+  if (!(hi > lo)) {
+    const t = hi < 0 ? -hi : Math.max(1, hi), s = 10 ** Math.floor(Math.log10(t)), past = +((Math.floor(t / s) + 1) * s).toPrecision(12);
+    return hi < 0 ? [-past, 0, s] : [0, past, s];
+  }
   const u = 10 ** Math.floor(Math.log10(hi - lo)), on = (v, s) => Math.abs(v / s - Math.round(v / s)) < 1e-6;
   const nice = (s) => { const e = 10 ** Math.floor(Math.log10(s) + 1e-9); return NICE_STEPS.includes(+(s / e).toFixed(6)); };
   const from = Math.floor(lo / u) * u;
