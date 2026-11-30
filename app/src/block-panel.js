@@ -58,7 +58,8 @@ function buttonContentHtml(c) {
 // Content tab of an image block, in the oracle's order (parity/findings/IMAGEMODES.json): the
 // picture with Replace, Edit and Remove, then Link, Alternate Filename and Image alt text. Those
 // labels are all that is measured, so the sizes follow the button's Content tab. Replace reads a
-// file from this computer; Edit, the oracle's full-screen image editor, is not built.
+// file from this computer; Edit opens the Edit menu, whose Edit image is the full-screen image editor
+// (image-editor.js). Only the menu's two AI rows, Edit with AI and Reshoot, are not built.
 const addBox = (title, note, act) => `<button type="button" class="bp-add-box"${act ? ` data-image-act="${act}"` : ' disabled data-unbuilt title="Not built yet"'} aria-label="${title}"><span class="bp-add-plus" aria-hidden="true">${pi('<path d="M12 5v14M5 12h14"/>')}</span><strong>${title}</strong><small>${note}</small></button>`;
 function imageContentHtml(c) {
   // A new image (MEDIAEMPTY.json): Add an Image takes a picture from this computer, nothing is uploaded.
