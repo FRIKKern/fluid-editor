@@ -8,13 +8,19 @@ export const PADS = { S: [1, 1.3], M: [1.5, 2.2], L: [2, 3] };
 export const CUSTOM_RADIUS = 6.4;
 const SIDES = { '24px 35.2px': 'M', '16px 20.8px': 'S', '32px 48px': 'L' };
 
+// A CSS border-radius shorthand as its four corners: top left, top right, bottom right, bottom left.
+function corners(radius) {
+  const [a, b = a, c = a, d = b] = String(radius).trim().split(/\s+/).map(parseFloat);
+  return [a, b, c, d];
+}
+
 function packBase(pack) {
   const v = { shape: 'Pill', fill: true, outline: 0, pad: 'custom', t: 1.3, r: 3.5, b: 1.3, l: 3.5, radii: [CUSTOM_RADIUS, CUSTOM_RADIUS, CUSTOM_RADIUS, CUSTOM_RADIUS], multi: false };
   if (!pack) return v;
   const named = SHAPES.find(([n, r]) => r === pack.radius && n !== 'Underline');
   const noFill = !!pack.tile && !pack.tile.bg;
   if (named) v.shape = named[0];
-  else if (pack.radius) { v.shape = 'Custom'; v.radii = v.radii.map(() => parseFloat(pack.radius)); }
+  else if (pack.radius) { v.shape = 'Custom'; v.radii = corners(pack.radius); v.multi = new Set(v.radii).size > 1; }
   if (noFill && !pack.border) v.shape = 'Underline';
   v.fill = !noFill;
   v.outline = pack.border || 0;
