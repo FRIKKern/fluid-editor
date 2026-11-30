@@ -1,5 +1,5 @@
-// U9: which section buttons each view draws. With a block selected only Layers stays, as on the
-// oracle; a part that stays behind has no place and lands in the corner of the editor.
+// U9: which section buttons each view draws (with a block selected only Layers stays, as on the oracle), their disabled
+// and open states, Layers icons as their Add Block tiles, View Layouts tiles tall enough, Saved and theme-dark edge cases.
 import { readFileSync } from 'node:fs';
 import { sectionChromeHtml } from '../app/src/section-chrome.js';
 import { toolbarHtml } from '../app/src/toolbar.js';
