@@ -88,6 +88,23 @@ For cmux tabs, run `eval "$(npm run -s surfaces)"` first: it finds or opens the 
 
 The oracle also runs in headless Chrome, one per lane, in edit mode at the same time (docs/decisions/0006): `eval "$(CDP_PORT=<port> node scripts/oracle-headless.mjs)"` exports `ORACLE_SURFACE=cdp:<port>` and copies the login from a cmux tab. Stop your own `ORACLE_CHROME_PID` when done.
 
+## M6 checklist
+
+M6 (docs/ROADMAP.md) passes when each row's proof holds. Each item's status is in `parity/items.json`.
+
+| Area | Item | Proof |
+|---|---|---|
+| History | Y1 one undo step per gesture | Gate C undo pass (`parity/gate-c.json`, T0001 to T0003); `npm run mid-check` on `CAP-82UNDO.json` |
+| History | Y2 undo grouping while typing | `npm run text-check -- --full` on `TEXTUNDO.json`, `CAP-Y2*.json` |
+| Save and publish | Y3 Save, Exit and the exit question | `parity/findings/EXIT.json` against ours |
+| Save and publish | Y5 published page has no layout JavaScript | Scripted cmux run on the prototype, 2026-11-03; no stored trace |
+| Save and publish | J13 published page equals the preview | Gate B |
+| Copy | Y4 copy and paste | `npm run mid-check` on `CAP-COPYPASTE.json`, `CAP-SYNTHCLIP.json`; `KEYS.json`, `KEYS2.json` |
+| Accessibility | A1 ARIA roles grid and gridcell | Scripted cmux run on the prototype, 2026-11-03; no stored trace |
+| Accessibility | A3 Tab order, arrow moves, resize with keys | `parity/findings/KEYS.json`, `KEYS2.json` against ours |
+| Accessibility | J14 every journey with the keyboard alone | recording |
+| DOM order | A2 DOM order of blocks | `node scripts/corpus-order.mjs` (`A2-CORPUS.json`); `parity/findings/CAP-ORDER.json` |
+
 ## Finding what is missing
 
 The gates check what we built. The inventory finds what we did not think of:
