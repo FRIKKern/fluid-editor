@@ -6470,7 +6470,7 @@ sectionPanel.addEventListener('change', async (e) => {
 // A slider's number follows the drag; the section changes on release, but for the custom height.
 sectionPanel.addEventListener('input', (e) => {
   if (e.target.matches('.sp-custom-height input')) followHeight(e.target);
-  if (e.target.matches('.sp-slide input[type="range"]')) e.target.nextElementSibling.value = e.target.value + (e.target.dataset.unit || '');
+  if (e.target.matches('.sp-slide input[type="range"], input[type="range"]:has(+ .sp-val)')) e.target.nextElementSibling.value = e.target.value + (e.target.dataset.unit || '');
   if (e.target.matches('.ar-range input[type="range"], .ar-inline input[type="range"]')) e.target.style.setProperty('--p', `${((e.target.value - e.target.min) / (e.target.max - e.target.min)) * 100}%`);
   if (e.target.matches('.ar-range input[type="range"]')) e.target.parentElement.querySelector('input[type="text"]').value = String(+(+e.target.value).toFixed(2));
   if (e.target.matches('.ar-inline input[type="range"]')) e.target.nextElementSibling.value = String(+(+e.target.value).toFixed(2));
