@@ -965,8 +965,15 @@ export const MENU_SCRIPT = `(() => {
 export function bindVideoPlayer(document, live = () => true) {
   const vpOf = (e) => e.target.closest('.native-video-player');
   const vpClose = () => { for (const m of document.querySelectorAll('.vp-menu')) { m.hidden = true; m.querySelector('.vp-home').hidden = false; m.querySelector('.vp-speeds').hidden = true; m.closest('.native-video-player').querySelector('[data-vp="settings"]').setAttribute('aria-expanded', 'false'); } };
+  // The rows of the list that shows, Settings or Speed. Opening or swapping a list focuses its first row.
+  const vpRows = (menu) => [...menu.querySelectorAll('[role="menu"]:not([hidden]) .vp-row')];
   // Escape closes the menus; if the focus was inside one, it goes back to that player's Settings button.
-  document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; const held = document.activeElement?.closest?.('.vp-menu'); vpClose(); held?.closest('.native-video-player')?.querySelector('[data-vp="settings"]')?.focus(); });
+  // ArrowDown and ArrowUp go round the rows of the list that has the focus.
+  document.addEventListener('keydown', (e) => {
+    const held = document.activeElement?.closest?.('.vp-menu');
+    if (held && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { const rows = vpRows(held), at = rows.indexOf(document.activeElement); rows[(at + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length]?.focus(); e.preventDefault(); return; }
+    if (e.key !== 'Escape') return; vpClose(); held?.closest('.native-video-player')?.querySelector('[data-vp="settings"]')?.focus();
+  });
   // Each button's name says what a press will do (VIDEOPLAYER.json).
   const name = (p, k, label) => p?.querySelector(`[data-vp="${k}"]`)?.setAttribute('aria-label', label);
   for (const t of ['play', 'pause', 'ended']) document.addEventListener(t, (e) => { const p = e.target.closest?.('.native-video-player'); p?.classList.toggle('is-playing', t === 'play'); name(p, 'play', t === 'play' ? 'Pause' : 'Play'); }, true);
@@ -981,9 +988,10 @@ export function bindVideoPlayer(document, live = () => true) {
       if (rate) { v.playbackRate = Number(rate.dataset.vpRate); menu.querySelectorAll('[data-vp-rate]').forEach((r) => r.setAttribute('aria-checked', String(r === rate))); menu.querySelector('.vp-now').textContent = rate.textContent; }
       const list = swap?.dataset.vpMenu === 'speed';
       menu.querySelector('.vp-home').hidden = list; menu.querySelector('.vp-speeds').hidden = !list;
+      vpRows(menu)[0]?.focus();
       return;
     }
-    if (act === 'settings') { const open = menu.hidden; vpClose(); if (open) { menu.hidden = false; e.target.closest('[data-vp]').setAttribute('aria-expanded', 'true'); } return; }
+    if (act === 'settings') { const open = menu.hidden; vpClose(); if (open) { menu.hidden = false; e.target.closest('[data-vp]').setAttribute('aria-expanded', 'true'); vpRows(menu)[0]?.focus(); } return; }
     if (e.target.closest('.vp-menu')) return;
     if (menu && !menu.hidden) { vpClose(); return; }
     if (act === 'mute') v.muted = !v.muted;
