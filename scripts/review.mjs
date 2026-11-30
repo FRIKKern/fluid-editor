@@ -1,7 +1,8 @@
 // One gap review, start to finish: the inventory on the oracle and ours (with screenshots),
 // the pixel comparison, docs/MISSING.md, and the Barkpark paper with the screenshot pairs.
 // Screenshots go to a folder outside the repo (O2). Needs ORACLE_SURFACE and FLUID_SURFACE
-// (npm run surfaces), the oracle visible and in edit mode, the dev server on 5178, and bp.
+// (npm run surfaces), the oracle visible and in edit mode, the dev server on 5178, bp, and
+// ORACLE_DEMO_WRITES=1: the inventory clicks on the demo page and refuses without it (0006).
 // Usage: node scripts/review.mjs [--no-publish] [--only state,state]
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
