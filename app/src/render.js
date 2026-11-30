@@ -11,6 +11,7 @@ import { ASPECTS, galleryOf, chartOf, CHART_PALETTES } from './dialogs.js';
 import { tileOf, tileHtml } from './standin-tiles.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { LIGHTBOX_SCRIPT } from './lightbox.js';
+import { MOTION_SCRIPT } from './animations.js';
 
 export const COLS = { mobile: 8, desktop: 24 };
 // Column lines: 1 is the left edge of the left gutter track,
@@ -1056,6 +1057,20 @@ export function exportHtml(model, siteCss) {
   liveView = null;
   try { return exportPage(model, siteCss); } finally { liveView = was; }
 }
+// Block animations play in the file as on the published page (page.html): each block's rows as JSON, and the player.
+function motionScript(model) {
+  const rows = {};
+  for (const sec of model.sections || []) for (const b of sec.blocks || []) if (b.animations?.length) rows[b.id] = b.animations;
+  if (!Object.keys(rows).length) return '';
+  return `
+(() => { ${MOTION_SCRIPT}
+const ROWS = ${JSON.stringify(rows).replace(/</g, '\\u003c')}, phone = matchMedia('(max-width: 767px)');
+const rowsOf = (id) => ROWS[id] && ROWS[id].map((a) => rowOn(a, phone.matches ? 'mobile' : 'desktop'));
+bindTriggers(document, rowsOf, () => true);
+startPageMotion(document, rowsOf, { calm: true });
+phone.addEventListener('change', () => startPageMotion(document, rowsOf, { calm: true }));
+})();`;
+}
 function exportPage(model, siteCss) {
   return `<!doctype html>
 <html lang="en">
@@ -1081,7 +1096,7 @@ ${LIGHTBOX_SCRIPT}
 ${SHAPE_SCRIPT}
 ${MARQUEE_SCRIPT}
 (${bindPhonePrefix})(document);
-(() => { ${IMAGE_EFFECT_SCRIPT} })();</script>
+(() => { ${IMAGE_EFFECT_SCRIPT} })();${motionScript(model)}</script>
 </body>
 </html>
 `;
