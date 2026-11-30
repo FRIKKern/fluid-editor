@@ -965,6 +965,8 @@ export const MENU_SCRIPT = `(() => {
   // Escape folds an open menu away and gives the focus back to the button.
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && header.classList.contains('is-menu-open')) { set(false); b.focus(); } });
   addEventListener('resize', () => { if (!header.classList.contains('is-collapsed')) set(false); });
+  // Following a menu link (an #anchor on this page too) folds the menu away.
+  header.addEventListener('click', (e) => { if (e.target.closest('.header-nav a, .header-actions a')) set(false); });
 })();`;
 
 // The player's own buttons, on a published page and in preview. In edit mode a click there selects, and
