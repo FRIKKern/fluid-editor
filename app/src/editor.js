@@ -2648,7 +2648,7 @@ blockPanel.addEventListener('click', (e) => {
 
 // The block panel's tab arrow keys: the rule and its reads are in tab-keys.js.
 tabArrows(blockPanel, '[data-btab]');
-// The Stroke and Thickness choices are one Tab stop each, moved by the arrow keys: stroke-keys.js.
+// The Stroke, Thickness, Padding and Corner choices are one Tab stop each, moved by the arrow keys: stroke-keys.js.
 strokeArrows(blockPanel);
 // Drag the panel by its header (U13). Tabs and other controls in the header still click. The panel
 // holds the pointer: over the canvas iframe the moves would otherwise go to the iframe and the panel stop.
