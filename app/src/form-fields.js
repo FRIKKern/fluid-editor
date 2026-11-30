@@ -89,22 +89,24 @@ export function formFieldHtml(f, ctl) {
   return `<div class="form-followed" onchange="${followJs(f.placeholder != null ? 1 : 0)}">${html}${after}</div>`;
 }
 // One field on the page. ctl wraps the form's first control for First Input Highlight.
+// A required field's control is required too, so the browser holds a submit with it empty.
 function oneFieldHtml(f, ctl) {
+  const rq = isRequired(f.label) ? ' required' : '';
   const title = `<label class="title">${req(f.label)}</label>${desc(f)}`;
   const legend = `<legend>${req(f.label)}</legend>${desc(f)}`;
-  const affix = (sign, wide = false) => ctl(`<span class="form-affix${wide ? '' : ' form-affix--short'}"><span class="form-input-prefix">${e(sign)}</span><input type="text"${ph(f)}></span>`);
-  const pick = (type) => ctl(`<span class="form-pick"><input type="${type}"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true">${PICK_ICONS[type]}</svg></span>`);
+  const affix = (sign, wide = false) => ctl(`<span class="form-affix${wide ? '' : ' form-affix--short'}"><span class="form-input-prefix">${e(sign)}</span><input type="text"${ph(f)}${rq}></span>`);
+  const pick = (type) => ctl(`<span class="form-pick"><input type="${type}"${rq}><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true">${PICK_ICONS[type]}</svg></span>`);
   switch (f.kind) {
     case 'name': {
       const parts = (f.parts || []).filter((_, i) => !f.hide?.[i]);
-      return `<fieldset class="form-item form-name">${legend}<div class="name-parts">${parts.map((p) => `<div class="field">${caption(p)}${ctl('<input type="text">')}</div>`).join('')}</div></fieldset>`;
+      return `<fieldset class="form-item form-name">${legend}<div class="name-parts">${parts.map((p) => `<div class="field">${caption(p)}${ctl(`<input type="text"${isRequired(p) ? ' required' : ''}>`)}</div>`).join('')}</div></fieldset>`;
     }
-    case 'textarea': return `<div class="form-item">${title}${ctl(`<textarea${ph(f)}></textarea>`)}</div>`;
+    case 'textarea': return `<div class="form-item">${title}${ctl(`<textarea${ph(f)}${rq}></textarea>`)}</div>`;
     case 'checkbox':
-    case 'radio': { const group = `form-radio-${++radioGroup}`; return `<fieldset class="form-item form-checkbox${f.kind === 'radio' ? ' form-radio' : ''}${f.loose ? ' form-checkbox--loose' : ''}">${legend}${(f.options || []).map((o) => `<div class="option"><label><input type="${f.kind}"${f.kind === 'radio' ? ` name="${group}"` : ''}><span>${e(o)}</span></label></div>`).join('')}</fieldset>`; }
-    case 'select': return `<div class="form-item form-select">${title}${ctl(`<span class="form-select-box"><select${f.placeholder != null ? ' class="is-empty"' : ''}>${f.placeholder != null ? `<option>${e(f.placeholder)}</option>` : ''}${(f.options || []).map((o) => `<option>${e(o)}</option>`).join('')}</select>${CHEVRON}</span>`)}</div>`;
+    case 'radio': { const group = `form-radio-${++radioGroup}`; return `<fieldset class="form-item form-checkbox${f.kind === 'radio' ? ' form-radio' : ''}${f.loose ? ' form-checkbox--loose' : ''}">${legend}${(f.options || []).map((o) => `<div class="option"><label><input type="${f.kind}"${f.kind === 'radio' ? ` name="${group}"${rq}` : ''}><span>${e(o)}</span></label></div>`).join('')}</fieldset>`; }
+    case 'select': return `<div class="form-item form-select">${title}${ctl(`<span class="form-select-box"><select${f.placeholder != null ? ' class="is-empty"' : ''}${rq}>${f.placeholder != null ? `<option${rq && ' value=""'}>${e(f.placeholder)}</option>` : ''}${(f.options || []).map((o) => `<option>${e(o)}</option>`).join('')}</select>${CHEVRON}</span>`)}</div>`;
     case 'survey': return `<div class="form-item form-survey">${title}${(f.options || []).map((o) => { const group = `form-radio-${++radioGroup}`; return `<fieldset class="item"><legend class="question">${e(o)}</legend><div class="likert-options">${LIKERT.map((l) => `<div class="option"><label><input type="radio" name="${group}"><span>${l}</span></label></div>`).join('')}</div></fieldset>`; }).join('')}</div>`;
-    case 'phone': return `<fieldset class="form-item form-phone">${legend}<div class="phone-parts">${f.countryCode ? `<div class="field field-country">${caption('Country')}${ctl(`<span class="form-select-box"><select>${countryOptions(PHONE_COUNTRIES)}</select>${CHEVRON}</span>`)}</div><div class="field">${caption('Number')}${ctl('<span class="form-affix"><span class="form-input-prefix">+47</span><input type="text"></span>')}</div>` : `<div class="field">${ctl('<input type="text">')}</div>`}</div></fieldset>`;
+    case 'phone': return `<fieldset class="form-item form-phone">${legend}<div class="phone-parts">${f.countryCode ? `<div class="field field-country">${caption('Country')}${ctl(`<span class="form-select-box"><select>${countryOptions(PHONE_COUNTRIES)}</select>${CHEVRON}</span>`)}</div><div class="field">${caption('Number')}${ctl(`<span class="form-affix"><span class="form-input-prefix">+47</span><input type="text"${rq}></span>`)}</div>` : `<div class="field">${ctl(`<input type="text"${rq}>`)}</div>`}</div></fieldset>`;
     case 'address': return `<fieldset class="form-item form-address">${legend}<div class="field">${caption('Country', ' caption-row--lead')}${ctl(`<span class="form-select-box"><select>${countryOptions()}</select>${CHEVRON}</span>`)}</div><div class="field">${caption(`Address Line 1${REQ}`)}<input type="text"></div><div class="field">${caption('Address Line 2')}<input type="text"></div><div class="address-row"><div class="field">${caption(`Postal Code${REQ}`)}<input type="text"></div><div class="field">${caption(`City / Town${REQ}`)}<input type="text"></div></div></fieldset>`;
     case 'line': return `<div class="form-item form-line${f.underline ? ' underline' : ''}"><div class="title">${req(f.label)}</div>${desc(f, 'div')}</div>`;
     case 'website': return `<div class="form-item">${title}${affix('http://', true)}</div>`;
@@ -112,9 +114,9 @@ function oneFieldHtml(f, ctl) {
     case 'x': return `<div class="form-item">${title}${affix('@')}</div>`;
     case 'date': return `<div class="form-item">${title}${pick('date')}</div>`;
     case 'time': return `<div class="form-item form-time">${title}${pick('time')}<p class="caption-text">in Central European Time</p></div>`;
-    case 'file': return `<div class="form-item">${title}<div class="file-upload"><label><input type="file"><span class="file-upload-in"><span class="file-upload-ic">${UPLOAD}</span><span>Add a File</span></span></label></div></div>`;
+    case 'file': return `<div class="form-item">${title}<div class="file-upload"><label><input type="file"${rq}><span class="file-upload-in"><span class="file-upload-ic">${UPLOAD}</span><span>Add a File</span></span></label></div></div>`;
     case 'hidden': return '';
-    default: return `<div class="form-item">${title}${ctl(`<input type="${f.kind === 'email' ? 'email' : 'text'}"${ph(f)}>`)}${f.signup ? `<div class="form-signup"><label><input type="checkbox"><span>${e(f.signup)}</span></label></div>` : ''}</div>`;
+    default: return `<div class="form-item">${title}${ctl(`<input type="${f.kind === 'email' ? 'email' : 'text'}"${ph(f)}${rq}>`)}${f.signup ? `<div class="form-signup"><label><input type="checkbox"><span>${e(f.signup)}</span></label></div>` : ''}</div>`;
   }
 }
 
