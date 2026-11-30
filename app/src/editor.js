@@ -7319,14 +7319,16 @@ function colorFormatPress(e, state) {
   if (f) { state.format = f.dataset.cformatPick; state.list = false; return true; }
   return false;
 }
-// Read the number or hex boxes of a format. A wrong entry changes nothing, as on the oracle.
+// Read the number or hex boxes of a format. A wrong or emptied entry changes nothing, as on the oracle: null, and the caller redraws the old color.
 function typedColor(input) {
   const boxes = [...input.closest('.ss-hex').querySelectorAll('input[data-cformat]')].map((b) => b.value);
   const fmt = input.dataset.cformat;
   if (fmt === 'Hex') return hexToRgb(boxes[0]);
-  if (boxes.some((b) => !Number.isFinite(Number(b)))) return null;
-  if (fmt === 'RGB') return boxes.map(clampByte);
-  return hueToRgb(Number(boxes[0]), Math.min(100, Math.max(0, Number(boxes[1]))), Math.min(100, Math.max(0, Number(boxes[2]))));
+  const n = boxes.map((b) => parseFloat(b));
+  if (n.some((v) => !Number.isFinite(v))) return null;
+  if (fmt === 'RGB') return n.map(clampByte);
+  const clamp = (v, hi) => Math.min(hi, Math.max(0, v));
+  return hueToRgb(clamp(n[0], 360), clamp(n[1], 100), clamp(n[2], 100));
 }
 // A press and drag on a map or track: changes apply as it moves and undo as one step.
 function colorDrag(e, apply) {
@@ -7471,7 +7473,7 @@ dotPop.addEventListener('change', (e) => {
   if (e.target.matches('[data-calpha-in]')) { const a = parseFloat(e.target.value); if (Number.isFinite(a)) changeRow('row opacity', () => setRow(dot.row, { ...v, a: Math.min(100, Math.max(0, a)) / 100 })); else renderDotPop(); return; }
   if (!e.target.matches('[data-cformat]')) return;
   const rgb = typedColor(e.target);
-  if (rgb) changeRow('row color', () => setRow(dot.row, { rgb, a: v.a ?? 1 }));
+  if (rgb) changeRow('row color', () => setRow(dot.row, { rgb, a: v.a ?? 1 })); else renderDotPop();
 });
 document.addEventListener('pointerdown', (e) => { if (dot && !dotPop.contains(e.target) && !e.target.closest?.('[data-ss-row],[data-ss-fc-theme]')) closeDotPop(); }, true);
 document.addEventListener('keydown', (e) => { if (dot && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeDotPop(); } }, true);
@@ -7563,7 +7565,7 @@ function setSsValue(path, raw) {
   });
 }
 siteStyles.addEventListener('change', (e) => {
-  if (e.target.matches('[data-cformat]')) { const rgb = typedColor(e.target); if (rgb) setPalette({ [pal.swatch]: rgbToHsl(rgb) }, 'palette color'); return; }
+  if (e.target.matches('[data-cformat]')) { const rgb = typedColor(e.target); if (rgb) setPalette({ [pal.swatch]: rgbToHsl(rgb) }, 'palette color'); else renderSsPanel(); return; }
   if (e.target.matches('[data-ss-othickin]')) {
     const n = parseInt(e.target.value, 10);
     if (Number.isFinite(n) && n >= 1) setFormKind('border thickness', { thick: n }); else renderSsPanel();
