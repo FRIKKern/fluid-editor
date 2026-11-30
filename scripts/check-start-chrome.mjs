@@ -3,11 +3,11 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { startChrome, chromeUp } from './lib/chrome.mjs';
+import { startChrome, chromeUp, profileDir } from './lib/chrome.mjs';
 
 // A free port for each run: `npm run check` runs in every lane, and two runs on one port see each other's stand-in as up.
 const port = await new Promise((r) => { const q = createServer().listen(0, '127.0.0.1', () => { const { port: n } = q.address(); q.close(() => r(n)); }); });
-const dir = mkdtempSync(join(tmpdir(), 'start-chrome-')), pidFile = `/tmp/fluid-editor-chrome-${port}/chrome.pid`;
+const dir = mkdtempSync(join(tmpdir(), 'start-chrome-')), pidFile = `${profileDir(port)}/chrome.pid`;
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 const fake = (name, body) => { const f = join(dir, name); writeFileSync(f, body, { mode: 0o755 }); return f; };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -52,6 +52,6 @@ is('and starts Chrome with no code-sign clone', JSON.parse(readFileSync(join(dir
 process.kill(pid);
 
 rmSync(dir, { recursive: true, force: true });
-rmSync(`/tmp/fluid-editor-chrome-${port}`, { recursive: true, force: true });
+rmSync(profileDir(port), { recursive: true, force: true });
 if (bad.length) { console.error(`start-chrome: ${bad.join('; ')}`); process.exit(1); }
 console.log('start-chrome ok: 9 cases');
