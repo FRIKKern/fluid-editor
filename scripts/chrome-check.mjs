@@ -5,7 +5,7 @@
 // Our icons are drawn by us (O2), so the check compares boxes and colors, not pixels.
 // Writes parity/chrome-check.json. Usage: npm run chrome-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, requireSameEngine, mouse, cleanStart } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, requireSameEngine, mouse, cleanStart, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 
@@ -139,6 +139,35 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   // Opened again where it first opened, as the oracle's opened-again read sits from its start read.
   const oa = P2['opened again'].panelBox.box, o0 = P.start.panelBox.box, moved = [r.steps.again[0] - r.start[0], r.steps.again[1] - r.start[1]], omoved = [oa[0] - o0[0], oa[1] - o0[1]];
   total++; const again = r.reopened && near(moved, omoved, 1); if (again) pass++; else console.log(`DIFF panel opened again: shown ${r.reopened}, at ${r.steps.again}, at first ${r.start}; moved ${moved}, oracle ${omoved}`); results.push({ name: 'panel opened again beside the box', same: again });
+}
+// Alt+Shift+E on a selected block shows its section chrome with Edit Section focused; Escape gives the focus back (J14;
+// ours, not read on the oracle: chrome-keys.js). Real key presses; Tab and Shift+Tab go round, Enter opens Edit Section.
+{ const read = () => evalJs(S, `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, a = document.activeElement;
+    return JSON.stringify({ card: !!document.querySelector('#section-chrome:not([hidden]) [data-sc-part="card"]'), focus: a?.dataset?.sc || (a === f ? 'frame:' + (d.activeElement?.dataset?.blockId || d.activeElement?.tagName) : a?.tagName),
+      selected: d.querySelector('.fe-block[data-block-id="a"]')?.dataset.isSelected === 'true', panel: !document.getElementById('section-panel').hidden }); })()`);
+  const focusBlock = `(async () => { const f = document.getElementById('site-frame'); const b = f.contentDocument.querySelector('.fe-block[data-block-id="a"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await new Promise((r) => setTimeout(r, 100)); return 1; })()`;
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const sec = (id, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks });
+    const shape = (id) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center' } } });
+    fe.load({ version: 1, title: 't', sections: [sec('s', [shape('a')]), sec('t', [shape('b')])] }); await sleep(250); fe.select('s', 'a'); await sleep(200); return 1; })()`);
+  evalJs(S, focusBlock);
+  const before = read();
+  browser(S, 'press', 'Alt+Shift+e'); await pause(250); const shown = read();
+  browser(S, 'press', 'Tab'); await pause(80); const tab = read();
+  browser(S, 'press', 'Shift+Tab'); await pause(80); const back = read();
+  browser(S, 'press', 'Escape'); await pause(250); const esc = read();
+  evalJs(S, focusBlock);
+  browser(S, 'press', 'Alt+Shift+e'); await pause(250); browser(S, 'press', 'Enter'); await pause(250); const enter = read();
+  evalJs(S, `(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); fe.select(null); return 1; })()`);
+  const steps = [
+    ['no card before', !before.card && before.selected],
+    ['Alt+Shift+E shows the card, Edit Section focused', shown.card && shown.focus === 'edit' && shown.selected],
+    ['Tab goes on in the chrome', tab.card && !!tab.focus && tab.focus !== 'edit' && !/^(frame|BODY)/.test(tab.focus)],
+    ['Shift+Tab comes back to Edit Section', back.focus === 'edit'],
+    ['Escape trims the chrome and gives the focus back to the block', !esc.card && esc.focus === 'frame:a' && esc.selected],
+    ['Enter opens Edit Section', enter.panel],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF section chrome keys: ${name}: ${JSON.stringify({ before, shown, tab, back, esc, enter })}`); results.push({ name: `section chrome keys: ${name}`, same: !!ok }); }
 }
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
