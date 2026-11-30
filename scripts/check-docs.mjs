@@ -85,7 +85,7 @@ else if (Number(guards[1]) !== chain.length) errors.push(`README.md: says ${guar
 // there is a warning, not a red main. Pull requests and local runs still fail.
 const pushToMain = process.env.GITHUB_EVENT_NAME === 'push' && process.env.GITHUB_REF === 'refs/heads/main';
 const before = ['docs/images/parity.svg', 'docs/PARITY.md'].map((f) => (fs.existsSync(path.join(root, f)) ? fs.readFileSync(path.join(root, f), 'utf8') : ''));
-execFileSync('node', ['scripts/generate-parity.mjs'], { cwd: root, stdio: 'ignore' });
+execFileSync(process.execPath, ['scripts/generate-parity.mjs'], { cwd: root, stdio: 'ignore' });
 ['docs/images/parity.svg', 'docs/PARITY.md'].forEach((f, i) => {
   if (fs.readFileSync(path.join(root, f), 'utf8') === before[i]) return;
   if (pushToMain) console.warn(`::warning::${f}: out of date with parity/items.json; housekeeping refreshes it`);
