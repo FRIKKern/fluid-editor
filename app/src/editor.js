@@ -1879,8 +1879,9 @@ function onKey(e) {
     commit(before, 'Hid on desktop with Cmd+Shift+H');
     return;
   }
-  // Cmd+C and Cmd+V copy and paste blocks (the oracle's right-click menu shows the shortcuts).
-  if (mod && !e.shiftKey && !e.altKey && !gesture && (e.code === 'KeyC' || e.code === 'KeyV') && !e.target.closest?.('input, textarea, select, [contenteditable="true"]')) {
+  // Cmd+C and Cmd+V copy and paste blocks (the oracle's right-click menu shows the shortcuts). Not in Preview: the
+  // pointer may still be over a section there, and a paste would add a block to the previewed page.
+  if (mod && !e.shiftKey && !e.altKey && !gesture && !document.body.classList.contains('is-preview') && (e.code === 'KeyC' || e.code === 'KeyV') && !e.target.closest?.('input, textarea, select, [contenteditable="true"]')) {
     if (e.code === 'KeyC' && sel) { e.preventDefault(); copyBlocks(); return; }
     const to = sel?.sid || hoverSid;
     if (e.code === 'KeyV' && blockClip && to) {
@@ -6484,7 +6485,9 @@ function onSectionChange(e) {
   const act = input.dataset.act;
   if (act === 'artRange' || act === 'artCheck') {
     if (!s.bgArt) return;
-    s.bgArt = { ...s.bgArt, set: { ...s.bgArt.set, [input.dataset.k]: act === 'artCheck' ? input.checked : clampArt(input) } };
+    const v = act === 'artCheck' ? input.checked : clampArt(input);
+    if (v === null) { renderPanel(); if (editSid) renderSectionPanel(); return; } // a typed non-number: the stored value comes back, no step
+    s.bgArt = { ...s.bgArt, set: { ...s.bgArt.set, [input.dataset.k]: v } };
     if (JSON.stringify(model) === before) return;
     commit(before, `Art ${input.getAttribute('aria-label')} changed`);
     renderPanel(); if (editSid) renderSectionPanel();
@@ -7280,6 +7283,8 @@ function renderDotPop() {
 function openDotPop(i, rowEl, form = null) {
   const r = rowEl.getBoundingClientRect();
   dot = { row: i, form, custom: false, format: 'RGB', list: false, center: r.top + r.height / 2 };
+  // The popup is named for the row that opened it, so a screen reader does not announce an unnamed dialog.
+  dotPop.setAttribute('aria-label', `${rowEl.getAttribute('aria-label') || 'Row'} color`);
   renderDotPop();
 }
 function changeRow(label, change) {
@@ -7526,6 +7531,7 @@ function openStylePopover(kind) {
   renderStylePopover();
   const card = siteStyles.querySelector(`[data-ss-pop="${kind}"]`);
   card.setAttribute('aria-expanded', 'true');
+  stylePop.setAttribute('aria-label', `${kind} style pack`);
   const p = stylePopoverPosition(kind, card.getBoundingClientRect().top, frame.getBoundingClientRect().right, innerHeight);
   stylePop.style.left = `${p.left}px`; stylePop.style.top = `${p.top}px`; stylePop.style.height = `${p.height}px`;
   stylePop.hidden = false;
@@ -7671,7 +7677,8 @@ pinPop.addEventListener('focusout', (e) => { if (e.target.matches('[data-pin-off
 pinPop.addEventListener('keydown', (e) => {
   if (!e.metaKey && !e.ctrlKey) e.stopPropagation();
   if (e.key === 'Enter' && e.target.matches('[data-pin-offset]')) applyPinField(e.target, false);
-  if (e.key === 'Escape') pinPop.hidden = true;
+  // Escape hands the focus back to the toolbar's Pin button, not to the body.
+  if (e.key === 'Escape') { pinPop.hidden = true; document.querySelector('#block-toolbar [data-tb="pin"]')?.focus(); }
 });
 
 
@@ -8235,8 +8242,9 @@ function boot() {
   frame.contentDocument.addEventListener('keyup', (e) => { if (!editing?.caretGone) return; win.getSelection().removeAllRanges(); if (!e.metaKey && !e.ctrlKey) editing.caretGone = false; });
   frame.contentWindow.addEventListener('scroll', () => { letGoOutOfView(); placeToolbar(); placeChrome(); placeLayouts(); placeBlockPanel(); placePhoneLines(); placeThemeChips(); if (editing) renderTextBar(); }, { passive: true });
   // The canvas changes width when the layout switches; place the overlays again once it has.
-  // Watch the canvas page itself: it reflows after the canvas element changes width.
-  new frame.contentWindow.ResizeObserver(() => { placeToolbar(); placeChrome(); placeLayouts(); placeBlockPanel(); placePhoneLines(); placeThemeChips(); if (editing) renderTextBar(); }).observe(frame.contentDocument.body);
+  // Watch the canvas page itself: it reflows after the canvas element changes width. Not View Layouts: a pick reflows the
+  // page too, and pickMovesLayouts has placed the panel for it already; the window's resize below places it.
+  new frame.contentWindow.ResizeObserver(() => { placeToolbar(); placeChrome(); placeBlockPanel(); placePhoneLines(); placeThemeChips(); if (editing) renderTextBar(); }).observe(frame.contentDocument.body);
   window.addEventListener('resize', () => { placeToolbar(); placeChrome(); placeLayouts(); placeBlockPanel(); if (editing) renderTextBar(); });
   frame.contentDocument.addEventListener('pointermove', onHover);
   frame.contentDocument.addEventListener('pointerover', onHoverSection);

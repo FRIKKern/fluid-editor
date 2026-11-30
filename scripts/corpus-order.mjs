@@ -45,6 +45,10 @@ const out = [], count = Object.fromEntries(Object.keys(TESTS).map((k) => [k, 0])
 let both = { sections: 0, counts: Object.fromEntries(Object.keys(TESTS).map((k) => [k, 0])) };
 for (const fx of index) {
   const s = parseSectionCss(readFileSync(new URL(fx.file, root), 'utf8'));
+  if (!s) {
+    console.error(`corpus-order: ${fx.file}: parse failed`);
+    process.exit(1);
+  }
   const bs = s.blocks.filter((b) => b.layout.mobile && b.layout.desktop);
   if (bs.length < 2) continue;
   withTwo++;

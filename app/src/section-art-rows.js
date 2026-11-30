@@ -86,7 +86,8 @@ export function artShuffled(name, set, rnd = Math.random) {
   }
   return next;
 }
+// A typed non-number gives null: the field takes the stored value back, as the block panel fields do.
 export const clampArt = (input) => {
-  const min = Number(input.min || input.dataset.min), max = Number(input.max || input.dataset.max);
-  return Math.min(max, Math.max(min, parseFloat(input.value) || 0));
+  const min = Number(input.min || input.dataset.min), max = Number(input.max || input.dataset.max), v = parseFloat(input.value);
+  return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : null;
 };

@@ -70,7 +70,7 @@ bindPhonePrefix(document); // a phone field's +code follows its country
 const phone = matchMedia('(max-width: 767px)');
 const rowsOf = (id) => { for (const sec of model.sections || []) { const b = (sec.blocks || []).find((x) => x.id === id); if (b) return b.animations && b.animations.map((a) => rowOn(a, phone.matches ? 'mobile' : 'desktop')); } return null; };
 bindTriggers(document, rowsOf, () => true);
-startPageMotion(document, rowsOf);
+startPageMotion(document, rowsOf, { calm: true }); // honours prefers-reduced-motion
 document.documentElement.dataset.rendered = 'true';
 </script>
 </body>

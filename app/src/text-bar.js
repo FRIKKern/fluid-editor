@@ -53,7 +53,7 @@ export function messageBarHtml(style, open, on = {}, linkOff = false) {
     `<button type="button" class="tx-style" style="width:${STYLE_WIDTHS[style] || 121}px" data-fmt="style-menu" aria-label="Text Style" aria-expanded="${open === 'style'}">${styleLabel}${svg(I.chevron)}</button>`,
     sep,
     mark('bold', 'Bold'), mark('italic', 'Italic'), mark('underline', 'Underline'),
-    `<button type="button" class="tx-btn${on.link ? ' is-on' : ''}${linkOff ? ' is-faded' : ''}" data-fmt="link" aria-label="Link" title="Link">${svg(I.link)}</button>`,
+    `<button type="button" class="tx-btn${on.link ? ' is-on' : ''}${linkOff ? ' is-faded' : ''}" data-fmt="link" aria-label="Link" title="Link"${linkOff ? ' aria-disabled="true"' : ''}>${svg(I.link)}</button>`,
     sep,
     btn('clear', 'Clear Formatting'),
   ].join('');

@@ -2,6 +2,7 @@
 // and raw HTML treated as untrusted. Runs in npm run check.
 import { readFileSync } from 'node:fs';
 import { markdownHtml } from '../app/src/markdown.js';
+import { mdLinkIn } from '../app/src/markdown-edit.js';
 
 const F = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T10MD.json', import.meta.url)));
 let bad = 0, n = 0;
@@ -47,6 +48,19 @@ for (const name of ['bold empty', 'bullet empty', 'rule alone', 'rule between'])
   const got = markdownHtml('````\n```\n\n[x]: y\n````'), want = '<pre><code>```\n\n[x]: y\n</code></pre>';
   n++;
   if (got !== want) { bad++; console.error(`Markdown long fence:\n  ours   ${JSON.stringify(got)}\n  want   ${JSON.stringify(want)}`); }
+}
+// The Link button reads fences and definitions as the page does: a fence holds no link, a definition under text is text,
+// so a reference under it has no address, the first definition of a label wins, and a <url> definition's address drops the <>.
+for (const [name, v, at, want] of [
+  ['link in long fence', '````\n```\n[a](b)\n````', 12, 'no link'],
+  ['link in indented fence', '  ```\n[a](b)\n  ```', 8, 'no link'],
+  ['definition under text', 'p\n[a]: x\n\n[a]', 13, null],
+  ['first definition wins', '[a]\n\n[a]: x\n[a]: y', 1, 'x'],
+  ['definition in <>', '[a]\n\n[a]: <u>', 1, 'u'],
+]) {
+  const l = mdLinkIn(v, at, at), got = l ? l.href : 'no link';
+  n++;
+  if (got !== want) { bad++; console.error(`Link button ${name}:\n  ours   ${JSON.stringify(got)}\n  want   ${JSON.stringify(want)}`); }
 }
 // Nothing here may reach a page as live markup: not one of these is read on the oracle.
 const UNSAFE = [
