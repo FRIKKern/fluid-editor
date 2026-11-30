@@ -10,6 +10,7 @@ import { effectData, IMAGE_EFFECT_SCRIPT } from './image-effects.js';
 import { ASPECTS, galleryOf, chartOf, CHART_PALETTES } from './dialogs.js';
 import { tileOf, tileHtml } from './standin-tiles.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
+import { LIGHTBOX_SCRIPT } from './lightbox.js';
 
 export const COLS = { mobile: 8, desktop: 24 };
 // Column lines: 1 is the left edge of the left gutter track,
@@ -1069,6 +1070,7 @@ ${renderFooter(model)}
 ${MENU_SCRIPT}
 ${ACCORDION_SCRIPT}
 ${VIDEO_SCRIPT}
+${LIGHTBOX_SCRIPT}
 ${SHAPE_SCRIPT}
 ${MARQUEE_SCRIPT}
 (() => { ${IMAGE_EFFECT_SCRIPT} })();</script>
