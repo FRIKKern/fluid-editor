@@ -994,6 +994,42 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   browser(S, 'press', 'Escape'); await pause(400);
   evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
+// A Text block panel's Corner row (CAP-T12CORNERKEYS.json, K1 and K2; task-23bc64074e491b32). With Solid picked, from the
+// Thickness choice (S) Tab goes to the Corner field, then to the Uniform/Individual choice (one stop: the picked one has tabindex 0),
+// then Padding's picked choice (M), then the Blend Mode toggle; Shift+Tab goes back the same way. On the choice ArrowRight and
+// ArrowLeft pick Individual or Uniform with the focus, ArrowDown and ArrowUp do nothing; Tab from Individual goes to the Top left
+// field. A new Text, a real press on Edit, Solid by a press in the panel, the focus put on the Thickness choice, then real keys.
+// Per step where the focus is, and on the choice the picked, focused and tabindex 0 ones; the four fields show with Individual
+// (the oracle's fade out over 800 ms after ArrowLeft, so their count is not compared step by step); the top-left grid lines stay.
+{
+  const CK = Object.values(JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12CORNERKEYS.json', import.meta.url))).runs);
+  const now = () => evalJs(S, `(() => { const a = document.activeElement, p = document.getElementById('block-panel'), r = [...p.querySelectorAll('[role=radio][data-stack^="corners:"]')]; const b = fe.model.sections[1].blocks.at(-1); const where = !a ? null : a.matches('[data-blend-toggle]') ? 'blend' : a.matches('[data-dset="strokeSize"]') ? 'Thickness ' + (a.dataset.v === 'custom' ? 'custom' : a.dataset.v) : a.matches('[data-stack-field="corner"]') ? 'Corner field' : a.matches('[data-dset="pad"]') ? 'Padding ' + a.dataset.v : a.matches('[data-stack^="corners:"]') ? (a.dataset.stack === 'corners:1' ? 'Individual' : 'Uniform') : (a.getAttribute('aria-label') || (a.textContent || '').trim()).slice(0, 40); return JSON.stringify({ panel: !p.hidden && p.contains(a), corner: r.map((x) => [x.dataset.stack === 'corners:1' ? 'Individual' : 'Uniform', x.getAttribute('aria-checked'), x.getAttribute('tabindex') ?? '0', x === a]), four: p.querySelectorAll('.st-corners input').length, where, area: b?.layout.desktop.area.join('/') ?? null }); })()`);
+  const c = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); document.getElementById('site-frame').contentDocument.querySelectorAll('.page-section')[1].scrollIntoView(); await sleep(300); fe.select(s.id, b.id); await sleep(300); const r = document.querySelector('#block-toolbar [data-tb="edit"]').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+  mouse(S, 'move', c[0], c[1]); await pause(250); mouse(S, 'down', c[0], c[1], { buttons: 1 }); await pause(40); mouse(S, 'up', c[0], c[1]); await pause(1000);
+  evalJs(S, `(async () => { const p = document.getElementById('block-panel'); p.querySelector('[data-dset="stroke"][data-v="solid"]').click(); await new Promise((r) => setTimeout(r, 400)); p.querySelector('[data-dset="strokeSize"][aria-checked="true"]').focus(); return 'true'; })()`);
+  await pause(300);
+  const press = async (k) => { browser(S, 'press', k); await pause(800); return now(); };
+  const lab = (r) => (r[0].startsWith('Uniform') ? 'Uniform' : r[0].startsWith('Individual') ? 'Individual' : `?${r[0]}`);
+  const where = (q) => { const f = q.focus; if (q.onBlend) return 'blend'; if (f[9] === 'Thickness') return `Thickness ${f[12] || 'custom'}`; if (f[0] === 'INPUT' && f[8] === 'text') return f[3] || (f[12] === 'Corner' ? 'Corner field' : '?'); if (/corner radii/.test(f[3] || '')) return lab([f[3]]); if (/block background padding/.test(f[3] || '')) return `Padding ${f[2]}`; return `?${f[3] || f[2]}`; };
+  const t0 = now(), tour = [];
+  const tn = CK[0].steps.filter(([n]) => n.startsWith('Tab on')).length, sn = CK[0].steps.filter(([n]) => n.startsWith('Shift+Tab back')).length;
+  for (let i = 1; i <= tn; i++) { const q = await press('Tab'); tour.push([`Tab on ${i}`, q.where, q.corner.map((x) => x[2]).join(), q.panel]); }
+  for (let i = 1; i <= sn; i++) { const q = await press('Shift+Tab'); tour.push([`Shift+Tab back ${i}`, q.where, q.corner.map((x) => x[2]).join(), q.panel]); }
+  const wantTour = CK.map((run) => run.steps.filter(([n]) => n.startsWith('Tab on') || n.startsWith('Shift+Tab back')).map(([n, q]) => [n, where(q), q.corner.map((x) => x[2]).join(), q.focus[7]]));
+  add('Corner Text: Tab goes to the Corner field, then the choice (one stop), then Padding; Shift+Tab back', t0.where === 'Thickness S' && wantTour.length >= 2 && wantTour.every((w) => JSON.stringify(w) === JSON.stringify(tour)), JSON.stringify([t0.where, tour, wantTour]));
+  // From the Thickness choice two Tabs to the Corner choice, then the oracle's keys (K2's list; K1's is its first six).
+  await press('Tab'); const u = await press('Tab');
+  const corner = (area) => (area || '').split('/').slice(0, 2).join('/');
+  const gcorner = (q) => JSON.stringify(q.blocks.map((b) => b[0].split('|').map((g) => corner(g.replace('grid-area:', '').trim()))));
+  const after = (run) => { const i = run.steps.findLastIndex(([n]) => n.startsWith('Tab to corner')); const c0 = gcorner(run.steps[i][1]); return run.steps.slice(i + 1).map(([n, q]) => [n, q.corner.filter((x) => x[1] === 'true').map(lab), q.corner.filter((x) => x[3]).map(lab), q.corner.filter((x) => x[2] === '0').map(lab), q.corner.some((x) => x[3]) ? null : where(q), q.focus[7], gcorner(q) === c0]); };
+  const want = CK.map(after), keys = want.reduce((a, w) => (w.length > a.length ? w : a), []).map((x) => x[0]);
+  const fourOk = CK.every((run) => run.steps.every(([, q]) => !q.corner.some((x) => x[0].startsWith('Individual') && x[1] === 'true') || q.fields.filter((f) => f[0]).length === 4));
+  const seq = []; let fours = true;
+  for (const k of keys) { const q = await press(k); const picked = q.corner.filter((x) => x[1] === 'true').map((x) => x[0]); fours &&= q.four === (picked[0] === 'Individual' ? 4 : 0); seq.push([k, picked, q.corner.filter((x) => x[3]).map((x) => x[0]), q.corner.filter((x) => x[2] === '0').map((x) => x[0]), q.corner.some((x) => x[3]) ? null : q.where, q.panel, corner(q.area) === corner(t0.area)]); }
+  add('Corner Text: ArrowLeft and ArrowRight pick Uniform or Individual, Up and Down do nothing, Tab leaves', u.where === 'Uniform' && want.length >= 2 && keys.length >= 12 && fourOk && fours && want.every((w) => JSON.stringify(w) === JSON.stringify(seq.slice(0, w.length))), JSON.stringify([u.where, fourOk, fours, seq, want]));
+  browser(S, 'press', 'Escape'); await pause(400);
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nBlock design: ${pass}/${total}`);
 process.exit(pass === total ? 0 : 1);

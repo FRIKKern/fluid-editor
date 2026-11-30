@@ -18,14 +18,18 @@
 export const STROKE = '[role=radio][data-dset="stroke"]';
 export const THICKNESS = '[data-rove="thickness"] > [role=radio]';
 export const PADDING = '[data-rove="pad"] > [role=radio]';
+// Corner's Uniform and Individual choice the same way as Padding's (CAP-T12CORNERKEYS.json, K1 and K2): ArrowLeft and ArrowRight
+// move and pick, ArrowDown and ArrowUp do nothing. Not read: an arrow past either end (ours goes round, as Padding's does on the
+// oracle), undo steps, a modifier, other block kinds (every panel that draws stackCornerRow gets this: Text, Video, the Stack).
+export const CORNER = '[data-rove="corner"] > [role=radio]';
 export function strokeArrows(panel) {
   panel.addEventListener('keydown', (e) => {
-    const sel = [STROKE, THICKNESS, PADDING].find((s) => e.target.closest?.(s));
+    const sel = [STROKE, THICKNESS, PADDING, CORNER].find((s) => e.target.closest?.(s));
     const t = sel && e.target.closest(sel);
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!t || !step || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
     e.preventDefault(); e.stopPropagation();
-    if (sel === PADDING && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) return;
+    if ((sel === PADDING || sel === CORNER) && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) return;
     const group = [...t.parentElement.querySelectorAll(sel)];
     const to = group[(group.indexOf(t) + step + group.length) % group.length];
     const k = [...panel.querySelectorAll(sel)].indexOf(to);
