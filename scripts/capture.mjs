@@ -6,13 +6,20 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 
 const args = process.argv.slice(2);
-const opt = (name, def) => {
+// A missing or bad value would be NaN: no wait between requests, or no pages. Refuse it.
+const opt = (name, def, ok, want) => {
   const i = args.indexOf(`--${name}`);
-  return i >= 0 ? Number(args[i + 1]) : def;
+  if (i < 0) return def;
+  const n = Number(args[i + 1]);
+  if (args[i + 1] === undefined || args[i + 1].trim() === '' || !ok(n)) {
+    console.error(`--${name} needs ${want}, got ${args[i + 1] === undefined ? 'nothing' : JSON.stringify(args[i + 1])}`);
+    process.exit(2);
+  }
+  return n;
 };
 const sitesFile = args.find((a) => !a.startsWith('--') && !/^\d+$/.test(a)) || 'fixtures/sites.txt';
-const PAGES = opt('pages', 3);
-const DELAY = opt('delay', 1000);
+const PAGES = opt('pages', 3, (n) => Number.isInteger(n) && n > 0, 'a whole number above 0');
+const DELAY = opt('delay', 1000, (n) => Number.isFinite(n) && n >= 1000, 'a number of milliseconds, 1000 or more');
 const AGENT = 'fluid-editor-capture/0.1';
 const raw = new URL('../fixtures/raw/', import.meta.url);
 mkdirSync(raw, { recursive: true });
