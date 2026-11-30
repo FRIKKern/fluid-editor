@@ -86,6 +86,8 @@
 // XD, XE and XF (CAP-T12TWINEDGE.json, R2; R1 read alike): the first Text block a twin on the top row ending at the old foot
 // (XD 1/2/9/10), or ending there from lower down (XE 5/2/9/10), or a twin ending above it (XF 1/2/7/10), the second on its
 // end (9/2/11/10; XF 7/2/9/10): 90 leaves both, as the foot's fall would take the second into the first.
+// XG (CAP-T12HANDGAP.json, R2; R1 read alike): a one-row block that stays at 5/2/6/10 and a follower at 6/2/8/10: 90 takes
+// the follower up by the foot's 4, to 2/2/4/10, wholly over that block with row 4 between; the section 13 rows to 10.
 // Y plans (CAP-T12PHONESHARE.json, R2; R1 read alike), in the phone view, built there: two Text blocks under the Scrolling
 // block, the first one row up (Y1, Y3, Y4: 2/2/4/10) or on the top row made 1/2/3/6 with the second at 5/6/7/10 (Y2). When
 // the fall takes the first onto the foot, the second goes up by its move, not by the foot's: Y1 and Y2 150 then 0, Y3 90,
@@ -104,6 +106,7 @@ const HANDLOW = runs('CAP-T12HANDLOW');
 const SPREAD = runs('CAP-T12HANDSPREAD');
 const EDGE = runs('CAP-T12HANDEDGE');
 const TWINEDGE = runs('CAP-T12TWINEDGE');
+const GAP = runs('CAP-T12HANDGAP');
 const FOOT = runs('CAP-T12HANDFOOT');
 // CAP-T12HANDUNDO's R2, with R3's Bb and Bd under R2's names.
 const UNDO = (() => { const r = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12HANDUNDO.json', import.meta.url))).runs; return { reads: { ...r.R2.reads, ...Object.fromEntries(Object.entries(r.R3.reads).filter(([k]) => /^R3 B[bd] /.test(k)).map(([k, v]) => [k.replace(/^R3 /, 'R2 '), v])) } }; })();
@@ -203,6 +206,8 @@ const PLANS = {
   XD: { pre: 'open>180>go>place 0 1/2/9/26>place 1 1/2/9/10>place 2 9/2/11/10>', wave: 180, steps: [90], z: 1, src: TWINEDGE, win: 1100 },
   XE: { pre: 'open>180>go>place 0 1/2/9/26>place 1 5/2/9/10>place 2 9/2/11/10>', wave: 180, steps: [90], z: 1, src: TWINEDGE, win: 1100 },
   XF: { pre: 'open>180>go>place 0 1/2/9/26>place 1 1/2/7/10>place 2 7/2/9/10>', wave: 180, steps: [90], z: 1, src: TWINEDGE, win: 1100 },
+  // XG (CAP-T12HANDGAP.json): the foot's fall takes the follower wholly over a block that stays, with a row between.
+  XG: { pre: 'open>180>go>place 0 1/2/9/26>place 1 5/2/6/10>place 2 6/2/8/10>', wave: 180, steps: [90], z: 1, src: GAP, win: 1100 },
   // Y plans, in the phone view (CAP-T12PHONESHARE.json, R2; R1 read alike): the blocks under one that lands on the foot go up
   // by its move, as on the desktop.
   Y1: { pre: 'mobile>arr ArrowUp>', wave: 0, steps: [150, 0], z: 2, src: SHARE, phone: true },
