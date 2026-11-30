@@ -4546,9 +4546,10 @@ function scrollRows(b, a, need, live, stay = false, s = S(sel.sid)) {
     // On a desktop fall they go up no further than the end of a block that stays above one of them in its columns, landing
     // just under it: at 1100, the Scrolling block made 1/2/9/26 by hand, a Text block at 5/2/7/10 (on the new foot) and one
     // at 10/2/12/10, 90 takes the foot to 1/2/5/26, leaves the first and takes the second up by 3 to 7/2/9/10, not by the
-    // foot's 4, the section from 13 rows to 10 (CAP-T12HANDLOW.json WQ, R1 and R2 alike). Not read: a block that stays in
-    // other columns, or one on the top row, a drag's, a Cmd+Z's or a Text Size fall with such a block (all take the same
-    // rule).
+    // foot's 4, the section from 13 rows to 10 (CAP-T12HANDLOW.json WQ, R1 and R2 alike). The move is one for all of them:
+    // a third Text block at 10/14/12/22, in other columns, goes up by the same 3, to 7/14/9/22, not by the foot's 4
+    // (CAP-T12HANDSPREAD.json XA, R1 and R2 alike). Not read: a block that stays in other columns, or one on the top row,
+    // a drag's, a Cmd+Z's or a Text Size fall with such a block (all take the same rule).
     if (stay) for (const o of below) {
       const q = o.layout[bp].area;
       for (const x of blocks) { const r = x.layout[bp].area; if (!below.includes(x) && r[2] <= q[0] && r[1] < q[3] && r[3] > q[1]) up = Math.max(up, r[2] - q[0]); }
@@ -7277,6 +7278,8 @@ function renderDotPop() {
 function openDotPop(i, rowEl, form = null) {
   const r = rowEl.getBoundingClientRect();
   dot = { row: i, form, custom: false, format: 'RGB', list: false, center: r.top + r.height / 2 };
+  // The popup is named for the row that opened it, so a screen reader does not announce an unnamed dialog.
+  dotPop.setAttribute('aria-label', `${rowEl.getAttribute('aria-label') || 'Row'} color`);
   renderDotPop();
 }
 function changeRow(label, change) {
@@ -7523,6 +7526,7 @@ function openStylePopover(kind) {
   renderStylePopover();
   const card = siteStyles.querySelector(`[data-ss-pop="${kind}"]`);
   card.setAttribute('aria-expanded', 'true');
+  stylePop.setAttribute('aria-label', `${kind} style pack`);
   const p = stylePopoverPosition(kind, card.getBoundingClientRect().top, frame.getBoundingClientRect().right, innerHeight);
   stylePop.style.left = `${p.left}px`; stylePop.style.top = `${p.top}px`; stylePop.style.height = `${p.height}px`;
   stylePop.hidden = false;
