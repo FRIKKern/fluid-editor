@@ -4,7 +4,7 @@
 // refusal: greyed, REFUSE, UNREAD's no rows, a field that reaches out, a tab whose note reaches further. No menu is closed by
 // a press: the next load ends whatever is open, and the run ends on a load of the pages list.
 //   ORACLE_SURFACE=cdp:<port> node scripts/oracle-sample.mjs [--page 'Gestures Probe'] [--round2]
-// --round2 / --round3: the picks whose roundN.ours is pushed, each read at about 1.1 s and at 3 s, into roundN.oracle.
+// --round2 / --round3: the picks whose roundN.ours is pushed, each read at about 1.1 s and at 3 s, into roundN.oracle. One round per run.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, pause, goto } from './lib/cmux.mjs';
 import { pressOnTop } from './oracle/press.mjs';
@@ -13,6 +13,7 @@ import { tabsJs } from './lib/panel-rows.mjs';
 import { hasName, noRows, onNoList, reachesOut, WIDE_NOTE } from './lib/press-names.mjs';
 import { controlsJs, lookJs, lookDiff, change, findAt, findValue, readTwice, REFUSE } from './lib/sample-look.mjs';
 
+if (process.argv.includes('--round2') && process.argv.includes('--round3')) { console.error('oracle-sample: name one round, --round2 or --round3'); process.exit(2); }
 const S = process.env.ORACLE_SURFACE;
 if (!S?.startsWith('cdp:')) { console.error('oracle-sample: set ORACLE_SURFACE=cdp:<port>'); process.exit(2); }
 const args = process.argv.slice(2), i0 = args.indexOf('--page'), PAGE = i0 < 0 ? 'Gestures Probe' : args[i0 + 1];

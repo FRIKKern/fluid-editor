@@ -18,6 +18,12 @@ const url = arg('url', `${BASE}/index.html?replay`);
 const only = args.filter((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--'));
 const dir = new URL('../traces/', import.meta.url);
 const traces = readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8'))).filter((t) => !only.length || only.includes(t.id));
+// A misspelt id would be dropped silently and the run would pass on the rest, so every given id must name a trace.
+const unknown = only.filter((id) => !traces.some((t) => t.id === id));
+if (unknown.length) {
+  console.error(`replay: no trace in traces/ for ${unknown.join(', ')}`);
+  process.exit(1);
+}
 
 const READ = (sid) => `(() => {
   const all = fe.model.sections, s = all.find((x) => x.id === '${sid}');

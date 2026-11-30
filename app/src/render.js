@@ -11,14 +11,10 @@ import { ASPECTS, galleryOf, chartOf, CHART_PALETTES } from './dialogs.js';
 import { tileOf, tileHtml } from './standin-tiles.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
 
-export const BPS = ['mobile', 'desktop'];
 export const COLS = { mobile: 8, desktop: 24 };
 // Column lines: 1 is the left edge of the left gutter track,
 // COLS + 3 is the right edge of the right gutter track.
 export const LAST_LINE = { mobile: COLS.mobile + 3, desktop: COLS.desktop + 3 };
-export const BREAKPOINT = 768;
-export const ROW_SCALE = 0.0215;
-export const MOBILE_ROW_MIN = 24;
 
 const f1 = (n) => Number(n).toFixed(1);
 const areaText = (a) => a.join('/');
@@ -922,8 +918,17 @@ export const HEADER_SCRIPT = `(() => {
   document.fonts && document.fonts.ready.then(fit);
 })();`;
 
-// On a published page a title opens and closes its item, one at a time unless the block allows
-// more. This behaviour is inferred from the block's labels, not measured on a published page.
+// On a published page the collapsed header's button shows and hides the menu (CAP-COVERAGE.json names it
+// 'Open Menu' and 'Close Menu'). The editor frame does not run this.
+export const MENU_SCRIPT = `(() => {
+  const header = document.getElementById('header'), b = header && header.querySelector('.header-burger');
+  if (!b) return;
+  const set = (open) => { header.classList.toggle('is-menu-open', open); b.setAttribute('aria-expanded', String(open)); b.setAttribute('aria-label', open ? 'Close Menu' : 'Open Menu'); };
+  set(false);
+  b.addEventListener('click', () => set(!header.classList.contains('is-menu-open')));
+  addEventListener('resize', () => { if (!header.classList.contains('is-collapsed')) set(false); });
+})();`;
+
 // The player's own buttons, on a published page and in preview. In edit mode a click there selects, and
 // `live` says no. The published page gets this function's own text.
 export function bindVideoPlayer(document, live = () => true) {
@@ -992,6 +997,8 @@ export function watchShapeRects(doc, path) {
 }
 export const SHAPE_SCRIPT = `(${watchShapeRects})(document, ${rectPath});`;
 
+// On a published page a title opens and closes its item, one at a time unless the block allows
+// more. This behaviour is inferred from the block's labels, not measured on a published page.
 export const ACCORDION_SCRIPT = `document.addEventListener('click', (e) => {
   const b = e.target.closest('.accordion-item__click-target');
   if (!b) return;
@@ -1034,6 +1041,7 @@ ${renderPage(model)}
 </main>
 ${renderFooter(model)}
 <script>${HEADER_SCRIPT}
+${MENU_SCRIPT}
 ${ACCORDION_SCRIPT}
 ${VIDEO_SCRIPT}
 ${SHAPE_SCRIPT}

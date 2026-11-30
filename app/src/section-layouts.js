@@ -375,7 +375,7 @@ function tile(mix, n, on, look) {
         parts.push(`<span class="lo-t lo-scroll" style="${box};color:${ink};font-size:${(marqueePx(L.scroll.size) * SCALE).toFixed(1)}px;line-height:${(((r1 - r0) * 41.09 - 11) * SCALE).toFixed(1)}px;white-space:nowrap;overflow:hidden">${t.repeat(3)}</span>`);
         return;
       }
-      if (r === 'h' || r === 'p') parts.push(`<span class="lo-t lo-${L.tag && r === 'h' ? L.tag : r}" style="${box};color:${ink}${centred(L.places[r + k][0]) ? ';text-align:center' : ''}">${words(b).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>`);
+      if (r === 'h' || r === 'p') parts.push(`<span class="lo-t lo-${L.tag && r === 'h' ? L.tag : r}" style="${box};color:${ink}${centred(L.places[r + k][0]) ? ';text-align:center' : ''}">${marqueeWords(words(b)).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>`);
     });
   }
   // A layout with a divider of its own: the tile's bottom is that divider's edge, its line too (CAP-U10TILES.json, the

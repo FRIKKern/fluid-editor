@@ -687,6 +687,31 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   }
   evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
+// Arrow keys with the focus on a block's panel itself (CAP-T12PANELARROWS.json, R1 and R2 in opposite key orders;
+// task-aaa5adbbcf893e9e): per kind (Text, Shape, the two read) a new block on a new section as one undo step, a real press on its
+// toolbar's Edit, then ArrowUp, ArrowDown, ArrowLeft and ArrowRight, 1.2 s apart. Each row: the focus still on the panel, every
+// scroller in it where it was, no undo step, the page frame not scrolled and the block's area kept, as the oracle's read 1.2 s
+// after that key in both sessions held its own 'opened 1.2s' read. Our new Text block lands at 18/2/20/10 and our Shape at
+// 1/2/7/8, so the Shape's ArrowUp row would pass even if the key moved blocks (the grid's top stops it).
+{
+  const PA = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12PANELARROWS.json', import.meta.url))).runs, KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+  const now = () => evalJs(S, `(() => { const p = document.getElementById('block-panel'), scr = [p, ...p.querySelectorAll('*')].filter((x) => x.scrollHeight > x.clientHeight + 1 && ['auto', 'scroll', 'overlay'].includes(getComputedStyle(x).overflowY)); return JSON.stringify({ focus: document.activeElement === p && !p.hidden, scr: scr.map((x) => Math.round(x.scrollTop)).join('/'), over: scr.length > 0, undo: [!document.getElementById('undo').disabled, !document.getElementById('redo').disabled].join('/'), steps: fe.undoDepth, sy: Math.round(document.getElementById('site-frame').contentWindow.scrollY), areas: fe.model.sections[1].blocks.map((b) => b.layout.desktop.area.join('/')).join(' ') }); })()`);
+  const still = (r, kind, k) => { const v = Object.entries(PA[r]?.kinds ?? {}).find(([n]) => n.startsWith(`${r} ${kind} keys `))?.[1]; if (!v) return false; const o = Object.fromEntries(v.states), b = o['opened 1.2s'], i = v.states.findIndex(([n]) => n.startsWith(`${k} `) && !n.endsWith(' soon')); const a = i < 0 ? null : v.states[i][1]; return !!a && !!b && a.focus?.[3] === 'Block Editor Form' && a.dialog?.[4] === true && ['scr', 'tab', 'undo', 'sy', 'blocks'].every((x) => JSON.stringify(a[x]) === JSON.stringify(b[x])); };
+  for (const kind of ['Text', 'Shape']) {
+    const c = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, ${JSON.stringify(kind)}, true); await sleep(400); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); document.getElementById('site-frame').contentDocument.querySelectorAll('.page-section')[1].scrollIntoView(); await sleep(300); fe.select(s.id, b.id); await sleep(300); const r = document.querySelector('#block-toolbar [data-tb="edit"]').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+    mouse(S, 'move', c[0], c[1]); await pause(250);
+    const e = evalJs(S, `(() => { const r = document.querySelector('#block-toolbar [data-tb="edit"]').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+    mouse(S, 'move', e[0], e[1]); await pause(150); mouse(S, 'down', e[0], e[1], { buttons: 1 }); await pause(40); mouse(S, 'up', e[0], e[1]); await pause(1000);
+    const start = now();
+    for (const [i, k] of KEYS.entries()) {
+      browser(S, 'press', k); await pause(1200);
+      const w = now(), held = ['R1', 'R2'].map((r) => still(r, kind, k));
+      add(`Panel arrows ${kind}: ${k} ${i + 1} changes nothing`, start.focus && w.focus && w.scr === start.scr && w.undo === start.undo && w.steps === start.steps && w.sy === start.sy && w.areas === start.areas && held.every(Boolean), JSON.stringify([w, start, held]));
+    }
+    browser(S, 'press', 'Escape'); await pause(500);
+    evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+  }
+}
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nBlock design: ${pass}/${total}`);
 process.exit(pass === total ? 0 : 1);

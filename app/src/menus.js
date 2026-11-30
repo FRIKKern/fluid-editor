@@ -69,7 +69,7 @@ export function addBlockMenuHtml(types, query = '') {
   const body = !q ? GROUPS.map(([head, list]) => `<div class="am-head">${head}</div>${grid(list.filter((n) => names.includes(n)))}`).join('')
     : hit.length ? grid(hit) : '<p class="am-none">No Results</p>';
   const clear = q ? `<button type="button" class="am-clear" data-am="clear" aria-label="Clear search">${svg('<path d="M6 6l12 12M18 6L6 18"/>', 18)}</button>` : '';
-  return `<label class="am-search">${svg('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>', 18)}<input type="search" data-am="search" aria-label="Search" placeholder="Search" value="${query.replace(/"/g, '&quot;')}">${clear}</label><div class="am-body${q ? ' is-search' : ''}">${body}</div>`;
+  return `<label class="am-search">${svg('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>', 18)}<input type="search" data-am="search" aria-label="Search" placeholder="Search" value="${query.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}">${clear}</label><div class="am-body${q ? ' is-search' : ''}">${body}</div>`;
 }
 
 // A row's eye shows on hover and while picked; a hidden row keeps it, crossed (SECTIONBAR.json, layersList).

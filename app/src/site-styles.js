@@ -40,7 +40,7 @@ function packValue(font, k, n) {
   return undefined;
 }
 const ANIM_ICONS = { None: '<circle cx="12" cy="12" r="8"/><path d="M6.5 6.5l11 11"/>', Fade: '<path d="M4 5h16v11H4zM4 20h16"/>', Scale: '<path d="M4 9v11h11M4 20L20 4M12 4h8v8"/>', Slide: '<path d="M12 18V5M6 11l6-6 6 6M3 21h18"/>', Clip: '<path d="M4 4h16v16H4zM4 4l16 16"/>', Flex: '<path d="M8 19V5M4 9l4-4 4 4M16 5v14M12 15l4 4 4-4"/>' };
-// One button type (parity/findings/CAP-BUTTONROWS.json). The Font row opens with Fonts, not built here.
+// One button type (parity/findings/CAP-BUTTONROWS.json). Its Font row opens a popover (tierFontPop below), not a view.
 // A button type's Font row opens this over its panel, 342 wide from the row's bottom (CAP-U12FADED.json). The rows share Fonts > Buttons' store, inferred: no pick is read.
 // Weight shows no value until one is stored, as read on Poppins.
 function tierFontPop(styles, k, opts, slide) {
