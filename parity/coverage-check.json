@@ -1,12 +1,12 @@
 {
  "check": "coverage",
  "oracleCaptured": "2026-11-07",
- "matched": 541,
+ "matched": 542,
  "counts": {
   "unread": 5,
   "namedNotOurs": 60,
-  "oursOnly": 152,
-  "proseOnlyOracle": 9,
+  "oursOnly": 154,
+  "proseOnlyOracle": 7,
   "proseOnlyOurs": 16,
   "tabs": 0,
   "toolbar": 0,
@@ -123,7 +123,7 @@
     ],
     "outside": [],
     "state": [],
-    "help": 2,
+    "help": 1,
     "matched": 30,
     "common": 0,
     "oursOff": [
@@ -1359,6 +1359,13 @@
    ]
   },
   {
+   "where": "Form > Content",
+   "name": "Site owner's email",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
    "where": "Form > Design",
    "name": "Text",
    "kinds": []
@@ -1380,6 +1387,13 @@
   {
    "where": "Form > Animation",
    "name": "Animation list actions",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Form phone > Content",
+   "name": "Site owner's email",
    "kinds": [
     "button"
    ]
@@ -2235,16 +2249,8 @@
    "name": "about how we handle your customers’ personal information."
   },
   {
-   "where": "Form > Content",
-   "name": "Receive an email for each form response."
-  },
-  {
    "where": "Form phone > Content",
    "name": "about how we handle your customers’ personal information."
-  },
-  {
-   "where": "Form phone > Content",
-   "name": "Receive an email for each form response."
   },
   {
    "where": "Donation > Content",
