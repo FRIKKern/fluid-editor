@@ -5,12 +5,11 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, utimesSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { clean, git as gitIn } from './lib/temp-git.mjs';
 
 const script = new URL('./ci-count.mjs', import.meta.url).pathname;
 const dir = mkdtempSync(join(tmpdir(), 'check-ci-count-'));
-// No GIT_* key (a hook names the real repo there) and no job summary file: GitHub Actions sets one for this test too.
-const clean = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_') && k !== 'GITHUB_STEP_SUMMARY'));
-const git = (...args) => { const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args], { cwd: dir, env: clean(), encoding: 'utf8' }); if (r.status) throw new Error(`git ${args.join(' ')}: ${r.stderr}`); return r.stdout; };
+const git = (...args) => gitIn(dir, ...args);
 const started = join(dir, 'started');
 const put = (name, v) => writeFileSync(join(dir, 'parity', `${name}.json`), typeof v === 'string' ? v : JSON.stringify(v, null, 2) + '\n');
 // The started file is dated 10 s back, so a result written now counts as this run's; `stale` dates it ahead instead.
@@ -24,7 +23,7 @@ const run = (name, code, result, { stale = false, shard } = {}) => {
   writeFileSync(started, '');
   const t = Date.now() / 1000 + (stale ? 10 : -10);
   utimesSync(started, t, t);
-  const r = spawnSync('node', [script, name, String(code ?? ''), started, ...(shard ? [shard] : [])], { cwd: dir, env: { ...clean(), SHARD_RECORD: record }, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [script, name, String(code ?? ''), started, ...(shard ? [shard] : [])], { cwd: dir, env: { ...clean(), SHARD_RECORD: record }, encoding: 'utf8' });
   let rec = null;
   try { rec = JSON.parse(readFileSync(record, 'utf8')); } catch {}
   return { code: r.status, out: r.stdout + r.stderr, rec };
