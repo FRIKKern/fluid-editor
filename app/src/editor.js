@@ -3010,10 +3010,16 @@ blockPanel.addEventListener('pointerdown', (e) => {
   const move = (ev) => { xy = at(ev); showFocal(ring, xy); };
   const up = (ev) => {
     fr.removeEventListener('pointermove', move); fr.removeEventListener('pointerup', up); fr.removeEventListener('pointercancel', up);
-    // A cancelled drag puts the point back where it was, with no undo step.
-    if (ev.type === 'pointercancel') showFocal(ring, B(sel.sid, sel.bid).focal || [0.5, 0.5]); else writeFocal(before, xy);
+    removeEventListener('keydown', esc, true); kwin?.removeEventListener('keydown', esc, true);
+    if (fr.hasPointerCapture(e.pointerId)) fr.releasePointerCapture(e.pointerId);
+    // A cancelled drag, or Escape mid-drag, puts the point back where it was, with no undo step.
+    if (ev.type !== 'pointerup') showFocal(ring, B(sel.sid, sel.bid).focal || [0.5, 0.5]); else writeFocal(before, xy);
     ring.focus();
   };
+  // Escape ends the drag as a cancel does; window capture runs before the block panel's own Escape.
+  const esc = (ev) => { if (ev.key !== 'Escape') return; ev.preventDefault(); ev.stopPropagation(); up(ev); };
+  const kwin = doc?.defaultView;
+  addEventListener('keydown', esc, true); kwin?.addEventListener('keydown', esc, true);
   // Captured: the pointer may cross the canvas, which is another document.
   fr.setPointerCapture(e.pointerId);
   fr.addEventListener('pointermove', move);
