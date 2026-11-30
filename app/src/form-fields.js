@@ -1,6 +1,7 @@
 // A form's fields (parity/findings/FORMFIELDS.json): what each kind draws on the page, and the
 // Edit Form Fields views. A label ending in (required) is a required field, as in FORMADD.json.
 import { escapeHtml as e } from './render.js';
+import { safeUrl } from './markdown.js';
 import { COUNTRIES, PHONE_COUNTRIES, dialCode } from './form-countries.js';
 import { lookBox } from './code-look.js';
 
@@ -132,7 +133,8 @@ export function formPostHtml(b) {
 // In a frame, as our editor's Preview is, a redirect stays put and shows the message.
 export function formSubmitJs(b) {
   const p = postOf(b);
-  return `var w=this.parentNode;${p.redirect && p.href ? `if(top===self){${p.newTab ? `window.open(${JSON.stringify(p.href)},'_blank')` : `location.href=${JSON.stringify(p.href)}`};return false}` : ''}w.classList.add('is-submitted');return false`;
+  // A redirect safeUrl refuses, such as javascript:, is none.
+  return `var w=this.parentNode;${p.redirect && p.href && safeUrl(p.href) ? `if(top===self){${p.newTab ? `window.open(${JSON.stringify(p.href)},'_blank')` : `location.href=${JSON.stringify(p.href)}`};return false}` : ''}w.classList.add('is-submitted');return false`;
 }
 
 // A form's Lightbox (FORMFIELDS.json, lightbox). The button and its rows are read. What the button
