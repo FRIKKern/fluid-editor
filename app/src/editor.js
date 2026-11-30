@@ -3755,9 +3755,9 @@ shapePop.addEventListener('click', (e) => {
   }
   if (!sel || !shapeUi) return;
   if (e.target.closest('[data-image-edit]')) {
-    const { sid, bid } = sel, b = B(sid, bid);
+    const { sid, bid } = sel, b = B(sid, bid), opener = blockPanel.querySelector('[data-image-act="edit"]');
     closeShapePop();
-    openImageEditor({ src: b.src, onFail: () => note('The picture could not be opened'), onSave: ({ src, aspect }) => { if (sel?.bid === bid) setShape((x) => { x.src = src; x.aspect = aspect; }, `image edit on ${bid}`); } });
+    openImageEditor({ src: b.src, opener, onFail: () => note('The picture could not be opened'), onSave: ({ src, aspect }) => { if (sel?.bid === bid) setShape((x) => { x.src = src; x.aspect = aspect; }, `image edit on ${bid}`); } });
     return;
   }
   const fxo = e.target.closest('[data-fx-opt]');

@@ -31,14 +31,15 @@ const RESET_TOP = { adjust: 707, crop: 589 };
 const fill = (min, max, v) => { const at = (x) => ((x - min) / (max - min)) * 100, z = at(Math.max(min, Math.min(max, 0))); return `--from:${Math.min(z, at(v))}%;--to:${Math.max(z, at(v))}%`; };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-export function openImageEditor({ src, onSave, onFail }) {
+// opener: the control that opened it, which takes the focus back on close while it is still on the page.
+export function openImageEditor({ src, onSave, onFail, opener = document.activeElement }) {
   const img = new Image();
   img.onerror = () => onFail?.();
-  img.onload = () => start(img, onSave, onFail);
+  img.onload = () => start(img, onSave, onFail, opener);
   img.src = src;
 }
 
-function start(img, onSave, onFail) {
+function start(img, onSave, onFail, opener) {
   const NW = img.naturalWidth, NH = img.naturalHeight, FIRST = startState();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   let st = startState(), tab = 'adjust', past = [], future = [], before = null, queued = false, box = null, thumbKey = '', thumb = null;
@@ -149,7 +150,10 @@ function start(img, onSave, onFail) {
     paint();
   }
   function step(change) { const old = JSON.parse(JSON.stringify(st)); change(st); if (same(old, st)) return; past.push(old); future = []; render(); }
-  const close = () => { root.remove(); removeEventListener('keydown', onKey, true); removeEventListener('resize', onResize); };
+  const close = () => {
+    root.remove(); removeEventListener('keydown', onKey, true); removeEventListener('resize', onResize);
+    if (opener?.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
+  };
   // A window resize re-centres the picture, the crop frame and the bar under it.
   const onResize = () => { under.innerHTML = underHtml(); paint(); };
 
