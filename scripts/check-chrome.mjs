@@ -6,6 +6,7 @@ import { toolbarHtml } from '../app/src/toolbar.js';
 import { addBlockMenuHtml, layersPanelHtml } from '../app/src/menus.js';
 import { mixTiles, layoutTheme } from '../app/src/section-layouts.js';
 import { addSectionPanelHtml } from '../app/src/add-section.js';
+import { fontListTop } from '../app/src/font-list.js';
 import { phoneButtonHtml, PHONE_MENU_HTML } from '../app/src/phone-overrides.js';
 import { LAYOUTS } from '../app/src/section-layouts-data.js';
 import { TYPE_LAYOUTS, MIX_LAYOUTS, MIX_TILES } from '../app/src/section-layouts-types.js';
@@ -64,6 +65,8 @@ try {
 } catch (e) { errors.push(`Add a Section: Saved with an entry without a section throws: ${e.message}`); }
 // A section's theme may come as its class name: theme-dark turns as dark does, to bright.
 if (layoutTheme('theme-dark') !== 'bright' || layoutTheme('dark') !== 'bright') errors.push(`View Layouts theme: theme-dark gives ${layoutTheme('theme-dark')}, dark gives ${layoutTheme('dark')}, want bright`);
+// In a short window the font list keeps 8 from the top, so its search box stays on screen.
+if (!(fontListTop(400, 500) >= 8)) errors.push(`font list in a 500 tall window: top ${fontListTop(400, 500)}, want at least 8`);
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
