@@ -1917,6 +1917,8 @@ function onKey(e) {
     if (boxUp || leftRings && !sel) return;
     // An open menu or popover goes first; the block stays selected until the next Escape.
     if (vAlignOpen || !pinPop.hidden) { closeFloating(); return; }
+    // The Button's style menu hands the focus back to the toolbar's Primary button, like the Pin popover does.
+    if (!styleMenu.hidden) { closeFloating(); toolbar.querySelector('[data-tb="primary"]')?.focus({ preventScroll: true }); return; }
     if (gesture && gesture.type !== 'pending') cancelGesture();
     else {
       // A typed accordion field keeps its text: Escape commits it first (CAP-T12READS-H.json).
