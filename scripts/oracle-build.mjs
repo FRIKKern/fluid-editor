@@ -10,6 +10,11 @@ const args = process.argv.slice(2);
 const opt = (n, d) => (args.includes(`--${n}`) ? Number(args[args.indexOf(`--${n}`) + 1]) : d);
 const from = opt('from', 0);
 const to = opt('to', SECTIONS.length - 1);
+const last = SECTIONS.length - 1;
+if (![from, to].every((n) => Number.isInteger(n) && n >= 0 && n <= last) || from > to) {
+  console.error(`oracle-build: --from and --to must be whole numbers in 0..${last}, from <= to (got --from ${from} --to ${to})`);
+  process.exit(2);
+}
 const LOG = new URL('../parity/oracle-build.json', import.meta.url);
 const log = existsSync(LOG) ? JSON.parse(readFileSync(LOG, 'utf8')) : { sections: [] };
 
