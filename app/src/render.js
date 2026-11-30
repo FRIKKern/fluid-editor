@@ -10,6 +10,7 @@ import { effectData, IMAGE_EFFECT_SCRIPT } from './image-effects.js';
 import { ASPECTS, galleryOf, chartOf, CHART_PALETTES } from './dialogs.js';
 import { tileOf, tileHtml } from './standin-tiles.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
+import { LIGHTBOX_SCRIPT } from './lightbox.js';
 
 export const COLS = { mobile: 8, desktop: 24 };
 // Column lines: 1 is the left edge of the left gutter track,
@@ -560,8 +561,9 @@ function blockInner(b, model) {
       // The words stay as hidden measure spans; marquee.js draws them along the wave and moves them (CAP-T12WAVE.json).
       // A phone's own Wave Intensity (scrolling-panel.js waveIn) draws under 768 wide, with its height (site.css).
       // Attach link puts one link over the whole block, target _self (CAP-T12SCROLLLIST.json scroll10-a: a page pick, /about).
+      // The link carries the words as its name, so the hidden words beside it leave the accessibility tree: read once.
       const motion = ` data-marquee-id="${escapeHtml(b.id)}" data-wave="${b.wave ?? 120}"${b.waveMobile != null ? ` data-wave-m="${b.waveMobile}"` : ''} data-spacing="${b.spacing ?? 0.5}" data-speed="${b.speed ?? 1}" data-direction="${b.direction || 'left'}"${b.pauseHover ? ' data-pause="true"' : ''}`;
-      return `<div class="sqs-block scrolling-block sqs-block-scrolling" id="block-${b.id}">${safeHref(b.href) ? `<a class="marquee-hitbox" href="${escapeHtml(safeHref(b.href))}" aria-label="${escapeHtml((b.items || [b.text || '']).join(' ').trim() || b.href)}" target="${b.newTab ? '_blank' : '_self'}"></a>` : ''}<div class="sqs-block-content"><div class="marquee${b.scrollStyle === 'paragraph' ? ' is-paragraph' : ''}${b.fadeEdges ? ' is-fade' : ''}" style="--marquee-font-size-value:${b.size || 5}${b.wave != null ? `;--marquee-wave:${b.wave}px` : ''}${b.waveMobile != null ? `;--marquee-wave-m:${b.waveMobile}px` : ''}"${motion}><div class="marquee-display"><span class="marquee-text">${words}</span><svg class="marquee-svg" aria-hidden="true"></svg></div></div></div></div>`;
+      return `<div class="sqs-block scrolling-block sqs-block-scrolling" id="block-${b.id}">${safeHref(b.href) ? `<a class="marquee-hitbox" href="${escapeHtml(safeHref(b.href))}" aria-label="${escapeHtml((b.items || [b.text || '']).join(' ').trim() || b.href)}" target="${b.newTab ? '_blank' : '_self'}"></a>` : ''}<div class="sqs-block-content"><div class="marquee${b.scrollStyle === 'paragraph' ? ' is-paragraph' : ''}${b.fadeEdges ? ' is-fade' : ''}" style="--marquee-font-size-value:${b.size || 5}${b.wave != null ? `;--marquee-wave:${b.wave}px` : ''}${b.waveMobile != null ? `;--marquee-wave-m:${b.waveMobile}px` : ''}"${motion}><div class="marquee-display"><span class="marquee-text"${safeHref(b.href) ? ' aria-hidden="true"' : ''}>${words}</span><svg class="marquee-svg" aria-hidden="true"></svg></div></div></div></div>`;
     }
     case 'line': {
       // Line block (T11.json): a 17px content box in the middle of the block, a 1px rule in the middle of that.
@@ -1069,6 +1071,7 @@ ${renderFooter(model)}
 ${MENU_SCRIPT}
 ${ACCORDION_SCRIPT}
 ${VIDEO_SCRIPT}
+${LIGHTBOX_SCRIPT}
 ${SHAPE_SCRIPT}
 ${MARQUEE_SCRIPT}
 (() => { ${IMAGE_EFFECT_SCRIPT} })();</script>

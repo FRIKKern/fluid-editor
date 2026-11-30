@@ -24,7 +24,7 @@ import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, togg
 import { mdWrap, mdLines as mdLinesEdit, mdHeading, mdState, mdEnter, mdBackspace, mdLinkIn, mdSetLink, mdAddDefinition, mdChangeLink, mdRemoveLink } from './markdown-edit.js';
 import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, blockPanelPosition, CODE_PANEL_WIDTH, codeModalHtml, mdModalHtml, mdLinkSummaryHtml, linkBoxHtml, shapePickerHtml, shapeColorHtml, mapStylesHtml, DESIGN_FIELDS, designText, designRange, PAD_PCT, linkPopoverHtml, linkPopoverPosition, pinPopoverHtml, pinRangeValue , blendValue } from './block-panel.js';
 import { dialogOf, dialogHtml, DIALOG_DEFAULTS, chartOf, chartCsv, parseCsv } from './dialogs.js';
-import { addBlockMenuHtml, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml } from './menus.js';
+import { addBlockMenuHtml, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml, keepLayersFocus } from './menus.js';
 import { textBarHtml, textBarPosition } from './text-bar.js';
 import { toggleStates, syncToggles } from './text-toggles.js';
 import { addSectionPanelHtml, blankSection } from './add-section.js';
@@ -46,6 +46,7 @@ import { standinPanelOf, PLAN_PARTS, planHeight } from './standin-panels.js';
 import { tileOf } from './standin-tiles.js';
 import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveIn } from './scrolling-panel.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
+import { bindLightbox } from './lightbox.js';
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { holdPanelPaging } from './panel-keys.js';
 import { blockMenuKeys } from './menu-keys.js';
@@ -2921,25 +2922,6 @@ blockPanel.addEventListener('keydown', (e) => {
   showFocal(ring, xy);
   writeFocal(before, xy);
 });
-// The Lightbox in preview (IMAGEDESIGN.json): a press on the picture opens it over a black 0.95
-// page; the close button or a press beside the picture ends it.
-function bindLightbox(d) {
-  d.addEventListener('click', (e) => {
-    if (!d.body.classList.contains('is-preview')) return;
-    const box = d.querySelector('.cdk-image-lightbox');
-    if (box) { if (!e.target.closest('.cdk-image-lightbox-padder img')) box.remove(); return; }
-    const img = e.target.closest('.image-lightbox .fluid-image-container')?.querySelector('img');
-    if (!img) return;
-    const big = d.createElement('div');
-    big.className = 'cdk-image-lightbox';
-    big.innerHTML = '<div class="sqs-lightbox-overlay"></div><div class="cdk-image-lightbox-padder"><img alt=""></div><button type="button" class="sqs-lightbox-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
-    const pic = big.querySelector('img');
-    pic.src = img.src; pic.alt = img.alt;
-    pic.style.setProperty('--lightbox-aspect', img.naturalWidth / img.naturalHeight || 1);
-    d.body.append(big);
-  });
-}
-
 // Shape Corner radius and Stretch (parity/findings/SHAPEDESIGN.json), one undo step each.
 // Corner is per layout (CAP-L6CORNER.json): four equal corners read as Uniform when the view comes back.
 let cornerFour = null; // the block and view that just pressed Individual
@@ -7692,7 +7674,7 @@ function layerRows(s) {
 function renderLayersPanel() {
   const s = S(layersPanel.dataset.sid);
   if (!s) { layersPanel.hidden = true; return; }
-  layersPanel.innerHTML = layersPanelHtml(layerRows(s));
+  keepLayersFocus(layersPanel, () => { layersPanel.innerHTML = layersPanelHtml(layerRows(s)); });
 }
 layersPanel.addEventListener('click', (e) => {
   if (rowDragged) return;
@@ -8042,7 +8024,7 @@ frameBarKeys();
 function onBarKey(e) {
   if (!(e.metaKey || e.ctrlKey)) return;
   if (e.code === 'KeyS' && !e.shiftKey && !e.altKey) { e.preventDefault(); if (!$('save').disabled) $('save').click(); }
-  if (e.code === 'KeyP' && e.shiftKey && !e.altKey) { e.preventDefault(); $('preview').click(); }
+  if (e.code === 'KeyP' && e.shiftKey && !e.altKey) { e.preventDefault(); if (siteStyles.hidden) $('preview').click(); } // Site Styles hides Preview
 }
 function frameBarKeys() {
   frame.addEventListener('load', () => frame.contentDocument.addEventListener('keydown', onBarKey));
@@ -8169,7 +8151,7 @@ function boot() {
   doc.addEventListener('pointerdown', dialogPress, true);
   win.addEventListener('keydown', holdDialogEscape, true);
   doc.addEventListener('pointerdown', closeLinkOutside, true);
-  bindLightbox(doc);
+  bindLightbox(doc, () => doc.body.classList.contains('is-preview'));
   bindPhonePrefix(doc);
   bindVideoPlayer(doc, () => doc.body.classList.contains('is-preview'));
   new win.Function(IMAGE_EFFECT_SCRIPT)();

@@ -1,10 +1,10 @@
-// Things a person shouldn't have to remember before a push: no conflict markers in app, scripts or parity, every finding
+// Things a person shouldn't have to remember before a push: no conflict markers in any text file git knows, every finding
 // parses, no finding names the trial site or holds an SVG path string (O2: measurements and labels only), and UNREAD's
 // counts match its rows and each row names known items, a known state and a yes/no safeRead.
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const ROOT = new URL('..', import.meta.url);
-const DIRS = ['app', 'scripts', 'parity'];
 const BINARY = /\.(png|jpe?g|gif|webp|ico|woff2?|ttf|otf|mp4|webm)$/i;
 
 const MARKER = /^(<{7}|>{7})/m;
@@ -57,16 +57,14 @@ proof('an unknown item', badEntries({ entries: [{ ...ok, item: 'T12, sweep' }] }
 proof('an unknown state', badEntries({ entries: [{ ...ok, state: 'done' }] }, known).length === 1);
 proof('an unknown safeRead', badEntries({ entries: [{ ...ok, safeRead: 'maybe' }] }, known).length === 1);
 
-function* files(url) {
-  for (const name of readdirSync(url)) {
-    if (name === 'node_modules' || name.startsWith('.')) continue;
-    const u = new URL(name, url);
-    if (statSync(u).isDirectory()) yield* files(new URL(`${name}/`, url));
-    else if (!BINARY.test(name)) yield u;
-  }
-}
-for (const dir of DIRS) for (const u of files(new URL(`${dir}/`, ROOT))) {
-  if (MARKER.test(readFileSync(u, 'utf8'))) fails.push(`conflict marker: ${u.pathname.slice(ROOT.pathname.length)}`);
+// Tracked and new unignored files, as check-docs lists them, so the ignored fixtures/raw pages stay out.
+const listed = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+for (const path of listed) {
+  const u = new URL(path, ROOT);
+  if (BINARY.test(path) || !existsSync(u)) continue;
+  const buf = readFileSync(u);
+  if (buf.includes(0)) continue; // binary without a known extension
+  if (MARKER.test(buf.toString('utf8'))) fails.push(`conflict marker: ${path}`);
 }
 
 const FINDINGS = new URL('parity/findings/', ROOT);
