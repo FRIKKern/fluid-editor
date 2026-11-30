@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 const args = process.argv.slice(2);
 const arg = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d);
 const shots = arg('shots');
-if (!shots) throw new Error('--shots <dir> is required (the folder scripts/inventory.mjs wrote)');
+if (!shots) { console.error('publish-review refused, nothing ran: --shots is missing, the folder scripts/inventory.mjs wrote. usage: node scripts/publish-review.mjs --shots <dir> [--slug <slug>] [--server <name>]'); process.exit(2); }
 const inv = JSON.parse(readFileSync(new URL('../parity/inventory.json', import.meta.url), 'utf8'));
 const slug = arg('slug', `fluid-editor-gap-review-${inv.capturedAt}`);
 // A saved server, not the current one: bp's current server is often another workspace.

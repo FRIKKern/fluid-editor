@@ -16,6 +16,8 @@ const arg = (n, d) => {
   const i = args.indexOf(`--${n}`);
   return i >= 0 ? args[i + 1] : d;
 };
+const USAGE = 'usage: node scripts/oracle-record.mjs --surface <ref> --id T0001-key-right --journey J07 [--items ..] [--keys ..]';
+const refuse = (why) => { console.error(`oracle-record refused, nothing ran: ${why}`); process.exit(2); };
 const surface = arg('surface', process.env.ORACLE_SURFACE);
 // Refs change between sessions (scripts/surfaces.mjs): a default could drive whatever tab holds it now.
 if (!surface) { console.error('oracle-record refused, nothing ran: set ORACLE_SURFACE (eval "$(node scripts/surfaces.mjs)") or pass --surface.'); process.exit(2); }
@@ -24,11 +26,12 @@ const keys = arg('keys', 'ArrowRight').split(',');
 const id = arg('id');
 const pageTitle = arg('page', DEMO.title);
 const pagePath = arg('path', DEMO.path);
-if (!id) throw new Error('--id is required, like T0001-key-right');
+if (!id) refuse(`--id is missing, like T0001-key-right. ${USAGE}`);
 // The trace is filed under its journey; a missing one must not fall back to J07 silently.
 const journey = arg('journey');
+if (!journey) refuse(`--journey is missing, a JOURNEYS.md id like J07. ${USAGE}`);
 const journeys = new Set(readFileSync(new URL('../JOURNEYS.md', import.meta.url), 'utf8').match(/^\| (J\d{2}) \|/gm)?.map((l) => l.slice(2, 5)));
-if (!journeys.has(journey)) throw new Error(`--journey is required and must be a JOURNEYS.md id, like J07${journey ? ` (got ${journey})` : ''}`);
+if (!journeys.has(journey)) refuse(`--journey must be a JOURNEYS.md id like J07 (got ${journey}). ${USAGE}`);
 // A recording presses and undoes on its page. The traces name the demo page's blocks, so it stays the default, but say so (0006).
 if (pageTitle === DEMO.title && !process.env.ORACLE_DEMO_WRITES) { console.error('oracle-record refused, nothing ran: on the demo page it writes unsaved. Pass --page and --path, or set ORACLE_DEMO_WRITES=1 only if the lead has asked for this recording (0006).'); process.exit(2); }
 
