@@ -258,6 +258,14 @@ function start(img, onSave, onFail) {
     e.stopPropagation();
     const mod = e.metaKey || e.ctrlKey;
     if (e.key === 'Escape') { e.preventDefault(); pressOn(root.querySelector('.ie-scrim') ? 'resume' : 'cancel'); return; }
+    const scrim = root.querySelector('.ie-scrim');
+    if (e.key === 'Tab' && scrim) {
+      // The question is modal: Tab and Shift+Tab go round Resume and Discard only.
+      e.preventDefault();
+      const b = [...scrim.querySelectorAll('button')], i = b.indexOf(document.activeElement);
+      b[i < 0 ? 0 : (i + (e.shiftKey ? b.length - 1 : 1)) % b.length]?.focus();
+      return;
+    }
     if (mod && !e.altKey && e.code === 'KeyZ' && !e.target.matches?.('input[type="text"]')) { e.preventDefault(); if (!root.querySelector('.ie-scrim')) pressOn(e.shiftKey ? 'redo' : 'undo'); return; }
     if (!root.contains(e.target) && !mod) e.preventDefault();
   };
