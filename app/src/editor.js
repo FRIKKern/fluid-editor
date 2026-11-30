@@ -4748,47 +4748,50 @@ blockPanel.addEventListener('click', (e) => {
 // A description refits as it is typed, the field still focused (CAP-T12ACCDESC.json and CAP-T12ACCDESC2.json, read once each
 // 900 ms after the last key; on each input, inferred). The typing is one undo step from before the first key (inferred: no
 // undo was read) on the block it was typed in, kept with it: it settles at the change, at the field's focusout (typed back
-// to the start fires no change), and before an undo or redo. A title's typing is not read: it waits for its change.
+// to the start fires no change), and before an undo or redo. A title refits as it is typed the same way (inferred from the
+// description's reads; a title's typing is not read).
 let accTyping = null;
+const ACC_FIELD = '[data-content="accTitle"], [data-content="accDescription"]';
+const accKey = (t) => (t.dataset.content === 'accTitle' ? 'title' : 'description');
 function settleAccTyping() {
   const T = accTyping;
   accTyping = null;
   if (!T) return;
   // Typed back to its start: no step, and the rows that grew while typing don't count as grown for Escape.
   if (JSON.stringify(model) === T.before) { accGrew = T.grew; return; }
-  commit(T.before, 'Item description changed');
+  commit(T.before, `Item ${T.key} changed`);
 }
 // Before an undo or redo the typing becomes its own step and the field lets go, so the panel redraws with the value undone.
 function settleAccField() {
   const f = document.activeElement;
-  if (accTyping && f?.matches?.('#block-panel [data-content="accDescription"]')) f.blur();
+  if (accTyping && blockPanel.contains(f) && f.matches(ACC_FIELD)) f.blur();
   settleAccTyping();
 }
-blockPanel.addEventListener('focusin', (e) => { if (e.target.matches?.('[data-content="accDescription"]')) settleAccTyping(); });
-blockPanel.addEventListener('focusout', (e) => { if (e.target.matches?.('[data-content="accDescription"]')) settleAccTyping(); });
+blockPanel.addEventListener('focusin', (e) => { if (e.target.matches?.(ACC_FIELD)) settleAccTyping(); });
+blockPanel.addEventListener('focusout', (e) => { if (e.target.matches?.(ACC_FIELD)) settleAccTyping(); });
 blockPanel.addEventListener('input', (e) => {
-  const t = e.target.closest('[data-content="accDescription"]');
+  const t = e.target.closest(ACC_FIELD);
   if (!t || !sel) return;
-  const n = Number(t.dataset.n), b = B(sel.sid, sel.bid);
+  const n = Number(t.dataset.n), key = accKey(t), b = B(sel.sid, sel.bid);
   if (!b?.items?.[n]) return;
-  if (accTyping?.bid !== sel.bid || accTyping.n !== n) { settleAccTyping(); accTyping = { sid: sel.sid, bid: sel.bid, n, before: JSON.stringify(model), grew: accGrew }; }
+  if (accTyping?.bid !== sel.bid || accTyping.n !== n || accTyping.key !== key) { settleAccTyping(); accTyping = { sid: sel.sid, bid: sel.bid, n, key, before: JSON.stringify(model), grew: accGrew }; }
   const s = S(sel.sid), was = contentRows(b, measure(feEl(sel.sid)));
-  b.items[n].description = t.value;
+  b.items[n][key] = t.value;
   renderSectionDom(sel.sid);
   showAccordionItem(b);
   const L = lay(b), rows = L.area[2] - L.area[0], need = contentRows(b, measure(feEl(sel.sid)));
   if (rows !== need && !(need < was && need > rows)) { if (need > rows && accView?.startsWith('acc-item:')) accGrew = true; fitAccordion(b, s, need); }
 });
 blockPanel.addEventListener('change', (e) => {
-  const t = e.target.closest('[data-content="accTitle"], [data-content="accDescription"]');
-  if (t && accTyping && t.dataset.content === 'accDescription') {
+  const t = e.target.closest(ACC_FIELD);
+  if (t && accTyping && accKey(t) === accTyping.key) {
     // The typed block, even when a press on another block has already moved the selection.
     const T = accTyping, b = B(T.sid, T.bid);
-    if (b?.items?.[T.n] && Number(t.dataset.n) === T.n) b.items[T.n].description = t.value;
+    if (b?.items?.[T.n] && Number(t.dataset.n) === T.n) b.items[T.n][T.key] = t.value;
     t.blur(); settleAccTyping(); if (sel) renderBlockPanel(); return;
   }
   if (t && sel) {
-    const n = Number(t.dataset.n), key = t.dataset.content === 'accTitle' ? 'title' : 'description', v = t.value;
+    const n = Number(t.dataset.n), key = accKey(t), v = t.value;
     t.blur(); setAccordion((b) => { b.items[n][key] = v; }, `Item ${key} changed`); return;
   }
   const c = e.target.closest('input[data-acc-set]');
