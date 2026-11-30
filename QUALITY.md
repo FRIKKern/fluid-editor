@@ -67,6 +67,7 @@ The rest of `npm run check`, each a `node scripts/check-*.mjs` in plain Node:
 - `check-claims-test`: cases for check-claims, a squash merge included.
 - `check-ci-count`: cases for `scripts/ci-count.mjs`, which turns each browser-checks job red or green.
 - `check-ci-shards`: cases for `scripts/ci-shards.mjs`, which adds up a sharded check's jobs.
+- `check-stitch-shards`: cases for `scripts/stitch-shards.mjs`, which puts a sharded check's hosted rows back in its parts order as `parity/<name>.json` (browser-checks uploads it as "stitched <name>"), so a PR that adds rows commits its stored file and CASES from a hosted run.
 - `check-cpu-throttle`: a Chrome session that closes or goes quiet fails the throttle, never hangs it.
 - `check-traces`: every `traces/*.json` has the trace format, names known items and a journey in `JOURNEYS.md`; no traces fails. Traces past 30 days are listed, never failed.
 - `check-press-names`: the row walker presses by name and never guesses.

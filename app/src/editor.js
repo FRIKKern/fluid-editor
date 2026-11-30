@@ -2818,7 +2818,8 @@ function setDesign(k, v) {
     // From S, M or L that size's own, not an older custom value (CAP-T12PADKEYS.json: S then custom shows 3% after an earlier 12%).
     if (k === 'pad' && v === 'custom') { const left = cur.pad === 'custom' ? null : PAD_PCT[cur.pad || 'M']; d.padY = left ?? cur.padY ?? 6; d.padX = left ?? cur.padX ?? 6; }
     // From S, M or L that size's own, not an older custom value (CAP-T12THICKKEYS.json: S then custom shows 2 after an earlier custom at 15).
-    if (k === 'strokeSize' && v === 'custom') { const def = b.type === 'shape' ? 'M' : 'S', left = cur.strokeSize === 'custom' ? null : cur.strokeSize || def; d.strokePx = left ? STROKE_PX[left] : cur.strokePx ?? STROKE_PX[def]; if (left) thickFrom = { id: b.id, bp, size: left }; }
+    // A loaded block with a strokePx and no strokeSize keeps its stored value: no size is left, so custom is checked.
+    if (k === 'strokeSize' && v === 'custom') { const def = b.type === 'shape' ? 'M' : 'S', kept = cur.strokeSize == null && cur.strokePx != null, left = cur.strokeSize === 'custom' || kept ? null : cur.strokeSize || def; d.strokePx = left ? STROKE_PX[left] : cur.strokePx ?? STROKE_PX[def]; if (left) thickFrom = { id: b.id, bp, size: left }; else if (kept) thickFrom = null; }
     else if (k === 'strokeSize') thickFrom = null;
     if (Object.keys(d).length) b[bag] = d; else delete b[bag];
   });
