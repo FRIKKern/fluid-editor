@@ -14,7 +14,7 @@
 <div id="header-slot"></div>
 <main id="page"></main>
 <script type="module">
-import { renderPage, renderHeader, renderFooter, HEADER_SCRIPT, MENU_SCRIPT, ACCORDION_SCRIPT, VIDEO_SCRIPT, SHAPE_SCRIPT } from './src/render.js';
+import { renderPage, renderHeader, headerTheme, renderFooter, HEADER_SCRIPT, MENU_SCRIPT, ACCORDION_SCRIPT, VIDEO_SCRIPT, SHAPE_SCRIPT } from './src/render.js';
 import { demoModel } from './src/demo.js';
 import { IMAGE_EFFECT_SCRIPT } from './src/image-effects.js';
 import { siteStylesHead } from './src/site-style-packs.js';
@@ -25,7 +25,7 @@ const slug = new URLSearchParams(location.search).get('page');
 const saved = (() => { if (!new URLSearchParams(location.search).has('saved')) return null; try { return JSON.parse(localStorage.getItem('fluid-editor:model:v2')); } catch { return null; } })();
 const model = saved || (slug ? { header: demoModel().header, ...(await import(`./src/pages/${slug}.js`)).PAGE } : demoModel());
 document.head.insertAdjacentHTML('beforeend', siteStylesHead(model.siteStyles));
-document.getElementById('header-slot').outerHTML = renderHeader(model.header);
+document.getElementById('header-slot').outerHTML = renderHeader(model.header, headerTheme(model));
 document.getElementById('page').innerHTML = renderPage(model);
 document.getElementById('page').insertAdjacentHTML('afterend', renderFooter(model));
 new Function(HEADER_SCRIPT)();
