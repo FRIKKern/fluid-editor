@@ -368,8 +368,9 @@ function applySiteStyles() {
   onStylesApplied?.();
 }
 // A redraw swaps in new block elements; when the focus sat on a block there, it goes to the selected block again
-// instead of falling to the body.
-const blockHadFocus = (root) => !!root && root.contains(doc.activeElement) && !!doc.activeElement.closest('.fe-block, .stack-child-container');
+// instead of falling to the body. A frame keeps its activeElement when the focus moves to the side panel, so it
+// counts only while the frame itself has the focus.
+const blockHadFocus = (root) => !!root && doc.hasFocus() && root.contains(doc.activeElement) && !!doc.activeElement.closest('.fe-block, .stack-child-container');
 const refocusSelected = (had) => { if (had && sel?.bid) blockEl(sel.bid)?.focus({ preventScroll: true }); };
 function renderAll() {
   dropMissingSelection();
