@@ -5,12 +5,12 @@
   "how": "From every item's evidence and every finding's notRead, notMeasured, inferred and unexplained lines on main at c71aebf. An entry is left out if it is under decision 0005, or a builder holds its item: T4, T9, T15, T12 (blocks); P5, U10, U12 (chrome); R2, X8, X2, phone order, H3 (gestures). Found by text search plus reading, so a fact nobody wrote down as unread is not here. Entries with source CAP-COVERAGE.json come from the coverage walk: parity/coverage-check.json lists them, npm run coverage-check compares.",
   "safeRead": "yes: can be read on a probe page, unsaved. no: why says what stops it.",
   "counts": {
-    "total": 161,
+    "total": 142,
     "yes": 117,
-    "no": 44,
+    "no": 25,
     "read": 114,
     "notPressed": 0,
-    "open": 47
+    "open": 28
   },
   "entries": [
     {
@@ -1238,15 +1238,6 @@
     },
     {
       "lane": "recorder",
-      "state": "open",
-      "item": "T12, U5",
-      "source": "CAP-COVERAGE.json",
-      "what": "Product: CREATE NEW PRODUCT. Named by the walk only.",
-      "safeRead": "no",
-      "why": "an outside account or service, a store, an upload, form storage or a site-wide list"
-    },
-    {
-      "lane": "recorder",
       "state": "read",
       "item": "T12, U5",
       "source": "CAP-COVERAGE.json",
@@ -1271,24 +1262,6 @@
     },
     {
       "lane": "recorder",
-      "state": "open",
-      "item": "T12, U5",
-      "source": "CAP-COVERAGE.json",
-      "what": "Donation: Set Up Payment Processor, Funds, General Fund, Fund Dropdown Label. Named by the walk only.",
-      "safeRead": "no",
-      "why": "an outside account or service, a store, an upload, form storage or a site-wide list"
-    },
-    {
-      "lane": "recorder",
-      "state": "open",
-      "item": "T12, U5",
-      "source": "CAP-COVERAGE.json",
-      "what": "Scheduling: Get started with Acuity Scheduling, SET UP, ADD EXISTING SCHEDULE. Named by the walk only.",
-      "safeRead": "no",
-      "why": "an outside account or service, a store, an upload, form storage or a site-wide list"
-    },
-    {
-      "lane": "recorder",
       "state": "read",
       "item": "T12",
       "source": "CAP-COVERAGE.json",
@@ -1301,15 +1274,6 @@
     },
     {
       "lane": "recorder",
-      "state": "open",
-      "item": "T12",
-      "source": "CAP-COVERAGE.json",
-      "what": "Summary: There are no Collection Pages, No metadata found. What it shows with content.",
-      "safeRead": "no",
-      "why": "needs a collection or a pick from the site list, and making one writes to the site"
-    },
-    {
-      "lane": "recorder",
       "state": "read",
       "item": "T12",
       "source": "CAP-COVERAGE.json",
@@ -1319,15 +1283,6 @@
       "phone": "the same rows on the phone",
       "finding": "CAP-ROWSNEWSLETTER.json",
       "result": "Show Name Field goes 9 to 15 rows. Layout Stack or Float, default Float, 8 to 10 rows. Alignment default center."
-    },
-    {
-      "lane": "recorder",
-      "state": "open",
-      "item": "T12",
-      "source": "CAP-COVERAGE.json",
-      "what": "Newsletter: Squarespace, Other Storage Options. Named by the walk only.",
-      "safeRead": "no",
-      "why": "an outside account or service, a store, an upload, form storage or a site-wide list"
     },
     {
       "lane": "recorder",
@@ -1358,25 +1313,7 @@
       "state": "open",
       "item": "T12",
       "source": "CAP-COVERAGE.json",
-      "what": "Audio: Podcast, UPLOAD FILE. Named by the walk only.",
-      "safeRead": "no",
-      "why": "an outside account or service, a store, an upload, form storage or a site-wide list"
-    },
-    {
-      "lane": "recorder",
-      "state": "open",
-      "item": "T12",
-      "source": "CAP-COVERAGE.json",
-      "what": "Calendar: There are no collections.. What it shows with content.",
-      "safeRead": "no",
-      "why": "needs a collection or a pick from the site list, and making one writes to the site"
-    },
-    {
-      "lane": "recorder",
-      "state": "open",
-      "item": "T12",
-      "source": "CAP-COVERAGE.json",
-      "what": "Map: Additional Terms of Service, Privacy Policy. Named by the walk only.",
+      "what": "Audio: Podcast. Named by the walk only.",
       "safeRead": "no",
       "why": "an outside account or service, a store, an upload, form storage or a site-wide list"
     },
@@ -1418,15 +1355,6 @@
     },
     {
       "lane": "recorder",
-      "state": "open",
-      "item": "T12",
-      "source": "CAP-COVERAGE.json",
-      "what": "Page Link: the list of pages. What it shows with content.",
-      "safeRead": "no",
-      "why": "needs a collection or a pick from the site list, and making one writes to the site"
-    },
-    {
-      "lane": "recorder",
       "state": "read",
       "item": "T12",
       "source": "CAP-COVERAGE.json",
@@ -1436,24 +1364,6 @@
       "phone": "the same rows on the phone",
       "finding": "CAP-ROWSTAGCLOUD.json",
       "result": "Display Type Tags or Categories, Sort By Alphabetical, Weight, Activity: no change with no collection. Tags slider 5 to 100 changes the block."
-    },
-    {
-      "lane": "recorder",
-      "state": "open",
-      "item": "T12",
-      "source": "CAP-COVERAGE.json",
-      "what": "Tag Cloud: There are no collections.. What it shows with content.",
-      "safeRead": "no",
-      "why": "needs a collection or a pick from the site list, and making one writes to the site"
-    },
-    {
-      "lane": "recorder",
-      "state": "open",
-      "item": "T12",
-      "source": "CAP-COVERAGE.json",
-      "what": "RSS: There are no collections.. What it shows with content.",
-      "safeRead": "no",
-      "why": "needs a collection or a pick from the site list, and making one writes to the site"
     },
     {
       "lane": "recorder",
@@ -1469,15 +1379,6 @@
     },
     {
       "lane": "recorder",
-      "state": "open",
-      "item": "T12",
-      "source": "CAP-COVERAGE.json",
-      "what": "Archive: No collections found. What it shows with content.",
-      "safeRead": "no",
-      "why": "needs a collection or a pick from the site list, and making one writes to the site"
-    },
-    {
-      "lane": "recorder",
       "state": "read",
       "item": "T12",
       "source": "CAP-COVERAGE.json",
@@ -1487,42 +1388,6 @@
       "phone": "the same rows on the phone",
       "finding": "CAP-ROWSINSTAGRAM.json",
       "result": "Account: Items slider 1 to 20, no change with no account; account menu not pressed. Design: Aspect Ratio changes rows, Crop Images, thumbnails 1 to 10, padding 0 to 50, Lightbox, Open Links in New Window. Layout pictures not read."
-    },
-    {
-      "lane": "recorder",
-      "state": "open",
-      "item": "T12",
-      "source": "CAP-COVERAGE.json",
-      "what": "Instagram: Connected Account, Add an Account. Named by the walk only.",
-      "safeRead": "no",
-      "why": "an outside account or service, a store, an upload, form storage or a site-wide list"
-    },
-    {
-      "lane": "recorder",
-      "state": "open",
-      "item": "T12",
-      "source": "CAP-COVERAGE.json",
-      "what": "Instagram: There is no valid account connected yet. Select an existing . What it shows with content.",
-      "safeRead": "no",
-      "why": "needs a collection or a pick from the site list, and making one writes to the site"
-    },
-    {
-      "lane": "recorder",
-      "state": "open",
-      "item": "T12",
-      "source": "CAP-COVERAGE.json",
-      "what": "Tock: Join Tock, ALREADY A CUSTOMER. Named by the walk only.",
-      "safeRead": "no",
-      "why": "an outside account or service, a store, an upload, form storage or a site-wide list"
-    },
-    {
-      "lane": "recorder",
-      "state": "open",
-      "item": "T12",
-      "source": "CAP-COVERAGE.json",
-      "what": "SoundCloud: Enter a SoundCloud URL here. Named by the walk only.",
-      "safeRead": "no",
-      "why": "an outside account or service, a store, an upload, form storage or a site-wide list"
     },
     {
       "lane": "recorder",
@@ -1538,15 +1403,6 @@
     },
     {
       "lane": "recorder",
-      "state": "open",
-      "item": "T12",
-      "source": "CAP-COVERAGE.json",
-      "what": "Flickr: Connected Account. Named by the walk only.",
-      "safeRead": "no",
-      "why": "an outside account or service, a store, an upload, form storage or a site-wide list"
-    },
-    {
-      "lane": "recorder",
       "state": "read",
       "item": "T12",
       "source": "CAP-COVERAGE.json",
@@ -1556,15 +1412,6 @@
       "phone": "the same rows on the phone",
       "finding": "CAP-ROWSOPENTABLE.json",
       "result": "Domain menu of regional sites. Title and Icons off. Restaurant ID empty. Not read: Language's options, its name is its value and moved after Domain changed."
-    },
-    {
-      "lane": "recorder",
-      "state": "open",
-      "item": "T12",
-      "source": "CAP-COVERAGE.json",
-      "what": "OpenTable: OpenTable Restaurant ID. Named by the walk only.",
-      "safeRead": "no",
-      "why": "an outside account or service, a store, an upload, form storage or a site-wide list"
     },
     {
       "lane": "recorder",
@@ -1580,15 +1427,6 @@
     },
     {
       "lane": "recorder",
-      "state": "open",
-      "item": "T12",
-      "source": "CAP-COVERAGE.json",
-      "what": "Zola: Registry Name. Named by the walk only.",
-      "safeRead": "no",
-      "why": "an outside account or service, a store, an upload, form storage or a site-wide list"
-    },
-    {
-      "lane": "recorder",
       "state": "read",
       "item": "T12",
       "source": "CAP-COVERAGE.json",
@@ -1598,15 +1436,6 @@
       "phone": "the same rows on the phone",
       "finding": "CAP-ROWSBANDSINTOWN.json",
       "result": "Read only: the walk stops at Band Name, an outside lookup. Timeframe reads Upcoming or Date Range, not pressed."
-    },
-    {
-      "lane": "recorder",
-      "state": "open",
-      "item": "T12",
-      "source": "CAP-COVERAGE.json",
-      "what": "Bandsintown: Band Name. Named by the walk only.",
-      "safeRead": "no",
-      "why": "an outside account or service, a store, an upload, form storage or a site-wide list"
     },
     {
       "lane": "recorder",
