@@ -1,7 +1,9 @@
 // X6: pulls on each type against the oracle's reads: the steps of parity/findings/CAP-X6PULLS.json, CAP-X6AGAIN.json,
-// CAP-X6ONEROW.json, CAP-X6STEPS.json, CAP-X6FLOORS.json, CAP-X6FLOORSPHONE.json, CAP-X6PHONEFLOORS.json, CAP-68PULL.json, CAP-X6SUMMARYPHONE.json, CAP-X6DESKROWS.json and CAP-X6PHONEROWS.json run on our editor, each area compared. One block in a new
+// CAP-X6ONEROW.json, CAP-X6STEPS.json, CAP-X6FLOORS.json, CAP-X6FLOORSPHONE.json, CAP-X6PHONEFLOORS.json, CAP-68PULL.json, CAP-X6SUMMARYPHONE.json, CAP-X6DESKROWS.json, CAP-X6PHONEROWS.json,
+// CAP-X6FARSETTLE.json, CAP-X6SUMMARYWALK.json, CAP-X6SUMMARYFAR.json and CAP-X6SUMMARYFAR2.json run on our editor, each area compared. One block in a new
 // section below another, a real press at the block's corner or side, as the oracle's was, so a one-row block's overlapping handles
-// decide the same. Rows are compared from the block's start, as the oracle's section sometimes had others above. Writes parity/x6-check.json. Usage: FLUID_SURFACE=cdp:<port> npm run x6-check.
+// decide the same. Rows are compared from the block's start, as the oracle's section sometimes had others above. Writes parity/x6-check.json.
+// Usage: FLUID_SURFACE=cdp:<port> npm run x6-check [-- CAP-A,CAP-B] (a comma list replays only those findings and writes no result).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, drag, browser, mouse } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
