@@ -8,7 +8,7 @@
 | B | Every `.fe-block` box on the oracle page against our page | Within 1px at 375, 767, 768, 1280 and 1920px |
 | C | A gesture recorded on the oracle against the same gesture in our editor | Same `grid-area`, z-index and row count for every block afterwards |
 
-Two narrower checks run beside the gates:
+These checks run beside the gates:
 
 | Check | Compares | Passes when |
 |---|---|---|
@@ -56,7 +56,7 @@ Two narrower checks run beside the gates:
 
 The dev server (`npm run dev`, scripts/serve.mjs) sends `Cache-Control: no-store`. Set `FLUID_PORT` to run a checkout on its own port (default 5178), and `CDP_PORT` to give it its own headless Chrome: `FLUID_PORT=5201 CDP_PORT=9341`. Under python's http.server a WebKit tab kept old modules, so a check could measure code older than the checkout.
 
-Geometry is compared inside one engine, because WebKit draws a scrollbar that takes 15 or 17px of the canvas and headless Chrome draws none (docs/decisions/0006). Each finding says which engine read it, and Gate B, chrome-check, section-check, design-edit-check and the inventory refuse a mix. The stored geometry readings are from Chrome, so these run on a headless Chrome: `eval "$(node scripts/headless.mjs)"` sets `FLUID_SURFACE=cdp:9333`. Gate C replays grid units and runs on either. The functional checks (text-check, paste-check, near-check, mid-check, autoscroll-check, image-check, code-check, accordion-check, resize-check, video-check, button-check, shape-check, block-design-check, site-styles-check, anim-check) run on a headless Chrome too. Gate B: `node scripts/box-diff.mjs --surface cdp:<ours> --oracle-frame cdp:<oracle> --oracle-path /how-fluid-engine-works --ours http://127.0.0.1:<port>/page.html`.
+Geometry is compared inside one engine, because WebKit draws a scrollbar that takes 15 or 17px of the canvas and headless Chrome draws none (docs/decisions/0006). Each finding says which engine read it, and Gate B, chrome-check, section-check, design-edit-check and the inventory refuse a mix. The stored geometry readings are from Chrome, so these run on a headless Chrome: `eval "$(node scripts/headless.mjs)"` sets `FLUID_SURFACE=cdp:9333`. Gate C replays grid units and runs on either. Every `npm run` check in the table above runs on a headless Chrome too. The exceptions are the four `node scripts/check-*.mjs` rows in `npm run check`, which run in plain Node with no browser. Gate B: `node scripts/box-diff.mjs --surface cdp:<ours> --oracle-frame cdp:<oracle> --oracle-path /how-fluid-engine-works --ours http://127.0.0.1:<port>/page.html`.
 
 For cmux tabs, run `eval "$(npm run -s surfaces)"` first: it finds or opens the oracle and editor tabs and exports `ORACLE_SURFACE` and `FLUID_SURFACE`.
 
