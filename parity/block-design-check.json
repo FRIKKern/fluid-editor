@@ -1,6 +1,6 @@
 {
-  "pass": 299,
-  "total": 299,
+  "pass": 300,
+  "total": 300,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -1196,6 +1196,10 @@
     },
     {
       "what": "Corner Text: ArrowLeft and ArrowRight pick Uniform or Individual, Up and Down do nothing, Tab leaves",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: on the custom choice, by an arrow or a press, the size it left stays checked",
       "ok": true
     }
   ]

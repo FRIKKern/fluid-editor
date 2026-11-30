@@ -855,9 +855,9 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
 // Edit, real Tabs to the Stroke choice, ArrowRight to Solid, then Tabs: the oracle's first reaches Stroke Color and its second
 // the picked Thickness choice (S). Then ArrowRight x4, ArrowLeft x2, ArrowDown, ArrowUp, Tab and Shift+Tab: per key the focused
 // choice, the one with tabindex 0, the custom range's value (J2 and J3; J1 saw the range only by the toggle moving) and the
-// picked size while the focus is on S, M or L (the oracle keeps the size it left checked on the custom choice; ours checks the
-// custom one: not held here). Tab leaves the group (to the Corner field on the oracle; ours' next stop is Corner's choice, not
-// held here) and Shift+Tab comes back. The block's top-left grid line stays.
+// picked size, on the custom choice too: the oracle keeps the size it left checked there (CAP-T12THICKPICK.json,
+// task-f1432f85169c50b6). Tab leaves the group (to the Corner field: the Corner rows below hold it) and Shift+Tab comes back.
+// The block's top-left grid line stays.
 {
   const TK = Object.values(JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12THICKKEYS.json', import.meta.url))).runs);
   const now = () => evalJs(S, `(() => { const a = document.activeElement, p = document.getElementById('block-panel'), r = [...p.querySelectorAll('[role=radio][data-dset="strokeSize"]')]; const rg = p.querySelector('input[type=range][data-design="strokePx"]'); const b = fe.model.sections[1].blocks.at(-1); return JSON.stringify({ panel: !p.hidden && p.contains(a), th: r.map((x) => [x.dataset.v === 'custom' ? 'custom' : x.dataset.v, x.getAttribute('aria-checked'), x.getAttribute('tabindex') ?? '0', x === a]), range: rg ? [rg.value] : [], name: a ? a.getAttribute('aria-label') || (a.textContent || '').trim() : null, area: b?.layout.desktop.area.join('/') ?? null }); })()`);
@@ -874,7 +874,7 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   add('Thickness Text: one Tab stop, on the picked choice', onStroke && tabs[1].panel && wantTabs.length >= 3 && wantTabs.every((w) => JSON.stringify(w) === JSON.stringify(gotTabs)), JSON.stringify([gotTabs, wantTabs]));
   const corner = (area) => (area || '').split('/').slice(0, 2).join('/');
   const keys = ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Tab', 'Shift+Tab'];
-  const step = (k, focused, zero, picked, range, inPanel, stays) => [k, focused, zero, focused.length === 1 && focused[0] !== 'custom' ? picked : null, range, inPanel, stays];
+  const step = (k, focused, zero, picked, range, inPanel, stays) => [k, focused, zero, picked, range, inPanel, stays];
   const seq = [];
   for (const k of keys) { browser(S, 'press', k); await pause(800); const q = now(); seq.push(step(k, q.th.filter((x) => x[3]).map((x) => x[0]), q.th.filter((x) => x[2] === '0').map((x) => x[0]), q.th.filter((x) => x[1] === 'true').map((x) => x[0]), q.range, q.panel, corner(q.area) === corner(tabs[1].area))); }
   const want = TK.map((run) => { const i = run.steps.findIndex(([n]) => n === 'Tab to thickness 2'); const c0 = run.steps[i][1].blocks.map((b) => b[0]).join(); return run.steps.slice(i + 1).map(([n, q]) => step(n, q.thickness.filter((x) => x[3]).map(lab), q.thickness.filter((x) => x[2] === '0').map(lab), q.thickness.filter((x) => x[1] === 'true').map(lab), q.range, q.focus[7], q.blocks.map((b) => b[0]).join() === c0)); });
@@ -948,7 +948,7 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
 // four; ArrowDown and ArrowUp do nothing (CAP-T12PADKEYS.json; task-ed5917314c63f485). Under a stroke (K1, K2: phase Q) and under a
 // background (K3, K4: phase G). A new Text, a real press on Edit, Solid (or Background) picked by a press in the panel, the focus put
 // on the Blend Mode toggle, then real keys: Shift+Tab reaches the picked choice (M), the only one with tabindex 0, and Tab goes
-// back to the toggle (G; Q reached M by Tab from Corner's choice, whose order is not held here). Then the keys of Q (K2's list; K1's
+// back to the toggle (G; Q reached M by Tab from Corner's choice: the Corner rows below hold that order). Then the keys of Q (K2's list; K1's
 // is its first ten): per key the picked, focused and tabindex 0 choices, the custom padding's two fields, where the focus is when it
 // is off the choices, and the block's top-left grid lines.
 {
@@ -1027,6 +1027,38 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   const seq = []; let fours = true;
   for (const k of keys) { const q = await press(k); const picked = q.corner.filter((x) => x[1] === 'true').map((x) => x[0]); fours &&= q.four === (picked[0] === 'Individual' ? 4 : 0); seq.push([k, picked, q.corner.filter((x) => x[3]).map((x) => x[0]), q.corner.filter((x) => x[2] === '0').map((x) => x[0]), q.corner.some((x) => x[3]) ? null : q.where, q.panel, corner(q.area) === corner(t0.area)]); }
   add('Corner Text: ArrowLeft and ArrowRight pick Uniform or Individual, Up and Down do nothing, Tab leaves', u.where === 'Uniform' && want.length >= 2 && keys.length >= 12 && fourOk && fours && want.every((w) => JSON.stringify(w) === JSON.stringify(seq.slice(0, w.length))), JSON.stringify([u.where, fourOk, fours, seq, want]));
+  browser(S, 'press', 'Escape'); await pause(400);
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
+// With the focus on a Text block panel's custom Thickness choice, by an arrow or by a real press, the oracle keeps the size it left
+// checked, while the custom choice has the focus and tabindex 0 and its range shows that size's value; a press on S, M or L picks it
+// and leaves the focus on it (CAP-T12THICKPICK.json, K1 and K2; task-f1432f85169c50b6). A new Text, a real press on Edit, Solid by a
+// press in the panel, the focus put on S; then ArrowLeft, ArrowLeft, ArrowRight, a real press on M, a real press on the custom
+// choice, ArrowRight and Tab: per step the checked, focused and tabindex 0 choices, the range's value, where the focus is when it is
+// off the choices, and the block's top-left grid lines.
+{
+  const HK = Object.values(JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12THICKPICK.json', import.meta.url))).runs);
+  const now = () => evalJs(S, `(() => { const a = document.activeElement, p = document.getElementById('block-panel'), r = [...p.querySelectorAll('[role=radio][data-dset="strokeSize"]')]; const rg = p.querySelector('input[type=range][data-design="strokePx"]'); const b = fe.model.sections[1].blocks.at(-1); return JSON.stringify({ panel: !p.hidden && p.contains(a), th: r.map((x) => [x.dataset.v, x.getAttribute('aria-checked'), x.getAttribute('tabindex') ?? '0', x === a]), range: rg ? [rg.value] : [], where: !a ? null : a.matches('[data-stack-field="corner"]') ? 'Corner field' : (a.getAttribute('aria-label') || (a.textContent || '').trim()).slice(0, 40), area: b?.layout.desktop.area.join('/') ?? null }); })()`);
+  const c = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); document.getElementById('site-frame').contentDocument.querySelectorAll('.page-section')[1].scrollIntoView(); await sleep(300); fe.select(s.id, b.id); await sleep(300); const r = document.querySelector('#block-toolbar [data-tb="edit"]').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+  mouse(S, 'move', c[0], c[1]); await pause(250); mouse(S, 'down', c[0], c[1], { buttons: 1 }); await pause(40); mouse(S, 'up', c[0], c[1]); await pause(1000);
+  evalJs(S, `(async () => { const p = document.getElementById('block-panel'); p.querySelector('[data-dset="stroke"][data-v="solid"]').click(); await new Promise((r) => setTimeout(r, 400)); p.querySelector('[data-dset="strokeSize"][data-v="S"]').focus(); return 'true'; })()`);
+  await pause(300);
+  const t0 = now();
+  const lab = (r) => (r[0] === 'on' ? 'custom' : r[0]);
+  const corner = (area) => (area || '').split('/').slice(0, 2).join('/');
+  const gcorner = (q) => JSON.stringify(q.blocks.map((b) => b[0].split('|').map((g) => corner(g.replace('grid-area:', '').trim()))));
+  const want = HK.map((run) => { const i = run.steps.findIndex(([n]) => n === 'Tab to thickness 2'); const c0 = gcorner(run.steps[i][1]); return run.steps.slice(i + 1).map(([n, q]) => [n, q.thickness.filter((x) => x[1] === 'true').map(lab), q.thickness.filter((x) => x[3]).map(lab), q.thickness.filter((x) => x[2] === '0').map(lab), q.range, q.thickness.some((x) => x[3]) ? null : q.focus[12] === 'Corner' && q.focus[8] === 'text' ? 'Corner field' : `?${q.focus[3] || q.focus[2]}`, q.focus[7], gcorner(q) === c0]); });
+  const seq = [];
+  for (const k of want[0].map((x) => x[0])) {
+    if (k.startsWith('pressed ')) {
+      const v = k.slice(8), r = evalJs(S, `(() => { const e = document.querySelector('#block-panel [data-dset="strokeSize"][data-v="${v}"]'); if (!e) return JSON.stringify(null); const q = e.getBoundingClientRect(); return JSON.stringify([q.left + q.width / 2, q.top + q.height / 2]); })()`);
+      if (r) { mouse(S, 'move', r[0], r[1]); await pause(150); mouse(S, 'down', r[0], r[1], { buttons: 1 }); await pause(40); mouse(S, 'up', r[0], r[1]); }
+      await pause(500);
+    } else { browser(S, 'press', k); await pause(800); }
+    const q = now();
+    seq.push([k, q.th.filter((x) => x[1] === 'true').map((x) => x[0]), q.th.filter((x) => x[3]).map((x) => x[0]), q.th.filter((x) => x[2] === '0').map((x) => x[0]), q.range, q.th.some((x) => x[3]) ? null : q.where, q.panel, corner(q.area) === corner(t0.area)]);
+  }
+  add('Thickness Text: on the custom choice, by an arrow or a press, the size it left stays checked', JSON.stringify(t0.th.filter((x) => x[3]).map((x) => x[0])) === '["S"]' && want.length >= 2 && want.every((w) => JSON.stringify(w) === JSON.stringify(seq)), JSON.stringify([seq, want]));
   browser(S, 'press', 'Escape'); await pause(400);
   evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
