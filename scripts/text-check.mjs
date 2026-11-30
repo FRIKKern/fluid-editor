@@ -450,4 +450,4 @@ const pass = results.filter((r) => r.ok).length;
 console.log(`Text toolbar: ${pass} of ${results.length} actions match`);
 if (noRun.length) console.log(`Could not run, timing off, not a pass or a fail: ${noRun.length}`);
 if (FULL) writeFileSync(new URL('../parity/text-check.json', import.meta.url), JSON.stringify({ check: 'text toolbar HTML', pass, total: results.length, couldNotRun: noRun, results }, null, 2) + '\n');
-process.exit(pass !== results.length ? 1 : noRun.length ? 2 : 0);
+process.exit(!results.length || pass !== results.length ? 1 : noRun.length ? 2 : 0);

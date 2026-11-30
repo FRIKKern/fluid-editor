@@ -91,4 +91,4 @@ for (const [label, o] of Object.entries(design).filter(([k, v]) => (k === 'base'
 }
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
 writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes }, null, 2) + '\n');
-process.exit(bad ? 1 : 0);
+process.exit(n && !bad ? 0 : 1);

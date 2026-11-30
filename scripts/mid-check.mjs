@@ -1481,4 +1481,4 @@ for (const c of groupFails) console.log(`DIFF ${c.name}\n  ${c.diffs.join('\n  '
 for (const c of groupKnown) if (!c.diffs.length) { console.log(`Known miss gone: ${c.name}`); groupFails.push(c); }
 console.log(`Group resize, marquee, layers and holds: ${groupCases.length - groupFails.length - groupKnown.length} of ${groupCases.length} match, ${groupKnown.length} named known miss`);
 writeFileSync(new URL('../parity/mid-check.json', import.meta.url), JSON.stringify({ check: 'mid-gesture flags, guides, center snap and group resize', pass: pass + guidePass + groupCases.length - groupFails.length - groupKnown.length, known: groupKnown.map((c) => c.name), total: traces.length + groupCases.length + cases.length, results, guides: guideResults, groups: groupCases }, null, 2) + '\n');
-process.exit(pass === traces.length && guidePass === cases.length && !groupFails.length ? 0 : 1);
+process.exit(traces.length + cases.length && pass === traces.length && guidePass === cases.length && !groupFails.length ? 0 : 1);
