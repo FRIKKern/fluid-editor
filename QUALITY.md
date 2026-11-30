@@ -54,9 +54,33 @@ These checks run beside the gates:
 | `npm run form-check` | Add Block > Form through the menu: its area, every field's box and look, the panel's rows, Form Name and Button Text, against `parity/findings/FORMADD.json` | Boxes within 1.5px, same words and values |
 | `npm run code-check` | What each code mode, Display Source Code and Embed data wrote on the oracle (`parity/findings/CODEEMBED.json`), and the rows after each step of the `CAP-T10*.json` walks, with 31 sequences read after their predictions were pushed (`CAP-T10FRESH.json`), against the same input in our editor, with real keys. Default under 2 min; `-- --full` also replays the row walks, every read edit and Link press, the last score and its named misses, tips and the phone chains, 10 to 12 min, and writes the result file | Equal HTML, same rows and panel size, one undo step |
 
+The rest of `npm run check`, each a `node scripts/check-*.mjs` in plain Node:
+
+- `check-render`: Gate A on the captured corpus; an empty corpus fails.
+- `check-start-chrome`: starting Chrome never leaves one running when it throws.
+- `check-viewport`: the cdp viewport op leaves the page at the inner size asked for, or fails.
+- `check-items`: `parity/items.json` has unique ids, known statuses and milestones, and evidence on every done item.
+- `check-oracle-site`: only `scripts/lib/oracle-site.mjs` names the trial site.
+- `check-claims`: every "<name>-check N of M" claim in `parity/items.json` names a stored run.
+- `check-claims-test`: cases for check-claims, a squash merge included.
+- `check-ci-count`: cases for `scripts/ci-count.mjs`, which turns each browser-checks job red or green.
+- `check-ci-shards`: cases for `scripts/ci-shards.mjs`, which adds up a sharded check's jobs.
+- `check-cpu-throttle`: a Chrome session that closes or goes quiet fails the throttle, never hangs it.
+- `check-traces`: every `traces/*.json` has the trace format and names known items; no traces fails.
+- `check-press-names`: the row walker presses by name and never guesses.
+- `check-readback`: the read-back comparison can't pass a narrowed read.
+- `check-clip-guard`: which keys the clipboard guard stops, and when it lets one go.
+- `check-press-stop`: oracle-capture ends the run at the first step that fails.
+- `check-capture-labels`: oracle-capture refuses a recipe that reads into one label twice.
+- `check-fresh`: a finding that scores a fresh round names predictions committed before the capture, and two agreeing reads per case.
+- `check-sample`: the behaviour sample's score can't pass what differs.
+- `check-search`: Add Block's search shows the oracle's tiles, in menu order, for every query read.
+- `check-cases-total`: a check that counts its own cases stores that many rows.
+- `check-docs`: README at or under 80 lines, relative links resolve, the generated pictures and `docs/PARITY.md` match `parity/items.json`.
+
 The dev server (`npm run dev`, scripts/serve.mjs) sends `Cache-Control: no-store`. Set `FLUID_PORT` to run a checkout on its own port (default 5178), and `CDP_PORT` to give it its own headless Chrome: `FLUID_PORT=5201 CDP_PORT=9341`. Under python's http.server a WebKit tab kept old modules, so a check could measure code older than the checkout.
 
-Geometry is compared inside one engine, because WebKit draws a scrollbar that takes 15 or 17px of the canvas and headless Chrome draws none (docs/decisions/0006). Each finding says which engine read it, and Gate B, chrome-check, section-check, design-edit-check and the inventory refuse a mix. The stored geometry readings are from Chrome, so these run on a headless Chrome: `eval "$(node scripts/headless.mjs)"` sets `FLUID_SURFACE=cdp:9333`. Gate C replays grid units and runs on either. Every `npm run` check in the table above runs on a headless Chrome too. The exceptions are the four `node scripts/check-*.mjs` rows in `npm run check`, which run in plain Node with no browser. Gate B: `node scripts/box-diff.mjs --surface cdp:<ours> --oracle-frame cdp:<oracle> --oracle-path /how-fluid-engine-works --ours http://127.0.0.1:<port>/page.html`.
+Geometry is compared inside one engine, because WebKit draws a scrollbar that takes 15 or 17px of the canvas and headless Chrome draws none (docs/decisions/0006). Each finding says which engine read it, and Gate B, chrome-check, section-check, design-edit-check and the inventory refuse a mix. The stored geometry readings are from Chrome, so these run on a headless Chrome: `eval "$(node scripts/headless.mjs)"` sets `FLUID_SURFACE=cdp:9333`. Gate C replays grid units and runs on either. Every `npm run` check in the table above runs on a headless Chrome too. The exceptions are the `node scripts/check-*.mjs` rows and list of `npm run check`, which run in plain Node with no browser. Gate B: `node scripts/box-diff.mjs --surface cdp:<ours> --oracle-frame cdp:<oracle> --oracle-path /how-fluid-engine-works --ours http://127.0.0.1:<port>/page.html`.
 
 For cmux tabs, run `eval "$(npm run -s surfaces)"` first: it finds or opens the oracle and editor tabs and exports `ORACLE_SURFACE` and `FLUID_SURFACE`.
 
