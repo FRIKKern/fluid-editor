@@ -84,4 +84,4 @@ for (const name of FULL ? ['CAP-E5HEAD', 'CAP-E5HEAD2', 'CAP-E5WHERE', 'CAP-E5WH
 const pass = results.filter((r) => r.ok).length;
 console.log(`Paste: ${pass} of ${results.length} samples match`);
 if (FULL) writeFileSync(new URL('../parity/paste-check.json', import.meta.url), JSON.stringify({ check: 'paste cleanup HTML', pass, total: results.length, results }, null, 2) + '\n');
-process.exit(pass === results.length ? 0 : 1);
+process.exit(results.length && pass === results.length ? 0 : 1);
