@@ -16,7 +16,13 @@ const S = process.env.ORACLE_SURFACE;
 if (!S?.startsWith('cdp:')) { console.error('oracle-coverage: set ORACLE_SURFACE=cdp:<port>'); process.exit(2); }
 const args = process.argv.slice(2);
 const opt = (n) => { const i = args.indexOf(`--${n}`); return i < 0 ? null : args[i + 1]; };
-const PAGE = opt('page') || BLOCKS_PROBE.title, PHONE = args.includes('--phone'), BATCH = Number(opt('batch')) || 6;
+const PAGE = opt('page') || BLOCKS_PROBE.title, PHONE = args.includes('--phone'), BATCH = args.includes('--batch') ? Number(opt('batch')) : 6;
+// An unknown flag still reads and writes (--phones read the desktop panels over the desktop rows); a --batch that is not a whole
+// number above 0 became 6 unseen, or never ended (-2). Stop before any browser call.
+const VALUED = ['--types', '--batch', '--page'], FLAGS = ['--phone', '--chrome'];
+const stray = args.filter((a, i) => !VALUED.includes(a) && !FLAGS.includes(a) && !VALUED.includes(args[i - 1]));
+if (stray.length) { console.error(`oracle-coverage: unknown flag ${stray.join(', ')}; known: ${[...VALUED, ...FLAGS].join(', ')}`); process.exit(2); }
+if (!(Number.isInteger(BATCH) && BATCH > 0)) { console.error(`oracle-coverage: --batch ${opt('batch')} is not a whole number above 0`); process.exit(2); }
 const FILE = new URL('../parity/findings/CAP-COVERAGE.json', import.meta.url);
 const out = existsSync(FILE) ? JSON.parse(readFileSync(FILE)) : { item: 'CAP-COVERAGE', question: 'Coverage walk: what each tile, panel tab and bar offers, by name and kind.', types: {}, chrome: {}, errors: [] };
 out.capturedAt = new Date().toISOString().slice(0, 10);

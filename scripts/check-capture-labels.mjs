@@ -34,6 +34,8 @@ const others = [
   ['oracle-record.mjs', [], {}, 2, NO_SURFACE],
   ['oracle-coverage.mjs', [], {}, 2, /oracle-coverage: set ORACLE_SURFACE=cdp:<port>/],
   ['oracle-coverage.mjs', ['--types', 'Txt'], C, 2, /oracle-coverage: unknown --types tile Txt;/],
+  ['oracle-coverage.mjs', ['--batch', '-2'], C, 2, /oracle-coverage: --batch -2 is not a whole number above 0/],
+  ['oracle-coverage.mjs', ['--phones'], C, 2, /oracle-coverage: unknown flag --phones; known:/],
   ['oracle-build.mjs', ['--to', '20'], { ...W, ...C }, 2, /oracle-build: --from and --to must be whole numbers .*--to 20\)/],
   ['replay.mjs', ['T9999-nope'], {}, 1, /replay: no trace in traces\/ for T9999-nope/],
   ['capture.mjs', ['--delay', 'x'], {}, 2, /--delay needs a number of milliseconds, 1000 or more, got "x"/],
