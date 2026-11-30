@@ -18,7 +18,8 @@ function packBase(pack) {
   const v = { shape: 'Pill', fill: true, outline: 0, pad: 'custom', t: 1.3, r: 3.5, b: 1.3, l: 3.5, radii: [CUSTOM_RADIUS, CUSTOM_RADIUS, CUSTOM_RADIUS, CUSTOM_RADIUS], multi: false };
   if (!pack) return v;
   const named = SHAPES.find(([n, r]) => r === pack.radius && n !== 'Underline');
-  const noFill = !!pack.tile && !pack.tile.bg;
+  // A theme's tile.bg is its tile's background; its button's own fill is tile.btn.bg.
+  const noFill = !!pack.tile && !(pack.vars ? pack.tile.btn?.bg : pack.tile.bg);
   if (named) v.shape = named[0];
   else if (pack.radius) { v.shape = 'Custom'; v.radii = corners(pack.radius); v.multi = new Set(v.radii).size > 1; }
   if (noFill && !pack.border) v.shape = 'Underline';
