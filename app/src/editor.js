@@ -8147,7 +8147,7 @@ function boot() {
     if (e.target === doc.documentElement && gesture && gesture.type !== 'pending' && e.pointerId === gesture.pointerId) onUp(e);
   });
   doc.addEventListener('dblclick', onDblClick);
-  doc.addEventListener('keydown', onKey);
+  doc.addEventListener('keydown', onKey); doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('is-preview')) setPreview(false); }); // a press on the previewed page moves keys here
   doc.addEventListener('click', (e) => {
     if (e.target.closest('a')) e.preventDefault();
   });
