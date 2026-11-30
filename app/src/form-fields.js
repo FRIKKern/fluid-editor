@@ -62,7 +62,13 @@ const UPLOAD = '<svg viewBox="0 0 22 22" width="22" height="22" fill="none" stro
 const LIKERT = ['Strongly Disagree', 'Disagree', 'Neutral', 'Agree', 'Strongly Agree'];
 const desc = (f, tag = 'p') => (f.description ? `<${tag} class="description">${e(f.description)}</${tag}>` : '');
 const ph = (f) => (f.placeholder ? ` placeholder="${e(f.placeholder)}"` : '');
-const caption = (t, cls = '') => `<label class="caption"><span class="caption-row${cls}">${req(t)}</span></label>`;
+// A control's id, unique on the page and so in its form; its label's for names it to a screen reader.
+let fieldId = 0;
+const nid = () => `fe-field-${++fieldId}`;
+const forId = (id) => (id ? ` for="${id}"` : '');
+// A second copy of a form on the page (desktop and phone differ on Lightbox) takes its own ids.
+export const otherFieldIds = (html) => html.replace(/ (id|for|aria-labelledby)="fe-field-/g, ' $1="fe-field-v');
+const caption = (t, cls = '', id = '') => `<label class="caption"${forId(id)}><span class="caption-row${cls}">${req(t)}</span></label>`;
 
 // Follow-up questions (FORMFIELDS.json, followUp). Kept per option in f.follow, next to f.options.
 export const followOf = (f, i) => f.follow?.[i] || [];
@@ -98,31 +104,33 @@ export function formFieldHtml(f, ctl) {
 // A required field's control is required too, so the browser holds a submit with it empty.
 function oneFieldHtml(f, ctl) {
   const rq = isRequired(f.label) ? ' required' : '';
-  const title = `<label class="title">${req(f.label)}</label>${desc(f)}`;
+  const id = nid();
+  const title = `<label class="title"${forId(id)}>${req(f.label)}</label>${desc(f)}`;
   const legend = `<legend>${req(f.label)}</legend>${desc(f)}`;
-  const affix = (sign, wide = false) => ctl(`<span class="form-affix${wide ? '' : ' form-affix--short'}"><span class="form-input-prefix">${e(sign)}</span><input type="text"${ph(f)}${rq}></span>`);
-  const pick = (type) => ctl(`<span class="form-pick"><input type="${type}"${rq}><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true">${PICK_ICONS[type]}</svg></span>`);
+  const affix = (sign, wide = false) => ctl(`<span class="form-affix${wide ? '' : ' form-affix--short'}"><span class="form-input-prefix">${e(sign)}</span><input type="text" id="${id}"${ph(f)}${rq}></span>`);
+  const pick = (type) => ctl(`<span class="form-pick"><input type="${type}" id="${id}"${rq}><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true">${PICK_ICONS[type]}</svg></span>`);
   switch (f.kind) {
     case 'name': {
       const parts = (f.parts || []).filter((_, i) => !f.hide?.[i]);
-      return `<fieldset class="form-item form-name">${legend}<div class="name-parts">${parts.map((p) => `<div class="field">${caption(p)}${ctl(`<input type="text"${isRequired(p) ? ' required' : ''}>`)}</div>`).join('')}</div></fieldset>`;
+      return `<fieldset class="form-item form-name">${legend}<div class="name-parts">${parts.map((p) => { const pid = nid(); return `<div class="field">${caption(p, '', pid)}${ctl(`<input type="text" id="${pid}"${isRequired(p) ? ' required' : ''}>`)}</div>`; }).join('')}</div></fieldset>`;
     }
-    case 'textarea': return `<div class="form-item">${title}${ctl(`<textarea${ph(f)}${rq}></textarea>`)}</div>`;
+    case 'textarea': return `<div class="form-item">${title}${ctl(`<textarea id="${id}"${ph(f)}${rq}></textarea>`)}</div>`;
     case 'checkbox':
     case 'radio': { const group = `form-radio-${++radioGroup}`; const box = f.kind === 'checkbox' && rq; return `<fieldset class="form-item form-checkbox${f.kind === 'radio' ? ' form-radio' : ''}${f.loose ? ' form-checkbox--loose' : ''}"${box ? ` onchange="${BOX_JS}"` : ''}>${legend}${(f.options || []).map((o) => `<div class="option"><label><input type="${f.kind}"${f.kind === 'radio' ? ` name="${group}"${rq}` : rq}><span>${e(o)}</span></label></div>`).join('')}</fieldset>`; }
-    case 'select': return `<div class="form-item form-select">${title}${ctl(`<span class="form-select-box"><select${f.placeholder != null ? ' class="is-empty"' : ''}${rq}>${f.placeholder != null ? `<option${rq && ' value=""'}>${e(f.placeholder)}</option>` : ''}${(f.options || []).map((o) => `<option>${e(o)}</option>`).join('')}</select>${CHEVRON}</span>`)}</div>`;
+    case 'select': return `<div class="form-item form-select">${title}${ctl(`<span class="form-select-box"><select id="${id}"${f.placeholder != null ? ' class="is-empty"' : ''}${rq}>${f.placeholder != null ? `<option${rq && ' value=""'}>${e(f.placeholder)}</option>` : ''}${(f.options || []).map((o) => `<option>${e(o)}</option>`).join('')}</select>${CHEVRON}</span>`)}</div>`;
     case 'survey': return `<div class="form-item form-survey">${title}${(f.options || []).map((o) => { const group = `form-radio-${++radioGroup}`; return `<fieldset class="item"><legend class="question">${e(o)}</legend><div class="likert-options">${LIKERT.map((l) => `<div class="option"><label><input type="radio" name="${group}"${rq}><span>${l}</span></label></div>`).join('')}</div></fieldset>`; }).join('')}</div>`;
-    case 'phone': return `<fieldset class="form-item form-phone">${legend}<div class="phone-parts">${f.countryCode ? `<div class="field field-country">${caption('Country')}${ctl(`<span class="form-select-box"><select>${countryOptions(PHONE_COUNTRIES, true)}</select>${CHEVRON}</span>`)}</div><div class="field">${caption('Number')}${ctl(`<span class="form-affix"><span class="form-input-prefix">+47</span><input type="text"${rq}></span>`)}</div>` : `<div class="field">${ctl(`<input type="text"${rq}>`)}</div>`}</div></fieldset>`;
-    case 'address': return `<fieldset class="form-item form-address">${legend}<div class="field">${caption('Country', ' caption-row--lead')}${ctl(`<span class="form-select-box"><select>${countryOptions()}</select>${CHEVRON}</span>`)}</div><div class="field">${caption(`Address Line 1${REQ}`)}<input type="text"${rq}></div><div class="field">${caption('Address Line 2')}<input type="text"></div><div class="address-row"><div class="field">${caption(`Postal Code${REQ}`)}<input type="text"${rq}></div><div class="field">${caption(`City / Town${REQ}`)}<input type="text"${rq}></div></div></fieldset>`;
+    // A Phone with no captions is named by its legend.
+    case 'phone': { const cid = nid(); return `<fieldset class="form-item form-phone"><legend id="${id}-legend">${req(f.label)}</legend>${desc(f)}<div class="phone-parts">${f.countryCode ? `<div class="field field-country">${caption('Country', '', cid)}${ctl(`<span class="form-select-box"><select id="${cid}">${countryOptions(PHONE_COUNTRIES, true)}</select>${CHEVRON}</span>`)}</div><div class="field">${caption('Number', '', id)}${ctl(`<span class="form-affix"><span class="form-input-prefix">+47</span><input type="text" id="${id}"${rq}></span>`)}</div>` : `<div class="field">${ctl(`<input type="text" id="${id}" aria-labelledby="${id}-legend"${rq}>`)}</div>`}</div></fieldset>`; }
+    case 'address': { const [a1, a2, pc, ct] = [nid(), nid(), nid(), nid()]; return `<fieldset class="form-item form-address">${legend}<div class="field">${caption('Country', ' caption-row--lead', id)}${ctl(`<span class="form-select-box"><select id="${id}">${countryOptions()}</select>${CHEVRON}</span>`)}</div><div class="field">${caption(`Address Line 1${REQ}`, '', a1)}<input type="text" id="${a1}"${rq}></div><div class="field">${caption('Address Line 2', '', a2)}<input type="text" id="${a2}"></div><div class="address-row"><div class="field">${caption(`Postal Code${REQ}`, '', pc)}<input type="text" id="${pc}"${rq}></div><div class="field">${caption(`City / Town${REQ}`, '', ct)}<input type="text" id="${ct}"${rq}></div></div></fieldset>`; }
     case 'line': return `<div class="form-item form-line${f.underline ? ' underline' : ''}"><div class="title">${req(f.label)}</div>${desc(f, 'div')}</div>`;
     case 'website': return `<div class="form-item">${title}${affix('http://', true)}</div>`;
     case 'currency': return `<div class="form-item">${title}${affix(f.symbol ?? '$')}</div>`;
     case 'x': return `<div class="form-item">${title}${affix('@')}</div>`;
     case 'date': return `<div class="form-item">${title}${pick('date')}</div>`;
     case 'time': return `<div class="form-item form-time">${title}${pick('time')}<p class="caption-text">in Central European Time</p></div>`;
-    case 'file': return `<div class="form-item">${title}<div class="file-upload"><label><input type="file"${rq}><span class="file-upload-in"><span class="file-upload-ic">${UPLOAD}</span><span>Add a File</span></span></label></div></div>`;
+    case 'file': return `<div class="form-item">${title}<div class="file-upload"><label><input type="file" id="${id}"${rq}><span class="file-upload-in"><span class="file-upload-ic">${UPLOAD}</span><span>Add a File</span></span></label></div></div>`;
     case 'hidden': return '';
-    default: return `<div class="form-item">${title}${ctl(`<input type="${f.kind === 'email' ? 'email' : 'text'}"${ph(f)}${rq}>`)}${f.signup ? `<div class="form-signup"><label><input type="checkbox"><span>${e(f.signup)}</span></label></div>` : ''}</div>`;
+    default: return `<div class="form-item">${title}${ctl(`<input type="${f.kind === 'email' ? 'email' : 'text'}" id="${id}"${ph(f)}${rq}>`)}${f.signup ? `<div class="form-signup"><label><input type="checkbox"><span>${e(f.signup)}</span></label></div>` : ''}</div>`;
   }
 }
 
@@ -152,7 +160,7 @@ const inkOn = (css) => {
   const [r, g, b] = hex ? [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)) : (css.match(/\d+(\.\d+)?/g) || [255, 255, 255]).map(Number);
   return 0.299 * r + 0.587 * g + 0.114 * b > 140 ? '#000' : '#fff';
 };
-const LB_OPEN = "if(document.querySelector('.fluid-engine.is-editing')&&!document.body.classList.contains('is-preview'))return;var n=this.parentNode.nextElementSibling.cloneNode(true);n.classList.add('is-open');document.body.append(n)";
+const LB_OPEN = "if(document.querySelector('.fluid-engine.is-editing')&&!document.body.classList.contains('is-preview'))return;var n=this.parentNode.nextElementSibling.cloneNode(true);n.querySelectorAll('[id^=fe-field-]').forEach(function(x){x.id+='-lb'});n.querySelectorAll('[for^=fe-field-]').forEach(function(x){x.htmlFor+='-lb'});n.querySelectorAll('[aria-labelledby^=fe-field-]').forEach(function(x){x.setAttribute('aria-labelledby',x.getAttribute('aria-labelledby')+'-lb')});n.classList.add('is-open');document.body.append(n)";
 const LB_CLOSE = "this.closest('.form-lightbox').remove()";
 // Lightbox, its Button Text and Background Color, Button Alignment and Button Style are per view: the
 // phone follows desktop on each one until the phone changes that one, and then keeps it (FORMFIELDS.json,

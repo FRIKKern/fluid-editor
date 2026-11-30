@@ -4,7 +4,7 @@
 import { siteStylesHead } from './site-style-packs.js';
 import { shapeById } from './shapes.js';
 import { markdownHtml, markdownParts, safeUrl, unwrapUnsafeLinks } from './markdown.js';
-import { bindPhonePrefix, formFieldHtml, formLightboxHtml, formPostHtml, formRedirectAttr, formSubmitJs, formView, phoneAlign, phoneStyle } from './form-fields.js';
+import { bindPhonePrefix, formFieldHtml, formLightboxHtml, formPostHtml, formRedirectAttr, formSubmitJs, formView, otherFieldIds, phoneAlign, phoneStyle } from './form-fields.js';
 import { imageShapeById } from './image-shapes.js';
 import { effectData, IMAGE_EFFECT_SCRIPT } from './image-effects.js';
 import { ASPECTS, galleryOf, chartOf, CHART_PALETTES } from './dialogs.js';
@@ -25,7 +25,7 @@ const areaText = (a) => a.join('/');
 const formBody = (b, form) => {
   const d = formView(b).lightbox, m = formView(b, 'mobile').lightbox;
   if (d === m) return d ? formLightboxHtml(b, form) : form;
-  return `<div class="form-views form-views--${d ? 'desktop' : 'phone'}-lightbox">${formLightboxHtml(b, form)}${form}</div>`;
+  return `<div class="form-views form-views--${d ? 'desktop' : 'phone'}-lightbox">${formLightboxHtml(b, otherFieldIds(form))}${form}</div>`;
 };
 export function escapeHtml(s) {
   return String(s)
