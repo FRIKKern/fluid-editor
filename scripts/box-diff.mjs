@@ -151,6 +151,11 @@ async function measureFrame(width) {
 
 if (ensureVisible(surface)) console.log(`${surface} was hidden; moved it to its own pane`);
 const map = swap ? swapCss() : null;
+// With nothing to swap in, both measures read the oracle's own CSS and every block passes. Refuse it.
+if (map && !Object.keys(map).length) {
+  console.error(`box-diff --swap: no section swapped: no fixture in fixtures/index.json is from ${new URL(oracle).host}`);
+  process.exit(1);
+}
 const report = { gate: 'B', engine: engine(surface), oracle: oracle || `editor preview on ${oracleFrame.startsWith('cdp:') ? 'headless Chrome' : oracleFrame}`, ours: ours || 'swap: same page with our CSS', tolerance: tol, widths: [], pass: 0, total: 0 };
 for (const w of widths) {
   const a = oracleFrame ? await measureFrame(w) : await measure(oracle, w);
@@ -166,6 +171,8 @@ for (const w of widths) {
   // A block only ours draws is a miss too, and a width where the oracle measured nothing has nothing to pass.
   for (const key of Object.keys(b.boxes)) if (!(key in a.boxes)) { n++; fails.push({ block: key, reason: 'only on ours' }); }
   if (!Object.keys(a.boxes).length) { n++; fails.push({ block: '(none)', reason: 'no blocks measured on the oracle at this width' }); }
+  // --swap with no section swapped measures the oracle against itself: a skip-pass, so a fail.
+  if (map && !b.swapped) { n++; fails.push({ block: '(none)', reason: 'no section swapped' }); }
   report.widths.push({ width: w, blocks: n, pass: n - fails.length, swappedSections: b.swapped, fails });
   report.pass += n - fails.length;
   report.total += n;
