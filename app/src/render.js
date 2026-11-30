@@ -922,6 +922,17 @@ export const HEADER_SCRIPT = `(() => {
   document.fonts && document.fonts.ready.then(fit);
 })();`;
 
+// On a published page the collapsed header's button shows and hides the menu (CAP-COVERAGE.json names it
+// 'Open Menu' and 'Close Menu'). The editor frame does not run this.
+export const MENU_SCRIPT = `(() => {
+  const header = document.getElementById('header'), b = header && header.querySelector('.header-burger');
+  if (!b) return;
+  const set = (open) => { header.classList.toggle('is-menu-open', open); b.setAttribute('aria-expanded', String(open)); b.setAttribute('aria-label', open ? 'Close Menu' : 'Open Menu'); };
+  set(false);
+  b.addEventListener('click', () => set(!header.classList.contains('is-menu-open')));
+  addEventListener('resize', () => { if (!header.classList.contains('is-collapsed')) set(false); });
+})();`;
+
 // On a published page a title opens and closes its item, one at a time unless the block allows
 // more. This behaviour is inferred from the block's labels, not measured on a published page.
 // The player's own buttons, on a published page and in preview. In edit mode a click there selects, and
@@ -1034,6 +1045,7 @@ ${renderPage(model)}
 </main>
 ${renderFooter(model)}
 <script>${HEADER_SCRIPT}
+${MENU_SCRIPT}
 ${ACCORDION_SCRIPT}
 ${VIDEO_SCRIPT}
 ${SHAPE_SCRIPT}
