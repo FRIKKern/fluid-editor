@@ -12,7 +12,7 @@ import { LINK_ENDINGS } from './link-endings.js';
 import { cleanPaste, insertPaste } from './paste.js';
 import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js';
 import { sectionChromeHtml, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, PANEL_BAND_CLOSES_AT, layoutsOpenTop } from './section-chrome.js';
-import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutsPickTop, sectionLook, layoutTheme, layoutShown, restep } from './section-layouts.js';
+import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutsPickTop, sectionLook, layoutTheme, layoutShown, restep, words as blockWords } from './section-layouts.js';
 import { artSeg, artShuffled, clampArt } from './section-art-rows.js';
 import { linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
 import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps } from './phone-order.js';
@@ -7594,7 +7594,8 @@ function savedSections() { try { return JSON.parse(localStorage.getItem(SAVED_KE
 function writeSaved(list) { try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); return true; } catch { return false; } }
 function saveSection(sid) {
   const s = S(sid);
-  const html = s.blocks.map((b) => b.html || '').join(' ').replace(/<[^>]+>/g, ' '); // entities read as text; a no-break space stays
+  // A stack's blocks count too; entities read as text; a no-break space stays.
+  const html = s.blocks.flatMap((b) => [b, ...(b.children || [])]).map(blockWords).join(' ');
   const text = new DOMParser().parseFromString(html, 'text/html').body.textContent.replace(/[ \t\n\r\f]+/g, ' ').trim(), name = text ? text.split(' ').slice(0, 5).join(' ') : 'Blank section';
   note(writeSaved([...savedSections(), { id: newId(), name, section: JSON.parse(JSON.stringify(s)) }]) ? `Saved section: ${name}` : 'This browser has no room to save the section');
   updateUi();
@@ -7658,7 +7659,7 @@ addMenu.addEventListener('input', (e) => {
 const tileName = (b) => { const n = b.label && b.type === 'shape' ? b.label : b.type; return n[0].toUpperCase() + n.slice(1); };
 function layerRows(s) {
   const row = (b, kidOf) => ({ id: b.id, kidOf, type: tileName(b), on: sel?.bid === b.id, hidden: !!lay(b).hidden,
-    label: b.type === 'text' ? (b.html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() || 'Text' : tileName(b) });
+    label: b.type === 'text' ? blockWords(b) || 'Text' : tileName(b) });
   // A stack's children follow it, one step in (S3.json children).
   return [...s.blocks].sort((a, b) => lay(b).z - lay(a).z).flatMap((b) => [row(b), ...(b.children || []).map((c) => row(c, b.id))]);
 }
