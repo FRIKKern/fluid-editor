@@ -20,6 +20,7 @@ import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, followDesktopEdit,
 import { codeLines, gutterWidth } from './code-look.js';
 import { tabArrows } from './tab-keys.js';
 import { blockKeyAction } from './block-keys.js';
+import { zKeyStep } from './z-keys.js';
 import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
 import { mdWrap, mdLines as mdLinesEdit, mdHeading, mdState, mdEnter, mdBackspace, mdLinkIn, mdSetLink, mdAddDefinition, mdChangeLink, mdRemoveLink } from './markdown-edit.js';
 import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, blockPanelPosition, CODE_PANEL_WIDTH, codeModalHtml, mdModalHtml, mdLinkSummaryHtml, linkBoxHtml, shapePickerHtml, shapeColorHtml, mapStylesHtml, DESIGN_FIELDS, designText, designRange, PAD_PCT, linkPopoverHtml, linkPopoverPosition, pinPopoverHtml, pinRangeValue , blendValue } from './block-panel.js';
@@ -1968,7 +1969,19 @@ function onKey(e) {
     return;
   }
   if (ARROWS[e.key] && sel && !gesture) {
-    e.preventDefault(); if (e.shiftKey) return; // Shift+Arrow leaves the block where it is (KEYS.json).
+    e.preventDefault();
+    if (e.shiftKey) {
+      // Shift+Arrow leaves the block where it is (KEYS.json); Up and Down move it one step forward or backward.
+      const step = zKeyStep(e);
+      if (!step) return;
+      const before = JSON.stringify(model);
+      const ids = [sel.bid, ...(sel.more || [])];
+      if (ids.length > 1) groupZSwap(sel.sid, ids, step === 'forward');
+      else zSwap(sel.sid, B(sel.sid, sel.bid), step === 'forward');
+      renderSectionDom(sel.sid);
+      commit(before, `Moved ${sel.bid} ${step}`);
+      return;
+    }
     normalize(sel.sid);
     const before = JSON.stringify(model);
     const [dr, dc] = ARROWS[e.key];
