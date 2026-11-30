@@ -94,7 +94,7 @@ M6 (docs/ROADMAP.md) passes when each row's proof holds. Each item's status is i
 
 | Area | Item | Proof |
 |---|---|---|
-| History | Y1 one undo step per gesture | Gate C undo pass (`parity/gate-c.json`, T0001 to T0003); `npm run mid-check` on `CAP-82UNDO.json` |
+| History | Y1 one undo step per gesture | Gate C undo pass (`parity/gate-c.json`, every trace); `npm run mid-check` on `CAP-82UNDO.json` |
 | History | Y2 undo grouping while typing | `npm run text-check -- --full` on `TEXTUNDO.json`, `CAP-Y2*.json` |
 | Save and publish | Y3 Save, Exit and the exit question | `parity/findings/EXIT.json` against ours |
 | Save and publish | Y5 published page has no layout JavaScript | Scripted cmux run on the prototype, 2026-11-03; no stored trace |
