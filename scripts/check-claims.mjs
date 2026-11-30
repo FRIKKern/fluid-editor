@@ -4,7 +4,8 @@
 // now: evidence keeps the count of its own day, and checks grow after it. Listed, not failed: a claim whose check stores
 // no result file or one with no pass and total, and, with no history to look in (a shallow clone, no origin/main), a
 // claim that differs from today's file. With CI set, no history fails instead: there the listing went unread, and a
-// depth-1 checkout passed every false claim. Test: scripts/check-claims-test.mjs. CLAIMS_ROOT=<dir> checks another repo.
+// depth-1 checkout passed every false claim. "Gate A N of M" and "Gate C N of M" are claims too, on parity/gate-a.json and
+// gate-c.json; Gate B is not, as it writes several report files. Test: scripts/check-claims-test.mjs. CLAIMS_ROOT=<dir> checks another repo.
 import { existsSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
@@ -17,11 +18,11 @@ const git = (args, opts = {}) => spawnSync('git', args, { cwd: root, env, encodi
 // "x-check on CAP-A and CAP-B, 25 of 25", "x-check holds all 18 (6 of 18", "x-check checks each, with ours then 12 of 14".
 const JOINS = [' ', ': ', ', ', ' reads ', ' unchanged, ', ' matches the oracle HTML (', ' compares all six with the oracle HTML ('];
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const CLAIM = new RegExp(`\\b([a-z0-9]+(?:-[a-z0-9]+)*-check)(?:\\.mjs)?(?:${JOINS.map(esc).join('|')})(\\d+) of (\\d+)`, 'g');
+const CLAIM = new RegExp(`\\b(?:([a-z0-9]+(?:-[a-z0-9]+)*-check)(?:\\.mjs)?|Gate ([AC]))(?:${JOINS.map(esc).join('|')})(\\d+) of (\\d+)`, 'g');
 const strings = (v) => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(strings) : []);
 const claims = [];
 for (const it of JSON.parse(readFileSync(`${root}parity/items.json`, 'utf8'))) {
-  for (const s of strings(it)) for (const m of s.matchAll(CLAIM)) claims.push({ id: it.id, text: m[0], name: m[1], said: `${m[2]} of ${m[3]}` });
+  for (const s of strings(it)) for (const m of s.matchAll(CLAIM)) claims.push({ id: it.id, text: m[0], name: m[1] ?? `gate-${m[2].toLowerCase()}`, said: `${m[3]} of ${m[4]}` });
 }
 
 // A stored run as "P of T"; BAD where the file doesn't parse, NOCOUNT where it has no numeric pass and total.

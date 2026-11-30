@@ -56,6 +56,11 @@ try {
   r = run(); add("a result file that doesn't parse fails", r.code === 1 && /doesn't parse/.test(r.out), r.out);
   claim('gone-check 5 of 5');
   r = run(); add('a claim with no result file is listed, not failed', r.code === 0 && /no parity\/gone-check\.json/.test(r.out), r.out);
+  put('gate-a.json', { gate: 'A', pass: 5, total: 5 }); put('gate-c.json', { gate: 'C', pass: 3, total: 3 });
+  claim('Gate A 5 of 5', 'Gate C: 4 of 4', 'Gate B 9 of 9');
+  r = run(); add('"Gate A" and "Gate C" claims read gate-a.json and gate-c.json', r.code === 1 && /"Gate C: 4 of 4": parity\/gate-c\.json says 3 of 3/.test(r.out) && !/Gate [AB] /.test(r.out), r.out);
+  claim('Gate C 3 of 3', 'Gate B 9 of 9');
+  r = run(); add('a true Gate C claim passes, and Gate B is no claim', r.code === 0 && /1 of 1 named/.test(r.out), r.out);
   put('cover-check.json', { pass: 5, total: 5 }); git('update-ref', '-d', 'refs/remotes/origin/main'); claim('near-check, 72 of 72');
   r = run(); add('no origin/main: a past count is listed, not failed', r.code === 0 && /no merge base/.test(r.out), r.out);
   // A depth-1 clone, as actions/checkout makes by default: today's file says 75, the claim 74 was never stored.
@@ -67,4 +72,4 @@ try {
   for (const d of [dir, decoy]) rmSync(d, { recursive: true, force: true });
 }
 console.log(`check-claims cases: ${pass} of ${total}`);
-process.exit(pass === total && total === 15 ? 0 : 1);
+process.exit(pass === total && total === 17 ? 0 : 1);
