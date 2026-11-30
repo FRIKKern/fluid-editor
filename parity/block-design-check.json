@@ -1,6 +1,6 @@
 {
-  "pass": 270,
-  "total": 270,
+  "pass": 273,
+  "total": 273,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -160,6 +160,10 @@
     },
     {
       "what": "A pick closes it",
+      "ok": true
+    },
+    {
+      "what": "Paste is greyed until transforms are copied",
       "ok": true
     },
     {
@@ -1080,6 +1084,14 @@
     },
     {
       "what": "Panel arrows Shape: ArrowRight 4 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Blend Enter Text: Enter on the toggle opens the list with the focus on its box, as the oracle's",
+      "ok": true
+    },
+    {
+      "what": "Blend Enter Text: Escape then closes the list and the panel, the focus where the oracle's is",
       "ok": true
     }
   ]
