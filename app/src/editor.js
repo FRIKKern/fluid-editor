@@ -1935,7 +1935,7 @@ function onKey(e) {
     return;
   }
   if (ARROWS[e.key] && sel && !gesture) {
-    e.preventDefault();
+    e.preventDefault(); if (e.shiftKey) return; // Shift+Arrow leaves the block where it is (KEYS.json).
     normalize(sel.sid);
     const before = JSON.stringify(model);
     const [dr, dc] = ARROWS[e.key];
