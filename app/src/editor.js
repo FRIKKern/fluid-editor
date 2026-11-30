@@ -2286,16 +2286,19 @@ dialogEl.addEventListener('click', (e) => {
     dialogEl.querySelectorAll('.dl-confirm, .dl-veil').forEach((x) => x.remove());
     const row = upd.closest('.dl-row'), box = document.createElement('div'), veil = document.createElement('div');
     veil.className = 'dl-veil'; veil.style.height = `${dialogEl.scrollHeight}px`;
-    box.className = 'dl-confirm'; box.setAttribute('role', 'dialog');
+    box.className = 'dl-confirm'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-labelledby', 'dl-confirm-title'); box.setAttribute('aria-describedby', 'dl-confirm-text');
     box.style.top = `${row.offsetTop + row.offsetHeight / 2 - 69}px`; box.style.left = `${(dialogEl.clientWidth - 350) / 2}px`;
-    box.innerHTML = '<div class="dl-confirm-title">Are You Sure?</div><div class="dl-confirm-text">This will overwrite the current chart data.</div><button type="button" data-dl-confirm="cancel">Cancel</button><button type="button" data-dl-confirm="ok">Confirm</button>';
+    box.innerHTML = '<div class="dl-confirm-title" id="dl-confirm-title">Are You Sure?</div><div class="dl-confirm-text" id="dl-confirm-text">This will overwrite the current chart data.</div><button type="button" data-dl-confirm="cancel">Cancel</button><button type="button" data-dl-confirm="ok">Confirm</button>';
     dialogEl.append(veil, box); box.querySelector('[data-dl-confirm="ok"]').focus({ preventScroll: true });
     return;
   }
   const answer = e.target.closest('[data-dl-confirm]');
   if (answer) {
     answer.closest('.dl-confirm').remove(); dialogEl.querySelector('.dl-veil')?.remove();
-    if (answer.dataset.dlConfirm === 'ok') { const t = dialogEl.querySelector('[data-dl-area]'); setDialogValue(t.dataset.dlArea, parseCsv(t.value)); }
+    // The focus goes back, never to the page: Cancel to Update, Confirm to the Chart Data box (inferred, not read on the oracle).
+    if (answer.dataset.dlConfirm === 'ok') { const t = dialogEl.querySelector('[data-dl-area]'); setDialogValue(t.dataset.dlArea, parseCsv(t.value)); dialogEl.querySelector('[data-dl-area]')?.focus({ preventScroll: true }); }
+    else dialogEl.querySelector('[data-dl-action="csv"]')?.focus({ preventScroll: true });
   }
 });
 dialogEl.addEventListener('input', (e) => {
@@ -2306,7 +2309,15 @@ dialogEl.addEventListener('input', (e) => {
 });
 // Tab from a Chart cell goes to the next cell, its text selected, skipping the + (CAP-T12CHARTCELLS2.json, CAP-T12CHARTCELLS3.json).
 // The change redraws the grid, so the next cell is found again by its place after it.
+// The Are You Sure? box is modal: Tab and Shift+Tab go round Cancel and Confirm only, as the Exit question does.
 dialogEl.addEventListener('keydown', (e) => {
+  const ask = e.key === 'Tab' && dialogEl.querySelector('.dl-confirm');
+  if (ask) {
+    e.preventDefault();
+    const all = [...ask.querySelectorAll('[data-dl-confirm]')], at = all.indexOf(document.activeElement);
+    all[at < 0 ? (e.shiftKey ? all.length - 1 : 0) : (at + (e.shiftKey ? all.length - 1 : 1)) % all.length].focus({ preventScroll: true });
+    return;
+  }
   const cell = e.key === 'Tab' && sel && e.target.closest?.('[data-dl-cell]');
   if (!cell) return;
   const all = [...dialogEl.querySelectorAll('[data-dl-cell]:not(:disabled)')], next = all[all.indexOf(cell) + (e.shiftKey ? -1 : 1)];
