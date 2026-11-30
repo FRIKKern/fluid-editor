@@ -1,8 +1,8 @@
 // Render docs/MISSING.md from parity/inventory.json (scripts/inventory.mjs): per editor state,
 // what the oracle shows that our editor does not, untracked gaps first. Never edit the output.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { coverage } from './lib/coverage.mjs';
-import { items } from './lib/board.mjs';
+import { items, writeIfChanged } from './lib/board.mjs';
 
 const inv = JSON.parse(readFileSync(new URL('../parity/inventory.json', import.meta.url), 'utf8'));
 // Match the gaps against the current items, so a new item counts without a new oracle run.
@@ -56,5 +56,4 @@ for (const st of ORDER) {
 }
 const errors = inv.states.filter((s) => s.error);
 if (errors.length) lines.push('## States that did not run cleanly', '', ...errors.map((s) => `- ${s.name}: ${s.error}`), '');
-writeFileSync(new URL('../docs/MISSING.md', import.meta.url), lines.join('\n'));
-console.log(`wrote docs/MISSING.md: ${inv.states.length} states`);
+writeIfChanged(new URL('../docs/MISSING.md', import.meta.url), lines.join('\n'), `docs/MISSING.md: ${inv.states.length} states`);
