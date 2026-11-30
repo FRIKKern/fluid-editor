@@ -4,6 +4,7 @@
 // Transforms (Opacity, Rotate, Scale X/Y, Offset X/Y, Skew X/Y). Values go into the block's
 // transform-vars rule (render.js designCss). Controls marked data-unbuilt are shown where the
 // oracle shows them but do nothing yet; the inventory counts them as missing.
+import { mapAria, hueAria } from './color-math.js';
 import { SHAPES, shapeById } from './shapes.js';
 import { IMAGE_SHAPE_TABS, imageShapesOf } from './image-shapes.js';
 import { richHtml, ACCORDION_STYLES, escapeHtml as esc, DESIGN_DEFAULTS, BLEND_MODES, STROKE_PX, MAP_STYLES, MAP_ZOOMS, mapArt, mapVars, socialGlyph, socialKind, SOCIAL_SIZES, SOCIAL_STYLES } from './render.js';
@@ -473,8 +474,8 @@ export function shapeColorHtml(c) {
     const body = f === 'hex' ? field('Hex', now) : f === 'hsl' ? field('Hue', Math.round(h)) + field('Saturation', Math.round(s)) + field('Lightness', Math.round(l)) : field('Red', c.rgb[0]) + field('Green', c.rgb[1]) + field('Blue', c.rgb[2]);
     fields = `<div class="sh-fields"><select class="sh-fmt-${f}" aria-label="Color format" data-color-format>${[['hex', 'Hex'], ['rgb', 'RGB'], ['hsl', 'HSL']].map(([v, l2]) => `<option value="${v}"${v === f ? ' selected' : ''}>${l2}</option>`).join('')}</select><span class="sh-cells">${body}${alpha}</span></div>`;
   }
-  const map = c.custom ? `<div class="sh-map" style="background-color:hsl(${c.custom.h} 100% 50%)"><i role="slider" aria-label="Color Map" style="left:${c.custom.s * 100}%;top:${(1 - c.custom.v) * 100}%;background:${now}"></i></div>` : '';
-  const hue = c.custom ? `<div class="sh-hue"><i role="slider" aria-label="Hue slider" style="left:calc(11px + (100% - 22px) * ${c.custom.h / 360})"></i></div>` : '';
+  const map = c.custom ? `<div class="sh-map" style="background-color:hsl(${c.custom.h} 100% 50%)"><i role="slider" aria-label="Color Map" ${mapAria(c.custom.s, c.custom.v)} style="left:${c.custom.s * 100}%;top:${(1 - c.custom.v) * 100}%;background:${now}"></i></div>` : '';
+  const hue = c.custom ? `<div class="sh-hue"><i role="slider" aria-label="Hue slider" ${hueAria(c.custom.h)} style="left:calc(11px + (100% - 22px) * ${c.custom.h / 360})"></i></div>` : '';
   // The top row on a video's Background: one choice, Color, and a press changes nothing (CAP-T7COLOR.json, CAP-T7COLOR3.json).
   const tabs = c.tabs ? '<div class="sh-tabs" role="radiogroup"><button type="button" role="radio" aria-checked="true" aria-label="Color"><svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><rect x="3" y="5" width="16" height="12" fill="#ccc" stroke="currentColor" stroke-width="2"/></svg></button></div>' : '';
   return `${tabs}${map}<div class="sh-swatches">${row}</div>${hue}${bar}${fields}${c.set || (c.custom && !c.unset) ? '<button type="button" class="sh-reset" data-color-reset>Reset to theme</button>' : ''}`;

@@ -5567,8 +5567,12 @@ function paintCustomColor() {
   thumb.style.left = `${c.s * 254 - 8}px`;
   thumb.style.top = `${(1 - c.v) * 240 - 8}px`;
   thumb.style.background = c.hex;
+  thumb.setAttribute('aria-valuenow', Math.round(c.s * 100));
+  thumb.setAttribute('aria-valuetext', `Saturation ${Math.round(c.s * 100)}%, Brightness ${Math.round(c.v * 100)}%`);
   map.style.backgroundColor = `hsl(${c.h}, 100%, 50%)`;
-  textBar.querySelector('.tx-chue').firstChild.style.left = `${3 + (c.h / 360) * 234}px`;
+  const hue = textBar.querySelector('.tx-chue').firstChild;
+  hue.style.left = `${3 + (c.h / 360) * 234}px`;
+  hue.setAttribute('aria-valuenow', Math.round(c.h));
   const input = textBar.querySelector('input[aria-label="Hex"]');
   if (input !== document.activeElement) input.value = c.hex;
 }

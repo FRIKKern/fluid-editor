@@ -6,6 +6,7 @@
 // (docs/decisions/0005). Link opens the link editor (E7);
 // Text Color opens the palette, Text Highlight applies at once.
 import { STYLES, TEXT_COLORS } from './text-format.js';
+import { mapAria, hueAria } from './color-math.js';
 
 const svg = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const I = {
@@ -87,7 +88,7 @@ export function textBarHtml(style, open, color = null, custom = null, checked = 
   // an Alpha field that changes nothing (`custom` holds the tab's color, null for Palette).
   const tab = (label, on) => `<button type="button" role="tab" class="tx-ctab${on ? ' is-on' : ''}" aria-selected="${on}" data-ctab="${label}">${label}</button>`;
   const palette = `<div class="tx-swatches">${TEXT_COLORS.map(([l, k, rgb]) => `<label class="tx-swatch"><span style="background:${rgb}"></span><input type="checkbox" aria-label="${l}" data-fmt="color" data-v="${k}" ${color === k ? 'checked' : ''}></label>`).join('')}</div>`;
-  const customTab = custom && `<div class="tx-cmap"><i class="tx-cthumb" role="slider" aria-label="Color Map"></i></div><div class="tx-chue"><i class="tx-cthumb" role="slider" aria-label="Hue slider"></i></div><div class="tx-cfields"><input type="text" aria-label="Hex" spellcheck="false" value="${custom.hex}"><input type="text" aria-label="Alpha" value="100%"></div>`;
+  const customTab = custom && `<div class="tx-cmap"><i class="tx-cthumb" role="slider" aria-label="Color Map" ${mapAria(custom.s ?? 0, custom.v ?? 0)}></i></div><div class="tx-chue"><i class="tx-cthumb" role="slider" aria-label="Hue slider" ${hueAria(custom.h ?? 0)}></i></div><div class="tx-cfields"><input type="text" aria-label="Hex" spellcheck="false" value="${custom.hex}"><input type="text" aria-label="Alpha" value="100%"></div>`;
   const colorMenu = open === 'color' ? `<div class="tx-pop tx-colors${custom ? ' is-custom' : ''}" role="dialog" aria-label="Text Color"><div class="tx-ctabs" role="tablist">${tab('Palette', !custom)}${tab('Custom', !!custom)}</div>${custom ? customTab : palette}</div>` : '';
   return `<div class="tx-row">${items}</div>${styleMenu}${alignMenu}${colorMenu}`;
 }
