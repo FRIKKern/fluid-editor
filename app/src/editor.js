@@ -2613,9 +2613,8 @@ blockPanel.addEventListener('click', (e) => {
   const st = e.target.closest('[data-stack]');
   if (st && sel) { stackAct(st.dataset.stack); return; }
   const o = e.target.closest('[data-blend]');
-  // A press on an option first focuses the list's box, which the pick then draws away: the panel takes the focus back, as
-  // before the box (where the oracle's focus goes after a pick is not read).
-  if (o && sel) { blendOpen = false; setDesign('blend', o.dataset.blend === 'normal' ? null : o.dataset.blend); if (!blockPanel.hidden && !blockPanel.contains(document.activeElement)) blockPanel.focus({ preventScroll: true }); return; }
+  // A press on an option picks it, closes the list and puts the focus on the toggle (CAP-T12BLENDKEYS.json: T1, R1, R2).
+  if (o && sel) { blendOpen = false; setDesign('blend', o.dataset.blend === 'normal' ? null : o.dataset.blend); if (!blockPanel.hidden) blockPanel.querySelector('[data-blend-toggle]')?.focus({ preventScroll: true }); return; }
   if (blendOpen && !e.target.closest('.bp-listbox')) { blendOpen = false; renderBlockPanel(); }
   if (e.target.closest('[data-bpstyle-toggle]')) { bstyleOpen = !bstyleOpen; renderBlockPanel(); return; }
   if (e.target.closest('[data-bpstyle-edit]')) { bstyleOpen = false; setSiteStyles(true); ssView = 'Buttons'; renderSsPanel(); return; }
@@ -2814,7 +2813,24 @@ blockPanel.addEventListener('keydown', (e) => {
   if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); blendOpen = !blendOpen; renderBlockPanel(); }
   // Enter that opens the list puts the focus on the list's box, as the oracle's does (CAP-T12BLENDENTER.json; Space not read).
   if (t && e.key === 'Enter' && blendOpen) blockPanel.querySelector('.bp-blend-doc')?.focus({ preventScroll: true });
+  if (blendOpen && e.target.matches('.bp-blend-doc') && !e.metaKey && !e.ctrlKey && !e.altKey) blendBoxKey(e);
 });
+// Keys with the focus on the open list's box (CAP-T12BLENDKEYS.json, R1 and R3; Shift+Tab R4 and R5). ArrowDown does nothing
+// and ArrowUp scrolls the list to its foot; neither picks, moves the block or makes an undo step (onKey on the document would
+// move the block, so they stop here). Enter, Space, Tab and Shift+Tab close the list, pick nothing and put the focus on the
+// toggle. Not read: Shift with an arrow, ArrowLeft and ArrowRight, Home, End, typed letters.
+function blendBoxKey(e) {
+  if (e.shiftKey && e.key !== 'Tab') return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault(); e.stopPropagation();
+    const list = e.target.querySelector('.bp-listbox');
+    if (e.key === 'ArrowUp' && list) list.scrollTop = list.scrollHeight;
+  } else if (e.key === 'Enter' || e.key === ' ' || e.key === 'Tab') {
+    e.preventDefault(); e.stopPropagation();
+    blendOpen = false; renderBlockPanel();
+    blockPanel.querySelector('[data-blend-toggle]')?.focus({ preventScroll: true });
+  }
+}
 
 // Image Fit, Fill and Shape (parity/findings/IMAGEMODES.json), one undo step each.
 blockPanel.addEventListener('click', (e) => {

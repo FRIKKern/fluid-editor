@@ -1,0 +1,2159 @@
+{
+ "item": "CAP-T12BLENDKEYS",
+ "oracle": "/blocks-probe",
+ "capturedAt": "2026-11-30",
+ "engine": "chrome",
+ "question": "T12 (task-85a448d659c1a92a): keys with the focus on the open Blend Mode list's box, and where the focus goes when the list closes. On Blocks Probe at a 1600 by 1000 window, a new Text block on a new section; for each key: a real press on Edit, real Tabs to the Blend Mode toggle, a real Enter (the list opens with the focus on its box), then the key (Input.dispatchKeyEvent), read 60 ms and 1.2 s after; an arrow is pressed a second time and read 1 s after; then Escape. Shift+Tab: the same open list, then Shift+Tab, read 400 ms after. A press on an option: a new Shape block, Edit, a real press on the toggle, a real press on Multiply's centre, read 1 s and 1.8 s after. Each session left with Exit Without Saving.",
+ "visited": "Blocks Probe",
+ "readsAre": "'keys' per run: key -> [name, state] reads. A state: focus (tag, role, text 30, label, aria-expanded, aria-checked, tabindex, inside the Block Editor Form), onBlend (the focus is the toggle), open (number of open listboxes), scroll (the open listbox's scrollTop, scrollHeight, clientHeight), selected (the option with aria-selected true), undo (Undo, Redo on), blocks (the section's blocks: id, mix-blend-mode, grid-area). 'pick' per run: the reads after the press on Multiply.",
+ "answer": [
+  "With the focus on the open list's box (a DIV with role document, outside the Block Editor Form), ArrowDown changes nothing: the list stays open at scrollTop 0, the focus stays on the box, Normal stays picked, the block stays where it was and Undo and Redo stay. A second ArrowDown the same. R1 and R3 alike.",
+  "ArrowUp there scrolls the list to its foot (scrollTop 320 of 720, 400 shown) 60 ms after; the rest as for ArrowDown. A second ArrowUp the same. No option's class changes while the arrows move (R1 and R3), and none shows a background (R3). R1 and R3 alike.",
+  "Enter, Space and Tab there each close the list (60 ms after), pick nothing (the toggle still says Normal, the block's blend mode stays normal) and put the focus on the toggle (role button, 'Blend ModeNormal'). R1 and R3 alike. Shift+Tab the same, read 400 ms after: R4 and R5 alike.",
+  "A real press on an option's centre (Multiply) picks it, closes the list and puts the focus on the toggle (now 'Blend ModeMultiply'), with the panel open. T1, R1 and R2 alike.",
+  "Not read: Shift with an arrow key, ArrowLeft and ArrowRight, Home, End, PageUp, PageDown and typed letters on the box; keys with the list opened by a press instead of Enter; other block kinds for the keys (Text only); the phone view."
+ ],
+ "runs": {
+  "T1": {
+   "session": {
+    "at": "2026-11-30T05:56:07.990Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "log": [
+     "added section 0 for Shape",
+     "added Shape yui_3_17_2_1_1796018157942_430",
+     "pressed Edit at 126,260",
+     "pressed Blend Mode toggle at 621,751",
+     "pressed Multiply at 621,651",
+     "pressed Blend Mode toggle again at 621,751",
+     "pressed Normal at 621,606"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "pick": [
+    [
+     "toggle pressed 1.8s",
+     {
+      "focus": [
+       "DIV",
+       "document",
+       "NormalMultiplyScreenOverlayDar",
+       null,
+       null,
+       null,
+       "0",
+       false
+      ],
+      "onBlend": false,
+      "open": 1,
+      "scroll": [
+       0,
+       720,
+       400
+      ],
+      "selected": [
+       "Normal"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796018157942_430",
+        "normal",
+        "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8"
+       ]
+      ]
+     }
+    ],
+    [
+     "Multiply pressed",
+     {
+      "focus": [
+       "DIV",
+       "button",
+       "Blend ModeMultiply",
+       null,
+       "false",
+       null,
+       "0",
+       true
+      ],
+      "onBlend": true,
+      "open": 0,
+      "scroll": null,
+      "selected": null,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796018157942_430",
+        "multiply",
+        "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8"
+       ]
+      ]
+     }
+    ],
+    [
+     "Multiply pressed 1.8s",
+     {
+      "focus": [
+       "DIV",
+       "button",
+       "Blend ModeMultiply",
+       null,
+       "false",
+       null,
+       "0",
+       true
+      ],
+      "onBlend": true,
+      "open": 0,
+      "scroll": null,
+      "selected": null,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796018157942_430",
+        "multiply",
+        "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8"
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "R1": {
+   "session": {
+    "at": "2026-11-30T05:57:44.106Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "log": [
+     "added section 0 for Shape",
+     "added Shape yui_3_17_2_1_1796018253676_430",
+     "pressed Edit at 126,260",
+     "pressed Blend Mode toggle at 621,751",
+     "pressed Multiply at 621,651",
+     "pressed Blend Mode toggle again at 621,751",
+     "pressed Normal at 621,606",
+     "added section 1 for Text",
+     "added Text yui_3_17_2_1_1796018253676_693",
+     "pressed Edit at 166,249",
+     "pressed Edit at 166,249",
+     "pressed Edit at 166,249",
+     "pressed Edit at 166,249",
+     "pressed Edit at 166,249",
+     "phase C error: Error: addSection: no new section appeared",
+     "phase D error: Error: addSection: no new section appeared"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "keys": {
+    "ArrowDown": [
+     [
+      "Tab 4 (blend)",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "open": 0,
+       "scroll": null,
+       "selected": null,
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018253676_693",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "Enter (open)",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "open": 1,
+       "scroll": [
+        0,
+        720,
+        400
+       ],
+       "selected": [
+        "Normal"
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018253676_693",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "ArrowDown soon",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "open": 1,
+       "scroll": [
+        0,
+        720,
+        400
+       ],
+       "selected": [
+        "Normal"
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018253676_693",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "ArrowDown",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "open": 1,
+       "scroll": [
+        0,
+        720,
+        400
+       ],
+       "selected": [
+        "Normal"
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018253676_693",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "ArrowDown x2",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "open": 1,
+       "scroll": [
+        0,
+        720,
+        400
+       ],
+       "selected": [
+        "Normal"
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018253676_693",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ]
+    ],
+    "ArrowUp": [
+     [
+      "Tab 4 (blend)",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "open": 0,
+       "scroll": null,
+       "selected": null,
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018253676_693",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "Enter (open)",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "open": 1,
+       "scroll": [
+        0,
+        720,
+        400
+       ],
+       "selected": [
+        "Normal"
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018253676_693",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "ArrowUp soon",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "open": 1,
+       "scroll": [
+        320,
+        720,
+        400
+       ],
+       "selected": [
+        "Normal"
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018253676_693",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "ArrowUp",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "open": 1,
+       "scroll": [
+        320,
+        720,
+        400
+       ],
+       "selected": [
+        "Normal"
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018253676_693",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "ArrowUp x2",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "open": 1,
+       "scroll": [
+        320,
+        720,
+        400
+       ],
+       "selected": [
+        "Normal"
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018253676_693",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ]
+    ],
+    "Enter": [
+     [
+      "Tab 4 (blend)",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "open": 0,
+       "scroll": null,
+       "selected": null,
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018253676_693",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "Enter (open)",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "open": 1,
+       "scroll": [
+        0,
+        720,
+        400
+       ],
+       "selected": [
+        "Normal"
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018253676_693",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "Enter soon",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "open": 0,
+       "scroll": null,
+       "selected": null,
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018253676_693",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "Enter",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "open": 0,
+       "scroll": null,
+       "selected": null,
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018253676_693",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ]
+    ],
+    "Tab": [
+     [
+      "Tab 4 (blend)",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "open": 0,
+       "scroll": null,
+       "selected": null,
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018253676_693",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "Enter (open)",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "open": 1,
+       "scroll": [
+        0,
+        720,
+        400
+       ],
+       "selected": [
+        "Normal"
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018253676_693",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "Tab soon",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "open": 0,
+       "scroll": null,
+       "selected": null,
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018253676_693",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "Tab",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "open": 0,
+       "scroll": null,
+       "selected": null,
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018253676_693",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ]
+    ],
+    "Space": [
+     [
+      "Tab 4 (blend)",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "open": 0,
+       "scroll": null,
+       "selected": null,
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018253676_693",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "Enter (open)",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "open": 1,
+       "scroll": [
+        0,
+        720,
+        400
+       ],
+       "selected": [
+        "Normal"
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018253676_693",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "Space soon",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "open": 0,
+       "scroll": null,
+       "selected": null,
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018253676_693",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "Space",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "open": 0,
+       "scroll": null,
+       "selected": null,
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018253676_693",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "pick": [
+    [
+     "toggle pressed 1.8s",
+     {
+      "focus": [
+       "DIV",
+       "document",
+       "NormalMultiplyScreenOverlayDar",
+       null,
+       null,
+       null,
+       "0",
+       false
+      ],
+      "onBlend": false,
+      "open": 1,
+      "scroll": [
+       0,
+       720,
+       400
+      ],
+      "selected": [
+       "Normal"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796018253676_430",
+        "normal",
+        "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8"
+       ]
+      ]
+     }
+    ],
+    [
+     "Multiply pressed",
+     {
+      "focus": [
+       "DIV",
+       "button",
+       "Blend ModeMultiply",
+       null,
+       "false",
+       null,
+       "0",
+       true
+      ],
+      "onBlend": true,
+      "open": 0,
+      "scroll": null,
+      "selected": null,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796018253676_430",
+        "multiply",
+        "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8"
+       ]
+      ]
+     }
+    ],
+    [
+     "Multiply pressed 1.8s",
+     {
+      "focus": [
+       "DIV",
+       "button",
+       "Blend ModeMultiply",
+       null,
+       "false",
+       null,
+       "0",
+       true
+      ],
+      "onBlend": true,
+      "open": 0,
+      "scroll": null,
+      "selected": null,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796018253676_430",
+        "multiply",
+        "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8"
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "R3": {
+   "session": {
+    "at": "2026-11-30T06:05:47.670Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "log": [
+     "added section 0 for Text",
+     "added Text yui_3_17_2_1_1796018737265_430",
+     "pressed Edit at 166,260",
+     "pressed Edit at 166,260",
+     "pressed Edit at 166,260",
+     "pressed Edit at 166,260",
+     "pressed Edit at 166,260",
+     "pressed Edit at 166,260",
+     "phase D error: Error: Edit is covered"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "keys": {
+    "ArrowDown": [
+     [
+      "Tab 4 (blend)",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "open": 0,
+       "scroll": null,
+       "selected": null,
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018737265_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "Enter (open)",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "open": 1,
+       "scroll": [
+        0,
+        720,
+        400
+       ],
+       "selected": [
+        "Normal"
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018737265_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "ArrowDown soon",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "open": 1,
+       "scroll": [
+        0,
+        720,
+        400
+       ],
+       "selected": [
+        "Normal"
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018737265_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "ArrowDown",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "open": 1,
+       "scroll": [
+        0,
+        720,
+        400
+       ],
+       "selected": [
+        "Normal"
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018737265_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "ArrowDown x2",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "open": 1,
+       "scroll": [
+        0,
+        720,
+        400
+       ],
+       "selected": [
+        "Normal"
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018737265_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ]
+    ],
+    "ArrowUp": [
+     [
+      "Tab 4 (blend)",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "open": 0,
+       "scroll": null,
+       "selected": null,
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018737265_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "Enter (open)",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "open": 1,
+       "scroll": [
+        0,
+        720,
+        400
+       ],
+       "selected": [
+        "Normal"
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018737265_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "ArrowUp soon",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "open": 1,
+       "scroll": [
+        320,
+        720,
+        400
+       ],
+       "selected": [
+        "Normal"
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018737265_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "ArrowUp",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "open": 1,
+       "scroll": [
+        320,
+        720,
+        400
+       ],
+       "selected": [
+        "Normal"
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018737265_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "ArrowUp x2",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "open": 1,
+       "scroll": [
+        320,
+        720,
+        400
+       ],
+       "selected": [
+        "Normal"
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018737265_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ]
+    ],
+    "Enter": [
+     [
+      "Tab 4 (blend)",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "open": 0,
+       "scroll": null,
+       "selected": null,
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018737265_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "Enter (open)",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "open": 1,
+       "scroll": [
+        0,
+        720,
+        400
+       ],
+       "selected": [
+        "Normal"
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018737265_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "Enter soon",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "open": 0,
+       "scroll": null,
+       "selected": null,
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018737265_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "Enter",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "open": 0,
+       "scroll": null,
+       "selected": null,
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018737265_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ]
+    ],
+    "Tab": [
+     [
+      "Tab 4 (blend)",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "open": 0,
+       "scroll": null,
+       "selected": null,
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018737265_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "Enter (open)",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "open": 1,
+       "scroll": [
+        0,
+        720,
+        400
+       ],
+       "selected": [
+        "Normal"
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018737265_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "Tab soon",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "open": 0,
+       "scroll": null,
+       "selected": null,
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018737265_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "Tab",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "open": 0,
+       "scroll": null,
+       "selected": null,
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018737265_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ]
+    ],
+    "Space": [
+     [
+      "Tab 4 (blend)",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "open": 0,
+       "scroll": null,
+       "selected": null,
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018737265_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "Enter (open)",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "open": 1,
+       "scroll": [
+        0,
+        720,
+        400
+       ],
+       "selected": [
+        "Normal"
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018737265_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "Space soon",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "open": 0,
+       "scroll": null,
+       "selected": null,
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018737265_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "Space",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "open": 0,
+       "scroll": null,
+       "selected": null,
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018737265_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10"
+        ]
+       ]
+      }
+     ]
+    ]
+   }
+  },
+  "R2": {
+   "session": {
+    "at": "2026-11-30T06:01:56.896Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "log": [
+     "added section 0 for Shape",
+     "added Shape yui_3_17_2_1_1796018506687_430",
+     "pressed Edit at 126,260",
+     "pressed Blend Mode toggle at 621,751",
+     "pressed Multiply at 621,651",
+     "pressed Blend Mode toggle again at 621,751",
+     "pressed Normal at 621,606",
+     "added section 1 for Text",
+     "added Text yui_3_17_2_1_1796018506687_693",
+     "pressed Edit at 166,249",
+     "B ArrowDown: no blend",
+     "pressed Edit at 166,249",
+     "B ArrowUp: no blend",
+     "pressed Edit at 166,249",
+     "B Enter: no blend",
+     "pressed Edit at 166,249",
+     "B Tab: no blend",
+     "pressed Edit at 166,249",
+     "B Space: no blend",
+     "pressed Edit at 166,249",
+     "phase D error: Error: nothing labelled Edit",
+     "pressed Edit at 1059,200",
+     "pressed Blend Mode toggle (900) at 1196,627"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "pick": [
+    [
+     "toggle pressed 1.8s",
+     {
+      "focus": [
+       "DIV",
+       "document",
+       "NormalMultiplyScreenOverlayDar",
+       null,
+       null,
+       null,
+       "0",
+       false
+      ],
+      "onBlend": false,
+      "open": 1,
+      "scroll": [
+       0,
+       720,
+       400
+      ],
+      "selected": [
+       "Normal"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796018506687_430",
+        "normal",
+        "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8"
+       ]
+      ]
+     }
+    ],
+    [
+     "Multiply pressed",
+     {
+      "focus": [
+       "DIV",
+       "button",
+       "Blend ModeMultiply",
+       null,
+       "false",
+       null,
+       "0",
+       true
+      ],
+      "onBlend": true,
+      "open": 0,
+      "scroll": null,
+      "selected": null,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796018506687_430",
+        "multiply",
+        "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8"
+       ]
+      ]
+     }
+    ],
+    [
+     "Multiply pressed 1.8s",
+     {
+      "focus": [
+       "DIV",
+       "button",
+       "Blend ModeMultiply",
+       null,
+       "false",
+       null,
+       "0",
+       true
+      ],
+      "onBlend": true,
+      "open": 0,
+      "scroll": null,
+      "selected": null,
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "yui_3_17_2_1_1796018506687_430",
+        "multiply",
+        "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8"
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "R4": {
+   "session": {
+    "at": "2026-11-30T06:09:07.727Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "log": [
+     "added section 0 for Text",
+     "added Text yui_3_17_2_1_1796018937219_430",
+     "pressed Edit at 166,260",
+     "pressed Edit at 166,260"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "keys": {
+    "Shift+Tab": [
+     [
+      "Tab 9 (blend)",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "open": 0,
+       "scroll": null,
+       "selected": null,
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018937219_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "Enter (open)",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "open": 1,
+       "scroll": [
+        0,
+        720,
+        400
+       ],
+       "selected": [
+        "Normal"
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018937219_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "Shift+Tab 1",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "open": 0,
+       "scroll": null,
+       "selected": null,
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796018937219_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10"
+        ]
+       ]
+      }
+     ]
+    ]
+   }
+  },
+  "R5": {
+   "session": {
+    "at": "2026-11-30T06:17:57.287Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "log": [
+     "added section 0 for Text",
+     "added Text yui_3_17_2_1_1796019466796_430",
+     "pressed Edit at 166,260",
+     "pressed Edit at 166,260"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "keys": {
+    "Shift+Tab": [
+     [
+      "Tab 9 (blend)",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "open": 0,
+       "scroll": null,
+       "selected": null,
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796019466796_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "Enter (open)",
+      {
+       "focus": [
+        "DIV",
+        "document",
+        "NormalMultiplyScreenOverlayDar",
+        null,
+        null,
+        null,
+        "0",
+        false
+       ],
+       "onBlend": false,
+       "open": 1,
+       "scroll": [
+        0,
+        720,
+        400
+       ],
+       "selected": [
+        "Normal"
+       ],
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796019466796_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10"
+        ]
+       ]
+      }
+     ],
+     [
+      "Shift+Tab 1",
+      {
+       "focus": [
+        "DIV",
+        "button",
+        "Blend ModeNormal",
+        null,
+        "false",
+        null,
+        "0",
+        true
+       ],
+       "onBlend": true,
+       "open": 0,
+       "scroll": null,
+       "selected": null,
+       "undo": [
+        true,
+        false
+       ],
+       "blocks": [
+        [
+         "yui_3_17_2_1_1796019466796_430",
+         "normal",
+         "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10"
+        ]
+       ]
+      }
+     ]
+    ]
+   }
+  }
+ }
+}
