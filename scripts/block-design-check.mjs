@@ -1126,10 +1126,11 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   };
   const runs = (re) => Object.entries(BG).filter(([k]) => re.test(k)).map(([, run]) => wantOf(run));
   const G = runs(/ G$/), E = runs(/ [HQ]$/), longest = (w) => w.reduce((a, x) => (x.length > a.length ? x : a), []);
-  const g = await play(longest(G).slice(1).map((x) => x[0]));
-  add('Background Text: the first Space does nothing, then Space turns it over, Enter never', G.length >= 4 && G.every((w) => JSON.stringify(w) === JSON.stringify(g.slice(0, w.length))), JSON.stringify([g, longest(G)]));
+  // The Enter-first runs play first, so G only passes if Edit gives the next panel its first press back.
   const e = [];
   for (const w of E) e.push(await play(w.slice(1).map((x) => x[0])));
+  const g = await play(longest(G).slice(1).map((x) => x[0]));
+  add('Background Text: the first Space does nothing, then Space turns it over, Enter never', G.length >= 4 && G.every((w) => JSON.stringify(w) === JSON.stringify(g.slice(0, w.length))), JSON.stringify([g, longest(G)]));
   add('Background Text: Enter first uses up the first press, then Space turns it on', E.length >= 2 && E.every((w, i) => JSON.stringify(w) === JSON.stringify(e[i])), JSON.stringify([e, E]));
 }
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
