@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, mouse, screenshot, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+import { near } from './lib/near.mjs';
 import { rectPath } from '../app/src/render.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
@@ -12,7 +13,6 @@ const F = JSON.parse(readFileSync(new URL('../parity/findings/SHAPESTYLES.json',
 let pass = 0, total = 0;
 const results = [];
 const add = (what, ok, detail) => { total++; if (ok) pass++; results.push({ what, ok }); console.log(`${what.padEnd(46)} ${ok ? 'match' : `DIFF ${detail ?? ''}`}`); };
-const near = (a, b, tol = 1) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= tol);
 
 ensureVisible(S);
 viewport(S, 1600, 1000);
@@ -30,26 +30,26 @@ const shapeBox = () => q(`const s = block().querySelector('.sqs-shape'), r = s.g
 const pickShape = (label) => q(`panel.querySelector('[data-shape-act="style"]').click(); await sleep(200); const t = pop.querySelector('[aria-label="${label}"]'); if (!t) return JSON.stringify(false); t.click(); await sleep(250); return JSON.stringify(true);`);
 openDesign();
 add('A new Shape lands at 1/2/7/8', q(`return JSON.stringify(model().layout.desktop.area.join('/'));`) === '1/2/7/8');
-add('The block is 341.7 by 235.6', near(q(`const b = block().getBoundingClientRect(); return JSON.stringify([b.width, b.height]);`), F.stretchOff.block));
+add('The block is 341.7 by 235.6', near(q(`const b = block().getBoundingClientRect(); return JSON.stringify([b.width, b.height]);`), F.stretchOff.block, 1));
 // A new Shape is an svg.sqs-shape-rectangle holding a rect that fills it, as on the oracle (CAP-BLEND.json, difference 92).
 add('A plain rectangle is an svg with a rect (92)', q(`const s = block().querySelector('.sqs-shape'), r = s.querySelector('rect'); return JSON.stringify(s.tagName === 'svg' && s.classList.contains('sqs-shape-rectangle') && !!r && Math.abs(r.getBoundingClientRect().width - s.getBoundingClientRect().width) < 0.5 && Math.abs(r.getBoundingClientRect().height - s.getBoundingClientRect().height) < 0.5);`) === true);
 
 // The rows, in order.
 const order = q(`const at = (s) => { const e = [...panel.querySelectorAll('.sp-label, .sh-head, .bp-thead span')].find((x) => x.textContent.trim() === s); return e ? e.getBoundingClientRect().top : -1; }; return JSON.stringify(['Shape style', 'Stretch', 'Styling', 'Color', 'Blend Mode', 'Stroke', 'Drop Shadow', 'Blur', 'Transforms'].map(at));`);
 add('Rows in the oracle\'s order', order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])), order.join());
-add('The style button is 276 by 103', near(q(`const r = panel.querySelector('.sh-style').getBoundingClientRect(); return JSON.stringify([r.width, r.height]);`), [276, 103]));
+add('The style button is 276 by 103', near(q(`const r = panel.querySelector('.sh-style').getBoundingClientRect(); return JSON.stringify([r.width, r.height]);`), [276, 103], 1));
 
 // Every name in the picker, in order; each fills the block with Stretch on.
 act('style');
 const names = q(`return JSON.stringify([...pop.querySelectorAll('.sh-tile')].map((t) => t.getAttribute('aria-label')));`);
 add('The picker lists all 29, in order', names.join() === F.style.shapes.map((s) => s[0]).join(), names.join());
-add('A tile is 77 by 77 in 3 columns', near(q(`const a = [...pop.querySelectorAll('.sh-tile')]; const r = a[0].getBoundingClientRect(); return JSON.stringify([r.width, r.height, new Set(a.map((t) => Math.round(t.getBoundingClientRect().left))).size]);`), [77, 77, 3]));
+add('A tile is 77 by 77 in 3 columns', near(q(`const a = [...pop.querySelectorAll('.sh-tile')]; const r = a[0].getBoundingClientRect(); return JSON.stringify([r.width, r.height, new Set(a.map((t) => Math.round(t.getBoundingClientRect().left))).size]);`), [77, 77, 3], 1));
 q(`panel.querySelector('[data-shape-act="style"]').click(); await sleep(100); return 'true';`);
 for (const [label, name, w, h] of F.style.shapes) {
   pickShape(label);
   const got = q(`const c = block().querySelector('[data-shape-name]'), s = block().querySelector('.sqs-shape'), r = s.getBoundingClientRect(); return JSON.stringify({ name: c.dataset.shapeName, vb: s.getAttribute('viewBox'), pres: s.getAttribute('preserveAspectRatio'), w: r.width, h: r.height, radius: !!panel.querySelector('[data-shape-act="uniform"]'), closed: pop.hidden, pieces: (s.querySelector('path')?.getAttribute('d').match(/M/gi) || []).length });`);
   const vbOk = label === 'Rectangle' ? got.vb === null : got.vb === `0 0 ${w} ${h}`;
-  add(`${label}: ${name}, its proportions, fills the block`, got.name === name && vbOk && (label === 'Rectangle' || got.pres === 'none') && near([got.w, got.h], F.stretchOff.block) && got.radius === (label === 'Rectangle') && got.closed && got.pieces === (label === 'Rectangle' ? 0 : 1), JSON.stringify(got));
+  add(`${label}: ${name}, its proportions, fills the block`, got.name === name && vbOk && (label === 'Rectangle' || got.pres === 'none') && near([got.w, got.h], F.stretchOff.block, 1) && got.radius === (label === 'Rectangle') && got.closed && got.pieces === (label === 'Rectangle' ? 0 : 1), JSON.stringify(got));
 }
 
 // Stretch off: its own proportions, centred.
