@@ -8294,7 +8294,9 @@ function boot() {
   frame.contentDocument.addEventListener('pointerdown', () => { closeFloating(); closeSectionPanel(); }, true);
   frame.contentDocument.addEventListener('contextmenu', onContextMenu);
   menuKeys.watch(frame.contentDocument);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const back = takeSectionEscape(), was = editSid; closeFloating(); closeSectionPanel(); if (was && !editSid) back?.(chrome)?.focus({ preventScroll: true }); if (designOpen) { designOpen = null; updateUi(); } } });
+  // Add Block and Layers give the focus back to the section button that opened them, as Edit Section does.
+  const panelBack = () => { const p = !addMenu.hidden ? addMenu : !layersPanel.hidden ? layersPanel : null; return p && p.dataset.sid === chromeSid() ? (p === addMenu ? 'add-block' : 'layers') : null; };
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const back = takeSectionEscape(), was = editSid, opener = panelBack(); closeFloating(); closeSectionPanel(); if (was && !editSid) back?.(chrome)?.focus({ preventScroll: true }); if (opener) chrome.querySelector(`[data-sc="${opener}"]`)?.focus({ preventScroll: true }); if (designOpen) { designOpen = null; updateUi(); } } });
   frame.contentDocument.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !vAlignOpen && pinPop.hidden) { closeFloating(); closeSectionPanel(); } }); // An open toolbar menu is onKey's, and the block stays selected
   doc = frame.contentDocument;
   win = frame.contentWindow;
