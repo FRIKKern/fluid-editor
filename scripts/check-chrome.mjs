@@ -2,6 +2,7 @@
 // oracle; a part that stays behind has no place and lands in the corner of the editor.
 import { readFileSync } from 'node:fs';
 import { sectionChromeHtml } from '../app/src/section-chrome.js';
+import { toolbarHtml } from '../app/src/toolbar.js';
 import { addBlockMenuHtml, layersPanelHtml } from '../app/src/menus.js';
 import { mixTiles, layoutTheme } from '../app/src/section-layouts.js';
 import { addSectionPanelHtml } from '../app/src/add-section.js';
@@ -16,6 +17,15 @@ const want = [
   ['phone', { phone: true }, `layers ${card.replace('layouts ', '')} add-section-above add-section-below`],
 ];
 const errors = want.filter(([, opts, w]) => acts(opts) !== w).map(([name, opts, w]) => `${name}: want ${w}, got ${acts(opts)}`);
+// A grey Move button and an off toolbar button say so to a screen reader; a menu button says whether its menu is open.
+const scBtn = (html, act) => (html.match(new RegExp(`<button[^>]*data-sc="${act}"[^>]*>`)) || [''])[0];
+const sc = sectionChromeHtml({ first: true, last: false });
+if (!scBtn(sc, 'up').includes('aria-disabled="true"')) errors.push('first section: Move Section Up lacks aria-disabled="true"');
+if (!scBtn(sc, 'down') || scBtn(sc, 'down').includes('aria-disabled')) errors.push('first section: Move Section Down is not a live button');
+const tb = toolbarHtml(['up', 'align'], { first: true }, { open: true });
+const tbBtn = (act) => (tb.match(new RegExp(`<button[^>]*data-tb="${act}"[^>]*>`)) || [''])[0];
+if (!tbBtn('up').includes('aria-disabled="true"')) errors.push('toolbar: an off Move Up lacks aria-disabled="true"');
+if (!tbBtn('align').includes('aria-expanded="true"')) errors.push('toolbar: Align with its menu open lacks aria-expanded="true"');
 // A Layers row's icon is its type's Add Block tile icon, at 22 px (the tile's is 16): every type read with both in view
 // (CAP-U9ICONS.json, two runs). Our icons are our own (O2); this holds that the two places draw the same one.
 const U9 = JSON.parse(readFileSync(new URL('../parity/findings/CAP-U9ICONS.json', import.meta.url))).reads;
