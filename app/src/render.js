@@ -943,13 +943,15 @@ export const HEADER_SCRIPT = `(() => {
 })();`;
 
 // On a published page the collapsed header's button shows and hides the menu (CAP-COVERAGE.json names it
-// 'Open Menu' and 'Close Menu'). The editor frame does not run this.
+// 'Open Menu' and 'Close Menu'); Escape closes it too. The editor frame does not run this.
 export const MENU_SCRIPT = `(() => {
   const header = document.getElementById('header'), b = header && header.querySelector('.header-burger');
   if (!b) return;
   const set = (open) => { header.classList.toggle('is-menu-open', open); b.setAttribute('aria-expanded', String(open)); b.setAttribute('aria-label', open ? 'Close Menu' : 'Open Menu'); };
   set(false);
   b.addEventListener('click', () => set(!header.classList.contains('is-menu-open')));
+  // Escape folds an open menu away and gives the focus back to the button.
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && header.classList.contains('is-menu-open')) { set(false); b.focus(); } });
   addEventListener('resize', () => { if (!header.classList.contains('is-collapsed')) set(false); });
 })();`;
 
