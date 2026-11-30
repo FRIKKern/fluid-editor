@@ -74,7 +74,9 @@ export function scrollingDesignHtml(c) {
 // The presses. api: block() the selected Scrolling block or null; set(change, label, before, live, keep) changes it (one undo
 // step unless live; live 'drag' for a range's moves while held); snapshot() the model; commit(before, label, held, force) takes a step for what is in the model (held: the
 // panel is left as it is; force: a step also when nothing changed); view(n) opens item
-// n's view, or Content's list with null; phone() is true in the phone view.
+// n's view, or Content's list with null; phone() is true in the phone view; quiet(change) changes the block with no undo
+// step (Text Size's more); undos() counts the Undo and Redo runs so far; merge(before) drops the last undo step when it
+// is the one before left and says whether it did, so a key joins that step.
 let flushText = () => {};
 export function wireScrolling(panel, api) {
   const DEF = { size: 1.5, direction: 'left', speed: 1, spacing: 0.5 };
