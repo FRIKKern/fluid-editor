@@ -6916,7 +6916,7 @@ let fontPop = null; // the open font list: { key, query, watch }
 let dot = null; // the open color popover: { row, custom, format, list }, and form: the theme when it is a Forms > Colors row
 function themeRows() {
   themeColors = themeColors || readThemeColors();
-  const used = new Set(model.sections.map((s) => s.theme || 'light'));
+  const used = new Set(model.sections.map((s) => (s.theme || '').replace(/^theme-/, '') || 'light'));
   return THEMES.map(([name, v]) => ({ name, ...themeColors[v], used: used.has(v) }));
 }
 function pageButtonTiers() {
