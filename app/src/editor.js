@@ -690,7 +690,7 @@ toolbar.addEventListener('click', (e) => {
     if (act === 'stack') stackBlocks();
     if (act === 'z+' || act === 'z-') groupZSwap(sid, ids, act === 'z+');
     if (act.startsWith('align:')) alignGroup(act.slice(6));
-    if (act === 'gduplicate') for (const id of ids) duplicateBlock(sid, id);
+    if (act === 'gduplicate') ids.forEach((id, n) => duplicateBlock(sid, id, `-${n}`));
     if (act === 'gremove') { S(sid).blocks = S(sid).blocks.filter((o) => !ids.includes(o.id)); sel = null; }
     renderSectionDom(sid);
     commit(before, `${btn.getAttribute('aria-label')} on ${ids.length} blocks`);
@@ -1934,9 +1934,12 @@ function onKey(e) {
   if (sel && !gesture && mod && e.key.toLowerCase() === 'd') {
     e.preventDefault();
     const before = JSON.stringify(model);
-    duplicateBlock(sel.sid, sel.bid);
-    renderSectionDom(sel.sid);
-    commit(before, 'Duplicated a block');
+    // A group copies every member, as the group toolbar's Duplicate does.
+    const ids = [sel.bid, ...(sel.more || [])];
+    const sid = sel.sid;
+    ids.forEach((id, n) => duplicateBlock(sid, id, ids.length > 1 ? `-${n}` : ''));
+    renderSectionDom(sid);
+    commit(before, ids.length > 1 ? `Duplicated ${ids.length} blocks` : 'Duplicated a block');
     return;
   }
   // With a Scrolling block's panel open and the focus on the page, not in the panel (a drag's range blurred), an arrow key
@@ -6018,11 +6021,12 @@ function removeOne(sid, bid) {
   stack.children = stack.children.filter((c) => c.id !== bid);
   if (!stack.children.length) s.blocks = s.blocks.filter((o) => o !== stack);
 }
-function duplicateBlock(sid, bid) {
+// A group's copies share a millisecond, so each takes its own suffix, as pasteBlocks does.
+function duplicateBlock(sid, bid, suffix = '') {
   const s = S(sid);
   const orig = B(sid, bid);
   const copy = JSON.parse(JSON.stringify(orig));
-  renewIds(copy, `${orig.type}-${Date.now().toString(36)}`);
+  renewIds(copy, `${orig.type}-${Date.now().toString(36)}${suffix}`);
   // A child's copy lands right after it, selected (S3.json children).
   const stack = parentStack(sid, bid);
   if (stack) {
