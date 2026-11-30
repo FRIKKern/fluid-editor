@@ -1,6 +1,6 @@
 // oracle-capture refuses a recipe that reads into one label twice, before anything opens (CAP-X2RESIZED.json lost a read that way),
 // a finding named after a flag or holding a slash, --steps that is not JSON or names an unknown step; --help prints the usage.
-// The other oracle scripts refuse with no named surface, and on the bad inputs listed in `others`.
+// The other oracle scripts and box-diff refuse with no named surface, and on the bad inputs listed in `others`.
 import { spawnSync } from 'node:child_process';
 import { dirname } from 'node:path';
 const run = (steps) => spawnSync(process.execPath, [new URL('./oracle-capture.mjs', import.meta.url).pathname, '--name', 'LABELS', '--steps', JSON.stringify(steps)], { env: { ...process.env, ORACLE_SURFACE: 'cdp:1' }, encoding: 'utf8', timeout: 20000 });
@@ -41,6 +41,9 @@ const others = [
   ['replay.mjs', [], {}, 2, /replay refused, nothing ran: set FLUID_SURFACE/],
   ['replay.mjs', ['--surfce', 'x'], {}, 2, /replay refused, nothing ran: unknown flag --surfce/],
   ['replay.mjs', ['--url'], { FLUID_SURFACE: 'cdp:1' }, 2, /replay refused, nothing ran: --url needs a value/],
+  ['box-diff.mjs', ['--oracle', 'x', '--swap'], {}, 2, /box-diff refused, nothing ran: set FLUID_SURFACE/],
+  ['box-diff.mjs', ['--oracle', 'x', '--swap', '--repot', 'y'], { FLUID_SURFACE: 'cdp:1' }, 2, /box-diff refused, nothing ran: unknown flag --repot, y;/],
+  ['box-diff.mjs', ['--oracle', 'x', '--swap', '--report'], { FLUID_SURFACE: 'cdp:1' }, 2, /box-diff refused, nothing ran: --report needs a value/],
   ['capture.mjs', ['--delay', 'x'], {}, 2, /--delay needs a number of milliseconds, 1000 or more, got "x"/],
   ['headless.mjs', [], { CDP_PORT: 'x' }, 2, /CDP_PORT must be a port number \(1-65535\), got "x"/],
   ['oracle-headless.mjs', [], { CDP_PORT: 'x' }, 2, /oracle-headless: CDP_PORT must be a port number \(1-65535\), got "x"/],

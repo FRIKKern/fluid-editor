@@ -5,7 +5,7 @@
 // One page, our CSS swapped in for each captured section (no other change):
 //                node scripts/box-diff.mjs --oracle <url> --swap
 // The oracle in the editor's preview instead of a URL:  --oracle-frame <surface> [--oracle-path /about]
-// Options: --surface surface:45 (default FLUID_SURFACE) --widths 375,767,768,1280,1920 --tolerance 1
+// Options: --surface <surface> (else FLUID_SURFACE; one is required) --widths 375,767,768,1280,1920 --tolerance 1
 //          --no-sections  --report <name> (parity/<name>.json)  --fault (break our CSS on purpose)
 import { readFileSync, writeFileSync } from 'node:fs';
 import { browser, evalJs, waitFor, goto, viewport, resetViewport, pause, requireSameEngine, engine } from './lib/cmux.mjs';
@@ -18,7 +18,20 @@ const arg = (n, d) => {
   const i = args.indexOf(`--${n}`);
   return i >= 0 ? args[i + 1] : d;
 };
-const surface = arg('surface', process.env.FLUID_SURFACE || 'surface:59');
+// Checked before any browser call: a misspelt flag (--repot x) was skipped and the run wrote over gate-b.json,
+// --report with no value wrote parity/undefined.json, and with no FLUID_SURFACE it drove an old fixed surface.
+const stop = (why) => { console.error(`box-diff refused, nothing ran: ${why}`); process.exit(2); };
+const VALUED = ['--surface', '--oracle', '--ours', '--oracle-frame', '--oracle-path', '--report', '--widths', '--tolerance'];
+const FLAGS = ['--swap', '--fault', '--no-sections'];
+const stray = args.filter((a, i) => !VALUED.includes(a) && !FLAGS.includes(a) && !VALUED.includes(args[i - 1]));
+if (stray.length) stop(`unknown flag ${stray.join(', ')}; known: ${[...VALUED, ...FLAGS].join(', ')}`);
+// --widths and --tolerance give their own reason below.
+for (const f of VALUED.slice(0, 6)) {
+  const i = args.indexOf(f);
+  if (i >= 0 && (!args[i + 1] || args[i + 1].startsWith('--'))) stop(`${f} needs a value`);
+}
+const surface = arg('surface', process.env.FLUID_SURFACE);
+if (!surface) stop('set FLUID_SURFACE (eval "$(node scripts/surfaces.mjs)") or pass --surface.');
 const oracle = arg('oracle');
 const ours = arg('ours');
 const swap = args.includes('--swap');
