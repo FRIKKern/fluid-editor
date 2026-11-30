@@ -309,7 +309,8 @@ export function playStage(square, a) {
 
 // The page in preview mode: Hover and Press. A press goes from where the block is to Press's End
 // and back to Hover's on release; leaving goes back to rest with the row that took it there.
-export function bindTriggers(doc, rowsOf) {
+// live() says when the page answers: the editor only in Preview, the published page always.
+export function bindTriggers(doc, rowsOf, live = () => doc.body.classList.contains('is-preview')) {
   const states = new WeakMap();
   const go = (el) => {
     const st = states.get(el), rows = rowsOf(el.dataset.blockId) || [];
@@ -319,7 +320,7 @@ export function bindTriggers(doc, rowsOf) {
     if (st.last) { const last = st.last; st.last = null; morph(el, REST_N, last, seconds(last), () => clear(el)); }
   };
   const on = (type, set) => doc.addEventListener(type, (e) => {
-    if (!doc.body.classList.contains('is-preview')) return;
+    if (!live()) return;
     const el = e.target.closest?.('.fe-block');
     if (!el || !rowsOf(el.dataset.blockId)?.length) return;
     if ((type === 'pointerover' || type === 'pointerout') && e.relatedTarget && el.contains(e.relatedTarget)) return;
