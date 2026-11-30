@@ -11,6 +11,12 @@ if (!process.env.ORACLE_DEMO_WRITES) { console.error('oracle-build refused, noth
 if (!SURFACE) { console.error('oracle-build refused, nothing ran: set ORACLE_SURFACE (eval "$(node scripts/surfaces.mjs)").'); process.exit(2); }
 
 const args = process.argv.slice(2);
+for (let i = 0; i < args.length; i += 2) {
+  if (args[i] !== '--from' && args[i] !== '--to') {
+    console.error(`oracle-build refused, nothing ran: unknown argument ${args[i]}; it takes only --from <n> and --to <n>.`);
+    process.exit(2);
+  }
+}
 const opt = (n, d) => (args.includes(`--${n}`) ? Number(args[args.indexOf(`--${n}`) + 1]) : d);
 const from = opt('from', 0);
 const to = opt('to', SECTIONS.length - 1);
