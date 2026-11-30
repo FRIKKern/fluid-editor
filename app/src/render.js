@@ -156,10 +156,12 @@ export function sectionCss(s) {
 }
 
 // A script in a code or embed block doesn't run while editing: a note stands in its place, under a
-// status box. Handlers stay, as they do on the oracle (CAP-T10MD2.json). Both show in the editor only.
+// status box. Handlers stay, as they do on the oracle (CAP-T10MD2.json). Both show in the editor only:
+// with liveView off (page.html, Export) the script stays and runs.
 const SCRIPT_NOTE = '<div class="removed-script">Script Disabled</div>';
 const SCRIPT_STATUS = `<div class="sqs-blockStatus"><div class="sqs-blockStatus-box"><div class="sqs-blockStatus-box-title">Embedded Scripts</div><div class="sqs-blockStatus-box-message">This block contains embedded scripts. Embedded scripts are disabled while you're logged in and editing your site.</div><div class="sqs-blockStatus-box-button" role="button">Preview in safe mode</div></div></div>`;
 function withoutScripts(html) {
+  if (!liveView) return html;
   let found = false;
   const out = String(html).replace(/<script\b[^>]*>[\s\S]*?(?:<\/script\s*>|$)/gi, () => { found = true; return SCRIPT_NOTE; });
   return found ? SCRIPT_STATUS + out : out;
