@@ -176,13 +176,15 @@ function start(img, onSave, onFail) {
     if (d.ie === 'redo') { past.push(st); st = future.pop(); render(); return; }
     if (d.ie === 'cancel') {
       if (same(st, FIRST)) { close(); return; }
+      if (root.querySelector('.ie-scrim')) return; // One question at a time
       const dlg = document.createElement('div');
       dlg.className = 'ie-scrim';
-      dlg.innerHTML = '<div class="ie-dialog" role="alertdialog"><p>Are you sure you want to discard your changes? This can\'t be undone.</p><div><button type="button" data-ie="resume">Resume</button><button type="button" data-ie="discard">Discard</button></div></div>';
+      dlg.innerHTML = '<div class="ie-dialog" role="alertdialog" aria-modal="true" aria-labelledby="ie-discard-q"><p id="ie-discard-q">Are you sure you want to discard your changes? This can\'t be undone.</p><div><button type="button" data-ie="resume">Resume</button><button type="button" data-ie="discard">Discard</button></div></div>';
       root.append(dlg);
+      dlg.querySelector('[data-ie="resume"]').focus(); // The question holds the keys; Resume gives them back to Cancel
       return;
     }
-    if (d.ie === 'resume') { root.querySelector('.ie-scrim').remove(); return; }
+    if (d.ie === 'resume') { root.querySelectorAll('.ie-scrim').forEach((n) => n.remove()); root.querySelector('[data-ie="cancel"]').focus(); return; }
     if (d.ie === 'discard') { close(); return; }
     if (d.ie === 'save') {
       if (same(st, FIRST)) { close(); return; }
