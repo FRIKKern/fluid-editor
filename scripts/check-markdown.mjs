@@ -36,6 +36,12 @@ for (const name of ['bold empty', 'bullet empty', 'rule alone', 'rule between'])
   n++;
   if (got !== r.htmlOf) { bad++; console.error(`Markdown ${name}:\n  ours   ${JSON.stringify(got)}\n  oracle ${JSON.stringify(r.htmlOf)}`); }
 }
+// A ```` fence holds a ``` line and a definition-shaped line: both stay code.
+{
+  const got = markdownHtml('````\n```\n\n[x]: y\n````'), want = '<pre><code>```\n\n[x]: y\n</code></pre>';
+  n++;
+  if (got !== want) { bad++; console.error(`Markdown long fence:\n  ours   ${JSON.stringify(got)}\n  want   ${JSON.stringify(want)}`); }
+}
 // Nothing here may reach a page as live markup: not one of these is read on the oracle.
 const UNSAFE = [
   '<script>alert(1)</script>', '<SCRIPT SRC=x></SCRIPT>', 'a <script>alert(1)</script> b', '<script>alert(1)', '<style>x{}</style>',
