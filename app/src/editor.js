@@ -7942,8 +7942,8 @@ $('save').addEventListener('click', () => {
 // Exit discards the changes. Ours then opens the published page with the saved model.
 const leave = () => { location.href = 'page.html?saved'; };
 function showExitDialog(on) {
-  $('exit-dialog').hidden = !on;
-  $('exit-overlay').hidden = !on;
+  $('exit-dialog').hidden = $('exit-overlay').hidden = !on;
+  $(on ? 'exit-save' : 'exit').focus(); // The question holds the keys; closing it gives them back to Exit
 }
 $('exit').addEventListener('click', () => {
   if (editing) finishTextEdit();
