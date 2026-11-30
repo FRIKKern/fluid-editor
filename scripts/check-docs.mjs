@@ -68,6 +68,19 @@ for (const file of files) {
   }
 }
 
+// Every scripts/check-*.mjs runs in `npm run check` and is named in QUALITY.md,
+// and README's guard count equals the chain's length, so a new guard can't be
+// left out of the chain or the docs.
+const chain = [...JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).scripts.check.matchAll(/node scripts\/(check-[\w-]+)\.mjs/g)].map((m) => m[1]);
+const quality = fs.readFileSync(path.join(root, 'QUALITY.md'), 'utf8');
+for (const name of fs.readdirSync(path.join(root, 'scripts')).filter((f) => /^check-.*\.mjs$/.test(f)).map((f) => f.slice(0, -4)).sort()) {
+  if (!chain.includes(name)) errors.push(`package.json: scripts/${name}.mjs is not in npm run check`);
+  if (!new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(quality)) errors.push(`QUALITY.md: never names ${name}`);
+}
+const guards = fs.readFileSync(path.join(root, 'README.md'), 'utf8').match(/(\d+) plain-Node guards/);
+if (!guards) errors.push('README.md: no "N plain-Node guards" count');
+else if (Number(guards[1]) !== chain.length) errors.push(`README.md: says ${guards[1]} plain-Node guards, npm run check runs ${chain.length}`);
+
 // On a push to main, housekeeping regenerates these from the same push, so drift
 // there is a warning, not a red main. Pull requests and local runs still fail.
 const pushToMain = process.env.GITHUB_EVENT_NAME === 'push' && process.env.GITHUB_REF === 'refs/heads/main';
