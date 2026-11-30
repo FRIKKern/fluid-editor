@@ -7,17 +7,23 @@
 // Not read: an arrow past the last choice or before the first (ours goes round, as a group of native radio inputs does, which the
 // oracle's are), Shift or another modifier with an arrow, other block kinds (every panel that draws strokeSegs gets this), the
 // phone view.
+// The Thickness choices (S, M, L and the custom one) are one Tab stop the same way (CAP-T12THICKKEYS.json, J1 to J3): the arrows
+// go round all four, and an arrow onto the custom one shows its range with the size it left (setDesign in editor.js). The
+// oracle keeps that size checked while the custom choice has the focus; ours checks the custom choice (not matched here).
+// Not read: undo steps per arrow, a modifier with an arrow, other block kinds (every panel that draws thickness() gets this).
 export const STROKE = '[role=radio][data-dset="stroke"]';
+export const THICKNESS = '[data-rove="thickness"] > [role=radio]';
 export function strokeArrows(panel) {
   panel.addEventListener('keydown', (e) => {
-    const t = e.target.closest?.(STROKE);
+    const sel = [STROKE, THICKNESS].find((s) => e.target.closest?.(s));
+    const t = sel && e.target.closest(sel);
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!t || !step || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
     e.preventDefault(); e.stopPropagation();
-    const group = [...t.parentElement.querySelectorAll(STROKE)];
+    const group = [...t.parentElement.querySelectorAll(sel)];
     const to = group[(group.indexOf(t) + step + group.length) % group.length];
-    const k = [...panel.querySelectorAll(STROKE)].indexOf(to);
+    const k = [...panel.querySelectorAll(sel)].indexOf(to);
     to.click();
-    [...panel.querySelectorAll(STROKE)][k]?.focus();
+    [...panel.querySelectorAll(sel)][k]?.focus();
   });
 }

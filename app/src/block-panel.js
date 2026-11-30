@@ -364,9 +364,10 @@ function stackCornerRow(d, always = false) {
 // A value with a range under it (BLOCKDESIGN.json): Blur Amount and custom Padding.
 const rangeRow = (label, key, v, unit, max) => `<div class="bp-range"><div class="bp-range-head"><span class="sp-label">${label}</span><input type="text" aria-label="${label}" data-design="${key}" value="${v}${unit}"></div><input type="range" aria-label="${label}" data-design="${key}" min="0" max="${max}" step="1" value="${v}"></div>`;
 const colorRow = (label, act, color) => `<div class="sp-row"><span class="sp-label">${label}</span><span class="sp-ctl"><button type="button" class="bp-swatch sh-swatch-btn" data-shape-act="${act}" aria-label="${label}"><i style="background:${esc(color)}"></i></button></span></div>`;
-const sml = (d, key, def, labels) => ['S', 'M', 'L'].map((k, n) => `<button type="button" role="radio" class="sp-seg sp-txt${(d[key] || def) === k ? ' is-on' : ''}" aria-checked="${(d[key] || def) === k}" data-dset="${key}" data-v="${k}" aria-label="${labels ? labels[n] : k}">${k}</button>`).join('');
-const dots = (d, key, label) => `<button type="button" role="radio" class="sp-seg sp-txt${d[key] === 'custom' ? ' is-on' : ''}" aria-checked="${d[key] === 'custom'}" data-dset="${key}" data-v="custom" aria-label="${label}">···</button>`;
-const thickness = (d, def) => `<div class="sp-row"><span class="sp-label">Thickness</span><span class="sp-ctl">${sml(d, 'strokeSize', def)}${dots(d, 'strokeSize', 'Custom thickness')}</span></div>`
+// rove: one Tab stop, only the picked choice takes the focus from Tab (Thickness: stroke-keys.js, CAP-T12THICKKEYS.json).
+const sml = (d, key, def, labels, rove = false) => ['S', 'M', 'L'].map((k, n) => `<button type="button" role="radio" class="sp-seg sp-txt${(d[key] || def) === k ? ' is-on' : ''}" aria-checked="${(d[key] || def) === k}"${rove ? ` tabindex="${(d[key] || def) === k ? 0 : -1}"` : ''} data-dset="${key}" data-v="${k}" aria-label="${labels ? labels[n] : k}">${k}</button>`).join('');
+const dots = (d, key, label, rove = false) => `<button type="button" role="radio" class="sp-seg sp-txt${d[key] === 'custom' ? ' is-on' : ''}" aria-checked="${d[key] === 'custom'}"${rove ? ` tabindex="${d[key] === 'custom' ? 0 : -1}"` : ''} data-dset="${key}" data-v="custom" aria-label="${label}">···</button>`;
+const thickness = (d, def) => `<div class="sp-row"><span class="sp-label">Thickness</span><span class="sp-ctl" data-rove="thickness">${sml(d, 'strokeSize', def, null, true)}${dots(d, 'strokeSize', 'Custom thickness', true)}</span></div>`
   + (d.strokeSize === 'custom' ? `<div class="sp-row sh-range"><input type="range" min="0" max="50" step="1" data-design="strokePx" aria-label="Thickness" value="${d.strokePx ?? STROKE_PX[def]}"><input type="text" data-design="strokePx" aria-label="Thickness value" value="${d.strokePx ?? STROKE_PX[def]}px"></div>` : '');
 export const PAD_PCT = { S: 3, M: 6, L: 12 };
 
@@ -700,7 +701,9 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
 export function blockPanelPosition(block, frame, stage, width = 320) {
   const ox = frame.left - stage.left, oy = frame.top - stage.top;
   const left = Math.max(0, Math.min(ox + block.right + 18, stage.width - width - 20));
-  const top = Math.max(oy + 8, Math.min(oy + block.top + 3, stage.height - 500 - 8));
+  // The top is the block's top on the screen, rounded, plus 2; low in the window the foot stops 18 above the window's
+  // (CAP-T12PANELTOP.json, J1 J2 J4 J5 at a 1000 tall window). The 8 at the top is not read (a block above the window's top).
+  const top = Math.max(oy + 8, Math.min(Math.round(frame.top + block.top) + 2 - stage.top, stage.height - 500 - 18));
   return { left, top };
 }
 

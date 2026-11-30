@@ -1,6 +1,6 @@
 {
-  "pass": 289,
-  "total": 289,
+  "pass": 294,
+  "total": 294,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -1144,6 +1144,26 @@
     },
     {
       "what": "Stroke Text: the arrow keys pick and move the focus, Tab leaves",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: one Tab stop, on the picked choice",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: the arrow keys go round S, M, L and custom, Tab leaves",
+      "ok": true
+    },
+    {
+      "what": "Panel place Shape: at the set-up, the oracle's top and toggle",
+      "ok": true
+    },
+    {
+      "what": "Panel place Shape: its top the block's, rounded, plus 2",
+      "ok": true
+    },
+    {
+      "what": "Panel place Shape: low in the window, its foot 18 above the window's",
       "ok": true
     },
     {
