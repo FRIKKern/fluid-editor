@@ -1,6 +1,6 @@
 {
-  "pass": 303,
-  "total": 303,
+  "pass": 305,
+  "total": 305,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -1212,6 +1212,14 @@
     },
     {
       "what": "Corner Video, 20: the Reset button between the field and the choice",
+      "ok": true
+    },
+    {
+      "what": "Background Text: the first Space does nothing, then Space turns it over, Enter never",
+      "ok": true
+    },
+    {
+      "what": "Background Text: Enter first uses up the first press, then Space turns it on",
       "ok": true
     }
   ]

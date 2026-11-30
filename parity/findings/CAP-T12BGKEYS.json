@@ -1,0 +1,2122 @@
+{
+ "item": "CAP-T12BGKEYS",
+ "oracle": "/blocks-probe",
+ "capturedAt": "2026-11-30",
+ "engine": "chrome",
+ "question": "T12 (task-ca1a05e6bffb4f3d): Space and Enter on a Text block panel's Background switch. On Blocks Probe at a 1600 by 1000 window, a new Text block on a new section per run, a real press on Edit, Tabs (each read 250 ms after) until the focus is on the Background switch (input type checkbox, aria-label Background), then real keys (Input.dispatchKeyEvent), each read 900 ms after. G: Space, Enter, Space (session 1); Space, Enter, Space, Space, Enter, Enter (sessions 2, 3 and 4). H: Enter, Space, Space, Enter (session 2). Q: Enter, Enter, Space, Space (session 4). J: a 3 s wait, then Space, Space (session 3). K: ArrowDown, then Space, Space (session 3). M: Tab on and Shift+Tab back, then Space, Space (session 3). P: Space, Space, Tab, Shift+Tab, Space, Space (session 4). Each session left with Exit Without Saving.",
+ "visited": "Blocks Probe",
+ "readsAre": "Per run, 'steps': [name, { focus: tag, role, text 30, aria-label, aria-expanded, aria-checked, tabindex, inside the Block Editor Form, type, name, value, checked, label text; undo: Undo and Redo on; blocks: the section's blocks: grid-area per view, box }], from the Tab that reaches the switch.",
+ "answer": [
+  "With the focus on a new Text block panel's Background switch, the first Space or Enter after the panel opened does nothing: the switch stays off and keeps the focus. Space then turns it on, and each Space after that turns it over; Enter never turns it over. G in sessions 1 to 4 alike (Space off, Enter off, Space on, Space off, Enter off, Enter off); Enter first (H, session 2; Q, session 4): Enter off, then Space on.",
+  "What uses up the first press is a Space or an Enter, not the focus arriving: a 3 s wait (J), ArrowDown (K) or Tab away and Shift+Tab back (M) before it leave the first Space doing nothing; after a Space has turned the switch on, Tab away and Shift+Tab back, then Space turns it off (P). J, K, M and P were read once each, in sessions 3 and 4.",
+  "The focus stays on the switch over every Space and Enter. Tab from the switch goes to No Stroke while it is off (M) and to Background Color while it is on (P). The block's rows change as the switch goes on and off (kept in 'blocks'; not part of this answer).",
+  "Not read: a Space or Enter on another control before the switch; the panel closed and opened again on the same block; another block kind; the phone view; how many undo steps a Space makes."
+ ],
+ "runs": {
+  "S1 G": {
+   "session": {
+    "at": "2026-11-30T18:36:39.923Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "arrived",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         287.5,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         287.5,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Enter",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         287.5,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       true,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "S2 G": {
+   "session": {
+    "at": "2026-11-30T18:39:27.836Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "arrived",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.2,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.2,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Enter",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.2,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       true,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.7,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/2/10|grid-area: 1/2/2/10",
+        [
+         100.1,
+         308.8,
+         459.3,
+         30.1
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Enter",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/2/10|grid-area: 1/2/2/10",
+        [
+         100.1,
+         308.8,
+         459.3,
+         30.1
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Enter",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/2/10|grid-area: 1/2/2/10",
+        [
+         100.1,
+         308.8,
+         459.3,
+         30.1
+        ]
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "S2 H": {
+   "session": {
+    "at": "2026-11-30T18:39:27.836Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "arrived",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         287.9,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Enter",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         287.9,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       true,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.4,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/2/10|grid-area: 1/2/2/10",
+        [
+         100.1,
+         308.5,
+         459.3,
+         30.1
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Enter",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/2/10|grid-area: 1/2/2/10",
+        [
+         100.1,
+         308.5,
+         459.3,
+         30.1
+        ]
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "S3 G": {
+   "session": {
+    "at": "2026-11-30T18:46:37.735Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "arrived",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Enter",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       true,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/2/10|grid-area: 1/2/2/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         30.1
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Enter",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/2/10|grid-area: 1/2/2/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         30.1
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Enter",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/2/10|grid-area: 1/2/2/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         30.1
+        ]
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "S3 J": {
+   "session": {
+    "at": "2026-11-30T18:46:37.735Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "arrived",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.5,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "pre wait",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.5,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.5,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       true,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.9,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "S3 K": {
+   "session": {
+    "at": "2026-11-30T18:46:37.735Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "arrived",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.1,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "pre ArrowDown",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.1,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.1,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       true,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.6,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "S3 M": {
+   "session": {
+    "at": "2026-11-30T18:46:37.735Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "arrived",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         287.8,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "pre Tab",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "No Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         287.8,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "pre Shift+Tab",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         287.8,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         287.8,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       true,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.3,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "S4 P": {
+   "session": {
+    "at": "2026-11-30T18:50:22.307Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "arrived",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       true,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "Background Color",
+       "Background Color",
+       null,
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       true,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/2/10|grid-area: 1/2/2/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         30.1
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       true,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "S4 Q": {
+   "session": {
+    "at": "2026-11-30T18:50:22.307Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "arrived",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         287.6,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Enter",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         287.6,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Enter",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         287.6,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       true,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.1,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/2/10|grid-area: 1/2/2/10",
+        [
+         100.1,
+         308.2,
+         459.3,
+         30.1
+        ]
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "S4 G": {
+   "session": {
+    "at": "2026-11-30T18:50:22.307Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "arrived",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.3,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.3,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Enter",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.3,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       true,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.8,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.8,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Enter",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.8,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Enter",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/2/10|grid-area: 1/2/2/10",
+        [
+         100.1,
+         308.9,
+         459.3,
+         30.1
+        ]
+       ]
+      ]
+     }
+    ]
+   ]
+  }
+ }
+}
