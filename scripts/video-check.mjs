@@ -513,4 +513,4 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
 writeFileSync(new URL('../parity/video-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nVideo: ${pass}/${total}`);
 console.log(JSON.stringify(heights));
-process.exit(pass === total ? 0 : 1);
+process.exit(total && pass === total ? 0 : 1);

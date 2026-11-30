@@ -206,4 +206,4 @@ add('No other image changed', evalJs(S, `(() => JSON.stringify(fe.model.sections
 
 writeFileSync(new URL('../parity/image-editor-check.json', import.meta.url), `${JSON.stringify({ check: 'Edit menu and image editor', pass, total, results }, null, 1)}\n`);
 console.log(`Image editor: ${pass} of ${total} checks match`);
-process.exit(pass === total ? 0 : 1);
+process.exit(total && pass === total ? 0 : 1);
