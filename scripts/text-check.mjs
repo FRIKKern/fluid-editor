@@ -12,6 +12,9 @@ import { takesText } from './oracle/takes-text.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const FULL = process.argv.includes('--full');
+// Any other argument is refused before the browser is used: a misspelt --full would run the short way, write nothing and exit 0.
+const stray = process.argv.slice(2).find((a) => a !== '--full');
+if (stray !== undefined) { console.error(`text-check refused, nothing ran: unknown argument ${stray}; it takes only --full`); process.exit(2); }
 // A clean editor as soon as it has booted: its stored page gone.
 const fresh = () => { goto(S, `${BASE}/index.html?replay`); waitFor(S, 'window.fe'); evalJs(S, `(() => { localStorage.clear(); return 'true'; })()`); goto(S, `${BASE}/index.html`); waitFor(S, 'window.fe'); };
 const F = JSON.parse(readFileSync(new URL('../parity/findings/TEXTOPS.json', import.meta.url)));

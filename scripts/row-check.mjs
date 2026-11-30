@@ -7,6 +7,9 @@ import { firstRooms, rowReplay, startGaps } from './lib/row-replay.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const FULL = process.argv.includes('--full');
+// Any other argument is refused before the browser is used: a misspelt --full would run the short way, write nothing and exit 0.
+const stray = process.argv.slice(2).find((a) => a !== '--full');
+if (stray !== undefined) { console.error(`row-check refused, nothing ran: unknown argument ${stray}; it takes only --full`); process.exit(2); }
 const results = [];
 // The default leaves out five holds that show nothing the other three don't, to stay well under 2 min.
 const SKIP = ['frames, Line up 80, down to 23', 'frames, Shape down 80, back to 70', 'frames, Shape down 80, back to 70, down to 71', 'frames, Shape down 30, back to 23', 'frames, Button down 30, back to 0, down to 24'];
