@@ -74,7 +74,15 @@ function archiveHtml(b) {
   return `<div class="${cls}" style="text-align:${['left', 'center', 'right'].includes(v.arAlign) ? v.arAlign : 'left'}"><ul class="archive-groups">${groups.map(group).join('')}</ul></div>`;
 }
 
-const TILES = { Product: ['sqs-block-product product-block-tile', productHtml], Menu: ['sqs-block-menu menu-block-tile', menuHtml], Archive: ['sqs-block-archive archive-block-tile', archiveHtml] };
+// Search Field: its input, full width and 51 high, placeholder Search at 16px (CAP-T12PRESS-D.json, CAP-ROWSSEARCHFIELD.json).
+// Theme Light turns the block's class to color-light and the input's text rgb(247, 247, 247) from rgb(0, 0, 0). Search specific
+// page and Quick preview change nothing on the block (the preview is a dropdown while typing): not drawn.
+function searchHtml(b) {
+  const light = (b.sp || {}).sfTheme === 'light';
+  return `<div class="search-block ${light ? 'color-light' : 'color-dark'}"><input type="search" class="search-input" placeholder="Search" aria-label="Search" tabindex="-1" readonly></div>`;
+}
+
+const TILES = { Product: ['sqs-block-product product-block-tile', productHtml], Menu: ['sqs-block-menu menu-block-tile', menuHtml], Archive: ['sqs-block-archive archive-block-tile', archiveHtml], 'Search Field': ['sqs-block-search search-block-tile', searchHtml] };
 // A plain stand-in that draws its content: a Shape with the Add Block menu's name and no content type of its own.
 export const tileOf = (b) => (b.type === 'shape' && !b.standin && Object.hasOwn(TILES, b.label) ? b.label : null);
 // phone: the height the oracle's block draws on a phone, where it has one (render.js PHONE_HEIGHTS).
