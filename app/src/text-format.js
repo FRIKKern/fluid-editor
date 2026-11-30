@@ -393,7 +393,10 @@ export function setLink(doc, root, sel, range, href) {
     if (e.contains(range.endContainer)) r.setEnd(range.endContainer, range.endOffset);
     return r;
   }) : [range];
-  const wraps = parts.filter((r) => !r.collapsed).map((r) => {
+  // End of one paragraph to the start of the next holds no letters: nothing to link.
+  const filled = parts.filter((r) => !r.collapsed);
+  if (!filled.length) return false;
+  const wraps = filled.map((r) => {
     const wrap = doc.createElement('a');
     wrap.setAttribute('href', href);
     wrap.append(r.extractContents());
