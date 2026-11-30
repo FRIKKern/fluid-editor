@@ -223,7 +223,8 @@ function morph(el, to, a, ms, then) {
   s.win = win;
   const delay = (parseFloat(a.delay) || 0) * 1000, t0 = win.performance.now() + delay;
   const frame = (now) => {
-    const t = ms > 0 ? (now - t0) / ms : 1, p = curve(a, t), n = {};
+    // A 0s row still waits out its Delay, then jumps to the end.
+    const t = ms > 0 ? (now - t0) / ms : now >= t0 ? 1 : 0, p = curve(a, t), n = {};
     for (const k of Object.keys(from)) n[k] = from[k] + (to[k] - from[k]) * p;
     s.pose = t >= 1 ? to : n;
     write(el, s);
