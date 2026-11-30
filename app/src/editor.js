@@ -4707,8 +4707,10 @@ blockPanel.addEventListener('change', async (e) => {
   const tf = e.target.closest('input[data-video-thumb-file]');
   if (tf) {
     e.stopImmediatePropagation();
-    const pic = tf.files[0] && await readPicture(tf.files[0]).catch(() => null);
-    if (pic) setVideo((v) => { v.thumbSrc = pic.src; }, 'Video thumbnail');
+    if (!tf.files[0]) return;
+    const pic = await readPicture(tf.files[0]).catch(() => null);
+    if (!pic) { tf.value = ''; note('That file is not a picture'); updateUi(); return; }
+    setVideo((v) => { v.thumbSrc = pic.src; }, 'Video thumbnail');
     return;
   }
   const f = e.target.closest('input[data-video-file]');
@@ -4746,7 +4748,7 @@ blockPanel.addEventListener('change', async (e) => {
   const file = f.files[0];
   if (!file) return;
   const pic = await readPicture(file).catch(() => null);
-  if (!pic) { note('That file is not a picture'); updateUi(); return; }
+  if (!pic) { f.value = ''; note('That file is not a picture'); updateUi(); return; }
   setButton((b) => { b.src = pic.src; b.aspect = pic.aspect; b.filename = file.name; delete b.empty; }, 'Image replaced');
   renderBlockPanel();
 }, true);
