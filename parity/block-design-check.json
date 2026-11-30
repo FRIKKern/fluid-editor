@@ -1,6 +1,6 @@
 {
-  "pass": 284,
-  "total": 284,
+  "pass": 286,
+  "total": 286,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -327,11 +327,11 @@
       "ok": true
     },
     {
-      "what": "Text Design, tabs alone: Tab, 16 stops",
+      "what": "Text Design, tabs alone: Tab, 14 stops",
       "ok": true
     },
     {
-      "what": "Text Design, tabs alone: Shift+Tab, 16 stops",
+      "what": "Text Design, tabs alone: Shift+Tab, 14 stops",
       "ok": true
     },
     {
@@ -1136,6 +1136,14 @@
     },
     {
       "what": "Blend keys Text: a press on Multiply puts the focus on the toggle",
+      "ok": true
+    },
+    {
+      "what": "Stroke Text: one Tab stop, on the picked choice",
+      "ok": true
+    },
+    {
+      "what": "Stroke Text: the arrow keys pick and move the focus, Tab leaves",
       "ok": true
     }
   ]
