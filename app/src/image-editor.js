@@ -49,8 +49,8 @@ function start(img, onSave, onFail, opener) {
   root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Edit Image');
   root.innerHTML = `<div class="ie-bar"><button type="button" class="ie-save" data-ie="save">Save</button><button type="button" class="ie-cancel" data-ie="cancel">Cancel</button>`
     + `<button type="button" class="ie-hist" aria-label="Undo" data-ie="undo" disabled>${svg('<path d="M8 7L4 11l4 4M4 11h11a5 5 0 0 1 0 10h-3"/>')}</button><button type="button" class="ie-hist" aria-label="Redo" data-ie="redo" disabled>${svg('<path d="M16 7l4 4-4 4M20 11H9a5 5 0 0 0 0 10h3"/>')}</button>`
-    + `<div class="ie-tabs" role="tablist">${TABS.map(([k, l, d]) => `<button type="button" role="tab" class="ie-tab" aria-label="${l}" data-ie-tab="${k}">${svg(d)}<span class="ie-tip">${l}</span></button>`).join('')}</div></div>`
-    + '<canvas class="ie-canvas"></canvas><div class="ie-frame" hidden></div><div class="ie-under"></div><div class="ie-panel"></div>';
+    + `<div class="ie-tabs" role="tablist">${TABS.map(([k, l, d]) => `<button type="button" role="tab" class="ie-tab" id="ie-tab-${k}" aria-label="${l}" aria-controls="ie-panel" data-ie-tab="${k}">${svg(d)}<span class="ie-tip">${l}</span></button>`).join('')}</div></div>`
+    + '<div class="ie-panel" id="ie-panel" role="tabpanel"></div><canvas class="ie-canvas"></canvas><div class="ie-frame" hidden></div><div class="ie-under"></div>';
   document.body.append(root);
   const canvas = root.querySelector('.ie-canvas'), frame = root.querySelector('.ie-frame'), under = root.querySelector('.ie-under'), panel = root.querySelector('.ie-panel');
 
@@ -141,7 +141,8 @@ function start(img, onSave, onFail, opener) {
   }
   function render() {
     const list = panel.querySelector('.ie-list'), top = list?.scrollTop || 0;
-    for (const t of root.querySelectorAll('[data-ie-tab]')) { const on = t.dataset.ieTab === tab; t.classList.toggle('is-on', on); t.setAttribute('aria-selected', String(on)); }
+    for (const t of root.querySelectorAll('[data-ie-tab]')) { const on = t.dataset.ieTab === tab; t.classList.toggle('is-on', on); t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; }
+    panel.setAttribute('aria-labelledby', `ie-tab-${tab}`);
     root.querySelector('[data-ie="undo"]').disabled = !past.length;
     root.querySelector('[data-ie="redo"]').disabled = !future.length;
     panel.innerHTML = panelHtml();
@@ -271,6 +272,16 @@ function start(img, onSave, onFail, opener) {
       e.preventDefault();
       const b = [...scrim.querySelectorAll('button')], i = b.indexOf(document.activeElement);
       b[i < 0 ? 0 : (i + (e.shiftKey ? b.length - 1 : 1)) % b.length]?.focus();
+      return;
+    }
+    // The tabs are one Tab stop: the arrow keys, Home and End move along them and select as they go.
+    const tabKey = e.target.closest?.('[data-ie-tab]');
+    if (tabKey && !scrim && !mod && !e.altKey && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
+      e.preventDefault();
+      const i = TABS.findIndex(([k]) => k === tabKey.dataset.ieTab), n = TABS.length;
+      tab = TABS[e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : (i + (e.key === 'ArrowRight' ? 1 : n - 1)) % n][0];
+      render();
+      root.querySelector(`[data-ie-tab="${tab}"]`).focus();
       return;
     }
     if (mod && !e.altKey && e.code === 'KeyZ' && !e.target.matches?.('input[type="text"]')) { e.preventDefault(); if (!root.querySelector('.ie-scrim')) pressOn(e.shiftKey ? 'redo' : 'undo'); return; }

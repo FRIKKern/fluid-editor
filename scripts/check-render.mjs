@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { sectionCss, renderSection } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
+import { KEY, keyFor } from '../app/src/model-key.js';
 import { parseSectionCss } from './lib/parse.mjs';
 
 const verbose = process.argv.includes('--verbose');
@@ -72,6 +73,11 @@ const WITHOUT = [{ type: 'image', alt: '', empty: true }, { type: 'button', labe
 const wrapperOk = WITH.every(wrapped) && !WITHOUT.some(wrapped);
 console.log(`Alignment wrapper on the right types: ${wrapperOk ? 'yes' : 'NO'}`);
 if (!wrapperOk) process.exitCode = 1;
+
+// Each imported page saves on its own: no name is the demo's key, a page name a key of its own, an odd name none.
+const keysOk = keyFor() === KEY && keyFor('home') !== KEY && keyFor('home') !== keyFor('about') && keyFor('../x') === null;
+console.log(`Each page saved under its own key: ${keysOk ? 'yes' : 'NO'}`);
+if (!keysOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');

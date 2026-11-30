@@ -1,6 +1,6 @@
 {
-  "pass": 303,
-  "total": 303,
+  "pass": 305,
+  "total": 305,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -1204,6 +1204,14 @@
     },
     {
       "what": "Thickness Text: a loaded strokePx with no strokeSize starts custom at the stored value",
+      "ok": true
+    },
+    {
+      "what": "Corner Video, 0: Tab and Shift+Tab through the Corner row",
+      "ok": true
+    },
+    {
+      "what": "Corner Video, 20: the Reset button between the field and the choice",
       "ok": true
     },
     {

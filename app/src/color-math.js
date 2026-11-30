@@ -4,7 +4,8 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const trim = (v) => Number(v.toFixed(2));
 
 export function hslToRgb(value) {
-  const [h, s, l] = String(value).split(',').map(parseFloat);
+  const [t, s, l] = String(value).split(',').map(parseFloat);
+  const h = ((t % 360) + 360) % 360; // a typed or turned hue may be negative or past 360
   const a = (s / 100) * Math.min(l, 100 - l) / 100;
   const part = (n) => { const k = (n + h / 30) % 12; return Math.round(255 * (l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
   return [part(0), part(8), part(4)];
@@ -38,3 +39,6 @@ export const hueToRgb = (h, s, l) => hslToRgb(`${h},${s}%,${l}%`);
 export const clampByte = (v) => clamp(Math.round(Number(v)), 0, 255);
 // Perceived brightness, 0 to 1: the measure the oracle's safe colors fit (parity/findings/CAP-THEMEROWS.json).
 export const brightness = (value) => { const [r, g, b] = hslToRgb(value); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
+// What a screen reader hears on a color map handle (saturation, brightness as text) and a hue handle.
+export const mapAria = (s, v) => `aria-valuenow="${Math.round(s * 100)}" aria-valuemin="0" aria-valuemax="100" aria-valuetext="Saturation ${Math.round(s * 100)}%, Brightness ${Math.round(v * 100)}%"`;
+export const hueAria = (h) => `aria-valuenow="${Math.round(h)}" aria-valuemin="0" aria-valuemax="360"`;

@@ -32,7 +32,7 @@ const PARTS = {
   Title: ['legend:not(.question), label.title', 'color'],
   Description: ['.description', 'color'],
   Caption: ['.caption-row', 'color'],
-  Input: ['input[type=text], input[type=email], textarea, select', 'color'],
+  Input: ['input[type=text], input[type=email], input[type=date], input[type=time], textarea, select', 'color'],
   Option: ['.form-checkbox .option label, .form-signup label', 'color'],
   'Survey Title': ['.form-survey legend.question', 'color'],
   'Button Background': ['.form-submit', 'background-color'],

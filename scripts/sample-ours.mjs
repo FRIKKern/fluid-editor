@@ -12,6 +12,9 @@ import { noRows, onNoList, reachesOut, hasName } from './lib/press-names.mjs';
 import { controlsJs, lookJs, lookDiff, scoreOne, change, findAt, findValue, readTwice, KINDS, REFUSE, COMMON, norm } from './lib/sample-look.mjs';
 
 const FILE = new URL('../parity/findings/SAMPLE-ROWS.json', import.meta.url);
+// A flag we do not know (a mistyped `--round 2`) would make fresh picks and overwrite the pushed predictions: refuse it.
+const FLAGS = ['--score', '--round2', '--round3'], odd = process.argv.slice(2).filter((x) => !FLAGS.includes(x));
+if (odd.length) { console.error(`sample-ours: unknown argument ${odd.map((x) => JSON.stringify(x)).join(', ')}; use ${FLAGS.join(', ')}`); process.exit(2); }
 if (process.argv.includes('--score')) {
   const f = JSON.parse(readFileSync(FILE));
   const tally = (label, get) => {
@@ -36,6 +39,7 @@ if (process.argv.includes('--score')) {
 if (process.argv.includes('--round2') && process.argv.includes('--round3')) { console.error('sample-ours: name one round, --round2 or --round3'); process.exit(2); }
 const S = process.env.FLUID_SURFACE, PORT = process.env.FLUID_PORT;
 if (!S?.startsWith('cdp:') || !PORT) { console.error('sample-ours: set FLUID_PORT and FLUID_SURFACE=cdp:<port>'); process.exit(2); }
+if (!/^\d+$/.test(PORT) || +PORT < 1 || +PORT > 65535) { console.error(`sample-ours: FLUID_PORT must be a port number (1-65535), got "${PORT}"`); process.exit(2); }
 const BASE = `http://127.0.0.1:${PORT}`;
 // Built tiles: a panel of their own with rows matched to the oracle's (parity/coverage-check.json). Scrolling is a stand-in.
 const BUILT = ['Text', 'Image', 'Button', 'Video', 'Form', 'Accordion', 'Shape', 'Line', 'Map', 'Code', 'Markdown', 'Embed', 'Social Links'];

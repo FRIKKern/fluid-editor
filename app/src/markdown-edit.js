@@ -147,6 +147,9 @@ const labelKey = refKey;
 // The first link a selection or caret touches, its edges too: [text](url), [text][label], [text][] or [text]. A fence holds
 // none, an image or an escaped bracket isn't one, and a definition's own line holds none. href is the url, inline or from a
 // definition, or null when there is none (PRED-T10FIX.json).
+// [text](dest "title") as the page reader (markdown.js link()) takes it: dest in <>, or with backslash escapes and parentheses
+// balanced one deep; a title in "", '' or (). Else [text][label] or a bare [text].
+const INLINE_OR_REF = /(?<![!\\])\[(?:([^\]\n]*)\](?:\([ \t]*(<[^<>\n]*>|(?:[^\s()\\]|\\.|\((?:[^\s()\\]|\\.)*\))*)(?:[ \t]+("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?[ \t]*\)|\[([^\]\n]*)\])|([^\]\n]*[^\]\s][^\]\n]*)\])/g;
 // Every link in the text, in order. label: the definition a reference or bare bracket goes by.
 function* linksOf(v) {
   const lines = v.split('\n'), kinds = kindsOf(lines);
@@ -155,9 +158,10 @@ function* linksOf(v) {
   let from = 0;
   for (const [i, line] of lines.entries()) {
     if (kinds[i] === null) {
-      for (const m of maskCode(line).matchAll(/(?<![!\\])\[(?:([^\]\n]*)\](?:\(([^)\n]*)\)|\[([^\]\n]*)\])|([^\]\n]*[^\]\s][^\]\n]*)\])/g)) {
-        const start = from + m.index, text = m[1] ?? m[4], label = m[2] == null ? m[3] || text : null;
-        yield { start, end: start + m[0].length, text, label, href: m[2] ?? (label == null ? undefined : defs.get(labelKey(label))) ?? null };
+      for (const m of maskCode(line).matchAll(INLINE_OR_REF)) {
+        const start = from + m.index, text = m[1] ?? m[5], label = m[2] == null ? m[4] || text : null;
+        const href = m[2] == null ? (label == null ? undefined : defs.get(labelKey(label))) : m[2].replace(/^<|>$/g, '').replace(/\\(.)/g, '$1');
+        yield { start, end: start + m[0].length, text, label, href: href ?? null, title: m[3] ?? null };
       }
     }
     from += line.length + 1;
@@ -200,7 +204,7 @@ export function mdSetLink(v, s, e, href) {
 export function mdChangeLink(v, link, href) {
   // A reference's address is its definition's, so every reference to it changes (CAP-T10FIX7.json, CAP-T10FORM.json).
   if (link.label != null) { const d = defLine(v, link.label); return { value: v.slice(0, d.url) + href + v.slice(d.urlEnd), start: link.end, end: link.end }; }
-  const next = `[${link.text}](${linkDest(href)})`, at = link.start + next.length;
+  const next = `[${link.text}](${linkDest(href)}${link.title ? ` ${link.title}` : ''})`, at = link.start + next.length;
   return { value: v.slice(0, link.start) + next + v.slice(link.end), start: at, end: at };
 }
 export function mdRemoveLink(v, link) {

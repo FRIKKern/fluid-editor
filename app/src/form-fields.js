@@ -92,14 +92,15 @@ export function moveOption(f, from, to) {
   if (f.follow) { f.follow.length = Math.max(f.follow.length, f.options.length); const [l] = f.follow.splice(from, 1); f.follow.splice(to, 0, l); }
 }
 // They draw under the field, in option order, only for what a visitor picked. While editing none draws.
-const followJs = (skip) => `if(document.querySelector('.fluid-engine.is-editing')&&!document.body.classList.contains('is-preview'))return;if(event.target.closest('.followup-question-container'))return;var t=this.firstElementChild,s=t.querySelector('select'),a=t.querySelectorAll('input'),q=t.querySelectorAll('fieldset.item');this.querySelectorAll(':scope > .followup-question-container').forEach(function(x){var i=+x.dataset.fu;x.hidden=!(q.length?q[i].querySelector('input:checked'):s?s.selectedIndex-${skip}===i:a[i].checked)})`;
+// A hidden one sits in a disabled fieldset, so its required control does not hold the form's submit.
+const followJs = (skip) => `if(document.querySelector('.fluid-engine.is-editing')&&!document.body.classList.contains('is-preview'))return;if(event.target.closest('.followup-question-container'))return;var t=this.firstElementChild,s=t.querySelector('select'),a=t.querySelectorAll('input'),q=t.querySelectorAll('fieldset.item');this.querySelectorAll(':scope > .followup-question-container').forEach(function(x){var i=+x.dataset.fu;x.firstElementChild.disabled=x.hidden=!(q.length?q[i].querySelector('input:checked'):s?s.selectedIndex-${skip}===i:a[i].checked)})`;
 // A required Checkbox needs one box ticked: every box is required until one is, then none is.
 const BOX_JS = "var a=this.querySelectorAll(':scope > .option input'),n=[].some.call(a,function(x){return x.checked});a.forEach(function(x){x.required=!n})";
 let radioGroup = 0; // a name per group, so a press on one radio lets go of the other
 export function formFieldHtml(f, ctl) {
   const html = oneFieldHtml(f, ctl);
   if (!f.follow?.some((l) => l?.length)) return html;
-  const after = f.follow.flatMap((l, i) => (l || []).map((x) => `<div class="followup-question-container" data-fu="${i}" hidden>${oneFieldHtml(x, (h) => h)}</div>`)).join('');
+  const after = f.follow.flatMap((l, i) => (l || []).map((x) => `<div class="followup-question-container" data-fu="${i}" hidden><fieldset class="followup-fields" disabled>${oneFieldHtml(x, (h) => h)}</fieldset></div>`)).join('');
   return `<div class="form-followed" onchange="${followJs(f.placeholder != null ? 1 : 0)}">${html}${after}</div>`;
 }
 // One field on the page. ctl wraps the form's first control for First Input Highlight.
@@ -123,8 +124,8 @@ function oneFieldHtml(f, ctl) {
     case 'select': return `<div class="form-item form-select">${title}${ctl(`<span class="form-select-box"><select id="${id}"${db}${f.placeholder != null ? ' class="is-empty"' : ''}${rq}>${f.placeholder != null ? `<option${rq && ' value=""'}>${e(f.placeholder)}</option>` : ''}${(f.options || []).map((o) => `<option>${e(o)}</option>`).join('')}</select>${CHEVRON}</span>`)}</div>`;
     // No one control to point at: the title names the questions' group. It stays a label.title for the form's CSS.
     case 'survey': return `<div class="form-item form-survey" role="group" aria-labelledby="${id}-title"${db}><label class="title" id="${id}-title">${req(f.label)}</label>${desc(f, 'p', id)}${(f.options || []).map((o) => { const group = `form-radio-${++radioGroup}`; return `<fieldset class="item"><legend class="question">${e(o)}</legend><div class="likert-options">${LIKERT.map((l) => `<div class="option"><label><input type="radio" name="${group}"${rq}><span>${l}</span></label></div>`).join('')}</div></fieldset>`; }).join('')}</div>`;
-    // A Phone with no captions is named by its legend.
-    case 'phone': { const cid = nid(); return `<fieldset class="form-item form-phone"${db}><legend id="${id}-legend">${req(f.label)}</legend>${desc(f, 'p', id)}<div class="phone-parts">${f.countryCode ? `<div class="field field-country">${caption('Country', '', cid)}${ctl(`<span class="form-select-box"><select id="${cid}">${countryOptions(PHONE_COUNTRIES, true)}</select>${CHEVRON}</span>`)}</div><div class="field">${caption('Number', '', id)}${ctl(`<span class="form-affix"><span class="form-input-prefix">+47</span><input type="text" id="${id}"${rq}></span>`)}</div>` : `<div class="field">${ctl(`<input type="text" id="${id}" aria-labelledby="${id}-legend"${rq}>`)}</div>`}</div></fieldset>`; }
+    // A Phone with no captions is named by its legend. Its number brings up a phone pad, as a Number's brings up a digit pad.
+    case 'phone': { const cid = nid(); return `<fieldset class="form-item form-phone"${db}><legend id="${id}-legend">${req(f.label)}</legend>${desc(f, 'p', id)}<div class="phone-parts">${f.countryCode ? `<div class="field field-country">${caption('Country', '', cid)}${ctl(`<span class="form-select-box"><select id="${cid}">${countryOptions(PHONE_COUNTRIES, true)}</select>${CHEVRON}</span>`)}</div><div class="field">${caption('Number', '', id)}${ctl(`<span class="form-affix"><span class="form-input-prefix">+47</span><input type="text" inputmode="tel" id="${id}"${rq}></span>`)}</div>` : `<div class="field">${ctl(`<input type="text" inputmode="tel" id="${id}" aria-labelledby="${id}-legend"${rq}>`)}</div>`}</div></fieldset>`; }
     case 'address': { const [a1, a2, pc, ct] = [nid(), nid(), nid(), nid()]; return `<fieldset class="form-item form-address"${db}>${legend}<div class="field">${caption('Country', ' caption-row--lead', id)}${ctl(`<span class="form-select-box"><select id="${id}">${countryOptions()}</select>${CHEVRON}</span>`)}</div><div class="field">${caption(`Address Line 1${REQ}`, '', a1)}<input type="text" id="${a1}"${rq}></div><div class="field">${caption('Address Line 2', '', a2)}<input type="text" id="${a2}"></div><div class="address-row"><div class="field">${caption(`Postal Code${REQ}`, '', pc)}<input type="text" id="${pc}"${rq}></div><div class="field">${caption(`City / Town${REQ}`, '', ct)}<input type="text" id="${ct}"${rq}></div></div></fieldset>`; }
     case 'line': return `<div class="form-item form-line${f.underline ? ' underline' : ''}"><div class="title">${req(f.label)}</div>${desc(f, 'div')}</div>`;
     case 'website': return `<div class="form-item">${title}${affix('http://', true)}</div>`;
@@ -134,7 +135,7 @@ function oneFieldHtml(f, ctl) {
     case 'time': return `<div class="form-item form-time">${title}${pick('time')}<p class="caption-text">in Central European Time</p></div>`;
     case 'file': return `<div class="form-item">${title}<div class="file-upload"><label><input type="file" id="${id}"${db}${fileAttrs(f)}${rq}><span class="file-upload-in"><span class="file-upload-ic">${UPLOAD}</span><span>Add a File</span></span></label></div></div>`;
     case 'hidden': return '';
-    default: return `<div class="form-item">${title}${ctl(`<input type="${f.kind === 'email' ? 'email' : 'text'}" id="${id}"${db}${ph(f)}${rq}>`)}${f.signup ? `<div class="form-signup"><label><input type="checkbox"><span>${e(f.signup)}</span></label></div>` : ''}</div>`;
+    default: return `<div class="form-item">${title}${ctl(`<input type="${f.kind === 'email' ? 'email' : 'text'}"${f.kind === 'number' ? ' inputmode="decimal"' : ''} id="${id}"${db}${ph(f)}${rq}>`)}${f.signup ? `<div class="form-signup"><label><input type="checkbox"><span>${e(f.signup)}</span></label></div>` : ''}</div>`;
   }
 }
 
@@ -200,7 +201,7 @@ export function formLightboxHtml(b, form) {
   const d = formView(b), m = formView(b, 'mobile'), bg = d.lightboxBg;
   const phoneBg = m.lightboxBg === bg ? '' : `;--lb-bg-phone:${e(m.lightboxBg)};--lb-ink-phone:${inkOn(m.lightboxBg)}`;
   const word = d.lightboxText === m.lightboxText ? e(d.lightboxText || 'Open Form') : `<span class="lb-word--desktop">${e(d.lightboxText || 'Open Form')}</span><span class="lb-word--phone">${e(m.lightboxText || 'Open Form')}</span>`;
-  return `<div class="lightbox-handle-wrapper lightbox-handle-wrapper--align-${d.buttonAlign}${phoneAlign('lightbox-handle-wrapper', b)}"><button type="button" class="lightbox-handle sqs-button-element--${d.buttonStyle}${phoneStyle(b)}" onclick="${LB_OPEN}">${word}</button></div>`
+  return `<div class="lightbox-handle-wrapper lightbox-handle-wrapper--align-${d.buttonAlign}${phoneAlign('lightbox-handle-wrapper', b)}"><button type="button" class="lightbox-handle sqs-button-element--${d.buttonStyle}${phoneStyle(b)}" aria-haspopup="dialog" onclick="${LB_OPEN}">${word}</button></div>`
     + `<div class="form-lightbox"><div class="form-lightbox-shade" onclick="${LB_CLOSE}"></div><div class="form-lightbox-box${phoneBg ? ' form-lightbox-box--phone' : ''}" role="dialog" aria-modal="true" aria-label="${e(d.lightboxText || 'Open Form')}" style="--lb-bg:${e(bg)};--lb-ink:${inkOn(bg)}${phoneBg}"><button type="button" class="form-lightbox-close" aria-label="Close" onclick="${LB_CLOSE}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>${form}</div></div>`;
 }
 

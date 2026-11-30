@@ -19,7 +19,7 @@ import { linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-ki
 import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps } from './phone-order.js';
 import { codeLines, gutterWidth } from './code-look.js';
 import { tabArrows } from './tab-keys.js';
-import { strokeArrows, backgroundKeys, bgKeysFresh } from './stroke-keys.js';
+import { strokeArrows, cornerFieldTab, backgroundKeys, bgKeysFresh } from './stroke-keys.js';
 import { blockKeyAction } from './block-keys.js';
 import { zKeyStep } from './z-keys.js';
 import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
@@ -52,10 +52,11 @@ import { bindLightbox } from './lightbox.js';
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { holdPanelPaging } from './panel-keys.js';
 import { blockMenuKeys } from './menu-keys.js';
+import { sectionChromeKeys, isChromeKey } from './chrome-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, phoneMenuPlace } from './phone-overrides.js';
 import { newField, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, formView, setFormView, bindPhonePrefix } from './form-fields.js';
 
-import { KEY } from './model-key.js';
+import { keyFor } from './model-key.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
 const $ = (id) => document.getElementById(id);
 const frame = $('site-frame');
@@ -63,7 +64,20 @@ const panel = $('panel');
 const stage = $('stage');
 
 const centerLine = () => (1 + LAST_LINE[bp]) / 2; // the middle of the canvas: line 14, on phones line 6
-let model = load() ?? demoModel();
+// ?page=about edits that imported page (app/src/pages) instead of the demo, saved under its own key (keyFor).
+const pageStart = async (name) => {
+  try {
+    if (!keyFor(name)) throw new Error('not a page name');
+    return { header: demoModel().header, ...(await import(`./pages/${name}.js`)).PAGE };
+  } catch {
+    return null;
+  }
+};
+let page = new URLSearchParams(location.search).get('page') || null;
+const pageModel = page && await pageStart(page);
+if (!pageModel) page = null; // an unknown or odd name edits the demo
+const startModel = () => (page ? structuredClone(pageModel) : demoModel());
+let model = load() ?? startModel();
 let savedJson = JSON.stringify(model);
 let bp = 'desktop';
 setLiveView(bp); // the frame draws Blur and Background color for the view it shows (render.js liveStyle)
@@ -83,7 +97,7 @@ let win = null;
 // ---------- storage ----------
 function load() {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(keyFor(page));
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -91,7 +105,7 @@ function load() {
 }
 function persist() {
   try {
-    localStorage.setItem(KEY, JSON.stringify(model));
+    localStorage.setItem(keyFor(page), JSON.stringify(model));
     return true;
   } catch {
     return false;
@@ -757,8 +771,7 @@ toolbar.addEventListener('click', (e) => {
     const m = $('button-style-menu');
     if (!m.hidden) { m.hidden = true; markLinkBar(); return; }
     m.innerHTML = buttonStyleMenuHtml(b.buttonStyle || 'primary');
-    const r = btn.getBoundingClientRect(), st = stage.getBoundingClientRect();
-    m.style.left = `${r.left - 37 - st.left}px`; m.style.top = `${r.bottom + 12 - st.top}px`;
+    placeStyleMenu();
     m.dataset.sid = sid; m.dataset.bid = bid; m.hidden = false;
     markLinkBar();
     return;
@@ -1077,13 +1090,15 @@ function startMarquee(e, fe) {
     boxTouched = { sid, ids: touched.filter((id) => !priorIds.includes(id)) };
     if (prior) drawSelection(); else select(pick(touched));
   };
-  const up = () => {
+  const up = (ev) => {
     doc.removeEventListener('pointermove', move);
     doc.removeEventListener('pointerup', up);
     doc.removeEventListener('pointercancel', up);
     marquee = false;
     boxUp = false;
     box?.remove();
+    // A cancelled press or box is no let-go: the selection from before it comes back.
+    if (ev?.type === 'pointercancel') { select(prior); return; }
     if (!box) { select(null); return; }
     // A group takes in what the box touched, one block gives way to it (CAP-X13SEL3.json, CAP-X13SEL5.json).
     if (touched.length) select(pick(prior?.more?.length && prior.sid === sid ? [...new Set([...priorIds, ...touched])] : touched));
@@ -1865,6 +1880,7 @@ function onKey(e) {
   if (inField && (e.key === 'Backspace' || e.key === 'Delete' || ARROWS[e.key] || (!mod && e.key.length === 1))) return;
   if (inField && mod && !e.altKey && (e.code === 'KeyD' || (e.shiftKey && e.code === 'KeyH'))) { if (sel && !gesture) e.preventDefault(); return; }
   if (ARROWS[e.key] && linkPop.contains(e.target)) return;
+  if (sel && !gesture && !inField && isChromeKey(e) && !document.body.classList.contains('is-preview')) { e.preventDefault(); chromeKeys.open(sel.sid); return; }
   const blockKey = !gesture && !document.body.classList.contains('is-preview') && blockKeyAction(e, sel, (bid) => B(e.target.closest('section').dataset.sectionId, bid)?.type);
   if (blockKey) {
     e.preventDefault();
@@ -2334,13 +2350,20 @@ function dialogPress(e) {
 // A phone's dotted labels and its button right of the Animation tab, on any block with that tab.
 const phoneMenu = $('phone-menu');
 phoneMenu.innerHTML = PHONE_MENU_HTML;
-const closePhoneMenu = () => { phoneMenu.hidden = true; };
+const phoneBtn = () => blockPanel.querySelector('[data-phone-btn]');
+const phoneItems = () => [...phoneMenu.querySelectorAll('[role=menuitem]')];
+// Closed, the button says so; a key that closed it gives the focus back to the button.
+const closePhoneMenu = (refocus) => {
+  phoneMenu.hidden = true;
+  phoneBtn()?.setAttribute('aria-expanded', 'false');
+  if (refocus) phoneBtn()?.focus();
+};
 function drawPhoneControls(b) {
   const tabs = blockPanel.querySelector('.sp-tabs');
   if (bp !== 'mobile') { closePhoneMenu(); return; }
   markPhoneLabels(blockPanel, b);
   if (designTab === 'Animation') { markAnimLabels(blockPanel, b.animations?.[anim.i]?.phone); closePhoneMenu(); return; }
-  if (tabs?.querySelector('[data-btab="Animation"]')) tabs.insertAdjacentHTML('beforeend', phoneButtonHtml(hasOverrides(b)));
+  if (tabs?.querySelector('[data-btab="Animation"]')) { tabs.insertAdjacentHTML('beforeend', phoneButtonHtml(hasOverrides(b))); phoneBtn().setAttribute('aria-expanded', String(!phoneMenu.hidden)); }
   else closePhoneMenu();
 }
 blockPanel.addEventListener('click', (e) => {
@@ -2351,9 +2374,19 @@ blockPanel.addEventListener('click', (e) => {
   phoneMenu.style.left = `${at.left}px`;
   phoneMenu.style.top = `${at.top}px`;
   phoneMenu.hidden = false;
+  btn.setAttribute('aria-expanded', 'true');
+  phoneItems()[0].focus();
 });
 document.addEventListener('pointerdown', (e) => { if (!phoneMenu.hidden && !e.target.closest('#phone-menu, [data-phone-btn]')) closePhoneMenu(); }, true);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !phoneMenu.hidden) { e.preventDefault(); e.stopPropagation(); closePhoneMenu(); } }, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !phoneMenu.hidden) { e.preventDefault(); e.stopPropagation(); closePhoneMenu(true); } }, true);
+// Arrows, Home and End move through the rows; Enter or Space presses one; Tab leaves the menu closed.
+phoneMenu.addEventListener('keydown', (e) => {
+  const items = phoneItems(), at = items.indexOf(document.activeElement);
+  const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[e.key];
+  if (to != null) { e.preventDefault(); items[(to + items.length) % items.length].focus(); }
+  else if ((e.key === 'Enter' || e.key === ' ') && at >= 0) { e.preventDefault(); items[at].click(); }
+  else if (e.key === 'Tab') closePhoneMenu();
+});
 phoneMenu.addEventListener('click', (e) => {
   const act = e.target.closest('[data-phone-act]')?.dataset.phoneAct;
   if (!act || !sel) return;
@@ -2671,6 +2704,8 @@ blockPanel.addEventListener('click', (e) => {
 tabArrows(blockPanel, '[data-btab]');
 // The Stroke, Thickness, Padding and Corner choices are one Tab stop each, moved by the arrow keys: stroke-keys.js.
 strokeArrows(blockPanel);
+// Tab from the Corner field after typing keeps to the stop drawn before the value lands: stroke-keys.js.
+cornerFieldTab(blockPanel);
 // Space and Enter on the Background switch: stroke-keys.js.
 backgroundKeys(blockPanel);
 // Drag the panel by its header (U13). Tabs and other controls in the header still click. The panel
@@ -2996,10 +3031,16 @@ blockPanel.addEventListener('pointerdown', (e) => {
   const move = (ev) => { xy = at(ev); showFocal(ring, xy); };
   const up = (ev) => {
     fr.removeEventListener('pointermove', move); fr.removeEventListener('pointerup', up); fr.removeEventListener('pointercancel', up);
-    // A cancelled drag puts the point back where it was, with no undo step.
-    if (ev.type === 'pointercancel') showFocal(ring, B(sel.sid, sel.bid).focal || [0.5, 0.5]); else writeFocal(before, xy);
+    removeEventListener('keydown', esc, true); kwin?.removeEventListener('keydown', esc, true);
+    if (fr.hasPointerCapture(e.pointerId)) fr.releasePointerCapture(e.pointerId);
+    // A cancelled drag, or Escape mid-drag, puts the point back where it was, with no undo step.
+    if (ev.type !== 'pointerup') showFocal(ring, B(sel.sid, sel.bid).focal || [0.5, 0.5]); else writeFocal(before, xy);
     ring.focus();
   };
+  // Escape ends the drag as a cancel does; window capture runs before the block panel's own Escape.
+  const esc = (ev) => { if (ev.key !== 'Escape') return; ev.preventDefault(); ev.stopPropagation(); up(ev); };
+  const kwin = doc?.defaultView;
+  addEventListener('keydown', esc, true); kwin?.addEventListener('keydown', esc, true);
   // Captured: the pointer may cross the canvas, which is another document.
   fr.setPointerCapture(e.pointerId);
   fr.addEventListener('pointermove', move);
@@ -4712,47 +4753,50 @@ blockPanel.addEventListener('click', (e) => {
 // A description refits as it is typed, the field still focused (CAP-T12ACCDESC.json and CAP-T12ACCDESC2.json, read once each
 // 900 ms after the last key; on each input, inferred). The typing is one undo step from before the first key (inferred: no
 // undo was read) on the block it was typed in, kept with it: it settles at the change, at the field's focusout (typed back
-// to the start fires no change), and before an undo or redo. A title's typing is not read: it waits for its change.
+// to the start fires no change), and before an undo or redo. A title refits as it is typed the same way (inferred from the
+// description's reads; a title's typing is not read).
 let accTyping = null;
+const ACC_FIELD = '[data-content="accTitle"], [data-content="accDescription"]';
+const accKey = (t) => (t.dataset.content === 'accTitle' ? 'title' : 'description');
 function settleAccTyping() {
   const T = accTyping;
   accTyping = null;
   if (!T) return;
   // Typed back to its start: no step, and the rows that grew while typing don't count as grown for Escape.
   if (JSON.stringify(model) === T.before) { accGrew = T.grew; return; }
-  commit(T.before, 'Item description changed');
+  commit(T.before, `Item ${T.key} changed`);
 }
 // Before an undo or redo the typing becomes its own step and the field lets go, so the panel redraws with the value undone.
 function settleAccField() {
   const f = document.activeElement;
-  if (accTyping && f?.matches?.('#block-panel [data-content="accDescription"]')) f.blur();
+  if (accTyping && blockPanel.contains(f) && f.matches(ACC_FIELD)) f.blur();
   settleAccTyping();
 }
-blockPanel.addEventListener('focusin', (e) => { if (e.target.matches?.('[data-content="accDescription"]')) settleAccTyping(); });
-blockPanel.addEventListener('focusout', (e) => { if (e.target.matches?.('[data-content="accDescription"]')) settleAccTyping(); });
+blockPanel.addEventListener('focusin', (e) => { if (e.target.matches?.(ACC_FIELD)) settleAccTyping(); });
+blockPanel.addEventListener('focusout', (e) => { if (e.target.matches?.(ACC_FIELD)) settleAccTyping(); });
 blockPanel.addEventListener('input', (e) => {
-  const t = e.target.closest('[data-content="accDescription"]');
+  const t = e.target.closest(ACC_FIELD);
   if (!t || !sel) return;
-  const n = Number(t.dataset.n), b = B(sel.sid, sel.bid);
+  const n = Number(t.dataset.n), key = accKey(t), b = B(sel.sid, sel.bid);
   if (!b?.items?.[n]) return;
-  if (accTyping?.bid !== sel.bid || accTyping.n !== n) { settleAccTyping(); accTyping = { sid: sel.sid, bid: sel.bid, n, before: JSON.stringify(model), grew: accGrew }; }
+  if (accTyping?.bid !== sel.bid || accTyping.n !== n || accTyping.key !== key) { settleAccTyping(); accTyping = { sid: sel.sid, bid: sel.bid, n, key, before: JSON.stringify(model), grew: accGrew }; }
   const s = S(sel.sid), was = contentRows(b, measure(feEl(sel.sid)));
-  b.items[n].description = t.value;
+  b.items[n][key] = t.value;
   renderSectionDom(sel.sid);
   showAccordionItem(b);
   const L = lay(b), rows = L.area[2] - L.area[0], need = contentRows(b, measure(feEl(sel.sid)));
   if (rows !== need && !(need < was && need > rows)) { if (need > rows && accView?.startsWith('acc-item:')) accGrew = true; fitAccordion(b, s, need); }
 });
 blockPanel.addEventListener('change', (e) => {
-  const t = e.target.closest('[data-content="accTitle"], [data-content="accDescription"]');
-  if (t && accTyping && t.dataset.content === 'accDescription') {
+  const t = e.target.closest(ACC_FIELD);
+  if (t && accTyping && accKey(t) === accTyping.key) {
     // The typed block, even when a press on another block has already moved the selection.
     const T = accTyping, b = B(T.sid, T.bid);
-    if (b?.items?.[T.n] && Number(t.dataset.n) === T.n) b.items[T.n].description = t.value;
+    if (b?.items?.[T.n] && Number(t.dataset.n) === T.n) b.items[T.n][T.key] = t.value;
     t.blur(); settleAccTyping(); if (sel) renderBlockPanel(); return;
   }
   if (t && sel) {
-    const n = Number(t.dataset.n), key = t.dataset.content === 'accTitle' ? 'title' : 'description', v = t.value;
+    const n = Number(t.dataset.n), key = accKey(t), v = t.value;
     t.blur(); setAccordion((b) => { b.items[n][key] = v; }, `Item ${key} changed`); return;
   }
   const c = e.target.closest('input[data-acc-set]');
@@ -4893,6 +4937,7 @@ blockPanel.addEventListener('change', async (e) => {
   if (tf) {
     e.stopImmediatePropagation();
     if (!tf.files[0]) return;
+    if (tf.files[0].size > 20 * 1024 * 1024) { tf.value = ''; note('That picture is over 20 MB'); updateUi(); return; }
     const pic = await readPicture(tf.files[0]).catch(() => null);
     if (!pic) { tf.value = ''; note('That file is not a picture'); updateUi(); return; }
     setVideo((v) => { v.thumbSrc = pic.src; }, 'Video thumbnail');
@@ -4932,6 +4977,7 @@ blockPanel.addEventListener('change', async (e) => {
   e.stopImmediatePropagation();
   const file = f.files[0];
   if (!file) return;
+  if (file.size > 20 * 1024 * 1024) { f.value = ''; note('That picture is over 20 MB'); updateUi(); return; }
   const pic = await readPicture(file).catch(() => null);
   if (!pic) { f.value = ''; note('That file is not a picture'); updateUi(); return; }
   setButton((b) => { b.src = pic.src; b.aspect = pic.aspect; b.filename = file.name; delete b.empty; }, 'Image replaced');
@@ -5544,8 +5590,12 @@ function paintCustomColor() {
   thumb.style.left = `${c.s * 254 - 8}px`;
   thumb.style.top = `${(1 - c.v) * 240 - 8}px`;
   thumb.style.background = c.hex;
+  thumb.setAttribute('aria-valuenow', Math.round(c.s * 100));
+  thumb.setAttribute('aria-valuetext', `Saturation ${Math.round(c.s * 100)}%, Brightness ${Math.round(c.v * 100)}%`);
   map.style.backgroundColor = `hsl(${c.h}, 100%, 50%)`;
-  textBar.querySelector('.tx-chue').firstChild.style.left = `${3 + (c.h / 360) * 234}px`;
+  const hue = textBar.querySelector('.tx-chue').firstChild;
+  hue.style.left = `${3 + (c.h / 360) * 234}px`;
+  hue.setAttribute('aria-valuenow', Math.round(c.h));
   const input = textBar.querySelector('input[aria-label="Hex"]');
   if (input !== document.activeElement) input.value = c.hex;
 }
@@ -5557,17 +5607,41 @@ function pickCustomColor() {
   onTextInput();
   paintCustomColor();
 }
+// The selection as text offsets in root, and back: a color span moves no letters, so they survive a restored innerHTML.
+function textOffsets(root) {
+  const s0 = win.getSelection();
+  if (!s0.rangeCount || !root.contains(s0.getRangeAt(0).startContainer)) return null;
+  const r = s0.getRangeAt(0), at = (n, o) => { const q = doc.createRange(); q.setStart(root, 0); q.setEnd(n, o); return q.toString().length; };
+  return [at(r.startContainer, r.startOffset), at(r.endContainer, r.endOffset)];
+}
+function selectOffsets(root, [a, b]) {
+  const w = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT), r = doc.createRange();
+  let n, seen = 0, start = false;
+  while ((n = w.nextNode())) {
+    const end = seen + n.length;
+    if (!start && a <= end) { r.setStart(n, a - seen); start = true; }
+    if (start && b <= end) { r.setEnd(n, b - seen); win.getSelection().removeAllRanges(); win.getSelection().addRange(r); return; }
+    seen = end;
+  }
+}
 function dragCustomColor(e, el, read) {
+  // A cancelled drag puts the text and the picker back as they were at the press.
+  const ed = editing, was = ed?.ce.innerHTML, sel = ed && textOffsets(ed.ce), color = customColor && { ...customColor };
+  const cancel = () => {
+    up();
+    if (ed && editing === ed && ed.ce.innerHTML !== was) { ed.ce.innerHTML = was; if (sel) selectOffsets(ed.ce, sel); onTextInput(); }
+    if (customColor && color) { customColor = color; paintCustomColor(); }
+  };
   const move = (ev) => {
     const r = el.getBoundingClientRect();
     read(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height)));
     customColor.hex = hsvToHex(customColor);
     pickCustomColor();
   };
-  const up = () => { for (const t of ['pointerup', 'pointercancel']) document.removeEventListener(t, up); document.removeEventListener('pointermove', move); };
+  const up = () => { document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', cancel); document.removeEventListener('pointermove', move); };
   document.addEventListener('pointermove', move);
   document.addEventListener('pointerup', up);
-  document.addEventListener('pointercancel', up);
+  document.addEventListener('pointercancel', cancel);
   move(e);
 }
 textBar.addEventListener('pointerdown', (e) => {
@@ -6638,6 +6712,8 @@ chrome.addEventListener('wheel', (e) => { e.preventDefault(); frame.contentWindo
 const sectionPanel = $('section-panel');
 const addMenu = $('add-block-menu');
 let hoverSid = null;
+// Alt+Shift+E shows a selected block's section chrome, card too, for the keys (chrome-keys.js).
+const chromeKeys = sectionChromeKeys({ chrome, place: () => placeChrome(), block: () => sel && blockEl(sel.bid) });
 let editSid = null;
 let panelPlace = null;
 const secSid = () => editSid || sel?.sid || null;
@@ -6801,8 +6877,10 @@ function placeChrome() {
   const phone = bp === 'mobile';
   // A group leaves the section's chrome on screen (GROUPRESIZE.json); one selected block does not.
   // A press past 10 px counts as the block selected, though it is selected only on let go (CAP-U9FADE4.json, CAP-SELECTLETGO.json).
+  if (chromeKeys.sid() && chromeKeys.sid() !== sel?.sid) chromeKeys.forget();
+  const keyed = chromeKeys.sid() === sid;
   const armed = gesture?.type === 'pending' && gesture.armed && gesture.pick?.sid === sid && !gesture.pick.more?.length;
-  const blockSelected = !editSid && !marquee && ((sel?.sid === sid && !sel.more?.length && !(pressFresh && (!gesture || gesture.type === 'pending'))) || armed);
+  const blockSelected = !editSid && !marquee && !keyed && ((sel?.sid === sid && !sel.more?.length && !(pressFresh && (!gesture || gesture.type === 'pending'))) || armed);
   const hasLayouts = !phone && !!sectionMix(S(sid));
   const key = `${sid}|${k}|${model.sections.length}|${phone}|${blockSelected}|${hasLayouts}`;
   const newSection = chrome.hidden || chrome.dataset.key?.split('|')[0] !== sid;
@@ -7295,14 +7373,16 @@ function colorFormatPress(e, state) {
   if (f) { state.format = f.dataset.cformatPick; state.list = false; return true; }
   return false;
 }
-// Read the number or hex boxes of a format. A wrong entry changes nothing, as on the oracle.
+// Read the number or hex boxes of a format. A wrong or emptied entry changes nothing, as on the oracle: null, and the caller redraws the old color.
 function typedColor(input) {
   const boxes = [...input.closest('.ss-hex').querySelectorAll('input[data-cformat]')].map((b) => b.value);
   const fmt = input.dataset.cformat;
   if (fmt === 'Hex') return hexToRgb(boxes[0]);
-  if (boxes.some((b) => !Number.isFinite(Number(b)))) return null;
-  if (fmt === 'RGB') return boxes.map(clampByte);
-  return hueToRgb(Number(boxes[0]), Math.min(100, Math.max(0, Number(boxes[1]))), Math.min(100, Math.max(0, Number(boxes[2]))));
+  const n = boxes.map((b) => parseFloat(b));
+  if (n.some((v) => !Number.isFinite(v))) return null;
+  if (fmt === 'RGB') return n.map(clampByte);
+  const clamp = (v, hi) => Math.min(hi, Math.max(0, v));
+  return hueToRgb(clamp(n[0], 360), clamp(n[1], 100), clamp(n[2], 100));
 }
 // A press and drag on a map or track: changes apply as it moves and undo as one step.
 function colorDrag(e, apply) {
@@ -7310,14 +7390,17 @@ function colorDrag(e, apply) {
   const before = JSON.stringify(model), r = e.target.closest('[data-cmap],[data-chue],[data-calpha]').getBoundingClientRect();
   const run = (ev) => { apply(Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height)), ev.clientX - r.left, r); applySiteStyles(); };
   const up = (ev) => {
-    window.removeEventListener('pointermove', run); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
-    // A cancelled drag puts the color back, with no undo step.
-    if (ev.type === 'pointercancel') model = JSON.parse(before); else commit(before, 'Site Styles: color');
+    window.removeEventListener('pointermove', run); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); window.removeEventListener('keydown', esc, true);
+    // A cancelled drag, or Escape mid-drag, puts the color back, with no undo step.
+    if (ev.type !== 'pointerup') model = JSON.parse(before); else commit(before, 'Site Styles: color');
     renderAll(); fitHeader();
   };
+  // Window capture runs before the popup's own document Escape, so the key ends the drag and goes no further.
+  const esc = (ev) => { if (ev.key !== 'Escape') return; ev.preventDefault(); ev.stopPropagation(); up(ev); };
   window.addEventListener('pointermove', run);
   window.addEventListener('pointerup', up);
   window.addEventListener('pointercancel', up);
+  window.addEventListener('keydown', esc, true);
   run(e);
 }
 function mapOrHue(kind, x, y, rgb, set) {
@@ -7444,7 +7527,7 @@ dotPop.addEventListener('change', (e) => {
   if (e.target.matches('[data-calpha-in]')) { const a = parseFloat(e.target.value); if (Number.isFinite(a)) changeRow('row opacity', () => setRow(dot.row, { ...v, a: Math.min(100, Math.max(0, a)) / 100 })); else renderDotPop(); return; }
   if (!e.target.matches('[data-cformat]')) return;
   const rgb = typedColor(e.target);
-  if (rgb) changeRow('row color', () => setRow(dot.row, { rgb, a: v.a ?? 1 }));
+  if (rgb) changeRow('row color', () => setRow(dot.row, { rgb, a: v.a ?? 1 })); else renderDotPop();
 });
 document.addEventListener('pointerdown', (e) => { if (dot && !dotPop.contains(e.target) && !e.target.closest?.('[data-ss-row],[data-ss-fc-theme]')) closeDotPop(); }, true);
 document.addEventListener('keydown', (e) => { if (dot && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeDotPop(); } }, true);
@@ -7536,7 +7619,7 @@ function setSsValue(path, raw) {
   });
 }
 siteStyles.addEventListener('change', (e) => {
-  if (e.target.matches('[data-cformat]')) { const rgb = typedColor(e.target); if (rgb) setPalette({ [pal.swatch]: rgbToHsl(rgb) }, 'palette color'); return; }
+  if (e.target.matches('[data-cformat]')) { const rgb = typedColor(e.target); if (rgb) setPalette({ [pal.swatch]: rgbToHsl(rgb) }, 'palette color'); else renderSsPanel(); return; }
   if (e.target.matches('[data-ss-othickin]')) {
     const n = parseInt(e.target.value, 10);
     if (Number.isFinite(n) && n >= 1) setFormKind('border thickness', { thick: n }); else renderSsPanel();
@@ -7760,11 +7843,19 @@ function placePinPop() {
   const st = stage.getBoundingClientRect();
   if (btn) { const r = btn.getBoundingClientRect(); pinPop.style.left = `${Math.max(8, r.left + r.width / 2 - 124 - st.left)}px`; pinPop.style.top = `${r.bottom + 7 - st.top}px`; }
 }
-// A canvas scroll or window resize moves the toolbar; Pin's popover and the bar's Link editor go with their button.
+// The Button block's style menu sits 12px under its Primary button, 37px left of it.
+function placeStyleMenu() {
+  const btn = toolbar.querySelector('[data-tb="primary"]');
+  if (!btn) return;
+  const r = btn.getBoundingClientRect(), st = stage.getBoundingClientRect();
+  styleMenu.style.left = `${r.left - 37 - st.left}px`; styleMenu.style.top = `${r.bottom + 12 - st.top}px`;
+}
+// A canvas scroll or window resize moves the toolbar; Pin's popover, the bar's Link editor and the style menu go with their button.
 function placeBarPopovers() {
   if (toolbar.hidden) return;
   if (!pinPop.hidden) placePinPop();
   if (!linkPop.hidden && linkFromBar) placeLinkPop();
+  if (!styleMenu.hidden) placeStyleMenu();
 }
 function setPin(change, label) {
   const b = B(pinPop.dataset.sid, pinPop.dataset.bid);
@@ -8005,14 +8096,14 @@ layersPanel.addEventListener('pointerdown', (e) => {
   const stop = () => {
     document.removeEventListener('pointermove', move);
     document.removeEventListener('pointerup', up);
-    document.removeEventListener('pointercancel', up);
+    document.removeEventListener('pointercancel', giveUp);
     doc.removeEventListener('pointerup', giveUp);
     document.removeEventListener('keydown', onEscape, true);
     doc.removeEventListener('keydown', onEscape, true);
     li.classList.remove('is-slot');
     rows.forEach((r) => r.getAnimations().forEach((a) => a.cancel()));
   };
-  // The page's frame keeps its own moves and release. Let go over it, or press Escape: nothing moves and the
+  // The page's frame keeps its own moves and release. Let go over it, press Escape, or lose the pointer: nothing moves and the
   // panel closes (CAP-Z3PATH.json, CAP-Z3PATH2.json).
   const giveUp = () => {
     stop();
@@ -8041,7 +8132,7 @@ layersPanel.addEventListener('pointerdown', (e) => {
   };
   document.addEventListener('pointermove', move);
   document.addEventListener('pointerup', up);
-  document.addEventListener('pointercancel', up);
+  document.addEventListener('pointercancel', giveUp);
   doc.addEventListener('pointerup', giveUp);
   document.addEventListener('keydown', onEscape, true);
   doc.addEventListener('keydown', onEscape, true);
@@ -8223,7 +8314,7 @@ $('save').addEventListener('click', () => {
 // Exit (Y3, parity/findings/EXIT.json): with unsaved changes the oracle asks "Exit Without
 // Saving?" with Save and Exit and no Cancel; Escape closes the question and keeps editing.
 // Exit discards the changes. Ours then opens the published page with the saved model.
-const leave = () => { location.href = 'page.html?saved'; };
+const leave = () => { location.href = page ? `page.html?page=${page}&saved` : 'page.html?saved'; };
 function showExitDialog(on) {
   $('exit-dialog').hidden = $('exit-overlay').hidden = !on;
   $(on ? 'exit-save' : 'exit').focus(); // The question holds the keys; closing it gives them back to Exit
@@ -8308,11 +8399,11 @@ $('reset').addEventListener('click', () => {
   if (editing) finishTextEdit(); // else its close writes the typed text into the demo block with the same id
   closeFloating(); closeSectionPanel();
   const before = JSON.stringify(model);
-  model = demoModel();
+  model = startModel(); // the open page only: an imported page goes back to its import
   ruleForget();
   sel = null;
   renderAll();
-  commit(before, 'Reset to the demo page');
+  commit(before, page ? 'Reset to the imported page' : 'Reset to the demo page');
 });
 $('export').addEventListener('click', async () => {
   if (editing) finishTextEdit(); // The words still in the edit go in the file
@@ -8371,7 +8462,7 @@ function setPreview(on) {
   document.body.classList.toggle('is-preview', on);
   doc?.body.classList.toggle('is-preview', on);
   if (!on) doc?.querySelectorAll('.cdk-image-lightbox, body > .form-lightbox').forEach((x) => x.remove());
-  if (!on) doc?.querySelectorAll('.followup-question-container').forEach((x) => { x.hidden = true; });
+  if (!on) doc?.querySelectorAll('.followup-question-container').forEach((x) => { x.hidden = true; if (x.firstElementChild) x.firstElementChild.disabled = true; });
   if (!on) { doc?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); doc?.querySelectorAll('.native-video-player video').forEach((v) => v.pause()); } // no controls while editing
   $('preview').setAttribute('aria-pressed', String(on));
   $('page-state').textContent = on ? 'Previewing' : 'Page · Published';
@@ -8420,6 +8511,7 @@ function boot() {
   frame.contentDocument.addEventListener('pointerdown', () => { closeFloating(); closeSectionPanel(); }, true);
   frame.contentDocument.addEventListener('contextmenu', onContextMenu);
   menuKeys.watch(frame.contentDocument);
+  chromeKeys.watch(frame.contentDocument);
   // Add Block and Layers give the focus back to the section button that opened them, as Edit Section does.
   const panelBack = () => { const p = !addMenu.hidden ? addMenu : !layersPanel.hidden ? layersPanel : null; return p && p.dataset.sid === chromeSid() ? (p === addMenu ? 'add-block' : 'layers') : null; };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const back = takeSectionEscape(), was = editSid, opener = panelBack(); closeFloating(); closeSectionPanel(); if (was && !editSid) back?.(chrome)?.focus({ preventScroll: true }); if (opener) chrome.querySelector(`[data-sc="${opener}"]`)?.focus({ preventScroll: true }); if (designOpen) { designOpen = null; updateUi(); } } });

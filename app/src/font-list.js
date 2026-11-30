@@ -8,9 +8,10 @@ const GLOBE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" strok
 const UPLOAD = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 4h14M12 21V8M6.5 13.5L12 8l5.5 5.5"/></svg>';
 const CHECK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 13l4.5 4.5L19 7"/></svg>';
 
-// The list stops short of the window's bottom by 38 (read at window 1000 only).
+// The list stops short of the window's bottom by 38 (read at window 1000 only). In a short window it keeps 8 from the top,
+// as the dot popover does, so its search box stays on screen.
 const LIST_HEIGHT = 550;
-export const fontListTop = (rowBottom, windowHeight) => Math.min(rowBottom, windowHeight - LIST_HEIGHT - 38);
+export const fontListTop = (rowBottom, windowHeight) => Math.max(8, Math.min(rowBottom, windowHeight - LIST_HEIGHT - 38));
 
 export function fontInRow(styles, key) {
   const pack = resolveSiteStyles(styles).font;
