@@ -45,10 +45,11 @@ document.getElementById('page').innerHTML = renderPage(model);
 document.getElementById('page').insertAdjacentHTML('afterend', renderFooter(model));
 // A link to / or /<slug> of an imported page opens that page here; /contact alone is a missing file.
 const PAGES = new Set(['home', 'services', 'about', 'contact']); // the files in app/src/pages
-for (const a of document.querySelectorAll('a[href^="/"]')) {
-  const m = /^\/([a-z0-9-]*)\/?(?=[?#]|$)/.exec(a.getAttribute('href'));
+// A form's After Submit redirect is its data-redirect, which its submit reads, so it follows too.
+for (const [el, attr] of [...document.querySelectorAll('a[href^="/"]')].map((a) => [a, 'href']).concat([...document.querySelectorAll('form[data-redirect^="/"]')].map((f) => [f, 'data-redirect']))) {
+  const m = /^\/([a-z0-9-]*)\/?(?=[?#]|$)/.exec(el.getAttribute(attr));
   const name = m && (m[1] || 'home');
-  if (name && PAGES.has(name)) a.setAttribute('href', `page.html?page=${name}`);
+  if (name && PAGES.has(name)) el.setAttribute(attr, `page.html?page=${name}`);
 }
 // innerHTML leaves a code or embed block's scripts inert: each is made again so it runs, in order.
 for (const old of document.querySelectorAll('#page script, #footer-sections script')) {
@@ -71,6 +72,8 @@ const phone = matchMedia('(max-width: 767px)');
 const rowsOf = (id) => { for (const sec of model.sections || []) { const b = (sec.blocks || []).find((x) => x.id === id); if (b) return b.animations && b.animations.map((a) => rowOn(a, phone.matches ? 'mobile' : 'desktop')); } return null; };
 bindTriggers(document, rowsOf, () => true);
 startPageMotion(document, rowsOf, { calm: true }); // honours prefers-reduced-motion
+// Crossing 767 px plays that view's rows: the motion starts over (stopping the old one first).
+phone.addEventListener('change', () => startPageMotion(document, rowsOf, { calm: true }));
 document.documentElement.dataset.rendered = 'true';
 </script>
 </body>

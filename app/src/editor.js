@@ -658,7 +658,7 @@ function placeToolbar() {
   const el = blockEl(sel.bid);
   if (!b || !el) { toolbar.hidden = true; return; }
   const z = zInfo(sel.sid, b);
-  const align = { current: lay(b).justify || 'flex-start', open: vAlignOpen === sel.bid, menu: barMenu, stackDir: stackAxes(b, bp).direction, hAlign: b.halign || 'center', hNamed: b.type === 'image' };
+  const align = { current: lay(b).justify || 'flex-start', open: vAlignOpen === sel.bid, menu: barMenu, stackDir: stackAxes(b, bp).direction, hAlign: b.halign || 'center', hNamed: b.type === 'image', popover: barPopover() };
   const key = `${sel.bid}|${bp}|${JSON.stringify(z)}|${b.buttonStyle || ""}|${b.fit || ''}|${b.video?.src ? 1 : ''}|${JSON.stringify(align)}`;
   if (toolbar.dataset.key !== key) {
     const inStack = !!parentStack(sel.sid, sel.bid);
@@ -3833,6 +3833,7 @@ shapePop.addEventListener('pointerdown', (e) => {
   if (!hit || shapeUi?.kind !== 'anchor') return;
   e.preventDefault();
   const input = hit.closest('.sc-box').querySelector('input'), k = input.dataset.anchor, x0 = e.clientX, start = parseFloat(input.value.replace(/,/g, '')), before = JSON.stringify(model), b = B(sel.sid, sel.bid), bag = designBag(bp);
+  const had = b[bag] ? JSON.parse(JSON.stringify(b[bag])) : null;
   let moved = false;
   const move = (ev) => {
     const dx = ev.clientX - x0;
@@ -3844,8 +3845,18 @@ shapePop.addEventListener('pointerdown', (e) => {
     b[bag] = { ...(b[bag] || {}), ...(bag === 'designMobile' ? { ox, oy } : {}), [k]: v };
     renderSectionDom(sel.sid);
   };
+  const stop = () => { for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) removeEventListener(t, f); removeEventListener('keydown', esc, true); };
+  // Escape ends the drag where it began: the anchor goes back and no undo step is made; the popup's own Escape then closes it.
+  const esc = (ev) => {
+    if (ev.key !== 'Escape') return;
+    stop();
+    if (!moved) return;
+    if (had) b[bag] = had; else delete b[bag];
+    input.value = anchorText(start);
+    renderSectionDom(sel.sid);
+  };
   const up = () => {
-    for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) removeEventListener(t, f);
+    stop();
     if (!moved) return;
     if (bag === 'design' && b.design[k] === DESIGN_DEFAULTS[k]) { delete b.design[k]; if (!Object.keys(b.design).length) delete b.design; }
     commit(before, `Anchor ${k}`);
@@ -3855,6 +3866,7 @@ shapePop.addEventListener('pointerdown', (e) => {
   addEventListener('pointermove', move);
   addEventListener('pointerup', up);
   addEventListener('pointercancel', up);
+  addEventListener('keydown', esc, true);
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && shapeUi?.kind === 'anchor') { e.preventDefault(); e.stopPropagation(); closeShapePop(); } }, true); // the focus may be nowhere after a press or a drag: the block stays selected
 shapePop.addEventListener('keydown', (e) => { if (e.key !== 'Enter' || !e.target.matches('[data-anchor]')) return; e.target.blur(); e.target.focus(); });
@@ -3906,7 +3918,7 @@ shapePop.addEventListener('pointerdown', (e) => {
     const map = e.target.closest('.sh-map'), hue = e.target.closest('.sh-hue'), area = map || hue;
     if (!area) return;
     e.preventDefault();
-    const u = shapeUi, before = JSON.stringify(model), r = area.getBoundingClientRect();
+    const u = shapeUi, before = JSON.stringify(model), k0 = { ...u.custom }, r = area.getBoundingClientRect();
     const step = (ev) => {
       const x = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), y = Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height)), k = u.custom;
       if (map) { k.s = x; k.v = 1 - y; } else k.h = Math.max(0, Math.min(1, (ev.clientX - r.left - 11) / (r.width - 22))) * 360;
@@ -3915,7 +3927,12 @@ shapePop.addEventListener('pointerdown', (e) => {
       renderSectionDom(u.sid);
       renderShapePop();
     };
-    const up = () => { removeEventListener('pointermove', step); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); commit(before, 'Section color changed'); if (editSid) renderSectionPanel(); };
+    const up = (m) => {
+      removeEventListener('pointermove', step); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      if (m.type === 'pointercancel') { model = JSON.parse(before); u.custom = { ...k0 }; renderSectionDom(u.sid); if (shapeUi === u) renderShapePop(); } // a cancelled drag puts the color back, no undo step
+      else commit(before, 'Section color changed');
+      if (editSid) renderSectionPanel();
+    };
     addEventListener('pointermove', step); addEventListener('pointerup', up); addEventListener('pointercancel', up); step(e);
     return;
   }
@@ -3923,7 +3940,7 @@ shapePop.addEventListener('pointerdown', (e) => {
   const map = e.target.closest('.sh-map'), hue = e.target.closest('.sh-hue'), area = map || hue;
   if (!area) return;
   e.preventDefault();
-  const key = shapeUi.kind, before = JSON.stringify(model), r = area.getBoundingClientRect();
+  const ui = shapeUi, key = ui.kind, sid = sel.sid, before = JSON.stringify(model), k0 = { ...ui.custom }, r = area.getBoundingClientRect();
   const step = (ev) => {
     const x = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), y = Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height)), u = shapeUi.custom;
     if (map) { u.s = x; u.v = 1 - y; } else u.h = Math.max(0, Math.min(1, (ev.clientX - r.left - 11) / (r.width - 22))) * 360;
@@ -3933,7 +3950,12 @@ shapePop.addEventListener('pointerdown', (e) => {
     renderSectionDom(sel.sid);
     renderShapePop();
   };
-  const up = () => { removeEventListener('pointermove', step); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); commit(before, `${key} changed`); renderBlockPanel(); };
+  const up = (m) => {
+    removeEventListener('pointermove', step); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    if (m.type === 'pointercancel') { model = JSON.parse(before); ui.custom = { ...k0 }; renderSectionDom(sid); if (shapeUi === ui) renderShapePop(); } // a cancelled drag puts the color back, no undo step
+    else commit(before, `${key} changed`);
+    renderBlockPanel();
+  };
   addEventListener('pointermove', step);
   addEventListener('pointerup', up);
   addEventListener('pointercancel', up);
@@ -5010,7 +5032,14 @@ function drawLinkBox(b) {
 }
 // Closing by a key hands the focus back to the toolbar's button, the block still selected (CAP-E7REOPEN2.json).
 // The toolbar's button stays lit while its editor is open, with no tip (CAP-E7REOPEN2.json).
-function markLinkBar() { toolbar.querySelector('[data-tb="link"]')?.classList.toggle('tb-open', !linkPop.hidden && linkFromBar); }
+function markLinkBar() {
+  toolbar.querySelector('[data-tb="link"]')?.classList.toggle('tb-open', !linkPop.hidden && linkFromBar);
+  // Pin and Link say whether their popover is open.
+  const open = barPopover();
+  for (const k of ['pin', 'link']) toolbar.querySelector(`[data-tb="${k}"]`)?.setAttribute('aria-expanded', String(open === k));
+}
+// Which toolbar popover is open: 'pin', 'link' (the editor opened from the bar) or null.
+function barPopover() { return !$('pin-popover').hidden ? 'pin' : !linkPop.hidden && linkFromBar ? 'link' : null; }
 function closeLinkToBar() {
   const back = linkFromBar;
   closeLinkPopover();
@@ -5263,44 +5292,50 @@ blockPanel.addEventListener('pointerdown', (e) => {
   if (!grip || !sel) return;
   e.preventDefault();
   grip.setPointerCapture(e.pointerId); // or a pull off the panel, over a video's frame, never hears the rest
-  const input = grip.parentElement.querySelector('input[data-design], input[data-stack-field]'), b = B(sel.sid, sel.bid), bag = designBag(bp), k = grip.dataset.scrub;
+  const input = grip.parentElement.querySelector('input[data-design], input[data-stack-field]'), sid = sel.sid, b = B(sid, sel.bid), bag = designBag(bp), k = grip.dataset.scrub;
   const unit = input.value.endsWith('%') ? '%' : 'px', start = parseFloat(input.value) || 0, x0 = e.clientX, had = b[bag]?.[k], valueAt = (x) => Math.min(RANGE_LIMITS[k] ?? 1000, Math.max(0, start + Math.round((x - x0) * SCRUB_PER_PX)));
-  const show = (v) => { b[bag] = { ...(b[bag] || {}), [k]: v }; renderSectionDom(sel.sid); input.value = `${v}${unit}`; };
+  const show = (v) => { b[bag] = { ...(b[bag] || {}), [k]: v }; renderSectionDom(sid); input.value = `${v}${unit}`; };
   const move = (m) => show(valueAt(m.clientX));
-  const up = (m) => {
-    removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
-    const v = m.type === 'pointercancel' ? start : valueAt(m.clientX); // a cancelled pull puts the value back, no undo step
+  const on = [[window, 'pointermove', move], [window, 'pointerup', up], [window, 'pointercancel', up], [window, 'keydown', up], [win, 'keydown', up]];
+  function up(m) {
+    if (m.type === 'keydown' && m.key !== 'Escape') return;
+    for (const [o, t, f] of on) o.removeEventListener(t, f, true);
+    if (m.type === 'keydown') { m.preventDefault(); m.stopImmediatePropagation(); } // Escape is a cancel too; the block stays selected
+    const v = m.type === 'pointerup' ? valueAt(m.clientX) : start; // a cancelled pull puts the value back, no undo step
     b[bag] = { ...(b[bag] || {}) };
     if (had === undefined) delete b[bag][k]; else b[bag][k] = had;
-    renderSectionDom(sel.sid);
+    renderSectionDom(sid);
     if (v === start) { input.value = `${start}${unit}`; return; }
     input.value = String(v);
     input.dispatchEvent(new Event('change', { bubbles: true }));
-  };
-  addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  }
+  for (const [o, t, f] of on) o.addEventListener(t, f, true);
 });
 // The four Corner fields take the same pull from anywhere on them, and a press with no pull goes on into the field (CAP-T7CORNERS.json, CAP-T7CORNERS2.json).
 blockPanel.addEventListener('pointerdown', (e) => {
   const input = e.target.closest?.('.st-corners input[data-stack-field]');
   if (!input || !sel || e.button) return;
-  const b = B(sel.sid, sel.bid), bag = designBag(bp), n = Number(input.dataset.stackField[1]), had = b[bag]?.corners, x0 = e.clientX, start = parseFloat(input.value) || 0;
+  const sid = sel.sid, b = B(sid, sel.bid), bag = designBag(bp), n = Number(input.dataset.stackField[1]), had = b[bag]?.corners, x0 = e.clientX, start = parseFloat(input.value) || 0;
   const valueAt = (x) => Math.min(1000, Math.max(0, start + Math.round((x - x0) * SCRUB_PER_PX)));
   let pulled = false;
-  const paint = (v) => { const now = [...designFor(b, bp).corners]; now[n] = v; b[bag] = { ...(b[bag] || {}), corners: now }; renderSectionDom(sel.sid); input.value = String(v); input.setSelectionRange(0, 0); };
+  const paint = (v) => { const now = [...designFor(b, bp).corners]; now[n] = v; b[bag] = { ...(b[bag] || {}), corners: now }; renderSectionDom(sid); input.value = String(v); input.setSelectionRange(0, 0); };
   const move = (m) => { if (!pulled && Math.abs(m.clientX - x0) < 3) return; if (!pulled) { pulled = true; input.setPointerCapture(e.pointerId); } m.preventDefault(); paint(valueAt(m.clientX)); };
-  const up = (m) => {
-    removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
-    if (!pulled) return;
-    const v = m.type === 'pointercancel' ? start : valueAt(m.clientX), k = input.dataset.stackField; // a cancelled pull puts the value back
+  const on = [[window, 'pointermove', move], [window, 'pointerup', up], [window, 'pointercancel', up], [window, 'keydown', up], [win, 'keydown', up]];
+  function up(m) {
+    if (m.type === 'keydown' && m.key !== 'Escape') return;
+    for (const [o, t, f] of on) o.removeEventListener(t, f, true);
+    if (!pulled) return; // Escape before any pull is the field's own
+    if (m.type === 'keydown') { m.preventDefault(); m.stopImmediatePropagation(); } // Escape mid-pull is a cancel; the block stays selected
+    const v = m.type === 'pointerup' ? valueAt(m.clientX) : start, k = input.dataset.stackField; // a cancelled pull puts the value back
     b[bag] = { ...(b[bag] || {}) };
     if (had === undefined) delete b[bag].corners; else b[bag].corners = had;
-    renderSectionDom(sel.sid);
+    renderSectionDom(sid);
     if (v === start) { input.value = String(start); return; }
     input.value = String(v);
     input.dispatchEvent(new Event('change', { bubbles: true }));
     blockPanel.querySelector(`.st-corners input[data-stack-field="${k}"]`)?.focus();
-  };
-  addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  }
+  for (const [o, t, f] of on) o.addEventListener(t, f, true);
 });
 function onDesignChange(e) {
   const input = e.target.closest('input[data-design]');
@@ -6966,7 +7001,7 @@ chrome.addEventListener('click', (e) => {
     layersPanel.hidden = false;
     return;
   }
-  if (act === 'add-section-above' || act === 'add-section-below') { openAddSection(sid, act.endsWith('below')); return; }
+  if (act === 'add-section-above' || act === 'add-section-below') { openAddSection(sid, act.endsWith('below'), btn); return; }
   if (act === 'save') { saveSection(sid); return; }
   if (act === 'layouts') { if (!btn.hasAttribute('data-unbuilt')) openLayouts(sid); else { note('View Layouts: not built for these blocks'); updateUi(); } return; }
   const before = JSON.stringify(model);
@@ -7416,7 +7451,7 @@ siteStyles.addEventListener('change', (e) => {
     return;
   }
   if (e.target.matches('[data-ss-oradius]')) {
-    const n = Number(e.target.value), o = formOption(model.siteStyles, ssFormKind), i = Number(e.target.dataset.ssOradius);
+    const n = parseFloat(e.target.value), o = formOption(model.siteStyles, ssFormKind), i = Number(e.target.dataset.ssOradius);
     if (!Number.isFinite(n) || n < 0) { renderSsPanel(); return; }
     setFormKind('corner', { radii: o.multi ? o.radii.map((r, k) => (k === i ? n : r)) : o.radii.map(() => n) });
     return;
@@ -7427,13 +7462,13 @@ siteStyles.addEventListener('change', (e) => {
     return;
   }
   if (e.target.matches('[data-ss-fradius]')) {
-    const n = Number(e.target.value), f = formValues(model.siteStyles), i = Number(e.target.dataset.ssFradius);
+    const n = parseFloat(e.target.value), f = formValues(model.siteStyles), i = Number(e.target.dataset.ssFradius);
     if (!Number.isFinite(n) || n < 0) { renderSsPanel(); return; }
     setForms('corner', { radii: f.multi ? f.radii.map((r, k) => (k === i ? n : r)) : f.radii.map(() => n) });
     return;
   }
   if (e.target.matches('[data-ss-radius]')) {
-    const n = Number(e.target.value), v = tierValues(model.siteStyles, resolveSiteStyles(model.siteStyles).button, ssTier), i = Number(e.target.dataset.ssRadius);
+    const n = parseFloat(e.target.value), v = tierValues(model.siteStyles, resolveSiteStyles(model.siteStyles).button, ssTier), i = Number(e.target.dataset.ssRadius);
     if (!Number.isFinite(n) || n < 0) { renderSsPanel(); return; }
     setTier('corner', { radii: v.multi ? v.radii.map((r, k) => (k === i ? n : r)) : v.radii.map(() => n) });
     return;
@@ -7635,6 +7670,8 @@ function setPin(change, label) {
   if (lay(b).sticky) openPin(pinPop.dataset.sid, pinPop.dataset.bid);
   else pinPop.hidden = true; // Remove Pin closes the popover (CAP-U4PINTO.json, CAP-U4UNPIN.json: no Offset field, both reads).
 }
+// Both popovers open and close from many places; the toolbar's aria-expanded follows them.
+for (const pop of [pinPop, linkPop]) new MutationObserver(() => markLinkBar()).observe(pop, { attributes: true, attributeFilter: ['hidden'] });
 pinPop.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
 pinPop.addEventListener('click', (e) => {
   const o = e.target.closest('[data-pin]');
@@ -7684,7 +7721,7 @@ pinPop.addEventListener('keydown', (e) => {
 
 // Add a Section (U10): the panel remembers where the new section goes.
 const addSectionPanel = $('add-section-panel');
-let addSectionAt = null;
+let addSectionAt = null, addSectionOpener = null;
 let addSectionCat = 'Intro';
 let addSectionSize = 'medium';
 // Save Section keeps a copy of the section in this browser; Saved in Add a Section lists them
@@ -7712,9 +7749,10 @@ function renderAddSection(pressed) {
   addSectionPanel.querySelector('.as-nav').scrollTop = top;
   if (had) (addSectionPanel.querySelector(key) || addSectionPanel.querySelector('.as-close')).focus({ preventScroll: true });
 }
-function openAddSection(sid, below) {
+function openAddSection(sid, below, opener) {
   closeFloating(); closeSectionPanel();
   addSectionAt = { sid, below };
+  addSectionOpener = opener || null;
   addSectionCat = 'Intro';
   addSectionSize = 'medium';
   addSectionPanel.innerHTML = '';
@@ -7722,7 +7760,14 @@ function openAddSection(sid, below) {
   addSectionPanel.hidden = false;
   addSectionPanel.querySelector('.as-close').focus();
 }
-function closeAddSection() { addSectionPanel.hidden = true; addSectionAt = null; }
+// A close that adds nothing gives the focus back to the Add Section button that opened it.
+function closeAddSection(back = true) {
+  addSectionPanel.hidden = true; addSectionAt = null;
+  const o = addSectionOpener; addSectionOpener = null;
+  // The section's buttons may have been redrawn meanwhile: then its new copy takes the focus.
+  const to = o?.isConnected ? o : o && chrome.querySelector(`button[data-sc="${o.dataset.sc}"]`);
+  if (back && to) to.focus({ preventScroll: true });
+}
 addSectionPanel.addEventListener('click', (e) => {
   if (e.target === addSectionPanel) { closeAddSection(); return; }
   const a = e.target.closest('[data-as], [data-as-cat], [data-as-view], [data-as-saved], [data-as-unsave], .as-item, .as-classic');
@@ -7736,7 +7781,7 @@ addSectionPanel.addEventListener('click', (e) => {
     const before = JSON.stringify(model);
     const i = model.sections.findIndex((x) => x.id === addSectionAt.sid);
     model.sections.splice(i < 0 ? model.sections.length : i + (addSectionAt.below ? 1 : 0), 0, s);
-    closeAddSection();
+    closeAddSection(false);
     commit(before, label);
     renderAll();
     feEl(s.id)?.closest('section')?.scrollIntoView({ block: 'center' });
@@ -8252,7 +8297,9 @@ function boot() {
   frame.contentDocument.addEventListener('pointerdown', () => { closeFloating(); closeSectionPanel(); }, true);
   frame.contentDocument.addEventListener('contextmenu', onContextMenu);
   menuKeys.watch(frame.contentDocument);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const back = takeSectionEscape(), was = editSid; closeFloating(); closeSectionPanel(); if (was && !editSid) back?.(chrome)?.focus({ preventScroll: true }); if (designOpen) { designOpen = null; updateUi(); } } });
+  // Add Block and Layers give the focus back to the section button that opened them, as Edit Section does.
+  const panelBack = () => { const p = !addMenu.hidden ? addMenu : !layersPanel.hidden ? layersPanel : null; return p && p.dataset.sid === chromeSid() ? (p === addMenu ? 'add-block' : 'layers') : null; };
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const back = takeSectionEscape(), was = editSid, opener = panelBack(); closeFloating(); closeSectionPanel(); if (was && !editSid) back?.(chrome)?.focus({ preventScroll: true }); if (opener) chrome.querySelector(`[data-sc="${opener}"]`)?.focus({ preventScroll: true }); if (designOpen) { designOpen = null; updateUi(); } } });
   frame.contentDocument.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !vAlignOpen && pinPop.hidden) { closeFloating(); closeSectionPanel(); } }); // An open toolbar menu is onKey's, and the block stays selected
   doc = frame.contentDocument;
   win = frame.contentWindow;

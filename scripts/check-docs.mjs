@@ -1,7 +1,9 @@
 // Doc rules from QUALITY.md: README stays at or under 80 lines, every relative
 // link in a tracked Markdown file points at a file that exists (and, for a
 // #anchor into Markdown, at a heading there), every table row has as many cells
-// as its header, and the generated pictures and PARITY.md match parity/items.json.
+// as its header, the generated pictures and PARITY.md match parity/items.json,
+// every scripts/check-*.mjs runs in npm run check and is named in QUALITY.md,
+// and README's plain-Node guard count equals the checks npm run check runs.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';

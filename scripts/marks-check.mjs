@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, browser, drag, mouse, moves, wheel } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+import { near } from './lib/near.mjs';
 import { throttleCpu, throttleRate } from './lib/cpu-throttle.mjs';
 import { outlineDrawn } from './lib/outline-drawn.mjs';
 import { blankSection } from '../app/src/add-section.js';
@@ -45,25 +46,24 @@ await pause(300);
 browser(S, 'click', '[data-tb="edit"]'); await pause(400);
 const box = () => evalJs(S, `(() => { const p = document.querySelector('#block-panel'); if (p.hidden) return 'null'; const q = p.getBoundingClientRect(); return JSON.stringify([q.left, q.top, q.width, q.height]); })()`);
 const grab = (b) => [b[0] + b[2] - 30, b[1] + 10];
-const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 1);
 const first = box();
 const [dx, dy] = F.panelMove.dragBy;
 drag(S, grab(first), [grab(first)[0] + dx, grab(first)[1] + dy]); await pause(200);
 const moved = box();
-add('panel follows the drag', near(moved, [first[0] + dx, first[1] + dy, first[2], first[3]]), `${moved} from ${first}`);
+add('panel follows the drag', near(moved, [first[0] + dx, first[1] + dy, first[2], first[3]], 1), `${moved} from ${first}`);
 drag(S, grab(moved), [1590, 990]); await pause(200);
 let b = box();
-add('panel stops toward the bottom right', near(b.slice(0, 2), [1600 + 6 - b[2], 1000 + 22 - b[3]]), String(b));
+add('panel stops toward the bottom right', near(b.slice(0, 2), [1600 + 6 - b[2], 1000 + 22 - b[3]], 1), String(b));
 drag(S, grab(b), [5, 5]); await pause(200);
 b = box();
-add('panel stops toward the top left', near(b.slice(0, 2), F.panelMove.towardTopLeft.slice(0, 2)), String(b));
+add('panel stops toward the top left', near(b.slice(0, 2), F.panelMove.towardTopLeft.slice(0, 2), 1), String(b));
 drag(S, grab(b), [900, 400]); await pause(200);
 browser(S, 'press', 'Escape'); await pause(300);
 add('Escape closes the panel', box() === null);
 evalJs(S, `(() => { fe.select(${JSON.stringify(shape[0])}, ${JSON.stringify(shape[1])}); return 'true'; })()`); await pause(200);
 browser(S, 'click', '[data-tb="edit"]'); await pause(400);
 b = box();
-add('panel reopens at its first place', near(b, first), `${b} first ${first}`);
+add('panel reopens at its first place', near(b, first, 1), `${b} first ${first}`);
 
 // U2: how the grid is drawn, at the widths read on the oracle. A 14px hold, never dropped on a new cell.
 const R = (a, b) => Math.abs(a - b) <= 0.01;
@@ -119,7 +119,7 @@ st = state();
 const ringsOk = (i) => i && i.inner === 'rgb(2, 122, 255)' && i.outer === 'rgb(108, 164, 244)';
 add('hover: rings at 10000 + z, no handles', st.ind.length === 1 && st.ind[0].z === String(10000 + zs[BIDS.shape]) && ringsOk(st.ind[0]) && st.ind[0].handles === 0, JSON.stringify(st.ind));
 const p0 = st.pills[0] || {};
-add('hover: the pill, 22px above at the left', st.pills.length === 1 && p0.id === BIDS.shape && near([p0.x, p0.y, p0.h], [shapeBox[0], shapeBox[1] - 22, 16]) && p0.z === '1000000' && p0.radius === '3px', JSON.stringify(p0));
+add('hover: the pill, 22px above at the left', st.pills.length === 1 && p0.id === BIDS.shape && near([p0.x, p0.y, p0.h], [shapeBox[0], shapeBox[1] - 22, 16], 1) && p0.z === '1000000' && p0.radius === '3px', JSON.stringify(p0));
 add('pill look', p0.font === '9.75px 16px 0.75px uppercase 500 rgb(2, 122, 255) rgb(255, 255, 255) 8px', p0.font);
 add('pill text and width', p0.text === 'Shape' && Math.abs(p0.w - F.labels.width.Shape) <= 1, `${p0.text} ${p0.w}`);
 // The strip above the paragraph takes the pointer, on top of the heading.
@@ -139,7 +139,7 @@ st = state();
 add('selected: rings at 999999, eight handles, no pill', st.ind.length === 1 && st.ind[0].z === '999999' && ringsOk(st.ind[0]) && st.ind[0].handles === 8 && !st.pills.length, JSON.stringify(st));
 const hs = evalJs(S, `(() => { ${FR} return JSON.stringify([...d.querySelectorAll('.fe-handle')].map((e) => { const q = e.getBoundingClientRect(), c = W.getComputedStyle(e), m = W.getComputedStyle(e, '::before'); return [q.left + fr.left, q.top + fr.top, q.width, q.height, c.cursor, m.width, m.height, m.backgroundColor, m.borderTopWidth, m.borderTopColor]; })); })()`);
 const shift = shapeBox[1] - F.handles.shape.block[1];
-add('handle hit boxes', hs.length === 8 && hs.every((h, k) => near([h[0], h[1] - shift, h[2], h[3]], [...F.handles.shape.hit[k], 34, 34])), JSON.stringify(hs.map((h) => h.slice(0, 4))));
+add('handle hit boxes', hs.length === 8 && hs.every((h, k) => near([h[0], h[1] - shift, h[2], h[3]], [...F.handles.shape.hit[k], 34, 34], 1)), JSON.stringify(hs.map((h) => h.slice(0, 4))));
 add('handle cursors', hs.map((h) => h[4].replace('-resize', '')).join(' ') === 'nw row ne col se row sw col', hs.map((h) => h[4]).join(' '));
 add('handle marks', hs.every((h) => h.slice(5).join(' ') === '10px 10px rgb(255, 255, 255) 2px rgb(2, 122, 255)'), JSON.stringify(hs[0]));
 await moveTo(at(shapeBox));
@@ -175,9 +175,9 @@ const pillAt = () => evalJs(S, `(() => { ${FR} const b = d.querySelector('.fe-bl
 mouse(S, 'move', c0[0], c0[1]); mouse(S, 'down', c0[0], c0[1], { buttons: 1 });
 for (let k = 1; k <= 12; k++) { mouse(S, 'move', c0[0] - 10 * k, c0[1] + 10 * k, { buttons: 1 }); await pause(20); }
 mouse(S, 'up', c0[0] - 120, c0[1] + 120, { buttons: 0 }); await pause(300);
-add('pill after a drop', near(pillAt(), [0, -22]), String(pillAt()));
+add('pill after a drop', near(pillAt(), [0, -22], 1), String(pillAt()));
 browser(S, 'press', 'ArrowRight'); await pause(200);
-add('pill after a nudge', near(pillAt(), [0, -22]), String(pillAt()));
+add('pill after a nudge', near(pillAt(), [0, -22], 1), String(pillAt()));
 evalJs(S, `(() => { fe.select(null); return 'true'; })()`); await pause(100);
 // Group: the oracle's marquee, heading and paragraph.
 await fresh();
@@ -209,11 +209,11 @@ await pause(300);
 const phoneBox = boxOf(BIDS.shape);
 await moveTo(at(phoneBox));
 st = state();
-add('phone: hover and pill', st.ind[0]?.z === String(10000 + zs[BIDS.shape]) && near([st.pills[0]?.x, st.pills[0]?.y], [phoneBox[0], phoneBox[1] - 22]), JSON.stringify(st));
+add('phone: hover and pill', st.ind[0]?.z === String(10000 + zs[BIDS.shape]) && near([st.pills[0]?.x, st.pills[0]?.y], [phoneBox[0], phoneBox[1] - 22], 1), JSON.stringify(st));
 await away();
 evalJs(S, `(() => { fe.select(${JSON.stringify(sid)}, '${BIDS.shape}'); return 'true'; })()`); await pause(200);
 const hp = evalJs(S, `(() => { ${FR} const b = d.querySelector('.fe-block[data-block-id="${BIDS.shape}"]').getBoundingClientRect(); return JSON.stringify([...d.querySelectorAll('.fe-handle')].map((e) => { const q = e.getBoundingClientRect(); return [q.left - b.left, q.top - b.top, q.width]; })); })()`);
-add('phone: handle boxes', near(hp[0], [-18, -18, 34]) && near(hp[4], [phoneBox[2] - 16, phoneBox[3] - 16, 34]), JSON.stringify(hp));
+add('phone: handle boxes', near(hp[0], [-18, -18, 34], 1) && near(hp[4], [phoneBox[2] - 16, phoneBox[3] - 16, 34], 1), JSON.stringify(hp));
 evalJs(S, `(() => { fe.setBp('desktop'); fe.select(null); return 'true'; })()`); await pause(300);
 // Labels of every type the Add Block menu gives. Width within 2px: Clarkson is not in the repo (O2).
 await fresh();

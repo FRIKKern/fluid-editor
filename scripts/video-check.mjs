@@ -1,5 +1,6 @@
 // T7: a video through the real menu and a real file picked in the panel, nothing uploaded, then
-// every setting against parity/findings/VIDEOPLAYER.json. The file is a short clip the page records itself.
+// every setting against parity/findings/VIDEOPLAYER.json, with CAP-T7ORDER, CAP-T7THICK4, CAP-T7SCRUB3, CAP-T7CORNERS,
+// CAP-T7CORNERS2 and CAP-T7RESET.json there too. The file is a short clip the page records itself.
 // Writes parity/video-check.json. Usage: FLUID_SURFACE=cdp:<port> npm run video-check.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag } from './lib/cmux.mjs';

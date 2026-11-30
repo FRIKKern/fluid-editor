@@ -4,13 +4,14 @@
 import { siteStylesHead } from './site-style-packs.js';
 import { shapeById } from './shapes.js';
 import { markdownHtml, markdownParts, safeUrl } from './markdown.js';
-import { bindPhonePrefix, formFieldHtml, formLightboxHtml, formPostHtml, formSubmitJs, formView, phoneAlign, phoneStyle } from './form-fields.js';
+import { bindPhonePrefix, formFieldHtml, formLightboxHtml, formPostHtml, formRedirectAttr, formSubmitJs, formView, phoneAlign, phoneStyle } from './form-fields.js';
 import { imageShapeById } from './image-shapes.js';
 import { effectData, IMAGE_EFFECT_SCRIPT } from './image-effects.js';
 import { ASPECTS, galleryOf, chartOf, CHART_PALETTES } from './dialogs.js';
 import { tileOf, tileHtml } from './standin-tiles.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { LIGHTBOX_SCRIPT } from './lightbox.js';
+import { MOTION_SCRIPT } from './animations.js';
 
 export const COLS = { mobile: 8, desktop: 24 };
 // Column lines: 1 is the left edge of the left gutter track,
@@ -257,7 +258,9 @@ export function socialHtml(b, model) {
     // Knockout draws differently, so a phone that differs from the desktop on it carries its own picture.
     const twoArts = (style === 'knockout') !== (mStyle === 'knockout');
     const svgs = twoArts ? `<svg class="sqs-svg-icon--social si-desk" viewBox="0 0 64 64">${art(style)}</svg><svg class="sqs-svg-icon--social si-phone" viewBox="0 0 64 64">${art(mStyle, '-m')}</svg>` : `<svg class="sqs-svg-icon--social" viewBox="0 0 64 64">${art(style)}</svg>`;
-    return `<a class="sqs-svg-icon--wrapper ${k.net}-unauth" href="${escapeHtml(safeHref(l.url))}" target="_blank" aria-label="${escapeHtml(l.aria || k.aria)}"><div>${svgs}</div></a>`;
+    // A refused or empty address keeps its icon but links nowhere, rather than to the page itself.
+    const href = safeHref(l.url), to = href ? ` href="${escapeHtml(href)}" target="_blank"` : '';
+    return `<a class="sqs-svg-icon--wrapper ${k.net}-unauth"${to} aria-label="${escapeHtml(l.aria || k.aria)}"><div>${svgs}</div></a>`;
   }).join('');
   return `<div class="sqs-block socialaccountlinks-v2-block sqs-block-socialaccountlinks-v2" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-svg-icon--outer social-icon-alignment-${b.align || 'left'} social-icons-color-black social-icons-size-${word}${b.iconBorder ? ` social-icons-shape-${b.iconBorder}` : ''} social-icons-style-${style}"${phoneAttrs} style="${vars}"><nav class="sqs-svg-icon--list">${links}</nav></div></div></div>`;
 }
@@ -335,7 +338,8 @@ function chartHtml(b) {
   // A 0 is drawn as a 1px line on the baseline in its colour (CAP-T12CHARTCELLS3.json headplus shot: 54 wide, the second swatch),
   // along the baseline's middle (B + 0.5, as the baseline's box).
   // Two series' bars stand 2.5 apart in the band (the same shot, by pixel; one read).
-  const bar = (n, k, v) => { const w = (band * 0.89 - 2.5 * (per - 1)) / per, x = L + band * n + band * 0.055 + k * (w + 2.5); return `<rect x="${x}" y="${y(v)}" width="${w}" height="${B - y(v)}" fill="${colour(k)}" class="fe-chart-bar"/>${v ? '' : `<path d="M${x} ${B + 0.5}H${x + w}" stroke="${colour(k)}" stroke-width="1" vector-effect="non-scaling-stroke" class="fe-chart-zero"/>`}`; };
+  // The value axis starts at 0, so a negative value is drawn at the baseline as a 0 (inferred), never as a negative height.
+  const bar = (n, k, raw) => { const v = Math.max(0, raw), w = (band * 0.89 - 2.5 * (per - 1)) / per, x = L + band * n + band * 0.055 + k * (w + 2.5); return `<rect x="${x}" y="${y(v)}" width="${w}" height="${B - y(v)}" fill="${colour(k)}" class="fe-chart-bar"/>${v ? '' : `<path d="M${x} ${B + 0.5}H${x + w}" stroke="${colour(k)}" stroke-width="1" vector-effect="non-scaling-stroke" class="fe-chart-zero"/>`}`; };
   if (c.type === 'Bar Chart') marks = groups.map(([, vs], n) => vs.map((v, k) => bar(n, k, v)).join('')).join('');
   // The line is a smooth curve through every point: at a point between two others it runs along the chord from the one before to
   // the one after, its handles a fifth of that chord long; at the ends it leaves straight (curve type inferred: fitted on the
@@ -549,7 +553,7 @@ function blockInner(b, model) {
       // First Input Highlight (FORMADD.json): a layer over the form's first control only.
       let fx = b.highlight;
       const ctl = (html) => { if (!fx) return html; const k = fx; fx = null; return `<span class="form-fx-box">${html}<span class="form-input-effects"><span class="form-fx form-fx--${k}"></span></span></span>`; };
-      const form = `<div class="form-wrapper">${formPostHtml(b)}<form class="fe-form" onsubmit="${formSubmitJs(b).replace(/"/g, '&quot;')}">${(b.fields || []).map((f) => formFieldHtml(f, ctl)).join('')}<div class="form-button-wrapper form-button-wrapper--align-${formView(b).buttonAlign}${phoneAlign('form-button-wrapper', b)}"><button class="form-submit sqs-button-element--${formView(b).buttonStyle}${phoneStyle(b)}" type="submit">${e(b.button || 'Send')}</button></div></form></div>`;
+      const form = `<div class="form-wrapper">${formPostHtml(b)}<form class="fe-form"${formRedirectAttr(b)} onsubmit="${formSubmitJs(b).replace(/"/g, '&quot;')}">${(b.fields || []).map((f) => formFieldHtml(f, ctl)).join('')}<div class="form-button-wrapper form-button-wrapper--align-${formView(b).buttonAlign}${phoneAlign('form-button-wrapper', b)}"><button class="form-submit sqs-button-element--${formView(b).buttonStyle}${phoneStyle(b)}" type="submit">${e(b.button || 'Send')}</button></div></form></div>`;
       return `<div class="sqs-block form-block sqs-block-form" id="block-${b.id}"><div class="sqs-block-content">${formBody(b, form)}</div></div>`;
     }
     case 'scrolling': {
@@ -918,11 +922,12 @@ export function renderSection(s, model) {
 // items, 2vw before the actions.
 // The header takes the first section's theme (parity/findings/CAP-HEADERTHEME.json).
 export const headerTheme = (model) => (model.sections?.[0]?.theme || '').replace(/^theme-/, '');
+// The menu button names the nav it opens (aria-controls), so assistive tech links the two.
 export function renderHeader(h, theme = '') {
   if (!h) return '';
   const nav = (h.nav || []).map((n) => `<a class="header-nav-item" href="${escapeHtml(safeHref(n.href) || '#')}">${escapeHtml(n.label)}</a>`).join('');
   const actions = (h.actions || []).map((n) => `<a class="header-action" href="${escapeHtml(safeHref(n.href) || '#')}">${escapeHtml(n.label)}</a>`).join('');
-  return `<header class="site-header" id="header" data-section-theme="${escapeHtml(theme)}" data-collapse-below="${h.collapseBelow || 817}"><div class="header-inner"><a class="header-title" href="/">${escapeHtml(h.title)}</a><nav class="header-nav">${nav}</nav><div class="header-actions">${actions}</div><button class="header-burger" type="button" aria-label="Open Menu"><span></span><span></span></button></div></header>`;
+  return `<header class="site-header" id="header" data-section-theme="${escapeHtml(theme)}" data-collapse-below="${h.collapseBelow || 817}"><div class="header-inner"><a class="header-title" href="/">${escapeHtml(h.title)}</a><nav class="header-nav" id="header-nav">${nav}</nav><div class="header-actions">${actions}</div><button class="header-burger" type="button" aria-label="Open Menu" aria-controls="header-nav"><span></span><span></span></button></div></header>`;
 }
 
 export const HEADER_SCRIPT = `(() => {
@@ -960,7 +965,15 @@ export const MENU_SCRIPT = `(() => {
 export function bindVideoPlayer(document, live = () => true) {
   const vpOf = (e) => e.target.closest('.native-video-player');
   const vpClose = () => { for (const m of document.querySelectorAll('.vp-menu')) { m.hidden = true; m.querySelector('.vp-home').hidden = false; m.querySelector('.vp-speeds').hidden = true; m.closest('.native-video-player').querySelector('[data-vp="settings"]').setAttribute('aria-expanded', 'false'); } };
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') vpClose(); });
+  // The rows of the list that shows, Settings or Speed. Opening or swapping a list focuses its first row.
+  const vpRows = (menu) => [...menu.querySelectorAll('[role="menu"]:not([hidden]) .vp-row')];
+  // Escape closes the menus; if the focus was inside one, it goes back to that player's Settings button.
+  // ArrowDown and ArrowUp go round the rows of the list that has the focus.
+  document.addEventListener('keydown', (e) => {
+    const held = document.activeElement?.closest?.('.vp-menu');
+    if (held && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { const rows = vpRows(held), at = rows.indexOf(document.activeElement); rows[(at + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length]?.focus(); e.preventDefault(); return; }
+    if (e.key !== 'Escape') return; vpClose(); held?.closest('.native-video-player')?.querySelector('[data-vp="settings"]')?.focus();
+  });
   // Each button's name says what a press will do (VIDEOPLAYER.json).
   const name = (p, k, label) => p?.querySelector(`[data-vp="${k}"]`)?.setAttribute('aria-label', label);
   for (const t of ['play', 'pause', 'ended']) document.addEventListener(t, (e) => { const p = e.target.closest?.('.native-video-player'); p?.classList.toggle('is-playing', t === 'play'); name(p, 'play', t === 'play' ? 'Pause' : 'Play'); }, true);
@@ -975,9 +988,10 @@ export function bindVideoPlayer(document, live = () => true) {
       if (rate) { v.playbackRate = Number(rate.dataset.vpRate); menu.querySelectorAll('[data-vp-rate]').forEach((r) => r.setAttribute('aria-checked', String(r === rate))); menu.querySelector('.vp-now').textContent = rate.textContent; }
       const list = swap?.dataset.vpMenu === 'speed';
       menu.querySelector('.vp-home').hidden = list; menu.querySelector('.vp-speeds').hidden = !list;
+      vpRows(menu)[0]?.focus();
       return;
     }
-    if (act === 'settings') { const open = menu.hidden; vpClose(); if (open) { menu.hidden = false; e.target.closest('[data-vp]').setAttribute('aria-expanded', 'true'); } return; }
+    if (act === 'settings') { const open = menu.hidden; vpClose(); if (open) { menu.hidden = false; e.target.closest('[data-vp]').setAttribute('aria-expanded', 'true'); vpRows(menu)[0]?.focus(); } return; }
     if (e.target.closest('.vp-menu')) return;
     if (menu && !menu.hidden) { vpClose(); return; }
     if (act === 'mute') v.muted = !v.muted;
@@ -994,7 +1008,11 @@ export function bindVideoPlayer(document, live = () => true) {
   });
   document.addEventListener('timeupdate', (e) => {
     const p = e.target.closest?.('.native-video-player'), s = p?.querySelector('.vp-seek');
-    if (s && Number.isFinite(e.target.duration)) s.value = e.target.currentTime / e.target.duration * 100;
+    if (!s || !Number.isFinite(e.target.duration)) return;
+    s.value = e.target.currentTime / e.target.duration * 100;
+    // A screen reader reads the slider as a time, '0:12 of 1:05', not as a percent.
+    const t = (x) => { x = Math.floor(x); const h = Math.floor(x / 3600), m = Math.floor(x / 60) % 60, sec = String(x % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`; };
+    s.setAttribute('aria-valuetext', `${t(e.target.currentTime)} of ${t(e.target.duration)}`);
   }, true);
 }
 export const VIDEO_SCRIPT = `(${bindVideoPlayer})(document);`;
@@ -1055,6 +1073,20 @@ export function exportHtml(model, siteCss) {
   liveView = null;
   try { return exportPage(model, siteCss); } finally { liveView = was; }
 }
+// Block animations play in the file as on the published page (page.html): each block's rows as JSON, and the player.
+function motionScript(model) {
+  const rows = {};
+  for (const sec of model.sections || []) for (const b of sec.blocks || []) if (b.animations?.length) rows[b.id] = b.animations;
+  if (!Object.keys(rows).length) return '';
+  return `
+(() => { ${MOTION_SCRIPT}
+const ROWS = ${JSON.stringify(rows).replace(/</g, '\\u003c')}, phone = matchMedia('(max-width: 767px)');
+const rowsOf = (id) => ROWS[id] && ROWS[id].map((a) => rowOn(a, phone.matches ? 'mobile' : 'desktop'));
+bindTriggers(document, rowsOf, () => true);
+startPageMotion(document, rowsOf, { calm: true });
+phone.addEventListener('change', () => startPageMotion(document, rowsOf, { calm: true }));
+})();`;
+}
 function exportPage(model, siteCss) {
   return `<!doctype html>
 <html lang="en">
@@ -1080,7 +1112,7 @@ ${LIGHTBOX_SCRIPT}
 ${SHAPE_SCRIPT}
 ${MARQUEE_SCRIPT}
 (${bindPhonePrefix})(document);
-(() => { ${IMAGE_EFFECT_SCRIPT} })();</script>
+(() => { ${IMAGE_EFFECT_SCRIPT} })();${motionScript(model)}</script>
 </body>
 </html>
 `;

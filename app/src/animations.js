@@ -525,3 +525,14 @@ export function startPageMotion(doc, rowsOf, { calm = false } = {}) {
   check();
   motion = { els, off: () => { win.removeEventListener('scroll', check); win.removeEventListener('resize', check); doc.removeEventListener('pointermove', moved); } };
 }
+// The same motion for an exported .html file: the player above as one script, from its own source.
+// It defines rowOn, bindTriggers and startPageMotion where it runs.
+export const MOTION_SCRIPT = [
+  `const REST = ${JSON.stringify(REST)}, BEZIER = ${JSON.stringify(BEZIER)}, SCROLL_BEZIER = ${JSON.stringify(SCROLL_BEZIER)};`,
+  `const SHARE = ${JSON.stringify(SHARE)}, FOLLOW_W = ${JSON.stringify(FOLLOW_W)}, FOLLOW_Z = ${JSON.stringify(FOLLOW_Z)};`,
+  `const len = ${len}, css = ${css}, pct = ${pct}, rad = ${rad}, between = ${between}, seconds = ${seconds};`,
+  ...[rowOn, bezier, spring, curve, scrollCurve, numbers, stateOf, write, stop, clear, morph, watched, startMatrix, appearSpan,
+    scrollSpan, scrollProgress, runLoop, followPose, followSpring, chaser, followBox, stopPageMotion, startPageMotion, bindTriggers].map(String),
+  'const REST_N = numbers(REST), live = new WeakMap();',
+  'let motion = null;',
+].join('\n');

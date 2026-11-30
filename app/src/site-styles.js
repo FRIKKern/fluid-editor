@@ -45,7 +45,7 @@ const ANIM_ICONS = { None: '<circle cx="12" cy="12" r="8"/><path d="M6.5 6.5l11 
 // Weight shows no value until one is stored, as read on Poppins.
 function tierFontPop(styles, k, opts, slide) {
   const d = TYPE_DEFAULTS.button, v = (n) => styles?.type?.[k]?.[n] ?? d[n], select = opts.selectRow;
-  return `<div class="ss-tf-pop" role="dialog">${fontRow(styles, k, svg(CHEV), opts)}${select(`type.${k}.style`, 'Style', v('style'), ['Normal', 'Italic'])}${select(`type.${k}.weight`, 'Weight', String(styles?.type?.[k]?.weight ?? ''), ['100', '200', '300', '400', '500', '600', '700', '800', '900'])}${slide(`type.${k}.size`, 'Font size', v('size'), 0.1, 10, 0.1, 'rem', 51)}${slide(`type.${k}.ls`, 'Letter spacing', v('ls'), -0.1, 2, 0.01, 'em', 44)}${select(`type.${k}.tt`, 'Text transform', v('tt'), ['None', 'Uppercase', 'Lowercase', 'Capitalize'])}</div>`;
+  return `<div class="ss-tf-pop" role="dialog" aria-label="Font">${fontRow(styles, k, svg(CHEV), opts)}${select(`type.${k}.style`, 'Style', v('style'), ['Normal', 'Italic'])}${select(`type.${k}.weight`, 'Weight', String(styles?.type?.[k]?.weight ?? ''), ['100', '200', '300', '400', '500', '600', '700', '800', '900'])}${slide(`type.${k}.size`, 'Font size', v('size'), 0.1, 10, 0.1, 'rem', 51)}${slide(`type.${k}.ls`, 'Letter spacing', v('ls'), -0.1, 2, 0.01, 'em', 44)}${select(`type.${k}.tt`, 'Text transform', v('tt'), ['None', 'Uppercase', 'Lowercase', 'Capitalize'])}</div>`;
 }
 function tierHtml(styles, font, slide, opts) {
   const tier = opts.tier || 'primary', pack = resolveSiteStyles(styles).button, v = tierValues(styles, pack, tier), first = tierValues(styles, pack, 'primary');
