@@ -3974,12 +3974,14 @@ shapePop.addEventListener('pointerdown', (e) => {
       renderShapePop();
     };
     const up = (m) => {
-      removeEventListener('pointermove', step); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
-      if (m.type === 'pointercancel') { model = JSON.parse(before); u.custom = { ...k0 }; renderSectionDom(u.sid); if (shapeUi === u) renderShapePop(); } // a cancelled drag puts the color back, no undo step
+      removeEventListener('pointermove', step); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); removeEventListener('keydown', esc, true);
+      if (m.type !== 'pointerup') { model = JSON.parse(before); u.custom = { ...k0 }; renderSectionDom(u.sid); if (shapeUi === u) renderShapePop(); } // a cancelled or escaped drag puts the color back, no undo step
       else commit(before, 'Section color changed');
       if (editSid) renderSectionPanel();
     };
-    addEventListener('pointermove', step); addEventListener('pointerup', up); addEventListener('pointercancel', up); step(e);
+    // Escape ends the drag as a cancel does, before the popup's own Escape closes it.
+    const esc = (ev) => { if (ev.key === 'Escape') up(ev); };
+    addEventListener('pointermove', step); addEventListener('pointerup', up); addEventListener('pointercancel', up); addEventListener('keydown', esc, true); step(e);
     return;
   }
   if (!sel || !shapeUi?.custom) return;
@@ -3997,14 +3999,17 @@ shapePop.addEventListener('pointerdown', (e) => {
     renderShapePop();
   };
   const up = (m) => {
-    removeEventListener('pointermove', step); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
-    if (m.type === 'pointercancel') { model = JSON.parse(before); ui.custom = { ...k0 }; renderSectionDom(sid); if (shapeUi === ui) renderShapePop(); } // a cancelled drag puts the color back, no undo step
+    removeEventListener('pointermove', step); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); removeEventListener('keydown', esc, true);
+    if (m.type !== 'pointerup') { model = JSON.parse(before); ui.custom = { ...k0 }; renderSectionDom(sid); if (shapeUi === ui) renderShapePop(); } // a cancelled or escaped drag puts the color back, no undo step
     else commit(before, `${key} changed`);
     renderBlockPanel();
   };
+  // Escape ends the drag as a cancel does, before the popup's own Escape closes it.
+  const esc = (ev) => { if (ev.key === 'Escape') up(ev); };
   addEventListener('pointermove', step);
   addEventListener('pointerup', up);
   addEventListener('pointercancel', up);
+  addEventListener('keydown', esc, true);
   step(e);
 });
 for (const t of ['mousedown']) shapePop.addEventListener(t, (e) => e.stopPropagation());
