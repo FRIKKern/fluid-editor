@@ -1,0 +1,1649 @@
+{
+ "item": "CAP-T12THICKPICK",
+ "oracle": "/blocks-probe",
+ "capturedAt": "2026-11-30",
+ "engine": "chrome",
+ "question": "T12 (task-f1432f85169c50b6): which Thickness choice is checked, and which has the focus and tabindex 0, after an arrow onto the custom choice and after a press on it. On Blocks Probe at a 1600 by 1000 window, a new Text block on a new section, a real press on Edit, then real keys (Input.dispatchKeyEvent): Tabs from the panel to the Stroke radio, each read 250 ms after; ArrowRight (Solid), read 900 ms after; Tabs on to the Thickness radio (S), each read 300 ms after; ArrowLeft, ArrowLeft, ArrowRight, each read 800 ms after; a real mouse press on M's label, read 500 ms after; a real mouse press on the custom choice's label, read 500 ms after; ArrowRight and Tab, each read 800 ms after. K1 and K2 are two sessions, each left with Exit Without Saving.",
+ "visited": "Blocks Probe",
+ "readsAre": "Per run, 'steps': [name, { focus: tag, role, text 30, aria-label, aria-expanded, aria-checked, tabindex, inside the Block Editor Form, type, name, value, checked, label text; thickness: the Thickness radios (input type radio, name Thickness, hidden; the custom one has no label, value 'on'): label, checked, tabindex, focused; range: the custom thickness range's value when shown; undo: Undo and Redo on; blocks: the section's blocks: grid-area per view, box }]; 'boxes': the labels pressed (box, tag, the centre's hit is in it).",
+ "answer": [
+  "With the focus on S, ArrowLeft goes to the custom choice: it takes the focus and tabindex 0 and its range shows S's 2, but S stays checked and the custom radio is not checked. ArrowLeft again goes to L and picks it; ArrowRight goes back to the custom choice: L stays checked, the range shows 15. K1 and K2 alike.",
+  "A real press on M picks it (checked, focused, tabindex 0). A real press on the custom choice then focuses it (tabindex 0) and shows the range at M's 6, and M stays checked. K1 and K2 alike.",
+  "ArrowRight from the custom choice goes to S and picks it; Tab from S goes to the Corner text field. The block's top-left grid lines and Undo and Redo do not change. K1 and K2 alike.",
+  "Not read: the panel closed and opened again with custom picked; the custom range moved; how the choices look (which one is drawn as picked); other block kinds; the phone view."
+ ],
+ "runs": {
+  "K1": {
+   "session": {
+    "at": "2026-11-30T14:44:50.870Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "boxes": {
+    "M": {
+     "box": [
+      756,
+      500,
+      36,
+      36
+     ],
+     "tag": "LABEL",
+     "hitIn": true,
+     "n": 4
+    },
+    "custom": {
+     "box": [
+      840,
+      500,
+      36,
+      36
+     ],
+     "tag": "LABEL",
+     "hitIn": true,
+     "n": 4
+    }
+   },
+   "steps": [
+    [
+     "opened",
+     {
+      "focus": [
+       "DIV",
+       "dialog",
+       "DesignAnimationBackgroundStrok",
+       "Block Editor Form",
+       null,
+       null,
+       "0",
+       true,
+       null,
+       null,
+       null,
+       null,
+       ""
+      ],
+      "thickness": [],
+      "range": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 1",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true,
+       "button",
+       "TabsField-1",
+       "0",
+       null,
+       ""
+      ],
+      "thickness": [],
+      "range": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "thickness": [],
+      "range": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 3",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "No Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "thickness": [],
+      "range": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Stroke ArrowRight",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Solid Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "thickness": [
+       [
+        "S",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "on",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "range": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to thickness 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "Stroke Color",
+       "Stroke Color",
+       null,
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "thickness": [
+       [
+        "S",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "on",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "range": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to thickness 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "S",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Thickness",
+       "on",
+       true,
+       "S"
+      ],
+      "thickness": [
+       [
+        "S",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "on",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "range": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowLeft",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Thickness",
+       "on",
+       false,
+       ""
+      ],
+      "thickness": [
+       [
+        "S",
+        "true",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "on",
+        "false",
+        "0",
+        true
+       ]
+      ],
+      "range": [
+       "2"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowLeft",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "L",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Thickness",
+       "on",
+       true,
+       "L"
+      ],
+      "thickness": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "on",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "range": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowRight",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Thickness",
+       "on",
+       false,
+       ""
+      ],
+      "thickness": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "true",
+        "-1",
+        false
+       ],
+       [
+        "on",
+        "false",
+        "0",
+        true
+       ]
+      ],
+      "range": [
+       "15"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "pressed M",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "M",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Thickness",
+       "on",
+       true,
+       "M"
+      ],
+      "thickness": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "on",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "range": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "pressed custom",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Thickness",
+       "on",
+       false,
+       ""
+      ],
+      "thickness": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "on",
+        "false",
+        "0",
+        true
+       ]
+      ],
+      "range": [
+       "6"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowRight",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "S",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Thickness",
+       "on",
+       true,
+       "S"
+      ],
+      "thickness": [
+       [
+        "S",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "on",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "range": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0px",
+       false,
+       "Corner"
+      ],
+      "thickness": [
+       [
+        "S",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "on",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "range": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "K2": {
+   "session": {
+    "at": "2026-11-30T14:49:17.558Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "boxes": {
+    "M": {
+     "box": [
+      756,
+      500,
+      36,
+      36
+     ],
+     "tag": "LABEL",
+     "hitIn": true,
+     "n": 4
+    },
+    "custom": {
+     "box": [
+      840,
+      500,
+      36,
+      36
+     ],
+     "tag": "LABEL",
+     "hitIn": true,
+     "n": 4
+    }
+   },
+   "steps": [
+    [
+     "opened",
+     {
+      "focus": [
+       "DIV",
+       "dialog",
+       "DesignAnimationBackgroundStrok",
+       "Block Editor Form",
+       null,
+       null,
+       "0",
+       true,
+       null,
+       null,
+       null,
+       null,
+       ""
+      ],
+      "thickness": [],
+      "range": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 1",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true,
+       "button",
+       "TabsField-1",
+       "0",
+       null,
+       ""
+      ],
+      "thickness": [],
+      "range": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "thickness": [],
+      "range": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 3",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "No Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "thickness": [],
+      "range": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Stroke ArrowRight",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Solid Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "thickness": [
+       [
+        "S",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "on",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "range": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to thickness 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "Stroke Color",
+       "Stroke Color",
+       null,
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "thickness": [
+       [
+        "S",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "on",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "range": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to thickness 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "S",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Thickness",
+       "on",
+       true,
+       "S"
+      ],
+      "thickness": [
+       [
+        "S",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "on",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "range": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowLeft",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Thickness",
+       "on",
+       false,
+       ""
+      ],
+      "thickness": [
+       [
+        "S",
+        "true",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "on",
+        "false",
+        "0",
+        true
+       ]
+      ],
+      "range": [
+       "2"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowLeft",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "L",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Thickness",
+       "on",
+       true,
+       "L"
+      ],
+      "thickness": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "on",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "range": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowRight",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Thickness",
+       "on",
+       false,
+       ""
+      ],
+      "thickness": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "true",
+        "-1",
+        false
+       ],
+       [
+        "on",
+        "false",
+        "0",
+        true
+       ]
+      ],
+      "range": [
+       "15"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "pressed M",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "M",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Thickness",
+       "on",
+       true,
+       "M"
+      ],
+      "thickness": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "on",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "range": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "pressed custom",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Thickness",
+       "on",
+       false,
+       ""
+      ],
+      "thickness": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "on",
+        "false",
+        "0",
+        true
+       ]
+      ],
+      "range": [
+       "6"
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowRight",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "S",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Thickness",
+       "on",
+       true,
+       "S"
+      ],
+      "thickness": [
+       [
+        "S",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "on",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "range": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0px",
+       false,
+       "Corner"
+      ],
+      "thickness": [
+       [
+        "S",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "on",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "range": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ]
+   ]
+  }
+ }
+}

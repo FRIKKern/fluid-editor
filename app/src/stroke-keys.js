@@ -36,4 +36,14 @@ export function strokeArrows(panel) {
     to.click();
     [...panel.querySelectorAll(sel)][k]?.focus();
   });
+  // A real press on a Thickness choice leaves the focus on it, as on the oracle (CAP-T12THICKPICK.json, K1 and K2: on M, then on
+  // the custom one). The click draws the panel again first (editor.js listens before this), so the choice is found again by its
+  // place in its old group. Only a press (detail > 0): the arrows' and the checks' click() focus as they need. Not read for the
+  // other groups.
+  panel.addEventListener('click', (e) => {
+    const t = e.detail > 0 && e.target.closest?.(THICKNESS);
+    if (!t || panel.contains(t)) return;
+    const k = [...t.parentElement.querySelectorAll(':scope > [role=radio]')].indexOf(t);
+    [...panel.querySelectorAll(THICKNESS)][k]?.focus();
+  });
 }
