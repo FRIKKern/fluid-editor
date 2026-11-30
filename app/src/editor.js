@@ -7671,7 +7671,8 @@ pinPop.addEventListener('focusout', (e) => { if (e.target.matches('[data-pin-off
 pinPop.addEventListener('keydown', (e) => {
   if (!e.metaKey && !e.ctrlKey) e.stopPropagation();
   if (e.key === 'Enter' && e.target.matches('[data-pin-offset]')) applyPinField(e.target, false);
-  if (e.key === 'Escape') pinPop.hidden = true;
+  // Escape hands the focus back to the toolbar's Pin button, not to the body.
+  if (e.key === 'Escape') { pinPop.hidden = true; document.querySelector('#block-toolbar [data-tb="pin"]')?.focus(); }
 });
 
 
