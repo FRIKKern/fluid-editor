@@ -68,9 +68,9 @@
 <div class="bar-tip" id="bar-tip" hidden></div>
 <ul class="phone-menu" id="phone-menu" role="menu" hidden></ul>
 <div class="exit-overlay" id="exit-overlay" hidden></div>
-<div class="exit-dialog" id="exit-dialog" role="dialog" aria-labelledby="exit-title" hidden>
+<div class="exit-dialog" id="exit-dialog" role="dialog" aria-modal="true" aria-labelledby="exit-title" aria-describedby="exit-body" hidden>
   <p class="exit-title" id="exit-title">Exit Without Saving?</p>
-  <p>Any unsaved changes will be discarded when you exit.</p>
+  <p id="exit-body">Any unsaved changes will be discarded when you exit.</p>
   <div class="exit-row"><button id="exit-save">Save</button><button class="is-exit" id="exit-discard">Exit</button></div>
 </div>
 <script type="module" src="src/editor.js"></script>
@@ -79,7 +79,7 @@
 <div class="ss-dotpop" id="ss-dot-pop" role="dialog" hidden></div>
 <div class="ss-fl" id="ss-font-list" role="dialog" aria-label="Fonts" hidden></div>
 <div class="ss-confirm" id="ss-confirm" hidden>
-  <div class="ss-confirm-box" role="alertdialog" aria-labelledby="ss-confirm-title" aria-describedby="ss-confirm-body">
+  <div class="ss-confirm-box" role="alertdialog" aria-modal="true" aria-labelledby="ss-confirm-title" aria-describedby="ss-confirm-body">
     <p class="ss-confirm-title" id="ss-confirm-title"></p>
     <p id="ss-confirm-body"></p>
     <div class="ss-confirm-row"><button type="button">Cancel</button><button type="button" id="ss-confirm-reset">Reset</button></div>
