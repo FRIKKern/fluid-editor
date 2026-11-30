@@ -457,7 +457,8 @@ function videoPlayerHtml(b) {
   const controls = v.controls || 'minimal';
   // Autoplay plays muted, as the panel says; a browser blocks an unmuted autoplay.
   const muted = on('muted') || on('autoPlay');
-  const settings = { aspectRatio: aspect, muted, autoPlay: on('autoPlay'), loop: on('loop'), controls, ...(v.lazy ? { loading: v.lazy } : {}) };
+  // The stored settings keep the panel's own Mute choice (VIDEOPLAYER.json toggles); only the <video> and its buttons play muted.
+  const settings = { aspectRatio: aspect, muted: on('muted'), autoPlay: on('autoPlay'), loop: on('loop'), controls, ...(v.lazy ? { loading: v.lazy } : {}) };
   const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   // Settings (CAP-T7SETTINGS.json): one row, Speed, which swaps for the list. The player's look is ours.
   const speeds = ['0.5x', '0.75x', 'Normal', '1.25x', '1.5x', '1.75x', '2x'].map((s) => `<button type="button" role="menuitemradio" class="vp-row" aria-checked="${s === 'Normal'}" data-vp-rate="${s === 'Normal' ? 1 : parseFloat(s)}">${s}</button>`).join('');
@@ -972,7 +973,11 @@ export function bindVideoPlayer(document, live = () => true) {
   document.addEventListener('keydown', (e) => {
     const held = document.activeElement?.closest?.('.vp-menu');
     if (held && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { const rows = vpRows(held), at = rows.indexOf(document.activeElement); rows[(at + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length]?.focus(); e.preventDefault(); return; }
-    if (e.key !== 'Escape') return; vpClose(); held?.closest('.native-video-player')?.querySelector('[data-vp="settings"]')?.focus();
+    if (e.key !== 'Escape') return;
+    const open = [...document.querySelectorAll('.vp-menu')].some((m) => !m.hidden);
+    vpClose(); held?.closest('.native-video-player')?.querySelector('[data-vp="settings"]')?.focus();
+    // An open menu takes this Escape alone: in the editor, Preview stays on (its Escape listener on the frame comes after this one).
+    if (open) e.stopImmediatePropagation();
   });
   // Each button's name says what a press will do (VIDEOPLAYER.json).
   const name = (p, k, label) => p?.querySelector(`[data-vp="${k}"]`)?.setAttribute('aria-label', label);
