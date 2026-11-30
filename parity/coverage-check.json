@@ -5,7 +5,7 @@
  "counts": {
   "unread": 5,
   "namedNotOurs": 60,
-  "oursOnly": 154,
+  "oursOnly": 170,
   "proseOnlyOracle": 7,
   "proseOnlyOurs": 16,
   "tabs": 0,
@@ -1750,6 +1750,62 @@
   },
   {
    "where": "Chart > Data",
+   "name": "Row 5, Column 6",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart > Data",
+   "name": "Population, header",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart > Data",
+   "name": "New York, label",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart > Data",
+   "name": "New York, Population",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart > Data",
+   "name": "Las Vegas, label",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart > Data",
+   "name": "Las Vegas, Population",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart > Data",
+   "name": "San Francisco, label",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart > Data",
+   "name": "San Francisco, Population",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart > Data",
    "name": "Add a series",
    "kinds": [
     "button"
@@ -1760,6 +1816,62 @@
    "name": "Add a row",
    "kinds": [
     "button"
+   ]
+  },
+  {
+   "where": "Chart phone > Data",
+   "name": "Row 5, Column 6",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart phone > Data",
+   "name": "Population, header",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart phone > Data",
+   "name": "New York, label",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart phone > Data",
+   "name": "New York, Population",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart phone > Data",
+   "name": "Las Vegas, label",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart phone > Data",
+   "name": "Las Vegas, Population",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart phone > Data",
+   "name": "San Francisco, label",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart phone > Data",
+   "name": "San Francisco, Population",
+   "kinds": [
+    "field"
    ]
   },
   {

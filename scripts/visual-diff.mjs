@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
 const args = process.argv.slice(2);
 const shots = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null;
-if (!shots) throw new Error('--shots <dir> is required');
+if (!shots) { console.error('visual-diff refused, nothing ran: --shots is missing. usage: node scripts/visual-diff.mjs --shots <dir>'); process.exit(2); }
 const CROP = '1583x945+0+55'; // the canvas under the 55px top bar, without the scrollbar
 const FUZZ = '12%';
 const inv = JSON.parse(readFileSync(new URL('../parity/inventory.json', import.meta.url), 'utf8'));

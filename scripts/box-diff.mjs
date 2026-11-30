@@ -29,8 +29,18 @@ const oracleFrame = arg('oracle-frame');
 if (oracleFrame) requireSameEngine(surface, 'Gate B (box-diff)', oracleFrame);
 // --fault breaks our CSS on purpose (desktop rows 0.0215 to 0.03) to prove the gate can fail.
 const fault = args.includes('--fault');
-const widths = arg('widths', '375,767,768,1280,1920').split(',').map(Number);
-const tol = Number(arg('tolerance', '1'));
+// A bad value would be NaN: no box is ever more than NaN off, so every block would pass. Refuse it.
+const refuse = (name, raw, want) => {
+  console.error(`--${name} needs ${want}, got ${raw === undefined ? 'nothing' : JSON.stringify(raw)}`);
+  process.exit(2);
+};
+const num = (s) => (typeof s === 'string' && s.trim() !== '' ? Number(s) : NaN);
+const rawWidths = arg('widths', '375,767,768,1280,1920');
+const widths = typeof rawWidths === 'string' ? rawWidths.split(',').map(num) : [NaN];
+if (!widths.every((w) => Number.isFinite(w) && w > 0)) refuse('widths', rawWidths, 'a comma list of widths above 0');
+const rawTol = arg('tolerance', '1');
+const tol = num(rawTol);
+if (!(Number.isFinite(tol) && tol >= 0)) refuse('tolerance', rawTol, 'a number of pixels, 0 or more');
 if ((!oracle && !oracleFrame) || (!ours && !swap)) throw new Error('need --oracle <url> or --oracle-frame <surface>, and either --ours <url> or --swap');
 
 const MEASURE = `(async () => {

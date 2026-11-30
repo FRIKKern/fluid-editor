@@ -2978,7 +2978,12 @@ blockPanel.addEventListener('pointerdown', (e) => {
   let xy = at(e);
   showFocal(ring, xy);
   const move = (ev) => { xy = at(ev); showFocal(ring, xy); };
-  const up = () => { fr.removeEventListener('pointermove', move); fr.removeEventListener('pointerup', up); fr.removeEventListener('pointercancel', up); writeFocal(before, xy); ring.focus(); };
+  const up = (ev) => {
+    fr.removeEventListener('pointermove', move); fr.removeEventListener('pointerup', up); fr.removeEventListener('pointercancel', up);
+    // A cancelled drag puts the point back where it was, with no undo step.
+    if (ev.type === 'pointercancel') showFocal(ring, B(sel.sid, sel.bid).focal || [0.5, 0.5]); else writeFocal(before, xy);
+    ring.focus();
+  };
   // Captured: the pointer may cross the canvas, which is another document.
   fr.setPointerCapture(e.pointerId);
   fr.addEventListener('pointermove', move);
@@ -7241,7 +7246,12 @@ function colorDrag(e, apply) {
   e.preventDefault();
   const before = JSON.stringify(model), r = e.target.closest('[data-cmap],[data-chue],[data-calpha]').getBoundingClientRect();
   const run = (ev) => { apply(Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height)), ev.clientX - r.left, r); applySiteStyles(); };
-  const up = () => { window.removeEventListener('pointermove', run); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); commit(before, 'Site Styles: color'); renderAll(); fitHeader(); };
+  const up = (ev) => {
+    window.removeEventListener('pointermove', run); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+    // A cancelled drag puts the color back, with no undo step.
+    if (ev.type === 'pointercancel') model = JSON.parse(before); else commit(before, 'Site Styles: color');
+    renderAll(); fitHeader();
+  };
   window.addEventListener('pointermove', run);
   window.addEventListener('pointerup', up);
   window.addEventListener('pointercancel', up);
@@ -8143,6 +8153,12 @@ $('exit-overlay').addEventListener('click', () => showExitDialog(false));
 $('exit-save').addEventListener('click', () => { showExitDialog(false); $('save').click(); if (JSON.stringify(model) === savedJson) leave(); });
 $('exit-discard').addEventListener('click', () => { model = JSON.parse(savedJson); leave(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('exit-dialog').hidden) { e.preventDefault(); showExitDialog(false); } }, true);
+// The question is modal: Tab and Shift+Tab go round Save and Exit and never reach the editor behind.
+$('exit-dialog').addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab') return;
+  const all = [$('exit-save'), $('exit-discard')], at = all.indexOf(document.activeElement);
+  if (at < 0 || (e.shiftKey ? at === 0 : at === all.length - 1)) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0].focus(); }
+});
 
 // The bar's tooltips (parity/findings/TOPBAR.json, tips): centered under the control, kept 11px from
 // the left and 22px from the right, with no delay and no fade. Icon buttons sit 11.5px above theirs.

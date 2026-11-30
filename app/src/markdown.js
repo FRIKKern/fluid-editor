@@ -34,6 +34,18 @@ export function safeUrl(u) {
 }
 
 const ATTRS = /([^\s=/"'<>`]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s"'=<>`]+))?/g;
+// Stored rich text as the page writes it: an <a> whose href safeUrl refuses (javascript:, data: and the like)
+// gives way to its words. Text saved before the link guards can still hold one.
+const LINK_TAG = /<a(?=[\s/>])((?:"[^"]*"|'[^']*'|[^"'>])*)>|<\/a\s*>/gi;
+export function unwrapUnsafeLinks(html) {
+  const open = [];
+  return String(html ?? '').replace(LINK_TAG, (m, attrs) => {
+    if (attrs === undefined) return open.pop() ? '' : m;
+    const bad = [...attrs.matchAll(ATTRS)].some(([, k, raw]) => k.toLowerCase() === 'href' && raw !== undefined && !safeUrl(raw.replace(/^["']|["']$/g, '')));
+    open.push(bad);
+    return bad ? '' : m;
+  });
+}
 const TAG = /^<(\/?)([a-z][a-z\d-]*)((?:\s+[^\s=/"'<>`]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*(\/?)>/i;
 function tag(m) {
   const name = m[2].toLowerCase();

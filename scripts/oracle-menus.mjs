@@ -18,6 +18,11 @@ const opt = (n) => { const i = args.indexOf(`--${n}`); return i < 0 ? null : arg
 const PAGE = opt('page') || 'Gestures Probe', PER = Number(opt('per') || 6);
 const COVERAGE = JSON.parse(readFileSync(new URL('../parity/findings/CAP-COVERAGE.json', import.meta.url)));
 const TYPES = opt('types') ? opt('types').split(',') : Object.keys(COVERAGE.types);
+// A misspelt tile reads nothing yet still loads the oracle and writes; a --per that is not a whole number above 0 reads no
+// Layers batch (NaN) or never ends (0). Stop before any browser call.
+const unknownTiles = TYPES.filter((t) => !Object.hasOwn(COVERAGE.types, t));
+if (unknownTiles.length) { console.error(`oracle-menus: unknown --types tile ${unknownTiles.join(', ')}; known: ${Object.keys(COVERAGE.types).join(', ')}`); process.exit(2); }
+if (!(Number.isInteger(PER) && PER > 0)) { console.error(`oracle-menus: --per ${opt('per')} is not a whole number above 0`); process.exit(2); }
 const FILE = new URL('../parity/findings/CAP-MENUS.json', import.meta.url);
 const out = existsSync(FILE) ? JSON.parse(readFileSync(FILE)) : { item: 'L5', capturedAt: new Date().toISOString().slice(0, 10), question: 'The block menu and the Layers list on every tile: rows, keys, greyed rows and the menus inside.', types: {} };
 const save = () => writeFileSync(FILE, `${JSON.stringify(out, null, 1).replace(/https?:\/\//g, '')}\n`);
