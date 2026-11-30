@@ -95,7 +95,8 @@ export function toolbarItems(type, bp, z, fit = false, inStack = false) {
 }
 
 // Align Vertically's menu (parity/findings/TOOLBARS.json alignMenu): Top, Center, Bottom. The
-// toolbar button shows the current one and is grey while the menu is open.
+// toolbar button shows the current one and is grey while the menu is open. aria-pressed names
+// the current choice in each menu for screen readers.
 const VALIGN = [['flex-start', 'Align Top', 'align'], ['center', 'Align Center', 'alignCenter'], ['flex-end', 'Align Bottom', 'alignBottom']];
 // Stack Options and Align Horizontally have the same menu (S3.json stackOptions, fitButton).
 const BAR_MENUS = {
@@ -105,7 +106,7 @@ const BAR_MENUS = {
 };
 export function alignMenuHtml(current, menu = 'align') {
   const [prefix, items] = BAR_MENUS[menu];
-  return `<div class="tb-vmenu" data-for="${menu}">${items.map(([v, label, icon]) => `<button type="button" class="tb-btn${v === current ? ' tb-open' : ''}" data-tb="${prefix}:${v}" aria-label="${label}" data-tip="${label}">${svg(icon)}</button>`).join('')}</div>`;
+  return `<div class="tb-vmenu" data-for="${menu}">${items.map(([v, label, icon]) => `<button type="button" class="tb-btn${v === current ? ' tb-open' : ''}" data-tb="${prefix}:${v}" aria-label="${label}" aria-pressed="${v === current}" data-tip="${label}">${svg(icon)}</button>`).join('')}</div>`;
 }
 
 export function toolbarHtml(items, z, align = {}) {
