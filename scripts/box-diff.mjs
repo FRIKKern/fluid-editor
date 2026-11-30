@@ -148,6 +148,9 @@ for (const w of widths) {
     if (!bb) fails.push({ block: key, reason: 'missing on ours' });
     else if (ba.some((v, i) => Math.abs(v - bb[i]) > tol)) fails.push({ block: key, oracle: ba, ours: bb });
   }
+  // A block only ours draws is a miss too, and a width where the oracle measured nothing has nothing to pass.
+  for (const key of Object.keys(b.boxes)) if (!(key in a.boxes)) { n++; fails.push({ block: key, reason: 'only on ours' }); }
+  if (!Object.keys(a.boxes).length) { n++; fails.push({ block: '(none)', reason: 'no blocks measured on the oracle at this width' }); }
   report.widths.push({ width: w, blocks: n, pass: n - fails.length, swappedSections: b.swapped, fails });
   report.pass += n - fails.length;
   report.total += n;
