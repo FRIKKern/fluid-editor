@@ -278,7 +278,7 @@ function phoneBodyHtml(href) {
   const p = parsePhone(href);
   const radio = (mode, label) => `<button type="button" role="radio" class="lk-radio" data-mode="${mode}" aria-checked="${p.mode === mode}">${label}</button>`;
   return `<div class="lk-row"><input data-f="phone" type="text" placeholder="Enter phone number" value="${esc(p.number)}"><button type="button" class="lk-clear" aria-label="Clear">×</button></div>`
-    + `<div class="lk-seg" role="radiogroup">${radio('call', 'Call')}${radio('text', 'Text')}</div>`;
+    + `<div class="lk-seg" role="radiogroup" aria-label="Phone link type">${radio('call', 'Call')}${radio('text', 'Text')}</div>`;
 }
 export function linkPopoverHtml(href, groups, newTab = false, kind = linkKind(href)) {
   const body = kind === 'email' ? emailBodyHtml(href) : kind === 'phone' ? phoneBodyHtml(href) : urlBodyHtml(href, groups, newTab);
@@ -477,7 +477,7 @@ export function shapeColorHtml(c) {
   const map = c.custom ? `<div class="sh-map" style="background-color:hsl(${c.custom.h} 100% 50%)"><i role="slider" aria-label="Color Map" ${mapAria(c.custom.s, c.custom.v)} style="left:${c.custom.s * 100}%;top:${(1 - c.custom.v) * 100}%;background:${now}"></i></div>` : '';
   const hue = c.custom ? `<div class="sh-hue"><i role="slider" aria-label="Hue slider" ${hueAria(c.custom.h)} style="left:calc(11px + (100% - 22px) * ${c.custom.h / 360})"></i></div>` : '';
   // The top row on a video's Background: one choice, Color, and a press changes nothing (CAP-T7COLOR.json, CAP-T7COLOR3.json).
-  const tabs = c.tabs ? '<div class="sh-tabs" role="radiogroup"><button type="button" role="radio" aria-checked="true" aria-label="Color"><svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><rect x="3" y="5" width="16" height="12" fill="#ccc" stroke="currentColor" stroke-width="2"/></svg></button></div>' : '';
+  const tabs = c.tabs ? '<div class="sh-tabs" role="radiogroup" aria-label="Color type"><button type="button" role="radio" aria-checked="true" aria-label="Color"><svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><rect x="3" y="5" width="16" height="12" fill="#ccc" stroke="currentColor" stroke-width="2"/></svg></button></div>' : '';
   return `${tabs}${map}<div class="sh-swatches">${row}</div>${hue}${bar}${fields}${c.set || (c.custom && !c.unset) ? '<button type="button" class="sh-reset" data-color-reset>Reset to theme</button>' : ''}`;
 }
 
@@ -503,13 +503,13 @@ function socialContentHtml(c, open) {
 const socIcon = { None: '<circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/>', Square: '<rect x="5" y="5" width="14" height="14"/>', Circle: '<circle cx="12" cy="12" r="8"/>', Rounded: '<rect x="5" y="5" width="14" height="14" rx="3.5"/>', Left: '<path d="M5 5v14M19 12H9M12 8.5L8.5 12l3.5 3.5"/>', Center: '<path d="M12 5v14M3 12h6M6.5 8.5L10 12l-3.5 3.5M21 12h-6M17.5 8.5L14 12l3.5 3.5"/>', Right: '<path d="M19 5v14M5 12h10M12 8.5l3.5 3.5-3.5 3.5"/>' };
 function socialDesignHtml(c, d, open, pairs) {
   const seg = (key, v, cur, label, icon) => `<button type="button" role="radio" class="bp-sgrp-b${cur ? ' is-on' : ''}" aria-checked="${!!cur}"${icon ? ` aria-label="${label}"` : ''} data-soc-set="${key}" data-v="${v}">${icon ? pi(socIcon[label]) : label}</button>`;
-  const group = (n, inner) => `<div class="bp-sgrp bp-sgrp-${n}" role="radiogroup">${inner}</div>`;
+  const group = (n, name, inner) => `<div class="bp-sgrp bp-sgrp-${n}" role="radiogroup" aria-label="${name}">${inner}</div>`;
   const border = c.iconBorder || '';
-  return `<div class="bp-soccap bp-soccap-first">Border</div>` + group(4, [['None', ''], ['Square', 'square'], ['Circle', 'circle'], ['Rounded', 'rounded']].map(([l, v]) => seg('iconBorder', v, border === v, l, true)).join(''))
-    + (border ? group(3, Object.entries(SOCIAL_STYLES).map(([l, v]) => seg('iconStyle', v, (c.iconStyle || 'knockout') === v, l)).join('')) : '')
+  return `<div class="bp-soccap bp-soccap-first">Border</div>` + group(4, 'Border', [['None', ''], ['Square', 'square'], ['Circle', 'circle'], ['Rounded', 'rounded']].map(([l, v]) => seg('iconBorder', v, border === v, l, true)).join(''))
+    + (border ? group(3, 'Style', Object.entries(SOCIAL_STYLES).map(([l, v]) => seg('iconStyle', v, (c.iconStyle || 'knockout') === v, l)).join('')) : '')
     + (border && c.iconStyle === 'border' ? `<div class="bp-soc-thick"><span class="sp-label">Thickness</span><input type="text" class="bp-soc-tv" aria-label="Thickness" value="${c.iconThick ?? 2}px" data-soc-thickfield><input type="range" aria-label="Thickness" min="1" max="5" step="1" value="${c.iconThick ?? 2}" data-soc-thick></div>` : '')
-    + '<div class="bp-soccap">Alignment</div>' + group(3, [['Left', 'left'], ['Center', 'center'], ['Right', 'right']].map(([l, v]) => seg('align', v, (c.align || 'left') === v, l, true)).join(''))
-    + '<div class="bp-soccap">Size</div>' + group(5, Object.keys(SOCIAL_SIZES).map((k) => seg('iconSize', k, (c.iconSize || 'S') === k, k)).join(''))
+    + '<div class="bp-soccap">Alignment</div>' + group(3, 'Alignment', [['Left', 'left'], ['Center', 'center'], ['Right', 'right']].map(([l, v]) => seg('align', v, (c.align || 'left') === v, l, true)).join(''))
+    + '<div class="bp-soccap">Size</div>' + group(5, 'Size', Object.keys(SOCIAL_SIZES).map((k) => seg('iconSize', k, (c.iconSize || 'S') === k, k)).join(''))
     + appearanceRows(d) + blendRow(d.blend || 'normal', open === 'blend') + blurRows(d)
     + `<div class="bp-thead"><span>Transforms</span>${MORE}</div>${pairs}`;
 }
