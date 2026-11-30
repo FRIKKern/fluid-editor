@@ -1,6 +1,6 @@
 {
-  "pass": 262,
-  "total": 262,
+  "pass": 270,
+  "total": 270,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -1048,6 +1048,38 @@
     },
     {
       "what": "Section Escape scrolled: section 2's content box at -53 px, the focus lands where the oracle's does",
+      "ok": true
+    },
+    {
+      "what": "Panel arrows Text: ArrowUp 1 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel arrows Text: ArrowDown 2 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel arrows Text: ArrowLeft 3 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel arrows Text: ArrowRight 4 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel arrows Shape: ArrowUp 1 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel arrows Shape: ArrowDown 2 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel arrows Shape: ArrowLeft 3 changes nothing",
+      "ok": true
+    },
+    {
+      "what": "Panel arrows Shape: ArrowRight 4 changes nothing",
       "ok": true
     }
   ]

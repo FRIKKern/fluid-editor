@@ -1,0 +1,1985 @@
+{
+ "item": "CAP-T12PANELARROWS",
+ "oracle": "/blocks-probe",
+ "capturedAt": "2026-11-30",
+ "engine": "chrome",
+ "question": "T12 (task-aaa5adbbcf893e9e): what the four arrow keys do with the focus on a block's panel itself (Block Editor Form, where Edit leaves it). On Blocks Probe at a 1600 by 1000 window; per kind a new blank section, a new block, a press to select it and a real press on its toolbar's Edit, then the arrow keys as real keys (Input.dispatchKeyEvent), read 60 ms and 1.2 s after each, then Escape. R1 (one session): Text then Shape, ArrowUp, ArrowDown, ArrowLeft, ArrowRight. R2 (another session): Shape then Text, ArrowRight, ArrowLeft, ArrowDown, ArrowUp. Reads only; each session left with Exit Without Saving.",
+ "visited": "Blocks Probe",
+ "readsAre": "As CAP-T12PANELKEYS: 'kinds' holds each kind's states: [name, { focus: tag, role, text (30 chars), label; dialog: the open Block Editor Form's label, top, height, whether it holds the focus and whether it is the focused element; scr: each element in the dialog, itself included, that runs over: tag, role, label (null), scrollTop, scrollHeight, clientHeight, whether it is the dialog; tab: the open tab; undo: Undo and Redo on; sy: the page frame's scrollY; sections; blocks: the section's blocks by id, the grid-area rules in the block's style and its text length }]. 'opened' is 1 s after the press on Edit, 'opened 1.2s' 1.2 s later, '<key> <n> soon' 60 ms after the nth key and '<key> <n>' 1.2 s after it, 'escaped' 1 s after Escape.",
+ "answer": [
+  "ArrowUp, ArrowDown, ArrowLeft and ArrowRight with the focus on a Text or a Shape block's panel itself change nothing, 60 ms and 1.2 s after each key: the focus stays on the dialog (DIV, role dialog, 'Block Editor Form'), the block keeps its grid area (no move), Undo and Redo stay (on, off), the open tab, the page frame's scroll and the dialog's scroller stay. R1 and R2 alike, in both key orders.",
+  "The scroller inside the dialog runs over on Text (576 in 447), Shape (948 in 447), and its scrollTop stays 0 through the four keys.",
+  "Escape after the keys leaves the focus on BODY, as CAP-T12PANELKEYS read.",
+  "Not read: the other block kinds; arrows with Shift, Meta, Ctrl or Alt; arrows with the focus on a field, tab or button in the dialog; the phone view; touch."
+ ],
+ "runs": {
+  "R1": {
+   "session": {
+    "at": "2026-11-30T01:06:15.937Z",
+    "frameWidth": 1600,
+    "sectionsBefore": 0,
+    "log": [
+     "added section 0 for Text",
+     "added Text yui_3_17_2_1_1796000764499_430",
+     "pressed Edit",
+     "added section 1 for Shape",
+     "added Shape yui_3_17_2_1_1796000764499_655",
+     "pressed Edit"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "kinds": {
+    "R1 Text keys ArrowUp,ArrowDown,ArrowLeft,ArrowRight": {
+     "states": [
+      [
+       "opened",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationBackgroundStrok",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         301,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          576,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000764499_430",
+          "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+          3004
+         ]
+        ]
+       }
+      ],
+      [
+       "opened 1.2s",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationBackgroundStrok",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         301,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          576,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000764499_430",
+          "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+          3004
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowUp 1 soon",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationBackgroundStrok",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         301,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          576,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000764499_430",
+          "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+          3004
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowUp 1",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationBackgroundStrok",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         301,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          576,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000764499_430",
+          "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+          3004
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowDown 2 soon",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationBackgroundStrok",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         301,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          576,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000764499_430",
+          "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+          3004
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowDown 2",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationBackgroundStrok",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         301,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          576,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000764499_430",
+          "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+          3004
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowLeft 3 soon",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationBackgroundStrok",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         301,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          576,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000764499_430",
+          "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+          3004
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowLeft 3",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationBackgroundStrok",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         301,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          576,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000764499_430",
+          "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+          3004
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowRight 4 soon",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationBackgroundStrok",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         301,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          576,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000764499_430",
+          "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+          3004
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowRight 4",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationBackgroundStrok",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         301,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          576,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000764499_430",
+          "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+          3004
+         ]
+        ]
+       }
+      ],
+      [
+       "escaped",
+       {
+        "focus": [
+         "BODY",
+         null,
+         "HomeWebsiteProducts & Services",
+         null
+        ],
+        "dialog": null,
+        "scr": null,
+        "tab": null,
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000764499_430",
+          "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+          3004
+         ]
+        ]
+       }
+      ]
+     ]
+    },
+    "R1 Shape keys ArrowUp,ArrowDown,ArrowLeft,ArrowRight": {
+     "states": [
+      [
+       "opened",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationShape styleStre",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         290,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          948,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "sections": 2,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000764499_655",
+          "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8",
+          2879
+         ]
+        ]
+       }
+      ],
+      [
+       "opened 1.2s",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationShape styleStre",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         290,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          948,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "sections": 2,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000764499_655",
+          "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8",
+          2879
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowUp 1 soon",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationShape styleStre",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         290,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          948,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "sections": 2,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000764499_655",
+          "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8",
+          2879
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowUp 1",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationShape styleStre",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         290,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          948,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "sections": 2,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000764499_655",
+          "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8",
+          2879
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowDown 2 soon",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationShape styleStre",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         290,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          948,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "sections": 2,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000764499_655",
+          "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8",
+          2879
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowDown 2",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationShape styleStre",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         290,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          948,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "sections": 2,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000764499_655",
+          "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8",
+          2879
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowLeft 3 soon",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationShape styleStre",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         290,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          948,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "sections": 2,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000764499_655",
+          "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8",
+          2879
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowLeft 3",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationShape styleStre",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         290,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          948,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "sections": 2,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000764499_655",
+          "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8",
+          2879
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowRight 4 soon",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationShape styleStre",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         290,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          948,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "sections": 2,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000764499_655",
+          "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8",
+          2879
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowRight 4",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationShape styleStre",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         290,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          948,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "sections": 2,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000764499_655",
+          "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8",
+          2879
+         ]
+        ]
+       }
+      ],
+      [
+       "escaped",
+       {
+        "focus": [
+         "BODY",
+         null,
+         "HomeWebsiteProducts & Services",
+         null
+        ],
+        "dialog": null,
+        "scr": null,
+        "tab": null,
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "sections": 2,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000764499_655",
+          "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8",
+          2879
+         ]
+        ]
+       }
+      ]
+     ]
+    }
+   }
+  },
+  "R2": {
+   "session": {
+    "at": "2026-11-30T01:08:05.330Z",
+    "frameWidth": 1600,
+    "sectionsBefore": 0,
+    "log": [
+     "added section 0 for Shape",
+     "added Shape yui_3_17_2_1_1796000873445_430",
+     "pressed Edit",
+     "added section 1 for Text",
+     "added Text yui_3_17_2_1_1796000873445_667",
+     "pressed Edit"
+    ],
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "kinds": {
+    "R2 Shape keys ArrowRight,ArrowLeft,ArrowDown,ArrowUp": {
+     "states": [
+      [
+       "opened",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationShape styleStre",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         301,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          948,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000873445_430",
+          "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8",
+          2879
+         ]
+        ]
+       }
+      ],
+      [
+       "opened 1.2s",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationShape styleStre",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         301,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          948,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000873445_430",
+          "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8",
+          2879
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowRight 1 soon",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationShape styleStre",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         301,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          948,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000873445_430",
+          "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8",
+          2879
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowRight 1",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationShape styleStre",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         301,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          948,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000873445_430",
+          "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8",
+          2879
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowLeft 2 soon",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationShape styleStre",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         301,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          948,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000873445_430",
+          "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8",
+          2879
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowLeft 2",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationShape styleStre",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         301,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          948,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000873445_430",
+          "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8",
+          2879
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowDown 3 soon",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationShape styleStre",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         301,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          948,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000873445_430",
+          "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8",
+          2879
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowDown 3",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationShape styleStre",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         301,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          948,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000873445_430",
+          "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8",
+          2879
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowUp 4 soon",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationShape styleStre",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         301,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          948,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000873445_430",
+          "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8",
+          2879
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowUp 4",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationShape styleStre",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         301,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          948,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000873445_430",
+          "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8",
+          2879
+         ]
+        ]
+       }
+      ],
+      [
+       "escaped",
+       {
+        "focus": [
+         "BODY",
+         null,
+         "HomeWebsiteProducts & Services",
+         null
+        ],
+        "dialog": null,
+        "scr": null,
+        "tab": null,
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 0,
+        "sections": 1,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000873445_430",
+          "grid-area: 1/2/7/10|grid-area: 1/2/7/10|grid-area: 1/2/7/8|grid-area: 1/2/7/8",
+          2879
+         ]
+        ]
+       }
+      ]
+     ]
+    },
+    "R2 Text keys ArrowRight,ArrowLeft,ArrowDown,ArrowUp": {
+     "states": [
+      [
+       "opened",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationBackgroundStrok",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         290,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          576,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "sections": 2,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000873445_667",
+          "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+          3004
+         ]
+        ]
+       }
+      ],
+      [
+       "opened 1.2s",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationBackgroundStrok",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         290,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          576,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "sections": 2,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000873445_667",
+          "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+          3004
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowRight 1 soon",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationBackgroundStrok",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         290,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          576,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "sections": 2,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000873445_667",
+          "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+          3004
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowRight 1",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationBackgroundStrok",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         290,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          576,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "sections": 2,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000873445_667",
+          "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+          3004
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowLeft 2 soon",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationBackgroundStrok",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         290,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          576,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "sections": 2,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000873445_667",
+          "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+          3004
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowLeft 2",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationBackgroundStrok",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         290,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          576,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "sections": 2,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000873445_667",
+          "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+          3004
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowDown 3 soon",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationBackgroundStrok",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         290,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          576,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "sections": 2,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000873445_667",
+          "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+          3004
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowDown 3",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationBackgroundStrok",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         290,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          576,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "sections": 2,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000873445_667",
+          "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+          3004
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowUp 4 soon",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationBackgroundStrok",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         290,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          576,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "sections": 2,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000873445_667",
+          "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+          3004
+         ]
+        ]
+       }
+      ],
+      [
+       "ArrowUp 4",
+       {
+        "focus": [
+         "DIV",
+         "dialog",
+         "DesignAnimationBackgroundStrok",
+         "Block Editor Form"
+        ],
+        "dialog": [
+         "Block Editor Form",
+         290,
+         500,
+         true,
+         true
+        ],
+        "scr": [
+         [
+          "DIV",
+          null,
+          null,
+          0,
+          576,
+          447,
+          false
+         ]
+        ],
+        "tab": [
+         "Design"
+        ],
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "sections": 2,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000873445_667",
+          "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+          3004
+         ]
+        ]
+       }
+      ],
+      [
+       "escaped",
+       {
+        "focus": [
+         "BODY",
+         null,
+         "HomeWebsiteProducts & Services",
+         null
+        ],
+        "dialog": null,
+        "scr": null,
+        "tab": null,
+        "undo": [
+         true,
+         false
+        ],
+        "sy": 588,
+        "sections": 2,
+        "blocks": [
+         [
+          "yui_3_17_2_1_1796000873445_667",
+          "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+          3004
+         ]
+        ]
+       }
+      ]
+     ]
+    }
+   }
+  }
+ }
+}
