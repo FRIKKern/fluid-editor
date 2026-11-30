@@ -37,6 +37,8 @@ const others = [
   ['oracle-coverage.mjs', ['--batch', '-2'], C, 2, /oracle-coverage: --batch -2 is not a whole number above 0/],
   ['oracle-coverage.mjs', ['--phones'], C, 2, /oracle-coverage: unknown flag --phones; known:/],
   ['oracle-build.mjs', ['--to', '20'], { ...W, ...C }, 2, /oracle-build: --from and --to must be whole numbers .*--to 20\)/],
+  ['oracle-sample.mjs', ['--round', '2'], C, 2, /oracle-sample refused, nothing ran: unknown argument --round;/],
+  ['oracle-sample.mjs', ['--page'], C, 2, /oracle-sample refused, nothing ran: --page needs a page title/],
   ['replay.mjs', ['T9999-nope'], { FLUID_SURFACE: 'cdp:1' }, 1, /replay: no trace in traces\/ for T9999-nope/],
   ['replay.mjs', [], {}, 2, /replay refused, nothing ran: set FLUID_SURFACE/],
   ['replay.mjs', ['--surfce', 'x'], {}, 2, /replay refused, nothing ran: unknown flag --surfce/],
