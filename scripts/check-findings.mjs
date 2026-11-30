@@ -1,5 +1,6 @@
 // Things a person shouldn't have to remember before a push: no conflict markers in app, scripts or parity, every finding
-// parses, no finding holds an SVG path string (O2: measurements and labels only), and UNREAD's counts match its rows.
+// parses, no finding names the trial site or holds an SVG path string (O2: measurements and labels only), and UNREAD's
+// counts match its rows.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 
 const ROOT = new URL('..', import.meta.url);
@@ -55,8 +56,10 @@ const FINDINGS = new URL('parity/findings/', ROOT);
 let count = 0;
 for (const name of readdirSync(FINDINGS).filter((n) => n.endsWith('.json'))) {
   count++;
+  const text = readFileSync(new URL(name, FINDINGS), 'utf8');
+  if (text.includes('squarespace.com')) fails.push(`names the trial site: parity/findings/${name}: findings hold a path, no URL`);
   let json;
-  try { json = JSON.parse(readFileSync(new URL(name, FINDINGS), 'utf8')); } catch (e) { fails.push(`does not parse: parity/findings/${name}: ${e.message}`); continue; }
+  try { json = JSON.parse(text); } catch (e) { fails.push(`does not parse: parity/findings/${name}: ${e.message}`); continue; }
   const found = hasPath(json);
   if (found && !PATHS_LEFT.has(name)) fails.push(`SVG path string (O2): parity/findings/${name}: keep numbers and labels`);
   if (!found && PATHS_LEFT.has(name)) fails.push(`no path left in ${name}: take it off PATHS_LEFT in scripts/check-findings.mjs`);
