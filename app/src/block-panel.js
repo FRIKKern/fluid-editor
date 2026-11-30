@@ -372,7 +372,8 @@ export const PAD_PCT = { S: 3, M: 6, L: 12 };
 // Stroke (parity/findings/STROKE.json): No, Solid and Dashed Stroke; with a stroke, Stroke Color,
 // Thickness S/M/L, Corner and Padding S/M/L. Only the Stack's Stroke Color swatch is not built.
 function strokeSegs(cur, kind = '') {
-  const seg = (key, val, label, on, icon) => `<button type="button" role="radio" class="sp-seg${on ? ' is-on' : ''}" aria-checked="${on}" data-dset="${key}" data-v="${val}" aria-label="${label}">${icon}</button>`;
+  // One Tab stop: only the picked choice takes the focus from Tab (stroke-keys.js, CAP-T12STROKEKEYS.json).
+  const seg = (key, val, label, on, icon) => `<button type="button" role="radio" class="sp-seg${on ? ' is-on' : ''}" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-dset="${key}" data-v="${val}" aria-label="${label}">${icon}</button>`;
   return `<div class="sp-row"><span class="sp-label">Stroke</span><span class="sp-ctl${kind}">${seg('stroke', '', 'No Stroke', !cur, pi('<circle cx="12" cy="12" r="7"/><path d="M7 17L17 7"/>'))}${seg('stroke', 'solid', 'Solid Stroke', cur === 'solid', pi('<path d="M5 12h14"/>'))}${seg('stroke', 'dashed', 'Dashed Stroke', cur === 'dashed', pi('<path d="M4 12h3M10.5 12h3M17 12h3"/>'))}</span></div>`;
 }
 function strokeRows(d, stack = false, shape = false) {
