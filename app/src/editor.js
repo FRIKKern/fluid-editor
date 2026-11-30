@@ -2551,10 +2551,19 @@ blockPanel.addEventListener('pointerdown', (e) => {
     }
   };
   // Let go: the focus goes to the input, the caret at its end, and the bar goes.
-  const up = () => {
-    for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) removeEventListener(t, f);
-    if (!moved) return;
+  const up = (m) => {
+    if (m.type === 'keydown' && m.key !== 'Escape') return;
+    for (const [o, t, f] of on) o?.removeEventListener(t, f, true);
+    if (!moved) return; // Escape before any move is the field's own
     box.classList.remove('is-scrub');
+    // Escape or a cancel mid-scrub puts the model back from before the press and redraws it, no undo step; the panel stays open.
+    if (m.type !== 'pointerup') {
+      if (m.type === 'keydown') { m.preventDefault(); m.stopImmediatePropagation(); }
+      model = JSON.parse(before);
+      renderSectionDom(sel.sid);
+      renderBlockPanel();
+      return;
+    }
     if (corner) { commit(before, 'Corner'); renderBlockPanel(); caretAtEnd(blockPanel.querySelector('[data-shape="radius"]')); return; }
     // The drag is one undo step: the change takes the model from before it (CAP-T15CHEAP.json undo).
     if (dk) { rangeDrag = { before, fit: null }; input.focus(); input.dispatchEvent(new Event('change', { bubbles: true })); return; }
@@ -2564,7 +2573,8 @@ blockPanel.addEventListener('pointerdown', (e) => {
   };
   // The field holds the pointer: a let-go over the canvas iframe would otherwise never end the drag. A cancel ends it too.
   try { hit.setPointerCapture(e.pointerId); } catch {}
-  for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) addEventListener(t, f);
+  const on = [[window, 'pointermove', move], [window, 'pointerup', up], [window, 'pointercancel', up], [window, 'keydown', up], [win, 'keydown', up]];
+  for (const [o, t, f] of on) o?.addEventListener(t, f, true);
 });
 blockPanel.addEventListener('mouseover', (e) => {
   const st = e.target.closest?.('.an-stage');
