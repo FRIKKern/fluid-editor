@@ -1860,7 +1860,7 @@ function onKey(e) {
   if (inField && (e.key === 'Backspace' || e.key === 'Delete' || ARROWS[e.key] || (!mod && e.key.length === 1))) return;
   if (inField && mod && !e.altKey && (e.code === 'KeyD' || (e.shiftKey && e.code === 'KeyH'))) { if (sel && !gesture) e.preventDefault(); return; }
   if (ARROWS[e.key] && linkPop.contains(e.target)) return;
-  const blockKey = !gesture && blockKeyAction(e, sel, (bid) => B(e.target.closest('section').dataset.sectionId, bid)?.type);
+  const blockKey = !gesture && !document.body.classList.contains('is-preview') && blockKeyAction(e, sel, (bid) => B(e.target.closest('section').dataset.sectionId, bid)?.type);
   if (blockKey) {
     e.preventDefault();
     const sid = e.target.closest('section').dataset.sectionId, bid = e.target.dataset.blockId;
