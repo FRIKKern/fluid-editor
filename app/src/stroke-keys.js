@@ -48,3 +48,19 @@ export function strokeArrows(panel) {
     [...panel.querySelectorAll(THICKNESS)][k]?.focus();
   });
 }
+// Tab from the Corner field after typing goes to the next stop as drawn before the value lands, which the redraw would drop
+// to the body: on a Video at 0, typing 20 then Tab reaches the Uniform/Individual choice, not the Reset button the value brings
+// (CAP-T12VIDEOCORNER.json, sessions 1 and 2). Shift+Tab after typing, and a Text's or the Stack's field, take the same rule: not read.
+const stopKey = (x) => (x.dataset.stack ? `[data-stack="${x.dataset.stack}"]` : x.dataset.btab ? `[data-btab="${x.dataset.btab}"]` : x.getAttribute('aria-label') ? `[aria-label="${CSS.escape(x.getAttribute('aria-label'))}"]` : null);
+export function cornerFieldTab(panel) {
+  panel.addEventListener('keydown', (e) => {
+    const f = e.target;
+    if (e.key !== 'Tab' || e.metaKey || e.ctrlKey || e.altKey || !f.matches?.('input[data-stack-field="corner"]') || f.value === f.defaultValue) return;
+    const all = [...panel.querySelectorAll('button, input, select, textarea, [tabindex]')].filter((x) => x.tabIndex >= 0 && !x.disabled && x.getClientRects().length);
+    const next = all[all.indexOf(f) + (e.shiftKey ? -1 : 1)], key = next && stopKey(next);
+    if (!key) return;
+    e.preventDefault();
+    f.dispatchEvent(new Event('change', { bubbles: true }));
+    panel.querySelector(key)?.focus({ preventScroll: true });
+  });
+}
