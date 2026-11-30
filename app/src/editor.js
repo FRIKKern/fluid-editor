@@ -2826,14 +2826,15 @@ blockPanel.addEventListener('keydown', (e) => {
 // Keys with the focus on the open list's box (CAP-T12BLENDKEYS.json, R1 and R3; Shift+Tab R4 and R5). ArrowDown does nothing
 // and ArrowUp scrolls the list to its foot; neither picks, moves the block or makes an undo step (onKey on the document would
 // move the block, so they stop here). Enter, Space, Tab and Shift+Tab close the list, pick nothing and put the focus on the
-// toggle. Not read: Shift with an arrow, ArrowLeft and ArrowRight, Home, End, typed letters.
+// toggle. ArrowLeft and ArrowRight do the same, and the block stays (CAP-T12BLENDSIDE.json: J1 J2, J6 J7; on main they reached onKey
+// and moved the block). Not read: Shift with an arrow, Home, End, typed letters.
 function blendBoxKey(e) {
   if (e.shiftKey && e.key !== 'Tab') return;
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault(); e.stopPropagation();
     const list = e.target.querySelector('.bp-listbox');
     if (e.key === 'ArrowUp' && list) list.scrollTop = list.scrollHeight;
-  } else if (e.key === 'Enter' || e.key === ' ' || e.key === 'Tab') {
+  } else if (e.key === 'Enter' || e.key === ' ' || e.key === 'Tab' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     e.preventDefault(); e.stopPropagation();
     blendOpen = false; renderBlockPanel();
     blockPanel.querySelector('[data-blend-toggle]')?.focus({ preventScroll: true });

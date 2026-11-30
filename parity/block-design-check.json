@@ -1,6 +1,6 @@
 {
-  "pass": 286,
-  "total": 286,
+  "pass": 289,
+  "total": 289,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -1144,6 +1144,18 @@
     },
     {
       "what": "Stroke Text: the arrow keys pick and move the focus, Tab leaves",
+      "ok": true
+    },
+    {
+      "what": "Blend side Text: the open list has no padding",
+      "ok": true
+    },
+    {
+      "what": "Blend side Text: ArrowRight on the open list's box closes it, the focus on the toggle",
+      "ok": true
+    },
+    {
+      "what": "Blend side Text: ArrowLeft on the open list's box closes it, the focus on the toggle",
       "ok": true
     }
   ]

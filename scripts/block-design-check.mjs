@@ -850,6 +850,38 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   browser(S, 'press', 'Escape'); await pause(400);
   evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
+// The open Blend Mode list's padding, and ArrowLeft and ArrowRight with the focus on its box (CAP-T12BLENDSIDE.json; task-
+// 4c1809534c3e1ac2). The set-up of the Blend keys rows above: a new Text, a real press on Edit, real Tabs to the toggle, a real
+// Enter. The oracle's list has no padding: every point down its box's middle and across it 22 under its top is on an option (J1,
+// J2, J6, J7), so a press there always lands on an option; ours the same. ArrowRight (J1, J2) and ArrowLeft (J6, J7) close the
+// list with the focus on the toggle, read 60 ms and 1.2 s after; nothing is picked, the block stays, no undo step.
+{
+  const BS = Object.values(JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12BLENDSIDE.json', import.meta.url))).runs);
+  const now = () => evalJs(S, `(() => { const a = document.activeElement, p = document.getElementById('block-panel'), t = p.querySelector('[data-blend-toggle]'), lb = [...document.querySelectorAll('[role=listbox]')].filter((x) => x.getBoundingClientRect().width > 0); const b = fe.model.sections[1].blocks.at(-1); return JSON.stringify({ box: !!a && a.matches('.bp-blend-doc'), onBlend: !!t && a === t, open: lb.length, panel: !p.hidden && p.contains(a), steps: fe.undoDepth, area: b?.layout.desktop.area.join('/') ?? null, blend: b?.design?.blend ?? null }); })()`);
+  const pad = () => evalJs(S, `(() => { const L = [...document.querySelectorAll('[role=listbox]')].find((x) => x.getBoundingClientRect().height > 0); if (!L) return JSON.stringify(null); const q = L.getBoundingClientRect(); let miss = 0; const on = (x, y) => !!document.elementFromPoint(x, y)?.closest?.('[role=option]'); for (let y = Math.ceil(q.top); y < q.bottom; y++) if (!on(q.left + q.width / 2, y)) miss++; for (let x = Math.ceil(q.left); x < q.right; x++) if (!on(x, q.top + 22)) miss++; return JSON.stringify({ h: q.height, miss }); })()`);
+  const open = async () => {
+    const c = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); document.getElementById('site-frame').contentDocument.querySelectorAll('.page-section')[1].scrollIntoView(); await sleep(300); fe.select(s.id, b.id); await sleep(300); const r = document.querySelector('#block-toolbar [data-tb="edit"]').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+    mouse(S, 'move', c[0], c[1]); await pause(250); mouse(S, 'down', c[0], c[1], { buttons: 1 }); await pause(40); mouse(S, 'up', c[0], c[1]); await pause(1000);
+    for (let t = 1; t <= 10 && !now().onBlend; t++) { browser(S, 'press', 'Tab'); await pause(250); }
+    browser(S, 'press', 'Enter'); await pause(1000);
+    return now();
+  };
+  let o = await open();
+  const p = pad();
+  add('Blend side Text: the open list has no padding', o.box && o.open === 1 && !!p && p.h === 400 && p.miss === 0 && BS.length >= 4 && BS.every((r) => r.pad.nMiss === 0 && r.pad.box[3] === 400), JSON.stringify([o, p, BS.map((r) => r.pad.nMiss)]));
+  for (const K of ['ArrowRight', 'ArrowLeft']) {
+    if (K !== 'ArrowRight') { browser(S, 'press', 'Escape'); await pause(400); o = await open(); }
+    const want = BS.filter((r) => r.key === K).map((r) => Object.fromEntries(r.steps));
+    const oks = want.length >= 2 && want.every((r) => [`${K} soon`, K].every((n) => r[n].lists.length === 0 && r[n].onBlend && r[n].dialogFocus && JSON.stringify(r[n].blocks) === JSON.stringify(r['Enter (open)'].blocks) && JSON.stringify(r[n].undo) === JSON.stringify(r['Enter (open)'].undo)));
+    browser(S, 'press', K); await pause(60);
+    const soon = now(); await pause(1140);
+    const w = now();
+    const ok = (q) => q.open === 0 && q.onBlend && q.panel && q.steps === o.steps && q.area === o.area && q.blend === o.blend;
+    add(`Blend side Text: ${K} on the open list's box closes it, the focus on the toggle`, o.box && o.open === 1 && oks && ok(soon) && ok(w), JSON.stringify([o, soon, w, oks]));
+  }
+  browser(S, 'press', 'Escape'); await pause(400);
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nBlock design: ${pass}/${total}`);
 process.exit(pass === total ? 0 : 1);
