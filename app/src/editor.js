@@ -753,11 +753,12 @@ toolbar.addEventListener('click', (e) => {
   }
   if (act === 'primary' && b.type === 'button') {
     const m = $('button-style-menu');
-    if (!m.hidden) { m.hidden = true; return; }
+    if (!m.hidden) { m.hidden = true; markLinkBar(); return; }
     m.innerHTML = buttonStyleMenuHtml(b.buttonStyle || 'primary');
     const r = btn.getBoundingClientRect(), st = stage.getBoundingClientRect();
     m.style.left = `${r.left - 37 - st.left}px`; m.style.top = `${r.bottom + 12 - st.top}px`;
     m.dataset.sid = sid; m.dataset.bid = bid; m.hidden = false;
+    markLinkBar();
     return;
   }
   const before = JSON.stringify(model);
@@ -5057,12 +5058,12 @@ function drawLinkBox(b) {
 // The toolbar's button stays lit while its editor is open, with no tip (CAP-E7REOPEN2.json).
 function markLinkBar() {
   toolbar.querySelector('[data-tb="link"]')?.classList.toggle('tb-open', !linkPop.hidden && linkFromBar);
-  // Pin and Link say whether their popover is open.
+  // Pin, Link and a Button's style button say whether their popover or menu is open.
   const open = barPopover();
-  for (const k of ['pin', 'link']) toolbar.querySelector(`[data-tb="${k}"]`)?.setAttribute('aria-expanded', String(open === k));
+  for (const k of ['pin', 'link', 'primary']) toolbar.querySelector(`[data-tb="${k}"]`)?.setAttribute('aria-expanded', String(open === k));
 }
-// Which toolbar popover is open: 'pin', 'link' (the editor opened from the bar) or null.
-function barPopover() { return !$('pin-popover').hidden ? 'pin' : !linkPop.hidden && linkFromBar ? 'link' : null; }
+// Which toolbar popover is open: 'pin', 'link' (the editor opened from the bar), 'primary' (the button style menu) or null.
+function barPopover() { return !$('pin-popover').hidden ? 'pin' : !linkPop.hidden && linkFromBar ? 'link' : !$('button-style-menu').hidden ? 'primary' : null; }
 function closeLinkToBar() {
   const back = linkFromBar;
   closeLinkPopover();
@@ -7670,6 +7671,7 @@ styleMenu.addEventListener('click', (e) => {
   const o = e.target.closest('[data-bstyle]');
   if (!o) return;
   styleMenu.hidden = true;
+  markLinkBar();
   setButtonStyle(styleMenu.dataset.sid, styleMenu.dataset.bid, o.dataset.bstyle);
 });
 
