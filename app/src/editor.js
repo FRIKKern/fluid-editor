@@ -3833,6 +3833,7 @@ shapePop.addEventListener('pointerdown', (e) => {
   if (!hit || shapeUi?.kind !== 'anchor') return;
   e.preventDefault();
   const input = hit.closest('.sc-box').querySelector('input'), k = input.dataset.anchor, x0 = e.clientX, start = parseFloat(input.value.replace(/,/g, '')), before = JSON.stringify(model), b = B(sel.sid, sel.bid), bag = designBag(bp);
+  const had = b[bag] ? JSON.parse(JSON.stringify(b[bag])) : null;
   let moved = false;
   const move = (ev) => {
     const dx = ev.clientX - x0;
@@ -3844,8 +3845,18 @@ shapePop.addEventListener('pointerdown', (e) => {
     b[bag] = { ...(b[bag] || {}), ...(bag === 'designMobile' ? { ox, oy } : {}), [k]: v };
     renderSectionDom(sel.sid);
   };
+  const stop = () => { for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) removeEventListener(t, f); removeEventListener('keydown', esc, true); };
+  // Escape ends the drag where it began: the anchor goes back and no undo step is made; the popup's own Escape then closes it.
+  const esc = (ev) => {
+    if (ev.key !== 'Escape') return;
+    stop();
+    if (!moved) return;
+    if (had) b[bag] = had; else delete b[bag];
+    input.value = anchorText(start);
+    renderSectionDom(sel.sid);
+  };
   const up = () => {
-    for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) removeEventListener(t, f);
+    stop();
     if (!moved) return;
     if (bag === 'design' && b.design[k] === DESIGN_DEFAULTS[k]) { delete b.design[k]; if (!Object.keys(b.design).length) delete b.design; }
     commit(before, `Anchor ${k}`);
@@ -3855,6 +3866,7 @@ shapePop.addEventListener('pointerdown', (e) => {
   addEventListener('pointermove', move);
   addEventListener('pointerup', up);
   addEventListener('pointercancel', up);
+  addEventListener('keydown', esc, true);
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && shapeUi?.kind === 'anchor') { e.preventDefault(); e.stopPropagation(); closeShapePop(); } }, true); // the focus may be nowhere after a press or a drag: the block stays selected
 shapePop.addEventListener('keydown', (e) => { if (e.key !== 'Enter' || !e.target.matches('[data-anchor]')) return; e.target.blur(); e.target.focus(); });
