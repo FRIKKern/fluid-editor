@@ -147,13 +147,14 @@ want.forEach(([name, area], n) => { doRule[n](); const got = read().area; add(`P
 q(`const f = panel.querySelector('input[data-design="opacity"]'); f.value = 50; f.dispatchEvent(new Event('change', { bubbles: true })); await sleep(250); return 'true';`);
 add('Opacity 50 lands', read().op === '0.5', read().op);
 act('more');
-const more = q(`const b = panel.querySelector('.bp-more').getBoundingClientRect(), o = [...pop.querySelectorAll('[role=option]')], p = pop.getBoundingClientRect(); return JSON.stringify({ names: o.map((x) => x.textContent), dx: p.left - b.left, dy: p.top - b.top, w: p.width, h: o[0].getBoundingClientRect().height });`);
+const more = q(`const b = panel.querySelector('.bp-more').getBoundingClientRect(), o = [...pop.querySelectorAll('[role=option]')], p = pop.getBoundingClientRect(); return JSON.stringify({ names: o.map((x) => x.textContent), pasteOff: pop.querySelector('[data-more="paste"]').disabled, dx: p.left - b.left, dy: p.top - b.top, w: p.width, h: o[0].getBoundingClientRect().height });`);
 const m = F.moreActions;
 add('More actions: Copy and Paste, placed', more.names.join() === m.options.join() && more.dx === m.menu.offsetFromButton[0] && more.dy === m.menu.offsetFromButton[1] && more.w === m.menu.width && more.h === m.menu.rowHeight, JSON.stringify(more));
 click(`pop.querySelector('[data-more="copy"]')`);
 add('A pick closes it', q(`return JSON.stringify(pop.hidden);`));
 q(`const f = panel.querySelector('input[data-design="opacity"]'); f.value = 100; f.dispatchEvent(new Event('change', { bubbles: true })); await sleep(250); return 'true';`);
 act('more');
+add('Paste is greyed until transforms are copied', more.pasteOff === true && q(`return JSON.stringify(pop.querySelector('[data-more="paste"]').disabled);`) === false);
 click(`pop.querySelector('[data-more="paste"]')`);
 add('Paste brings 50 back, one undo step', read().op === '0.5' && q(`fe.undo(); await sleep(300); return JSON.stringify(getComputedStyle(block()).opacity === '1');`), read().op);
 

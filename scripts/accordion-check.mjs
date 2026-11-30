@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, browser, mouse } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+import { KEY } from '../app/src/model-key.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/ACCORDION.json', import.meta.url)));
@@ -127,7 +128,7 @@ add('A new accordion is 5 rows on the phone', added.phone === 5, `phone rows ${a
 add('Add Block makes the default', added.n === spot[2] + 1 && added.type === 'accordion' && added.rows === 8 && added.cols === 8 && added.items.join() === F.base.titles.map((t) => `${t}/Description text goes here`).join(), JSON.stringify(added));
 
 // On the published page a title opens its item and closes the other one.
-evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(m)); return 'true'; })()`);
 goto(S, `${BASE}/page.html?saved`); await pause(1500);
 const pub = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const lis = [...document.querySelectorAll('.accordion-item')], t = (i) => lis[i].querySelector('button'), shown = () => lis.map((l) => getComputedStyle(l.querySelector('.accordion-item__dropdown')).display === 'block'); t(0).click(); await sleep(50); const a = shown(); t(1).click(); await sleep(50); const b = shown(); t(1).click(); await sleep(50); return JSON.stringify({ a, b, c: shown(), n: lis.length }); })()`);
 add('Published titles toggle', pub.n === 3 && pub.a.join() === 'true,false,false' && pub.b.join() === 'false,true,false' && pub.c.join() === 'false,false,false', JSON.stringify(pub));

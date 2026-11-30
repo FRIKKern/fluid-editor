@@ -10,7 +10,8 @@ import { DEMO } from './lib/oracle-site.mjs';
 
 // Its probes press and write, unsaved, on the demo page, and it can't run elsewhere (0006). Say so to run it.
 if (!process.env.ORACLE_DEMO_WRITES) { console.error('oracle-probe refused, nothing ran: it writes unsaved on the demo page. Set ORACLE_DEMO_WRITES=1 only if the lead has asked for this probe (0006).'); process.exit(2); }
-const S = process.env.ORACLE_SURFACE || 'surface:40';
+const S = process.env.ORACLE_SURFACE;
+if (!S) { console.error('oracle-probe refused, nothing ran: set ORACLE_SURFACE (eval "$(node scripts/surfaces.mjs)").'); process.exit(2); }
 const which = process.argv[2];
 // A missing or mistyped probe would enter edit mode, run nothing and exit 0. The names come from
 // this file's own `which ===` tests, so a new probe is known the moment it is written.

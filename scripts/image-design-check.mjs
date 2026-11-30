@@ -4,13 +4,13 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, mouse, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+import { near } from './lib/near.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/IMAGEDESIGN.json', import.meta.url)));
 let pass = 0, total = 0;
 const results = [];
 const add = (what, ok, detail = '') => { total++; if (ok) pass++; results.push({ what, ok }); console.log(`${what.padEnd(44)} ${ok ? 'match' : `DIFF ${detail}`}`); };
-const near = (a, b, t = 1) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= t);
 
 viewport(S, 1600, 1000);
 goto(S, `${BASE}/index.html`); await pause(1000);
@@ -33,12 +33,12 @@ const undo = () => act(`document.getElementById('undo').click()`, 250);
 await tab('Content');
 const card = R(`(() => { const rel = (e) => { const r = e.getBoundingClientRect(); return [r.left - P0.left, r.top - P0.top, r.width, r.height]; }; return { thumb: rel(P.querySelector('.bp-pic-frame')), card: rel(P.querySelector('.bp-pic')), name: rel(P.querySelector('.bp-pic-name')), kind: rel(P.querySelector('.bp-pic-kind')), replace: rel(P.querySelector('[data-image-act="replace"]')), remove: rel(P.querySelector('[data-image-act="remove"]')), ring: rel(P.querySelector('.bp-focal')), nameText: P.querySelector('.bp-pic-name').textContent }; })()`);
 add('Thumbnail box', near(card.thumb, F.content.thumbnail, 1.5), JSON.stringify(card.thumb));
-add('Card left and width', near([card.card[0], card.card[2]], [F.content.cardLeft, F.content.cardWidth]), JSON.stringify(card.card));
+add('Card left and width', near([card.card[0], card.card[2]], [F.content.cardLeft, F.content.cardWidth], 1), JSON.stringify(card.card));
 add('File name line', near(card.name.slice(0, 2), F.content.name.slice(0, 2), 1.5) && card.nameText === 'room.png', JSON.stringify([card.name, card.nameText]));
 add('Image line', near(card.kind.slice(0, 2), F.content.kind.slice(0, 2), 1.5), JSON.stringify(card.kind));
 add('Replace', near(card.replace.slice(0, 2), [F.content.replace[0], F.content.replace[1]], 8), JSON.stringify(card.replace));
 add('Remove', near(card.remove, F.content.remove, 1.5), JSON.stringify(card.remove));
-add('Ring is 16 and on the centre', near(card.ring.slice(2), F.focal.ring) && near([card.ring[0] + 8, card.ring[1] + 8], [card.thumb[0] + card.thumb[2] / 2, card.thumb[1] + card.thumb[3] / 2]), JSON.stringify(card.ring));
+add('Ring is 16 and on the centre', near(card.ring.slice(2), F.focal.ring, 1) && near([card.ring[0] + 8, card.ring[1] + 8], [card.thumb[0] + card.thumb[2] / 2, card.thumb[1] + card.thumb[3] / 2], 1), JSON.stringify(card.ring));
 
 // Focal point: a press on the picture, a drag, a drag out, an arrow key.
 const focalNow = () => evalJs(S, `(() => JSON.stringify(${M}.focal || [0.5, 0.5]))()`);
@@ -106,7 +106,7 @@ await press(`P.querySelector('[data-shape-act="overlay"]')`);
 await press(`P.querySelector('[data-image-sel="blend"]')`);
 const list = R(`(() => { const p = document.getElementById('shape-pop'), b = P.querySelector('[data-image-sel="blend"]').getBoundingClientRect(), r = p.getBoundingClientRect(); return { names: [...p.querySelectorAll('[role=option]')].map((e) => e.textContent), left: r.left - b.left, top: r.top - b.top, width: r.width, row: p.querySelector('[role=option]').getBoundingClientRect().height }; })()`);
 add('Blend Mode list', JSON.stringify(list.names) === JSON.stringify(F.overlay.blendList), JSON.stringify(list.names));
-add('Blend list sits over the button', near([list.left, list.top, list.width, list.row], [-9, 0, F.overlay.blendListBox.width, F.overlay.blendListBox.rowHeight]), JSON.stringify(list));
+add('Blend list sits over the button', near([list.left, list.top, list.width, list.row], [-9, 0, F.overlay.blendListBox.width, F.overlay.blendListBox.rowHeight], 1), JSON.stringify(list));
 await press(`[...document.querySelectorAll('#shape-pop [role=option]')].find((e) => e.textContent === 'Multiply')`);
 o = ov();
 add('Multiply on the overlay', o?.blend === 'multiply', JSON.stringify(o));
@@ -157,9 +157,9 @@ const off = bx();
 add('Stretch off: a square, centred', Math.abs(off[2] - off[3]) <= 1 && Math.abs(off[0] - (off[4] - off[2]) / 2) <= 1 && Math.abs(off[1] - (off[5] - off[3]) / 2) <= 1, JSON.stringify(off));
 await press(`P.querySelector('input[aria-label="Stretch"]').closest('label')`);
 const on = bx();
-add('Stretch on: fills the block', near(on.slice(0, 4), [0, 0, on[4], on[5]]), JSON.stringify(on));
+add('Stretch on: fills the block', near(on.slice(0, 4), [0, 0, on[4], on[5]], 1), JSON.stringify(on));
 add('The mask stays', on[6] !== 'none', on[6]);
-await undo(); add('Stretch is one undo step', near(bx().slice(0, 4), off.slice(0, 4)), JSON.stringify(bx()));
+await undo(); add('Stretch is one undo step', near(bx().slice(0, 4), off.slice(0, 4), 1), JSON.stringify(bx()));
 await act(`P.querySelector('[data-image-mode="fill"]').click()`, 280);
 
 // Lightbox: panel, Content without Link, then preview.
@@ -181,9 +181,9 @@ const big = R(`(() => { const a = d.querySelector('.cdk-image-lightbox'); if (!a
 add('Preview: a press opens the lightbox', !!big, 'no lightbox');
 add('Page is black at 0.95', big?.bg === F.lightbox.preview.page.color && big.op === String(F.lightbox.preview.page.opacity), JSON.stringify(big));
 add('Light Overlay still draws dark', big?.bg === 'rgb(0, 0, 0)', JSON.stringify(big));
-add('Close button', big && near(big.close, [big.g - 56, 19, 24, 24]) && big.color === F.lightbox.preview.close.color, JSON.stringify(big));
+add('Close button', big && near(big.close, [big.g - 56, 19, 24, 24], 1) && big.color === F.lightbox.preview.close.color, JSON.stringify(big));
 const wantH = big ? big.h - 38 : 0, wantW = wantH * (896 / 1200);
-add('The picture fills the height, centred', big && near(big.img, [(big.g - wantW) / 2, 19, wantW, wantH]), JSON.stringify(big));
+add('The picture fills the height, centred', big && near(big.img, [(big.g - wantW) / 2, 19, wantW, wantH], 1), JSON.stringify(big));
 const clickAt = async (x, y) => { mouse(S, 'move', x, y); await pause(40); mouse(S, 'down', x, y, { buttons: 1 }); await pause(40); mouse(S, 'up', x, y); await pause(350); };
 const frameXY = R(`(() => { const f = fr.getBoundingClientRect(); return [f.left, f.top]; })()`);
 if (big) await clickAt(frameXY[0] + big.close[0] + 12, frameXY[1] + big.close[1] + 12);

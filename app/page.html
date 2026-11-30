@@ -41,6 +41,13 @@ document.head.insertAdjacentHTML('beforeend', siteStylesHead(model.siteStyles));
 document.getElementById('header-slot').outerHTML = renderHeader(model.header, headerTheme(model));
 document.getElementById('page').innerHTML = renderPage(model);
 document.getElementById('page').insertAdjacentHTML('afterend', renderFooter(model));
+// innerHTML leaves a code or embed block's scripts inert: each is made again so it runs, in order.
+for (const old of document.querySelectorAll('#page script, #footer-sections script')) {
+  const s = document.createElement('script');
+  for (const a of old.attributes) s.setAttribute(a.name, a.value);
+  s.text = old.text;
+  old.replaceWith(s);
+}
 new Function(HEADER_SCRIPT)();
 new Function(MENU_SCRIPT)();
 new Function(ACCORDION_SCRIPT)();
