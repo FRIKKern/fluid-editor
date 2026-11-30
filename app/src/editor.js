@@ -756,8 +756,7 @@ toolbar.addEventListener('click', (e) => {
     const m = $('button-style-menu');
     if (!m.hidden) { m.hidden = true; markLinkBar(); return; }
     m.innerHTML = buttonStyleMenuHtml(b.buttonStyle || 'primary');
-    const r = btn.getBoundingClientRect(), st = stage.getBoundingClientRect();
-    m.style.left = `${r.left - 37 - st.left}px`; m.style.top = `${r.bottom + 12 - st.top}px`;
+    placeStyleMenu();
     m.dataset.sid = sid; m.dataset.bid = bid; m.hidden = false;
     markLinkBar();
     return;
@@ -7813,11 +7812,19 @@ function placePinPop() {
   const st = stage.getBoundingClientRect();
   if (btn) { const r = btn.getBoundingClientRect(); pinPop.style.left = `${Math.max(8, r.left + r.width / 2 - 124 - st.left)}px`; pinPop.style.top = `${r.bottom + 7 - st.top}px`; }
 }
-// A canvas scroll or window resize moves the toolbar; Pin's popover and the bar's Link editor go with their button.
+// The Button block's style menu sits 12px under its Primary button, 37px left of it.
+function placeStyleMenu() {
+  const btn = toolbar.querySelector('[data-tb="primary"]');
+  if (!btn) return;
+  const r = btn.getBoundingClientRect(), st = stage.getBoundingClientRect();
+  styleMenu.style.left = `${r.left - 37 - st.left}px`; styleMenu.style.top = `${r.bottom + 12 - st.top}px`;
+}
+// A canvas scroll or window resize moves the toolbar; Pin's popover, the bar's Link editor and the style menu go with their button.
 function placeBarPopovers() {
   if (toolbar.hidden) return;
   if (!pinPop.hidden) placePinPop();
   if (!linkPop.hidden && linkFromBar) placeLinkPop();
+  if (!styleMenu.hidden) placeStyleMenu();
 }
 function setPin(change, label) {
   const b = B(pinPop.dataset.sid, pinPop.dataset.bid);
