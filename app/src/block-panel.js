@@ -156,14 +156,16 @@ function embedContentHtml(c, open) {
 // way in, and Add Item. An item's view has Back, Title, Description, Duplicate and Delete. Each
 // row's grip moves its item, one undo step (editor.js .bp-acc-grip; parity/findings/CAP-ACCORDION2.json).
 const backRow = (act, title) => `<div class="bp-sub"><button type="button" class="bp-back" data-acc="${act}">${pi('<path d="M15 6l-6 6 6 6"/>')}Back</button><span>${esc(title)}</span></div>`;
-function accordionContentHtml(c, open) {
+// A row's name; an item whose words are emptied is still named, by its place (as the image box is with no picture).
+export const rowName = (t, n) => (String(t ?? '').trim() ? esc(t) : `Item ${n + 1}`);
+export function accordionContentHtml(c, open) {
   if (open?.startsWith('acc-item:')) {
     const n = Number(open.slice(9)), it = c.items[n];
     return `${backRow('back', it.title)}<div class="bp-field"><span class="bp-cap">Title</span><input class="bp-text" type="text" aria-label="Title" data-content="accTitle" data-n="${n}" value="${esc(it.title)}"></div>`
       + `<div class="bp-field"><span class="bp-cap">Description</span><textarea class="bp-desc bp-desc-tall" aria-label="Description" data-content="accDescription" data-n="${n}">${esc(it.description ?? '')}</textarea></div>`
       + `<div class="bp-item-actions"><button type="button" data-acc="dup:${n}">Duplicate</button><button type="button" class="bp-link-remove" data-acc="del:${n}">Delete</button></div>`;
   }
-  return c.items.map((it, n) => `<div class="bp-acc-row"><span class="bp-acc-grip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="bp-acc-t" aria-hidden="true">T</span><button type="button" class="bp-acc-name" data-acc="open:${n}" aria-label="${esc(it.title)}">${esc(it.title)}</button><button type="button" class="bp-acc-trash" data-acc="del:${n}" aria-label="Delete ${esc(it.title)}">${pi('<path d="M5 7h14M10 7V4h4v3M7 7v13h10V7M10.5 11v5M13.5 11v5"/>')}</button><button type="button" class="bp-acc-go" data-acc="open:${n}" aria-hidden="true" tabindex="-1">${pi('<path d="M9 6l6 6-6 6"/>')}</button></div>`).join('')
+  return c.items.map((it, n) => `<div class="bp-acc-row"><span class="bp-acc-grip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="bp-acc-t" aria-hidden="true">T</span><button type="button" class="bp-acc-name" data-acc="open:${n}" aria-label="${rowName(it.title, n)}">${esc(it.title)}</button><button type="button" class="bp-acc-trash" data-acc="del:${n}" aria-label="Delete ${rowName(it.title, n)}">${pi('<path d="M5 7h14M10 7V4h4v3M7 7v13h10V7M10.5 11v5M13.5 11v5"/>')}</button><button type="button" class="bp-acc-go" data-acc="open:${n}" aria-hidden="true" tabindex="-1">${pi('<path d="M9 6l6 6-6 6"/>')}</button></div>`).join('')
     + '<button type="button" class="bp-acc-add" data-acc="add">Add Item</button>';
 }
 // Design tab of an accordion, in the oracle's order (parity/findings/ACCORDIONSTYLES.json). Icon

@@ -10,6 +10,8 @@ import { fontListTop } from '../app/src/font-list.js';
 import { phoneButtonHtml, PHONE_MENU_HTML } from '../app/src/phone-overrides.js';
 import { LAYOUTS } from '../app/src/section-layouts-data.js';
 import { TYPE_LAYOUTS, MIX_LAYOUTS, MIX_TILES } from '../app/src/section-layouts-types.js';
+import { accordionContentHtml } from '../app/src/block-panel.js';
+import { scrollingContentHtml } from '../app/src/scrolling-panel.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'edit layouts duplicate save up down remove';
@@ -67,6 +69,12 @@ try {
 if (layoutTheme('theme-dark') !== 'bright' || layoutTheme('dark') !== 'bright') errors.push(`View Layouts theme: theme-dark gives ${layoutTheme('theme-dark')}, dark gives ${layoutTheme('dark')}, want bright`);
 // In a short window the font list keeps 8 from the top, so its search box stays on screen.
 if (!(fontListTop(400, 500) >= 8)) errors.push(`font list in a 500 tall window: top ${fontListTop(400, 500)}, want at least 8`);
+// An Accordion or Scrolling item whose words are emptied keeps a name on its row button and its trash.
+const rowNames = (html) => [...html.matchAll(/class="bp-acc-(?:name|trash)"[^>]*aria-label="([^"]*)"/g)].map((m) => m[1]).join(' | ');
+const accNames = rowNames(accordionContentHtml({ items: [{ title: '' }, { title: 'Two' }] }, null));
+if (accNames !== 'Item 1 | Delete Item 1 | Two | Delete Two') errors.push(`Accordion rows with an empty item named: ${accNames}`);
+const scrNames = rowNames(scrollingContentHtml({ items: ['  ', 'Dream it'] }));
+if (scrNames !== 'Item 1 | Delete Item 1 | Dream it | Delete Dream it') errors.push(`Scrolling rows with an empty item named: ${scrNames}`);
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);

@@ -790,6 +790,9 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .product-add-icon { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: rgb(242, 242, 242); }
 .product-add-text { margin-top: 16px; font-size: 14px; line-height: 22px; }
 .product-title { width: fit-content; margin-bottom: 4.2px; font-size: 21.04px; line-height: 29.456px; }
+/* Block Alignment (CAP-ROWSPRODUCT.json): the details' text-align; the title (151 wide) moves 95.4 to the middle, 190.7 to the right. */
+.productDetails[style*="center"] .product-title { margin-left: auto; margin-right: auto; }
+.productDetails[style*="right"] .product-title { margin-left: auto; }
 .product-price { font-size: 17.68px; line-height: 24.752px; }
 .product-excerpt p { margin: 16px 0 0; font-size: 16px; line-height: 22.4px; }
 .product-cart { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 11px; }

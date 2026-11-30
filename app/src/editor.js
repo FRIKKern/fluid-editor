@@ -2287,16 +2287,19 @@ dialogEl.addEventListener('click', (e) => {
     dialogEl.querySelectorAll('.dl-confirm, .dl-veil').forEach((x) => x.remove());
     const row = upd.closest('.dl-row'), box = document.createElement('div'), veil = document.createElement('div');
     veil.className = 'dl-veil'; veil.style.height = `${dialogEl.scrollHeight}px`;
-    box.className = 'dl-confirm'; box.setAttribute('role', 'dialog');
+    box.className = 'dl-confirm'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-labelledby', 'dl-confirm-title'); box.setAttribute('aria-describedby', 'dl-confirm-text');
     box.style.top = `${row.offsetTop + row.offsetHeight / 2 - 69}px`; box.style.left = `${(dialogEl.clientWidth - 350) / 2}px`;
-    box.innerHTML = '<div class="dl-confirm-title">Are You Sure?</div><div class="dl-confirm-text">This will overwrite the current chart data.</div><button type="button" data-dl-confirm="cancel">Cancel</button><button type="button" data-dl-confirm="ok">Confirm</button>';
+    box.innerHTML = '<div class="dl-confirm-title" id="dl-confirm-title">Are You Sure?</div><div class="dl-confirm-text" id="dl-confirm-text">This will overwrite the current chart data.</div><button type="button" data-dl-confirm="cancel">Cancel</button><button type="button" data-dl-confirm="ok">Confirm</button>';
     dialogEl.append(veil, box); box.querySelector('[data-dl-confirm="ok"]').focus({ preventScroll: true });
     return;
   }
   const answer = e.target.closest('[data-dl-confirm]');
   if (answer) {
     answer.closest('.dl-confirm').remove(); dialogEl.querySelector('.dl-veil')?.remove();
-    if (answer.dataset.dlConfirm === 'ok') { const t = dialogEl.querySelector('[data-dl-area]'); setDialogValue(t.dataset.dlArea, parseCsv(t.value)); }
+    // The focus goes back, never to the page: Cancel to Update, Confirm to the Chart Data box (inferred, not read on the oracle).
+    if (answer.dataset.dlConfirm === 'ok') { const t = dialogEl.querySelector('[data-dl-area]'); setDialogValue(t.dataset.dlArea, parseCsv(t.value)); dialogEl.querySelector('[data-dl-area]')?.focus({ preventScroll: true }); }
+    else dialogEl.querySelector('[data-dl-action="csv"]')?.focus({ preventScroll: true });
   }
 });
 dialogEl.addEventListener('input', (e) => {
@@ -2307,7 +2310,15 @@ dialogEl.addEventListener('input', (e) => {
 });
 // Tab from a Chart cell goes to the next cell, its text selected, skipping the + (CAP-T12CHARTCELLS2.json, CAP-T12CHARTCELLS3.json).
 // The change redraws the grid, so the next cell is found again by its place after it.
+// The Are You Sure? box is modal: Tab and Shift+Tab go round Cancel and Confirm only, as the Exit question does.
 dialogEl.addEventListener('keydown', (e) => {
+  const ask = e.key === 'Tab' && dialogEl.querySelector('.dl-confirm');
+  if (ask) {
+    e.preventDefault();
+    const all = [...ask.querySelectorAll('[data-dl-confirm]')], at = all.indexOf(document.activeElement);
+    all[at < 0 ? (e.shiftKey ? all.length - 1 : 0) : (at + (e.shiftKey ? all.length - 1 : 1)) % all.length].focus({ preventScroll: true });
+    return;
+  }
   const cell = e.key === 'Tab' && sel && e.target.closest?.('[data-dl-cell]');
   if (!cell) return;
   const all = [...dialogEl.querySelectorAll('[data-dl-cell]:not(:disabled)')], next = all[all.indexOf(cell) + (e.shiftKey ? -1 : 1)];
@@ -4870,16 +4881,19 @@ blockPanel.addEventListener('pointerdown', (e) => {
     ghost.style.transform = `translateY(${dy}px)`;
     rows.forEach((r, n) => { r.style.transform = n === from ? `translateY(${(to - from) * h}px)` : n > from && n <= to ? `translateY(${-h}px)` : n < from && n >= to ? `translateY(${h}px)` : ''; });
   };
-  const up = () => {
+  const on = [[g, 'pointermove', move], [g, 'pointerup', up], [g, 'pointercancel', up], [window, 'keydown', up, true], [win, 'keydown', up, true]];
+  function up(ev) { // a pointercancel or Escape puts the rows back: no move, no undo step, the panel stays open
+    if (ev.type === 'keydown' && ev.key !== 'Escape') return;
     ghost.remove();
-    g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
-    if (to === from) { renderBlockPanel(); return; }
+    for (const [o, t, f, c] of on) o.removeEventListener(t, f, !!c);
+    if (ev.type === 'keydown') { ev.preventDefault(); ev.stopImmediatePropagation(); }
+    if (ev.type !== 'pointerup' || to === from) { renderBlockPanel(); return; }
     if (social) changeSocialList((l) => { const [it] = l.splice(from, 1); l.splice(to, 0, it); }, `Social link moved to ${to + 1}`);
     else if (ffRow || ffOpt) setForm((b) => { if (ffOpt) { moveOption(ffField(b), from, to); return; } const [it] = b.fields.splice(from, 1); b.fields.splice(to, 0, it); }, `Field moved to ${to + 1}`);
     else if (scr) setScrolling((b) => { b.items = [...scrollItems(b)]; const [it] = b.items.splice(from, 1); b.items.splice(to, 0, it); }, `Item moved to ${to + 1}`);
     else setAccordion((b) => { const [it] = b.items.splice(from, 1); b.items.splice(to, 0, it); }, `Item moved to ${to + 1}`);
-  };
-  g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+  }
+  for (const [o, t, f, c] of on) o.addEventListener(t, f, !!c);
 });
 // Icon, Title style and Description style (ACCORDIONSTYLES.json): the chosen row lies over the button.
 blockPanel.addEventListener('click', (e) => {
