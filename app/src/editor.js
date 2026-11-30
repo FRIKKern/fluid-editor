@@ -24,7 +24,7 @@ import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, togg
 import { mdWrap, mdLines as mdLinesEdit, mdHeading, mdState, mdEnter, mdBackspace, mdLinkIn, mdSetLink, mdAddDefinition, mdChangeLink, mdRemoveLink } from './markdown-edit.js';
 import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, blockPanelPosition, CODE_PANEL_WIDTH, codeModalHtml, mdModalHtml, mdLinkSummaryHtml, linkBoxHtml, shapePickerHtml, shapeColorHtml, mapStylesHtml, DESIGN_FIELDS, designText, designRange, PAD_PCT, linkPopoverHtml, linkPopoverPosition, pinPopoverHtml, pinRangeValue , blendValue } from './block-panel.js';
 import { dialogOf, dialogHtml, DIALOG_DEFAULTS, chartOf, chartCsv, parseCsv } from './dialogs.js';
-import { addBlockMenuHtml, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml } from './menus.js';
+import { addBlockMenuHtml, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml, keepLayersFocus } from './menus.js';
 import { textBarHtml, textBarPosition } from './text-bar.js';
 import { toggleStates, syncToggles } from './text-toggles.js';
 import { addSectionPanelHtml, blankSection } from './add-section.js';
@@ -7664,7 +7664,7 @@ function layerRows(s) {
 function renderLayersPanel() {
   const s = S(layersPanel.dataset.sid);
   if (!s) { layersPanel.hidden = true; return; }
-  layersPanel.innerHTML = layersPanelHtml(layerRows(s));
+  keepLayersFocus(layersPanel, () => { layersPanel.innerHTML = layersPanelHtml(layerRows(s)); });
 }
 layersPanel.addEventListener('click', (e) => {
   if (rowDragged) return;
