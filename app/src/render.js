@@ -964,7 +964,8 @@ export const MENU_SCRIPT = `(() => {
 export function bindVideoPlayer(document, live = () => true) {
   const vpOf = (e) => e.target.closest('.native-video-player');
   const vpClose = () => { for (const m of document.querySelectorAll('.vp-menu')) { m.hidden = true; m.querySelector('.vp-home').hidden = false; m.querySelector('.vp-speeds').hidden = true; m.closest('.native-video-player').querySelector('[data-vp="settings"]').setAttribute('aria-expanded', 'false'); } };
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') vpClose(); });
+  // Escape closes the menus; if the focus was inside one, it goes back to that player's Settings button.
+  document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; const held = document.activeElement?.closest?.('.vp-menu'); vpClose(); held?.closest('.native-video-player')?.querySelector('[data-vp="settings"]')?.focus(); });
   // Each button's name says what a press will do (VIDEOPLAYER.json).
   const name = (p, k, label) => p?.querySelector(`[data-vp="${k}"]`)?.setAttribute('aria-label', label);
   for (const t of ['play', 'pause', 'ended']) document.addEventListener(t, (e) => { const p = e.target.closest?.('.native-video-player'); p?.classList.toggle('is-playing', t === 'play'); name(p, 'play', t === 'play' ? 'Pause' : 'Play'); }, true);
