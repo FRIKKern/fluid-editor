@@ -19,8 +19,9 @@ import { EDITOR, HOST } from './lib/oracle-site.mjs';
 if (!process.env.ORACLE_DEMO_WRITES) { console.error('inventory refused, nothing ran: it clicks in edit mode on the demo page. Set ORACLE_DEMO_WRITES=1 only if the lead has asked for this run (0006).'); process.exit(2); }
 const args = process.argv.slice(2);
 const arg = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d);
-const O = process.env.ORACLE_SURFACE || 'surface:40';
-const U = process.env.FLUID_SURFACE || 'surface:59';
+const O = process.env.ORACLE_SURFACE;
+const U = process.env.FLUID_SURFACE;
+if (!O || !U) { console.error('inventory refused, nothing ran: set ORACLE_SURFACE and FLUID_SURFACE (eval "$(node scripts/surfaces.mjs)").'); process.exit(2); }
 const shots = arg('shots', null);
 const only = (arg('only', '') || '').split(',').filter(Boolean);
 requireSameEngine(U, 'the inventory', O);
@@ -240,8 +241,11 @@ const file = new URL('../parity/inventory.json', import.meta.url);
 const prev = (() => { try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return { states: [] }; } })();
 function save() {
   const keep = only.length ? prev.states.filter((x) => !report.states.some((y) => y.name === x.name)) : [];
-  const states = [...keep, ...report.states].sort((a, b) => STATES.findIndex((x) => x[0] === a.name) - STATES.findIndex((x) => x[0] === b.name));
-  writeFileSync(file, JSON.stringify({ ...report, states }, null, 2) + '\n');
+  // Each state keeps its own capture date (a kept state without one takes the old file's date),
+  // and the file claims the oldest of them, so weeks-old states never read as captured today.
+  const states = [...keep.map((x) => ({ ...x, capturedAt: x.capturedAt || prev.capturedAt || report.capturedAt })), ...report.states].sort((a, b) => STATES.findIndex((x) => x[0] === a.name) - STATES.findIndex((x) => x[0] === b.name));
+  const capturedAt = states.reduce((m, x) => (x.capturedAt < m ? x.capturedAt : m), report.capturedAt);
+  writeFileSync(file, JSON.stringify({ ...report, capturedAt, states }, null, 2) + '\n');
 }
 viewport(O, 1600, 1000);
 // The tab can go hidden again while the page opens; clicks on a hidden tab do nothing.
@@ -286,7 +290,7 @@ for (const [name, what, oDrive, uDrive] of STATES) {
   const uPanel = new Set(uList.filter((x) => x.where === 'panel').map(key));
   const missing = oList.filter((x) => !uCanvas.has(key(x))).map((x) => coverage(uPanel.has(key(x)) ? { ...x, status: 'side panel only' } : x));
   const present = oList.length - missing.length;
-  report.states.push({ name, what, oracle: oList.length, present, missing, error });
+  report.states.push({ name, what, capturedAt: report.capturedAt, oracle: oList.length, present, missing, error });
   save();
   console.log(`${name.padEnd(20)} oracle ${String(oList.length).padStart(3)} · ours has ${String(present).padStart(3)} · untracked ${missing.filter((m) => m.status === 'UNTRACKED').length}${error ? ` · ${error}` : ''}`);
 }

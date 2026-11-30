@@ -17,7 +17,9 @@
 //            | { "kind": "button", "target": "<blockId>", "button": "Move Forward" },
 //   "mid": { … },                       optional: what the editor showed while a drag was held
 //   "after": { "rows": 24, "blocks": { … same shape as before … } },
-//   "undo": { "restored": true }         the oracle state matched "before" after undo
+//   "undo": { "restored": true,          the oracle state matched "before" after undo
+//             "steps": 1,                 undo presses on the oracle; replay.mjs undoes once, so always 1
+//             "afterUndo": { … same shape as before … } }   the state after one undo; Gate C's undo pass checks it
 // }
 export const KINDS = ['key', 'drag', 'resize', 'button'];
 
@@ -57,6 +59,9 @@ export function validate(t, file = t.id) {
   if (!t.before?.blocks?.[t.gesture?.target]) errors.push('gesture.target must be a block in before');
   checkGesture(t.gesture || {}, errors);
   if (t.undo?.restored !== true) errors.push('undo.restored must be true: the oracle was left changed');
+  // Without afterUndo, replay.mjs records no undo pass and Gate C's undo check (QUALITY Y1) is silently skipped.
+  if (t.undo?.steps !== 1) errors.push('undo.steps must be 1: replay undoes once');
+  checkState(t.undo?.afterUndo, 'undo.afterUndo', errors);
   return errors;
 }
 

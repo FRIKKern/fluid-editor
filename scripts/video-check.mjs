@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+import { KEY } from '../app/src/model-key.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/VIDEOPLAYER.json', import.meta.url)));
@@ -154,7 +155,7 @@ add('The buttons take no click in the editor', q(`return JSON.stringify(getCompu
 // On the published page the buttons work. An iframe, so the file stays alive with this tab.
 await openPanel();
 await setSelect('controls', 'full');
-const live = q(`localStorage.setItem('fluid-editor:model:v2', JSON.stringify(fe.model)); const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; }); for (let i = 0; i < 40 && !fr.contentDocument.querySelector('.native-video-player video'); i++) await sleep(100); const d = fr.contentDocument, v = d.querySelector('.native-video-player video'); if (!v) { fr.remove(); return JSON.stringify(null); } for (let i = 0; i < 20 && v.readyState < 2; i++) await sleep(100); const out = { hover: getComputedStyle(d.querySelector('.vp-play')).pointerEvents !== 'none', placeholder: !!d.querySelector('.sqs-block-video-placeholder--empty') }; const was = v.paused; d.querySelector('[data-vp="play"]').click(); await sleep(150); out.play = v.paused !== was; const m = v.muted; d.querySelector('[data-vp="mute"]').click(); out.mute = v.muted !== m; const vol = d.querySelector('[data-vp="volume"]'); vol.value = 0.25; vol.dispatchEvent(new Event('input', { bubbles: true })); out.volume = v.volume === 0.25; fr.remove(); return JSON.stringify(out);`);
+const live = q(`localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; }); for (let i = 0; i < 40 && !fr.contentDocument.querySelector('.native-video-player video'); i++) await sleep(100); const d = fr.contentDocument, v = d.querySelector('.native-video-player video'); if (!v) { fr.remove(); return JSON.stringify(null); } for (let i = 0; i < 20 && v.readyState < 2; i++) await sleep(100); const out = { hover: getComputedStyle(d.querySelector('.vp-play')).pointerEvents !== 'none', placeholder: !!d.querySelector('.sqs-block-video-placeholder--empty') }; const was = v.paused; d.querySelector('[data-vp="play"]').click(); await sleep(150); out.play = v.paused !== was; const m = v.muted; d.querySelector('[data-vp="mute"]').click(); out.mute = v.muted !== m; const vol = d.querySelector('[data-vp="volume"]'); vol.value = 0.25; vol.dispatchEvent(new Event('input', { bubbles: true })); out.volume = v.volume === 0.25; fr.remove(); return JSON.stringify(out);`);
 add('Published: the player shows, no placeholder', live && live.hover && !live.placeholder, JSON.stringify(live));
 add('Published: Play pauses and plays', live?.play, JSON.stringify(live));
 add('Published: Mute and Volume work', live?.mute && live?.volume, JSON.stringify(live));
@@ -186,8 +187,9 @@ add('A pick sets the speed and goes home (inferred)', picked.r === 1.5 && picked
 const esc = inPlayer(`d.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(120); return JSON.stringify({ open: !m.hidden, exp: set.getAttribute('aria-expanded'), preview: document.body.classList.contains('is-preview') });`);
 add('Escape closes the menu', !esc.open && esc.exp === 'false', JSON.stringify(esc));
 mouse(S, 'move', 2, 2); await pause(200);
-const run = inPlayer(`v.muted = true; await v.play(); await sleep(250); const c = getComputedStyle(p.querySelector('.vp-bar')).opacity, big = getComputedStyle(p.querySelector('.vp-play')).display, cls = p.classList.contains('is-playing'); v.pause(); await sleep(150); const c2 = getComputedStyle(p.querySelector('.vp-bar')).opacity, big2 = getComputedStyle(p.querySelector('.vp-play')).display; v.muted = false; return JSON.stringify({ c, big, cls, c2, big2 });`);
-add('Playing hides them, paused shows them', run.cls && run.c === '0' && run.big === 'none' && run.c2 === '1' && run.big2 !== 'none', JSON.stringify(run));
+const run = inPlayer(`v.muted = true; await v.play(); await sleep(250); const c = getComputedStyle(p.querySelector('.vp-bar')).opacity, big = getComputedStyle(p.querySelector('.vp-play')).opacity, cls = p.classList.contains('is-playing'); const seek = p.querySelector('.vp-seek'); seek.focus(); await sleep(50); const kept = getComputedStyle(p.querySelector('.vp-bar')).opacity, tab = getComputedStyle(p.querySelector('.vp-play')).display !== 'none'; seek.blur(); v.pause(); await sleep(150); const c2 = getComputedStyle(p.querySelector('.vp-bar')).opacity, big2 = getComputedStyle(p.querySelector('.vp-play')).opacity; v.muted = false; return JSON.stringify({ c, big, cls, c2, big2, kept, tab });`);
+add('Playing hides them, paused shows them', run.cls && run.c === '0' && run.big === '0' && run.c2 === '1' && run.big2 === '1', JSON.stringify(run));
+add('Playing keeps Pause in the tab order, the bar while focused', run.tab && run.kept === '1', JSON.stringify(run));
 q(`document.getElementById('preview').click(); await sleep(350); return 'true';`);
 add('Back in edit mode a press selects: no menu, no play', inPlayer(`p.querySelector('[data-vp="settings"]').click(); await sleep(120); return JSON.stringify(m.hidden && v.paused);`));
 await openPanel();

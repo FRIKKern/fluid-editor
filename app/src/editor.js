@@ -19,11 +19,12 @@ import { linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-ki
 import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps } from './phone-order.js';
 import { codeLines, gutterWidth } from './code-look.js';
 import { tabArrows } from './tab-keys.js';
+import { blockKeyAction } from './block-keys.js';
 import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
 import { mdWrap, mdLines as mdLinesEdit, mdHeading, mdState, mdEnter, mdBackspace, mdLinkIn, mdSetLink, mdAddDefinition, mdChangeLink, mdRemoveLink } from './markdown-edit.js';
 import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, blockPanelPosition, CODE_PANEL_WIDTH, codeModalHtml, mdModalHtml, mdLinkSummaryHtml, linkBoxHtml, shapePickerHtml, shapeColorHtml, mapStylesHtml, DESIGN_FIELDS, designText, designRange, PAD_PCT, linkPopoverHtml, linkPopoverPosition, pinPopoverHtml, pinRangeValue , blendValue } from './block-panel.js';
 import { dialogOf, dialogHtml, DIALOG_DEFAULTS, chartOf, chartCsv, parseCsv } from './dialogs.js';
-import { addBlockMenuHtml, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml } from './menus.js';
+import { addBlockMenuHtml, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml, keepLayersFocus } from './menus.js';
 import { textBarHtml, textBarPosition } from './text-bar.js';
 import { toggleStates, syncToggles } from './text-toggles.js';
 import { addSectionPanelHtml, blankSection } from './add-section.js';
@@ -45,8 +46,10 @@ import { standinPanelOf, PLAN_PARTS, planHeight } from './standin-panels.js';
 import { tileOf } from './standin-tiles.js';
 import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveIn } from './scrolling-panel.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
+import { bindLightbox } from './lightbox.js';
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { holdPanelPaging } from './panel-keys.js';
+import { blockMenuKeys } from './menu-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, phoneMenuPlace } from './phone-overrides.js';
 import { newField, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, formView, setFormView, bindPhonePrefix } from './form-fields.js';
 
@@ -481,11 +484,17 @@ function drawGapHandles(b, el) {
 }
 function startGapDrag(e, row) {
   const { sid, bid } = sel, b = B(sid, bid), before = JSON.stringify(model);
-  const g0 = b.gap ?? 20, p0 = row ? e.clientX : e.clientY;
+  const g = b.gap, g0 = g ?? 20, p0 = row ? e.clientX : e.clientY;
   const move = (ev) => { b.gap = Math.max(0, g0 + Math.round(((row ? ev.clientX : ev.clientY) - p0) / 2)); renderSectionDom(sid); };
-  const up = () => { for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) win.removeEventListener(t, f); commit(before, `Gap set on ${bid}`); };
+  const on = [[win, 'pointermove', move], [win, 'pointerup', up], [win, 'pointercancel', up], [win, 'keydown', up], [window, 'keydown', up]];
+  function up(ev) { // Escape puts the gap back with no undo step, and the stack stays selected (J07)
+    if (ev.type === 'keydown' && ev.key !== 'Escape') return;
+    for (const [o, t, f] of on) o.removeEventListener(t, f, true);
+    if (ev.type !== 'keydown') return commit(before, `Gap set on ${bid}`);
+    ev.preventDefault(); ev.stopImmediatePropagation(); if (g === undefined) delete b.gap; else b.gap = g; renderSectionDom(sid);
+  }
   try { doc.documentElement.setPointerCapture(e.pointerId); } catch {} // the handle is redrawn each move; a let-go off the canvas still ends it
-  win.addEventListener('pointermove', move); win.addEventListener('pointerup', up); win.addEventListener('pointercancel', up);
+  for (const [o, t, f] of on) o.addEventListener(t, f, true);
 }
 
 function drawSelection() {
@@ -1850,6 +1859,13 @@ function onKey(e) {
   if (inField && (e.key === 'Backspace' || e.key === 'Delete' || ARROWS[e.key] || (!mod && e.key.length === 1))) return;
   if (inField && mod && !e.altKey && (e.code === 'KeyD' || (e.shiftKey && e.code === 'KeyH'))) { if (sel && !gesture) e.preventDefault(); return; }
   if (ARROWS[e.key] && linkPop.contains(e.target)) return;
+  const blockKey = !gesture && blockKeyAction(e, sel, (bid) => B(e.target.closest('section').dataset.sectionId, bid)?.type);
+  if (blockKey) {
+    e.preventDefault();
+    const sid = e.target.closest('section').dataset.sectionId, bid = e.target.dataset.blockId;
+    if (blockKey === 'open') startTextEdit(sid, bid); else select({ sid, bid });
+    return;
+  }
   // Cmd+Shift+H hides the selection on desktop (the oracle's right-click menu shows the shortcut).
   if (sel && !gesture && mod && e.shiftKey && !e.altKey && e.code === 'KeyH') {
     e.preventDefault();
@@ -2906,29 +2922,10 @@ blockPanel.addEventListener('keydown', (e) => {
   const ring = e.target.closest('.bp-focal'), step = { ArrowLeft: [-0.1, 0], ArrowRight: [0.1, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.key];
   if (!ring || !step || !sel) return;
   e.preventDefault(); e.stopPropagation();
-  const before = JSON.stringify(model), cur = B(sel.sid, sel.bid).focal || [0.5, 0.5], xy = [focalAt(cur[0] + step[0]), focalAt(cur[1] + step[1])];
+  const before = JSON.stringify(model), cur = B(sel.sid, sel.bid).focal || [0.5, 0.5], xy = [0, 1].map((i) => Math.round(focalAt(cur[i] + step[i]) * 1000) / 1000);
   showFocal(ring, xy);
   writeFocal(before, xy);
 });
-// The Lightbox in preview (IMAGEDESIGN.json): a press on the picture opens it over a black 0.95
-// page; the close button or a press beside the picture ends it.
-function bindLightbox(d) {
-  d.addEventListener('click', (e) => {
-    if (!d.body.classList.contains('is-preview')) return;
-    const box = d.querySelector('.cdk-image-lightbox');
-    if (box) { if (!e.target.closest('.cdk-image-lightbox-padder img')) box.remove(); return; }
-    const img = e.target.closest('.image-lightbox .fluid-image-container')?.querySelector('img');
-    if (!img) return;
-    const big = d.createElement('div');
-    big.className = 'cdk-image-lightbox';
-    big.innerHTML = '<div class="sqs-lightbox-overlay"></div><div class="cdk-image-lightbox-padder"><img alt=""></div><button type="button" class="sqs-lightbox-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
-    const pic = big.querySelector('img');
-    pic.src = img.src; pic.alt = img.alt;
-    pic.style.setProperty('--lightbox-aspect', img.naturalWidth / img.naturalHeight || 1);
-    d.body.append(big);
-  });
-}
-
 // Shape Corner radius and Stretch (parity/findings/SHAPEDESIGN.json), one undo step each.
 // Corner is per layout (CAP-L6CORNER.json): four equal corners read as Uniform when the view comes back.
 let cornerFour = null; // the block and view that just pressed Individual
@@ -3617,7 +3614,7 @@ function renderShapePop() {
     shapePop.innerHTML = list.map(([k, l]) => `<button type="button" role="option" class="${k === cur ? 'is-cur' : ''}" data-acc-opt="${k}" aria-selected="${k === cur}">${key === 'icon' ? `<i>${icon(glyph[k])}</i>` : ''}<span>${l}</span>${k === cur ? icon('<path d="M5 12l5 5 9-10"/>') : ''}</button>`).join('');
     shapePop.style.cssText = `left:${shapeUi.rect.left}px;top:${Math.max(60, shapeUi.rect.top - at * 45)}px`;
   } else if (kind === 'more') {
-    shapePop.innerHTML = '<button type="button" role="option" data-more="copy">Copy transforms</button><button type="button" role="option" data-more="paste">Paste transforms</button>';
+    shapePop.innerHTML = `<button type="button" role="option" data-more="copy">Copy transforms</button><button type="button" role="option" data-more="paste"${transformClip ? '' : ' disabled'}>Paste transforms</button>`;
     const r = blockPanel.querySelector('.bp-more').getBoundingClientRect();
     shapePop.style.cssText = `left:${r.left - 54}px;top:${r.top - 6}px`;
   } else if (kind === 'mapstyle') {
@@ -4152,6 +4149,7 @@ function closeCodeModal() {
     commit(before, 'Code changed');
   }
   renderBlockPanel();
+  blockPanel.querySelector('[data-code-expand]')?.focus(); // back to Expand, where the keyboard was
 }
 for (const t of ['pointerdown', 'mousedown']) codeModal.addEventListener(t, (e) => e.stopPropagation());
 codeModal.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('[data-code-modal="close"]')) closeCodeModal(); });
@@ -6455,16 +6453,17 @@ sectionPanel.addEventListener('change', async (e) => {
   const input = e.target.closest('input[data-art-image]');
   if (!input?.files[0] || !S(secSid())?.bgArt) return;
   const s = S(secSid()), before = JSON.stringify(model);
-  const src = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(input.files[0]); });
-  if (!src) return;
-  s.bgArt = { ...s.bgArt, set: { ...s.bgArt.set, custom: src } };
+  if (input.files[0].size > 20 * 1024 * 1024) { note('That picture is over 20 MB'); updateUi(); return; }
+  const pic = await readPicture(input.files[0]).catch(() => null);
+  if (!pic) { note('That file is not a picture'); updateUi(); return; }
+  s.bgArt = { ...s.bgArt, set: { ...s.bgArt.set, custom: pic.src } };
   commit(before, 'Art image set');
   renderPanel(); if (editSid) renderSectionPanel();
 });
 // A slider's number follows the drag; the section changes on release, but for the custom height.
 sectionPanel.addEventListener('input', (e) => {
   if (e.target.matches('.sp-custom-height input')) followHeight(e.target);
-  if (e.target.matches('.sp-slide input[type="range"]')) e.target.nextElementSibling.value = e.target.value + (e.target.dataset.unit || '');
+  if (e.target.matches('.sp-slide input[type="range"], input[type="range"]:has(+ .sp-val)')) e.target.nextElementSibling.value = e.target.value + (e.target.dataset.unit || '');
   if (e.target.matches('.ar-range input[type="range"], .ar-inline input[type="range"]')) e.target.style.setProperty('--p', `${((e.target.value - e.target.min) / (e.target.max - e.target.min)) * 100}%`);
   if (e.target.matches('.ar-range input[type="range"]')) e.target.parentElement.querySelector('input[type="text"]').value = String(+(+e.target.value).toFixed(2));
   if (e.target.matches('.ar-inline input[type="range"]')) e.target.nextElementSibling.value = String(+(+e.target.value).toFixed(2));
@@ -6510,6 +6509,7 @@ for (const host of [panel, sectionPanel]) {
       return;
     }
     if (fb && fb.files[0] && secSid()) {
+      if (fb.files[0].size > 20 * 1024 * 1024) { note('That picture is over 20 MB'); updateUi(); return; }
       const pic = await readPicture(fb.files[0]).catch(() => null);
       if (!pic) { note('That file is not a picture'); updateUi(); return; }
       const before = JSON.stringify(model), s = S(secSid());
@@ -7668,7 +7668,7 @@ function layerRows(s) {
 function renderLayersPanel() {
   const s = S(layersPanel.dataset.sid);
   if (!s) { layersPanel.hidden = true; return; }
-  layersPanel.innerHTML = layersPanelHtml(layerRows(s));
+  keepLayersFocus(layersPanel, () => { layersPanel.innerHTML = layersPanelHtml(layerRows(s)); });
 }
 layersPanel.addEventListener('click', (e) => {
   if (rowDragged) return;
@@ -7796,6 +7796,9 @@ function onContextMenu(e) {
   contextMenu.hidden = false;
   contextMenu.style.left = `${Math.max(0, Math.min(fr.left - st.left + e.clientX, st.width - contextMenu.offsetWidth))}px`;
   contextMenu.style.top = `${Math.max(0, Math.min(fr.top - st.top + e.clientY, st.height - contextMenu.offsetHeight))}px`;
+
+  const bid = blk.dataset.blockId;
+  menuKeys.opened(() => blockEl(bid)); // From the keyboard the focus goes into the menu (menu-keys.js)
 }
 contextMenu.addEventListener('mousedown', (e) => e.preventDefault());
 contextMenu.addEventListener('click', (e) => {
@@ -7910,6 +7913,8 @@ arrangeMenu.addEventListener('click', (e) => {
   renderSectionDom(sel.sid);
   commit(before, `${it.getAttribute('aria-label')} from the block menu`);
 });
+// The block menu's keys: the rule is in menu-keys.js.
+const menuKeys = blockMenuKeys({ menu: contextMenu, sub: arrangeMenu, openSub: (it) => !it.disabled && !!sel && openSubmenu(it) });
 
 function onHover(e) {
   if (document.body.classList.contains('is-preview')) return;
@@ -8013,7 +8018,7 @@ frameBarKeys();
 function onBarKey(e) {
   if (!(e.metaKey || e.ctrlKey)) return;
   if (e.code === 'KeyS' && !e.shiftKey && !e.altKey) { e.preventDefault(); if (!$('save').disabled) $('save').click(); }
-  if (e.code === 'KeyP' && e.shiftKey && !e.altKey) { e.preventDefault(); $('preview').click(); }
+  if (e.code === 'KeyP' && e.shiftKey && !e.altKey) { e.preventDefault(); if (siteStyles.hidden) $('preview').click(); } // Site Styles hides Preview
 }
 function frameBarKeys() {
   frame.addEventListener('load', () => frame.contentDocument.addEventListener('keydown', onBarKey));
@@ -8132,6 +8137,7 @@ function boot() {
   frame.contentDocument.documentElement.addEventListener('pointerleave', () => setHover(null));
   frame.contentDocument.addEventListener('pointerdown', () => { closeFloating(); closeSectionPanel(); }, true);
   frame.contentDocument.addEventListener('contextmenu', onContextMenu);
+  menuKeys.watch(frame.contentDocument);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const back = takeSectionEscape(), was = editSid; closeFloating(); closeSectionPanel(); if (was && !editSid) back?.(chrome)?.focus({ preventScroll: true }); if (designOpen) { designOpen = null; updateUi(); } } });
   frame.contentDocument.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !vAlignOpen && pinPop.hidden) { closeFloating(); closeSectionPanel(); } }); // An open toolbar menu is onKey's, and the block stays selected
   doc = frame.contentDocument;
@@ -8139,7 +8145,7 @@ function boot() {
   doc.addEventListener('pointerdown', dialogPress, true);
   win.addEventListener('keydown', holdDialogEscape, true);
   doc.addEventListener('pointerdown', closeLinkOutside, true);
-  bindLightbox(doc);
+  bindLightbox(doc, () => doc.body.classList.contains('is-preview'));
   bindPhonePrefix(doc);
   bindVideoPlayer(doc, () => doc.body.classList.contains('is-preview'));
   new win.Function(IMAGE_EFFECT_SCRIPT)();

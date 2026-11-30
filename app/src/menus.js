@@ -126,3 +126,13 @@ export function contextMenuHtml({ canPaste, phone = false, tile = '', alone = fa
 export function buttonStyleMenuHtml(cur) {
   return ['Primary', 'Secondary', 'Tertiary'].map((n) => `<button type="button" role="option" class="bs-opt" aria-selected="${cur === n.toLowerCase()}" data-bstyle="${n.toLowerCase()}" aria-label="Aa${n}"><span class="bs-aa">Aa</span><span>${n}</span></button>`).join('');
 }
+// Redrawing the Layers panel replaces its rows; a row or eye that had the focus gets it back, so a keyboard user
+// who pressed Enter, Space or an eye stays where they were (J14). The eye may have turned (Hide to Display).
+export function keepLayersFocus(panel, redraw) {
+  const had = panel.contains(document.activeElement) ? document.activeElement : null;
+  const row = had?.closest('li[data-layer]'), eye = had?.closest('[data-hide], [data-unhide]');
+  redraw();
+  if (!row) return;
+  const li = [...panel.querySelectorAll('li[data-layer]')].find((r) => r.dataset.layer === row.dataset.layer);
+  (eye ? li?.querySelector('[data-hide], [data-unhide]') : li)?.focus();
+}

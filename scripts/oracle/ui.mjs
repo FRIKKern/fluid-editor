@@ -4,7 +4,8 @@
 import { browser, evalJs, pause } from '../lib/cmux.mjs';
 import { pressOnTop } from './press.mjs';
 
-export const SURFACE = process.env.ORACLE_SURFACE || 'surface:40';
+// No default surface: a script that drives the oracle refuses to start when ORACLE_SURFACE is unset.
+export const SURFACE = process.env.ORACLE_SURFACE;
 const cmux = (...a) => browser(SURFACE, ...a);
 const FRAME = `const f = document.getElementById('sqs-site-frame'); const d = f.contentDocument; const W = f.contentWindow;`;
 
