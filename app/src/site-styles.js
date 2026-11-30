@@ -240,7 +240,7 @@ function viewHtml(view, { styles, font, colors, bg, ink, btnStyle, rows, opts })
     <div class="ss-forms-more">${disRow('Effects', '', 'FormEffects')}${disRow('Selection Options', '', 'FormOptions')}${disRow('Fonts', '', 'FormFonts')}${disRow('Colors', '', 'FormColors')}${disRow('Form Spacing', '', 'FormSpacing')}</div>
     ${reset('Reset Form Pack', 'data-ss-reset="form"', 'ss-reset-forms')}`;
   }
-  return `<div class="ss-miscs">${['Animations', 'Spacing', 'Image Blocks'].map((n) => `<button type="button" class="ss-mrow"data-ss-view="${n.replace(' ', '')}">${n}${svg(CHEV)}</button>`).join('')}</div>`;
+  return `<div class="ss-miscs">${['Animations', 'Spacing', 'Image Blocks'].map((n) => `<button type="button" class="ss-mrow" data-ss-view="${n.replace(' ', '')}">${n}${svg(CHEV)}</button>`).join('')}</div>`;
 }
 
 // Read on each: it opens the view named on its card, with Save off (CAP-U12FADED.json).
