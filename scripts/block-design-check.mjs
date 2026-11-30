@@ -850,6 +850,34 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   browser(S, 'press', 'Escape'); await pause(400);
   evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
+// Where a new Shape's panel sits against its block (CAP-T12PANELTOP.json, J1 J2 J4 J5; task-5fc2c9727ea5b11c). The Blend fit
+// set-up above: a new Shape on a new section, a real press on Edit. The oracle was read with its block where this set-up puts
+// ours (J4, J5: the panel's top 163, its Blend Mode toggle's 590); then the frame scrolled so the block's top is 150, 380 and 650
+// under the frame's: the panel's top is the block's, rounded, plus 2, and low in the window its foot stops 18 above the window's.
+{
+  const PT = Object.values(JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12PANELTOP.json', import.meta.url))).runs).flatMap((run) => run.points);
+  const place = () => evalJs(S, `(() => { const p = document.getElementById('block-panel'), f = document.getElementById('site-frame'), fr = f.getBoundingClientRect(); const b = fe.model.sections[1].blocks.at(-1); const el = f.contentDocument.querySelector('[data-block-id="' + b.id + '"]'); const q = el?.getBoundingClientRect(), t = p.querySelector('[data-blend-toggle]')?.getBoundingClientRect(); return JSON.stringify(p.hidden || !q || !t ? null : { block: fr.top + q.top, top: p.getBoundingClientRect().top, h: p.offsetHeight, toggle: t.top, inner: innerHeight }); })()`);
+  const edit = async () => { const c = evalJs(S, `(() => { const r = document.querySelector('#block-toolbar [data-tb="edit"]').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`); mouse(S, 'move', c[0], c[1]); await pause(250); mouse(S, 'down', c[0], c[1], { buttons: 1 }); await pause(40); mouse(S, 'up', c[0], c[1]); await pause(1000); };
+  evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Shape', true); await sleep(400); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); document.getElementById('site-frame').contentDocument.querySelectorAll('.page-section')[1].scrollIntoView(); await sleep(300); fe.select(s.id, b.id); await sleep(300); return 'true'; })()`);
+  await edit();
+  const at = place(), spot = PT.filter(([k, n]) => k === 'Shape' && n.endsWith('opened at 106'));
+  add('Panel place Shape: at the set-up, the oracle\'s top and toggle', !!at && spot.length >= 2 && spot.every(([, , blk, dlg, tog]) => Math.abs(blk[1] - at.block) <= 1 && Math.abs(dlg[1] - at.top) <= 0.5 && Math.abs(tog - at.toggle) <= 0.5), JSON.stringify([at, spot.map((x) => [x[2][1], x[3][1], x[4]])]));
+  const got = [];
+  for (const want of [150, 380, 650]) {
+    browser(S, 'press', 'Escape'); await pause(300);
+    evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.select(null); await sleep(200); const f = document.getElementById('site-frame'); const b = fe.model.sections[1].blocks.at(-1); const el = f.contentDocument.querySelector('[data-block-id="' + b.id + '"]'); f.contentWindow.scrollBy(0, el.getBoundingClientRect().top - ${want}); await sleep(400); fe.select(fe.model.sections[1].id, b.id); await sleep(300); return 'true'; })()`);
+    await edit(); got.push([want, place()]);
+  }
+  // The oracle's rule at each point it read, held for ours at 150 and 380; at 650 the foot.
+  const rule = (blk, h, inner) => Math.min(Math.round(blk) + 2, inner - 18 - h);
+  const oracleOk = PT.length >= 10 && PT.every(([, , blk, dlg, , inner]) => dlg[1] === rule(blk[1], dlg[3], inner[1]));
+  const mid = got.filter(([w]) => w !== 650).map(([w, q]) => [w, q && q.top - Math.round(q.block), q && q.toggle - q.top]);
+  add('Panel place Shape: its top the block\'s, rounded, plus 2', oracleOk && mid.every(([, d, t]) => d === 2 && Math.abs(t - 427) <= 0.5) && PT.filter(([k, n]) => k === 'Shape' && /at (150|380)$/.test(n)).length >= 3, JSON.stringify(mid));
+  const low = got.find(([w]) => w === 650)[1], lows = PT.filter(([k, n]) => k === 'Shape' && n.endsWith('at 650'));
+  add('Panel place Shape: low in the window, its foot 18 above the window\'s', oracleOk && !!low && low.block + 2 > low.inner - 18 - low.h && low.inner - low.top - low.h === 18 && lows.length >= 2 && lows.every(([, , , dlg, , inner]) => inner[1] - dlg[1] - dlg[3] === 18), JSON.stringify([low, lows.map((x) => x[3])]));
+  browser(S, 'press', 'Escape'); await pause(400);
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); document.getElementById('site-frame').contentWindow.scrollTo(0, 0); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nBlock design: ${pass}/${total}`);
 process.exit(pass === total ? 0 : 1);
