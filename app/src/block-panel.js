@@ -364,7 +364,8 @@ function stackCornerRow(d, always = false) {
 // A value with a range under it (BLOCKDESIGN.json): Blur Amount and custom Padding.
 const rangeRow = (label, key, v, unit, max) => `<div class="bp-range"><div class="bp-range-head"><span class="sp-label">${label}</span><input type="text" aria-label="${label}" data-design="${key}" value="${v}${unit}"></div><input type="range" aria-label="${label}" data-design="${key}" min="0" max="${max}" step="1" value="${v}"></div>`;
 const colorRow = (label, act, color) => `<div class="sp-row"><span class="sp-label">${label}</span><span class="sp-ctl"><button type="button" class="bp-swatch sh-swatch-btn" data-shape-act="${act}" aria-label="${label}"><i style="background:${esc(color)}"></i></button></span></div>`;
-// rove: one Tab stop, only the picked choice takes the focus from Tab (Thickness: stroke-keys.js, CAP-T12THICKKEYS.json).
+// rove: one Tab stop, only the picked choice takes the focus from Tab (Thickness and Padding: stroke-keys.js, CAP-T12THICKKEYS.json,
+// CAP-T12PADKEYS.json).
 const sml = (d, key, def, labels, rove = false) => ['S', 'M', 'L'].map((k, n) => `<button type="button" role="radio" class="sp-seg sp-txt${(d[key] || def) === k ? ' is-on' : ''}" aria-checked="${(d[key] || def) === k}"${rove ? ` tabindex="${(d[key] || def) === k ? 0 : -1}"` : ''} data-dset="${key}" data-v="${k}" aria-label="${labels ? labels[n] : k}">${k}</button>`).join('');
 const dots = (d, key, label, rove = false) => `<button type="button" role="radio" class="sp-seg sp-txt${d[key] === 'custom' ? ' is-on' : ''}" aria-checked="${d[key] === 'custom'}"${rove ? ` tabindex="${d[key] === 'custom' ? 0 : -1}"` : ''} data-dset="${key}" data-v="custom" aria-label="${label}">···</button>`;
 const thickness = (d, def) => `<div class="sp-row"><span class="sp-label">Thickness</span><span class="sp-ctl" data-rove="thickness">${sml(d, 'strokeSize', def, null, true)}${dots(d, 'strokeSize', 'Custom thickness', true)}</span></div>`
@@ -398,10 +399,11 @@ function videoAppearanceRows(d) {
   const line = d.stroke ? `<div class="sp-row"><span class="sp-label">Thickness</span><span class="sp-ctl"><label class="bp-vfield"><input type="text" aria-label="Thickness" data-design="strokePx" value="${d.strokePx ?? 6}px"><span class="bp-vscrub" data-scrub="strokePx" aria-hidden="true"><svg width="14" height="8" viewBox="0 0 14 8" fill="none" stroke="currentColor" stroke-width="1"><path d="M4 .5.5 4 4 7.5M10 .5 13.5 4 10 7.5"/></svg></span></label></span></div>${colorRow('Color', 'strokeColor', ink(d.strokeColor)).replace('sp-row', 'sp-row bp-vcolor')}` : '';
   return `<div class="bp-vrows"><div class="sp-row"><span class="sp-label">Background</span><span class="sp-ctl">${fill}</span></div>${pads}${strokeSegs(d.stroke || '', ' bp-vsegs')}${line}${stackCornerRow(d, true)}</div>${d.corner || d.corners?.some(Boolean) ? '<p class="bp-vhint">Design settings may obscure video controls.</p>' : ''}`;
 }
-// With a background or a stroke (BLOCKDESIGN.json): Corner, then Padding S, M, L or two ranges from 0 to 20.
+// With a background or a stroke (BLOCKDESIGN.json): Corner, then Padding S, M, L or two ranges from 0 to 20. One Tab stop, moved
+// by ArrowLeft and ArrowRight (stroke-keys.js, CAP-T12PADKEYS.json).
 function padRows(d) {
   const custom = d.pad === 'custom';
-  return `<div class="bp-subhead">Padding</div><div class="bp-seg4" role="radiogroup" aria-label="Padding">${sml(d, 'pad', custom ? '' : 'M', ['small block background padding', 'medium block background padding', 'large block background padding'])}${dots(d, 'pad', 'Custom block background padding')}</div>`
+  return `<div class="bp-subhead">Padding</div><div class="bp-seg4" role="radiogroup" aria-label="Padding" data-rove="pad">${sml(d, 'pad', custom ? '' : 'M', ['small block background padding', 'medium block background padding', 'large block background padding'], true)}${dots(d, 'pad', 'Custom block background padding', true)}</div>`
     + (custom ? rangeRow('Top &amp; Bottom', 'padY', d.padY ?? 6, '%', 20) + rangeRow('Left &amp; Right', 'padX', d.padX ?? 6, '%', 20) : '');
 }
 // Blur (BLOCKDESIGN.json): Backdrop to start, or Element, with an amount from 0 to 100.

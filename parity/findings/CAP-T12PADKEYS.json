@@ -1,0 +1,4263 @@
+{
+ "item": "CAP-T12PADKEYS",
+ "oracle": "/blocks-probe",
+ "capturedAt": "2026-11-30",
+ "engine": "chrome",
+ "question": "T12 (task-ed5917314c63f485): Tab and the arrow keys on a Text block panel's Padding choices (S, M, L and the custom one), shown under a stroke or a background. On Blocks Probe at a 1600 by 1000 window, a new Text block on a new section, a real press on Edit, then real keys (Input.dispatchKeyEvent). Phase Q (stroke; K1 and K2): Tabs from the panel to the Stroke radio, each read 250 ms after; ArrowRight (Solid), read 900 ms after; Tabs on to the Thickness radio, each read 300 ms after; Tabs on until the focus is on a Padding choice, each read 400 ms after; then ArrowRight four times, ArrowLeft twice, ArrowDown, ArrowUp, Tab and Shift+Tab, each read 800 ms after (K2 then ArrowLeft, ArrowDown, ArrowUp, ArrowLeft). Phase G (background, no stroke; K3 and K4): Tabs to the Background switch; Space (it stays off) and then a real press on the switch (on); Tabs on until the focus is on a Padding choice; then ArrowRight, ArrowLeft, Tab and Shift+Tab. Each session is left with Exit Without Saving.",
+ "visited": "Blocks Probe",
+ "readsAre": "Per run, 'steps': [name, { focus: tag, role, text 30, aria-label, aria-expanded, aria-checked, tabindex, inside the Block Editor Form, type, name, value, checked, label text; pad: the Padding choices (buttons, role radio): aria-label, aria-checked, tabindex, focused; ranges: the custom padding's text fields (label, value); undo: Undo and Redo on; blocks: the section's blocks: grid-area per view, box }].",
+ "answer": [
+  "Under a stroke (Solid) or a background, the Padding choices (S, M, L and the custom one: buttons with role radio) are one Tab stop: only the picked one (M on a new Text) has tabindex 0, the rest -1. Tab from Corner's choice reaches it; Tab from it goes to the Blend Mode toggle, Shift+Tab from there comes back to it. K1 to K4 alike.",
+  "ArrowRight moves the focus to the next choice and picks it, ArrowLeft to the one before, round all four: from M, ArrowRight to L, custom, S, M; ArrowLeft to S, custom. The focused, picked choice has tabindex 0. ArrowDown and ArrowUp do nothing: on the custom choice (K1, K2) and on L (K2). K1 and K2 (stroke); ArrowRight and ArrowLeft once each under a background (K3, K4) alike.",
+  "An arrow onto the custom choice picks it and shows its two fields with the size it left: 12% from L, and 3% from S after an earlier custom at 12%. An arrow off it hides them. K1 and K2 alike.",
+  "With the custom choice picked, Tab goes to its Top & Bottom field and Shift+Tab comes back to the custom choice. K1 and K2 alike.",
+  "The block's top-left grid lines and Undo and Redo do not change over the keys (Undo was already on); its height follows the padding. Space on the Background switch leaves it off (K3, K4); a press turns it on.",
+  "Not read: how many undo steps the arrows make; Shift or another modifier with an arrow; Space or Enter on a choice; other block kinds; the phone view."
+ ],
+ "runs": {
+  "K1 Q": {
+   "session": {
+    "at": "2026-11-30T14:44:50.870Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "opened",
+     {
+      "focus": [
+       "DIV",
+       "dialog",
+       "DesignAnimationBackgroundStrok",
+       "Block Editor Form",
+       null,
+       null,
+       "0",
+       true,
+       null,
+       null,
+       null,
+       null,
+       ""
+      ],
+      "pad": [],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.3,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 1",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true,
+       "button",
+       "TabsField-3",
+       "0",
+       null,
+       ""
+      ],
+      "pad": [],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.3,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "pad": [],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.3,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 3",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "No Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "pad": [],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.3,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Stroke ArrowRight",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Solid Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.8,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to thickness 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "Stroke Color",
+       "Stroke Color",
+       null,
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.8,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to thickness 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "S",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Thickness",
+       "on",
+       true,
+       "S"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.8,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to padding 1",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0px",
+       false,
+       "Corner"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.8,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to padding 2",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.8,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to padding 3",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "M",
+       "medium block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.8,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowRight",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "L",
+       "large block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/5/10|grid-area: 1/2/5/10",
+        [
+         100.1,
+         247.2,
+         459.3,
+         153.4
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowRight",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Custom block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "VNnZ5cvr@xBHN0vS!0Cre$vc5qJ1tsZoQCH2*fDAzUZsNghP&qmvonR0X!LF$67s9L@U2y!W",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "true",
+        "0",
+        true
+       ]
+      ],
+      "ranges": [
+       [
+        "Top & Bottom",
+        "12%"
+       ],
+       [
+        "Left & Right",
+        "12%"
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/5/10|grid-area: 1/2/5/10",
+        [
+         100.1,
+         247.2,
+         459.3,
+         153.4
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowRight",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "S",
+       "small block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/2/10|grid-area: 1/2/2/10",
+        [
+         100.1,
+         297.1,
+         459.3,
+         53.7
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowRight",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "M",
+       "medium block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.8,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowLeft",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "S",
+       "small block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.3,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowLeft",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Custom block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "VNnZ5cvr@xBHN0vS!0Cre$vc5qJ1tsZoQCH2*fDAzUZsNghP&qmvonR0X!LF$67s9L@U2y!W",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "true",
+        "0",
+        true
+       ]
+      ],
+      "ranges": [
+       [
+        "Top & Bottom",
+        "3%"
+       ],
+       [
+        "Left & Right",
+        "3%"
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.3,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowDown",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Custom block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "VNnZ5cvr@xBHN0vS!0Cre$vc5qJ1tsZoQCH2*fDAzUZsNghP&qmvonR0X!LF$67s9L@U2y!W",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "true",
+        "0",
+        true
+       ]
+      ],
+      "ranges": [
+       [
+        "Top & Bottom",
+        "3%"
+       ],
+       [
+        "Left & Right",
+        "3%"
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.3,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowUp",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Custom block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "VNnZ5cvr@xBHN0vS!0Cre$vc5qJ1tsZoQCH2*fDAzUZsNghP&qmvonR0X!LF$67s9L@U2y!W",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "true",
+        "0",
+        true
+       ]
+      ],
+      "ranges": [
+       [
+        "Top & Bottom",
+        "3%"
+       ],
+       [
+        "Left & Right",
+        "3%"
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.3,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Top & Bottom",
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "3%",
+       false,
+       ""
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "true",
+        "0",
+        false
+       ]
+      ],
+      "ranges": [
+       [
+        "Top & Bottom",
+        "3%"
+       ],
+       [
+        "Left & Right",
+        "3%"
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.3,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Custom block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "VNnZ5cvr@xBHN0vS!0Cre$vc5qJ1tsZoQCH2*fDAzUZsNghP&qmvonR0X!LF$67s9L@U2y!W",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "true",
+        "0",
+        true
+       ]
+      ],
+      "ranges": [
+       [
+        "Top & Bottom",
+        "3%"
+       ],
+       [
+        "Left & Right",
+        "3%"
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.3,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "K2 Q": {
+   "session": {
+    "at": "2026-11-30T14:49:17.558Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "opened",
+     {
+      "focus": [
+       "DIV",
+       "dialog",
+       "DesignAnimationBackgroundStrok",
+       "Block Editor Form",
+       null,
+       null,
+       "0",
+       true,
+       null,
+       null,
+       null,
+       null,
+       ""
+      ],
+      "pad": [],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.3,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 1",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true,
+       "button",
+       "TabsField-3",
+       "0",
+       null,
+       ""
+      ],
+      "pad": [],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.3,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "pad": [],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.3,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 3",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "No Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "pad": [],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.3,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Stroke ArrowRight",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Solid Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.8,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to thickness 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "Stroke Color",
+       "Stroke Color",
+       null,
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.8,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to thickness 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "S",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Thickness",
+       "on",
+       true,
+       "S"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.8,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to padding 1",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0px",
+       false,
+       "Corner"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.8,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to padding 2",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.8,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to padding 3",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "M",
+       "medium block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.8,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowRight",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "L",
+       "large block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/5/10|grid-area: 1/2/5/10",
+        [
+         100.1,
+         247.2,
+         459.3,
+         153.4
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowRight",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Custom block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "VNnZ5cvr@xBHN0vS!0Cre$vc5qJ1tsZoQCH2*fDAzUZsNghP&qmvonR0X!LF$67s9L@U2y!W",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "true",
+        "0",
+        true
+       ]
+      ],
+      "ranges": [
+       [
+        "Top & Bottom",
+        "12%"
+       ],
+       [
+        "Left & Right",
+        "12%"
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/5/10|grid-area: 1/2/5/10",
+        [
+         100.1,
+         247.2,
+         459.3,
+         153.4
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowRight",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "S",
+       "small block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/2/10|grid-area: 1/2/2/10",
+        [
+         100.1,
+         297.1,
+         459.3,
+         53.7
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowRight",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "M",
+       "medium block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         267.8,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowLeft",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "S",
+       "small block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.3,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowLeft",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Custom block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "VNnZ5cvr@xBHN0vS!0Cre$vc5qJ1tsZoQCH2*fDAzUZsNghP&qmvonR0X!LF$67s9L@U2y!W",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "true",
+        "0",
+        true
+       ]
+      ],
+      "ranges": [
+       [
+        "Top & Bottom",
+        "3%"
+       ],
+       [
+        "Left & Right",
+        "3%"
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.3,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowDown",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Custom block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "VNnZ5cvr@xBHN0vS!0Cre$vc5qJ1tsZoQCH2*fDAzUZsNghP&qmvonR0X!LF$67s9L@U2y!W",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "true",
+        "0",
+        true
+       ]
+      ],
+      "ranges": [
+       [
+        "Top & Bottom",
+        "3%"
+       ],
+       [
+        "Left & Right",
+        "3%"
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.3,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowUp",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Custom block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "VNnZ5cvr@xBHN0vS!0Cre$vc5qJ1tsZoQCH2*fDAzUZsNghP&qmvonR0X!LF$67s9L@U2y!W",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "true",
+        "0",
+        true
+       ]
+      ],
+      "ranges": [
+       [
+        "Top & Bottom",
+        "3%"
+       ],
+       [
+        "Left & Right",
+        "3%"
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.3,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Top & Bottom",
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "3%",
+       false,
+       ""
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "true",
+        "0",
+        false
+       ]
+      ],
+      "ranges": [
+       [
+        "Top & Bottom",
+        "3%"
+       ],
+       [
+        "Left & Right",
+        "3%"
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.3,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Custom block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "VNnZ5cvr@xBHN0vS!0Cre$vc5qJ1tsZoQCH2*fDAzUZsNghP&qmvonR0X!LF$67s9L@U2y!W",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "true",
+        "0",
+        true
+       ]
+      ],
+      "ranges": [
+       [
+        "Top & Bottom",
+        "3%"
+       ],
+       [
+        "Left & Right",
+        "3%"
+       ]
+      ],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         288.3,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowLeft",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "L",
+       "large block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/5/10|grid-area: 1/2/5/10",
+        [
+         100.1,
+         247.2,
+         459.3,
+         153.4
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowDown",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "L",
+       "large block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/5/10|grid-area: 1/2/5/10",
+        [
+         100.1,
+         247.2,
+         459.3,
+         153.4
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowUp",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "L",
+       "large block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/5/10|grid-area: 1/2/5/10",
+        [
+         100.1,
+         247.2,
+         459.3,
+         153.4
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowLeft",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "M",
+       "medium block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         283.4,
+         459.3,
+         81
+        ]
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "K3 G": {
+   "session": {
+    "at": "2026-11-30T14:52:55.867Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "opened",
+     {
+      "focus": [
+       "DIV",
+       "dialog",
+       "DesignAnimationBackgroundStrok",
+       "Block Editor Form",
+       null,
+       null,
+       "0",
+       true,
+       null,
+       null,
+       null,
+       null,
+       ""
+      ],
+      "pad": [],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 1",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true,
+       "button",
+       "TabsField-1",
+       "0",
+       null,
+       ""
+      ],
+      "pad": [],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "pad": [],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "pad": [],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "switch pressed",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       true,
+       "Background"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to padding 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "Background Color",
+       "Background Color",
+       null,
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to padding 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "No Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to padding 3",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0px",
+       false,
+       "Corner"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to padding 4",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to padding 5",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "M",
+       "medium block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowRight",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "L",
+       "large block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/5/10|grid-area: 1/2/5/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         153.4
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowLeft",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "M",
+       "medium block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         77.5
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab",
+     {
+      "focus": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       null,
+       "0",
+       true,
+       null,
+       null,
+       null,
+       null,
+       ""
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         77.5
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "M",
+       "medium block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         77.5
+        ]
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "K4 G": {
+   "session": {
+    "at": "2026-11-30T14:54:13.220Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "opened",
+     {
+      "focus": [
+       "DIV",
+       "dialog",
+       "DesignAnimationBackgroundStrok",
+       "Block Editor Form",
+       null,
+       null,
+       "0",
+       true,
+       null,
+       null,
+       null,
+       null,
+       ""
+      ],
+      "pad": [],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 1",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true,
+       "button",
+       "TabsField-1",
+       "0",
+       null,
+       ""
+      ],
+      "pad": [],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "pad": [],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Space",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       false,
+       "Background"
+      ],
+      "pad": [],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         71.2
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "switch pressed",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "Background",
+       null,
+       null,
+       null,
+       true,
+       "checkbox",
+       "",
+       "",
+       true,
+       "Background"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to padding 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "Background Color",
+       "Background Color",
+       null,
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to padding 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       "No Stroke",
+       null,
+       null,
+       "0",
+       true,
+       "radio",
+       "Stroke",
+       "on",
+       true,
+       ""
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to padding 3",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0px",
+       false,
+       "Corner"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to padding 4",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to padding 5",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "M",
+       "medium block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/4/10|grid-area: 1/2/4/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         112.3
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowRight",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "L",
+       "large block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "L",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/5/10|grid-area: 1/2/5/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         153.4
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowLeft",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "M",
+       "medium block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         77.5
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab",
+     {
+      "focus": [
+       "DIV",
+       "button",
+       "Blend ModeNormal",
+       null,
+       "false",
+       null,
+       "0",
+       true,
+       null,
+       null,
+       null,
+       null,
+       ""
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         77.5
+        ]
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "M",
+       "medium block background padding",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "[object Object]",
+       null,
+       "SML"
+      ],
+      "pad": [
+       [
+        "S",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "M",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "L",
+        "false",
+        "-1",
+        false
+       ],
+       [
+        "Custom block backgro",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "ranges": [],
+      "undo": [
+       true,
+       false
+      ],
+      "blocks": [
+       [
+        "grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10|grid-area: 1/2/3/10",
+        [
+         100.1,
+         299.2,
+         459.3,
+         77.5
+        ]
+       ]
+      ]
+     }
+    ]
+   ]
+  }
+ }
+}
