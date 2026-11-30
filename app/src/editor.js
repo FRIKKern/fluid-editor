@@ -8024,10 +8024,10 @@ $('export').addEventListener('click', async () => {
   const blob = new Blob([exportHtml(model, css)], { type: 'text/html' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'fluid-demo.html';
+  a.download = `${String(model.title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'page'}.html`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  note('Exported fluid-demo.html');
+  note(`Exported ${a.download}`);
   updateUi();
 });
 
