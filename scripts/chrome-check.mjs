@@ -2258,6 +2258,32 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF key lift: ${name}: ${JSON.stringify(all)}`); results.push({ name: `key lift: ${name}`, same: !!ok }); }
 }
+// Cmd+Shift+D copies the selection beside itself, one empty column apart, and selects the copy; with no room to the right the
+// copy goes below, one empty row apart (duplicate-beside.js; ours). Cmd+D keeps one row down and one column right. Real presses.
+{ const focus = (id) => evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.select('s', '${id}'); await sleep(200);
+    const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="${id}"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
+  evalJs(S, `(async () => { fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 16, mobile: 16 }, blocks: [{ id: 's', type: 'shape', label: 's', fill: '#ccc', layout: { desktop: { area: [2, 2, 5, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 4, 10], z: 1, justify: 'center', align: 'center' } } }] }] }); await new Promise((r) => setTimeout(r, 300)); return 1; })()`);
+  await focus('s');
+  const read = () => { const r = evalJs(S, `(() => { const bs = fe.model.sections[0].blocks, at = (id) => bs.find((b) => b.id === id)?.layout.desktop.area.join('/') ?? null;
+    return JSON.stringify({ n: bs.length, sel: fe.sel?.bid ?? null, at: fe.sel ? at(fe.sel.bid) : null, s: at('s'), depth: fe.undoDepth, title: document.getElementById('undo').title }); })()`); return typeof r === 'string' ? JSON.parse(r) : r; };
+  const start = read(), presses = [];
+  for (let i = 0; i < 3; i++) { browser(S, 'press', 'Meta+Shift+d'); await pause(400); presses.push(read()); }
+  await focus('s'); browser(S, 'press', 'Meta+d'); await pause(400); const plain = read();
+  const undos = [];
+  for (let i = 0; i < 4; i++) { evalJs(S, `(() => { fe.undo(); return 1; })()`); await pause(250); undos.push(read()); }
+  evalJs(S, `(() => { fe.select(null); return 1; })()`);
+  const [one, two, three] = presses, all = { start, presses, plain, undos };
+  const made = (p, area, k) => p.n === start.n + k && p.sel && p.sel !== 's' && p.at === area && p.depth === start.depth + k && p.title === 'Undo Duplicated beside';
+  const steps = [
+    ['Meta+Shift+d on s on 2/2/5/8: a copy on 2/9/5/15, selected', made(one, '2/9/5/15', 1)],
+    ['again: a copy on 2/16/5/22, selected', made(two, '2/16/5/22', 2)],
+    ['again, no room to the right: a copy on 6/2/9/8, selected', made(three, '6/2/9/8', 3)],
+    ['Meta+d on s still lands on 3/3/6/9', plain.n === start.n + 4 && plain.at === '3/3/6/9' && plain.s === '2/2/5/8' && plain.depth === start.depth + 4],
+    ['one fe.undo() takes back each press', undos.map((u) => u.n).join() === [3, 2, 1, 0].map((k) => start.n + k).join() && undos.at(-1).depth === start.depth],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF duplicate beside: ${name}: ${JSON.stringify(all)}`); results.push({ name: `duplicate beside: ${name}`, same: !!ok }); }
+}
 // Leaving Preview gives back what was picked (preview-return.js; ours): on the demo a Text in the second section with its Edit
 // panel on the Design tab; Preview leaves nothing selected, Preview again selects it with the panel on Design. Then Edit Section on
 // Background with nothing selected comes back on Background after Preview twice.

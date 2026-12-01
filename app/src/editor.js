@@ -14,6 +14,7 @@ import { renewIds, copySectionIds } from './block-ids.js';
 import { dropCopies, DRAG_COPY_LABEL } from './drag-copy.js'; import { bindMeasureGaps } from './measure-gaps.js'; import { heldGap, clearGap, newSectionAreas, dressLike, NEW_SECTION_LABEL } from './drop-new-section.js';
 import { dragAxis } from './drag-axis.js';
 import { duplicateGroup } from './group-dup.js';
+import { isBesideKey, besideArea, boxOf } from './duplicate-beside.js';
 import { keepsShape, ratioOf, shapeRows } from './resize-ratio.js';
 import { mirrorsPull, mirrorArea, mirrorSpan } from './resize-mirror.js';
 import { showSizeBadge, clearSizeBadge, flashSizeBadge, keyPlaceRegion } from './gesture-badge.js';
@@ -2374,6 +2375,7 @@ function onKey(e) {
   if (sel && !gesture && (e.key === 'Delete' || e.key === 'Backspace')) {
     e.preventDefault(); removeSel(); return;
   }
+  if (sel && !gesture && isBesideKey(e) && duplicateBeside()) { e.preventDefault(); return; } // Cmd+Shift+D (duplicate-beside.js)
   if (sel && !gesture && mod && e.key.toLowerCase() === 'd') {
     e.preventDefault();
     const before = JSON.stringify(model);
@@ -7574,6 +7576,22 @@ function removeOne(sid, bid) {
 }
 // Every block of ids copied, the copies selected as a group (group-dup.js).
 function duplicateSel(sid, ids) { sel = duplicateGroup(sid, ids, (id, suffix) => { duplicateBlock(sid, id, suffix); return sel.bid; }); }
+// Cmd+Shift+D: the selection copied as Cmd+D does (phone places alike), then moved, as one, to the free place beside it on
+// desktop (duplicate-beside.js). A stack's child keeps Cmd+D's copy: false.
+function duplicateBeside() {
+  const sid = sel.sid, s = S(sid), ids = [sel.bid, ...(sel.more || [])];
+  if (ids.some((id) => !B(sid, id) || parentStack(sid, id))) return false;
+  const before = JSON.stringify(model), rows = s.rows.desktop;
+  const areas = ids.map((id) => B(sid, id).layout.desktop.area.slice()), box = boxOf(areas), to = besideArea(box, s.blocks, LAST_LINE.desktop);
+  const dr = to[0] - box[0], dc = to[1] - box[1];
+  duplicateSel(sid, ids);
+  const copies = [sel.bid, ...(sel.more || [])].map((id) => B(sid, id));
+  copies.forEach((c, n) => { const a = areas[n]; c.layout.desktop.area = [a[0] + dr, a[1] + dc, a[2] + dr, a[3] + dc]; });
+  s.rows.desktop = Math.max(rows, ...copies.map((c) => c.layout.desktop.area[2] - 1));
+  renderSectionDom(sid);
+  commit(before, 'Duplicated beside');
+  return true;
+}
 // A group's copies share a millisecond, so each takes its own suffix, as pasteBlocks does.
 function duplicateBlock(sid, bid, suffix = '') {
   const s = S(sid);
@@ -10849,8 +10867,8 @@ function setBp(next, keep = false) {
 // button again leaves it. Our developer tools sit behind the menu next to it.
 // Reload page preview (TOPBAR.json): ours draws the canvas again from the model.
 document.getElementById('reload-preview').addEventListener('click', () => { renderAll(); if (document.body.classList.contains('is-preview')) { startPageMotion(doc, rowsOfBlock); playSiteAnim(doc, model.siteStyles); } });
-// Ctrl+Shift+D shows our developer menu, which stays out of the bar otherwise.
-document.addEventListener('keydown', (e) => { if (e.ctrlKey && e.shiftKey && e.code === 'KeyD') { e.preventDefault(); document.body.classList.toggle('dev-tools'); } });
+// Ctrl+Shift+D shows our developer menu, which stays out of the bar otherwise. With a block selected it is Duplicate beside.
+document.addEventListener('keydown', (e) => { if (e.ctrlKey && e.shiftKey && e.code === 'KeyD' && !sel) { e.preventDefault(); document.body.classList.toggle('dev-tools'); } });
 
 const rowsOfBlock = (id) => { for (const sec of model.sections) { const b = sec.blocks.find((x) => x.id === id); if (b) return b.animations && animRowsOf(b); } return null; };
 let previewScripts = null;
