@@ -2646,6 +2646,7 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .c-match { background: rgba(50, 140, 130, 0.32); }
 .c-find { background: rgba(255, 200, 0, 0.35); }
 .c-find-on { background: rgba(255, 150, 0, 0.6); }
+.c-same { border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.55); background: rgba(128, 128, 128, 0.12); }
 .c-nomatch { background: rgba(187, 85, 85, 0.267); }
 .c-meta { color: #404740; }
 .c-url { color: #221199; }

@@ -7,6 +7,7 @@
 import { codeLines as look, gutterWidth } from './code-look.js';
 import { FOLD_MARK, fullOf, realOf, showRange } from './code-fold.js';
 import { write } from './code-keys.js';
+import { sameMarks } from './code-same.js'; // a selected word's other uses (code-same.js)
 import './code-goto.js'; // Go to line: its keys go first, so Ctrl+G on a Mac is not Find next
 
 export { gutterWidth };
@@ -45,7 +46,7 @@ function search(text) {
 // The view's text while the bar is open: each match marked, the picked one more.
 export function codeLines(text, lang, head = null) {
   const f = live() && field(), n = f ? query().length : 0;
-  if (!n || text !== fullOf(f)) return look(text, lang, head);
+  if (!n || text !== fullOf(f)) return look(text, lang, head, sameMarks(text));
   search(text);
   return look(text, lang, head, hits.map((h, k) => [h, h + n, k === at ? 'c-find c-find-on' : 'c-find']));
 }

@@ -3,6 +3,9 @@
 .code-status { position: absolute; left: 33px; right: 33px; bottom: 6px; display: flex; justify-content: space-between; gap: 16px; height: 22px; padding: 0; border: 0; background: none; color: #6b6b6b; font: 400 12px/22px Poppins, sans-serif; text-align: left; cursor: pointer; }
 /* A Markdown text's words sit beside the caret's place, the Mode's name still at the right. */
 .code-status-words { margin-right: auto; }
+.code-status-uses { margin-right: auto; }
+.code-status-uses:empty { display: none; }
+.code-status-uses:not(:empty) ~ .code-status-words { margin-right: 0; }
 .code-status:hover, .code-status:focus-visible { color: #0e0e0e; outline: none; }
 .code-goto { position: absolute; left: 50%; top: 8px; z-index: 5; transform: translateX(-50%); padding: 6px; background: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, .16); }
 .code-goto input { width: 220px; height: 30px; box-sizing: border-box; padding: 0 8px; border: 1px solid #d0d0d0; border-radius: 0; font: 400 12px/30px Poppins, sans-serif; color: #0e0e0e; }
