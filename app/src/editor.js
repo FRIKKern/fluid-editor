@@ -155,6 +155,7 @@ import { holdPanelPaging } from './panel-keys.js';
 import { scaleLinked, designTwin, poseTwin, scaleStep } from './scale-link.js';
 import { bindRotateDial } from './rotate-dial.js';
 import { gradientCss, gradAngle, newGradient, dialAngle } from './shape-gradient.js';
+import { stopsOf, addStop, removeStop, moveStopAt } from './shape-gradient-stops.js';
 import { readMoreValue } from './text-readmore.js';
 import { countSecsValue } from './count-up.js';
 import { calloutTitleValue } from './text-callout.js';
@@ -4578,7 +4579,7 @@ function themeInk(b, which) {
   probe.remove();
   return c;
 }
-const shapeColorOf = (b, key) => (key === 'shadowColor' ? designFor(b, bp).shadowColor || blockInk(b) : key === 'overlay' ? b.overlayColor || 'rgba(0, 0, 0, 0.5)' : key === 'color' ? (gradOn(b) ? b.gradient.stops[shapeUi?.stop || 0] : shapeFill(b, bp) || themeInk(b, 'fill')) : key === 'lightboxBg' ? formView(b, bp).lightboxBg : b.type === 'video' && designFor(b, bp)[key] === '' ? 'rgb(0, 0, 0)' : key === 'bgColor' ? designFor(b, bp).bgColor || 'rgb(255, 255, 255)' : designFor(b, bp).strokeColor || (b.type === 'video' ? 'rgb(255, 255, 255)' : b.type === 'shape' ? themeInk(b, 'stroke') : 'rgb(0, 0, 0)'));
+const shapeColorOf = (b, key) => (key === 'shadowColor' ? designFor(b, bp).shadowColor || blockInk(b) : key === 'overlay' ? b.overlayColor || 'rgba(0, 0, 0, 0.5)' : key === 'color' ? (gradOn(b) ? b.gradient.stops[shapeUi?.stop || 0] ?? b.gradient.stops[0] : shapeFill(b, bp) || themeInk(b, 'fill')) : key === 'lightboxBg' ? formView(b, bp).lightboxBg : b.type === 'video' && designFor(b, bp)[key] === '' ? 'rgb(0, 0, 0)' : key === 'bgColor' ? designFor(b, bp).bgColor || 'rgb(255, 255, 255)' : designFor(b, bp).strokeColor || (b.type === 'video' ? 'rgb(255, 255, 255)' : b.type === 'shape' ? themeInk(b, 'stroke') : 'rgb(0, 0, 0)'));
 // On a phone a color set means its own: one that flows down from desktop shows no Reset and no Opacity (CAP-T6RESET.json).
 // A value that flows down shows Reset and Opacity on the phone too, until Reset says to follow (CAP-L6ROWS.json).
 const phoneSet = (b, k, desk) => (bp !== 'mobile' ? !!desk : phoneOwn(b, k) || (!(b.designMobile && k in b.designMobile) && !!desk));
@@ -4586,7 +4587,7 @@ const strokeColorSet = (b) => phoneSet(b, 'strokeColor', b.design?.strokeColor);
 // A shape's gradient (shape-gradient.js) is the desktop's: its Color popup then edits the chosen stop, the first one kept as b.color.
 function gradOn(b) { return b.type === 'shape' && !!b.gradient && bp !== 'mobile'; }
 function writeShapeColor(b, key, css) {
-  if (key === 'color' && gradOn(b) && css) { const n = shapeUi?.stop || 0, stops = [...b.gradient.stops]; stops[n] = css; b.gradient = { ...b.gradient, stops }; if (!n) b.color = css; return; }
+  if (key === 'color' && gradOn(b) && css) { const n = Math.min(shapeUi?.stop || 0, b.gradient.stops.length - 1), stops = [...b.gradient.stops]; stops[n] = css; b.gradient = { ...b.gradient, stops }; if (!n) b.color = css; return; }
   if (key === 'color' && bp !== 'mobile') { if (!css) delete b.gradient; if (css) b.color = css; else delete b.color; return; }
   if (key === 'overlay') { if (css) b.overlayColor = css; else delete b.overlayColor; return; }
   if (key === 'lightboxBg') { setFormView(b, bp, key, css); return; }
@@ -4873,13 +4874,19 @@ shapePop.addEventListener('click', (e) => {
 });
 // The Gradient part of a shape's Color popup: each change one undo step; picking a stop changes nothing.
 const setGradient = (change, label) => { setShape((b) => { b.gradient = { ...b.gradient, ...change(b.gradient) }; }, label); renderShapePop(); };
+// Stops added, removed or moved (shape-gradient-stops.js): the first stays b.color; i is the chosen stop after.
+const setStops = (g, label, i) => { if (i !== (shapeUi.stop || 0)) { shapeUi.stop = i; shapeUi.custom = null; } setShape((b) => { b.gradient = g; b.color = g.stops[0]; }, label); renderShapePop(); };
+let gradDragged = false; // a stop let go after a drag: its click picks nothing more
 shapePop.addEventListener('click', (e) => {
   if (!sel || shapeUi?.kind !== 'color') return;
-  const b = B(sel.sid, sel.bid), t = e.target.closest('[data-grad-tab],[data-grad-stop],[data-grad-type],[data-grad-dial]');
+  const b = B(sel.sid, sel.bid), t = e.target.closest('[data-grad-tab],[data-grad-stop],[data-grad-type],[data-grad-dial],[data-grad-add],[data-grad-remove]');
   if (!t || b.type !== 'shape') return;
   if (t.dataset.gradTab === 'solid') { shapeUi.stop = 0; if (b.gradient) { setShape((x) => { x.color = x.gradient.stops[0]; delete x.gradient; }, 'Color solid'); renderShapePop(); } return; }
   if (t.dataset.gradTab === 'gradient') { shapeUi.stop = 0; if (!b.gradient) { const now = shapeColorOf(b, 'color'); setShape((x) => { x.gradient = newGradient(now); x.color = now; }, 'Color gradient'); renderShapePop(); } return; }
   if (!b.gradient) return;
+  if (t.dataset.gradAdd != null) { setStops(addStop(b.gradient), 'Gradient stop added', 1); return; }
+  if (t.dataset.gradRemove != null) { const n = Math.min(shapeUi.stop || 0, b.gradient.stops.length - 1); setStops(removeStop(b.gradient, n), 'Gradient stop removed', Math.max(0, n - 1)); return; }
+  if (t.dataset.gradStop && gradDragged) { gradDragged = false; return; }
   if (t.dataset.gradStop) { shapeUi.stop = Number(t.dataset.gradStop); shapeUi.custom = null; renderShapePop(); return; }
   if (t.dataset.gradType) { if ((b.gradient.type || 'linear') !== t.dataset.gradType) setGradient(() => ({ type: t.dataset.gradType }), `Gradient ${t.dataset.gradType}`); return; }
   const angle = dialAngle(t.getBoundingClientRect(), e.clientX, e.clientY);
@@ -4898,6 +4905,42 @@ shapePop.addEventListener('keydown', (e) => {
   const b = B(sel.sid, sel.bid), step = (e.shiftKey ? 15 : 1) * (e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 1);
   if (b.gradient) setGradient((g) => ({ angle: gradAngle(g.angle + step) }), 'Gradient angle');
   shapePop.querySelector('[data-grad-dial]')?.focus();
+});
+// A stop's place: typed in Place, ArrowLeft and ArrowRight on the stop (1, Shift 10), or dragged along the bar, one undo
+// step when let go; past another stop it swaps with it.
+shapePop.addEventListener('change', (e) => {
+  if (!sel || shapeUi?.kind !== 'color' || !e.target.matches('[data-grad-place]')) return;
+  const b = B(sel.sid, sel.bid), n = shapeUi.stop || 0, m = b.gradient && moveStopAt(b.gradient, n, e.target.value.trim());
+  if (m) setStops(m.g, 'Gradient stop place', m.i); else e.target.value = b.gradient ? stopsOf(b.gradient)[Math.min(n, b.gradient.stops.length - 1)].at : '';
+});
+shapePop.addEventListener('keydown', (e) => {
+  if (!sel || shapeUi?.kind !== 'color' || !e.target.matches('[data-grad-stop]') || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+  e.preventDefault();
+  const b = B(sel.sid, sel.bid), n = Number(e.target.dataset.gradStop), at = b.gradient && stopsOf(b.gradient)[n]?.at;
+  const m = at != null && moveStopAt(b.gradient, n, at + (e.shiftKey ? 10 : 1) * (e.key === 'ArrowLeft' ? -1 : 1));
+  if (m) setStops(m.g, 'Gradient stop place', m.i);
+  shapePop.querySelector(`[data-grad-stop="${shapeUi?.stop || 0}"]`)?.focus();
+});
+shapePop.addEventListener('pointerdown', (e) => {
+  gradDragged = false;
+  const pin = e.target.closest('[data-grad-stop]'), b = pin && sel && shapeUi?.kind === 'color' && B(sel.sid, sel.bid);
+  if (!b?.gradient || e.button) return;
+  const n = Number(pin.dataset.gradStop), q = pin.parentElement.getBoundingClientRect(), x0 = e.clientX;
+  let at = null;
+  const move = (ev) => {
+    if (!gradDragged && Math.abs(ev.clientX - x0) < 3) return;
+    gradDragged = true; at = Math.round(Math.min(100, Math.max(0, ((ev.clientX - q.left) / q.width) * 100))); pin.style.left = `${at}%`;
+  };
+  const up = (ev) => {
+    pin.removeEventListener('pointermove', move); pin.removeEventListener('pointerup', up); pin.removeEventListener('pointercancel', up);
+    if (pin.hasPointerCapture(e.pointerId)) pin.releasePointerCapture(e.pointerId);
+    const g = sel && B(sel.sid, sel.bid).gradient, m = ev.type === 'pointerup' && at != null && g && moveStopAt(g, n, at);
+    if (m) setStops(m.g, 'Gradient stop moved', m.i); else if (gradDragged) renderShapePop();
+  };
+  pin.setPointerCapture(e.pointerId);
+  pin.addEventListener('pointermove', move);
+  pin.addEventListener('pointerup', up);
+  pin.addEventListener('pointercancel', up);
 });
 function pickedShapeColor(hex) {
   const key = shapeUi.kind, rgb = rgbOf(hex), a = colorParts(shapeColorOf(B(sel.sid, sel.bid), key)).a;

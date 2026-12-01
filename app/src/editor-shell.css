@@ -1811,6 +1811,8 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .sh-gbar { position: relative; height: 16px; margin: 0 9px 14px; border-radius: 8px; }
 .sh-gstop { position: absolute; top: 50%; width: 18px; height: 18px; padding: 0; transform: translate(-50%, -50%); border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25); cursor: pointer; }
 .sh-gstop.is-on { box-shadow: 0 0 0 2px #0e0e0e; }
+.sh-gstop { touch-action: none; }
+.sh-gstopb { height: 28px; margin-left: auto; padding: 0 10px; border: 2px solid #f2f2f2; border-radius: 3px; background: none; color: #0e0e0e; font: inherit; font-size: 13px; cursor: pointer; }
 .sh-grow { display: flex; align-items: center; gap: 8px; margin-bottom: 11px; font-size: 13px; }
 .sh-gangle { display: flex; align-items: center; gap: 6px; }
 .sh-gangle input { width: 44px; height: 28px; box-sizing: border-box; padding: 0 6px; border: 1px solid #ddd; border-radius: 3px; font: inherit; }

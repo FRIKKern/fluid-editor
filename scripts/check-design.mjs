@@ -47,6 +47,8 @@ import { contrastOf } from '../app/src/theme-rows.js';
 import { canWebp, smaller, webpNote } from '../app/src/export-webp.js';
 import { shrinkNote } from '../app/src/export-shrink.js';
 import { usedStyles, keepRule, keptRules, stylesNote } from '../app/src/export-font-weights.js';
+import { stopsOf, addStop, moveStop, removeStop, stopsCss } from '../app/src/shape-gradient-stops.js';
+import { gradientCss, gradientSvg } from '../app/src/shape-gradient.js';
 
 // Export tries pictures as WebP (export-webp.js): the smaller data: address wins either way round; a canvas that hands back
 // PNG for 'image/webp' cannot write it; the note names the count and the bytes, and shrinkNote carries it.
@@ -415,6 +417,24 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   const a = printAddress('https://a.test/page.html?page=menu&saved', null);
   if (a !== 'https://a.test/page.html?page=menu') throw new Error(`printAddress drops ?saved to ${a}`);
   if (printAddress('file:///x/index.html', null) !== null) throw new Error('printAddress gives a file: page a code');
+}
+
+// A Shape gradient's third stop and places (shape-gradient-stops.js): two stops sit at 0 and 100; Add stop puts one at 50;
+// a stop moved past the last goes after it; a three-stop CSS gradient names each place; a saved two-stop one draws as before.
+{
+  const two = { stops: ['red', 'blue'], angle: 90, type: 'linear' };
+  if (JSON.stringify(stopsOf(two).map((x) => x.at)) !== '[0,100]') throw new Error(`stopsOf two stops gives places ${JSON.stringify(stopsOf(two))}`);
+  const three = addStop(two);
+  if (three.stops.length !== 3 || three.stops[0] !== 'red' || three.stops[2] !== 'blue' || JSON.stringify(three.at) !== '[0,50,100]') throw new Error(`addStop gives ${JSON.stringify(three)}`);
+  const moved = moveStop(three, 1, 120);
+  if (JSON.stringify(moved.at) !== '[0,100,100]' || moved.stops[1] !== 'blue' || moved.stops[2] !== three.stops[1]) throw new Error(`moveStop(three, 1, 120) gives ${JSON.stringify(moved)}`);
+  const left = moveStop(three, 2, 20);
+  if (JSON.stringify(left.at) !== '[0,20,50]' || left.stops[1] !== 'blue') throw new Error(`moveStop(three, 2, 20) does not swap: ${JSON.stringify(left)}`);
+  if (removeStop(two, 0) !== two || removeStop(three, 1).stops.join() !== 'red,blue') throw new Error('removeStop does not keep two stops');
+  const css = gradientCss({ ...three, at: [0, 30, 100] });
+  if (!css.includes('red 0%') || !css.includes(`${three.stops[1]} 30%`) || !css.includes('blue 100%')) throw new Error(`gradientCss of three stops gives ${css}`);
+  if (gradientCss(two) !== 'linear-gradient(90deg, red, blue)' || gradientCss({ ...two, type: 'radial' }) !== 'radial-gradient(red, blue)' || stopsCss(two) !== 'red, blue') throw new Error(`gradientCss of two stops gives ${gradientCss(two)}`);
+  if (!gradientSvg(two, 'g').includes('<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>') || !gradientSvg({ ...three, at: [0, 30, 100] }, 'g').includes('offset="0.3"')) throw new Error('gradientSvg stop offsets');
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
