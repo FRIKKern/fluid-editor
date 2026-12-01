@@ -52,6 +52,7 @@ import { markHiddenSection } from './section-hide.js'; import { bindShowGrid, bo
 import { overlayColorOf, writeOverlayColor, writeOverlayOpacity, wireBgFocal } from './section-bg-look.js';
 import { newSectionGradient, roleCss, stopRole, defaultStop, wireBgGradient } from './section-bg-gradient.js';
 import { wireBgSlides } from './section-bg-slides.js';
+import { wireBgZoom } from './section-bg-kenburns.js';
 import { patternColorOf, writePatternColor, wireBgPattern } from './section-bg-pattern.js';
 import { footerEditing, FOOTER_ACTS, isFooterSection, sectionEditable, drawFooter, bindFooterEdit } from './footer-edit.js';
 import { animatedBlocks } from './section-anims.js';
@@ -8374,6 +8375,7 @@ for (const host of [panel, sectionPanel]) {
   wireBgGradient(host, bgCtx); // Background > Gradient's bar, Angle and type (section-bg-gradient.js)
   wireBgPattern(host, bgCtx); // Background > Pattern's kind, Size and Opacity (section-bg-pattern.js)
   wireBgSlides(host, { ...bgCtx, read: (f) => readPicture(f), refuse: (t) => { note(t); updateUi(); } }); // Background > Slideshow (section-bg-slides.js)
+  wireBgZoom(host, bgCtx); // Background > Image's Slow Zoom (section-bg-kenburns.js)
   host.addEventListener('click', (e) => {
     const a = e.target.closest('[data-sbg]');
     if (!a || !secSid()) return;
@@ -8387,7 +8389,7 @@ for (const host of [panel, sectionPanel]) {
     const s = S(secSid());
     if (act === 'removeVideo') delete s.bgVideo;
     else if (act === 'removeFallback') delete s.bgFallback;
-    else { delete s.bgImage; delete s.bgFocal; delete s.bgFocalMobile; delete s.bgOverlay; }
+    else { delete s.bgImage; delete s.bgFocal; delete s.bgFocalMobile; delete s.bgOverlay; delete s.bgZoom; }
     renderSectionDom(s.id);
     commit(before, 'Section background image removed');
   });

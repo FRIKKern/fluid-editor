@@ -996,6 +996,51 @@ const bgSlides = [];
   bgSlides.push({ ok: !diffs.length, diffs, ...r });
   console.log('Slideshow bg'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
 }
+// Slow zoom (ours: section-bg-kenburns.js). A section with an Image background, focal point 30% 70%; Background > Slow Zoom on
+// (In, 10%, 20 s), Amount 15 then 10: the published picture, in a frame on screen, runs an animation whose keyframes reach
+// scale(1.1), about the focal point; with reduced motion its animation is none; the canvas shows none; each change one undo step.
+const bgZoom = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = { id: 'b0', type: 'shape', label: 'b0', fill: '#ccc', layout: { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center' } } };
+    const cv = document.createElement('canvas'); cv.width = 64; cv.height = 48; const g = cv.getContext('2d'); g.fillStyle = '#3366cc'; g.fillRect(0, 0, 64, 48);
+    fe.load({ version: 1, title: 't', sections: [{ id: 's0', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, bgImage: cv.toDataURL(), bgFocal: [0.3, 0.7], blocks: [shape] }] }); await sleep(300);
+    const P = document.getElementById('section-panel'), q = (x) => P.querySelector(x), d = document.getElementById('site-frame').contentDocument;
+    fe.select('s0', 'b0'); await sleep(150); document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100);
+    document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(200);
+    q('[data-sact="tab"][data-v="Background"]').click(); await sleep(150);
+    const out = { steps: [] }, step = async (what, act) => { const depth = fe.undoDepth; await act(); await sleep(250); out.steps.push([what, fe.undoDepth - depth]); };
+    const type = (k, v) => { const x = q('input[type="text"][data-zoom-act="' + k + '"]'); x.value = v; x.dispatchEvent(new Event('change', { bubbles: true })); };
+    out.switch = !!q('input[data-zoom-act="on"]');
+    await step('on', () => q('input[data-zoom-act="on"]')?.click());
+    out.zoom = fe.model.sections[0].bgZoom;
+    await step('amount 15', () => type('amount', '15')); out.amount15 = fe.model.sections[0].bgZoom?.amount;
+    await step('amount 10', () => type('amount', '10'));
+    out.rows = !!(q('[data-zoom-dir="In"]') && q('input[data-zoom-act="time"]'));
+    const look = (doc) => { const img = doc.querySelector('section[data-section-id="s0"] .section-background > img.section-background-image'); if (!img) return null; const cs = doc.defaultView.getComputedStyle(img);
+      let to = null; for (const sh of doc.styleSheets) for (const rule of sh.cssRules) if (rule.name === cs.animationName && rule.cssRules) to = rule.findRule('to')?.style.transform ?? null;
+      return { name: cs.animationName, to, origin: cs.transformOrigin, want: (img.offsetWidth * 0.3).toFixed(1) + ' ' + (img.offsetHeight * 0.7).toFixed(1) }; };
+    out.canvas = look(d);
+    const pub = new DOMParser().parseFromString((await import('./src/render.js')).renderPage(fe.model), 'text/html');
+    const { bindBgZoom } = await import('./src/section-bg-kenburns.js');
+    const frame = async (still) => { const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:' + (still ? 420 : 0) + 'px;top:0;width:400px;height:300px;z-index:99999;border:0'; document.body.append(f); await sleep(100);
+      const w = f.contentWindow; w.document.body.innerHTML = pub.querySelector('section[data-section-id="s0"]').outerHTML; if (still) w.matchMedia = () => ({ matches: true }); bindBgZoom(w.document); return f; };
+    const fa = await frame(false), fb = await frame(true); await sleep(400);
+    out.published = look(fa.contentDocument); out.still = look(fb.contentDocument); fa.remove(); fb.remove();
+    return JSON.stringify(out); })()`);
+  const at = (o) => (o?.origin || '').split(' ').map((v) => parseFloat(v).toFixed(1)).join(' ');
+  const diffs = [!r.switch && 'Background > Image has no Slow Zoom switch',
+    r.steps.some(([, k]) => k !== 1) && `each change one undo step, ours ${JSON.stringify(r.steps)}`,
+    JSON.stringify(r.zoom) !== JSON.stringify({ dir: 'In', amount: 10, time: 20 }) && `Slow Zoom on stored ${JSON.stringify(r.zoom)}, want In, 10, 20`,
+    r.amount15 !== 15 && `Amount 15 stored ${r.amount15}`, !r.rows && 'Slow Zoom on shows no Direction or Time',
+    (!r.published || r.published.name === 'none' || r.published.to !== 'scale(1.1)') && `the published picture ran ${JSON.stringify(r.published)}, want keyframes to scale(1.1)`,
+    r.published && at(r.published) !== r.published.want && `the published zoom turns about ${r.published.origin}, want the focal point ${r.published.want}`,
+    r.still?.name !== 'none' && `reduced motion ran ${r.still?.name}`,
+    r.canvas?.name !== 'none' && `the canvas ran ${r.canvas?.name}`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  bgZoom.push({ ok: !diffs.length, diffs, ...r });
+  console.log('Slow zoom'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+}
 // Cmd+C, Cmd+X and Cmd+V on a section's chrome (ours, not read on the oracle: section-clip.js). The demo cut to sections A, B,
 // C; A's chrome reached by Alt+Shift+E with nothing selected, a real Meta+c; C's chrome and Meta+v: 4 sections, the last a
 // copy of A with other ids and the same block count, one undo step; B's chrome and Meta+x: 3 sections without B, the Removed
@@ -1036,5 +1081,5 @@ const sectionClip = [];
   evalJs(S, `fe.select(null)`);
 }
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, sectionClip }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, bgZoom, sectionClip }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);
