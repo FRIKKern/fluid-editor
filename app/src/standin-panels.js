@@ -13,6 +13,7 @@ import { TRANSCRIPT_MAX } from './audio-transcript.js';
 import { MENU_PATTERNS, menuCount } from './menu-patterns.js';
 import { marksRowHtml } from './menu-marks.js';
 import { leaderRows } from './menu-leaders.js';
+import { printRows } from './menu-print.js';
 
 const pi = (p) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const CHEV = pi('<path d="M9 6l6 6-6 6"/>');
@@ -141,7 +142,7 @@ export const STANDIN_PANELS = {
     // What the text, Layout and Currency Symbol draw: standin-tiles.js (CAP-T12PRESS-C.json).
     tabs: ['Content', 'Design', 'Formatting Help'],
     content: [note('Add your menu items, descriptions, and prices.<br>When you follow the format patterns below, your<br>text will transform into different menu sections.', ' bp-sp-mnote'), code('mnText', 'Menu text', MENU_TEXT), patterns('mnText', MENU_TEXT)],
-    design: [layout('mnLayout', ['Centered', 'Multi-Column'], 'Multi-Column'), select('mnCurrency', 'Currency Symbol', ['$ Dollar', '€ Euro', '£ Pound', '¥ Yen'], '$ Dollar'), ...leaderRows({ toggle, seg, when })],
+    design: [layout('mnLayout', ['Centered', 'Multi-Column'], 'Multi-Column'), select('mnCurrency', 'Currency Symbol', ['$ Dollar', '€ Euro', '£ Pound', '¥ Yen'], '$ Dollar'), ...leaderRows({ toggle, seg, when }), ...printRows({ toggle })],
     help: [hpara(`Use the formatting shown below to create your<br>menu. ${link('Learn More.')}`), hhead('Menu Sections'), hpara('Sections define groups of items on your menu.<br>Section descriptions are optional.'), hcode('Section\n-------\nOptional section description'),
       hhead('Menu Items'), hpara('To add an item to your menu, type in the<br>following format. Separate multiple menu items<br>with 2 spaces. Options can be added to an item<br>by using the “+” format on a new line. Both<br>prices and descriptions are optional.'), hcode('Title of Menu Item\nDescription of food item.\n$10'), hcode('Another Menu Item\nA different description.\n$20\n+ Option\n+ Another Option'),
       hhead('Multiple Menu Pages'), hpara('Menu blocks can support multi-page menus<br>(lunch, dinner, etc). Menu pages will be rendered<br>as tabs. To create a menu page within a block,<br>type:'), hcode('Lunch\n========\nOptional menu description')],

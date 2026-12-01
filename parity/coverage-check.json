@@ -5,7 +5,7 @@
  "counts": {
   "unread": 5,
   "namedNotOurs": 58,
-  "oursOnly": 304,
+  "oursOnly": 306,
   "proseOnlyOracle": 7,
   "proseOnlyOurs": 17,
   "tabs": 2,
@@ -2162,6 +2162,13 @@
    ]
   },
   {
+   "where": "Menu > Design",
+   "name": "Print Button",
+   "kinds": [
+    "switch"
+   ]
+  },
+  {
    "where": "Menu phone > Content",
    "name": "Add Menu Page",
    "kinds": [
@@ -2244,6 +2251,13 @@
   {
    "where": "Menu phone > Design",
    "name": "Price Leaders",
+   "kinds": [
+    "switch"
+   ]
+  },
+  {
+   "where": "Menu phone > Design",
+   "name": "Print Button",
    "kinds": [
     "switch"
    ]

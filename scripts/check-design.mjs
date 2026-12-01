@@ -41,6 +41,7 @@ import { bgVideoLink, linkedBgHtml } from '../app/src/section-bg-video-link.js';
 import { fixedOn, fixedStyle, fixedRowHtml, FIXED_CSS } from '../app/src/section-bg-fixed.js';
 import { bgFocalStyle } from '../app/src/section-bg-look.js';
 import { viewTransitionCss, sameSiteLink } from '../app/src/view-transitions.js';
+import { printOn, printButtonHtml, printCss } from '../app/src/menu-print.js';
 import { qrMatrix, qrSvg, printAddress } from '../app/src/print-qr.js';
 import { siteStylesHead } from '../app/src/site-style-packs.js';
 import { CALLOUTS, calloutOf, calloutCss, calloutHtml } from '../app/src/text-callout.js';
@@ -491,6 +492,16 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (JSON.stringify(stripTimes(80, 8)) !== '[5,15,25,35,45,55,65,75]' || stripTimes(0, 8).length !== 0) throw new Error(`stripTimes gives ${JSON.stringify(stripTimes(80, 8))} / ${JSON.stringify(stripTimes(0, 8))}`);
   if (nearestIndex([5, 15, 25], 18) !== 1 || nearestIndex([], 3) !== -1) throw new Error(`nearestIndex gives ${nearestIndex([5, 15, 25], 18)}`);
   if (frameStep(25) !== 0.04 || frameStep(undefined) !== 1 / 30) throw new Error(`frameStep gives ${frameStep(25)} / ${frameStep(undefined)}`);
+}
+
+// A Menu block's Print Button (menu-print.js): off by default; the button named after the first menu, its press marking the page
+// for that block; its rules print that block alone, no break inside an item.
+{
+  if (printOn({ mnPrint: true }) !== true || printOn({}) !== false) throw new Error('printOn reads the switch wrong');
+  const btn = printButtonHtml({ id: 'm1' }, [{ title: 'Dinner' }]);
+  if (!btn.includes('Print the Dinner menu') || !/onclick="[^"]*setAttribute\('data-print-menu','m1'\)/.test(btn)) throw new Error(`printButtonHtml gives ${btn}`);
+  const css = printCss('m1');
+  for (const want of ['@media print', 'body[data-print-menu="m1"]', 'break-inside: avoid']) if (!css.includes(want)) throw new Error(`printCss lacks ${want}`);
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
