@@ -1,10 +1,12 @@
-// Section templates for Add a Section's Introduce group (Intro, About, Contact, Team, FAQs), then Images, Portfolio,
-// Testimonials and Services from section-showcase.js. Ours: the oracle's
+// Section templates for Add a Section's Videos, Menus, Charts, Group Events and Donations from section-templates-more.js,
+// the Introduce group (Intro, About, Contact, Team, FAQs), then Images, Portfolio, Testimonials and Services from
+// section-showcase.js. Ours: the oracle's
 // templates are its own content (O2), so these are plain layouts of blocks we already draw, with placeholder
 // words and Image blocks without pictures. Each block has a desktop area (columns 2 to 26) and a phone area
 // (columns 2 to 10); the section's rows are the last row its blocks reach.
 import { savedMapSvg } from './add-section.js';
 import { SHOWCASE_TEMPLATES } from './section-showcase.js';
+import { MORE_TEMPLATES } from './section-templates-more.js';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const text = (tag, words) => ({ type: 'text', html: `<${tag} style="white-space:pre-wrap;" data-rte-preserve-empty="true">${words}</${tag}>` });
@@ -20,6 +22,7 @@ const WORDS = 'A few lines about you and what you do. Replace these words with y
 
 // [key, category, name, [[block, desktop 'row/col/row/col', phone 'row/col/row/col'], ...]]
 export const SECTION_TEMPLATES = [
+  ...MORE_TEMPLATES,
   ['intro-heading-picture', 'Intro', 'Intro: Heading and picture', [[H1('Your heading here'), '3/2/6/13', '1/2/3/10'], [P(WORDS), '6/2/9/13', '3/2/6/10'], [BTN(), '9/2/11/8', '6/2/8/7'], [IMG(), '2/15/12/26', '9/2/17/10']]],
   ['intro-centered', 'Intro', 'Intro: Centered heading', [[H1('Your heading here'), '2/5/5/23', '1/2/4/10'], [P(WORDS), '5/7/7/21', '4/2/7/10'], [BTN(), '7/11/9/17', '7/3/9/9']]],
   ['intro-picture-above', 'Intro', 'Intro: Picture above heading', [[IMG(), '1/2/9/26', '1/2/7/10'], [H1('Your heading here'), '9/2/11/18', '7/2/9/10'], [P(WORDS), '11/2/13/18', '9/2/12/10']]],
