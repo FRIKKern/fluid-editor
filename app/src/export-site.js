@@ -145,13 +145,15 @@ export async function siteExport(open, current) {
 // told(text): the editor's own note of what happened. The press first asks for the site's address (export-sitemap.js):
 // Cancel writes nothing; with an address the zip also holds sitemap.xml and robots.txt and each page names its address.
 // With Folders ticked (export-folders.js) each page goes in a folder of its own, its links made relative. The One file
-// button beside it saves the whole site as one .html instead (export-onefile.js).
-export function bindExportSite({ read, current, told }) {
+// button beside it saves the whole site as one .html instead (export-onefile.js). check(names, button), when given, looks
+// the pages over first (export-check.js) and gives false to stop.
+export function bindExportSite({ read, current, told, check }) {
   const button = document.getElementById('export-site');
   bindOneFile(button, { read, current, told });
   const folders = bindFolders(button);
   button.addEventListener('click', async () => {
     const open = read(); // the words still in the edit go in the file
+    if (check && !(await check(sitePages().map(({ name }) => name ?? null), button))) return;
     const address = await askSiteAddress({ back: button });
     if (address === null) return;
     const { files: flat, saved, shrunk, sum } = await siteExport(open, current);

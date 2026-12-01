@@ -1,0 +1,161 @@
+// Export HTML and Export Site look through the pages first (ours, not read on the oracle). They name a link to a site page
+// that does not exist (/pricing with no Pricing page), a #name with no section anchor, block or id of that name on the
+// page it points at, a #form-<id> with no such form there, a Button or Image Link whose address is blank, and an Image or
+// section background whose picture is a blob: address the tab no longer holds (read(src) fails, as embedMedia finds it,
+// export-media.js). With any found, a dialog lists them by page, section and block, with Export anyway and Cancel; Show
+// on a row closes it and hands the row to show(), which opens that page and the block's panel. Nothing found: no dialog.
+// A Button with no address at all is a plain button (the demo's Learn more) and Check Page's to name (page-check.js).
+import { sitePages } from './page-list.js';
+
+const PAGE_LINK = /^\/([a-z0-9-]*)\/?(?=[?#]|$)/i; // '/about', '/about#team', '/': one site page, as Preview reads it (preview-links.js)
+const A_HREF = /<a\b(?:"[^"]*"|'[^']*'|[^"'>])*?\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi;
+const ID_ATTR = /\sid\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
+const unescape = (s) => s.replace(/&quot;/g, '"').replace(/&#0*39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const decode = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
+const blocksOf = (s) => (s.blocks || []).flatMap((b) => [b, ...(b.children || [])]);
+
+// Every address a block holds, but not its stack's children (they are blocks of their own): href fields and <a href> in stored text.
+function blockHrefs(b) {
+  const out = [];
+  const walk = (x, key) => {
+    if (typeof x === 'string') {
+      if (key === 'href') out.push(x.trim());
+      else if (x.includes('<a')) for (const m of x.matchAll(A_HREF)) out.push(unescape(m[1] ?? m[2] ?? m[3]).trim());
+      return;
+    }
+    if (!x || typeof x !== 'object') return;
+    if (Array.isArray(x)) { for (const v of x) walk(v); return; }
+    for (const [k, v] of Object.entries(x)) if (k !== 'children' && k !== 'layout') walk(v, k);
+  };
+  walk(b);
+  return out.filter(Boolean);
+}
+
+// The names a '#' can land on in a page: section anchors, block ids (and block-<id>), and any id="" in stored text.
+function targetsOf(model) {
+  const ids = new Set(), forms = new Set();
+  const walk = (x) => {
+    if (typeof x === 'string') { if (x.includes('id')) for (const m of x.matchAll(ID_ATTR)) ids.add(unescape(m[1] ?? m[2])); return; }
+    if (x && typeof x === 'object') for (const v of Object.values(x)) walk(v);
+  };
+  for (const s of model?.sections || []) {
+    if (s.anchor) ids.add(s.anchor);
+    for (const b of blocksOf(s)) {
+      ids.add(String(b.id)); ids.add(`block-${b.id}`);
+      if (b.type === 'form') forms.add(String(b.id));
+    }
+    walk(s.blocks);
+  }
+  return { ids, forms };
+}
+
+// 'Button "Book"', 'Image "Cat"', 'Text "Read our story…"': the block's kind and its first words.
+export function blockLabel(b) {
+  const kind = b.type ? b.type[0].toUpperCase() + b.type.slice(1) : 'Block';
+  const raw = String(b.label || b.alt || (b.html || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&[a-z#0-9]+;/gi, '')).trim();
+  const w = raw.split(/\s+/).filter(Boolean);
+  return w.length ? `${kind} "${w.slice(0, 4).join(' ')}${w.length > 4 ? '…' : ''}"` : kind;
+}
+
+// site: [{ name, title, model }], every page a link may point at (name null is the demo; '/' is home). read(src) gives a
+// blob: picture's Blob, or fails when the tab no longer holds it. only: the names of the pages being exported (all when
+// left out). Gives the rows in page, section and block order: { name, sid, bid, text } (bid null: the section's background).
+export async function exportProblems(site, read, only = site.map((p) => p.name ?? null)) {
+  const byName = new Map(site.map((p) => [p.name ?? null, p]));
+  const targets = new Map(), lost = new Map();
+  const targetsOfPage = (p) => { if (!targets.has(p)) targets.set(p, targetsOf(p.model)); return targets.get(p); };
+  const isLost = async (src) => {
+    if (!lost.has(src)) lost.set(src, Promise.resolve().then(() => read(src)).then((blob) => !blob, () => true));
+    return lost.get(src);
+  };
+  // What is wrong with one address on page p, or null.
+  const judge = (href, p) => {
+    let to = p, hash = null;
+    if (href.startsWith('#')) hash = href.slice(1);
+    else {
+      const m = PAGE_LINK.exec(href);
+      if (!m) return null; // the web, mail, phone, a file: not ours to judge
+      const name = (m[1] || 'home').toLowerCase();
+      to = byName.get(name) || ((p.name ?? 'home') === name ? p : null);
+      if (!to) return `${href} is not a page of this site`;
+      hash = /#(.*)$/.exec(href.slice(m[0].length))?.[1] ?? null;
+    }
+    const id = decode(hash || '');
+    if (!id) return null;
+    const there = to === p ? 'this page' : to.title || to.name;
+    const form = /^form-(.+)$/.exec(id);
+    if (form) return targetsOfPage(to).forms.has(form[1]) ? null : `${href}: no form with that id on ${there}`;
+    return targetsOfPage(to).ids.has(id) ? null : `${href}: no section or block on ${there} has that name`;
+  };
+  const rows = [];
+  for (const name of only) {
+    const p = byName.get(name ?? null);
+    if (!p) continue;
+    const title = p.title || p.model?.title || 'This page';
+    for (const [i, s] of (p.model?.sections || []).entries()) {
+      const at = `${title}, section ${i + 1}`;
+      const row = (b, what) => rows.push({ name: p.name ?? null, sid: s.id, bid: b ? b.id : null, text: `${at}${b ? `, ${blockLabel(b)}` : ''}: ${what}` });
+      if (String(s.bgImage || '').startsWith('blob:') && await isLost(s.bgImage)) row(null, 'the background picture is gone from this tab: upload it again');
+      for (const b of blocksOf(s)) {
+        if ((b.type === 'button' || b.type === 'image') && typeof b.href === 'string' && !b.href.trim()) row(b, b.type === 'button' ? 'the button has no address' : 'the image link has no address');
+        if (b.type === 'image' && String(b.src || '').startsWith('blob:') && await isLost(b.src)) row(b, 'the picture is gone from this tab: upload it again');
+        for (const href of new Set(blockHrefs(b))) { const what = judge(href, p); if (what) row(b, what); }
+      }
+    }
+  }
+  return rows;
+}
+
+// The pages a link may point at: the site's (models in sitePages order, as siteModels gives them) and the open one.
+export function siteEntries(models, current, open) {
+  const all = sitePages().map((p, i) => ({ ...p, model: models[i] }));
+  if (!all.some((p) => (p.name ?? null) === (current ?? null))) all.push({ name: current ?? null, title: open?.title || current, model: open });
+  return all;
+}
+
+// The dialog: true for Export anyway; false for Cancel, Escape, the shade or Show (show(row) runs once it is closed).
+export function askExport(rows, { back, show } = {}) {
+  return new Promise((resolve) => {
+    const host = document.createElement('div');
+    host.className = 'page-settings export-check';
+    host.innerHTML = `<div class="ps-shade" data-ec="cancel"></div><div class="ps-dialog" role="dialog" aria-modal="true" aria-labelledby="ec-head" aria-describedby="ec-count"><h2 class="ps-head" id="ec-head">Before you export</h2>
+<p class="ps-count" id="ec-count">${rows.length} ${rows.length === 1 ? 'thing' : 'things'} will not work in the exported ${rows.length === 1 ? 'page' : 'pages'}:</p>
+<ul class="ec-list" style="list-style:none;margin:0 0 12px;padding:0;max-height:50vh;overflow:auto">${rows.map((r, i) => `<li style="display:flex;gap:8px;align-items:baseline;justify-content:space-between;padding:4px 0"><span class="ec-what">${esc(r.text)}</span><button type="button" class="ps-cancel" data-ec-show="${i}">Show</button></li>`).join('')}</ul>
+<div class="ps-row"><button type="button" class="ps-cancel" data-ec="cancel">Cancel</button><button type="button" class="ps-save" data-ec="go">Export anyway</button></div></div>`;
+    document.body.append(host);
+    const close = (value, row) => { host.remove(); if (row) show?.(row); else back?.focus?.(); resolve(value); };
+    host.addEventListener('click', (e) => {
+      const s = e.target.closest('[data-ec-show]');
+      if (s) { close(false, rows[Number(s.dataset.ecShow)]); return; }
+      const b = e.target.closest('[data-ec]');
+      if (b) close(b.dataset.ec === 'go');
+    });
+    host.addEventListener('keydown', (e) => {
+      e.stopPropagation(); // the dialog's keys are its own
+      if (e.key === 'Escape') { e.preventDefault(); close(false); return; }
+      if (e.key !== 'Tab') return;
+      const all = [...host.querySelectorAll('button')], at = all.indexOf(document.activeElement);
+      e.preventDefault(); all[e.shiftKey ? (at <= 0 ? all.length - 1 : at - 1) : (at + 1) % all.length].focus();
+    });
+    host.querySelector('[data-ec="cancel"].ps-cancel').focus();
+  });
+}
+
+// The whole step: models (or their promise) in sitePages order, the open page's name and model, the names being exported.
+// Gives true when the export should go ahead.
+export async function checkBeforeExport({ models, current, open, only, read, back, show }) {
+  const rows = await exportProblems(siteEntries(await models, current, open), read, only);
+  return rows.length ? askExport(rows, { back, show }) : true;
+}
+
+// Show on a row of another page: the row is kept for this tab and taken (and forgotten) as that page opens.
+const HAND_KEY = 'fluid-editor:export-check:v1';
+export function handShow(row, store = globalThis.sessionStorage) {
+  try { store.setItem(HAND_KEY, JSON.stringify(row)); } catch {}
+}
+export function takeShow(current, store = globalThis.sessionStorage) {
+  let v = null;
+  try { v = JSON.parse(store.getItem(HAND_KEY) || 'null'); store.removeItem(HAND_KEY); } catch {}
+  return v && v.sid != null && (v.name ?? null) === (current ?? null) ? v : null;
+}
