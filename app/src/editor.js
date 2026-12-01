@@ -91,6 +91,7 @@ import { customFontFaces, fontFileName, fontFileRefusal, fontListHtml, fontListK
 import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS, TYPE_DEFAULTS } from './site-style-packs.js'; import { scaled, scaleRatio } from './type-scale.js'; import { playSiteAnim } from './site-anim.js'; import { packPreview, pickedStyles } from './pack-preview.js'; import { styleCompare } from './ss-compare.js'; import { blendPreview } from './blend-preview.js';
 import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, rgbToHslParts } from './color-math.js';
 import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickScreenColor, savedPalettes, shufflePalette, swapEnds } from './site-palette.js';
+import { fixFor } from './palette-contrast.js';
 import { addRecentColor } from './color-recent.js';
 import { palettesFromPixels } from './palette-from-image.js';
 import { rowValue, copyThemeRows } from './theme-rows.js';
@@ -8922,6 +8923,10 @@ siteStyles.addEventListener('click', (e) => {
   if (sw) { pal.swatch = sw.dataset.palSwatch; renderSsPanel(); return; }
   const tab = e.target.closest('[data-pal-tab]');
   if (tab) { pal.tab = tab.dataset.palTab; renderSsPanel(); return; }
+  const pair = e.target.closest('[data-pal-pair]');
+  if (pair) { pal.pair = pair.dataset.palPair; renderSsPanel(); return; }
+  const fix = e.target.closest('[data-pal-fix]');
+  if (fix) { const [t, b] = fix.dataset.palFix.split('|'), v = palette(), to = fixFor(v[t], v[b]); if (to) setPalette({ [t]: to }, 'fix contrast'); return; }
   const preset = e.target.closest('[data-pal-preset]');
   if (preset) { const p = PALETTE_PRESETS[Number(preset.dataset.palPreset)]; setPalette(Object.fromEntries(['white', 'lightAccent', 'accent', 'darkAccent', 'black'].map((k, i) => [k, rgbToHsl(hexToRgb(p[i]))])), preset.getAttribute('aria-label')); return; }
   // Saved palettes (ours): Save keeps the five as they stand and focuses the new row at the group's top; a saved row sets

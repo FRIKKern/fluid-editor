@@ -2,6 +2,7 @@
 import { contrast, hslToRgb, rgbToHex, rgbToHsv, hexOf, hexToRgb, rgbToHsl, rgbToHslParts, mapAria, hueAria } from './color-math.js';
 import { PRESETS } from './theme-rows-data.js';
 import { CIRCLE_ROLES, roleOfCircle } from './theme-rows.js';
+import { contrastHtml } from './palette-contrast.js';
 
 const svg = (d) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const CHEV_DOWN = '<path d="M6 9l6 6 6-6"/>';
@@ -111,11 +112,14 @@ const savedHtml = (v) => {
 const DROP = '<svg class="ss-drop-i" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="M16 24V9M10 15l6-6 6 6"/></svg><span class="ss-drop-t">Drop an image here, or click to browse.</span>';
 export function paletteHtml(v, pal, five) {
   const now = v[pal.swatch], rgb = hslToRgb(now), hue = parseFloat(now);
-  const tabs = ['Presets', 'From Image', 'From Color'].map((t) => `<button type="button" class="ss-tab${pal.tab === t ? ' is-on' : ''}" role="tab" aria-selected="${pal.tab === t}" data-pal-tab="${t}" aria-label="${t}">${t}</button>`).join('');
+  const tabs = ['Presets', 'From Image', 'From Color'].map((t) => `<button type="button" class="ss-tab${pal.tab === t ? ' is-on' : ''}" role="tab" aria-selected="${pal.tab === t}" data-pal-tab="${t}" aria-label="${t}">${t}</button>`).join('')
+    // Contrast (ours): an icon tab with its own class, so the oracle's three tabs keep their places and count.
+    + `<button type="button" class="ss-ctab${pal.tab === 'Contrast' ? ' is-on' : ''}" role="tab" aria-selected="${pal.tab === 'Contrast'}" data-pal-tab="Contrast" aria-label="Contrast" title="Contrast">${svg('<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>')}</button>`;
   let body = '';
   // The Saved group heads the Presets tab once it holds a row; its Save button sits under the tab body, as Swap does, so
   // with none saved the presets keep the oracle's places.
   if (pal.tab === 'Presets') body = savedHtml(v) + PRESETS.map((p, i) => `<button type="button" class="ss-pal-row" data-pal-preset="${i}" aria-label="Palette with accent ${p[2]}">${strip(p)}</button>`).join('');
+  else if (pal.tab === 'Contrast') body = contrastHtml(v, pal.pair);
   else if (pal.tab === 'From Color') body = FROM_COLOR.map(([name], i) => { const t = fromColor(v.accent, i); return `<div class="ss-from-l">${name}</div><button type="button" class="ss-pal-row" data-pal-from="${i}" aria-label="${name}">${strip([v.white, t.lightAccent, v.accent, t.darkAccent, v.black].map((c) => `hsl(${c})`))}</button>`; }).join('');
   else {
     // From Image (ours): a press picks a file and a drop takes one; the palette rows follow the picture, as From Color's do.
