@@ -158,6 +158,40 @@ add('J08: F2 on a Layers row names its block: the row and the canvas pill read t
 add('J08: F2 then Escape keeps the name', named.esc.name === 'Hero' && named.esc.aria === 'Hero' && named.esc.depth === 1, JSON.stringify(named.esc));
 add('J08: one undo takes the name away and the row reads Image again', named.undone.name === null && named.undone.row === 'Image' && named.undone.pill === 'Image', JSON.stringify(named.undone));
 
+// J08 (ours, not read on the oracle): the Filter blocks box under the Layers title narrows the rows to the blocks whose
+// name or kind holds the typed words. 'price' leaves the second Text, 'image' the Image, 'zzz' none; Escape empties the box
+// and all 3 rows show; Enter on 'hello' picks the first Text.
+const filtered = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const L = (a) => ({ desktop: { area: a, z: 1 }, mobile: { area: [a[0], 2, a[2], 10], z: 1 } });
+  const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.rows = { desktop: 30, mobile: 30 };
+  s.blocks = [{ id: 'h', type: 'text', html: '<p>Hello world</p>', layout: L([2, 2, 4, 10]) }, { id: 'p', type: 'text', html: '<p>Price list</p>', layout: L([5, 2, 7, 10]) }, { id: 'i', type: 'image', alt: '', layout: L([2, 12, 8, 20]) }];
+  fe.load(next); await sleep(200);
+  const d = document.getElementById('site-frame').contentDocument;
+  d.querySelector('section[data-section-id="' + s.id + '"]').scrollIntoView({ block: 'center' }); await sleep(100);
+  fe.select(s.id, 'i'); await sleep(60);
+  document.querySelector('button[data-sc="layers"]').click(); await sleep(100);
+  fe.select(null); await sleep(60);
+  const panel = document.getElementById('layers-panel'), box = panel.querySelector('.lp-filter');
+  const shown = () => [...panel.querySelectorAll('li[data-layer]')].filter((r) => r.offsetParent).map((r) => r.dataset.layer).sort().join(',');
+  const none = () => !!panel.querySelector('.lp-none') && !!panel.querySelector('.lp-none').offsetParent;
+  const type = async (q) => { box.focus(); box.value = q; box.dispatchEvent(new Event('input', { bubbles: true })); await sleep(60); return { rows: shown(), none: none() }; };
+  const key = (key) => { box.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); return sleep(80); };
+  if (!box) return JSON.stringify({ box: false });
+  const price = await type('price'), image = await type('image'), zzz = await type('zzz');
+  await key('Escape');
+  const emptied = { value: box.value, rows: shown(), none: none(), open: !panel.hidden };
+  await type('hello'); await key('Enter');
+  const picked = fe.sel && fe.sel.bid;
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  return JSON.stringify({ box: true, price, image, zzz, emptied, picked });
+})()`);
+add('J08: typing price in the Layers Filter box leaves the Price list row', filtered.box && filtered.price.rows === 'p' && !filtered.price.none, JSON.stringify(filtered.price));
+add('J08: typing image leaves only the Image row', filtered.box && filtered.image?.rows === 'i', JSON.stringify(filtered.image));
+add('J08: with nothing matching the list reads No blocks match', filtered.box && filtered.zzz?.rows === '' && filtered.zzz.none, JSON.stringify(filtered.zzz));
+add('J08: Escape in the Filter box empties it and all 3 rows show, Layers stays open', filtered.box && filtered.emptied?.value === '' && filtered.emptied.rows === 'h,i,p' && !filtered.emptied.none && filtered.emptied.open, JSON.stringify(filtered.emptied));
+add('J08: Enter on hello picks the first Text', filtered.picked === 'h', JSON.stringify({ picked: filtered.picked }));
+
 // J14 (ours, not read on the oracle): Add Block from the keyboard. 'butt' typed in Search, then Enter, adds a Button and
 // closes the menu; opened again, ArrowDown from Search focuses the first tile and ArrowRight the second. A 'v' typed on a
 // tile goes back to Search holding 'v', and Backspace on a tile goes back and empties it.

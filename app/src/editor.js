@@ -55,6 +55,7 @@ import { APPEAR_FROM, APPEAR_MS, APPEAR_EASE } from './quote-appear.js';
 import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, blockPanelPosition, CODE_MODES, CODE_PANEL_WIDTH, codeGuessHtml, codeModalHtml, embedModalHtml, mdModalHtml, mdLinkSummaryHtml, linkBoxHtml, shapePickerHtml, shapeColorHtml, mapStylesHtml, DESIGN_FIELDS, designText, designRange, PAD_PCT, linkPopoverHtml, linkPopoverPosition, pinPopoverHtml, pinRangeValue , blendValue, clipLength, clipMeta, dataUrlBytes, picSize } from './block-panel.js';
 import { soundcloudPlayer } from './soundcloud-block.js';
 import { dialogOf, dialogHtml, DIALOG_DEFAULTS, chartOf, chartCsv, parseCsv, bindChartGridSort, bindChartPaletteList } from './dialogs.js';
+import { bindLayersFilter } from './layers-filter.js';
 import { addBlockMenuHtml, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml, keepLayersFocus, NO_PROPERTIES } from './menus.js';
 import { textBarHtml, textBarPosition } from './text-bar.js';
 import { toggleStates, syncToggles } from './text-toggles.js';
@@ -8109,6 +8110,7 @@ chrome.addEventListener('click', (e) => {
   if (act === 'layers') {
     closeFloating();
     layersPanel.dataset.sid = sid;
+    layersFilter.reset();
     renderLayersPanel();
     layersPanel.style.left = `${pill.left - st.left}px`; layersPanel.style.top = `${pill.bottom - st.top + 11}px`;
     layersPanel.hidden = false;
@@ -9334,8 +9336,11 @@ function lockBlocks(sid, ids) {
 function renderLayersPanel() {
   const s = S(layersPanel.dataset.sid);
   if (!s) { layersPanel.hidden = true; return; }
-  keepLayersFocus(layersPanel, () => { layersPanel.innerHTML = layersPanelHtml(layerRows(s), bp === 'mobile'); });
+  const rows = layerRows(s);
+  keepLayersFocus(layersPanel, () => layersFilter.draw(() => { layersPanel.innerHTML = layersPanelHtml(rows, bp === 'mobile'); }, rows));
 }
+// The Filter blocks box under the title narrows the rows (layers-filter.js); its words last until Layers opens again.
+const layersFilter = bindLayersFilter(layersPanel);
 layersPanel.addEventListener('click', (e) => {
   if (rowDragged) return;
   const lock = e.target.closest('[data-lock]');
@@ -9407,10 +9412,11 @@ layersPanel.addEventListener('keydown', (e) => {
     return;
   }
   if (!e.altKey) {
-    const at = all.indexOf(li), to = { ArrowUp: at - 1, ArrowDown: at + 1, Home: 0, End: all.length - 1 }[e.key];
+    const shown = all.filter((r) => !r.hidden); // rows the Filter box left
+    const at = shown.indexOf(li), to = { ArrowUp: at - 1, ArrowDown: at + 1, Home: 0, End: shown.length - 1 }[e.key];
     if (to == null) return;
     e.preventDefault(); e.stopPropagation();
-    all[Math.max(0, Math.min(all.length - 1, to))].focus();
+    shown[Math.max(0, Math.min(shown.length - 1, to))].focus();
     return;
   }
   if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
