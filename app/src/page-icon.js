@@ -21,18 +21,31 @@ export function pageIconHref(model) {
 }
 
 const at = (b) => { const a = b?.layout?.desktop?.area; return Array.isArray(a) ? [Number(a[0]) || 0, Number(a[1]) || 0] : [0, 0]; };
-export function pagePictureUrl(model, base) {
+// The page's shown Image blocks with a picture, in page order: the tiles of Page Settings' Social Image row.
+export function pagePictures(model) {
+  const out = [];
   for (const sec of [...(model?.sections || []), ...(model?.footer || [])]) {
     const blocks = (sec.blocks || []).filter((b) => b.type === 'image' && b.src && !b.layout?.desktop?.hidden);
     blocks.sort((x, y) => at(x)[0] - at(y)[0] || at(x)[1] - at(y)[1]);
-    for (const b of blocks) {
-      const src = String(b.src).trim();
-      if (/^https?:\/\//i.test(src)) return src;
-      if (base && !/^[a-z][a-z0-9+.-]*:/i.test(src)) {
-        try { const u = new URL(src, base); if (/^https?:$/.test(u.protocol)) return u.href; } catch { /* not an address */ }
-      }
-    }
+    out.push(...blocks);
   }
+  return out;
+}
+const addressOf = (b, base) => {
+  const src = String(b.src).trim();
+  if (/^https?:\/\//i.test(src)) return src;
+  if (base && !/^[a-z][a-z0-9+.-]*:/i.test(src)) {
+    try { const u = new URL(src, base); if (/^https?:$/.test(u.protocol)) return u.href; } catch { /* not an address */ }
+  }
+  return '';
+};
+// model.socialImage (Page Settings): 'none' shows no picture; a block id shows that block's; unset, or a block since
+// removed, is Automatic, the first picture with an address.
+export function pagePictureUrl(model, base) {
+  const pics = pagePictures(model), pick = model?.socialImage;
+  if (pick === 'none') return '';
+  const picked = pick && pics.find((b) => b.id === pick);
+  for (const b of picked ? [picked, ...pics] : pics) { const url = addressOf(b, base); if (url) return url; }
   return '';
 }
 

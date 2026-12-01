@@ -699,6 +699,36 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page settings: ${name}: ${JSON.stringify({ opened, typed, saved, meta, undone, escaped })}`); results.push({ name: `page settings: ${name}`, same: !!ok }); }
 }
+// Page Settings' Social Image (page-settings.js, page-icon.js; ours): with two Image blocks b1 and b2 holding address
+// pictures, the row shows 4 tiles (Automatic, None, b1, b2); ArrowRight from Automatic to b2 and Save make the model's
+// socialImage 'b2' in one undo step; the head tags then carry b2's picture as og:image, and with 'none' no og:image.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const B1 = 'https://example.com/one.jpg', B2 = 'https://example.com/two.jpg';
+  evalJs(S, `(async () => { fe.setBp('desktop');
+    const lay = (r0, r1) => ({ desktop: { area: [r0, 2, r1, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [r0, 2, r1, 10], z: 1, justify: 'flex-start', align: 'flex-start' } });
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 16, mobile: 16 }, blocks: [
+      { id: 'b1', type: 'image', alt: '', src: ${JSON.stringify(B1)}, layout: lay(1, 6) },
+      { id: 'b2', type: 'image', alt: '', src: ${JSON.stringify(B2)}, layout: lay(8, 14) }] }] }); await new Promise((r) => setTimeout(r, 300)); fe.select(null); return 1; })()`);
+  browser(S, 'click', '#pages-toggle'); await pause(200); browser(S, 'click', '#page-list [data-settings]'); await pause(300);
+  const opened = evalJs(S, `(() => { const t = [...document.querySelectorAll('.ps-social .ps-tile')], on = t.find((x) => x.getAttribute('aria-checked') === 'true');
+    on?.focus(); return JSON.stringify({ tiles: t.map((x) => x.dataset.pick), on: on?.dataset.pick ?? null, depth: fe.undoDepth }); })()`);
+  for (let i = 0; i < 3; i++) { browser(S, 'press', 'ArrowRight'); await pause(80); }
+  const moved = evalJs(S, `(() => JSON.stringify({ on: document.querySelector('.ps-tile[aria-checked="true"]')?.dataset.pick ?? null, focus: document.activeElement?.dataset.pick ?? null }))()`);
+  browser(S, 'click', '.ps-save'); await pause(300);
+  const saved = evalJs(S, `(async () => { const { pageIconHtml } = await import('./src/page-icon.js'); const m = fe.model;
+    return JSON.stringify({ dialog: !!document.querySelector('.ps-dialog'), social: m.socialImage ?? null, depth: fe.undoDepth,
+      picked: pageIconHtml(m), none: pageIconHtml({ ...m, socialImage: 'none' }), gone: pageIconHtml({ ...m, socialImage: 'b9' }) }); })()`);
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['the Social Image row shows Automatic, None, b1 and b2, Automatic in use', JSON.stringify(opened.tiles) === JSON.stringify(['', 'none', 'b1', 'b2']) && opened.on === ''],
+    ['ArrowRight three times moves the pick and the focus to b2', moved.on === 'b2' && moved.focus === 'b2'],
+    ["Save makes the model's socialImage 'b2' in one undo step", !saved.dialog && saved.social === 'b2' && saved.depth === opened.depth + 1],
+    ["the head tags carry b2's picture as og:image", saved.picked.includes(`<meta property="og:image" content="${B2}">`) && saved.picked.includes('twitter:card')],
+    ["with 'none' they hold no og:image and no card", !saved.none.includes('og:image') && !saved.none.includes('twitter:card')],
+    ['a picked block since removed falls back to the first picture', saved.gone.includes(`<meta property="og:image" content="${B1}">`)],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF social image: ${name}: ${JSON.stringify({ opened, moved, saved })}`); results.push({ name: `social image: ${name}`, same: !!ok }); }
+}
 // Save Section asks for the name first (save-section-name.js, ours): on the demo's first section, hovered, a press opens a
 // dialog named Save Section, its box holding the section's first words; 'Hero band' and Enter keep the section under that
 // name; a second press and Escape save nothing and give the focus back to the button.
