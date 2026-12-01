@@ -25,6 +25,7 @@ import { fileName } from '../app/src/page-file.js';
 import { stepWords } from '../app/src/step-words.js';
 import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
+import { tapSize } from '../app/src/phone-tap.js';
 import { linkIssues, anchorsOf } from '../app/src/check-links.js';
 import { DEMO } from '../app/src/demo-data.js';
 import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
@@ -353,6 +354,22 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (phoneIssues({ sections: [layered] }, () => '').length) errors.push('phoneIssues: two blocks that overlap on desktop too are a layer, not a phone problem');
   const demo = phoneIssues(DEMO, () => '');
   if (demo.length) errors.push(`phoneIssues on the demo: want no rows, got ${demo.map((r) => `${r.bid} ${r.what}`).join('; ')}`);
+}
+// Check Page's tap rows (phone-tap.js, ours): a phone Button over 1 column and 1 row is too small to tap; over 4 columns
+// and 2 rows it is not; a hidden one is skipped; two side by side with no gap are too close; a full-width one is wide.
+{ const btn = (id, area, m = {}) => ({ id, type: 'button', label: 'Go', layout: { mobile: { area, ...m }, desktop: { area: [1, 2, 3, 8] } } });
+  const sec = (...blocks) => ({ sections: [{ id: 's1', gap: 11, rows: { mobile: 8, desktop: 8 }, blocks }] });
+  const whats = (m, w) => phoneIssues(m, () => '', w).map((r) => `${r.bid} ${r.what} ${r.view}`);
+  const small = whats(sec(btn('b1', [1, 2, 2, 3])));
+  if (small.length !== 1 || !/^b1 Too small to tap on phones \(\d+ x \d+ px\) mobile$/.test(small[0])) errors.push(`tap rows, a 1 by 1 phone Button: want one 'Too small to tap on phones' row, got ${small.join('; ') || 'none'}`);
+  const big = whats(sec(btn('b1', [1, 2, 3, 6])));
+  if (big.length) errors.push(`tap rows, a 4 by 2 phone Button: want none, got ${big.join('; ')}`);
+  const hidden = whats(sec(btn('b1', [1, 2, 2, 3], { hidden: true })));
+  if (hidden.length) errors.push(`tap rows, a hidden phone Button: want none, got ${hidden.join('; ')}`);
+  const pair = whats({ sections: [{ id: 's1', gap: 0, rows: { mobile: 8, desktop: 8 }, blocks: [btn('b1', [1, 2, 3, 6]), btn('b2', [1, 6, 3, 10])] }] });
+  if (pair.join('; ') !== 'b2 Too close to Button 1 to tap mobile') errors.push(`tap rows, two Buttons touching: want b2 Too close to Button 1 to tap, got ${pair.join('; ') || 'none'}`);
+  const full = tapSize(btn('b1', [1, 2, 3, 10]), sec().sections[0], 375);
+  if (!full || full.w < 300 || full.h < 44) errors.push(`tapSize of a full-width phone Button at 375: want at least 300 wide and 44 high, got ${JSON.stringify(full)}`);
 }
 // Check Page's links that lead nowhere (check-links.js, ours): a #name not on the page, a site page that does not
 // exist, a mailto: with no address or no @, a tel: with under 3 digits; outside addresses are not listed.
