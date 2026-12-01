@@ -17,6 +17,7 @@ import { demoModel } from '../app/src/demo.js';
 import { xIntent } from '../app/src/quote-share.js';
 import { chartMarkdown, menuMarkdown, frontMatter } from '../app/src/md-export-blocks.js';
 import { pageMarkdown } from '../app/src/export-markdown.js';
+import { codeFileName, extOfMode } from '../app/src/code-download.js';
 
 const F = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T10MD.json', import.meta.url)));
 let bad = 0, n = 0;
@@ -291,6 +292,22 @@ if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++
     ['menuMarkdown priced item', menu.includes('- LE PAYSAN — $14'), menu],
     ['frontMatter title, no description', fm.startsWith('---\ntitle: About\n') && fm.includes('lang: fr') && !fm.includes('description'), fm],
     ['page with a Chart: a table, nothing left out', page.includes('| --- |') && page.includes('*Q*') && !page.includes('web page only') && !left.length, [page, left]],
+  ]) {
+    n++;
+    if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
+}
+// The published Download beside Copy (code-download.js): a fence's file name kept on its code, and the name each code saves as.
+{
+  const html = markdownHtml('```js app.js\nlet a = 1\n```');
+  for (const [name, ok, seen] of [
+    ['fence keeps its file name', html.includes('<code class="language-js" data-file="app.js">'), html],
+    ['fence with a language only has no file', !markdownHtml('```js\nx\n```').includes('data-file'), markdownHtml('```js\nx\n```')],
+    ['codeFileName: the file name', codeFileName({ lang: 'js', file: 'app.js' }) === 'app.js', codeFileName({ lang: 'js', file: 'app.js' })],
+    ['codeFileName: python', codeFileName({ lang: 'python' }) === 'code.py', codeFileName({ lang: 'python' })],
+    ['codeFileName: no language', codeFileName({ lang: '' }) === 'code.txt', codeFileName({ lang: '' })],
+    ['codeFileName: a Code block in JavaScript', codeFileName({ lang: 'javascript' }) === 'code.js', codeFileName({ lang: 'javascript' })],
+    ['extOfMode css', extOfMode('css') === 'css', extOfMode('css')],
   ]) {
     n++;
     if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
