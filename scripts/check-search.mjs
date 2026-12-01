@@ -25,6 +25,8 @@ import { sectionMatches, markHtml, nextByLetter } from '../app/src/outline-filte
 import { demoModel } from '../app/src/demo.js';
 import { priceOf, menuFromText, looksLikeMenu } from '../app/src/menu-paste.js';
 import { toggleMark } from '../app/src/menu-marks.js';
+import { inlineMark } from '../app/src/text-inlinemark.js';
+import { moreMark } from '../app/src/inline-marks-more.js';
 import { marksOf } from '../app/src/menu-filter.js';
 import { altSuggestions, cutWords, isCameraName } from '../app/src/alt-context.js';
 import { htmlProblems, problemsHtml } from '../app/src/inject-lint.js';
@@ -482,5 +484,14 @@ for (const [what, ok] of [
     ["relDay('2026-12-03', 2026-12-03 noon, 'en') is 'today'", relDay('2026-12-03', now, 'en') === 'today'],
   ]) { total++; if (!ok) errors.push(`Local times: ${what}`); }
 }
+// Inline marks while writing (inline-marks-more.js; ours): ==words== asks for Text Highlight, `words` for inline code; a == in a
+// sum and marks around a space do not; **bold** still asks for Bold.
+for (const [what, ok] of [
+  ["moreMark('see ==this==') gives highlight 'this'", JSON.stringify(moreMark('see ==this==')) === JSON.stringify({ kind: 'highlight', words: 'this' })],
+  ["moreMark('run `npm i`') gives code 'npm i'", JSON.stringify(moreMark('run `npm i`')) === JSON.stringify({ kind: 'code', words: 'npm i' })],
+  ["moreMark('a == b ==') is null", moreMark('a == b ==') === null],
+  ["moreMark('==  x==') is null", moreMark('==  x==') === null],
+  ["inlineMark('**bold**') still gives bold", inlineMark('**bold**')?.name === 'bold'],
+]) { total++; if (!ok) errors.push(`Inline marks: ${what}`); }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
