@@ -41,6 +41,8 @@ import { bgFocalStyle } from '../app/src/section-bg-look.js';
 import { viewTransitionCss, sameSiteLink } from '../app/src/view-transitions.js';
 import { siteStylesHead } from '../app/src/site-style-packs.js';
 import { CALLOUTS, calloutOf, calloutCss, calloutHtml } from '../app/src/text-callout.js';
+import { DROP_STYLES, dropStyleCss, paletteOf, boxInk } from '../app/src/drop-cap-style.js';
+import { dropCapCss, dropCapRows } from '../app/src/drop-cap.js';
 import { MORE_CALLOUTS } from '../app/src/callout-more.js';
 import { contrastOf } from '../app/src/theme-rows.js';
 import { canWebp, smaller, webpNote } from '../app/src/export-webp.js';
@@ -396,6 +398,25 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (sameSiteLink('https://b.test/', 'https://a.test/') !== false) throw new Error('sameSiteLink fades a link to another site');
   if (sameSiteLink('#team', 'https://a.test/') !== false) throw new Error('sameSiteLink fades a #section on the same page');
   if (!siteStylesHead(undefined).includes('@view-transition')) throw new Error('siteStylesHead(undefined) has no @view-transition');
+}
+
+// A Drop Cap's Style (drop-cap-style.js): Plain adds nothing, Accent the Accent colour, Boxed an Accent square with a
+// padding and a letter that reads on it at 4.5:1, Outlined a hollow stroked letter; the block's rule carries the pick.
+{
+  const p = paletteOf(undefined);
+  if (DROP_STYLES.map(([k]) => k).join() !== 'plain,accent,boxed,outlined') throw new Error('DROP_STYLES is not Plain, Accent, Boxed, Outlined');
+  if (dropStyleCss('plain', p) !== '') throw new Error("dropStyleCss('plain') is not ''");
+  if (!dropStyleCss('accent', p).includes(`hsl(${p.accent})`)) throw new Error("dropStyleCss('accent') has no accent colour");
+  const boxed = dropStyleCss('boxed', p);
+  if (!boxed.includes('background') || !boxed.includes('padding') || !boxed.includes(`hsl(${p.accent})`)) throw new Error(`dropStyleCss('boxed') has no accent background and padding: ${boxed}`);
+  if (boxInk({ ...p, white: '0,0%,100%', black: '0,0%,0%', accent: '60,100%,90%' }) !== '0,0%,0%') throw new Error('boxInk on a pale accent is not the darkest colour');
+  if (!dropStyleCss('outlined', p).includes('-webkit-text-stroke')) throw new Error("dropStyleCss('outlined') has no -webkit-text-stroke");
+  const b = (style) => ({ id: 'd1', type: 'text', design: { dropCap: true, ...(style && { dropStyle: style }) } });
+  if (!dropCapCss(b('boxed'), undefined).includes(boxed.trim())) throw new Error('dropCapCss of a boxed Drop Cap has no boxed rule');
+  if (dropCapCss(b(null), undefined).includes('background')) throw new Error('dropCapCss of a plain Drop Cap draws a box');
+  if (dropCapCss({ ...b('boxed'), type: 'image' }, undefined) !== '') throw new Error('dropCapCss draws on a block that is not a Text');
+  const rows = dropCapRows(b('outlined').design);
+  if (!rows.includes('aria-label="Drop Cap style"') || !/data-dset="dropStyle" data-v="outlined" aria-label="Outlined drop cap"/.test(rows) || !/aria-checked="true" data-dset="dropStyle" data-v="outlined"/.test(rows)) throw new Error('dropCapRows has no Style row with Outlined picked');
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
