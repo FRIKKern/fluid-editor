@@ -199,6 +199,26 @@ add('One undo leaves one row', model().length === 1, JSON.stringify(model()));
 await clickSel(`panel.querySelector('[data-anim="listacts"]')`);
 add('List actions: no Duplicate', q(`return JSON.stringify(!!pop.querySelector('[data-an-clip="copy"]') && !pop.querySelector('[data-an-clip="duplicate"]'));`));
 
+// The eye switches a row off and on, one undo step each: an off row keeps its values, shows faded, and is left out of the
+// published file's rows; on again, or undo, brings it back as it was.
+await fresh();
+await clickSel(act('add')); await pickTrigger('On Appear'); await clickRadio('appear-1', 80); await clickSel(`panel.querySelector('.an-back')`);
+await clickSel(act('add')); await clickRadio('hover-1', 80); await clickSel(`panel.querySelector('.an-back')`);
+const twoRows = model(), eyeDepth = q(`return JSON.stringify(fe.undoDepth);`);
+const fileRows = () => q(`const { exportHtml } = await import('./src/render.js'); const m = /const ROWS = (\\{.*?\\}), phone =/s.exec(exportHtml(fe.model, '')); const r = m ? JSON.parse(m[1]) : {}; return JSON.stringify((r[${JSON.stringify(id)}] || []).map((a) => a.trigger));`);
+await clickSel(act('eye', '[data-i="0"]'));
+const offRows = model();
+add('Eye: Appear off, its values kept, one undo step', offRows[0]?.off === true && offRows[1]?.trigger === 'hover' && !offRows[1].off && JSON.stringify({ ...offRows[0], off: undefined }) === JSON.stringify({ ...twoRows[0], off: undefined }) && q(`return JSON.stringify(fe.undoDepth);`) === eyeDepth + 1, JSON.stringify(offRows));
+add('Eye: the off row is faded, its eye pressed', q(`const r = panel.querySelectorAll('.an-item'); return JSON.stringify(r[0].classList.contains('is-off') && !r[1].classList.contains('is-off') && r[0].querySelector('.an-eye').getAttribute('aria-pressed') === 'true');`));
+same2('Eye: the published file plays only Hover', fileRows(), ['hover']);
+await clickSel(act('eye', '[data-i="0"]'));
+add('Eye: on again brings Appear back as it was', JSON.stringify(model()) === JSON.stringify(twoRows), JSON.stringify(model()));
+same2('Eye: on again, the file plays both', fileRows(), ['appear', 'hover']);
+q(`fe.undo(); await sleep(250); return 'true';`);
+add('Eye: undo switches it off again', model()[0]?.off === true, JSON.stringify(model()));
+q(`fe.undo(); await sleep(250); return 'true';`);
+add('Eye: undo again brings Appear back', JSON.stringify(model()) === JSON.stringify(twoRows) && q(`return JSON.stringify(!panel.querySelector('.an-item.is-off'));`), JSON.stringify(model()));
+
 // Typing, scrub and Reset on a field.
 await fresh();
 await clickSel(act('add')); await clickRadio('hover-1', 80); await clickSel(act('gear')); await clickTab('End');
@@ -476,6 +496,22 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
   add('Published: Enter held on a focused button plays On Press', keyed.focused && keyed.peak > 1.2 && keyed.held > 1.2, JSON.stringify(keyed));
   add('Published: keyup Enter goes back to rest', keyed.after === 'none', JSON.stringify(keyed));
 }
+// On Hover on the published page from a touch screen: a tap plays it and lifting the finger lets go; a mouse that
+// presses and lets go without leaving keeps it.
+{
+  const { newAnimation } = await import('../app/src/animations.js');
+  await fresh();
+  const row = { ...newAnimation('hover', 'hover-1'), end: ['100%', '0°', '130%', '130%', '0px', '0px', '0°', '0°'] }, ms = parseFloat(row.duration) * 1000;
+  q(`const b = fe.model.sections[1].blocks.find((x) => x.id === ${JSON.stringify(id)}); b.animations = [${JSON.stringify(row)}]; localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true';`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const tap = (kind) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const el = document.querySelector('.fe-block[data-block-id="${id}"]'); if (!el) return JSON.stringify({ none: true }); const sc = () => { const m = /matrix\\(([\\d.e-]+), ([\\d.e-]+)/.exec(getComputedStyle(el).transform); return m ? Math.hypot(+m[1], +m[2]) : 1; }; const fire = (type) => el.dispatchEvent(new PointerEvent(type, { pointerType: '${kind}', pointerId: 1, isPrimary: true, bubbles: true, cancelable: true })); fire('pointerover'); fire('pointerdown'); let peak = 0; const t0 = performance.now(); while (performance.now() - t0 < ${ms}) { peak = Math.max(peak, sc()); await sleep(16); } fire('pointerup'); await sleep(${ms + 200}); return JSON.stringify({ peak, after: getComputedStyle(el).transform, scale: sc() }); })()`);
+  const touch = tap('touch');
+  add('Published: a tap plays On Hover', touch.peak > 1.2, JSON.stringify(touch));
+  add('Published: lifting the finger goes back to rest', touch.after === 'none', JSON.stringify(touch));
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const click = tap('mouse');
+  add('Published: a mouse click without leaving keeps On Hover', near(click.scale, 1.3, 0.02), JSON.stringify(click));
+}
 
 // Loop, On Appear and On Scroll on the page (CAP-T15TRIGGERS.json). First the rules against every
 // read, with the oracle's box and frame, then the same rows in preview mode on ours.
@@ -523,9 +559,30 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
   // The same Spin on the published page rests while the tab is hidden and turns again when it shows.
   q(`localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true';`);
   goto(S, `${BASE}/page.html?saved`); await pause(1500);
-  const hid = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const e = document.querySelector('.fe-block[data-block-id="${id}"]'), t = () => getComputedStyle(e).transform; let h = false; Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); const flip = (v) => { h = v; document.dispatchEvent(new Event('visibilitychange')); }; await sleep(300); flip(true); await sleep(50); const a = t(); await sleep(500); const b = t(); flip(false); await sleep(500); return JSON.stringify({ a, b, c: t() }); })()`);
+  const hid = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const e = document.querySelector('.fe-block[data-block-id="${id}"]'), t = () => getComputedStyle(e).transform; e.scrollIntoView({ block: 'center' }); let h = false; Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); const flip = (v) => { h = v; document.dispatchEvent(new Event('visibilitychange')); }; await sleep(300); flip(true); await sleep(50); const a = t(); await sleep(500); const b = t(); flip(false); await sleep(500); return JSON.stringify({ a, b, c: t() }); })()`);
   add('Loop: a hidden tab holds it on the published page', hid.a !== 'none' && hid.a === hid.b, JSON.stringify(hid));
   add('Loop: it turns again when the tab shows', hid.c !== hid.b, JSON.stringify(hid));
+  // The same Spin on a block in the site footer plays on the published page, and the exported file carries its rows.
+  {
+    const fid = `${id}-foot`;
+    // The tab is on page.html here: the editor's save is the model.
+    evalJs(S, `(() => { const was = localStorage.getItem(${JSON.stringify(KEY)}), m = JSON.parse(was), sec = m.sections[1], b = sec.blocks.find((x) => x.id === ${JSON.stringify(id)}); m.footer = [...(m.footer || []), { ...sec, id: 'anim-foot', blocks: [{ ...b, id: ${JSON.stringify(fid)} }] }]; for (const s of m.sections) s.blocks = s.blocks.map((x) => (x.id === ${JSON.stringify(id)} ? { ...x, animations: [] } : x)); sessionStorage.setItem('anim-foot-was', was); localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(m)); return 'true'; })()`);
+    goto(S, `${BASE}/page.html?saved`); await pause(1000);
+    const foot = evalJs(S, `(async () => { const e = document.querySelector('#footer-sections .fe-block[data-block-id="${fid}"]'); const was = sessionStorage.getItem('anim-foot-was'); if (!e) { if (was) localStorage.setItem(${JSON.stringify(KEY)}, was); return JSON.stringify({ none: true }); } e.scrollIntoView({ block: 'center' }); await new Promise((res) => setTimeout(res, 400)); const c = getComputedStyle(e); const { exportHtml } = await import('./src/render.js'); const m = /const ROWS = (\\{.*?\\}), phone =/s.exec(exportHtml(JSON.parse(localStorage.getItem(${JSON.stringify(KEY)})), '')); const out = { transform: c.transform, opacity: c.opacity, file: Object.keys(m ? JSON.parse(m[1]) : {}) }; if (was) localStorage.setItem(${JSON.stringify(KEY)}, was); return JSON.stringify(out); })()`);
+    add('Loop: a footer block plays on the published page', !foot.none && (foot.transform !== 'none' || foot.opacity !== '1'), JSON.stringify(foot));
+    add('Loop: Export HTML carries a footer block\'s rows', !!foot.file?.includes(fid), JSON.stringify(foot));
+  }
+  // The same Spin in the last section of a short window holds while off screen and turns once scrolled into view.
+  {
+    const lid = `${id}-last`;
+    viewport(S, 1600, 300); await pause(400);
+    evalJs(S, `(() => { const was = localStorage.getItem(${JSON.stringify(KEY)}), m = JSON.parse(was), b = m.sections[1].blocks.find((x) => x.id === ${JSON.stringify(id)}); m.sections.at(-1).blocks.push({ ...b, id: ${JSON.stringify(lid)} }); sessionStorage.setItem('anim-last-was', was); localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(m)); return 'true'; })()`);
+    goto(S, `${BASE}/page.html?saved`); await pause(1500);
+    const off = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const was = sessionStorage.getItem('anim-last-was'); if (was) localStorage.setItem(${JSON.stringify(KEY)}, was); const e = document.querySelector('.fe-block[data-block-id="${lid}"]'); if (!e) return JSON.stringify({ none: true }); const t = () => getComputedStyle(e).transform; scrollTo(0, 0); await sleep(300); const below = e.getBoundingClientRect().top > innerHeight; const a = t(); await sleep(300); const b = t(); e.scrollIntoView({ block: 'center' }); await sleep(300); const c = t(); await sleep(300); return JSON.stringify({ below, a, b, c, d: t() }); })()`);
+    viewport(S, 1600, 1000); await pause(400);
+    add('Loop: off screen it holds on the published page', !off.none && off.below && off.a === off.b, JSON.stringify(off));
+    add('Loop: scrolled into view it turns again', !off.none && off.c !== off.d, JSON.stringify(off));
+  }
   // Float: 2 s to its End, 2 s back.
   await fresh();
   await clickSel(act('add')); await pickTrigger('Loop'); await clickRadio('loop-2', 500);

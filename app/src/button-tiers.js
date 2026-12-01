@@ -42,9 +42,11 @@ export function tierPadding(v) {
   const [y, x] = PADS[v.pad];
   return [`${y}rem`, `${x}rem`, `${y}rem`, `${x}rem`];
 }
+// Each type's own pair from its theme rows (site.css sets --tier-bg and --tier-ink on the button).
+const BG = 'var(--tier-bg, var(--button-bg))', INK = 'var(--tier-ink, var(--button-ink))';
 const tierColors = (v) => {
-  if (v.shape === 'Underline') return { bg: v.fill ? 'var(--button-ink)' : 'transparent', ink: 'var(--button-bg)', edge: 'var(--button-bg)' };
-  return v.fill ? { bg: 'var(--button-bg)', ink: 'var(--button-ink)', edge: 'var(--button-ink)' } : { bg: 'transparent', ink: 'var(--button-bg)', edge: 'var(--button-bg)' };
+  if (v.shape === 'Underline') return { bg: v.fill ? INK : 'transparent', ink: BG, edge: BG };
+  return v.fill ? { bg: BG, ink: INK, edge: INK } : { bg: 'transparent', ink: BG, edge: BG };
 };
 
 // The rules for the types that were changed: after the pack's, and stronger.

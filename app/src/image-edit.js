@@ -92,6 +92,15 @@ export function savedSize(NW, NH, st) {
   const [W, H] = turned(NW, NH, st.rot), w = st.box[2] * W, h = st.box[3] * H, k = Math.min(1, 1600 / Math.max(w, h));
   return [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)), w / h];
 }
+// A Custom frame typed to w x h pixels of the turned picture, resized from its centre and kept inside it.
+// least: the smallest box, in fractions (the drag's 40 px floor). A value that is not a number keeps that side.
+export function boxForSize(NW, NH, st, w, h, least = [0, 0]) {
+  const [W, H] = turned(NW, NH, st.rot), [x, y, bw, bh] = st.box;
+  const fit = (v, n, lo, was) => (Number.isFinite(v) ? Math.max(Math.min(1, Math.max(lo, 1 / n)), Math.min(1, Math.round(v) / n)) : was);
+  const nw = fit(w, W, least[0], bw), nh = fit(h, H, least[1], bh);
+  const at = (c, s) => Math.max(0, Math.min(1 - s, c - s / 2));
+  return [at(x + bw / 2, nw), at(y + bh / 2, nh), nw, nh];
+}
 // Pressing 90 turns the box with the picture.
 export const turnBox = ([x, y, w, h], d) => (d === 90 ? [1 - y - h, x, h, w] : [y, 1 - x - w, h, w]);
 // How much a straightened picture grows so that no corner shows empty.

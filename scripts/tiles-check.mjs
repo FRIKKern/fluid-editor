@@ -145,6 +145,36 @@ const typeSize = (axis) => qs(`const i = p.querySelector('input[data-stack-field
 const hTyped = typeSize('h'), hHug = kidBox(), wTyped = typeSize('w'), both = kidBox();
 add('Product stacked with a Text: H Hug 150 tall, then W Hug 300 wide', hTyped && wTyped && hHug?.kids.join() === 't,one' && /\bfe-drawn-tile\b/.test(hHug.cls) && hHug.size?.h === 'Hug' && hHug.h === 150 && both?.h === 150 && both.w === 300 && JSON.stringify(both.size) === '{"h":"Hug","w":"Hug"}', JSON.stringify({ hHug, both }));
 
+// Recent in Add Block (ours, not read on the oracle): with the stored list cleared, a Button then a Text added from the menu
+// open it again with a Recent group first, its tiles Text then Button; 'but' typed in Search shows no Recent head.
+const recent = qs(`localStorage.removeItem('fe-recent-blocks'); const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.blocks = []; s.rows = { desktop: 30, mobile: 30 }; fe.load(next); await sleep(300);
+  fe.addBlock(s.id, 'Text'); await sleep(80); fe.select(s.id, fe.model.sections[1].blocks[0].id); await sleep(80);
+  const menu = document.getElementById('add-block-menu'), open = async () => { document.querySelector('button[data-sc="add-block"]').click(); await sleep(150); };
+  for (const t of ['Button', 'Text']) { await open(); menu.querySelector('button[data-add="' + t + '"]').click(); await sleep(300); }
+  await open();
+  const head = menu.querySelector('.am-head')?.textContent, tiles = [...menu.querySelector('.am-grid').querySelectorAll('button[data-add]')].map((b) => b.dataset.add);
+  const i = menu.querySelector('[data-am="search"]'); i.value = 'but'; i.dispatchEvent(new Event('input', { bubbles: true })); await sleep(150);
+  const searched = [...menu.querySelectorAll('.am-head')].map((h) => h.textContent);
+  menu.hidden = true; return JSON.stringify({ head, tiles, searched });`);
+add('Add Block: Recent first, Text then Button; Search hides it', recent?.head === 'Recent' && recent.tiles.join() === 'Text,Button' && !recent.searched.includes('Recent'), JSON.stringify(recent));
+
+// A double-click on an empty spot (ours, not read on the oracle): on a blank section, a double-click in the middle of
+// row 4, column line 6 opens Add Block; the Text tile picked lands with its desktop area at row 4, column 6; one undo removes it.
+const spotAdd = qs(`const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.blocks = []; s.rows = { desktop: 30, mobile: 30 }; fe.load(next); await sleep(300); fe.select(null); await sleep(80);
+  const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, g = d.querySelector('section[data-section-id="' + s.id + '"] .fluid-engine');
+  g.scrollIntoView({ block: 'start' }); W.scrollBy(0, -400); await sleep(150); // clear of a fixed header
+  const cs = W.getComputedStyle(g), r = g.getBoundingClientRect(), cols = cs.gridTemplateColumns.split(' ').map(parseFloat), rows = cs.gridTemplateRows.split(' ').map(parseFloat), cg = parseFloat(cs.columnGap) || 0, rg = parseFloat(cs.rowGap) || 0;
+  const x = r.left + cols.slice(0, 5).reduce((a, w) => a + w + cg, 0) + cols[5] / 2, y = r.top + rows.slice(0, 3).reduce((a, h) => a + h + rg, 0) + rows[3] / 2;
+  const at = d.elementFromPoint(x, y), o = { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, detail: 2 };
+  at.dispatchEvent(new W.MouseEvent('dblclick', o)); await sleep(200);
+  const menu = document.getElementById('add-block-menu'), opened = !menu.hidden && menu.dataset.sid === s.id;
+  const count = () => fe.model.sections[1].blocks.length;
+  if (opened) { menu.querySelector('button[data-add="Text"]').click(); await sleep(300); }
+  const b = fe.model.sections[1].blocks[0], area = b && b.layout.desktop.area, added = count();
+  fe.undo(); await sleep(300);
+  return JSON.stringify({ opened, onBlock: !!at.closest('.fe-block'), type: b && b.type, area, added, after: count() });`);
+add('Double-click on an empty spot: Add Block there, Text at row 4 column 6, undone', spotAdd?.opened && !spotAdd.onBlock && spotAdd.type === 'text' && spotAdd.area?.[0] === 4 && spotAdd.area[1] === 6 && spotAdd.added === 1 && spotAdd.after === 0, JSON.stringify(spotAdd));
+
 writeFileSync(new URL('../parity/tiles-check.json', import.meta.url), `${JSON.stringify({ check: 'what the plain stand-in tiles draw', pass, total, results }, null, 1)}\n`);
 console.log(`Tiles: ${pass} of ${total} checks match`);
 process.exit(total && pass === total ? 0 : 1);

@@ -15,7 +15,7 @@
 <div id="header-slot"></div>
 <main id="page" tabindex="-1"></main>
 <script type="module">
-import { renderPage, renderHeader, headerTheme, renderFooter, pageMetaHtml, HEADER_SCRIPT, MENU_SCRIPT, ACCORDION_SCRIPT, VIDEO_SCRIPT, SHAPE_SCRIPT, MAP_SCRIPT } from './src/render.js';
+import { renderPage, renderHeader, headerTheme, renderFooter, pageBlocks, pageMetaHtml, HEADER_SCRIPT, MENU_SCRIPT, ACCORDION_SCRIPT, VIDEO_SCRIPT, SHAPE_SCRIPT, MAP_SCRIPT } from './src/render.js';
 import { demoModel } from './src/demo.js';
 import { IMAGE_EFFECT_SCRIPT } from './src/image-effects.js';
 import { siteStylesHead } from './src/site-style-packs.js';
@@ -23,7 +23,12 @@ import { MARQUEE_SCRIPT } from './src/marquee.js';
 import { LIGHTBOX_SCRIPT } from './src/lightbox.js';
 import { VIDEO_VIEW_SCRIPT } from './src/video-view.js';
 import { CHART_LEGEND_SCRIPT } from './src/chart-legend.js';
+import { CHART_KEYS_SCRIPT } from './src/chart-keys.js';
+import { CHART_MOTION_SCRIPT } from './src/chart-motion.js';
 import { BG_VIDEO_SCRIPT } from './src/bg-video.js';
+import { CODE_COPY_SCRIPT } from './src/code-copy.js';
+import { MENU_TABS_SCRIPT } from './src/menu-tabs.js';
+import { SEARCH_FIND_SCRIPT } from './src/search-find.js';
 import { bindPhonePrefix } from './src/form-fields.js';
 import { keyFor } from './src/model-key.js';
 import { rowOn, bindTriggers, startPageMotion } from './src/animations.js';
@@ -95,11 +100,16 @@ new Function(IMAGE_EFFECT_SCRIPT)();
 new Function(MARQUEE_SCRIPT)();
 new Function(MAP_SCRIPT)();
 new Function(CHART_LEGEND_SCRIPT)(); // a multi-series chart's legend items hide and show their series
+new Function(CHART_KEYS_SCRIPT)(); // the arrow keys step through a chart's marks, each read out
+new Function(CHART_MOTION_SCRIPT)(); // a Bar or Line Chart draws itself the first time it comes into view
 new Function(BG_VIDEO_SCRIPT)(); // a section's background video gets a Pause button
+new Function(CODE_COPY_SCRIPT)(); // code shown as source gets a Copy button
+new Function(MENU_TABS_SCRIPT)(); // a Menu block's names switch which menu it shows
+new Function(SEARCH_FIND_SCRIPT)(); // a Search Field finds and marks words on the page
 bindPhonePrefix(document); // a phone field's +code follows its country
 // Block animations play here as they do in Preview: Loop, On Appear, On Scroll, Follow, On Hover, On Press.
 const phone = matchMedia('(max-width: 767px)');
-const rowsOf = (id) => { for (const sec of model.sections || []) { const b = (sec.blocks || []).find((x) => x.id === id); if (b) return b.animations && b.animations.map((a) => rowOn(a, phone.matches ? 'mobile' : 'desktop')); } return null; };
+const rowsOf = (id) => { const b = pageBlocks(model).find((x) => x.id === id); return b ? b.animations && b.animations.map((a) => rowOn(a, phone.matches ? 'mobile' : 'desktop')) : null; }; // footer blocks too
 // Hover and Press rest too while the visitor asks for less motion.
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 bindTriggers(document, rowsOf, () => !calm.matches);
@@ -120,8 +130,16 @@ if (key) addEventListener('storage', (e) => {
   // A new block video under reduced motion does not autoplay, as on the first draw (VIDEO_SCRIPT).
   if (calm.matches) for (const v of document.querySelectorAll('video[autoplay]')) { v.removeAttribute('autoplay'); v.autoplay = false; v.pause(); }
   startPageMotion(document, rowsOf, { calm: true });
-  scrollTo(x, y);
+  scrollTo({ left: x, top: y, behavior: 'instant' });
 });
+// Opened with #id (a link from another site, a bookmark), the page lands on that element as a static page would: the
+// browser looked for it before draw() filled <main>. An accordion title opens itself (ACCORDION_SCRIPT); a bad escape is ignored.
+{
+  let id = '';
+  try { id = decodeURIComponent(location.hash.slice(1)); } catch {}
+  const el = id && document.getElementById(id);
+  if (el && !el.classList.contains('accordion-item__click-target')) el.scrollIntoView({ block: 'start', behavior: 'instant' });
+}
 document.documentElement.dataset.rendered = 'true';
 </script>
 </body>

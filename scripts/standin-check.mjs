@@ -1,7 +1,7 @@
 // T12: five menu types whose content sets the rows and follows the width, against
 // parity/findings/STANDINS.json. Writes parity/standin-check.json. FLUID_SURFACE=cdp:<port> npm run standin-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, drag, mouse, screenshot, browser } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, drag, mouse, screenshot, browser, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 
@@ -576,6 +576,28 @@ viewport(S, 1600, 1400);
   add('Map: Zoom out stops at the ladder\'s end, greyed there', zout.a === 2 ** (-11 / 2) && zout.b === 2 ** -6 && zout.c === 2 ** -6 && zout.was === null && zout.now === 'true' && zout.inOn === null && zout.saved === 1, JSON.stringify(zout));
   mz(`if (document.body.classList.contains('is-preview')) document.getElementById('preview').click(); await sleep(300); return 'true';`);
 }
+// A published Map pans (ours, inferred; map-pan.js): on page.html a drag from its centre 60px left moves the drawing 60px left
+// and the pin with it; Zoom in then scales about the view's centre, so the map point there stays; with the map focused,
+// ArrowUp moves the drawing 40px down. The saved block keeps its zoom and has no pan.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'map1', type: 'map', mapControls: true, mapZoom: 12, layout: { desktop: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const mp = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const pm = document.querySelector('#block-map1 .page-map'), g = pm.querySelector('.fe-map > g'), R = pm.getBoundingClientRect(), c = [R.left + R.width / 2, R.top + R.height / 2], view = () => { const m = g.getScreenCTM(), i = m.inverse(), pin = pm.querySelector('.fe-map-pin').getBoundingClientRect(); return { a: m.a, e: m.e, f: m.f, at: [i.a * c[0] + i.c * c[1] + i.e, i.b * c[0] + i.d * c[1] + i.f], place: [m.a * 200 + m.e, m.d * 200 + m.f], pin: [pin.left + 12, pin.top + 32] }; }; ${body} })()`);
+  const c0 = mp(`pm.scrollIntoView({ block: 'center' }); await sleep(200); const r = pm.getBoundingClientRect(); return JSON.stringify({ c: [r.left + r.width / 2, r.top + r.height / 2], tab: pm.tabIndex });`);
+  const v0 = mp(`return JSON.stringify(view());`);
+  drag(S, c0.c, [c0.c[0] - 60, c0.c[1]], { steps: 12, holdMs: 60 }); await pause(200);
+  const v1 = mp(`return JSON.stringify(view());`);
+  const v2 = mp(`pm.querySelector('[aria-label="Zoom in"]').click(); await sleep(50); return JSON.stringify(view());`);
+  mp(`pm.focus(); return 'true';`);
+  browser(S, 'press', 'ArrowUp'); await pause(100);
+  const v3 = mp(`return JSON.stringify({ ...view(), focus: document.activeElement === pm, y: scrollY });`);
+  const near = (a, b, t) => Math.abs(a - b) <= t, onPin = (v) => near(v.pin[0], v.place[0], 1) && near(v.pin[1], v.place[1], 1);
+  add('Map, published: a drag pans it, the pin with it; Zoom in keeps the view; ArrowUp moves it 40px',
+    c0.tab === 0 && near(v1.e - v0.e, -60, 1) && near(v1.f, v0.f, 0.5) && onPin(v0) && onPin(v1)
+    && near(v2.a / v1.a, Math.SQRT2, 1e-6) && near(v2.at[0], v1.at[0], 0.5) && near(v2.at[1], v1.at[1], 0.5) && onPin(v2)
+    && v3.focus && near(v3.f - v2.f, 40, 1) && near(v3.e, v2.e, 0.5) && onPin(v3), JSON.stringify({ c0, v0, v1, v2, v3 }));
+}
 // A published two-series Bar Chart's legend (ours, inferred): a press on the second item hides that series' bars and greys the
 // item (aria-pressed false), the first series' bars still show; a second press shows them again.
 {
@@ -586,6 +608,46 @@ viewport(S, 1600, 1400);
   const all = (xs, v) => xs.length === 2 && xs.every((x) => x === v);
   add('Chart: a legend press hides its series; again shows it', lg.n === 2 && lg.a.role === 'button' && lg.a.pressed.join() === 'true,true' && all(lg.a.s0, false) && all(lg.a.s1, false)
     && lg.b.pressed === 'false' && all(lg.b.s0, false) && all(lg.b.s1, true) && lg.c.pressed === 'true' && all(lg.c.s0, false) && all(lg.c.s1, false), JSON.stringify(lg));
+}
+// A published three-row Bar Chart from the keyboard (ours, inferred): with its plot focused, ArrowRight shows a label over the
+// first bar whose text is that bar's <title> and puts it in the live region; ArrowRight again the second's; End the last's.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'chart2', type: 'shape', standin: 'chart', label: 'Chart', chartData: [['', 'A'], ['One', '100'], ['Two', '150'], ['Three', '50']], layout: { desktop: { area: [1, 2, 21, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 21, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const ck = (body) => evalJs(S, `(async () => { const p = document.querySelector('#block-chart2 .fe-chart-plot'), tip = () => p.querySelector('.fe-chart-tip'), live = () => document.querySelector('#block-chart2 .fe-chart-live'), shown = (e) => !!e && e.getClientRects().length > 0; ${body} })()`);
+  const titles = ck(`p.focus(); return JSON.stringify({ focus: document.activeElement === p, tab: p.getAttribute('tabindex'), t: [...p.querySelectorAll('.fe-chart-bar > title')].map((t) => t.textContent) });`);
+  const step = async (key) => { browser(S, 'press', key); await pause(80); return ck(`return JSON.stringify({ tip: shown(tip()) ? tip().textContent : null, live: live() ? live().textContent : null });`); };
+  const r1 = await step('ArrowRight'), r2 = await step('ArrowRight'), rEnd = await step('End');
+  const same = (r, t) => !!t && r.tip === t && r.live === t;
+  add('Chart, published: arrows and End read each bar', titles.focus && titles.tab === '0' && titles.t.length === 3 && titles.t[0] === 'One: 100'
+    && same(r1, titles.t[0]) && same(r2, titles.t[1]) && same(rEnd, titles.t[2]), JSON.stringify({ titles, r1, r2, rEnd }));
+}
+// A published Bar Chart below the fold draws itself once it comes into view (chart-motion.js, ours, inferred): before any
+// scroll its first bar is scaled down (scaleY under 1); scrolled into view, a second later it stands at full height (none or
+// scale 1). Under emulated reduced motion it is at full height before any scroll (headless Chrome only, required here).
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 120, mobile: 120 }; s.blocks = [{ id: 'chart3', type: 'shape', standin: 'chart', label: 'Chart', chartData: [['', 'A'], ['One', '100'], ['Two', '150'], ['Three', '50']], layout: { desktop: { area: [101, 2, 121, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [101, 2, 121, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const read = `(() => { const p = document.querySelector('#block-chart3 .fe-chart-plot'), bar = p && p.querySelector('.fe-chart-bar'); if (!bar) return JSON.stringify(null); const t = getComputedStyle(bar).transform, m = /^matrix\\((.*)\\)$/.exec(t); return JSON.stringify({ top: p.getBoundingClientRect().top, h: innerHeight, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, t, sy: t === 'none' ? 1 : m ? +m[1].split(',')[3] : null }); })()`;
+  const before = evalJs(S, read);
+  const calm = String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-reduced-motion', value: 'reduce' }], js: read })) : null;
+  evalJs(S, `(() => { document.querySelector('#block-chart3 .fe-chart-plot').scrollIntoView({ block: 'center', behavior: 'instant' }); return 'true'; })()`);
+  await pause(1000);
+  const after = evalJs(S, read);
+  add('Chart, published: bars rise once scrolled into view', !!before && !!after && before.top > before.h && !before.reduced && before.sy !== null && before.sy < 1
+    && after.top < after.h && after.sy === 1 && !!calm?.reduced && calm.sy === 1, JSON.stringify({ before, calm, after }));
+}
+// A published Menu with the default text (ours, inferred: the oracle's second menu was not read): its names are tabs; a press
+// on DRINKS shows the wine in place of the meals and marks DRINKS aria-selected. The canvas writes the first menu alone.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const canvasMenus = evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'menu1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Menu', layout: { desktop: { area: [1, 2, 29, 14], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 29, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return JSON.stringify(document.getElementById('site-frame').contentDocument.querySelectorAll('#block-menu1 .menus > .menu').length); })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const mt = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const b = document.getElementById('block-menu1'), tabs = [...b.querySelectorAll('.menu-select-labels')], seen = () => [...b.querySelectorAll('.menu-item-title')].filter((e) => e.getClientRects().length > 0).map((e) => e.textContent); const a = { names: tabs.map((t) => t.textContent), role: tabs[1]?.getAttribute('role'), sel: tabs.map((t) => t.getAttribute('aria-selected')), items: seen() }; tabs[1].click(); await sleep(50); return JSON.stringify({ a, sel: tabs.map((t) => t.getAttribute('aria-selected')), on: tabs[1].classList.contains('is-on'), items: seen() }); })()`);
+  add('Menu, published: DRINKS shows the wine in place of the meals', canvasMenus === 1 && mt.a.names.join() === 'MEALS,DRINKS' && mt.a.role === 'tab' && mt.a.sel.join() === 'true,false' && mt.a.items.includes('LE PAYSAN')
+    && mt.sel.join() === 'false,true' && mt.on && mt.items.some((t) => t.startsWith('Sauvignon Blanc')) && !mt.items.includes('LE PAYSAN'), JSON.stringify({ canvasMenus, mt }));
 }
 // A published Newsletter (ours, inferred): on page.html the email takes typing and Tab reaches it; Sign Up with it empty
 // leaves the form, the browser's own check refusing it; with a@b.co the fields go and 'Thank you!' shows in a status line
@@ -603,6 +665,25 @@ viewport(S, 1600, 1400);
   add('Newsletter, published: Tab reaches the email; Sign Up checks it, then shows its thank-you with the focus; the canvas stays readonly',
     canvasRo === true && tabbed && empty.readonly === false && empty.fields && !empty.status && !empty.submitted
     && !done.fields && done.status && done.text === 'Thank you!' && done.role === 'status' && done.focus, JSON.stringify({ canvasRo, tabbed, empty, done }));
+}
+// A published Search Field (ours: the oracle's search opens a results page, out of scope): on page.html a word that is on the
+// page twice, typed and Enter, is marked twice, the status line reads '2 results' and the first mark is in view; Escape takes
+// the marks away. The editor canvas's box stays readonly.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const canvasRo = evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'sf1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Search Field', layout: { desktop: { area: [1, 2, 9, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 9, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }, { id: 'sft', type: 'text', html: '<p>A zebrafish swims here, and a second zebrafish swims there.</p>', layout: { desktop: { area: [12, 2, 18, 20], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [12, 2, 18, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); const i = document.getElementById('site-frame').contentDocument.querySelector('#block-sf1 .search-input'); return JSON.stringify(i ? i.readOnly : null); })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const sq = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const b = document.getElementById('block-sf1'), i = b && b.querySelector('.search-input'), st = b && b.querySelector('.search-status'), marks = () => [...document.querySelectorAll('mark.fe-find')]; ${body} })()`);
+  sq(`scrollTo(0, 0); i.focus(); return 'true';`);
+  browser(S, 'fill', '#block-sf1 .search-input', 'zebrafish'); await pause(80);
+  sq(`i.focus(); return 'true';`);
+  browser(S, 'press', 'Enter'); await pause(300);
+  const found = sq(`const m = marks(), r = m[0] && m[0].getBoundingClientRect(); return JSON.stringify({ readonly: i.readOnly, n: m.length, words: m.map((e) => e.textContent), status: st && st.textContent, role: st && st.getAttribute('role'), live: st && st.getAttribute('aria-live'), inView: !!r && r.bottom > 0 && r.top < innerHeight && r.height > 0 });`);
+  browser(S, 'press', 'Escape'); await pause(150);
+  const gone = sq(`return JSON.stringify({ n: marks().length, status: st && st.textContent, text: document.querySelector('#block-sft').textContent.includes('a second zebrafish swims') });`);
+  add("Search Field, published: a word on the page twice is marked twice, '2 results', the first in view; Escape clears",
+    canvasRo === true && found.readonly === false && found.n === 2 && found.words.every((w) => w.toLowerCase() === 'zebrafish') && found.status === '2 results' && found.role === 'status' && found.live === 'polite' && found.inView
+    && gone.n === 0 && gone.status === '' && gone.text, JSON.stringify({ canvasRo, found, gone }));
 }
 writeFileSync(new URL('../parity/standin-check.json', import.meta.url), `${JSON.stringify({ check: 'content that follows the width', pass, total, results }, null, 1)}\n`);
 console.log(`Stand-ins: ${pass} of ${total} checks match`);

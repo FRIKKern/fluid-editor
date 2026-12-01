@@ -1,6 +1,7 @@
 // A picture file dropped from the computer on a section adds an Image block at the cell under the drop.
 // Ours, not read on the oracle. The size and type are refused as Add an Image's Replace refuses them.
 import { LAST_LINE } from './render.js';
+import { isPageDrop } from './page-file.js';
 
 const PICTURE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 export const MAX_PICTURE = 20 * 1024 * 1024;
@@ -24,17 +25,27 @@ export const pictureRefusal = (file) => (file.size > MAX_PICTURE ? 'That picture
 
 // ed: { off() the canvas takes no drop now, sectionOf(sid) the grid's measure or null, hover(sid), read(file) a picture
 // or null, refuse(text), add(sid, fill) Add Block's new Image, selected, given to fill(block, section, view) and drawn, one undo step,
-// addMany(sid, fills) one new Image per fill, in order, selected together, one undo step }.
+// addMany(sid, fills) one new Image per fill, in order, selected together, one undo step, isImage(sid, bid),
+// replace(sid, bid, fill) the Image's picture changed by fill(block) as its panel's Replace does, selected, one undo step }.
+// hover(sid, bid) outlines the Image block a picture would replace, else the section (bid null).
 // On the phone the new block keeps the place the phone stack gives it, as Add Block's does.
 export function bindPictureDrop(doc, ed) {
-  const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+  // A page file (.json) is page-file.js's to open, not a picture.
+  const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files') && !isPageDrop(e);
   const sidOf = (e) => e.target.closest?.('section.page-section[data-section-id]')?.dataset.sectionId || null;
+  // The Image block under the drop: the target's, else the topmost block at the point (a ring drawn over it).
+  const BLOCK = '.fe-block[data-block-id]';
+  const imageOf = (e, sid) => {
+    const el = e.target.closest?.(BLOCK) || [...(doc.elementsFromPoint?.(e.clientX, e.clientY) || [])].find((n) => n.matches(BLOCK));
+    const bid = el?.closest('section.page-section')?.dataset.sectionId === sid ? el.dataset.blockId : null;
+    return bid && ed.isImage(sid, bid) ? bid : null;
+  };
   doc.addEventListener('dragover', (e) => {
     if (!hasFiles(e) || ed.off()) return;
     e.preventDefault(); // else the browser opens the file in the frame
     const sid = sidOf(e);
     e.dataTransfer.dropEffect = sid ? 'copy' : 'none';
-    if (sid) ed.hover(sid);
+    if (sid) ed.hover(sid, e.dataTransfer.items?.length > 1 ? null : imageOf(e, sid));
   });
   doc.addEventListener('drop', async (e) => {
     if (!hasFiles(e) || ed.off()) return;
@@ -46,8 +57,14 @@ export function bindPictureDrop(doc, ed) {
     const file = files[0];
     const no = pictureRefusal(file);
     if (no) { ed.refuse(no); return; }
+    const bid = imageOf(e, sid);
     const pic = await ed.read(file);
     if (!pic) { ed.refuse('That file is not a picture'); return; }
+    // On an Image block: its picture replaced, its place, size, crop shape, design and link kept.
+    if (bid && ed.isImage(sid, bid)) {
+      ed.replace(sid, bid, (b) => { Object.assign(b, { src: pic.src, aspect: pic.aspect, filename: file.name }); delete b.empty; });
+      return;
+    }
     ed.add(sid, (b, s, bp) => {
       Object.assign(b, { src: pic.src, aspect: pic.aspect, filename: file.name });
       delete b.empty;

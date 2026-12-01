@@ -86,6 +86,8 @@ export function rowOn(a, bp) {
   }
   return row;
 }
+// The rows that play: a row switched off in the Animation tab (off: true) keeps its values but plays nowhere.
+export function playing(rows) { return (rows || []).filter((a) => !a.off); }
 // Every value of a row picked on a phone, so all of them are the phone's own.
 export function ownOf(row) {
   const own = {};
@@ -321,7 +323,7 @@ export function playStage(square, a) {
 export function bindTriggers(doc, rowsOf, live = () => doc.body.classList.contains('is-preview')) {
   const states = new WeakMap();
   const go = (el) => {
-    const st = states.get(el), rows = rowsOf(el.dataset.blockId) || [];
+    const st = states.get(el), rows = playing(rowsOf(el.dataset.blockId));
     const hover = rows.find((a) => a.trigger === 'hover'), press = rows.find((a) => a.trigger === 'press');
     const a = (st.down && press) || (st.over && hover);
     if (a) { st.last = a; morph(el, numbers(a.end), a, seconds(a)); return; }
@@ -330,7 +332,7 @@ export function bindTriggers(doc, rowsOf, live = () => doc.body.classList.contai
   const on = (type, set) => doc.addEventListener(type, (e) => {
     if (!live()) return;
     const el = e.target.closest?.('.fe-block');
-    if (!el || !rowsOf(el.dataset.blockId)?.length) return;
+    if (!el || !playing(rowsOf(el.dataset.blockId)).length) return;
     if (/^(pointerover|pointerout|focusin|focusout)$/.test(type) && e.relatedTarget && el.contains(e.relatedTarget)) return;
     if (!states.has(el)) states.set(el, { over: false, down: false, last: null });
     if (set(states.get(el), e) === false) return;
@@ -342,7 +344,10 @@ export function bindTriggers(doc, rowsOf, live = () => doc.body.classList.contai
   on('focusin', (s) => { s.over = true; });
   on('focusout', (s) => { s.over = false; s.down = false; });
   on('pointerdown', (s) => { s.down = true; s.over = true; });
-  on('pointerup', (s) => { s.down = false; });
+  // A finger has no hover: lifting it (or the browser taking it back) leaves, as pointerout does for a mouse,
+  // which a touch browser only sends once something else is tapped.
+  on('pointerup', (s, e) => { s.down = false; if (e.pointerType === 'touch') s.over = false; });
+  on('pointercancel', (s, e) => { if (e.pointerType !== 'touch') return false; s.down = false; s.over = false; });
   // Enter or Space held on a focused block presses it as the mouse does; a held key's repeats don't
   // restart it, and the key still does its own job (no preventDefault).
   const pressKey = (e) => e.key === 'Enter' || e.key === ' ';
@@ -519,19 +524,20 @@ export function stopPageMotion() {
 }
 // The published page passes calm: a visitor who asked for less motion gets no Loop or Follow,
 // and On Appear blocks stand at rest. Preview passes nothing and keeps playing.
-// On the published page (calm) Loop and Follow also rest while the tab is hidden and go on from where they were.
+// On the published page (calm) Loop and Follow also rest while the tab is hidden and go on from where they were,
+// and a Loop rests while its block is off screen: it goes on only when the tab shows and the block is in view.
 export function startPageMotion(doc, rowsOf, { calm = false } = {}) {
   stopPageMotion();
   const win = doc.defaultView, els = new Set(), appear = [], scroll = [], follow = [], loops = [];
   const still = calm && !!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   for (const el of doc.querySelectorAll('.fe-block')) {
-    const rows = rowsOf(el.dataset.blockId) || [];
+    const rows = playing(rowsOf(el.dataset.blockId));
     const row = (t) => rows.find((a) => a.trigger === t);
     const a = row('scroll') || row('appear') || row('loop') || row('follow');
     if (!a || (still && a.trigger !== 'scroll')) continue;
     els.add(el);
     if (a.trigger === 'follow') { follow.push({ el, a, c: chaser(el, a), away: [1, 0] }); continue; }
-    if (a.trigger === 'loop') { loops.push(runLoop(el, a)); continue; }
+    if (a.trigger === 'loop') { loops.push({ el, r: runLoop(el, a), off: false }); continue; }
     (a.trigger === 'appear' ? appear : scroll).push({ el, a, from: numbers(a.start), to: a.trigger === 'scroll' ? numbers(a.end) : REST_N });
     const s = stateOf(el);
     s.pose = numbers(a.start);
@@ -560,10 +566,24 @@ export function startPageMotion(doc, rowsOf, { calm = false } = {}) {
   win.addEventListener('scroll', check, { passive: true });
   win.addEventListener('resize', check);
   if (follow.length) doc.addEventListener('pointermove', moved);
-  const shown = () => { for (const r of [...loops, ...follow.map((f) => f.c)]) if (doc.hidden) r.pause(); else r.resume(); };
-  if (calm) { doc.addEventListener('visibilitychange', shown); if (doc.hidden) shown(); }
+  const shown = () => {
+    for (const l of loops) if (doc.hidden || l.off) l.r.pause(); else l.r.resume();
+    for (const f of follow) if (doc.hidden) f.c.pause(); else f.c.resume();
+  };
+  let seen = null;
+  if (calm) {
+    doc.addEventListener('visibilitychange', shown);
+    if (doc.hidden) shown();
+    if (loops.length && win.IntersectionObserver) {
+      seen = new win.IntersectionObserver((entries) => {
+        for (const e of entries) { const l = loops.find((x) => x.el === e.target); if (l) l.off = !e.isIntersecting; }
+        shown();
+      });
+      for (const l of loops) seen.observe(l.el);
+    }
+  }
   check();
-  motion = { els, off: () => { win.removeEventListener('scroll', check); win.removeEventListener('resize', check); doc.removeEventListener('pointermove', moved); doc.removeEventListener('visibilitychange', shown); } };
+  motion = { els, off: () => { win.removeEventListener('scroll', check); win.removeEventListener('resize', check); doc.removeEventListener('pointermove', moved); doc.removeEventListener('visibilitychange', shown); seen?.disconnect(); } };
 }
 // The same motion for an exported .html file: the player above as one script, from its own source.
 // It defines rowOn, bindTriggers and startPageMotion where it runs.
@@ -571,7 +591,7 @@ export const MOTION_SCRIPT = [
   `const REST = ${JSON.stringify(REST)}, BEZIER = ${JSON.stringify(BEZIER)}, SCROLL_BEZIER = ${JSON.stringify(SCROLL_BEZIER)};`,
   `const SHARE = ${JSON.stringify(SHARE)}, FOLLOW_W = ${JSON.stringify(FOLLOW_W)}, FOLLOW_Z = ${JSON.stringify(FOLLOW_Z)};`,
   `const len = ${len}, css = ${css}, pct = ${pct}, rad = ${rad}, between = ${between}, seconds = ${seconds};`,
-  ...[rowOn, bezier, spring, curve, scrollCurve, numbers, stateOf, write, stop, clear, morph, watched, startMatrix, appearSpan,
+  ...[rowOn, playing, bezier, spring, curve, scrollCurve, numbers, stateOf, write, stop, clear, morph, watched, startMatrix, appearSpan,
     scrollSpan, scrollProgress, runLoop, followPose, followSpring, chaser, followBox, stopPageMotion, startPageMotion, bindTriggers].map(String),
   'const REST_N = numbers(REST), live = new WeakMap();',
   'let motion = null;',

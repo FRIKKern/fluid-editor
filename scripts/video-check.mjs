@@ -171,7 +171,7 @@ add('Published: Play pauses and plays', live?.play, JSON.stringify(live));
 add('Published: Mute and Volume work', live?.mute && live?.volume, JSON.stringify(live));
 // Published, an Autoplay video in the first section rests while it is out of view and plays when back; one the
 // visitor paused with its Play button stays paused (video-view.js; ours, inferred).
-const away = q(`const next = JSON.parse(JSON.stringify(fe.model)), b = next.sections[1].blocks.find((x) => x.id === '${id}'); b.video = { ...b.video, autoPlay: true, loop: true, muted: true }; next.sections[0].blocks = [b]; next.sections[0].rows = next.sections[1].rows; next.sections[1].blocks = next.sections[1].blocks.filter((x) => x.id !== '${id}'); localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(next)); const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; }); for (let i = 0; i < 40 && !fr.contentDocument.querySelector('.native-video-player video'); i++) await sleep(100); const d = fr.contentDocument, w = fr.contentWindow, v = d.querySelector('.native-video-player video'); if (!v) { fr.remove(); return JSON.stringify(null); } d.body.style.paddingBottom = '4000px'; const until = async (f, ms) => { const t = performance.now(); while (!f() && performance.now() - t < ms) await sleep(20); return f() ? Math.round(performance.now() - t) : null; }; const out = { autoplay: v.autoplay, first: await until(() => !v.paused, 3000) !== null }; w.scrollTo(0, w.scrollY + v.getBoundingClientRect().bottom + 200); await sleep(50); out.gone = v.getBoundingClientRect().bottom < 0; out.paused = await until(() => v.paused, 500); w.scrollTo(0, 0); out.back = await until(() => !v.paused, 1000) !== null; d.querySelector('[data-vp="play"]').click(); await sleep(200); out.byHand = v.paused; w.scrollTo(0, w.scrollY + v.getBoundingClientRect().bottom + 200); await sleep(400); w.scrollTo(0, 0); await sleep(600); out.stays = v.paused; fr.remove(); return JSON.stringify(out);`);
+const away = q(`const next = JSON.parse(JSON.stringify(fe.model)), b = next.sections[1].blocks.find((x) => x.id === '${id}'); b.video = { ...b.video, autoPlay: true, loop: true, muted: true }; next.sections[0].blocks = [b]; next.sections[0].rows = next.sections[1].rows; next.sections[1].blocks = next.sections[1].blocks.filter((x) => x.id !== '${id}'); localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(next)); const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; }); for (let i = 0; i < 40 && !fr.contentDocument.querySelector('.native-video-player video'); i++) await sleep(100); const d = fr.contentDocument, w = fr.contentWindow, v = d.querySelector('.native-video-player video'); if (!v) { fr.remove(); return JSON.stringify(null); } d.body.style.paddingBottom = '4000px'; const until = async (f, ms) => { const t = performance.now(); while (!f() && performance.now() - t < ms) await sleep(20); return f() ? Math.round(performance.now() - t) : null; }; const out = { autoplay: v.autoplay, first: await until(() => !v.paused, 3000) !== null }; w.scrollTo({ top: w.scrollY + v.getBoundingClientRect().bottom + 200, behavior: 'instant' }); await sleep(50); out.gone = v.getBoundingClientRect().bottom < 0; out.paused = await until(() => v.paused, 500); w.scrollTo({ top: 0, behavior: 'instant' }); out.back = await until(() => !v.paused, 1000) !== null; d.querySelector('[data-vp="play"]').click(); await sleep(200); out.byHand = v.paused; w.scrollTo({ top: w.scrollY + v.getBoundingClientRect().bottom + 200, behavior: 'instant' }); await sleep(400); w.scrollTo({ top: 0, behavior: 'instant' }); await sleep(600); out.stays = v.paused; fr.remove(); return JSON.stringify(out);`);
 add('Published: Autoplay pauses out of view in 500 ms', away?.autoplay && away.first && away.gone && away.paused !== null, JSON.stringify(away));
 add('Published: and plays again when back', away?.back, JSON.stringify(away));
 add('Published: paused by hand, it stays paused', away?.byHand && away.stays, JSON.stringify(away));
@@ -577,6 +577,58 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
   add('Background video: a Pause button after the content', bg.first === 'Pause' && bg.playing && bg.last && bg.above, JSON.stringify(bg));
   add('Background video: Pause pauses it, the button is Play', bg.paused === true && bg.second === 'Play' && bg.pressed === 'true', JSON.stringify(bg));
   add('Background video: Play plays it again', bg.replayed === true && bg.third === 'Pause' && bg.unpressed === 'false', JSON.stringify(bg));
+}
+
+// Below the published page's first section a Video block and an Embed video link wait to load (preload none or metadata,
+// loading=lazy); the same blocks in section 1, and every copy on the editor's canvas, load at once.
+{
+  const lz = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); if (document.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await sleep(350); }
+    const next = JSON.parse(JSON.stringify(fe.model)); while (next.sections.length < 3) next.sections.push({ ...JSON.parse(JSON.stringify(next.sections[1])), id: 'lz' + next.sections.length, blocks: [] });
+    const layout = JSON.parse(JSON.stringify(next.sections.flatMap((s) => s.blocks).find((b) => b.layout)?.layout));
+    const vid = (id) => ({ id, type: 'video', layout, video: { src: 'clip.mp4', controls: 'full' } }), emb = (id) => ({ id, type: 'embed', layout, embedUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' });
+    next.sections[0].blocks.push(vid('lzv1'), emb('lze1')); next.sections[1].blocks.push(vid('lzv2')); next.sections[2].blocks.push(emb('lze3'));
+    const read = (d) => ({ v1: d.querySelector('#block-lzv1 video')?.getAttribute('preload'), e1: d.querySelector('#block-lze1 iframe')?.getAttribute('loading'), v2: d.querySelector('#block-lzv2 video')?.getAttribute('preload'), e3: d.querySelector('#block-lze3 iframe')?.getAttribute('loading'), found: ['lzv1', 'lze1', 'lzv2', 'lze3'].every((i) => d.querySelector('#block-' + i + ' video, #block-' + i + ' iframe')) });
+    localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(next));
+    const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; });
+    for (let i = 0; i < 30 && !fr.contentDocument.querySelector('#block-lze3'); i++) await sleep(100);
+    const page = read(fr.contentDocument); fr.remove();
+    fe.load(next); await sleep(400); const canvas = read(document.getElementById('site-frame').contentDocument);
+    return JSON.stringify({ page, canvas }); })()`);
+  const { page = {}, canvas = {} } = lz || {};
+  add('Below the first section: the video waits', page.found && ['none', 'metadata'].includes(page.v2), JSON.stringify(page));
+  add('Below the first section: the embed player waits', page.found && page.e3 === 'lazy', JSON.stringify(page));
+  add('In the first section both load at once', page.found && page.v1 == null && page.e1 == null, JSON.stringify(page));
+  add('The editor canvas loads every player at once', canvas.found && [canvas.v1, canvas.e1, canvas.v2, canvas.e3].every((x) => x == null), JSON.stringify(canvas));
+}
+
+// One soundtrack at a time on the published page (app/src/video-solo.js; ours, inferred): two Video blocks with Mute off
+// and a muted autoplay loop. The first starts by a real press (so the frame may play sound), then the second's Play:
+// the first pauses, the second plays, and the muted loop plays throughout.
+{
+  const at = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); if (document.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await sleep(350); }
+    const c = document.createElement('canvas'); c.width = 320; c.height = 180; const g = c.getContext('2d'); const rec = new MediaRecorder(c.captureStream(20)); const parts = []; rec.ondataavailable = (e) => parts.push(e.data); rec.start(); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#3a3' : '#a3a'; g.fillRect(0, 0, 320, 180); await sleep(60); } await new Promise((res) => { rec.onstop = res; rec.stop(); });
+    const src = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(new Blob(parts, { type: 'video/webm' })); });
+    const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[0], base = next.sections.flatMap((x) => x.blocks).find((b) => b.layout)?.layout;
+    const vid = (id, col, video) => { const layout = JSON.parse(JSON.stringify(base)); layout.desktop = { ...layout.desktop, area: [col, 2, col + 7, 10] }; return { id, type: 'video', layout, video: { src, controls: 'minimal', loop: true, ...video } }; };
+    s.blocks = [vid('soloa', 2, { muted: false, autoPlay: false }), vid('solob', 9, { muted: false, autoPlay: false }), vid('soloc', 16, { muted: true, autoPlay: true })]; s.rows = { desktop: 40, mobile: 40 };
+    localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(next));
+    const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px;z-index:2147483647'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; }); window.__solo = fr;
+    const d = fr.contentDocument; for (let i = 0; i < 40 && d.querySelectorAll('.sqs-block-video video').length < 3; i++) await sleep(100);
+    const a = d.querySelector('#block-soloa video'), cv = d.querySelector('#block-soloc video'); if (!a || !cv) return JSON.stringify(null);
+    for (let i = 0; i < 30 && (a.readyState < 2 || cv.paused); i++) await sleep(100);
+    const r = a.closest('.native-video-player').getBoundingClientRect(), o = fr.getBoundingClientRect(); return JSON.stringify([o.left + r.left + r.width / 2, o.top + r.top + r.height / 2]); })()`);
+  if (at) { mouse(S, 'move', at[0], at[1]); await pause(60); mouse(S, 'down', at[0], at[1], { buttons: 1 }); await pause(40); mouse(S, 'up', at[0], at[1]); await pause(400); }
+  const solo = at && evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const fr = window.__solo, d = fr.contentDocument, [a, b, c] = ['soloa', 'solob', 'soloc'].map((i) => d.querySelector('#block-' + i + ' video'));
+    for (let i = 0; i < 20 && a.paused; i++) await sleep(50);
+    const out = { aFirst: !a.paused && !a.muted, cFirst: !c.paused && c.muted, bFirst: b.paused };
+    b.closest('.native-video-player').querySelector('[data-vp="play"]').click(); for (let i = 0; i < 20 && b.paused; i++) await sleep(50); await sleep(200);
+    Object.assign(out, { aPaused: a.paused, bPlaying: !b.paused && !b.muted, cPlaying: !c.paused });
+    fr.remove(); delete window.__solo; return JSON.stringify(out); })()`);
+  if (!at) evalJs(S, `(() => { window.__solo?.remove(); return 'true'; })()`);
+  const s = solo || {};
+  add('Solo: the first video plays with sound', s.aFirst === true && s.bFirst === true, JSON.stringify(s));
+  add('Solo: the second\'s Play pauses the first', s.aPaused === true && s.bPlaying === true, JSON.stringify(s));
+  add('Solo: a muted autoplay loop keeps playing', s.cFirst === true && s.cPlaying === true, JSON.stringify(s));
 }
 
 // Stored settings keep the panel's Mute (plain Node): Mute off with Autoplay on is stored off, though the player plays muted;

@@ -83,3 +83,27 @@ export function savedRename(panel, store) {
   panel.addEventListener('focusout', (e) => { if (r.id && e.target.matches?.('[data-as-rename-input]')) finish(e.target); });
   return r;
 }
+
+// Saved's search box keeps its own text and caret here, so a redraw of the panel (a Remove, an Undo, a Rename's
+// end) brings them back: redraw() draws the panel with search.query, then search.restore() puts the caret back.
+// Escape in a box with text clears it; in an empty box it goes on to the panel, which closes.
+export function savedSearch(panel, redraw) {
+  const s = { query: '', at: [0, 0] };
+  const keep = (f) => { s.query = f.value; s.at = [f.selectionStart ?? f.value.length, f.selectionEnd ?? f.value.length]; };
+  s.reset = () => { s.query = ''; s.at = [0, 0]; };
+  s.restore = () => {
+    const f = panel.querySelector('[data-as-search]'), n = s.query.length;
+    if (f) f.setSelectionRange(Math.min(s.at[0], n), Math.min(s.at[1], n));
+  };
+  const own = (e) => e.target?.matches?.('[data-as-search]');
+  panel.addEventListener('input', (e) => { if (own(e)) { keep(e.target); redraw(); } });
+  panel.addEventListener('focusout', (e) => { if (own(e)) keep(e.target); });
+  // Caught on the way down: the editor behind sees no key typed here; Tab and an Escape that closes go on.
+  panel.addEventListener('keydown', (e) => {
+    if (!own(e) || e.key === 'Tab') return;
+    if (e.key === 'Escape' && !e.target.value) return;
+    e.stopPropagation();
+    if (e.key === 'Escape') { e.preventDefault(); s.reset(); redraw(); }
+  }, true);
+  return s;
+}

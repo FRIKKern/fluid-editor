@@ -20,18 +20,51 @@ const X = '<path d="M6 6l12 12M18 6L6 18"/>';
 const PEN = '<path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/>';
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
+// A small map of a saved section: its desktop grid (24 columns between the gutters, render.js) drawn 240 wide, each
+// block a box at its column and row span, shaded by kind; on the theme's background when the section has one.
+// Blocks without a desktop area, or hidden on desktop, are left out.
+const MAP_W = 240, MAP_COL = MAP_W / 24, MAP_ROW = 6;
+const MAP_INK = { text: '#8a8a8a', image: '#b9c4cf', button: '#3a3a3a', other: '#d2cdc4' };
+const THEME_BG = { white: ['white', '0,0%,100%'], light: ['lightAccent', '42,100%,68%'], dark: ['darkAccent', '273,90%,68%'], black: ['black', '0,0%,0%'], bright: ['accent', '4,70%,83%'], 'bright-inverse': ['safeInverseAccent', '0,0%,0%'] };
+export function savedMapSvg(section) {
+  const area = (b) => (Array.isArray(b?.layout?.desktop?.area) && !b.layout.desktop.hidden ? b.layout.desktop.area.map(Number) : null);
+  const blocks = (section?.blocks || []).map((b) => [b, area(b)]).filter(([, a]) => a && a.every(Number.isFinite));
+  const rows = Math.max(Number(section?.rows?.desktop) || 8, ...blocks.map(([, a]) => a[2] - 1));
+  const h = rows * MAP_ROW, col = (c) => Math.min(MAP_W, Math.max(0, (c - 2) * MAP_COL));
+  const theme = String(section?.theme || '').replace(/^theme-/, '').replace(/-bold$/, '');
+  const bg = THEME_BG[theme] ? `hsla(var(--${THEME_BG[theme][0]}-hsl, ${THEME_BG[theme][1]}), 1)` : '#fff';
+  const rects = blocks.map(([b, [r0, c0, r1, c1]]) => {
+    const kind = MAP_INK[b.type] ? b.type : 'other', x = col(c0), y = Math.max(0, (r0 - 1) * MAP_ROW);
+    const w = Math.max(1, col(c1) - x - 1), hh = Math.max(1, (r1 - r0) * MAP_ROW - 1);
+    return `<rect class="as-map-block" data-kind="${kind}" x="${x}" y="${y}" width="${w}" height="${hh}" rx="1" fill="${MAP_INK[kind]}"/>`;
+  }).join('');
+  return `<svg class="as-saved-map" viewBox="0 0 ${MAP_W} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect class="as-map-bg" width="${MAP_W}" height="${h}" style="fill: ${bg}"/>${rects}</svg>`;
+}
+
 // A Saved tile's name part: the button that adds the section, or while renamed a text box holding its name.
 export function savedAddHtml(x, renaming = false) {
-  const n = x.section.blocks.length, count = `<span>${n} block${n === 1 ? '' : 's'}</span>`;
+  const n = x.section.blocks.length, count = `<span>${n} block${n === 1 ? '' : 's'}</span>`, map = savedMapSvg(x.section);
   return renaming
-    ? `<div class="as-saved-add is-renaming"><input type="text" class="as-saved-name" data-as-rename-input="${esc(x.id)}" value="${esc(x.name)}" aria-label="Name of the saved section">${count}</div>`
-    : `<button type="button" class="as-saved-add" data-as-saved="${esc(x.id)}" aria-label="Add ${esc(x.name)}"><strong>${esc(x.name)}</strong>${count}</button>`;
+    ? `<div class="as-saved-add is-renaming">${map}<input type="text" class="as-saved-name" data-as-rename-input="${esc(x.id)}" value="${esc(x.name)}" aria-label="Name of the saved section">${count}</div>`
+    : `<button type="button" class="as-saved-add" data-as-saved="${esc(x.id)}" aria-label="Add ${esc(x.name)}">${map}<strong>${esc(x.name)}</strong>${count}</button>`;
+}
+
+// Saved's search: past SAVED_SEARCH_FROM tiles a box above them keeps the tiles whose name holds every word typed,
+// case and runs of spaces ignored.
+export const SAVED_SEARCH_FROM = 5;
+const words = (t) => String(t ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+export function savedMatches(name, query) {
+  const n = words(name).join(' ');
+  return words(query).every((w) => n.includes(w));
 }
 
 // removed: the name of the saved section just removed; Saved then opens with a note and its Undo button.
-export function addSectionPanelHtml(current = 'Intro', saved = [], size = 'medium', removed = null) {
+// query: the text in Saved's search box.
+export function addSectionPanelHtml(current = 'Intro', saved = [], size = 'medium', removed = null, query = '') {
   // Stored entries come from browser storage as is; one without a section (an old format, a hand edit) is skipped.
-  const list = saved.filter((x) => Array.isArray(x?.section?.blocks));
+  const all = saved.filter((x) => Array.isArray(x?.section?.blocks)), searching = all.length >= SAVED_SEARCH_FROM;
+  const list = searching ? all.filter((x) => savedMatches(x.name, query)) : all;
+  const search = searching ? `<input type="search" class="as-saved-search" data-as-search placeholder="Search saved sections" aria-label="Search saved sections" value="${esc(query)}">` : '';
   const view = (v, label, icon) => `<button type="button" role="radio" class="as-view${v === size ? ' is-on' : ''}" aria-checked="${v === size}" aria-label="${label}" data-as-view="${v}">${svg(icon)}</button>`;
   const item = (label, extra = '') => `<a href="#" class="as-item${label === current ? ' is-on' : ''}" data-as-cat="${esc(label)}" aria-current="${label === current}">${esc(label)}</a>${extra}`;
   const groups = ADD_SECTION_GROUPS.map(([g, cats]) => `<div class="as-group">${g}</div>${cats.map((c) => item(c)).join('')}`).join('');
@@ -48,7 +81,7 @@ export function addSectionPanelHtml(current = 'Intro', saved = [], size = 'mediu
       <span class="as-terms">AI Terms apply</span>
     </nav>
     ${current === 'Saved'
-    ? `<div class="as-templates">${removed != null ? `<div class="as-saved-undo" role="status"><span>Removed ${esc(removed)}</span><button type="button" class="as-saved-file-btn" data-as-undo>Undo</button></div>` : ''}${list.length ? `<div class="as-saved-list">${list.map((x) => `<div class="as-saved-tile">${savedAddHtml(x)}<button type="button" class="as-saved-rename" data-as-rename="${esc(x.id)}" aria-label="Rename ${esc(x.name)}">${svg(PEN)}</button><button type="button" class="as-saved-remove" data-as-unsave="${esc(x.id)}" aria-label="Remove ${esc(x.name)} from Saved">${svg(X)}</button></div>`).join('')}</div>` : '<p class="as-note">No saved sections yet. Save Section on a section keeps it here.</p>'}<div class="as-saved-file"><button type="button" class="as-saved-file-btn" data-as-file="download"${list.length ? '' : ' disabled'}>Download</button><button type="button" class="as-saved-file-btn" data-as-file="open">Open file</button><input type="file" accept=".json,application/json" data-as-file-input hidden></div></div>`
+    ? `<div class="as-templates">${removed != null ? `<div class="as-saved-undo" role="status"><span>Removed ${esc(removed)}</span><button type="button" class="as-saved-file-btn" data-as-undo>Undo</button></div>` : ''}${search}${list.length ? `<div class="as-saved-list">${list.map((x) => `<div class="as-saved-tile">${savedAddHtml(x)}<button type="button" class="as-saved-rename" data-as-rename="${esc(x.id)}" aria-label="Rename ${esc(x.name)}">${svg(PEN)}</button><button type="button" class="as-saved-remove" data-as-unsave="${esc(x.id)}" aria-label="Remove ${esc(x.name)} from Saved">${svg(X)}</button></div>`).join('')}</div>` : all.length ? '<p class="as-note" role="status">No saved sections match</p>' : '<p class="as-note">No saved sections yet. Save Section on a section keeps it here.</p>'}<div class="as-saved-file"><button type="button" class="as-saved-file-btn" data-as-file="download"${all.length ? '' : ' disabled'}>Download</button><button type="button" class="as-saved-file-btn" data-as-file="open">Open file</button><input type="file" accept=".json,application/json" data-as-file-input hidden></div></div>`
     : `<div class="as-templates" data-unbuilt title="Section templates are not built"><p class="as-note">Section templates are not built yet. Add Blank adds an empty section.</p><div class="as-grid is-${size}">${tiles}</div></div>`}
   </div>`;
 }

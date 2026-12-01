@@ -215,6 +215,26 @@ eyeSet(`delete window.EyeDropper`);
 const eye4 = evalJs(S, eyeRead);
 add('Eyedropper: without the API there is no button', eye4.eye === false, JSON.stringify(eye4));
 
+// Edit Palette's Swap Light and Dark (ours): Light trades with Dark and Light accent with Dark accent, Accent stays,
+// a section's background moves to its colour's partner, and one Cmd+Z puts all five back.
+const swapRead = `(() => { const P = document.getElementById('site-styles'), fd = document.querySelector('iframe').contentDocument;
+  const sec = fd.querySelector('.page-section[data-section-theme="light"], .page-section[data-section-theme=""]') || fd.querySelector('.page-section');
+  const bg = sec ? getComputedStyle(sec.querySelector('.section-background') || sec).backgroundColor : '';
+  return JSON.stringify({ five: Object.fromEntries([...P.querySelectorAll('[data-pal-swatch]')].map((b) => [b.dataset.palSwatch, getComputedStyle(b).backgroundColor])), bg, depth: fe.undoDepth, button: !!P.querySelector('[data-pal-swap]') }); })()`;
+const swap0 = evalJs(S, swapRead);
+evalJs(S, `(() => { document.querySelector('#site-styles [data-pal-swap]').click(); return 'true'; })()`); await pause(300);
+const swap1 = evalJs(S, swapRead);
+const partner = { white: 'black', black: 'white', lightAccent: 'darkAccent', darkAccent: 'lightAccent' };
+const rgbOf = (c) => (String(c).match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+const near = (a, b) => { const x = rgbOf(a), y = rgbOf(b); return x.length === 3 && y.length === 3 && x.every((n, i) => Math.abs(n - y[i]) <= 1); };
+const traded = swap0.button && Object.entries(partner).every(([k, o]) => swap1.five[k] === swap0.five[o]) && swap1.five.accent === swap0.five.accent;
+add('Swap Light and Dark: the light and dark swatches trade, Accent stays, one undo step', traded && swap0.five.white !== swap0.five.black && swap1.depth === swap0.depth + 1, `before ${JSON.stringify(swap0)}, after ${JSON.stringify(swap1)}`);
+const bgRole = Object.keys(partner).find((k) => near(swap0.bg, swap0.five[k]));
+add('Swap Light and Dark: a section turns to its colour\'s partner', !!bgRole && near(swap1.bg, swap0.five[partner[bgRole]]), `section ${swap0.bg} (${bgRole}) then ${swap1.bg}`);
+browser(S, 'press', 'Meta+z'); await pause(300);
+const swap2 = evalJs(S, swapRead);
+add('Swap Light and Dark: one Cmd+Z puts all five back', JSON.stringify(swap2.five) === JSON.stringify(swap0.five) && swap2.bg === swap0.bg && swap2.depth === swap0.depth, `before ${JSON.stringify(swap0)}, after the undo ${JSON.stringify(swap2)}`);
+
 // Edit Color Theme's search box and Changed switch (ours): typed words keep the rows whose name holds them,
 // Changed keeps the rows this theme changed, and clearing both brings every row back.
 await openView('Colors');
@@ -249,6 +269,25 @@ const linkBefore = linkRead({});
 const linkAfter = linkRead({ 'Light 1': { [ROW_NAMES.indexOf('Heading Links')]: { role: 'accent', a: 1 } } });
 add('Theme rows: Heading Links colours a heading\'s link', linkBefore.h2a !== linkAfter.accent && linkAfter.h2a === linkAfter.accent && linkAfter.h2 === linkBefore.h2 && linkAfter.pa === linkBefore.pa, `before ${JSON.stringify(linkBefore)}, after ${JSON.stringify(linkAfter)}`);
 
+// Edit Color Theme's Secondary Button Background row (ours): Light 1's row set to the Accent circle colours a secondary
+// Button in a Light 1 section; a primary Button keeps the Primary rows; Cmd+Z puts it back.
+await openView('Colors');
+const tierRead = () => evalJs(S, `(() => { const f = document.querySelector('iframe'), d = f.contentDocument, W = f.contentWindow, s = d.createElement('section');
+  s.className = 'page-section'; s.dataset.sectionTheme = 'light'; s.style.cssText = 'position:absolute;left:-9999px';
+  const b = (t) => '<div class="sqs-block-button-container"><a class="sqs-button-element--' + t + ' sqs-block-button-element">Go</a></div>';
+  s.innerHTML = b('primary') + b('secondary') + '<i style="color: hsla(var(--accent-hsl), 1)">x</i>';
+  d.querySelector('#page').append(s); const c = (q) => W.getComputedStyle(s.querySelector(q));
+  const r = { primary: c('.sqs-button-element--primary').backgroundColor, secondary: c('.sqs-button-element--secondary').backgroundColor, accent: c('i').color }; s.remove(); return JSON.stringify(r); })()`);
+const tier0 = tierRead();
+evalJs(S, `(() => { document.querySelector('#site-styles .ss-tr[data-ss-theme="Light 1"]').click(); return 'true'; })()`); await pause(300);
+evalJs(S, `(() => { document.querySelector('#site-styles .ss-theme-row[data-ss-row="${ROW_NAMES.indexOf('Secondary Button Background')}"]').click(); return 'true'; })()`); await pause(250);
+evalJs(S, `(() => { document.querySelector('#ss-dot-pop input[data-dot-role="accent"]').click(); return 'true'; })()`); await pause(300);
+const tier1 = tierRead();
+add('Theme rows: Secondary Button Background colours secondary buttons', tier0.secondary !== tier1.accent && tier1.secondary === tier1.accent && tier1.primary === tier0.primary, `before ${JSON.stringify(tier0)}, after ${JSON.stringify(tier1)}`);
+browser(S, 'press', 'Meta+z'); await pause(300);
+const tier2 = tierRead();
+add('Theme rows: Cmd+Z puts the secondary button back', tier2.secondary === tier0.secondary && tier2.primary === tier0.primary, `before ${JSON.stringify(tier0)}, undone ${JSON.stringify(tier2)}`);
+
 // The Colors view's changed marks (ours): two rows of Dark 1 changed in Edit Color Theme put '2 changed' on Dark 1's
 // chip back in Colors, Light 1's chip has no mark, and Reset Color Theme on Dark 1 takes the mark away.
 await openView('Colors');
@@ -267,6 +306,37 @@ evalJs(S, `(() => { document.getElementById('ss-confirm-reset').click(); return 
 evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-back]').click(); return 'true'; })()`); await pause(300);
 const marks1 = evalJs(S, chipRead);
 add('Colors: Reset Color Theme on Dark 1 takes its mark away', marks1.view && marks1.dark.mark === '' && marks1.dark.label === '', JSON.stringify(marks1));
+
+// Reset row in a row's colour popover (ours): in Light 1, Heading 1 set to the Accent circle and Paragraph 1 to Dark;
+// Reset row on Heading 1 drops only its entry, the h1 draws its default colour, Changed lists only Paragraph 1, and Cmd+Z
+// brings the accent back. A row not changed has no Reset row.
+await openView('Colors');
+const H1 = ROW_NAMES.indexOf('Heading 1'), P1 = ROW_NAMES.indexOf('Paragraph 1');
+const resetRead = () => evalJs(S, `(() => { const f = document.querySelector('iframe'), d = f.contentDocument, W = f.contentWindow, s = d.createElement('section');
+  s.className = 'page-section'; s.dataset.sectionTheme = 'light'; s.style.cssText = 'position:absolute;left:-9999px';
+  s.innerHTML = '<h1>Head</h1><i style="color: hsla(var(--accent-hsl), 1)">x</i>';
+  d.querySelector('#page').append(s); const c = (q) => W.getComputedStyle(s.querySelector(q)).color;
+  const r = { h1: c('h1'), accent: c('i'), rows: Object.keys(fe.model.siteStyles?.themeRows?.['Light 1'] || {}), button: !!document.querySelector('#ss-dot-pop:not([hidden]) [data-dot-reset]') }; s.remove(); return JSON.stringify(r); })()`);
+const rowPress = (i) => evalJs(S, `(() => { document.querySelector('#site-styles .ss-theme-row[data-ss-row="${i}"]').click(); return 'true'; })()`);
+evalJs(S, `(() => { document.querySelector('#site-styles .ss-tr[data-ss-theme="Light 1"]').click(); return 'true'; })()`); await pause(300);
+rowPress(H1); await pause(250);
+const reset0 = resetRead();
+evalJs(S, `(() => { document.querySelector('#ss-dot-pop input[data-dot-role="accent"]').click(); return 'true'; })()`); await pause(250);
+rowPress(P1); await pause(250);
+evalJs(S, `(() => { document.querySelector('#ss-dot-pop input[data-dot-role="black"]').click(); return 'true'; })()`); await pause(250);
+rowPress(H1); await pause(250);
+const reset1 = resetRead();
+add('Reset row: an unchanged row has none, a changed row has it', !reset0.button && reset1.button && reset1.h1 === reset1.accent && same(reset1.rows.map(Number).sort((a, b) => a - b), [H1, P1].sort((a, b) => a - b)), `before ${JSON.stringify(reset0)}, set ${JSON.stringify(reset1)}`);
+evalJs(S, `(() => { document.querySelector('#ss-dot-pop [data-dot-reset]').click(); return 'true'; })()`); await pause(300);
+const reset2 = resetRead();
+add('Reset row: Heading 1 goes back alone, Paragraph 1 stays', same(reset2.rows, [String(P1)]) && reset2.h1 === reset0.h1 && !reset2.button, `before ${JSON.stringify(reset0)}, reset ${JSON.stringify(reset2)}`);
+evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-row-changed]').click(); return 'true'; })()`); await pause(300);
+const resetChanged = evalJs(S, `(() => JSON.stringify([...document.querySelectorAll('#site-styles .ss-theme-row')].map((e) => Number(e.dataset.ssRow))))()`);
+add('Reset row: Changed lists only Paragraph 1', same(resetChanged, [P1]), JSON.stringify(resetChanged));
+evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-row-changed]').click(); return 'true'; })()`); await pause(300);
+browser(S, 'press', 'Meta+z'); await pause(300);
+const reset3 = resetRead();
+add('Reset row: Cmd+Z brings the accent back', reset3.h1 === reset3.accent && reset3.rows.map(Number).includes(H1) && reset3.rows.map(Number).includes(P1), JSON.stringify(reset3));
 
 // The font list's Recently Used group (ours): Georgia, Verdana and then Times New Roman picked for Headings leave Times
 // In Use, so Paragraphs' list shows Verdana then Georgia under Recently Used; typed words in the search box hide the group.
@@ -315,6 +385,22 @@ add('Value box arrows: Line Height steps by 0.1, Shift by 1, keeps em', lh0.box 
 browser(S, 'press', 'Meta+z'); await pause(300);
 const lh2 = evalJs(S, lhRead);
 add('Value box arrows: one Cmd+Z takes back one press', lh2.box === `${r1(v0 + 0.2)}em` && lh2.lh === r1(v0 + 0.2), JSON.stringify(lh2));
+
+// All Font Packs' search box (ours): 'inter' lists the packs of every tab whose font names hold Inter, each with its tab's
+// name; 'zzz' says none match; clearing the box brings back the tabs on the one last open.
+await openView('Fonts');
+browser(S, 'click', '[data-ss-view="FontPacks"]'); await pause(300);
+evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-packtab="Serif"]').click(); return 'true'; })()`); await pause(300);
+const packRead = `(() => JSON.stringify({ tiles: [...document.querySelectorAll('#site-styles .ss-pack-font')].map((t) => [t.querySelector('.ss-pv-n').textContent, t.querySelector('.ss-pv-tab')?.textContent || '']), tabs: [...document.querySelectorAll('#site-styles [data-ss-packtab]')].map((t) => t.dataset.ssPacktab), on: document.querySelector('#site-styles .ss-tab.is-on')?.dataset.ssPacktab || null, none: document.querySelector('#site-styles .ss-rf-none')?.textContent || null }))()`;
+browser(S, 'fill', '#site-styles .ss-pf-q', 'inter'); await pause(300);
+const packs1 = evalJs(S, packRead), packTabs1 = new Set(packs1.tiles.map((t) => t[1]));
+add('Font pack search: every pack shown names Inter, from Sans-serif and Mixed', packs1.tiles.length > 1 && packs1.tabs.length === 0 && packs1.tiles.every(([n]) => /inter/i.test(n)) && packTabs1.has('Sans-serif') && packTabs1.has('Mixed'), JSON.stringify(packs1));
+browser(S, 'fill', '#site-styles .ss-pf-q', 'zzz'); await pause(300);
+const packs2 = evalJs(S, packRead);
+add('Font pack search: no match says so', packs2.tiles.length === 0 && packs2.none === 'No font packs match', JSON.stringify(packs2));
+browser(S, 'fill', '#site-styles .ss-pf-q', ''); await pause(300);
+const packs3 = evalJs(S, packRead);
+add('Font pack search: clearing it shows the tabs on the one last open', packs3.tabs.join() === 'Sans-serif,Serif,Mixed' && packs3.on === 'Serif' && packs3.tiles.length > 0 && packs3.tiles.every((t) => t[1] === '') && !packs3.none, JSON.stringify(packs3));
 
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);

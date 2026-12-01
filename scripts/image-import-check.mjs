@@ -87,6 +87,30 @@ add('Their areas do not overlap, left to right', batch.count === 3 && batch.area
 add('Selected together, one undo step, undone at once', batch.selected === 3 && batch.group && batch.steps === 1 && batch.undone, JSON.stringify(batch));
 add('The skipped file is named in the note', batch.note === '3 added, notes.txt is not a picture', JSON.stringify(batch.note));
 
+// Ours, not on the oracle: a picture dropped on an Image block replaces its picture in place, as Replace in its
+// panel does: no block added, the same area, outlined while dragged over, selected, one undo step (picture-drop.js).
+const swap = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const s = fe.model.sections[1];
+  const d = document.getElementById('site-frame').contentDocument, grid = d.querySelectorAll('.page-section')[1].querySelector('.fluid-engine'); await sleep(200);
+  const m = fe.measure(s.id), x = m.colStart[4] + 3, y = m.r.top + m.rows[0] + m.rg + 3;
+  const png = async (color) => { const c = document.createElement('canvas'); c.width = 40; c.height = 20; const g = c.getContext('2d'); g.fillStyle = color; g.fillRect(0, 0, 40, 20); return new Promise((res) => c.toBlob(res, 'image/png')); };
+  const drop = async (el, file, px, py) => { const dt = new DataTransfer(); dt.items.add(file); el.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: px, clientY: py })); const ring = !!grid.querySelector('.fe-indicator.is-hover'); el.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: px, clientY: py })); await sleep(700); return ring; };
+  await drop(grid, new File([await png('#0a0')], 'a.png', { type: 'image/png' }), x, y);
+  const a = fe.model.sections[1].blocks.find((o) => o.type === 'image'), out = { made: !!a };
+  if (!a) return JSON.stringify(out);
+  const srcA = a.src, areaA = JSON.stringify(a.layout.desktop.area), n0 = fe.model.sections[1].blocks.length, depth = fe.undoDepth;
+  fe.select?.(null); await sleep(100);
+  const el = d.querySelector('.fe-block[data-block-id="' + a.id + '"]'), r = el.getBoundingClientRect();
+  out.ring = await drop(el, new File([await png('#a00')], 'b.png', { type: 'image/png' }), r.left + r.width / 2, r.top + r.height / 2);
+  const b = fe.model.sections[1].blocks.find((o) => o.id === a.id);
+  out.count = fe.model.sections[1].blocks.length - n0; out.changed = !!b && b.src !== srcA && b.filename === 'b.png'; out.sameArea = JSON.stringify(b?.layout.desktop.area) === areaA; out.steps = fe.undoDepth - depth;
+  out.selected = d.querySelector('.fe-block[data-block-id="' + a.id + '"]')?.dataset.isSelected === 'true';
+  fe.undo(); await sleep(250); out.back = fe.model.sections[1].blocks.find((o) => o.id === a.id)?.src === srcA;
+  fe.undo(); await sleep(250); out.cleared = fe.model.sections[1].blocks.length === 0;
+  return JSON.stringify(out); })()`);
+add('A picture dropped on an Image block replaces it', swap.made && swap.count === 0 && swap.changed && swap.sameArea, JSON.stringify(swap));
+add('The Image block is outlined while dragged over', swap.ring === true, JSON.stringify(swap));
+add('Replaced in place, selected, one undo step', swap.selected && swap.steps === 1 && swap.back, JSON.stringify(swap));
+
 // Ours, not on the oracle: a picture on the clipboard pasted with a block selected adds an Image block holding it in
 // that section, selected, one undo step; a .txt file pastes nothing (app/src/picture-drop.js pastePicture).
 const pasted = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow;

@@ -1,7 +1,7 @@
 // T4: Image Effect on a new image with a picture, through real presses, against
 // parity/findings/IMAGEEFFECT.json. Writes parity/image-effect-check.json. Usage: npm run image-effect-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, mouse } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, mouse, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { effectDefaults } from '../app/src/image-effects.js';
@@ -191,13 +191,57 @@ evalJs(S, `(() => { HTMLCanvasElement.prototype.getContext = window.__fxGetConte
 await press(`P.querySelector('[data-fx-nav="back"]')`, 300);
 add('No WebGL: undo brings the effect back', effect()?.kind === 'circles', JSON.stringify(effect()));
 
+// Copy effect and Paste effect (ours): Grain with two values changed on A goes to B whole, one undo step on B.
+const orig = effect();
+const clipItem = (k) => `document.querySelector('#shape-pop [data-fx-clip="${k}"]')`;
+const field = (label, v) => { evalJs(S, `(() => { const i = document.querySelector('#block-panel input[type=text][aria-label="${label}"]'); i.value = '${v}'; i.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`); };
+await press(`P.querySelector('[data-fx-nav="list"]')`, 400);
+await press(`P.querySelector('[data-fx-more]')`, 250);
+add('Paste effect is greyed before any Copy', R(`${clipItem('paste')}?.disabled`) === true && R(`${clipItem('copy')}?.disabled`) === false, JSON.stringify(R(`document.getElementById('shape-pop').innerHTML`)));
+await press(`P.querySelector('[data-fx-more]')`, 200);
+await press(`P.querySelector('[data-fx-tile="grain"]')`, 500);
+await press(`P.querySelector('.bp-fx-tile.is-on [data-fx-nav="settings"]')`, 400);
+field('Intensity', 30); await pause(300);
+field('Depth', 40); await pause(300);
+const aFx = effect();
+add('A holds Grain with two values changed', aFx?.kind === 'grain' && aFx.amount === 30 && aFx.depth === 40, JSON.stringify(aFx));
+const steps = evalJs(S, `(() => JSON.stringify(fe.undoDepth))()`);
+await press(`P.querySelector('[data-fx-more]')`, 250);
+await press(clipItem('copy'), 300);
+add('Copy effect makes no undo step', evalJs(S, `(() => JSON.stringify(fe.undoDepth))()`) === steps);
+const bidB = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const s = fe.model.sections.find((x) => x.id === '${sid}'); fe.addBlock(s.id, 'Image', true); await sleep(300); const b = s.blocks.at(-1); b.src = ${M}.src; delete b.empty; delete b.effect; fe.select(s.id, b.id); await sleep(200); const P = document.getElementById('block-panel'); if (P.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(300); P.querySelector('[data-btab="Design"]')?.click(); await sleep(250); return JSON.stringify(b.id); })()`);
+const MB = `fe.model.sections.find((s) => s.id === '${sid}').blocks.find((b) => b.id === '${bidB}')`;
+const effectB = () => evalJs(S, `(() => JSON.stringify(${MB}.effect || null))()`);
+if (!R(`!!P.querySelector('[data-fx-more]')`)) await press(`P.querySelector('[data-fx-nav="list"]')`, 400);
+await press(`P.querySelector('[data-fx-more]')`, 250);
+await press(clipItem('paste'), 500);
+add('Paste effect gives B A\'s effect and values', effectB() && sortJ(effectB()) === sortJ(aFx), JSON.stringify(effectB()));
+evalJs(S, `(() => { document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, metaKey: true, key: 'z', code: 'KeyZ' })); return 'true'; })()`); await pause(350);
+add('One Cmd+Z on B takes the pasted effect away', effectB() === null, JSON.stringify(effectB()));
+// Back as it was: B goes, and A's three steps come off.
+for (let i = 0; i < 4; i++) await undo();
+evalJs(S, `(() => { fe.select('${sid}', '${bid}'); return 'true'; })()`); await pause(300);
+add('Undo brings A\'s effect back', sortJ(effect()) === sortJ(orig) && evalJs(S, `(() => JSON.stringify(!${MB}))()`) === true, JSON.stringify(effect()));
+
 // The saved page draws it too, with no editor around it.
 evalJs(S, `(() => { document.getElementById('save').click(); return 'true'; })()`);
 await pause(600);
 goto(S, `${BASE}/page.html?saved`); await pause(1200);
-evalJs(S, `(() => { document.querySelector('.imageEffectContainer').scrollIntoView(); return 'true'; })()`); await pause(500);
+evalJs(S, `(() => { document.querySelector('.imageEffectContainer').scrollIntoView({ behavior: 'instant' }); return 'true'; })()`); await pause(500);
 const page = evalJs(S, `(() => { const box = document.querySelector('.imageEffectContainer.is-on'); if (!box) return JSON.stringify(null); const c = box.querySelector('canvas'), g = c.getContext('webgl'), p = new Uint8Array(4); g.readPixels(c.width >> 1, c.height >> 1, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p); return JSON.stringify({ w: c.width, a: p[3], img: getComputedStyle(box.parentElement.querySelector('img')).visibility, k: JSON.parse(box.dataset.effect).k }); })()`);
 add('The page draws it, the picture hidden', page && page.w > 0 && page.a === 255 && page.img === 'hidden' && page.k === 3, JSON.stringify(page));
+
+// A Mouse effect follows a finger. Reduced motion stands in for a still clock, so only the finger can move the drawing.
+evalJs(S, `(() => { const m = window.matchMedia.bind(window); window.matchMedia = (q) => (/reduced-motion/.test(q) ? { matches: true } : m(q)); return 'true'; })()`);
+await pause(300);
+const pagePix = () => evalJs(S, `(() => { const c = document.querySelector('.imageEffectContainer.is-on canvas'), g = c.getContext('webgl'), p = new Uint8Array(4); g.readPixels(c.width >> 1, c.height >> 1, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p); return JSON.stringify([...p]); })()`);
+const p0 = pagePix(); await pause(200); const p1 = pagePix();
+add('Reduced motion holds it still with no touch', JSON.stringify(p0) === JSON.stringify(p1), JSON.stringify([p0, p1]));
+const edge = evalJs(S, `(() => { const r = document.querySelector('.imageEffectContainer.is-on').getBoundingClientRect(); return JSON.stringify([r.left + 2, r.top + r.height / 2]); })()`);
+cdp(S, { op: 'touch', from: edge, to: [edge[0], edge[1] + 4], steps: 2 });
+await pause(200);
+const p2 = pagePix();
+add('A finger at the left edge moves a Mouse effect', JSON.stringify(p2) !== JSON.stringify(p1), JSON.stringify([p1, p2]));
 
 writeFileSync(new URL('../parity/image-effect-check.json', import.meta.url), `${JSON.stringify({ check: 'Image Effect', pass, total, results }, null, 1)}\n`);
 console.log(`Image effect: ${pass} of ${total} checks match`);

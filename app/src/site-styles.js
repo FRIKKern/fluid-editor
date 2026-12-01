@@ -9,6 +9,7 @@
 // the packs we hold in each list panel (parity/findings/CAP-SITESTYLEROWS.json), Edit Palette and Edit
 // Color Theme's rows (CAP-THEMEROWS.json), each button type's rows (CAP-BUTTONROWS.json), the Forms rows, Form Spacing and pack picks (CAP-FORMROWS.json), Forms' sub panels (CAP-FORMSUBS.json, form-panels.js). Reads with no pick: Font Packs' tabs, Image Blocks, Customize and a type's Font popover (CAP-U12FADED.json).
 import { PALETTES, FONT_PACKS, ALL_FONT_PACKS, BUTTON_PACKS, FORM_PACKS, THEMES, VARS, TYPE_DEFAULTS, SPACE_DEFAULTS, BASE_VARS, resolveSiteStyles, fontLink, baseSize, fontName, fontFamilyCss } from './site-style-packs.js';
+import { findFontPacks } from './font-pack-list.js';
 import { fontInRow } from './font-list.js';
 import { assignName, assignStylesHtml, assignRowHtml } from './assign-styles.js';
 import { imageBlocksHtml } from './image-block-styles.js';
@@ -134,7 +135,14 @@ function subHtml(view, styles, font, opts) {
     ${rows}<button type="button" class="ss-theme-reset ss-theme-reset-rows" data-ss-theme-reset>Reset Color Theme</button>`;
   }
   const cur = styles || {};
-  if (view === 'FontPacks') return `<div class="ss-tabs" role="tablist" aria-label="Font pack category">${Object.keys(ALL_FONT_PACKS).map((t) => `<button type="button" class="ss-tab${t === (opts.packTab || 'Sans-serif') ? ' is-on' : ''}" role="tab" aria-selected="${t === (opts.packTab || 'Sans-serif')}" data-ss-packtab="${t}">${t}</button>`).join('')}</div>${ALL_FONT_PACKS[opts.packTab || 'Sans-serif'].map((f) => `<button type="button" class="ss-pack ss-pack-font${cur.font === f.id ? ' is-on' : ''}" data-ss-pick="font" data-v="${f.id}" aria-label="${f.id} font pack" aria-pressed="${cur.font === f.id}"><span class="ss-pv-h" style="font-family:'${f.h}',sans-serif;font-weight:${f.hw};font-size:${f.hs}px;letter-spacing:${f.ls}em;text-transform:${f.tt}">Heading</span><span class="ss-pv-p" style="font-family:'${f.p}',sans-serif;font-weight:${f.pw};font-size:${f.ps}px">This is your paragraph.</span><span class="ss-pv-n">${f.names}</span></button>`).join('')}`;
+  if (view === 'FontPacks') {
+    // The search box (ours): typed words list the packs of all three tabs whose font names hold them, each with its tab's name.
+    const tile = (f, tab = '') => `<button type="button" class="ss-pack ss-pack-font${cur.font === f.id ? ' is-on' : ''}" data-ss-pick="font" data-v="${f.id}" aria-label="${f.id} font pack" aria-pressed="${cur.font === f.id}"><span class="ss-pv-h" style="font-family:'${f.h}',sans-serif;font-weight:${f.hw};font-size:${f.hs}px;letter-spacing:${f.ls}em;text-transform:${f.tt}">Heading</span><span class="ss-pv-p" style="font-family:'${f.p}',sans-serif;font-weight:${f.pw};font-size:${f.ps}px">This is your paragraph.</span><span class="ss-pv-n">${f.names}</span>${tab ? `<span class="ss-pv-tab">${tab}</span>` : ''}</button>`;
+    const query = opts.packQuery || '', on = opts.packTab || 'Sans-serif';
+    const box = `<div class="ss-pf"><input type="text" class="ss-pf-q" aria-label="Search font packs" placeholder="Search font packs" value="${query.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}"></div>`;
+    if (query.trim()) return `${box}${findFontPacks(query).map(([tab, id]) => tile(ALL_FONT_PACKS[tab].find((f) => f.id === id), tab)).join('') || '<p class="ss-rf-none">No font packs match</p>'}`;
+    return `${box}<div class="ss-tabs" role="tablist" aria-label="Font pack category">${Object.keys(ALL_FONT_PACKS).map((t) => `<button type="button" class="ss-tab${t === on ? ' is-on' : ''}" role="tab" aria-selected="${t === on}" data-ss-packtab="${t}">${t}</button>`).join('')}</div>${ALL_FONT_PACKS[on].map((f) => tile(f)).join('')}`;
+  }
   if (view === 'ButtonPacks') return BUTTON_PACKS.map((b) => `<button type="button" class="ss-pack${cur.button === b.id ? ' is-on' : ''}" data-ss-pick="button" data-v="${b.id}" aria-label="Button style pack ${b.id}" aria-pressed="${cur.button === b.id}">${buttonSample(b)}</button>`).join('');
   if (view === 'FormPacks') return FORM_PACKS.map((f) => `<button type="button" class="ss-pack ss-pack-form" data-ss-pick="form" data-v="${f.id}" aria-label="Form pack ${f.id}" aria-pressed="${styles?.form === f.id}" style="background:${hsl((resolveSiteStyles(styles).vars || BASE_VARS)[4])}">${formSample(f)}</button>`).join('');
   if (view === 'EditPalette') {

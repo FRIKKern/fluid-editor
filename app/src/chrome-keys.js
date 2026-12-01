@@ -3,20 +3,30 @@
 // Duplicate, Move and Remove too, and focuses Edit Section. Tab and Shift+Tab go round its buttons that are on; Enter or
 // Space presses one, as on any button, and the focus stays on it when the chrome is drawn again. Escape trims the chrome
 // back to the selected block's and gives the focus back to the block. A press outside the chrome ends it too, the
-// focus where the press puts it; the mouse path is as before.
+// focus where the press puts it; the mouse path is as before. With nothing selected the key takes pickSection's section, the
+// whole chrome shown as on a hover; Escape then focuses that section's first block shown in this view, else the canvas.
 export const isChromeKey = (e) => e.code === 'KeyE' && e.altKey && e.shiftKey && !e.metaKey && !e.ctrlKey;
 const on = (chrome) => [...chrome.querySelectorAll('button[data-sc], .sc-rows')].filter((b) => !b.disabled && !b.classList.contains('is-off') && b.getAttribute('aria-disabled') !== 'true');
 // Keys that would reach the editor's own block keys (arrows move the block, Enter opens its text) stay in the chrome.
 const HELD = new Set(['Enter', ' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Backspace', 'Delete']);
 
+// With no block selected: the section across the middle of the canvas, else the one holding the keyboard focus, else the
+// hovered one. A section with no blocks, or with all of them hidden in this view, is reached so too.
+export function pickSection({ doc, hoverSid }) {
+  const mid = doc.defaultView.innerHeight / 2;
+  const at = [...doc.querySelectorAll('section[data-section-id]')].find((el) => { const q = el.getBoundingClientRect(); return q.top <= mid && q.bottom > mid; });
+  return (at || doc.activeElement?.closest?.('section[data-section-id]'))?.dataset.sectionId || hoverSid || null;
+}
+
 export function sectionChromeKeys({ chrome, place, block }) {
   const doc = chrome.ownerDocument;
-  let sid = null;
+  let sid = null, alone = false;
   const end = (back) => {
     if (!sid) return;
+    const s = sid;
     sid = null;
     place();
-    const b = back && block();
+    const b = back && block(s);
     if (!b) return;
     if (!b.hasAttribute('tabindex')) b.tabIndex = -1;
     b.focus({ preventScroll: true });
@@ -41,9 +51,11 @@ export function sectionChromeKeys({ chrome, place, block }) {
   const press = (e) => { if (sid && !chrome.contains(e.target)) end(false); };
   doc.addEventListener('pointerdown', press, true);
   return {
-    open(s) { sid = s; place(); chrome.querySelector('button[data-sc="edit"]')?.focus({ preventScroll: true }); },
-    // The section shown by the keys, while its block stays selected.
+    // alone: opened with no block selected; a block selected later ends it.
+    open(s, free = false) { sid = s; alone = free; place(); chrome.querySelector('button[data-sc="edit"]')?.focus({ preventScroll: true }); },
+    // The section shown by the keys, while its block stays selected (or, opened alone, while none is).
     sid: () => sid,
+    alone: () => alone,
     forget() { sid = null; },
     watch(d) { d.addEventListener('pointerdown', press, true); },
   };

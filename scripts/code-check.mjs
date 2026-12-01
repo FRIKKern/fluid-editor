@@ -10,6 +10,8 @@ import { evalJs, goto, viewport, pause, ensureVisible, browser, drag, mouse } fr
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { lookJs } from './lib/sample-look.mjs';
+import { matchOf as jumpOf } from '../app/src/code-look.js';
+import { toggleComment } from '../app/src/code-keys.js';
 
 const FULL = process.argv.includes('--full');
 // Any other argument is refused before the browser is used: a misspelt --full would run the short way, write nothing and exit 0.
@@ -461,6 +463,21 @@ await setMd('word'); selAll(); await key('Meta+b');
 add('Cmd+B wraps a selection', mdSel().join() === '**word**,word', JSON.stringify(mdSel()));
 await key('Meta+b'); add('Cmd+B again takes it off', mdSel().join() === 'word,word', JSON.stringify(mdSel()));
 await key('Meta+i'); add('Cmd+I wraps it as Italic does', mdSel().join() === '*word*,word', JSON.stringify(mdSel()));
+// Cmd+Shift+8, 7 and 9 press Bulleted List, Numbered List and Quote; Cmd+Alt+1 to 6 pick a heading, 0 Paragraph (ours).
+const bulletOn = () => evalJs(S, `(() => JSON.stringify(document.querySelector('${mdBtn('Bulleted List')}').getAttribute('aria-checked')))()`);
+await setMd('a\nb'); selAll(); await key('Meta+Shift+8');
+add('Cmd+Shift+8 bullets the lines as Bulleted List does', mdVal() === '* a\n* b' && bulletOn() === 'true', JSON.stringify([mdVal(), bulletOn()]));
+await key('Meta+Shift+8'); add('Cmd+Shift+8 again takes them off', mdVal() === 'a\nb', JSON.stringify(mdVal()));
+await key('Meta+Shift+7'); add('Cmd+Shift+7 numbers them', mdVal() === '1. a\n1. b', JSON.stringify(mdVal()));
+await setMd('a\nb'); selAll(); await key('Meta+Shift+9'); add('Cmd+Shift+9 quotes them', mdVal() === '> a\n> b', JSON.stringify(mdVal()));
+await setMd('a\nb'); caret(0); await key('Meta+Alt+2'); add('Cmd+Alt+2 makes the line Heading 2', mdVal() === '## a\nb', JSON.stringify(mdVal()));
+await key('Meta+Alt+6'); add('Cmd+Alt+6 makes it Heading 6', mdVal() === '###### a\nb', JSON.stringify(mdVal()));
+await key('Meta+Alt+0'); add('Cmd+Alt+0 back to Paragraph', mdVal() === 'a\nb', JSON.stringify(mdVal()));
+// A paste of one web address over words links them (ours): a real paste event on the panel's field.
+const pasteMd = (text) => evalJs(S, `(() => { const f = document.querySelector('#block-panel ${MD_FIELD}'), d = new DataTransfer(); d.setData('text/plain', ${JSON.stringify(text)}); f.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); return JSON.stringify([f.value, f.selectionStart, f.selectionEnd]); })()`);
+await setMd('see docs'); evalJs(S, `(() => { const f = document.querySelector('#block-panel ${MD_FIELD}'); f.focus(); f.setSelectionRange(4, 8); return 'true'; })()`);
+const pastedLink = pasteMd('https://x.io'); await pause(150);
+add('A pasted address links the selection', pastedLink.join() === 'see [docs](https://x.io),24,24' && /<a href="https:\/\/x\.io">docs<\/a>/.test(mdBlock(m)), JSON.stringify([pastedLink, mdBlock(m)]));
 await pressOn('Bold', 'one\ntwo', 'Bold over two lines', line('bold over two lines', MD7));
 await pressOn('Bulleted List', 'one\ntwo', 'Bullets on two lines', '* one\n* two');
 await pressAt(mdBtn('Bulleted List')); add('Bullets again', mdVal() === 'one\ntwo', JSON.stringify(mdVal()));
@@ -587,6 +604,20 @@ add('Undo takes the typing next', mdVal() === line('undo twice', MD7), JSON.stri
   add('One undo takes the indent back', back.html === 'a\nb' && (back.value ?? 'a\nb') === 'a\nb', JSON.stringify(back));
   await freshMd(); await setMd('a\nb'); selAll(); await key('Meta+]');
   add('Cmd+] in a Markdown block', mdVal() === '  a\n  b', JSON.stringify(mdVal()));
+}
+// Cmd+/ comments the selected lines in the mode's comment, and a second takes it off (code-keys.js, ours).
+{
+  const cc = fresh('code', `html: '',`);
+  await setText(CODE_FIELD, 'a\nb'); await pause(600);
+  const codeNow = () => evalJs(S, `(() => JSON.stringify({ value: document.querySelector('#block-panel ${CODE_FIELD}').value, html: fe.model.sections[1].blocks.find((x) => x.id === '${cc}').html }))()`);
+  evalJs(S, `(() => { const f = document.querySelector('#block-panel ${CODE_FIELD}'); f.focus(); f.select(); return 'true'; })()`); await key('Meta+/');
+  const on = codeNow();
+  add('Cmd+/ comments the selected lines in HTML', on.value === '<!-- a -->\n<!-- b -->' && on.html === '<!-- a -->\n<!-- b -->', JSON.stringify(on));
+  await key('Meta+/');
+  const off = codeNow();
+  add('A second Cmd+/ takes the comment off', off.value === 'a\nb' && off.html === 'a\nb', JSON.stringify(off));
+  const js = toggleComment('x', 0, 1, 'javascript');
+  add('toggleComment gives // in JavaScript', js.value === '// x', JSON.stringify(js));
 }
 // Alt+ArrowUp and Alt+ArrowDown move the caret's line one place (code-keys.js, ours); one undo takes it back.
 {
@@ -863,6 +894,16 @@ await matchCase('HTML, the name', 'html', '<p>x</p>', 2, MODES.reads['html match
 await matchCase('HTML, the end', 'html', '<p>x</p>', 8, MODES.reads['html match, the end'].panelCss);
 await modeIs('html'); await setText(CODE_FIELD, '<p>x</p>'); evalJs(S, `(() => { document.querySelector('#block-panel ${CODE_FIELD}').select(); return 'true'; })()`); await pause(120);
 add('Match: a selection marks nothing (inferred)', matchOf().length === 0, JSON.stringify(matchOf()));
+// Cmd+Shift+\\ takes the caret to the marked partner and back (code-keys.js, ours).
+{
+  await modeIs('css'); await setText(CODE_FIELD, 'a { b: c; }'); fCaret(3); await pause(120);
+  const at = () => evalJs(S, `(() => { const f = document.querySelector('#block-panel ${CODE_FIELD}'); return JSON.stringify([f.selectionStart, f.selectionEnd]); })()`);
+  await key('Meta+Shift+Backslash'); const there = at();
+  await key('Meta+Shift+Backslash'); const back = at();
+  add('Cmd+Shift+\\ to the partner and back', there.join() === '10,10' && back.join() === '3,3', JSON.stringify([there, back]));
+  const tagTo = jumpOf('<div><p></p></div>', 2, 'html');
+  add('matchOf: a div\'s name to its end tag\'s', tagTo === 15, String(tagTo));
+}
 await freshMd();
 for (const [what, text, at, name, only] of [['Markdown, a bracket', '[a](/x)', 1, 'caret after a bracket', 2], ['Markdown, a tag\'s name', '<b>x</b>', 2, 'caret in a tag', 1], ['Markdown, none to match', '(a', 1, 'no match', 1]]) {
   await setMd(text); caret(at); evalJs(S, `(() => { document.querySelector('#block-panel ${MD_FIELD}').dispatchEvent(new Event('select')); return 'true'; })()`); await pause(120);
@@ -1116,6 +1157,22 @@ for (const n of 'ABCDE') {
   evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)), b = m.sections[1].blocks.at(-1); b.design = { ...(b.design || {}), rotate: 50 }; fe.load(m); await new Promise((r) => setTimeout(r, 400)); fe.select(null); return 'true'; })()`);
   const want = JSON.parse(readFileSync(new URL('../parity/findings/SAMPLE-ROWS.json', import.meta.url))).picks.find((p) => p.tile === 'Embed' && p.name === 'Rotate').round3.oracle.d1, got = evalJs(S, lookJs('site-frame', id));
   add('95 Rotate 50: the content box moves as read', ['w', 'h', 'cl', 'ct', 'cr', 'cb'].every((k) => Math.abs(got[k] - want[k][1]) <= 1), JSON.stringify([got, want]));
+}
+// Ours, not on the oracle: on the published page a Code block in Plain Text gets a Copy button (app/src/code-copy.js) that
+// puts its text on the clipboard and reads Copied; the editor canvas shows none. The clipboard is a stub in the page, so
+// the press never reaches the system clipboard (scripts/lib/clip-guard.mjs says why).
+{
+  const canvas = evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)), s = m.sections[1]; s.blocks = [{ id: 'copy-probe', type: 'code', html: 'a\\nb', codeMode: 'plain', showSource: true, layout: { desktop: { area: [1, 2, 7, 6], z: 50, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 7, 10], z: 50, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((r) => setTimeout(r, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); const b = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="copy-probe"]'); return JSON.stringify({ block: !!b, button: !!b?.querySelector('.code-copy-button, button') }); })()`);
+  add('Copy: none on the editor canvas', canvas.block && !canvas.button, JSON.stringify(canvas));
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  evalJs(S, `(() => { const c = { data: null }; window.__copyStub = c; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => { c.data = String(t); }, readText: async () => c.data ?? '' }, configurable: true }); return 'true'; })()`);
+  const btn = evalJs(S, `(() => { const b = document.querySelector('#block-copy-probe .code-copy-button'); return JSON.stringify(b ? { tag: b.tagName, type: b.type, text: b.textContent, tab: b.tabIndex } : null); })()`);
+  add('Copy: a real button on the page', !!btn && btn.tag === 'BUTTON' && btn.type === 'button' && btn.text === 'Copy' && btn.tab === 0, JSON.stringify(btn));
+  if (btn) browser(S, 'click', '#block-copy-probe .code-copy-button');
+  await pause(300);
+  const got = evalJs(S, `(async () => JSON.stringify({ text: await navigator.clipboard.readText(), label: document.querySelector('#block-copy-probe .code-copy-button')?.textContent }))()`);
+  add('Copy: puts the code on the clipboard', got.text === 'a\nb' && got.label === 'Copied', JSON.stringify(got));
+  goto(S, `${BASE}/index.html`); await pause(1500);
 }
 console.log(`Code and embed: ${pass} of ${total} checks match`);
 if (FULL) writeFileSync(new URL('../parity/code-check.json', import.meta.url), JSON.stringify({ check: 'code and embed panels', pass, total, results }, null, 2) + '\n');

@@ -10,6 +10,8 @@ export const SWATCHES = [['Light', 'white'], ['Light accent', 'lightAccent'], ['
 export const FROM_COLOR = [['Monochrome', 0], ['Complementary', 180], ['Analogous I', 45], ['Analogous II', -45]];
 const turned = (accent, d) => { const h = (parseFloat(accent) + d + 360) % 360; return { lightAccent: `${h},40%,94%`, darkAccent: `${h},40%,15%` }; };
 export const fromColor = (accent, i) => turned(accent, FROM_COLOR[i][1]);
+// Swap Light and Dark (ours): the light and dark ends of the palette trade places; Accent stays.
+export const swapEnds = (v) => ({ white: v.black, lightAccent: v.darkAccent, darkAccent: v.lightAccent, black: v.white });
 export const FORMATS = { Hex: ['Hex'], RGB: ['Red', 'Green', 'Blue'], HSL: ['Hue', 'Saturation', 'Lightness'] };
 
 const strip = (colors) => `<span class="ss-strip">${colors.map((c) => `<span style="background:${c}"></span>`).join('')}</span>`;
@@ -55,24 +57,28 @@ export function paletteHtml(v, pal, five) {
     body = `<label class="ss-drop${img ? ' has-img' : ''}" data-pal-drop>${img ? `<img class="ss-drop-img" alt="" src="${img.src}">` : DROP}<input type="file" accept="image/*" hidden data-pal-image aria-label="Image for a palette"></label>${(img?.rows || []).map((p, i) => `<div class="ss-from-l">Image palette ${i + 1}</div><button type="button" class="ss-pal-row" data-pal-img="${i}" aria-label="Image palette ${i + 1}">${strip(SWATCHES.map(([, k]) => `hsl(${p[k]})`))}</button>`).join('')}`;
   }
   return `<div class="ss-swatches">${SWATCHES.map(([n, k]) => `<button type="button" class="ss-swatch${pal.swatch === k ? ' is-on' : ''}" role="checkbox" aria-checked="${pal.swatch === k}" data-pal-swatch="${k}" aria-label="${n} ${hexOf(v[k])}" style="background:${five[k]}"></button>`).join('')}</div>
-    ${mapHtml(rgb, hue)}${hueHtml(hue)}${formatRow(rgb, pal.format, pal.list)}<div class="ss-tabs" role="tablist" aria-label="Palette source">${tabs}</div>${body}`;
+    <button type="button" class="ss-swap" data-pal-swap>Swap Light and Dark</button>${mapHtml(rgb, hue)}${hueHtml(hue)}${formatRow(rgb, pal.format, pal.list)}<div class="ss-tabs" role="tablist" aria-label="Palette source">${tabs}</div>${body}`;
 }
 
 // The small popover: the five palette circles, Custom color and the opacity track. Custom color adds the map, hue,
-// a sixth circle and the number boxes.
-export function dotPopHtml(value, dot, v) {
+// a sixth circle and the number boxes. A row this theme changed adds Reset row at the foot (ours), which puts it back
+// to the theme's own colour.
+const RESET_ROW = '<button type="button" class="ss-dot-reset" data-dot-reset>Reset row</button>';
+export function dotPopHtml(value, dot, v, changed = false) {
   const rgb = value.rgb || hslToRgb(v[value.role]), a = value.a ?? 1, hue = rgbToHslParts(rgb)[0];
   const circle = (c) => { const role = roleOfCircle(c), hex = hexOf(v[role]), on = !value.rgb && value.role === role; return `<label class="ss-circle${on ? ' is-on' : ''}"><input type="checkbox" data-dot-role="${role}" aria-label="Color ${hex}"${on ? ' checked' : ''}><span style="background:${hex}"></span></label>`; };
   const circles = CIRCLE_ROLES.map(circle).join('');
   const opacity = `<div class="ss-alpha" data-calpha style="--c:${rgb.join(',')}"><span class="ss-handle" role="slider" tabindex="0" aria-label="Opacity slider" aria-valuenow="${Number(a.toFixed(2))}" aria-valuemin="0" aria-valuemax="1" aria-valuetext="${Math.round(a * 100)}%" style="${onTrack(a)};background:rgba(${rgb.join(',')},${a})"></span></div>`;
-  if (!dot.custom) return `<div class="ss-circles">${circles}<button type="button" class="ss-plus" data-dot-custom aria-label="Custom color">${svg('<path d="M12 5v14M5 12h14"/>')}</button></div>${opacity}`;
+  const reset = changed ? RESET_ROW : '';
+  if (!dot.custom) return `<div class="ss-circles">${circles}<button type="button" class="ss-plus" data-dot-custom aria-label="Custom color">${svg('<path d="M12 5v14M5 12h14"/>')}</button></div>${opacity}${reset}`;
   const sixth = `<label class="ss-circle${value.rgb ? ' is-on' : ''}"><input type="checkbox" aria-label="Color rgb(${rgb.join(', ')})"${value.rgb ? ' checked' : ''} data-dot-custom><span style="background:${rgbToHex(rgb)}"></span></label>`;
   const alphaBox = `<label class="ss-hex-in ss-hex-a"><input type="text" data-calpha-in aria-label="Alpha" value="${Math.round(a * 100)}%"></label>`;
-  return `${mapHtml(rgb, hue)}<div class="ss-circles ss-circles-6">${circles}${sixth}</div>${hueHtml(hue)}${opacity}${formatRow(rgb, dot.format, dot.list, alphaBox)}`;
+  return `${mapHtml(rgb, hue)}<div class="ss-circles ss-circles-6">${circles}${sixth}</div>${hueHtml(hue)}${opacity}${formatRow(rgb, dot.format, dot.list, alphaBox)}${reset}`;
 }
-// Measured: both popovers center on their row.
-export const DOT_POP_HEIGHT = { small: 117, custom: 430 };
-export function dotPopTop(rowCenter, custom, windowHeight) {
-  const h = custom ? DOT_POP_HEIGHT.custom : DOT_POP_HEIGHT.small;
+// Measured: both popovers center on their row. Reset row adds its own height (ours).
+export const DOT_POP_HEIGHT = { small: 117, custom: 430, reset: 36 };
+export const dotPopHeight = (custom, changed = false) => (custom ? DOT_POP_HEIGHT.custom : DOT_POP_HEIGHT.small) + (changed ? DOT_POP_HEIGHT.reset : 0);
+export function dotPopTop(rowCenter, custom, windowHeight, changed = false) {
+  const h = dotPopHeight(custom, changed);
   return Math.max(8, Math.min(rowCenter - h / 2, windowHeight - h - 8));
 }
