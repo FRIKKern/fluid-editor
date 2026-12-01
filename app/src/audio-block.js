@@ -4,9 +4,10 @@
 // link. Minimal (the default) is one bar, Classic a taller card; Color Dark or Light. The player plays in Preview, on the
 // published page and in Export HTML (AUDIO_SCRIPT); the editor's canvas draws it and keeps it still. After the time, a
 // Speed button ('1x') opens the video player's Speed list (video-keys.js RATES); the pick is kept in this browser and the
-// next Audio played starts at it.
+// next Audio played starts at it. Two or more on a page play one after another (audio-next.js).
 import { MEDIA_SESSION_SCRIPT } from './media-session.js';
 import { RATES } from './video-keys.js';
+import { AUDIO_NEXT_SCRIPT } from './audio-next.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const AUDIO_MAX = 20 * 1024 * 1024;
@@ -148,4 +149,4 @@ export function bindAudioPlayers(doc, off = () => false, rates = RATES) {
   });
   for (const a of doc.querySelectorAll('.audio-player audio')) if (a.readyState > 0) draw(partsOf(a));
 }
-export const AUDIO_SCRIPT = `(${bindAudioPlayers})(document, undefined, ${JSON.stringify(RATES)});\n${MEDIA_SESSION_SCRIPT}`;
+export const AUDIO_SCRIPT = `(${bindAudioPlayers})(document, undefined, ${JSON.stringify(RATES)});\n${MEDIA_SESSION_SCRIPT}\n${AUDIO_NEXT_SCRIPT}`;

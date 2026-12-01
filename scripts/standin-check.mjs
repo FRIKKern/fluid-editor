@@ -1165,6 +1165,27 @@ viewport(S, 1600, 1400);
     && sp.esc.closed && sp.esc.back && sp.up.rate === 1.75 && sp.up.btn === '1.75x' && sp.down.rate === 1.25 && sp.down.btn === '1.25x'
     && sp.next.rate === 1.25 && sp.next.btn === '1.25x' && sp.next.playing, JSON.stringify(sp));
 }
+// Published Audio blocks play one after another (ours; audio-next.js): pressing One's Play shows 'Up next: Two'; when One
+// ends, Two plays within 1 s; Autoplay next turned off in One's player turns both switches off and, after a reload, One
+// playing to its end leaves Two paused.
+{
+  const n = 4000, w = Buffer.alloc(44 + n, 128);
+  w.write('RIFF', 0); w.writeUInt32LE(36 + n, 4); w.write('WAVEfmt ', 8); w.writeUInt32LE(16, 16); w.writeUInt16LE(1, 20); w.writeUInt16LE(1, 22);
+  w.writeUInt32LE(8000, 24); w.writeUInt32LE(8000, 28); w.writeUInt16LE(1, 32); w.writeUInt16LE(8, 34); w.write('data', 36); w.writeUInt32LE(n, 40);
+  const src = `data:audio/wav;base64,${w.toString('base64')}`;
+  const block = (id, title, row) => ({ id, type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Audio', sp: { auTitle: title, auSrc: src, auLength: 0.5 }, layout: { desktop: { area: [row, 2, row + 3, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [row, 2, row + 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } });
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = ${JSON.stringify([block('an1', 'One', 1), block('an2', 'Two', 6)])}; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); localStorage.removeItem('fluid-editor:audio-next'); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const parts = `const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const b1 = document.querySelector('#block-an1 .audio-player'), b2 = document.querySelector('#block-an2 .audio-player'), a1 = b1 && b1.querySelector('audio'), a2 = b2 && b2.querySelector('audio'), sw1 = b1 && b1.querySelector('button.audio-autonext'), sw2 = b2 && b2.querySelector('button.audio-autonext'); if (!a1 || !a2 || !sw1 || !sw2) return JSON.stringify({ a1: !!a1, a2: !!a2, sw1: !!sw1, sw2: !!sw2 }); a1.muted = a2.muted = true; const toEnd = async () => { for (let i = 0; i < 40 && !a1.ended; i++) await sleep(50); return a1.ended; };`;
+  const on = evalJs(S, `(async () => { ${parts} const got = { pressed: sw1.getAttribute('aria-pressed') }; b1.querySelector('button.audio-play').click(); await sleep(150); const up = b1.querySelector('.audio-upnext'); got.upnext = up && !up.hidden ? up.textContent : null; got.ended = await toEnd(); let played = false; for (let i = 0; i < 20 && !played; i++) { await sleep(50); played = !a2.paused; } got.twoPlays = played; a2.pause(); sw1.click(); await sleep(50); got.off = [sw1.getAttribute('aria-pressed'), sw2.getAttribute('aria-pressed')].join(); return JSON.stringify(got); })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const off = evalJs(S, `(async () => { ${parts} const got = { pressed: sw2.getAttribute('aria-pressed') }; b1.querySelector('button.audio-play').click(); got.ended = await toEnd(); await sleep(1000); got.twoPaused = a2.paused; return JSON.stringify(got); })()`);
+  evalJs(S, `(() => { localStorage.removeItem('fluid-editor:audio-next'); return 'true'; })()`);
+  add('Audio, published: One plays into Two with Up next; Autoplay next off is kept and stops at the end',
+    on.pressed === 'true' && on.upnext === 'Up next: Two' && on.ended && on.twoPlays && on.off === 'false,false'
+    && off.pressed === 'false' && off.ended && off.twoPaused, JSON.stringify({ on, off }));
+}
 // A published Markdown table sorts by a press on a header (ours, inferred; md-table-sort.js): Price's '3', '12', '1,5' sort as
 // numbers, Jam first; a second press turns them down, a third gives the written order back with no aria-sort.
 {
