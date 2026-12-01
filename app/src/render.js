@@ -10,6 +10,7 @@ import { soundcloudHtml } from './soundcloud-block.js';
 import { siteStylesHead } from './site-style-packs.js';
 import { shapeById } from './shapes.js';
 import { gradientCss, gradientSvg } from './shape-gradient.js';
+import { gradientBgHtml } from './section-bg-gradient.js';
 import { shadowCss } from './shadow-rows.js';
 import { markdownHtml, markdownParts, safeUrl, unwrapUnsafeLinks } from './markdown.js';
 import { GLYPHS, IN_PLACE, socialKind, socialLinkLabel } from './social-networks.js';
@@ -1022,13 +1023,14 @@ export const artCss = (name, colors) => ART.find((a) => a[0] === name)?.[3](colo
 // Video filter: the strength is 0 to 100; what it does to a video needs an upload on the oracle (0005), so this mapping is ours.
 const FILTERS = { Blur: (v) => `blur(${v / 5}px)`, Brightness: (v) => `brightness(${100 + v}%)`, Contrast: (v) => `contrast(${100 + v}%)`, Invert: (v) => `invert(${v}%)`, Opacity: (v) => `opacity(${100 - v}%)`, Saturate: (v) => `saturate(${100 + v}%)`, Sepia: (v) => `sepia(${v}%)` };
 const bgMedia = (s) => {
+  if (s.bgKind === 'Gradient' && s.bgGradient) return gradientBgHtml(s);
   if (s.bgKind === 'Art' && s.bgArt) return `<div class="section-background-art" data-art="${s.bgArt.name}" style="background: ${escapeHtml(artCss(s.bgArt.name, s.bgArt.colors))};"></div>`;
   if (s.bgKind === 'Video' && s.bgVideo) {
     const filter = s.bgFilter && FILTERS[s.bgFilter] ? FILTERS[s.bgFilter](s.bgFilterStrength || 0) : '';
     return `<video class="section-background-image section-background-video" muted loop autoplay playsinline src="${escapeHtml(s.bgVideo)}"${filter ? ` style="filter: ${filter};"` : ''}${s.bgSpeed && s.bgSpeed !== 1 ? ` onloadedmetadata="this.playbackRate=${+s.bgSpeed}"` : ''}></video>${s.bgFallback ? `<img class="section-background-image section-background-fallback" alt="" src="${escapeHtml(s.bgFallback)}"${lazyAttrs()}>` : ''}`;
   }
   // The picture's focal point and overlay (section-bg-look.js).
-  return s.bgKind !== 'Video' && s.bgKind !== 'Art' && s.bgImage ? `<img class="section-background-image" alt="" src="${escapeHtml(s.bgImage)}"${bgFocalStyle(s)}${lazyAttrs()}>${bgOverlayHtml(s)}` : '';
+  return s.bgKind !== 'Video' && s.bgKind !== 'Art' && s.bgKind !== 'Gradient' && s.bgImage ? `<img class="section-background-image" alt="" src="${escapeHtml(s.bgImage)}"${bgFocalStyle(s)}${lazyAttrs()}>${bgOverlayHtml(s)}` : '';
 };
 
 // A published page (page.html, Export) fetches the pictures below its first section as the visitor scrolls; the first

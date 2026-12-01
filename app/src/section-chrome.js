@@ -5,6 +5,7 @@ import { sectionAnimsHtml } from './section-anims.js';
 import { sectionLockHtml } from './section-lock.js';
 import { sectionGripHtml } from './section-drag.js';
 import { bgLookPadHtml, bgLookRowsHtml } from './section-bg-look.js';
+import { gradientRowsHtml } from './section-bg-gradient.js';
 import { ART, DIVIDER_FLIPS, DIVIDER_SHAPES, DIVIDER_SHAPE_NAMES, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artCss, artDefaults } from './render.js';
 
 // Section chrome (U9, U10), measured on the oracle at a 1600 by 1000 window
@@ -272,6 +273,7 @@ export function sectionPanelHtml(s, o) {
       + sectionHideHtml(!!s.hidden)
       + sectionAnimsHtml(o.anims || []);
   } else if (o.tab === 'Background') {
+    // Gradient is ours (section-bg-gradient.js).
     // Image, Video and Art (parity/findings/CAP-BACKGROUND.json, CAP-DIVSHAPES.json). Add an Image and
     // Add a Video read a file from this computer; the oracle's upload is not probed (0005).
     const kindNow = s.bgKind || 'Image';
@@ -299,13 +301,15 @@ export function sectionPanelHtml(s, o) {
         + head('Mobile Fallback Image') + '<p class="sp-help sp-fallback-help">Add an image to replace your video in mobile browsers. If left blank a background color will display. You can change this color in the Style panel.</p>'
         + (s.bgFallback ? `<div class="bp-pic"><img class="bp-pic-img" alt="" src="${s.bgFallback.replace(/"/g, '&quot;')}"><div class="bp-pic-actions"><button type="button" data-sbg="addFallback">Replace</button><button type="button" class="bp-link-remove" data-sbg="removeFallback">Remove</button></div></div>` : card('addFallback', 'Add an Image', '20 MB max'))
         + '<input type="file" accept="image/*" hidden data-sbg-fallback>';
+    } else if (kindNow === 'Gradient') {
+      pane = gradientRowsHtml(s) + widthRow;
     } else {
       const cur = s.bgArt?.name || 'none';
       const tile = (id, name, css) => `<div class="sp-art-tile${id === cur ? ' is-on' : ''}"><button type="button" class="sp-art-pick" data-sact="art" data-v="${id}" aria-label="${name}" aria-pressed="${id === cur}" style="background:${css}">${id === 'none' ? '<span>None</span>' : ''}</button>${id === cur && id !== 'none' ? `<div class="sp-art-tools"><button type="button" class="sp-seg" data-sact="artShuffle" aria-label="Shuffle Settings">${pi(PI.shuffle)}</button><button type="button" class="sp-seg" data-sact="view" data-v="art" aria-label="Edit Settings">${pi(PI.sliders)}</button></div>` : ''}</div>`;
       pane = `<div class="sp-art-grid">${tile('none', 'None', '#f6f6f6')}${ART.map(([id, name]) => tile(id, name, artCss(id, s.bgArt?.name === id ? s.bgArt.colors : artDefaults(id)))).join('')}</div>`
         + '<p class="sp-help sp-art-note">Background art will only appear in browsers that support WebGL.</p>' + widthRow;
     }
-    body = `<div class="sp-kinds" role="radiogroup" aria-label="Background type">${['Image', 'Video', 'Art'].map(kind).join('')}</div>${pane}`;
+    body = `<div class="sp-kinds" role="radiogroup" aria-label="Background type">${['Image', 'Video', 'Art', 'Gradient'].map(kind).join('')}</div>${pane}`;
   } else {
     const cur = (s.theme || '').replace(/^theme-/, '');
     body = `<a href="#" class="sp-theme-editor" data-sbg="themes">Color Theme Editor</a><div class="sp-themes">${o.themes.map(([label, v]) => { const c = o.themeColors[v] || {}; return `<button type="button" class="sp-theme${cur === v ? ' is-on' : ''}" data-sact="theme" data-v="${v}" aria-label="Aa${label}" aria-pressed="${cur === v}" style="background:${c.bg || '#fff'};color:${c.ink || '#000'}"><span class="sp-aa">Aa</span><span class="sp-tname">${label}</span></button>`; }).join('')}</div>`;

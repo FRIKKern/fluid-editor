@@ -759,6 +759,54 @@ const sectionSplit = [];
   console.log('Split/merge'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
   evalJs(S, `fe.select(null)`);
 }
+// Gradient background (ours: section-bg-gradient.js). Background > Gradient, the second stop's popup Dark (the first is Accent),
+// Angle 90: the canvas draws a linear gradient of both palette colours; Radial gives a radial one; a press on the bar adds a third
+// stop and dragging it off removes it; Edit Palette's Accent at #40BF40 turns the first colour; each change one undo step; the
+// published HTML holds the gradient.
+const gradientBg = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = { id: 'b0', type: 'shape', label: 'b0', fill: '#ccc', layout: { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center' } } };
+    fe.load({ version: 1, title: 't', sections: [{ id: 's0', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [shape] }] }); await sleep(300);
+    const P = document.getElementById('section-panel'), q = (x) => P.querySelector(x), d = document.getElementById('site-frame').contentDocument;
+    fe.select('s0', 'b0'); await sleep(150); document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100);
+    document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(200);
+    q('[data-sact="tab"][data-v="Background"]').click(); await sleep(150);
+    const out = { steps: [] }, step = async (what, act) => { const depth = fe.undoDepth; await act(); await sleep(250); out.steps.push([what, fe.undoDepth - depth]); };
+    const bg = () => getComputedStyle(d.querySelector('section[data-section-id="s0"] .section-background-gradient') || d.body).backgroundImage;
+    const ink = (role) => { const e = d.createElement('i'); e.style.color = 'hsla(var(--' + role + '-hsl), 1)'; d.body.append(e); const c = getComputedStyle(e).color; e.remove(); return c; };
+    await step('kind', () => q('[data-sact="bgKind"][data-v="Gradient"]').click());
+    await step('stop Dark', async () => { q('[data-sp-color="grad:1"]').click(); await sleep(150); const dark = document.querySelectorAll('#shape-pop [data-color-pick]')[4]; dark.click(); });
+    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); await sleep(100);
+    await step('angle', () => { const a = q('[data-sgrad-angle]'); a.value = '90'; a.dispatchEvent(new Event('change', { bubbles: true })); });
+    out.stops = fe.model.sections[0].bgGradient.stops.join(' | ');
+    out.linear = bg(); out.wantLinear = 'linear-gradient(90deg, ' + ink('accent') + ', ' + ink('black') + ')';
+    await step('radial', () => q('[data-sgrad-type="radial"]').click()); out.radial = bg();
+    await step('linear', () => q('[data-sgrad-type="linear"]').click());
+    await step('add', () => q('[data-sgrad-bar]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 5, clientY: 5 })));
+    out.three = fe.model.sections[0].bgGradient.stops.length;
+    await step('remove', () => { const pin = q('[data-sp-color="grad:1"]'), y = pin.getBoundingClientRect().top; pin.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientY: y }));
+      document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0, clientY: y + 150 })); });
+    out.two = fe.model.sections[0].bgGradient.stops.length; out.after = bg();
+    out.published = (await import('./src/render.js')).renderPage(fe.model).includes('section-background-gradient" style="background-image: linear-gradient(90deg, hsla(var(--accent-hsl), 1), hsla(var(--black-hsl), 1));');
+    const hit = async (x) => { document.querySelector(x).click(); await sleep(150); };
+    await hit('#site-styles-toggle'); await hit('[data-ss-view="Colors"]'); await hit('[data-ss-view="EditPalette"]'); await hit('[data-pal-swatch="accent"]');
+    const h = document.querySelector('#site-styles input[data-cformat="Hex"]'); h.value = '#40BF40'; h.dispatchEvent(new Event('change', { bubbles: true })); await sleep(250);
+    out.palette = bg(); out.wantPalette = 'linear-gradient(90deg, ' + ink('accent') + ', ' + ink('black') + ')'; out.accent = ink('accent');
+    const depth = fe.undoDepth; fe.undo(); await sleep(250); out.undoOne = depth - fe.undoDepth; out.undone = bg();
+    return JSON.stringify(out); })()`);
+  const diffs = [r.steps.some(([, k]) => k !== 1) && `each change one undo step, ours ${JSON.stringify(r.steps)}`,
+    r.stops !== 'hsla(var(--accent-hsl), 1) | hsla(var(--black-hsl), 1)' && `the stops kept as palette colours, ours ${r.stops}`,
+    r.linear !== r.wantLinear && `canvas ${r.linear}, want ${r.wantLinear}`,
+    !/^radial-gradient\(/.test(r.radial) && `Radial drew ${r.radial}`,
+    (r.three !== 3 || r.two !== 2 || r.after !== r.wantLinear) && `a press on the bar gave ${r.three} stops, dragging one off ${r.two}, drawn ${r.after}`,
+    !r.published && 'the published HTML has no gradient',
+    (r.accent !== 'rgb(64, 191, 64)' || r.palette !== r.wantPalette) && `after Edit Palette's Accent #40BF40 (${r.accent}) the canvas drew ${r.palette}, want ${r.wantPalette}`,
+    (r.undoOne !== 1 || r.undone !== r.wantLinear) && `one Cmd+Z after Edit Palette gave ${r.undone}`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  gradientBg.push({ ok: !diffs.length, diffs, ...r });
+  console.log('Gradient bg'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, sectionLock, sectionDrag, rowInsert, sectionSplit }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);
