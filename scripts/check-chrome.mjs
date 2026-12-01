@@ -64,6 +64,8 @@ import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
 import { keptDelay, leaveSave, delayListHtml, DEFAULT_DELAY } from '../app/src/autosave-delay.js';
+import { canFull, fullLabel, escapeStep } from '../app/src/lightbox-full.js';
+import { LIGHTBOX_SCRIPT } from '../app/src/lightbox.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -683,6 +685,18 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave with dirty false: want false');
   const list = delayListHtml(60000), checked = [...list.matchAll(/aria-checked="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
   if (!/aria-checked="true"[^>]*>After 1 minute</.test(list) || !checked.includes('After 1 minute') || !list.includes('aria-checked="false" data-ms="30000">After 30 seconds')) errors.push(`delayListHtml(60000): want 'After 1 minute' alone of the waits aria-checked true, got ${list}`);
+}
+// Full screen in the open lightbox (lightbox-full.js, ours): only where the browser can; the button's name follows it;
+// Escape leaves full screen before it closes; the page's lightbox script carries it.
+{
+  if (canFull({ fullscreenEnabled: true }) !== true) errors.push('canFull({ fullscreenEnabled: true }): want true');
+  if (canFull({}) !== false) errors.push('canFull({}): want false');
+  if (fullLabel(false) !== 'Full screen') errors.push(`fullLabel(false): want 'Full screen', got ${fullLabel(false)}`);
+  if (fullLabel(true) !== 'Exit full screen') errors.push(`fullLabel(true): want 'Exit full screen', got ${fullLabel(true)}`);
+  if (escapeStep(true, true) !== 'leave-full') errors.push(`escapeStep(true, true): want 'leave-full', got ${escapeStep(true, true)}`);
+  if (escapeStep(false, true) !== 'close') errors.push(`escapeStep(false, true): want 'close', got ${escapeStep(false, true)}`);
+  if (!LIGHTBOX_SCRIPT.includes('bindLightboxFull')) errors.push('LIGHTBOX_SCRIPT: want bindLightboxFull in it');
+  try { new Function(LIGHTBOX_SCRIPT); } catch (e) { errors.push(`LIGHTBOX_SCRIPT does not parse: ${e.message}`); }
 }
 if (errors.length) {
   console.error(errors.join('\n'));
