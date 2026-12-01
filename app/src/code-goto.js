@@ -5,6 +5,7 @@
 // focus back to the code. Nothing changes the text, so there is no undo step.
 import { fullOf, realOf, showRange } from './code-fold.js';
 import { paintSwatch, swatchHtml } from './code-colors.js';
+import { countText } from './md-count.js';
 
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || '');
 
@@ -20,7 +21,8 @@ export function offsetOf(text, line, col = 1) {
   for (let i = 0; i < n; i++) at += lines[i].length + 1;
   return at + Math.min(Math.max(1, col), lines[n].length + 1) - 1;
 }
-export const codeStatusHtml = (mode) => `<button type="button" class="code-status" data-code-goto title="Go to line (${MAC ? '⌃G' : 'Alt+G'})"><span class="code-status-at">Ln 1, Col 1</span><span class="code-status-mode">${mode}</span></button>${swatchHtml()}`;
+// words: a Markdown text's view, whose line also counts its words beside the caret's place (md-count.js).
+export const codeStatusHtml = (mode, words = false) => `<button type="button" class="code-status" data-code-goto title="Go to line (${MAC ? '⌃G' : 'Alt+G'})"><span class="code-status-at">Ln 1, Col 1</span>${words ? '<span class="code-status-words"></span>' : ''}<span class="code-status-mode">${mode}</span></button>${swatchHtml()}`;
 
 const fieldOf = (modal) => modal.querySelector('.bp-code textarea');
 function paint(modal) {
@@ -28,6 +30,8 @@ function paint(modal) {
   if (!f || !out) return;
   const s = realOf(f, f.selectionStart), e = realOf(f, f.selectionEnd), [ln, col] = lineCol(fullOf(f), f.selectionDirection === 'backward' ? s : e);
   out.textContent = `Ln ${ln}, Col ${col}${e > s ? ` (${e - s} selected)` : ''}`;
+  const words = modal.querySelector('.code-status-words');
+  if (words) words.textContent = countText(fullOf(f), s, e);
   paintSwatch(modal);
 }
 
