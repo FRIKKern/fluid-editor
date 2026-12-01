@@ -93,6 +93,7 @@ import { FOCAL_SPOTS, markSpots } from './focal-presets.js';
 import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, blockPanelPosition, CODE_MODES, CODE_PANEL_WIDTH, codeGuessHtml, codeModalHtml, embedModalHtml, mdModalHtml, mdLinkSummaryHtml, linkBoxHtml, shapePickerHtml, shapeColorHtml, mapStylesHtml, DESIGN_FIELDS, designText, designRange, PAD_PCT, linkPopoverHtml, linkPopoverPosition, pinPopoverHtml, pinRangeValue , blendValue, clipLength, clipMeta, dataUrlBytes, picSize } from './block-panel.js';
 import { soundcloudPlayer } from './soundcloud-block.js';
 import { dialogOf, dialogHtml, DIALOG_DEFAULTS, chartOf, chartCsv, parseCsv, bindChartGridSort, bindChartPaletteList } from './dialogs.js';
+import { cleanData, offerUnit, answerUnit } from './chart-cell-numbers.js';
 import { bindLayersFilter } from './layers-filter.js';
 import { bindLayersFold } from './layers-fold.js';
 import { hitKeys } from './addsec-search.js';
@@ -2761,7 +2762,7 @@ let fxOpen = []; // its settings groups that are open: they all start closed
 const blockPanel = $('block-panel');
 holdPanelPaging(blockPanel);
 const dialogEl = $('block-dialog');
-dialogEl.addEventListener('scroll', () => dialogEl.style.setProperty('--dl-scroll', `${dialogEl.scrollTop}px`)); bindChartGridPaste(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data : null), (data) => setDialogValue('chartData', data)); // spreadsheet cells pasted into a Chart cell
+dialogEl.addEventListener('scroll', () => dialogEl.style.setProperty('--dl-scroll', `${dialogEl.scrollTop}px`)); bindChartGridPaste(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data : null), writeChartCells); // spreadsheet cells pasted into a Chart cell
 bindChartGridRemove(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data.map((row) => [...row]) : null), (data) => setDialogValue('chartData', data)); // a Chart row's or series' Remove
 bindChartGridSort(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data : null), (data) => setDialogValue('chartData', data)); // a Chart header's Sort
 bindChartTranspose(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data : null), (data) => setDialogValue('chartData', data)); // Chart Data's Swap Rows and Series
@@ -2917,6 +2918,9 @@ dialogEl.addEventListener('click', (e) => {
   if (box && !box.disabled) setDialogValue(box.dataset.dl, box.getAttribute('aria-checked') !== 'true');
   const pg = e.target.closest('[data-dl-page]');
   if (pg && sel) { pickLinkPage(pg.dataset.dlPage); return; }
+  // The unit offer under Chart's grid: Use makes the sign the Value prefix or suffix (one undo step), No lets it go; either way it is not asked again.
+  const unit = e.target.closest('[data-dl-unit]');
+  if (unit && sel) { const a = answerUnit(); dialogEl.dataset.key = ''; if (a && unit.dataset.dlUnit === 'use') setDialogValue(a.key, a.sign); else renderDialog(B(sel.sid, sel.bid)); return; }
   // The + under the rows adds a row of 0s, the + after the series a series of 0s, and the focus goes to its name (CAP-T12CHARTCELLS2.json,
   // CAP-T12CHARTCELLS3.json). One undo step each.
   const add = e.target.closest('[data-dl-add]');
@@ -2980,12 +2984,19 @@ dialogEl.addEventListener('keydown', (e) => {
   const to = dialogEl.querySelector(`[data-dl-cell="${key}"]`);
   to?.focus({ preventScroll: true }); to?.select?.();
 });
+// Typed or pasted Chart cells are stored as plain numbers where they read as one ('$1,200' is 1200), in the same undo step;
+// the first sign dropped is offered as the chart's unit. The grid is drawn again even when the stored data is unchanged.
+function writeChartCells(data) {
+  offerUnit(B(sel.sid, sel.bid), data);
+  dialogEl.dataset.key = '';
+  setDialogValue('chartData', cleanData(data));
+}
 dialogEl.addEventListener('change', (e) => {
   const cell = e.target.closest('[data-dl-cell]');
   if (cell && sel) {
     const [r, k] = cell.dataset.dlCell.split(',').map(Number), data = chartOf(B(sel.sid, sel.bid)).data.map((row) => [...row]);
     data[r][k] = cell.value;
-    setDialogValue('chartData', data);
+    writeChartCells(data);
     return;
   }
   const c = e.target.closest('[data-dl]');

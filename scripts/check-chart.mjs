@@ -23,7 +23,7 @@ if (isMainThread) {
 } else {
   const { renderSection } = await import('../app/src/render.js');
   const { demoModel } = await import('../app/src/demo.js');
-  const { chartOf, chartCsv, parseCsv, CHART_PALETTES } = await import('../app/src/dialogs.js');
+  const { chartOf, chartCsv, parseCsv, dialogHtml, CHART_PALETTES } = await import('../app/src/dialogs.js');
   let fails = 0, total = 0;
   const lines = [];
   const is = (what, ok) => { total++; if (!ok) { fails++; lines.push(`chart DIFF ${what}`); } };
@@ -362,6 +362,25 @@ if (isMainThread) {
   const refused = [gridEditKey(key('Backspace'), 0, 1, three), gridEditKey(key('Backspace', { shiftKey: true }), 1, 0, three), gridEditKey(key('Backspace'), 1, 1, two2), gridEditKey(key('Backspace', { shiftKey: true }), 1, 1, two2)];
   is(`remove: never the header row, the label column, the last row or the last series (${j(refused)})`, refused.every((x) => x && x.data === null));
   is('insert: a plain Enter, Cmd+D and Alt+ArrowRight are not these keys', gridEditKey({ key: 'Enter' }, 1, 1, three) === null && gridEditKey(key('d'), 1, 1, three) === null && gridEditKey({ key: 'ArrowRight', altKey: true }, 1, 1, three) === null);
+
+  // Typed money, per cents and thousands (chart-cell-numbers.js): read as the number meant, the sign offered as a unit,
+  // value cells stored plain; a cell that is no number keeps its text.
+  const { readNumber, unitOf: signOf, cleanData } = await import('../app/src/chart-cell-numbers.js');
+  for (const [text, comma, want] of [['$1,200', false, 1200], ['1.200,50', true, 1200.5], ['45%', false, 45], ['£3.5k', false, 3500], ['(30)', false, -30], ['n/a', false, null], ['12 €', false, 12], ['1 200', false, 1200], ['2M', false, 2e6], ['-$30', false, -30]]) {
+    is(`numbers: readNumber('${text}'${comma ? ', true' : ''}) is ${want} (${readNumber(text, comma)})`, readNumber(text, comma) === want);
+  }
+  is(`numbers: unitOf('$12') is { prefix: '$' } (${j(signOf('$12'))})`, j(signOf('$12')) === j({ prefix: '$' }));
+  is(`numbers: unitOf('45%') is { suffix: '%' } (${j(signOf('45%'))})`, j(signOf('45%')) === j({ suffix: '%' }));
+  is(`numbers: unitOf('12') and unitOf('n/a') are null (${j([signOf('12'), signOf('n/a')])})`, signOf('12') === null && signOf('n/a') === null);
+  const raw = [['', 'A'], ['x', '$1,200']];
+  is(`numbers: cleanData gives [['', 'A'], ['x', '1200']] (${j(cleanData(raw))})`, j(cleanData(raw)) === j([['', 'A'], ['x', '1200']]) && raw[1][1] === '$1,200');
+  is(`numbers: cleanData keeps labels, headers and non-numbers (${j(cleanData([['$1', '45%'], ['$2', 'n/a'], ['y', '7']]))})`, j(cleanData([['$1', '45%'], ['$2', 'n/a'], ['y', '7']])) === j([['$1', '45%'], ['$2', 'n/a'], ['y', '7']]));
+  is(`numbers: a series with comma decimals reads 1.200,50 and 3,5 (${j(cleanData([['', 'A'], ['x', '1.200'], ['y', '3,5']]))})`, j(cleanData([['', 'A'], ['x', '1.200'], ['y', '3,5']])) === j([['', 'A'], ['x', '1200'], ['y', '3.5']]));
+  is(`numbers: parseCsv stores '"$1,200",45%' plain (${j(parseCsv('Label,A,B\nx,"$1,200",45%'))})`, j(parseCsv('Label,A,B\nx,"$1,200",45%')) === j([['Label', 'A', 'B'], ['x', '1200', '45']]));
+  const bar = render({ chartType: 'Bar Chart', chartData: cleanData([['', 'A'], ['x', '$1,200'], ['y', '600']]) });
+  is('numbers: a cell typed $1,200 draws as 1200, not 0 (its bar twice the 600 one)', (() => { const h = [...bar.matchAll(/<rect [^>]*height="([^"]*)"[^>]*class="fe-chart-bar"/g)].map((m) => Number(m[1])); return h.length === 2 && Math.abs(h[0] - 2 * h[1]) < 1e-6; })());
+  const nanGrid = dialogHtml({ type: 'shape', standin: 'chart', label: 'Chart', chartData: [['', 'A'], ['x', 'n/a'], ['y', '5']] }, 'Data');
+  is('numbers: a value cell that is no number is underlined with its tip; a number is not', /class="dl-cell[^"]* is-nan"[^>]*value="n\/a"[^>]*title="Not a number: drawn as 0"/.test(nanGrid) && !/is-nan"[^>]*value="5"/.test(nanGrid));
 
   parentPort.postMessage({ fails, total, lines });
 }

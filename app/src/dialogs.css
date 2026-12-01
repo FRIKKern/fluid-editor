@@ -83,6 +83,11 @@
 .dl-cell { height: 44px; padding: 0 11px; border: 0; background: none; color: #3e3e3e; font: inherit; }
 .dl-cell.is-head { border-bottom: 1px solid #d0d0d0; }
 .dl-cell.is-alt { background: #e4e4e4; }
+/* A value cell that is no number (chart-cell-numbers.js, ours): a red underline, drawn as 0. */
+.dl-cell.is-nan { text-decoration: underline #b3261e; text-underline-offset: 4px; }
+/* The unit offer under the + row (chart-cell-numbers.js, ours): 'Use $ as the unit?' with Use and No. */
+.dl-unit-ask { left: 33px; height: 44px; display: flex; align-items: center; gap: 11px; color: #3e3e3e; white-space: nowrap; }
+.dl-unit-ask button { height: 30px; padding: 0 11px; border: 1px solid #d0d0d0; border-radius: 2px; background: #fff; color: inherit; font: inherit; cursor: pointer; }
 /* A block of cells (chart-range.js, ours): a tint on each, a ring round the block; its focused cell stays white. */
 .dl-cell.is-range { background: rgba(0, 0, 0, .08); }
 .dl-range { border: 2px solid #3e3e3e; pointer-events: none; }

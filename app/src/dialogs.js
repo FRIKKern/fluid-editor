@@ -8,6 +8,7 @@ import { axisRangeRows } from './chart-y-range.js';
 import { unitOf, unitRows } from './chart-units.js';
 import { VALUE_PICKS, PIE_PICKS, valuePickOf } from './chart-values-which.js';
 import { readTableText, padRows } from './chart-import-tables.js';
+import { cleanData, notANumber, unitAsk } from './chart-cell-numbers.js';
 // The + in the Chart's grid: a 12px cross, 1.6 thick, its middle 17.2 across and 21.1 down its 35.6 by 44 box (CAP-T12CHARTCELLS3.json headplus shot, by pixel).
 const PLUS = '<svg class="dl-plus-x" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 0v12M0 6h12"/></svg>';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -89,7 +90,8 @@ const csvLine = (l) => {
   return cells;
 };
 // A Markdown, HTML, tab- or semicolon-separated table is read by chart-import-tables.js; rows of different lengths are padded.
-export const parseCsv = (text) => readTableText(text) ?? padRows(text.split(/\r?\n/).filter((l) => l.trim()).map(csvLine));
+// Value cells written as money, per cents or thousands ('$1,200', '45%') are read as plain numbers (chart-cell-numbers.js).
+export const parseCsv = (text) => cleanData(readTableText(text) ?? padRows(text.split(/\r?\n/).filter((l) => l.trim()).map(csvLine)));
 // Cells copied from a spreadsheet: lines of tab-separated values (or rows already read), laid over the data from the cell at [r, k] rightward and
 // downward. Past the grid's edge it grows as the two + do: a row of 0s with an empty label, a series of 0s with an empty name.
 export const pasteCells = (data, [r, k], text) => {
@@ -327,8 +329,8 @@ function rowHtml(r, cw, b, pages) {
       const col = (c) => d[0][c] || `Column ${c + 1}`, row = (i) => d[i][0] || `Row ${i + 1}`;
       const cell = (y, [x, w], val, extra, at, R, C) => {
         const [i, j] = at ? at.split(',').map(Number) : [];
-        const place = `Row ${R}, Column ${C}`;
-        cells.push({ y, x, w, val, extra, at, place, name: !at ? place : i === 0 ? `${col(j)}, header` : j === 0 ? `${row(i)}, label` : `${row(i)}, ${col(j)}` });
+        const place = `Row ${R}, Column ${C}`, nan = i >= 1 && j >= 1 && notANumber(val); // underlined, drawn as 0
+        cells.push({ y, x, w, val, extra: nan ? `${extra} is-nan` : extra, nan, at, place, name: !at ? place : i === 0 ? `${col(j)}, header` : j === 0 ? `${row(i)}, label` : `${row(i)}, ${col(j)}` });
         return `\0${cells.length - 1}\0`;
       };
       const plus = (y, x, what) => `<button type="button" class="dl-plus" style="top:${y}px;left:${x}px" data-dl-add="${what}" aria-label="Add a ${what}"${dis}>${PLUS}+</button>`;
@@ -347,8 +349,11 @@ function rowHtml(r, cw, b, pages) {
         again = false;
         for (const c of cells) if (count.get(c.name) > 1 && c.name !== c.place) { c.name = c.place; again = true; }
       }
-      const out = html.replace(/\0(\d+)\0/g, (_, i) => { const { y, x, w, val, extra, at, name } = cells[i]; return `<input type="text" class="dl-cell${extra}" style="top:${y}px;left:${x}px;width:${w}px" value="${esc(val)}" aria-label="${esc(name)}"${at && !off ? ` data-dl-cell="${at}"` : ' disabled'}>`; });
-      return `<div class="${cls}" ${at(r.y, rowsAt.at(-1) + 44, 0, cw + 66)}>${out}<span class="dl-grid-end" style="top:0;left:${plusAt + 44}px"></span></div>`;
+      const out = html.replace(/\0(\d+)\0/g, (_, i) => { const { y, x, w, val, extra, nan, at, name } = cells[i]; return `<input type="text" class="dl-cell${extra}" style="top:${y}px;left:${x}px;width:${w}px" value="${esc(val)}" aria-label="${esc(name)}"${nan ? ' aria-invalid="true" title="Not a number: drawn as 0"' : ''}${at && !off ? ` data-dl-cell="${at}"` : ' disabled'}>`; });
+      // A sign the cells dropped is offered once as the chart's unit, under the + row (chart-cell-numbers.js, ours).
+      const ask = !off && unitAsk(b), askAt = rowsAt.at(-1) + 44;
+      const askHtml = ask ? `<div class="dl-unit-ask" role="group" aria-label="Unit" style="top:${askAt}px"><span>Use ${esc(ask.sign.trim())} as the unit?</span><button type="button" data-dl-unit="use">Use</button><button type="button" data-dl-unit="no">No</button></div>` : '';
+      return `<div class="${cls}" ${at(r.y, askAt + (ask ? 44 : 0), 0, cw + 66)}>${out}${askHtml}<span class="dl-grid-end" style="top:0;left:${plusAt + 44}px"></span></div>`;
     }
     case 'area': return `<div class="${cls}" ${at(r.y, r.h)}><textarea aria-label="Chart Data" data-dl-area="${r.key}"${dis}>${esc(chartCsv(v))}</textarea></div>`;
     // Update is off until the box's text differs from the data (CAP-T12CHARTCELLS.json, CAP-T12CHARTCONFIRM.json).
