@@ -91,6 +91,7 @@ import { bindPictureDrop } from './picture-drop.js'; import { bindSectionBgDrop 
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { keepSectionInView, refocusChrome } from './section-moves.js';
 import { blockFind, isFindKey } from './find-blocks.js';
+import { bindPageCheck } from './page-check.js';
 import { revealChange } from './undo-reveal.js';
 import { holdPanelPaging } from './panel-keys.js';
 import { scaleLinked, designTwin, poseTwin, scaleStep } from './scale-link.js';
@@ -174,6 +175,7 @@ function persist() {
 // A page section, else a section of the site footer (footer-edit.js).
 const S = (sid) => model.sections.find((s) => s.id === sid) || model.footer?.find((s) => s.id === sid);
 let sectionOutline = null; // the top bar's Sections list (section-outline.js), drawn again on each update
+let pageCheck = null; // Check Page (page-check.js), drawn again on each update
 // A block in the section, or a child of a stack there (picked from Layers, S3).
 const B = (sid, bid) => { for (const b of S(sid).blocks) { if (b.id === bid) return b; const k = b.children?.find((c) => c.id === bid); if (k) return k; } return undefined; };
 const parentStack = (sid, bid) => S(sid)?.blocks.find((b) => b.children?.some((c) => c.id === bid));
@@ -6972,6 +6974,7 @@ function updateUi() {
   placeChrome();
   placePhoneLines();
   sectionOutline?.refresh();
+  pageCheck?.refresh();
 }
 
 function renderPanel() {
@@ -8150,6 +8153,8 @@ const findBar = blockFind(stage, {
   reveal: (sid) => { if (sectionEl(sid) && keepSectionInView(sectionEl(sid), frame.contentWindow)) placeChrome(); placeToolbar(); },
   back: () => { const b = sel && blockEl(sel.bid); frame.focus({ preventScroll: true }); b?.focus({ preventScroll: true }); },
 });
+// Check Page (page-check.js): a row selects its block, brings it into view and opens the panel tab that fixes it.
+pageCheck = bindPageCheck($('dev-pop'), frame, { model: () => model, words: blockWords, blockEl, busy: () => !!gesture || document.body.classList.contains('is-preview'), fix: (r) => { const b = S(r.sid) && B(r.sid, r.bid); if (!b) return; if (editing) finishTextEdit(); select({ sid: r.sid, bid: r.bid }); if (blockEl(r.bid) && keepSectionInView(blockEl(r.bid), frame.contentWindow)) placeChrome(); placeToolbar(); if (!r.tab) { frame.focus({ preventScroll: true }); blockEl(r.bid)?.focus({ preventScroll: true }); return; } openEdit(b); designTab = r.tab; updateUi(); (blockPanel.querySelector(r.field) || blockPanel).focus({ preventScroll: true }); } });
 // The Sections list (section-outline.js): a row's move takes the section to any place in one undo step, as Move Up and
 // Move Down do one place at a time, and brings it into view outlined; a press on a row shows its section the same way.
 const showSection = (sid) => {

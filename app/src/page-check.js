@@ -1,0 +1,144 @@
+// Check Page (ours, not read on the oracle): the developer menu's Check Page, or Cmd+Alt+K (Ctrl+Alt+K off a Mac), opens
+// a panel listing what a visitor with a screen reader or weak sight trips on: an Image with no alt text, a Button with no
+// words or no address, a link in a Text with no words or no address, a heading level skipped (an H1 then an H3), more than
+// one H1, and text under 4.5:1 against what it sits on (contrastOf, the rule behind Edit Color Theme's marks). A row names
+// the block and its section; pressing it selects the block, brings it into view and opens the panel tab that fixes it
+// (Image > Content with the alt field focused). refresh() redraws it after every step, undo and redo too. It changes nothing.
+import { needsAlt } from './alt-hint.js';
+import { contrastOf } from './theme-rows.js';
+import { sectionName } from './section-outline.js';
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const kind = (b) => (b.type ? b.type[0].toUpperCase() + b.type.slice(1) : 'Block');
+const html = (b) => String(b.textHtml ?? (b.type === 'text' ? b.html : '') ?? '');
+// A section's blocks top to bottom, then left to right; a stack's blocks after it.
+const ordered = (s) => [...(s.blocks || [])].sort((a, b) => {
+  const p = a.layout?.desktop?.area || [0, 0], q = b.layout?.desktop?.area || [0, 0];
+  return p[0] - q[0] || p[1] - q[1];
+}).flatMap((b) => [b, ...(b.children || [])]);
+
+// 'rgb(1, 2, 3)' or 'rgba(1, 2, 3, 0.5)' as { rgb, a }; anything else null.
+export const cssColor = (c) => {
+  const m = /^rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)$/.exec(String(c || '').trim());
+  return m ? { rgb: [+m[1], +m[2], +m[3]], a: m[4] == null ? 1 : +m[4] } : null;
+};
+
+// The words on a block as drawn: a text node's colour against the first filled box under it, else the section's
+// background. A section with a picture, video or art behind it is not judged. Gives the lowest ratio, or null.
+function lowestContrast(el, sectionEl, win) {
+  const back = sectionEl?.querySelector(':scope > .section-background');
+  if (!back || back.querySelector('img, video, svg, canvas')) return null;
+  const base = cssColor(win.getComputedStyle(back).backgroundColor);
+  if (!base || base.a < 1) return null;
+  let low = null;
+  const root = el.querySelector('.sqs-html-content') || el; // the words only, not the editor's marks on the block
+  const walk = el.ownerDocument.createTreeWalker(root, 4);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    if (!n.data.trim() || !n.parentElement) continue;
+    const ink = cssColor(win.getComputedStyle(n.parentElement).color);
+    if (!ink || win.getComputedStyle(n.parentElement).visibility === 'hidden') continue;
+    let under = base;
+    for (let p = n.parentElement; p && p !== el.parentElement; p = p.parentElement) {
+      const bg = cssColor(win.getComputedStyle(p).backgroundColor);
+      if (bg && bg.a > 0) { under = bg.a < 1 ? { rgb: bg.rgb.map((x, i) => x * bg.a + base.rgb[i] * (1 - bg.a)), a: 1 } : bg; break; }
+    }
+    const r = contrastOf(ink, under, {});
+    if (low == null || r < low) low = r;
+  }
+  return low;
+}
+
+// The rows: { sid, bid, what, where, tab, field }, in page order. doc and blockEl give the drawn page for contrast.
+export function pageIssues(model, words, { doc, win, blockEl } = {}) {
+  const out = [];
+  let level = 0, h1 = 0;
+  for (const s of model.sections || []) {
+    const where = sectionName(s, words), sEl = doc?.querySelector(`section[data-section-id="${s.id}"]`);
+    for (const b of ordered(s)) {
+      const row = (what, tab = null, field = null) => out.push({ sid: s.id, bid: b.id, what, where, block: kind(b), tab, field });
+      if (b.type === 'image' && needsAlt(b)) row('Picture without alt text', 'Content', 'input[data-content="alt"]');
+      if (b.type === 'button') {
+        if (!String(b.label || '').trim()) row('Button with no words', 'Content', 'input[data-content="label"]');
+        else if (!String(b.href || '').trim()) row('Button with no address', 'Content', '[data-link="open"], [data-link="edit"]');
+      }
+      const h = html(b);
+      if (!h) continue;
+      const parsed = new DOMParser().parseFromString(h, 'text/html').body;
+      for (const a of parsed.querySelectorAll('a')) {
+        if (!a.textContent.trim() && !a.querySelector('img[alt]:not([alt=""])')) row('Empty link');
+        else if (!String(a.getAttribute('href') || '').trim()) row('Link with no address');
+      }
+      for (const el of parsed.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
+        const n = Number(el.tagName[1]);
+        if (n === 1 && ++h1 === 2) row('More than one H1');
+        if (level && n > level + 1) row(`Skipped heading level (H${level} then H${n})`);
+        level = n;
+      }
+      const el = win && blockEl?.(b.id);
+      const r = el && lowestContrast(el, sEl, win);
+      if (r != null && r < 4.5) row(`Hard-to-read text (${r.toFixed(1)}:1)`);
+    }
+  }
+  return out;
+}
+
+export const isCheckKey = (e) => (e.metaKey || e.ctrlKey) && e.altKey && !e.shiftKey && e.code === 'KeyK';
+
+// menu: #dev-pop; frame: the canvas iframe; ed: { model(), words, blockEl(bid), busy(), fix(row) }.
+export function bindPageCheck(menu, frame, ed) {
+  const toggle = document.getElementById('dev-toggle');
+  const item = document.createElement('button');
+  item.className = 'btn'; item.id = 'page-check-open'; item.textContent = 'Check Page';
+  item.setAttribute('aria-keyshortcuts', 'Meta+Alt+K');
+  menu?.insertBefore(item, menu.querySelector('#shortcuts-open')?.nextSibling || null);
+  const panel = document.createElement('div');
+  panel.className = 'page-check'; panel.id = 'page-check'; panel.hidden = true;
+  panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Check Page');
+  panel.innerHTML = '<div class="page-check-head"><h2>Check Page</h2><button type="button" class="page-check-close" aria-label="Close Check Page">×</button></div><p class="page-check-count" role="status" aria-live="polite"></p><ul class="page-check-list"></ul>';
+  document.body.append(panel);
+  let rows = [], opener = null;
+  const list = panel.querySelector('ul');
+  function refresh() {
+    if (panel.hidden || ed.busy()) return;
+    const d = frame?.contentDocument;
+    rows = pageIssues(ed.model(), ed.words, { doc: d, win: frame?.contentWindow, blockEl: ed.blockEl });
+    panel.querySelector('.page-check-count').textContent = rows.length ? `${rows.length} ${rows.length === 1 ? 'issue' : 'issues'}` : 'No issues found';
+    list.innerHTML = rows.map((r, i) => `<li><button type="button" class="page-check-row" data-row="${i}"><span class="page-check-what">${esc(r.what)}</span><span class="page-check-where">${esc(r.block)} in ${esc(r.where)}</span></button></li>`).join('');
+  }
+  function open() {
+    if (!menu.hidden) { menu.hidden = true; toggle?.setAttribute('aria-expanded', 'false'); }
+    opener = document.activeElement;
+    panel.hidden = false;
+    refresh();
+    (list.querySelector('button') || panel.querySelector('.page-check-close')).focus();
+  }
+  function close() {
+    if (panel.hidden) return;
+    panel.hidden = true;
+    (opener?.isConnected && opener !== document.body ? opener : toggle)?.focus({ preventScroll: true });
+  }
+  item.addEventListener('click', open);
+  panel.querySelector('.page-check-close').addEventListener('click', close);
+  list.addEventListener('click', (e) => { const b = e.target.closest('[data-row]'); const r = b && rows[Number(b.dataset.row)]; if (r) ed.fix(r); });
+  panel.addEventListener('keydown', (e) => {
+    e.stopPropagation(); // the panel's keys are its own
+    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const all = [...list.querySelectorAll('button')], at = all.indexOf(document.activeElement);
+      if (!all.length) return;
+      e.preventDefault();
+      all[(at + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length].focus();
+    }
+    if (isCheckKey(e)) { e.preventDefault(); close(); }
+  });
+  const onKey = (e) => {
+    if (!isCheckKey(e) || e.defaultPrevented || ed.busy()) return;
+    e.preventDefault();
+    if (panel.hidden) open(); else close();
+  };
+  document.addEventListener('keydown', onKey);
+  const bindFrame = () => { const d = frame?.contentDocument; if (d && !d.__pageCheckBound) { d.__pageCheckBound = true; d.addEventListener('keydown', onKey); } };
+  frame?.addEventListener('load', bindFrame);
+  bindFrame();
+  return { open, close, refresh, isOpen: () => !panel.hidden };
+}

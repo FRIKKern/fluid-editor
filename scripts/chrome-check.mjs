@@ -1186,6 +1186,40 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF focus rings: ${name}: ${JSON.stringify({ focalKey, focalMouse, pillKey })}`); results.push({ name: `focus rings: ${name}`, same: !!ok }); }
 }
+// Check Page (page-check.js, ours): an Image with no alt text, a Text with an H1 then an H3 and a Button with no words list
+// three rows; a press on the first selects the Image with its alt field focused; alt 'Cat' leaves two rows, Undo three.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(async () => { fe.setBp('desktop');
+    const lay = (r0, r1) => ({ desktop: { area: [r0, 2, r1, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [r0, 2, r1, 10], z: 1, justify: 'flex-start', align: 'flex-start' } });
+    const c = document.createElement('canvas'); c.width = 60; c.height = 40; const g = c.getContext('2d'); g.fillStyle = '#2d6'; g.fillRect(0, 0, 60, 40);
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 16, mobile: 16 }, blocks: [
+      { id: 'i', type: 'image', src: c.toDataURL('image/png'), layout: lay(1, 6) },
+      { id: 't', type: 'text', html: '<h1>A</h1><h3>B</h3>', layout: lay(7, 11) },
+      { id: 'b', type: 'button', label: '', href: '/about', layout: lay(12, 14) }] }] }); await new Promise((r) => setTimeout(r, 300));
+    fe.select(null); document.getElementById('dev-toggle').click(); await new Promise((r) => setTimeout(r, 100));
+    document.getElementById('page-check-open').click(); await new Promise((r) => setTimeout(r, 200)); return 1; })()`);
+  const read = () => JSON.parse(evalJs(S, `(() => { const p = document.getElementById('page-check'), f = document.activeElement;
+    return JSON.stringify({ open: !!p && !p.hidden, rows: p ? [...p.querySelectorAll('.page-check-row .page-check-what')].map((e) => e.textContent) : [], count: p?.querySelector('.page-check-count')?.textContent ?? null,
+      sel: fe.sel ? fe.sel.bid : null, alt: !!f && f.matches('#block-panel input[data-content="alt"]') }); })()`));
+  const opened = read();
+  evalJs(S, `(() => { document.querySelector('#page-check .page-check-row')?.click(); return 1; })()`); await pause(400);
+  const pressed = read();
+  evalJs(S, `(() => { const i = document.querySelector('#block-panel input[data-content="alt"]'); if (!i) return 0; i.value = 'Cat'; i.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()`); await pause(300);
+  const fixed = read();
+  evalJs(S, `(() => { fe.undo(); return 1; })()`); await pause(300);
+  const undone = read();
+  evalJs(S, `(() => { const p = document.getElementById('page-check'); p?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); fe.select(null); return 1; })()`); await pause(200);
+  const closed = read();
+  const three = (r) => r.length === 3 && r[0] === 'Picture without alt text' && r[1].startsWith('Skipped heading level') && r[2] === 'Button with no words';
+  const steps = [
+    ['Check Page lists three rows: alt text, a skipped heading level, an empty button', opened.open && three(opened.rows)],
+    ['a press on the first selects the Image with its alt field focused', pressed.sel === 'i' && pressed.alt],
+    ['alt \'Cat\' leaves two rows', fixed.rows.length === 2 && !fixed.rows.includes('Picture without alt text')],
+    ['Undo brings the alt row back', three(undone.rows)],
+    ['Escape closes it', !closed.open],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF check page: ${name}: ${JSON.stringify({ opened, pressed, fixed, undone, closed })}`); results.push({ name: `check page: ${name}`, same: !!ok }); }
+}
 // Saved tiles from the keyboard (saved-sections.js, ours): three saved sections A, B, C; on A's tile ArrowRight goes to B,
 // End to C; F2 opens C's rename box holding C, Escape gives the focus back to C's tile; Delete removes C with the Removed
 // note and the focus on B's tile.
