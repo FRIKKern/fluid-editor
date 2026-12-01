@@ -574,6 +574,23 @@ add('A filled one has', mdBox('#link-popover .lk-clear')?.[2] > 0, mdBox('#link-
 await key('Escape'); await pause(150);
 
 }
+// Preview in the Markdown view (ours, not read on the oracle): the switch splits the view, the right half holds the
+// page's reading of the text as it is typed, and off gives the one column back. Real presses.
+{
+  const pid = await freshMd(); await setMd('');
+  await pressAt('#block-panel .bp-code-expand'); await pause(200);
+  const wide = mdBox('#code-modal .bp-code')[2];
+  await pressAt('#code-modal input[data-md-preview]'); await pause(150);
+  evalJs(S, `(() => { const f = document.querySelector('#code-modal ${MD_FIELD}'); f.focus(); f.select(); document.execCommand('insertText', false, '# Hi'); return 'true'; })()`); await pause(200);
+  const on = evalJs(S, `(() => { const p = document.querySelector('#code-modal .code-modal-preview'), h = p && [...p.children]; return JSON.stringify({ tags: h ? h.map((e) => e.tagName) : null, text: h?.[0]?.textContent ?? null, ed: document.querySelector('#code-modal .bp-code').getBoundingClientRect().width, pv: p ? p.getBoundingClientRect().width : 0 }); })()`);
+  add('Preview: typing shows the page\'s h1 beside the source', on.tags?.join() === 'H1' && on.text === 'Hi' && on.ed < wide * 0.6 && on.pv > 0, JSON.stringify([on, wide]));
+  await pressAt('#code-modal input[data-md-preview]'); await pause(150);
+  const off = evalJs(S, `(() => JSON.stringify({ pane: !!document.querySelector('#code-modal .code-modal-preview'), ed: document.querySelector('#code-modal .bp-code').getBoundingClientRect().width }))()`);
+  add('Preview off removes the half', !off.pane && Math.abs(off.ed - wide) <= 1, JSON.stringify([off, wide]));
+  await pressAt('.code-modal-close'); await pause(250);
+  const kept = evalJs(S, `(() => JSON.stringify(fe.model.sections[1].blocks.find((b) => b.id === ${JSON.stringify(pid)})))()`);
+  add('Preview is not stored on the block', kept?.text === '# Hi' && !JSON.stringify(kept).includes('review'), JSON.stringify(kept));
+}
 // The editors' look, against CAP-T10LOOK: every coloured span of the same text, the number column, the band, the selection.
 const LOOK = read('CAP-T10LOOK'), LOOK_TEXT = '# h1\n## h2\nplain **bold** *ital* `code` [a](/x) ~~del~~\n* item\n1. item\n> quote\n---\n```js\nfence\n```\n<b>html</b>\n![i](/y)\n[r]: /z';
 const lookIn = (root = '#block-panel') => evalJs(S, `(() => {
