@@ -1,4 +1,5 @@
 import { artRowsHtml, artImagesTop, artImagesRows } from './section-art-rows.js';
+import { sectionStyleCopyHtml } from './section-style-copy.js';
 import { ART, DIVIDER_FLIPS, DIVIDER_SHAPES, DIVIDER_SHAPE_NAMES, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artCss, artDefaults } from './render.js';
 
 // Section chrome (U9, U10), measured on the oracle at a 1600 by 1000 window
@@ -238,7 +239,8 @@ export function sectionPanelHtml(s, o) {
         + `<button type="button" class="sp-row sp-color-row" data-sp-color="divider" aria-label="Color"><span class="sp-label">Color</span><i class="sp-dot" style="background:${s.dividerColor || '#000'}"></i></button>`
         + sizeRow('Thickness', 'dividerThickness', { S: 'S', M: 'M', L: 'L' }, typeof s.dividerThickness === 'number' ? s.dividerThickness : s.dividerThickness || 'M', typeof s.dividerThickness === 'number' ? s.dividerThickness : { S: 2, M: 6, L: 15 }[s.dividerThickness || 'M'], 50, 'px') : '')
       + head('Anchor Link')
-      + `<div class="sp-anchor"><span>#</span><input type="text" data-act="anchor" aria-label="Anchor Link" placeholder="Add name" value="${(s.anchor || '').replace(/"/g, '&quot;')}"></div>`;
+      + `<div class="sp-anchor"><span>#</span><input type="text" data-act="anchor" aria-label="Anchor Link" placeholder="Add name" value="${(s.anchor || '').replace(/"/g, '&quot;')}"></div>`
+      + sectionStyleCopyHtml(o.styleCopied);
   } else if (o.tab === 'Background') {
     // Image, Video and Art (parity/findings/CAP-BACKGROUND.json, CAP-DIVSHAPES.json). Add an Image and
     // Add a Video read a file from this computer; the oracle's upload is not probed (0005).

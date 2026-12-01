@@ -13,6 +13,7 @@ import * as fmt from './text-format.js';
 import { LINK_ENDINGS } from './link-endings.js';
 import { cleanPaste, insertPaste } from './paste.js';
 import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js';
+import { copySectionStyle, pasteSectionStyle } from './section-style-copy.js';
 import { sectionChromeHtml, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue } from './section-chrome.js';
 const showActValue = (input, s) => { const v = input.type === 'text' && sectionActValue(s, input.dataset.act); if (typeof v === 'string') input.value = v; };
 import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutsPickTop, sectionLook, layoutTheme, layoutShown, restep, words as blockWords } from './section-layouts.js';
@@ -6670,6 +6671,7 @@ let customGap = false;
 let secView = null; // 'shape' or 'art': the panel behind Edit Settings
 let secMore = {}; // which size rows show their slider
 let filterOpen = false, tipOpen = false;
+let copiedStyle = null; // Copy Style's look, for this editor session
 // The Design tab's Shuffle walks the seven shapes in one order, kept for the session, and never picks No Shape.
 let shapeDeck = null, shapeAt = 0;
 const nextShape = (cur) => {
@@ -6699,6 +6701,8 @@ function onSectionClick(e) {
   if (v === 'more' && act !== 'artSeg') { secMore = { ...secMore, [act]: !secMore[act] }; redraw(); return; }
   // A row's more button shows its sliders and takes no undo step, as read (CAP-ARTSHUFFLE.json).
   if (act === 'artSeg' && v === 'more') { if (s.bgArt) s.bgArt = { ...s.bgArt, set: artSeg(s.bgArt.name, s.bgArt.set || {}, btn.dataset.k, v) }; redraw(); return; }
+  // Copy Style keeps the section's look for the session and takes no step; Paste Style is one step (section-style-copy.js).
+  if (act === 'copyStyle') { copiedStyle = copySectionStyle(s); redraw(); sectionPanel.querySelector('[data-sact="copyStyle"]')?.focus(); return; }
   if (act === 'gap' && v === 'custom') { customGap = true; renderPanel(); if (editSid) renderSectionPanel(); return; }
   segShown = null;
   const before = JSON.stringify(model);
@@ -6711,6 +6715,7 @@ function onSectionClick(e) {
   // A top or bottom press on S, M or L that isn't flat leaves a 4vw gutter on Custom's near edge from then on (CAP-P3VERT-VA, VC, read twice).
   if (act === 'valign') { if (v !== s.valign && s.height === 'custom' && s.customHeight != null) s.flat = true; if (v !== 'middle' && s.height !== 'custom' && !s.flat) s.gutter = true; s.valign = v; }
   if (act === 'bgWidth') s.bgWidth = v;
+  if (act === 'pasteStyle' && copiedStyle) { pasteSectionStyle(s, copiedStyle); customGap = false; panelFlat = null; heightShown = null; }
   if (act === 'theme') s.theme = v;
   if (act === 'dividerStroke') { if (v === 'solid') delete s.dividerStroke; else s.dividerStroke = v; }
   if (act === 'dividerThickness') { secMore = { ...secMore, dividerThickness: false }; if (v === 'M') delete s.dividerThickness; else s.dividerThickness = v; }
@@ -7127,7 +7132,7 @@ function renderSectionPanel() {
   themeColors = themeColors || readThemeColors();
   const top = sectionPanel.scrollTop;
   const shownAs = panelFlat === s.id && s.flat && s.height === 'custom' ? { ...s, height: 'small', customHeight: undefined } : s;
-  sectionPanel.innerHTML = sectionPanelHtml(shownAs, { tab: sectionTab, bp, gapKind: gapKind(s), fill: fillScreen(s), minRows: Math.max(1, ...s.blocks.map((b) => b.layout[bp].area[2] - 1)), themes: THEMES, themeColors, view: secView, more: secMore, filterOpen, tipOpen });
+  sectionPanel.innerHTML = sectionPanelHtml(shownAs, { tab: sectionTab, bp, gapKind: gapKind(s), fill: fillScreen(s), minRows: Math.max(1, ...s.blocks.map((b) => b.layout[bp].area[2] - 1)), themes: THEMES, themeColors, view: secView, more: secMore, filterOpen, tipOpen, styleCopied: !!copiedStyle });
   sectionPanel.hidden = false;
   sectionPanel.scrollTop = top;
   const [range, field] = sectionPanel.querySelectorAll('.sp-custom-height input');

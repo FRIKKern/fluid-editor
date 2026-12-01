@@ -117,6 +117,31 @@ const moves = [];
   n++; if (!scrolled) bad++;
   console.log('Move scroll'.padEnd(12), scrolled ? 'match' : `DIFF the canvas never scrolled: from ${start.scrollY} to ${moves.at(-1)?.scrollY}`);
 }
+// Copy Style and Paste Style (ours, not read on the oracle: section-style-copy.js). Section 1 set to Large with a divider in its
+// panel, Copy Style; section 2's panel: Paste is greyed until then, and after Paste its height and divider match and its blocks
+// are as they were, in one undo step that puts section 2 back.
+const styleCopy = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = (id) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center' } } });
+    const sec = (k) => ({ id: 's' + k, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 24, mobile: 24 }, blocks: [shape('b' + k)] });
+    fe.load({ version: 1, title: 't', sections: [0, 1].map(sec) }); await sleep(300);
+    const P = document.getElementById('section-panel'), q = (x) => P.querySelector(x);
+    const open = async (k) => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await sleep(100); fe.select('s' + k, 'b' + k); await sleep(150); document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(200); };
+    const S1 = () => fe.model.sections[1], look = (s) => JSON.stringify({ height: s.height, divider: !!s.divider }), blocks = () => JSON.stringify(S1().blocks);
+    await open(0); const greyed = !!q('[data-sact="pasteStyle"]')?.disabled;
+    q('[data-sact="height"][data-v="large"]').click(); await sleep(100); q('input[data-act="divider"]').click(); await sleep(150);
+    q('[data-sact="copyStyle"]').click(); await sleep(100);
+    await open(1); const was = JSON.stringify(S1()), blocksWas = blocks(), depth = fe.undoDepth;
+    q('[data-sact="pasteStyle"]').click(); await sleep(200);
+    const pasted = look(S1()), want = look(fe.model.sections[0]), steps = fe.undoDepth - depth, blocksSame = blocks() === blocksWas;
+    fe.undo(); await sleep(200);
+    return JSON.stringify({ greyed, want, pasted, steps, blocksSame, back: JSON.stringify(S1()) === was }); })()`);
+  const ok = r.greyed && r.want === JSON.stringify({ height: 'large', divider: true }) && r.pasted === r.want && r.steps === 1 && r.blocksSame && r.back;
+  n++; if (!ok) bad++;
+  styleCopy.push({ ok, ...r });
+  console.log('Paste Style'.padEnd(12), ok ? 'match' : `DIFF want Paste greyed first, Large with a divider pasted in one step, blocks kept, one undo back; ours ${JSON.stringify(r)}`);
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);
