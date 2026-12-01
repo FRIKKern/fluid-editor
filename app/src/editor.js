@@ -4,6 +4,7 @@
 import { escapeHtml, embedVideo, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, bindVideoPlayer, watchShapeRects, rectPath, cornerFor, shapeFill, phoneOwn, FOLLOW_DESKTOP, setLiveView, ruleForget, quoteOf, newsletterOf, PHONE_HEIGHTS, phoneHeightAt, phoneHeightOf } from './render.js';
 import { imageShapeById } from './image-shapes.js';
 import { renewIds } from './block-ids.js';
+import { dropCopies, DRAG_COPY_LABEL } from './drag-copy.js';
 import { markClipboard, readClip, writeClip } from './block-clip.js';
 import { removeSelection } from './block-cut.js';
 import { openImageEditor } from './image-editor.js';
@@ -1184,6 +1185,7 @@ function onDown(e) {
   const r = (blockEl(bid) || blk).getBoundingClientRect(); // After one Escape the press redrew the section: blk is gone (CAP-X2UNREAD under)
   gesture = {
     type: 'pending', sid, bid: blk.dataset.blockId, pointerId: e.pointerId, t0: e.timeStamp, wasSelected, pick,
+    alt: e.altKey, // Alt held at the press drags out a copy (drag-copy.js)
     onWords: wasSelected && B(sid, bid)?.type === 'text' && onWords(blk, e.clientX, e.clientY),
     // After one Escape a drag from the text opens the editor again and moves nothing; a click there opens nothing
     // (CAP-TEXTPRESS a10, CAP-TEXTPRESS3 r1 and r2; CAP-ESC2.json). The press redrew the section, so look the block up again.
@@ -1251,6 +1253,7 @@ function onUp(e) {
   const g = gesture;
   const s = S(g.sid);
   const b = B(g.sid, g.bid);
+  if (g.type === 'move' && g.alt) { dropDragCopies(g); return; }
   lay(b).area = g.target;
   for (const o of g.more || []) if (o.target && o.target[0] >= 1 && o.target[1] >= 1 && o.target[3] <= LAST_LINE[bp]) lay(B(g.sid, o.id)).area = o.target;
   growRows(s);
@@ -1296,6 +1299,20 @@ function onUp(e) {
   // drop's own unselecting (CAP-SINGLEAGAIN.json f3, CAP-ONEROWHANDLE.json: 1 row at the drop, 2 and a section row more after Escape).
   if (g.type === 'resize' && b.type === 'text' && /^(se|sw|ne|nw)$/.test(g.dir) && g.target[3] - g.target[1] < g.orig[3] - g.orig[1]) unsettled = { sid: s.id, bid: b.id, bp };
   commit(g.before, `${g.type === 'move' ? 'Moved' : 'Resized'} ${g.bid} to ${g.target.join('/')}`, true);
+}
+// An Alt drag let go: the blocks stay where they were and their copies land where the drag left them (drag-copy.js).
+function dropDragCopies(g) {
+  const fits = (t) => t && t[0] >= 1 && t[1] >= 1 && t[3] <= LAST_LINE[bp];
+  const moves = [{ id: g.bid, target: g.target }, ...(g.more || []).map((o) => ({ id: o.id, target: fits(o.target) ? o.target : null }))];
+  const pick = dropCopies(g.sid, moves, {
+    copy: (id, suffix) => { duplicateBlock(g.sid, id, suffix); return sel.bid; },
+    place: (id, area) => { const s = S(g.sid), c = lay(B(g.sid, id)); c.area = [...area]; c.z = Math.max(...s.blocks.map((o) => lay(o).z || 0)) + 1; },
+  });
+  growRows(S(g.sid));
+  endGesture();
+  renderSectionDom(g.sid);
+  select(pick);
+  commit(g.before, DRAG_COPY_LABEL, true);
 }
 const LET_GO_BELOW = 32; // between the two reads: 30 stays selected, 35 does not
 const LET_GO_BELOW_PHONE = 0; // a drag let go 20 below does not stay, 30 above does (CAP-X2PHONE-A/C.json); 0 is inferred
