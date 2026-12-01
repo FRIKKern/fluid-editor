@@ -30,6 +30,7 @@ import { nearPages, editDistance, wordsOf, missingSearchHtml } from '../app/src/
 import { missingModel } from '../app/src/page-missing.js';
 import { rowKeys, rowMatches, printSheetHtml } from '../app/src/shortcuts-os.js';
 import { filterSteps, agoText } from '../app/src/history-filter.js';
+import { tableMarkdown, alertMarkdown, detailsMarkdown } from '../app/src/md-export-text.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -349,5 +350,14 @@ for (const [what, ok] of [
     ["agoText(7200000) is '2 h'", agoText(7200000) === '2 h'],
   ]) { total++; if (!ok) errors.push(`Undo history filter: ${what}`); }
 }
+// Export Markdown's Text parts (md-export-text.js, ours): a table as a pipe table, pipes escaped and bold kept; a merged
+// cell keeps the HTML (null); a callout as a GitHub alert with its title; an Accordion item as a <details> section.
+for (const [what, ok] of [
+  ["tableMarkdown of a two-row table is a pipe table", tableMarkdown('<table><tr><th>Item</th><th>Price</th></tr><tr><td>Tea | hot</td><td><b>3</b></td></tr></table>') === '| Item | Price |\n| --- | --- |\n| Tea \\| hot | **3** |'],
+  ["tableMarkdown of a table with a colspan is null", tableMarkdown('<table><tr><td colspan="2">a</td></tr><tr><td>b</td><td>c</td></tr></table>') === null],
+  ["tableMarkdown aligns a column as its header cell", tableMarkdown('<table><tr><th align="right">A</th><th style="text-align: center">B</th></tr></table>') === '| A | B |\n| ---: | :---: |'],
+  ["alertMarkdown('tip', 'Note well', 'Be on time') is a TIP alert", alertMarkdown('tip', 'Note well', 'Be on time') === '> [!TIP]\n> **Note well**\n> Be on time'],
+  ["detailsMarkdown('Hours', 'Mon-Fri') holds its summary", detailsMarkdown('Hours', 'Mon-Fri').includes('<summary>Hours</summary>') && detailsMarkdown('Hours', 'Mon-Fri').includes('\nMon-Fri\n')],
+]) { total++; if (!ok) errors.push(`Export Markdown text parts: ${what}`); }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);

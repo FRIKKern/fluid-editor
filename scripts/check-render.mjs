@@ -811,6 +811,14 @@ const mdOk = mdText === '---\ntitle: Notes\ndescription: A b c\nlang: en\n---\n\
 console.log(`Export Markdown writes the page's words, links, lists and pictures and leaves hidden sections out: ${mdOk ? 'yes' : `NO ${JSON.stringify(mdText)}`}`);
 if (!mdOk) process.exitCode = 1;
 
+// Export Markdown of a Text table, a Tip callout and an Accordion (md-export-text.js): a pipe table, an alert, a <details>.
+const mdParts = pageMarkdown({ title: 'P', sections: [{ ...base, id: 'mp', blocks: [
+  { id: 'mpt', layout, type: 'text', html: '<p>Prices</p><table><tr><th>Item</th></tr><tr><td>Tea</td></tr></table>', design: { callout: 'tip' } },
+  { id: 'mpa', layout: mdLower, type: 'accordion', items: [{ title: 'Hours', description: 'Mon-Fri' }] }] }] });
+const mdPartsOk = mdParts.includes('> [!TIP]\n> Prices\n>\n> | Item |\n> | --- |\n> | Tea |') && mdParts.includes('<details>\n<summary>Hours</summary>\n\nMon-Fri\n\n</details>');
+console.log(`Export Markdown writes a Text table as a pipe table, a callout as an alert and an Accordion item as details: ${mdPartsOk ? 'yes' : `NO ${JSON.stringify(mdParts)}`}`);
+if (!mdPartsOk) process.exitCode = 1;
+
 // Cookie Banner (cookie-banner.js): with it on, the file holds the banner with Accept and Decline and a YouTube Embed's frame
 // waits with data-src and no src; with it off the frame has its src. The frame is read in the Embed block itself (other
 // page parts carry frames of their own); off, a published YouTube Embed draws its still and keeps its frame escaped in data-embed-player.
