@@ -1026,6 +1026,9 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
 .search-option[aria-selected="true"], .search-option:hover { background: rgba(0, 0, 0, 0.07); }
 .search-option-text, .search-option-place { display: block; }
 .search-option-place { font-size: 12px; opacity: 0.6; }
+/* Recent searches under an empty focused box (ours, search-recent.js): the same dropdown, a Clear row at its foot. */
+.search-block:has(.search-recent) { position: relative; }
+.search-recent-clear { font-size: 12px; opacity: 0.6; border-top: 1px solid rgba(0, 0, 0, 0.08); }
 /* Audio (ours, audio-block.js; the oracle's player look is not read): Minimal is one bar, Classic a taller card with the
    Title and Artist above the controls. Color Dark is dark ink on a light ground, Light the reverse. */
 .audio-player { box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; border-radius: 6px; font-size: 14px; line-height: 1.3; background: rgb(242, 242, 242); color: rgb(17, 17, 17); --audio-track: rgba(0, 0, 0, .18); }

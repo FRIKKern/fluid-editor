@@ -948,6 +948,36 @@ viewport(S, 1600, 1400);
     && went.n === 2 && went.cur.join() === '1' && went.inView && !went.list
     && off.preview === 'false' && !off.list && off.value === 'zebr', JSON.stringify({ listed, moved, went, off }));
 }
+// A published Search Field's recent searches (ours, search-recent.js): on a page with 'alpha' and 'beta', / focuses the box;
+// 'alpha' then 'beta' searched and the box emptied lists ['beta', 'alpha']; ArrowDown and Enter mark 'beta', '1 of 1'; after
+// a reload the list still reads ['beta', 'alpha']; Clear empties it and the stored list.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const at = (area) => `{ desktop: { area: ${JSON.stringify(area)}, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: ${JSON.stringify(area)}, z: 1, justify: 'flex-start', align: 'flex-start' } }`;
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'sf1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Search Field', layout: ${at([1, 2, 9, 10])} }, { id: 'sft', type: 'text', html: '<p>The alpha word comes first and the beta word comes next.</p>', layout: ${at([12, 2, 18, 20])} }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); localStorage.removeItem('fluid-editor:search-recent'); return 'true'; })()`);
+  const rq = (body) => evalJs(S, `(async () => { const b = document.getElementById('block-sf1'), i = b && b.querySelector('.search-input'), st = b && b.querySelector('.search-status'), marks = () => [...document.querySelectorAll('mark.fe-find')], lb = () => document.querySelector('.search-recent[role="listbox"]'), items = () => [...document.querySelectorAll('.search-recent .search-recent-item')].map((o) => o.textContent); ${body} })()`);
+  const slash = async () => { rq(`scrollTo(0, 0); document.activeElement && document.activeElement.blur(); return 'true';`); browser(S, 'press', '/'); await pause(150); };
+  const search = async (word) => { browser(S, 'fill', '#block-sf1 .search-input', word); await pause(80); rq(`i.focus(); return 'true';`); browser(S, 'press', 'Enter'); await pause(250); };
+  const empty = async () => { rq(`i.focus(); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); return 'true';`); await pause(150); };
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  await slash();
+  const focused = rq(`return JSON.stringify({ focused: document.activeElement === i, list: !!lb() });`);
+  await search('alpha');
+  await search('beta');
+  await empty();
+  const listed = rq(`const l = lb(); return JSON.stringify({ items: items(), expanded: i.getAttribute('aria-expanded'), controls: !!l && i.getAttribute('aria-controls') === l.id, clear: !!(l && l.querySelector('.search-recent-clear')) });`);
+  browser(S, 'press', 'ArrowDown'); await pause(80);
+  browser(S, 'press', 'Enter'); await pause(300);
+  const ran = rq(`return JSON.stringify({ value: i.value, words: marks().map((e) => e.textContent.toLowerCase()), status: st && st.textContent, list: !!lb() });`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  await slash();
+  const kept = rq(`return JSON.stringify({ focused: document.activeElement === i, items: items() });`);
+  const cleared = rq(`const c = document.querySelector('.search-recent-clear'); if (c) c.click(); await new Promise((res) => setTimeout(res, 150)); return JSON.stringify({ items: items(), list: !!lb(), stored: localStorage.getItem('fluid-editor:search-recent') });`);
+  add("Search Field, published: / focuses the box; empty, it lists the recent searches newest first; ArrowDown and Enter run one; Clear empties it",
+    focused.focused && listed.items.join() === 'beta,alpha' && listed.expanded === 'true' && listed.controls && listed.clear
+    && ran.value === 'beta' && ran.words.join() === 'beta' && ran.status === '1 of 1' && !ran.list
+    && kept.focused && kept.items.join() === 'beta,alpha' && cleared.items.length === 0 && !cleared.list && cleared.stored === null, JSON.stringify({ focused, listed, ran, kept, cleared }));
+}
 // A published Search Field reads text one press away (ours, search-find.js): with an accordion whose second, closed item's
 // description holds 'refund', refund and Enter say '1 result', open that item and show its mark; Escape closes it again. On
 // the default two-menu Menu block, sauvignon picks the DRINKS tab; Escape puts MEALS back.

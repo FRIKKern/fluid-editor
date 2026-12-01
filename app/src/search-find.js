@@ -1,3 +1,4 @@
+import { SEARCH_RECENT_SCRIPT } from './search-recent.js';
 // A published Search Field finds words on its own page (ours: the oracle's search opens a results page, out of scope).
 // Enter marks every match of the box's words in the page's sections with <mark class="fe-find">, scrolls to the first and
 // says '3 results' or 'No results' in the polite status line under the box. With matches, Previous result and Next result
@@ -142,6 +143,8 @@ export function bindSearchFind(doc) {
     (status || input).after(box);
     return box;
   };
+  // A search with matches is told to its listeners (search-recent.js keeps it among the visitor's recent searches).
+  const found = (query) => doc.dispatchEvent(new win.CustomEvent('fe-search-found', { detail: query }));
   const inputOf = (e) => {
     const t = e.target;
     if (t && t.matches?.('.search-block .search-step')) return t.closest('.search-block').querySelector('.search-input');
@@ -165,7 +168,7 @@ export function bindSearchFind(doc) {
       if (!live(query)) {
         clear();
         state = { query: query.toLowerCase(), marks: find(query), at: -1, steps: null };
-        if (state.marks.length) state.steps = stepsFor(input, status);
+        if (state.marks.length) { state.steps = stepsFor(input, status); found(query); }
       }
       const n = state.marks.length;
       if (!n) { if (status) status.textContent = 'No results'; return; }
@@ -204,7 +207,7 @@ export function bindSearchFind(doc) {
     state = { query: query.toLowerCase(), marks: find(query), at: -1, steps: null };
     const n = state.marks.length;
     if (status) status.textContent = n ? `${n} result${n === 1 ? '' : 's'}` : 'No results';
-    if (n) { show(0); state.steps = stepsFor(input, status); }
+    if (n) { show(0); state.steps = stepsFor(input, status); found(query); }
   });
   doc.addEventListener('input', (e) => {
     const input = inputOf(e);
@@ -214,4 +217,4 @@ export function bindSearchFind(doc) {
     if (status) status.textContent = '';
   });
 }
-export const SEARCH_FIND_SCRIPT = `(${bindSearchFind})(document);`;
+export const SEARCH_FIND_SCRIPT = `(${bindSearchFind})(document);${SEARCH_RECENT_SCRIPT}`;
