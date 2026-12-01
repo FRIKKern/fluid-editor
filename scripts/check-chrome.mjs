@@ -56,6 +56,7 @@ import { cookieBannerHtml, bindCookieBanner, COOKIE_BANNER_SCRIPT } from '../app
 import { fileKindOf, fileLinks, fileWords } from '../app/src/file-links.js';
 import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
 import { barsOf, underStatus } from '../app/src/phone-bars.js';
+import { stateKey, restoreState } from '../app/src/page-state.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -573,6 +574,20 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const hit = underStatus([high], 390).map((b) => b.id).join(','), none = underStatus([low], 390);
   if (hit !== 'b1') errors.push(`underStatus of a first-section block at 0 px at 390: want b1, got '${hit}'`);
   if (none.length) errors.push(`underStatus of a first-section block at 80 px at 390: want [], got ${JSON.stringify(none)}`);
+}
+// Back, Forward and a reload bring back what was open (page-state.js, ours): an item's key, a kept state put back on a fake
+// page with a three-item accordion whose first item is open, and a state naming a block the page no longer has.
+{
+  if (stateKey('block-a1', 2) !== 'block-a1:2') errors.push(`stateKey('block-a1', 2): want 'block-a1:2', got '${stateKey('block-a1', 2)}'`);
+  const el = (attrs = {}) => { const a = { ...attrs }; return { attrs: a, setAttribute: (k, v) => { a[k] = String(v); }, removeAttribute: (k) => { delete a[k]; }, hasAttribute: (k) => k in a }; };
+  const items = [1, 2, 3].map((n) => { const li = el(n === 1 ? { 'data-is-open': 'true' } : {}), btn = el({ 'aria-expanded': String(n === 1) }); li.btn = btn; li.querySelector = (s) => (s === '.accordion-item__click-target' ? btn : null); return li; });
+  const acc = { querySelectorAll: (s) => (s === '.accordion-item' ? items : []), querySelector: () => null };
+  const page = { getElementById: (id) => (id === 'block-a1' ? acc : null) };
+  const opened = () => items.map((li, i) => (li.hasAttribute('data-is-open') ? i + 1 : '')).join('');
+  try { restoreState(page, { open: ['block-a1:2'], tabs: { 'block-m1': 1 }, more: ['block-t1'] }); } catch (e) { errors.push(`restoreState on a fake page threw ${e.message}`); }
+  if (opened() !== '2' || items[1].btn.attrs['aria-expanded'] !== 'true' || items[0].btn.attrs['aria-expanded'] !== 'false') errors.push(`restoreState of { open: ['block-a1:2'] }: want item 2 alone open, got '${opened()}'`);
+  try { restoreState(page, { open: ['block-gone:1'] }); } catch (e) { errors.push(`restoreState naming block-gone threw ${e.message}`); }
+  if (opened() !== '2') errors.push(`restoreState of { open: ['block-gone:1'] } changed the page: open now '${opened()}'`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));

@@ -4,6 +4,8 @@
 // button under them; a press opens the rest in place, sliding (at once for a visitor who asks for less motion), and the
 // button reads Show less. A link to an id in the hidden part opens it. A block that fits shows no button. The canvas shows
 // the whole text, so it can be edited, with a dashed line where the cut falls. Kept in the block's desktop design.
+import { PAGE_STATE_SCRIPT } from './page-state.js';
+
 export const MORE_LINES = { min: 2, max: 20, start: 6 };
 export const MORE_TEXT = 'Read more', LESS_TEXT = 'Show less';
 const clampLines = (n) => Math.min(MORE_LINES.max, Math.max(MORE_LINES.min, Math.round(n)));
@@ -129,4 +131,5 @@ export function bindReadMore(doc) {
   win.addEventListener('hashchange', fromHash);
   doc.fonts?.ready?.then(() => { for (const w of doc.querySelectorAll('.fe-more')) measure(w); fromHash(); });
 }
-export const READ_MORE_SCRIPT = `(${bindReadMore})(document);`;
+// Back, Forward and a reload bring back the open accordion items, Menu tabs and Read more parts (page-state.js).
+export const READ_MORE_SCRIPT = `(${bindReadMore})(document);\n${PAGE_STATE_SCRIPT}`;
