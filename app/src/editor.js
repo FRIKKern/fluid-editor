@@ -11,7 +11,7 @@ import { EFFECTS, IMAGE_EFFECT_SCRIPT, effectData, effectDefaults, paintEffectTi
 import { socialLook, ACCORDION_STYLES, ACCORDION_ICON, ACCORDION_LINE, ACCORDION_PAD, ACCORDION_WIDTH, BLEND_MODES, renderPage, renderSection, renderHeader, headerTheme, HEADER_SCRIPT, MAP_SCRIPT, exportHtml, LAST_LINE, COLS, DESIGN_DEFAULTS, STROKE_PX, designBag, designFor, ACCORDION_DESCRIPTION, ACCORDION_SCRIPT, stackAxes, kidSize, kidSizeKey, DEFAULT_SOCIAL, socialKind, mapOf, MAP_ZOOMS } from './render.js';
 import * as fmt from './text-format.js';
 import { LINK_ENDINGS } from './link-endings.js';
-import { cleanPaste, insertPaste } from './paste.js';
+import { cleanPaste, insertPaste } from './paste.js'; import { bindTextPaste } from './text-paste.js';
 import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js';
 import { copySectionStyle, pasteSectionStyle } from './section-style-copy.js';
 import { sectionChromeHtml, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
@@ -8835,6 +8835,7 @@ function boot() {
   bindPhonePrefix(doc);
   bindPictureDrop(doc, { off: () => document.body.classList.contains('is-preview'), sectionOf: (sid) => (S(sid) && sectionEl(sid) ? measure(feEl(sid)) : null), hover: (sid) => { if (sid !== hoverSid) { hoverSid = sid; placeChrome(); } }, read: (f) => readPicture(f).catch(() => null), refuse: (t) => { note(t); updateUi(); }, add: (sid, fill) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); addBlock(sid, 'Image'); landedPast = false; fill(B(sid, sel.bid), S(sid), bp); renderSectionDom(sid); commit(before, 'Added an image'); } });
   bindVideoPlayer(doc, () => doc.body.classList.contains('is-preview'));
+  bindTextPaste(doc, { off: () => !!editing || !!gesture || !!readClip() || document.body.classList.contains('is-preview'), to: () => sel?.sid || hoverSid, section: S, add: (sid, fill) => { const before = JSON.stringify(model); addBlock(sid, 'Text'); landedPast = false; fill(B(sid, sel.bid)); renderSectionDom(sid); commit(before, 'Pasted text'); } }); // text from another app (text-paste.js)
   new win.Function(IMAGE_EFFECT_SCRIPT)();
   new win.Function(MARQUEE_SCRIPT + ACCORDION_SCRIPT + MAP_SCRIPT)(); // the Scrolling block's moving text (marquee.js), Preview's accordion titles and map zoom
   watchShapeRects(doc, rectPath);

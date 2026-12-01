@@ -74,6 +74,24 @@ for (const [name, o] of Object.entries(F)) {
     if (!ok) console.log(`DIFF split ${name}\n  oracle ${r.html} | ${r.beforeCaret}\n  ours   ${plain(got.html)} | ${got.before}`);
   }
 }
+// Text from another app onto the page, no block copied and nothing being written: a new Text block, 6 columns wide,
+// holding the cleaned text, one undo step that Cmd+Z takes back (app/src/text-paste.js). Ours, not read on the oracle.
+{ goto(S, `${BASE}/index.html`); await pause(1500);
+  evalJs(S, `(() => { localStorage.removeItem('fe-block-clip'); return 'true'; })()`);
+  goto(S, `${BASE}/index.html`); await pause(2000);
+  const got = evalJs(S, `(() => { const s = fe.model.sections[2]; fe.select(s.id, s.blocks[0].id);
+    const n0 = s.blocks.length, d0 = fe.undoDepth;
+    const f = document.getElementById('site-frame'); const d = f.contentDocument, W = f.contentWindow;
+    const dt = new W.DataTransfer(); dt.setData('text/html', '<b>Hi</b> there'); dt.setData('text/plain', 'Hi there');
+    d.body.dispatchEvent(new W.ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    const now = fe.model.sections[2], b = now.blocks.find((x) => x.type === 'text' && x.html.includes('<strong>Hi</strong> there'));
+    const out = { added: now.blocks.length - n0, steps: fe.undoDepth - d0, wide: b ? b.layout.desktop.area[3] - b.layout.desktop.area[1] : 0, html: b?.html || '' };
+    fe.undo(); out.after = fe.model.sections[2].blocks.length - n0; out.gone = !fe.model.sections[2].blocks.some((x) => x.html?.includes('<strong>Hi</strong> there'));
+    return JSON.stringify(out); })()`);
+  const ok = got.added === 1 && got.steps === 1 && got.wide === 6 && got.html.includes('<strong>Hi</strong> there') && got.after === 0 && got.gone;
+  results.push({ name: 'onto the page', ok });
+  console.log('onto the page'.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
+}
 // Into a heading, a list item, a quote and monospace and over a selection, typing after, with real keys and
 // presses. CAP-E5WHERE's selections held Shift, so they stop at its first pasteHere; CAP-E5WHERE2 has them.
 for (const name of FULL ? ['CAP-E5HEAD', 'CAP-E5HEAD2', 'CAP-E5WHERE', 'CAP-E5WHERE2'] : ['CAP-E5HEAD']) {
