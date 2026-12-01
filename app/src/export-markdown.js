@@ -9,6 +9,7 @@ import { fillTokens, tokenCtx } from './text-tokens.js';
 import { tileOf } from './standin-tiles.js';
 import { transcriptMarkdown } from './audio-transcript.js';
 import { chartMarkdown, menuMarkdown, socialMarkdown, mapMarkdown, frontMatter } from './md-export-blocks.js';
+import { hotListMarkdown } from './hotspots-list.js';
 
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 const decode = (s) => s.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (m, e) => (e[0] !== '#' ? ENT[e.toLowerCase()] ?? m
@@ -80,7 +81,8 @@ function blockMarkdown(b, left, ctx, model) {
       const alt = esc(b.alt || '');
       if (/^data:/i.test(b.src)) { left.push(`picture ${b.alt ? `"${b.alt}"` : b.id}`); return `*Picture left out${b.alt ? `: ${alt}` : ''}.*`; }
       const pic = `![${alt}](${url(b.src)})`;
-      return b.href && !b.lightbox ? `[${pic}](${url(b.href)})` : pic;
+      const notes = hotListMarkdown(b, esc, url); // its hotspots' notes, numbered as the points
+      return (b.href && !b.lightbox ? `[${pic}](${url(b.href)})` : pic) + (notes ? `\n\n${notes}` : '');
     }
     case 'markdown': return String(b.text || '').trim();
     case 'code': return b.html != null ? fence(b.html, b.codeMode || 'html') : b.code ? fence(b.code, 'css') : '';

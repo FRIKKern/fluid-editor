@@ -5,6 +5,7 @@
 // button over the picture; a press, Enter or Space opens a card beside it with its title, words and link, kept inside the
 // block; Escape (the focus back on the point), a press away or the next point closes it, as the Map pin's card
 // (map-place.js). The canvas draws the points but opens nothing. A linked or Lightbox picture keeps its press and has none.
+// Their notes are also written as a list under the picture (hotspots-list.js): a Search Field match there opens the card.
 //
 //   .fluid-image-container > div.fe-hots
 //     button.fe-hot[data-x][data-y]  aria-label <title>  aria-expanded  aria-controls    the number inside
@@ -119,6 +120,18 @@ export function bindImageHotspots(d, live = () => true, at = pointOnPicture) {
     }
   });
   new win.MutationObserver(soon).observe(d.documentElement, { childList: true, subtree: true });
+  // The published Search Field's current match in a picture's hotspot list (hotspots-list.js) opens that point's card, as
+  // a press on its point would; marks are made with their class, so only stepping between them is seen here.
+  new win.MutationObserver((ms) => {
+    if (!live()) return;
+    for (const m of ms) {
+      if (!m.target.matches?.('mark.fe-find.is-current')) continue;
+      const card = d.getElementById(m.target.closest('[data-hot-card]')?.dataset.hotCard || ''), pin = card?.previousElementSibling;
+      if (!pin?.matches('button.fe-hot') || pin.getAttribute('aria-expanded') === 'true') continue;
+      for (const o of opened()) show(o, false);
+      show(pin, true);
+    }
+  }).observe(d.documentElement, { attributes: true, attributeFilter: ['class'], subtree: true });
   d.addEventListener('load', soon, true); // a picture loaded: its own size is known
   win.addEventListener('resize', soon);
   soon();

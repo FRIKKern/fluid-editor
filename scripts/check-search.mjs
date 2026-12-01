@@ -16,6 +16,7 @@ import { pageImages } from '../app/src/sitemap-images.js';
 import { sitemapXml } from '../app/src/export-sitemap.js';
 import { isoDuration, videoSchema } from '../app/src/video-schema.js';
 import { pageSchemaHtml } from '../app/src/page-schema.js';
+import { hotListItems, hotListHtml, HOT_LIST_CSS } from '../app/src/hotspots-list.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -164,6 +165,22 @@ for (const [what, ok] of [
     ['a hidden section gives none', videoSchema({ ...yt, sections: [{ ...yt.sections[0], hidden: true }] }, undefined).length === 0],
     ['the page schema holds VideoObject', pageSchemaHtml(yt).includes('VideoObject')],
   ]) { total++; if (!ok) errors.push(`Video schema: ${what}`); }
+}
+// An Image's hotspot notes as a numbered list under the picture (hotspots-list.js, ours): a point with no title or words
+// is left out, the others keep their point's number, a javascript: link becomes none; no points, no list.
+{
+  const hs = [{ title: 'Door', text: 'Oak' }, { title: '', text: '' }, { title: 'Lamp', href: 'javascript:x' }];
+  const safe = (u) => (u && !/^\s*javascript:/i.test(u) ? u : '');
+  const html = hotListHtml({ type: 'image', id: 'i1', src: 'a.jpg', hotspots: hs }, safe);
+  for (const [what, ok] of [
+    ['hotListItems keeps points 1 and 3', JSON.stringify(hotListItems(hs)) === JSON.stringify([{ n: 1, title: 'Door', text: 'Oak' }, { n: 3, title: 'Lamp', href: '' }])],
+    ['the list is an ol with two items', /^<ol [^>]*>/.test(html) && (html.match(/<li /g) || []).length === 2],
+    ["it holds 'Door'", html.includes('Door')],
+    ['the second item keeps its point number 3', html.includes('<li value="3"')],
+    ['no points, no list', hotListHtml({ type: 'image', id: 'i2', src: 'a.jpg' }, safe) === ''],
+    ['a linked picture writes none', hotListHtml({ type: 'image', id: 'i3', src: 'a.jpg', href: '/x', hotspots: hs }, safe) === ''],
+    ["site.css's print block holds HOT_LIST_CSS", /@media print \{\n[^]*?\n\}/.exec(readFileSync(new URL('../app/src/site.css', import.meta.url), 'utf8'))?.[0].includes(HOT_LIST_CSS)],
+  ]) { total++; if (!ok) errors.push(`Hotspot list: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
