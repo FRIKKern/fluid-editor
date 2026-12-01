@@ -25,6 +25,7 @@ import { frameTime, frameKey, frameSize } from '../app/src/video-scrub.js';
 import { shouldDock, dockHtml, AUDIO_DOCK_SCRIPT } from '../app/src/audio-dock.js';
 import { frameLooksBlank, nextTry, POSTER_TIMES, VIDEO_POSTER_SCRIPT } from '../app/src/video-poster.js';
 import { VIDEO_VIEW_SCRIPT } from '../app/src/video-view.js';
+import { hideOnScroll, bindInfoHide } from '../app/src/info-bar-hide.js';
 
 let fails = 0, total = 0;
 const is = (what, ok) => { total++; if (!ok) { fails++; console.log(`anim DIFF ${what}`); } };
@@ -205,6 +206,11 @@ endIs('nextTry inside a 3 s clip', nextTry([1, 2, 4, 8], 0, 0, 3), [1, 2]);
 endIs('nextTry inside the part 5–9 s of 60 s', nextTry([1, 2, 4, 8], 5, 9, 60), [6, 7]);
 is(`the poster tries 1, 2, 4 and 8 s (${POSTER_TIMES})`, POSTER_TIMES.join() === '1,2,4,8');
 is('the poster script parses and the page runs it with the video view script', (() => { try { new Function(VIDEO_POSTER_SCRIPT); return VIDEO_VIEW_SCRIPT.includes(VIDEO_POSTER_SCRIPT); } catch { return false; } })());
+
+// The Mobile Information Bar slides away scrolling down (info-bar-hide.js): back up, at the end, after a stop; under 24 px no change.
+for (const [args, want] of [[[100, 180, false, false], true], [[180, 150, false, false], false], [[100, 110, false, false], null],
+  [[900, 1000, true, false], false], [[100, 300, false, true], false], [[60, 10, false, false], false]]) is(`hideOnScroll(${args}) is ${want}`, hideOnScroll(...args) === want);
+is('the info bar hide watcher parses as text', (() => { try { new Function(`const hideOnScroll = ${hideOnScroll}, w = ${bindInfoHide};`); return true; } catch { return false; } })());
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);
