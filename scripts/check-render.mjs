@@ -98,6 +98,20 @@ const keysOk = keyFor() === KEY && keyFor('home') !== KEY && keyFor('home') !== 
 console.log(`Each page saved under its own key: ${keysOk ? 'yes' : 'NO'}`);
 if (!keysOk) process.exitCode = 1;
 
+// A published link that opens a new window carries rel="noopener noreferrer": social links, a New Tab button,
+// a new-window text link (stored target first, no rel, as the link editor writes it) and a New Tab image.
+const relModel = { sections: [{ ...base, blocks: [
+  { id: 'rs', layout, type: 'social' },
+  { id: 'rb', layout, type: 'button', label: 'Go', href: 'https://example.com/b', newTab: true },
+  { id: 'rt', layout, type: 'text', html: '<p><a target="_blank" href="/about">one</a></p>' },
+  { id: 'ri', layout, type: 'image', alt: 'x', src: 'x.png', href: 'https://example.com/i', newTab: true },
+] }] };
+const relLinks = renderPage(relModel).match(/<a\b[^>]*>/g) || [];
+const blankLinks = relLinks.filter((a) => /target="_blank"/.test(a));
+const relOk = blankLinks.length >= 6 && blankLinks.every((a) => a.includes('rel="noopener noreferrer"'));
+console.log(`New-window links carry rel="noopener noreferrer": ${relOk ? 'yes' : `NO ${JSON.stringify(blankLinks.filter((a) => !a.includes('rel="noopener noreferrer"')))}`}`);
+if (!relOk) process.exitCode = 1;
+
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
   process.exitCode = 1;
