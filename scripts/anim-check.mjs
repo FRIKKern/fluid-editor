@@ -574,6 +574,40 @@ add('Preview mode: up comes back to Hover End', near(scale(blockState()), 0.836,
 mouse(S, 'move', 1500, 900); await pause(600);
 add('Preview mode: leaving goes back', blockState() === 'none', blockState());
 q(`document.getElementById('preview').click(); await sleep(350); return 'true';`);
+// press stays: Stay after press on an On Press row (anim-press-toggle.js). A press and let go keeps the End pose and
+// aria-pressed true; the next press plays back to rest, aria-pressed false. With the switch off, letting go comes back.
+{
+  await fresh();
+  await clickSel(act('add')); await pickTrigger('On Press'); await clickRadio('press-1', 900);
+  await clickSel(act('gear')); await clickTab('Timing');
+  await clickSel(`panel.querySelector('[data-afield="stay"]').closest('.sp-switch')`, 350);
+  add('press stays: the Timing switch writes the row', (await model())[0]?.stay === true, JSON.stringify(model()));
+  const setRow = (stay) => q(`const next = JSON.parse(JSON.stringify(fe.model)), b = next.sections[1].blocks.find((x) => x.id === ${JSON.stringify(id)}); b.animations[0].end = ['100%', '0°', '120%', '120%', '0px', '0px', '0°', '0°']; b.animations[0].stay = ${stay}; fe.load(next); await sleep(350); return 'true';`);
+  const at = () => q(`const b = d.querySelector('.fe-block[data-block-id="${id}"]'), r = b.getBoundingClientRect(), f = fr.getBoundingClientRect(); return JSON.stringify([f.left + r.left + r.width / 2, f.top + r.top + r.height / 2]);`);
+  const now = () => q(`const b = d.querySelector('.fe-block[data-block-id="${id}"]'); return JSON.stringify({ t: W.getComputedStyle(b).transform, pressed: b.getAttribute('aria-pressed') });`);
+  const click = async (c) => { mouse(S, 'down', c[0], c[1], { buttons: 1 }); await pause(60); mouse(S, 'up', c[0], c[1]); await pause(900); };
+  await setRow(true);
+  q(`document.getElementById('preview').click(); await sleep(450); return 'true';`);
+  let c = at(); mouse(S, 'move', c[0], c[1]); await pause(200);
+  await click(c);
+  const held = now();
+  add('press stays: after let go the block stays at scale 1.2', near(scale(held.t), 1.2, 0.01), JSON.stringify(held));
+  add('press stays: aria-pressed is true', held.pressed === 'true', JSON.stringify(held));
+  await click(c);
+  const back = now();
+  add('press stays: the next press plays back to scale 1', back.t === 'none' && back.pressed === 'false', JSON.stringify(back));
+  q(`document.getElementById('preview').click(); await sleep(350); return 'true';`);
+  await setRow(false);
+  q(`document.getElementById('preview').click(); await sleep(450); return 'true';`);
+  c = at(); mouse(S, 'move', c[0], c[1]); await pause(200);
+  mouse(S, 'down', c[0], c[1], { buttons: 1 }); await pause(600);
+  const down = now();
+  mouse(S, 'up', c[0], c[1]); await pause(900);
+  const off = now();
+  add('press stays: switch off, held down it plays, let go it comes back', near(scale(down.t), 1.2, 0.01) && off.t === 'none' && off.pressed == null, JSON.stringify({ down, off }));
+  mouse(S, 'move', 1500, 900); await pause(200);
+  q(`document.getElementById('preview').click(); await sleep(350); return 'true';`);
+}
 // On Press from the keyboard on the published page: Enter held on a button's focused link presses it, keyup lets go.
 {
   const { newAnimation } = await import('../app/src/animations.js');

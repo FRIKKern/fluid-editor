@@ -3,6 +3,7 @@
 // read there, and a small player. Our own code and drawings: nothing here comes from the oracle
 // but measurements (O2).
 import { splitText } from './anim-split.js';
+import { pressFlip, pressHeld } from './anim-press-toggle.js';
 export const TRIGGERS = [['hover', 'On Hover'], ['press', 'On Press'], ['loop', 'Loop'], ['scroll', 'On Scroll'], ['appear', 'On Appear'], ['follow', 'Follow']];
 export const triggerName = (t) => TRIGGERS.find((x) => x[0] === t)[1];
 export const REST = ['100%', '0°', '100%', '100%', '0px', '0px', '0°', '0°'];
@@ -362,22 +363,26 @@ export function playStage(square, a) {
 // The page in preview mode: Hover and Press. A press goes from where the block is to Press's End
 // and back to Hover's on release; leaving goes back to rest with the row that took it there.
 // live() says when the page answers: the editor only in Preview, the published page always.
-export function bindTriggers(doc, rowsOf, live = () => doc.body.classList.contains('is-preview')) {
+// calm (the published page and the export): a visitor who asks for less motion gets only a Stay after press row, at once.
+export function bindTriggers(doc, rowsOf, live = () => doc.body.classList.contains('is-preview'), calm = null) {
   const states = new WeakMap();
+  const rowsAt = (el) => (calm?.matches ? playing(rowsOf(el.dataset.blockId)).filter((a) => a.trigger === 'press' && a.stay) : playing(rowsOf(el.dataset.blockId)));
+  const pressOf = (el) => rowsAt(el).find((a) => a.trigger === 'press');
   const go = (el) => {
-    const st = states.get(el), rows = playing(rowsOf(el.dataset.blockId));
-    const hover = rows.find((a) => a.trigger === 'hover'), press = rows.find((a) => a.trigger === 'press');
-    const a = (st.down && press) || (st.over && hover);
-    if (a) { st.last = a; morph(el, numbers(a.end), a, seconds(a)); return; }
-    if (st.last) { const last = st.last; st.last = null; morph(el, REST_N, last, seconds(last), () => clear(el)); }
+    const st = states.get(el), rows = rowsAt(el), still = !!calm?.matches;
+    const hover = rows.find((a) => a.trigger === 'hover'), press = pressOf(el);
+    const run = (r) => (still ? { ...r, delay: '0s' } : r), ms = (r) => (still ? 0 : seconds(r));
+    const a = (pressHeld(st, press) && press) || (st.over && hover);
+    if (a) { st.last = a; morph(el, numbers(a.end), run(a), ms(a)); return; }
+    if (st.last) { const last = st.last; st.last = null; morph(el, REST_N, run(last), ms(last), () => clear(el)); }
   };
   const on = (type, set) => doc.addEventListener(type, (e) => {
     if (!live()) return;
     const el = e.target.closest?.('.fe-block');
-    if (!el || !playing(rowsOf(el.dataset.blockId)).length) return;
+    if (!el || !rowsAt(el).length) return;
     if (/^(pointerover|pointerout|focusin|focusout)$/.test(type) && e.relatedTarget && el.contains(e.relatedTarget)) return;
-    if (!states.has(el)) states.set(el, { over: false, down: false, last: null });
-    if (set(states.get(el), e) === false) return;
+    if (!states.has(el)) states.set(el, { over: false, down: false, held: false, last: null });
+    if (set(states.get(el), e, el) === false) return;
     go(el);
   });
   on('pointerover', (s) => { s.over = true; });
@@ -385,7 +390,7 @@ export function bindTriggers(doc, rowsOf, live = () => doc.body.classList.contai
   // A keyboard user Tabbing into or out of the block counts as the pointer coming or going.
   on('focusin', (s) => { s.over = true; });
   on('focusout', (s) => { s.over = false; s.down = false; });
-  on('pointerdown', (s) => { s.down = true; s.over = true; });
+  on('pointerdown', (s, e, el) => { s.down = true; s.over = true; pressFlip(s, el, pressOf(el)); });
   // A finger has no hover: lifting it (or the browser taking it back) leaves, as pointerout does for a mouse,
   // which a touch browser only sends once something else is tapped.
   on('pointerup', (s, e) => { s.down = false; if (e.pointerType === 'touch') s.over = false; });
@@ -393,7 +398,7 @@ export function bindTriggers(doc, rowsOf, live = () => doc.body.classList.contai
   // Enter or Space held on a focused block presses it as the mouse does; a held key's repeats don't
   // restart it, and the key still does its own job (no preventDefault).
   const pressKey = (e) => e.key === 'Enter' || e.key === ' ';
-  on('keydown', (s, e) => { if (!pressKey(e) || e.repeat) return false; s.down = true; s.over = true; });
+  on('keydown', (s, e, el) => { if (!pressKey(e) || e.repeat) return false; s.down = true; s.over = true; pressFlip(s, el, pressOf(el)); });
   on('keyup', (s, e) => { if (!pressKey(e)) return false; s.down = false; });
 }
 
@@ -666,7 +671,7 @@ export const MOTION_SCRIPT = [
   `const SHARE = ${JSON.stringify(SHARE)}, FOLLOW_W = ${JSON.stringify(FOLLOW_W)}, FOLLOW_Z = ${JSON.stringify(FOLLOW_Z)};`,
   `const len = ${len}, css = ${css}, pct = ${pct}, rad = ${rad}, between = ${between}, seconds = ${seconds}, splitStep = ${splitStep};`,
   ...[rowOn, playing, bezier, spring, curve, scrollCurve, numbers, stateOf, write, stop, clear, morph, watched, startMatrix, appearSpan,
-    scrollSpan, scrollProgress, splitText, splitOf, poseParts, playSplit, runLoop, followPose, followSpring, chaser, followBox, stopPageMotion, startPageMotion, bindTriggers].map(String),
+    scrollSpan, scrollProgress, splitText, splitOf, poseParts, playSplit, runLoop, followPose, followSpring, chaser, followBox, stopPageMotion, startPageMotion, pressFlip, pressHeld, bindTriggers].map(String),
   'const REST_N = numbers(REST), live = new WeakMap(), splits = new WeakMap();',
   'let motion = null;',
 ].join('\n');
