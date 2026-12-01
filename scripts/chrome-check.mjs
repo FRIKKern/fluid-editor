@@ -3230,6 +3230,33 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF tidy section: ${name}: ${JSON.stringify(all)}`); results.push({ name: `tidy section: ${name}`, same: !!ok }); }
 }
+// Key hints (key-hints.js; ours): Cmd held 0.8 s over a selected block labels the toolbar's Duplicate with the sheet's keys
+// and the top bar's Undo too; letting go takes them away; Cmd then D before 0.7 s shows none and duplicates the block.
+{ const json = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
+  evalJs(S, `(() => { localStorage.clear(); sessionStorage.clear(); return 1; })()`); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const q = (body) => json(evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); ${body} })()`));
+  const meta = (type) => `{ const f = document.getElementById('site-frame'), d = f.contentDocument; (d.activeElement || d.body).dispatchEvent(new f.contentWindow.KeyboardEvent('${type}', { key: 'Meta', code: 'MetaLeft', metaKey: ${type === 'keydown'}, bubbles: true, cancelable: true })); }`;
+  const read = `const tags = [...document.querySelectorAll('.key-hints:not([hidden]) .key-hint')], of = (k) => tags.find((t) => t.dataset.for === k)?.textContent ?? null;
+    return JSON.stringify({ dup: of('duplicate'), undo: of('undo'), count: tags.length, hidden: document.querySelector('.key-hints')?.getAttribute('aria-hidden'), blocks: fe.model.sections[0].blocks.length, want: /Mac/.test(navigator.platform) ? '⌘D' : 'Ctrl+D' });`;
+  q(`fe.setBp('desktop'); const s = fe.model.sections[0], id = s.blocks[0].id; fe.select(s.id, id); await sleep(300);
+    const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="' + id + '"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1;`);
+  const start = q(read);
+  const held = q(`${meta('keydown')} await sleep(800); ${read}`);
+  const gone = q(`${meta('keyup')} await sleep(100); ${read}`);
+  q(`${meta('keydown')} await sleep(200); return 1;`);
+  browser(S, 'press', 'Meta+d'); await pause(900);
+  const pressed = q(read);
+  evalJs(S, `(() => { fe.select(null); localStorage.clear(); sessionStorage.clear(); return 1; })()`);
+  const all = { start, held, gone, pressed };
+  const steps = [
+    ['no key labels before Cmd is held', start.count === 0],
+    ["Cmd held 0.8 s: the toolbar's Duplicate shows its keys from the sheet", held.dup === held.want],
+    ["the top bar's Undo shows a key label too, and the labels are aria-hidden", !!held.undo && held.hidden === 'true'],
+    ['letting go of Cmd: no labels', gone.count === 0],
+    ['Cmd then D before 0.7 s: no labels showed and the block was duplicated', pressed.count === 0 && pressed.blocks === start.blocks + 1],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF key hints: ${name}: ${JSON.stringify(all)}`); results.push({ name: `key hints: ${name}`, same: !!ok }); }
+}
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);

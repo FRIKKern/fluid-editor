@@ -107,6 +107,10 @@ body.show-inspector:not(.is-replay) .panel { display: block; }
 .ks-veil { position: fixed; inset: 0; z-index: 90; background: rgba(231, 231, 231, 0.6); }
 .ks-sheet { position: fixed; top: 60px; left: 50%; z-index: 91; width: 640px; max-width: calc(100vw - 44px); max-height: calc(100vh - 120px); overflow: auto; box-sizing: border-box; transform: translateX(-50%); padding: 22px 33px 27px; background: #fff; color: #0e0e0e; box-shadow: rgba(0, 0, 0, 0.12) 0 16px 64px, rgba(0, 0, 0, 0.08) 0 0 1px; font: 400 13px/22px "Helvetica Neue", Helvetica, Arial, sans-serif; }
 .ks-veil[hidden], .ks-sheet[hidden] { display: none; }
+/* Key hints (key-hints.js): held Cmd labels each button that has a shortcut, centred under it. */
+.key-hints { position: fixed; inset: 0; z-index: 95; pointer-events: none; }
+.key-hints[hidden] { display: none; }
+.key-hint { position: absolute; transform: translateX(-50%); padding: 0 5px; border-radius: 3px; background: #0e0e0e; color: #fff; font: 500 11px/18px "Helvetica Neue", Helvetica, Arial, sans-serif; white-space: nowrap; }
 .ks-sheet:focus { outline: none; }
 .ks-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px; }
 .ks-title { margin: 0; font-size: 16px; font-weight: 600; }
