@@ -7,6 +7,7 @@
 //              Properties | Stack, Arrange | Hide on desktop, Hide on mobile, with shortcuts.
 // Our icons are our own (O2). Items marked data-unbuilt are shown but not built yet.
 import { SEARCH_WORDS } from './search-words.js';
+import { nearHtml } from './add-block-fuzzy.js';
 import { phoneMarkHtml } from './phone-overrides.js';
 
 const svg = (d, w = 16) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -72,7 +73,7 @@ export function addBlockMenuHtml(types, query = '', recent = [], only = '') {
   const rec = [...new Set(recent)].filter((n) => names.includes(n)).slice(0, 4);
   const top = rec.length ? `<div class="am-head">Recent</div>${grid(rec)}` : '';
   const body = !q ? top + GROUPS.map(([head, list]) => `<div class="am-head">${head}</div>${grid(list.filter((n) => names.includes(n)))}`).join('')
-    : hit.length ? grid(hit) : '<p class="am-none">No Results</p>';
+    : hit.length ? grid(hit) : nearHtml(q, names, SEARCH_WORDS, grid) || '<p class="am-none">No Results</p>';
   const clear = q ? `<button type="button" class="am-clear" data-am="clear" aria-label="Clear search">${svg('<path d="M6 6l12 12M18 6L6 18"/>', 18)}</button>` : '';
   return `<label class="am-search">${svg('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>', 18)}<input type="search" data-am="search" aria-label="Search" placeholder="Search" value="${query.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}">${clear}</label>${only}<div class="am-body${q ? ' is-search' : ''}">${body}</div>`;
 }
