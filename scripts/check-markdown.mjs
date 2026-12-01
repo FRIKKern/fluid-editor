@@ -7,7 +7,8 @@
 import { readFileSync } from 'node:fs';
 import { markdownHtml, unwrapUnsafeLinks } from '../app/src/markdown.js';
 import { mdLinkIn, mdSetLink, mdChangeLink, mdPasteLink, mdPasteTable, mdCode, mdFence, mdTaskToggle, mdEnter, mdBackspace, mdLines } from '../app/src/markdown-edit.js';
-import { linkValue } from '../app/src/link-kinds.js';
+import { linkKind, linkValue } from '../app/src/link-kinds.js';
+import { eventHref, parseEvent, icsText, googleCalendarUrl } from '../app/src/calendar-link.js';
 import { tidyTable, addTableRow } from '../app/src/md-table.js';
 import { mdShiftHeadings } from '../app/src/md-heading-shift.js';
 import { mdRenumber } from '../app/src/md-renumber.js';
@@ -355,6 +356,24 @@ if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++
     ['mdRenumber: Numbered List counts 1 2 3', r(lines) === '1. a\n2. b\n3. c', r(lines)],
     ['mdRenumber: the caret stays on its words', caret.value === '1. a\n2. bc' && caret.start === 9, caret],
     ['mdRenumber: a ) list is another list', paren.value === '1) a\n1. b', paren.value],
+  ]) {
+    n++;
+    if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
+}
+// An Event link (calendar-link.js): its .ics file, its href read back, its kind, the link guards, its Google link and its row.
+{
+  const e = { title: 'Opening night', start: '2026-03-12T19:00:00Z', end: '2026-03-12T21:00:00Z', location: 'Main St, 8' };
+  const ics = icsText(e, Date.UTC(2026, 0, 1)), href = eventHref(e), back = parseEvent(href);
+  const day = icsText({ title: 'Fair', start: '2026-03-12', end: '2026-03-13', allDay: true }, Date.UTC(2026, 0, 1));
+  for (const [name, ok, seen] of [
+    ['icsText: the event in UTC', ['BEGIN:VEVENT', 'DTSTART:20260312T190000Z', 'DTEND:20260312T210000Z', 'SUMMARY:Opening night', 'LOCATION:Main St\\, 8', 'DTSTAMP:20260101T000000Z'].every((l) => ics.split('\r\n').includes(l)), ics],
+    ['icsText: a stable UID', /^UID:\S+$/m.test(ics) && ics === icsText(e, Date.UTC(2026, 0, 1)) && ics.match(/^UID:.*$/m)[0] === icsText(e, Date.UTC(2027, 0, 1)).match(/^UID:.*$/m)[0], ics],
+    ['icsText: all day ends the day after the last', day.includes('DTSTART;VALUE=DATE:20260312\r\n') && day.includes('DTEND;VALUE=DATE:20260314\r\n'), day],
+    ['parseEvent(eventHref(e)) is e', JSON.stringify(Object.keys(e).map((k) => [k, back[k]])) === JSON.stringify(Object.entries(e)) && Object.keys(back).length === Object.keys(e).length, back],
+    ['linkKind of an event href is event', linkKind(href) === 'event', linkKind(href)],
+    ['an event href passes the link guards', safeHref(href) === href && unwrapUnsafeLinks(`<a href="${href}">x</a>`).includes('href'), href],
+    ['googleCalendarUrl holds the dates', googleCalendarUrl(e).includes('dates=20260312T190000Z%2F20260312T210000Z'), googleCalendarUrl(e)],
   ]) {
     n++;
     if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
