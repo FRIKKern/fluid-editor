@@ -41,6 +41,7 @@ import { tableMarkdown, alertMarkdown, detailsMarkdown } from '../app/src/md-exp
 import { htmlMarkdown } from '../app/src/export-markdown.js';
 import { quotesFor, QUOTE_SETS } from '../app/src/smart-quotes.js';
 import { smartEdit } from '../app/src/text-smartpunct.js';
+import { isHtmlFile, htmlFileBody } from '../app/src/html-drop.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -462,6 +463,18 @@ for (const [what, ok] of [
     ["smartEdit('don', \"'\", 'fr').text is '’'", smartEdit('don', "'", 'fr')?.text === '’'],
     ["smartEdit('', '\"') is still the English '“'", smartEdit('', '"')?.text === '“'],
   ]) { total++; if (!ok) errors.push(`Smart quotes by language: ${what}`); }
+}
+// A dropped .html file (html-drop.js, ours): its main element's headings and bold come through; the title, the menu outside
+// main, scripts and inline event attributes do not.
+{
+  const body = htmlFileBody(null, '<html><head><title>T</title><script>x()</script></head><body><nav>Menu</nav><main><h2>Hi</h2><p onclick="x()">One <b>two</b></p></main></body></html>');
+  for (const [what, ok] of [
+    ["htmlFileBody holds the h2's words", /<h2[^>]*>Hi<\/h2>/.test(body)],
+    ["htmlFileBody keeps 'two' bold", /<(b|strong)>two<\/\1>/.test(body)],
+    ["htmlFileBody holds neither 'Menu', '<script', 'onclick' nor 'T'", !['Menu', '<script', 'onclick', 'T'].some((w) => body.includes(w))],
+    ["htmlFileBody of a page with no words is ''", htmlFileBody(null, '<html><body><script>x()</script><p> </p></body></html>') === ''],
+    ["isHtmlFile({ name: 'page.HTM' }) is true and isHtmlFile({ name: 'a.txt' }) false", isHtmlFile({ name: 'page.HTM' }) && !isHtmlFile({ name: 'a.txt' })],
+  ]) { total++; if (!ok) errors.push(`HTML file drop: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
