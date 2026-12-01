@@ -257,6 +257,11 @@ input.sp-val { width: 32px; padding: 0; border: 0; background: none; font: inher
 .sp-anchor span { color: #6f6f6f; }
 .sp-anchor input { flex: 1; border: 0; background: transparent; font: inherit; }
 .sp-anchor-msg { margin: 6px 0 0; color: #c2362b; font-size: 12px; }
+/* Background > Video's Video Link (section-bg-video-link.js): a YouTube or Vimeo address; a refusal shows under it. */
+.sp-video-link-input { box-sizing: border-box; width: 100%; height: 44px; padding: 0 10px; border: 0; border-radius: 3px; background: #f2f2f2; font: inherit; }
+.sp-video-link-input[aria-invalid="true"] + .sp-video-link-note { color: #c2362b; }
+.sp-video-link-note:empty { display: none; }
+.sp-video-link-note { margin: 6px 0 0; font-size: 12px; }
 .sp-kinds { display: flex; gap: 0; margin: 14px -4px 0; padding: 0; background: #f2f2f2; border-radius: 3px; }
 .sp-kinds .sp-seg { flex: 1; height: 32px; border-radius: 0; }
 .sp-kinds .sp-seg.is-on { background: #fff; box-shadow: inset 0 0 0 1px #e7e7e7; }

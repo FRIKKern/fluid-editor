@@ -1,3 +1,4 @@
+import { bindBgVideoLinks } from './section-bg-video-link.js';
 // A section's background video (render.js bgMedia) gets a Pause button on the published page (page.html, exportPage),
 // so looping motion can be stopped. Ours, inferred: not read on the oracle. The button goes last in the section, after
 // its content in the Tab order, and sits above the background. Pressed, the video pauses and the button becomes Play
@@ -24,6 +25,7 @@ export function bindBgVideos(doc) {
       v.addEventListener('play', () => show(btn, false));
       v.addEventListener('pause', () => show(btn, true));
       btn.addEventListener('click', () => {
+        if (v.tagName === 'IFRAME') { const play = btn.getAttribute('aria-pressed') === 'true'; v.contentWindow?.postMessage(JSON.stringify(v.dataset.linkKind === 'vimeo' ? { method: play ? 'play' : 'pause' } : { event: 'command', func: play ? 'playVideo' : 'pauseVideo', args: [] }), '*'); show(btn, !play); return; } // a linked video (section-bg-video-link.js)
         if (btn.getAttribute('aria-pressed') === 'true') { show(btn, false); v.play()?.catch?.(() => show(btn, true)); }
         else { v.pause(); show(btn, true); }
       });
@@ -34,4 +36,4 @@ export function bindBgVideos(doc) {
   // A redraw of the page (page.html draws a newer Save in place) brings new sections.
   new win.MutationObserver(upgrade).observe(doc.body, { childList: true, subtree: true });
 }
-export const BG_VIDEO_SCRIPT = `(${bindBgVideos})(document);`;
+export const BG_VIDEO_SCRIPT = `(${bindBgVideos})(document);\n(${bindBgVideoLinks})(document);`; // and a linked video's player (section-bg-video-link.js)

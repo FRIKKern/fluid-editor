@@ -119,6 +119,14 @@ p { margin: 1rem 0; letter-spacing: var(--body-font-letter-spacing); }
 @media (prefers-reduced-motion: reduce) { .section-background-fallback { display: block; } .section-background-fallback ~ .section-background-video, .section-background-video:has(+ .section-background-fallback) { display: none; } }
 .page-section.background-width--inset { padding: 4vw; }
 .page-section.background-width--inset > .section-background { inset: 4vw; }
+/* A linked background video (section-bg-video-link.js, ours): the player covers the section at 16:9 and takes no clicks; the
+   fallback picture lies over it until it plays, and the Pause button waits for it. */
+.page-section > .section-background:has(> iframe.section-background-link) { overflow: hidden; container-type: size; }
+iframe.section-background-link { position: absolute; top: 50%; left: 50%; width: max(100cqw, 177.78cqh); height: max(100cqh, 56.25cqw); transform: translate(-50%, -50%); border: 0; pointer-events: none; }
+iframe.section-background-link:not([src]) { visibility: hidden; }
+.section-background-link-poster { position: absolute; inset: 0; }
+iframe.section-background-link[data-ready] + .section-background-link-poster { display: none; }
+.page-section:has(> .section-background > iframe.section-background-link:not([data-ready])) > .section-background-video-toggle { display: none; }
 /* A background video's Pause button (app/src/bg-video.js, ours): bottom right, above the background, reachable by Tab. */
 .section-background-video-toggle, .image-effect-toggle { position: absolute; right: 12px; bottom: 12px; z-index: 2; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.55); color: #fff; cursor: pointer; display: grid; place-items: center; }
 .section-background-video-toggle:focus-visible, .image-effect-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 4px #000; }

@@ -1,3 +1,4 @@
+import { wireBgVideoLink } from './section-bg-video-link.js';
 // A section's background picture can zoom slowly (ours, not read on the oracle). Background > Image > Slow Zoom keeps
 // s.bgZoom = { dir: 'in' | 'out', amount: 5..25 per cent, time: 10..60 s }; without it the picture stands still. The
 // published page, Preview and the export grow (or shrink) the picture from its focal point over Time and back, again and
@@ -38,6 +39,7 @@ export function kenBurnsRowsHtml(s) {
 
 // The panel's side. ctx: section(), snap(), save(before, what) redraws and commits one undo step (none without a change).
 export function wireBgKenBurns(host, ctx) {
+  wireBgVideoLink(host, ctx); // Background > Video > Video Link (section-bg-video-link.js), one undo step through the same save
   const edit = (change, what) => {
     const s = ctx.section();
     if (!s) return;

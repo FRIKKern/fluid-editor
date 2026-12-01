@@ -10,6 +10,7 @@ import { gradientRowsHtml } from './section-bg-gradient.js';
 import { patternRowsHtml } from './section-bg-pattern.js';
 import { slidesRowsHtml } from './section-bg-slides.js';
 import { kenBurnsRowsHtml } from './section-bg-kenburns.js';
+import { linkFieldHtml } from './section-bg-video-link.js';
 import { ART, DIVIDER_FLIPS, DIVIDER_SHAPES, DIVIDER_SHAPE_NAMES, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artCss, artDefaults } from './render.js';
 
 // Section chrome (U9, U10), measured on the oracle at a 1600 by 1000 window
@@ -296,7 +297,7 @@ export function sectionPanelHtml(s, o) {
         : card('addVideo', 'Add a Video', '1 minute max');
       const f = s.bgFilter || 'None', sp = s.bgSpeed ?? 1;
       const list = o.filterOpen ? `<div class="sp-options" role="listbox" style="top:${-45 * VIDEO_FILTERS.indexOf(f)}px">${VIDEO_FILTERS.map((n) => `<button type="button" role="option" class="sp-option${n === f ? ' is-on' : ''}" aria-selected="${n === f}" data-sact="bgFilter" data-v="${n}">${n}</button>`).join('')}</div>` : '';
-      pane = `${video}<input type="file" accept="video/*" hidden data-sbg-video>`
+      pane = `${video}${linkFieldHtml(s)}<input type="file" accept="video/*" hidden data-sbg-video>` // or a YouTube or Vimeo link (section-bg-video-link.js)
         + `<div class="sp-storage"><span class="sp-storage-label">Video Storage</span><span class="sp-storage-left">30 min left</span><button type="button" class="sp-seg" data-sact="storageTip" aria-label="Open storage dialog" aria-expanded="${!!o.tipOpen}">${pi(PI.help)}</button><i></i></div>`
         + (o.tipOpen ? '<div class="sp-tip" role="dialog" aria-label="Video Storage">Your plan includes 30 minutes of free uploaded video storage.</div>' : '')
         + widthRow + head('Filter') + `<div class="sp-select-wrap"><button type="button" class="sp-select" data-sact="filterOpen" aria-label="Filter" aria-expanded="${!!o.filterOpen}"><span>${f}</span>${pi(PI.chevron)}</button>${list}</div>`

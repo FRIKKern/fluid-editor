@@ -21,6 +21,24 @@ import { layoutOf, modal, layoutCss } from '../app/src/promo-layouts.js';
 import { promoPopupHtml } from '../app/src/promo-popup.js';
 import { labelLineHtml } from '../app/src/line-label.js';
 import { lineHtml } from '../app/src/line-style.js';
+import { bgVideoLink, linkedBgHtml } from '../app/src/section-bg-video-link.js';
+
+// A section's background video from a link (section-bg-video-link.js): a YouTube share link plays muted, looped (its own
+// playlist) from its t= time on the cookie-free host; a Vimeo link in background mode; any other address is refused. The
+// section's background holds the fallback picture and the frame, named; the canvas (still) the picture alone; an upload wins.
+{
+  const yt = bgVideoLink('https://youtu.be/abc123?t=30')?.src || '';
+  for (const want of ['youtube-nocookie.com/embed/abc123', 'mute=1', 'loop=1', 'playlist=abc123', 'start=30']) if (!yt.includes(want)) throw new Error(`bgVideoLink YouTube lacks ${want}: ${yt}`);
+  const vm = bgVideoLink('https://vimeo.com/76979871')?.src || '';
+  if (!vm.includes('player.vimeo.com/video/76979871') || !vm.includes('background=1')) throw new Error(`bgVideoLink Vimeo: ${vm}`);
+  if (bgVideoLink('https://example.com/a.mp4') !== null || bgVideoLink('javascript:alert(1)') !== null) throw new Error('bgVideoLink takes an address that is not YouTube or Vimeo');
+  if (!(bgVideoLink('https://www.youtube.com/watch?v=abc123&t=1m5s')?.src || '').includes('start=65')) throw new Error('bgVideoLink does not read a 1m5s time');
+  const s = { id: 's1', bgKind: 'Video', bgVideoLink: 'https://youtu.be/abc123?t=30', bgFallback: 'pic.jpg' }, html = linkedBgHtml(s);
+  if (!/<img [^>]*src="pic\.jpg"/.test(html) || !/<iframe [^>]*title="Background video"/.test(html)) throw new Error(`linkedBgHtml lacks the fallback img or the named frame: ${html}`);
+  if (!linkedBgHtml(s, true).includes(' data-consent') || linkedBgHtml(s).includes(' data-consent')) throw new Error('linkedBgHtml does not mark a frame that waits for the cookie choice');
+  if (linkedBgHtml(s, false, true).includes('<iframe') || !linkedBgHtml(s, false, true).includes('pic.jpg')) throw new Error('the canvas draws the player, not the fallback still');
+  if (linkedBgHtml({ ...s, bgVideo: 'v.mp4' }) !== '') throw new Error('a linked video draws over an uploaded one');
+}
 
 // A Line with words in it (line-label.js): a separator named by them, a line piece each side, one after Left words; words escaped; no words, the plain rule.
 {
