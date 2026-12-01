@@ -1,3 +1,5 @@
+import { MD_CHECKLIST_SCRIPT } from './md-checklist.js';
+
 // Code shown as source on the published page (page.html, exportPage) gets a Copy button in its top right corner: a Code
 // block's pre.source-code (Display Source Code on, or CSS, JavaScript, Plain Text) and a Markdown block's code (a
 // fenced or indented block, <pre><code>). Ours, inferred: not read on the oracle. Pressed, the code's text goes on the
@@ -47,4 +49,5 @@ export function bindCodeCopy(doc) {
   // A redraw of the page (page.html draws a newer Save in place) brings new blocks.
   new win.MutationObserver(upgrade).observe(doc.body, { childList: true, subtree: true });
 }
-export const CODE_COPY_SCRIPT = `(${bindCodeCopy})(document);`;
+// A Markdown block's task boxes are ticked here too (md-checklist.js), so every page that runs this runs that.
+export const CODE_COPY_SCRIPT = `(${bindCodeCopy})(document);\n${MD_CHECKLIST_SCRIPT}`;

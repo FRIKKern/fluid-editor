@@ -1118,6 +1118,24 @@ viewport(S, 1600, 1400);
     && ts.c.items.join() === 'Cake,Tea,Jam' && ts.c.sort === 'descending' && ts.c.status === 'Sorted by Price, down'
     && ts.d.items.join() === 'Tea,Cake,Jam' && ts.d.sort === null && ts.d.status === '', JSON.stringify(ts));
 }
+// A published Markdown checklist can be ticked by a visitor (ours, inferred; md-checklist.js): '1 of 3 done' and three enabled
+// boxes; a press on the first ticks it, strikes it and reads '2 of 3 done'; a reload keeps it; Reset ticks leaves only 'b'
+// ticked. The editor canvas keeps its boxes disabled.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const canvas = evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'mdt1', type: 'markdown', text: '- [ ] a\\n- [x] b\\n- [ ] c\\n', layout: { desktop: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((r) => setTimeout(r, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); const boxes = [...document.getElementById('site-frame').contentDocument.querySelectorAll('[data-block-id="mdt1"] input[type=checkbox], #block-mdt1 input[type=checkbox]')]; return JSON.stringify({ n: boxes.length, disabled: boxes.every((b) => b.disabled) }); })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const look = `const boxes = [...document.querySelectorAll('#block-mdt1 input[type=checkbox]')], c = document.querySelector('#block-mdt1 .md-check-count'); const look = () => ({ n: boxes.length, enabled: boxes.every((b) => !b.disabled), on: boxes.map((b) => b.checked ? b.closest('li').textContent.trim() : '').filter(Boolean).join(), done: boxes.map((b) => b.closest('li').classList.contains('md-check-done')).join(), count: c && c.textContent });`;
+  const first = evalJs(S, `(async () => { ${look} const a = look(); if (!boxes.length) return JSON.stringify({ a }); boxes[0].click(); await new Promise((r) => setTimeout(r, 50)); return JSON.stringify({ a, b: look() }); })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const again = evalJs(S, `(async () => { ${look} const a = look(); const r = document.querySelector('#block-mdt1 .md-check-reset'); if (r) r.click(); await new Promise((res) => setTimeout(res, 50)); return JSON.stringify({ a, b: look(), reset: r && r.textContent }); })()`);
+  add('Markdown checklist, published: ticks, keeps them on reload, Reset ticks; canvas stays disabled',
+    canvas.n === 3 && canvas.disabled
+    && first.a.n === 3 && first.a.enabled && first.a.on === 'b' && first.a.count === '1 of 3 done'
+    && first.b.on === 'a,b' && first.b.done === 'true,true,false' && first.b.count === '2 of 3 done'
+    && again.a.on === 'a,b' && again.a.count === '2 of 3 done' && again.reset === 'Reset ticks'
+    && again.b.on === 'b' && again.b.count === '1 of 3 done', JSON.stringify({ canvas, first, again }));
+}
 writeFileSync(new URL('../parity/standin-check.json', import.meta.url), `${JSON.stringify({ check: 'content that follows the width', pass, total, results }, null, 1)}\n`);
 console.log(`Stand-ins: ${pass} of ${total} checks match`);
 process.exit(total && pass === total ? 0 : 1);
