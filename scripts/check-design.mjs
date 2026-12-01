@@ -41,6 +41,19 @@ import { bgFocalStyle } from '../app/src/section-bg-look.js';
 import { CALLOUTS, calloutOf, calloutCss, calloutHtml } from '../app/src/text-callout.js';
 import { MORE_CALLOUTS } from '../app/src/callout-more.js';
 import { contrastOf } from '../app/src/theme-rows.js';
+import { canWebp, smaller, webpNote } from '../app/src/export-webp.js';
+import { shrinkNote } from '../app/src/export-shrink.js';
+
+// Export tries pictures as WebP (export-webp.js): the smaller data: address wins either way round; a canvas that hands back
+// PNG for 'image/webp' cannot write it; the note names the count and the bytes, and shrinkNote carries it.
+{
+  const w = 'data:image/webp;base64,AAAA', j = 'data:image/jpeg;base64,AAAAAAAA';
+  if (smaller(w, j) !== w || smaller('data:image/webp;base64,AAAAAAAA', 'data:image/jpeg;base64,AAAA') !== 'data:image/jpeg;base64,AAAA' || smaller(null, j) !== j) throw new Error('smaller does not keep the smaller picture');
+  if (canWebp({ toDataURL: () => 'data:image/png;base64,x' }) !== false || canWebp({ toDataURL: () => 'data:image/webp;base64,x' }) !== true) throw new Error('canWebp does not read the type the canvas gives back');
+  const note = webpNote({ webp: 2, before: 4e6, after: 1.5e6 });
+  if (note !== ', 2 pictures as WebP: 4.0 MB to 1.5 MB' || webpNote({ webp: 0, before: 1, after: 1 }) !== '') throw new Error(`webpNote gives ${note}`);
+  if (!shrinkNote({ count: 0, before: 0, after: 0, webp: 2, webpBefore: 4e6, webpAfter: 1.5e6 }).includes(note)) throw new Error('shrinkNote leaves out the WebP note');
+}
 
 // A section's Fixed background (section-bg-fixed.js): on for an Image picture, off under Slow Zoom and for a Video; the
 // section's rule fills the window from the focal point; the picture is marked data-fixed only with the switch; site.css clips it.
