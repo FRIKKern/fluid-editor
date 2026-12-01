@@ -492,7 +492,7 @@ add('Follow Range: its fields and note', fieldsNow().join() === F.poses.follow1.
 add('Follow Range: the block moved by its offset', q(`const b = d.querySelector('.fe-block[data-block-id="${id}"]'); return JSON.stringify(W.getComputedStyle(b).translate);`) === F.poses.follow1.Range[0][2], '');
 await clickSel(`panel.querySelector('.an-back')`);
 await pickTrigger('Loop'); await clickRadio('loop-2', 80); await clickSel(act('gear')); await clickTab('Timing');
-add('Loop: its rows, then our Pause on hover', labels().join() === 'Type,Ease,Duration,Delay,Pause on hover', labels());
+add('Loop: its rows, then our Repeat and Pause on hover', labels().join() === 'Type,Ease,Duration,Delay,Repeat,Pause on hover', labels());
 await clickSel(`panel.querySelector('.an-sel')`);
 add('Type: Ping Pong and Continuous', q(`return JSON.stringify([...pop.querySelectorAll('[data-an-opt]')].map((e) => e.textContent));`).join() === F.options.type.map((x) => x.split(' @')[0]).join(), '');
 await clickSel(`[...pop.querySelectorAll('[data-an-opt]')][1]`);
@@ -1001,7 +1001,7 @@ add('After a pick: the first block keeps its row', (await model()).length === 1)
   await clickTab('Timing'); await setField('duration', '1.2');
   await clickTab('End'); await setField('end:0', '40');
   const mine = (await model())[0];
-  add('Save as preset: on the foot beside Preview', q(`const b = [...panel.querySelectorAll('.an-foot .an-footbtn')].map((e) => e.textContent); return JSON.stringify(b[0] === 'Preview' && b[1] === 'Save as preset');`));
+  add('Save as preset: on the foot beside Preview', q(`const b = [...panel.querySelectorAll('.an-foot .an-footbtn:not(.an-speed)')].map((e) => e.textContent); /* the speed chip (anim-slowmo.js, ours) sits between */ return JSON.stringify(b[0] === 'Preview' && b[1] === 'Save as preset');`));
   await clickSel(act('saveas'));
   add('Save as preset: asks for a name, On Hover 1 by default', q(`return JSON.stringify(panel.querySelector('[data-anim-name]')?.value === 'On Hover 1');`), q(`return JSON.stringify(panel.querySelector('[data-anim-name]')?.value ?? null);`));
   q(`const n = panel.querySelector('[data-anim-name]'); n.value = 'Soft'; n.dispatchEvent(new Event('input', { bubbles: true })); return 'true';`);
