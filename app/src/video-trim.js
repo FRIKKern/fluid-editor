@@ -9,6 +9,7 @@
 // VIDEO_SEEK_SCRIPT, so it names nothing outside itself.
 
 import { endAttrs, endRowsHtml, bindEndRows, VIDEO_END_SCRIPT } from './video-end.js';
+import { speedAttr, speedRowHtml, bindSpeedRow } from './video-start-speed.js';
 
 // '1:05' is 65; '65' and '1:02:05' are read too. Empty is null, anything else not a time NaN.
 export const parseTime = (s) => {
@@ -22,13 +23,15 @@ export const formatTime = (x) => { x = Math.max(0, Math.floor(x)); const h = Mat
 
 const TRIM = [['start', 'Start at'], ['end', 'End at']];
 const shown = (t) => (t == null ? '' : formatTime(t));
-export const trimRowsHtml = (v) => TRIM.map(([k, label]) => `<div class="sp-row bp-vtrim"><span class="sp-label">${label}</span><input class="bp-vtrim-time" type="text" inputmode="numeric" placeholder="0:00" aria-label="${label}" data-video-trim="${k}" value="${shown(v[k])}"><button type="button" class="bp-vtrim-set" data-video-trim-set="${k}" aria-label="Set ${label} from preview">Set from preview</button></div>`).join('') + endRowsHtml(v);
+// The Starting speed row (video-start-speed.js) comes first, under the help line after Autoplay and Loop.
+export const trimRowsHtml = (v) => speedRowHtml(v) + TRIM.map(([k, label]) => `<div class="sp-row bp-vtrim"><span class="sp-label">${label}</span><input class="bp-vtrim-time" type="text" inputmode="numeric" placeholder="0:00" aria-label="${label}" data-video-trim="${k}" value="${shown(v[k])}"><button type="button" class="bp-vtrim-set" data-video-trim-set="${k}" aria-label="Set ${label} from preview">Set from preview</button></div>`).join('') + endRowsHtml(v);
 // The <video>'s attributes the player script reads.
-export const trimAttrs = (v) => `${v.start > 0 ? ` data-trim-start="${Number(v.start)}"` : ''}${v.end > 0 ? ` data-trim-end="${Number(v.end)}"` : ''}${endAttrs(v)}`;
+export const trimAttrs = (v) => `${v.start > 0 ? ` data-trim-start="${Number(v.start)}"` : ''}${v.end > 0 ? ` data-trim-end="${Number(v.end)}"` : ''}${endAttrs(v)}${speedAttr(v)}`;
 
 // The panel's two rows. video() is the selected block's video, set(change) stores one change as one undo step.
 export function bindTrimRows(panel, video, set) {
   bindEndRows(panel, video, set); // the End Screen rows (video-end.js)
+  bindSpeedRow(panel, video, set); // the Starting speed row (video-start-speed.js)
   const preview = () => panel.querySelector('.bp-vid-prev video');
   const lengthOf = (v) => { const d = preview()?.duration; return Number.isFinite(d) && d > 0 ? d : parseTime(v.length); };
   const put = (k, t, box) => {

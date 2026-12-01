@@ -5,6 +5,7 @@ import './shortcuts-sheet.js'; // first: while its sheet is open no key reaches 
 import { soloVideos } from './video-solo.js';
 import { holdFree, freeHeld } from './drag-free.js';
 import { openFrameView } from './video-frame.js';
+import { bindStartRate, startRate } from './video-start-speed.js';
 import { bindTrimRows } from './video-trim.js';
 import { SHADOW_LIMITS } from './shadow-rows.js';
 import { escapeHtml, embedVideo, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, bindVideoPlayer, watchShapeRects, rectPath, cornerFor, shapeFill, phoneOwn, FOLLOW_DESKTOP, setLiveView, ruleForget, quoteOf, newsletterOf, PHONE_HEIGHTS, phoneHeightAt, phoneHeightOf } from './render.js';
@@ -6273,7 +6274,7 @@ blockPanel.addEventListener('click', (e) => {
       onFail: () => { note('Could not read a frame'); updateUi(); },
     });
   }
-  else setVideo((v) => { for (const k of ['src', 'name', 'length', 'size', 'natural', 'aspect', 'autoPlay', 'loop', 'muted', 'controls', 'start', 'end', 'endScreen', 'endLabel', 'endHref']) delete v[k]; }, 'Video removed');
+  else setVideo((v) => { for (const k of ['src', 'name', 'length', 'size', 'natural', 'aspect', 'autoPlay', 'loop', 'muted', 'controls', 'start', 'end', 'endScreen', 'endLabel', 'endHref', 'startRate']) delete v[k]; }, 'Video removed');
 });
 blockPanel.addEventListener('change', async (e) => {
   if (!sel) return;
@@ -11691,6 +11692,7 @@ function boot() {
   bindAudioPlayers(doc, () => !doc.body.classList.contains('is-preview')); // an Audio block plays in Preview only (audio-block.js)
   bindTranscripts(doc, () => !doc.body.classList.contains('is-preview')); // its transcript opens and seeks in Preview only (audio-transcript.js)
   soloVideos(doc, () => doc.body.classList.contains('is-preview')); // one video with sound at a time, in Preview only
+  bindStartRate(doc, startRate, false); // a Video block's Starting speed on the canvas, played or autoplaying (video-start-speed.js)
   bindTextPaste(doc, { off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), to: () => sel?.sid || hoverSid, section: S, came: () => { placeNext = !!pasteWait?.place; pasteWait = null; }, clip: (sid) => { const p = placeNext; placeNext = false; pasteClipTo(sid, p); }, picture: pictureEd, add: (sid, fill, name = 'Text') => { const before = JSON.stringify(model); addBlock(sid, name); landedPast = false; fill(B(sid, sel.bid)); renderSectionDom(sid); commit(before, name === 'Text' ? 'Pasted text' : `Pasted a link as ${name === 'Image' ? 'an Image' : 'a Video'}`); } }); // text from another app (text-paste.js)
   new win.Function(IMAGE_EFFECT_SCRIPT)();
   new win.Function(MARQUEE_SCRIPT + ACCORDION_SCRIPT + MAP_SCRIPT)(); // the Scrolling block's moving text (marquee.js), Preview's accordion titles and map zoom

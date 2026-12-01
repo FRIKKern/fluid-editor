@@ -917,6 +917,16 @@ add('Kept volume: 0 is kept as muted', k0.v === 0 && k0.m === true, JSON.stringi
 add('Time left: 1:23 of 4:00 reads -2:37', timeShown(83, 240, true, vpTime) === '-2:37', timeShown(83, 240, true, vpTime));
 add('Time left off: 1:23 of 4:00 reads 1:23 / 4:00', timeShown(83, 240, false, vpTime) === '1:23 / 4:00', timeShown(83, 240, false, vpTime));
 add('Time left: an unknown length reads 1:23', timeShown(83, NaN, true, vpTime) === '1:23', timeShown(83, NaN, true, vpTime));
+// The starting speed (plain Node): the block's rate, the visitor's own kept rate winning, Normal for none or a rate
+// the player has not got; the <video>'s attribute; the page script parses.
+const ss = await import('../app/src/video-start-speed.js');
+add('starting speed: 1.5x starts at 1.5', ss.startRate({ startRate: 1.5 }, null) === 1.5, ss.startRate({ startRate: 1.5 }, null));
+add('starting speed: the visitor\'s own 0.75 wins', ss.startRate({ startRate: 1.5 }, 0.75) === 0.75, ss.startRate({ startRate: 1.5 }, 0.75));
+add('starting speed: none starts at 1', ss.startRate({}, null) === 1, ss.startRate({}, null));
+add('starting speed: 3 is not a player speed, 1', ss.startRate({ startRate: 3 }, null) === 1, ss.startRate({ startRate: 3 }, null));
+add('starting speed: the attribute at 1.5, none at Normal', ss.speedAttr({ startRate: 1.5 }) === ' data-start-rate="1.5"' && ss.speedAttr({ startRate: 1 }) === '', JSON.stringify([ss.speedAttr({ startRate: 1.5 }), ss.speedAttr({ startRate: 1 })]));
+let ssParse = 'ok'; try { new Function(ss.START_RATE_SCRIPT); } catch (err) { ssParse = err.message; }
+add('starting speed: the page script parses', ssParse === 'ok', ssParse);
 writeFileSync(new URL('../parity/video-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nVideo: ${pass}/${total}`);
 console.log(JSON.stringify(heights));
