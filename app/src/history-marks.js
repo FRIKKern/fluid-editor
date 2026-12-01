@@ -30,7 +30,7 @@ export function bindMarks(o) {
   const box = document.createElement('div');
   box.id = 'history-mark'; box.hidden = true;
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Mark this step');
-  box.style.cssText = 'position:fixed;z-index:31;background:#fff;border:1px solid #d8d8d8;border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.15);padding:6px 8px;font-size:12px;display:flex;align-items:center;gap:6px';
+  box.style.cssText = 'position:fixed;z-index:31;background:#fff;border:1px solid #d8d8d8;border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.15);padding:6px 8px;font-size:12px;align-items:center;gap:6px';
   box.innerHTML = '<label for="history-mark-name" style="color:#555;white-space:nowrap">Mark</label><input id="history-mark-name" type="text" maxlength="60" style="width:140px;font:inherit;padding:2px 4px">';
   document.body.append(box);
   const input = box.querySelector('input');
