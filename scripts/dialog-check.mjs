@@ -309,7 +309,11 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
     add('Chart Color Palette list: swatches, a preview, Escape, Enter, one undo', JSON.stringify(pl) === JSON.stringify(want), JSON.stringify(pl));
     q(`dl.querySelector('[data-dl-tab="Design"]').click(); await sleep(150); return 'true';`);
   }
-  const off = q(`const b = dl.querySelector('[data-dl-pal]'); if (!b) return 'null'; b.click(); await sleep(100); const n = [...dl.querySelectorAll('.dl-pal-list [role="option"]')].filter((o) => o.getAttribute('aria-disabled') === 'true').length; b.click(); await sleep(100); return JSON.stringify(n);`);
+  // "Off": a palette in the list that a press does not store. Each of the 14 is pressed in turn and read back from the block.
+  // A stored pick redraws the dialog, so the row's button is found again before every press (one held across them is gone).
+  const off = q(`const btn = () => dl.querySelector('[data-dl-pal]'); if (!btn()) return 'null'; btn().click(); await sleep(100); const names = [...dl.querySelectorAll('.dl-pal-list [data-dl-pal-opt]')].map((o) => o.dataset.dlPalOpt); btn()?.click(); await sleep(100);
+    const miss = []; for (const name of names) { btn()?.click(); await sleep(100); const o = dl.querySelector('[data-dl-pal-opt="' + name + '"]'); if (o) { o.click(); await sleep(150); } if ((fe.model.sections[1].blocks.find((x) => x.id === '${id}').chartPalette ?? 'Grayscale') !== name) miss.push(name); }
+    return JSON.stringify(names.length === 14 ? (miss.length ? miss : 0) : 'list of ' + names.length);`);
   palPick('Primary');
   p = parts();
   add('Chart Color Palette Primary: swatch and bars, none of the 14 off', p.items[0]?.[1] === 'rgb(240, 82, 59)' && p.bars.length > 0 && p.bars.every((f) => f === 'rgb(240, 82, 59)') && off === 0, `${JSON.stringify(p.items)} ${p.bars.length} bars ${p.bars} ${off}`);
