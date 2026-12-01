@@ -155,7 +155,6 @@ const PLANS = {
   M3: { pre: J, wave: 0, steps: [180, ['key', 'PageDown']], z: 2, src: KEYS },
   M4: { pre: J, wave: 0, steps: [90, ['key', 'PageUp']], z: 2, src: KEYS },
   // first: the presses from the section as added (its first 'open' read) before the place; place: [block, desktop area].
-  // redo: the build leaves Redo on, as the oracle's first 'open' read has it.
   N4: { pre: 'open>Medium text size>go>place 1 2/2/12/10>', first: ['Medium text size'], place: [1, '2/2/12/10'], wave: 0, steps: ['Small text size'], z: 1, src: SIZE },
   N5: { pre: 'open>30>Medium text size>go>place 1 2/2/12/10>', first: [30, 'Medium text size'], place: [1, '2/2/12/10'], wave: 0, steps: ['Small text size'], z: 1, src: SIZE },
   N6: { pre: 'open>60>Medium text size>go>place 1 2/2/12/10>', first: [60, 'Medium text size'], place: [1, '2/2/12/10'], wave: 0, steps: ['Small text size'], z: 1, src: SIZE },
@@ -171,6 +170,7 @@ const PLANS = {
   B2: { pre: L('8/2/13/10'), wave: 180, steps: [['keys', 'ArrowLeft', 6]], z: 6, src: STEPS },
   E1: { pre: '', wave: 0, steps: [180, 150, 120, 90, 60, 30, 0], z: 7, src: SNUG, win: 1100 },
   S1: { pre: '', wave: 0, steps: [180, ['slow 180>0', [180, 150, 120, 90, 60, 30, 0]]], z: 2, src: SNUGSTEPS, win: 1100 },
+  // redo (S2, Nb, Nd, TB): the build leaves Redo on, as the oracle's first 'open' read has it.
   S2: { pre: '', wave: 0, steps: [180, ['keys', 'ArrowLeft', 6]], z: 7, src: SNUGSTEPS, win: 1100, redo: true },
   C1: { pre: L('11/2/13/10'), wave: 180, steps: [150], z: 1, src: FOOT },
   C2: { pre: L('12/2/14/10'), wave: 180, steps: [150], z: 1, src: FOOT },
