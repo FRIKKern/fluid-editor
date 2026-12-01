@@ -124,7 +124,8 @@ export async function siteExportModels(open, current) {
   const css = await (await fetch('src/site.css')).text();
   // Each page's large data: pictures go in smaller (export-shrink.js); the pages themselves keep the originals.
   const shrunk = { count: 0, before: 0, after: 0, phones: 0 }, models = [];
-  for (const m of [...await siteModels(current, open), missingModel('', { files: true })]) {
+  const site = await siteModels(current, open); // 404.html searches the exported pages' own words
+  for (const m of [...site, missingModel('', { files: true, models: site })]) {
     const { model: small, count, before, after, phones } = await shrinkPictures(m, canvasRedraw);
     models.push(small); shrunk.count += count; shrunk.before += before; shrunk.after += after; shrunk.phones += phones;
   }

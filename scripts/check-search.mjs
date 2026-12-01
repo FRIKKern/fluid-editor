@@ -14,6 +14,8 @@ import { SYMBOLS, symbolSearch } from '../app/src/text-symbols.js';
 import { emojiMatches, emojiAt } from '../app/src/md-emoji.js';
 import { pageImages } from '../app/src/sitemap-images.js';
 import { sitemapXml } from '../app/src/export-sitemap.js';
+import { nearPages, editDistance, wordsOf } from '../app/src/missing-search.js';
+import { missingModel } from '../app/src/page-missing.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -144,6 +146,23 @@ for (const [what, ok] of [
     ['a page with no picture writes its <url> as before', xml.includes('<url><loc>https://example.com/</loc></url>')],
     ['decorative background and hidden section left out', JSON.stringify(pageImages('https://example.com', 'index.html', bg)) === '["https://example.com/images/kept.jpg"]'],
   ]) { total++; if (!ok) errors.push(`Image sitemap: ${what}`); }
+}
+// Page Not Found's help (missing-search.js, ours): the pages closest to the missing address by name, letters typed wrong,
+// swapped or missing and words in common; none when too far. The address's words prefill Search the site.
+{
+  const pages = [{ name: 'about', title: 'About' }, { name: 'services', title: 'Services' }];
+  const html = missingModel('abuot').sections[0].blocks[0].html;
+  for (const [what, ok] of [
+    ["abuot: ['about']", JSON.stringify(nearPages('abuot', pages)) === '["about"]'],
+    ["about-us: ['about']", JSON.stringify(nearPages('about-us', pages)) === '["about"]'],
+    ["servces: ['services']", JSON.stringify(nearPages('servces', pages)) === '["services"]'],
+    ['zzzzzz: none', nearPages('zzzzzz', pages).length === 0],
+    ["editDistance('servces', 'services') is 1, a swap is 1", editDistance('servces', 'services') === 1 && editDistance('abuot', 'about') === 1],
+    ["wordsOf('/opening-hours') is 'opening hours', '/404.html' none", wordsOf('/opening-hours') === 'opening hours' && wordsOf('/404.html') === ''],
+    ["missingModel('abuot') holds Did you mean About and the box", /Did you mean <a class="missing-near-link" href="\/about">About<\/a>\?/.test(html) && html.includes('class="missing-search"') && html.includes('value="abuot"')],
+    ["missingModel('opening-hours') prefills opening hours, no Did you mean", missingModel('opening-hours').sections[0].blocks[0].html.includes('value="opening hours"') && !missingModel('zzzzzz').sections[0].blocks[0].html.includes('Did you mean')],
+    ['the box lists the pages\' words', /data-pages="[^"]*About/.test(html) && missingModel('').noindex === true],
+  ]) { total++; if (!ok) errors.push(`Page Not Found help: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);

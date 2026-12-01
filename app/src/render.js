@@ -80,6 +80,7 @@ import { SCALED_TEXT_SCRIPT } from './scaled-text.js';
 import { SEARCH_FIND_SCRIPT } from './search-find.js';
 import { QUOTE_LINK_SCRIPT } from './quote-link.js';
 import { SEARCH_PREVIEW_SCRIPT } from './search-preview.js';
+import { MISSING_SEARCH_SCRIPT } from './missing-search.js';
 import { ARCHIVE_PICKER_SCRIPT } from './archive-tile.js';
 import { PRODUCT_BUY_SCRIPT } from './product-buy.js';
 import { AUDIO_SCRIPT } from './audio-block.js';
@@ -1488,7 +1489,8 @@ ${SCHEDULE_SCRIPT}
 (${bindFormDraft})(document);
 (${bindResumePlace})(document);${darkModeScript(model.siteStyles)}
 (() => { ${IMAGE_EFFECT_SCRIPT} })();
-${IMAGE_EFFECT_PAUSE_SCRIPT}${model.listen ? `
+${IMAGE_EFFECT_PAUSE_SCRIPT}${model.file === '404.html' ? `
+${MISSING_SEARCH_SCRIPT}` : ''}${model.listen ? `
 ${LISTEN_SCRIPT}` : ''}${announcementHtml(model) ? `
 ${ANNOUNCEMENT_SCRIPT}` : ''}${cookieGated(model) ? `
 ${COOKIE_BANNER_SCRIPT}` : ''}${motionScript(model)}${siteAnimStyle(model.siteStyles) ? `
