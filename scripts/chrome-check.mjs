@@ -680,7 +680,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
 // A page.html?saved tab draws the editor's next Save of that page without a reload, at the same scroll place (ours). The
 // second tab is a same-origin frame: its localStorage write fires the storage event here, as a Save in another tab does.
 { const KEY = 'fluid-editor:model:v2';
-  const page = (heading) => ({ version: 1, title: 'Live Save', sections: [0, 1, 2].map((i) => ({ id: `s${i}`, theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 },
+  const page = (heading) => ({ version: 1, title: 'Live Save', header: { title: 'Live Save', nav: [{ label: 'About', href: '/about' }], actions: [] }, sections: [0, 1, 2].map((i) => ({ id: `s${i}`, theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 },
     blocks: [{ id: `t${i}`, type: 'text', html: `<h2>${i ? `Part ${i}` : heading}</h2>`, layout: { desktop: { area: [3, 2, 7, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [3, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }] })) });
   evalJs(S, `(() => { localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(page('Old heading')))}); return '1'; })()`);
   goto(S, `${BASE}/page.html?saved`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(500);
@@ -716,7 +716,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   const js = `(() => { const shown = (sel) => { const e = document.querySelector(sel); return e ? getComputedStyle(e).display : 'missing'; };
     return JSON.stringify({ print: matchMedia('print').matches, burger: shown('.header-burger'), skip: shown('.skip-link'), play: shown('.vp-play'), bar: shown('.vp-bar'),
       heading: (() => { const h = document.querySelector('#page h1, #page h2, #page h3'); return h ? [h.textContent.trim(), getComputedStyle(h).display, h.getBoundingClientRect().height > 0] : null; })() }); })()`;
-  const before = JSON.parse(evalJs(S, js));
+  const before = (evalJs(S, js));
   const r = String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'print', js })) : null;
   evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
   const steps = [
@@ -769,7 +769,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   goto(S, `${BASE}/page.html?saved`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(500);
   const js = `(() => { const shown = (sel) => { const e = document.querySelector(sel); return e ? getComputedStyle(e).display : 'missing'; };
     return JSON.stringify({ reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, width: innerWidth, video: shown('.section-background-video'), fallback: shown('.section-background-fallback'), toggle: shown('.section-background-video-toggle') }); })()`;
-  const before = JSON.parse(evalJs(S, js));
+  const before = (evalJs(S, js));
   const r = String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-reduced-motion', value: 'reduce' }], js })) : null;
   evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
   const steps = [
@@ -785,7 +785,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
 { viewport(S, 1280, 800);
   goto(S, `${BASE}/page.html`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(300);
   const js = `(() => JSON.stringify({ reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, scroll: getComputedStyle(document.documentElement).scrollBehavior }))()`;
-  const page = JSON.parse(evalJs(S, js));
+  const page = (evalJs(S, js));
   const r = String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-reduced-motion', value: 'reduce' }], js })) : null;
   goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe && !!document.getElementById(\'site-frame\')?.contentDocument?.querySelector(\'.page-section\'))()', 20); await pause(300);
   const frame = evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument; return d.defaultView.getComputedStyle(d.documentElement).scrollBehavior; })()`);
@@ -802,12 +802,12 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   const ready = `(() => document.documentElement.dataset.rendered === 'true')()`;
   goto(S, `${BASE}/page.html`); waitFor(S, ready, 20);
   const id = evalJs(S, `(() => { const s = document.querySelectorAll('main#page .page-section')[2]; return s ? (s.id || s.querySelector('[id]')?.id || '') : ''; })()`);
-  const at = () => JSON.parse(evalJs(S, `(() => { const el = document.getElementById(${JSON.stringify(id)}), end = document.documentElement.scrollHeight - innerHeight;
+  const at = () => (evalJs(S, `(() => { const el = document.getElementById(${JSON.stringify(id)}), end = document.documentElement.scrollHeight - innerHeight;
     return JSON.stringify({ top: el ? el.getBoundingClientRect().top : null, y: scrollY, atEnd: scrollY >= end - 2 }); })()`));
   goto(S, `${BASE}/page.html?hash=1#${encodeURIComponent(id)}`); waitFor(S, ready, 20); await pause(300);
   const hit = id ? at() : null;
   goto(S, `${BASE}/page.html?hash=2#nope`); waitFor(S, ready, 20); await pause(300);
-  const miss = JSON.parse(evalJs(S, `(() => JSON.stringify({ y: scrollY }))()`));
+  const miss = (evalJs(S, `(() => JSON.stringify({ y: scrollY }))()`));
   const steps = [
     ['#<third section> opens scrolled to it', !!hit && hit.y > 0 && (Math.abs(hit.top) <= 2 || hit.atEnd)],
     ['#nope stays at the top', miss.y === 0],
@@ -818,11 +818,11 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
 // lists them newest first, the keys move and Escape gives the focus back; the third row undoes all three, and three Redos
 // walk forward to the hidden block again.
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
-  const start = JSON.parse(evalJs(S, `(() => { const s = fe.model.sections.find((x) => x.blocks.some((b) => b.type === 'text')), b = s.blocks.find((x) => x.type === 'text');
+  const start = (evalJs(S, `(() => { const s = fe.model.sections.find((x) => x.blocks.some((b) => b.type === 'text')), b = s.blocks.find((x) => x.type === 'text');
     fe.normalize(s.id); fe.select(s.id, b.id); return JSON.stringify({ json: JSON.stringify(fe.model), depth: fe.undoDepth, bid: b.id }); })()`));
   evalJs(S, `(async () => { const key = (o) => { document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...o })); return new Promise((r) => setTimeout(r, 200)); };
     await key({ key: 'ArrowDown', code: 'ArrowDown' }); await key({ key: 'd', code: 'KeyD', metaKey: true }); await key({ key: 'H', code: 'KeyH', metaKey: true, shiftKey: true }); return '1'; })()`);
-  const read = () => JSON.parse(evalJs(S, `(() => { const m = document.getElementById('undo-history');
+  const read = () => (evalJs(S, `(() => { const m = document.getElementById('undo-history');
     return JSON.stringify({ open: !!m && !m.hidden, rows: m ? [...m.querySelectorAll('[role=menuitem]')].map((r) => r.textContent.trim()) : [], at: m ? [...m.querySelectorAll('[role=menuitem]')].indexOf(document.activeElement) : -1,
       onUndo: document.activeElement?.id === 'undo', depth: fe.undoDepth, json: JSON.stringify(fe.model) }); })()`));
   const press = (key) => evalJs(S, `(() => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: '${key}', bubbles: true, cancelable: true })); return '1'; })()`);
@@ -881,11 +881,11 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
 // ArrowDown moves a block of the first section, the frame goes to the page's bottom, Cmd+Z scrolls the section back and the
 // block flashes; a Cmd+Shift+Z with the section already in view leaves the scroll where it was.
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
-  const start = JSON.parse(evalJs(S, `(() => { const s = fe.model.sections[0], b = s.blocks[0]; fe.normalize(s.id); document.activeElement?.blur?.();
+  const start = (evalJs(S, `(() => { const s = fe.model.sections[0], b = s.blocks[0]; fe.normalize(s.id); document.activeElement?.blur?.();
     fe.select(s.id, b.id); const now = fe.model.sections[0].blocks.find((x) => x.id === b.id);
     return JSON.stringify({ sid: s.id, bid: b.id, json: JSON.stringify(now), depth: fe.undoDepth }); })()`));
   browser(S, 'press', 'ArrowDown'); await pause(300);
-  const at = () => JSON.parse(evalJs(S, `(() => { const w = document.getElementById('site-frame').contentWindow, d = w.document;
+  const at = () => (evalJs(S, `(() => { const w = document.getElementById('site-frame').contentWindow, d = w.document;
     const s = d.querySelector('section[data-section-id="${start.sid}"]'), b = fe.model.sections.flatMap((x) => x.blocks).find((x) => x.id === '${start.bid}');
     return JSON.stringify({ top: s ? s.getBoundingClientRect().top : null, y: w.scrollY, depth: fe.undoDepth, same: !!b && JSON.stringify(b) === ${JSON.stringify(start.json)}, flashed: [...(w.__flashed || [])] }); })()`));
   const moved = at();
