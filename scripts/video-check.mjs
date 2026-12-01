@@ -686,7 +686,7 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
     const v1 = d.querySelector('#block-nrv1 video'), v3 = d.querySelector('#block-nrv3 video'); if (!v1 || !v3) { fr.remove(); return JSON.stringify({ found: false }); }
     await sleep(500);
     const out = { found: true, top: v3.getBoundingClientRect().top, load: { preload: v3.getAttribute('preload'), ready: v3.readyState }, first0: v1.getAttribute('preload') };
-    v3.scrollIntoView({ block: 'center' }); await sleep(1000);
+    v3.scrollIntoView({ block: 'center', behavior: 'instant' }); await sleep(1000); // the page glides (site.css): at once, or 1 s is mid-glide
     out.near = { preload: v3.getAttribute('preload'), ready: v3.readyState, poster: v3.hasAttribute('poster') }; out.first1 = v1.getAttribute('preload');
     fr.remove(); return JSON.stringify(out); })()`);
   const n = nr || {};
