@@ -29,6 +29,9 @@ import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
 import { pageSettingsHtml } from '../app/src/page-settings.js';
 import { sectionLinkOf, headingOf, COPY_LINK_ROW } from '../app/src/section-link-copy.js';
 import { fsMode, fsLabel } from '../app/src/map-fullscreen.js';
+import { lightboxable, inlineName, INLINE_LIGHTBOX_SCRIPT } from '../app/src/lightbox-inline.js';
+import { LIGHTBOX_SCRIPT } from '../app/src/lightbox.js';
+import { PREVIEW_SCRIPTS } from '../app/src/preview-scripts.js';
 import { MAP_ZOOM_SCRIPT } from '../app/src/map-zoom.js';
 import { revertBlock, revertable } from '../app/src/block-revert.js';
 import { diffSections, boxPressable } from '../app/src/changes-view.js';
@@ -443,6 +446,16 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const [doc, want] of [[{ fullscreenEnabled: true }, 'native'], [{ fullscreenEnabled: false }, 'overlay'], [{}, 'overlay']]) if (fsMode(doc) !== want) errors.push(`fsMode(${JSON.stringify(doc)}): want ${want}, got ${fsMode(doc)}`);
   if (fsLabel(false) !== 'Full screen' || fsLabel(true) !== 'Exit full screen') errors.push(`fsLabel: want 'Full screen' and 'Exit full screen', got '${fsLabel(false)}' and '${fsLabel(true)}'`);
   if (!MAP_ZOOM_SCRIPT(22).includes('bindMapFullscreen')) errors.push('MAP_ZOOM_SCRIPT does not run bindMapFullscreen');
+}
+// A picture in a Markdown or Text block opens in the lightbox (lightbox-inline.js): which ones, the name, and where it runs.
+{
+  const cat = { alt: 'Cat', inLink: false, decorative: false };
+  for (const [img, width, want] of [[cat, 400, true], [cat, 120, false], [{ ...cat, inLink: true }, 400, false], [{ ...cat, alt: '', decorative: true }, 400, false]]) {
+    if (lightboxable(img, { width }) !== want) errors.push(`lightboxable(${JSON.stringify(img)}, { width: ${width} }): want ${want}`);
+  }
+  if (inlineName('Cat') !== 'Open image: Cat' || inlineName('') !== 'Open image') errors.push(`inlineName: want 'Open image: Cat' and 'Open image', got '${inlineName('Cat')}' and '${inlineName('')}'`);
+  if (!LIGHTBOX_SCRIPT.includes(INLINE_LIGHTBOX_SCRIPT)) errors.push('LIGHTBOX_SCRIPT does not run INLINE_LIGHTBOX_SCRIPT');
+  if (!PREVIEW_SCRIPTS.includes(INLINE_LIGHTBOX_SCRIPT)) errors.push('Preview does not run INLINE_LIGHTBOX_SCRIPT');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
