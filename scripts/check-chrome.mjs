@@ -38,6 +38,7 @@ import { deskWidthName, tabletSideways } from '../app/src/tablet-width.js';
 import { deskWidthListHtml } from '../app/src/desk-width.js';
 import { contextMenuHtml } from '../app/src/menus.js';
 import { foldedRows } from '../app/src/layers-fold.js';
+import { swipeStep, edgeFades, namesSaid } from '../app/src/menu-swipe.js';
 import { foldAt, moreLabel } from '../app/src/accordion-more.js';
 import { ACCORDION_ALL_SCRIPT } from '../app/src/accordion-all.js';
 import { chipCounts, chipRows, chipsHtml } from '../app/src/layers-chips.js';
@@ -588,6 +589,17 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (opened() !== '2' || items[1].btn.attrs['aria-expanded'] !== 'true' || items[0].btn.attrs['aria-expanded'] !== 'false') errors.push(`restoreState of { open: ['block-a1:2'] }: want item 2 alone open, got '${opened()}'`);
   try { restoreState(page, { open: ['block-gone:1'] }); } catch (e) { errors.push(`restoreState naming block-gone threw ${e.message}`); }
   if (opened() !== '2') errors.push(`restoreState of { open: ['block-gone:1'] } changed the page: open now '${opened()}'`);
+}
+// A published Menu block's swipe (menu-swipe.js, ours): 60 px or more, mostly sideways, steps a menu; the cut edges fade; the
+// polite line names the menu shown and its place.
+{
+  for (const [dx, dy, want] of [[-80, 10, 1], [70, -20, -1], [-40, 5, 0], [-80, 90, 0]]) {
+    if (swipeStep(dx, dy) !== want) errors.push(`swipeStep(${dx}, ${dy}): want ${want}, got ${swipeStep(dx, dy)}`);
+  }
+  const f = JSON.stringify(edgeFades(0, 300, 600));
+  if (f !== '{"left":false,"right":true}') errors.push(`edgeFades(0, 300, 600): want { left: false, right: true }, got ${f}`);
+  if (JSON.stringify(edgeFades(300, 300, 600)) !== '{"left":true,"right":false}') errors.push(`edgeFades(300, 300, 600): want { left: true, right: false }`);
+  if (namesSaid('Dinner', 2, 5) !== 'Dinner, 3 of 5') errors.push(`namesSaid('Dinner', 2, 5): want 'Dinner, 3 of 5', got '${namesSaid('Dinner', 2, 5)}'`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));

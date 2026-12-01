@@ -1,4 +1,5 @@
 import { MENU_FILTER_SCRIPT } from './menu-filter.js';
+import { swipeStep, edgeFades, namesSaid, bindMenuSwipe } from './menu-swipe.js';
 
 // A published Menu block's menu names (ours, inferred: the oracle's second menu was not read). With two or more menus the
 // page carries every menu, the others hidden (standin-tiles.js menuHtml, published), and here each name becomes a tab: a
@@ -9,7 +10,9 @@ import { MENU_FILTER_SCRIPT } from './menu-filter.js';
 // replaceState as an opened accordion item does (render.js ACCORDION_SCRIPT): Back stays clean. Opening the page at that
 // address, or a later hashchange to it, shows that menu and brings the block into view; an unknown name leaves the first
 // menu. A frame, Preview among them, leaves the address alone.
-export function bindMenuTabs(doc) {
+// swipe, when given, is bindMenuSwipe (menu-swipe.js): a swipe across the items shows the next menu, and after each show the
+// name is scrolled into view in its sideways row and a show by a press, a key or a swipe is said on the polite line.
+export function bindMenuTabs(doc, swipe) {
   const win = doc.defaultView;
   if (win.__menuTabs) return;
   win.__menuTabs = true;
@@ -30,6 +33,7 @@ export function bindMenuTabs(doc) {
     }
   };
   const top = win.top === win;
+  let shown = null;
   const show = (tab, focus, write) => {
     const { tabs, menus } = parts(tab.closest('.menu-block')), k = tabs.indexOf(tab);
     tabs.forEach((t, i) => {
@@ -40,6 +44,7 @@ export function bindMenuTabs(doc) {
     });
     if (focus) tab.focus();
     if (write && top && tab.id) win.history.replaceState(win.history.state, '', '#' + encodeURIComponent(tab.id));
+    shown?.(tab, write);
   };
   // True once the address names a tab on the page (shown then), or names none: a later redraw does not scroll again.
   const fromHash = () => {
@@ -64,10 +69,12 @@ export function bindMenuTabs(doc) {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(t, false, true); }
   });
   upgrade();
+  if (swipe) shown = swipe(doc, (tab) => show(tab, false, true));
   let pending = !fromHash();
   // A redraw of the page (page.html draws a newer Save in place) brings new blocks, perhaps the one the address names.
   new win.MutationObserver(() => { upgrade(); if (pending) pending = !fromHash(); }).observe(doc.body, { childList: true, subtree: true });
   win.addEventListener('hashchange', fromHash);
 }
 // The filter chips for the marks a menu's items carry ride along (menu-filter.js).
-export const MENU_TABS_SCRIPT = `(${bindMenuTabs})(document);\n${MENU_FILTER_SCRIPT}`;
+// The swipe helpers ride inside one function scope, so their names stay off the page's globals.
+export const MENU_TABS_SCRIPT = `(() => {\n${swipeStep}\n${edgeFades}\n${namesSaid}\n(${bindMenuTabs})(document, ${bindMenuSwipe});\n})();\n${MENU_FILTER_SCRIPT}`;
