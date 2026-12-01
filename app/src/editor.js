@@ -23,7 +23,7 @@ import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, followDesktopEdit,
 import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with the find bar's marks
 import { tabArrows } from './tab-keys.js';
 import { strokeArrows, cornerFieldTab, backgroundKeys, bgKeysFresh } from './stroke-keys.js';
-import { blockKeyAction } from './block-keys.js';
+import { blockKeyAction } from './block-keys.js'; import { selectAllPick } from './select-all.js';
 import { zKeyStep, zEndOrder } from './z-keys.js';
 import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
 import { mdWrap, mdLines as mdLinesEdit, mdHeading, mdState, mdEnter, mdBackspace, mdLinkIn, mdSetLink, mdAddDefinition, mdChangeLink, mdRemoveLink } from './markdown-edit.js';
@@ -1902,6 +1902,7 @@ function onKey(e) {
     else select({ sid, bid });
     return;
   }
+  { const all = selectAllPick(e, { sel, hoverSid, section: S, view: bp, busy: !!gesture || document.body.classList.contains('is-preview') }); if (all) { e.preventDefault(); select(all); return; } } // Cmd+A: the section's blocks (select-all.js)
   // Cmd+Shift+H hides the selection on desktop (the oracle's right-click menu shows the shortcut).
   if (sel && !gesture && mod && e.shiftKey && !e.altKey && e.code === 'KeyH') {
     e.preventDefault();
