@@ -48,7 +48,10 @@ export function stepNames(stack, n = HISTORY_ROWS, side = 'undo') {
   return out;
 }
 const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-export function undoHistoryMenu({ button, stack, off, undoSteps, side = 'undo' }) {
+// kept(): how many steps at the foot of the stack came from before a reload (undo-keep.js keptBelow); a thin 'Before reload'
+// divider sits above the first of them when it is listed.
+const BEFORE_RELOAD = '<div role="separator" class="undo-kept" style="margin:4px 0 2px;padding:3px 12px 0;border-top:1px solid #e7e7e7;font-size:11px;color:#8a8a8a;cursor:default">Before reload</div>';
+export function undoHistoryMenu({ button, stack, off, undoSteps, side = 'undo', kept = () => 0 }) {
   const menu = document.createElement('div');
   Object.assign(menu, { className: 'cm-menu', id: `${side}-history`, hidden: true });
   menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', side === 'redo' ? 'Redo history' : 'Undo history');
@@ -58,7 +61,8 @@ export function undoHistoryMenu({ button, stack, off, undoSteps, side = 'undo' }
   const close = (back) => { if (menu.hidden) return; menu.hidden = true; if (back) button.focus(); };
   const open = () => {
     if (off() || button.disabled || !stack.length) return;
-    menu.innerHTML = stepNames(stack, HISTORY_ROWS, side).map((name, k) => `<button type="button" class="cm-item" role="menuitem" tabindex="-1" data-steps="${k + 1}" title="${esc(name)}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</span></button>`).join('');
+    const from = kept() > 0 ? stack.length - kept() : -1; // the row of the newest kept step
+    menu.innerHTML = stepNames(stack, HISTORY_ROWS, side).map((name, k) => `${k === from ? BEFORE_RELOAD : ''}<button type="button" class="cm-item" role="menuitem" tabindex="-1" data-steps="${k + 1}" title="${esc(name)}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</span></button>`).join('');
     const r = button.getBoundingClientRect();
     menu.style.left = `${Math.round(r.left)}px`; menu.style.top = `${Math.round(r.bottom + 4)}px`;
     menu.hidden = false;

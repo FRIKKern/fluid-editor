@@ -376,6 +376,41 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF undo after reload: ${name}: ${JSON.stringify({ start, made, back, undone, other })}`); results.push({ name: `undo after reload: ${name}`, same: !!ok }); }
 }
+// Redo outlives a reload too (undo-keep.js; ours): three named steps, Cmd+Z twice, Save (the page saved as the one step
+// left) and a reload: Undo has the one step, Redo the two, named; Cmd+Shift+Z twice gives the third step's page. A right
+// press on Undo draws 'Before reload' above the kept rows; a step made now is listed above the divider.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const pick = () => JSON.parse(evalJs(S, `(() => { const s = fe.model.sections.find((x) => x.blocks.some((b) => b.type === 'text')), b = s.blocks.find((x) => x.type === 'text');
+    fe.normalize(s.id); fe.select(s.id, b.id); return JSON.stringify({ json: JSON.stringify(fe.model), bid: b.id }); })()`));
+  const keys = (list) => evalJs(S, `(async () => { const key = (o) => { document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...o })); return new Promise((r) => setTimeout(r, 200)); };
+    for (const o of ${JSON.stringify(list)}) await key(o); return '1'; })()`);
+  const read = () => JSON.parse(evalJs(S, `(() => { const m = document.getElementById('undo-history'), r = document.getElementById('redo');
+    return JSON.stringify({ depth: fe.undoDepth, redoOn: !r.disabled, redoTitle: r.title, json: JSON.stringify(fe.model), open: !!m && !m.hidden,
+      menu: m ? [...m.children].map((c) => c.getAttribute('role') === 'separator' ? '|' + c.textContent.trim() : c.textContent.trim()) : [] }); })()`));
+  const start = pick();
+  const z = { key: 'z', code: 'KeyZ', metaKey: true }, shiftZ = { key: 'Z', code: 'KeyZ', metaKey: true, shiftKey: true };
+  keys([{ key: 'ArrowDown', code: 'ArrowDown' }, { key: 'd', code: 'KeyD', metaKey: true }, { key: 'H', code: 'KeyH', metaKey: true, shiftKey: true }]);
+  const made = read();
+  keys([z, z]); await pause(200);
+  evalJs(S, `(() => { document.getElementById('save').click(); return '1'; })()`); await pause(300);
+  reload(S); waitFor(S, '(() => !!window.fe)()', 20); await pause(800); const back = read();
+  keys([shiftZ, shiftZ]); await pause(200); const redone = read();
+  const right = () => evalJs(S, `(() => { document.getElementById('undo').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); return '1'; })()`);
+  right(); await pause(150); const listed = read();
+  evalJs(S, `(() => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); return '1'; })()`); await pause(100);
+  pick(); keys([{ key: 'ArrowDown', code: 'ArrowDown' }]); await pause(200);
+  right(); await pause(150); const newer = read();
+  evalJs(S, `(() => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); localStorage.clear(); sessionStorage.clear(); return '1'; })()`);
+  const kept = ['Hid on desktop with Cmd+Shift+H', 'Duplicated a block'];
+  const steps = [
+    ['three named steps are made', made.depth === 3 && made.json !== start.json],
+    ['after two Cmd+Z, Save and a reload Undo has one step and Redo the next, named', back.depth === 1 && back.redoOn && back.redoTitle === 'Redo Duplicated a block'],
+    ['Cmd+Shift+Z twice gives the third step\'s page', redone.depth === 3 && redone.json === made.json && !redone.redoOn],
+    ['a right press on Undo draws Before reload above the kept rows', listed.open && listed.menu.length === 4 && listed.menu[0] === '|Before reload' && listed.menu[1] === kept[0] && listed.menu[2] === kept[1] && listed.menu[3].startsWith(`Keyboard moved ${start.bid} to `)],
+    ['a step made after the reload is listed above the divider', newer.open && newer.menu.length === 5 && newer.menu[0].startsWith('Keyboard moved ') && newer.menu[1] === '|Before reload' && newer.menu[2] === kept[0]],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF redo after reload: ${name}: ${JSON.stringify({ start: start.bid, made: { ...made, json: 0 }, back: { ...back, json: 0 }, redone: { ...redone, json: redone.json === made.json }, listed: { ...listed, json: 0 }, newer: { ...newer, json: 0 } })}`); results.push({ name: `redo after reload: ${name}`, same: !!ok }); }
+}
 // The editor reopens in the view it was left in (model-key.js; ours, the oracle keeps its view per session): a real press
 // on Mobile, then a reload, opens Mobile with the phone-wide frame; a stored 'x' opens Desktop.
 { goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
