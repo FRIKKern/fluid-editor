@@ -41,6 +41,13 @@ export function diffSections(saved, now, view) {
   return out;
 }
 
+// area: a removed block's saved cells; blocks: the section's blocks now. Whether a press on its red box may put it back:
+// only when no block shown in this view sits on any of those cells, else the press is that block's (pick, drag, marquee).
+export function boxPressable(area, blocks, view) {
+  if (!Array.isArray(area)) return false;
+  return !(blocks || []).some((b) => { const a = b.layout?.[view]; return a && !a.hidden && Array.isArray(a.area) && area[0] < a.area[2] && a.area[0] < area[2] && area[1] < a.area[3] && a.area[1] < area[3]; });
+}
+
 export const changesWords = (d) => (d.count ? `${d.count} change${d.count === 1 ? '' : 's'}` : 'Changed');
 
 // saved(): the page's json at the last Save; sections(): the model's sections; view(): 'desktop' or 'mobile'; fe(sid): the
@@ -77,7 +84,7 @@ export function bindChanges({ saved, sections, view, fe, preview, button, change
       for (const id of c.added) ring('fe-change-ring is-added', id, area(id));
       for (const id of c.moved) ring('fe-change-ring is-moved', id, area(id));
       for (const id of c.edited) ring('fe-change-ring is-edited', id, area(id));
-      for (const id of c.removed) { const box = ring('fe-change-removed', id, c.removedAt[id]); if (box && restore) pressToRestore(box, () => restore(sid, id)); }
+      for (const id of c.removed) { const box = ring('fe-change-removed', id, c.removedAt[id]); if (box && restore && boxPressable(c.removedAt[id], s.blocks, view())) pressToRestore(box, () => restore(sid, id)); }
     }
   };
   // The count, Revert Block and Revert Section on the section chrome's card, when its section differs from the last Save.

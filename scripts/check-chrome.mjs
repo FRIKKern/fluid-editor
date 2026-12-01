@@ -28,7 +28,7 @@ import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
 import { pageSettingsHtml } from '../app/src/page-settings.js';
 import { sectionLinkOf, headingOf, COPY_LINK_ROW } from '../app/src/section-link-copy.js';
 import { revertBlock, revertable } from '../app/src/block-revert.js';
-import { diffSections } from '../app/src/changes-view.js';
+import { diffSections, boxPressable } from '../app/src/changes-view.js';
 import { contextMenuHtml } from '../app/src/menus.js';
 import { foldedRows } from '../app/src/layers-fold.js';
 
@@ -332,6 +332,11 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (left !== 0) errors.push(`Changes after reverting every block: want 0, got ${left}`);
   const d = diffSections(saved, now, 'desktop');
   if (!revertable(d, 's', 't1') || !revertable(d, 's', 'b9') || revertable(diffSections(saved, all, 'desktop'), 's', 't1')) errors.push('revertable: Revert Block is offered for a ringed block alone');
+  // A removed block's red box takes a press only where no block shown now sits on its saved cells.
+  const atop = (area, hidden) => [{ id: 'x', layout: { desktop: { area, z: 1, hidden } } }];
+  if (!boxPressable([3, 6, 5, 10], now[0].blocks, 'desktop')) errors.push('boxPressable: a red box with no block on its cells takes no press');
+  if (boxPressable([3, 6, 5, 10], atop([4, 8, 6, 12]), 'desktop')) errors.push('boxPressable: a red box under a block moved onto its cells takes the press from it');
+  if (!boxPressable([3, 6, 5, 10], atop([4, 8, 6, 12], true), 'desktop') || !boxPressable([3, 6, 5, 10], atop([5, 6, 7, 10]), 'desktop')) errors.push('boxPressable: a hidden block, or one on the next rows, keeps the red box from taking a press');
   if (!contextMenuHtml({ canPaste: false, revert: true }).includes('data-cm="revert-block"') || contextMenuHtml({ canPaste: false }).includes('revert-block')) errors.push('the block menu has Revert Block only for a ringed block');
 }
 // A folded stack's rows in Layers (ours, layers-fold.js): its blocks hide, unless the Filter words match one of them.
