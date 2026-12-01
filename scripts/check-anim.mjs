@@ -1,6 +1,7 @@
 // The animation curves and the Animation editor's field names, in plain Node: every ease gives a
 // number at each frame, a 0s Duration runs 0 ms, and each editor field has a name.
 // Usage: node scripts/check-anim.mjs
+import { runCaseFiles } from './lib/case-files.mjs';
 import { EASES, curve, seconds, newAnimation } from '../app/src/animations.js';
 import { animEditorHtml, animOptionsHtml } from '../app/src/anim-panel.js';
 import { lineGroups } from '../app/src/anim-split-lines.js';
@@ -39,6 +40,8 @@ import { cssOutline, jsOutline, htmlOutline, filterOutline } from '../app/src/co
 
 let fails = 0, total = 0;
 const is = (what, ok) => { total++; if (!ok) { fails++; console.log(`anim DIFF ${what}`); } };
+// New cases go in scripts/cases/anim/<feature>.mjs, one file each (scripts/lib/case-files.mjs), not at the end of this file.
+await runCaseFiles('anim', { is });
 
 for (const ease of EASES) for (const bounce of ['0', '1']) for (let i = 1; i <= 9; i++) {
   const t = i / 10, p = curve({ ease, bounce, duration: '0.5s', custom: '0.25, 0.1, 0.25, 1' }, t);

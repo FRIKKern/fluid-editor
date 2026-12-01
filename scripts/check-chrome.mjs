@@ -1,6 +1,7 @@
 // U9: which section buttons each view draws (with a block selected only Layers stays, as on the oracle), their disabled
 // and open states, Layers icons as their Add Block tiles, View Layouts tiles tall enough, Saved and theme-dark edge cases.
 import { readFileSync } from 'node:fs';
+import { runCaseFiles } from './lib/case-files.mjs';
 import { sectionChromeHtml } from '../app/src/section-chrome.js';
 import { toolbarHtml, toolbarItems, groupToolbarHtml } from '../app/src/toolbar.js';
 import { sizeOfArea, sizeChipHtml } from '../app/src/toolbar-size.js';
@@ -107,6 +108,8 @@ const want = [
   ['phone', { phone: true }, `layers ${card.replace('layouts ', '')} add-section-above add-section-below`],
 ];
 const errors = want.filter(([, opts, w]) => acts(opts) !== w).map(([name, opts, w]) => `${name}: want ${w}, got ${acts(opts)}`);
+// New cases go in scripts/cases/chrome/<feature>.mjs, one file each (scripts/lib/case-files.mjs), not at the end of this file.
+await runCaseFiles('chrome', { errors });
 // A grey Move button and an off toolbar button say so to a screen reader; a menu button says whether its menu is open.
 const scBtn = (html, act) => (html.match(new RegExp(`<button[^>]*data-sc="${act}"[^>]*>`)) || [''])[0];
 const sc = sectionChromeHtml({ first: true, last: false });

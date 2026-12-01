@@ -95,6 +95,8 @@ For cmux tabs, run `eval "$(npm run -s surfaces)"` first: it finds or opens the 
 
 The oracle also runs in headless Chrome, one per lane, in edit mode at the same time (docs/decisions/0006): `eval "$(CDP_PORT=<port> node scripts/oracle-headless.mjs)"` exports `ORACLE_SURFACE=cdp:<port>` and copies the login from a cmux tab. Stop your own `ORACLE_CHROME_PID` when done.
 
+A new case for `check-chrome`, `check-search` or `check-anim` goes in its own file, `scripts/cases/<chrome|search|anim>/<feature>.mjs`, never at the end of the check: every feature used to append to those three files, so most open PRs conflicted with each other there. `scripts/lib/case-files.mjs` loads each folder in file-name order and says which helpers each check hands its case files; a file that does not export a default function stops the check.
+
 ## M6 checklist
 
 M6 (docs/ROADMAP.md) passes when each row's proof holds. Each item's status is in `parity/items.json`.
