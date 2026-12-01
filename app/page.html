@@ -24,6 +24,7 @@ import { visibleSections } from './src/section-hide.js';
 import { cookieBannerHtml, bindCookieBanner } from './src/cookie-banner.js';
 import { promoPopupHtml, bindPromoPopup, withSitePromo, PROMO_KEY } from './src/promo-popup.js';
 import { infoBarHtml, bindInfoBar, withSiteInfo, INFO_KEY } from './src/info-bar.js';
+import { guardEmails, restoreEmails } from './src/email-guard.js';
 import { IMAGE_EFFECT_SCRIPT } from './src/image-effects.js';
 import { siteStylesHead } from './src/site-style-packs.js';
 import { MARQUEE_SCRIPT } from './src/marquee.js';
@@ -109,12 +110,13 @@ const draw = () => {
   // A page without a header keeps the empty slot, so the next draw has a place to put one.
   (document.getElementById('header') || document.getElementById('header-slot')).outerHTML = renderHeader(model.header, headerTheme(visibleSections(model)), slug || 'home') || '<div id="header-slot"></div>';
   document.querySelector('.fe-announcement')?.remove(); document.getElementById(document.getElementById('header') ? 'header' : 'header-slot').insertAdjacentHTML('beforebegin', announcementHtml(model)); bindAnnouncement(document); bindCountdown(document, countdownText); // the bar above the header, counting down to its end
-  document.getElementById('page').innerHTML = renderPage(visibleSections(model)); // a hidden section stays out (section-hide.js)
+  document.getElementById('page').innerHTML = guardEmails(renderPage(visibleSections(model))); // a hidden section stays out (section-hide.js)
   document.getElementById('footer-sections')?.remove(); document.querySelector('main#page ~ .fe-pager')?.remove();
   document.getElementById('page').insertAdjacentHTML('afterend', renderFooter(visibleSections(model), { current: slug || 'home', pages: pagerPages })); // Page Links above it (page-pager.js)
   document.querySelector('.fe-cookie-ui')?.remove(); document.body.insertAdjacentHTML('beforeend', cookieBannerHtml(model)); bindCookieBanner(document); // the Cookie Banner, and frames that wait for it
   document.querySelector('.fe-promo')?.remove(); document.body.insertAdjacentHTML('beforeend', promoPopupHtml(model)); bindPromoPopup(document); // the Promotional Pop-up, waiting for its trigger
   document.querySelector('.fe-info-ui')?.remove(); document.body.insertAdjacentHTML('beforeend', infoBarHtml(model.infoBar)); bindInfoBar(document); // the Mobile Information Bar, phones only (info-bar.js)
+  restoreEmails(document); // addresses were written guarded (email-guard.js); the visitor gets them back as links and text
   listenPage(document, !!model.listen); // the Listen button at the top of the first section, when Page Settings has it on (page-listen.js)
   // A link to / or /<slug> of an imported page opens that page here; /contact alone is a missing file.
   // A form's After Submit redirect is its data-redirect, which its submit reads, so it follows too.
