@@ -53,6 +53,7 @@ import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { holdPanelPaging } from './panel-keys.js';
 import { blockMenuKeys } from './menu-keys.js';
 import { sectionChromeKeys, isChromeKey } from './chrome-keys.js';
+import { blockToolbarKeys, isBarKey } from './bar-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, phoneMenuPlace } from './phone-overrides.js';
 import { newField, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, formView, setFormView, bindPhonePrefix } from './form-fields.js';
 
@@ -784,6 +785,8 @@ toolbar.addEventListener('click', (e) => {
   renderSectionDom(sid);
   commit(before, `${btn.getAttribute('aria-label')} on ${bid}`);
 });
+// Alt+F10 focuses a selected block's toolbar, or the group's, for the keys (bar-keys.js); after the click above, so a redrawn bar keeps the focus.
+const barKeys = blockToolbarKeys({ bar: toolbar, block: () => sel && blockEl(sel.bid) });
 
 // A scroll alone lets the selection go once it is wholly out of the canvas: above (973 px, CAP-U9B1.json, S) or below,
 // one block or a group, and a Text being typed in, whose edit closes; each read twice, predictions pushed first
@@ -1884,6 +1887,7 @@ function onKey(e) {
   if (inField && mod && !e.altKey && (e.code === 'KeyD' || (e.shiftKey && e.code === 'KeyH'))) { if (sel && !gesture) e.preventDefault(); return; }
   if (ARROWS[e.key] && linkPop.contains(e.target)) return;
   if (sel && !gesture && !inField && isChromeKey(e) && !document.body.classList.contains('is-preview')) { e.preventDefault(); chromeKeys.open(sel.sid); return; }
+  if (sel && !gesture && !inField && isBarKey(e) && !toolbar.hidden && !document.body.classList.contains('is-preview')) { e.preventDefault(); barKeys.open(); return; }
   const blockKey = !gesture && !document.body.classList.contains('is-preview') && blockKeyAction(e, sel, (bid) => B(e.target.closest('section').dataset.sectionId, bid)?.type);
   if (blockKey) {
     e.preventDefault();
