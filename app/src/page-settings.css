@@ -31,3 +31,5 @@
 .ci-dialog { width: 560px; max-height: calc(100vh - 32px); overflow-y: auto; }
 .ci-dialog .ps-note { margin: 0; color: #6b6b6b; }
 .ci-dialog .bp-code.ci-box { height: 140px; flex: none; margin-top: 0; }
+.ci-dialog .ci-lint { font-size: 13px; line-height: 20px; color: #c4302b; }
+.ci-dialog .ci-lint:empty { display: none; }

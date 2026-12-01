@@ -21,6 +21,7 @@ import { noteState, notesShown, notesCount, notesText, setNoteDone } from '../ap
 import { sectionMatches, markHtml, nextByLetter } from '../app/src/outline-filter.js';
 import { demoModel } from '../app/src/demo.js';
 import { priceOf, menuFromText, looksLikeMenu } from '../app/src/menu-paste.js';
+import { htmlProblems, problemsHtml } from '../app/src/inject-lint.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -233,6 +234,21 @@ for (const [what, ok] of [
     ['looksLikeMenu of priced lines is true', looksLikeMenu('Pizzas\nMargherita 12') === true],
     ['looksLikeMenu of text in the pattern is false', looksLikeMenu('Pizzas\n------\n\nMargherita\n$12') === false],
   ]) { total++; if (!ok) errors.push(`Menu paste: ${what}`); }
+}
+// Code Injection's checks (inject-lint.js, ours): each problem with its line; void tags and the head's own tags are fine.
+{
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  for (const [what, ok] of [
+    ["'<div>\\n<p>hi</p>' in the footer: line 1, <div> is never closed", same(htmlProblems('<div>\n<p>hi</p>', 'footer'), [{ line: 1, words: '<div> is never closed' }])],
+    ["'</span>' closes nothing", /closes nothing/.test(htmlProblems('</span>', 'footer')[0]?.words)],
+    ["'<script>\\nx<1' has no </script>", /<\/script>/.test(htmlProblems('<script>\nx<1', 'footer')[0]?.words)],
+    ['a meta and a br in the head are fine', same(htmlProblems('<meta charset="utf-8"><br>', 'head'), [])],
+    ['a div does not belong in the head', /does not belong in the head/.test(htmlProblems('<div></div>', 'head')[0]?.words)],
+    ['a quote never closed is named on its line', same(htmlProblems('<p>\n<a href="x>\n<b>hi</b>', 'footer'), [{ line: 2, words: 'a quote in an attribute is never closed' }])],
+    ['a comment holding a tag is fine', same(htmlProblems('<!-- <div> -->', 'footer'), [])],
+    ['the list names its line and escapes the tag', problemsHtml([{ line: 4, words: '<div> is never closed' }]).includes('data-ci-line="4"') && problemsHtml([{ line: 4, words: '<div> is never closed' }]).includes('Line 4: &lt;div&gt; is never closed')],
+    ['no problems draw no list', problemsHtml([]) === ''],
+  ]) { total++; if (!ok) errors.push(`Code Injection checks: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
