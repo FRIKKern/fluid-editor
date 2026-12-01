@@ -4,7 +4,7 @@ import { matchOf } from './code-look.js';
 // Cmd+] and Cmd+[ (Ctrl on other systems) in a Code or Markdown block's editor, in the panel and in the Code Editor view:
 // two spaces more, or up to two fewer, at the start of each line the selection touches (or the caret's line). Ours, not
 // read on the oracle. Tab is left alone: it moves the focus, as the view's focus trap needs.
-const FIELD = '#block-panel .bp-code textarea[data-content="code"], #block-panel .bp-code textarea[data-content="markdown"], #code-modal .bp-code textarea[data-content="code"], #code-modal .bp-code textarea[data-content="markdown"]';
+export const FIELD = '#block-panel .bp-code textarea[data-content="code"], #block-panel .bp-code textarea[data-content="markdown"], #code-modal .bp-code textarea[data-content="code"], #code-modal .bp-code textarea[data-content="markdown"]';
 const STEP = '  ';
 
 // The text and selection after the change. A selection ending at a line's very start leaves that line out; the

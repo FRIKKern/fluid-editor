@@ -12,6 +12,7 @@ import { near } from './lib/near.mjs';
 import { lookJs } from './lib/sample-look.mjs';
 import { matchOf as jumpOf } from '../app/src/code-look.js';
 import { toggleComment, codeEnter } from '../app/src/code-keys.js';
+import { codePair, codeUnpair } from '../app/src/code-pairs.js';
 
 const FULL = process.argv.includes('--full');
 // Any other argument is refused before the browser is used: a misspelt --full would run the short way, write nothing and exit 0.
@@ -653,6 +654,21 @@ add('Undo takes the typing next', mdVal() === line('undo twice', MD7), JSON.stri
   add('Enter keeps the indent in the panel', got === '    x\n    ', JSON.stringify(got));
 }
 
+// A bracket or quote adds its partner, > on an HTML open tag its closing tag; Backspace takes an empty pair (code-pairs.js, ours).
+{
+  const same = (r, value, start, end = start) => !!r && r.value === value && r.start === start && r.end === end;
+  const cases = [
+    ['( adds )', codePair('', 0, 0, '(', 'javascript'), '()', 1],
+    ['" wraps a selection', codePair('abc', 0, 3, '"', 'css'), '"abc"', 1, 4],
+    [') steps over its twin', codePair('()', 1, 1, ')', 'javascript'), '()', 2],
+    ['> adds the closing tag', codePair('<div class="a"', 14, 14, '>', 'html'), '<div class="a"></div>', 15],
+    ['> on a void tag adds none', codePair('<img src="x"', 12, 12, '>', 'html'), '<img src="x">', 13],
+    ['Backspace takes an empty pair', codeUnpair('a()', 2, 2, 'javascript'), 'a', 1],
+  ];
+  for (const [name, r, ...want] of cases) add(`Pairs: ${name}`, same(r, ...want), JSON.stringify(r));
+  add("Pairs: a quote after a letter adds none", codePair('don', 3, 3, "'", 'javascript') === null);
+  add('Pairs: none in Markdown', [codePair('', 0, 0, '(', 'markdown'), codePair('a', 0, 1, '"', 'markdown'), codePair('<p', 2, 2, '>', 'markdown'), codeUnpair('()', 1, 1, 'markdown')].every((r) => r === null));
+}
 if (FULL) { // a double-click, and the Code Editor view by real keys
 // Double-click, and the Code Editor view (CAP-T10MD3.json).
 evalJs(S, `(async () => { fe.select(null); await new Promise((r) => setTimeout(r, 200)); const d = document.getElementById('site-frame').contentDocument; d.querySelector('.fe-block[data-block-id="${mu}"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`); await pause(350);
