@@ -54,6 +54,10 @@ export function bindFormErrors(doc, wordsFor) {
     if (c.type === 'date' && c.validity.rangeUnderflow) return [bad, w.after(w.day(c.min))];
     if (c.type === 'date' && c.validity.rangeOverflow) return [bad, w.before(w.day(c.max))];
     if (c.type === 'date' && c.validity.customError) return [bad, w.weekday];
+    // A Number or Currency read as the page writes it (form-number-format.js): no number, or outside its bounds.
+    if (c.validity.customError && c.dataset.feNum === 'min') return [bad, w.min(name, c.min)];
+    if (c.validity.customError && c.dataset.feNum === 'max') return [bad, w.max(name, c.max)];
+    if (c.validity.customError && c.dataset.feNum) return [bad, c.validationMessage];
     // A Number's Minimum, Maximum and Step (form-number.js).
     if (c.validity.rangeUnderflow) return [bad, w.min(name, c.min)];
     if (c.validity.rangeOverflow) return [bad, w.max(name, c.max)];

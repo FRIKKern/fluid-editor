@@ -188,7 +188,7 @@ function oneFieldHtml(f, ctl, zone = DEFAULT_ZONE_LINE) {
   const title = `<label class="title"${forId(id)}>${req(f.label)}</label>${desc(f, 'p', id)}`;
   const legend = `<legend>${req(f.label)}</legend>${desc(f, 'p', id)}`;
   const P = FIELD_PURPOSE[f.kind], ac = (i) => purposeAttr(Array.isArray(P) ? P[i] : i === undefined ? P : '');
-  const affix = (sign, wide = false) => ctl(`<span class="form-affix${wide ? '' : ' form-affix--short'}"><span class="form-input-prefix">${e(sign)}</span><input type="text" id="${id}"${db}${ph(f)}${ac()}${rq}></span>`);
+  const affix = (sign, wide = false, more = '') => ctl(`<span class="form-affix${wide ? '' : ' form-affix--short'}"><span class="form-input-prefix">${e(sign)}</span><input type="text"${more} id="${id}"${db}${ph(f)}${ac()}${rq}></span>`);
   const pick = (type, more = '') => ctl(`<span class="form-pick"><input type="${type}" id="${id}"${db}${more}${rq}><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true">${PICK_ICONS[type]}</svg></span>`);
   switch (f.kind) {
     case 'name': {
@@ -206,7 +206,7 @@ function oneFieldHtml(f, ctl, zone = DEFAULT_ZONE_LINE) {
     case 'address': { const [a1, a2, pc, ct] = [nid(), nid(), nid(), nid()]; return `<fieldset class="form-item form-address"${db}>${legend}<div class="field">${caption('Country', ' caption-row--lead', id)}${ctl(`<span class="form-select-box"><select id="${id}"${ac(0)}>${countryOptions()}</select>${CHEVRON}</span>`)}</div><div class="field">${caption(`Address Line 1${REQ}`, '', a1)}<input type="text" id="${a1}"${ac(1)}${rq}></div><div class="field">${caption('Address Line 2', '', a2)}<input type="text" id="${a2}"${ac(2)}></div><div class="address-row"><div class="field">${caption(`Postal Code${REQ}`, '', pc)}<input type="text" id="${pc}"${ac(3)}${rq}></div><div class="field">${caption(`City / Town${REQ}`, '', ct)}<input type="text" id="${ct}"${ac(4)}${rq}></div></div></fieldset>`; }
     case 'line': return `<div class="form-item form-line${f.underline ? ' underline' : ''}"><div class="title">${req(f.label)}</div>${desc(f, 'div')}</div>`;
     case 'website': return `<div class="form-item">${title}${affix('http://', true)}</div>`;
-    case 'currency': return `<div class="form-item">${title}${affix(f.symbol ?? '$')}</div>`;
+    case 'currency': return `<div class="form-item">${title}${affix(f.symbol ?? '$', false, ' inputmode="decimal" data-fe-num')}</div>`;
     case 'x': return `<div class="form-item">${title}${affix('@')}</div>`;
     case 'date': return `<div class="form-item">${title}${pick('date', dateAttrs(f))}</div>`;
     case 'time': return `<div class="form-item form-time">${title}${pick('time')}<p class="caption-text">${e(zone)}</p></div>`;

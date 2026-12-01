@@ -10,6 +10,7 @@ import { formFieldHtml, formLightboxHtml, FORM_SENDING_MS } from '../app/src/for
 import { standinHtml } from '../app/src/render.js';
 import { stepsOf } from '../app/src/form-steps.js';
 import { wordsFor } from '../app/src/form-words.js';
+import { readNumber, groupNumber } from '../app/src/form-number-format.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/FORMADD.json', import.meta.url)));
@@ -978,7 +979,8 @@ for (const [pick, want] of [['Spinner', 'spinner'], ['Label', 'label']]) {
 }
 // number bounds: a Number field's Minimum, Maximum and Step (ours, inferred; app/src/form-number.js): Guests given
 // Minimum 1 and Maximum 10 in its view; Maximum 0 is refused and the box shows 10 again; in Preview a send of 0 is held
-// with 'Guests must be 1 or more.' under it, 11 with 'Guests must be 10 or less.', and 4 is sent.
+// with 'Guests must be 1 or more.' under it, 11 with 'Guests must be 10 or less.', and 4 is sent. Without a Step it is a
+// grouped text box (form-number-format.js), its bounds checked on the number read from it.
 {
   goto(S, `${BASE}/index.html`); await pause(1800);
   const nb = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; const at = { area: [1, 2, 13, 20], z: 1, justify: 'flex-start', align: 'flex-start' }; s.blocks = [{ id: 'nb1', type: 'form', button: 'Send', formName: 'Number Form', fields: [{ kind: 'number', label: 'Guests' }], layout: { desktop: { ...at }, mobile: { ...at } } }]; fe.load(m); await sleep(400);
@@ -1000,11 +1002,33 @@ for (const [pick, want] of [['Spinner', 'spinner'], ['Label', 'label']]) {
   add('number bounds: Minimum, Maximum, Step; a Maximum under the Minimum refused',
     !!nb && N.boxes.every(Boolean) && N.box === '10' && N.kept?.join() === '1,10', JSON.stringify(nb));
   add('number bounds: a send outside them is held with its line',
-    N.attrs?.join() === 'number,1,10' && N.low?.lines.join() === 'Guests must be 1 or more.' && !N.low.sent
+    N.attrs?.join() === 'text,1,10' && N.low?.lines.join() === 'Guests must be 1 or more.' && !N.low.sent
     && N.high?.lines.join() === 'Guests must be 10 or less.' && !N.high.sent && !N.good?.lines.length && N.good?.sent, JSON.stringify(nb));
   const pub = formFieldHtml({ kind: 'number', label: 'Guests', min: '0', step: '0.5' }, (h) => h), plain = formFieldHtml({ kind: 'number', label: 'Guests' }, (h) => h);
-  add('number bounds: published as a number input, none as a decimal box',
-    /<input type="number" inputmode="decimal" min="0" step="0.5"/.test(pub) && /<input type="text" inputmode="decimal" id=/.test(plain), pub.slice(0, 300));
+  add('number bounds: published as a number input with a Step, else a grouped decimal box',
+    /<input type="number" inputmode="decimal" min="0" step="0.5"/.test(pub) && /<input type="text" inputmode="decimal" data-fe-num id=/.test(plain), pub.slice(0, 300));
+}
+// number format: a published Currency field writes thousands as the page's language does (ours, inferred;
+// app/src/form-number-format.js): on page.html?saved in English '12500.5' typed and left shows '12,500.5', back in the
+// field '12500.5'; 'abc' holds the send with 'Enter a number, like 12,500'; the copy kept after sending reads 12500.5.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'nf1', type: 'form', button: 'Send', formName: 'Price Form', fields: [{ kind: 'currency', label: 'Price', symbol: '$' }], layout: { desktop: { area: [1, 2, 13, 24], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 24], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const nf = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.documentElement.lang = 'en'; const f = document.querySelector('#block-nf1 .fe-form'); if (!f) return JSON.stringify(null); const c = f.querySelector('input[data-fe-num]'); if (!c) return JSON.stringify({ marked: false }); const w = f.parentNode, at = (t) => c.dispatchEvent(new FocusEvent(t, { bubbles: true })), type = (v) => { at('focusin'); c.value = v; c.dispatchEvent(new Event('input', { bubbles: true })); at('focusout'); }, out = {}; let sent = '';
+    f.addEventListener('fe-form-sent', () => { sent = c.value; });
+    type('abc'); f.querySelector('.form-submit').click(); await sleep(${FORM_SENDING_MS + 100}); out.bad = { lines: [...f.querySelectorAll('.form-error')].map((l) => l.textContent), sent: w.classList.contains('is-submitted') };
+    type('12500.5'); out.left = c.value; at('focusin'); out.back = c.value; at('focusout'); out.again = c.value;
+    f.querySelector('.form-submit').click(); await sleep(${FORM_SENDING_MS + 100}); out.sent = sent; out.done = w.classList.contains('is-submitted'); return JSON.stringify(out); })()`);
+  const NF = nf || {};
+  add('number format: Currency grouped on leaving, plain in the field and when sent',
+    !!nf && NF.left === '12,500.5' && NF.back === '12500.5' && NF.again === '12,500.5'
+    && NF.bad?.lines.join() === 'Enter a number, like 12,500' && !NF.bad.sent && NF.sent === '12500.5' && NF.done, JSON.stringify(nf));
+  add('number format: read and written in the page\'s language',
+    readNumber('12 500,5', 'nb') === 12500.5 && readNumber('$1,200', 'en') === 1200 && readNumber('abc', 'en') === null
+    && readNumber('12.500,5', 'de') === 12500.5 && readNumber('NOK 1 200', 'nb') === 1200 && readNumber('12,5', 'en') === 12.5
+    && groupNumber(12500.5, 'de') === '12.500,5' && groupNumber(12500.5, 'nb') === '12 500,5' && groupNumber(12500.5, 'en') === '12,500.5',
+    JSON.stringify([readNumber('12 500,5', 'nb'), readNumber('$1,200', 'en'), groupNumber(12500.5, 'de')]));
 }
 // character limit: a Text Area's Character Limit (ours, inferred; app/src/form-limit.js): given 10 in its view, the
 // canvas draws 0 / 10; 'x' is refused and the box shows 10 again; in Preview 'abcdefghijkl' is held to 'abcdefghij' and
