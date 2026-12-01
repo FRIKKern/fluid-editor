@@ -38,6 +38,8 @@ import { sectionOf, moveSection } from '../app/src/md-outline-move.js';
 import { dateRowsHtml, dateLimits, dateError, writeDateBound } from '../app/src/form-date-range.js';
 import { formFieldHtml } from '../app/src/form-fields.js';
 import { transcriptLines, transcriptHtml } from '../app/src/audio-transcript.js';
+import { kindOf, allowed, keptChoices } from '../app/src/cookie-choices.js';
+import { cookieBannerHtml } from '../app/src/cookie-banner.js';
 import { standinContentHtml } from '../app/src/standin-panels.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
@@ -426,6 +428,17 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const html = transcriptHtml({ auTranscript: '0:30 Hi <b>' });
   if (!/<button[^>]*data-t="30"/.test(html) || !html.includes('Hi &lt;b&gt;')) errors.push(`transcriptHtml: no time button with data-t="30" and the escaped words, got ${html}`);
   if (!/<textarea[^>]*aria-label="Transcript"[^>]*data-sp-field="auTranscript"/.test(standinContentHtml({ name: 'Audio', values: {} }))) errors.push('the Audio block\'s Content panel has no Transcript box');
+}
+// Cookie Banner choices per kind (ours, cookie-choices.js): each frame's kind, what a kept choice allows, Manage in the banner.
+{
+  for (const [src, want] of [['https://www.youtube-nocookie.com/embed/x', 'videos'], ['https://open.spotify.com/embed/track/y', 'music'], ['https://maps.google.com/maps?q=a&output=embed', 'maps'], ['https://codepen.io/a/embed/b', 'other']]) {
+    if (kindOf(src) !== want) errors.push(`kindOf(${src}): want ${want}, got ${kindOf(src)}`);
+  }
+  if (allowed('accept', 'maps') !== true || allowed({ videos: true }, 'maps') !== false || allowed({ videos: true }, 'videos') !== true) errors.push('allowed: Accept does not allow maps, or a choice of videos only allows maps or not videos');
+  const none = keptChoices('decline');
+  if (Object.keys(none).join() !== 'videos,music,maps,other' || Object.values(none).some(Boolean)) errors.push(`keptChoices('decline'): want every kind false, got ${JSON.stringify(none)}`);
+  if (!/<button[^>]*data-cookie="manage"[^>]*>Manage</.test(cookieBannerHtml({ cookieBanner: { on: true, manage: true } }))) errors.push('cookieBannerHtml with Manage choices on holds no Manage button');
+  if (cookieBannerHtml({ cookieBanner: { on: true } }).includes('data-cookie="manage"')) errors.push('cookieBannerHtml with Manage choices off holds a Manage button');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
