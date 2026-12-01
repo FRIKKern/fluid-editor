@@ -15,6 +15,7 @@ import { toggleComment, codeEnter, duplicateLines, deleteLines } from '../app/sr
 import { codePair, codeUnpair } from '../app/src/code-pairs.js';
 import { lineCol } from '../app/src/code-goto.js';
 import { detectMode } from '../app/src/code-detect.js';
+import { formatCode, formatRange } from '../app/src/code-format.js';
 
 const FULL = process.argv.includes('--full');
 // Any other argument is refused before the browser is used: a misspelt --full would run the short way, write nothing and exit 0.
@@ -699,6 +700,32 @@ add('Undo takes the typing next', mdVal() === line('undo twice', MD7), JSON.stri
   await key('Meta+Shift+K'); await pause(300);
   const del = evalJs(S, `(() => JSON.stringify(fe.model.sections[1].blocks.find((x) => x.id === '${cd}').html))()`);
   add('Cmd+Shift+K deletes the caret\'s line', del === 'a\nb\nc', JSON.stringify(del));
+}
+// Shift+Alt+F lays the code out again for its Mode (code-format.js, ours); one undo takes it back.
+{
+  const cases = [
+    ['HTML nests one element per line', formatCode('<ul><li>a</li><li>b</li></ul>', 'html'), '<ul>\n  <li>a</li>\n  <li>b</li>\n</ul>'],
+    ['HTML keeps inline tags on their line', formatCode('<div><p>Hi <b>you</b></p><pre> x\n  y</pre></div>', 'html'), '<div>\n  <p>Hi <b>you</b></p>\n  <pre> x\n  y</pre>\n</div>'],
+    ['HTML style is laid out as CSS', formatCode('<style>a{x:1}</style>', 'html'), '<style>\n  a {\n    x: 1;\n  }\n</style>'],
+    ['CSS: a declaration a line, a blank between rules', formatCode('a{color:red;margin:0}b{x:1}', 'css'), 'a {\n  color: red;\n  margin: 0;\n}\n\nb {\n  x: 1;\n}'],
+    ['CSS: a string holding { is not split', formatCode('a{content:"{;"}', 'css'), 'a {\n  content: "{;";\n}'],
+    ['JavaScript re-indents by brackets', formatCode('if (a) {\nb();\n}', 'javascript'), 'if (a) {\n  b();\n}'],
+    ['JavaScript: a string holding { is not split', formatCode("a = '{';\nb();", 'javascript'), "a = '{';\nb();"],
+    ['JavaScript: a comment holding { opens nothing', formatCode('// {\nb();', 'javascript'), '// {\nb();'],
+    ['Markdown is left alone', formatCode('<ul><li>a</li></ul>', 'markdown'), '<ul><li>a</li></ul>'],
+  ];
+  for (const [name, got, want] of cases) add(`Format: ${name}`, got === want, JSON.stringify(got));
+  const part = formatRange('x {\ny;\n}\nf() {\nz();\n}', 9, 21, 'javascript');
+  add('Format: a selection tidies only its lines', part.value === 'x {\ny;\n}\nf() {\n  z();\n}' && part.start === 9 && part.end === part.value.length, JSON.stringify(part));
+  const cf = fresh('code', `html: '',`);
+  await setText(CODE_FIELD, '<ul><li>a</li><li>b</li></ul>'); await pause(600);
+  evalJs(S, `(() => { const f = document.querySelector('#block-panel ${CODE_FIELD}'); f.focus(); f.setSelectionRange(0, 0); return 'true'; })()`);
+  await key('Shift+Alt+F'); await pause(300);
+  const tidy = evalJs(S, `(() => JSON.stringify(fe.model.sections[1].blocks.find((x) => x.id === '${cf}').html))()`);
+  add('Shift+Alt+F tidies the HTML in the panel', tidy === '<ul>\n  <li>a</li>\n  <li>b</li>\n</ul>', JSON.stringify(tidy));
+  await pause(600);
+  const back = evalJs(S, `(async () => { fe.undo(); await new Promise((r) => setTimeout(r, 300)); return JSON.stringify(fe.model.sections[1].blocks.find((x) => x.id === '${cf}').html); })()`);
+  add('One undo takes the tidying back', back === '<ul><li>a</li><li>b</li></ul>', JSON.stringify(back));
 }
 // Enter keeps the line's indent, two spaces more after an opening bracket or tag (code-keys.js, ours).
 {

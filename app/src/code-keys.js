@@ -1,5 +1,6 @@
 import { foldsOf, fullOf, realOf, foldReplace, showRange } from './code-fold.js';
 import { matchOf } from './code-look.js';
+import { formatRange } from './code-format.js';
 
 // Cmd+] and Cmd+[ (Ctrl on other systems) in a Code or Markdown block's editor, in the panel and in the Code Editor view:
 // two spaces more, or up to two fewer, at the start of each line the selection touches (or the caret's line). Ours, not
@@ -179,6 +180,17 @@ globalThis.document?.addEventListener('keydown', (e) => {
     e.preventDefault(); e.stopPropagation();
     const r = toggleComment(fullOf(f), realOf(f, f.selectionStart), realOf(f, f.selectionEnd), f.closest('.bp-code')?.dataset.lang);
     if (r.value !== fullOf(f)) write(f, r, f.selectionDirection);
+    return;
+  }
+  // Shift+Alt+F lays the code out again for its Mode (code-format.js): the caret's whole text, or the lines a selection
+  // touches. The folds over them open first; one edit, so one undo takes it back. Not in a Markdown block's field.
+  if (f && e.code === 'KeyF' && e.altKey && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.isComposing && f.dataset.content === 'code') {
+    e.preventDefault(); e.stopPropagation();
+    const v = fullOf(f), s = realOf(f, f.selectionStart), end = realOf(f, f.selectionEnd);
+    const r = formatRange(v, s, end, f.closest('.bp-code')?.dataset.lang);
+    if (r.value === v) return;
+    if (foldsOf(f)) showRange(f, ...(s === end ? [0, v.length] : touched(v, s, end)));
+    write(f, r);
     return;
   }
   if (f && e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
