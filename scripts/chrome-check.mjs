@@ -805,6 +805,33 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF pages menu: ${name}: ${JSON.stringify({ first, escaped, stored, about, dirty })}`); results.push({ name: `pages menu: ${name}`, same: !!ok }); }
 }
+// New Page (page-list.js, ours): Pages > New Page, 'Studio' and Enter open the editor on ?page=studio with one blank
+// section; the list then shows Studio tagged Made here, and its Remove, once confirmed, deletes the stored page.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const read = () => evalJs(S, `(() => JSON.stringify({ search: location.search, name: document.querySelector('.page-name')?.textContent.trim(), sections: fe.model.sections.map((s) => s.blocks.length), rows: [...document.querySelectorAll('#page-list [role=option]')].map((o) => ({ title: o.querySelector('.pl-title')?.textContent, made: o.querySelector('.pl-made')?.textContent || '' })), stored: localStorage.getItem('fluid-editor:model:v2:studio') != null }))()`);
+  browser(S, 'click', '#pages-toggle'); await pause(200);
+  browser(S, 'click', '#page-list [data-new]'); await pause(200);
+  const box = evalJs(S, `(() => JSON.stringify({ focus: document.activeElement?.className }))()`);
+  browser(S, 'fill', '.pl-name', 'Studio'); await pause(150);
+  browser(S, 'press', 'Enter'); await pause(1500); waitFor(S, '(() => !!window.fe && !!document.querySelector(".page-name") && location.search === "?page=studio")()', 20); await pause(800);
+  const made = read();
+  browser(S, 'click', '#pages-toggle'); await pause(200);
+  const listed = read();
+  browser(S, 'click', '#page-list [data-page="studio"] [data-remove]'); await pause(200);
+  browser(S, 'click', '#page-list [data-page="studio"] [data-remove-yes]'); await pause(1500); waitFor(S, '(() => !!window.fe && !!document.querySelector(".page-name"))()', 20); await pause(800);
+  browser(S, 'click', '#pages-toggle'); await pause(200);
+  const removed = read();
+  browser(S, 'press', 'Escape'); await pause(150);
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['New Page opens a name box with the focus in it', box.focus === 'pl-name'],
+    ['Studio and Enter open the editor on ?page=studio named Studio', made.search === '?page=studio' && made.name === 'Studio'],
+    ['the new page has one blank section', made.sections.length === 1 && made.sections[0] === 0],
+    ['the list shows Studio tagged Made here', listed.rows.some((r) => r.title === 'Studio' && r.made === 'Made here')],
+    ['Remove, confirmed, takes the row away and the stored page with it', !removed.rows.some((r) => r.title === 'Studio') && !removed.stored],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF new page: ${name}: ${JSON.stringify({ box, made, listed, removed })}`); results.push({ name: `new page: ${name}`, same: !!ok }); }
+}
 // The Sections list (section-outline.js, ours): three sections named by their words; Alt+ArrowUp twice takes the last one
 // to the top with the focus on its row; one undo is one step back, and the list follows it.
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
