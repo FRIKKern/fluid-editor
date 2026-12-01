@@ -105,6 +105,26 @@ for (const [k, v] of Object.entries(wantCustom)) {
   results.push({ name: `Custom ${k}`, ok });
   if (!ok) console.log(`Custom ${k}`.padEnd(14), `DIFF oracle ${JSON.stringify(v)}, ours ${JSON.stringify(custom[k])}`);
 }
+// Ours: the Palette swatches follow the site's palette. With the demo palette Light is the read rgb; after Edit Palette
+// sets the light accent to #40BF40 (120,50%,50%) the Light swatch shows it and a press still gives the role's class.
+const swatchRun = (repaint) => { fresh(); return evalJs(S, `(async () => { const wait = (ms) => new Promise((k) => setTimeout(k, ms));
+  if (${repaint}) {
+    const hit = async (x) => { document.querySelector(x).click(); await wait(150); };
+    await hit('#site-styles-toggle'); await hit('[data-ss-view="Colors"]'); await hit('[data-ss-view="EditPalette"]'); await hit('[data-pal-swatch="lightAccent"]');
+    const h = document.querySelector('#site-styles input[data-cformat="Hex"]'); h.value = '#40BF40'; h.dispatchEvent(new Event('change', { bubbles: true })); await wait(150);
+    await hit('#site-styles-toggle');
+  }
+  ${openWord}
+  const q = (x) => bar.querySelector(x); q('[data-fmt="color-menu"]').click(); await sleep(100);
+  const sw = q('input[aria-label="Light"]'); const out = { light: sw ? sw.previousElementSibling.style.background : null };
+  sw?.click(); await sleep(100); out.className = ce.querySelector('span')?.className || null;
+  return JSON.stringify(out); })()`); };
+for (const [what, repaint, want] of [['demo palette', false, 'rgb(255, 207, 90)'], ['light accent 120,50%,50%', true, 'rgb(64, 191, 64)']]) {
+  const got = swatchRun(repaint), seen = { light: got?.light, className: got?.className }, wantAll = { light: want, className: 'sqsrte-text-color--lightAccent' };
+  const ok = JSON.stringify(seen) === JSON.stringify(wantAll);
+  results.push({ name: `Palette swatch: ${what} (ours)`, ok });
+  if (!ok) console.log(`Palette swatch ${what} DIFF want ${JSON.stringify(wantAll)}, ours ${JSON.stringify(seen)}`);
+}
 // J14, ours: the Custom handles take the keys. Hue Right three times from red, then the map Down once; the word takes each
 // color, stays selected, and Escape closes the popover and gives the text the focus.
 fresh();

@@ -5977,11 +5977,18 @@ function currentColorKey() {
   const n = sel.getRangeAt(0).startContainer;
   const el = n.nodeType === 1 ? n : n.parentElement;
   const rgb = win.getComputedStyle(el).color;
-  return (fmt.TEXT_COLORS.find(([, , c]) => c === rgb) || [])[1] || null;
+  return (textSwatches().find(([, , c]) => c === rgb) || [])[1] || null;
+}
+// The Text Color swatches in the site's palette as it stands: a press applies the role's class, whose color
+// follows the palette, so the swatch shows that color. The untouched demo palette keeps the read rgb.
+function textSwatches() {
+  const v = resolveSiteStyles(model.siteStyles).vars;
+  if (!v) return fmt.TEXT_COLORS;
+  return fmt.TEXT_COLORS.map(([l, k]) => [l, k, `rgb(${hslToRgb(v[PALETTE_VARS.indexOf(k)]).join(', ')})`]);
 }
 function renderTextBar() {
   if (!editing || editing.soft || editing.barGone || document.body.classList.contains('is-preview')) { textBar.hidden = true; textMenu = null; return; }
-  textBar.innerHTML = textBarHtml(fmt.currentStyle(editing.ce, win.getSelection()), textMenu, textMenu === 'color' ? currentColorKey() : null, textMenu === 'color' ? customColor : null, toggleStates(editing.ce, win.getSelection(), editing.strikeNext));
+  textBar.innerHTML = textBarHtml(fmt.currentStyle(editing.ce, win.getSelection()), textMenu, textMenu === 'color' ? currentColorKey() : null, textMenu === 'color' ? customColor : null, toggleStates(editing.ce, win.getSelection(), editing.strikeNext), textMenu === 'color' ? textSwatches() : undefined);
   paintCustomColor();
   // The color popover is centred under its button, 6px below it (TEXTCOLOR.json).
   const cp = textBar.querySelector('.tx-colors'), cb = textBar.querySelector('[data-fmt="color-menu"]');
