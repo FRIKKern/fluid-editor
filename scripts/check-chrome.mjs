@@ -48,6 +48,8 @@ import { standinContentHtml } from '../app/src/standin-panels.js';
 import { pixelSize, badgeText } from '../app/src/badge-pixels.js';
 import { fitLinks, moreHtml } from '../app/src/header-more.js';
 import { HEADER_FIT_SCRIPT } from '../app/src/header-fit.js';
+import { swipeStep, edgeFades, namesSaid } from '../app/src/menu-swipe.js';
+import { MENU_TABS_SCRIPT } from '../app/src/menu-tabs.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -489,6 +491,18 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   }
   if (!/<button class="header-more-button"[^>]*aria-expanded="false"[^>]*>More<\/button>/.test(moreHtml())) errors.push('moreHtml has no closed More button');
   if (!HEADER_FIT_SCRIPT.includes('bindHeaderMore') || !HEADER_FIT_SCRIPT.includes('function fitLinks')) errors.push('HEADER_FIT_SCRIPT does not run bindHeaderMore with fitLinks');
+}
+// A published Menu block's names scroll sideways and a swipe on the items steps through them (menu-swipe.js, ours).
+{
+  for (const [dx, dy, want] of [[-80, 10, 1], [70, -20, -1], [-40, 5, 0], [-80, 90, 0]]) {
+    const got = swipeStep(dx, dy);
+    if (got !== want) errors.push(`swipeStep(${dx}, ${dy}): want ${want}, got ${got}`);
+  }
+  const f = JSON.stringify(edgeFades(0, 300, 600));
+  if (f !== '{"left":false,"right":true}') errors.push(`edgeFades(0, 300, 600): want { left: false, right: true }, got ${f}`);
+  if (namesSaid('Dinner', 2, 5) !== 'Dinner, 3 of 5') errors.push(`namesSaid('Dinner', 2, 5): want 'Dinner, 3 of 5', got '${namesSaid('Dinner', 2, 5)}'`);
+  if (!MENU_TABS_SCRIPT.includes('function bindMenuSwipe') || !MENU_TABS_SCRIPT.includes('function swipeStep')) errors.push('MENU_TABS_SCRIPT does not run bindMenuSwipe with swipeStep');
+  try { new Function(MENU_TABS_SCRIPT); } catch (e) { errors.push(`MENU_TABS_SCRIPT does not parse: ${e.message}`); }
 }
 if (errors.length) {
   console.error(errors.join('\n'));

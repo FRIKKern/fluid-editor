@@ -1142,6 +1142,15 @@ body.is-preview .image-lightbox img { cursor: pointer; }
    title's top right, the title and description 48 short of it. Centered: the price 7 under the description, 9 above the 32. */
 .menu-selects { box-sizing: border-box; height: 54.4px; padding-top: 3px; text-align: center; font-size: 16px; line-height: 16px; font-weight: 500; }
 .menu-select-labels { display: inline-block; }
+/* On the published page (ours; menu-swipe.js): names that do not fit stay on one line that scrolls sideways, soft fades at a
+   cut edge; the polite line naming the menu shown is read, not drawn. */
+.menu-selects.is-scroll { overflow-x: auto; overflow-y: hidden; white-space: nowrap; scrollbar-width: none; --fl: 0px; --fr: 0px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); }
+.menu-selects.is-scroll::-webkit-scrollbar { display: none; }
+.menu-selects.is-fade-left { --fl: 24px; }
+.menu-selects.is-fade-right { --fr: 24px; }
+.menu-swipe-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .menus { padding-top: 16px; }
 .menu-section + .menu-section { margin-top: 80px; }
 .menu-section-title { margin-bottom: 48px; font-size: 41.2px; line-height: 53.56px; }
