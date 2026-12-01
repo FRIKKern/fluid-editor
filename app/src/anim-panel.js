@@ -41,11 +41,17 @@ export function animListHtml(rows, phone, { order = rows.map((_, i) => i), own =
 }
 
 // The copy and paste menu of the list (mode 'list') or of one row (mode 'row'). Only a row has
-// Duplicate animation, which puts a copy of it right after it.
+// Duplicate animation, which puts a copy of it right after it, and Apply to section (ours), which asks for a Stagger first.
 export function animClipMenuHtml(mode, hasClip) {
   const one = mode === 'row' ? ' animation' : ' animations';
-  return `<button type="button" role="option" data-an-clip="copy">Copy${one}</button><button type="button" role="option" data-an-clip="paste"${hasClip ? '' : ' disabled'}>Paste${one}</button>${mode === 'row' ? '<button type="button" role="option" data-an-clip="duplicate">Duplicate animation</button>' : ''}`;
+  return `<button type="button" role="option" data-an-clip="copy">Copy${one}</button><button type="button" role="option" data-an-clip="paste"${hasClip ? '' : ' disabled'}>Paste${one}</button>${mode === 'row' ? '<button type="button" role="option" data-an-clip="duplicate">Duplicate animation</button><button type="button" role="option" data-an-clip="section">Apply to section</button>' : ''}`;
 }
+// Apply to section's small box: the Stagger between blocks, 0 to 2 s, 0.1 s to start with.
+export const STAGGER = { min: 0, max: 2, start: 0.1 };
+export function animStaggerHtml(v = STAGGER.start) {
+  return `<label class="an-stagger"><span>Stagger</span><input type="number" data-an-stagger min="${STAGGER.min}" max="${STAGGER.max}" step="0.05" value="${v}" aria-label="Stagger in seconds"><span>s</span></label><button type="button" data-an-clip="section-go">Apply</button>`;
+}
+export const staggerOf = (raw) => { const v = parseFloat(raw); return Number.isFinite(v) ? Math.min(STAGGER.max, Math.max(STAGGER.min, v)) : STAGGER.start; };
 
 // The picker. The Custom tile comes only with a row that left its preset; the Edit button shows
 // on the chosen tile.

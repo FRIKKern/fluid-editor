@@ -65,8 +65,8 @@ import { palettesFromPixels } from './palette-from-image.js';
 import { rowValue, copyThemeRows } from './theme-rows.js';
 import { PRESETS as PALETTE_PRESETS } from './theme-rows-data.js';
 import { demoModel } from './demo.js';
-import { rowOn, ownOf, animPhoneOrder, TABS, REST, newAnimation, poseKey, typed, scrubbed, commas, defaultOf, playPreview, holdPose, releasePose, playTile, playStage, bindTriggers, startPageMotion, stopPageMotion, PRESETS, customStart } from './animations.js';
-import { animListHtml, animPickerHtml, animEditorHtml, animOptionsHtml, animClipMenuHtml, barAt, POSE_RANGE } from './anim-panel.js';
+import { rowOn, ownOf, animPhoneOrder, TABS, REST, newAnimation, poseKey, typed, scrubbed, commas, defaultOf, playPreview, holdPose, releasePose, playTile, playStage, bindTriggers, startPageMotion, stopPageMotion, PRESETS, customStart, staggerRows } from './animations.js';
+import { animListHtml, animPickerHtml, animEditorHtml, animOptionsHtml, animClipMenuHtml, animStaggerHtml, staggerOf, barAt, POSE_RANGE } from './anim-panel.js';
 import { savedPresets, fromSaved } from './anim-presets.js';
 import { messageBox, cleanMessage } from './form-message.js';
 import { standinPanelOf, PLAN_PARTS, planHeight } from './standin-panels.js';
@@ -2660,6 +2660,22 @@ function animEdit(label, change) {
   commit(before, label);
   renderBlockPanel();
 }
+// Apply to section (ours): the row on every other block of the section, a Stagger apart in reading order (staggerRows). A block
+// with a row of the same trigger has it replaced, others get it added; on a phone the copies are phone rows, as edits there are.
+// One undo step for all of it.
+function animToSection(i, step) {
+  const src = animRows()[i];
+  if (!src) return;
+  const before = JSON.stringify(model), done = staggerRows(S(sel.sid).blocks.filter((b) => b.id !== sel.bid), src, step);
+  for (const { block, row } of done) {
+    const l = block.animations = [...(block.animations || [])], j = l.findIndex((a) => rowOn(a, bp).trigger === row.trigger);
+    animPlace(l, j < 0 ? l.length : j, row);
+  }
+  renderSectionDom(sel.sid);
+  commit(before, 'Apply animation to section');
+  renderBlockPanel();
+  if (done.length) removedNote.show(`${done.length} block${done.length === 1 ? '' : 's'} animated`);
+}
 // Preview plays on the block itself. The tab's pose comes back when it ends.
 function animPreview(a) {
   const el = blockEl(sel.bid);
@@ -4027,8 +4043,9 @@ function renderShapePop() {
   }
   if (kind === 'animopts') {
     const u = shapeUi, one = u.mode === 'row' ? ' animation' : ' animations', a = animRows()[anim.i];
-    popRole('listbox', u.mode === 'sel' ? 'Animation options' : `Copy or paste${one}`);
-    if (u.mode === 'sel') { shapePop.innerHTML = animOptionsHtml(u.key, a?.[u.key]); shapePop.style.cssText = `left:${u.rect.left - 9}px;top:${u.rect.top}px`; }
+    popRole(u.mode === 'stagger' ? 'dialog' : 'listbox', u.mode === 'sel' ? 'Animation options' : u.mode === 'stagger' ? 'Apply to section' : `Copy or paste${one}`);
+    if (u.mode === 'stagger') { shapePop.innerHTML = animStaggerHtml(); shapePop.style.cssText = `left:${u.rect.left - 54}px;top:${u.rect.top - 6}px`; }
+    else if (u.mode === 'sel') { shapePop.innerHTML = animOptionsHtml(u.key, a?.[u.key]); shapePop.style.cssText = `left:${u.rect.left - 9}px;top:${u.rect.top}px`; }
     else { shapePop.innerHTML = animClipMenuHtml(u.mode, !!animClip); shapePop.style.cssText = `left:${u.rect.left - 54}px;top:${u.rect.top - 6}px`; }
   } else if (kind === 'editmenu') {
     // Edit (IMAGEEDITOR.json). The two AI rows need an AI service behind them: not built.
@@ -4196,7 +4213,12 @@ shapePop.addEventListener('click', (e) => {
   if (ao) { const k = shapeUi.key; closeShapePop(); animSet(k, ao.dataset.anOpt); return; }
   const ac = e.target.closest('[data-an-clip]');
   if (ac) {
-    const u = shapeUi; closeShapePop();
+    const u = shapeUi;
+    // Apply to section asks for its Stagger in the same box first.
+    if (ac.dataset.anClip === 'section') { shapeUi = { ...u, mode: 'stagger' }; renderShapePop(); shapePop.querySelector('[data-an-stagger]')?.focus(); return; }
+    const step = staggerOf(shapePop.querySelector('[data-an-stagger]')?.value);
+    closeShapePop();
+    if (ac.dataset.anClip === 'section-go') { animToSection(u.i, step); return; }
     if (ac.dataset.anClip === 'copy') { const rows = animRows(); animClip = JSON.parse(JSON.stringify(u.mode === 'row' ? [rows[u.i]] : rows)); transformClip = null; renderBlockPanel(); return; }
     if (ac.dataset.anClip === 'duplicate') { animEdit('Duplicate animation', (l) => { if (l[u.i]) l.splice(u.i + 1, 0, JSON.parse(JSON.stringify(l[u.i]))); }); return; }
     // Paste on the list adds the copied rows; on a row it takes that row's place.
@@ -4430,6 +4452,7 @@ shapePop.addEventListener('keydown', (e) => {
     return;
   }
   e.stopPropagation();
+  if (e.key === 'Enter' && e.target.matches?.('[data-an-stagger]')) { e.preventDefault(); shapePop.querySelector('[data-an-clip="section-go"]')?.click(); return; }
   if (live && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.startsWith('Arrow')) { e.preventDefault(); nudgeCustom(handle, e.key, e.shiftKey); shapePop.querySelector(which)?.focus(); return; }
   if (e.key === 'Escape') closeShapePop();
 });

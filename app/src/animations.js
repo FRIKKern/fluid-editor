@@ -121,6 +121,19 @@ export function defaultOf(a, key) {
   return key === 'endPasses' && a.action === 'Passes' ? '100%' : d[key];
 }
 
+// Apply to section (ours, not read on the oracle): the row for each of the other blocks, in reading order by each block's
+// desktop place (top to bottom, then left to right), each copy's Delay the row's own plus one more step (s) than the last.
+// A trigger with no Delay (On Scroll, Follow) gets plain copies.
+export function staggerRows(blocks, row, step) {
+  const at = (b) => b.layout?.desktop?.area || [0, 0];
+  const base = parseFloat(row.delay) || 0;
+  return [...blocks].sort((p, q) => at(p)[0] - at(q)[0] || at(p)[1] - at(q)[1]).map((block, n) => {
+    const copy = JSON.parse(JSON.stringify(row));
+    if (row.delay != null) copy.delay = `${Math.round((base + step * (n + 1)) * 1000) / 1000}s`;
+    return { block, row: copy };
+  });
+}
+
 // A field shows thousands commas: 2000px shows 2,000px (CAP-T15CHEAP.json). The model keeps the bare number.
 export const commas = (v) => String(v).replace(/^(-?)(\d{4,})/, (_, s, d) => s + Number(d).toLocaleString('en-US'));
 // Text fields keep a unit. A bare number takes the field's unit; Offset takes px or %.

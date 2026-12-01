@@ -1270,6 +1270,8 @@ body.is-preview #reload-preview { display: inline-flex; }
 #shape-pop.is-animopts button { display: block; width: 100%; height: 44px; padding: 0 12px; border: 0; background: #fff; color: #3e3e3e; font: inherit; text-align: left; cursor: pointer; }
 #shape-pop.is-animopts button:hover, #shape-pop.is-animopts button.is-cur { background: #f6f6f6; }
 #shape-pop.is-animopts button:disabled { color: #b7b7b7; cursor: default; background: #fff; }
+#shape-pop.is-animopts .an-stagger { display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 12px; color: #3e3e3e; }
+#shape-pop.is-animopts .an-stagger input { width: 44px; min-width: 0; font: inherit; }
 
 /* The Stack's Design panel (parity/findings/S3.json panel). */
 .st-head { padding: 14px 0 0; height: 54px; box-sizing: border-box; margin-bottom: 0; font-weight: 500; }
