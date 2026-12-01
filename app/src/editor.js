@@ -72,7 +72,7 @@ import { readAudioFile, bindAudioPlayers } from './audio-block.js';
 import { wireMenuPatterns } from './menu-patterns.js';
 import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveIn } from './scrolling-panel.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
-import { bindLightbox } from './lightbox.js'; import { bindLightboxZoom } from './lightbox-zoom.js'; import { downloadPicture } from './image-download.js';
+import { bindLightbox } from './lightbox.js'; import { bindLightboxZoom } from './lightbox-zoom.js'; import { bindLightboxGallery } from './lightbox-gallery.js'; import { downloadPicture } from './image-download.js';
 import { recentBlocks } from './recent-blocks.js'; import { isPickUnder, pickUnder } from './pick-under.js';
 import { bindPictureDrop } from './picture-drop.js'; import { bindSectionBgDrop } from './section-bg-drop.js'; import { heldAcross, clearAcross, landAcross } from './drag-across.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { bindAddBlockDrag } from './add-block-drag.js'; import { guardLeave } from './leave-guard.js';
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
@@ -9613,6 +9613,7 @@ function boot() {
   doc.addEventListener('pointerdown', closeLinkOutside, true);
   bindLightbox(doc, () => doc.body.classList.contains('is-preview'));
   bindLightboxZoom(doc, () => doc.body.classList.contains('is-preview'));
+  bindLightboxGallery(doc);
   bindPhonePrefix(doc);
   const pictureEd = { off: () => document.body.classList.contains('is-preview'), sectionOf: (sid) => (S(sid) && sectionEl(sid) ? measure(feEl(sid)) : null), hover: (sid, bid = null) => { const to = bid ? null : sid; if (to !== hoverSid) { hoverSid = to; placeChrome(); } setHover(bid); }, isImage: (sid, bid) => B(sid, bid)?.type === 'image', read: (f) => readPicture(f).catch(() => null), refuse: (t) => { note(t); updateUi(); }, add: (sid, fill) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); addBlock(sid, 'Image'); landedPast = false; fill(B(sid, sel.bid), S(sid), bp); renderSectionDom(sid); commit(before, 'Added an image'); },
     // A drop of several pictures: each its own Image, the ids kept apart (they share a millisecond), selected as a group.

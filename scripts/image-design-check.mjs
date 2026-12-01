@@ -222,7 +222,7 @@ const shown = () => R(`(() => { ${LB} if (!lb) return null; return { src: lb.que
 await act(`box.click()`, 400);
 await act(`W.focus(); d.querySelector('.cdk-image-lightbox .sqs-lightbox-close')?.focus()`, 60);
 let lb = shown();
-add('Two pictures: Previous, Next and Zoom by Close', JSON.stringify(lb?.buttons) === '["Previous","Next","Zoom in","Close"]' && lb.first && lb.name === 'First room', JSON.stringify(lb));
+add('Two pictures: Previous, Next, Zoom and Play by Close, then the strip', JSON.stringify(lb?.buttons) === '["Previous","Next","Zoom in","Play","Close","First room","Second room"]' && lb.first && lb.name === 'First room', JSON.stringify(lb));
 browser(S, 'press', 'ArrowRight'); await pause(300);
 lb = shown();
 add('Arrow Right shows the second picture', lb?.second && lb.name === 'Second room', JSON.stringify(lb));
@@ -252,6 +252,30 @@ add('Arrow Right makes it 3 of 3', n?.text === '3 of 3', JSON.stringify(n));
 browser(S, 'press', 'ArrowRight'); await pause(300);
 n = count();
 add('Arrow Right again wraps to 1 of 3', n?.text === '1 of 3', JSON.stringify(n));
+browser(S, 'press', 'Escape'); await pause(300);
+// The strip and Play (lightbox-gallery.js): one thumbnail per picture, the shown one aria-current; a press on the
+// third shows it. Play steps on every 4 seconds, wrapping round, and is named Pause; a hover on the picture pauses it,
+// and once Escape closes the lightbox no timer steps on.
+const strip = () => R(`(() => { const a = d.querySelector('.cdk-image-lightbox'), n = a?.querySelector('.cdk-lightbox-count'); return a && { thumbs: [...a.querySelectorAll('.cdk-lightbox-strip button')].map((t) => [t.getAttribute('aria-label'), t.getAttribute('aria-current')]), text: n?.textContent, play: a.querySelector('.cdk-lightbox-play')?.getAttribute('aria-label') }; })()`);
+await act(`box.click()`, 400);
+let g = strip();
+add('Strip: three buttons, the first current', g?.thumbs.length === 3 && g.thumbs[0][1] === 'true' && !g.thumbs[1][1] && !g.thumbs[2][1] && g.thumbs[2][0] === 'Third room' && g.text === '1 of 3' && g.play === 'Play', JSON.stringify(g));
+await act(`d.querySelectorAll('.cdk-lightbox-strip button')[2].click()`, 300);
+g = strip();
+add('Strip: a press on the third reads 3 of 3', g?.text === '3 of 3' && g.thumbs[2][1] === 'true' && !g.thumbs[0][1], JSON.stringify(g));
+await act(`d.querySelector('.cdk-lightbox-play').click()`, 4200);
+g = strip();
+add('Play: 4 s later 1 of 3, named Pause', g?.text === '1 of 3' && g.play === 'Pause' && g.thumbs[0][1] === 'true', JSON.stringify(g));
+const over = R(`(() => { const r = d.querySelector('.cdk-image-lightbox-padder img').getBoundingClientRect(), o = fr.getBoundingClientRect(); return [o.left + r.left + r.width / 2, o.top + r.top + r.height / 2]; })()`);
+mouse(S, 'move', over[0] - 20, over[1]); await pause(30); mouse(S, 'move', over[0], over[1]); await pause(4500);
+g = strip();
+add('Play: a hover on the picture pauses it', g?.text === '1 of 3' && g.play === 'Play', JSON.stringify(g));
+await act(`d.querySelector('.cdk-lightbox-play').click()`, 100);
+browser(S, 'press', 'Escape'); await pause(300);
+const shut = strip();
+await act(`box.click()`, 4300);
+g = strip();
+add('Play: Escape closes it and no timer steps on', shut === null && g?.text === '1 of 3' && g.play === 'Play', JSON.stringify({ shut, g }));
 browser(S, 'press', 'Escape'); await pause(300);
 // A touch swipe left over the picture shows the next one and leaves the lightbox open; 20px does nothing.
 const swipe = (x0, x1) => act(`const p = d.querySelector('.cdk-image-lightbox-padder img'), r = p.getBoundingClientRect(), y = r.top + r.height / 2, o = { bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientY: y }; p.dispatchEvent(new W.PointerEvent('pointerdown', { ...o, clientX: x0 })); p.dispatchEvent(new W.PointerEvent('pointerup', { ...o, clientX: x1 }))`, 300);

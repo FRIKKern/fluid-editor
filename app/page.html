@@ -22,6 +22,7 @@ import { IMAGE_EFFECT_SCRIPT } from './src/image-effects.js';
 import { siteStylesHead } from './src/site-style-packs.js';
 import { MARQUEE_SCRIPT } from './src/marquee.js';
 import { LIGHTBOX_SCRIPT } from './src/lightbox.js';
+import { LIGHTBOX_GALLERY_SCRIPT } from './src/lightbox-gallery.js';
 import { VIDEO_VIEW_SCRIPT } from './src/video-view.js';
 import { VIDEO_SEEK_SCRIPT } from './src/video-seek.js';
 import { CHART_LEGEND_SCRIPT } from './src/chart-legend.js';
@@ -103,6 +104,7 @@ new Function(VIDEO_SCRIPT)();
 new Function(VIDEO_VIEW_SCRIPT)(); // an autoplaying video rests while it is out of view
 new Function(VIDEO_SEEK_SCRIPT)(); // Seek shows what has loaded and the time under the pointer; a double-click goes full screen
 new Function(LIGHTBOX_SCRIPT)();
+new Function(LIGHTBOX_GALLERY_SCRIPT)(); // the open lightbox's thumbnail strip and Play
 new Function(SHAPE_SCRIPT)();
 new Function(IMAGE_EFFECT_SCRIPT)();
 new Function(MARQUEE_SCRIPT)();

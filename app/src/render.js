@@ -14,6 +14,7 @@ import { MARQUEE_SCRIPT } from './marquee.js';
 import { MAP_PAN_SCRIPT, placeMap } from './map-pan.js';
 import { mapNameAttrs, mapPinHtml } from './map-place.js';
 import { LIGHTBOX_SCRIPT } from './lightbox.js';
+import { LIGHTBOX_GALLERY_SCRIPT } from './lightbox-gallery.js';
 import { VIDEO_VIEW_SCRIPT } from './video-view.js';
 import { VIDEO_SEEK_SCRIPT } from './video-seek.js';
 import { soloVideos } from './video-solo.js';
@@ -1338,6 +1339,7 @@ ${VIDEO_SCRIPT}
 ${VIDEO_VIEW_SCRIPT}
 ${VIDEO_SEEK_SCRIPT}
 ${LIGHTBOX_SCRIPT}
+${LIGHTBOX_GALLERY_SCRIPT}
 ${SHAPE_SCRIPT}
 ${MARQUEE_SCRIPT}
 ${MAP_SCRIPT}
