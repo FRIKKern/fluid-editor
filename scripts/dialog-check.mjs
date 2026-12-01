@@ -591,9 +591,9 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   const shut = q(`const ks = document.getElementById('shortcuts-sheet'); return JSON.stringify([!!ks?.hidden, document.activeElement === window.__ksBefore[0], d.activeElement === window.__ksBefore[1]]);`);
   add('Shortcuts: Escape shuts it, the focus back where it was', JSON.stringify(shut) === JSON.stringify([true, true, true]), JSON.stringify(shut));
   const t = q(`const s = fe.model.sections.find((x) => x.blocks.some((b) => b.type === 'text')); const b = s?.blocks.find((x) => x.type === 'text'); if (!b) return JSON.stringify(null); fe.edit(s.id, b.id); await sleep(300);
-    const ce = d.querySelector('.fe-block[data-block-id="' + b.id + '"] [contenteditable="true"]'); return JSON.stringify([b.id, (ce?.textContent.match(/\?/g) || []).length]);`);
+    const ce = d.querySelector('.fe-block[data-block-id="' + b.id + '"] [contenteditable="true"]'); return JSON.stringify([b.id, (ce?.textContent.match(/\\?/g) || []).length]);`);
   browser(S, 'press', 'Shift+?'); await pause(300);
-  const typed = t && q(`const ce = d.querySelector('.fe-block[data-block-id="${t?.[0]}"] [contenteditable="true"]'); return JSON.stringify([(ce?.textContent.match(/\?/g) || []).length, !!document.getElementById('shortcuts-sheet')?.hidden]);`);
+  const typed = t && q(`const ce = d.querySelector('.fe-block[data-block-id="${t?.[0]}"] [contenteditable="true"]'); return JSON.stringify([(ce?.textContent.match(/\\?/g) || []).length, !!document.getElementById('shortcuts-sheet')?.hidden]);`);
   add('Shortcuts: ? typed in a Text being written types a ?, no sheet', !!t && JSON.stringify(typed) === JSON.stringify([t[1] + 1, true]), JSON.stringify([t, typed]));
 }
 {
