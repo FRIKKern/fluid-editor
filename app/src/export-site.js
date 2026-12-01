@@ -18,6 +18,7 @@ import { embedFonts, fontsNote } from './export-fonts.js';
 import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js';
 import { fillPictures } from './picture-store.js';
 import { shareAssets } from './export-shared.js';
+import { askSiteAddress, withSitemap } from './export-sitemap.js';
 
 // Each page model's file: its title's name (as Export HTML names it) and the exported page. A name met twice gets -2, -3.
 // slugs[i] is page i's name ('home' for the demo): its header link to itself is marked aria-current. The site CSS and
@@ -129,11 +130,16 @@ export async function siteExport(open, current) {
 }
 
 // read(): the open model, any open edit closed first. current: the open page's name (null for the demo).
-// told(text): the editor's own note of what happened.
+// told(text): the editor's own note of what happened. The press first asks for the site's address (export-sitemap.js):
+// Cancel writes nothing; with an address the zip also holds sitemap.xml and robots.txt and each page names its address.
 export function bindExportSite({ read, current, told }) {
-  document.getElementById('export-site').addEventListener('click', async () => {
+  const button = document.getElementById('export-site');
+  button.addEventListener('click', async () => {
     const open = read(); // the words still in the edit go in the file
-    const { files, saved, shrunk, sum } = await siteExport(open, current);
+    const address = await askSiteAddress({ back: button });
+    if (address === null) return;
+    const { files: pages, saved, shrunk, sum } = await siteExport(open, current);
+    const files = address ? withSitemap(pages, address, sitePages().map(({ name }) => name)) : pages;
     const zip = zipFiles(files);
     const name = saveFile(zip, fileName(open.header?.title || 'site', 'zip'), 'application/zip');
     const text = `${zipNote(name, files.filter((f) => f.name.endsWith('.html')).length, zip.length, saved)}${shrinkNote(shrunk)}${fontsNote(sum)}`;

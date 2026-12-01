@@ -8,6 +8,7 @@ import { sectionCss, renderSection, renderPage, renderFooter, renderHeader, head
 import { pageLang } from '../app/src/page-seo.js';
 import { demoModel } from '../app/src/demo.js';
 import { siteFiles, zipFiles, crc32 } from '../app/src/export-site.js';
+import { sitemapXml, robotsTxt, withCanonical, siteAddress } from '../app/src/export-sitemap.js';
 import { exportFiles } from '../app/src/export-pictures.js';
 import { missingModel } from '../app/src/page-missing.js';
 import { sitePages } from '../app/src/page-list.js';
@@ -705,6 +706,20 @@ const ibOk = ibOn.includes('href="tel:+471234"') && ibOn.includes('href="mailto:
   && exportHtml({ title: 'Info', header: { title: 'Site', nav: [] }, infoBar: { on: true, phone: '1' }, sections: [{ ...base, blocks: [] }] }, '').includes('class="fe-info-bar');
 console.log(`A Mobile Information Bar holds Call, Email and Hours, and reads Open now from the clock: ${ibOk ? 'yes' : `NO ${ibOn}`}`);
 if (!ibOk) process.exitCode = 1;
+
+// Export Site with an address (export-sitemap.js): sitemap.xml names each page's full address (index.html the root) with
+// its lastmod, a noindex page left out; robots.txt names the sitemap; each page gets one canonical link; ftp is refused.
+const smXml = sitemapXml('https://ex.com', [{ name: 'index.html', time: '2026-12-01' }, { name: 'about.html', time: '2026-11-30' },
+  { name: '404.html', text: '<head><meta name="robots" content="noindex"></head>' }, { name: 'site.css', text: '' }]);
+const smPage = withCanonical('<html><head><title>A</title></head><body></body></html>', 'https://ex.com/about.html');
+const smOk = smXml.includes('<loc>https://ex.com/</loc><lastmod>2026-12-01</lastmod>') && smXml.includes('<loc>https://ex.com/about.html</loc>')
+  && !smXml.includes('404.html') && !smXml.includes('site.css') && (smXml.match(/<url>/g) || []).length === 2
+  && robotsTxt('https://ex.com').endsWith('Sitemap: https://ex.com/sitemap.xml') && robotsTxt('https://ex.com').includes('Allow: /')
+  && (smPage.match(/rel="canonical"/g) || []).length === 1 && smPage.includes('<link rel="canonical" href="https://ex.com/about.html">')
+  && smPage.includes('<meta property="og:url" content="https://ex.com/about.html">') && (withCanonical(smPage, 'https://ex.com/x.html').match(/rel="canonical"/g) || []).length === 1
+  && siteAddress('https://ex.com/') === 'https://ex.com' && siteAddress('') === '' && siteAddress('ftp://ex.com') === null && siteAddress('ex.com') === null;
+console.log(`Export Site with an address adds sitemap.xml, robots.txt and canonical links: ${smOk ? 'yes' : `NO ${smXml} | ${smPage}`}`);
+if (!smOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
