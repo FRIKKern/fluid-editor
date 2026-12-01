@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, mouse, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+import { KEY } from '../app/src/model-key.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/ANIMFLOW.json', import.meta.url)));
@@ -493,6 +494,12 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
   add('Loop: Spin turns 36 degrees a second', near(a1 - a0, T.loop.spin.degPerSecond, 12) && a0 > 15, `${a0} then ${a1}`);
   await previewBtn(300);
   add('Loop: out of preview it stops and leaves no style', state()[0] === 'none' && !inlineNow(), inlineNow());
+  // The same Spin on the published page rests while the tab is hidden and turns again when it shows.
+  q(`localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true';`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const hid = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const e = document.querySelector('.fe-block[data-block-id="${id}"]'), t = () => getComputedStyle(e).transform; let h = false; Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); const flip = (v) => { h = v; document.dispatchEvent(new Event('visibilitychange')); }; await sleep(300); flip(true); await sleep(50); const a = t(); await sleep(500); const b = t(); flip(false); await sleep(500); return JSON.stringify({ a, b, c: t() }); })()`);
+  add('Loop: a hidden tab holds it on the published page', hid.a !== 'none' && hid.a === hid.b, JSON.stringify(hid));
+  add('Loop: it turns again when the tab shows', hid.c !== hid.b, JSON.stringify(hid));
   // Float: 2 s to its End, 2 s back.
   await fresh();
   await clickSel(act('add')); await pickTrigger('Loop'); await clickRadio('loop-2', 500);

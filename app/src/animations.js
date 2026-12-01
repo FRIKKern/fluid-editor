@@ -420,9 +420,10 @@ export function scrubStage(square, a, by) {
 export function restStage(square) { stageAt.delete(square); clear(square); }
 const between = (from, to, p) => Object.fromEntries(Object.keys(from).map((k) => [k, from[k] + (to[k] - from[k]) * p]));
 // Continuous starts over; Ping Pong runs to its End and back, each way one Duration.
+// pause and resume hold it where it is: the time it was held is left out of its clock.
 function runLoop(el, a) {
   const s = stateOf(el), win = el.ownerDocument.defaultView, end = numbers(a.end), ms = seconds(a), both = a.type === 'Ping Pong';
-  const t0 = win.performance.now() + (parseFloat(a.delay) || 0) * 1000;
+  let t0 = win.performance.now() + (parseFloat(a.delay) || 0) * 1000, held = 0;
   s.win = win;
   const frame = (now) => {
     // A 0s Loop holds its End.
@@ -431,6 +432,10 @@ function runLoop(el, a) {
     s.raf = win.requestAnimationFrame(frame);
   };
   s.raf = win.requestAnimationFrame(frame);
+  return {
+    pause() { if (held) return; held = win.performance.now(); stop(s); },
+    resume() { if (!held) return; t0 += win.performance.now() - held; held = 0; s.raf = win.requestAnimationFrame(frame); },
+  };
 }
 // ---- Follow (CAP-T15FOLLOW.json). The mouse's place from the box's centre sets a pose. Attract
 // grows with the distance, Repel fades with it and pushes away; past the radius there is no pose.
@@ -474,7 +479,11 @@ function chaser(el, a) {
     s.raf = moving ? win.requestAnimationFrame(tick) : 0;
     if (!moving) last = 0;
   };
-  return { aim(p) { to = p; if (!s.raf) s.raf = win.requestAnimationFrame(tick); } };
+  return {
+    aim(p) { to = p; if (!s.raf) s.raf = win.requestAnimationFrame(tick); },
+    pause() { stop(s); last = 0; },
+    resume() { if (!s.raf) s.raf = win.requestAnimationFrame(tick); },
+  };
 }
 function followBox(el, a) {
   const box = a.on === 'Section' ? el.closest('section') || el : el;
@@ -505,9 +514,10 @@ export function stopPageMotion() {
 }
 // The published page passes calm: a visitor who asked for less motion gets no Loop or Follow,
 // and On Appear blocks stand at rest. Preview passes nothing and keeps playing.
+// On the published page (calm) Loop and Follow also rest while the tab is hidden and go on from where they were.
 export function startPageMotion(doc, rowsOf, { calm = false } = {}) {
   stopPageMotion();
-  const win = doc.defaultView, els = new Set(), appear = [], scroll = [], follow = [];
+  const win = doc.defaultView, els = new Set(), appear = [], scroll = [], follow = [], loops = [];
   const still = calm && !!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   for (const el of doc.querySelectorAll('.fe-block')) {
     const rows = rowsOf(el.dataset.blockId) || [];
@@ -516,7 +526,7 @@ export function startPageMotion(doc, rowsOf, { calm = false } = {}) {
     if (!a || (still && a.trigger !== 'scroll')) continue;
     els.add(el);
     if (a.trigger === 'follow') { follow.push({ el, a, c: chaser(el, a), away: [1, 0] }); continue; }
-    if (a.trigger === 'loop') { runLoop(el, a); continue; }
+    if (a.trigger === 'loop') { loops.push(runLoop(el, a)); continue; }
     (a.trigger === 'appear' ? appear : scroll).push({ el, a, from: numbers(a.start), to: a.trigger === 'scroll' ? numbers(a.end) : REST_N });
     const s = stateOf(el);
     s.pose = numbers(a.start);
@@ -533,6 +543,7 @@ export function startPageMotion(doc, rowsOf, { calm = false } = {}) {
     }
   };
   const moved = (e) => {
+    if (calm && doc.hidden) return;
     for (const r of follow) {
       const b = followBox(r.el, r.a), dx = e.clientX + win.scrollX - b.x, dy = e.clientY + win.scrollY - b.y, d = Math.hypot(dx, dy);
       if (d) r.away = [dx / d, dy / d];
@@ -544,8 +555,10 @@ export function startPageMotion(doc, rowsOf, { calm = false } = {}) {
   win.addEventListener('scroll', check, { passive: true });
   win.addEventListener('resize', check);
   if (follow.length) doc.addEventListener('pointermove', moved);
+  const shown = () => { for (const r of [...loops, ...follow.map((f) => f.c)]) if (doc.hidden) r.pause(); else r.resume(); };
+  if (calm) { doc.addEventListener('visibilitychange', shown); if (doc.hidden) shown(); }
   check();
-  motion = { els, off: () => { win.removeEventListener('scroll', check); win.removeEventListener('resize', check); doc.removeEventListener('pointermove', moved); } };
+  motion = { els, off: () => { win.removeEventListener('scroll', check); win.removeEventListener('resize', check); doc.removeEventListener('pointermove', moved); doc.removeEventListener('visibilitychange', shown); } };
 }
 // The same motion for an exported .html file: the player above as one script, from its own source.
 // It defines rowOn, bindTriggers and startPageMotion where it runs.
