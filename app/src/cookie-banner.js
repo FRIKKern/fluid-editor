@@ -6,6 +6,7 @@
 // all in place; the choice is kept in this browser for 6 months. A Cookie settings link under the footer brings it back.
 // With Manage choices on, the banner's Manage opens the panel of kinds (cookie-choices.js); a frame loads when its kind is allowed.
 import { KINDS, kindOf, allowed, keptChoices, choicesPanelHtml, bindChoices } from './cookie-choices.js';
+import { showCookiePreview } from './cookie-preview.js';
 export const COOKIE_DEFAULTS = { on: false, words: 'This site uses cookies to play videos, music and maps from other sites.', privacy: '', accept: 'Accept', decline: 'Decline', position: 'bar', manage: false };
 export const cookieOf = (model) => ({ ...COOKIE_DEFAULTS, ...model?.cookieBanner });
 export const cookieGated = (model) => !!model?.cookieBanner?.on;
@@ -72,6 +73,7 @@ ${bindChoices}
 (${bindCookieBanner})(document); })();`;
 
 // The editor's dialog (page-settings.css). read(): the model's cookieBanner; save(next) only when something changed.
+// Preview shows the unsaved banner over the canvas (cookie-preview.js).
 export function openCookieBanner({ read, save, back }) {
   if (document.querySelector('.page-settings')) return;
   const now = { ...COOKIE_DEFAULTS, ...read() }, host = document.createElement('div');
@@ -83,15 +85,23 @@ export function openCookieBanner({ read, save, back }) {
 <label class="ps-label">Words<textarea class="ps-desc" data-k="words" rows="3">${esc(now.words)}</textarea></label>
 ${field('privacy', 'Privacy link')}${field('accept', 'Accept label')}${field('decline', 'Decline label')}
 <label class="ps-label">Position<select data-k="position"><option value="bar"${now.position !== 'popup' ? ' selected' : ''}>Bar along the bottom</option><option value="popup"${now.position === 'popup' ? ' selected' : ''}>Popup in a corner</option></select></label>
-<div class="ps-row"><button type="button" class="ps-cancel" data-ps="cancel">Cancel</button><button type="button" class="ps-save" data-ps="save">Save</button></div></div>`;
+<div class="ps-row"><button type="button" class="ps-cancel" data-ps="cancel">Cancel</button><button type="button" class="ps-cancel" data-ps="preview">Preview</button><button type="button" class="ps-save" data-ps="save">Save</button></div></div>`;
   document.body.append(host);
-  const close = (keep) => {
+  const draft = () => {
     const next = {};
     for (const el of host.querySelectorAll('[data-k]')) next[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value.trim() || COOKIE_DEFAULTS[el.dataset.k];
+    return next;
+  };
+  const close = (keep) => {
+    const next = draft();
     host.remove(); back?.focus?.();
     if (keep && Object.keys(next).some((k) => next[k] !== now[k])) save(next);
   };
-  host.addEventListener('click', (e) => { const b = e.target.closest('[data-ps]'); if (b) close(b.dataset.ps === 'save'); });
+  host.addEventListener('click', (e) => { const b = e.target.closest('[data-ps]'); if (b?.dataset.ps === 'preview') preview(b); else if (b) close(b.dataset.ps === 'save'); });
+  const preview = (b) => { // the unsaved banner over the canvas (cookie-preview.js); its end brings the dialog back
+    host.style.display = 'none';
+    showCookiePreview(document.getElementById('site-frame')?.contentDocument?.body || document.body, draft(), () => { host.style.display = ''; b.focus(); });
+  };
   host.addEventListener('keydown', (e) => {
     e.stopPropagation(); // the dialog's keys are its own
     if (e.key === 'Escape') { e.preventDefault(); close(false); return; }
