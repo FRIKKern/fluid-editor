@@ -18,6 +18,8 @@ import { simulate, hardPairs } from '../app/src/palette-cvd.js';
 import { pixelateInto } from '../app/src/image-redact.js';
 import { layoutOf, modal, layoutCss } from '../app/src/promo-layouts.js';
 import { promoPopupHtml } from '../app/src/promo-popup.js';
+import { lineHtml } from '../app/src/line-style.js';
+import { upright, uprightHtml } from '../app/src/line-vertical.js';
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
@@ -144,6 +146,18 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (!bar.includes('role="region"') || bar.includes('aria-modal') || bar.includes('class="fe-promo-shade"') || !bar.includes('class="fe-promo fe-promo-bar"')) throw new Error('a Bar pop-up is not a region without aria-modal and shade');
   const card = promoPopupHtml({ promoPopup: { on: true, title: 'Sale' } });
   if (!card.includes('role="dialog" aria-modal="true"') || !card.includes('class="fe-promo-shade"') || !card.includes('class="fe-promo fe-promo-card"')) throw new Error('a Card pop-up is no longer a modal dialog');
+}
+
+// A Line's Direction (line-vertical.js): Upright draws an svg line from the block's top to its bottom, in its Style;
+// lineHtml hands it over, and a plain line keeps its 1px rule. A line one column wide in a phone stack is drawn Across there.
+{
+  if (upright({ lineDir: 'upright' }, 'desktop') !== true || upright({}, 'desktop') !== false) throw new Error('upright: an Upright line is upright, a plain one is not');
+  const u = { id: 'l1', lineDir: 'upright', lineStyle: 'dashed' }, svg = uprightHtml(u);
+  if (!/<line [^>]*y1="0"[^>]*y2="100%"[^>]*stroke-dasharray="3 2"/.test(svg)) throw new Error(`uprightHtml of a dashed Upright line: ${svg}`);
+  if (!lineHtml(u).includes('fe-line-upright') || lineHtml({ id: 'l2' }) !== '<hr>') throw new Error('lineHtml: an Upright line holds fe-line-upright, a plain one the 1px rule');
+  const stacked = { ...u, layout: { desktop: { area: [1, 2, 5, 3] }, mobile: { area: [1, 2, 5, 10] } } };
+  if (upright(stacked, 'mobile') || !upright(stacked, 'desktop') || !lineHtml(stacked).includes('class="fe-line-m"')) throw new Error('a one-column Upright line in a phone stack is not drawn Across on the phone');
+  if (!upright({ ...u, layout: { desktop: { area: [1, 2, 5, 3] }, mobile: { area: [1, 2, 5, 3] } } }, 'mobile')) throw new Error('an Upright line sized one column on the phone is not upright there');
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));

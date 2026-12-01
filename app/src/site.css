@@ -857,6 +857,15 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 /* Line block (T11) */
 .sqs-block-horizontalrule .sqs-block-content { padding: 8px 0; }
 .sqs-block-horizontalrule hr { display: block; height: 1px; margin: 0; border: 0; color: inherit; background: currentColor; }
+/* An Upright Line (line-vertical.js): its content box fills the block, the rule from top to bottom. A phone that draws it
+   Across shows the phone's rule in the 17px box instead. */
+.sqs-block-horizontalrule .sqs-block-content:has(.fe-line-upright) { position: relative; flex: 1 1 auto; padding: 0; }
+.fe-line-m { display: none; }
+@media (max-width: 767px) {
+  .fe-line-d { display: none; }
+  .fe-line-m { display: block; }
+  .sqs-block-horizontalrule .sqs-block-content:has(.fe-line-m) { flex: none; padding: 8px 0; }
+}
 
 /* Color themes (P5). Palette and theme mappings read from the trial site 2026-11-03:
    each theme names a palette color for the background, headings, paragraphs and buttons. */
