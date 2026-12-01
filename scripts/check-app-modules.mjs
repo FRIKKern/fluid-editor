@@ -3,7 +3,8 @@
 // file under app/src, and fails, naming the file, on:
 // - a module that does not parse: a syntax error, or a name declared twice (2f008e36: editor.js imported a
 //   boxOf beside its own);
-// - an import of a file that is not there, or of a name the module does not export;
+// - an import of a file that is not there, or of a name the module does not export (a package name or URL is not
+//   followed: a stand-in module exports what the app asks it for, and a note says so);
 // - a binding read before its module ran: each page's modules run once, in the page's order, in a sandbox where
 //   every global the source names is an inert stand-in (54bd391a: promo-popup.js read THANKS from form-fields.js
 //   at load while an import cycle still held form-fields.js back).
@@ -18,7 +19,9 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 if (!vm.SourceTextModule) {
-  const r = spawnSync(process.execPath, ['--experimental-vm-modules', '--no-warnings', fileURLToPath(import.meta.url), ...process.argv.slice(2)], { stdio: 'inherit' });
+  // A hard 60 s limit, so a load that starves the script's own timers still ends the chain, red.
+  const r = spawnSync(process.execPath, ['--experimental-vm-modules', '--no-warnings', fileURLToPath(import.meta.url), ...process.argv.slice(2)], { stdio: 'inherit', timeout: 60000 });
+  if (r.status !== 0) console.log(`check-app-modules: ${r.error ? `did not finish (${r.error.code ?? r.error.message})` : r.signal ? `ended by ${r.signal}` : `exit ${r.status}`}`);
   process.exit(r.status ?? 1);
 }
 
@@ -52,9 +55,10 @@ const walk = (d) => {
 };
 walk(path.join(app, 'src'));
 const files = [...source.keys()];
+const externals = new Set(); // bare and URL specifiers: a stand-in module takes each one's place
 // The file a specifier names, or why it names none. The pages are served from app/, so "/x" is app/x.
 const resolve = (spec, from) => {
-  if (!/^(\.{1,2})?\//.test(spec)) return { why: `imports "${spec}", which is not a path; this check follows relative imports only` };
+  if (!/^(\.{1,2})?\//.test(spec)) { externals.add(spec); return { file: `external:${spec}` }; }
   const bare = spec.replace(/[?#].*$/, '');
   const f = bare.startsWith('/') ? path.join(app, bare) : path.resolve(dirOf.get(from), bare);
   if (!source.has(f)) {
@@ -105,6 +109,20 @@ for (const f of source.keys()) { // a Map walk also visits a file resolve() adds
   }
   edges.set(f, to);
 }
+// A specifier that is not a path (a package name, a URL) gets a stand-in module exporting every name the app asks it
+// for, so the rest still links and runs; its own code is not checked.
+const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+for (const spec of externals) {
+  const key = `external:${spec}`, wanted = new Set(['default']);
+  const from = new RegExp(`\\b(?:import|export)\\s*(?:[\\w$]+\\s*,?)?\\s*(?:\\{([^}]*)\\})?\\s*from\\s*["']${esc(spec)}["']`, 'g');
+  for (const text of [...source.values()]) for (const m of text.matchAll(from)) {
+    for (const part of (m[1] ?? '').split(',')) { const n = part.trim().split(/\s+as\s+/)[0]; if (/^[A-Za-z_$][\w$]*$/.test(n)) wanted.add(n); }
+  }
+  add(key, `const s = globalThis.standIn;\nexport { ${[...wanted].map((n) => `s as ${n}`).join(', ')} };\n`, app, key);
+  modOf.set(key, parse(key, parsed));
+  edges.set(key, []);
+  notes.push(`"${spec}" is not a path, so a stand-in takes its place and its own code is not checked`);
+}
 if (errors.length) finish();
 
 // 2. Every import links: the name it asks for is exported. One root imports every module.
@@ -116,7 +134,6 @@ const linker = (spec, ref) => {
 const everything = new vm.SourceTextModule(all.map((_, i) => `import "m:${i}";`).join('\n'), { context: parsed, identifier: 'check-app-modules:all' });
 try { await everything.link(linker); } catch (e) {
   const miss = e.message.match(/requested module '([^']+)' does not provide an export named '([^']+)'/);
-  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const importers = miss ? [...edges].filter(([f, to]) => to.some((t) => t.spec === miss[1])
     && new RegExp(`\\b(import|export)\\s*\\{[^}]*\\b${esc(miss[2])}\\b[^}]*\\}\\s*from\\s*["']${esc(miss[1])}["']`).test(source.get(f))).map(([f]) => rel(f)) : [];
   errors.push(importers.length ? `${importers.join(', ')}: ${e.message}` : `a module under app/: ${e.message}`);
@@ -128,12 +145,15 @@ try { await everything.link(linker); } catch (e) {
 const builtin = new Set(vm.runInContext('Object.getOwnPropertyNames(globalThis)', vm.createContext({})));
 const names = new Set();
 for (const text of source.values()) for (const [n] of text.matchAll(/[A-Za-z_$][\w$]*/g)) if (!builtin.has(n) && !(n in Object.prototype)) names.add(n);
+const walks = new Set(['nextSibling', 'previousSibling', 'nextElementSibling', 'previousElementSibling', 'parentNode', 'parentElement',
+  'firstChild', 'lastChild', 'firstElementChild', 'lastElementChild', 'offsetParent', 'host']);
 const stand = new Proxy(function () {}, {
   get(_, k) {
     if (k === Symbol.toPrimitive) return (hint) => (hint === 'number' ? 0 : '');
     if (k === Symbol.iterator) return function* () {};
     if (typeof k === 'symbol' || k === 'then') return undefined; // never a thenable, so an await on it goes on
     if (k === 'getItem') return () => null; // storage holds nothing yet
+    if (walks.has(k)) return null; // a DOM walk ends, as it does on a real page (page.html's nextSibling loop)
     return stand;
   },
   apply: () => stand,
@@ -161,7 +181,7 @@ for (const { page, entries } of pages) {
     const m = get(f);
     try {
       if (m.status === 'unlinked') await m.link((spec, ref) => get(edges.get(fileOf.get(ref)).find((e) => e.spec === spec).file));
-      await within(m.evaluate({ timeout: 5000 }), 10000, `${rel(f)} on ${rel(page)}`);
+      await within(m.evaluate({ timeout: 2000 }), 10000, `${rel(f)} on ${rel(page)}`);
     } catch (e) {
       const said = `${located(e)}: ${e?.message ?? e}`;
       if (seen.has(said)) continue;
