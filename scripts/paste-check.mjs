@@ -92,6 +92,27 @@ for (const [name, o] of Object.entries(F)) {
   results.push({ name: 'onto the page', ok });
   console.log('onto the page'.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
 }
+// Cmd+Shift+V in a Text being written pastes the plain words only; a plain Cmd+V after keeps the cleaned formatting
+// (paste.js plainPaste). Ours, not read on the oracle.
+for (const shift of [true, false]) {
+  goto(S, `${BASE}/index.html`); await pause(2000);
+  const got = evalJs(S, `(() => { const s = fe.model.sections[2]; const b = s.blocks.find((x) => x.type === 'text' && x.html.includes('On desktop the smallest'));
+    fe.edit(s.id, b.id);
+    const f = document.getElementById('site-frame'); const d = f.contentDocument, W = f.contentWindow;
+    const ce = d.querySelector('.fe-block[data-block-id="' + b.id + '"] .sqs-html-content');
+    const r = d.createRange(); r.selectNodeContents(ce); const sel = W.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    const paste = (sh) => {
+      ce.dispatchEvent(new W.KeyboardEvent('keydown', { key: sh ? 'V' : 'v', code: 'KeyV', metaKey: true, shiftKey: sh, bubbles: true, cancelable: true }));
+      const dt = new W.DataTransfer(); dt.setData('text/html', '<b>bold</b> <a href="https://x.io">link</a>'); dt.setData('text/plain', 'bold link');
+      ce.dispatchEvent(new W.ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    };
+    ${shift ? '' : 'paste(true); r.selectNodeContents(ce); sel.removeAllRanges(); sel.addRange(r);'}
+    paste(${shift});
+    const out = { html: ce.innerHTML, text: ce.textContent }; fe.finishEdit(); return JSON.stringify(out); })()`);
+  const ok = got.text === 'bold link' && (shift ? !got.html.includes('<strong') && !got.html.includes('<a') : got.html.includes('<strong>bold</strong>'));
+  results.push({ name: shift ? 'plain Cmd+Shift+V' : 'Cmd+V after it', ok });
+  console.log((shift ? 'plain paste' : 'Cmd+V after').padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
+}
 // One web address pasted over selected words links them; a javascript: one adds no link. Ours, not read on the oracle.
 for (const [url, linked] of [['https://example.com', true], ['javascript:alert(1)', false]]) {
   goto(S, `${BASE}/index.html`); await pause(2000);

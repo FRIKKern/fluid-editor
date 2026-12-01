@@ -12,7 +12,7 @@ import { socialLook, ACCORDION_STYLES, ACCORDION_ICON, ACCORDION_LINE, ACCORDION
 import * as fmt from './text-format.js';
 import { autoList } from './text-autolist.js';
 import { LINK_ENDINGS } from './link-endings.js';
-import { cleanPaste, insertPaste, linkPaste } from './paste.js'; import { bindTextPaste } from './text-paste.js';
+import { cleanPaste, insertPaste, linkPaste, notePlainPaste, plainPaste } from './paste.js'; import { bindTextPaste } from './text-paste.js';
 import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js';
 import { copySectionStyle, pasteSectionStyle } from './section-style-copy.js';
 import { sectionChromeHtml, EMPTY_PAGE_HTML, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
@@ -2111,6 +2111,7 @@ function startTextEdit(sid, bid) {
   ce.addEventListener('beforeinput', onTextBeforeInput);
   ce.addEventListener('input', onTextInput);
   ce.addEventListener('paste', onPaste);
+  ce.addEventListener('keydown', notePlainPaste);
   ce.addEventListener('focus', () => { if (editing) editing.keysOff = false; });
   doc.addEventListener('selectionchange', onTextSelection);
   renderPanel();
@@ -2138,7 +2139,8 @@ function onPaste(e) {
       return;
     }
   }
-  insertPaste(doc, ed.ce, win.getSelection(), cleanPaste(doc, dt.getData('text/html'), dt.getData('text/plain')), dt.getData('text/plain'));
+  // Cmd+Shift+V takes the plain half only: a paragraph per line, none of the copied formatting (paste.js plainPaste).
+  insertPaste(doc, ed.ce, win.getSelection(), cleanPaste(doc, plainPaste() ? '' : dt.getData('text/html'), dt.getData('text/plain')), dt.getData('text/plain'));
   onTextInput();
 }
 
