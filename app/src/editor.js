@@ -80,7 +80,7 @@ import { bindKeyLift } from './key-lift.js'; import { bindBlockNav } from './blo
 import { strokeArrows, choiceArrows, cornerFieldTab, backgroundKeys, bgKeysFresh, thickKeys } from './stroke-keys.js';
 import { bindReadingOrder } from './reading-order.js';
 import { blockKeyAction } from './block-keys.js'; import { nextInOrder, tabFrom } from './block-tab.js'; import { selectAllPick } from './select-all.js'; import { sameKind, selectKindLabel } from './select-kind.js';
-import { zKeyStep, zEndOrder, groupArrange, arrangeEnds } from './z-keys.js'; import { keepLabel, labelOf, nameSteps, pushStep, showStepsAs, undoHistoryMenu } from './step-labels.js'; import { stepWords } from './step-words.js'; import { holdSel, keepSel, passSel, selMoved } from './undo-select.js';
+import { zKeyStep, zEndOrder, groupArrange, arrangeEnds } from './z-keys.js'; import { keepLabel, labelOf, nameSteps, pushStep, showStepsAs, stepTimeAt, undoHistoryMenu } from './step-labels.js'; import { stepWords } from './step-words.js'; import { holdSel, keepSel, passSel, selMoved } from './undo-select.js';
 import { CODE_STARTER, detectMode } from './code-detect.js';
 import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, foldKey, foldAll, unfoldAll, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
 import { mdWrap, mdLines as mdLinesEdit, mdHeading, mdState, mdEnter, mdBackspace, mdKey, mdHeadingKey, mdCode, mdFence, mdCodeKey, mdLinkIn, mdSetLink, mdPasteLink, mdPasteTable, mdAddDefinition, mdChangeLink, mdRemoveLink } from './markdown-edit.js';
@@ -468,7 +468,7 @@ function undo(button = false, pick = false) {
   const held = leaveField();
   if (shapeUi && !shapeUi.section && sel && B(sel.sid, sel.bid)?.type === 'video') closeShapePop(); // CAP-T7COLOR3.json
   const now = JSON.stringify(model);
-  redoStack.push(textRises.get(now) ?? now); keepLabel('redo', redoStack, labelOf('undo', undoStack));
+  redoStack.push(textRises.get(now) ?? now); keepLabel('redo', redoStack, labelOf('undo', undoStack), stepTimeAt(undoStack, undoStack.length - 1) || undefined);
   const selWas = passSel('undo', undoStack, redoStack); // the selection held before the step (undo-select.js)
   if (hold) holdUndone = { hold, json: redoStack.at(-1) };
   // The layout a section shows before Undo sets the step of the one it goes back to, with the Layouts panel open or
@@ -510,7 +510,7 @@ function redo(pick = false) {
   unsettled = null;
   stored = null; if (thickCustom) thickCustom.from = null; // custom stays, checked (thickCustom)
   const held = leaveField();
-  undoStack.push(JSON.stringify(model)); keepLabel('undo', undoStack, labelOf('redo', redoStack));
+  undoStack.push(JSON.stringify(model)); keepLabel('undo', undoStack, labelOf('redo', redoStack), stepTimeAt(redoStack, redoStack.length - 1, 'redo') || undefined);
   const selAfter = passSel('redo', redoStack, undoStack); // the selection held after the step (undo-select.js)
   const had = new Set(model.sections.flatMap((o) => o.blocks.map((x) => x.id)));
   const json = redoStack.pop();

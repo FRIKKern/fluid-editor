@@ -1,4 +1,4 @@
-import { dropOldestSel } from './undo-select.js';
+import { dropOldestSel } from './undo-select.js'; import { filterSteps, agoText, placeText, filterStyle, FILTER_BOX, NO_STEPS } from './history-filter.js';
 // The top bar's Undo and Redo name the step they would take: title "Undo Moved t to 3/2/7/8", falling back to plain
 // "Undo" or "Redo" when the step on top has no name (a text step's marks, a fresh page). aria-label stays "Undo" and
 // "Redo": the oracle's buttons read that way and its probes find them by it (ours, the oracle's title is not read).
@@ -9,8 +9,14 @@ const names = { undo: [], redo: [] };
 let shown = (label) => label;
 export function showStepsAs(fn) { shown = fn; }
 
-export function keepLabel(side, stack, label) {
-  names[side][stack.length - 1] = { entry: stack.at(-1), label };
+// at: when the step was made; a step moved to the other stack keeps its own (editor.js undo and redo pass it).
+export function keepLabel(side, stack, label, at = Date.now()) {
+  names[side][stack.length - 1] = { entry: stack.at(-1), label, at };
+}
+// When the step at place i was made, 0 when not known.
+export function stepTimeAt(stack, i, side = 'undo') {
+  const kept = names[side][i];
+  return kept && kept.entry === stack[i] ? kept.at || 0 : 0;
 }
 
 // The undo history keeps the newest UNDO_LIMIT steps: each is a whole copy of the page, so the oldest drop with their names.
@@ -41,7 +47,10 @@ export function nameSteps(undoBtn, redoBtn, undoStack, redoStack, typing) {
 // menu key on it, lists up to the last HISTORY_ROWS steps that button would take by name, nearest first, an unnamed one as
 // 'Edit'. Picking row k takes k steps, each onto the other stack as one press would, so the other button walks back again.
 // ArrowUp and ArrowDown go round the rows, Enter picks, Escape closes and gives the focus back to the button; a press
-// elsewhere closes it. off(): no menu (Preview, a text edit open, a drag); nothing to take: none.
+// elsewhere closes it. A Filter box over the rows (history-filter.js) lists, from the whole stack, the steps whose name holds
+// every typed word, each with its place; a letter typed on a row goes to it, ArrowDown from it to the rows, ArrowUp from
+// the first row back to it, and Escape in it empties it, then closes. Each row shows how long ago its step was made.
+// off(): no menu (Preview, a text edit open, a drag); nothing to take: none.
 // peek (step-preview.js): a row pointed at or reached with the keys draws the page as that pick would leave it, until a
 // pick, the pointer leaves the menu or it closes.
 export const HISTORY_ROWS = 15;
@@ -82,12 +91,37 @@ export function undoHistoryMenu({ button, stack, off, undoSteps, side = 'undo', 
     if (!n || n > stack.length) { peek.hide(); return; }
     peek.show(side, stack, n, shown(undoLabelAt(stack, stack.length - n, side)) || 'Edit');
   };
+  filterStyle();
+  const box = () => menu.querySelector('.undo-filter input');
+  // The rows under the box: the newest HISTORY_ROWS, or with words in the box every step that holds them, with its place.
+  // A 'Before reload' divider sits above the first listed kept step, a mark's above its step.
+  const draw = () => {
+    const q = box().value.trim(), now = Date.now();
+    const from = kept() > 0 ? stack.length - kept() : -1; // the row of the newest kept step
+    const m = marks?.(), markAt = (k) => (m ? m.at(stack.length - 1 - k) : '');
+    const all = stepNames(stack, q ? stack.length : HISTORY_ROWS, side), list = q ? filterSteps(all, q) : all.map((name, i) => ({ i, name }));
+    let reload = from >= 0;
+    const rowsHtml = list.map(({ i: k, name }) => {
+      const at = stepTimeAt(stack, stack.length - 1 - k, side), ago = [q ? placeText(k + 1, side) : '', at ? agoText(now - at) : ''].filter(Boolean).join(' \u00b7 ');
+      const divider = reload && k >= from ? (reload = false, BEFORE_RELOAD) : '';
+      return `${divider}${markAt(k) ? MARK(markAt(k)) : ''}<button type="button" class="cm-item" role="menuitem" tabindex="-1" data-steps="${k + 1}"${ago ? ` data-ago="${esc(ago)}"` : ''} title="${esc(name)}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</span></button>`;
+    }).join('');
+    for (const c of [...menu.children]) if (!c.matches('.undo-filter')) c.remove(); // the box stays, and keeps the focus
+    menu.insertAdjacentHTML('beforeend', (m ? marksRows(m.list) : '') + (rowsHtml || NO_STEPS));
+  };
+  // Keys in the Filter box: typing stays in it and redraws the rows.
+  const boxKey = (e) => {
+    if (e.key === 'ArrowDown') { rows()[0]?.focus(); peekAt(document.activeElement); }
+    else if (e.key === 'Escape') { if (box().value) { box().value = ''; draw(); } else close(true); }
+    else if (e.key === 'Enter') { const row = rows().find((x) => x.matches('[data-steps]:not([data-mark])')); if (row) pick(row); }
+    else if (e.key === 'Tab') close(true);
+    else { e.stopPropagation(); return; }
+    e.preventDefault(); e.stopPropagation();
+  };
   const close = (back) => { if (menu.hidden) return; peek?.hide(); menu.hidden = true; if (back) button.focus(); };
   const open = () => {
     if (off() || button.disabled || !stack.length) return;
-    const from = kept() > 0 ? stack.length - kept() : -1; // the row of the newest kept step
-    const m = marks?.(), markAt = (k) => (m ? m.at(stack.length - 1 - k) : '');
-    menu.innerHTML = (m ? marksRows(m.list) : '') + stepNames(stack, HISTORY_ROWS, side).map((name, k) => `${k === from ? BEFORE_RELOAD : ''}${markAt(k) ? MARK(markAt(k)) : ''}<button type="button" class="cm-item" role="menuitem" tabindex="-1" data-steps="${k + 1}" title="${esc(name)}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</span></button>`).join('');
+    menu.innerHTML = FILTER_BOX; draw();
     const r = button.getBoundingClientRect();
     menu.style.left = `${Math.round(r.left)}px`; menu.style.top = `${Math.round(r.bottom + 4)}px`;
     menu.hidden = false;
@@ -99,10 +133,14 @@ export function undoHistoryMenu({ button, stack, off, undoSteps, side = 'undo', 
     if (e.key !== 'ContextMenu' && !(e.key === 'F10' && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey)) return;
     e.preventDefault(); e.stopPropagation(); open();
   });
-  menu.addEventListener('mousedown', (e) => e.preventDefault()); // the focus stays on the row, so the menu stays open
+  menu.addEventListener('mousedown', (e) => { if (!e.target.closest('.undo-filter')) e.preventDefault(); }); // the focus stays on the row, so the menu stays open
+  menu.addEventListener('input', (e) => { if (e.target === box()) { peek?.hide(); draw(); } });
   menu.addEventListener('click', (e) => { const row = e.target.closest('[role="menuitem"]'); if (row) pick(row); });
   menu.addEventListener('keydown', (e) => {
+    if (e.target === box()) { boxKey(e); return; }
     const list = rows(), at = list.indexOf(document.activeElement);
+    if (e.key.length === 1 && e.key !== ' ' && !e.metaKey && !e.ctrlKey && !e.altKey) { const b = box(); b.focus(); b.value += e.key; peek?.hide(); draw(); e.preventDefault(); e.stopPropagation(); return; }
+    if (e.key === 'ArrowUp' && at === 0) { box().focus(); peek?.hide(); e.preventDefault(); e.stopPropagation(); return; }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') list[(at + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length]?.focus();
     else if (e.key === 'ArrowRight' && document.activeElement?.matches('[data-marks]')) showMarks(true);
     else if (e.key === 'ArrowLeft' && document.activeElement?.matches('[data-mark]')) showMarks(false);

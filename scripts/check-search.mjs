@@ -28,6 +28,7 @@ import { htmlProblems, problemsHtml } from '../app/src/inject-lint.js';
 import { nearPages, editDistance, wordsOf, missingSearchHtml } from '../app/src/missing-search.js';
 import { missingModel } from '../app/src/page-missing.js';
 import { rowKeys, rowMatches, printSheetHtml } from '../app/src/shortcuts-os.js';
+import { filterSteps, agoText } from '../app/src/history-filter.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -319,6 +320,19 @@ for (const [what, ok] of [
     ["'⌘d' on a Mac finds Duplicate", rows.filter((r) => rowMatches(r, '⌘d', 'mac')).map((r) => r.label).join() === 'Duplicate'],
     ["printSheetHtml(rows, 'win') holds every group's name, Windows in its heading, and no 'ks-search' or button", groups.every((g) => page.includes(`<h2>${g}</h2>`)) && page.includes('<h1>Keyboard Shortcuts (Windows)</h1>') && !page.includes('ks-search') && !page.includes('<button') && !page.includes('<input')],
   ]) { total++; if (!ok) errors.push(`Shortcuts for either system: ${what}`); }
+}
+// The Undo history's Filter box (history-filter.js, ours): every typed word in the step's name, any case, from the whole
+// list with each step's place; an empty box keeps all; each row's time rounded down.
+{
+  const names = ['Moved Image 1', 'Heading changed', 'Moved Text 2'], same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  for (const [what, ok] of [
+    ["filterSteps(names, 'moved') gives steps 0 and 2", same(filterSteps(names, 'moved'), [{ i: 0, name: 'Moved Image 1' }, { i: 2, name: 'Moved Text 2' }])],
+    ["filterSteps(names, 'moved text') gives only step 2", same(filterSteps(names, 'moved text'), [{ i: 2, name: 'Moved Text 2' }])],
+    ["filterSteps(names, '') gives all three", same(filterSteps(names, ''), names.map((name, i) => ({ i, name })))],
+    ["agoText(30000) is 'now'", agoText(30000) === 'now'],
+    ["agoText(150000) is '2 min'", agoText(150000) === '2 min'],
+    ["agoText(7200000) is '2 h'", agoText(7200000) === '2 h'],
+  ]) { total++; if (!ok) errors.push(`Undo history filter: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
