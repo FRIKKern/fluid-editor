@@ -14,7 +14,7 @@
 <div id="header-slot"></div>
 <main id="page"></main>
 <script type="module">
-import { renderPage, renderHeader, headerTheme, renderFooter, HEADER_SCRIPT, MENU_SCRIPT, ACCORDION_SCRIPT, VIDEO_SCRIPT, SHAPE_SCRIPT, MAP_SCRIPT } from './src/render.js';
+import { renderPage, renderHeader, headerTheme, renderFooter, pageMetaHtml, HEADER_SCRIPT, MENU_SCRIPT, ACCORDION_SCRIPT, VIDEO_SCRIPT, SHAPE_SCRIPT, MAP_SCRIPT } from './src/render.js';
 import { demoModel } from './src/demo.js';
 import { IMAGE_EFFECT_SCRIPT } from './src/image-effects.js';
 import { siteStylesHead } from './src/site-style-packs.js';
@@ -41,6 +41,7 @@ const pageModel = async (name) => {
 };
 const model = saved || (slug ? await pageModel(slug) : demoModel());
 if (model.title) document.title = model.title;
+document.head.insertAdjacentHTML('beforeend', pageMetaHtml(model));
 document.head.insertAdjacentHTML('beforeend', siteStylesHead(model.siteStyles));
 document.getElementById('header-slot').outerHTML = renderHeader(model.header, headerTheme(model), slug || 'home');
 document.getElementById('page').innerHTML = renderPage(model);

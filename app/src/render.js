@@ -1201,6 +1201,28 @@ export function renderFooter(model) {
   return `<footer class="sections" id="footer-sections">${model.footer.map((s) => renderSection(s, model)).join('')}</footer>`;
 }
 
+// The page's description for search and link previews (ours, not read on the oracle): the model's own, else the
+// first paragraph's plain text cut at a word under 160 characters. '' when the page has neither.
+export function pageDescription(model) {
+  const own = String(model.description || '').replace(/\s+/g, ' ').trim();
+  let text = own;
+  if (!text) {
+    for (const s of model.sections || []) for (const b of s.blocks || []) {
+      const p = !text && b.type === 'text' && /<p\b[^>]*>([\s\S]*?)<\/p>/i.exec(b.html || '');
+      if (!p) continue;
+      text = p[1].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+    }
+  }
+  if (text.length < 160) return text;
+  const cut = text.slice(0, 160), sp = cut.lastIndexOf(' ');
+  return (sp > 0 ? cut.slice(0, sp) : cut.slice(0, 159)).replace(/[\s,;:]+$/, '');
+}
+// The head tags that carry it, with the title as og:title; an empty page gets no description tags.
+export function pageMetaHtml(model) {
+  const title = escapeHtml(model.title || 'Page'), d = escapeHtml(pageDescription(model));
+  return `<meta property="og:title" content="${title}">${d ? `\n<meta name="description" content="${d}">\n<meta property="og:description" content="${d}">` : ''}`;
+}
+
 export function exportHtml(model, siteCss) {
   const was = liveView;
   liveView = null;
@@ -1228,6 +1250,7 @@ function exportPage(model, siteCss) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(model.title || 'Page')}</title>
+${pageMetaHtml(model)}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;1,400&display=swap">
 <style>${siteCss}</style>
 ${siteStylesHead(model.siteStyles)}

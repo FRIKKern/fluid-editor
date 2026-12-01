@@ -4,7 +4,7 @@
 // Usage: node scripts/check-render.mjs [--verbose]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { sectionCss, renderSection, renderPage, renderHeader } from '../app/src/render.js';
+import { sectionCss, renderSection, renderPage, renderHeader, exportHtml } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
 import { KEY, keyFor } from '../app/src/model-key.js';
 import { parseSectionCss } from './lib/parse.mjs';
@@ -118,6 +118,19 @@ const curLinks = navAt('about').filter((a) => a.includes('aria-current="page"'))
 const navOk = curLinks.length === 1 && curLinks[0].includes('href="/about"') && navAt().length > 0 && navAt().every((a) => !a.includes('aria-current'));
 console.log(`Header nav marks the current page: ${navOk ? 'yes' : `NO ${JSON.stringify(curLinks)}`}`);
 if (!navOk) process.exitCode = 1;
+
+// Export's page carries a description for search and link previews: the first paragraph cut at a word under 160
+// characters, & escaped; the model's own description wins; an empty page gets none.
+const metaOf = (html) => (/<meta name="description" content="([^"]*)">/.exec(html) || [])[1];
+const demoCut = 'Each section on this page is a CSS grid with 24 columns on desktop and 8 on phones. Each block stores where it starts and where it ends. Drag a block, pull a';
+const ampModel = { header: { title: 'x' }, title: 'A & B', sections: [{ ...base, blocks: [{ id: 't', layout, type: 'text', html: '<h1>Head</h1><p>Tom &amp; <em>Jerry</em></p>' }] }] };
+const metaOk = metaOf(exportHtml(demoModel(), '')) === demoCut
+  && metaOf(exportHtml(ampModel, '')) === 'Tom &amp; Jerry'
+  && exportHtml(ampModel, '').includes('<meta property="og:title" content="A &amp; B">')
+  && metaOf(exportHtml({ ...ampModel, description: 'Our own' }, '')) === 'Our own'
+  && !/name="description"|og:description/.test(exportHtml({ header: { title: 'x' }, title: 'x', sections: [] }, ''));
+console.log(`Exported page carries a meta description: ${metaOk ? 'yes' : `NO ${JSON.stringify(metaOf(exportHtml(demoModel(), '')))}`}`);
+if (!metaOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
