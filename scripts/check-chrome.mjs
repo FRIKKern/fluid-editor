@@ -36,6 +36,7 @@ import { revertBlock, revertable } from '../app/src/block-revert.js';
 import { diffSections, boxPressable } from '../app/src/changes-view.js';
 import { deskWidthName, tabletSideways } from '../app/src/tablet-width.js';
 import { deskWidthListHtml } from '../app/src/desk-width.js';
+import { keptDelay, leaveSave, delayListHtml } from '../app/src/autosave-delay.js';
 import { contextMenuHtml } from '../app/src/menus.js';
 import { foldedRows } from '../app/src/layers-fold.js';
 import { foldAt, moreLabel } from '../app/src/accordion-more.js';
@@ -560,6 +561,20 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (none.wrap !== false || none.size !== 14) errors.push(`keptView of a store that throws: want { wrap: false, size: 14 }, got ${JSON.stringify(none)}`);
   const style = viewStyle({ wrap: true, size: 16 });
   if (!style.includes('pre-wrap') || !style.includes('16px')) errors.push(`viewStyle({ wrap: true, size: 16 }): want pre-wrap and 16px, got ${style}`);
+}
+// Autosave's wait and leave save (autosave-delay.js, ours): a kept wait is read back, a store holding no number or one
+// that throws gives the default, leaving saves only with unsaved changes and nothing busy, and the list checks its pick.
+{
+  const store = (v) => ({ getItem: () => v }), DEF = keptDelay(store(null));
+  if (keptDelay(store('60000')) !== 60000) errors.push(`keptDelay of a store holding '60000': want 60000, got ${keptDelay(store('60000'))}`);
+  if (keptDelay(store('abc')) !== DEF) errors.push(`keptDelay of a store holding 'abc': want ${DEF}, got ${keptDelay(store('abc'))}`);
+  const throws = keptDelay({ getItem: () => { throw new Error('no storage'); } });
+  if (throws !== DEF) errors.push(`keptDelay of a store that throws: want ${DEF}, got ${throws}`);
+  if (leaveSave({ on: true, leave: true, dirty: true, busy: false }) !== true) errors.push('leaveSave with unsaved changes and nothing busy: want true');
+  if (leaveSave({ on: true, leave: true, dirty: true, busy: true }) !== false) errors.push('leaveSave while busy: want false');
+  if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave with nothing unsaved: want false');
+  const list = delayListHtml(60000), row = list.match(/<button[^>]*aria-checked="true"[^>]*>([^<]*)<\/button>/g) || [];
+  if (row.length !== 2 || !row[0].includes('>After 1 minute<') || !row[1].includes('Save when I leave this tab')) errors.push(`delayListHtml(60000): want 'After 1 minute' and the leave switch checked, got ${list}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));

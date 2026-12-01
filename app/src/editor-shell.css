@@ -1325,6 +1325,16 @@ body.is-preview .bs-menu { display: none !important; }
 .tb-autosave-mark { width: 8px; height: 8px; border-radius: 50%; background: #b7b7b7; }
 .tb-autosave.is-on .tb-autosave-mark { background: #2e9e4f; }
 .tb-autosave.is-failed .tb-autosave-mark { background: #d93025; }
+/* Autosave's chevron and its list of waits (autosave-delay.js, ours): right after the switch; the list hangs under it. */
+.bar-left .tb-autosave-chev { width: 20px; height: 28px; margin-left: 2px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #555; font: 500 10px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; }
+.bar-left .tb-autosave-chev::before { content: "\25BE"; }
+.bar-left .tb-autosave-chev:hover, .bar-left .tb-autosave-chev[aria-expanded="true"] { background: #efefef; color: #0e0e0e; }
+.as-delay-list { position: fixed; z-index: 1000; min-width: 200px; padding: 4px 0; border: 1px solid #d4d4d4; border-radius: 6px; background: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12); font: 400 13px/1.2 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.as-delay-list[hidden] { display: none; }
+.as-delay-row { display: block; width: 100%; padding: 8px 12px 8px 30px; border: 0; background: transparent; color: #0e0e0e; font: inherit; text-align: left; cursor: pointer; position: relative; }
+.as-delay-row:hover, .as-delay-row:focus-visible { background: #f2f2f2; outline: none; }
+.as-delay-row[aria-checked="true"]::before { content: "\2713"; position: absolute; left: 11px; }
+.as-delay-line { height: 1px; margin: 4px 0; background: #e6e6e6; }
 .bar-left .tb-hidden-toggle { width: 36px; height: 36px; margin-left: 8px; color: #8a8a8a; }
 .bar-left .tb-hidden-toggle.is-on { color: #0e0e0e; background: #ececec; }
 .bar-left .tb-changes { margin-left: 8px; } /* Changes (changes-view.js, ours) */
