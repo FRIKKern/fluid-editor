@@ -32,6 +32,8 @@ import { revertBlock, revertable } from '../app/src/block-revert.js';
 import { diffSections, boxPressable } from '../app/src/changes-view.js';
 import { deskWidthName, tabletSideways } from '../app/src/tablet-width.js';
 import { deskWidthListHtml } from '../app/src/desk-width.js';
+import { contentsEntries, contentsHtml } from '../app/src/print-contents.js';
+import { printSiteHtml } from '../app/src/print-site.js';
 import { contextMenuHtml } from '../app/src/menus.js';
 import { foldedRows } from '../app/src/layers-fold.js';
 import { chipCounts, chipRows, chipsHtml } from '../app/src/layers-chips.js';
@@ -435,6 +437,18 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const [w, want] of [[768, 1024], [834, 1194], [1280, null]]) if (tabletSideways(w) !== want) errors.push(`tabletSideways(${w}): want ${want}, got ${tabletSideways(w)}`);
   const list = deskWidthListHtml(), at = list.indexOf('>Tablet 768<'), at1024 = list.indexOf('>1024 px<');
   if (at < 0 || at1024 < 0 || at > at1024) errors.push(`the Desktop width list has no 'Tablet 768' before '1024 px': ${list}`);
+}
+// Print Site's contents sheet (ours, print-contents.js): each page's title, its part's id and its first headings; a link
+// to each part; a site of one page prints no sheet.
+{
+  const entries = contentsEntries([{ title: 'Home', sections: [{ blocks: [{ type: 'text', html: '<h1>Welcome</h1><h2>Work</h2>' }] }] }, { title: 'About', sections: [] }]);
+  const want = [{ title: 'Home', id: 'print-1', heads: ['Welcome', 'Work'] }, { title: 'About', id: 'print-2', heads: [] }];
+  if (JSON.stringify(entries) !== JSON.stringify(want)) errors.push(`contentsEntries: want ${JSON.stringify(want)}, got ${JSON.stringify(entries)}`);
+  const sheet = contentsHtml(entries, { title: 'Site' }, '1 December 2026');
+  if ((sheet.match(/href="#print-1"/g) || []).length !== 1 || (sheet.match(/href="#print-2"/g) || []).length !== 1) errors.push(`contentsHtml: not one link each to #print-1 and #print-2: ${sheet}`);
+  const md = contentsEntries([{ sections: [{ blocks: [{ type: 'markdown', text: '# One\n```\n# not\n```\n## Two\n### Three\n# Four' }] }, { hidden: true, blocks: [{ type: 'text', html: '<h1>Hid</h1>' }] }] }]);
+  if (JSON.stringify(md[0].heads) !== '["One","Two","Three"]') errors.push(`contentsEntries: a Markdown block's first three headings, none fenced: got ${JSON.stringify(md[0].heads)}`);
+  if (printSiteHtml([DEMO], '').includes('fe-print-contents')) errors.push('printSiteHtml: a site of one page prints a contents sheet');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
