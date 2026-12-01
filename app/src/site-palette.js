@@ -1,5 +1,6 @@
 // Edit Palette and the color popover of Edit Color Theme's rows (U12, parity/findings/CAP-THEMEROWS.json).
 import { contrast, hslToRgb, rgbToHex, rgbToHsv, hexOf, hexToRgb, rgbToHsl, rgbToHslParts, mapAria, hueAria } from './color-math.js';
+import { colorFromText } from './color-names.js';
 import { PRESETS } from './theme-rows-data.js';
 import { CIRCLE_ROLES, roleOfCircle } from './theme-rows.js';
 import { contrastHtml } from './palette-contrast.js';
@@ -32,14 +33,14 @@ export function shufflePalette(v, rand, keepAccent = false) {
   return null;
 }
 // Paste a palette (ours): text holding two to five colours (#264653, 2a9d8f, rgb(233, 196, 106), or a palette link whose
-// path is hex codes joined by dashes) sets the palette. Sorted by lightness, the lightest is Light and the darkest Dark;
+// path is hex codes joined by dashes, or CSS colour names such as tomato) sets the palette. Sorted by lightness, the lightest is Light and the darkest Dark;
 // of five, the most saturated of the middle three is Accent (the middle one on a tie), the lighter of the other two
 // Light accent, the darker Dark accent. Two to four fill Light, Dark, then Accent and Light accent. Else null.
-const COLOR_IN_TEXT = /rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})[^)]*\)|#([0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-z])|(?<![0-9a-z#])([0-9a-f]{6})(?![0-9a-z])/gi;
+const COLOR_IN_TEXT = /rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})[^)]*\)|#([0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-z])|(?<![0-9a-z#])([0-9a-f]{6})(?![0-9a-z])|(?<![0-9a-z#-])([a-z]{3,20})(?![0-9a-z-])/gi;
 export function paletteFromText(text) {
   const found = [];
   for (const m of String(text).matchAll(COLOR_IN_TEXT)) {
-    const rgb = m[1] ? [m[1], m[2], m[3]].map(Number) : hexToRgb(`#${m[4] || m[5]}`);
+    const rgb = m[1] ? [m[1], m[2], m[3]].map(Number) : m[6] ? colorFromText(m[6]) : hexToRgb(`#${m[4] || m[5]}`);
     if (rgb && rgb.every((x) => x <= 255)) found.push(rgb);
   }
   if (found.length < 2 || found.length > 5) return null;

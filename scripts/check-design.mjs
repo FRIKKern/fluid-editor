@@ -4,11 +4,13 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { designCss } from '../app/src/render.js';
 import { designOf } from './lib/design-read.mjs';
-import { hslToRgb, contrast } from '../app/src/color-math.js';
+import { hslToRgb, contrast, hexToRgb } from '../app/src/color-math.js';
 import { lockedShuffle } from '../app/src/palette-locks.js';
 import { wrapCss } from '../app/src/type-wrap.js';
 import { headerFixedCss, scrollBackState } from '../app/src/header-fixed.js';
 import { shadowCss } from '../app/src/button-shadow.js';
+import { CSS_COLOR_NAMES, colorFromText } from '../app/src/color-names.js';
+import { paletteFromText } from '../app/src/site-palette.js';
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
@@ -54,6 +56,21 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (shadowCss(['.b'], 'None', '0,0%,0%') !== '') throw new Error('shadowCss None writes rules');
   if (!/box-shadow: \S+ \S+ 0px color-mix\(in srgb, hsl\(210,50%,40%\)/.test(hard)) throw new Error(`shadowCss Hard: ${JSON.stringify(hard)}`);
   if (hard.includes(':hover') || !shadowCss(['.b'], 'Hard', '210,50%,40%', true).includes('.b:is(:hover, :focus-visible) { box-shadow: 6px 6px 0px')) throw new Error('shadowCss does not grow only with Lift');
+}
+
+// CSS colour names in the Hex boxes (color-names.js): all 148 names, case and spaces ignored, grey and gray alike;
+// transparent is no swatch colour; hexToRgb still reads only hex, as the oracle does; a pasted list of names is a palette.
+{
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  if (Object.keys(CSS_COLOR_NAMES).length !== 148) throw new Error(`CSS_COLOR_NAMES holds ${Object.keys(CSS_COLOR_NAMES).length} names, want 148`);
+  if (!same(colorFromText('navy'), [0, 0, 128])) throw new Error(`colorFromText('navy') gives ${JSON.stringify(colorFromText('navy'))}`);
+  if (!same(colorFromText('tomato'), [255, 99, 71])) throw new Error(`colorFromText('tomato') gives ${JSON.stringify(colorFromText('tomato'))}`);
+  if (!same(colorFromText('Dark Slate Grey'), [47, 79, 79]) || !same(colorFromText('darkslategray'), [47, 79, 79])) throw new Error('colorFromText does not read Dark Slate Grey and darkslategray alike');
+  if (!same(colorFromText('#0a0'), [0, 170, 0])) throw new Error('colorFromText no longer reads hex');
+  for (const t of ['transparent', 'currentcolor', 'notacolour', '']) if (colorFromText(t) !== null) throw new Error(`colorFromText(${JSON.stringify(t)}) is not null`);
+  if (hexToRgb('navy') !== null) throw new Error('hexToRgb reads a colour name');
+  const p = paletteFromText('white, tomato, navy');
+  if (!p || ['white', 'accent', 'black'].some((k) => !p[k]) || Object.keys(p).length !== 3) throw new Error(`paletteFromText('white, tomato, navy') gives ${JSON.stringify(p)}`);
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
