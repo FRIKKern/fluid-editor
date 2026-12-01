@@ -3,7 +3,7 @@
 // CAP-T7CORNERS2 and CAP-T7RESET.json there too. The file is a short clip the page records itself.
 // Writes parity/video-check.json. Usage: FLUID_SURFACE=cdp:<port> npm run video-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { KEY } from '../app/src/model-key.js';
 import { renderSection } from '../app/src/render.js';
@@ -211,6 +211,25 @@ add('Playing keeps Pause in the tab order, the bar while focused', run.tab && ru
 const clock = inPlayer(`v.pause(); const fmt = (x) => { x = Math.floor(x); const h = Math.floor(x / 3600), mm = Math.floor(x / 60) % 60, ss = String(x % 60).padStart(2, '0'); return h ? h + ':' + String(mm).padStart(2, '0') + ':' + ss : mm + ':' + ss; }; const el = p.querySelector('.vp-time'); if (!el) return JSON.stringify(null); if (!Number.isFinite(v.duration)) { v.currentTime = 1e9; for (let i = 0; i < 20 && !Number.isFinite(v.duration); i++) await sleep(50); } v.currentTime = 0; await sleep(250); const start = el.textContent, len = fmt(v.duration); const seek = p.querySelector('.vp-seek'); seek.value = 50; seek.dispatchEvent(new Event('input', { bubbles: true })); await sleep(250); return JSON.stringify({ start, len, after: el.textContent, now: fmt(v.currentTime) + ' / ' + len, moved: v.currentTime > 0, hidden: el.getAttribute('aria-hidden'), beside: el.previousElementSibling === seek });`);
 add('Full controls show 0:00 / the length', clock && clock.start === '0:00 / ' + clock.len && clock.hidden === 'true' && clock.beside, JSON.stringify(clock));
 add('A seek to 50 moves the shown time', clock?.moved && clock.after === clock.now, JSON.stringify(clock));
+// Published, Full controls (video-seek.js; ours, inferred): once the clip has loaded, Seek's band is all of it; the
+// mouse at the bar's middle shows the time there, as the player writes it; a double-click on the paused picture goes
+// full screen and leaves it paused, another comes out. Play stops taking the press, so it lands on the picture.
+const fmtJs = `const fmt = (x) => { x = Math.floor(x); const h = Math.floor(x / 3600), mm = Math.floor(x / 60) % 60, ss = String(x % 60).padStart(2, '0'); return h ? h + ':' + String(mm).padStart(2, '0') + ':' + ss : mm + ':' + ss; };`;
+const seekLive = q(`localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); document.getElementById('vs-frame')?.remove(); const fr = document.createElement('iframe'); fr.id = 'vs-frame'; fr.allow = 'fullscreen'; fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px;z-index:99999;border:0'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; }); for (let i = 0; i < 40 && !fr.contentDocument.querySelector('.native-video-player video'); i++) await sleep(100); const d = fr.contentDocument, v = d.querySelector('.native-video-player video'); if (!v) return JSON.stringify(null); v.pause(); v.preload = 'auto'; if (!Number.isFinite(v.duration)) { v.currentTime = 1e9; for (let i = 0; i < 40 && !Number.isFinite(v.duration); i++) await sleep(50); } v.currentTime = 0; const s = d.querySelector('.vp-seek'); for (let i = 0; i < 60 && s.style.getPropertyValue('--vp-loaded') !== '100%'; i++) await sleep(50); d.querySelector('.vp-play').style.pointerEvents = 'none'; v.scrollIntoView({ block: 'center' }); await sleep(100); const r = s.getBoundingClientRect(); return JSON.stringify({ d: v.duration, loaded: s.style.getPropertyValue('--vp-loaded'), x: r.left + r.width / 2, y: r.top + r.height / 2 });`);
+add('Published: Seek\'s loaded band is 100%', seekLive?.loaded === '100%', JSON.stringify(seekLive));
+if (seekLive) { mouse(S, 'move', seekLive.x, seekLive.y); await pause(200); }
+const hoverTip = seekLive && q(`${fmtJs} const d = document.getElementById('vs-frame').contentDocument, v = d.querySelector('.native-video-player video'), t = d.querySelector('.vp-tip'); return JSON.stringify({ text: t && !t.hidden ? t.textContent : null, want: [v.duration / 2 - 0.02, v.duration / 2, v.duration / 2 + 0.02].map(fmt) });`);
+add('Published: the bar\'s middle shows the time there', hoverTip?.text && hoverTip.want.includes(hoverTip.text), JSON.stringify(hoverTip));
+mouse(S, 'move', 2, 2); await pause(100);
+const fsState = () => q(`const d = document.getElementById('vs-frame').contentDocument, p = d.querySelector('.native-video-player'), v = p.querySelector('video'); return JSON.stringify({ full: d.fullscreenElement === p, paused: v.paused });`);
+let fsOn = null, fsOff = null;
+if (seekLive) {
+  browser(S, 'frame', '#vs-frame'); browser(S, 'dblclick', '.native-video-player video'); browser(S, 'frame', 'main'); await pause(500); fsOn = fsState();
+  browser(S, 'frame', '#vs-frame'); browser(S, 'dblclick', '.native-video-player video'); browser(S, 'frame', 'main'); await pause(500); fsOff = fsState();
+}
+q(`document.getElementById('vs-frame')?.remove(); return 'true';`);
+add('Published: a double-click goes full screen, still paused', fsOn?.full && fsOn.paused, JSON.stringify(fsOn));
+add('Published: another double-click leaves full screen', fsOff && !fsOff.full && fsOff.paused, JSON.stringify(fsOff));
 // The keyboard, with the focus on Play: K plays and pauses, M mutes, ArrowRight and ArrowLeft seek 5 s (ours, J14).
 // The clip may be shorter than 5 s: ArrowRight then goes to its end.
 const keys = inPlayer(`v.pause(); v.muted = true; v.currentTime = 0; await sleep(150); const b = p.querySelector('[data-vp="play"]'); b.focus(); const key = async (k) => { b.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); await sleep(200); }; await key('k'); const k1 = { playing: !v.paused, name: b.getAttribute('aria-label') }; await key('k'); const k2 = { playing: !v.paused, name: b.getAttribute('aria-label') }; const m0 = v.muted; await key('m'); const m1 = v.muted; await key('m'); v.pause(); v.currentTime = 0; await sleep(150); const t0 = v.currentTime; await key('ArrowRight'); const t1 = v.currentTime, want = Math.min(5, v.duration); await key('ArrowLeft'); return JSON.stringify({ k1, k2, m0, m1, mBack: v.muted, t0, t1, want, t2: v.currentTime, seekText: p.querySelector('.vp-seek').getAttribute('aria-valuetext') });`);

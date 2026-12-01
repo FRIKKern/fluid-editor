@@ -13,6 +13,7 @@ import { MARQUEE_SCRIPT } from './marquee.js';
 import { MAP_PAN_SCRIPT, placeMap } from './map-pan.js';
 import { LIGHTBOX_SCRIPT } from './lightbox.js';
 import { VIDEO_VIEW_SCRIPT } from './video-view.js';
+import { VIDEO_SEEK_SCRIPT } from './video-seek.js';
 import { soloVideos } from './video-solo.js';
 import { CHART_LEGEND_SCRIPT } from './chart-legend.js';
 import { CHART_KEYS_SCRIPT } from './chart-keys.js';
@@ -1334,6 +1335,7 @@ ${MENU_SCRIPT}
 ${ACCORDION_SCRIPT}
 ${VIDEO_SCRIPT}
 ${VIDEO_VIEW_SCRIPT}
+${VIDEO_SEEK_SCRIPT}
 ${LIGHTBOX_SCRIPT}
 ${SHAPE_SCRIPT}
 ${MARQUEE_SCRIPT}

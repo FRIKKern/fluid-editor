@@ -22,6 +22,7 @@ import { siteStylesHead } from './src/site-style-packs.js';
 import { MARQUEE_SCRIPT } from './src/marquee.js';
 import { LIGHTBOX_SCRIPT } from './src/lightbox.js';
 import { VIDEO_VIEW_SCRIPT } from './src/video-view.js';
+import { VIDEO_SEEK_SCRIPT } from './src/video-seek.js';
 import { CHART_LEGEND_SCRIPT } from './src/chart-legend.js';
 import { CHART_KEYS_SCRIPT } from './src/chart-keys.js';
 import { CHART_MOTION_SCRIPT } from './src/chart-motion.js';
@@ -94,6 +95,7 @@ draw();
 new Function(ACCORDION_SCRIPT)();
 new Function(VIDEO_SCRIPT)();
 new Function(VIDEO_VIEW_SCRIPT)(); // an autoplaying video rests while it is out of view
+new Function(VIDEO_SEEK_SCRIPT)(); // Seek shows what has loaded and the time under the pointer; a double-click goes full screen
 new Function(LIGHTBOX_SCRIPT)();
 new Function(SHAPE_SCRIPT)();
 new Function(IMAGE_EFFECT_SCRIPT)();

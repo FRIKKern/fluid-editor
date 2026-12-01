@@ -783,6 +783,15 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .vp-play svg, .vp-btn svg { display: block; width: 100%; height: 100%; fill: currentColor; }
 .vp-bar { position: absolute; left: 10px; right: 10px; bottom: 8px; display: flex; align-items: center; gap: 8px; color: #fff; }
 .vp-seek { flex: 1; min-width: 0; height: 14px; margin: 0; accent-color: #fff; }
+/* Published: Seek draws the played part, the loaded part lighter, and the rest (video-seek.js adds .vp-loads); a label
+   above it shows the time under the pointer. Ours, not read on the oracle. The thumb is 12 wide, as video-seek.js counts. */
+.vp-seek.vp-loads { -webkit-appearance: none; appearance: none; background: none; cursor: pointer; }
+.vp-seek.vp-loads::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, #fff var(--vp-played, 0%), rgba(255, 255, 255, .55) 0 var(--vp-loaded, 0%), rgba(255, 255, 255, .25) 0); }
+.vp-seek.vp-loads::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, #fff var(--vp-played, 0%), rgba(255, 255, 255, .55) 0 var(--vp-loaded, 0%), rgba(255, 255, 255, .25) 0); }
+.vp-seek.vp-loads::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 12px; height: 12px; margin-top: -4px; border: 0; border-radius: 50%; background: #fff; }
+.vp-seek.vp-loads::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; }
+.vp-tip { position: absolute; bottom: calc(100% + 6px); transform: translateX(-50%); padding: 3px 6px; border-radius: 3px; background: rgba(0, 0, 0, .75); color: #fff; font: 12px/1 sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+.vp-tip[hidden] { display: none; }
 .vp-volume { width: 70px; height: 14px; margin: 0; accent-color: #fff; }
 /* Full controls: the played time and the length beside Seek, 0:12 / 1:05. Ours, not read on the oracle. */
 .vp-time { flex: none; font: 12px/1 sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
