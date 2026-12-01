@@ -1324,6 +1324,8 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
 .audio-rate[aria-checked="true"] { font-weight: 600; }
 .audio-rate[aria-checked="true"]::before { content: '\2713\00a0'; }
 .audio-rate:hover, .audio-rate:focus-visible { background: rgba(127, 127, 127, .18); }
+.audio-link { padding: 5px 12px; border: 0; border-top: 1px solid rgba(127, 127, 127, .3); background: none; color: inherit; font: inherit; font-size: 12px; text-align: left; white-space: nowrap; cursor: pointer; }
+.audio-link:hover, .audio-link:focus-visible { background: rgba(127, 127, 127, .18); }
 /* An Audio block's transcript (ours, audio-transcript.js): a Transcript button under the player; its text opens over what
    follows, scrolling past 320px. The line being heard is marked. */
 .sqs-block-content:has(> .audio-transcript) { overflow: visible; }
