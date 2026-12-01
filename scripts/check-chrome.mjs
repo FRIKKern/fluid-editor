@@ -1,6 +1,8 @@
 // U9: which section buttons each view draws (with a block selected only Layers stays, as on the oracle), their disabled
 // and open states, Layers icons as their Add Block tiles, View Layouts tiles tall enough, Saved and theme-dark edge cases.
 import { readFileSync } from 'node:fs';
+import { contentsEntries, contentsHtml } from '../app/src/print-contents.js';
+import { printSiteHtml } from '../app/src/print-site.js';
 import { sectionChromeHtml } from '../app/src/section-chrome.js';
 import { toolbarHtml, toolbarItems, groupToolbarHtml } from '../app/src/toolbar.js';
 import { sizeOfArea, sizeChipHtml } from '../app/src/toolbar-size.js';
@@ -633,6 +635,21 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (!card.includes('Copy address') || !card.includes('Write email') || !/role="dialog"[^>]*aria-label="hi@a.test"/.test(card)) errors.push(`contactCardHtml of hi@a.test: want a dialog named hi@a.test with Copy address and Write email, got ${card}`);
   if (!contactCardHtml(tel || { kind: 'phone', value: '+4712345678' }).includes('Copy number')) errors.push('contactCardHtml of a phone: want Copy number');
   try { new Function(CONTACT_LINKS_SCRIPT); } catch (e) { errors.push(`CONTACT_LINKS_SCRIPT does not parse: ${e.message}`); }
+}
+// Print Site's contents sheet (print-contents.js, ours): each page's title, its section's id and its first headings; the
+// sheet links to every page's section; a site of one page prints none.
+{
+  const entries = contentsEntries([{ title: 'Home', sections: [{ blocks: [{ type: 'text', html: '<h1>Welcome</h1><h2>Work</h2>' }] }] }, { title: 'About', sections: [] }]);
+  const want = '[{"title":"Home","id":"print-1","heads":["Welcome","Work"]},{"title":"About","id":"print-2","heads":[]}]';
+  if (JSON.stringify(entries) !== want) errors.push(`contentsEntries of Home (Welcome, Work) and About: want ${want}, got ${JSON.stringify(entries)}`);
+  const sheet = contentsHtml(entries, { title: 'Site' }, new Date(2026, 0, 2));
+  if (!sheet.includes('href="#print-1"') || !sheet.includes('href="#print-2"')) errors.push(`contentsHtml: want links to #print-1 and #print-2, got ${sheet}`);
+  const md = contentsEntries([{ title: 'Notes', sections: [{ hidden: true, blocks: [{ type: 'text', html: '<h1>Gone</h1>' }] }, { blocks: [{ type: 'markdown', text: '# One\n```\n# not\n```\n## Two\n### Three\n#### Four' }] }] }])[0].heads;
+  if (JSON.stringify(md) !== '["One","Two","Three"]') errors.push(`contentsEntries of a hidden section and a Markdown block: want ["One","Two","Three"], got ${JSON.stringify(md)}`);
+  if (printSiteHtml([{ title: 'Home', sections: [] }], '').includes('fe-print-contents')) errors.push('printSiteHtml of one page: want no contents sheet');
+  const two = printSiteHtml([{ title: 'Home', sections: [] }, { title: 'About', sections: [] }], '');
+  if (!two.includes('<section class="fe-print-contents">') || !two.includes('id="print-2"')) errors.push('printSiteHtml of two pages: want a contents sheet and a section with id print-2');
+  if (printSiteHtml([{ title: 'Home', sections: [] }, { title: 'About', sections: [] }], '', undefined, { contents: false }).includes('<section class="fe-print-contents">')) errors.push('printSiteHtml with contents: false: want no contents sheet');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
