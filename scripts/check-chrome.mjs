@@ -55,6 +55,8 @@ import { kindOf, allowed, keptChoices } from '../app/src/cookie-choices.js';
 import { cookieBannerHtml, bindCookieBanner, COOKIE_BANNER_SCRIPT } from '../app/src/cookie-banner.js';
 import { fileKindOf, fileLinks, fileWords } from '../app/src/file-links.js';
 import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
+import { lightboxable, inlineName, INLINE_LIGHTBOX_SCRIPT } from '../app/src/lightbox-inline.js';
+import { LIGHTBOX_SCRIPT } from '../app/src/lightbox.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -560,6 +562,18 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (none.wrap !== false || none.size !== 14) errors.push(`keptView of a store that throws: want { wrap: false, size: 14 }, got ${JSON.stringify(none)}`);
   const style = viewStyle({ wrap: true, size: 16 });
   if (!style.includes('pre-wrap') || !style.includes('16px')) errors.push(`viewStyle({ wrap: true, size: 16 }): want pre-wrap and 16px, got ${style}`);
+}
+// A picture in a published Markdown, Text or Code block opens in the Lightbox (lightbox-inline.js, ours): 160 px across
+// or more, not in a link, not decorative; its button is named by its alt; the page's lightbox script carries it.
+{
+  const cat = { alt: 'Cat', inLink: false, decorative: false };
+  for (const [img, box, want] of [[cat, { width: 400 }, true], [cat, { width: 120 }, false], [{ ...cat, inLink: true }, { width: 400 }, false], [{ alt: '', inLink: false, decorative: true }, { width: 400 }, false]]) {
+    if (lightboxable(img, box) !== want) errors.push(`lightboxable(${JSON.stringify(img)}, ${JSON.stringify(box)}): want ${want}, got ${lightboxable(img, box)}`);
+  }
+  if (inlineName('Cat') !== 'Open image: Cat') errors.push(`inlineName('Cat'): want 'Open image: Cat', got '${inlineName('Cat')}'`);
+  if (inlineName('') !== 'Open image') errors.push(`inlineName(''): want 'Open image', got '${inlineName('')}'`);
+  if (!LIGHTBOX_SCRIPT.includes(INLINE_LIGHTBOX_SCRIPT)) errors.push('LIGHTBOX_SCRIPT does not carry INLINE_LIGHTBOX_SCRIPT');
+  for (const name of ['function lightboxable', 'function inlineName', 'function markInlinePictures']) if (!INLINE_LIGHTBOX_SCRIPT.includes(name)) errors.push(`INLINE_LIGHTBOX_SCRIPT does not write ${name} ahead of bindInlinePictures`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
