@@ -26,6 +26,7 @@ import { EFFECTS, IMAGE_EFFECT_SCRIPT, effectData, effectDefaults, isEffectDefau
 import { bindPreviewScripts } from './preview-scripts.js';
 import { socialLook, ACCORDION_STYLES, ACCORDION_ICON, ACCORDION_LINE, ACCORDION_PAD, ACCORDION_WIDTH, BLEND_MODES, renderPage, renderFooter, renderSection, renderHeader, headerTheme, HEADER_SCRIPT, MAP_SCRIPT, exportHtml, LAST_LINE, COLS, DESIGN_DEFAULTS, STROKE_PX, designBag, designFor, ACCORDION_DESCRIPTION, ACCORDION_SCRIPT, stackAxes, kidSize, kidSizeKey, DEFAULT_SOCIAL, socialKind, splitSocialLinks, mapOf, MAP_ZOOMS, pageDescription } from './render.js';
 import * as fmt from './text-format.js';
+import { fitScaledText } from './scaled-text.js';
 import { autoList } from './text-autolist.js';
 import { typeMark, markUndo, typePlain } from './text-inlinemark.js';
 import { smartType, smartUndo, smartPunctOn, setSmartPunct } from './text-smartpunct.js';
@@ -447,6 +448,7 @@ function fitHeader() {
   const h = doc.getElementById('header');
   const first = doc.querySelector('main#page .page-section');
   if (first) first.style.paddingTop = h ? `${h.getBoundingClientRect().height}px` : '';
+  fitScaledText(doc); // after every render, Scaled Text lines fill their blocks at the canvas's width (scaled-text.js)
 }
 // The header follows the model: a model without one (a replayed trace) shows none.
 let headerJson = null;
@@ -10211,6 +10213,7 @@ function boot() {
   frame.contentDocument.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !vAlignOpen && pinPop.hidden) { closeFloating(); closeSectionPanel(); } }); // An open toolbar menu is onKey's, and the block stays selected
   doc = frame.contentDocument;
   win = frame.contentWindow; grid.watch(win);
+  win.addEventListener('resize', () => fitScaledText(doc)); // a resize or a view switch refits Scaled Text
   doc.addEventListener('pointerdown', dialogPress, true);
   win.addEventListener('keydown', holdDialogEscape, true);
   win.addEventListener('keydown', removedNote.key, true); // Escape on the canvas hides the Removed note

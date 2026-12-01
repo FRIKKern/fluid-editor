@@ -39,6 +39,7 @@ import { PAGE_A11Y_SCRIPT } from './page-a11y.js';
 import { MENU_TABS_SCRIPT } from './menu-tabs.js';
 import { HEADER_MENU_SCRIPT } from './header-menu.js';
 import { HEADER_FIT_SCRIPT } from './header-fit.js';
+import { SCALED_TEXT_SCRIPT } from './scaled-text.js';
 import { SEARCH_FIND_SCRIPT } from './search-find.js';
 import { SEARCH_PREVIEW_SCRIPT } from './search-preview.js';
 import { ARCHIVE_PICKER_SCRIPT } from './archive-tile.js';
@@ -1386,6 +1387,7 @@ ${ARCHIVE_PICKER_SCRIPT}
 ${AUDIO_SCRIPT}
 ${FORM_ERRORS_SCRIPT}
 ${FORM_POPUP_LINK_SCRIPT}
+${SCALED_TEXT_SCRIPT}
 (${bindPhonePrefix})(document);
 (${bindFormDraft})(document);
 (() => { ${IMAGE_EFFECT_SCRIPT} })();

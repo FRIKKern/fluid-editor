@@ -684,6 +684,34 @@ for (const [start, keys, back, want, tag] of [['<p style="white-space:pre-wrap;"
   browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
 }
 
+// Ours: a Scaled Text line fills its block at every width on the published page (scaled-text.js). On page.html?saved a Text
+// whose first paragraph was made Scaled Text at 1280 wide (its stored px as toggleScaled wrote it there): at 1280 the scaled
+// span is as wide as its block's text (±2 px); at 375 too, inside the block, and the page has no sideways scroll; back at 1280 again.
+{ const KEY = 'fluid-editor:model:v2';
+  const page = { version: 1, title: 'Scaled', header: { title: 'Scaled', nav: [], actions: [] }, sections: [{ id: 'st0', theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 },
+    blocks: [{ id: 'stt', type: 'text', html: '<div class="sqsrte-scaled-text-container loaded"><span class="sqsrte-scaled-text" style="font-size: 61.2px;"><p style="white-space:pre-wrap;">Scaled across the block</p></span></div><p style="white-space:pre-wrap;">More words under it</p>',
+      layout: { desktop: { area: [1, 3, 5, 23], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 5, 8], z: 1, justify: 'flex-start', align: 'flex-start' } } }] }] };
+  viewport(S, 1280, 900);
+  evalJs(S, `(() => { localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(page))}); return '1'; })()`);
+  goto(S, `${BASE}/page.html?saved`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(800);
+  const read = () => evalJs(S, `(() => { const b = document.getElementById('block-stt'), box = b && b.querySelector('.sqsrte-scaled-text-container'), s = box && box.querySelector('.sqsrte-scaled-text');
+    if (!s) return JSON.stringify(null);
+    const br = b.getBoundingClientRect(), xr = box.getBoundingClientRect(), sr = s.getBoundingClientRect();
+    return JSON.stringify({ w: innerWidth, sw: sr.width, tw: xr.width, sl: sr.left, sr: sr.right, bl: br.left, br: br.right, size: s.style.fontSize, loaded: box.classList.contains('loaded'),
+      scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }); })()`);
+  const wide = read();
+  viewport(S, 375, 812); await pause(800); const phone = read();
+  viewport(S, 1280, 900); await pause(800); const back = read();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  viewport(S, 1600, 945);
+  const fills = (r) => !!r && r.loaded && r.tw > 0 && Math.abs(r.sw - r.tw) <= 2;
+  for (const [what, ok, got] of [
+    ['at 1280 the scaled line is as wide as its block (2 px)', fills(wide) && wide.w === 1280, wide],
+    ['at 375 it is as wide as the block, inside it, and the page has no sideways scroll', fills(phone) && phone.w === 375 && phone.sl >= phone.bl - 0.5 && phone.sr <= phone.br + 0.5 && phone.scroll <= phone.client, phone],
+    ['back at 1280 it fills the block again', fills(back) && back.w === 1280 && !!wide && Math.abs(back.sw - wide.sw) <= 2, back],
+  ]) { results.push({ name: `Scaled Text fit: ${what} (ours)`, ok }); if (!ok) console.log(`Scaled Text fit ${what} DIFF ${JSON.stringify(got)}`); }
+}
+
 // E4: with a caret, undo by time, nesting, Clear Formatting, Highlight: replayed with real keys and presses.
 const noRun = [];
 // Y2's named misses (docs/PARITY.md Y2), each with the parts of its read that its reason covers and how far each may be off.

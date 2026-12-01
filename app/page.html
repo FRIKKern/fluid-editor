@@ -52,6 +52,7 @@ import { keyFor } from './src/model-key.js';
 import { withSiteFooter, FOOTER_KEY } from './src/site-footer.js';
 import { rowOn, bindTriggers, startPageMotion } from './src/animations.js';
 import { bindEditLink } from './src/page-edit-link.js';
+import { SCALED_TEXT_SCRIPT } from './src/scaled-text.js';
 // ?page=home renders another imported trial-site page (app/src/pages/home.js).
 const slug = new URLSearchParams(location.search).get('page');
 // ?saved renders the model the editor last saved in this browser (Exit opens it).
@@ -110,6 +111,7 @@ const draw = () => {
   const add = (type, fn, o) => addEventListener(type, fn, { ...(typeof o === 'object' ? o : { capture: !!o }), signal });
   new Function('addEventListener', HEADER_SCRIPT)(add);
   new Function('addEventListener', MENU_SCRIPT)(add);
+  new Function('addEventListener', SCALED_TEXT_SCRIPT)(add); // a Scaled Text line fills its block at this width, and again on resize
 };
 draw();
 // These bind on the document once and find the blocks as they come.
