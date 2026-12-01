@@ -12,6 +12,7 @@ import { imageShapeById } from './image-shapes.js';
 import { renewIds, copySectionIds } from './block-ids.js';
 import { dropCopies, DRAG_COPY_LABEL } from './drag-copy.js'; import { bindMeasureGaps } from './measure-gaps.js'; import { heldGap, clearGap, newSectionAreas, dressLike, NEW_SECTION_LABEL } from './drop-new-section.js';
 import { dragAxis } from './drag-axis.js';
+import { duplicateGroup } from './group-dup.js';
 import { keepsShape, ratioOf, shapeRows } from './resize-ratio.js';
 import { mirrorsPull, mirrorArea, mirrorSpan } from './resize-mirror.js';
 import { showSizeBadge, clearSizeBadge, flashSizeBadge, keyPlaceRegion } from './gesture-badge.js';
@@ -887,7 +888,7 @@ toolbar.addEventListener('click', (e) => {
     if (act.startsWith('match:')) matchGroup(act.slice(6));
     if (act === 'swap') swapGroup();
     if (act === 'center-section') centerInSection(sid, ids);
-    if (act === 'gduplicate') ids.forEach((id, n) => duplicateBlock(sid, id, `-${n}`));
+    if (act === 'gduplicate') duplicateSel(sid, ids);
     renderSectionDom(sid);
     commit(before, act === 'swap' ? `Swapped ${ids.length} blocks` : `${btn.getAttribute('aria-label')} on ${ids.length} blocks`);
     return;
@@ -2313,7 +2314,7 @@ function onKey(e) {
     // A group copies every member, as the group toolbar's Duplicate does.
     const ids = [sel.bid, ...(sel.more || [])];
     const sid = sel.sid;
-    ids.forEach((id, n) => duplicateBlock(sid, id, ids.length > 1 ? `-${n}` : ''));
+    duplicateSel(sid, ids);
     renderSectionDom(sid);
     commit(before, ids.length > 1 ? `Duplicated ${ids.length} blocks` : 'Duplicated a block');
     return;
@@ -7413,6 +7414,8 @@ function removeOne(sid, bid) {
   stack.children = stack.children.filter((c) => c.id !== bid);
   if (!stack.children.length) s.blocks = s.blocks.filter((o) => o !== stack);
 }
+// Every block of ids copied, the copies selected as a group (group-dup.js).
+function duplicateSel(sid, ids) { sel = duplicateGroup(sid, ids, (id, suffix) => { duplicateBlock(sid, id, suffix); return sel.bid; }); }
 // A group's copies share a millisecond, so each takes its own suffix, as pasteBlocks does.
 function duplicateBlock(sid, bid, suffix = '') {
   const s = S(sid);
@@ -10128,7 +10131,7 @@ contextMenu.addEventListener('click', (e) => {
   const sid = sel.sid;
   if (act === 'paste-place') { if (!readClip()) return; pasteBlocks(sid, null, true); renderSectionDom(sid); commit(before, PLACE_STEP); return; }
   if (act === 'paste') pasteBlocks(sid);
-  if (act === 'duplicate') duplicateBlock(sid, sel.bid);
+  if (act === 'duplicate') duplicateSel(sid, menuIds());
   if (act === 'delete') { removeSel(); return; } // the Delete key's path (block-cut.js): lock check, the note with its Undo
   if (act === 'stack') stackBlocks();
   if (act.startsWith('z-')) arrangeIds(sid, menuIds(), act.slice(2));
