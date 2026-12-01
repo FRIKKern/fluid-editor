@@ -11,6 +11,7 @@ import { templateSection, hasTemplates, SECTION_TEMPLATES } from '../app/src/sec
 import { SHOWCASE_TEMPLATES } from '../app/src/section-showcase.js';
 import { MORE_TEMPLATES } from '../app/src/section-templates-more.js';
 import { starterModel, starterListHtml } from '../app/src/page-starters.js';
+import { keepStarter, ownStarterModel, writeOwn } from '../app/src/page-own-starters.js';
 import { otherPagesHtml, firstWords } from '../app/src/page-sections.js';
 import { savedSections, writeSaved, renameSaved, endRename, mergeSaved, removeSavedKeep, restoreSaved, savedSearch } from '../app/src/saved-sections.js';
 import { fontListTop } from '../app/src/font-list.js';
@@ -213,6 +214,26 @@ try {
   if (starterModel('nope', id) !== null) errors.push('starterModel: an unknown kind is not null');
   const list = starterListHtml();
   for (const name of ['Blank', 'About', 'Contact', 'Services', 'FAQ']) if (!list.includes(`>${name}</li>`)) errors.push(`New Page starters: no ${name} row`);
+}
+// Own starters (Keep as Starter in the Pages menu): a kept page is named as typed, a second of that name gets ' 2', a
+// pick copies its sections with new section and block ids and the same blocks, and New Page lists it after FAQ.
+{
+  let n = 0;
+  const id = () => `o${n++}`, s1 = { id: 's1', name: 'Menu', blocks: [{ id: 'b1', type: 'text', layout: { mobile: { area: [1, 1, 2, 2] } } }, { id: 'b2', type: 'image' }] };
+  const one = keepStarter([], 'Menu page', { sections: [s1] }), two = keepStarter(one, 'Menu page', { sections: [s1] });
+  if (one.length !== 1 || one[0].name !== 'Menu page') errors.push('keepStarter: a first starter is not kept as Menu page');
+  if (two[1]?.name !== 'Menu page 2') errors.push(`keepStarter: a second Menu page is named ${two[1]?.name}, not Menu page 2`);
+  const got = ownStarterModel(one[0], id), sec = got?.sections?.[0];
+  if (got?.sections?.length !== 1 || sec.id === 's1' || sec.blocks.length !== 2 || sec.blocks.some((b) => ['b1', 'b2'].includes(b.id))) errors.push('ownStarterModel: a section or block keeps its id, or the block count differs');
+  if (sec?.name !== 'Menu' || sec?.blocks[0].layout?.mobile?.area?.[2] !== 2) errors.push('ownStarterModel: the section name or the phone layout is lost');
+  const own = { m: new Map(), getItem(k) { return this.m.get(k) ?? null; }, setItem(k, v) { this.m.set(k, String(v)); } };
+  writeOwn(one, own);
+  if (starterModel('own:Menu page', id, own)?.sections?.[0]?.blocks?.length !== 2) errors.push('starterModel: own:Menu page does not give the kept page');
+  if (starterModel('own:Nope', id, own) !== null) errors.push('starterModel: an unknown own starter is not null');
+  const rows = starterListHtml(own);
+  if (!rows.includes('data-starter="own:Menu page"') || rows.indexOf('own:Menu page') < rows.indexOf('>FAQ</li>')) errors.push('New Page starters: no own:Menu page row after FAQ');
+  const full = { getItem: () => null, setItem() { throw new Error('QuotaExceededError'); } };
+  if (writeOwn(one, full) !== false) errors.push('writeOwn: a full storage does not say it could not keep the starter');
 }
 // Rename in Saved: a saved section renamed Hero A reads Hero A when the panel is drawn again; Escape on a second
 // rename, or an empty name, keeps Hero A. A browser's storage stands in as a map.
