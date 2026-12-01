@@ -32,6 +32,10 @@ export function bindFormErrors(doc) {
     const c = bad[0], name = nameOf(item, c);
     if (c.validity.valueMissing) return [bad, `${name} is required.`];
     if (c.validity.typeMismatch && c.type === 'email') return [bad, `${name} must be an email, like name@example.com.`];
+    // A Number's Minimum, Maximum and Step (form-number.js).
+    if (c.validity.rangeUnderflow) return [bad, `${name} must be ${c.min} or more.`];
+    if (c.validity.rangeOverflow) return [bad, `${name} must be ${c.max} or less.`];
+    if (c.validity.stepMismatch) return [bad, `${name} must be a whole step of ${c.step}.`];
     return [bad, `${name} is not valid.`];
   };
   const clear = (item) => {

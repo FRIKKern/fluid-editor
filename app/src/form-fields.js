@@ -6,6 +6,7 @@ import { COUNTRIES, PHONE_COUNTRIES } from './form-countries.js';
 import { lookBox } from './code-look.js';
 import { postHtmlSlot, POST_HTML_RUN_JS } from './form-post-html.js';
 import { setsHtml } from './form-field-sets.js';
+import { NUMBER_BOUNDS, numberRowsHtml, numberInputAttrs, writeNumberBound } from './form-number.js';
 
 const REQ = '(required)';
 export const isRequired = (l = '') => l.endsWith(REQ);
@@ -200,7 +201,7 @@ function oneFieldHtml(f, ctl) {
     case 'time': return `<div class="form-item form-time">${title}${pick('time')}<p class="caption-text">in Central European Time</p></div>`;
     case 'file': return `<div class="form-item">${title}<div class="file-upload"><label><input type="file" id="${id}"${db}${fileAttrs(f)} data-max="${f.maxFiles || 1}" onchange="${FILE_PICK_JS}"${rq}><span class="file-upload-in"><span class="file-upload-ic">${UPLOAD}</span><span>Add a File</span></span></label></div><ul class="file-list" aria-live="polite" onclick="${FILE_REMOVE_JS}" hidden></ul></div>`;
     case 'hidden': return '';
-    default: return `<div class="form-item">${title}${ctl(`<input type="${f.kind === 'email' ? 'email' : 'text'}"${f.kind === 'number' ? ' inputmode="decimal"' : ''} id="${id}"${db}${ph(f)}${ac()}${rq}>`)}${f.signup ? `<div class="form-signup"><label><input type="checkbox"><span>${e(f.signup)}</span></label></div>` : ''}</div>`;
+    default: return `<div class="form-item">${title}${ctl(`<input${f.kind === 'number' ? numberInputAttrs(f) : ` type="${f.kind === 'email' ? 'email' : 'text'}"`} id="${id}"${db}${ph(f)}${ac()}${rq}>`)}${f.signup ? `<div class="form-signup"><label><input type="checkbox"><span>${e(f.signup)}</span></label></div>` : ''}</div>`;
   }
 }
 
@@ -406,7 +407,7 @@ function editorHtml(f, n) {
   } else if (k === 'phone' || k === 'address' || k === 'date' || k === 'time' || k === 'x') {
     rows = required(f);
   } else {
-    rows = `${placeholder}${required(f)}`;
+    rows = `${placeholder}${k === 'number' ? numberRowsHtml(f, line) : ''}${required(f)}`;
     // The form's first Email carries the sign-up row and verification (types.default:Email).
     if (k === 'email' && (f.signup != null || f.signupOff != null)) rows += `<div class="bp-ff-note">This email address will be stored in <span class="bp-ff-u">Contacts</span> as the contact for the form submission.</div>${swi('signup', f.signup != null, 'Email Signup')}<div class="bp-ff-note">Allow form submitters to sign up for your marketing emails. Subscribers will be automatically stored in <span class="bp-ff-u">Contacts</span>.</div>${cap('Verification')}${swi('confirm', false, 'Send confirmation email', true)}`;
   }
@@ -450,9 +451,10 @@ export function formFieldsPanelHtml(c, view, linkField) {
   return listHtml(fields);
 }
 
-// A typed value: the label keeps its required mark. An empty value is no value.
+// A typed value: the label keeps its required mark. An empty value is no value. A Number's bound may be refused (false).
 export function writeFieldText(f, key, v) {
   if (key === 'label') f.label = withReq(v, isRequired(f.label));
+  else if (NUMBER_BOUNDS.includes(key)) return writeNumberBound(f, key, v);
   else if (v || key === 'symbol') f[key] = v;
   else delete f[key];
 }

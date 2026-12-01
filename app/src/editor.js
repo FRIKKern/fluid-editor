@@ -114,6 +114,7 @@ import { addBlockMenuKeys } from './add-block-keys.js';
 import { ffTileKeys } from './ff-tile-keys.js';
 import { layoutsPanelKeys } from './layouts-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, openPhoneMenu } from './phone-overrides.js';
+import { NUMBER_BOUNDS } from './form-number.js';
 import { newField, changeFieldKind, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, optionMenuHtml, optionMenuAct, OPTION_MENU_LABELS, pasteOptions, formView, setFormView, bindPhonePrefix } from './form-fields.js';
 import { setFields } from './form-field-sets.js';
 import { bindPhoneWidth } from './phone-width.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
@@ -3972,6 +3973,8 @@ blockPanel.addEventListener('change', (e) => {
   }
   if (!sel || !ffOpen()) return;
   if (e.target.closest('[data-ff-field],[data-ff-opt]')) {
+    const t = e.target, k = t.dataset.ffField; // a refused Minimum, Maximum or Step shows the kept value again
+    if (NUMBER_BOUNDS.includes(k)) t.value = ffField(B(sel.sid, sel.bid))[k] ?? '';
     const before = ffBefore;
     ffBefore = null;
     if (before) commit(before, 'Field changed');

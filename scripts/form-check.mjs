@@ -923,6 +923,36 @@ for (const [pick, want] of [['Spinner', 'spinner'], ['Label', 'label']]) {
   add('Field Type: Dropdown to Radio keeps options and follow-ups, no list on Name',
     ra.kind === 'radio' && ra.label === 'Radio' && ra.options?.join() === 'A,B,C' && ra.follow?.[0]?.[0]?.label === 'Why A' && !ra.placeholder && C.radioDrawn === 3 && C.nameList === false, JSON.stringify(ra));
 }
+// number bounds: a Number field's Minimum, Maximum and Step (ours, inferred; app/src/form-number.js): Guests given
+// Minimum 1 and Maximum 10 in its view; Maximum 0 is refused and the box shows 10 again; in Preview a send of 0 is held
+// with 'Guests must be 1 or more.' under it, 11 with 'Guests must be 10 or less.', and 4 is sent.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const nb = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; const at = { area: [1, 2, 13, 20], z: 1, justify: 'flex-start', align: 'flex-start' }; s.blocks = [{ id: 'nb1', type: 'form', button: 'Send', formName: 'Number Form', fields: [{ kind: 'number', label: 'Guests' }], layout: { desktop: { ...at }, mobile: { ...at } } }]; fe.load(m); await sleep(400);
+    const P = document.getElementById('block-panel'), q = (w) => P.querySelector(w), b = () => fe.model.sections[1].blocks[0];
+    fe.select(fe.model.sections[1].id, 'nb1'); await sleep(150); document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(200);
+    for (let i = 0; i < 5 && !q('.bp-ff-list'); i++) { const t = q('[data-btab="Content"]'); if (t) t.click(); const go = q('[data-ff="list"]') || q('[data-ff="back"]'); if (go) go.click(); await sleep(120); }
+    const ed = q('[data-ff="edit:0"]'); if (!ed) return JSON.stringify(null); ed.click(); await sleep(100);
+    const type = async (key, v) => { const i = q('[data-ff-field="' + key + '"]'); if (!i) return; i.focus(); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); i.blur(); await sleep(80); };
+    const out = { boxes: ['min', 'max', 'step'].map((k) => !!q('[data-ff-field="' + k + '"]')) };
+    await type('min', '1'); await type('max', '10'); await type('max', '0');
+    out.box = q('[data-ff-field="max"]')?.value; out.kept = [b().fields[0].min, b().fields[0].max];
+    document.getElementById('preview').click(); await sleep(400);
+    const d = document.getElementById('site-frame').contentDocument, f = d.querySelector('#block-nb1 .fe-form'); if (!f) return JSON.stringify(out);
+    const w = f.parentNode, c = f.querySelector('input'); out.attrs = [c.type, c.min, c.max];
+    const send = async (v) => { c.value = v; c.dispatchEvent(new Event('input', { bubbles: true })); f.querySelector('.form-submit').click(); await sleep(${FORM_SENDING_MS + 100}); return { lines: [...f.querySelectorAll('.form-error')].map((l) => l.textContent), sent: w.classList.contains('is-submitted') }; };
+    out.low = await send('0'); out.high = await send('11'); out.good = await send('4');
+    w.classList.remove('is-submitted'); document.getElementById('preview').click(); await sleep(300); return JSON.stringify(out); })()`);
+  const N = nb || {};
+  add('number bounds: Minimum, Maximum, Step; a Maximum under the Minimum refused',
+    !!nb && N.boxes.every(Boolean) && N.box === '10' && N.kept?.join() === '1,10', JSON.stringify(nb));
+  add('number bounds: a send outside them is held with its line',
+    N.attrs?.join() === 'number,1,10' && N.low?.lines.join() === 'Guests must be 1 or more.' && !N.low.sent
+    && N.high?.lines.join() === 'Guests must be 10 or less.' && !N.high.sent && !N.good?.lines.length && N.good?.sent, JSON.stringify(nb));
+  const pub = formFieldHtml({ kind: 'number', label: 'Guests', min: '0', step: '0.5' }, (h) => h), plain = formFieldHtml({ kind: 'number', label: 'Guests' }, (h) => h);
+  add('number bounds: published as a number input, none as a decimal box',
+    /<input type="number" inputmode="decimal" min="0" step="0.5"/.test(pub) && /<input type="text" inputmode="decimal" id=/.test(plain), pub.slice(0, 300));
+}
 // Site Styles > Forms > Effects tiles play their effect while pointed at or focused (ours, inferred; form-panels.js
 // ss-fxp-*): the Spinner tile's mark turns under the pointer and stops when it leaves; the focused Scale tile's field
 // grows; under reduced motion the pointed-at Spinner stays still.
