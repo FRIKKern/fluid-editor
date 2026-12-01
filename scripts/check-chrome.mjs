@@ -79,6 +79,9 @@ import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
 import { keptDelay, leaveSave, delayListHtml, DEFAULT_DELAY } from '../app/src/autosave-delay.js';
 import { callHref, contactButtonsHtml } from '../app/src/map-call.js';
+import { hoursNote, hoursGroups, profileLines, foldLine } from '../app/src/contact-extras.js';
+import { vcard } from '../app/src/contact-card.js';
+import { MAP_PLACE_SCRIPT } from '../app/src/map-place.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -869,6 +872,24 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const t of ['Booking', 'Newsletter', 'Job application', 'Order']) if (!html.includes(`<span>${t}</span>`)) errors.push(`setsHtml: want a ${t} tile`);
   const keys = [...html.matchAll(/data-ff="set:([\w-]+)"/g)].map((m) => m[1]);
   if (keys.length !== FIELD_SETS.length || new Set(keys).size !== keys.length) errors.push(`setsHtml: want each set key once, got ${keys.join()}`);
+}
+// Save contact's hours, profiles and folding (contact-extras.js, ours): the week as one NOTE, a profile per network, a
+// long line folded at 75 octets with the rest after a space, and the published script still parsing with them inside.
+{
+  const week = [{ days: 'Mon-Fri', open: '09:00', close: '17:00' }, { days: 'Sat', open: '10:00', close: '14:00' }];
+  if (hoursNote(week) !== 'Mon-Fri 9-17, Sat 10-14') errors.push(`hoursNote of Mon-Fri 09:00-17:00 and Sat 10:00-14:00: want 'Mon-Fri 9-17, Sat 10-14', got ${JSON.stringify(hoursNote(week))}`);
+  const groups = hoursGroups(['9am-5pm', '9am-5pm', '9am-5pm', '9am-5pm', '9am-5pm', '10am-2pm', 'Closed']);
+  if (hoursNote(groups) !== 'Mon-Fri 9-17, Sat 10-14') errors.push(`hoursGroups of the Hours lines: want Mon-Fri 9-17, Sat 10-14, got ${JSON.stringify(groups)}`);
+  const pl = profileLines([{ url: 'https://x.com/site' }]);
+  if (JSON.stringify(pl) !== '["X-SOCIALPROFILE;TYPE=x:https://x.com/site"]') errors.push(`profileLines of https://x.com/site: want ['X-SOCIALPROFILE;TYPE=x:https://x.com/site'], got ${JSON.stringify(pl)}`);
+  if (JSON.stringify(profileLines([{ url: 'https://shop.test/', net: 'url' }])) !== '["URL:https://shop.test/"]') errors.push('profileLines of a website: want a URL line');
+  const folded = foldLine('a'.repeat(100)).split('\r\n');
+  if (folded.length !== 2 || folded[0].length !== 75 || !folded[1].startsWith(' ') || folded[1].slice(1) !== 'a'.repeat(25)) errors.push(`foldLine of a 100-octet line: want 75 octets, then a space and the other 25, got ${JSON.stringify(folded)}`);
+  const vc = vcard({ name: 'Kafe', hours: week, profiles: [{ url: 'https://instagram.com/kafe', net: 'instagram' }], map: 'https://www.google.com/maps/dir/?api=1&destination=Kafe' });
+  if (!vc.includes('NOTE:Mon-Fri 9-17') || !vc.includes('\r\nX-SOCIALPROFILE;TYPE=instagram:https://instagram.com/kafe\r\n') || !vc.includes('URL;TYPE=map:https://www.google.com/maps/dir/') || !vc.endsWith('END:VCARD\r\n')) errors.push(`vcard of a contact with hours, a profile and a map link: want NOTE, X-SOCIALPROFILE and URL;TYPE=map lines, got ${JSON.stringify(vc)}`);
+  if (vcard({ name: 'Kafe' }).includes('NOTE:')) errors.push('vcard of a contact without hours: want no NOTE line');
+  if (vc.split('\r\n').some((l) => new TextEncoder().encode(l).length > 75)) errors.push('vcard: a line longer than 75 octets');
+  try { new Function(MAP_PLACE_SCRIPT); } catch (e) { errors.push(`MAP_PLACE_SCRIPT does not parse: ${e.message}`); }
 }
 if (errors.length) {
   console.error(errors.join('\n'));
