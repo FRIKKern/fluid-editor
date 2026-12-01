@@ -94,8 +94,7 @@
     "Cmd+Z",
     "read R1 N7 open>30>Medium text size>go>Z",
     "Cmd+Z",
-    "read R1 N7 open>30>Medium text size>go>Z>z",
-    "N7 Z skipped: as built"
+    "read R1 N7 open>30>Medium text size>go>Z>Z"
    ],
    "reads": {
     "R1 N7 default": {
@@ -676,8 +675,7 @@
     "Cmd+Z",
     "read R2 N7 open>30>Medium text size>go>Z",
     "Cmd+Z",
-    "read R2 N7 open>30>Medium text size>go>Z>z",
-    "N7 Z skipped: as built"
+    "read R2 N7 open>30>Medium text size>go>Z>Z"
    ],
    "reads": {
     "R2 N7 default": {
