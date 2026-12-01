@@ -26,6 +26,18 @@ import { labelLineHtml } from '../app/src/line-label.js';
 import { lineHtml } from '../app/src/line-style.js';
 import { upright, uprightHtml } from '../app/src/line-vertical.js';
 import { addBlockMenuHtml } from '../app/src/menus.js';
+import { viewTransitionCss, sameSiteLink } from '../app/src/view-transitions.js';
+import { siteStylesHead } from '../app/src/site-style-packs.js';
+
+// Page-to-page fades (view-transitions.js): the head opts the site into cross-document transitions, the header holds still,
+// less motion means no animation; only same-site links to another page fade; the head carries the rules even with no picks.
+{
+  const css = viewTransitionCss(), still = /@media \(prefers-reduced-motion: reduce\) \{[^}]*\{ animation: none/;
+  for (const want of ['@view-transition', 'navigation: auto', 'view-transition-name: fe-header']) if (!css.includes(want)) throw new Error(`viewTransitionCss lacks ${want}: ${css}`);
+  if (!still.test(css)) throw new Error(`viewTransitionCss has no reduced-motion block that sets animation: none: ${css}`);
+  if (sameSiteLink('/about', 'https://a.test/') !== true || sameSiteLink('https://b.test/', 'https://a.test/') !== false || sameSiteLink('#team', 'https://a.test/') !== false) throw new Error('sameSiteLink fades the wrong links');
+  if (!siteStylesHead(undefined).includes('@view-transition')) throw new Error('siteStylesHead(undefined) has no view transition rules');
+}
 
 // A Line with words in it (line-label.js): a separator named by them, a line piece each side, one after Left words; words escaped; no words, the plain rule.
 {
