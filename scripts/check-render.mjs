@@ -32,6 +32,7 @@ import { pageSchemaHtml } from '../app/src/page-schema.js';
 import { faqSchema } from '../app/src/faq-schema.js';
 import { keepSiteCode, withSiteCode } from '../app/src/code-injection.js';
 import { pageIconHtml } from '../app/src/page-icon.js';
+import { shareTagsHtml } from '../app/src/share-tags.js';
 import { pageMarkdown } from '../app/src/export-markdown.js';
 import { fillTokens } from '../app/src/text-tokens.js';
 import { soundcloudPlayer } from '../app/src/soundcloud-block.js';
@@ -305,14 +306,15 @@ console.log(`Export puts the page's fonts in the file: ${fontsOk ? 'yes' : `NO $
 if (!fontsOk) process.exitCode = 1;
 
 // Export's page carries a tab icon from the site title: one data: SVG icon holding Y for Your Site Title. The first Image
-// block's address picture becomes og:image with a large-picture card; a page whose only picture is data: gets neither.
+// block's address picture becomes og:image with a large-picture card; a page whose only picture is data: gets neither
+// (only the small summary card, share-tags.js).
 const iconHtml = exportHtml(demoModel(), ''), icons = iconHtml.match(/<link rel="icon" href="([^"]*)">/g) || [];
 const iconSvg = decodeURIComponent((/<link rel="icon" href="data:image\/svg\+xml,([^"]*)">/.exec(iconHtml) || [])[1] || '');
 const picModel = (src) => ({ header: { title: 'x' }, title: 'x', sections: [{ ...base, blocks: [{ id: 't', layout, type: 'text', html: '<p>Hi</p>' }, { id: 'i', layout, type: 'image', alt: 'a', src }] }] });
 const urlPage = exportHtml(picModel('https://example.com/a.jpg'), ''), dataPage = exportHtml(picModel('data:image/png;base64,iVBORw0KGgo='), '');
 const iconOk = icons.length === 1 && /^<svg\b[\s\S]*>Y<\/text>[\s\S]*<\/svg>$/.test(iconSvg)
   && urlPage.includes('<meta property="og:image" content="https://example.com/a.jpg">') && urlPage.includes('<meta name="twitter:card" content="summary_large_image">')
-  && !/og:image|twitter:card/.test(dataPage) && /<link rel="icon" href="data:image\/svg\+xml,/.test(dataPage);
+  && !/og:image|summary_large_image/.test(dataPage) && /<link rel="icon" href="data:image\/svg\+xml,/.test(dataPage);
 console.log(`Exported page carries a tab icon and a link-preview picture: ${iconOk ? 'yes' : `NO ${JSON.stringify(iconSvg)}`}`);
 if (!iconOk) process.exitCode = 1;
 
@@ -715,6 +717,23 @@ const homeOk = homeManifest.name === 'Nord Studio' && homeManifest.short_name ==
   && pageIconHtml({ title: 'Home', sections: [] }).includes('<meta name="apple-mobile-web-app-title" content="Home">');
 console.log(`The published page can be added to a Home Screen with the site's name, icon and colour: ${homeOk ? 'yes' : `NO ${homeHtml}`}`);
 if (!homeOk) process.exitCode = 1;
+
+// A shared page names its site, kind and language to link previews (share-tags.js): og:site_name, og:locale, og:type,
+// an X link's account as twitter:site, a Mastodon profile as <link rel="me"> (and rel="me" on its icon); a page with no
+// picture gets the small summary card, one with a picture its alt as og:image:alt; a refused address writes nothing.
+const shareModel = { title: 'About', lang: 'fr', header: { title: 'Agaro' }, socialLinks: [{ url: 'https://x.com/agaro' }, { url: 'https://mastodon.social/@agaro' }] };
+const shareHtml = shareTagsHtml(shareModel);
+const sharePic = shareTagsHtml({ ...shareModel, socialLinks: [{ url: 'javascript:alert(1)//@x' }], sections: [{ ...base, blocks: [{ id: 'sp', layout, type: 'image', alt: 'A loaf', src: 'https://example.com/l.jpg' }] }] });
+const shareDemo = exportHtml(demoModel(), '');
+const shareIcons = socialHtml({ id: 'sx', type: 'social' }, shareModel);
+const shareOk = ['<meta property="og:site_name" content="Agaro">', '<meta property="og:locale" content="fr_FR">', '<meta property="og:type" content="article">',
+  '<meta name="twitter:site" content="@agaro">', '<link rel="me" href="https://mastodon.social/@agaro">', '<meta name="twitter:card" content="summary">'].every((t) => shareHtml.includes(t))
+  && shareTagsHtml({ title: 'Home' }).includes('<meta property="og:type" content="website">') && !shareTagsHtml({ title: 'Home' }).includes('og:site_name')
+  && sharePic.includes('<meta property="og:image:alt" content="A loaf">') && !sharePic.includes('twitter:card') && !/rel="me"|twitter:site/.test(sharePic)
+  && /<meta property="og:site_name" content="Your Site Title">/.test(shareDemo) && /<meta property="og:locale" content="en_US">/.test(shareDemo)
+  && /href="https:\/\/mastodon\.social\/@agaro" target="_blank" rel="me noopener noreferrer"/.test(shareIcons) && !/x\.com\/agaro"[^>]*rel="me/.test(shareIcons);
+console.log(`A shared page names its site, kind and language, and its profiles verify the site: ${shareOk ? 'yes' : `NO ${shareHtml}`}`);
+if (!shareOk) process.exitCode = 1;
 
 // A pasted iframe with width and height keeps that shape as site.css narrows it to its block (embed-fit.js): in an Embed
 // and a Code block's HTML; one without both numbers, and a Code block's source text, stay as typed.
