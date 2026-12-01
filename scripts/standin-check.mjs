@@ -861,6 +861,18 @@ viewport(S, 1600, 1400);
   add('Menu, published: the shown menu goes in the address and an address opens its menu', !!press && press.a.items.join() === 'Soup' && press.b.hash === '#block-menu1-happy-hour' && press.same && press.b.items.join() === 'Spritz'
     && !!opened && opened.a.sel.join() === 'false,true' && opened.a.items.join() === 'Spritz' && opened.b.sel.join() === 'true,false' && opened.b.items.join() === 'Soup', JSON.stringify({ press, opened }));
 }
+// menu leaders (menu-leaders.js): a Menu with 'Soup' at 8, Price Leaders on and Dots, draws a .menu-leader whose bottom border
+// is dotted and whose right edge meets the price's left, on the canvas and on the published page; off, none.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const mlRead = `const b = d.getElementById('block-menu1'), ls = b ? [...b.querySelectorAll('.menu-leader')] : [], l = ls[0], p = b && b.querySelector('.menu-item-price-bottom'), r = l && l.getBoundingClientRect(); return JSON.stringify({ n: ls.length, style: l ? d.defaultView.getComputedStyle(l).borderBottomStyle : '', gap: r && p ? Math.abs(r.right - p.getBoundingClientRect().left) : 99, w: r ? r.width : 0 });`;
+  const ml = (sp, save) => evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'menu1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Menu', sp: ${JSON.stringify(sp)}, layout: { desktop: { area: [1, 2, 29, 14], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 29, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); ${save ? "localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m));" : ''} const d = document.getElementById('site-frame').contentDocument; ${mlRead} })()`);
+  const off = ml({ mnText: 'Soup\n$8', mnLeaders: false }, false), on = ml({ mnText: 'Soup\n$8', mnLeaders: true, mnLeaderStyle: 'dots' }, true);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const pub = evalJs(S, `(() => { const d = document; ${mlRead} })()`);
+  const lit = (x) => !!x && x.n === 1 && x.style === 'dotted' && x.gap <= 4 && x.w > 20;
+  add('menu leaders: Dots draws a dotted leader to the price; off, none', !!off && off.n === 0 && lit(on) && lit(pub), JSON.stringify({ off, on, pub }));
+}
 // Preview runs the published page's scripts too (preview-scripts.js): a press on the canvas Menu's DRINKS in Preview shows the
 // wine, as page.html does above; out of Preview the same press selects the block and switches nothing. At the Mobile view the
 // header's button opens the phone menu in Preview, leaving Preview closes it, and while editing the button does nothing.
