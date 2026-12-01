@@ -1158,7 +1158,21 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     sec(1, [{ id: 'pae', type: 'embed', embedAs: 'code', html: '<iframe src="https://codepen.io/x"></iframe>', layout: at([3, 2, 11, 10]) }])] };
   viewport(S, 1280, 800);
   evalJs(S, `(() => { localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(page))}); return '1'; })()`);
-  goto(S, `${BASE}/page.html?saved`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(500);
+  goto(S, `${BASE}/page.html?saved`);
+  try { waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); } catch (e) {
+    console.log('DIAG82', JSON.stringify(evalJs(S, `(async () => { const out = {}; const model = JSON.parse(localStorage.getItem('${KEY}'));
+      const t = async (name, f) => { try { const v = await f(); out[name] = typeof v === 'string' ? v.length : String(v); } catch (err) { out[name] = 'THROWS ' + String(err && err.stack || err).slice(0, 600); } };
+      const R = await import('./src/render.js'), H = await import('./src/section-hide.js'), G = await import('./src/email-guard.js'), B = await import('./src/block-schedule.js');
+      await t('renderPage', () => R.renderPage(H.visibleSections(model)));
+      await t('guardEmails', () => G.guardEmails(R.renderPage(H.visibleSections(model))));
+      await t('bindSchedule', () => { B.bindSchedule(document); return 'ok'; });
+      await t('renderHeader', () => R.renderHeader(model.header, 'white', 'home'));
+      await t('renderFooter', () => R.renderFooter(H.visibleSections(model), { current: 'home', pages: [] }));
+      await t('exportHtml', () => R.exportHtml(model, ''));
+      out.body = document.body.innerHTML.slice(0, 300); return JSON.stringify(out); })()`)));
+    throw e;
+  }
+  await pause(500);
   const r = evalJs(S, `(() => { const f = document.querySelector('#block-pae iframe'), l = document.querySelector('#block-pal pre'), s = document.querySelector('#block-pas pre');
     return JSON.stringify({ title: f?.getAttribute('title') ?? null, tab: l?.getAttribute('tabindex') ?? null, role: l?.getAttribute('role') ?? null, name: l?.getAttribute('aria-label') ?? null,
       wide: !!l && l.scrollWidth > l.clientWidth, short: s ? s.getAttribute('tabindex') : 'missing', shortRole: s ? s.getAttribute('role') : 'missing' }); })()`);
