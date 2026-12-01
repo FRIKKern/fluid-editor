@@ -282,6 +282,15 @@ add('Label: shows while typing, with the panel title', w.live[0].startsWith('Top
 add('Label: keeps its required mark', w.labelReq === 'Topic(required)', w.labelReq);
 add('Label: one undo step', w.labelUndo === 'Subject(required)', w.labelUndo);
 
+// The list says which fields are required and duplicates a field from its row (ours, not read on the oracle).
+const rowNames = `[...P.querySelectorAll('.bp-ff-name')].map((e) => e.textContent).join()`;
+const rd = inPage(`const out = {}; out.req = [...P.querySelectorAll('.bp-ff-row')].map((r) => r.querySelector('.bp-ff-req')?.textContent || '').join(); P.querySelectorAll('.bp-ff-row')[1].querySelector('.bp-ff-dup').click(); await sleep(80); out.dup = ${rowNames}; out.list = !!P.querySelector('[data-ff="add"]'); document.activeElement?.blur(); return JSON.stringify(out);`);
+browser(S, 'press', 'Meta+z'); await pause(300);
+const rdUndo = inPage(`return JSON.stringify(${rowNames});`);
+add('List: Required under the required fields', rd.req === ',Required,Required,Required', rd.req);
+add('List: Duplicate on row 2 puts a copy at 3', rd.dup === 'Name,Email,Email,Subject,Message' && rd.list, JSON.stringify(rd));
+add('List: Duplicate is one undo step', rdUndo === 'Name,Email,Subject,Message', rdUndo);
+
 // A real pointer: a press on a row opens it, a drag on a grip moves the field.
 const gripAt = inPage(`const g = P.querySelectorAll('.bp-ff-grip'), r = (e) => { const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }; return JSON.stringify({ g: r(g[3]), row: r(P.querySelectorAll('.bp-ff-name')[1]) });`);
 drag(S, gripAt.g, [gripAt.g[0], gripAt.g[1] - 118]); await pause(300);
