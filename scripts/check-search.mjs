@@ -52,6 +52,8 @@ import { templateHits } from '../app/src/addsec-search.js';
 import { stemOf, formsMatch, quotedExact, hitsIn } from '../app/src/search-stem.js';
 import { addSectionPanelHtml } from '../app/src/add-section.js';
 import { pictureDescription, isCameraFiller } from '../app/src/picture-meta.js';
+import { findable, revealFor, FIND_REVEAL_SCRIPT } from '../app/src/find-reveal.js';
+import { ACCORDION_MOTION_SCRIPT } from '../app/src/accordion-motion.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -632,6 +634,26 @@ for (const [what, ok] of [
     ["isCameraFiller('Harbour at dawn') is false", isCameraFiller('Harbour at dawn') === false],
     ['a JPEG with neither gives an empty description', pictureDescription(none) === ''],
   ]) { total++; if (!ok) errors.push(`Picture description: ${what}`); }
+}
+// The browser's own Find on a published page (find-reveal.js, ours): a match in a closed accordion item presses its title, in
+// a folded Read more unfolds it, in a menu not shown presses its tab; closed items and menus wait as hidden="until-found".
+{
+  let parses = true;
+  try { new Function(FIND_REVEAL_SCRIPT); } catch { parses = false; }
+  for (const [what, ok] of [
+    ["revealFor({ kind: 'accordion', open: false }) is 'press'", revealFor({ kind: 'accordion', open: false }) === 'press'],
+    ["revealFor({ kind: 'accordion', open: true }) is null", revealFor({ kind: 'accordion', open: true }) === null],
+    ["revealFor({ kind: 'readmore', open: false }) is 'unfold'", revealFor({ kind: 'readmore', open: false }) === 'unfold'],
+    ["revealFor({ kind: 'readmore', open: true }) is null", revealFor({ kind: 'readmore', open: true }) === null],
+    ["revealFor({ kind: 'menu', shown: false }) is 'tab'", revealFor({ kind: 'menu', shown: false }) === 'tab'],
+    ["revealFor({ kind: 'menu', shown: true }) is null", revealFor({ kind: 'menu', shown: true }) === null],
+    ["findable({ hidden: true, kind: 'accordion' }) gives 'until-found'", findable({ hidden: true, kind: 'accordion' }) === 'until-found'],
+    ["findable({ hidden: true, kind: 'menu' }) gives 'until-found'", findable({ hidden: true, kind: 'menu' }) === 'until-found'],
+    ["findable({ hidden: false, kind: 'accordion' }) gives null", findable({ hidden: false, kind: 'accordion' }) === null],
+    ["findable({ hidden: true, kind: 'readmore' }) gives null (cut, not hidden)", findable({ hidden: true, kind: 'readmore' }) === null],
+    ['FIND_REVEAL_SCRIPT parses', parses],
+    ['ACCORDION_MOTION_SCRIPT runs FIND_REVEAL_SCRIPT', ACCORDION_MOTION_SCRIPT.includes(FIND_REVEAL_SCRIPT)],
+  ]) { total++; if (!ok) errors.push(`Find reveal: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
