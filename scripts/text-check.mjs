@@ -173,6 +173,37 @@ const bandOk = typeof band === 'string' && (band.match(/rgba?\([^)]*\)/g) || [])
 results.push({ name: 'Highlight background shows (ours)', ok: bandOk });
 if (!bandOk) console.log('Highlight background', `DIFF want a colour that is not transparent, ours ${JSON.stringify(band)}`);
 
+// Ours: style preview. Pointing at Heading 1 in Text Style shows the selected line as Heading 1 after the pause (150 ms), while the
+// model keeps its <p> and no undo step is taken; leaving puts the words back as they were. A Text Color swatch does the same with its
+// colour. A press after a preview still picks.
+fresh();
+const preview = evalJs(S, `(async () => { ${openWord}
+  const q = (x) => bar.querySelector(x), html0 = ce.innerHTML, depth0 = fe.undoDepth, word = r.toString();
+  const line = () => { const n = W.getSelection().anchorNode; return (n?.nodeType === 1 ? n : n?.parentElement)?.closest('h1, h2, h3, h4, p, pre'); };
+  const size = () => W.getComputedStyle(line()).fontSize, size0 = size();
+  const over = (el) => el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+  const out = (el) => el.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: q('.tx-row') }));
+  const o = {};
+  q('[data-fmt="style-menu"]').click(); const h1 = q('[data-fmt="style"][data-v="h1"]');
+  over(h1); await sleep(300);
+  o.shown = line()?.tagName; const shownSize = size(); o.bigger = parseFloat(shownSize) > parseFloat(size0);
+  o.modelP = !/<h1/i.test(b.html) && /<p/i.test(b.html); o.steps = fe.undoDepth - depth0; o.menu = !!q('.tx-styles');
+  out(h1); o.back = ce.innerHTML === html0 && size() === size0; o.kept = W.getSelection().toString() === word;
+  q('[data-fmt="color-menu"]').click(); const dark = q('input[data-fmt="color"][data-v="darkAccent"]');
+  over(dark.closest('.tx-swatch')); await sleep(300);
+  o.colour = !!ce.querySelector('.sqsrte-text-color--darkAccent'); o.colourSteps = fe.undoDepth - depth0;
+  out(dark); o.colourBack = ce.innerHTML === html0;
+  q('[data-fmt="color-menu"]').click(); q('[data-fmt="style-menu"]').click();
+  over(q('[data-fmt="style"][data-v="h1"]')); await sleep(300); q('[data-fmt="style"][data-v="h1"]').click(); await sleep(100);
+  o.picked = line()?.tagName; o.pickedSize = size() === shownSize;
+  return JSON.stringify(o); })()`);
+const wantPreview = { shown: 'H1', bigger: true, modelP: true, steps: 0, menu: true, back: true, kept: true, colour: true, colourSteps: 0, colourBack: true, picked: 'H1', pickedSize: true };
+for (const [k, v] of Object.entries(wantPreview)) {
+  const ok = JSON.stringify(preview?.[k]) === JSON.stringify(v);
+  results.push({ name: `Style preview ${k} (ours)`, ok });
+  if (!ok) console.log(`Style preview ${k}`, `DIFF want ${JSON.stringify(v)}, ours ${JSON.stringify(preview?.[k])}`);
+}
+
 // Y2, E4: undo steps inside one edit, and typed words that become links (TEXTUNDO.json).
 const TU = JSON.parse(readFileSync(new URL('../parity/findings/TEXTUNDO.json', import.meta.url)));
 const edit = (body) => { goto(S, `${BASE}/index.html?replay`); waitFor(S, 'window.fe'); return evalJs(S, `(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

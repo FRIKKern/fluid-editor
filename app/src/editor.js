@@ -104,7 +104,7 @@ import { sectionChromeKeys, isChromeKey, pickSection } from './chrome-keys.js';
 import { isViewKey, readPlace, givePlace } from './view-switch.js';
 import { rowHandleKeys, markRowHandle } from './row-keys.js';
 import { blockToolbarKeys, isBarKey } from './bar-keys.js';
-import { bindShapeGridKeys } from './shape-grid-keys.js'; import { textBarKeys } from './text-bar-keys.js'; import { textMenuKeys } from './text-menu-keys.js'; import { textListKey } from './text-list-keys.js';
+import { bindShapeGridKeys } from './shape-grid-keys.js'; import { textBarKeys } from './text-bar-keys.js'; import { textMenuKeys } from './text-menu-keys.js'; import { textPreview } from './text-preview.js'; import { textListKey } from './text-list-keys.js';
 import { addBlockMenuKeys } from './add-block-keys.js';
 import { ffTileKeys } from './ff-tile-keys.js';
 import { layoutsPanelKeys } from './layouts-keys.js';
@@ -6293,6 +6293,7 @@ function textSwatches() {
   return fmt.TEXT_COLORS.map(([l, k]) => [l, k, `rgb(${hslToRgb(v[PALETTE_VARS.indexOf(k)]).join(', ')})`]);
 }
 function renderTextBar() {
+  if (editing) txPreview.end(); // a redraw is a pick, a close or a new selection: the previewed words go back first
   if (!editing || editing.soft || editing.barGone || document.body.classList.contains('is-preview')) { textBar.hidden = true; textMenu = null; return; }
   // A bar button holding the focus keeps it through the redraw: a style picked from the keyboard moves the selection, and
   // the selectionchange that follows draws the bar again after text-menu-keys.js gave Text Style the focus (ours, J14).
@@ -6312,6 +6313,7 @@ function applyFormat(act, value) {
   const ed = editing;
   if (!ed) return;
   const sel = win.getSelection();
+  txPreview.end(); // a pick writes on the words as they were, not on their preview
   const [kind, arg] = act.split(':');
   const was = ed.ce.innerHTML;
   if (kind === 'style') fmt.setStyle(doc, ed.ce, sel, value);
@@ -6488,6 +6490,9 @@ textBar.addEventListener('click', (e) => {
   if (act === 'style') applyFormat('style', b.dataset.v); else applyFormat(act);
   renderTextBar();
 });
+// Pointing at or focusing a Text Style or a Text Color swatch shows it on the selected words until a pick or a leave (text-preview.js).
+const txPreview = textPreview({ bar: textBar, getRoot: () => editing?.ce || null, offsets: textOffsets, select: selectOffsets,
+  apply: (kind, v) => { const sel = win.getSelection(); if (kind === 'style') fmt.setStyle(doc, editing.ce, sel, v); else if (!editing.keysOff) fmt.setTextColor(editing.ce, sel, v); } });
 // Text Style's and Text Alignment's menus from the keyboard (text-menu-keys.js), before the bar's keys so a menu keeps its own.
 // Escape there closes the menu alone; the focus stays in the bar and the text keeps its selection.
 textMenuKeys({ bar: textBar, close: () => { textMenu = null; customColor = null; renderTextBar(); } });
@@ -6810,6 +6815,7 @@ function onTextInput(e) {
 const TEXT_SAVE = 565;
 function textSave(ed) {
   if (editing !== ed) return;
+  txPreview.end();
   const s = S(ed.sid), b = B(ed.sid, ed.bid);
   b.html = ed.ce.innerHTML;
   lay(b).area = [...ed.area];
@@ -6879,6 +6885,7 @@ function onTextSelection() {
 function finishTextEdit() {
   const ed = editing;
   if (!ed) return;
+  txPreview.end();
   closeLinkPopover();
   editing = null;
   clearTimeout(ed.saveTimer);
