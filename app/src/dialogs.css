@@ -88,6 +88,11 @@
 .dl-range { border: 2px solid #3e3e3e; pointer-events: none; }
 /* A focused cell: white, no ring (CAP-T12CHARTCELLS3.json focused: outline none, bg rgb(255, 255, 255)). */
 .dl-cell:focus { outline: none; background: #fff; }
+/* A value cell that is no number, drawn as 0 (chart-cell-numbers.js, ours): a red underline, its tip says so. */
+.dl-cell.is-nan { text-decoration: underline wavy #d93636; text-underline-offset: 3px; }
+/* The unit offer under the grid: 'Use $ as the unit?' with Use and No (ours). */
+.dl-unit-offer { height: 22px; color: #3e3e3e; }
+.dl-unit-offer button { height: 22px; padding: 0 4px; border: 0; background: none; color: #3e3e3e; font: inherit; text-decoration: underline; cursor: pointer; }
 .dl-grip { left: 41px; width: 6px; height: 12px; margin-top: 16px; background: radial-gradient(circle, #b4b4b4 .8px, transparent 1px) 0 0 / 3px 3px; cursor: grab; }
 /* Where a dragged row will land (chart-grid.js bindChartGridMove, ours). */
 .dl-drop { left: 33px; width: 506px; height: 2px; background: #3e3e3e; pointer-events: none; }

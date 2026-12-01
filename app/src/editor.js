@@ -189,7 +189,7 @@ import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDr
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
 import { stashPictures, fillPictures, failOf } from './picture-store.js';
 import { bindSsListKeys, ssRoving, ssFocusKeep, ssFocusBack } from './ss-list-keys.js'; import { styleSearch, bindStyleSearch } from './ss-search.js';
-import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove, bindChartGridStats } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, pageHref } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { openPageSettings } from './page-settings.js'; import { readingStats } from './page-stats.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles, siteModels } from './export-site.js'; import { checkBeforeExport, handShow, takeShow } from './export-check.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
+import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove, bindChartGridStats } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { cleanData, unitOf as cellUnitOf, offerUnit, closeUnitOffer } from './chart-cell-numbers.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, pageHref } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { openPageSettings } from './page-settings.js'; import { readingStats } from './page-stats.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles, siteModels } from './export-site.js'; import { checkBeforeExport, handShow, takeShow } from './export-check.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
 import { openAnnouncementBar, keepSiteAnnouncement, withSiteAnnouncement } from './announcement-bar.js';
 import { openHeaderFixed, keepSiteHeaderFixed, withSiteHeaderFixed } from './header-fixed.js';
 import { openInfoBar, keepSiteInfo, withSiteInfo, infoSeed } from './info-bar.js';
@@ -2910,6 +2910,14 @@ dialogEl.addEventListener('click', (e) => {
   if (box && !box.disabled) setDialogValue(box.dataset.dl, box.getAttribute('aria-checked') !== 'true');
   const pg = e.target.closest('[data-dl-page]');
   if (pg && sel) { pickLinkPage(pg.dataset.dlPage); return; }
+  // The unit offer under the grid: Use makes the sign the chart's Value prefix or suffix (one undo step), No puts it away.
+  const useUnit = e.target.closest('[data-dl-unit]');
+  if (useUnit && sel) {
+    closeUnitOffer();
+    if (useUnit.dataset.dlUnit === 'no') useUnit.parentElement.remove();
+    else setDialogValue(useUnit.dataset.dlUnit === 'prefix' ? 'chartPrefix' : 'chartSuffix', useUnit.dataset.sign);
+    return;
+  }
   // The + under the rows adds a row of 0s, the + after the series a series of 0s, and the focus goes to its name (CAP-T12CHARTCELLS2.json,
   // CAP-T12CHARTCELLS3.json). One undo step each.
   const add = e.target.closest('[data-dl-add]');
@@ -2978,7 +2986,12 @@ dialogEl.addEventListener('change', (e) => {
   if (cell && sel) {
     const [r, k] = cell.dataset.dlCell.split(',').map(Number), data = chartOf(B(sel.sid, sel.bid)).data.map((row) => [...row]);
     data[r][k] = cell.value;
-    setDialogValue('chartData', data);
+    // $1,200 or 45% is stored as 1200 or 45 in the cell's own undo step; its sign is offered once as the unit when the chart has none.
+    const unit = r && k && cellUnitOf(cell.value), b = B(sel.sid, sel.bid);
+    if (unit && !b.chartPrefix && !b.chartSuffix) offerUnit(b.id, unit);
+    setDialogValue('chartData', cleanData(data));
+    // '$150' over a stored 150 is no step and no redraw: the grid is redrawn to show 150 and the offer.
+    if (cell.isConnected && (unit || cell.value !== chartOf(b).data[r]?.[k])) { dialogEl.dataset.key = ''; renderBlockPanel(); }
     return;
   }
   const c = e.target.closest('[data-dl]');

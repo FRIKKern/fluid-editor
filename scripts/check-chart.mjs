@@ -242,6 +242,21 @@ if (isMainThread) {
   // Proof that the round trip comparison can fail: a bare comma split loses the cell.
   is('a bare comma split would fail the round trip', JSON.stringify(chartCsv(d).split('\n').map((l) => l.split(','))) !== JSON.stringify(d));
 
+  // Chart Data cells read typed money, per cents and thousands (chart-cell-numbers.js): $1,200 is 1200, n/a is no number.
+  const { readNumber, unitOf: cellUnit, cleanData } = await import('../app/src/chart-cell-numbers.js');
+  for (const [text, comma, want] of [['$1,200', false, 1200], ['1.200,50', true, 1200.5], ['45%', false, 45], ['£3.5k', false, 3500], ['(30)', false, -30], ['n/a', false, null], ['1 200', false, 1200], ['12 €', false, 12], ['2M', false, 2e6], ['-$1,200', false, -1200], ['150', false, 150]]) {
+    is(`readNumber(${JSON.stringify(text)}${comma ? ', true' : ''}) is ${want} (${readNumber(text, comma)})`, readNumber(text, comma) === want);
+  }
+  is(`unitOf('$12') is { prefix: '$' } (${JSON.stringify(cellUnit('$12'))})`, JSON.stringify(cellUnit('$12')) === '{"prefix":"$"}');
+  is(`unitOf('45%') is { suffix: '%' } (${JSON.stringify(cellUnit('45%'))})`, JSON.stringify(cellUnit('45%')) === '{"suffix":"%"}');
+  is(`unitOf('12') is null (${JSON.stringify(cellUnit('12'))})`, cellUnit('12') === null);
+  const cleaned = cleanData([['', 'A'], ['x', '$1,200']]);
+  is(`cleanData([['', 'A'], ['x', '$1,200']]) gives [['', 'A'], ['x', '1200']] (${JSON.stringify(cleaned)})`, JSON.stringify(cleaned) === JSON.stringify([['', 'A'], ['x', '1200']]));
+  const commaSeries = cleanData([['', 'A'], ['a', '1.200,50'], ['b', '3,5']]);
+  is(`a series with comma decimals reads 1.200,50 and 3,5 as 1200.5 and 3.5 (${JSON.stringify(commaSeries)})`, JSON.stringify(commaSeries.slice(1).map((r) => r[1])) === '["1200.5","3.5"]');
+  is('a .csv value cell $1,200 opens as 1200', JSON.stringify(parseCsv('Label,A\nx,"$1,200"')) === JSON.stringify([['Label', 'A'], ['x', '1200']]));
+  is('a typed $1,200 draws the same bar as 1200', render({ chartData: cleanData([['Label', 'A'], ['x', '$1,200']]) }) === render({ chartData: [['Label', 'A'], ['x', '1200']] }));
+
   // Chart Data's totals line (chart-stats.js): a cell that is no number is left out and counted, an empty one left out.
   const { seriesStats, statsHtml } = await import('../app/src/chart-stats.js');
   const st = seriesStats([['', 'A', 'B'], ['x', '10', 'n/a'], ['y', '30', '4']]);

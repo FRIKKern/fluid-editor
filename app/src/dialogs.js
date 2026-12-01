@@ -6,6 +6,7 @@ import { canTranspose } from './chart-transpose.js';
 import { LINE_KINDS } from './chart-line-style.js';
 import { axisRangeRows } from './chart-y-range.js';
 import { unitOf, unitRows } from './chart-units.js';
+import { cleanData, notANumber, unitOffer } from './chart-cell-numbers.js';
 import { VALUE_PICKS, PIE_PICKS, valuePickOf } from './chart-values-which.js';
 // The + in the Chart's grid: a 12px cross, 1.6 thick, its middle 17.2 across and 21.1 down its 35.6 by 44 box (CAP-T12CHARTCELLS3.json headplus shot, by pixel).
 const PLUS = '<svg class="dl-plus-x" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 0v12M0 6h12"/></svg>';
@@ -87,7 +88,8 @@ const csvLine = (l) => {
   do { m = CSV_CELL.exec(l); cells.push(m[1] !== undefined ? m[1].replaceAll('""', '"') : m[2].trim()); } while (m[3] === ',');
   return cells;
 };
-export const parseCsv = (text) => text.split(/\r?\n/).filter((l) => l.trim()).map(csvLine);
+// Value cells written as money, per cents or thousands ($1,200, 45%) are stored as plain numbers (chart-cell-numbers.js).
+export const parseCsv = (text) => cleanData(text.split(/\r?\n/).filter((l) => l.trim()).map(csvLine));
 // Cells copied from a spreadsheet: lines of tab-separated values, laid over the data from the cell at [r, k] rightward and
 // downward. Past the grid's edge it grows as the two + do: a row of 0s with an empty label, a series of 0s with an empty name.
 export const pasteCells = (data, [r, k], text) => {
@@ -345,8 +347,13 @@ function rowHtml(r, cw, b, pages) {
         again = false;
         for (const c of cells) if (count.get(c.name) > 1 && c.name !== c.place) { c.name = c.place; again = true; }
       }
-      const out = html.replace(/\0(\d+)\0/g, (_, i) => { const { y, x, w, val, extra, at, name } = cells[i]; return `<input type="text" class="dl-cell${extra}" style="top:${y}px;left:${x}px;width:${w}px" value="${esc(val)}" aria-label="${esc(name)}"${at && !off ? ` data-dl-cell="${at}"` : ' disabled'}>`; });
-      return `<div class="${cls}" ${at(r.y, rowsAt.at(-1) + 44, 0, cw + 66)}>${out}<span class="dl-grid-end" style="top:0;left:${plusAt + 44}px"></span></div>`;
+      // A value cell that is no number draws as 0: it keeps its text, underlined in red, with a tip saying so.
+      const nan = (at, val) => at && !at.startsWith('0,') && !at.endsWith(',0') && notANumber(val);
+      const out = html.replace(/\0(\d+)\0/g, (_, i) => { const { y, x, w, val, extra, at, name } = cells[i], bad = nan(at, val); return `<input type="text" class="dl-cell${extra}${bad ? ' is-nan' : ''}" style="top:${y}px;left:${x}px;width:${w}px" value="${esc(val)}" aria-label="${esc(name)}"${bad ? ' title="Not a number: drawn as 0" aria-invalid="true"' : ''}${at && !off ? ` data-dl-cell="${at}"` : ' disabled'}>`; });
+      // A sign cleaned off a cell is offered once as the chart's unit, under the grid (chart-cell-numbers.js).
+      const u = !off && unitOffer(b?.id), sign = u && (u.prefix ?? u.suffix);
+      const offer = u ? `<div class="dl-unit-offer" role="status" style="top:${r.y + rowsAt.at(-1) + 56}px;left:33px;width:${cw}px">Use ${esc(sign)} as the unit? <button type="button" data-dl-unit="${u.prefix ? 'prefix' : 'suffix'}" data-sign="${esc(sign)}">Use</button> <button type="button" data-dl-unit="no">No</button></div>` : '';
+      return `<div class="${cls}" ${at(r.y, rowsAt.at(-1) + 44, 0, cw + 66)}>${out}<span class="dl-grid-end" style="top:0;left:${plusAt + 44}px"></span></div>${offer}`;
     }
     case 'area': return `<div class="${cls}" ${at(r.y, r.h)}><textarea aria-label="Chart Data" data-dl-area="${r.key}"${dis}>${esc(chartCsv(v))}</textarea></div>`;
     // Update is off until the box's text differs from the data (CAP-T12CHARTCELLS.json, CAP-T12CHARTCONFIRM.json).

@@ -5,6 +5,7 @@ import { pasteCells } from './dialogs.js';
 import { seriesStats, statsHtml, shareOf } from './chart-stats.js';
 import { bindChartGridRange } from './chart-range.js';
 import { fillKey } from './chart-fill.js';
+import { cleanData } from './chart-cell-numbers.js';
 
 // read() gives the open Chart's data or null; write(data) stores it as one step and redraws the dialog.
 export function bindChartGridPaste(dialogEl, read, write) {
@@ -15,7 +16,7 @@ export function bindChartGridPaste(dialogEl, read, write) {
     if (!data) return;
     e.preventDefault();
     const at = cell.dataset.dlCell;
-    write(pasteCells(data, at.split(',').map(Number), text));
+    write(cleanData(pasteCells(data, at.split(',').map(Number), text))); // $1,200 or 45% pastes as the plain number
     dialogEl.querySelector(`[data-dl-cell="${at}"]`)?.focus({ preventScroll: true });
   });
 }
