@@ -617,6 +617,20 @@ await key('Escape'); await pause(150);
   const kept = evalJs(S, `(() => JSON.stringify(fe.model.sections[1].blocks.find((b) => b.id === ${JSON.stringify(pid)})))()`);
   add('Preview is not stored on the block', kept?.text === '# Hi' && !JSON.stringify(kept).includes('review'), JSON.stringify(kept));
 }
+// A link pressed in the Preview leaves the editor where it is: a web address opens in a new tab, nothing else goes anywhere.
+{
+  await freshMd(); await setMd('[x](https://example.com) [y](/about)');
+  await pressAt('#block-panel .bp-code-expand'); await pause(200);
+  await pressAt('#code-modal input[data-md-preview]'); await pause(150);
+  const at = evalJs(S, 'location.href');
+  const links = evalJs(S, `(() => JSON.stringify([...document.querySelectorAll('#code-modal .code-modal-preview a')].map((a) => [a.getAttribute('href'), a.target, a.rel])))()`);
+  add('Preview: a web link opens in a new tab', JSON.stringify(links?.[0]) === JSON.stringify(['https://example.com', '_blank', 'noopener noreferrer']) && links?.[1]?.[1] === '', JSON.stringify(links));
+  await pressAt('#code-modal .code-modal-preview a[href="https://example.com"]'); await pause(250);
+  await pressAt('#code-modal .code-modal-preview a[href="/about"]'); await pause(250);
+  const stay = evalJs(S, `(() => JSON.stringify({ href: location.href, open: !!document.querySelector('#code-modal .code-modal-preview') }))()`);
+  add('Preview: pressing its links keeps the editor and the view', stay?.href === at && stay?.open, JSON.stringify([stay, at]));
+  await pressAt('.code-modal-close'); await pause(250);
+}
 // The editors' look, against CAP-T10LOOK: every coloured span of the same text, the number column, the band, the selection.
 const LOOK = read('CAP-T10LOOK'), LOOK_TEXT = '# h1\n## h2\nplain **bold** *ital* `code` [a](/x) ~~del~~\n* item\n1. item\n> quote\n---\n```js\nfence\n```\n<b>html</b>\n![i](/y)\n[r]: /z';
 const lookIn = (root = '#block-panel') => evalJs(S, `(() => {
