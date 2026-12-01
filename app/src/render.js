@@ -13,6 +13,7 @@ import { MARQUEE_SCRIPT } from './marquee.js';
 import { MAP_PAN_SCRIPT, placeMap } from './map-pan.js';
 import { LIGHTBOX_SCRIPT } from './lightbox.js';
 import { VIDEO_VIEW_SCRIPT } from './video-view.js';
+import { soloVideos } from './video-solo.js';
 import { CHART_LEGEND_SCRIPT } from './chart-legend.js';
 import { CHART_KEYS_SCRIPT } from './chart-keys.js';
 import { BG_VIDEO_SCRIPT } from './bg-video.js';
@@ -1150,7 +1151,8 @@ export function bindVideoPlayer(document, live = () => true, calm = false) {
   // A recorded clip learns its length late, so durationchange writes the time too.
   for (const k of ['timeupdate', 'loadedmetadata', 'durationchange']) document.addEventListener(k, seekText, true);
 }
-export const VIDEO_SCRIPT = `(${bindVideoPlayer})(document, undefined, true);`;
+// Starting a video with sound pauses any other playing with sound (video-solo.js).
+export const VIDEO_SCRIPT = `(${bindVideoPlayer})(document, undefined, true);\n(${soloVideos})(document);`;
 
 // The path of a rectangle with corners, as read (CAP-T6CORNERS.json). W and H are the box in whole px, w the
 // stroke, radii top left, top right, bottom right, bottom left. Radii that don't fit shrink together as

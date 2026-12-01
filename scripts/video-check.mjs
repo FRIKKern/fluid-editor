@@ -601,6 +601,36 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
   add('The editor canvas loads every player at once', canvas.found && [canvas.v1, canvas.e1, canvas.v2, canvas.e3].every((x) => x == null), JSON.stringify(canvas));
 }
 
+// One soundtrack at a time on the published page (app/src/video-solo.js; ours, inferred): two Video blocks with Mute off
+// and a muted autoplay loop. The first starts by a real press (so the frame may play sound), then the second's Play:
+// the first pauses, the second plays, and the muted loop plays throughout.
+{
+  const at = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); if (document.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await sleep(350); }
+    const c = document.createElement('canvas'); c.width = 320; c.height = 180; const g = c.getContext('2d'); const rec = new MediaRecorder(c.captureStream(20)); const parts = []; rec.ondataavailable = (e) => parts.push(e.data); rec.start(); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#3a3' : '#a3a'; g.fillRect(0, 0, 320, 180); await sleep(60); } await new Promise((res) => { rec.onstop = res; rec.stop(); });
+    const src = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(new Blob(parts, { type: 'video/webm' })); });
+    const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[0], base = next.sections.flatMap((x) => x.blocks).find((b) => b.layout)?.layout;
+    const vid = (id, col, video) => { const layout = JSON.parse(JSON.stringify(base)); layout.desktop = { ...layout.desktop, area: [col, 2, col + 7, 10] }; return { id, type: 'video', layout, video: { src, controls: 'minimal', loop: true, ...video } }; };
+    s.blocks = [vid('soloa', 2, { muted: false, autoPlay: false }), vid('solob', 9, { muted: false, autoPlay: false }), vid('soloc', 16, { muted: true, autoPlay: true })]; s.rows = { desktop: 40, mobile: 40 };
+    localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(next));
+    const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px;z-index:2147483647'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; }); window.__solo = fr;
+    const d = fr.contentDocument; for (let i = 0; i < 40 && d.querySelectorAll('.sqs-block-video video').length < 3; i++) await sleep(100);
+    const a = d.querySelector('#block-soloa video'), cv = d.querySelector('#block-soloc video'); if (!a || !cv) return JSON.stringify(null);
+    for (let i = 0; i < 30 && (a.readyState < 2 || cv.paused); i++) await sleep(100);
+    const r = a.closest('.native-video-player').getBoundingClientRect(), o = fr.getBoundingClientRect(); return JSON.stringify([o.left + r.left + r.width / 2, o.top + r.top + r.height / 2]); })()`);
+  if (at) { mouse(S, 'move', at[0], at[1]); await pause(60); mouse(S, 'down', at[0], at[1], { buttons: 1 }); await pause(40); mouse(S, 'up', at[0], at[1]); await pause(400); }
+  const solo = at && evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const fr = window.__solo, d = fr.contentDocument, [a, b, c] = ['soloa', 'solob', 'soloc'].map((i) => d.querySelector('#block-' + i + ' video'));
+    for (let i = 0; i < 20 && a.paused; i++) await sleep(50);
+    const out = { aFirst: !a.paused && !a.muted, cFirst: !c.paused && c.muted, bFirst: b.paused };
+    b.closest('.native-video-player').querySelector('[data-vp="play"]').click(); for (let i = 0; i < 20 && b.paused; i++) await sleep(50); await sleep(200);
+    Object.assign(out, { aPaused: a.paused, bPlaying: !b.paused && !b.muted, cPlaying: !c.paused });
+    fr.remove(); delete window.__solo; return JSON.stringify(out); })()`);
+  if (!at) evalJs(S, `(() => { window.__solo?.remove(); return 'true'; })()`);
+  const s = solo || {};
+  add('Solo: the first video plays with sound', s.aFirst === true && s.bFirst === true, JSON.stringify(s));
+  add('Solo: the second\'s Play pauses the first', s.aPaused === true && s.bPlaying === true, JSON.stringify(s));
+  add('Solo: a muted autoplay loop keeps playing', s.cFirst === true && s.cPlaying === true, JSON.stringify(s));
+}
+
 // Stored settings keep the panel's Mute (plain Node): Mute off with Autoplay on is stored off, though the player plays muted;
 // with Autoplay off too, the player's button is named Mute.
 const vbase = demoModel().sections[0], vlayout = vbase.blocks[0].layout;
