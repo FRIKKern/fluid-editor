@@ -1,0 +1,411 @@
+{
+ "item": "CAP-T12TEXTROWS",
+ "oracle": "/blocks-probe",
+ "capturedAt": "2026-11-30",
+ "engine": "chrome",
+ "question": "T12 (task-f4afca0f85829df7): where the rows above a Text block panel's Blend Mode toggle sit. On Blocks Probe at a 1600 by 1000 window, a new Text block on a new section, a real press on Edit, nothing picked (Design tab, no stroke, no background): every drawn element in the Block Editor Form whose top is at or above the Blend Mode toggle's foot (tag, role, class, leaf text, aria-label, box, margins, paddings, line-height, font-size). Runs L1b (session 1), L2, L3 and L4 (sessions 2 to 4), each left with Exit Without Saving.",
+ "visited": "Blocks Probe",
+ "readsAre": "Per run, 'rows': [name, top, height] under the form's top, height to the bottom of the row's dividing line; 'lines': [name, top] of each dividing line (role separator, 1 tall); 'form': the form's box.",
+ "answer": [
+  "A new Text's panel, Design tab, nothing picked: under the form's top the tab bar is 0 to 55 (its line at 54), the Background row 55 to 101 (line at 100), the Stroke row 101 to 146 (its block 44 tall, then its line at 145), the Blend Mode toggle 145 to 191 (it starts 1 above the Stroke line's foot, margin-top -1, and its own line is at 190), and the Blur row starts at 190 (margin-top -1). The Blend Mode toggle is 145 under the form's top. Runs L1b, L2, L3, L4 alike.",
+  "Not read: a Text with a background or a stroke on; other block kinds (a Shape's toggle sits 427 under its panel top in CAP-T12PANELTOP.json); the phone view."
+ ],
+ "runs": {
+  "L1b": {
+   "session": {
+    "at": "2026-11-30T18:36:39.923Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "form": [
+    578,
+    290,
+    320,
+    500
+   ],
+   "rows": [
+    [
+     "tabs",
+     0,
+     55
+    ],
+    [
+     "Background",
+     55,
+     46
+    ],
+    [
+     "Stroke",
+     101,
+     45
+    ],
+    [
+     "Blend Mode",
+     145,
+     46
+    ],
+    [
+     "Blur",
+     190,
+     null
+    ]
+   ],
+   "lines": [
+    [
+     "under tabs",
+     54
+    ],
+    [
+     "under Background",
+     100
+    ],
+    [
+     "under Stroke",
+     145
+    ],
+    [
+     "under Blend Mode",
+     190
+    ]
+   ],
+   "boxes": {
+    "tabs": [
+     0,
+     55,
+     "0px",
+     "0px"
+    ],
+    "Background": [
+     55,
+     46,
+     "0px",
+     "1px"
+    ],
+    "Stroke": [
+     101,
+     44,
+     "0px",
+     "4px"
+    ],
+    "Blend Mode": [
+     145,
+     46,
+     "-1px",
+     "1px"
+    ],
+    "Blur": [
+     190,
+     46,
+     "-1px",
+     "1px"
+    ]
+   }
+  },
+  "L2": {
+   "session": {
+    "at": "2026-11-30T18:39:27.836Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "form": [
+    578,
+    290,
+    320,
+    500
+   ],
+   "rows": [
+    [
+     "tabs",
+     0,
+     55
+    ],
+    [
+     "Background",
+     55,
+     46
+    ],
+    [
+     "Stroke",
+     101,
+     45
+    ],
+    [
+     "Blend Mode",
+     145,
+     46
+    ],
+    [
+     "Blur",
+     190,
+     null
+    ]
+   ],
+   "lines": [
+    [
+     "under tabs",
+     54
+    ],
+    [
+     "under Background",
+     100
+    ],
+    [
+     "under Stroke",
+     145
+    ],
+    [
+     "under Blend Mode",
+     190
+    ]
+   ],
+   "boxes": {
+    "tabs": [
+     0,
+     55,
+     "0px",
+     "0px"
+    ],
+    "Background": [
+     55,
+     46,
+     "0px",
+     "1px"
+    ],
+    "Stroke": [
+     101,
+     44,
+     "0px",
+     "4px"
+    ],
+    "Blend Mode": [
+     145,
+     46,
+     "-1px",
+     "1px"
+    ],
+    "Blur": [
+     190,
+     46,
+     "-1px",
+     "1px"
+    ]
+   }
+  },
+  "L3": {
+   "session": {
+    "at": "2026-11-30T18:46:37.735Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "form": [
+    578,
+    290,
+    320,
+    500
+   ],
+   "rows": [
+    [
+     "tabs",
+     0,
+     55
+    ],
+    [
+     "Background",
+     55,
+     46
+    ],
+    [
+     "Stroke",
+     101,
+     45
+    ],
+    [
+     "Blend Mode",
+     145,
+     46
+    ],
+    [
+     "Blur",
+     190,
+     null
+    ]
+   ],
+   "lines": [
+    [
+     "under tabs",
+     54
+    ],
+    [
+     "under Background",
+     100
+    ],
+    [
+     "under Stroke",
+     145
+    ],
+    [
+     "under Blend Mode",
+     190
+    ]
+   ],
+   "boxes": {
+    "tabs": [
+     0,
+     55,
+     "0px",
+     "0px"
+    ],
+    "Background": [
+     55,
+     46,
+     "0px",
+     "1px"
+    ],
+    "Stroke": [
+     101,
+     44,
+     "0px",
+     "4px"
+    ],
+    "Blend Mode": [
+     145,
+     46,
+     "-1px",
+     "1px"
+    ],
+    "Blur": [
+     190,
+     46,
+     "-1px",
+     "1px"
+    ]
+   }
+  },
+  "L4": {
+   "session": {
+    "at": "2026-11-30T18:50:22.307Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "form": [
+    578,
+    290,
+    320,
+    500
+   ],
+   "rows": [
+    [
+     "tabs",
+     0,
+     55
+    ],
+    [
+     "Background",
+     55,
+     46
+    ],
+    [
+     "Stroke",
+     101,
+     45
+    ],
+    [
+     "Blend Mode",
+     145,
+     46
+    ],
+    [
+     "Blur",
+     190,
+     null
+    ]
+   ],
+   "lines": [
+    [
+     "under tabs",
+     54
+    ],
+    [
+     "under Background",
+     100
+    ],
+    [
+     "under Stroke",
+     145
+    ],
+    [
+     "under Blend Mode",
+     190
+    ]
+   ],
+   "boxes": {
+    "tabs": [
+     0,
+     55,
+     "0px",
+     "0px"
+    ],
+    "Background": [
+     55,
+     46,
+     "0px",
+     "1px"
+    ],
+    "Stroke": [
+     101,
+     44,
+     "0px",
+     "4px"
+    ],
+    "Blend Mode": [
+     145,
+     46,
+     "-1px",
+     "1px"
+    ],
+    "Blur": [
+     190,
+     46,
+     "-1px",
+     "1px"
+    ]
+   }
+  }
+ }
+}
