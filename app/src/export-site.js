@@ -1,10 +1,12 @@
 // Export Site (the developer menu, under Export HTML; ours, not read on the oracle): every page of the site as one .zip
 // of .html files, each rendered as Export HTML renders it. The open page goes in as it is now; every other page from its
-// last Save in this browser (keyFor), else its import (app/src/pages): the rule the Pages menu marks Edited by.
+// last Save in this browser (keyFor), else its import (app/src/pages): the rule the Pages menu marks Edited by. Each
+// draws the site footer as last saved on any page (site-footer.js).
 // The zip is stored (no compression), so it needs only a CRC-32 per file.
 import { exportHtml } from './render.js';
 import { demoModel } from './demo.js';
 import { keyFor } from './model-key.js';
+import { withSiteFooter } from './site-footer.js';
 import { sitePages } from './page-list.js';
 import { fileName, saveFile } from './page-file.js';
 
@@ -23,9 +25,9 @@ export function siteFiles(models, siteCss) {
 // One page's model: the open one as given, else its last Save here, else its import (the demo for no name).
 async function pageModel(name, { current, open, store }) {
   if ((name ?? null) === (current ?? null)) return open;
-  try { const raw = store.getItem(keyFor(name)); if (raw) return JSON.parse(raw); } catch {}
-  if (!name) return demoModel();
-  return { header: demoModel().header, ...structuredClone((await import(`./pages/${name}.js`)).PAGE) };
+  try { const raw = store.getItem(keyFor(name)); if (raw) return withSiteFooter(JSON.parse(raw), store); } catch {}
+  if (!name) return withSiteFooter(demoModel(), store);
+  return withSiteFooter({ header: demoModel().header, ...structuredClone((await import(`./pages/${name}.js`)).PAGE) }, store);
 }
 export const siteModels = (current, open, store = globalThis.localStorage) =>
   Promise.all(sitePages().map(({ name }) => pageModel(name, { current, open, store })));

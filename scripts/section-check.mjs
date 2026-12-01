@@ -377,6 +377,35 @@ const editLink = [];
   editLink.push({ ok, ...r });
   console.log('Edit link'.padEnd(12), ok ? 'match' : `DIFF want an Edit page button on About&saved at its third section, href index.html?page=about&section=<id>, the editor with that section within 40 px of the canvas top, none without saved; ours ${JSON.stringify(r)}`);
 }
+// The site footer is one for the whole site (site-footer.js, ours). On Home, Edit Footer, a footer text block's words
+// changed and saved; About then draws the new words in the editor's model and canvas, on page.html?page=about&saved and
+// in Export Site's About model. A footer block nobody changed is no proof: the words are new.
+const siteFooter = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?page=home`); await pause(2500);
+  const WORDS = 'Footer words saved on Home';
+  const set = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const d = document.getElementById('site-frame').contentDocument;
+    d.querySelector('[data-footer-edit]')?.click(); await sleep(400);
+    const sec = fe.model.footer?.find((s) => s.blocks.some((b) => b.type === 'text')), b = sec?.blocks.find((x) => x.type === 'text');
+    if (!b || !fe.edit(sec.id, b.id)) return JSON.stringify({ edited: false });
+    await sleep(400); const ce = d.querySelector('[contenteditable="true"]'); if (ce) ce.innerHTML = '<p>${WORDS}</p>';
+    fe.finishEdit(); fe.select(null); await sleep(300); const save = document.getElementById('save'), on = !save.disabled; save.click(); await sleep(300);
+    return JSON.stringify({ edited: !!ce, bid: b.id, html: fe.model.footer.find((s) => s.id === sec.id).blocks.find((x) => x.id === b.id).html, saveOn: on, dirty: fe.isDirty() }); })()`);
+  await pause(1500);
+  goto(S, `${BASE}/index.html?page=about`); await pause(2500);
+  const editor = evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument;
+    return JSON.stringify({ model: JSON.stringify(fe.model.footer || []).includes(${JSON.stringify(WORDS)}), canvas: (d.getElementById('footer-sections')?.textContent || '').includes(${JSON.stringify(WORDS)}), page: fe.model.sections.length > 0 }); })()`);
+  goto(S, `${BASE}/page.html?page=about&saved`); await pause(2200);
+  const pub = evalJs(S, `(() => JSON.stringify({ footer: (document.getElementById('footer-sections')?.textContent || '').includes(${JSON.stringify(WORDS)}), title: document.title }))()`);
+  evalJs(S, `(() => { window.__siteFooter = null; Promise.all([import('./src/export-site.js'), import('./src/page-list.js')]).then(([x, l]) => x.siteModels('home', { title: 'open' }).then((ms) => {
+    const i = l.sitePages().findIndex((p) => p.name === 'about'); window.__siteFooter = { about: i >= 0 && JSON.stringify(ms[i].footer || []).includes(${JSON.stringify(WORDS)}) }; })); return 'true'; })()`);
+  await pause(1500);
+  const exp = evalJs(S, `(() => JSON.stringify(window.__siteFooter || { about: null }))()`);
+  const r = { set, editor, pub, exp };
+  const ok = set.edited && set.saveOn && !set.dirty && set.html.includes(WORDS) && editor.page && editor.model && editor.canvas && pub.footer && exp.about === true;
+  n++; if (!ok) bad++;
+  siteFooter.push({ ok, ...r });
+  console.log('Site footer'.padEnd(12), ok ? 'match' : `DIFF want a footer text saved on Home drawn on About in the editor's model and canvas, page.html?page=about&saved and Export Site; ours ${JSON.stringify(r)}`);
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);

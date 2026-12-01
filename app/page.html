@@ -42,6 +42,7 @@ import { playSiteAnim } from './src/site-anim.js';
 import { bindPhonePrefix } from './src/form-fields.js';
 import { bindFormDraft } from './src/form-draft.js';
 import { keyFor } from './src/model-key.js';
+import { withSiteFooter, FOOTER_KEY } from './src/site-footer.js';
 import { rowOn, bindTriggers, startPageMotion } from './src/animations.js';
 import { bindEditLink } from './src/page-edit-link.js';
 // ?page=home renders another imported trial-site page (app/src/pages/home.js).
@@ -60,7 +61,9 @@ const pageModel = async (name) => {
     return demoModel();
   }
 };
-let model = saved || (slug ? await pageModel(slug) : demoModel());
+// Opened with ?saved, the page draws the site footer as last saved on any page (site-footer.js).
+const siteFooter = (m) => (keep ? withSiteFooter(m) : m);
+let model = siteFooter(saved || (slug ? await pageModel(slug) : demoModel()));
 // The site's pages: the demo ('') and the files in app/src/pages.
 const PAGES = new Set(['home', 'services', 'about', 'contact']);
 // draw() puts the model on the page; a newer Save of this page draws it again (below). What it put in the head goes
@@ -125,8 +128,8 @@ new Function(SEARCH_FIND_SCRIPT)(); // a Search Field finds and marks words on t
 {
   const LABELS = { '': 'Demo', home: 'Home', services: 'Services', about: 'About', contact: 'Contact' };
   const modelOf = async (name) => {
-    if (keep) { try { const m = JSON.parse(localStorage.getItem(keyFor(name))); if (m && Array.isArray(m.sections)) return m; } catch {} }
-    return name ? pageModel(name) : demoModel();
+    if (keep) { try { const m = JSON.parse(localStorage.getItem(keyFor(name))); if (m && Array.isArray(m.sections)) return siteFooter(m); } catch {} }
+    return siteFooter(name ? await pageModel(name) : demoModel());
   };
   const hrefOf = (name, q) => `page.html?${name ? `page=${name}&` : ''}${keep ? 'saved&' : ''}find=${encodeURIComponent(q)}`;
   bindSearchPages(document, { pages: ['', ...PAGES].filter((n) => n !== (slug || '')).map((name) => ({ name, label: LABELS[name] })), modelOf, hrefOf });
@@ -152,15 +155,16 @@ startPageMotion(document, rowsOf, { calm: true }); // honours prefers-reduced-mo
 // Crossing 767 px plays that view's rows: the motion starts over (stopping the old one first).
 phone.addEventListener('change', () => startPageMotion(document, rowsOf, { calm: true }));
 // Opened with ?saved, the editor's next Save of this page (in another tab of this browser) is drawn here without a
-// reload, at the same scroll place. A save of another page, or a stored value that is not a page, changes nothing.
+// reload, at the same scroll place. A save of another page changes only the footer it saved; a stored value that is not a
+// page changes nothing.
 const key = keep && keyFor(slug);
 if (key) addEventListener('storage', (e) => {
-  if (e.key !== key || e.storageArea !== localStorage) return;
-  let next = null;
-  try { next = JSON.parse(e.newValue); } catch {}
+  if ((e.key !== key && e.key !== FOOTER_KEY) || e.storageArea !== localStorage) return;
+  let next = e.key === key ? null : model; // a footer saved on another page redraws this one with it
+  if (e.key === key) try { next = JSON.parse(e.newValue); } catch {}
   if (!next || typeof next !== 'object' || !Array.isArray(next.sections)) return;
   const x = scrollX, y = scrollY;
-  model = next;
+  model = siteFooter(next);
   draw();
   restoreDrafts();
   // A new block video under reduced motion does not autoplay, as on the first draw (VIDEO_SCRIPT).
