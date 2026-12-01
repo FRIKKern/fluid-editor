@@ -91,6 +91,26 @@ export function moveOption(f, from, to) {
   f.options.splice(to, 0, o);
   if (f.follow) { f.follow.length = Math.max(f.follow.length, f.options.length); const [l] = f.follow.splice(from, 1); f.follow.splice(to, 0, l); }
 }
+// A copy right after the option, with no follow-ups of its own: the ones after it shift with their options.
+export function duplicateOption(f, i) {
+  f.options.splice(i + 1, 0, f.options[i]);
+  if (f.follow?.length > i + 1) f.follow.splice(i + 1, 0, []);
+}
+// An option's ... menu (followUp.menu). Duplicate, Move to Top and Move to Bottom are ours, not read on the oracle,
+// so they carry data-ff-ours; a follow-up's own option keeps the oracle's Delete Option alone. A move with nowhere to go is not offered.
+export function optionMenuHtml(f, i, inFollow) {
+  const row = (k, t, more = ' data-ff-ours') => `<button type="button" role="menuitem"${more} data-ff-pop="${k}">${t}</button>`;
+  const del = row('delete', 'Delete Option', ' class="is-red"'), last = (f.options || []).length - 1;
+  if (inFollow) return del;
+  return `${row('follow', 'Add follow-up question', '')}${row('dup', 'Duplicate')}${i > 0 ? row('top', 'Move to Top') : ''}${i < last ? row('bottom', 'Move to Bottom') : ''}${del}`;
+}
+export const OPTION_MENU_LABELS = { dup: 'Option duplicated', top: 'Option moved to top', bottom: 'Option moved to bottom', delete: 'Option deleted' };
+export function optionMenuAct(f, i, act) {
+  if (act === 'dup') duplicateOption(f, i);
+  else if (act === 'top') moveOption(f, i, 0);
+  else if (act === 'bottom') moveOption(f, i, f.options.length - 1);
+  else if (act === 'delete') deleteOption(f, i);
+}
 // They draw under the field, in option order, only for what a visitor picked. While editing none draws.
 // A hidden one sits in a disabled fieldset, so its required control does not hold the form's submit.
 const followJs = (skip) => `if(document.querySelector('.fluid-engine.is-editing')&&!document.body.classList.contains('is-preview'))return;if(event.target.closest('.followup-question-container'))return;var t=this.firstElementChild,s=t.querySelector('select'),a=t.querySelectorAll('input'),q=t.querySelectorAll('fieldset.item');this.querySelectorAll(':scope > .followup-question-container').forEach(function(x){var i=+x.dataset.fu;x.firstElementChild.disabled=x.hidden=!(q.length?q[i].querySelector('input:checked'):s?s.selectedIndex-${skip}===i:a[i].checked)})`;

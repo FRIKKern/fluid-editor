@@ -63,7 +63,7 @@ import { sectionChromeKeys, isChromeKey } from './chrome-keys.js';
 import { blockToolbarKeys, isBarKey } from './bar-keys.js';
 import { addBlockMenuKeys } from './add-block-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, openPhoneMenu } from './phone-overrides.js';
-import { newField, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, formView, setFormView, bindPhonePrefix } from './form-fields.js';
+import { newField, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, optionMenuHtml, optionMenuAct, OPTION_MENU_LABELS, formView, setFormView, bindPhonePrefix } from './form-fields.js';
 import './code-keys.js';
 import { keyFor, keepView, viewToReopen } from './model-key.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
@@ -3784,7 +3784,7 @@ function renderShapePop() {
   } else if (kind === 'ffmenu') {
     // An option's menu (followUp.menu): its right edge 4 left of the button, 40 below the button's top.
     popRole('menu', 'Option');
-    shapePop.innerHTML = `${ffView.startsWith('ff-fu:') ? '' : '<button type="button" role="menuitem" data-ff-pop="follow">Add follow-up question</button>'}<button type="button" role="menuitem" class="is-red" data-ff-pop="delete">Delete Option</button>`;
+    shapePop.innerHTML = optionMenuHtml(ffField(b), Number(shapeUi.key.split(':')[1]), ffView.startsWith('ff-fu:'));
     shapePop.style.cssText = `right:${innerWidth - shapeUi.rect.left + 4}px;top:${shapeUi.rect.top + 40}px`;
   } else if (kind === 'accmenu') {
     const key = shapeUi.key, list = key === 'icon' ? [['plus', 'Plus'], ['arrow', 'Arrow']] : key === 'scrollStyle' ? [['heading', 'Heading'], ['paragraph', 'Paragraph']] : Object.entries(ACCORDION_STYLES).filter(([k]) => key === 'titleStyle' || k[0] === 'p');
@@ -3854,7 +3854,7 @@ shapePop.addEventListener('click', (e) => {
     const i = Number(shapeUi.key.split(':')[1]), [, n] = ffView.split(':');
     closeShapePop();
     if (fp.dataset.ffPop === 'follow') { ffReturn = ffView; showFf(`ff-fuadd:${n}:${i}`); }
-    else setForm((b) => deleteOption(ffField(b), i), 'Option deleted', true);
+    else { const act = fp.dataset.ffPop; setForm((b) => optionMenuAct(ffField(b), i, act), OPTION_MENU_LABELS[act], act === 'delete'); }
     return;
   }
   if (shapeUi?.section) {
