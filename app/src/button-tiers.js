@@ -1,3 +1,5 @@
+import { hoverCss } from './button-hover.js';
+
 // A button type's own rows (U12, parity/findings/CAP-BUTTONROWS.json). Each type starts from the pack
 // or theme in use and keeps only what was changed, in styles.buttons[type]. A stretched button takes
 // its Left and Right; its Top and Bottom show only when it fits its text.
@@ -66,6 +68,7 @@ export function tierCss(styles, pack) {
     if (tier !== 'primary') css += `${forms} { --tier-bg: var(--button-bg-${tier}, var(--button-bg)); --tier-ink: var(--button-ink-${tier}, var(--button-ink)); }\n`;
     css += `${tierSelector(tier, '.page-section ')} { border-radius: ${tierRadius(v)}; ${border} background: ${c.bg}; color: ${c.ink}; padding: 0 ${r} 0 ${l}; }\n`;
     css += `.page-section .sqs-block-button-container:not(.sqs-stretched) > ${el}, ${forms} { padding: ${t} ${r} ${b} ${l}; }\n`;
+    css += hoverCss(tierSelector(tier, '.page-section ').split(', '), v.hover, { bg: c.bg, sweep: c.edge, over: c.edge === INK ? BG : INK });
   }
   return css;
 }

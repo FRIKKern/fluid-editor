@@ -2060,6 +2060,18 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 @keyframes ss-fxp-fill { from { transform: scaleX(0); } }
 @keyframes ss-fxp-grow { from { transform: scale(.5); } }
 @media (prefers-reduced-motion: reduce) { .ss-fx * { animation: none !important; transition: none !important; } }
+/* A button type's Hover effect tiles (button-hover.js): a small button that plays its effect while the tile is pointed at or focused. */
+.ss-bh-h { margin-top: 20px; }
+.ss-bh-grid { grid-template-columns: 135px 135px; margin-bottom: 16px; }
+.ss-bh { height: 64px; }
+.ss-bh-btn { position: absolute; left: 34px; top: 13px; width: 66px; height: 20px; border: 1px solid #0e0e0e; border-radius: 10px; box-sizing: border-box; background: #0e0e0e; color: #fff; font-size: 8px; font-weight: 600; line-height: 18px; letter-spacing: .05em; text-transform: uppercase; transition: background-color .2s ease, background-size .3s ease, color .2s ease, transform .2s ease, box-shadow .2s ease; }
+.ss-bhp-darken .ss-bh-btn { background-color: #6f6f6f; border-color: #6f6f6f; }
+.ss-bhp-darken:is(:hover, :focus) .ss-bh-btn { background-color: #3d3d3d; }
+.ss-bhp-lift:is(:hover, :focus) .ss-bh-btn { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0, 0, 0, .25); }
+.ss-bhp-grow:is(:hover, :focus) .ss-bh-btn { transform: scale(1.08); }
+.ss-bhp-fill-from-left .ss-bh-btn { background: linear-gradient(#0e0e0e, #0e0e0e) no-repeat left center / 0% 100%, #fff; color: #0e0e0e; }
+.ss-bhp-fill-from-left:is(:hover, :focus) .ss-bh-btn { background-size: 100% 100%; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .ss-bh:is(:hover, :focus) .ss-bh-btn { transform: none; box-shadow: none; } }
 .ss-fo-kind { height: 45px; margin-top: -1px; }
 .ss-fo .ss-slide { padding-top: 11px; }
 .ss-fo-l { margin: 23px 0 1px; font-size: 11px; line-height: 14px; font-weight: 500; letter-spacing: .05em; text-transform: uppercase; color: #666; }

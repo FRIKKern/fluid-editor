@@ -17,6 +17,7 @@ import { imageBlocksHtml } from './image-block-styles.js';
 import { paletteHtml } from './site-palette.js';
 import { ROW_GROUPS, rowValue, rowCss, contrastOf, CONTRAST_ROWS, SECTION_BG } from './theme-rows.js';
 import { TIERS, TIER_NAMES, SHAPES, tierValues, sameTier, tierSample } from './button-tiers.js';
+import { hoverTilesHtml } from './button-hover.js';
 import { FORM_SHAPES, formValues, formRadius, FORM_KINDS } from './form-rows.js';
 import { animSampleHtml } from './ss-anim-preview.js';
 import { linksHtml } from './link-styles.js';
@@ -71,7 +72,7 @@ function tierHtml(styles, font, slide, opts) {
     <div class="ss-sel-row ss-tier-shape"><span>Shape</span><button type="button" class="ss-sel" data-ss-select="tier-shape" aria-label="Shape" aria-expanded="${open}"><span>${v.shape}</span>${svg(CHEV_DOWN)}</button>${pop}</div>
     ${slide(set('outline'), 'Outline', v.outline, 0, 10, 1, 'px')}
     <div class="ss-pad-row"><span>Padding</span><span class="ss-pad-set" role="radiogroup" aria-label="Padding">${pad('S', 'Small', 'S')}${pad('M', 'Medium', 'M')}${pad('L', 'Large', 'L')}${pad('custom', 'Custom', '<b>...</b>')}</span></div>
-    ${sides}<div class="ss-tier-end${warn ? ' has-warn' : ''}">${warn}${act}${reset(`Reset ${name} Button`, 'data-ss-reset="tier"', 'ss-reset-red')}</div>`;
+    ${sides}${hoverTilesHtml(tier, v.hover)}<div class="ss-tier-end${warn ? ' has-warn' : ''}">${warn}${act}${reset(`Reset ${name} Button`, 'data-ss-reset="tier"', 'ss-reset-red')}</div>`;
 }
 
 function subHtml(view, styles, font, opts) {
