@@ -2,6 +2,8 @@
 // Layers name or kind word holds every typed word, case and accents ignored; a stack stays shown, one step in, when one of
 // its children matches. ArrowDown goes to the first shown row, Enter picks that row's block, Escape empties the box (a
 // second Escape closes Layers as before). The words last while the rows are drawn again and are dropped on reset.
+import { bindLayersChips } from './layers-chips.js';
+
 const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 export const filterWords = (q) => fold(q).split(/\s+/).filter(Boolean);
 
@@ -29,10 +31,11 @@ export function bindLayersFilter(panel, fold = null) {
   let rows = [];
   const shownLis = () => [...panel.querySelectorAll('li[data-layer]')].filter((li) => !li.hidden);
   const apply = () => {
-    const keep = fold ? fold.rowsShown(rows, filterWords(box.value)) : shownRows(rows, filterWords(box.value));
+    const keep = chips.narrow(rows, fold ? fold.rowsShown(rows, filterWords(box.value)) : shownRows(rows, filterWords(box.value)));
     for (const li of panel.querySelectorAll('li[data-layer]')) li.hidden = !keep.has(li.dataset.layer);
     none.hidden = keep.size > 0;
   };
+  const chips = bindLayersChips(() => apply()); // Hidden, Locked and Phone changes chips under the box (layers-chips.js)
   box.addEventListener('input', apply);
   // A press in the box places the caret: it does not start a row drag.
   box.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -50,10 +53,11 @@ export function bindLayersFilter(panel, fold = null) {
       rows = next;
       const title = panel.querySelector('.lp-title');
       if (title) title.after(box); else panel.prepend(box);
+      box.after(chips.el); chips.update(rows);
       panel.querySelector('.lp-list')?.after(none);
       apply();
       if (had) { box.focus({ preventScroll: true }); try { box.setSelectionRange(at[0], at[1]); } catch { /* no caret */ } }
     },
-    reset() { box.value = ''; },
+    reset() { box.value = ''; chips.reset(); },
   };
 }
