@@ -27,7 +27,7 @@ const showActValue = (input, s) => { const v = input.type === 'text' && sectionA
 import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutsPickTop, sectionLook, layoutTheme, layoutShown, restep, words as blockWords } from './section-layouts.js';
 import { artSeg, artShuffled, clampArt } from './section-art-rows.js';
 import { linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
-import { SITE_PAGES, activeOption, moveActive, syncSuggest } from './link-suggest.js';
+import { SITE_PAGES, activeOption, anchorClash, moveActive, sectionAnchors, syncSuggest } from './link-suggest.js';
 import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop } from './phone-order.js';
 import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with the find bar's marks
 import { tabArrows } from './tab-keys.js';
@@ -5389,7 +5389,7 @@ function siteLinkGroups() {
   const nav = (model.header?.nav || []).map((n) => ({ label: n.label, href: path(n) }));
   // Pages that exist but are not in the navigation; the oracle lists them last, Home among them.
   const hidden = SITE_PAGES.map((label) => ({ label, href: path({ label }) })).filter((p) => !nav.some((n) => n.href === p.href));
-  return [{ name: 'Main Navigation', pages: nav }, { name: 'Hidden Navigation', pages: hidden }];
+  return [{ name: 'This page', pages: sectionAnchors(model.sections) }, { name: 'Main Navigation', pages: nav }, { name: 'Hidden Navigation', pages: hidden }];
 }
 function onLinkAction(act, el) {
   const b = B(sel.sid, sel.bid);
@@ -7079,7 +7079,7 @@ function onSectionChange(e) {
   }
   if (act === 'anchor') {
     const v = input.value.trim().replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
-    if (v) s.anchor = v; else delete s.anchor;
+    if (anchorClash(model.sections, s.id, v, input)) { /* kept: the box shows the old name */ } else if (v) s.anchor = v; else delete s.anchor;
   } else if (act === 'divider') {
     if (input.checked) s.divider = true; else { delete s.divider; for (const k of ['dividerStroke', 'dividerThickness', 'dividerShape', 'dividerWidth', 'dividerHeight', 'dividerFlip', 'dividerFlipY', 'dividerAlign', 'dividerColor']) delete s[k]; }
   } else if (act === 'fill') {

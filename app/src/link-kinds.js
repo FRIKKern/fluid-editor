@@ -46,5 +46,5 @@ export function linkSummary(href, groups = []) {
   }
   if (kind === 'phone') { const p = parsePhone(href); return { icon: 'phone', title: p.number, sub: p.mode === 'text' ? 'Text' : 'Call' }; }
   const page = groups.flatMap((g) => g.pages).find((p) => p.href === href);
-  return page ? { icon: 'page', title: page.label, sub: page.href } : { icon: 'url', title: href, sub: '' };
+  return page ? { icon: 'page', title: page.label, sub: page.note ?? page.href } : { icon: 'url', title: href, sub: '' };
 }
