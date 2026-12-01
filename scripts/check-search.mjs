@@ -35,6 +35,7 @@ import { alertKind } from '../app/src/md-alerts.js';
 import { markdownHtml } from '../app/src/markdown.js';
 import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
 import { pairsFor } from '../app/src/font-pairs.js';
+import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -402,6 +403,19 @@ for (const [what, ok] of [
     ["fontListHtml(demo styles, 'p', 'lor') finds only fonts holding 'lor', Lora among them, with no samples", found.length > 0 && found.includes('Lora') && found.every((f) => f.toLowerCase().includes('lor')) && !fontListHtml(styles, 'p', 'lor').includes('ss-fl-pair')],
     ["fontListHtml(demo styles, 'p') draws one sample per Pairs with font, and the samples add no rows", (all.match(/class="ss-fl-pair /g) || []).length === paired.length && rowsOf(all).length === rowsOf(all.replace(/<span class="ss-fl-pair [^]*?<\/span><\/span>/g, '')).length],
   ]) { total++; if (!ok) errors.push(`Pairs with samples: ${what}`); }
+}
+// A Content Link card's reading line (page-link-time.js, ours): Text, Markdown, Quote and Accordion words at 230 a minute,
+// rounded up; none under 50 words; the picture count past three; the words in the page's language.
+{
+  const page = (n, pics = 0) => ({ sections: [{ blocks: [{ type: 'text', html: `<p>${Array(n).fill('word').join(' ')}</p>` }, ...Array(pics).fill({ type: 'image', src: '/a.jpg' })] }] });
+  for (const [what, ok] of [
+    ["pageWords of a Text '<p>one two three</p>' and a Markdown '# Four five' is 5", pageWords({ sections: [{ blocks: [{ type: 'text', html: '<p>one two three</p>' }, { type: 'markdown', text: '# Four five' }] }] }) === 5],
+    ['readMinutes(460) is 2 and readMinutes(461) is 3', readMinutes(460) === 2 && readMinutes(461) === 3],
+    ["readingLine of a 40-word page is ''", readingLine(page(40), 'en') === ''],
+    ["readingLine of a 700-word page is '4 min read'", readingLine(page(700), 'en') === '4 min read'],
+    ["readingLine of a 700-word page in 'no' is '4 min lesing'", readingLine(page(700), 'no') === '4 min lesing'],
+    ["readingLine of a 700-word page with 12 pictures is '4 min read · 12 pictures', with 3 no count", readingLine(page(700, 12)) === '4 min read · 12 pictures' && readingLine(page(700, 3)) === '4 min read'],
+  ]) { total++; if (!ok) errors.push(`Content Link reading line: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
