@@ -1174,6 +1174,37 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF listen: ${name}: ${JSON.stringify({ v, off })}`); results.push({ name: `listen: ${name}`, same: !!ok }); }
 }
+// ? shows the page's keys (page-keys.js, ours): on page.html?saved with a Video, a Lightbox Image and a Form but no Audio,
+// a real Shift+? press opens role=dialog 'Keyboard shortcuts' with groups Page, Video and Lightbox and no Audio; Escape
+// closes it and the focus is on body again; Shift+? in the form's text field types '?' and opens nothing.
+{ const KEY = 'fluid-editor:model:v2';
+  const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
+  const PIC = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect width="40" height="30" fill="#48c"/></svg>');
+  const page = { version: 1, title: 'Keys', header: { title: 'Keys', nav: [], actions: [] }, sections: [{ id: 'pk0', theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 30, mobile: 30 }, blocks: [
+    { id: 'pkv', type: 'video', video: { src: 'clip.mp4', controls: 'full', autoPlay: false }, layout: at([1, 2, 8, 12]) },
+    { id: 'pki', type: 'image', alt: 'Blue', src: PIC, lightbox: true, layout: at([9, 2, 16, 12]) },
+    { id: 'pkf', type: 'form', button: 'Send', formName: 'Keys Form', fields: [{ kind: 'text', label: 'Name' }], layout: at([17, 2, 28, 12]) }] }] };
+  viewport(S, 1280, 800);
+  evalJs(S, `(() => { localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(page))}); return '1'; })()`);
+  goto(S, `${BASE}/page.html?saved`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(500);
+  const read = () => { const r = evalJs(S, `(() => { const d = [...document.querySelectorAll('[role="dialog"]')].find((x) => x.closest('.fe-page-keys')), t = d && document.getElementById(d.getAttribute('aria-labelledby'));
+    const f = document.querySelector('#block-pkf input[type="text"]');
+    return JSON.stringify({ open: !!d, name: t ? t.textContent : null, groups: d ? [...d.querySelectorAll('[data-group]')].map((g) => g.dataset.group) : [], body: document.activeElement === document.body, field: f ? f.value : null }); })()`);
+    return typeof r === 'string' ? JSON.parse(r) : r; };
+  evalJs(S, `(() => { document.activeElement?.blur(); return '1'; })()`);
+  browser(S, 'press', 'Shift+?'); await pause(200); const opened = read();
+  browser(S, 'press', 'Escape'); await pause(200); const closed = read();
+  evalJs(S, `(() => { document.querySelector('#block-pkf input[type="text"]').focus(); return '1'; })()`);
+  browser(S, 'press', 'Shift+?'); await pause(200); const typed = read();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ["Shift+? opens a dialog named 'Keyboard shortcuts'", opened.open && opened.name === 'Keyboard shortcuts'],
+    ['it lists Page, Video and Lightbox and no Audio', ['Page', 'Video', 'Lightbox'].every((g) => opened.groups.includes(g)) && !opened.groups.includes('Audio')],
+    ['Escape closes it and the focus is on body', !closed.open && closed.body],
+    ["Shift+? in the form's text field types '?' and opens nothing", !typed.open && typed.field === '?'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page keys: ${name}: ${JSON.stringify({ opened, closed, typed })}`); results.push({ name: `page keys: ${name}`, same: !!ok }); }
+}
 // Print shows what was not scrolled to or opened (site.css @media print, ours): a Bar Chart in the third section, not scrolled
 // to, prints drawn (first bar none or scale 1); a three-item accordion, all closed, prints every description; a two-menu Menu
 // prints both menus. With print off again the chart still waits and the items are closed. Headless Chrome only.

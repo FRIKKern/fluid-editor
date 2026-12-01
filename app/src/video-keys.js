@@ -7,6 +7,12 @@
 // Returns true when the key was taken. RATES is that Speed list, which the Audio player's Speed menu shares
 // (audio-block.js); videoKey keeps its own copy because its text runs alone.
 export const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+// The same keys in words, for the page's ? sheet (page-keys.js): change a key in KEYS below and change its row here.
+export const VIDEO_KEY_ROWS = [
+  ['Space or K', 'Play or pause'], ['J and L', 'Back or on 10 seconds'], ['Left and Right', 'Back or on 5 seconds'],
+  ['0 to 9', 'Jump to that tenth of the video'], ['Home and End', 'Go to the start or the end'], ['Up and Down', 'Volume up or down'],
+  ['< and >', 'Slower or faster'], ['F', 'Full screen'], ['M', 'Mute or unmute'],
+];
 export function videoKey(e, p, foc, document) {
   const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
   const v = p.querySelector('video'), range = foc.matches('input[type="range"]'), btn = foc.closest('button');
