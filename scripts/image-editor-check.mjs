@@ -114,6 +114,14 @@ add('Reset clears the sliders, and stays on the undo list', cleared.length === F
 evalJs(S, `(() => { const f = document.querySelector('#image-editor input[type=text][aria-label="Contrast"]'); f.value = '500'; f.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`); await pause(300);
 add('A field keeps to its range', R(`+E.querySelector('input[type=range][aria-label="Contrast"]').value`) === 100);
 await press(`E.querySelector('[data-ie="reset"]')`, 300);
+await set('input[type=range][aria-label="Brightness"]', 40);
+await set('input[type=range][aria-label="Contrast"]', 20);
+evalJs(S, `(() => { document.querySelector('#image-editor input[type=range][aria-label="Brightness"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true, detail: 2 })); return 'true'; })()`); await pause(300);
+const field = (n) => R(`E.querySelector('input[type=text][aria-label="${n}"]').value`);
+const dbl = [field('Brightness'), field('Contrast')];
+await press(`E.querySelector('[data-ie="undo"]')`, 300);
+add('Double-click a slider puts only it back to 0, one undo step', JSON.stringify(dbl) === '["0","20"]' && field('Brightness') === '40' && field('Contrast') === '20', JSON.stringify([dbl, field('Brightness')]));
+await press(`E.querySelector('[data-ie="reset"]')`, 300);
 
 // Crop.
 await press(`E.querySelector('[data-ie-tab="crop"]')`, 400);

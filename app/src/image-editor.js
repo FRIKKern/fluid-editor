@@ -239,6 +239,22 @@ function start(img, onSave, onFail, opener) {
     if (i.dataset.ieField) { const n = parseFloat(i.value), name = i.dataset.ieField; const v = Number.isNaN(n) ? st.adjust[name] : Math.max(Number(i.dataset.min), Math.min(Number(i.dataset.max), Math.round(n))); step((s) => { s.adjust[name] = v; }); i.value = st.adjust[name]; return; }
     if (i.type === 'range' && before) { const old = before; before = null; if (!same(old, st)) { past.push(old); future = []; } render(); }
   });
+  // A double-click on an Adjust slider or its name puts that one back to 0, one undo step. The two
+  // presses before it may have nudged the slider: those steps fold into this one.
+  let pressed = null;
+  root.addEventListener('mousedown', (e) => { if (e.detail === 1 && e.target.dataset?.ieRange) pressed = { n: past.length, st: JSON.parse(JSON.stringify(st)) }; });
+  root.addEventListener('dblclick', (e) => {
+    const row = e.target.closest('.ie-row');
+    if (!row || !(e.target.dataset.ieRange || e.target === row.firstElementChild)) return;
+    const name = row.querySelector('[data-ie-range]').dataset.ieRange;
+    e.preventDefault();
+    if (pressed && e.target.dataset.ieRange && past.length >= pressed.n) { past.length = pressed.n; st = pressed.st; }
+    pressed = null; before = null;
+    const n = past.length;
+    step((s) => { s.adjust[name] = 0; });
+    if (past.length === n) render();
+    panel.querySelector(`[data-ie-range="${name}"]`)?.focus();
+  });
   // The frame: a corner or an edge resizes, inside moves it, and the thirds show while it goes.
   frame.addEventListener('pointerdown', (e) => {
     const h = e.target.closest('[data-h]')?.dataset.h;
