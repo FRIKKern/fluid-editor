@@ -3021,10 +3021,10 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', { configurable: true, get() { const w = d.get.call(this);
       if (w && this.classList.contains('fe-print-frame')) w.print = () => { window.__printed++; window.__printPages = this.contentDocument.querySelectorAll('.fe-print-page').length; };
       return w; } });
-    fe.select(null); document.getElementById('dev-toggle').click(); return 1; })()`); await pause(200);
+    fe.select(null); document.body.classList.add('dev-tools'); document.getElementById('dev-toggle').click(); return 1; })()`); await pause(200);
   browser(S, 'click', '#print-site');
   try { waitFor(S, '(() => window.__printed > 0)()', 30); } catch {} await pause(1000);
-  const r = evalJs(S, `(() => JSON.stringify({ printed: window.__printed, pages: window.__printPages ?? null, note: document.getElementById('page-file-note').textContent, frames: document.querySelectorAll('iframe.fe-print-frame').length }))()`);
+  const r = evalJs(S, `(() => { const out = JSON.stringify({ printed: window.__printed, pages: window.__printPages ?? null, note: document.getElementById('page-file-note').textContent, frames: document.querySelectorAll('iframe.fe-print-frame').length }); document.body.classList.remove('dev-tools'); return out; })()`);
   const v = typeof r === 'string' ? JSON.parse(r) : r;
   const steps = [
     ["the note reads 'Printing 5 pages'", v.note === 'Printing 5 pages'],
