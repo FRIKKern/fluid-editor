@@ -350,11 +350,11 @@ function stackLayoutHtml(st) {
     + `<div class="st-row"><span class="sp-label">Gap</span><span class="st-gap${st.gapOpen ? ' is-open' : ''}"><span class="st-pad-icon" aria-hidden="true"></span><input type="text" aria-label="Gap" data-stack-field="gap" value="${gap}"><button type="button" class="st-gap-toggle${st.gapOpen ? ' is-open' : ''}" aria-label="${st.gapOpen ? 'Collapse' : 'Expand'} gap options" aria-expanded="${!!st.gapOpen}" data-stack="gapopen">${pi(st.gapOpen ? '<path d="M8 14l4-4 4 4"/>' : '<path d="M8 10l4 4 4-4"/>')}</button>${st.gapOpen ? '<span class="st-gap-menu"><button type="button" data-stack="gap:20">20px</button><button type="button" data-stack="gap:fill">Fill</button></span>' : ''}</span></div>`
     + `<div class="st-row st-row-pad${st.four ? ' is-four' : ''}"><span class="sp-label">Padding</span><button type="button" class="st-pad-toggle" aria-label="${st.four ? 'Only show vertical and horizontal padding controls' : 'Show top, bottom, left, and right padding controls'}" data-stack="four:${st.four ? 0 : 1}">${pi('<rect x="8" y="8" width="8" height="8"/>')}</button>${pads}</div>`;
 }
-// Add fill, the Color it brings (T15), and Corner, which shows once there is a fill or a stroke.
+// Add fill, the Color it brings (its swatch opens the colour popup, T15), and Corner, which shows once there is a fill or a stroke.
 function stackFillRow(d) {
   const add = '<button type="button" class="st-add" aria-label="Add fill" data-stack="fill">+</button>';
   if (!d.background) return `<div class="sp-row"><span class="sp-label">Background</span><span class="sp-ctl">${add}</span></div>`;
-  return `<div class="sp-row"><span class="sp-label">Background</span><span class="sp-ctl">${add}<span class="st-color"><button type="button" class="bp-swatch" data-unbuilt disabled aria-label="Color"></button><button type="button" class="st-color-x" aria-label="Remove color" data-stack="nofill">×</button></span></span></div>`;
+  return `<div class="sp-row"><span class="sp-label">Background</span><span class="sp-ctl">${add}<span class="st-color"><button type="button" class="bp-swatch sh-swatch-btn" data-shape-act="bgColor" aria-label="Color"><i style="background:${esc(d.bgColor || 'rgb(255, 255, 255)')}"></i></button><button type="button" class="st-color-x" aria-label="Remove color" data-stack="nofill">×</button></span></span></div>`;
 }
 function stackCornerRow(d, always = false) {
   if (!always && !d.background && !d.stroke) return '';
@@ -382,7 +382,7 @@ const thickness = (d, def) => `<div class="sp-row"><span class="sp-label">Thickn
 export const PAD_PCT = { S: 3, M: 6, L: 12 };
 
 // Stroke (parity/findings/STROKE.json): No, Solid and Dashed Stroke; with a stroke, Stroke Color,
-// Thickness S/M/L, Corner and Padding S/M/L. Only the Stack's Stroke Color swatch is not built.
+// Thickness S/M/L, Corner and Padding S/M/L. A Stack's two swatches open the same colour popup (T15).
 function strokeSegs(cur, kind = '') {
   // One Tab stop: only the picked choice takes the focus from Tab (stroke-keys.js, CAP-T12STROKEKEYS.json).
   const seg = (key, val, label, on, icon) => `<button type="button" role="radio" class="sp-seg${on ? ' is-on' : ''}" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-dset="${key}" data-v="${val}" aria-label="${label}">${icon}</button>`;
@@ -392,7 +392,7 @@ function strokeRows(d, stack = false, shape = false) {
   const cur = d.stroke || '', html = strokeSegs(cur);
   if (!cur) return html;
   // Stroke Color opens a popup, and three dots a range (SHAPESTYLES.json, BLOCKDESIGN.json). A new shape starts at M, the rest at S.
-  if (stack) return html + `<div class="sp-row"><span class="sp-label">Stroke Color</span><span class="sp-ctl"><button type="button" class="bp-swatch" data-unbuilt disabled aria-label="Stroke Color"></button></span></div><div class="sp-row"><span class="sp-label">Thickness</span><span class="sp-ctl">${sml(d, 'strokeSize', 'S')}</span></div>`;
+  if (stack) return html + `${colorRow('Stroke Color', 'strokeColor', d.strokeColor || 'rgb(0, 0, 0)')}<div class="sp-row"><span class="sp-label">Thickness</span><span class="sp-ctl">${sml(d, 'strokeSize', 'S')}</span></div>`;
   return html + colorRow('Stroke Color', 'strokeColor', d.strokeColor || 'rgb(0, 0, 0)') + thickness(d, shape ? 'M' : 'S');
 }
 // A video's Appearance, empty or with a file (CAP-T7CORNER.json, CAP-T7DESIGN2.json, CAP-T7DESIGN3.json).
