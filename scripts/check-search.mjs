@@ -23,6 +23,7 @@ import { demoModel } from '../app/src/demo.js';
 import { priceOf, menuFromText, looksLikeMenu } from '../app/src/menu-paste.js';
 import { toggleMark } from '../app/src/menu-marks.js';
 import { marksOf } from '../app/src/menu-filter.js';
+import { findable, revealFor } from '../app/src/find-reveal.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -251,5 +252,16 @@ for (const [what, ok] of [
     ["marksOf of 'Margherita (V, GF)' reads V and GF", JSON.stringify(marksOf('Margherita (V, GF)')) === '["V","GF"]'],
   ]) { total++; if (!ok) errors.push(`Menu marks: ${what}`); }
 }
+// The browser's Find on a published page (find-reveal.js, ours): a closed accordion item or menu waits until found, and a
+// match in a closed part presses the title, unfolds Read more or picks the menu's tab; an open part is left as it is.
+for (const [what, ok] of [
+  ["revealFor a closed accordion item is 'press'", revealFor({ kind: 'accordion', open: false }) === 'press'],
+  ['revealFor an open accordion item is null', revealFor({ kind: 'accordion', open: true }) === null],
+  ["revealFor a folded Read more is 'unfold'", revealFor({ kind: 'readmore', open: false }) === 'unfold'],
+  ["revealFor a menu not shown is 'tab'", revealFor({ kind: 'menu', shown: false }) === 'tab'],
+  ["findable of a hidden accordion part is 'until-found'", findable({ hidden: true, kind: 'accordion' }) === 'until-found'],
+  ["findable of a hidden menu is 'until-found'", findable({ hidden: true, kind: 'menu' }) === 'until-found'],
+  ['findable of a shown part is null', findable({ hidden: false, kind: 'accordion' }) === null],
+]) { total++; if (!ok) errors.push(`Find reveal: ${what}`); }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
