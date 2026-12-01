@@ -1,0 +1,638 @@
+{
+ "item": "CAP-T12TEXTLOOKROWS",
+ "oracle": "/blocks-probe",
+ "capturedAt": "2026-12-01",
+ "engine": "chrome",
+ "question": "T12 (task-ffaad998c0a27c3c, from #918's review): where a Text block panel's rows sit down to Blur's foot with the Background switch on alone (U), a Solid stroke on alone (V), and Background, Solid and Individual corner radii (W). CAP-T12TEXTBGROWS.json read Background and Solid together. On Blocks Probe at a 1600 by 1000 window, per phase a new Text block on a new section, a real press on Edit, then real keys (Input.dispatchKeyEvent): Tabs to the Background switch and Space until it is on (U, W); Tabs to the Stroke choice and ArrowRight (Solid; V, W); W then Tabs to the Corner choice (Uniform corner radii) and ArrowRight (Individual). Each read 0.8 s after the last key: every drawn element of the Block Editor Form down to 100 under Blend Mode's foot. Sessions R1 (U, V), R3 (U, V), R2 (W) and R5 (W), each left with Exit Without Saving (R2's U and V and R4's W stopped before a read: no new section, or the panel did not open).",
+ "visited": "Blocks Probe",
+ "readsAre": "Per run '<session> <phase>', 'rows': [name, top, height] under the form's top, as CAP-T12TEXTBGROWS.json: a row with a line under it is as tall as to that line's foot (Stroke and Thickness: their 44 tall block and the line; Blur: its 46 tall row, a 12 tall gap and the line over Transforms); 'Corner fields' is the first of the four Individual fields; 'lines': the tops of the dividing lines (role separator, 1 tall); 'form': the form's box; 'scroll': the form's scrolling part [tag, scrollTop, scrollHeight, clientHeight].",
+ "answer": [
+  "U, Background alone: Background 55 (46), Background Color 101 (49), Stroke 150 (45 to its line's foot), Corner's field 202 (44, 7 under the line at 194) and its choice 205 (38), the line at 252 (6 under the field), PADDING 275 (16), its choice's box 295 (36), Blend Mode 334 (46), Blur 379 (58 to its line's foot). No line between Background and Background Color.",
+  "V, a Solid stroke alone: Background 55 (46, line at 100), Stroke 101 (45), Stroke Color 146 (49), Thickness 195 (45), Corner's field 247 and choice 250, line at 297, PADDING 320, its box 340, Blend Mode 379, Blur 424 (58).",
+  "W, Background, Solid and Individual: as CAP-T12TEXTBGROWS.json down to Corner's field 296 and choice 299; the four fields 347 (44 tall, 7 under Corner's field's foot), the line at 397 (6 under them), PADDING 420, its box 440, Blend Mode 479, Blur 524 (58): 51 lower than with Uniform.",
+  "Each phase read alike in its two sessions, to the pixel.",
+  "Not read: a Dashed stroke, a custom Padding, Blur on, other block kinds (stand-ins, Scrolling, Quote share these rows), the phone view."
+ ],
+ "runs": {
+  "R1 U background": {
+   "session": {
+    "at": "2026-12-01T06:08:23.617Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "form": [
+    578,
+    301,
+    320,
+    500
+   ],
+   "rows": [
+    [
+     "tabs",
+     0,
+     55
+    ],
+    [
+     "Background",
+     55,
+     46
+    ],
+    [
+     "Background Color",
+     101,
+     49
+    ],
+    [
+     "Stroke",
+     150,
+     45
+    ],
+    [
+     "Corner field",
+     202,
+     44
+    ],
+    [
+     "Corner choice",
+     205,
+     38
+    ],
+    [
+     "Corner line",
+     252,
+     1
+    ],
+    [
+     "Padding",
+     275,
+     16
+    ],
+    [
+     "Padding choice",
+     295,
+     36
+    ],
+    [
+     "Blend Mode",
+     334,
+     46
+    ],
+    [
+     "Blur",
+     379,
+     58
+    ]
+   ],
+   "lines": [
+    54,
+    149,
+    194,
+    252,
+    379,
+    436
+   ],
+   "scroll": [
+    [
+     "DIV",
+     0,
+     765,
+     447
+    ]
+   ]
+  },
+  "R3 U background": {
+   "session": {
+    "at": "2026-12-01T06:13:03.263Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "form": [
+    578,
+    301,
+    320,
+    500
+   ],
+   "rows": [
+    [
+     "tabs",
+     0,
+     55
+    ],
+    [
+     "Background",
+     55,
+     46
+    ],
+    [
+     "Background Color",
+     101,
+     49
+    ],
+    [
+     "Stroke",
+     150,
+     45
+    ],
+    [
+     "Corner field",
+     202,
+     44
+    ],
+    [
+     "Corner choice",
+     205,
+     38
+    ],
+    [
+     "Corner line",
+     252,
+     1
+    ],
+    [
+     "Padding",
+     275,
+     16
+    ],
+    [
+     "Padding choice",
+     295,
+     36
+    ],
+    [
+     "Blend Mode",
+     334,
+     46
+    ],
+    [
+     "Blur",
+     379,
+     58
+    ]
+   ],
+   "lines": [
+    54,
+    149,
+    194,
+    252,
+    379,
+    436
+   ],
+   "scroll": [
+    [
+     "DIV",
+     0,
+     765,
+     447
+    ]
+   ]
+  },
+  "R1 V stroke": {
+   "session": {
+    "at": "2026-12-01T06:08:23.617Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "form": [
+    578,
+    290,
+    320,
+    500
+   ],
+   "rows": [
+    [
+     "tabs",
+     0,
+     55
+    ],
+    [
+     "Background",
+     55,
+     46
+    ],
+    [
+     "Stroke",
+     101,
+     45
+    ],
+    [
+     "Stroke Color",
+     146,
+     49
+    ],
+    [
+     "Thickness",
+     195,
+     45
+    ],
+    [
+     "Corner field",
+     247,
+     44
+    ],
+    [
+     "Corner choice",
+     250,
+     38
+    ],
+    [
+     "Corner line",
+     297,
+     1
+    ],
+    [
+     "Padding",
+     320,
+     16
+    ],
+    [
+     "Padding choice",
+     340,
+     36
+    ],
+    [
+     "Blend Mode",
+     379,
+     46
+    ],
+    [
+     "Blur",
+     424,
+     58
+    ]
+   ],
+   "lines": [
+    54,
+    100,
+    145,
+    194,
+    239,
+    297,
+    424,
+    481
+   ],
+   "scroll": [
+    [
+     "DIV",
+     0,
+     810,
+     447
+    ]
+   ]
+  },
+  "R3 V stroke": {
+   "session": {
+    "at": "2026-12-01T06:13:03.263Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "form": [
+    578,
+    290,
+    320,
+    500
+   ],
+   "rows": [
+    [
+     "tabs",
+     0,
+     55
+    ],
+    [
+     "Background",
+     55,
+     46
+    ],
+    [
+     "Stroke",
+     101,
+     45
+    ],
+    [
+     "Stroke Color",
+     146,
+     49
+    ],
+    [
+     "Thickness",
+     195,
+     45
+    ],
+    [
+     "Corner field",
+     247,
+     44
+    ],
+    [
+     "Corner choice",
+     250,
+     38
+    ],
+    [
+     "Corner line",
+     297,
+     1
+    ],
+    [
+     "Padding",
+     320,
+     16
+    ],
+    [
+     "Padding choice",
+     340,
+     36
+    ],
+    [
+     "Blend Mode",
+     379,
+     46
+    ],
+    [
+     "Blur",
+     424,
+     58
+    ]
+   ],
+   "lines": [
+    54,
+    100,
+    145,
+    194,
+    239,
+    297,
+    424,
+    481
+   ],
+   "scroll": [
+    [
+     "DIV",
+     0,
+     810,
+     447
+    ]
+   ]
+  },
+  "R2 W individual": {
+   "session": {
+    "at": "2026-12-01T06:11:11.043Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "form": [
+    578,
+    301,
+    320,
+    500
+   ],
+   "rows": [
+    [
+     "tabs",
+     0,
+     55
+    ],
+    [
+     "Background",
+     55,
+     46
+    ],
+    [
+     "Background Color",
+     101,
+     49
+    ],
+    [
+     "Stroke",
+     150,
+     45
+    ],
+    [
+     "Stroke Color",
+     195,
+     49
+    ],
+    [
+     "Thickness",
+     244,
+     45
+    ],
+    [
+     "Corner field",
+     296,
+     44
+    ],
+    [
+     "Corner choice",
+     299,
+     38
+    ],
+    [
+     "Corner fields",
+     347,
+     44
+    ],
+    [
+     "Corner line",
+     397,
+     1
+    ],
+    [
+     "Padding",
+     420,
+     16
+    ],
+    [
+     "Padding choice",
+     440,
+     36
+    ],
+    [
+     "Blend Mode",
+     479,
+     46
+    ],
+    [
+     "Blur",
+     524,
+     58
+    ]
+   ],
+   "lines": [
+    54,
+    100,
+    149,
+    194,
+    243,
+    288,
+    397,
+    524,
+    581
+   ],
+   "scroll": [
+    [
+     "DIV",
+     0,
+     910,
+     447
+    ]
+   ]
+  },
+  "R5 W individual": {
+   "session": {
+    "at": "2026-12-01T06:19:54.848Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "form": [
+    578,
+    301,
+    320,
+    500
+   ],
+   "rows": [
+    [
+     "tabs",
+     0,
+     55
+    ],
+    [
+     "Background",
+     55,
+     46
+    ],
+    [
+     "Background Color",
+     101,
+     49
+    ],
+    [
+     "Stroke",
+     150,
+     45
+    ],
+    [
+     "Stroke Color",
+     195,
+     49
+    ],
+    [
+     "Thickness",
+     244,
+     45
+    ],
+    [
+     "Corner field",
+     296,
+     44
+    ],
+    [
+     "Corner choice",
+     299,
+     38
+    ],
+    [
+     "Corner fields",
+     347,
+     44
+    ],
+    [
+     "Corner line",
+     397,
+     1
+    ],
+    [
+     "Padding",
+     420,
+     16
+    ],
+    [
+     "Padding choice",
+     440,
+     36
+    ],
+    [
+     "Blend Mode",
+     479,
+     46
+    ],
+    [
+     "Blur",
+     524,
+     58
+    ]
+   ],
+   "lines": [
+    54,
+    100,
+    149,
+    194,
+    243,
+    288,
+    397,
+    524,
+    581
+   ],
+   "scroll": [
+    [
+     "DIV",
+     0,
+     910,
+     447
+    ]
+   ]
+  }
+ }
+}
