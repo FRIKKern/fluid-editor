@@ -10,20 +10,21 @@ const rowOf = (t) => t?.closest?.('.tx-swatch')?.querySelector('input[data-fmt="
 
 // bar: the text bar. getRoot: the text being written, or null. offsets/select: the selection as text offsets and back.
 // apply(kind, v): writes the style ('style') or the colour ('color') on the root's selection.
+const LOG = (window.__txp = window.__txp || []); const lg = (w, x) => LOG.push([w, x, Math.round(performance.now()), new Error().stack.split("\n").slice(2, 6).map((l) => l.trim().replace(/https?:\/\/[^/]+/, "")).join(" | ")]);
 export function textPreview({ bar, getRoot, offsets, select, apply }) {
   let timer = 0, key = null, shown = null; // shown: { root, html, offs }
   function draw(kind, v) {
-    const root = getRoot();
+    const root = getRoot(); lg("draw", kind + " " + v + " root " + !!root);
     if (!root) return;
     clear();
     const offs = offsets(root);
-    if (!offs) return;
+    lg("offs", JSON.stringify(offs)); if (!offs) return;
     shown = { root, html: root.innerHTML, offs };
     root.addEventListener('keydown', end, true);
     apply(kind, v);
   }
   function clear() {
-    if (!shown) return;
+    if (!shown) return; lg("clear", "");
     const { root, html, offs } = shown;
     shown = null;
     root.removeEventListener('keydown', end, true);
@@ -32,13 +33,13 @@ export function textPreview({ bar, getRoot, offsets, select, apply }) {
   }
   function hover(row) {
     const k = `${row.dataset.fmt}|${row.dataset.v}`;
-    if (k === key) return;
+    lg("hover", k); if (k === key) return;
     clearTimeout(timer);
     key = k;
     timer = setTimeout(() => draw(row.dataset.fmt, row.dataset.v), PREVIEW_DELAY);
   }
   // The pointer or the focus left the rows, a key, a pick, a close or the edit's end: the words as they were.
-  function end() {
+  function end(e) { lg("end", e?.type ? e.type + " " + e.key : "");
     clearTimeout(timer);
     key = null;
     clear();

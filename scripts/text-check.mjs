@@ -200,6 +200,7 @@ const preview = evalJs(S, `(async () => { ${openWord}
   over(q('[data-fmt="style"][data-v="h1"]')); await sleep(300); q('[data-fmt="style"][data-v="h1"]').click(); await sleep(100);
   o.picked = line()?.tagName; o.pickedSize = size() === shownSize;
   return JSON.stringify(o); })()`);
+console.log("DIAG txp preview", evalJs(S, `JSON.stringify(window.__txp)`));
 const wantPreview = { shown: 'H1', bigger: true, modelP: true, steps: 0, menu: true, back: true, kept: true, colour: true, colourSteps: 0, colourBack: true, picked: 'H1', pickedSize: true };
 for (const [k, v] of Object.entries(wantPreview)) {
   const ok = JSON.stringify(preview?.[k]) === JSON.stringify(v);
@@ -672,7 +673,7 @@ for (const [start, keys, back, want, tag] of [['<p style="white-space:pre-wrap;"
   browser(S, 'press', 'Alt+F10'); await pause(250);
   for (let i = 0; i < 3; i++) { browser(S, 'press', 'ArrowRight'); await pause(150); }
   const start = st();
-  browser(S, 'press', 'Enter'); await pause(300); const opened = st();
+  evalJs(S, `(() => { window.__txp.length = 0; return 'true'; })()`); browser(S, 'press', 'Enter'); await pause(300); const opened = st(); console.log("DIAG txp colorkeys", evalJs(S, `JSON.stringify(window.__txp)`));
   browser(S, 'press', 'ArrowRight'); await pause(150); browser(S, 'press', 'ArrowRight'); await pause(150); const moved = st();
   browser(S, 'press', 'Enter'); await pause(400); const picked = st();
   browser(S, 'press', 'Enter'); await pause(300); const again = st();
