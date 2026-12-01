@@ -432,7 +432,7 @@ if (!siteZipOk) process.exitCode = 1;
 // first section shown, not a hidden one, as on page.html.
 const { PAGE: contactPage } = await import('../app/src/pages/contact.js');
 const ownOut = siteFiles([{ header: demoModel().header, ...aboutPage }, { header: demoModel().header, ...contactPage }], siteCss, ['about', 'contact']);
-const currentHrefs = ownOut.map((f) => [...f.text.matchAll(/<a class="header-nav-item" href="([^"]*)" aria-current="page"/g)].map((m) => m[1]).join(' '));
+const currentHrefs = ownOut.filter((f) => f.name.endsWith('.html')).map((f) => [...f.text.matchAll(/<a class="header-nav-item" href="([^"]*)" aria-current="page"/g)].map((m) => m[1]).join(' '));
 const hiddenFirst = { sections: [{ theme: 'theme-dark', hidden: true, blocks: [] }, { theme: 'theme-light', blocks: [] }] };
 const ownLinkOk = JSON.stringify(currentHrefs) === JSON.stringify(['/about', '/contact']) && headerTheme(visibleSections(hiddenFirst)) === 'light';
 console.log(`Export Site marks each page's own header link and the header follows the first shown section: ${ownLinkOk ? 'yes' : `NO ${JSON.stringify(currentHrefs)} ${headerTheme(visibleSections(hiddenFirst))}`}`);
@@ -668,10 +668,14 @@ console.log(`Export Markdown writes the page's words, links, lists and pictures 
 if (!mdOk) process.exitCode = 1;
 
 // Cookie Banner (cookie-banner.js): with it on, the file holds the banner with Accept and Decline and a YouTube Embed's frame
-// waits with data-src and no src; with it off the frame has its src.
-const cbModel = (on) => ({ title: 'Cookies', cookieBanner: { on }, sections: [{ ...base, blocks: [{ id: 'cb1', layout, type: 'embed', embedUrl: 'https://www.youtube.com/watch?v=abc' }] }] });
+// waits with data-src and no src; with it off the frame has its src. The frame is read in the Embed block itself (other
+// page parts carry frames of their own); off, a published YouTube Embed draws its still and keeps its frame escaped in data-embed-player.
+const cbModel = (on) => ({ title: 'Cookies', cookieBanner: { on }, sections: [{ ...base, blocks: [{ id: 'cb1', layout, type: 'embed', embedUrl: 'https://www.youtube.com/watch?v=abcdefghijk' }] }] });
 const cbOn = exportHtml(cbModel(true), ''), cbOff = exportHtml(cbModel(false), '');
-const cbFrame = (h) => h.match(/<iframe\b[^>]*>/)?.[0] || '';
+const cbFrame = (h) => {
+  const m = h.slice(h.indexOf('id="block-cb1"')).match(/<iframe\b[^>]*>|data-embed-player="([^"]*)"/);
+  return !m ? '' : m[1] == null ? m[0] : m[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+};
 const cbOk = /<div class="fe-cookie-banner[^"]*" role="region"/.test(cbOn) && /data-cookie="accept">Accept</.test(cbOn) && /data-cookie="decline">Decline</.test(cbOn)
   && /data-src="[^"]*youtube/.test(cbFrame(cbOn)) && !/\ssrc=/.test(cbFrame(cbOn))
   && !cbOff.includes('fe-cookie-banner') && /\ssrc="[^"]*youtube/.test(cbFrame(cbOff)) && !cbFrame(cbOff).includes('data-src');
@@ -680,7 +684,7 @@ if (!cbOk) process.exitCode = 1;
 
 // A Map card's Save contact (contact-card.js): a vCard 3.0 with CRLF lines, the name escaped, the address in its slots.
 const vc = vcard({ name: 'Kafé; Ørken', street: '1 Main St', city: 'Oslo', postcode: '0150', country: 'Norway', phone: '+47 1234', email: 'a@b.co', url: 'https://ex.com/' });
-const vcOk = vc.startsWith('BEGIN:VCARD\r\nVERSION:3.0') && vc.includes('FN:Kafé\; Ørken') && vc.includes('ORG:Kafé\; Ørken') && vc.includes('ADR:;;1 Main St;Oslo;;0150;Norway')
+const vcOk = vc.startsWith('BEGIN:VCARD\r\nVERSION:3.0') && vc.includes('FN:Kafé\\; Ørken') && vc.includes('ORG:Kafé\\; Ørken') && vc.includes('ADR:;;1 Main St;Oslo;;0150;Norway')
   && vc.includes('TEL:+47 1234') && vc.includes('EMAIL:a@b.co') && vc.includes('URL:https://ex.com/') && vc.endsWith('END:VCARD\r\n')
   && vcard({ name: 'A, B\nC' }).includes('FN:A\\, B\\nC');
 console.log(`Save contact writes a vCard 3.0 with the place's name, address, phone and email: ${vcOk ? 'yes' : `NO ${JSON.stringify(vc)}`}`);
