@@ -228,6 +228,23 @@ const linkBefore = linkRead({});
 const linkAfter = linkRead({ 'Light 1': { [ROW_NAMES.indexOf('Heading Links')]: { role: 'accent', a: 1 } } });
 add('Theme rows: Heading Links colours a heading\'s link', linkBefore.h2a !== linkAfter.accent && linkAfter.h2a === linkAfter.accent && linkAfter.h2 === linkBefore.h2 && linkAfter.pa === linkBefore.pa, `before ${JSON.stringify(linkBefore)}, after ${JSON.stringify(linkAfter)}`);
 
+// The font list's Recently Used group (ours): Georgia, Verdana and then Times New Roman picked for Headings leave Times
+// In Use, so Paragraphs' list shows Verdana then Georgia under Recently Used; typed words in the search box hide the group.
+await openView('Fonts');
+browser(S, 'click', '[data-ss-view="Headings"]'); await pause(300);
+browser(S, 'click', '[data-ss-fontrow="h"]'); await pause(300);
+for (const n of ['Georgia', 'Verdana', 'Times New Roman']) { evalJs(S, `(() => { document.querySelector('#ss-font-list [aria-label="${n}"]').click(); return 'true'; })()`); await pause(200); }
+browser(S, 'click', '[data-ss-fontrow="h"]'); await pause(200);
+browser(S, 'click', '[data-ss-back]'); await pause(300);
+browser(S, 'click', '[data-ss-view="Paragraphs"]'); await pause(300);
+browser(S, 'click', '[data-ss-fontrow="p"]'); await pause(300);
+const recentRead = `(() => { const h = [...document.querySelectorAll('#ss-font-list .ss-fl-h')].find((e) => e.textContent === 'Recently Used'); const rows = []; for (let e = h?.nextElementSibling; e && e.matches('.ss-fl-row'); e = e.nextElementSibling) rows.push(e.getAttribute('aria-label')); return JSON.stringify({ head: !!h, rows, stored: localStorage.getItem('fe-recent-fonts') !== null, inModel: JSON.stringify(fe.model).includes('fe-recent-fonts') }); })()`;
+const recent0 = evalJs(S, recentRead);
+add('Font list: Recently Used lists Verdana then Georgia', recent0.head && same(recent0.rows, ['Verdana', 'Georgia']) && recent0.stored && !recent0.inModel, JSON.stringify(recent0));
+browser(S, 'fill', '#ss-font-list input', 'a'); await pause(300);
+const recent1 = evalJs(S, recentRead);
+add('Font list: searching hides Recently Used', !recent1.head, JSON.stringify(recent1));
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);

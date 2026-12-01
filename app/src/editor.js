@@ -40,7 +40,7 @@ import { SUB as SS_SUB, siteStylesHtml, stylePopoverHtml, stylePopoverPosition, 
 import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js';
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
 import { formColor } from './form-colors.js';
-import { fontListHtml, fontRowsHtml, fontListTop, watchFontRows } from './font-list.js';
+import { fontListHtml, fontRowsHtml, fontListTop, recentFonts, watchFontRows } from './font-list.js';
 import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS } from './site-style-packs.js';
 import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, rgbToHslParts } from './color-math.js';
 import { dotPopHtml, dotPopTop, fromColor, DOT_POP_HEIGHT } from './site-palette.js';
@@ -7733,6 +7733,7 @@ fontList.addEventListener('click', (e) => {
   const pick = e.target.closest('[data-ss-font]');
   if (!pick) return;
   const key = fontPop.key, f = pick.dataset.ssFont;
+  recentFonts.add(f);
   setSiteStyleKeys(`${key} font ${f}`, (st) => { st.type = { ...(st.type || {}), [key]: { ...(st.type?.[key] || {}), family: f } }; return st; });
   fontRowsNow();
 });

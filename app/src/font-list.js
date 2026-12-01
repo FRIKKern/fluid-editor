@@ -22,9 +22,22 @@ const inUse = (styles) => [...new Set([...pickedFonts(styles), ...['h', 'p'].map
 const row = (f, now) => `<button type="button" class="ss-fl-row${f === now ? ' is-on' : ''}" data-ss-font="${f.replace(/"/g, '&quot;')}" aria-label="${fontName(f)}" aria-pressed="${f === now}"${isFontStack(f) ? ` style="font-family:${fontFamilyCss(f).replace(/"/g, '&quot;')}"` : ''}><span>${fontName(f)}</span>${f === now ? CHECK : ''}</button>`;
 const group = (head, names, now) => (names.length ? `<h3 class="ss-fl-h">${head}</h3>${names.map((f) => row(f, now)).join('')}` : '');
 
+// Recently Used (ours, not read on the oracle): the last five fonts picked from any font list in this browser, newest first.
+// Kept in browser storage under its own key, never in the page model; a storage that throws reads as empty.
+const RECENT_KEY = 'fe-recent-fonts', RECENT_MAX = 5;
+export const recentFonts = {
+  list() {
+    try { const v = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(v) ? v.filter((f) => typeof f === 'string').slice(0, RECENT_MAX) : []; } catch { return []; }
+  },
+  add(f) {
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify([f, ...recentFonts.list().filter((x) => x !== f)].slice(0, RECENT_MAX))); } catch {}
+  },
+};
+
 export function fontRowsHtml(styles, key, query = '') {
   const now = fontInRow(styles, key), q = query.trim().toLowerCase(), hit = (f) => !q || fontName(f).toLowerCase().includes(q);
-  const use = q ? '' : `${group('In Use', inUse(styles), now)}<p class="ss-fl-note">Fewer fonts, faster site. <span data-unbuilt>Learn More</span></p>`;
+  const used = inUse(styles), recent = recentFonts.list().filter((f) => !used.includes(f));
+  const use = q ? '' : `${group('In Use', used, now)}<p class="ss-fl-note">Fewer fonts, faster site. <span data-unbuilt>Learn More</span></p>${group('Recently Used', recent, now)}`;
   return use + FONT_GROUPS.map(([h, names]) => group(h, names.filter(hit), now)).join('') + group('Other', OTHER_FONTS.filter(hit), now);
 }
 
