@@ -60,6 +60,8 @@ import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
 import { barsOf, underStatus } from '../app/src/phone-bars.js';
 import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
+import { contentsEntries, contentsHtml } from '../app/src/print-contents.js';
+import { printSiteHtml } from '../app/src/print-site.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -617,6 +619,19 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const away = resetPlan(fake({ step: '2', redirect: '/thanks' }));
   if (away !== null) errors.push(`resetPlan of a form with data-redirect: want null, got ${JSON.stringify(away)}`);
   try { new Function(SEND_ANOTHER_SCRIPT); } catch (e) { errors.push(`SEND_ANOTHER_SCRIPT does not parse: ${e.message}`); }
+}
+// Print Site's contents sheet (print-contents.js, ours): each page's entry with its first headings and its link target,
+// the sheet linking to both, and none for a site of one page.
+{
+  const entries = contentsEntries([{ title: 'Home', sections: [{ blocks: [{ type: 'text', html: '<h1>Welcome</h1><h2>Work</h2>' }] }] }, { title: 'About', sections: [] }]);
+  const wantEntries = [{ title: 'Home', id: 'print-1', heads: ['Welcome', 'Work'] }, { title: 'About', id: 'print-2', heads: [] }];
+  if (JSON.stringify(entries) !== JSON.stringify(wantEntries)) errors.push(`contentsEntries of Home and About: want ${JSON.stringify(wantEntries)}, got ${JSON.stringify(entries)}`);
+  const sheet = contentsHtml(entries, { title: 'Site' }, '1 December 2026');
+  if (!sheet.includes('href="#print-1"') || !sheet.includes('href="#print-2"')) errors.push(`contentsHtml of Home and About: want links to #print-1 and #print-2, got ${sheet}`);
+  const one = printSiteHtml([DEMO], '');
+  if (one.includes('fe-print-contents')) errors.push('printSiteHtml of one page: want no contents sheet, got one');
+  const two = printSiteHtml([DEMO, { ...DEMO, title: 'About' }], '');
+  if (!/class="fe-print-contents"[\s\S]*id="print-1"[\s\S]*id="print-2"/.test(two)) errors.push('printSiteHtml of two pages: want the contents sheet first, then sections print-1 and print-2');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
