@@ -110,11 +110,14 @@ function freeNames(ast) {
       default: visit(p, s);
     }
   };
-  const fn = (node, s) => {
+  // given: for a function called where it is written ((function (a, b = x) {})(1, 2)), the parameters a value is passed
+  // for: their defaults never run, so what they name is not read (the published page's (${bindX})(document, ${f}) passes
+  // the module's own f for a default that names it).
+  const fn = (node, s, given = null) => {
     const f = scope(s, true);
     if (node.type === 'FunctionExpression' && node.id) f.names.add(node.id.name); // a named function expression sees its own name
     if (node.type !== 'ArrowFunctionExpression') f.names.add('arguments');
-    for (const p of node.params) bind(p, f, f);
+    node.params.forEach((p, i) => (given?.has(i) && p.type === 'AssignmentPattern' ? bind(p.left, f, f) : bind(p, f, f)));
     if (node.body.type === 'BlockStatement') for (const st of node.body.body) visit(st, f); else visit(node.body, f);
   };
   const children = (node, s) => {
@@ -148,6 +151,15 @@ function freeNames(ast) {
       }
       case 'FunctionDeclaration': if (node.id) s.names.add(node.id.name); fn(node, s); return;
       case 'FunctionExpression': case 'ArrowFunctionExpression': fn(node, s); return;
+      case 'CallExpression': {
+        const c = node.callee;
+        if (c.type !== 'FunctionExpression' && c.type !== 'ArrowFunctionExpression') { children(node, s); return; }
+        const given = new Set();
+        for (const [i, a] of node.arguments.entries()) { if (a.type === 'SpreadElement') break; if (!(a.type === 'Identifier' && a.name === 'undefined')) given.add(i); }
+        fn(c, s, given);
+        for (const a of node.arguments) visit(a, s);
+        return;
+      }
       case 'ClassDeclaration': case 'ClassExpression': {
         if (node.id && node.type === 'ClassDeclaration') s.names.add(node.id.name);
         const c = scope(s);
@@ -228,7 +240,7 @@ const lookup = (file, name, hops = 0) => {
   return im ? lookup(im.file, im.name, hops + 1) : null;
 };
 const isFn = (n) => /^(FunctionDeclaration|FunctionExpression|ArrowFunctionExpression)$/.test(n.type);
-const NULL = [{ text: 'null' }];
+const NULL = [{ text: '(null)' }]; // (null)(null) still parses, where nullnull would be read as a name
 // Pieces of text, each with the file and offset it came from (where there is one), so a miss names a line.
 const building = new Set();
 function value(file, node, isScript) {
@@ -257,9 +269,14 @@ function script(file, node) {
   }
   return NULL;
 }
-function named(file, name) {
+// A *_SCRIPT or any other text constant (MAP_HOURS_TEXT, CHART_CHANGE_SOURCE) put inside another script is checked there,
+// where the names around it are; it is not a script of its own then (inside).
+const inside = new Set();
+function named(file, name, within = true) {
   const hit = lookup(file, name);
-  return hit ? value(hit.file, hit.node, /_SCRIPT$/.test(hit.name)) : NULL;
+  if (!hit) return NULL;
+  if (within) inside.add(`${hit.file}:${hit.name}`);
+  return value(hit.file, hit.node, true);
 }
 function template(file, tpl) {
   const out = [];
@@ -270,15 +287,16 @@ function template(file, tpl) {
     if (e.type === 'Identifier') out.push(...named(file, e.name));
     else if (e.type === 'CallExpression' && e.callee.type === 'Identifier') {
       const hit = lookup(file, e.callee.name);
+      if (hit) inside.add(`${hit.file}:${hit.name}`);
       out.push(...(hit && isFn(hit.node) && hit.node.body.type === 'TemplateLiteral' ? value(hit.file, hit.node.body, true) : NULL));
     } else out.push(...NULL);
   });
   return out;
 }
-const pageScripts = []; // { label, file, line, pieces, text }
-const addScript = (label, file, line, pieces) => pageScripts.push({ label, file, line, pieces, text: pieces.map((p) => p.text).join('') });
+const built = []; // { label, file, line, pieces, text, key }
+const addScript = (label, file, line, pieces, key) => built.push({ label, file, line, pieces, key, text: pieces.map((p) => p.text).join('') });
 for (const [file, { decls }] of index) {
-  for (const [name, node] of decls) if (/_SCRIPT$/.test(name)) addScript(name, file, lineAt(file, node.start), value(file, node, true));
+  for (const [name, node] of decls) if (/_SCRIPT$/.test(name)) addScript(name, file, lineAt(file, node.start), value(file, node, true), `${file}:${name}`);
 }
 for (const [file, { ast }] of modules) {
   const seen = (node) => {
@@ -308,6 +326,7 @@ for (const [file, { ast }] of modules) {
   };
   seen(ast);
 }
+const pageScripts = built.filter((b) => !inside.has(b.key));
 // Parse each; the page's own scope is every script's top. A piece that came from a file names its line there.
 const pageTop = new Set(), parsedScripts = [];
 for (const sc of pageScripts) {
