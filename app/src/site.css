@@ -1146,6 +1146,14 @@ body.is-preview .image-lightbox img { cursor: pointer; }
    title's top right, the title and description 48 short of it. Centered: the price 7 under the description, 9 above the 32. */
 .menu-selects { box-sizing: border-box; height: 54.4px; padding-top: 3px; text-align: center; font-size: 16px; line-height: 16px; font-weight: 500; }
 .menu-select-labels { display: inline-block; }
+/* Names that do not fit (ours; menu-swipe.js, published only): one line that scrolls sideways, no bar, a soft fade at an edge
+   that cuts a name; the polite line saying the menu shown is for screen readers alone. */
+.menu-selects.is-scroll { overflow-x: auto; overflow-y: hidden; white-space: nowrap; scrollbar-width: none; overscroll-behavior-x: contain; }
+.menu-selects.is-scroll::-webkit-scrollbar { display: none; }
+.menu-selects.fade-left { -webkit-mask-image: linear-gradient(to right, transparent, #000 32px); mask-image: linear-gradient(to right, transparent, #000 32px); }
+.menu-selects.fade-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+.menu-selects.fade-left.fade-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
+.menu-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .menus { padding-top: 16px; }
 .menu-section + .menu-section { margin-top: 80px; }
 .menu-section-title { margin-bottom: 48px; font-size: 41.2px; line-height: 53.56px; }
