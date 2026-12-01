@@ -66,6 +66,8 @@ import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
 import { keptDelay, leaveSave, delayListHtml, DEFAULT_DELAY } from '../app/src/autosave-delay.js';
+import { contentsEntries, contentsHtml } from '../app/src/print-contents.js';
+import { printSiteHtml } from '../app/src/print-site.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -724,6 +726,21 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const out = updateLinks(model, 'about-us', 'our-story'), blocks = out.sections[0].blocks;
   if (blocks[0].href !== '/our-story') errors.push(`updateLinks of a Button to /about-us: want /our-story, got ${blocks[0].href}`);
   if (blocks[1].html !== '<p><a href="/our-story#team">Team</a> <a href="/about-usx">Other</a></p>') errors.push(`updateLinks of a Text link to /about-us#team: want /our-story#team (and /about-usx kept), got ${blocks[1].html}`);
+}
+// Print Site's contents sheet (print-contents.js, ours): each page's title, its anchor and up to three of its first
+// headings; the sheet links to each page's part; a site of one page prints no contents sheet.
+{
+  const models = [{ title: 'Home', sections: [{ blocks: [{ type: 'text', html: '<h1>Welcome</h1><h2>Work</h2>' }] }] }, { title: 'About', sections: [] }];
+  const entries = contentsEntries(models), want = [{ title: 'Home', id: 'print-1', heads: ['Welcome', 'Work'] }, { title: 'About', id: 'print-2', heads: [] }];
+  if (JSON.stringify(entries) !== JSON.stringify(want)) errors.push(`contentsEntries: want ${JSON.stringify(want)}, got ${JSON.stringify(entries)}`);
+  const sheet = contentsHtml(entries, 'My Site', 'December 1, 2026');
+  if (!sheet.includes('href="#print-1"') || !sheet.includes('href="#print-2"')) errors.push(`contentsHtml: want links to #print-1 and #print-2, got ${sheet}`);
+  const deep = contentsEntries([{ title: 'P', sections: [{ hidden: true, blocks: [{ type: 'text', html: '<h2>Gone</h2>' }] }, { blocks: [{ type: 'markdown', text: '# One\n## Two\ntext' }, { type: 'text', html: '<h3>Three</h3><h3>Four</h3>' }] }] }])[0].heads;
+  if (JSON.stringify(deep) !== '["One","Two","Three"]') errors.push(`contentsEntries: want a hidden section left out, Markdown headings read and three heads at most, got ${JSON.stringify(deep)}`);
+  if (printSiteHtml([models[0]], '').includes('fe-print-contents')) errors.push('printSiteHtml of one page: want no contents sheet');
+  const both = printSiteHtml(models, '');
+  if (!both.includes('class="fe-print-contents"') || both.indexOf('fe-print-contents"') > both.indexOf('id="print-1"') || !both.includes('id="print-2"')) errors.push('printSiteHtml of two pages: want the contents sheet first and each page section given its id');
+  if (printSiteHtml(models, '', models[0], { contents: false }).includes('fe-print-contents')) errors.push('printSiteHtml with the Contents page tick cleared: want no contents sheet');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
