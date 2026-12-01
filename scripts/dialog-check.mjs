@@ -474,6 +474,27 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
     return JSON.stringify([b.chartData ?? null, dl.querySelectorAll('[data-dl-remove^="row:"]').length]);`);
   add('Chart Remove row: down to one row, which has no Remove', JSON.stringify(last) === JSON.stringify([[['Label', ''], ['San Francisco', '0']], 0]), JSON.stringify(last));
 }
+{
+  // The Keyboard Shortcuts sheet (shortcuts-sheet.js, ours): ? on the canvas opens a named modal dialog with the editor's
+  // shortcuts and the focus; Escape shuts it and the focus goes back where it was. ? typed in a Text being written is a ?.
+  goto(S, `${BASE}/index.html`); await pause(1600);
+  const spot = q(`const sec = d.querySelectorAll('.page-section')[0]; sec.scrollIntoView(); await sleep(200); const r = sec.getBoundingClientRect(), o = f.getBoundingClientRect(); return JSON.stringify([o.left + r.left + 40, o.top + r.top + 40]);`);
+  mouse(S, 'down', spot[0], spot[1], { buttons: 1 }); mouse(S, 'up', spot[0], spot[1]); await pause(300);
+  q(`window.__ksBefore = [document.activeElement, d.activeElement]; return 'true';`);
+  browser(S, 'press', 'Shift+?'); await pause(300);
+  const open = q(`const ks = [...document.querySelectorAll('[role="dialog"]')].find((e) => !e.hidden && e.getClientRects().length && (e.getAttribute('aria-label') || document.getElementById(e.getAttribute('aria-labelledby') || '')?.textContent || '').trim() === 'Keyboard Shortcuts');
+    if (!ks) return JSON.stringify(null); const rows = [...ks.querySelectorAll('dt')].map((e) => e.textContent.trim());
+    return JSON.stringify([ks.getAttribute('aria-modal'), ['Undo', 'Duplicate', 'Find'].every((n) => rows.includes(n)), ks.contains(document.activeElement)]);`);
+  add('Shortcuts: ? on the canvas opens a modal Keyboard Shortcuts dialog with Undo, Duplicate, Find, focused', JSON.stringify(open) === JSON.stringify(['true', true, true]), JSON.stringify(open));
+  browser(S, 'press', 'Escape'); await pause(300);
+  const shut = q(`const ks = document.getElementById('shortcuts-sheet'); return JSON.stringify([!!ks?.hidden, document.activeElement === window.__ksBefore[0], d.activeElement === window.__ksBefore[1]]);`);
+  add('Shortcuts: Escape shuts it, the focus back where it was', JSON.stringify(shut) === JSON.stringify([true, true, true]), JSON.stringify(shut));
+  const t = q(`const s = fe.model.sections.find((x) => x.blocks.some((b) => b.type === 'text')); const b = s?.blocks.find((x) => x.type === 'text'); if (!b) return JSON.stringify(null); fe.edit(s.id, b.id); await sleep(300);
+    const ce = d.querySelector('.fe-block[data-block-id="' + b.id + '"] [contenteditable="true"]'); return JSON.stringify([b.id, (ce?.textContent.match(/\?/g) || []).length]);`);
+  browser(S, 'press', 'Shift+?'); await pause(300);
+  const typed = t && q(`const ce = d.querySelector('.fe-block[data-block-id="${t?.[0]}"] [contenteditable="true"]'); return JSON.stringify([(ce?.textContent.match(/\?/g) || []).length, !!document.getElementById('shortcuts-sheet')?.hidden]);`);
+  add('Shortcuts: ? typed in a Text being written types a ?, no sheet', !!t && JSON.stringify(typed) === JSON.stringify([t[1] + 1, true]), JSON.stringify([t, typed]));
+}
 writeFileSync(new URL('../parity/dialog-check.json', import.meta.url), `${JSON.stringify({ pass, total, results }, null, 1)}\n`);
 console.log(`\n${pass} of ${total}`);
 process.exit(total && pass === total ? 0 : 1);
