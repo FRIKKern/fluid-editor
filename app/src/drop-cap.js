@@ -4,12 +4,13 @@
 // A quote mark before the letter goes with it (::first-letter takes the punctuation), and the word stays whole in the
 // text, so a screen reader reads it as one. Kept in the block's desktop design and drawn in every layout, the phone's too.
 import { resolveSiteStyles, fontFamilyCss } from './site-style-packs.js';
+import { DROP_STYLES, dropStyleOf, dropStyleCss, dropPalette } from './drop-cap-style.js';
 
 export const DROP_LINES = [2, 3, 4];
 export const dropCapOf = (d) => {
   if (!d?.dropCap) return null;
   const n = Number(d.dropLines);
-  return { lines: DROP_LINES.includes(n) ? n : 3, font: d.dropFont === 'paragraph' ? 'paragraph' : 'heading' };
+  return { lines: DROP_LINES.includes(n) ? n : 3, font: d.dropFont === 'paragraph' ? 'paragraph' : 'heading', style: dropStyleOf(d) };
 };
 
 // The heading font in force: Fonts > Headings, else the font pack's or theme's, else none (headings draw in the body's).
@@ -26,12 +27,12 @@ export function dropCapCss(b, styles) {
   if (!c) return '';
   const at = `.fe-block-${b.id} .sqs-html-content > p:first-child::first-letter`;
   const font = c.font === 'heading' ? headingFont(styles) : '';
-  return `<style class="fe-drop-cap">${at} { color: inherit; font-size: calc(${c.lines} * var(--body-font-line-height, 1.5em));${font} }`
+  return `<style class="fe-drop-cap">${at} { color: inherit; font-size: calc(${c.lines} * var(--body-font-line-height, 1.5em));${font}${dropStyleCss(c.style, dropPalette(styles))} }`
     + ` @supports (initial-letter: 1) or (-webkit-initial-letter: 1) { ${at} { -webkit-initial-letter: ${c.lines}; initial-letter: ${c.lines}; margin-right: .1em; } }`
     + ` @supports not ((initial-letter: 1) or (-webkit-initial-letter: 1)) { ${at} { float: left; line-height: .8; margin: .08em .1em 0 0; } }</style>`;
 }
 
-// The Design tab's rows: the Drop Cap switch, and with it on, Lines and Font, as Stroke's rows show only with a stroke.
+// The Design tab's rows: the Drop Cap switch, and with it on, Lines, Font and Style, as Stroke's rows show only with a stroke.
 export function dropCapRows(d) {
   const c = dropCapOf(d);
   const row = `<div class="sp-row"><span class="sp-label">Drop Cap</span><span class="sp-ctl"><label class="sp-switch"><input type="checkbox" data-design="dropCap" aria-label="Drop Cap" ${c ? 'checked' : ''}><span aria-hidden="true"></span></label></span></div>`;
@@ -40,5 +41,6 @@ export function dropCapRows(d) {
   const lines = DROP_LINES.map((n) => seg('dropLines', n === 3 ? '' : n, `${n} lines`, c.lines === n, n)).join('');
   const fonts = seg('dropFont', '', 'Heading font', c.font === 'heading', 'Heading') + seg('dropFont', 'paragraph', 'Paragraph font', c.font === 'paragraph', 'Paragraph');
   return row + `<div class="sp-row"><span class="sp-label">Lines</span><span class="sp-ctl" role="radiogroup" aria-label="Drop Cap lines">${lines}</span></div>`
-    + `<div class="sp-row"><span class="sp-label">Font</span><span class="sp-ctl" role="radiogroup" aria-label="Drop Cap font">${fonts}</span></div>`;
+    + `<div class="sp-row"><span class="sp-label">Font</span><span class="sp-ctl" role="radiogroup" aria-label="Drop Cap font">${fonts}</span></div>`
+    + `<div class="sp-row"><span class="sp-label">Style</span><span class="sp-ctl" role="radiogroup" aria-label="Drop Cap style">${DROP_STYLES.map(([k, n]) => seg('dropStyle', k === 'plain' ? '' : k, `${n} style`, c.style === k, n)).join('')}</span></div>`;
 }
