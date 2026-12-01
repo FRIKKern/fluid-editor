@@ -6,18 +6,20 @@
 // (notes-done.js); Copy as text puts the open notes on the clipboard. The editor makes each change one undo step. The
 // published page never reads b.note.
 import { noteState, notesShown, notesCount, notesText } from './notes-done.js';
+import { repliesOf, replyCount, repliesHtml, REPLY_BOX } from './note-replies.js';
+import { agoText } from './history-filter.js';
 
 export const isNoteKey = (e) => e.altKey && e.shiftKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyC';
 
 // Pure: every note on the page, in page order (the footer's last), a stack's blocks after their stack.
 export const notesOf = (model) => [...(model?.sections || []), ...(model?.footer || [])].flatMap((s) => (s.blocks || []).flatMap((b) => [b, ...(b.children || [])])
-  .filter((b) => typeof b.note === 'string' && b.note.trim()).map((b) => ({ sid: s.id, bid: b.id, note: b.note, ...(b.noteDone ? { noteDone: true } : {}) })));
+  .filter((b) => typeof b.note === 'string' && b.note.trim()).map((b) => ({ sid: s.id, bid: b.id, note: b.note, ...(b.noteDone ? { noteDone: true } : {}), ...(replyCount(b) ? { noteReplies: repliesOf(b) } : {}) })));
 
 // Sets or clears (empty words) a block's note; returns the undo step's label, or null when nothing changes.
 export function setNote(b, text) {
   const t = String(text || '').trim(), was = b.note || '';
   if (t === was) return null;
-  if (t) b.note = t; else { delete b.note; delete b.noteDone; }
+  if (t) b.note = t; else { delete b.note; delete b.noteDone; delete b.noteReplies; }
   return !t ? 'Resolved note' : was ? 'Edited note' : 'Added note';
 }
 
@@ -27,9 +29,9 @@ const FONT = '12px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif';
 // model(): the page; block(sid, bid); fe(sid): the section's grid element or null; area(b): the block's area in the view
 // shown, or null; name(sid, bid) and sectionName(sid); selected(): {sid, bid} or null; change(sid, bid, text): the undo step;
 // tick(sid, bid, on): the Done tick's undo step; reveal(sid, bid): selects and scrolls to it; preview(): the canvas is
-// previewed; button: the top bar's Notes.
-export function bindNotes({ model, block, fe, area, name, sectionName, selected, change, tick, reveal, preview, button }) {
-  let open = null; // { sid, bid, draft }
+// previewed; button: the top bar's Notes; reply(sid, bid, i, text): a reply's undo step, i null for a new one (note-replies.js).
+export function bindNotes({ model, block, fe, area, name, sectionName, selected, change, tick, reveal, preview, button, reply }) {
+  let open = null; // { sid, bid, draft, replyDraft }
   let showDone = false; // the list's Show done switch: off, done notes and their tabs hidden
   const list = document.createElement('div');
   list.className = 'notes-list'; list.id = 'notes-list'; list.hidden = true; list.setAttribute('role', 'dialog'); list.setAttribute('aria-label', 'Notes');
@@ -43,7 +45,7 @@ export function bindNotes({ model, block, fe, area, name, sectionName, selected,
     list.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b class="notes-count">Notes${all.length ? `: ${notesCount(all)}` : ''}</b><button type="button" data-note-add${selected() ? '' : ' disabled'}>Add</button></div>`
       + `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><label><input type="checkbox" role="switch" data-note-show-done${showDone ? ' checked' : ''}> Show done</label><button type="button" data-note-copy${all.some((r) => !r.noteDone) ? '' : ' disabled'}>Copy as text</button></div>`
       + (rows.length ? rows.map((r) => `<div class="notes-row${r.noteDone ? ' is-done' : ''}" data-sid="${esc(r.sid)}" data-bid="${esc(r.bid)}" style="display:flex;gap:6px;align-items:flex-start;padding:6px 0;border-top:1px solid #eee">`
-        + `<button type="button" data-note-go style="flex:1;text-align:left;border:0;background:none;padding:0;font:inherit;cursor:pointer"><span class="notes-row-name" style="color:#666">${esc(name(r.sid, r.bid))} · ${esc(sectionName(r.sid))}</span><br><span class="notes-row-text"${r.noteDone ? ' style="text-decoration:line-through;color:#888"' : ''}>${esc(r.note)}</span></button>`
+        + `<button type="button" data-note-go style="flex:1;text-align:left;border:0;background:none;padding:0;font:inherit;cursor:pointer"><span class="notes-row-name" style="color:#666">${esc(name(r.sid, r.bid))} · ${esc(sectionName(r.sid))}</span><br><span class="notes-row-text"${r.noteDone ? ' style="text-decoration:line-through;color:#888"' : ''}>${esc(r.note)}</span>${r.noteReplies?.length ? `<span class="notes-row-replies" style="color:#666"> \u00b7 ${r.noteReplies.length} ${r.noteReplies.length === 1 ? 'reply' : 'replies'}</span>` : ''}</button>`
         + `<label style="white-space:nowrap"><input type="checkbox" data-note-tick${r.noteDone ? ' checked' : ''}> Done</label>`
         + '<button type="button" data-note-resolve>Resolve</button></div>').join('') : `<div style="color:#666;padding:6px 0">${all.length ? 'No open notes' : 'No notes on this page'}</div>`);
     const r = button?.getBoundingClientRect();
@@ -86,7 +88,8 @@ export function bindNotes({ model, block, fe, area, name, sectionName, selected,
       if (tabbed) {
         const tab = d.createElement('button'), done = state === 'done';
         tab.type = 'button'; tab.className = `fe-note-tab${done ? ' is-done' : ''}`; tab.dataset.for = b.id; tab.title = b.note; tab.setAttribute('aria-label', `${done ? 'Done note' : 'Note'}: ${b.note}`);
-        if (done) tab.textContent = '\u2713';
+        const n = replyCount(b);
+        if (done) tab.textContent = '\u2713'; else if (n) { tab.textContent = String(n); tab.setAttribute('aria-label', `Note: ${b.note} (${n} ${n === 1 ? 'reply' : 'replies'})`); }
         Object.assign(tab.style, { gridArea: a.join(' / '), position: 'absolute', top: '-8px', right: '-8px', zIndex: '1000001', width: '18px', height: '18px', padding: '0', border: `1px solid ${done ? '#999' : '#c9a400'}`, borderRadius: '3px 3px 3px 0', background: done ? '#d4d4d4' : '#ffd84d', color: '#444', font: '11px/16px sans-serif', cursor: 'pointer', boxShadow: '0 1px 3px rgba(0,0,0,.25)' });
         tab.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); });
         tab.addEventListener('click', (e) => { e.stopPropagation(); if (isOpen) close(); else openNote(sid, b.id); });
@@ -100,7 +103,8 @@ export function bindNotes({ model, block, fe, area, name, sectionName, selected,
     box.className = 'fe-note-box'; box.dataset.for = b.id;
     Object.assign(box.style, { gridArea: a.join(' / '), position: 'absolute', top: '14px', right: '-8px', zIndex: '1000002', width: '200px', padding: '6px', background: '#fff8d0', border: '1px solid #c9a400', borderRadius: '4px', boxShadow: '0 2px 8px rgba(0,0,0,.2)', font: FONT, color: '#0e0e0e' });
     box.innerHTML = '<textarea rows="3" aria-label="Note" placeholder="A note for the editors" style="box-sizing:border-box;width:100%;resize:vertical;font:inherit;border:1px solid #d4c060;border-radius:3px;padding:4px"></textarea>'
-      + `<div style="display:flex;justify-content:flex-end;gap:6px;margin-top:4px">${b.note ? '<button type="button" data-note-resolve>Resolve</button>' : ''}<button type="button" data-note-done>Done</button></div>`;
+      + `<div style="display:flex;justify-content:flex-end;gap:6px;margin-top:4px">${b.note ? '<button type="button" data-note-resolve>Resolve</button>' : ''}<button type="button" data-note-done>Done</button></div>`
+      + (b.note ? repliesHtml(b, Date.now(), agoText) + REPLY_BOX : '');
     const ta = box.querySelector('textarea');
     ta.value = open.draft ?? b.note ?? '';
     ta.addEventListener('input', () => { if (open) open.draft = ta.value; });
@@ -110,9 +114,22 @@ export function bindNotes({ model, block, fe, area, name, sectionName, selected,
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); keep(); }
       else if (e.key === 'Escape') { e.preventDefault(); close(); }
     });
+    // The Reply box: Enter adds the reply (one undo step) and keeps the box open for the next, Escape closes.
+    const rb = box.querySelector('[data-note-reply]');
+    if (rb) {
+      rb.value = open.replyDraft ?? '';
+      rb.addEventListener('input', () => { if (open) open.replyDraft = rb.value; });
+      rb.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (open) open.replyDraft = null; reply?.(sid, b.id, null, rb.value); fe(sid)?.querySelector(':scope > .fe-note-box [data-note-reply]')?.focus(); }
+        else if (e.key === 'Escape') { e.preventDefault(); close(); }
+      });
+    }
     for (const t of ['pointerdown', 'mousedown', 'click', 'dblclick']) box.addEventListener(t, (e) => e.stopPropagation());
     box.addEventListener('click', (e) => {
-      if (e.target.closest('[data-note-done]')) keep();
+      const gone = e.target.closest('[data-reply-remove]') && e.target.closest('[data-reply]');
+      if (gone) reply?.(sid, b.id, Number(gone.dataset.reply), '');
+      else if (e.target.closest('[data-note-done]')) keep();
       else if (e.target.closest('[data-note-resolve]')) { const at = open; open = null; change(at.sid, at.bid, ''); }
     });
     return box;
@@ -120,7 +137,7 @@ export function bindNotes({ model, block, fe, area, name, sectionName, selected,
   function openNote(sid, bid) {
     if (!block(sid, bid)) return;
     const was = open?.sid;
-    open = { sid, bid, draft: null };
+    open = { sid, bid, draft: null, replyDraft: null };
     if (was && was !== sid) draw(was);
     draw(sid);
     const ta = fe(sid)?.querySelector(':scope > .fe-note-box textarea');

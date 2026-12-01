@@ -38,6 +38,10 @@ import { sectionLinkOf, headingOf, COPY_LINK_ROW } from '../app/src/section-link
 import { fsMode, fsLabel } from '../app/src/map-fullscreen.js';
 import { canFull, fullLabel, escapeStep } from '../app/src/lightbox-full.js';
 import { gridCols, gridMove, LIGHTBOX_GRID_SCRIPT } from '../app/src/lightbox-grid.js';
+import { addReply, editReply, replyCount, repliesHtml } from '../app/src/note-replies.js';
+import { agoText } from '../app/src/history-filter.js';
+import { notesOf } from '../app/src/block-notes.js';
+import { notesText } from '../app/src/notes-done.js';
 import { LIGHTBOX_GALLERY_SCRIPT } from '../app/src/lightbox-gallery.js';
 import { LIGHTBOX_SCRIPT } from '../app/src/lightbox.js';
 import { previewModel, previewHtml } from '../app/src/promo-preview.js';
@@ -824,6 +828,21 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (JSON.stringify(read) !== '[]') errors.push(`keptTrash of a store that throws: want [], got ${JSON.stringify(read)}`);
   const broken = { getItem: () => '{not json' };
   if (JSON.stringify(keptTrash('about', broken)) !== '[]') errors.push(`keptTrash of a store holding broken JSON: want [], got ${JSON.stringify(keptTrash('about', broken))}`);
+}
+// Note replies (note-replies.js, ours): a reply under a note is one undo step 'Replied to note', empty words add none, empty
+// words on a reply remove it; the box shows each reply with how long ago it was written; Copy as text indents it under its note.
+{
+  const b = { note: 'Check price' };
+  const added = addReply(b, 'Done, 12', 1000), n1 = replyCount(b), blank = addReply(b, '   ', 2000), n2 = replyCount(b);
+  if (added !== 'Replied to note' || n1 !== 1) errors.push(`note replies: addReply(b, 'Done, 12', 1000) want 'Replied to note' and 1 reply, got ${added} and ${n1}`);
+  if (blank !== null || n2 !== 1) errors.push(`note replies: addReply of blank words want null and still 1 reply, got ${blank} and ${n2}`);
+  if (addReply({}, 'hi', 0) !== null) errors.push('note replies: a block with no note took a reply');
+  const text = notesText(notesOf({ sections: [{ id: 's', blocks: [{ id: 'b1', ...b }] }] }), () => 'About, Text');
+  if (text !== 'About, Text: Check price\n  Done, 12') errors.push(`note replies: notesText want the reply on its own indented line, got ${JSON.stringify(text)}`);
+  const removed = editReply(b, 0, '');
+  if (removed !== 'Removed reply' || replyCount(b) !== 0 || 'noteReplies' in b) errors.push(`note replies: editReply(b, 0, '') want 'Removed reply' and no replies left, got ${removed}, ${replyCount(b)}`);
+  const html = repliesHtml({ note: 'x', noteReplies: [{ text: 'ok', at: 0 }] }, 7200000, agoText);
+  if (!html.includes('ok') || !html.includes('2 h')) errors.push(`note replies: repliesHtml want 'ok' and '2 h', got ${html}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));

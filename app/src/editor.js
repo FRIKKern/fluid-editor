@@ -201,6 +201,7 @@ import { setIcon } from './button-icon.js';
 import { bindLightboxGrid, gridCols, gridMove } from './lightbox-grid.js';
 import { bindNotes, isNoteKey, setNote } from './block-notes.js';
 import { setNoteDone } from './notes-done.js';
+import { addReply, editReply } from './note-replies.js';
 import { drawScheduleBadges, openScheduleBox, setSchedule } from './block-schedule.js';
 import { bindLineStyle } from './line-style.js';
 import { bindExportPreview } from './export-preview.js';
@@ -1380,7 +1381,8 @@ const blockNotes = bindNotes({ model: () => model, block: (sid, bid) => S(sid) &
   selected: () => (sel ? { sid: sel.sid, bid: sel.bid } : null), preview: () => document.body.classList.contains('is-preview'), button: $('notes-toggle'),
   reveal: (sid, bid) => { if (editing) finishTextEdit(); select({ sid, bid }); blockEl(bid)?.scrollIntoView({ block: 'center' }); },
   change: (sid, bid, text) => { const b = S(sid) && B(sid, bid); if (!b) return; const before = JSON.stringify(model), label = setNote(b, text); if (!label) return; renderSectionDom(sid); commit(before, label); },
-  tick: (sid, bid, on) => { const b = S(sid) && B(sid, bid); if (!b) return; const before = JSON.stringify(model), label = setNoteDone(b, on); if (!label) return; renderSectionDom(sid); commit(before, label); } });
+  tick: (sid, bid, on) => { const b = S(sid) && B(sid, bid); if (!b) return; const before = JSON.stringify(model), label = setNoteDone(b, on); if (!label) return; renderSectionDom(sid); commit(before, label); },
+  reply: (sid, bid, i, text) => { const b = S(sid) && B(sid, bid); if (!b) return; const before = JSON.stringify(model), label = i == null ? addReply(b, text, Date.now()) : editReply(b, i, text); if (!label) return; renderSectionDom(sid); commit(before, label); } });
 // The section as at the last Save, blocks and look, as one undo step; the other sections stay. A saved block now in another
 // section stays there, so no id is on the page twice. Its phone places are the saved ones: the phone order does not run on it.
 function revertSection(sid) {

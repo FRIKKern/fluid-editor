@@ -10,8 +10,9 @@ export const notesShown = (rows, showDone) => (rows || []).filter((r) => showDon
 // The heading's count: '3 open, 2 done'.
 export const notesCount = (rows) => { const done = (rows || []).filter((r) => r.noteDone).length; return `${(rows || []).length - done} open, ${done} done`; };
 
-// Copy as text: every open note, one a line, named by name(sid, bid): 'About, Image 2: swap for the summer photo'.
-export const notesText = (rows, name) => (rows || []).filter((r) => !r.noteDone).map((r) => `${name(r.sid, r.bid)}: ${r.note}`).join('\n');
+// Copy as text: every open note, one a line, named by name(sid, bid): 'About, Image 2: swap for the summer photo'; its replies
+// (note-replies.js) follow, each on its own line indented two spaces.
+export const notesText = (rows, name) => (rows || []).filter((r) => !r.noteDone).map((r) => `${name(r.sid, r.bid)}: ${r.note}${(r.noteReplies || []).map((x) => `\n  ${String(x.text).replace(/\n/g, '\n  ')}`).join('')}`).join('\n');
 
 // Ticks (on) or unticks a block's note; returns the undo step's label, or null when nothing changes.
 export function setNoteDone(b, on) {
