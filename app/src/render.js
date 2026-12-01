@@ -977,8 +977,17 @@ export const MENU_SCRIPT = `(() => {
   const header = document.getElementById('header'), b = header && header.querySelector('.header-burger');
   if (!b) return;
   const set = (open) => { header.classList.toggle('is-menu-open', open); b.setAttribute('aria-expanded', String(open)); b.setAttribute('aria-label', open ? 'Close Menu' : 'Open Menu'); };
+  const isOpen = () => header.classList.contains('is-menu-open');
+  // While open, Tab goes round the menu's links and the button: the first link takes the focus on open,
+  // and closing gives it back to the button (ours, J14).
+  const ring = () => [...header.querySelectorAll('.header-nav a, .header-actions a'), b];
   set(false);
-  b.addEventListener('click', () => set(!header.classList.contains('is-menu-open')));
+  b.addEventListener('click', () => { const open = !isOpen(); set(open); (open ? ring()[0] : b).focus(); });
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab' || !isOpen()) return;
+    const r = ring(), i = r.indexOf(document.activeElement), n = i < 0 ? 0 : i + (e.shiftKey ? -1 : 1);
+    if (i < 0 || n < 0 || n >= r.length) { e.preventDefault(); r[(n + r.length) % r.length].focus(); }
+  });
   // Escape folds an open menu away and gives the focus back to the button.
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && header.classList.contains('is-menu-open')) { set(false); b.focus(); } });
   addEventListener('resize', () => { if (!header.classList.contains('is-collapsed')) set(false); });

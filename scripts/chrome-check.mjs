@@ -226,6 +226,31 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page file: ${name}: ${JSON.stringify({ down: { name: down.name, same: down.text === down.model }, opened, undone, refused })}`); results.push({ name: `page file: ${name}`, same: !!ok }); }
 }
+// The published phone menu (J14, ours): opening it puts the focus on its first link, Tab goes round its links and the
+// Close Menu button while open, and Escape gives the focus back to the button.
+{ viewport(S, 375, 812); goto(S, `${BASE}/page.html`); await pause(1500);
+  const at = () => evalJs(S, `(() => { const a = document.activeElement, r = [...document.querySelectorAll('#header .header-nav a, #header .header-actions a')];
+    return JSON.stringify({ open: document.getElementById('header').classList.contains('is-menu-open'), burger: !!a?.matches('.header-burger'), link: r.indexOf(a), last: r.length - 1 }); })()`);
+  browser(S, 'click', '.header-burger'); await pause(200);
+  const opened = at();
+  browser(S, 'press', 'Shift+Tab'); await pause(100);
+  const back = at();
+  browser(S, 'press', 'Tab'); await pause(100);
+  const round = at();
+  evalJs(S, `(() => { const r = document.querySelectorAll('#header .header-nav a, #header .header-actions a'); r[r.length - 1].focus(); return '1'; })()`);
+  browser(S, 'press', 'Tab'); await pause(100);
+  const fromLast = at();
+  browser(S, 'press', 'Escape'); await pause(100);
+  const esc = at();
+  const steps = [
+    ['opening puts the focus on the first nav link', opened.open && opened.link === 0 && opened.last > 0],
+    ['Shift+Tab from the first link lands on the button', back.open && back.burger],
+    ['Tab from the button goes round to the first link', round.open && round.link === 0],
+    ['Tab from the last link lands on the button', fromLast.open && fromLast.burger],
+    ['Escape closes and gives the focus to the button', !esc.open && esc.burger],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone menu: ${name}: ${JSON.stringify({ opened, back, round, fromLast, esc })}`); results.push({ name: `phone menu: ${name}`, same: !!ok }); }
+}
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);
