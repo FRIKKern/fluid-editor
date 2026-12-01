@@ -34,6 +34,8 @@ import { alertKind } from '../app/src/md-alerts.js';
 import { markdownHtml } from '../app/src/markdown.js';
 import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
 import { pairsFor } from '../app/src/font-pairs.js';
+import { stepSections, placeWords, placedWords } from '../app/src/step-where.js';
+import { sectionTitle } from '../app/src/step-words.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -378,6 +380,26 @@ for (const [what, ok] of [
     ["fontListHtml(demo styles, 'p', 'lor') finds only fonts holding 'lor', Lora among them, with no samples", found.length > 0 && found.includes('Lora') && found.every((f) => f.toLowerCase().includes('lor')) && !fontListHtml(styles, 'p', 'lor').includes('ss-fl-pair')],
     ["fontListHtml(demo styles, 'p') draws one sample per Pairs with font, and the samples add no rows", (all.match(/class="ss-fl-pair /g) || []).length === paired.length && rowsOf(all).length === rowsOf(all.replace(/<span class="ss-fl-pair [^]*?<\/span><\/span>/g, '')).length],
   ]) { total++; if (!ok) errors.push(`Pairs with samples: ${what}`); }
+}
+// Undo, Redo and their history rows add the section a step happened in when it is not the one in view (step-where.js,
+// ours): by the section's own name, else its first words; 'in 2 sections' for several; nothing for the site as a whole.
+{
+  const model = demoModel(), [a, b] = model.sections, sidA = a.id, sidB = b.id;
+  b.blocks.push({ id: 't', type: 'text', html: '<p>Welcome</p>', layout: { desktop: { area: [2, 3, 5, 9] } } });
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y), title = sectionTitle(model, sidB);
+  const named = () => { b.name = 'About'; return placedWords('Moved t to 2/3/5/9', model, sidA); };
+  for (const [what, ok] of [
+    ["stepSections('Moved t to 2/3/5/9') gives the section holding block t", same(stepSections('Moved t to 2/3/5/9', model), [sidB])],
+    ['stepSections of a section step gives that section', same(stepSections(`Section ${sidA} customHeight set to 40`, model), [sidA])],
+    ['stepSections of a site step gives none', same(stepSections('Site Styles: Colors', model), [])],
+    ["placeWords([sidB], model, sidA) is ' in ' and that section's name", !!title && placeWords([sidB], model, sidA) === ` in ${title}`],
+    ["placeWords([sidA], model, sidA) is ''", placeWords([sidA], model, sidA) === ''],
+    ["placeWords([sidA, sidB], model, null) is ' in 2 sections'", placeWords([sidA, sidB], model, null) === ' in 2 sections'],
+    ["placeWords([], model, null) is ''", placeWords([], model, null) === ''],
+    ['a step that names its section says nothing more', placedWords(`Moved section ${sidB}`, model, sidA) === `Moved the section "${title}"`],
+    ["a move in About, another section in view, reads 'Moved the Text "Welcome" in About'", named() === 'Moved the Text "Welcome" in About'],
+    ['the same move with About in view says nothing more', placedWords('Moved t to 2/3/5/9', model, sidB) === 'Moved the Text "Welcome"'],
+  ]) { total++; if (!ok) errors.push(`Step places: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);

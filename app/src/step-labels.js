@@ -36,12 +36,16 @@ export function undoLabelAt(stack, i, side = 'undo') {
 }
 
 // typing: the name of the text step an open text edit would undo first, else nothing.
+let named = null; // the last call's arguments, for renameSteps
 export function nameSteps(undoBtn, redoBtn, undoStack, redoStack, typing) {
+  named = [undoBtn, redoBtn, undoStack, redoStack, typing];
   redoBtn.disabled = !redoStack.length;
   const undoName = shown(typing || labelOf('undo', undoStack)), redoName = shown(labelOf('redo', redoStack));
   undoBtn.title = undoName ? `Undo ${undoName}` : 'Undo';
   redoBtn.title = redoName ? `Redo ${redoName}` : 'Redo';
 }
+// The same names again once the canvas has scrolled: a step's place is left out while its section is in view (step-where.js).
+export function renameSteps() { if (named) nameSteps(...named); }
 
 // The Undo and Redo history menus (ours): a right press on Undo (side 'undo') or Redo (side 'redo'), or Shift+F10 or the
 // menu key on it, lists up to the last HISTORY_ROWS steps that button would take by name, nearest first, an unnamed one as

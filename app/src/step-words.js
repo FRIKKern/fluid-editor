@@ -34,10 +34,14 @@ export function blockName(b) {
   const said = b.type === 'text' ? cut(plain(words(b))) : '';
   return said ? `the ${kind} "${said}"` : `the ${kind}`;
 }
-export function sectionWords(model, id) {
+// A section's own name (section-name.js), else its first words, cut; '' for none.
+export function sectionTitle(model, id) {
   const s = (model?.sections || []).find((x) => x.id === id);
-  if (s?.name) return `the section "${cut(s.name)}"`; // its own name (section-name.js)
-  const said = s ? cut(plain(s.blocks.flatMap((b) => [b, ...(b.children || [])]).filter((b) => b.type === 'text').map(words).join(' '))) : '';
+  if (s?.name) return cut(s.name);
+  return s ? cut(plain(s.blocks.flatMap((b) => [b, ...(b.children || [])]).filter((b) => b.type === 'text').map(words).join(' '))) : '';
+}
+export function sectionWords(model, id) {
+  const said = sectionTitle(model, id);
   return said ? `the section "${said}"` : 'the section';
 }
 const setting = (act) => SECTION_SETTINGS[act] || act.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
