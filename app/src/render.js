@@ -1088,6 +1088,17 @@ export const ACCORDION_SCRIPT = `document.addEventListener('click', (e) => {
   if (open && ul.dataset.shouldAllowMultipleOpenItems !== 'true') for (const o of ul.querySelectorAll('[data-is-open]')) { o.removeAttribute('data-is-open'); o.querySelector('.accordion-item__click-target').setAttribute('aria-expanded', 'false'); }
   if (open) li.setAttribute('data-is-open', 'true'); else li.removeAttribute('data-is-open');
   b.setAttribute('aria-expanded', String(open));
+});
+// The WAI-ARIA accordion keys: the arrows move between a block's titles, wrapping round; Home and End go to the ends.
+document.addEventListener('keydown', (e) => {
+  const step = { ArrowDown: 1, ArrowUp: -1, Home: 0, End: 0 }[e.key];
+  const b = e.target.closest?.('.accordion-item__click-target');
+  if (step === undefined || !b || e.altKey || e.ctrlKey || e.metaKey || (window.frameElement && !document.body.classList.contains('is-preview'))) return;
+  const all = [...b.closest('.accordion-item').parentElement.children].map((li) => li.querySelector('.accordion-item__click-target')).filter(Boolean);
+  const i = all.indexOf(b), n = all.length;
+  const to = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : (i + step + n) % n;
+  e.preventDefault();
+  all[to].focus();
 });`;
 
 export function renderPage(model) {

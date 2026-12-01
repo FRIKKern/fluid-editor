@@ -262,6 +262,14 @@ const before = Q(`return JSON.stringify(accEl().querySelector('.accordion-items-
 Q(`document.querySelector('#block-toolbar [data-tb="align"]').click(); await sleep(200); document.querySelector('[data-tb="valign:flex-end"]').click(); await sleep(300); return 'true';`);
 const after = Q(`return JSON.stringify(accEl().querySelector('.accordion-items-container').getBoundingClientRect().top);`);
 add('Align Bottom on 11 rows: 140.1 down', near(after - before, 140.1, 1), after - before);
+// In Preview the title keys move the focus as the WAI-ARIA accordion does (ours, for J14): real ArrowDown and End.
+await start('desktop');
+Q(`if (!document.body.classList.contains('is-preview')) document.getElementById('preview').click(); await sleep(350); d.defaultView.focus(); accEl().querySelector('.accordion-item__click-target').focus(); return 'true';`);
+const focused = () => Q(`const all = [...accEl().querySelectorAll('.accordion-item__click-target')]; return JSON.stringify(all.indexOf(d.activeElement));`);
+const walk = [];
+for (const k of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'End', 'ArrowUp', 'Home']) { browser(S, 'press', k); await pause(120); walk.push(focused()); }
+add('Preview title keys move the focus', walk.join() === '1,2,0,2,1,0', walk.join());
+Q(`if (document.body.classList.contains('is-preview')) document.getElementById('preview').click(); await sleep(300); return 'true';`);
 
 console.log(`Accordion: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/accordion-check.json', import.meta.url), `${JSON.stringify({ check: 'accordion block', pass, total, results }, null, 2)}\n`);
