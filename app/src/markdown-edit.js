@@ -1,4 +1,4 @@
-import { markdownLineKinds, refKey } from './markdown.js';
+import { markdownLineKinds, refKey, safeUrl } from './markdown.js';
 
 // The Markdown block's toolbar and keys as edits of its text (parity/findings/CAP-T10MD2.json, CAP-T10MD3.json,
 // CAP-T10MD5.json, CAP-T10MD6.json, CAP-T10MD7.json). Each takes the text and selection and returns { value, start, end }.
@@ -203,6 +203,13 @@ const linkDest = (href) => {
 export function mdSetLink(v, s, e, href) {
   const link = `[${s === e ? href : v.slice(s, e)}](${linkDest(href)})`, at = s + link.length;
   return { value: v.slice(0, s) + link + v.slice(e), start: at, end: at };
+}
+// Pasting one web address over words in a line links them, as Link would (ours). Anything else on the clipboard, a caret,
+// a selection across lines or an address safeUrl refuses (javascript:, data:) is null: the paste goes in as text.
+export function mdPasteLink(v, s, e, plain) {
+  const href = (plain || '').trim();
+  if (s >= e || v.slice(s, e).includes('\n') || !/^[a-z][a-z0-9+.-]*:\S+$/i.test(href) || !safeUrl(href)) return null;
+  return mdSetLink(v, s, e, href);
 }
 export function mdChangeLink(v, link, href) {
   // A reference's address is its definition's, so every reference to it changes (CAP-T10FIX7.json, CAP-T10FORM.json).

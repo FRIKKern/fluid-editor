@@ -463,6 +463,11 @@ await setMd('word'); selAll(); await key('Meta+b');
 add('Cmd+B wraps a selection', mdSel().join() === '**word**,word', JSON.stringify(mdSel()));
 await key('Meta+b'); add('Cmd+B again takes it off', mdSel().join() === 'word,word', JSON.stringify(mdSel()));
 await key('Meta+i'); add('Cmd+I wraps it as Italic does', mdSel().join() === '*word*,word', JSON.stringify(mdSel()));
+// A paste of one web address over words links them (ours): a real paste event on the panel's field.
+const pasteMd = (text) => evalJs(S, `(() => { const f = document.querySelector('#block-panel ${MD_FIELD}'), d = new DataTransfer(); d.setData('text/plain', ${JSON.stringify(text)}); f.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); return JSON.stringify([f.value, f.selectionStart, f.selectionEnd]); })()`);
+await setMd('see docs'); evalJs(S, `(() => { const f = document.querySelector('#block-panel ${MD_FIELD}'); f.focus(); f.setSelectionRange(4, 8); return 'true'; })()`);
+const pastedLink = pasteMd('https://x.io'); await pause(150);
+add('A pasted address links the selection', pastedLink.join() === 'see [docs](https://x.io),24,24' && /<a href="https:\/\/x\.io">docs<\/a>/.test(mdBlock(m)), JSON.stringify([pastedLink, mdBlock(m)]));
 await pressOn('Bold', 'one\ntwo', 'Bold over two lines', line('bold over two lines', MD7));
 await pressOn('Bulleted List', 'one\ntwo', 'Bullets on two lines', '* one\n* two');
 await pressAt(mdBtn('Bulleted List')); add('Bullets again', mdVal() === 'one\ntwo', JSON.stringify(mdVal()));
