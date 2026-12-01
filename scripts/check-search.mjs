@@ -36,6 +36,7 @@ import { markdownHtml } from '../app/src/markdown.js';
 import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
 import { pairsFor } from '../app/src/font-pairs.js';
 import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.js';
+import { findable, revealFor, FIND_REVEAL_SCRIPT } from '../app/src/find-reveal.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -416,6 +417,19 @@ for (const [what, ok] of [
     ["readingLine of a 700-word page in 'no' is '4 min lesing'", readingLine(page(700), 'no') === '4 min lesing'],
     ["readingLine of a 700-word page with 12 pictures is '4 min read · 12 pictures', with 3 no count", readingLine(page(700, 12)) === '4 min read · 12 pictures' && readingLine(page(700, 3)) === '4 min read'],
   ]) { total++; if (!ok) errors.push(`Content Link reading line: ${what}`); }
+}
+// The browser's own Find on a published page (find-reveal.js, ours): a closed accordion item and a Menu menu not shown carry
+// hidden="until-found"; a match in one presses its title or tab, and a match in a Read more fold unfolds it.
+{
+  for (const [what, ok] of [
+    ["revealFor({ kind: 'accordion', open: false }) is 'press'", revealFor({ kind: 'accordion', open: false }) === 'press'],
+    ["revealFor({ kind: 'accordion', open: true }) is null", revealFor({ kind: 'accordion', open: true }) === null],
+    ["revealFor({ kind: 'readmore', open: false }) is 'unfold'", revealFor({ kind: 'readmore', open: false }) === 'unfold'],
+    ["revealFor({ kind: 'menu', shown: false }) is 'tab', shown: true null", revealFor({ kind: 'menu', shown: false }) === 'tab' && revealFor({ kind: 'menu', shown: true }) === null],
+    ["findable({ hidden: true, kind: 'accordion' }) gives 'until-found'", findable({ hidden: true, kind: 'accordion' }) === 'until-found'],
+    ["findable({ hidden: true, kind: 'menu' }) gives 'until-found', { hidden: false } null", findable({ hidden: true, kind: 'menu' }) === 'until-found' && findable({ hidden: false, kind: 'accordion' }) === null],
+    ['FIND_REVEAL_SCRIPT parses and listens for beforematch', (() => { try { new Function(FIND_REVEAL_SCRIPT); return FIND_REVEAL_SCRIPT.includes("'beforematch'"); } catch { return false; } })()],
+  ]) { total++; if (!ok) errors.push(`Find reveals closed parts: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
