@@ -380,7 +380,9 @@ browser(S, 'press', 'Escape'); await pause(600);
 // opens the lightbox on that picture, '2 of 2', with the focus inside; a hashchange to the first shows it; and Share,
 // with no share sheet, puts the address on the clipboard and reads 'Link copied'.
 const HASH2 = `#image-${encodeURIComponent(bid2)}`;
-goto(S, `${BASE}/page.html?saved`); await pause(1500);
+// An address of its own: a goto to the address already shown replaces its entry and keeps the forward one the last
+// lightbox's close went back over, so the lightbox's new entry would take that one's place and the length not grow.
+goto(S, `${BASE}/page.html?saved&address`); await pause(1500);
 const pressed = evalJs(S, `(async () => { const before = history.length; document.getElementById('block-${bid2}').querySelector('.fluid-image-container').click(); await new Promise((r) => setTimeout(r, 400)); return JSON.stringify({ hash: location.hash, before, len: history.length, open: !!document.querySelector('.cdk-image-lightbox') }); })()`);
 add('Page: a press writes the picture\'s address, no new entry', pressed?.open && pressed.hash === HASH2 && pressed.len === pressed.before + 1, JSON.stringify(pressed));
 browser(S, 'press', 'Escape'); await pause(600);
