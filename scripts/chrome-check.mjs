@@ -703,7 +703,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const TEXT = 'A short page about Fluid Engine.';
   const open = async () => { browser(S, 'click', '#pages-toggle'); await pause(200); browser(S, 'click', '#page-list [data-settings]'); await pause(300); };
-  const read = () => evalJs(S, `(async () => { const { pageDescription } = await import('./src/render.js'); const g = document.querySelector('[role=dialog][aria-labelledby]'), d = g?.querySelector('textarea');
+  const read = () => evalJs(S, `(async () => { const { pageDescription } = await import('./src/render.js'); const g = [...document.querySelectorAll('[role=dialog][aria-labelledby]')].find((x) => !x.hidden && x.getClientRects().length), d = g?.querySelector('textarea');
     const name = g ? document.getElementById(g.getAttribute('aria-labelledby'))?.textContent.trim() : null;
     return JSON.stringify({ dialog: !!g, name, placeholder: d ? d.placeholder : null, auto: pageDescription({ ...fe.model, description: '' }), count: g?.querySelector('.ps-count')?.textContent ?? null,
       preview: g?.querySelector('.ps-p-desc')?.textContent ?? null, description: fe.model.description ?? null, title: fe.model.title }); })()`);
