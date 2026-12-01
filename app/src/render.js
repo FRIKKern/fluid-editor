@@ -44,6 +44,7 @@ import { appearAttr, QUOTE_APPEAR_SCRIPT } from './quote-appear.js';
 import { quoteStyleAttrs } from './quote-style.js';
 import { pieSlices } from './pie-slices.js';
 import { BG_VIDEO_SCRIPT } from './bg-video.js';
+import { slidesBgHtml, BG_SLIDES_SCRIPT } from './section-bg-slides.js';
 import { IMAGE_EFFECT_PAUSE_SCRIPT } from './image-effect-pause.js';
 import { bgFocalStyle, bgOverlayHtml } from './section-bg-look.js';
 import { footerSectionsHtml } from './site-footer.js';
@@ -1031,6 +1032,7 @@ export const artCss = (name, colors) => ART.find((a) => a[0] === name)?.[3](colo
 const FILTERS = { Blur: (v) => `blur(${v / 5}px)`, Brightness: (v) => `brightness(${100 + v}%)`, Contrast: (v) => `contrast(${100 + v}%)`, Invert: (v) => `invert(${v}%)`, Opacity: (v) => `opacity(${100 - v}%)`, Saturate: (v) => `saturate(${100 + v}%)`, Sepia: (v) => `sepia(${v}%)` };
 const bgMedia = (s) => {
   if (s.bgKind === 'Gradient' && s.bgGradient) return gradientBgHtml(s);
+  if (s.bgKind === 'Slideshow') return slidesBgHtml(s, bgOverlayHtml(s)); // section-bg-slides.js
   if (s.bgKind === 'Art' && s.bgArt) return `<div class="section-background-art" data-art="${s.bgArt.name}" style="background: ${escapeHtml(artCss(s.bgArt.name, s.bgArt.colors))};"></div>`;
   if (s.bgKind === 'Video' && s.bgVideo) {
     const filter = s.bgFilter && FILTERS[s.bgFilter] ? FILTERS[s.bgFilter](s.bgFilterStrength || 0) : '';
@@ -1420,6 +1422,7 @@ ${CHART_KEYS_SCRIPT}
 ${CHART_MOTION_SCRIPT}
 ${QUOTE_APPEAR_SCRIPT}
 ${BG_VIDEO_SCRIPT}
+${BG_SLIDES_SCRIPT}
 ${CODE_COPY_SCRIPT}
 ${PAGE_A11Y_SCRIPT}
 ${MD_TABLE_SORT_SCRIPT}
