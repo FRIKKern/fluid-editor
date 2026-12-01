@@ -420,6 +420,34 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone width: ${name}: ${JSON.stringify({ phone, small, desk })}`); results.push({ name: `phone width: ${name}`, same: !!ok }); }
 }
+// Phone peek (phone-peek.js; ours): on in the developer menu, a block selected in the demo's second section draws that
+// section in the peek's frame, 375 wide inside; a real ArrowRight moves the block and the peek draws again with the block on
+// its phone area; the Mobile view hides the peek. A demo without a second section fails the case.
+{ goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(() => { sessionStorage.removeItem('fluid-editor:phone-peek:v1'); fe.setBp('desktop'); document.getElementById('phone-peek-toggle').click(); return '1'; })()`); await pause(600);
+  const read = () => evalJs(S, `(() => { const box = document.querySelector('.phone-peek'), f = box && box.querySelector('iframe'), d = f && f.contentDocument, s = fe.model.sections[1];
+    const b = s && s.blocks[0], el = b && d && d.querySelector('.fe-block[data-block-id="' + b.id + '"]'), cs = el && f.contentWindow.getComputedStyle(el);
+    return JSON.stringify({ shown: !!box && !box.hidden && box.offsetWidth > 0, column: box ? Math.round(box.getBoundingClientRect().width) : null, hidden: box?.getAttribute('aria-hidden'),
+      sid: s?.id, inFrame: !!(d && s && d.querySelector('section[data-section-id="' + s.id + '"]')), inner: f ? f.contentWindow.innerWidth : null, draws: Number(box?.dataset.draws || 0),
+      desk: b ? b.layout.desktop.area : null, phone: b ? b.layout.mobile.area : null, peek: cs ? [cs.gridRowStart, cs.gridColumnStart, cs.gridRowEnd, cs.gridColumnEnd].map(Number) : null }); })()`);
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const s = fe.model.sections[1], id = s.blocks[0].id; fe.select(s.id, id); await sleep(300);
+    const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="' + id + '"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
+  const picked = read();
+  browser(S, 'press', 'ArrowRight'); await pause(500);
+  const moved = read();
+  evalJs(S, `(() => { fe.setBp('mobile'); return '1'; })()`); await pause(500);
+  const phone = read();
+  evalJs(S, `(() => { fe.setBp('desktop'); sessionStorage.removeItem('fluid-editor:phone-peek:v1'); localStorage.clear(); return '1'; })()`);
+  const same = (a, b) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
+  const steps = [
+    ['on, the peek is a 200-wide column hidden from assistive tech', picked.shown && picked.column === 200 && picked.hidden === 'true'],
+    ["the selected block's section is in the peek, drawn 375 wide inside", !!picked.sid && picked.inFrame && picked.inner === 375],
+    ['the peek draws the block on its phone area', same(picked.peek, picked.phone)],
+    ['a real ArrowRight moves the block and the peek draws again on its phone area', !same(moved.desk, picked.desk) && moved.draws > picked.draws && same(moved.peek, moved.phone)],
+    ['the Mobile view hides the peek', !phone.shown],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone peek: ${name}: ${JSON.stringify({ picked, moved, phone })}`); results.push({ name: `phone peek: ${name}`, same: !!ok }); }
+}
 // The published phone menu (J14, ours): opening it puts the focus on its first link, Tab goes round its links and the
 // Close Menu button while open, and Escape gives the focus back to the button.
 { viewport(S, 375, 812); goto(S, `${BASE}/page.html`); await pause(1500);
