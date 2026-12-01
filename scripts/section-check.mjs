@@ -570,6 +570,195 @@ const anchorCopy = [];
   anchorCopy.push({ ok, ...r });
   console.log('Anchor copy'.padEnd(12), ok ? 'match' : `DIFF want Duplicate Section to give the copy 'about-2' then 'about-3' with a keeping 'about', a saved copy added as 'about-4', and one id 'about' on the published page; ours ${JSON.stringify(r)}`);
 }
+// A locked section (ours, section-lock.js): the lock beside Edit Section holds its blocks as a block lock does (ArrowRight,
+// Backspace, a real drag) and holds the section (Remove, Move Down), saying 'Section locked'; unlocked, ArrowRight moves the
+// block again. Lock and unlock are one undo step each.
+const sectionLock = [];
+{ const L = (d) => ({ desktop: { area: d, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } });
+  const sec = (id, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 8, mobile: 6 }, blocks });
+  const page = { version: 1, title: 't', sections: [sec('s', [{ id: 'a', type: 'shape', label: 'a', fill: '#ccc', layout: L([2, 2, 4, 6]) }]), sec('t', [])] };
+  viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const hov = `const D = document.getElementById('site-frame').contentDocument, sleep = (x) => new Promise((res) => setTimeout(res, x));
+    const hover = async (sid) => { fe.select(null); await sleep(60); const el = D.querySelector('section[data-section-id="' + sid + '"]'); el.scrollIntoView({ block: 'center', behavior: 'instant' }); for (const t of ['pointerover', 'pointermove']) el.querySelector('.fluid-engine').dispatchEvent(new PointerEvent(t, { bubbles: true })); await sleep(200); };
+    const sc = async (act) => { await hover('s'); document.querySelector('#section-chrome [data-sc="' + act + '"]')?.click(); await sleep(250); };`;
+  const read = () => evalJs(S, `(() => { const s = fe.model.sections.find((x) => x.id === 's'), a = s?.blocks.find((b) => b.id === 'a'), n = document.querySelector('.lock-note');
+    return JSON.stringify({ order: fe.model.sections.map((x) => x.id).join(), locked: !!s?.locked, area: a ? a.layout.desktop.area.join('/') : null, note: n && !n.hidden ? n.textContent : null, pressed: document.querySelector('#section-chrome [data-sc="lock"]')?.getAttribute('aria-pressed') ?? null }); })()`);
+  const hideNote = `{ const n = document.querySelector('.lock-note'); if (n) n.hidden = true; }`;
+  evalJs(S, `(async () => { ${hov} fe.setBp('desktop'); fe.load(${JSON.stringify(page)}); await sleep(400); await sc('lock'); return 1; })()`);
+  const locked = read();
+  evalJs(S, `(async () => { fe.select('s', 'a'); await new Promise((r) => setTimeout(r, 120)); return 1; })()`);
+  browser(S, 'press', 'ArrowRight'); await pause(150); browser(S, 'press', 'Backspace'); await pause(150); const keys = read();
+  evalJs(S, `(() => { fe.select(null); ${hideNote} return 1; })()`); await pause(100);
+  const p = evalJs(S, `(() => { const f = document.getElementById('site-frame'), q = f.getBoundingClientRect(), r = f.contentDocument.querySelector('.fe-block[data-block-id="a"]').getBoundingClientRect(); return JSON.stringify([q.left + r.left + r.width / 2, q.top + r.top + r.height / 2, r.width]); })()`);
+  mouse(S, 'move', p[0], p[1]); await pause(40); mouse(S, 'down', p[0], p[1], { buttons: 1 }); await pause(40);
+  for (const f of [0.1, 0.4, 0.7, 1]) { mouse(S, 'move', p[0] + p[2] * f, p[1] + 40 * f, { buttons: 1 }); await pause(50); }
+  mouse(S, 'up', p[0] + p[2], p[1] + 40); await pause(250); const dragged = read();
+  evalJs(S, `(async () => { ${hov} ${hideNote} await sc('remove'); return 1; })()`); const removed = read();
+  evalJs(S, `(async () => { ${hov} ${hideNote} await sc('down'); return 1; })()`); const down = read();
+  evalJs(S, `(async () => { ${hov} await sc('lock'); fe.select('s', 'a'); await sleep(120); return 1; })()`); const open = read();
+  browser(S, 'press', 'ArrowRight'); await pause(150); const moved = read();
+  const undo = async () => { evalJs(S, 'fe.undo()'); await pause(150); return read(); };
+  const u1 = await undo(), u2 = await undo(), u3 = await undo();
+  const diffs = [!locked.locked && 'the lock did not lock s', locked.pressed !== 'true' && `the lock's aria-pressed ${locked.pressed}`,
+    keys.area !== '2/2/4/6' && `ArrowRight and Backspace gave ${keys.area}`, keys.note !== 'Section locked' && `Backspace said ${keys.note}`,
+    dragged.area !== '2/2/4/6' && `a drag moved a to ${dragged.area}`,
+    removed.order !== 's,t' && `Remove gave ${removed.order}`, removed.note !== 'Section locked' && `Remove said ${removed.note}`,
+    down.order !== 's,t' && `Move Down gave ${down.order}`, down.note !== 'Section locked' && `Move Down said ${down.note}`,
+    open.locked && 'the lock did not unlock s', moved.area !== '2/3/4/7' && `unlocked, ArrowRight gave ${moved.area}`,
+    (u1.area !== '2/2/4/6' || u1.locked) && `undo 1 gave ${JSON.stringify(u1)}`, !u2.locked && `undo 2 (the unlock) gave ${JSON.stringify(u2)}`,
+    u3.locked && `undo 3 (the lock) gave ${JSON.stringify(u3)}`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  sectionLock.push({ ok: !diffs.length, diffs });
+  console.log('Section lock'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+  evalJs(S, `fe.select(null)`);
+}
+// A section dragged by its grip (ours, section-drag.js). On the demo, sections A, B, C, D: A's grip dragged with a real mouse
+// to below C, the canvas scrolling by itself when the gap is out of view, lands A there (B, C, A, D) with the blue line shown,
+// in one undo step; a drag to below B then Escape before the let go leaves A, B, C, D with no step; the grip of B focused,
+// ArrowDown gives A, C, B, D.
+const sectionDrag = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const ids = evalJs(S, `(async () => { const d = await import('./src/demo.js'); fe.setBp('desktop'); fe.load(d.demoModel()); await new Promise((r) => setTimeout(r, 400)); return JSON.stringify(fe.model.sections.slice(0, 4).map((x) => x.id)); })()`);
+  const [A, B, C, D] = ids;
+  const hov = `const f = document.getElementById('site-frame'), Dc = f.contentDocument, sleep = (x) => new Promise((res) => setTimeout(res, x));
+    const hover = async (sid) => { fe.select(null); await sleep(60); f.contentWindow.scrollTo({ top: 0, behavior: 'instant' }); const el = Dc.querySelector('section[data-section-id="' + sid + '"]'); el.scrollIntoView({ block: 'start', behavior: 'instant' }); for (const t of ['pointerover', 'pointermove']) (el.querySelector('.fluid-engine') || el).dispatchEvent(new PointerEvent(t, { bubbles: true })); await sleep(250); };`;
+  const order = () => evalJs(S, `(() => JSON.stringify({ order: fe.model.sections.slice(0, 4).map((x) => x.id).join(), depth: fe.undoDepth }))()`);
+  const grip = (sid) => evalJs(S, `(async () => { ${hov} await hover(${JSON.stringify(sid)}); const g = document.querySelector('#section-chrome .sc-grip'); if (!g) return 'null'; const r = g.getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+  // The gap over section `over`, in the window: [y, the canvas's top, its bottom].
+  const gap = (over) => evalJs(S, `(() => { const f = document.getElementById('site-frame'), q = f.getBoundingClientRect(), r = f.contentDocument.querySelector('section[data-section-id="${over}"]').getBoundingClientRect(); return JSON.stringify([q.top + r.top - 4, q.top, q.bottom]); })()`);
+  const lineShown = () => evalJs(S, `(() => { const l = document.querySelector('.sc-drop-line'); return JSON.stringify(!!l && !l.hidden); })()`);
+  const drag = async (sid, over, finish) => {
+    const g = await grip(sid);
+    if (!g) return { grip: false };
+    let x = g[0], y = g[1], scrolled = 0;
+    mouse(S, 'move', x, y); await pause(60); mouse(S, 'down', x, y, { buttons: 1 }); await pause(60);
+    x -= 300; y += 12; mouse(S, 'move', x, y, { buttons: 1 }); await pause(80);
+    for (let i = 0; i < 80; i++) {
+      const [gy, top, bottom] = await gap(over);
+      if (gy > top + 80 && gy < bottom - 80) { mouse(S, 'move', x, (y + gy) / 2, { buttons: 1 }); await pause(60); y = gy; mouse(S, 'move', x, y, { buttons: 1 }); await pause(120); break; }
+      y = bottom - 20; mouse(S, 'move', x, y, { buttons: 1 }); await pause(400); scrolled++;
+    }
+    const line = await lineShown();
+    if (finish === 'escape') { browser(S, 'press', 'Escape'); await pause(150); }
+    mouse(S, 'up', x, y); await pause(400);
+    return { grip: true, line, scrolled };
+  };
+  const start = await order();
+  const down = await drag(A, D, 'drop'); const dropped = await order();
+  evalJs(S, 'fe.undo()'); await pause(300); const undone = await order();
+  const esc = await drag(A, C, 'escape'); const kept = await order();
+  evalJs(S, `(async () => { ${hov} await hover(${JSON.stringify(B)}); document.querySelector('#section-chrome .sc-grip')?.focus(); return 1; })()`); await pause(100);
+  browser(S, 'press', 'ArrowDown'); await pause(400); const keyed = await order();
+  const diffs = [ids.length < 4 && `the demo has ${ids.length} sections`, !down.grip && 'no grip on A',
+    dropped.order !== [B, C, A, D].join() && `the drag below C gave ${dropped.order}`, dropped.depth - start.depth !== 1 && `the drag took ${dropped.depth - start.depth} undo steps`,
+    !down.line && 'no drop line during the drag',
+    undone.order !== [A, B, C, D].join() && `undo gave ${undone.order}`,
+    (kept.order !== [A, B, C, D].join() || kept.depth !== undone.depth) && `the drag with Escape gave ${JSON.stringify(kept)}`, !esc.line && 'no drop line before Escape',
+    keyed.order !== [A, C, B, D].join() && `ArrowDown on B's grip gave ${keyed.order}`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  sectionDrag.push({ ok: !diffs.length, diffs, ids, down, esc });
+  console.log('Section drag'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+  evalJs(S, `fe.select(null)`);
+}
+// Insert Row Here and Remove Row Here (ours, not read on the oracle: row-insert.js). One 10-row section with Shapes a on
+// 2/2/4/8, b on 6/2/9/8 and c on 3/12/8/18; a right press on the empty cell at row 5, line 22: Insert Row Here leaves a,
+// moves b to 7/2/10/8, grows c to 3/12/9/18 and gives 11 rows; Remove Row Here there puts them back; on row 6, where b
+// starts, Remove Row Here is off and names it (B sits in this row); 3 typed before the press inserts 3 rows; Remove Empty Rows on a
+// section with empty rows 4 to 6 moves b up by 3. One undo step each, each undone by one fe.undo().
+const rowInsert = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = (id, area) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area, z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 4, 10], z: 1, justify: 'center', align: 'center' } } });
+    const load = async (rows, blocks) => { fe.load({ version: 1, title: 't', sections: [{ id: 's0', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: rows, mobile: 30 }, blocks }] }); await sleep(300); };
+    const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, menu = document.getElementById('context-menu');
+    const look = () => { const s = fe.model.sections[0]; return { ...Object.fromEntries(s.blocks.map((b) => [b.id, b.layout.desktop.area.join('/')])), rows: s.rows.desktop, depth: fe.undoDepth }; };
+    const open = async (row, line) => {
+      for (const id of ['context-menu', 'arrange-menu']) document.getElementById(id).hidden = true;
+      const g = d.querySelector('section[data-section-id="s0"] .fluid-engine'); g.scrollIntoView({ block: 'center' }); await sleep(150);
+      const cs = W.getComputedStyle(g), q = g.getBoundingClientRect(), cols = cs.gridTemplateColumns.split(' ').map(parseFloat), rows = cs.gridTemplateRows.split(' ').map(parseFloat), cg = parseFloat(cs.columnGap) || 0, rg = parseFloat(cs.rowGap) || 0;
+      const x = q.left + cols.slice(0, line - 1).reduce((a, w) => a + w + cg, 0) + cols[line - 1] / 2, y = q.top + rows.slice(0, row - 1).reduce((a, h) => a + h + rg, 0) + rows[row - 1] / 2;
+      const at = d.elementFromPoint(x, y);
+      at.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2 })); await sleep(100);
+      return { onBlock: !!at.closest('.fe-block'), open: !menu.hidden };
+    };
+    const row = (label) => [...menu.querySelectorAll('[role="menuitem"]')].find((i) => i.getAttribute('aria-label') === label);
+    const press = async (label) => { const it = row(label); if (!it || it.disabled) return false; it.click(); await sleep(200); return true; };
+    const out = {};
+    await load(10, [shape('a', [2, 2, 4, 8]), shape('b', [6, 2, 9, 8]), shape('c', [3, 12, 8, 18])]);
+    out.start = look(); out.spot = await open(5, 22); out.inserted = await press('Insert Row Here') && look();
+    out.spot2 = await open(5, 22); out.removed = await press('Remove Row Here') && look();
+    fe.undo(); await sleep(200); out.undo1 = look(); fe.undo(); await sleep(200); out.undo2 = look();
+    await open(6, 22); const off = row('Remove Row Here'); out.blocked = { off: !!off?.disabled, title: off?.getAttribute('title') ?? null };
+    menu.hidden = true; await open(5, 22);
+    d.dispatchEvent(new W.KeyboardEvent('keydown', { key: '3', bubbles: true, cancelable: true })); await sleep(60);
+    out.typed = row('Insert Rows Here: 3') ? await press('Insert Rows Here: 3') && look() : null;
+    fe.undo(); await sleep(200); out.undo3 = look();
+    await load(9, [shape('a', [1, 2, 4, 8]), shape('b', [7, 2, 10, 8]), shape('c', [1, 12, 4, 18])]);
+    out.empty0 = look(); await open(5, 22); out.emptied = await press('Remove Empty Rows') && look();
+    fe.undo(); await sleep(200); out.undo4 = look();
+    return JSON.stringify(out); })()`);
+  const at = (o, a, b, c, rows) => !!o && o.a === a && o.b === b && o.c === c && o.rows === rows;
+  const A = '2/2/4/8', B = '6/2/9/8', C = '3/12/8/18', d0 = r.start.depth;
+  const diffs = [(r.spot.onBlock || !r.spot.open) && `the right press at row 5, line 22 gave ${JSON.stringify(r.spot)}`,
+    !at(r.inserted, A, '7/2/10/8', '3/12/9/18', 11) && `Insert Row Here gave ${JSON.stringify(r.inserted)}`, r.inserted && r.inserted.depth - d0 !== 1 && `Insert Row Here took ${r.inserted.depth - d0} undo steps`,
+    !at(r.removed, A, B, C, 10) && `Remove Row Here gave ${JSON.stringify(r.removed)}`, r.removed && r.removed.depth - d0 !== 2 && `Remove Row Here took ${r.removed.depth - d0 - 1} undo steps`,
+    !at(r.undo1, A, '7/2/10/8', '3/12/9/18', 11) && `undo 1 gave ${JSON.stringify(r.undo1)}`, !at(r.undo2, A, B, C, 10) && `undo 2 gave ${JSON.stringify(r.undo2)}`,
+    (!r.blocked.off || r.blocked.title !== 'B sits in this row') && `Remove Row Here on row 6 gave ${JSON.stringify(r.blocked)}`,
+    !at(r.typed, A, '9/2/12/8', '3/12/11/18', 13) && `3 typed then Insert Rows Here: 3 gave ${JSON.stringify(r.typed)}`, !at(r.undo3, A, B, C, 10) && `undo 3 gave ${JSON.stringify(r.undo3)}`,
+    !at(r.emptied, '1/2/4/8', '4/2/7/8', '1/12/4/18', 6) && `Remove Empty Rows gave ${JSON.stringify(r.emptied)}`, r.emptied && r.emptied.depth - r.empty0.depth !== 1 && `Remove Empty Rows took ${r.emptied.depth - r.empty0.depth} undo steps`,
+    !at(r.undo4, '1/2/4/8', '7/2/10/8', '1/12/4/18', 9) && `undo 4 gave ${JSON.stringify(r.undo4)}`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  rowInsert.push({ ok: !diffs.length, diffs, ...r });
+  console.log('Row insert'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+  evalJs(S, `fe.select(null)`);
+}
+// Split Section Here and Merge with Next Section (ours, not read on the oracle: section-split.js). A 12-row section s (theme
+// dark, gap 20) with Shapes a on 2/2/4/8 and b on 7/2/10/8, then t; a right press on the empty cell at row 6, line 15:
+// Split Section Here gives 3 sections, s holding only a in 5 rows, the new second b on 2/2/5/8 in 7 rows with s's theme and
+// gap; Split is off on row 1; a right press in s then Merge with Next Section gives 2 sections again, s holding b on
+// 7/2/10/8 below a in 12 rows. One undo step each, each undone by one fe.undo().
+const sectionSplit = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = (id, area, m) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area, z: 1, justify: 'center', align: 'center' }, mobile: { area: m, z: 1, justify: 'center', align: 'center' } } });
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: 'dark', height: 'small', valign: 'top', gap: 20, rowGap: 11, rows: { desktop: 12, mobile: 8 }, blocks: [shape('a', [2, 2, 4, 8], [1, 2, 4, 10]), shape('b', [7, 2, 10, 8], [5, 2, 8, 10])] },
+      { id: 't', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 4, mobile: 2 }, blocks: [] }] }); await sleep(300);
+    const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, menu = document.getElementById('context-menu');
+    const look = () => ({ ids: fe.model.sections.map((s) => s.id), secs: fe.model.sections.map((s) => ({ theme: s.theme, gap: s.gap, rows: s.rows.desktop, blocks: Object.fromEntries(s.blocks.map((b) => [b.id, b.layout.desktop.area.join('/')])) })), depth: fe.undoDepth });
+    const open = async (sid, row, line) => {
+      for (const id of ['context-menu', 'arrange-menu']) document.getElementById(id).hidden = true;
+      const g = d.querySelector('section[data-section-id="' + sid + '"] .fluid-engine'); g.scrollIntoView({ block: 'center' }); await sleep(150);
+      const cs = W.getComputedStyle(g), q = g.getBoundingClientRect(), cols = cs.gridTemplateColumns.split(' ').map(parseFloat), rows = cs.gridTemplateRows.split(' ').map(parseFloat), cg = parseFloat(cs.columnGap) || 0, rg = parseFloat(cs.rowGap) || 0;
+      const x = q.left + cols.slice(0, line - 1).reduce((a, w) => a + w + cg, 0) + cols[line - 1] / 2, y = q.top + rows.slice(0, row - 1).reduce((a, h) => a + h + rg, 0) + rows[row - 1] / 2;
+      const at = d.elementFromPoint(x, y);
+      at.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2 })); await sleep(100);
+      return { onBlock: !!at.closest('.fe-block'), open: !menu.hidden };
+    };
+    const row = (label) => [...menu.querySelectorAll('[role="menuitem"]')].find((i) => i.getAttribute('aria-label') === label);
+    const press = async (label) => { const it = row(label); if (!it || it.disabled) return false; it.click(); await sleep(300); return true; };
+    const out = { start: look() };
+    await open('s', 1, 15); out.firstRowOff = !!row('Split Section Here')?.disabled;
+    out.spot = await open('s', 6, 15); out.split = await press('Split Section Here') && look();
+    fe.undo(); await sleep(300); out.undo1 = look();
+    await open('s', 6, 15); await press('Split Section Here');
+    out.spot2 = await open('s', 1, 15); out.merged = await press('Merge with Next Section') && look();
+    fe.undo(); await sleep(300); out.undo2 = look();
+    return JSON.stringify(out); })()`);
+  const s0 = r.start.secs[0], two = (o) => !!o && o.ids.length === 2 && o.ids.join() === 's,t';
+  const diffs = [(r.spot.onBlock || !r.spot.open) && `the right press at row 6, line 15 gave ${JSON.stringify(r.spot)}`,
+    !r.firstRowOff && 'Split Section Here is on at row 1',
+    !(r.split && r.split.ids.length === 3 && r.split.ids[0] === 's' && r.split.ids[2] === 't' && JSON.stringify(r.split.secs[0].blocks) === '{"a":"2/2/4/8"}' && r.split.secs[0].rows === 5
+      && JSON.stringify(r.split.secs[1].blocks) === '{"b":"2/2/5/8"}' && r.split.secs[1].rows === 7 && r.split.secs[1].theme === s0.theme && r.split.secs[1].gap === s0.gap) && `Split Section Here gave ${JSON.stringify(r.split)}`,
+    r.split && r.split.depth - r.start.depth !== 1 && `Split Section Here took ${r.split.depth - r.start.depth} undo steps`,
+    JSON.stringify(r.undo1?.secs) !== JSON.stringify(r.start.secs) && `undo after Split gave ${JSON.stringify(r.undo1)}`,
+    (r.spot2.onBlock || !r.spot2.open) && `the right press in s at row 1, line 15 gave ${JSON.stringify(r.spot2)}`,
+    !(two(r.merged) && JSON.stringify(r.merged.secs[0].blocks) === '{"a":"2/2/4/8","b":"7/2/10/8"}' && r.merged.secs[0].rows === 12) && `Merge with Next Section gave ${JSON.stringify(r.merged)}`,
+    !(r.undo2 && r.undo2.ids.length === 3 && r.merged && r.merged.depth - r.undo2.depth === 1) && `undo after Merge gave ${JSON.stringify(r.undo2)}`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  sectionSplit.push({ ok: !diffs.length, diffs, ...r });
+  console.log('Split/merge'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+  evalJs(S, `fe.select(null)`);
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, sectionLock, sectionDrag, rowInsert, sectionSplit }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);

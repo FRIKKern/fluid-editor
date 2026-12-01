@@ -192,6 +192,20 @@ const used = evalJs(S, `(async () => { ${sleep} fe.select(${JSON.stringify(sid)}
 add('used links: both under Used on this site', used.all.includes('https://example.org/a') && used.all.includes('https://example.org/b'), JSON.stringify(used));
 add('used links: /b leaves only b', used.narrow.join() === 'https://example.org/b', JSON.stringify(used));
 add('used links: ArrowDown, Enter fills the field', used.value === 'https://example.org/b', JSON.stringify(used));
+// A link kept only on another stored page (About) shows under Used on this site the first time the editor opens after it is
+// stored, once the site's other pages are read, not only on the next opening.
+evalJs(S, `(async () => { ${sleep} fe.select(null); const next = JSON.parse(window.__start); const one = next.sections[1].blocks.find((x) => x.id === '${id}'); delete one.href; delete one.newTab; fe.load(next); await sleep(300); return 'true'; })()`); await pause(100);
+evalJs(S, `(() => { localStorage.setItem('fluid-editor:model:v2:about', JSON.stringify({ sections: [{ id: 'other-s', blocks: [{ id: 'other-b', type: 'button', href: 'https://example.org/elsewhere' }] }] })); return 'true'; })()`);
+const other = evalJs(S, `(async () => { ${sleep} fe.select(${JSON.stringify(sid)}, ${J}); await sleep(200); document.querySelector('#block-toolbar [data-tb="link"]').click();
+  const P = document.getElementById('link-popover'), list = () => P.querySelector('.lk-pages');
+  const shown = () => { const g = list()?.querySelector('[role="group"][aria-label="Used on this site"]'); return !list() || list().hidden || !g || g.hidden ? [] : [...g.querySelectorAll('[role="option"]')].filter((o) => !o.hidden).map((o) => o.dataset.href); };
+  let all = [];
+  for (let n = 0; n < 30 && !(all = shown()).includes('https://example.org/elsewhere'); n++) await sleep(50);
+  const focus = document.activeElement?.matches('.lk-input');
+  for (let n = 0; n < 2 && !P.hidden; n++) { P.querySelector('.lk-input')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(60); }
+  localStorage.removeItem('fluid-editor:model:v2:about');
+  return JSON.stringify({ all, focus }); })()`);
+add('used links: another page at first opening', other.all.includes('https://example.org/elsewhere') && other.focus, JSON.stringify(other));
 
 // The link editor's kind menu from the keyboard: Enter on the pill opens it on URL, ArrowDown skips File to Email, Enter
 // switches to Email with the focus in its field; Escape closes the menu alone, the typed address kept, the focus on the pill.
@@ -212,6 +226,22 @@ add('Link kind menu: Enter on the pill opens on URL', km.open.join() === 'url,tr
 add('Link kind menu: ArrowDown skips File', km.down === 'email', JSON.stringify(km));
 add('Link kind menu: Enter picks Email, focus in To', km.picked.join() === 'email,to,true,true', JSON.stringify(km));
 add('Link kind menu: Escape closes the menu alone', km.reopen === 'email' && km.esc.join() === 'true,true,pill,a@b.co,false', JSON.stringify(km));
+
+// button icon: a Button 'Shop', Icon Arrow, Place After -> an svg after the words on the canvas, hidden from screen readers so the
+// name stays 'Shop', and the same svg on the published page; Place Before puts it first; Icon None takes it off.
+evalJs(S, `(async () => { ${sleep} fe.select(null); const next = JSON.parse(window.__start); const one = next.sections[1].blocks.find((x) => x.id === '${id}'); one.label = 'Shop'; delete one.href; delete one.btnIcon; delete one.btnIconAt; fe.load(next); await sleep(300); return 'true'; })()`); await pause(100);
+const iconRead = () => evalJs(S, `(async () => { const a = document.getElementById('site-frame').contentDocument.querySelector('.fe-block-${id} .sqs-block-button-element'); const kids = [...a.childNodes].filter((n) => n.nodeType === 1 || n.textContent.trim());
+  const svg = a.querySelector('svg'), name = a.getAttribute('aria-label') || kids.filter((n) => !(n.nodeType === 1 && n.getAttribute('aria-hidden') === 'true')).map((n) => n.textContent).join('').trim();
+  const { exportHtml } = await import('./src/render.js'); const pub = new DOMParser().parseFromString(exportHtml(fe.model, ''), 'text/html').querySelector('.fe-block-${id} .sqs-block-button-element svg');
+  return JSON.stringify({ order: kids.map((n) => (n.nodeType === 1 ? n.tagName.toLowerCase() : 'text')), hidden: svg?.getAttribute('aria-hidden') || null, name, pub: pub ? pub.outerHTML === svg?.outerHTML : false }); })()`);
+const iconPick = async (v) => { evalJs(S, `(() => { const s = document.querySelector('#block-panel select[data-btn-icon]'); s.value = ${JSON.stringify(v)}; s.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`); await pause(250); };
+await openDesign(); await iconPick('arrow'); await press('After'); x = iconRead();
+add('button icon: Arrow After on the canvas', x.order.join() === 'text,svg' && x.hidden === 'true' && x.name === 'Shop', JSON.stringify(x));
+add('button icon: the published page has the svg', x.pub === true, JSON.stringify(x));
+await press('Before'); x = iconRead();
+add('button icon: Place Before puts it first', x.order.join() === 'svg,text' && x.name === 'Shop', JSON.stringify(x));
+await iconPick(''); x = iconRead();
+add('button icon: None takes it off', x.order.join() === 'text' && x.hidden === null, JSON.stringify(x));
 
 console.log(`Button: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/button-check.json', import.meta.url), `${JSON.stringify({ check: 'button design tab as on the oracle', pass, total, results }, null, 2)}\n`);

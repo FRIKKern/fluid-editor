@@ -6,7 +6,7 @@
 // focus where the press puts it; the mouse path is as before. With nothing selected the key takes pickSection's section, the
 // whole chrome shown as on a hover; Escape then focuses that section's first block shown in this view, else the canvas.
 export const isChromeKey = (e) => e.code === 'KeyE' && e.altKey && e.shiftKey && !e.metaKey && !e.ctrlKey;
-const on = (chrome) => [...chrome.querySelectorAll('button[data-sc], .sc-rows')].filter((b) => !b.disabled && !b.classList.contains('is-off') && b.getAttribute('aria-disabled') !== 'true');
+const on = (chrome) => [...chrome.querySelectorAll('button[data-sc], .sc-grip, .sc-rows')].filter((b) => !b.disabled && !b.classList.contains('is-off') && b.getAttribute('aria-disabled') !== 'true');
 // Keys that would reach the editor's own block keys (arrows move the block, Enter opens its text) stay in the chrome.
 const HELD = new Set(['Enter', ' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Backspace', 'Delete']);
 

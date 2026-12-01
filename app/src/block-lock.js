@@ -2,9 +2,16 @@
 // unlocks it again. It can still be selected, edited in its panel and written in, but a drag or a handle pull does nothing (the
 // press just selects it), the arrow keys leave it, and Delete, Backspace, Cut and Remove keep it and say so. A group holding a
 // locked block does not move as a whole. Stored as b.locked; a copy comes unlocked (block-ids.js), the published page ignores it.
+import { lockedHere, sectionOfBlock, SECTION_LOCK_NOTE } from './section-lock.js';
 export const LOCK_NOTE = 'Locked: Cmd+Shift+L unlocks';
 export const isLockKey = (e) => (e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey && e.code === 'KeyL';
-export const anyLocked = (blocks) => blocks.some((b) => b?.locked);
+// A block in a locked section is held too (section-lock.js); the note then says the section is locked.
+let why = LOCK_NOTE;
+export const anyLocked = (blocks) => blocks.some((b) => {
+  const r = b ? lockedHere(sectionOfBlock(b), b) : null;
+  if (r) why = r === 'section' ? SECTION_LOCK_NOTE : LOCK_NOTE;
+  return !!r;
+});
 
 // All locked: unlocks them; else locks every one. Returns the undo step's label.
 export function toggleLocked(blocks) {
@@ -37,7 +44,7 @@ export function dragIds(g, sel) {
 
 // The note, shown for two seconds at the foot of the editor and read out.
 let box = null, timer = 0;
-export function sayLocked(d = document) {
+export function sayLocked(d = document, text = why) {
   if (!box || !box.isConnected) {
     box = d.createElement('div');
     box.className = 'lock-note';
@@ -45,11 +52,11 @@ export function sayLocked(d = document) {
     Object.assign(box.style, { position: 'fixed', left: '50%', bottom: '24px', transform: 'translateX(-50%)', zIndex: '100000', padding: '8px 14px', borderRadius: '4px', background: '#0e0e0e', color: '#fff', font: '13px "Helvetica Neue", Helvetica, Arial, sans-serif', pointerEvents: 'none' });
     d.body.append(box);
   }
-  box.textContent = LOCK_NOTE;
+  box.textContent = text;
   box.hidden = false;
   clearTimeout(timer);
   timer = setTimeout(() => { box.hidden = true; }, 2000);
-  return LOCK_NOTE;
+  return text;
 }
 
 // The small lock on a locked block's selection ring.

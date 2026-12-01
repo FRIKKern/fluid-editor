@@ -10,6 +10,7 @@ import { formCss } from './form-rows.js';
 import { siteAnimCss } from './site-anim.js';
 import { textHighlightCss } from './text-highlight.js';
 import { linkStylesCss } from './link-styles.js';
+import { customCssHead } from './custom-css.js';
 
 export const PALETTES = [
   {"id":"#D9D9D9","vars":["0,0%,100%","0,0%,0%","0,0%,85.1%","0,0%,96.08%","0,0%,47.45%","0,0%,85.1%","0,0%,0%","0,0%,0%","0,0%,0%","0,0%,100%"]},
@@ -234,7 +235,7 @@ export function siteStylesCss(styles) {
 export function siteStylesHead(styles) {
   const { font } = resolveSiteStyles(styles);
   const css = siteStylesCss(styles);
-  if (!css) return '';
+  if (!css) return customCssHead(styles);
   const picked = pickedFonts(styles).filter((f) => !isFontStack(f)).map(fontListLink).join('');
-  return `${font ? fontLink(font.h, font.hw) + fontLink(font.p, font.pw) : ''}${picked}<style data-fe-site-styles>${customFontCss(styles)}${css}</style>`;
+  return `${font ? fontLink(font.h, font.hw) + fontLink(font.p, font.pw) : ''}${picked}<style data-fe-site-styles>${customFontCss(styles)}${css}</style>${customCssHead(styles)}`; // the site's own CSS last, so it wins
 }

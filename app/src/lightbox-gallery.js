@@ -7,10 +7,12 @@
 // own pauses it; closing the lightbox stops it. Nothing starts by itself, so a visitor who asks for less motion
 // sees no motion until they press Play. Bound once on the document, it names nothing outside itself (it runs as a string).
 import { LIGHTBOX_CAPTION_SCRIPT } from './lightbox-caption.js'; // the caption and CC ride along
+import { LIGHTBOX_LINK_SCRIPT } from './lightbox-link.js'; // and the picture's own address and Share
 export function bindLightboxGallery(d) {
   const EVERY = 4000, PLAY = 'M8 5l11 7-11 7z', PAUSE = 'M9 5v14M15 5v14';
   let timer = 0, want = -1;
-  const pics = () => [...d.querySelectorAll('.image-lightbox .fluid-image-container')].map((c) => c.querySelector('img')).filter(Boolean);
+  // The same pictures lightbox.js steps through: only those drawn now, so the strip matches the '2 of 5' counter.
+  const pics = () => [...d.querySelectorAll('.image-lightbox .fluid-image-container')].filter((c) => c.getClientRects().length > 0).map((c) => c.querySelector('img')).filter(Boolean);
   const at = (box) => parseInt(box.querySelector('.cdk-lightbox-count')?.textContent, 10) - 1;
   const play = (box) => box.querySelector('.cdk-lightbox-play');
   const mark = (box, on) => {
@@ -79,4 +81,4 @@ export function bindLightboxGallery(d) {
   }).observe(d.body, { childList: true });
   if (d.body) watch(); else d.addEventListener('DOMContentLoaded', watch, { once: true });
 }
-export const LIGHTBOX_GALLERY_SCRIPT = `(${bindLightboxGallery})(document);\n${LIGHTBOX_CAPTION_SCRIPT}`;
+export const LIGHTBOX_GALLERY_SCRIPT = `(${bindLightboxGallery})(document);\n${LIGHTBOX_CAPTION_SCRIPT}\n${LIGHTBOX_LINK_SCRIPT}`;

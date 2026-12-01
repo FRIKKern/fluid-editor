@@ -24,10 +24,14 @@ import { mdOutlineHtml } from './md-outline.js';
 import { codeFileHtml } from './code-file.js';
 import { altHintHtml } from './alt-hint.js';
 import { scrollingContentHtml, scrollingDesignHtml } from './scrolling-panel.js';
+import { lineRowsHtml } from './line-style.js';
 import { STANDIN_PANELS, standinTabs, standinContentHtml, standinDesignHtml, standinHelpHtml, standinViewHtml } from './standin-panels.js';
 import { dialHtml } from './rotate-dial.js';
+import { gradientPopHtml } from './shape-gradient.js';
 import { columnsRows } from './text-columns.js';
 import { dropCapRows } from './drop-cap.js';
+import { trimRowsHtml } from './video-trim.js';
+import { iconRowsHtml } from './button-icon.js';
 
 const pi = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
 
@@ -130,7 +134,7 @@ function videoContentHtml(c) {
   if (!v.src) return head + file + store + thumb + select('lazy', v.lazy || 'auto') + help + `<div class="bp-video-head">Elements</div>${desc}`;
   return head + file + store + thumb + select('aspect', v.aspect || 'auto') + select('lazy', v.lazy || 'auto') + help
     + `<div class="bp-vtoggles">${toggle('autoPlay', 'Autoplay', 'Stop Autoplay', '<path d="M18 7a8 8 0 1 0 2 5M18 3v4h-4M10 9v6l5-3z"/>')}${toggle('loop', 'Loop', 'Unloop', '<path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1"/>')}${toggle('muted', 'Mute', 'Unmute', '<path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/>')}</div>`
-    + '<p class="bp-help">Videos are automatically muted on autoplay.</p>'
+    + '<p class="bp-help">Videos are automatically muted on autoplay.</p>' + trimRowsHtml(v)
     + `<div class="bp-video-head">Elements</div>${select('controls', v.controls || 'minimal')}${desc}`;
 }
 
@@ -497,7 +501,8 @@ function buttonDesignHtml(c, open) {
   const line = (l, body) => `<div class="sp-row bp-btn-row"><span class="sp-label">${l}</span><span class="sp-ctl">${body}</span></div>`;
   return `<div class="bp-bs-title">Button style</div>${buttonStyleHtml(c.style, open)}`
     + line('Layout', seg('fit', '1', 'Fit', c.fit, 'Fit') + seg('fit', '', 'Fill', !c.fit, 'Fill'))
-    + (c.fit ? line('Alignment', [['left', 'Align Left', '<path d="M5 5v14M19 12H9M13 8l-4 4 4 4"/>'], ['center', 'Align Center', '<path d="M12 5v14M4 12h5M6.5 9.5L9 12l-2.5 2.5M20 12h-5M17.5 9.5L15 12l2.5 2.5"/>'], ['right', 'Align Right', '<path d="M19 5v14M5 12h10M11 8l4 4-4 4"/>']].map(([v, l, icon]) => seg('align', v, l, c.align === v, pi(icon))).join('')) : '');
+    + (c.fit ? line('Alignment', [['left', 'Align Left', '<path d="M5 5v14M19 12H9M13 8l-4 4 4 4"/>'], ['center', 'Align Center', '<path d="M12 5v14M4 12h5M6.5 9.5L9 12l-2.5 2.5M20 12h-5M17.5 9.5L15 12l2.5 2.5"/>'], ['right', 'Align Right', '<path d="M19 5v14M5 12h10M11 8l4 4-4 4"/>']].map(([v, l, icon]) => seg('align', v, l, c.align === v, pi(icon))).join('')) : '')
+    + iconRowsHtml(c);
 }
 
 // A shape's popups (parity/findings/SHAPESTYLES.json): the style picker, and Color and Stroke Color.
@@ -530,7 +535,7 @@ export function shapeColorHtml(c) {
   // The top row on a video's Background: one choice, Color, and a press changes nothing (CAP-T7COLOR.json, CAP-T7COLOR3.json).
   const tabs = c.tabs ? '<div class="sh-tabs" role="radiogroup" aria-label="Color type"><button type="button" role="radio" aria-checked="true" aria-label="Color"><svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><rect x="3" y="5" width="16" height="12" fill="#ccc" stroke="currentColor" stroke-width="2"/></svg></button></div>' : '';
   const recent = c.recent ? recentRowHtml('sh-recent') : '', eye = c.recent ? recentEyeHtml('sh-eye') : '';
-  return `${recent}${eye}${tabs}${map}<div class="sh-swatches">${row}</div>${hue}${bar}${fields}${c.set || (c.custom && !c.unset) ? '<button type="button" class="sh-reset" data-color-reset>Reset to theme</button>' : ''}`;
+  return `${recent}${eye}${tabs}${c.gradient ? gradientPopHtml(c.gradient) : ''}${map}<div class="sh-swatches">${row}</div>${hue}${bar}${fields}${c.set || (c.custom && !c.unset) ? '<button type="button" class="sh-reset" data-color-reset>Reset to theme</button>' : ''}`;
 }
 
 // Social Links (T11.json). The list is one for the whole site, so a change shows in every social block.
@@ -690,8 +695,10 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
         + (sp.look ? `<div class="bp-look-rows">${appearanceRows(d)}${blendRow(d.blend || 'normal', open === 'blend', true)}${blurRows(d)}</div>` : '')
         + (sp.transforms ? `<div class="bp-thead"><span>Transforms</span>${MORE}</div>${pairs.join('')}` : '');
     }
-    // Code, embed and Line blocks (CODEEMBED.json, T11.json) and a form as a Lightbox button have the transforms alone.
-    else if (content?.kind === 'code' || content?.kind === 'embed' || content?.kind === 'line' || (content?.kind === 'form' && content.lightbox)) body = `<div class="bp-thead"><span>Transforms</span>${MORE}</div>${pairs.join('')}`;
+    // A Line (T11.json) has its Style and Ends rows over the transforms (line-style.js).
+    // Code and embed blocks (CODEEMBED.json) and a form as a Lightbox button have the transforms alone.
+    else if (content?.kind === 'line') body = lineRowsHtml(content) + `<div class="bp-thead"><span>Transforms</span>${MORE}</div>${pairs.join('')}`;
+    else if (content?.kind === 'code' || content?.kind === 'embed' || (content?.kind === 'form' && content.lightbox)) body = `<div class="bp-thead"><span>Transforms</span>${MORE}</div>${pairs.join('')}`;
     // A shape's Design tab (parity/findings/SHAPESTYLES.json):
     // shape style, Corner radius with Uniform or Individual radii, Stretch, Color, Blend Mode,
     // Drop Shadow, Blur, then the transforms.
@@ -705,7 +712,7 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
         + '<div class="bp-shape-rows">'
         + row('Stretch', `<label class="sp-switch"><input type="checkbox" data-shape="stretch" aria-label="Stretch" ${shape.stretch ? 'checked' : ''}><span aria-hidden="true"></span></label>`)
         + '<div class="bp-thead"><span>Styling</span></div>'
-        + row('Color', `<button type="button" class="bp-swatch sh-swatch-btn" data-shape-act="color" aria-label="Color"><i style="background:${esc(shape.color)}"></i></button>`)
+        + row('Color', `<button type="button" class="bp-swatch sh-swatch-btn" data-shape-act="color" aria-label="Color"><i style="background:${esc(shape.paint || shape.color)}"></i></button>`)
         + blendRow(d.blend || 'normal', open === 'blend', true)
         + strokeRows({ ...d, strokeColor: d.strokeColor || shape.strokeInk }, false, true)
         + row('Drop Shadow', sw('shadow', d.shadow, 'Drop Shadow')) + shadowRowsHtml(d)

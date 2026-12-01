@@ -1,5 +1,7 @@
 import { EMAIL_HINT_SCRIPT } from './email-hint.js';
 import { FORM_LIMIT_SCRIPT } from './form-limit.js';
+import { FORM_STEPS_SCRIPT } from './form-steps.js';
+import { wordsFor } from './form-words.js';
 
 // A published Form or Newsletter names what is missing or wrong under each field (ours, inferred: not read on the oracle).
 // Each form is noValidate, so the browser's bubble never shows; a capture submit listener reads each control's validity
@@ -7,13 +9,24 @@ import { FORM_LIMIT_SCRIPT } from './form-limit.js';
 // writes a line in that field's place: 'Email is required.' or 'Email must be an email, like name@example.com.'. The
 // control is aria-invalid and its aria-describedby names the line; the focus goes to the first one held back. Typing
 // in a field with a line updates it, and a fixed field loses it. The editor canvas never runs this: only the published
-// page (page.html, exportPage) does.
-export function bindFormErrors(doc) {
+// page (page.html, exportPage) does. Its words follow the page's <html lang> (form-words.js), read when written, as do
+// the (required) marks and a default Thank you! left as it came (data-fe-thanks, form-fields.js); words the owner wrote stay.
+export function bindFormErrors(doc, wordsFor) {
   const win = doc.defaultView;
   if (win.__formErrors) return;
   win.__formErrors = true;
   const FORMS = 'form.fe-form, form.newsletter-form';
-  const mark = () => { for (const f of doc.querySelectorAll(FORMS)) f.noValidate = true; };
+  const words = () => wordsFor(doc.documentElement.lang);
+  // The sending label (formSubmitJs, newsletterSubmitJs) and the email hint (email-hint.js) ask here too.
+  win.__feWords = words;
+  // Each word is set only when it differs, so the observer below does not wake itself.
+  const put = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+  const mark = () => {
+    for (const f of doc.querySelectorAll(FORMS)) f.noValidate = true;
+    const w = words();
+    for (const r of doc.querySelectorAll('form.fe-form .req, form.newsletter-form .req')) put(r, w.req);
+    for (const t of doc.querySelectorAll('[data-fe-thanks]')) put(t.querySelector('p') || t, w.thanks);
+  };
   mark();
   // The page is drawn again on a newer Save, and a Lightbox form is cloned into the body: those are marked as they come.
   new win.MutationObserver(mark).observe(doc.documentElement, { childList: true, subtree: true });
@@ -24,20 +37,20 @@ export function bindFormErrors(doc) {
     const t = item.querySelector(':scope > label.title, :scope > legend');
     let s = '';
     if (t) { const k = t.cloneNode(true); k.querySelectorAll('.req').forEach((x) => x.remove()); s = k.textContent.trim(); }
-    return s || c.getAttribute('aria-label') || 'This field';
+    return s || c.getAttribute('aria-label') || words().field;
   };
   const controls = (item) => [...item.querySelectorAll('input, select, textarea')].filter((c) => c.willValidate && itemOf(c) === item);
   const wordOf = (item) => {
     const bad = controls(item).filter((c) => !c.validity.valid);
     if (!bad.length) return null;
-    const c = bad[0], name = nameOf(item, c);
-    if (c.validity.valueMissing) return [bad, `${name} is required.`];
-    if (c.validity.typeMismatch && c.type === 'email') return [bad, `${name} must be an email, like name@example.com.`];
+    const c = bad[0], name = nameOf(item, c), w = words();
+    if (c.validity.valueMissing) return [bad, w.required(name)];
+    if (c.validity.typeMismatch && c.type === 'email') return [bad, w.email(name)];
     // A Number's Minimum, Maximum and Step (form-number.js).
-    if (c.validity.rangeUnderflow) return [bad, `${name} must be ${c.min} or more.`];
-    if (c.validity.rangeOverflow) return [bad, `${name} must be ${c.max} or less.`];
-    if (c.validity.stepMismatch) return [bad, `${name} must be a whole step of ${c.step}.`];
-    return [bad, `${name} is not valid.`];
+    if (c.validity.rangeUnderflow) return [bad, w.min(name, c.min)];
+    if (c.validity.rangeOverflow) return [bad, w.max(name, c.max)];
+    if (c.validity.stepMismatch) return [bad, w.step(name, c.step)];
+    return [bad, w.invalid(name)];
   };
   const clear = (item) => {
     item.querySelector(':scope > .form-error')?.remove();
@@ -64,13 +77,20 @@ export function bindFormErrors(doc) {
     }
     return bad[0];
   };
+  // Every field in box gets its line, or loses it; the first control held back, or null. A form's steps (form-steps.js)
+  // check one step at a time with it.
+  const check = (box) => {
+    const items = [];
+    for (const c of box.querySelectorAll('input, select, textarea')) { if (!c.form?.matches?.(FORMS)) continue; const i = itemOf(c); if (!items.includes(i)) items.push(i); }
+    let first = null;
+    for (const i of items) { const c = show(i); first ||= c; }
+    return first;
+  };
+  win.__feCheckFields = check;
   doc.addEventListener('submit', (e) => {
     const f = e.target;
     if (!f.matches?.(FORMS)) return;
-    const items = [];
-    for (const c of f.querySelectorAll('input, select, textarea')) { const i = itemOf(c); if (!items.includes(i)) items.push(i); }
-    let first = null;
-    for (const i of items) { const c = show(i); first ||= c; }
+    const first = check(f);
     if (!first) return;
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -87,6 +107,6 @@ export function bindFormErrors(doc) {
   doc.addEventListener('input', follow);
   doc.addEventListener('change', follow);
 }
-// The mistyped-domain suggestion (email-hint.js) and the Character Limit counters (form-limit.js) ride along, so every
-// page that runs this runs them too.
-export const FORM_ERRORS_SCRIPT = `(${bindFormErrors})(document);${EMAIL_HINT_SCRIPT}${FORM_LIMIT_SCRIPT}`;
+// The mistyped-domain suggestion (email-hint.js), the Character Limit counters (form-limit.js) and a form's steps
+// (form-steps.js) ride along, so every page that runs this runs them too.
+export const FORM_ERRORS_SCRIPT = `(${bindFormErrors})(document, ${wordsFor});${EMAIL_HINT_SCRIPT}${FORM_LIMIT_SCRIPT}${FORM_STEPS_SCRIPT}`;

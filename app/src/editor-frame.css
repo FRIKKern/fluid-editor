@@ -99,6 +99,7 @@ body.is-preview .fluid-engine .sqs-block-markdown .sqs-blockStatus { color: inhe
 .fluid-engine .sqs-block-video-placeholder--empty { display: block; position: relative; width: 100%; aspect-ratio: 1 / 0.65; background-color: #313131; background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.4) 33%, rgba(0, 0, 0, 0)); }
 /* The player's controls don't show while editing: opacity 0, no pointer events (CAP-T7SETTINGS.json). */
 body:not(.is-preview) .fluid-engine.is-editing .fe-embed-video iframe, body:not(.is-preview) .fluid-engine.is-editing .fe-soundcloud, body:not(.is-preview) .fluid-engine.is-editing .fe-embed-thumb { pointer-events: none; } /* an embedded video takes presses in preview only */
+body:not(.is-preview) .fluid-engine.is-editing .form-rating .rating-stars { pointer-events: none; } /* a Rating's stars stay empty and still while editing (form-rating.js) */
 body:not(.is-preview) .fluid-engine.is-editing .vp-play, body:not(.is-preview) .fluid-engine.is-editing .vp-bar, body:not(.is-preview) .fluid-engine.is-editing .vp-menu { opacity: 0; pointer-events: none; }
 .fluid-engine .sqs-block-video-placeholder__ui { position: absolute; left: calc(50% - 13px); top: calc(50% - 13.3px); width: 26px; height: 26.6px; color: #fff; }
 .fluid-engine .sqs-block-video-placeholder__icon, .fluid-engine .sqs-block-video-placeholder__icon svg { display: block; width: 100%; height: 100%; }
@@ -118,6 +119,7 @@ body:not(.is-preview) .fluid-engine.is-editing .vp-play, body:not(.is-preview) .
 /* Preview mode: no editor outlines, handles or grab cursors in the canvas. */
 body.is-preview .fluid-engine.is-editing .fe-block { cursor: default; }
 body.is-preview .fe-indicator, body.is-preview .fe-grid-row, body.is-preview .fe-label { display: none; }
+body.is-preview .fe-note-tab, body.is-preview .fe-note-box { display: none; } /* Notes (block-notes.js) */
 
 /* A group selection (X8): thin outlines on the members, one outline with handles around all. */
 /* The label pill (U3). The box takes the pointer even when it does not show. */
@@ -161,6 +163,13 @@ body.is-preview .fe-layer-ghost { display: none; }
 .fe-hidden-display { pointer-events: auto; flex: none; padding: 0 6px; border: 1px solid #d4d4d4; border-radius: 3px; background: #fff; color: #0e0e0e; font: inherit; cursor: pointer; }
 .fe-hidden-display:hover { background: #f2f2f2; }
 body.is-preview .fe-hidden-box { display: none; }
+/* Changes (changes-view.js): what differs from the last Save. Rings take no pointer; off in Preview. */
+.fe-change-ring, .fe-change-removed { position: relative; pointer-events: none; z-index: 999996; box-sizing: border-box; border-radius: 2px; }
+.fe-change-ring.is-added { box-shadow: 0 0 0 2px rgb(46, 158, 79); }
+.fe-change-ring.is-moved { box-shadow: 0 0 0 2px rgb(47, 111, 222); }
+.fe-change-ring.is-edited { box-shadow: 0 0 0 2px rgb(224, 161, 0); }
+.fe-change-removed { border: 2px dashed rgb(217, 48, 37); background: rgba(217, 48, 37, 0.05); }
+body.is-preview .fe-change-ring, body.is-preview .fe-change-removed { display: none; }
 /* Phone order (phone-numbers.js): a round number at the top left of each block the phone shows; never takes the pointer. */
 .fe-phone-num { position: relative; pointer-events: none; z-index: 999996; }
 .fe-phone-num > span { position: absolute; top: 4px; left: 4px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: rgb(2, 122, 255); color: #fff; font: 600 11px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: center; }

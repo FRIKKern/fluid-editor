@@ -1,0 +1,84 @@
+// A Video block's Start at and End at (ours, inferred: not read on the oracle). The Content tab has two boxes, m:ss,
+// each with Set from preview, which takes the panel's preview's current time. Stored as whole seconds on the block's
+// video ({ start, end }); empty means the whole clip. An End at before Start at, or a time past the clip's length, is
+// refused and the box shows the old value again. Each change is one undo step (editor.js, setVideo).
+// The published page, Preview and the export play only that part: the player begins at Start at, stops at End at
+// (or goes back to Start at with Loop on), and with no Custom thumbnail the still frame is the Start at frame. The
+// Seek bar and the time read the part alone (render.js bindVideoPlayer, video-seek.js, video-keys.js read the same
+// data-trim-start and data-trim-end on the <video>). The page runs bindVideoTrim as VIDEO_TRIM_SCRIPT, with
+// VIDEO_SEEK_SCRIPT, so it names nothing outside itself.
+
+// '1:05' is 65; '65' and '1:02:05' are read too. Empty is null, anything else not a time NaN.
+export const parseTime = (s) => {
+  s = String(s ?? '').trim();
+  if (!s) return null;
+  if (!/^\d+(?::[0-5]?\d){0,2}$/.test(s)) return NaN;
+  return s.split(':').reduce((a, x) => a * 60 + Number(x), 0);
+};
+// 65 is '1:05', 3725 '1:02:05', as the player writes a time.
+export const formatTime = (x) => { x = Math.max(0, Math.floor(x)); const h = Math.floor(x / 3600), m = Math.floor(x / 60) % 60, sec = String(x % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`; };
+
+const TRIM = [['start', 'Start at'], ['end', 'End at']];
+const shown = (t) => (t == null ? '' : formatTime(t));
+export const trimRowsHtml = (v) => TRIM.map(([k, label]) => `<div class="sp-row bp-vtrim"><span class="sp-label">${label}</span><input class="bp-vtrim-time" type="text" inputmode="numeric" placeholder="0:00" aria-label="${label}" data-video-trim="${k}" value="${shown(v[k])}"><button type="button" class="bp-vtrim-set" data-video-trim-set="${k}" aria-label="Set ${label} from preview">Set from preview</button></div>`).join('');
+// The <video>'s attributes the player script reads.
+export const trimAttrs = (v) => `${v.start > 0 ? ` data-trim-start="${Number(v.start)}"` : ''}${v.end > 0 ? ` data-trim-end="${Number(v.end)}"` : ''}`;
+
+// The panel's two rows. video() is the selected block's video, set(change) stores one change as one undo step.
+export function bindTrimRows(panel, video, set) {
+  const preview = () => panel.querySelector('.bp-vid-prev video');
+  const lengthOf = (v) => { const d = preview()?.duration; return Number.isFinite(d) && d > 0 ? d : parseTime(v.length); };
+  const put = (k, t, box) => {
+    const v = video();
+    if (!v?.src) return;
+    const len = lengthOf(v), start = k === 'start' ? t : v.start, end = k === 'end' ? t : v.end;
+    const ok = t === null || (Number.isFinite(t) && t >= 0 && !(len > 0 && t > len) && !(start != null && end != null && end <= start));
+    if (!ok || t === (v[k] ?? null)) { if (box) box.value = shown(v[k]); return; }
+    set((x) => { if (t === null) delete x[k]; else x[k] = t; }, k === 'start' ? 'Video Start at' : 'Video End at');
+  };
+  panel.addEventListener('change', (e) => {
+    const box = e.target.closest?.('[data-video-trim]');
+    if (!box) return;
+    e.stopImmediatePropagation();
+    put(box.dataset.videoTrim, parseTime(box.value), box);
+  }, true);
+  // A press on the panel's preview plays or pauses it (muted), so Set from preview has a time to take.
+  panel.addEventListener('click', (e) => {
+    const box = e.target.closest?.('.bp-vid-prev'), p = box?.querySelector('video');
+    if (!p) return;
+    if (p.paused) p.play()?.catch?.(() => {}); else p.pause();
+    box.classList.toggle('is-playing', !p.paused);
+  });
+  for (const k of ['pause', 'ended']) panel.addEventListener(k, (e) => e.target.closest?.('.bp-vid-prev')?.classList.remove('is-playing'), true);
+  panel.addEventListener('click', (e) => {
+    const b = e.target.closest?.('[data-video-trim-set]'), p = preview();
+    if (!b || !p) return;
+    const k = b.dataset.videoTrimSet;
+    put(k, Math.round(p.currentTime), panel.querySelector(`[data-video-trim="${k}"]`));
+  });
+}
+
+// The player hook: keeps a trimmed video inside its part. Checked on each frame while it plays, so End at holds to
+// within a frame, not the quarter second between timeupdates.
+export function bindVideoTrim(document) {
+  const ours = (v) => v?.matches?.('.native-video-player video') && (v.dataset.trimStart || v.dataset.trimEnd);
+  const span = (v) => { const a = Number(v.dataset.trimStart) || 0, b = Number(v.dataset.trimEnd); return [a, b > a ? b : Infinity]; };
+  const keep = (v) => {
+    const [a, b] = span(v), t = v.currentTime;
+    if (t < a - 0.05) v.currentTime = a;
+    else if (t >= b) {
+      if (v.loop) { v.currentTime = a; if (v.paused) v.play()?.catch?.(() => {}); }
+      else { if (!v.paused) v.pause(); if (t > b + 0.05) v.currentTime = b; }
+    }
+  };
+  const watch = (v) => { if (v.paused || !v.isConnected) return; keep(v); requestAnimationFrame(() => watch(v)); };
+  // Play from the end of the part, or from before it, starts at Start at.
+  document.addEventListener('play', (e) => { const v = e.target; if (!ours(v)) return; const [a, b] = span(v); if (v.currentTime < a - 0.05 || v.currentTime >= b - 0.05) v.currentTime = a; }, true);
+  document.addEventListener('playing', (e) => { if (ours(e.target)) watch(e.target); }, true);
+  for (const k of ['timeupdate', 'seeked']) document.addEventListener(k, (e) => { if (ours(e.target)) keep(e.target); }, true);
+  // The still frame before a play: Start at's, unless a Custom thumbnail is shown (a seek would take it away).
+  const still = (v) => { if (ours(v) && v.paused && !v.hasAttribute('poster') && v.readyState >= 1 && v.currentTime < span(v)[0] - 0.05) v.currentTime = span(v)[0]; };
+  document.addEventListener('loadedmetadata', (e) => still(e.target), true);
+  for (const v of document.querySelectorAll('.native-video-player video')) still(v);
+}
+export const VIDEO_TRIM_SCRIPT = `(${bindVideoTrim})(document);`;

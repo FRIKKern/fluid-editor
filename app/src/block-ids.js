@@ -12,6 +12,7 @@ export function renewIds(block, id) {
 // the first section and the page never has two elements with one id (anchorClash, link-suggest.js).
 export function copySectionIds(section, sections, newId) {
   section.id = newId();
+  delete section.locked; // a copy comes unlocked (section-lock.js)
   for (const b of section.blocks || []) renewIds(b, `yui_copy_${newId()}`);
   if (section.anchor) {
     const taken = new Set(sections.map((s) => s.anchor).filter(Boolean));

@@ -664,6 +664,23 @@ viewport(S, 1600, 1400);
     && d2.at === 'Google Maps' && d3.at === 'Apple Maps' && !d4.open && d4.back && d4.card && d4.closed
     && d5.first === 'Apple Maps' && d5.n === 3, JSON.stringify({ d0, d1, d2, d3, d4, d5 }));
 }
+// A published Map card's Save contact (ours; map-place.js, contact-card.js): Kafé; Ørken at 1 Main St, Oslo, 0150, with
+// the site's phone and email in Social Links; the button sits beside Get directions and saves 'Kafé; Ørken.vcf', a vCard
+// 3.0 with the name escaped, the address in its slots, the phone and the email.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); m.socialLinks = [{ url: 'http://instagram.com/x' }, { url: 'tel:+4712345678' }, { url: 'mailto:a@b.co' }]; const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'map1', type: 'map', mapZoom: 12, mapName: 'Kafé; Ørken', mapAddress: '1 Main St', mapCity: 'Oslo, 0150', mapCountry: 'Norway', layout: { desktop: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const sv = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const pm = document.querySelector('#block-map1 .page-map'); pm.scrollIntoView({ block: 'center' }); await sleep(200); pm.querySelector('button.fe-map-pin').click(); await sleep(50);
+    const card = pm.querySelector('.fe-map-card'), btn = card.querySelector('.fe-map-save'), acts = [...card.querySelectorAll('.fe-map-card-acts button')].map((b) => b.textContent);
+    const made = URL.createObjectURL, click = HTMLAnchorElement.prototype.click, got = []; URL.createObjectURL = (x) => { got.push({ blob: x }); return made.call(URL, x); }; HTMLAnchorElement.prototype.click = function () { if (got.length) got[got.length - 1].name = this.download; };
+    try { btn?.click(); for (let i = 0; i < 20 && !got.length; i++) await sleep(50); } finally { URL.createObjectURL = made; HTMLAnchorElement.prototype.click = click; }
+    return JSON.stringify({ shown: !card.hidden, acts, name: got[0]?.name ?? null, type: got[0]?.blob.type ?? '', text: got[0] ? await got[0].blob.text() : '' }); })()`);
+  add('Map card: Save contact saves <Business Name>.vcf with the name, address, phone and email',
+    sv.shown && sv.acts.join() === 'Copy address,Get directions,Save contact' && sv.name === 'Kafé; Ørken.vcf' && sv.type.startsWith('text/vcard')
+    && sv.text.startsWith('BEGIN:VCARD\r\nVERSION:3.0') && sv.text.includes('FN:Kafé\; Ørken') && sv.text.includes('ADR:;;1 Main St;Oslo;;0150;Norway')
+    && sv.text.includes('TEL:+4712345678') && sv.text.includes('EMAIL:a@b.co'), JSON.stringify(sv));
+}
 // A published Map zooms about a point (ours, inferred; map-zoom.js): with it focused, + is one step (scale √2) and the saved
 // zoom stays 12; a Ctrl wheel of -100 at 100px right of the centre is one more (scale 2) and the map point under that pointer
 // stays within 1px; 0 goes back to scale 1 about 200 200; a plain wheel over it scrolls the page, not the map, and shows the note.
@@ -1198,6 +1215,19 @@ viewport(S, 1600, 1400);
     && ts.b.items.join() === 'Jam,Tea,Cake' && ts.b.sort === 'ascending' && ts.b.status === 'Sorted by Price, up' && ts.b.live === 'polite'
     && ts.c.items.join() === 'Cake,Tea,Jam' && ts.c.sort === 'descending' && ts.c.status === 'Sorted by Price, down'
     && ts.d.items.join() === 'Tea,Cake,Jam' && ts.d.sort === null && ts.d.status === '', JSON.stringify(ts));
+}
+// A published table gets a Copy button (ours, inferred; table-copy.js): shown on hover, a press puts the cells on the
+// clipboard tab-separated as text/plain and as a table in text/html, and the button reads Copied. The clipboard is a stub.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'mdc1', type: 'markdown', text: '| A | B |\\n| --- | --- |\\n| 1 | 2 |\\n| 3 | 4 |\\n', layout: { desktop: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const before = evalJs(S, `(() => { const b = document.querySelector('#block-mdc1 .table-copy-button'); return JSON.stringify(b ? { opacity: getComputedStyle(b).opacity, text: b.textContent } : null); })()`);
+  browser(S, 'hover', '#block-mdc1 table'); await pause(300);
+  const tc = evalJs(S, `(async () => { const b = document.querySelector('#block-mdc1 .table-copy-button'); if (!b) return JSON.stringify({ button: false }); const shown = getComputedStyle(b).opacity; const got = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { write: async (items) => { got.push(...items); }, writeText: async () => {} } }); b.click(); await new Promise((r) => setTimeout(r, 200)); const item = got[0]; const text = item ? await (await item.getType('text/plain')).text() : null, html = item ? await (await item.getType('text/html')).text() : null; return JSON.stringify({ button: true, shown, text, html, label: b.textContent }); })()`);
+  add('Markdown table, published: Copy on hover puts its cells on the clipboard tab-separated and as HTML',
+    before && before.opacity === '0' && before.text === 'Copy' && tc.button && tc.shown === '1'
+    && tc.text === 'A\tB\n1\t2\n3\t4' && typeof tc.html === 'string' && tc.html.includes('<table') && tc.label === 'Copied', JSON.stringify({ before, tc }));
 }
 // A published Markdown checklist can be ticked by a visitor (ours, inferred; md-checklist.js): '1 of 3 done' and three enabled
 // boxes; a press on the first ticks it, strikes it and reads '2 of 3 done'; a reload keeps it; Reset ticks leaves only 'b'

@@ -87,6 +87,30 @@ add('Their areas do not overlap, left to right', batch.count === 3 && batch.area
 add('Selected together, one undo step, undone at once', batch.selected === 3 && batch.group && batch.steps === 1 && batch.undone, JSON.stringify(batch));
 add('The skipped file is named in the note', batch.note === '3 added, notes.txt is not a picture', JSON.stringify(batch.note));
 
+// Ours, not on the oracle: a .md file dropped on the demo's first section at row 4, line 3 adds a Text there with its
+// heading and paragraph; a .txt pair adds two Texts in one undo step; a 2 MB .txt adds nothing, named in the note (text-drop.js).
+const texts = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const s = fe.model.sections[0];
+  const d = document.getElementById('site-frame').contentDocument, sec = d.querySelectorAll('.page-section')[0], grid = sec.querySelector('.fluid-engine'); sec.scrollIntoView(); await sleep(300);
+  const m = fe.measure(s.id), x = m.colStart[2] + 3, y = m.r.top + m.rows[0] + m.rows[1] + m.rows[2] + 3 * m.rg + 3;
+  const drop = async (files) => { const ids = fe.model.sections[0].blocks.map((o) => o.id), depth = fe.undoDepth, dt = new DataTransfer(); for (const f of files) dt.items.add(f);
+    grid.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: x, clientY: y }));
+    grid.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: x, clientY: y })); await sleep(700);
+    const added = fe.model.sections[0].blocks.filter((o) => !ids.includes(o.id));
+    const r = { added: added.length, types: added.map((o) => o.type), htmls: added.map((o) => o.html), areas: added.map((o) => o.layout.desktop.area), steps: fe.undoDepth - depth, note: (document.querySelector('#panel pre.log')?.textContent || '').split('\\n')[0] };
+    if (r.steps) { fe.undo(); await sleep(250); r.undone = fe.model.sections[0].blocks.length === ids.length; }
+    return r; };
+  const out = {};
+  out.md = await drop([new File(['# Hi\\n\\nThere'], 'notes.md', { type: 'text/markdown' })]);
+  out.pair = await drop([new File(['one\\ntwo'], 'a.txt', { type: 'text/plain' }), new File(['three'], 'b.txt', { type: 'text/plain' })]);
+  out.big = await drop([new File([new Uint8Array(2 * 1024 * 1024).fill(97)], 'big.txt', { type: 'text/plain' })]);
+  return JSON.stringify(out); })()`);
+const mdHtml = texts.md?.htmls?.[0] || '', mdArea = texts.md?.areas?.[0] || [];
+add('A dropped .md adds one Text', texts.md?.added === 1 && texts.md.types[0] === 'text' && texts.md.steps === 1 && texts.md.undone, JSON.stringify(texts.md));
+add('Its html has an h1 Hi and a p There', /<h1[^>]*>Hi<\/h1>/.test(mdHtml) && /<p[^>]*>There<\/p>/.test(mdHtml), mdHtml);
+add('Its desktop area starts at 4/3', mdArea[0] === 4 && mdArea[1] === 3, JSON.stringify(mdArea));
+add('Two .txt files add two Texts in one undo step', texts.pair?.added === 2 && texts.pair.types.every((t) => t === 'text') && texts.pair.steps === 1 && texts.pair.undone && /one<\/p><p[^>]*>two/.test(texts.pair.htmls[0] || ''), JSON.stringify(texts.pair));
+add('A 2 MB .txt adds nothing, named in the note', texts.big?.added === 0 && texts.big.steps === 0 && texts.big.note.includes('big.txt'), JSON.stringify(texts.big));
+
 // Ours, not on the oracle: a picture dropped on an Image block replaces its picture in place, as Replace in its
 // panel does: no block added, the same area, outlined while dragged over, selected, one undo step (picture-drop.js).
 const swap = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const s = fe.model.sections[1];
@@ -156,6 +180,51 @@ add('A dropped picture address adds an Image at 3/4', linked.image.taken && link
 add('A dropped YouTube address adds a Video', linked.video.added === 1 && linked.video.type === 'video' && linked.video.videoUrl === 'https://www.youtube.com/watch?v=abc123' && at34(linked.video) && linked.video.steps === 1, JSON.stringify(linked.video));
 add('A dropped link adds a Button with its words', linked.button.added === 1 && linked.button.type === 'button' && linked.button.label === 'Shop now' && linked.button.href === 'https://example.com/shop' && at34(linked.button) && linked.button.steps === 1, JSON.stringify(linked.button));
 add('A dropped javascript: address adds nothing', linked.bad.added === 0 && linked.bad.steps === 0, JSON.stringify(linked.bad));
+
+// Ours, not on the oracle: 30 large pictures dropped on a blank section still save. Save keeps each in the browser's
+// picture store (IndexedDB) and the saved page holds 'store:' references, not the pictures; the editor and page.html?saved
+// put them back (app/src/picture-store.js).
+goto(S, `${BASE}/index.html`); await pause(1000);
+evalJs(S, `(async () => { localStorage.clear(); await new Promise((res) => { const r = indexedDB.deleteDatabase('fe-pictures'); r.onsuccess = r.onerror = r.onblocked = () => res(); }); return 'true'; })()`);
+goto(S, `${BASE}/index.html`); await pause(1600);
+const many = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 40, mobile: 40 }; fe.load(next); await sleep(350);
+  const d = document.getElementById('site-frame').contentDocument, sec = d.querySelectorAll('.page-section')[1], grid = sec.querySelector('.fluid-engine'); sec.scrollIntoView(); await sleep(200);
+  const m = fe.measure(s.id), x = m.colStart[1] + 3, y = m.r.top + m.rows[0] + m.rg + 3;
+  const noise = async (n) => { const c = document.createElement('canvas'); c.width = 200; c.height = 150; const g = c.getContext('2d'), im = g.createImageData(200, 150);
+    for (let i = 0; i < im.data.length; i++) im.data[i] = i % 4 === 3 ? 255 : Math.random() * 256;
+    g.putImageData(im, 0, 0); const big = document.createElement('canvas'); big.width = 1600; big.height = 1200; big.getContext('2d').drawImage(c, 0, 0, 1600, 1200);
+    return new File([await new Promise((res) => big.toBlob(res, 'image/png'))], 'noise-' + n + '.png', { type: 'image/png' }); };
+  const dt = new DataTransfer(); for (let n = 0; n < 30; n++) dt.items.add(await noise(n));
+  grid.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: x, clientY: y }));
+  grid.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: x, clientY: y }));
+  const imgs = () => fe.model.sections[1].blocks.filter((o) => o.type === 'image' && (o.src || '').startsWith('data:image'));
+  for (let t = 0; t < 240 && imgs().length < 30; t++) await sleep(250);
+  const out = { added: imgs().length, bytes: imgs().reduce((n, o) => n + o.src.length, 0) };
+  await sleep(300); document.getElementById('save').click();
+  const log = () => (document.querySelector('#panel pre.log')?.textContent || '').split('\\n')[0];
+  for (let t = 0; t < 240 && !/Saved to this browser|storage/.test(log()); t++) await sleep(250);
+  out.note = log();
+  const raw = localStorage.getItem('fluid-editor:model:v2') || '';
+  out.length = raw.length; out.refs = new Set(raw.match(/store:[0-9a-f]{32}/g) || []).size; out.inline = raw.includes('data:image');
+  out.ids = imgs().map((o) => o.id);
+  return JSON.stringify(out); })()`);
+add('30 large pictures are added', many.added === 30, JSON.stringify({ added: many.added, bytes: many.bytes }));
+add('Save keeps them: Saved to this browser', many.note === 'Saved to this browser', JSON.stringify(many.note));
+add('The saved page holds store: references, no pictures', many.refs === 30 && many.inline === false && many.length > 0 && many.length < 100000, JSON.stringify({ refs: many.refs, inline: many.inline, length: many.length }));
+const shown = (where) => `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const ids = ${JSON.stringify(many.ids || [])};
+  const doc = ${where === 'editor' ? "document.getElementById('site-frame').contentDocument" : 'document'};
+  const imgOf = (id) => ${where === 'editor' ? `doc.querySelector('.fe-block[data-block-id="' + id + '"] img')` : `doc.getElementById('block-' + id)?.querySelector('img')`};
+  for (let t = 0; t < 120 && ids.some((id) => !imgOf(id)); t++) await sleep(250);
+  const imgs = ids.map(imgOf).filter(Boolean); for (const i of imgs) i.loading = 'eager';
+  await Promise.all(imgs.map((i) => i.decode().catch(() => {})));
+  return JSON.stringify({ found: imgs.length, wide: imgs.filter((i) => i.naturalWidth === 1600).length }); })()`;
+goto(S, `${BASE}/index.html`); await pause(2500);
+const back = evalJs(S, shown('editor'));
+add('Reloaded, the editor shows all 30 pictures', many.ids?.length === 30 && back.found === 30 && back.wide === 30, JSON.stringify(back));
+goto(S, `${BASE}/page.html?saved`); await pause(2500);
+const pub = evalJs(S, shown('page'));
+add('page.html?saved draws all 30 pictures', many.ids?.length === 30 && pub.found === 30 && pub.wide === 30, JSON.stringify(pub));
+evalJs(S, `(async () => { localStorage.clear(); await new Promise((res) => { const r = indexedDB.deleteDatabase('fe-pictures'); r.onsuccess = r.onerror = r.onblocked = () => res(); }); return 'true'; })()`);
 
 // Every saved image on the oracle, drawn from the imported page at the same frame width.
 viewport(S, 1242, 923);

@@ -8,6 +8,7 @@ import { sectionCss, renderSection, renderPage, renderFooter, renderHeader, head
 import { pageLang } from '../app/src/page-seo.js';
 import { demoModel } from '../app/src/demo.js';
 import { siteFiles, zipFiles, crc32 } from '../app/src/export-site.js';
+import { sitemapXml, robotsTxt, withCanonical, siteAddress } from '../app/src/export-sitemap.js';
 import { exportFiles } from '../app/src/export-pictures.js';
 import { missingModel } from '../app/src/page-missing.js';
 import { sitePages } from '../app/src/page-list.js';
@@ -28,7 +29,10 @@ import { embedFonts } from '../app/src/export-fonts.js';
 import { embedPlayer } from '../app/src/embed-players.js';
 import { pageSchemaHtml } from '../app/src/page-schema.js';
 import { pageIconHtml } from '../app/src/page-icon.js';
+import { pageMarkdown } from '../app/src/export-markdown.js';
 import { soundcloudPlayer } from '../app/src/soundcloud-block.js';
+import { vcard } from '../app/src/contact-card.js';
+import { infoBarHtml, openNow } from '../app/src/info-bar.js';
 
 const verbose = process.argv.includes('--verbose');
 const root = new URL('../fixtures/', import.meta.url);
@@ -328,13 +332,14 @@ if (!overlayRowsOk) process.exitCode = 1;
 // the "on Background" twin holds for a Newsletter whose Background is on; an unchanged theme writes no Newsletter rule.
 const nlRow = (name, v) => themeRowsCss({ themeRows: { 'Light 1': { [rowAt('Newsletter Block', name)]: v } } });
 const nlTitle = nlRow('Title Color', { rgb: [10, 20, 30], a: 1 }), nlButton = nlRow('Button Background Color', red), nlOnBg = nlRow('Button Background Color on Background', red);
-const newsletterRowsOk = rowAt('Newsletter Block', 'Title Color') !== rowAt('Summary Block', 'Title Color')
+const otherTitles = ['Summary Block', 'Content Link Block'].map((g) => themeRowsCss({ themeRows: { 'Light 1': { [rowAt(g, 'Title Color')]: red } } }));
+const newsletterRowsOk = otherTitles.every((css) => !/\.newsletter-form-header-title/.test(css))
   && /\.page-section\[data-section-theme="light"\] \.newsletter-form-header-title[^{]*\{ color: rgba\(10, 20, 30, 1\); \}/.test(nlTitle)
   && /\.page-section\[data-section-theme="light"\] \.newsletter-form-button[^{]*\{ background: rgba\(255, 0, 0, 1\); \}/.test(nlButton)
   && /\.page-section\[data-section-theme="light"\] \.newsletter-block\.sqs-background-enabled \.newsletter-form-button[^{]*\{ background: rgba\(255, 0, 0, 1\); \}/.test(nlOnBg)
   && !/\.page-section\[data-section-theme="light"\] \.newsletter-form-button/.test(nlOnBg)
   && !/newsletter/.test(themeRowsCss({ themeRows: { 'Light 1': {} } }) + themeRowsCss({}));
-console.log(`Edit Color Theme's Newsletter Block rows colour the Newsletter: ${newsletterRowsOk ? 'yes' : `NO ${JSON.stringify([nlTitle, nlButton, nlOnBg])}`}`);
+console.log(`Edit Color Theme's Newsletter Block rows colour the Newsletter: ${newsletterRowsOk ? 'yes' : `NO ${JSON.stringify([nlTitle, nlButton, nlOnBg, ...otherTitles])}`}`);
 if (!newsletterRowsOk) process.exitCode = 1;
 
 // Site Styles' Forms reach the Newsletter: its fields take the form fields' rule (shape, fill), its focus ring, and Sign Up the form button's
@@ -415,8 +420,8 @@ const { PAGE: aboutPage } = await import('../app/src/pages/about.js');
 const siteOut = siteFiles([demoModel(), { header: demoModel().header, ...aboutPage }], siteCss);
 const zip = zipFiles([{ name: 'a.txt', text: 'hi' }, { name: 'b.txt', text: '' }]), zv = new DataView(zip.buffer);
 const zipEnd = zip.length - 22;
-const siteZipOk = JSON.stringify(siteOut.map((f) => f.name)) === JSON.stringify(['how-fluid-engine-works.html', 'about.html'])
-  && siteOut.every((f) => f.text.startsWith('<!doctype html>'))
+const siteZipOk = JSON.stringify(siteOut.map((f) => f.name)) === JSON.stringify(['how-fluid-engine-works.html', 'about.html', 'site.css', 'site.js'])
+  && siteOut.filter((f) => f.name.endsWith('.html')).every((f) => f.text.startsWith('<!doctype html>'))
   && [0x50, 0x4b, 0x03, 0x04].every((b, i) => zip[i] === b)
   && zv.getUint32(zipEnd, true) === 0x06054b50 && zv.getUint16(zipEnd + 8, true) === 2 && zv.getUint16(zipEnd + 10, true) === 2
   && zv.getUint32(14, true) === 0xd8932aac && crc32(new TextEncoder().encode('hi')) === 0xd8932aac;
@@ -432,6 +437,17 @@ const hiddenFirst = { sections: [{ theme: 'theme-dark', hidden: true, blocks: []
 const ownLinkOk = JSON.stringify(currentHrefs) === JSON.stringify(['/about', '/contact']) && headerTheme(visibleSections(hiddenFirst)) === 'light';
 console.log(`Export Site marks each page's own header link and the header follows the first shown section: ${ownLinkOk ? 'yes' : `NO ${JSON.stringify(currentHrefs)} ${headerTheme(visibleSections(hiddenFirst))}`}`);
 if (!ownLinkOk) process.exitCode = 1;
+
+// Preview Export (export-preview.js): with each file named 'blob:x/<name>', about.html's header link to Contact and its
+// site.css link become those addresses; an off-site link and a #part stay as they are.
+const { linkFiles } = await import('../app/src/export-preview.js');
+const navMore = { ...demoModel().header, nav: [...demoModel().header.nav, { label: 'Away', href: 'https://example.com' }, { label: 'Two', href: '#s2' }] };
+const linkedOut = linkFiles(siteFiles([{ ...aboutPage, header: navMore }, { header: demoModel().header, ...contactPage }], siteCss, ['about', 'contact']), (n) => `blob:x/${n}`);
+const linkedAbout = linkedOut.find((f) => f.name === 'about.html')?.text || '';
+const linkedOk = /<a class="header-nav-item" href="blob:x\/contact\.html"/.test(linkedAbout) && !linkedAbout.includes('href="/contact"')
+  && linkedAbout.includes('href="blob:x/site.css"') && linkedAbout.includes('href="https://example.com"') && linkedAbout.includes('href="#s2"');
+console.log(`Preview Export points each page's links to the other files at their blob addresses: ${linkedOk ? 'yes' : `NO ${JSON.stringify([...linkedAbout.matchAll(/href="([^"]*)"/g)].map((m) => m[1]))}`}`);
+if (!linkedOk) process.exitCode = 1;
 
 // Export HTML with pictures (.zip): an Image's data: picture becomes images/<Alternate Filename> beside the page, which
 // points at it; Export HTML of the About page opened as about marks its own header link.
@@ -450,7 +466,7 @@ const missing = missingModel('pricing'), missingText = missing.sections?.[0]?.bl
 const missingLinks = [...missingText.matchAll(/<a href="[^"]+">([^<]*)<\/a>/g)].map((m) => m[1]);
 const missingOut = exportHtml(missingModel('pricing'), '');
 const allPages = await Promise.all(sitePages().map(async ({ name }) => (name ? { header: demoModel().header, ...(await import(`../app/src/pages/${name}.js`)).PAGE } : demoModel())));
-const missingFiles = siteFiles([...allPages, missingModel('', { files: true })], siteCss).map((f) => f.name);
+const missingFiles = siteFiles([...allPages, missingModel('', { files: true })], siteCss).map((f) => f.name).filter((n) => n.endsWith('.html'));
 const missingOk = missing.sections.length === 1 && missing.sections[0].blocks[0].type === 'text' && missingText.includes('Page Not Found')
   && sitePages().length === 5 && JSON.stringify(missingLinks) === JSON.stringify(sitePages().map((p) => p.title))
   && missingOut.includes('<title>Page Not Found</title>') && missingOut.includes('content="noindex"')
@@ -458,6 +474,17 @@ const missingOk = missing.sections.length === 1 && missing.sections[0].blocks[0]
   && missingFiles.length === 6 && missingFiles.includes('404.html');
 console.log(`A page address naming no page shows Page Not Found with the site's pages, and Export Site adds 404.html: ${missingOk ? 'yes' : `NO ${JSON.stringify({ missingLinks, missingFiles })}`}`);
 if (!missingOk) process.exitCode = 1;
+
+// Export Site writes the site CSS and the page scripts once, as site.css and site.js, which every page links; each page
+// keeps only its own parts, so the pages are under a third of their size. Export HTML of one page still holds it all.
+const sharedOut = siteFiles(allPages, siteCss), sharedHtml = sharedOut.filter((f) => f.name.endsWith('.html'));
+const sharedJs = sharedOut.find((f) => f.name === 'site.js')?.text || '';
+const htmlBefore = allPages.reduce((n, m) => n + exportHtml(m, siteCss).length, 0), htmlAfter = sharedHtml.reduce((n, f) => n + f.text.length, 0);
+const sharedOk = sharedOut.some((f) => f.name === 'site.css' && f.text === siteCss) && sharedJs.length > 1000 && sharedHtml.length === 5
+  && sharedHtml.every((f) => !f.text.includes(siteCss) && !f.text.includes(sharedJs) && f.text.includes('<link rel="stylesheet" href="site.css">') && f.text.includes('<script src="site.js"></script>'))
+  && htmlAfter * 3 < htmlBefore && exportHtml(allPages[0], siteCss).includes(siteCss);
+console.log(`Export Site links one shared site.css and site.js from every page: ${sharedOk ? 'yes' : `NO ${JSON.stringify({ names: sharedOut.map((f) => f.name), htmlBefore, htmlAfter })}`}`);
+if (!sharedOk) process.exitCode = 1;
 
 // Site Styles' Miscellaneous reaches a Menu's prices, a Product's price and an Archive's dates; with nothing set it writes none.
 const miscOut = siteStylesCss({ type: { misc: { family: 'Lora', weight: 700, tt: 'Uppercase', size: 1.5 } } });
@@ -508,6 +535,16 @@ const hideOk = sectionCount(hidePage) === 2 && !hidePage.includes('hide-b') && v
   && sectionCount(shownPage) === 3 && shownPage.includes('hide-b') && visibleSections(hideModel(false)).sections.length === 3;
 console.log(`A hidden section stays out of the export: ${hideOk ? 'yes' : `NO ${sectionCount(hidePage)} ${sectionCount(shownPage)}`}`);
 if (!hideOk) process.exitCode = 1;
+
+// A hidden site footer section stays out of the export too; with every footer section hidden there is no footer, and a
+// model with nothing hidden comes back as the same object.
+const footText = (id, text) => ({ ...base, id, blocks: [{ id: `${id}-t`, layout, type: 'text', html: `<p>${text}</p>` }] });
+const hiddenFootModel = (bothHidden) => ({ ...hideModel(false), footer: [{ ...footText('f1', 'Footer gone'), hidden: true }, { ...footText('f2', 'Footer kept'), ...(bothHidden ? { hidden: true } : {}) }] });
+const footPage = exportHtml(hiddenFootModel(false), ''), noFootPage = exportHtml(hiddenFootModel(true), ''), plainModel = hideModel(false);
+const footHideOk = footPage.includes('Footer kept') && !footPage.includes('Footer gone') && footPage.includes('id="footer-sections"')
+  && !noFootPage.includes('id="footer-sections"') && visibleSections(plainModel) === plainModel;
+console.log(`A hidden footer section stays out of the export: ${footHideOk ? 'yes' : 'NO'}`);
+if (!footHideOk) process.exitCode = 1;
 
 // A Video or Embed block's Description draws as a caption after its player, named by the player's aria-describedby;
 // none without one, and markup in it stays text.
@@ -618,6 +655,71 @@ const fitOk = /<iframe src="https:\/\/example\.com\/x" width="560" height="315" 
   && !fitOf({ type: 'code', html: fitFrame, showSource: true }).includes('aspect-ratio');
 console.log(`A pasted iframe keeps its width and height as its shape: ${fitOk ? 'yes' : `NO ${fitPage.match(/<iframe[^>]*>/)?.[0] ?? 'no iframe'}`}`);
 if (!fitOk) process.exitCode = 1;
+
+// Export Markdown (export-markdown.js): a Text's heading, bold, link and list, then an Image a row lower; a hidden section stays out.
+const mdLower = { ...layout, desktop: { ...layout.desktop, area: [layout.desktop.area[2] + 1, layout.desktop.area[1], layout.desktop.area[2] + 3, layout.desktop.area[3]] } };
+const mdText = pageMarkdown({ title: 'Notes', sections: [
+  { ...base, id: 'md1', blocks: [
+    { id: 'mi', layout: mdLower, type: 'image', alt: 'Dog', src: 'https://e/d.jpg' },
+    { id: 'mt', layout, type: 'text', html: '<h2>Hi</h2><p>A <strong>b</strong> <a href="/x">c</a></p><ul><li>d</li></ul>' }] },
+  { ...base, id: 'md2', hidden: true, blocks: [{ id: 'mg', layout, type: 'text', html: '<p>gone</p>' }] }] });
+const mdOk = mdText === '## Hi\n\nA **b** [c](/x)\n\n- d\n\n![Dog](https://e/d.jpg)\n' && !mdText.includes('gone');
+console.log(`Export Markdown writes the page's words, links, lists and pictures and leaves hidden sections out: ${mdOk ? 'yes' : `NO ${JSON.stringify(mdText)}`}`);
+if (!mdOk) process.exitCode = 1;
+
+// Cookie Banner (cookie-banner.js): with it on, the file holds the banner with Accept and Decline and a YouTube Embed's frame
+// waits with data-src and no src; with it off the frame has its src.
+const cbModel = (on) => ({ title: 'Cookies', cookieBanner: { on }, sections: [{ ...base, blocks: [{ id: 'cb1', layout, type: 'embed', embedUrl: 'https://www.youtube.com/watch?v=abc' }] }] });
+const cbOn = exportHtml(cbModel(true), ''), cbOff = exportHtml(cbModel(false), '');
+const cbFrame = (h) => h.match(/<iframe\b[^>]*>/)?.[0] || '';
+const cbOk = /<div class="fe-cookie-banner[^"]*" role="region"/.test(cbOn) && /data-cookie="accept">Accept</.test(cbOn) && /data-cookie="decline">Decline</.test(cbOn)
+  && /data-src="[^"]*youtube/.test(cbFrame(cbOn)) && !/\ssrc=/.test(cbFrame(cbOn))
+  && !cbOff.includes('fe-cookie-banner') && /\ssrc="[^"]*youtube/.test(cbFrame(cbOff)) && !cbFrame(cbOff).includes('data-src');
+console.log(`A Cookie Banner holds an Embed's YouTube player until Accept: ${cbOk ? 'yes' : `NO ${cbFrame(cbOn)} | ${cbFrame(cbOff)}`}`);
+if (!cbOk) process.exitCode = 1;
+
+// A Map card's Save contact (contact-card.js): a vCard 3.0 with CRLF lines, the name escaped, the address in its slots.
+const vc = vcard({ name: 'Kafé; Ørken', street: '1 Main St', city: 'Oslo', postcode: '0150', country: 'Norway', phone: '+47 1234', email: 'a@b.co', url: 'https://ex.com/' });
+const vcOk = vc.startsWith('BEGIN:VCARD\r\nVERSION:3.0') && vc.includes('FN:Kafé\; Ørken') && vc.includes('ORG:Kafé\; Ørken') && vc.includes('ADR:;;1 Main St;Oslo;;0150;Norway')
+  && vc.includes('TEL:+47 1234') && vc.includes('EMAIL:a@b.co') && vc.includes('URL:https://ex.com/') && vc.endsWith('END:VCARD\r\n')
+  && vcard({ name: 'A, B\nC' }).includes('FN:A\\, B\\nC');
+console.log(`Save contact writes a vCard 3.0 with the place's name, address, phone and email: ${vcOk ? 'yes' : `NO ${JSON.stringify(vc)}`}`);
+if (!vcOk) process.exitCode = 1;
+
+// Announcement Bar (announcement-bar.js): with it on, one bar before the header, its message the link and a Close
+// button; with it off none; a <script> in the message is left out.
+const abModel = (on, message = 'Sale ends <b>Friday</b>') => ({ title: 'Sale', header: { title: 'Site', nav: [] }, announcement: { on, message, href: '/shop' }, sections: [{ ...base, blocks: [] }] });
+const abOn = exportHtml(abModel(true), ''), abOff = exportHtml(abModel(false), ''), abBad = exportHtml(abModel(true, 'Hi<script>alert(1)</script>'), '');
+const abBar = (h) => h.match(/<div class="fe-announcement"[\s\S]*?<\/button><\/div>/)?.[0] || '';
+const abOk = (abOn.match(/class="fe-announcement"/g) || []).length === 1 && abOn.indexOf('class="fe-announcement"') < abOn.indexOf('<header')
+  && /<a href="\/shop">Sale ends <b>Friday<\/b><\/a>/.test(abBar(abOn)) && /<button[^>]*aria-label="Close announcement"/.test(abBar(abOn))
+  && !abOff.includes('class="fe-announcement"') && abBar(abBad) !== '' && !/<script/i.test(abBar(abBad));
+console.log(`An Announcement Bar sits above the header with its link and a Close button: ${abOk ? 'yes' : `NO ${abBar(abOn)} | ${abBar(abBad)}`}`);
+if (!abOk) process.exitCode = 1;
+
+// Mobile Information Bar (info-bar.js): with it on, Call and Email links and an Hours button; off, nothing. Hours read
+// from the clock: Monday 9-17 is open at 10:00 and closed at 18:00.
+const ibWeek = ['Mon 9-17', '', '', '', '', '', ''];
+const ibOn = infoBarHtml({ on: true, phone: '+47 1234', email: 'a@b.co', hours: ibWeek });
+const ibOk = ibOn.includes('href="tel:+471234"') && ibOn.includes('href="mailto:a@b.co"') && /<button[^>]*data-info-hours[^>]*>Hours<\/button>/.test(ibOn)
+  && infoBarHtml({ on: false, phone: '+47 1234' }) === '' && openNow(ibWeek, new Date('2026-12-07T10:00')) === true && openNow(ibWeek, new Date('2026-12-07T18:00')) === false
+  && exportHtml({ title: 'Info', header: { title: 'Site', nav: [] }, infoBar: { on: true, phone: '1' }, sections: [{ ...base, blocks: [] }] }, '').includes('class="fe-info-bar');
+console.log(`A Mobile Information Bar holds Call, Email and Hours, and reads Open now from the clock: ${ibOk ? 'yes' : `NO ${ibOn}`}`);
+if (!ibOk) process.exitCode = 1;
+
+// Export Site with an address (export-sitemap.js): sitemap.xml names each page's full address (index.html the root) with
+// its lastmod, a noindex page left out; robots.txt names the sitemap; each page gets one canonical link; ftp is refused.
+const smXml = sitemapXml('https://ex.com', [{ name: 'index.html', time: '2026-12-01' }, { name: 'about.html', time: '2026-11-30' },
+  { name: '404.html', text: '<head><meta name="robots" content="noindex"></head>' }, { name: 'site.css', text: '' }]);
+const smPage = withCanonical('<html><head><title>A</title></head><body></body></html>', 'https://ex.com/about.html');
+const smOk = smXml.includes('<loc>https://ex.com/</loc><lastmod>2026-12-01</lastmod>') && smXml.includes('<loc>https://ex.com/about.html</loc>')
+  && !smXml.includes('404.html') && !smXml.includes('site.css') && (smXml.match(/<url>/g) || []).length === 2
+  && robotsTxt('https://ex.com').endsWith('Sitemap: https://ex.com/sitemap.xml') && robotsTxt('https://ex.com').includes('Allow: /')
+  && (smPage.match(/rel="canonical"/g) || []).length === 1 && smPage.includes('<link rel="canonical" href="https://ex.com/about.html">')
+  && smPage.includes('<meta property="og:url" content="https://ex.com/about.html">') && (withCanonical(smPage, 'https://ex.com/x.html').match(/rel="canonical"/g) || []).length === 1
+  && siteAddress('https://ex.com/') === 'https://ex.com' && siteAddress('') === '' && siteAddress('ftp://ex.com') === null && siteAddress('ex.com') === null;
+console.log(`Export Site with an address adds sitemap.xml, robots.txt and canonical links: ${smOk ? 'yes' : `NO ${smXml} | ${smPage}`}`);
+if (!smOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');

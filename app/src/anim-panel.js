@@ -117,11 +117,13 @@ function scrollRows(a) {
   else h += timingField(a, 'Start', 'startPasses') + timingField(a, 'End', 'endPasses');
   return h + easeRows(a, false) + timingField(a, 'Iterations', 'iterations');
 }
-function timingHtml(a) {
+// Split on a Text block's On Appear row (ours, not read): None, Words or Letters, and with a split its Stagger.
+const splitRows = (a) => line('Split', select('split', a.split || 'None')) + (a.split === 'Words' || a.split === 'Letters' ? line('Stagger', field('stagger', a.stagger || '0.05s', (a.stagger || '0.05s') !== '0.05s', '', 'Stagger')) : '');
+function timingHtml(a, text) {
   switch (a.trigger) {
     case 'loop': return line('Type', select('type', a.type)) + easeRows(a);
     case 'scroll': return scrollRows(a);
-    case 'appear': return easeRows(a) + line('When', select('when', a.when)) + line('Edge', edges('edge', a.edge)) + timingField(a, 'Passes Screen', 'screen');
+    case 'appear': return easeRows(a) + line('When', select('when', a.when)) + line('Edge', edges('edge', a.edge)) + timingField(a, 'Passes Screen', 'screen') + (text ? splitRows(a) : '');
     case 'follow': return line('Motion', select('motion', a.motion)) + line('On', select('on', a.on)) + timingField(a, 'Smoothing', 'smoothing') + timingField(a, 'Radius', 'radius') + timingField(a, 'Bounce', 'bounce')
       + line('Snap Back', `<label class="sp-switch"><input type="checkbox" data-afield="snap" aria-label="Snap Back"${a.snap ? ' checked' : ''}><span aria-hidden="true"></span></label>`);
     default: return easeRows(a);
@@ -193,7 +195,7 @@ if (typeof document !== 'undefined') {
 const scrubHtml = (a) => (TIMED.includes(a.trigger) ? `<div class="an-scrub"><input type="range" data-an-scrub min="0" max="${timedSpan(a)}" step="${STEP}" value="0" aria-label="Scrub animation" aria-valuetext="0s"><output data-an-scrub-at aria-hidden="true">0s</output></div>` : '');
 // The foot has Save as preset beside Preview (ours, not read). It asks for a name in the foot: Enter or Save keeps the row
 // under that trigger (anim-presets.js), Escape or Cancel leaves it. naming is the name being typed, or null.
-export function animEditorHtml(a, tab, naming = null, linked = false) {
+export function animEditorHtml(a, tab, naming = null, linked = false, text = false) {
   const tabs = TABS[a.trigger];
   const key = poseKey(tab);
   stageRow = a.trigger === 'scroll' ? a : null;
@@ -203,7 +205,7 @@ export function animEditorHtml(a, tab, naming = null, linked = false) {
   return `<div class="an-view an-editor">${BACK}<div class="an-head">${triggerName(a.trigger)}</div>
     <div class="an-stage"><span class="an-sq"></span></div>${scrubHtml(a)}
     <div class="an-tabs an-t${tabs.length}" role="tablist">${tabs.map((t) => `<button type="button" role="tab" class="an-tab${t === tab ? ' is-on' : ''}" aria-selected="${t === tab}" data-anim="tab" data-v="${t}">${t}</button>`).join('')}</div>
-    <div class="an-rows">${key ? poseHtml(a, key, linked) : timingHtml(a)}</div>
+    <div class="an-rows">${key ? poseHtml(a, key, linked) : timingHtml(a, text)}</div>
     <div class="an-foot is-two${naming != null ? ' is-naming' : ''}">${foot}</div></div>`;
 }
 export function animOptionsHtml(key, cur) { return OPTIONS[key].map((o) => `<button type="button" role="option" class="${o === cur ? 'is-cur' : ''}" data-an-opt="${esc(o)}">${esc(o)}</button>`).join(''); }
