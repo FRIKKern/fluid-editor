@@ -1,6 +1,8 @@
 // U9: which section buttons each view draws (with a block selected only Layers stays, as on the oracle), their disabled
 // and open states, Layers icons as their Add Block tiles, View Layouts tiles tall enough, Saved and theme-dark edge cases.
 import { readFileSync } from 'node:fs';
+import { hoursNote, profileLines, foldLine } from '../app/src/contact-extras.js';
+import { vcard } from '../app/src/contact-card.js';
 import { sectionChromeHtml } from '../app/src/section-chrome.js';
 import { toolbarHtml, toolbarItems, groupToolbarHtml } from '../app/src/toolbar.js';
 import { sizeOfArea, sizeChipHtml } from '../app/src/toolbar-size.js';
@@ -573,6 +575,18 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const hit = underStatus([high], 390).map((b) => b.id).join(','), none = underStatus([low], 390);
   if (hit !== 'b1') errors.push(`underStatus of a first-section block at 0 px at 390: want b1, got '${hit}'`);
   if (none.length) errors.push(`underStatus of a first-section block at 80 px at 390: want [], got ${JSON.stringify(none)}`);
+}
+// A Map card's Save contact extras (contact-extras.js, ours): the hours as one note, a profile typed by its network, a
+// long line folded at 75 octets, and the vCard carrying the note.
+{
+  const note = hoursNote([{ days: 'Mon-Fri', open: '09:00', close: '17:00' }, { days: 'Sat', open: '10:00', close: '14:00' }]);
+  if (note !== 'Mon-Fri 9-17, Sat 10-14') errors.push(`hoursNote: want 'Mon-Fri 9-17, Sat 10-14', got '${note}'`);
+  const prof = profileLines([{ url: 'https://x.com/site' }]);
+  if (JSON.stringify(prof) !== JSON.stringify(['X-SOCIALPROFILE;TYPE=x:https://x.com/site'])) errors.push(`profileLines of an x.com link: got ${JSON.stringify(prof)}`);
+  const folded = foldLine('a'.repeat(100)).split('\r\n');
+  if (folded.length !== 2 || folded[0].length !== 75 || !folded[1].startsWith(' ')) errors.push(`foldLine of a 100-octet line: want two lines, the second starting with a space, got ${JSON.stringify(folded)}`);
+  const card = vcard({ name: 'Cafe', hours: [{ days: 'Mon-Fri', open: '09:00', close: '17:00' }] });
+  if (!card.includes('NOTE:Mon-Fri 9-17')) errors.push(`vcard of a contact with hours: want 'NOTE:Mon-Fri 9-17', got ${JSON.stringify(card)}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
