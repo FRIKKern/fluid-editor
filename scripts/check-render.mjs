@@ -42,6 +42,7 @@ import { marksOf } from '../app/src/menu-filter.js';
 import { autoLinks } from '../app/src/text-autolink.js';
 import { averageColour } from '../app/src/image-tint.js';
 import { exportProblems } from '../app/src/export-check.js';
+import { guardEmails, restoreEmail } from '../app/src/email-guard.js';
 
 const verbose = process.argv.includes('--verbose');
 const root = new URL('../fixtures/', import.meta.url);
@@ -892,6 +893,18 @@ const ltOk = ltRows.every(([got, want]) => JSON.stringify(got) === JSON.stringif
   && !/ action=| name=|<iframe|f\.submit/.test(ltNone);
 console.log(`A Newsletter with a mailing list form address posts its fields there under the service's names: ${ltOk ? 'yes' : `NO ${JSON.stringify([ltRows.filter(([g, w]) => JSON.stringify(g) !== JSON.stringify(w)), ltSent])}`}`);
 if (!ltOk) process.exitCode = 1;
+
+// Email addresses on the published page (email-guard.js, ours): a mailto: href and an address in the text are written
+// unreadable, the href's data gives the address back, code keeps it as typed, and the exported page holds none of it.
+const egLink = guardEmails('<p><a href="mailto:ada@x.io?subject=Hi">ada@x.io</a></p>'), egText = guardEmails('<p>Write to ada@x.io</p>');
+const egDemo = demoModel(), egSec = egDemo.sections[0];
+egSec.blocks = [...egSec.blocks, { id: 'eg1', type: 'text', layout: egSec.blocks[0].layout, html: '<p>Mail <a href="mailto:ada@x.io">ada@x.io</a></p>' }];
+const egPage = exportHtml(egDemo, '');
+const egOk = !egLink.includes('ada@x.io') && !egLink.includes('mailto:') && restoreEmail(/data-fe-mail="([^"]*)"/.exec(egLink)?.[1]) === 'mailto:ada@x.io?subject=Hi'
+  && !egText.includes('ada@x.io') && egText.includes('<span> [at] </span>') && guardEmails('<pre>ada@x.io</pre>') === '<pre>ada@x.io</pre>'
+  && egPage.includes('data-fe-mail="') && !egPage.includes('ada@x.io') && !egPage.includes('mailto:ada');
+console.log(`Email addresses are written unreadable on the published page and come back from their data: ${egOk ? 'yes' : `NO ${JSON.stringify([egLink, egText])}`}`);
+if (!egOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');

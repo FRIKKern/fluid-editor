@@ -51,6 +51,7 @@ import { CHART_KEYS_SCRIPT } from './chart-keys.js';
 import { CHART_MOTION_SCRIPT } from './chart-motion.js';
 import { appearAttr, QUOTE_APPEAR_SCRIPT } from './quote-appear.js';
 import { countUpAttr, COUNT_UP_SCRIPT } from './count-up.js';
+import { guardEmails, EMAIL_GUARD_SCRIPT } from './email-guard.js';
 import { quoteStyleAttrs } from './quote-style.js';
 import { quoteShareHtml, QUOTE_SHARE_SCRIPT } from './quote-share.js';
 import { pieSlices } from './pie-slices.js';
@@ -1440,13 +1441,14 @@ ${NOSCRIPT_HEAD}
 ${announcementHtml(model)}
 ${renderHeader(model.header, headerTheme(model), slug)}
 <main id="page" tabindex="-1">
-${nativeControls(renderPage(model))}
+${guardEmails(nativeControls(renderPage(model)))}
 </main>
-${nativeControls(renderFooter(model, { ...pager, current: slug }))}
+${guardEmails(nativeControls(renderFooter(model, { ...pager, current: slug })))}
 ${cookieBannerHtml(model)}
 ${promoPopupHtml(model, true)}
-${infoBarHtml(model.infoBar, true)}
+${guardEmails(infoBarHtml(model.infoBar, true))}
 <script>${NATIVE_CONTROLS_OFF_SCRIPT}</script>
+<script>${EMAIL_GUARD_SCRIPT}</script>
 <script>${HEADER_SCRIPT}
 ${MENU_SCRIPT}
 ${HEADER_FIXED_SCRIPT}
