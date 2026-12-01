@@ -1354,13 +1354,14 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
   .marquee-svg { display: none; }
   .marquee-text { position: static; clip-path: none; white-space: nowrap; }
   /* What a visitor has not scrolled to or opened prints finished (ours): charts drawn, every accordion description open
-     (titles as they are), every menu of a Menu block one under the other, every Audio transcript, On Appear blocks at rest. Print emulation fires
+     (titles as they are, a folded long list unfolded), every menu of a Menu block one under the other, every Audio transcript, On Appear blocks at rest. Print emulation fires
      no beforeprint, so it is CSS alone; !important outranks an appear block's inline start pose (animations.js). */
   .fe-chart-plot .fe-chart-bar { transform: none !important; }
   .fe-chart-plot .fe-chart-line, .fe-chart-plot .fe-chart-area { clip-path: none !important; }
   .fe-chart-plot .fe-chart-point { opacity: 1 !important; }
   .fe-chart-data-toggle { display: none; }
   .accordion-item__dropdown { display: block !important; height: auto !important; }
+  .accordion-item[hidden] { content-visibility: visible !important; } .accordion-more { display: none !important; }
   .menu-block .menus > .menu[hidden] { display: block; }
   .audio-tr-toggle { display: none; }
   .audio-tr-text, .audio-tr-text[hidden] { display: block; position: static; max-height: none; overflow: visible; box-shadow: none; padding: 0; }

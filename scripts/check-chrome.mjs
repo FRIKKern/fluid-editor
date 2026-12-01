@@ -38,6 +38,8 @@ import { deskWidthName, tabletSideways } from '../app/src/tablet-width.js';
 import { deskWidthListHtml } from '../app/src/desk-width.js';
 import { contextMenuHtml } from '../app/src/menus.js';
 import { foldedRows } from '../app/src/layers-fold.js';
+import { foldAt, moreLabel } from '../app/src/accordion-more.js';
+import { ACCORDION_ALL_SCRIPT } from '../app/src/accordion-all.js';
 import { chipCounts, chipRows, chipsHtml } from '../app/src/layers-chips.js';
 import { mdWordCount, readingMinutes, countText } from '../app/src/md-count.js';
 import { sectionOf, moveSection } from '../app/src/md-outline-move.js';
@@ -506,6 +508,13 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (!/<button type="button" data-cookie="manage">Manage<\/button>/.test(on) || !/class="fe-cookie-panel" role="dialog" aria-modal="true" aria-labelledby=/.test(on)) errors.push('cookieBannerHtml with manage on has no Manage button or no labelled panel');
   if (off.includes('data-cookie="manage"') || off.includes('fe-cookie-panel')) errors.push('cookieBannerHtml with manage off has a Manage button or a panel');
   for (const name of ['function kindOf', 'function allowed', 'function keptChoices', 'function bindChoices', 'const KINDS']) if (!COOKIE_BANNER_SCRIPT.includes(name)) errors.push(`COOKIE_BANNER_SCRIPT does not write ${name} ahead of bindCookieBanner`);
+}
+// A published accordion of more than ten items folds after the tenth (accordion-more.js, ours): where it folds, nothing to fold
+// at ten, the button's words, and the published script carrying the helpers ahead of bindAccordionAll.
+{
+  for (const [n, keep, want] of [[24, 10, 10], [10, 10, null], [11, 10, 10]]) if (foldAt(n, keep) !== want) errors.push(`foldAt(${n}, ${keep}): want ${want}, got ${foldAt(n, keep)}`);
+  for (const [hidden, open, want] of [[14, false, 'Show 14 more'], [14, true, 'Show fewer'], [1, false, 'Show 1 more']]) if (moreLabel(hidden, open) !== want) errors.push(`moreLabel(${hidden}, ${open}): want '${want}', got '${moreLabel(hidden, open)}'`);
+  for (const name of ['function foldAt', 'function moreLabel', 'function unfoldFor', 'function bindAccordionMore']) if (!ACCORDION_ALL_SCRIPT.includes(name)) errors.push(`ACCORDION_ALL_SCRIPT does not write ${name} ahead of bindAccordionAll`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));

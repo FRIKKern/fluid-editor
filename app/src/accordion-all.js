@@ -2,7 +2,10 @@
 // long-FAQ pattern, not on the oracle, 0005). A small button above the first title opens every item at once, even in a block
 // set to one open item at a time, and reads Collapse all once all are open. The next single press brings the open-one rule
 // back. Alt+Shift+ArrowDown and Alt+Shift+ArrowUp on a focused title do the same. accordion-motion.js slides each item, as
-// for a pressed title; the pressed button or focused title keeps its place on screen; the address is left alone.
+// for a pressed title; the pressed button or focused title keeps its place on screen; the address is left alone. A list of
+// more than ten items folds after the tenth (accordion-more.js).
+import { foldAt, moreLabel, unfoldFor, bindAccordionMore } from './accordion-more.js';
+
 export function bindAccordionAll(doc) {
   const win = doc.defaultView;
   if (win.__accordionAll) return;
@@ -14,6 +17,7 @@ export function bindAccordionAll(doc) {
     const on = live();
     for (const ul of doc.querySelectorAll('ul.accordion-items-container')) {
       let btn = buttonOf(ul);
+      bindAccordionMore(ul);
       if (!on || ul.children.length < 4) { btn?.remove(); continue; }
       if (!btn) {
         btn = doc.createElement('button');
@@ -81,4 +85,10 @@ export function bindAccordionAll(doc) {
   };
   if (doc.body) start(); else doc.addEventListener('DOMContentLoaded', start);
 }
-export const ACCORDION_ALL_SCRIPT = `(${bindAccordionAll})(document);`;
+export const ACCORDION_ALL_SCRIPT = `(() => {
+${foldAt}
+${moreLabel}
+${unfoldFor}
+${bindAccordionMore}
+(${bindAccordionAll})(document);
+})();`;
