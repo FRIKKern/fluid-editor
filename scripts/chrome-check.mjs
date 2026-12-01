@@ -5,7 +5,7 @@
 // Our icons are drawn by us (O2), so the check compares boxes and colors, not pixels.
 // Writes parity/chrome-check.json. Usage: npm run chrome-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, reload, waitFor, viewport, pause, ensureVisible, requireSameEngine, mouse, cleanStart, browser, cdp } from './lib/cmux.mjs';
+import { evalJs, goto, reload, waitFor, viewport, pause, ensureVisible, requireSameEngine, mouse, cleanStart, browser, cdp, wheel } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 
@@ -472,6 +472,36 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     ['Escape closes and gives the focus to the button', !esc.open && esc.burger],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone menu: ${name}: ${JSON.stringify({ opened, back, round, fromLast, esc })}`); results.push({ name: `phone menu: ${name}`, same: !!ok }); }
+}
+// The phone menu as a panel (header-menu.js, ours): open, the root's overflow is hidden and a wheel leaves scrollY; a real
+// press at the bottom of the screen closes it, the focus on the button named Open Menu and the root's overflow as it was;
+// closed, the same wheel scrolls. One frame after a press the panel is still sliding, and under reduced motion it is full.
+{ viewport(S, 375, 812); goto(S, `${BASE}/page.html`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(800);
+  const at = () => evalJs(S, `(() => { const h = document.getElementById('header'), a = document.activeElement, r = document.documentElement;
+    return JSON.stringify({ open: h.classList.contains('is-menu-open'), burger: !!a?.matches('.header-burger'), label: a?.getAttribute('aria-label'), overflow: getComputedStyle(r).overflow, inline: r.style.overflow, y: Math.round(scrollY) }); })()`);
+  const before = at();
+  browser(S, 'click', '.header-burger'); await pause(400);
+  const opened = at();
+  wheel(S, 187, 600, 300); await pause(500);
+  const wheeled = at();
+  mouse(S, 'move', 187, 800); await pause(40); mouse(S, 'down', 187, 800, { buttons: 1 }); await pause(30); mouse(S, 'up', 187, 800); await pause(300);
+  const outside = at();
+  wheel(S, 187, 600, 300); await pause(500);
+  const free = at();
+  evalJs(S, `(() => { scrollTo({ top: 0, behavior: 'instant' }); return '1'; })()`); await pause(200);
+  const frame = `(async () => { const h = document.getElementById('header'), b = h.querySelector('.header-burger'); b.click(); await new Promise((res) => requestAnimationFrame(res));
+    const out = { reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, h: h.getBoundingClientRect().height, full: h.querySelector('.header-inner').getBoundingClientRect().height }; b.click(); return JSON.stringify(out); })()`;
+  const moving = JSON.parse(evalJs(S, frame));
+  const calm = String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-reduced-motion', value: 'reduce' }], js: frame })) : null;
+  const steps = [
+    ['open, the header has is-menu-open and the root is overflow hidden', !before.open && opened.open && opened.overflow === 'hidden' && before.overflow !== 'hidden'],
+    ['a wheel of 300 over the open menu leaves scrollY', wheeled.open && wheeled.y === opened.y],
+    ['a press outside closes it, the focus on Open Menu, the root as it was', !outside.open && outside.burger && outside.label === 'Open Menu' && outside.inline === before.inline && outside.overflow === before.overflow],
+    ['closed, the same wheel scrolls the page', !free.open && free.y > outside.y],
+    ['one frame after a press the panel is still sliding', !moving.reduced && moving.h < moving.full - 1],
+    ['under reduced motion the panel is at its full height one frame after the press (headless Chrome only)', !!calm?.reduced && Math.abs(calm.h - calm.full) < 1],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone menu panel: ${name}: ${JSON.stringify({ before, opened, wheeled, outside, free, moving, calm })}`); results.push({ name: `phone menu panel: ${name}`, same: !!ok }); }
 }
 // The page name renames the page (page-rename.js, ours): a press opens a box, Enter keeps 'Studio' as the title, Cmd+Z gives
 // the old name back, and Escape mid-rename keeps it. An empty name is refused.

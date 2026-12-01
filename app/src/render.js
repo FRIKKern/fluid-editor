@@ -27,6 +27,7 @@ import { BG_VIDEO_SCRIPT } from './bg-video.js';
 import { bgFocalStyle, bgOverlayHtml } from './section-bg-look.js';
 import { CODE_COPY_SCRIPT } from './code-copy.js';
 import { MENU_TABS_SCRIPT } from './menu-tabs.js';
+import { HEADER_MENU_SCRIPT } from './header-menu.js';
 import { SEARCH_FIND_SCRIPT } from './search-find.js';
 import { AUDIO_SCRIPT } from './audio-block.js';
 import { FORM_ERRORS_SCRIPT } from './form-errors.js';
@@ -1057,10 +1058,11 @@ export const HEADER_SCRIPT = `(() => {
 
 // On a published page the collapsed header's button shows and hides the menu (CAP-COVERAGE.json names it
 // 'Open Menu' and 'Close Menu'); Escape closes it too. The editor frame does not run this.
+// header-menu.js, appended, slides the menu open, holds the page still and closes it on a press outside.
 export const MENU_SCRIPT = `(() => {
   const header = document.getElementById('header'), b = header && header.querySelector('.header-burger');
   if (!b) return;
-  const set = (open) => { header.classList.toggle('is-menu-open', open); b.setAttribute('aria-expanded', String(open)); b.setAttribute('aria-label', open ? 'Close Menu' : 'Open Menu'); };
+  const set = (open) => { header.classList.toggle('is-menu-open', open); b.setAttribute('aria-expanded', String(open)); b.setAttribute('aria-label', open ? 'Close Menu' : 'Open Menu'); header.feMenuMoved?.(open); };
   const isOpen = () => header.classList.contains('is-menu-open');
   // While open, Tab goes round the menu's links and the button: the first link takes the focus on open,
   // and closing gives it back to the button (ours, J14).
@@ -1077,7 +1079,8 @@ export const MENU_SCRIPT = `(() => {
   addEventListener('resize', () => { if (!header.classList.contains('is-collapsed')) set(false); });
   // Following a menu link (an #anchor on this page too) folds the menu away.
   header.addEventListener('click', (e) => { if (e.target.closest('.header-nav a, .header-actions a')) set(false); });
-})();`;
+})();
+${HEADER_MENU_SCRIPT}`;
 
 // The player's own buttons and keys, on a published page and in preview. In edit mode a click there selects, and
 // `live` says no. The published page gets this function's own text.
