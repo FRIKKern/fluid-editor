@@ -41,6 +41,7 @@ import { waHref, smsHref } from '../app/src/info-bar-chat.js';
 import { marksOf } from '../app/src/menu-filter.js';
 import { autoLinks } from '../app/src/text-autolink.js';
 import { averageColour } from '../app/src/image-tint.js';
+import { readingStats } from '../app/src/page-stats.js';
 import { exportProblems } from '../app/src/export-check.js';
 
 const verbose = process.argv.includes('--verbose');
@@ -892,6 +893,22 @@ const ltOk = ltRows.every(([got, want]) => JSON.stringify(got) === JSON.stringif
   && !/ action=| name=|<iframe|f\.submit/.test(ltNone);
 console.log(`A Newsletter with a mailing list form address posts its fields there under the service's names: ${ltOk ? 'yes' : `NO ${JSON.stringify([ltRows.filter(([g, w]) => JSON.stringify(g) !== JSON.stringify(w)), ltSent])}`}`);
 if (!ltOk) process.exitCode = 1;
+
+// Reading stats (page-stats.js): words of shown blocks, a Button's label and link, Image blocks with a picture; a block hidden
+// on desktop counts for nothing. Reading time on puts 'n min read' once after the first heading; off, the page is as it was.
+const rsWords = (k) => Array.from({ length: k }, (_, i) => `w${i}`).join(' ');
+const rsModel = { version: 1, sections: [{ ...base, blocks: [
+  { id: 'rt', layout, type: 'text', html: `<h1>${rsWords(10)}</h1><p>${rsWords(450)}</p>` },
+  { id: 'rb', layout, type: 'button', label: 'Go', href: '/a' },
+  { id: 'ri1', layout, type: 'image', alt: '', src: 'a.jpg' },
+  { id: 'ri2', layout, type: 'image', alt: '' },
+  { id: 'rh', type: 'text', html: `<p>${rsWords(100)}</p>`, layout: { ...layout, desktop: { ...layout.desktop, hidden: true } } },
+] }] };
+const rsStats = readingStats(rsModel), rsOn = renderPage({ ...rsModel, readingTime: true }), rsOff = renderPage(rsModel);
+const rsOk = JSON.stringify(rsStats) === JSON.stringify({ words: 461, minutes: 3, pictures: 1, links: 1 })
+  && rsOn.split('3 min read').length === 2 && /<\/h1><p class="fe-read-time"[^>]*>3 min read<\/p>/.test(rsOn) && !rsOff.includes('min read');
+console.log(`Reading time counts shown words, pictures and links and puts 'n min read' after the first heading: ${rsOk ? 'yes' : `NO ${JSON.stringify(rsStats)}`}`);
+if (!rsOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
