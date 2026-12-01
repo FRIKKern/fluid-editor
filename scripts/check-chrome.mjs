@@ -20,6 +20,8 @@ import { accordionContentHtml, blockPanelHtml, shapeColorHtml, linkPopoverHtml }
 import { textBarHtml, messageBarHtml } from '../app/src/text-bar.js';
 import { siteStylesHtml } from '../app/src/site-styles.js';
 import { DESIGN_DEFAULTS } from '../app/src/render.js';
+import { contentsEntries, contentsHtml } from '../app/src/print-contents.js';
+import { printSiteHtml } from '../app/src/print-site.js';
 import { scrollingContentHtml } from '../app/src/scrolling-panel.js';
 import { fileName } from '../app/src/page-file.js';
 import { stepWords } from '../app/src/step-words.js';
@@ -683,6 +685,21 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave with dirty false: want false');
   const list = delayListHtml(60000), checked = [...list.matchAll(/aria-checked="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
   if (!/aria-checked="true"[^>]*>After 1 minute</.test(list) || !checked.includes('After 1 minute') || !list.includes('aria-checked="false" data-ms="30000">After 30 seconds')) errors.push(`delayListHtml(60000): want 'After 1 minute' alone of the waits aria-checked true, got ${list}`);
+}
+// Print Site's contents sheet (print-contents.js): one entry per page with its first headings, each a link to its part;
+// a site of one page prints none, and the Contents page tick off leaves it out.
+{
+  const pages = [{ title: 'Home', sections: [{ blocks: [{ type: 'text', html: '<h1>Welcome</h1><h2>Work</h2>' }] }] }, { title: 'About', sections: [] }];
+  const entries = contentsEntries(pages), want = [{ title: 'Home', id: 'print-1', heads: ['Welcome', 'Work'] }, { title: 'About', id: 'print-2', heads: [] }];
+  if (JSON.stringify(entries) !== JSON.stringify(want)) errors.push(`contentsEntries: want ${JSON.stringify(want)}, got ${JSON.stringify(entries)}`);
+  const sheet = contentsHtml(entries, { title: 'Site' }, '1 December 2026');
+  if (!sheet.includes('href="#print-1"') || !sheet.includes('href="#print-2"') || !sheet.includes('1 December 2026')) errors.push(`contentsHtml: want links to #print-1 and #print-2 and the date, got ${sheet}`);
+  const more = contentsEntries([{ title: 'Long', sections: [{ hidden: true, blocks: [{ type: 'text', html: '<h2>Hidden</h2>' }] }, { blocks: [{ type: 'markdown', text: '# One\n\n## Two & Co\n\n### Three\n\n#### Four' }] }] }]);
+  if (JSON.stringify(more[0].heads) !== JSON.stringify(['One', 'Two & Co', 'Three'])) errors.push(`contentsEntries of a Markdown block under a hidden section: want ['One', 'Two & Co', 'Three'], got ${JSON.stringify(more[0].heads)}`);
+  if (printSiteHtml(pages.slice(0, 1), '').includes('fe-print-contents')) errors.push('printSiteHtml of one model: want no fe-print-contents');
+  const two = printSiteHtml(pages, ''), off = printSiteHtml(pages, '', pages[0], { contents: false });
+  if (!/<body>\s*<section class="fe-print-contents"/.test(two) || !two.includes('id="print-2"')) errors.push('printSiteHtml of two models: want the contents sheet first and each page section with its id');
+  if (off.includes('class="fe-print-contents"')) errors.push('printSiteHtml with contents false: want no contents sheet');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
