@@ -36,7 +36,7 @@ import { addBlockMenuHtml, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, co
 import { textBarHtml, textBarPosition } from './text-bar.js';
 import { toggleStates, syncToggles } from './text-toggles.js';
 import { addSectionPanelHtml, blankSection } from './add-section.js';
-import { savedSections, writeSaved, removeSavedKeep, restoreSaved, savedRename, mergeSaved, SAVED_FILE_MAX } from './saved-sections.js';
+import { savedSections, writeSaved, removeSavedKeep, restoreSaved, savedRename, savedSearch, mergeSaved, SAVED_FILE_MAX } from './saved-sections.js';
 import { SUB as SS_SUB, siteStylesHtml, stylePopoverHtml, stylePopoverPosition, packFontLinks, slideKey } from './site-styles.js';
 import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js';
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
@@ -8316,6 +8316,7 @@ let addSectionAt = null, addSectionOpener = null;
 let addSectionCat = 'Intro';
 let addSectionSize = 'medium';
 const rename = savedRename(addSectionPanel);
+const search = savedSearch(addSectionPanel, () => renderAddSection());
 // The last Remove in Saved, kept for its Undo note: { entry, index }. The note goes after 8 s, on the next Remove
 // (which takes its place) or when the panel closes.
 let unsaved = null, unsavedTimer = 0;
@@ -8334,13 +8335,15 @@ function renderAddSection(pressed) {
   const nav = addSectionPanel.querySelector('.as-nav');
   const top = nav ? nav.scrollTop : 0;
   const had = addSectionPanel.contains(document.activeElement) ? document.activeElement : pressed;
-  const key = had?.dataset.asCat != null ? `[data-as-cat="${CSS.escape(had.dataset.asCat)}"]`
+  const key = had?.dataset.asSearch != null ? '[data-as-search]'
+    : had?.dataset.asCat != null ? `[data-as-cat="${CSS.escape(had.dataset.asCat)}"]`
     : had?.dataset.asView != null ? `[data-as-view="${CSS.escape(had.dataset.asView)}"]`
     : had?.dataset.asUnsave != null ? '[data-as-undo]'
     : had?.dataset.asFile != null ? `[data-as-file="${CSS.escape(had.dataset.asFile)}"]:not(:disabled)` : null;
-  addSectionPanel.innerHTML = addSectionPanelHtml(addSectionCat, savedSections(), addSectionSize, unsaved ? unsaved.entry?.name || 'Blank section' : null);
+  addSectionPanel.innerHTML = addSectionPanelHtml(addSectionCat, savedSections(), addSectionSize, unsaved ? unsaved.entry?.name || 'Blank section' : null, search.query);
   addSectionPanel.querySelector('.as-nav').scrollTop = top;
   if (had) (addSectionPanel.querySelector(key) || addSectionPanel.querySelector('.as-close')).focus({ preventScroll: true });
+  search.restore();
 }
 function openAddSection(sid, below, opener) {
   closeFloating(); closeSectionPanel();
@@ -8348,7 +8351,7 @@ function openAddSection(sid, below, opener) {
   addSectionOpener = opener || null;
   addSectionCat = 'Intro';
   addSectionSize = 'medium';
-  dropUnsaved();
+  dropUnsaved(); search.reset();
   addSectionPanel.innerHTML = '';
   renderAddSection();
   addSectionPanel.hidden = false;
@@ -8434,7 +8437,7 @@ addSectionPanel.addEventListener('keydown', (e) => {
   // Other keys stay here too: Cmd+Z would undo the page behind, Delete take its block, Cmd+Shift+P hide the dialog in Preview.
   if (e.key !== 'Tab' && e.key !== 'Enter' && e.key !== ' ') { e.stopPropagation(); if (e.metaKey || e.ctrlKey) e.preventDefault(); return; }
   if (e.key !== 'Tab') return;
-  const all = [...addSectionPanel.querySelectorAll('button, a[href]')].filter((x) => !x.disabled), at = all.indexOf(document.activeElement);
+  const all = [...addSectionPanel.querySelectorAll('button, a[href], [data-as-search]')].filter((x) => !x.disabled), at = all.indexOf(document.activeElement);
   if (!all.length) return;
   if (at < 0 || (e.shiftKey ? at === 0 : at === all.length - 1)) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0].focus(); }
 });

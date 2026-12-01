@@ -6,7 +6,7 @@ import { toolbarHtml } from '../app/src/toolbar.js';
 import { addBlockMenuHtml, layersPanelHtml } from '../app/src/menus.js';
 import { mixTiles, layoutTheme } from '../app/src/section-layouts.js';
 import { addSectionPanelHtml, savedAddHtml } from '../app/src/add-section.js';
-import { savedSections, writeSaved, renameSaved, endRename, mergeSaved, removeSavedKeep, restoreSaved } from '../app/src/saved-sections.js';
+import { savedSections, writeSaved, renameSaved, endRename, mergeSaved, removeSavedKeep, restoreSaved, savedSearch } from '../app/src/saved-sections.js';
 import { fontListTop } from '../app/src/font-list.js';
 import { phoneButtonHtml, PHONE_MENU_HTML } from '../app/src/phone-overrides.js';
 import { LAYOUTS } from '../app/src/section-layouts-data.js';
@@ -107,6 +107,26 @@ if (!/data-as-file="download"(?! disabled)/.test(addSectionPanelHtml('Saved', me
   const order = savedSections(two).map((x) => x.id).join(' ');
   if (order !== 'u1 u2') errors.push(`Saved Remove: after Undo the list is ${order}, want u1 u2`);
   if (restoreSaved(kept, two) || savedSections(two).length !== 2) errors.push('Saved Remove: a second Undo adds the entry twice');
+}
+// Saved's search: with five saved, 'hero' keeps Hero A and Hero B, 'zzz' says No saved sections match, and Escape
+// in the box clears it (all five again) without going on to the panel, which would close; in an empty box it goes on.
+{
+  const five = ['Hero A', 'Hero B', 'Team', 'Contact', 'FAQ'].map((name, i) => ({ id: `q${i}`, name, section: { blocks: [] } }));
+  const shown = (q) => [...addSectionPanelHtml('Saved', five, 'medium', null, q).matchAll(/<strong>([^<]*)<\/strong>/g)].map((m) => m[1]);
+  if (!addSectionPanelHtml('Saved', five).includes('data-as-search') || addSectionPanelHtml('Saved', five.slice(0, 4)).includes('data-as-search')) errors.push('Saved search: no box with five saved, or a box with four');
+  if (shown('hero').join(', ') !== 'Hero A, Hero B') errors.push(`Saved search: 'hero' shows ${shown('hero').join(', ')}, want Hero A, Hero B`);
+  if (shown('  HERO   b ').join(', ') !== 'Hero B') errors.push(`Saved search: '  HERO   b ' shows ${shown('  HERO   b ').join(', ')}, want Hero B`);
+  const none = addSectionPanelHtml('Saved', five, 'medium', null, 'zzz');
+  if (shown('zzz').length || !none.includes('No saved sections match') || !none.includes('value="zzz"')) errors.push('Saved search: \'zzz\' does not show No saved sections match in a box holding zzz');
+  const on = {}, box = { value: 'zzz', selectionStart: 3, selectionEnd: 3, matches: (sel) => sel === '[data-as-search]', setSelectionRange() {} };
+  let redraws = 0;
+  const s = savedSearch({ addEventListener: (type, fn) => { on[type] = fn; }, querySelector: () => box }, () => { redraws++; });
+  on.input({ target: box });
+  const key = (k) => { const e = { key: k, target: box, stopped: false, stopPropagation() { this.stopped = true; }, preventDefault() {} }; on.keydown(e); return e; };
+  const esc1 = key('Escape');
+  if (!esc1.stopped || s.query !== '' || redraws !== 2 || shown(s.query).length !== 5) errors.push(`Saved search: Escape in a box holding zzz leaves '${s.query}', ${shown(s.query).length} tiles, ${esc1.stopped ? 'kept' : 'passed on to the panel (it closes)'}`);
+  box.value = '';
+  if (key('Escape').stopped) errors.push('Saved search: Escape in an empty box does not reach the panel to close it');
 }
 // A Saved tile draws a map of the section: two texts and an image give three block boxes, the image's at its
 // column start (column line 14 is 12 columns in, 120 of 240); a section with no blocks draws a map with no boxes.
