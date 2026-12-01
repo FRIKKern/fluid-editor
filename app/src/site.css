@@ -402,15 +402,19 @@ button.fe-map-pin { width: 24px; height: 32px; padding: 0; border: 0; background
 .sqs-block-image.image-mode-shape.image-stretch .fluid-image-container { width: 100%; height: 100%; aspect-ratio: auto; }
 .fluidImageOverlay { position: absolute; inset: 0; pointer-events: none; }
 body.is-preview .image-lightbox img { cursor: pointer; }
-.cdk-image-lightbox { position: fixed; inset: 0; z-index: 2147483647; touch-action: pinch-zoom; }
+.cdk-image-lightbox { position: fixed; inset: 0; z-index: 2147483647; touch-action: none; }
 .sqs-lightbox-overlay { position: absolute; inset: 0; background: #000; opacity: 0.95; }
 .cdk-image-lightbox-padder { position: absolute; inset: 19px 32px; display: grid; place-items: center; container-type: size; }
-.cdk-image-lightbox-padder img { display: block; width: min(100cqw, calc(100cqh * var(--lightbox-aspect, 1))); aspect-ratio: var(--lightbox-aspect, 1); }
-.sqs-lightbox-close, .cdk-lightbox-nav { position: absolute; top: 19px; right: 32px; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: #ccc; cursor: pointer; }
-.sqs-lightbox-close svg, .cdk-lightbox-nav svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; }
-/* Previous and Next sit left of Close when the page has more than one Lightbox picture */
-.cdk-lightbox-next { right: 72px; }
-.cdk-lightbox-prev { right: 112px; }
+.cdk-image-lightbox-padder img { display: block; width: min(100cqw, calc(100cqh * var(--lightbox-aspect, 1))); aspect-ratio: var(--lightbox-aspect, 1); -webkit-user-drag: none; user-select: none; }
+/* Zoomed (lightbox-zoom.js): a pinch and a drag are ours, the picture shows past its fit box under the buttons */
+.cdk-image-lightbox.is-zoomed .cdk-image-lightbox-padder img { cursor: grab; }
+.cdk-image-lightbox.is-zoomed .cdk-zoom-plus { display: none; }
+.sqs-lightbox-close, .cdk-lightbox-nav, .cdk-lightbox-zoom { position: absolute; top: 19px; right: 32px; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: #ccc; cursor: pointer; }
+.sqs-lightbox-close svg, .cdk-lightbox-nav svg, .cdk-lightbox-zoom svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; }
+/* Zoom sits left of Close; Previous and Next left of Zoom when the page has more than one Lightbox picture */
+.cdk-lightbox-zoom { right: 72px; }
+.cdk-lightbox-next { right: 112px; }
+.cdk-lightbox-prev { right: 152px; }
 /* The place of the shown picture, '2 of 5', under Close */
 .cdk-lightbox-count { position: absolute; top: 51px; right: 32px; color: #ccc; font: 12px/16px sans-serif; white-space: nowrap; }
 /* A picture of the user's own: Fit shows it whole in a box of its own aspect, the rest cover (IMAGEMODES.json) */

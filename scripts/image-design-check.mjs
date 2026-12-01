@@ -2,7 +2,7 @@
 // real presses, against parity/findings/IMAGEDESIGN.json. Writes parity/image-design-check.json.
 // Usage: npm run image-design-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, mouse, browser, wheel } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, mouse, browser, wheel, drag } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { KEY } from '../app/src/model-key.js';
@@ -222,7 +222,7 @@ const shown = () => R(`(() => { ${LB} if (!lb) return null; return { src: lb.que
 await act(`box.click()`, 400);
 await act(`W.focus(); d.querySelector('.cdk-image-lightbox .sqs-lightbox-close')?.focus()`, 60);
 let lb = shown();
-add('Two pictures: Previous and Next beside Close', JSON.stringify(lb?.buttons) === '["Previous","Next","Close"]' && lb.first && lb.name === 'First room', JSON.stringify(lb));
+add('Two pictures: Previous, Next and Zoom by Close', JSON.stringify(lb?.buttons) === '["Previous","Next","Zoom in","Close"]' && lb.first && lb.name === 'First room', JSON.stringify(lb));
 browser(S, 'press', 'ArrowRight'); await pause(300);
 lb = shown();
 add('Arrow Right shows the second picture', lb?.second && lb.name === 'Second room', JSON.stringify(lb));
@@ -282,6 +282,25 @@ const again = H(`!!document.querySelector('.cdk-image-lightbox')`);
 browser(S, 'press', 'Escape'); await pause(600);
 const esc = H(`[!!document.querySelector('.cdk-image-lightbox'), !!history.state?.feLightbox, location.href]`);
 add('Page: Escape leaves no lightbox entry', again && !esc[0] && !esc[1] && esc[2] === start[0], JSON.stringify({ again, esc }));
+
+// Zoom (lightbox-zoom.js): a double-click on the centre zooms to 2x there and names the button Zoom out; a drag of
+// 100px left moves the picture 100px left; 0 fits it again, and then Arrow Right steps to the next picture.
+evalJs(S, `(() => { document.querySelector('.image-lightbox .fluid-image-container').click(); return 'true'; })()`); await pause(400);
+const zoomNow = () => H(`(() => { const a = document.querySelector('.cdk-image-lightbox'); if (!a) return null; const p = a.querySelector('.cdk-image-lightbox-padder img'), t = getComputedStyle(p).transform, m = t === 'none' ? [1, 0, 0, 1, 0, 0] : t.slice(t.indexOf('(') + 1, -1).split(',').map(Number), r = p.getBoundingClientRect(); return { s: m[0], x: m[4], y: m[5], c: [r.left + r.width / 2, r.top + r.height / 2], zoom: a.querySelector('.cdk-lightbox-zoom')?.getAttribute('aria-label'), count: a.querySelector('.cdk-lightbox-count')?.textContent }; })()`);
+browser(S, 'dblclick', '.cdk-image-lightbox-padder img'); await pause(400);
+const z2 = zoomNow();
+add('Page: a double-click zooms to 2x', Math.abs((z2?.s ?? 0) - 2) < 0.01 && Math.abs(z2.x) <= 1 && z2.zoom === 'Zoom out', JSON.stringify(z2));
+if (z2) drag(S, z2.c, [z2.c[0] - 100, z2.c[1]]);
+await pause(400);
+const zd = zoomNow();
+add('Page: a drag of 100px left moves it 100px', zd && z2 && Math.abs(zd.x - z2.x + 100) <= 1 && Math.abs(zd.s - 2) < 0.01 && !!zd.count, JSON.stringify(zd));
+browser(S, 'press', '0'); await pause(300);
+const z0 = zoomNow();
+add('Page: 0 fits it again', z0?.s === 1 && z0.x === 0 && z0.y === 0 && z0.zoom === 'Zoom in', JSON.stringify(z0));
+browser(S, 'press', 'ArrowRight'); await pause(300);
+const zn = zoomNow();
+add('Page: fitted, Arrow Right steps to 2 of', /^2 of \d+$/.test(zn?.count || ''), JSON.stringify(zn));
+browser(S, 'press', 'Escape'); await pause(600);
 
 writeFileSync(new URL('../parity/image-design-check.json', import.meta.url), `${JSON.stringify({ check: 'image Focal point, Corner, Overlay, Lightbox, Stretch', pass, total, results }, null, 1)}\n`);
 console.log(`Image design: ${pass} of ${total} checks match`);
