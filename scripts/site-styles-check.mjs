@@ -3,7 +3,7 @@
 // theme with the readings after one palette pick. Writes parity/site-styles-check.json.
 // Usage: npm run site-styles-check (FLUID_SURFACE=cdp:<port> FLUID_PORT=<port>).
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, browser, mouse } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, browser, mouse, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
@@ -989,6 +989,33 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   browser(S, 'click', '#site-styles [data-ss-back]'); await pause(300);
   const ts3 = evalJs(S, tsRead);
   add('type sheet: Heading 1 at 5rem grows its label, still a canvas h1\'s size', ts3.title === 'Type Sheet' && ts3.label > ts0.label && ts3.label === ts3.canvas, JSON.stringify({ ts0, ts3 }));
+}
+
+// dark mode (ss-dark-mode.js, ours): Colors has a Dark Mode row, Off at first. With Follow visitor, Preview draws a Lightest 1
+// section as Darkest 1 while the system asks for dark, and as itself in light; Off leaves it in dark too. The export carries it.
+{
+  await openView('Colors');
+  const row = evalJs(S, `(() => JSON.stringify(document.querySelector('#site-styles .ss-dis[data-ss-view="DarkMode"] .ss-dis-v')?.textContent ?? null))()`);
+  add('dark mode: Colors shows a Dark Mode row, Off', row === 'Off', JSON.stringify(row));
+  const pure = evalJs(S, `(async () => { const { darkTheme, DEFAULT_MAP } = await import('./src/ss-dark-mode.js'); return JSON.stringify([darkTheme('Lightest 1', DEFAULT_MAP), darkTheme('Light 2', DEFAULT_MAP), darkTheme('Bright 1', DEFAULT_MAP), darkTheme('Light 1', { 'Light 1': 'Dark 2' })]); })()`);
+  add("dark mode: darkTheme maps Lightest 1 to Darkest 1, Light 2 to Dark 2, keeps Bright 1, takes an edited map", JSON.stringify(pure) === JSON.stringify(['Darkest 1', 'Dark 2', 'Bright 1', 'Dark 2']), JSON.stringify(pure));
+  const show = (follow) => evalJs(S, `(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); if (document.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await wait(300); }
+    const m = JSON.parse(JSON.stringify(fe.model)); m.siteStyles = { ...(m.siteStyles || {}), darkMode: { follow: '${follow}' } }; m.sections[0].theme = 'white'; m.sections[1].theme = 'black';
+    fe.load(m); await wait(400); document.getElementById('preview').click(); await wait(400); return JSON.stringify(m.sections.length); })()`);
+  const read = `(async () => { await new Promise((r) => setTimeout(r, 400)); const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow;
+    const s = [...d.querySelectorAll('main#page .page-section')], bg = (e) => e ? W.getComputedStyle(e.querySelector('.section-background')).backgroundColor : null;
+    return JSON.stringify({ dark: W.matchMedia('(prefers-color-scheme: dark)').matches, theme: s[0]?.dataset.sectionTheme ?? null, first: bg(s[0]), darkest: bg(s[1]) }); })()`;
+  const as = (value) => (String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-color-scheme', value }], js: read })) : null);
+  show('Follow visitor'); await pause(300);
+  const dk = as('dark'), lt = as('light');
+  add('dark mode: Follow visitor, dark emulated in Preview, a Lightest 1 section draws as Darkest 1', !!dk?.dark && dk.theme === 'black' && !!dk.first && dk.first === dk.darkest, JSON.stringify(dk));
+  add('dark mode: Follow visitor, light emulated, the Lightest 1 section is unchanged', !!lt && !lt.dark && lt.theme === 'white' && lt.first !== lt.darkest, JSON.stringify(lt));
+  const file = evalJs(S, `(async () => { const { exportHtml } = await import('./src/render.js'); return JSON.stringify(exportHtml(fe.model, '').includes('fe-dark-mode')); })()`);
+  add('dark mode: the export carries Follow visitor', file === true, JSON.stringify(file));
+  show('Off'); await pause(300);
+  const off = as('dark');
+  add('dark mode: Off, dark emulated, the Lightest 1 section is unchanged', !!off?.dark && off.theme === 'white' && off.first !== off.darkest && off.first === lt?.first, JSON.stringify({ off, lt }));
+  evalJs(S, `(() => { if (document.body.classList.contains('is-preview')) document.getElementById('preview').click(); return 'true'; })()`); await pause(300);
 }
 
 console.log(`Site Styles: ${pass} of ${total} checks match`);
