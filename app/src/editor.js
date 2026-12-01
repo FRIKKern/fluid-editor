@@ -2694,12 +2694,13 @@ function renderBlockPanel() {
   // An item's view holds that item open on the canvas (ACCORDION.json).
   if (b.type === 'accordion') showAccordionItem(b);
   placeBlockPanel();
+  const opening = blockPanel.hidden; // shut until now: Edit opens it again, on any block, at the top
   blockPanel.hidden = false;
   placeBlendList();
   const lookNow = blockPanel.querySelector('.bp-code.is-look textarea');
   if (lookNow && lookKeep?.value === lookNow.value) { adoptFolds(lookNow, lookKeep.folds); lookNow.setSelectionRange(lookKeep.start, lookKeep.end, lookKeep.dir); lookNow.scrollTop = lookKeep.top; } // the band stays when focus leaves (CAP-T10LOOK.json)
   paintCode(lookNow); // measures, so it must be showing
-  if (blockPanel.dataset.bid !== b.id) { blockPanel.dataset.bid = b.id; blockPanel.scrollTop = 0; } // another block starts at the top
+  if (blockPanel.dataset.bid !== b.id || opening) { blockPanel.dataset.bid = b.id; blockPanel.scrollTop = 0; } // another block, or the panel opened again, starts at the top
   if (shapeUi) renderShapePop(); // undo can change what an open popup shows
   drawPhoneControls(b);
 }
