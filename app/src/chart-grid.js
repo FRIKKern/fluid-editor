@@ -7,6 +7,7 @@ import { readHtmlTable, readTableText, tableKindOf } from './chart-import-tables
 import { seriesStats, statsHtml, shareOf } from './chart-stats.js';
 import { bindChartGridRange } from './chart-range.js';
 import { fillKey } from './chart-fill.js';
+import { gridEditKey } from './chart-grid-insert.js';
 
 // read() gives the open Chart's data or null; write(data) stores it as one step and redraws the dialog.
 export function bindChartGridPaste(dialogEl, read, write) {
@@ -61,6 +62,7 @@ export function bindChartGridRemove(dialogEl, read, write) {
 // or end of the text. Enter keeps the typed value and goes down, Shift+Enter up; Enter on the last row adds a row of 0s,
 // as the row + does (one undo step), and lands in its first value cell. Cmd+Home and Cmd+End go to the row's first and
 // last cell. Shift+Arrow is the block of cells' (chart-range.js), Cmd+D and Cmd+R fill (chart-fill.js). Disabled cells and the + are skipped. A change redraws the grid, so the cell is found again by its place.
+// Cmd+Enter, Cmd+Alt+Arrow and Cmd+Backspace insert and remove rows and series at the caret (chart-grid-insert.js), one undo step each.
 export function bindChartGridKeys(dialogEl, read, write) {
   bindChartGridRange(dialogEl, read, write); // Shift+Arrow grows a block of cells that Cmd+C copies, Cmd+X cuts and Delete empties
   const cells = () => [...dialogEl.querySelectorAll('[data-dl-cell]:not(:disabled)')];
@@ -72,9 +74,18 @@ export function bindChartGridKeys(dialogEl, read, write) {
     return true;
   };
   dialogEl.addEventListener('keydown', (e) => {
-    const cell = !e.isComposing && !e.altKey && !dialogEl.querySelector('.dl-confirm') && e.target.closest?.('[data-dl-cell]');
+    const cell = !e.isComposing && !dialogEl.querySelector('.dl-confirm') && e.target.closest?.('[data-dl-cell]');
     if (!cell) return;
     const [r, c] = cell.dataset.dlCell.split(',').map(Number), mod = e.metaKey || e.ctrlKey, k = e.key;
+    const edit = gridEditKey(e, r, c, () => { cell.blur(); return read(); }); // the blur keeps a typed value first
+    if (edit) {
+      e.preventDefault(); e.stopPropagation();
+      if (edit.data) write(edit.data);
+      const to = dialogEl.querySelector(`[data-dl-cell="${edit.at}"]:not(:disabled)`) || dialogEl.querySelector(`[data-dl-cell="${r},${c}"]`);
+      to?.focus(); to?.select?.();
+      return;
+    }
+    if (e.altKey) return;
     if (fillKey(e, cell, r, c, dialogEl, read, write)) return; // Cmd+D fills down, Cmd+R right (chart-fill.js)
     let at = null;
     if ((k === 'ArrowUp' || k === 'ArrowDown') && !mod && !e.shiftKey) at = `${r + (k === 'ArrowUp' ? -1 : 1)},${c}`;
