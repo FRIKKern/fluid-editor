@@ -2095,6 +2095,61 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF show grid numbers: ${name}: ${JSON.stringify({ desk, phone, held, off })}`); results.push({ name: `show grid numbers: ${name}`, same: !!ok }); }
 }
+// Show Grid guides (grid-guides.js; ours): on the demo with Show Grid on, a real press on the first section's column number 7
+// pins one vertical guide and the section's model holds { axis: 'col', n: 7 }; a real drag of a narrow block whose left edge
+// lands on column 7's line turns the guide solid while held, and not after; the saved page.html holds no guide element; a
+// press on 7 again leaves no guide; Alt+press on a number clears the section's guides.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(() => { sessionStorage.removeItem('fe-show-grid'); fe.setBp('desktop'); fe.select(null); document.getElementById('site-frame').contentWindow.scrollTo(0, 0); return 1; })()`); await pause(300);
+  browser(S, 'press', 'Meta+Quote'); await pause(300);
+  // Where column number 7 (or row number 2) of the first section is, in the page's coordinates, and whether a press there reaches it.
+  const num = (axis, n) => evalJs(S, `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, fr = f.getBoundingClientRect(), s = fe.model.sections[0];
+    const el = d.querySelector('section[data-section-id="' + s.id + '"] .fluid-engine > .fe-grid-num[data-axis="${axis}"][data-n="${n}"]'); if (!el) return JSON.stringify(null);
+    const q = el.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2;
+    return JSON.stringify({ at: [Math.round(fr.left + x), Math.round(fr.top + y)], hit: d.elementFromPoint(x, y) === el && document.elementFromPoint(fr.left + x, fr.top + y) === f }); })()`);
+  const read = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, s = fe.model.sections[0], e = d.querySelector('section[data-section-id="' + s.id + '"] .fluid-engine');
+    return JSON.stringify({ guides: JSON.stringify(s.guides || []), cols: e.querySelectorAll(':scope > .fe-grid-guide.is-col').length, all: d.querySelectorAll('.fe-grid-guide').length,
+      solid: d.querySelectorAll('.fe-grid-guide.is-touched').length, sel: !!d.querySelector('.fe-indicator') }); })()`);
+  const press = async (p, mods = []) => { if (!p) return; mouse(S, 'move', ...p.at, { mods }); await pause(60); mouse(S, 'down', ...p.at, { buttons: 1, mods }); await pause(40); mouse(S, 'up', ...p.at, { mods }); await pause(300); };
+  const seven = num('col', 7); await press(seven); const pinned = read();
+  // A block at most 6 columns wide, not on line 8 yet, whose middle a press reaches; dx: the pointer move that puts its left edge on line 8.
+  const blk = evalJs(S, `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, fr = f.getBoundingClientRect(), s = fe.model.sections[0];
+    const e = d.querySelector('section[data-section-id="' + s.id + '"] .fluid-engine'), cs = W.getComputedStyle(e), pitch = parseFloat(cs.gridTemplateColumns.split(' ')[1]) + parseFloat(cs.columnGap);
+    for (const b of s.blocks) { const a = b.layout?.desktop?.area, el = d.querySelector('.fe-block[data-block-id="' + b.id + '"]'); if (!a || b.layout.desktop.hidden || b.locked || !el || a[3] - a[1] > 6 || a[1] === 8) continue;
+      const q = el.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2; if (y < 0 || y > W.innerHeight || !el.contains(d.elementFromPoint(x, y))) continue;
+      return JSON.stringify({ id: b.id, area: a.join('/'), at: [Math.round(fr.left + x), Math.round(fr.top + y)], dx: Math.round((8 - a[1]) * pitch) }); }
+    return JSON.stringify(null); })()`);
+  let held = null, dropped = null;
+  if (blk) {
+    const [x, y] = blk.at, sign = Math.sign(blk.dx);
+    mouse(S, 'move', x, y); await pause(60); mouse(S, 'down', x, y, { buttons: 1 }); await pause(60);
+    for (const dx of [4 * sign, 12 * sign, Math.round(blk.dx / 3), Math.round((2 * blk.dx) / 3), blk.dx]) { mouse(S, 'move', x + dx, y, { buttons: 1 }); await pause(60); }
+    await pause(200); held = read();
+    mouse(S, 'up', x + blk.dx, y); await pause(400);
+    dropped = { ...read(), area: evalJs(S, `(() => JSON.stringify(fe.model.sections[0].blocks.find((o) => o.id === ${JSON.stringify(blk.id)}).layout.desktop.area.join('/')))()`) };
+    evalJs(S, `(() => { fe.undo(); return '1'; })()`); await pause(300);
+  }
+  browser(S, 'click', '#save'); await pause(400);
+  const published = evalJs(S, `(async () => { const f = document.createElement('iframe'); f.src = 'page.html?saved'; document.body.append(f);
+    for (let i = 0; i < 100 && f.contentDocument?.documentElement.dataset.rendered !== 'true'; i++) await new Promise((r) => setTimeout(r, 100));
+    const d = f.contentDocument, out = { sections: d?.querySelectorAll('section').length || 0, guides: d?.querySelectorAll('.fe-grid-guide, [data-guide]').length ?? -1 }; f.remove(); return JSON.stringify(out); })()`);
+  const again = num('col', 7); await press(again); const unpinned = read();
+  await press(num('col', 7)); await press(num('row', 2)); const two = read();
+  await press(num('col', 3), ['Alt']); const cleared = read();
+  browser(S, 'press', 'Meta+Quote'); await pause(300); evalJs(S, `(() => { sessionStorage.removeItem('fe-show-grid'); localStorage.clear(); return 1; })()`);
+  const steps = [
+    ['a real press reaches the first section\'s column number 7', !!seven && seven.hit],
+    ['the press pins one vertical guide and the model holds column 7', pinned.cols === 1 && pinned.all === 1 && pinned.guides === '[{"axis":"col","n":7}]' && !pinned.sel],
+    ['the guide is dashed at rest', pinned.solid === 0],
+    ['the first section has a block up to 6 columns wide off line 8', !!blk],
+    ['a real drag of it with its left edge on column 7\'s line marks the guide solid while held', !!held && held.solid === 1 && held.all === 1],
+    ['let go on 8, the guide is dashed again and stays', !!dropped && dropped.area.split('/')[1] === '8' && dropped.solid === 0 && dropped.all === 1],
+    ['the saved page.html draws its sections and holds no guide element', published.sections > 0 && published.guides === 0],
+    ['a press on 7 again leaves no guide, in the canvas or the model', !!again && unpinned.all === 0 && unpinned.guides === '[]'],
+    ['Alt+press on a number clears the section\'s two guides', two.all === 2 && cleared.all === 0 && cleared.guides === '[]'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF show grid guides: ${name}: ${JSON.stringify({ seven, pinned, blk, held, dropped, published, again, unpinned, two, cleared })}`); results.push({ name: `show grid guides: ${name}`, same: !!ok }); }
+}
 // Gutter drag (gap-drag.js; ours): on the demo with Show Grid on, a real mouse over the gutter between columns 4 and 5 of the
 // first section, off its blocks, shows the handle and the resize cursor; a drag 6 px right grows the section's gap by 6 px and
 // the canvas gutters with it. Escape mid-drag on a second try leaves that gap; one fe.undo() gives the first gap back.
