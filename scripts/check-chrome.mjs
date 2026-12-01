@@ -32,6 +32,7 @@ import { revertBlock, revertable } from '../app/src/block-revert.js';
 import { diffSections, boxPressable } from '../app/src/changes-view.js';
 import { contextMenuHtml } from '../app/src/menus.js';
 import { foldedRows } from '../app/src/layers-fold.js';
+import { chipCounts, chipRows, chipsHtml } from '../app/src/layers-chips.js';
 import { mdWordCount, readingMinutes, countText } from '../app/src/md-count.js';
 import { sectionOf, moveSection } from '../app/src/md-outline-move.js';
 import { dateRowsHtml, dateLimits, dateError, writeDateBound } from '../app/src/form-date-range.js';
@@ -369,6 +370,19 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (ids(foldedRows(rows, new Set(['s']), ['b'])) !== 'b s') errors.push(`foldedRows with s folded and the word b: want b s, got ${ids(foldedRows(rows, new Set(['s']), ['b']))}`);
   if (ids(foldedRows(rows, new Set(), [])) !== 'a b c s') errors.push('foldedRows with nothing folded does not show every row');
   if (ids(foldedRows(rows.map((r) => (r.id === 'a' ? { ...r, on: true } : r)), new Set(['s']), [])) !== 'a b c s') errors.push('foldedRows: a selected child does not open its folded stack');
+}
+// Layers' Hidden, Locked and Phone changes chips (ours, layers-chips.js): either chip's rows, and a stack whose child is one.
+{
+  const rows = [{ id: 'a', hidden: true }, { id: 'b', locked: true }, { id: 'c' }, { id: 'd', kidOf: 'e', hidden: true }, { id: 'e' }];
+  const ids = (set) => [...set].sort().join(' ');
+  if (JSON.stringify(chipCounts(rows)) !== '{"hidden":2,"locked":1,"phone":0}') errors.push(`chipCounts: want hidden 2, locked 1, phone 0, got ${JSON.stringify(chipCounts(rows))}`);
+  if (ids(chipRows(rows, ['locked'])) !== 'b') errors.push(`chipRows with Locked on: want b, got ${ids(chipRows(rows, ['locked']))}`);
+  if (ids(chipRows(rows, ['hidden'])) !== 'a d e') errors.push(`chipRows with Hidden on: want a d e, got ${ids(chipRows(rows, ['hidden']))}`);
+  if (ids(chipRows(rows, ['hidden', 'locked'])) !== 'a b d e') errors.push(`chipRows with Hidden and Locked on: want a b d e, got ${ids(chipRows(rows, ['hidden', 'locked']))}`);
+  if (ids(chipRows(rows, [])) !== 'a b c d e') errors.push('chipRows with no chip on does not keep every row');
+  const html = chipsHtml({ hidden: 2, locked: 0, phone: 0 }, []);
+  if (!html.includes('Hidden 2') || !/data-chip="locked"[^>]*disabled/.test(html) || /data-chip="hidden"[^>]*disabled/.test(html)) errors.push(`chipsHtml: want Hidden 2 on and Locked disabled, got ${html}`);
+  if (!chipsHtml({ hidden: 2, locked: 0, phone: 0 }, ['hidden']).includes('data-chip="hidden" aria-pressed="true"')) errors.push('chipsHtml: a chip that is on does not say aria-pressed="true"');
 }
 // The Code Editor view's word count on a Markdown text (ours, md-count.js): words as the page shows them, minutes at 230.
 {
