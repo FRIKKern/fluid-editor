@@ -2061,11 +2061,12 @@ function updateMove(e) {
     setArea(g.tind, box);
     flagNeighbours(g, box);
     // The grid follows the target down and back up, never below its own rows (HOLD.json); held on the line below the
-    // section for a new one (drop-new-section.js), it keeps its own rows, so the line stays under the pointer.
-    const rows = g.gap ? g.rows0 : Math.max(g.rows0, box[2] - 1);
+    // section for a new one (drop-new-section.js), or over another section's grid (drag-across.js), it keeps its own rows,
+    // so the line or that section stays under the pointer.
+    const rows = g.gap || g.across ? g.rows0 : Math.max(g.rows0, box[2] - 1);
     if (rows !== g.shownRows) showGrid(g.sid, rows);
   } else if (g.shownRows != null) {
-    const rows = g.gap ? g.rows0 : Math.max(g.rows0, box[2] - 1);
+    const rows = g.gap || g.across ? g.rows0 : Math.max(g.rows0, box[2] - 1);
     if (rows !== g.shownRows) showGrid(g.sid, rows);
   }
   // On phones a group's line goes by where the box is, like a lone block's (HOLD.json).
