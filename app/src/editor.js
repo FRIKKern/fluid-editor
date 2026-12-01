@@ -7538,7 +7538,7 @@ const contextMenu = $('context-menu');
 // button again close it.
 const siteStyles = $('site-styles');
 let ssView = null;
-let ssSelect = null, ssHelp = false, ssTheme = null, ssThemeList = false, ssTier = 'primary', ssFormKind = 'check', ssFormFont = 'Title', ssFormTheme = null, ssAssign = 0, ssPackTab = 'Sans-serif', ssTierFont = false, ssRowQuery = '', ssRowChanged = false;
+let ssSelect = null, ssHelp = false, ssTheme = null, ssThemeList = false, ssTier = 'primary', ssFormKind = 'check', ssFormFont = 'Title', ssFormTheme = null, ssAssign = 0, ssPackTab = 'Sans-serif', ssTierFont = false, ssRowQuery = '', ssRowChanged = false, ssPackQuery = '';
 const pal = { swatch: 'accent', tab: 'Presets', format: 'Hex', list: false }; // Edit Palette's own view state
 let fontPop = null; // the open font list: { key, query, watch }
 let dot = null; // the open color popover: { row, custom, format, list }, and form: the theme when it is a Forms > Colors row
@@ -7566,7 +7566,7 @@ function renderSsPanel() {
   if (ssView === 'FormOption') opts = { ...opts, formKind: ssFormKind };
   if (ssView === 'FormFont') opts = { ...opts, formFont: ssFormFont };
   if (ssView === 'AssignRow') opts = { ...opts, assignRow: ssAssign };
-  if (ssView === 'FontPacks') { opts = { ...opts, packTab: ssPackTab }; loadPackFonts(ssPackTab); }
+  if (ssView === 'FontPacks') { opts = { ...opts, packTab: ssPackTab, packQuery: ssPackQuery }; for (const t of ssPackQuery.trim() ? Object.keys(ALL_FONT_PACKS) : [ssPackTab]) loadPackFonts(t); }
   if (ssView === 'ButtonTier') opts = { ...opts, tierFont: ssTierFont };
   if (ssView === 'FormColors') { const list = themeRows(); opts = { ...opts, themeRows: list, formTheme: ssFormTheme || list.find((t) => t.used)?.name || 'Light 1', colorRow: dot?.form ? dot.row : null }; }
   const top = siteStyles.scrollTop;
@@ -7631,7 +7631,7 @@ siteStyles.addEventListener('click', (e) => {
   if (e.target.closest('[data-ss-tierfont]')) { ssTierFont = !ssTierFont; ssSelect = null; closeFontList(); renderSsPanel(); return; }
   if (tierPress(e) || formPress(e)) return;
   const open = e.target.closest('[data-ss-view]');
-  if (open || e.target.closest('[data-ss-back]')) { ssThemeList = false; ssTierFont = false; closeDotPop(); closeFontList(); pal.list = false; }
+  if (open || e.target.closest('[data-ss-back]')) { ssPackQuery = ''; ssThemeList = false; ssTierFont = false; closeDotPop(); closeFontList(); pal.list = false; }
   // Edit Color Theme's back goes to Site Styles' Colors, not to the section panel it was opened from (CAP-DIVSHAPES.json).
   if (ssView === 'ColorTheme' && e.target.closest('[data-ss-back]')) { ssView = 'Colors'; ssSelect = null; renderSsPanel(); siteStyles.scrollTop = 0; return; }
   if (e.target.closest('[data-ss-help]')) { ssHelp = !ssHelp; renderSsPanel(); return; }
@@ -7927,6 +7927,13 @@ siteStyles.addEventListener('input', (e) => {
     const at = e.target.selectionStart;
     ssRowQuery = e.target.value; renderSsPanel();
     const q = siteStyles.querySelector('.ss-rf-q'); q.focus(); q.setSelectionRange(at, at);
+    return;
+  }
+  // All Font Packs' search: the packs of all three tabs that match, or the tabs again on the one last open once it's empty.
+  if (e.target.matches('.ss-pf-q')) {
+    const at = e.target.selectionStart;
+    ssPackQuery = e.target.value; renderSsPanel();
+    const q = siteStyles.querySelector('.ss-pf-q'); q.focus(); q.setSelectionRange(at, at);
     return;
   }
   if (!e.target.matches('.ss-slide input[type="range"]')) return;

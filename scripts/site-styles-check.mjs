@@ -355,6 +355,22 @@ browser(S, 'press', 'Meta+z'); await pause(300);
 const lh2 = evalJs(S, lhRead);
 add('Value box arrows: one Cmd+Z takes back one press', lh2.box === `${r1(v0 + 0.2)}em` && lh2.lh === r1(v0 + 0.2), JSON.stringify(lh2));
 
+// All Font Packs' search box (ours): 'inter' lists the packs of every tab whose font names hold Inter, each with its tab's
+// name; 'zzz' says none match; clearing the box brings back the tabs on the one last open.
+await openView('Fonts');
+browser(S, 'click', '[data-ss-view="FontPacks"]'); await pause(300);
+evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-packtab="Serif"]').click(); return 'true'; })()`); await pause(300);
+const packRead = `(() => JSON.stringify({ tiles: [...document.querySelectorAll('#site-styles .ss-pack-font')].map((t) => [t.querySelector('.ss-pv-n').textContent, t.querySelector('.ss-pv-tab')?.textContent || '']), tabs: [...document.querySelectorAll('#site-styles [data-ss-packtab]')].map((t) => t.dataset.ssPacktab), on: document.querySelector('#site-styles .ss-tab.is-on')?.dataset.ssPacktab || null, none: document.querySelector('#site-styles .ss-rf-none')?.textContent || null }))()`;
+browser(S, 'fill', '#site-styles .ss-pf-q', 'inter'); await pause(300);
+const packs1 = evalJs(S, packRead), packTabs1 = new Set(packs1.tiles.map((t) => t[1]));
+add('Font pack search: every pack shown names Inter, from Sans-serif and Mixed', packs1.tiles.length > 1 && packs1.tabs.length === 0 && packs1.tiles.every(([n]) => /inter/i.test(n)) && packTabs1.has('Sans-serif') && packTabs1.has('Mixed'), JSON.stringify(packs1));
+browser(S, 'fill', '#site-styles .ss-pf-q', 'zzz'); await pause(300);
+const packs2 = evalJs(S, packRead);
+add('Font pack search: no match says so', packs2.tiles.length === 0 && packs2.none === 'No font packs match', JSON.stringify(packs2));
+browser(S, 'fill', '#site-styles .ss-pf-q', ''); await pause(300);
+const packs3 = evalJs(S, packRead);
+add('Font pack search: clearing it shows the tabs on the one last open', packs3.tabs.join() === 'Sans-serif,Serif,Mixed' && packs3.on === 'Serif' && packs3.tiles.length > 0 && packs3.tiles.every((t) => t[1] === '') && !packs3.none, JSON.stringify(packs3));
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);

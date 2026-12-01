@@ -349,9 +349,11 @@ button.ss-palette { display: block; border: 0; text-align: left; cursor: pointer
 .ss-theme-help.ss-theme-help-rows { margin-bottom: 0; }
 /* Ours: the rows' search box and Changed switch fill the 35px above the Aa row, so nothing below moves. */
 .ss-rf { display: flex; align-items: center; gap: 8px; width: 276px; height: 28px; margin: 4px 0 3px; }
-.ss-rf-q { flex: 1; min-width: 0; height: 28px; box-sizing: border-box; border: 0; border-radius: 3px; padding: 0 8px; background: #f2f2f2; font: 13px/28px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; outline: none; }
+.ss-rf-q, .ss-pf-q { flex: 1; min-width: 0; height: 28px; box-sizing: border-box; border: 0; border-radius: 3px; padding: 0 8px; background: #f2f2f2; font: 13px/28px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; outline: none; }
 .ss-rf-l { font: 12px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #6f6f6f; }
 .ss-rf .ss-toggle { flex: none; }
+/* All Font Packs' search sits in the title row, so the tabs and tiles keep their read places. */
+.ss-pf { position: absolute; top: 88px; right: 22px; display: flex; width: 140px; height: 28px; }
 .ss-rf-none { margin: 22px 0 0; font-size: 14px; line-height: 22px; color: #6f6f6f; }
 .ss-tr.ss-tr-now { margin-bottom: 0; cursor: default; }
 .ss-tr-now svg { position: absolute; right: 30px; top: 14px; }
@@ -839,6 +841,7 @@ body.styles-open .bar { padding-right: 24px; }
 .ss-pv-h { font: 30px/30px Poppins, sans-serif; }
 .ss-pv-p { margin-top: 5px; font: 14px/14px Poppins, sans-serif; }
 .ss-pv-n { margin-top: 15px; font-size: 11px; line-height: 11px; font-weight: 500; letter-spacing: .05em; text-transform: uppercase; color: #666; }
+.ss-pv-tab { margin-top: 6px; font-size: 11px; line-height: 11px; color: #8a8a8a; }
 .ss-dis { display: flex; align-items: center; width: 276px; height: 44px; margin: 0; padding: 0 2px 0 0; border: 0; background: none; box-shadow: 0 1px 0 #e7e7e7; color: #0e0e0e; font: 14px/22px "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: left; cursor: pointer; }
 .ss-dis svg { flex: none; }
 .ss-dis-l { flex: 1; }
