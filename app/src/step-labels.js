@@ -41,6 +41,8 @@ export function nameSteps(undoBtn, redoBtn, undoStack, redoStack, typing) {
 // 'Edit'. Picking row k takes k steps, each onto the other stack as one press would, so the other button walks back again.
 // ArrowUp and ArrowDown go round the rows, Enter picks, Escape closes and gives the focus back to the button; a press
 // elsewhere closes it. off(): no menu (Preview, a text edit open, a drag); nothing to take: none.
+// preview ({ show(json, words), hide() }, step-preview.js): a row pointed at, or reached with the keys, draws the page as it
+// would be after that pick; leaving the rows, Escape, a press away or a pick draws the page as it is again.
 export const HISTORY_ROWS = 15;
 export function stepNames(stack, n = HISTORY_ROWS, side = 'undo') {
   const out = [];
@@ -59,7 +61,7 @@ const BEFORE_RELOAD = '<div role="separator" class="undo-kept" style="margin:4px
 const MARK = (name) => `<div role="separator" class="undo-mark" style="margin:4px 0 2px;padding:3px 12px 0;border-top:1px solid #c9c9c9;font-size:11px;color:#444;cursor:default;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Mark: ${esc(name)}</div>`;
 const marksRows = (list) => !list.length ? '' : `<button type="button" class="cm-item" role="menuitem" tabindex="-1" data-marks aria-haspopup="menu" aria-expanded="false"><span>Marks</span><span aria-hidden="true" style="margin-left:auto">\u203a</span></button>`
   + `<div role="menu" aria-label="Marks" class="undo-marks" hidden style="padding-left:12px;border-bottom:1px solid #e7e7e7">${list.map(([name, n]) => `<button type="button" class="cm-item" role="menuitem" tabindex="-1" data-mark data-steps="${n}" title="${esc(name)}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</span></button>`).join('')}</div>`;
-export function undoHistoryMenu({ button, stack, off, undoSteps, side = 'undo', kept = () => 0, marks = null }) {
+export function undoHistoryMenu({ button, stack, off, undoSteps, side = 'undo', kept = () => 0, marks = null, preview = null }) {
   const menu = document.createElement('div');
   Object.assign(menu, { className: 'cm-menu', id: `${side}-history`, hidden: true });
   menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', side === 'redo' ? 'Redo history' : 'Undo history');
@@ -72,7 +74,14 @@ export function undoHistoryMenu({ button, stack, off, undoSteps, side = 'undo', 
     if (on) { sub().hidden = false; sub().querySelector('[role="menuitem"]').focus(); } else { head().focus(); sub().hidden = true; }
     head().setAttribute('aria-expanded', String(on));
   };
-  const close = (back) => { if (menu.hidden) return; menu.hidden = true; if (back) button.focus(); };
+  // The row's page: the entry k places down the stack is the page after taking k steps.
+  const see = (row) => {
+    const n = Number(row?.dataset?.steps), json = n > 0 ? stack[stack.length - n] : null;
+    if (!preview) return;
+    if (json == null) { preview.hide(); return; }
+    preview.show(json, row.matches('[data-mark]') ? `Showing the mark ${row.title}` : `Showing ${side === 'redo' ? 'after' : 'before'} ${row.title}`);
+  };
+  const close = (back) => { if (menu.hidden) return; preview?.hide(); menu.hidden = true; if (back) button.focus(); };
   const open = () => {
     if (off() || button.disabled || !stack.length) return;
     const from = kept() > 0 ? stack.length - kept() : -1; // the row of the newest kept step
@@ -102,7 +111,10 @@ export function undoHistoryMenu({ button, stack, off, undoSteps, side = 'undo', 
     else if (e.key === 'Tab') close(true);
     else return;
     e.preventDefault(); e.stopPropagation();
+    if (!menu.hidden && e.key !== 'Enter' && e.key !== ' ') see(document.activeElement);
   });
+  menu.addEventListener('mouseover', (e) => { const row = e.target.closest('[role="menuitem"]'); if (row) see(row); });
+  menu.addEventListener('mouseout', (e) => { const to = e.relatedTarget?.closest?.('[role="menuitem"]'); if (!to || !menu.contains(to)) preview?.hide(); });
   menu.addEventListener('focusout', (e) => { if (!menu.contains(e.relatedTarget)) close(false); });
   return { menu, close: () => close(false) };
 }

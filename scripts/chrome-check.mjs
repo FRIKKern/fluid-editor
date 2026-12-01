@@ -1493,6 +1493,36 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF undo history: ${name}: ${JSON.stringify({ start: start.depth, stepped: { ...stepped, json: 0 }, opened: { ...opened, json: 0 }, down: { ...down, json: 0 }, closed: { ...closed, json: 0 }, picked: { ...picked, json: picked.json === start.json }, redone: { ...redone, json: redone.json === stepped.json } })}`); results.push({ name: `undo history: ${name}`, same: !!ok }); }
 }
+// A step pointed at in the Undo history (step-preview.js, ours): three real ArrowRights move a block; the pointer on the
+// third row draws the block at its first place under 'Showing before', while fe.model keeps the moved block and the stack its
+// depth; the pointer off the menu draws it moved again; picking the third row puts the model back to the first place.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const start = (evalJs(S, `(() => { const s = fe.model.sections[0], d = document.getElementById('site-frame').contentDocument; fe.normalize(s.id); document.activeElement?.blur?.();
+    const right = (b) => d.querySelector('.fe-block[data-block-id="' + b.id + '"]')?.getBoundingClientRect().right ?? Infinity;
+    const b = [...s.blocks].sort((x, y) => right(x) - right(y))[0];
+    fe.select(s.id, b.id); return JSON.stringify({ sid: s.id, bid: b.id, block: JSON.stringify(b), depth: fe.undoDepth }); })()`));
+  const at = () => (evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, m = document.getElementById('undo-history'), n = document.getElementById('step-preview-banner');
+    const el = d.querySelector('.fe-block[data-block-id="${start.bid}"]'), q = el && el.getBoundingClientRect(), b = fe.model.sections.find((s) => s.id === '${start.sid}')?.blocks.find((x) => x.id === '${start.bid}');
+    return JSON.stringify({ place: q ? [q.left, q.top].map(Math.round).join(',') : null, block: JSON.stringify(b), depth: fe.undoDepth, open: !!m && !m.hidden, banner: n && !n.hidden ? n.textContent : '' }); })()`));
+  const first = at();
+  for (let i = 0; i < 3; i++) { browser(S, 'press', 'ArrowRight'); await pause(300); }
+  const moved = at();
+  evalJs(S, `(() => { document.getElementById('undo').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); return '1'; })()`); await pause(150);
+  evalJs(S, `(() => { const r = document.querySelectorAll('#undo-history [role=menuitem]')[2]; r?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); return '1'; })()`); await pause(400);
+  const pointed = at();
+  evalJs(S, `(() => { const r = document.querySelectorAll('#undo-history [role=menuitem]')[2]; r?.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body })); return '1'; })()`); await pause(400);
+  const left = at();
+  evalJs(S, `(() => { document.querySelectorAll('#undo-history [role=menuitem]')[2]?.click(); return '1'; })()`); await pause(600);
+  const picked = at();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['three ArrowRights move the block in three steps', !!first.place && moved.place !== first.place && moved.depth === start.depth + 3 && moved.block !== start.block],
+    ['the third row pointed at draws the block at its first place, the model and the stack as they were', pointed.open && pointed.place === first.place && pointed.block === moved.block && pointed.depth === moved.depth && pointed.banner.startsWith('Showing before ')],
+    ['the pointer off the menu draws the block moved again', left.open && !left.banner && left.place === moved.place && left.depth === moved.depth],
+    ['picking the third row puts the block back at its first area', !picked.open && !picked.banner && picked.block === start.block && picked.place === first.place && picked.depth === moved.depth - 3],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF undo step preview: ${name}: ${JSON.stringify({ start, first, moved, pointed, left, picked })}`); results.push({ name: `undo step preview: ${name}`, same: !!ok }); }
+}
 // Marks in the Undo history (history-marks.js, ours): a keyboard move, Cmd+Alt+S opens the name box filled with the time,
 // 'Good' and Enter mark that step; three more moves; the Undo history shows a 'Mark: Good' divider above its fourth row, and
 // Marks > Good undoes the three later moves in one pick; three Redos and the divider is back above the fourth row.
