@@ -2,7 +2,8 @@
 // number at each frame, a 0s Duration runs 0 ms, and each editor field has a name.
 // Usage: node scripts/check-anim.mjs
 import { EASES, curve, seconds, newAnimation } from '../app/src/animations.js';
-import { animEditorHtml } from '../app/src/anim-panel.js';
+import { animEditorHtml, animOptionsHtml } from '../app/src/anim-panel.js';
+import { lineGroups } from '../app/src/anim-split-lines.js';
 import { loopFinished, repeatTyped } from '../app/src/anim-loop-count.js';
 import { slowedRow, speedChipHtml } from '../app/src/anim-slowmo.js';
 import { countdownText, endedAt, COUNTDOWN_SCRIPT } from '../app/src/announce-countdown.js';
@@ -51,6 +52,14 @@ for (const [what, row, at, want] of [['Continuous x3', loop, 2.9, false], ['Cont
 for (const [raw, want] of [['3', '3'], ['0', null], ['abc', null], ['45', '20'], ['forever', 'Forever']]) is(`Repeat typed ${raw} is ${want}`, repeatTyped(raw) === want);
 const loopHtml = animEditorHtml({ ...newAnimation('loop'), repeat: '2' }, 'Timing');
 is('a Loop with Repeat 2 shows Repeat and End at', /aria-label="Repeat" value="2"/.test(loopHtml) && loopHtml.includes('End at'));
+
+// Split Lines: word boxes grouped by line (a line's words within 2 px of its top), and the Split choice lists Lines.
+is('lineGroups of two lines', JSON.stringify(lineGroups([{ top: 0, left: 0 }, { top: 0, left: 40 }, { top: 24, left: 0 }, { top: 24.4, left: 30 }])) === JSON.stringify([[0, 1], [2, 3]]));
+is('lineGroups of no words', JSON.stringify(lineGroups([])) === JSON.stringify([]));
+is('lineGroups of one word', JSON.stringify(lineGroups([{ top: 5, left: 0 }])) === JSON.stringify([[0]]));
+const linesHtml = animEditorHtml({ ...newAnimation('appear'), split: 'Lines' }, 'Timing', null, false, true);
+is('a Text appear row with Split Lines shows Lines and its Stagger', /data-key="split"[^>]*><span>Lines<\/span>/.test(linesHtml) && linesHtml.includes('aria-label="Stagger"'));
+is('the Split choices list Lines after Words and Letters', /data-an-opt="Words".*data-an-opt="Letters".*data-an-opt="Lines"/.test(animOptionsHtml('split', 'Lines')));
 
 // Preview speed: a slowed copy stretches Duration and Delay; 1x is the row itself; the editor's foot has the chip.
 const hov = { duration: '0.4s', delay: '0.2s', trigger: 'hover' }, slow = slowedRow(hov, 0.25);

@@ -126,8 +126,8 @@ function scrollRows(a) {
   else h += timingField(a, 'Start', 'startPasses') + timingField(a, 'End', 'endPasses');
   return h + easeRows(a, false) + timingField(a, 'Iterations', 'iterations');
 }
-// Split on a Text block's On Appear row (ours, not read): None, Words or Letters, and with a split its Stagger.
-const splitRows = (a) => line('Split', select('split', a.split || 'None')) + (a.split === 'Words' || a.split === 'Letters' ? line('Stagger', field('stagger', a.stagger || '0.05s', (a.stagger || '0.05s') !== '0.05s', '', 'Stagger')) : '');
+// Split on a Text block's On Appear row (ours, not read): None, Words, Letters or Lines, and with a split its Stagger.
+const splitRows = (a) => line('Split', select('split', a.split || 'None')) + (['Words', 'Letters', 'Lines'].includes(a.split) ? line('Stagger', field('stagger', a.stagger || '0.05s', (a.stagger || '0.05s') !== '0.05s', '', 'Stagger')) : '');
 function timingHtml(a, text) {
   switch (a.trigger) {
     case 'loop': return line('Type', select('type', a.type)) + easeRows(a) + loopCountRows(a, { field, line, select }) + line('Pause on hover', `<label class="sp-switch"><input type="checkbox" data-afield="hoverPause" aria-label="Pause on hover"${a.hoverPause ? ' checked' : ''}><span aria-hidden="true"></span></label>`);
