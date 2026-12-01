@@ -4,6 +4,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { renderSection } from '../app/src/render.js';
+import { hoursLine } from '../app/src/map-hours.js';
+import { clockIn } from '../app/src/map-hours-zone.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/T11.json', import.meta.url)));
@@ -197,6 +199,15 @@ const undone = q(`const had = fe.model.socialLinks.length; fe.undo(); await slee
 add('Undo brings a deleted row back', undone[1] === undone[0] + 1, undone);
 
 // Map
+// A published Map's hours line reads the site's time zone, not the visitor's clock (map-hours-zone.js).
+const zWeek = ['9am-6pm', '9am-6pm', '9am-6pm', '9am-6pm', '9am-6pm', 'Closed', ''];
+const zNight = hoursLine(zWeek, new Date('2026-01-05T02:00:00Z'), 'Europe/Oslo'), zDay = hoursLine(zWeek, new Date('2026-01-05T10:00:00Z'), 'Europe/Oslo');
+add('Map hours: Oslo at 02:00 UTC is closed', zNight.startsWith('Closed'), zNight);
+add('Map hours: Oslo at 10:00 UTC is open', zDay.startsWith('Open now'), zDay);
+const zNy = clockIn('America/New_York', new Date('2026-01-05T15:30:00Z'));
+add('Map hours: New York clock is Monday 10:30', zNy.day === 0 && zNy.minutes === 630, JSON.stringify(zNy));
+const zLocal = new Date(2026, 0, 5, 10);
+add('Map hours: no zone reads the visitor clock', hoursLine(zWeek, zLocal) === 'Open now · until 6 pm' && hoursLine(zWeek, zLocal, '') === 'Open now · until 6 pm', hoursLine(zWeek, zLocal));
 ({ id } = await fresh('Map'));
 const map = () => q(`const f = block('${id}'), q = f.getBoundingClientRect(), c = W.getComputedStyle(f), pm = f.querySelector('.page-map'), pin = f.querySelector('.fe-map-pin'), ctl = f.querySelector('.fe-map-controls'); return JSON.stringify({ area: [c.gridRowStart, c.gridColumnStart, c.gridRowEnd, c.gridColumnEnd].map(Number), size: [q.width, q.height], map: box(pm, q), ctx: JSON.parse(pm.dataset.context), tip: [pin.getBoundingClientRect().left + pin.getBoundingClientRect().width / 2 - q.left, pin.getBoundingClientRect().bottom - q.top], ctl: ctl && box(ctl, q), labels: !!f.querySelector('.m-label'), hills: !!f.querySelector('.m-hill'), land: W.getComputedStyle(pm).getPropertyValue('--m-land') });`);
 r = map();
