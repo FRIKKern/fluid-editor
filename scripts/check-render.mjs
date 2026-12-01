@@ -20,6 +20,7 @@ import { visibleSections } from '../app/src/section-hide.js';
 import { embedMedia } from '../app/src/export-media.js';
 import { embedPlayer } from '../app/src/embed-players.js';
 import { pageSchemaHtml } from '../app/src/page-schema.js';
+import { pageIconHtml } from '../app/src/page-icon.js';
 import { soundcloudPlayer } from '../app/src/soundcloud-block.js';
 
 const verbose = process.argv.includes('--verbose');
@@ -473,6 +474,20 @@ const schemaOk = schemaGraph(schemaRaw).some((n) => n['@type'] === 'WebSite' && 
   && exportHtml({ header: { title: 'Studio' }, title: 'Studio', sections: [{ ...base, blocks: [schemaMap] }] }, '').includes('"@type":"LocalBusiness"');
 console.log(`The published page names the site and a Map's business for search engines: ${schemaOk ? 'yes' : `NO ${schemaRaw}`}`);
 if (!schemaOk) process.exitCode = 1;
+
+// The published page can go on a phone's Home Screen (page-icon.js): a data: manifest named after the site title, opening
+// standalone with the tab icon at 192 and 512, the first section's background as the browser bar's colour, and iOS's title.
+const homeHtml = pageIconHtml({ header: { title: 'Nord Studio' }, title: 'Home', sections: [{ ...base, blocks: [] }] });
+const homeHref = /<link rel="manifest" href="data:application\/manifest\+json,([^"]*)">/.exec(homeHtml)?.[1];
+let homeManifest = {};
+try { homeManifest = JSON.parse(decodeURIComponent(homeHref || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"')); } catch { /* not JSON */ }
+const homeOk = homeManifest.name === 'Nord Studio' && homeManifest.short_name === 'Nord Studio' && homeManifest.display === 'standalone'
+  && JSON.stringify((homeManifest.icons || []).map((i) => [i.sizes, i.type, /^data:image\/svg\+xml,/.test(i.src)])) === JSON.stringify([['192x192', 'image/svg+xml', true], ['512x512', 'image/svg+xml', true]])
+  && /<meta name="theme-color" content="hsla?\([^"]+\)">/.test(homeHtml)
+  && homeHtml.includes('<meta name="apple-mobile-web-app-title" content="Nord Studio">')
+  && pageIconHtml({ title: 'Home', sections: [] }).includes('<meta name="apple-mobile-web-app-title" content="Home">');
+console.log(`The published page can be added to a Home Screen with the site's name, icon and colour: ${homeOk ? 'yes' : `NO ${homeHtml}`}`);
+if (!homeOk) process.exitCode = 1;
 
 // A pasted iframe with width and height keeps that shape as site.css narrows it to its block (embed-fit.js): in an Embed
 // and a Code block's HTML; one without both numbers, and a Code block's source text, stay as typed.

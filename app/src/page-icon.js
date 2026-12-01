@@ -4,6 +4,7 @@
 // (sections, then the site footer; in a section by its desktop row, then column). A data: picture is too large for a
 // preview tag, so it is passed over; a site path counts only when a base address is given (page.html passes its own).
 import { resolveSiteStyles, VARS, BASE_VARS } from './site-style-packs.js';
+import { rowValue, SECTION_BG, THEME_KEYS } from './theme-rows.js';
 
 const xml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const attr = xml;
@@ -35,9 +36,33 @@ export function pagePictureUrl(model, base) {
   return '';
 }
 
-// The head tags: one icon link, and with a picture og:image and a large-picture card.
+// Add to Home Screen (ours): a web app manifest as a data: address, named after the site title (else the page title),
+// opening standalone, with the tab icon at 192 and 512 and the accent as theme colour; the browser bar takes the first
+// section's Section Background row (its theme's, as the user set it), and iOS reads the title from its own tag.
+const siteName = (model) => String(model?.header?.title || '').trim() || String(model?.title || '').trim() || 'Page';
+const hsl = (v, a = 1) => (a < 1 ? `hsla(${v}, ${a})` : `hsl(${v})`);
+export function pageThemeColor(model) {
+  const { vars, picked } = resolveSiteStyles(model?.siteStyles);
+  const v = vars || BASE_VARS, key = (model?.sections?.[0]?.theme || '').replace(/^theme-/, '') || 'light';
+  const name = Object.keys(THEME_KEYS).find((k) => THEME_KEYS[k] === key) || 'Light 1';
+  const row = rowValue(model?.siteStyles, picked, name, SECTION_BG);
+  if (row.rgb) return `rgb(${row.rgb.slice(0, 3).join(', ')})`;
+  return hsl(v[VARS.indexOf(row.role)] || v[VARS.indexOf('white')], row.a ?? 1);
+}
+export function pageManifestHref(model) {
+  const name = siteName(model), icon = pageIconHref(model);
+  const accent = (resolveSiteStyles(model?.siteStyles).vars || BASE_VARS)[VARS.indexOf('accent')];
+  const manifest = { name, short_name: name, display: 'standalone', theme_color: hsl(accent), background_color: pageThemeColor(model),
+    icons: ['192x192', '512x512'].map((sizes) => ({ src: icon, sizes, type: 'image/svg+xml', purpose: 'any' })) };
+  return `data:application/manifest+json,${encodeURIComponent(JSON.stringify(manifest))}`;
+}
+
+// The head tags: one icon link, the Home Screen tags, and with a picture og:image and a large-picture card.
 export function pageIconHtml(model, base) {
   const pic = pagePictureUrl(model, base);
   return `<link rel="icon" href="${attr(pageIconHref(model))}">`
+    + `\n<link rel="manifest" href="${attr(pageManifestHref(model))}">`
+    + `\n<meta name="theme-color" content="${attr(pageThemeColor(model))}">`
+    + `\n<meta name="apple-mobile-web-app-title" content="${attr(siteName(model))}">`
     + (pic ? `\n<meta property="og:image" content="${attr(pic)}">\n<meta name="twitter:card" content="summary_large_image">` : '');
 }
