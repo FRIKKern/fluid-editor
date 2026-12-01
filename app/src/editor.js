@@ -57,7 +57,7 @@ import { onLinkMenuKey } from './link-menu-keys.js';
 import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop } from './phone-order.js';
 import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with the find bar's marks
 import { tabArrows } from './tab-keys.js';
-import { strokeArrows, choiceArrows, cornerFieldTab, backgroundKeys, bgKeysFresh } from './stroke-keys.js';
+import { strokeArrows, choiceArrows, cornerFieldTab, backgroundKeys, bgKeysFresh, thickKeys } from './stroke-keys.js';
 import { blockKeyAction } from './block-keys.js'; import { nextInOrder, tabFrom } from './block-tab.js'; import { selectAllPick } from './select-all.js'; import { sameKind, selectKindLabel } from './select-kind.js';
 import { zKeyStep, zEndOrder, groupArrange, arrangeEnds } from './z-keys.js'; import { keepLabel, labelOf, nameSteps, pushStep, showStepsAs, undoHistoryMenu } from './step-labels.js'; import { stepWords } from './step-words.js';
 import { CODE_STARTER, detectMode } from './code-detect.js';
@@ -361,9 +361,9 @@ function phoneFollowsMove(s, was, foot = false, lag = false) {
 // shows its value before the blur, so the blur takes nothing, and gets the typing back after the redraw.
 const leaveField = () => {
   // A Scrolling block's range keeps the focus through Cmd+Z and Cmd+Shift+Z there (CAP-T12KEYJOIN.json M and N: Wave
-  // Intensity on the desktop; CAP-T12RANGEUNDO.json S, T and P: Item Spacing, Text Size's range, Wave Intensity in the phone view).
-  const r = document.activeElement?.closest?.('#block-panel input[type="range"][data-scr-range]');
-  if (r) return { q: `input[type="range"][data-scr-range="${r.dataset.scrRange}"]`, text: null, range: true };
+  // Intensity on the desktop; CAP-T12RANGEUNDO.json S, T and P: Item Spacing, Text Size's range, Wave Intensity in the phone view). So does Thickness's (CAP-T12THICKJOIN.json).
+  const r = document.activeElement?.closest?.('#block-panel input[type="range"][data-scr-range], #block-panel input[type="range"][data-design="strokePx"]');
+  if (r) return { q: r.dataset.scrRange ? `input[type="range"][data-scr-range="${r.dataset.scrRange}"]` : 'input[type="range"][data-design="strokePx"]', text: null, range: true };
   // A Code or Markdown block's field the same (ours, not read): held, it kept the text undone away on show, and the next
   // key wrote it back. Its blur takes typing not yet a step as one first (the field's change), so the Undo takes that.
   const c = document.activeElement?.closest?.('#block-panel textarea[data-content="code"], #block-panel textarea[data-content="markdown"]');
@@ -3201,8 +3201,8 @@ strokeArrows(blockPanel);
 choiceArrows(blockPanel);
 // Tab from the Corner field after typing keeps to the stop drawn before the value lands: stroke-keys.js.
 cornerFieldTab(blockPanel);
-// Space and Enter on the Background switch: stroke-keys.js.
-backgroundKeys(blockPanel);
+// Space and Enter on the Background switch, and the Thickness range's keys under a second apart as one step: stroke-keys.js.
+backgroundKeys(blockPanel); const thickJoin = thickKeys(blockPanel);
 // Drag the panel by its header (U13). Tabs and other controls in the header still click. The panel
 // holds the pointer: over the canvas iframe the moves would otherwise go to the iframe and the panel stop.
 blockPanel.addEventListener('pointerdown', (e) => {
@@ -5851,8 +5851,8 @@ async function readPicture(file) {
 // Not read, so left to the field: Cmd+Shift+Z in a Design field with typing not yet taken, and Cmd+Z there with nothing to undo.
 // A Scrolling block's range keeps the focus after a press or a key (CAP-T12WAVEKEYS.json), and Cmd+Z and Cmd+Shift+Z
 // there are the page's and leave it the focus (CAP-T12KEYJOIN.json M and N, two runs each, Wave Intensity on the desktop;
-// CAP-T12RANGEUNDO.json S, T and P, two runs each, Item Spacing, Text Size's range and Wave Intensity in the phone view).
-const pageUndoIn = (e) => (e.metaKey || e.ctrlKey) && e.code === 'KeyZ' && (e.target.matches('input[data-afield], input[type="range"][data-scr-range]')
+// CAP-T12RANGEUNDO.json S, T and P, two runs each, Item Spacing, Text Size's range and Wave Intensity in the phone view). So does the Thickness range (CAP-T12THICKJOIN.json, a Text).
+const pageUndoIn = (e) => (e.metaKey || e.ctrlKey) && e.code === 'KeyZ' && (e.target.matches('input[data-afield], input[type="range"][data-scr-range], input[type="range"][data-design="strokePx"]')
   || (e.target.matches('input[type="text"][data-design]') && (e.target.value === e.target.defaultValue || (!e.shiftKey && undoStack.length > 0))));
 // The typing kept through an undo is taken by Enter or the blur, as typing is; inferred, not read.
 const keptField = (e) => {
@@ -6379,7 +6379,7 @@ function onDesignChange(e) {
     if (Object.keys(d).length) b[bag] = d; else delete b[bag];
   }, fit);
   const typing = document.activeElement === input; // Enter keeps the focus, and with it Reset (CAP-L6RESET.json)
-  commit(before, `${k} set on ${b.id}`);
+  const from = k === 'strokePx' && input.type === 'range' ? thickJoin(`${b.id} ${bp}`, before, undoStack, undoRuns) : before; commit(from, `${k} set on ${b.id}`, from !== before);
   renderBlockPanel();
   if (typing) caretAtEnd(blockPanel.querySelector(`input[data-design="${k}"]`));
 }

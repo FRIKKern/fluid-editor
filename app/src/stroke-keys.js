@@ -136,3 +136,23 @@ export function backgroundKeys(panel) {
   // Holding back the keydown is enough in Chrome (review-3 plant a); the keyup, where a checkbox turns over, is held back too.
   panel.addEventListener('keyup', (e) => { if (eat && e.key === ' ') { e.preventDefault(); eat = false; } });
 }
+// Arrow keys on the Thickness range under a second apart are one undo step, as on the oracle (CAP-T12THICKJOIN.json, a Text,
+// sessions O1 to O3: keys 0.3 and 0.95 s apart join, 1.1, 1.3, 2.3 and 3 s apart are a step each; G of CAP-T12THICKUNDO.json),
+// as Wave Intensity's keys are (scrolling-panel.js DRAG_PAUSE). A Shift+Tab and Tab between two keys 0.15 s apart do not end
+// the run (P). A press, a Cmd+Z or Cmd+Shift+Z, or another step in between does. Each key is measured from the one before.
+// Not read: keys that join and end where they began (ours keeps the step, as Wave Intensity's), the phone view, other block
+// kinds, the other ranges.
+export function thickKeys(panel, wait = 1000) {
+  let keyed = false, last = null;
+  panel.addEventListener('keydown', (e) => { if (e.target.matches?.('input[type="range"][data-design="strokePx"]')) keyed = true; }, true);
+  addEventListener('pointerdown', () => { keyed = false; last = null; }, true);
+  // where: the block and view; before: the model before this key; stack: the undo stack; runs: undos and redos so far.
+  // Returns the step to take: the last key's when this key joins it (that step is taken off the stack), else this key's own.
+  return (where, before, stack, runs) => {
+    const t = performance.now(), join = keyed && last?.where === where && last.runs === runs && stack.at(-1) === last.from && t - last.t < wait;
+    if (join) stack.pop();
+    const from = join ? last.from : before;
+    last = keyed ? { where, from, runs, t } : null;
+    return from;
+  };
+}

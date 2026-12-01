@@ -1112,11 +1112,19 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
 // width they give back; S, M or L, a Cmd+Z that takes the stroke away, or the panel opened again (desktop or phone) end it. Per
 // phase a new Text, Edit, Design, Solid by a press, then the oracle's steps: real presses on the choices, Cmd+Z and Cmd+Shift+Z
 // as real keys, Escape (the panel closed), the panel opened again, the phone view. Per step: the checked and the tabindex 0
-// choices, the range's value, Redo on, the panel open. G leaves out its Cmd+Z and Cmd+Shift+Z (two range keys are one step on
-// the oracle; not built for ours).
+// choices, the range's value, Redo on, the panel open. G's two range keys go in one cdp call 300 ms apart, each read at its
+// keyup: on the oracle keys under a second apart are one undo step (CAP-T12THICKJOIN.json: 0.30 and 0.95 s join, 1.1 s not).
 {
   const TU = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12THICKUNDO.json', import.meta.url))).runs;
-  const now = () => evalJs(S, `(() => { const p = document.getElementById('block-panel'), r = p.hidden ? [] : [...p.querySelectorAll('[role=radio][data-dset="strokeSize"]')], rg = p.hidden ? null : p.querySelector('input[type=range][data-design="strokePx"]'); return JSON.stringify([r.filter((e) => e.getAttribute('aria-checked') === 'true').map((e) => e.dataset.v), r.filter((e) => e.getAttribute('tabindex') === '0').map((e) => e.dataset.v), rg ? rg.value : null, !document.getElementById('redo').disabled, !p.hidden]); })()`);
+  // READ(f): the state as an expression, with the focus on the range too when f.
+  const READ = (f) => `(() => { const p = document.getElementById('block-panel'), r = p.hidden ? [] : [...p.querySelectorAll('[role=radio][data-dset="strokeSize"]')], rg = p.hidden ? null : p.querySelector('input[type=range][data-design="strokePx"]'); return [r.filter((e) => e.getAttribute('aria-checked') === 'true').map((e) => e.dataset.v), r.filter((e) => e.getAttribute('tabindex') === '0').map((e) => e.dataset.v), rg ? rg.value : null, !document.getElementById('redo').disabled, !p.hidden${f ? ', !!rg && document.activeElement === rg' : ''}]; })()`;
+  const now = (f = false) => evalJs(S, `JSON.stringify(${READ(f)})`);
+  // Keys in one cdp call, gapMs apart; the state read at each ArrowRight's keyup, when its change has landed.
+  const keyRun = (keys, gapMs, f = false) => {
+    evalJs(S, `(() => { window.__tuReads = []; const k = (e) => { if (e.key === 'ArrowRight') window.__tuReads.push(${READ(f)}); }; document.addEventListener('keyup', k, true); window.__tuOff = () => document.removeEventListener('keyup', k, true); return 'true'; })()`);
+    cdp(S, { op: 'presses', keys, gapMs });
+    return evalJs(S, `(() => { window.__tuOff(); return JSON.stringify(window.__tuReads); })()`);
+  };
   const open = () => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)), p = document.getElementById('block-panel'); fe.select(window.__tu.sid, window.__tu.id); await sleep(250); if (p.hidden) document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); await sleep(300); if (!p.hidden && !p.querySelector('[data-btab="Design"].is-on')) { p.querySelector('[data-btab="Design"]')?.click(); await sleep(250); } return 'true'; })()`);
   const close = async () => { browser(S, 'press', 'Escape'); await pause(600); evalJs(S, `(async () => { if (!document.getElementById('block-panel').hidden) { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); } return 'true'; })()`); };
   const view = (v) => evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); fe.setBp(${JSON.stringify(v)}); await new Promise((r) => setTimeout(r, 600)); return 'true'; })()`);
@@ -1130,7 +1138,6 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
     else if (n === 'phone opened') { await view('mobile'); await open(); }
     else if (n === 'desktop opened again') { await view('desktop'); await open(); }
     else if (n === 'Tab') range();
-    else if (n === 'ArrowRight') { range(); browser(S, 'press', 'ArrowRight'); await pause(800); }
   };
   const PH = [
     ['A undo', 'Thickness Text: custom from L, Cmd+Z and Cmd+Shift+Z keep custom checked at the width they give back'],
@@ -1141,14 +1148,45 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
     ['F custom from S', 'Thickness Text: custom from S, Cmd+Z takes the stroke away, Cmd+Shift+Z checks S'],
     ['G range', 'Thickness Text: custom from L, the range moved checks custom, the panel opened again too'],
   ];
-  for (const [P, title] of PH) {
-    const runs = Object.entries(TU).filter(([k]) => k.endsWith(` ${P}`)).map(([, v]) => v.filter(([n]) => !(P === 'G range' && n.startsWith('Cmd+'))));
+  const fresh = async () => {
     evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); fe.setBp('desktop'); await sleep(400); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); const b = fe.model.sections[1].blocks.at(-1); window.__tu = { sid: s.id, id: b.id }; fe.select(null); await sleep(100); document.getElementById('site-frame').contentDocument.querySelectorAll('.page-section')[1].scrollIntoView(); await sleep(300); return 'true'; })()`);
     await open();
     evalJs(S, `(async () => { const p = document.getElementById('block-panel'); p.querySelector('[data-dset="stroke"][data-v="solid"]').click(); await new Promise((r) => setTimeout(r, 400)); p.querySelector('[data-dset="strokeSize"][data-v="S"]')?.focus(); return 'true'; })()`);
     await pause(300);
-    const got = [];
-    for (const [n] of runs[0] || []) { await act(n); got.push([n, ...now()]); }
+  };
+  for (const [P, title] of PH) {
+    const runs = Object.entries(TU).filter(([k]) => k.endsWith(` ${P}`)).map(([, v]) => v);
+    await fresh();
+    const got = [], steps = runs[0] || [];
+    for (let i = 0; i < steps.length; i++) {
+      const n = steps[i][0];
+      if (n === 'ArrowRight') { range(); for (const st of keyRun(['ArrowRight', 'ArrowRight'], 300)) got.push([n, ...st]); i++; await pause(800); continue; }
+      await act(n); got.push([n, ...now()]);
+    }
+    add(title, runs.length >= 2 && runs.every((w) => JSON.stringify(w) === JSON.stringify(got)), JSON.stringify([got, runs[0]]));
+    await close();
+  }
+  // Arrow keys on the Thickness range: under a second apart one undo step, as on the oracle (CAP-T12THICKJOIN.json, a Text,
+  // sessions O1 to O3, each phase below read alike in two). Per phase as above, L, custom, the range focused, then the keys in
+  // one cdp call (H 300 ms apart: the oracle's H was 0.95 s and its L 0.30 s, both one step; I 3 s apart; P ArrowRight,
+  // Shift+Tab, Tab, ArrowRight 150 ms apart, read once after), then Cmd+Z and Cmd+Shift+Z as real keys. Each read has the
+  // focus on the range too.
+  const TJ = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12THICKJOIN.json', import.meta.url))).runs;
+  const JP = [
+    ['H two keys', ['ArrowRight', 'ArrowRight'], 300, 'Thickness Text: two range keys 0.3 s apart are one undo step, the range keeps the focus through Cmd+Z and Cmd+Shift+Z'],
+    ['I gap 3 s', ['ArrowRight', 'ArrowRight'], 3000, 'Thickness Text: two range keys 3 s apart are an undo step each'],
+    ['P quick focus out and back', ['ArrowRight', 'Shift+Tab', 'Tab', 'ArrowRight'], 150, 'Thickness Text: Shift+Tab and Tab between two quick range keys leave them one undo step'],
+  ];
+  for (const [P, keys, gap, title] of JP) {
+    const runs = Object.entries(TJ).filter(([k]) => k.endsWith(` ${P}`)).map(([, v]) => v);
+    await fresh();
+    const got = [], steps = runs[0] || [];
+    for (let i = 0; i < steps.length; i++) {
+      const n = steps[i][0];
+      if (n === 'Tab') { range(); got.push([n, ...now(true)]); continue; }
+      if (n.startsWith('Right') || n === 'ArrowRight') { const rs = keyRun(keys, gap, true), one = !n.startsWith('Right') && steps[i + 1]?.[0] === 'ArrowRight'; for (const st of one ? rs : rs.slice(-1)) got.push([one ? 'ArrowRight' : n, ...st]); if (one) i++; await pause(800); continue; }
+      await act(n); got.push([n, ...now(true)]);
+    }
     add(title, runs.length >= 2 && runs.every((w) => JSON.stringify(w) === JSON.stringify(got)), JSON.stringify([got, runs[0]]));
     await close();
   }
