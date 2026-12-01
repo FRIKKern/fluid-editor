@@ -17,6 +17,7 @@ import { sitemapXml } from '../app/src/export-sitemap.js';
 import { isoDuration, videoSchema } from '../app/src/video-schema.js';
 import { pageSchemaHtml } from '../app/src/page-schema.js';
 import { hotListItems, hotListHtml, HOT_LIST_CSS } from '../app/src/hotspots-list.js';
+import { noteState, notesShown, notesCount, notesText, setNoteDone } from '../app/src/notes-done.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -181,6 +182,20 @@ for (const [what, ok] of [
     ['a linked picture writes none', hotListHtml({ type: 'image', id: 'i3', src: 'a.jpg', href: '/x', hotspots: hs }, safe) === ''],
     ["site.css's print block holds HOT_LIST_CSS", /@media print \{\n[^]*?\n\}/.exec(readFileSync(new URL('../app/src/site.css', import.meta.url), 'utf8'))?.[0].includes(HOT_LIST_CSS)],
   ]) { total++; if (!ok) errors.push(`Hotspot list: ${what}`); }
+}
+// Done notes (notes-done.js, ours): Show done off leaves the done note out of the Notes list, on keeps both; the heading
+// counts them; Copy as text holds the open ones; a tick is one change, and a block with no note cannot be ticked.
+{
+  const rows = [{ bid: 'a', note: 'x' }, { bid: 'b', note: 'y', noteDone: true }], b = { note: 'z' };
+  for (const [what, ok] of [
+    ["notesShown(rows, false) keeps only 'a'", notesShown(rows, false).map((r) => r.bid).join() === 'a'],
+    ['notesShown(rows, true) keeps both', notesShown(rows, true).map((r) => r.bid).join() === 'a,b'],
+    ["notesCount(rows) is '1 open, 1 done'", notesCount(rows) === '1 open, 1 done'],
+    ["notesText(rows, () => 'Image 2') is 'Image 2: x'", notesText(rows, () => 'Image 2') === 'Image 2: x'],
+    ["noteState: 'open', then ticked 'done', then unticked 'open'", noteState(b) === 'open' && setNoteDone(b, true) === 'Note done' && noteState(b) === 'done'
+      && setNoteDone(b, true) === null && setNoteDone(b, false) === 'Note reopened' && noteState(b) === 'open' && !('noteDone' in b)],
+    ['a block with no note has no state and takes no tick', noteState({}) === '' && setNoteDone({}, true) === null],
+  ]) { total++; if (!ok) errors.push(`Done notes: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
