@@ -42,6 +42,7 @@ import { HEADER_MENU_SCRIPT } from './header-menu.js';
 import { HEADER_FIT_SCRIPT } from './header-fit.js';
 import { SCALED_TEXT_SCRIPT } from './scaled-text.js';
 import { SEARCH_FIND_SCRIPT } from './search-find.js';
+import { QUOTE_LINK_SCRIPT } from './quote-link.js';
 import { SEARCH_PREVIEW_SCRIPT } from './search-preview.js';
 import { ARCHIVE_PICKER_SCRIPT } from './archive-tile.js';
 import { AUDIO_SCRIPT } from './audio-block.js';
@@ -1384,6 +1385,7 @@ ${PAGE_A11Y_SCRIPT}
 ${MD_TABLE_SORT_SCRIPT}
 ${MENU_TABS_SCRIPT}
 ${SEARCH_FIND_SCRIPT}
+${QUOTE_LINK_SCRIPT}
 ${SEARCH_PREVIEW_SCRIPT}
 ${ARCHIVE_PICKER_SCRIPT}
 ${AUDIO_SCRIPT}

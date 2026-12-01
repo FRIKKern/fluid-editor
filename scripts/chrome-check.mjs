@@ -1153,6 +1153,37 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF link peek: ${name}: ${JSON.stringify(r)}`); results.push({ name: `link peek: ${name}`, same: !!ok }); }
 }
+// Copy link to highlight (quote-link.js, ours): on page.html selecting 'Fluid Engine' in a Text block shows .fe-quote-link;
+// a press puts an address ending #:~:text=Fluid%20Engine on a stubbed clipboard and reads Copied; a 40-word selection
+// gives its first and last three words as start,end; a selection inside an input shows no button.
+{ viewport(S, 1280, 800);
+  goto(S, `${BASE}/page.html`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(300);
+  const r = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+    const { textFragment } = await import('./src/quote-link.js');
+    let put = null; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { put = t; return Promise.resolve(); } } });
+    const btn = () => document.querySelector('.fe-quote-link');
+    const walk = document.createTreeWalker(document.querySelector('main#page') || document.body, NodeFilter.SHOW_TEXT);
+    let node = null; for (let n = walk.nextNode(); n; n = walk.nextNode()) if (n.nodeValue.includes('Fluid Engine') && n.parentElement.closest('.fe-block .sqs-html-content')) { node = n; break; }
+    if (!node) return JSON.stringify({ node: false });
+    const k = node.nodeValue.indexOf('Fluid Engine'), sel = getSelection();
+    sel.removeAllRanges(); const range = document.createRange(); range.setStart(node, k); range.setEnd(node, k + 12); sel.addRange(range);
+    await sleep(150); const shown = !!btn(), label = btn()?.textContent;
+    btn()?.click(); await sleep(50); const copied = btn()?.textContent;
+    sel.removeAllRanges(); await sleep(150); const gone = !btn();
+    const input = document.createElement('input'); input.value = 'Fluid Engine words'; document.querySelector('main#page .fe-block')?.append(input);
+    input.focus(); input.setSelectionRange(0, 12); await sleep(150); const inInput = !!btn(); input.remove();
+    const forty = Array.from({ length: 40 }, (_, i) => 'w' + i).join(' ');
+    return JSON.stringify({ node: true, shown, label, put, copied, gone, inInput, one: textFragment('Fluid Engine'), long: textFragment(forty) }); })()`);
+  const steps = [
+    ["selecting 'Fluid Engine' in a Text block shows Copy link to highlight", r.node && r.shown && r.label === 'Copy link to highlight'],
+    ["pressing it puts an address ending '#:~:text=Fluid%20Engine' on the clipboard and reads Copied", typeof r.put === 'string' && r.put.endsWith('#:~:text=Fluid%20Engine') && r.copied === 'Copied'],
+    ['clearing the selection takes the button away', r.gone === true],
+    ["textFragment('Fluid Engine') is 'Fluid%20Engine'", r.one === 'Fluid%20Engine'],
+    ['a 40-word selection gives its first and last three words as start,end', r.long === 'w0%20w1%20w2,w37%20w38%20w39'],
+    ['a selection inside an input shows no button', r.inInput === false],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF quote link: ${name}: ${JSON.stringify(r)}`); results.push({ name: `quote link: ${name}`, same: !!ok }); }
+}
 // The Undo history (step-labels.js, ours): three named steps (a keyboard move, Cmd+D, Cmd+Shift+H); a right press on Undo
 // lists them newest first, the keys move and Escape gives the focus back; the third row undoes all three, and three Redos
 // walk forward to the hidden block again.
