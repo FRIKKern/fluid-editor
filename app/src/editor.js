@@ -2867,7 +2867,8 @@ function designChange(b, keys, change, fitBefore = null) {
   renderSectionDom(sel.sid);
 }
 function setDesign(k, v) {
-  const b = B(sel.sid, sel.bid), was = designFor(b, bp); if (k === 'strokeSize' && v === 'custom' && was.strokeSize !== 'custom' && !(was.strokeSize == null && was.strokePx != null)) { if (!thickOn(b)) thickCustom = { id: b.id, bp, from: was.strokeSize || (b.type === 'shape' ? 'M' : 'S') }; renderBlockPanel(); return; }
+  const b = B(sel.sid, sel.bid), was = designFor(b, bp), def = b.type === 'shape' ? 'M' : 'S'; if (k === 'strokeSize' && v === 'custom' && was.strokeSize !== 'custom' && !(was.strokeSize == null && was.strokePx != null)) { if (!thickOn(b)) thickCustom = { id: b.id, bp, from: was.strokeSize || def }; renderBlockPanel(); return; }
+  if (k === 'strokeSize' && thickOn(b) && (was.strokeSize || def) === v) { thickCustom = null; renderBlockPanel(); return; } // back on the stored size: no step
   const before = JSON.stringify(model);
   const bag = designBag(bp);
   designChange(b, [k], () => {
@@ -2882,8 +2883,7 @@ function setDesign(k, v) {
     if (k === 'background' && v && b.type === 'video') { if (cur.bgColor === '') d.bgClear = 1; if (cur.strokeColor === '') d.strokeColor = 'rgb(0, 0, 0)'; }
     // From S, M or L that size's own, not an older custom value (CAP-T12PADKEYS.json: S then custom shows 3% after an earlier 12%).
     if (k === 'pad' && v === 'custom') { const left = cur.pad === 'custom' ? null : PAD_PCT[cur.pad || 'M']; d.padY = left ?? cur.padY ?? 6; d.padX = left ?? cur.padX ?? 6; }
-    // Custom from S, M or L stores nothing (above). A loaded block with a strokePx and no strokeSize keeps its stored value as custom.
-    if (k === 'strokeSize' && v === 'custom') { d.strokePx = cur.strokePx ?? STROKE_PX[b.type === 'shape' ? 'M' : 'S']; thickCustom = null; }
+    if (k === 'strokeSize' && v === 'custom') { d.strokePx = cur.strokePx ?? STROKE_PX[def]; thickCustom = null; } // custom from a size stores nothing (above); a loaded strokePx with no strokeSize is kept as custom
     else if (k === 'strokeSize') thickCustom = null;
     if (Object.keys(d).length) b[bag] = d; else delete b[bag];
   });
