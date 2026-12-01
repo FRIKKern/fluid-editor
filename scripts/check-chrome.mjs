@@ -52,6 +52,7 @@ import { fitLinks, moreHtml } from '../app/src/header-more.js';
 import { HEADER_FIT_SCRIPT } from '../app/src/header-fit.js';
 import { kindOf, allowed, keptChoices } from '../app/src/cookie-choices.js';
 import { cookieBannerHtml, COOKIE_BANNER_SCRIPT } from '../app/src/cookie-banner.js';
+import { fileKindOf, fileLinks, fileWords } from '../app/src/file-links.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -515,6 +516,19 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const [n, keep, want] of [[24, 10, 10], [10, 10, null], [11, 10, 10]]) if (foldAt(n, keep) !== want) errors.push(`foldAt(${n}, ${keep}): want ${want}, got ${foldAt(n, keep)}`);
   for (const [hidden, open, want] of [[14, false, 'Show 14 more'], [14, true, 'Show fewer'], [1, false, 'Show 1 more']]) if (moreLabel(hidden, open) !== want) errors.push(`moreLabel(${hidden}, ${open}): want '${want}', got '${moreLabel(hidden, open)}'`);
   for (const name of ['function foldAt', 'function moreLabel', 'function unfoldFor', 'function bindAccordionMore']) if (!ACCORDION_ALL_SCRIPT.includes(name)) errors.push(`ACCORDION_ALL_SCRIPT does not write ${name} ahead of bindAccordionAll`);
+}
+// A published link to a file says its kind (file-links.js, ours): the kind from the address before any ? or #, a
+// download under its own name on this site only, the kind shown after the words and the words a screen reader hears.
+{
+  for (const [href, want] of [['/files/menu.pdf?v=2', 'PDF'], ['https://a.test/report.XLSX#x', 'XLSX'], ['/about', null], ['https://a.test', null]]) {
+    if (fileKindOf(href) !== want) errors.push(`fileKindOf('${href}'): want ${want}, got ${fileKindOf(href)}`);
+  }
+  const own = fileLinks('<a href="/menu.pdf">Menu</a>'), other = fileLinks('<a href="https://b.test/a.pdf">A</a>');
+  if (!own.includes('download') || !/<span[^>]*>\s*PDF<\/span>/.test(own)) errors.push(`fileLinks of a link to /menu.pdf: want download and a span reading PDF, got ${own}`);
+  if (other.includes('download')) errors.push(`fileLinks of a link to another site's PDF: want no download, got ${other}`);
+  const image = '<a class="sqs-block-image-link" href="/menu.pdf"><img alt="Menu"></a>';
+  if (fileLinks(image) !== image) errors.push('fileLinks changed an Image link');
+  if (fileWords('Menu', 'PDF') !== 'Menu, PDF file') errors.push(`fileWords('Menu', 'PDF'): want 'Menu, PDF file', got '${fileWords('Menu', 'PDF')}'`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
