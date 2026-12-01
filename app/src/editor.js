@@ -106,7 +106,8 @@ import { formColor } from './form-colors.js';
 import { customFontFaces, fontFileName, fontFileRefusal, fontListHtml, fontListKey, fontRowFocus, fontRowsHtml, fontListTop, recentFonts, watchFontRows } from './font-list.js';
 import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS, TYPE_DEFAULTS } from './site-style-packs.js'; import { scaled, scaleRatio } from './type-scale.js'; import { playSiteAnim, siteAnimStyle } from './site-anim.js'; import { bindAnimMarks } from './anim-badges.js'; import { packPreview, pickedStyles } from './pack-preview.js'; import { styleCompare } from './ss-compare.js'; import { blendPreview } from './blend-preview.js';
 import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, rgbToHslParts } from './color-math.js';
-import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickScreenColor, savedPalettes, shufflePalette, swapEnds } from './site-palette.js';
+import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickScreenColor, savedPalettes, swapEnds } from './site-palette.js';
+import { lockedShuffle, toggleLock } from './palette-locks.js';
 import { fixFor } from './palette-contrast.js';
 import { bindImageHotspots } from './image-hotspots.js';
 import { addRecentColor } from './color-recent.js';
@@ -9195,7 +9196,7 @@ const contextMenu = $('context-menu');
 const siteStyles = $('site-styles');
 let ssView = null;
 let ssSelect = null, ssHelp = false, ssTheme = null, ssThemeList = false, ssTier = 'primary', ssFormKind = 'check', ssFormFont = 'Title', ssFormTheme = null, ssAssign = 0, ssPackTab = 'Sans-serif', ssTierFont = false, ssRowQuery = '', ssRowChanged = false, ssRowLow = false, ssPackQuery = '', ssCopyList = false, ssCopyNote = '';
-const pal = { swatch: 'accent', tab: 'Presets', format: 'Hex', list: false }; // Edit Palette's own view state
+const pal = { swatch: 'accent', tab: 'Presets', format: 'Hex', list: false, locks: [] }; // Edit Palette's own view state; locks are never saved
 let ssSheetBack = null; // the view a Type Sheet line opened: its Back returns to the sheet (ss-type-sheet.js)
 let ssStylesNote = ''; // Miscellaneous: what Save styles to a file or Open a styles file last did (styles-file.js)
 let fontPop = null; // the open font list: { key, query, watch }
@@ -9349,7 +9350,10 @@ siteStyles.addEventListener('click', (e) => {
   if (from) { setPalette(fromColor(palette().accent, Number(from.dataset.palFrom)), from.getAttribute('aria-label')); return; }
   if (e.target.closest('[data-pal-swap]')) { setPalette(swapEnds(palette()), 'Swap Light and Dark'); return; }
   // Shuffle (ours): a new readable palette each press, one undo step; Shift+press keeps the Accent.
-  if (e.target.closest('[data-pal-shuffle]')) { const p = shufflePalette(palette(), Math.random, e.shiftKey); if (p) setPalette(p, 'Shuffle palette'); else note('No readable palette fits this Accent'); return; }
+  // A padlock keeps its colour through Shuffle (palette-locks.js); a lock is panel state, so it adds no undo step.
+  const lock = e.target.closest('[data-pal-lock]');
+  if (lock) { pal.locks = toggleLock(pal.locks, lock.dataset.palLock); renderSsPanel(); return; }
+  if (e.target.closest('[data-pal-shuffle]')) { const p = lockedShuffle(palette(), Math.random, e.shiftKey ? [...pal.locks, 'accent'] : pal.locks); if (p) setPalette(p, 'Shuffle palette'); else note('No readable palette fits the locked colours'); return; }
   const fromImg = e.target.closest('[data-pal-img]');
   if (fromImg) { setPalette(pal.image.rows[Number(fromImg.dataset.palImg)], fromImg.getAttribute('aria-label')); return; }
   // The eyedropper sets the swatch selected at the press, one undo step, as a typed hex does; a cancelled pick changes nothing.

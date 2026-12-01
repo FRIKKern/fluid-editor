@@ -345,9 +345,15 @@ input.sp-val { width: 32px; padding: 0; border: 0; background: none; font: inher
 .ss-pack-form { flex-direction: row; gap: 6px; padding: 0 22px; box-sizing: border-box; }
 .ss-pack-form .ss-fm { flex: 1; width: auto !important; }
 .ss-pack-font { height: 145px; margin-bottom: 27px; align-items: flex-start; padding: 21px 0 0 24px; box-sizing: border-box; }
-.ss-swatches { display: flex; gap: 13px; height: 34px; margin: 28px 0 17px 12px; }
+.ss-swatches { position: relative; display: flex; gap: 13px; height: 34px; margin: 28px 0 17px 12px; }
 .ss-swatch { width: 40px; height: 34px; padding: 0; border: 1px solid #e7e7e7; border-radius: 3px; cursor: pointer; }
 .ss-swatch.is-on { outline: 2px solid #0e0e0e; outline-offset: 2px; }
+/* Padlocks (ours, palette-locks.js): over each swatch's top right corner, out of the row's flow. */
+.ss-lock { position: absolute; top: -8px; display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; padding: 0; border: 1px solid #e7e7e7; border-radius: 50%; background: #fff; color: #9a9a9a; cursor: pointer; }
+.ss-lock.is-on { border-color: #0e0e0e; background: #0e0e0e; color: #fff; }
+.ss-lock:focus-visible { outline: 2px solid #0e0e0e; outline-offset: 1px; }
+.ss-swap:disabled { color: #9a9a9a; cursor: default; }
+.ss-lock-note { margin: -4px 0 8px 12px; color: #757575; font: 400 12px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; }
 .ss-swap { display: block; margin: 20px 0 8px 12px; padding: 0; border: 0; background: none; color: #0e0e0e; font: 500 13px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .ss-swap:hover { color: #555; }
 .ss-swap:focus-visible { outline: 2px solid #0e0e0e; outline-offset: 2px; }
