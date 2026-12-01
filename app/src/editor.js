@@ -60,6 +60,7 @@ import { holdPanelPaging } from './panel-keys.js';
 import { blockMenuKeys } from './menu-keys.js';
 import { sectionChromeKeys, isChromeKey } from './chrome-keys.js';
 import { blockToolbarKeys, isBarKey } from './bar-keys.js';
+import { addBlockMenuKeys } from './add-block-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, openPhoneMenu } from './phone-overrides.js';
 import { newField, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, formView, setFormView, bindPhonePrefix } from './form-fields.js';
 import './code-keys.js';
@@ -7342,6 +7343,8 @@ chrome.addEventListener('click', (e) => {
   if (keepSectionInView(sectionEl(act === 'duplicate' ? hoverSid : sid), frame.contentWindow)) placeChrome();
   if (e.detail === 0) refocusChrome(chrome, act);
 });
+// Enter in Search adds the first tile, and the arrows move across the tiles (add-block-keys.js).
+addBlockMenuKeys(addMenu);
 addMenu.addEventListener('click', (e) => {
   if (e.target.closest('[data-am="clear"]')) {
     e.preventDefault();

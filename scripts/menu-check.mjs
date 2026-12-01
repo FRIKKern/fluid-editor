@@ -1,7 +1,8 @@
 // The block menu by tile, against parity/findings/CAP-MENUS.json: each of the 37 tiles alone in a section has
 // Copy Properties and Paste Properties or not, as read, and a grey Arrange; with a second block Arrange opens, and
 // on the top block Move forward and Move to front are grey, and Arrange's row stays lit while its submenu is open
-// (CAP-U11LIT.json). Alt+ArrowUp on a focused Layers row moves its block to the front (J08 with J14). Writes parity/menu-check.json.
+// (CAP-U11LIT.json). Alt+ArrowUp on a focused Layers row moves its block to the front (J08 with J14), and Add Block takes
+// Enter and the arrows (J14). Writes parity/menu-check.json.
 // FLUID_SURFACE=cdp:<port> npm run menu-check.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible } from './lib/cmux.mjs';
@@ -97,6 +98,38 @@ add('J08: Alt+ArrowUp on the back row moves its block to the front', JSON.string
 add('J14: the moved row keeps the focus, and the move is one undo step', keys.moved.focus === 0 && keys.moved.depth === keys.was.depth + 1, `focus ${keys.moved.focus}, undo steps ${keys.was.depth} then ${keys.moved.depth}`);
 add('J08: one Cmd+Z puts the rows and the stacking back', JSON.stringify(keys.back.rows) === '[1,0]' && keys.back.top === 1 && keys.back.depth === keys.was.depth, JSON.stringify(keys.back));
 add('J14: ArrowDown, Home and End move the focus through the Layers rows', keys.down === 0 && keys.home === 1 && keys.end === 0, JSON.stringify({ down: keys.down, home: keys.home, end: keys.end }));
+
+// J14 (ours, not read on the oracle): Add Block from the keyboard. 'butt' typed in Search, then Enter, adds a Button and
+// closes the menu; opened again, ArrowDown from Search focuses the first tile and ArrowRight the second.
+const am = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.blocks = []; s.rows = { desktop: 30, mobile: 30 }; fe.load(next); await sleep(200);
+  fe.addBlock(s.id, 'Text'); await sleep(60);
+  const f = document.getElementById('site-frame'), d = f.contentDocument, tid = fe.model.sections[1].blocks[0].id;
+  d.querySelector('.fe-block[data-block-id="' + tid + '"]').scrollIntoView({ block: 'center' }); await sleep(100);
+  fe.select(s.id, tid); await sleep(60);
+  const menu = document.getElementById('add-block-menu');
+  const key = (key) => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); return sleep(80); };
+  const types = () => fe.model.sections[1].blocks.map((b) => b.type);
+  document.querySelector('button[data-sc="add-block"]').click(); await sleep(100);
+  const opened = !menu.hidden && document.activeElement?.matches('[data-am="search"]');
+  const input = document.activeElement; input.value = 'butt'; input.dispatchEvent(new Event('input', { bubbles: true })); await sleep(80);
+  const shown = [...menu.querySelectorAll('button[data-add]')].map((b) => b.dataset.add);
+  await key('Enter');
+  const added = { types: types(), closed: menu.hidden };
+  document.querySelector('button[data-sc="add-block"]').click(); await sleep(100);
+  const tiles = [...menu.querySelectorAll('button[data-add]')].map((b) => b.dataset.add);
+  const at = () => document.activeElement?.closest?.('#add-block-menu button[data-add]')?.dataset.add || null;
+  await key('ArrowDown'); const down = at();
+  await key('ArrowRight'); const right = at();
+  await key('End'); const end = at();
+  await key('Home'); const home = at();
+  const after = types();
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(60);
+  return JSON.stringify({ opened, shown, added, tiles, down, right, end, home, after, closed: menu.hidden });
+})()`);
+add('J14: Enter in Add Block\'s Search adds the first match (butt: Button)', am.opened && am.shown[0] === 'Button' && JSON.stringify([...am.added.types].sort()) === '["button","text"]' && am.added.closed, JSON.stringify({ opened: am.opened, shown: am.shown, added: am.added }));
+add('J14: ArrowDown from Search, then ArrowRight, focuses the second tile', am.down === am.tiles[0] && am.right === am.tiles[1] && am.end === am.tiles.at(-1) && am.home === am.tiles[0] && am.after.length === 2, JSON.stringify({ down: am.down, right: am.right, end: am.end, home: am.home, tiles: am.tiles.slice(0, 2), after: am.after }));
 
 writeFileSync(new URL('../parity/menu-check.json', import.meta.url), `${JSON.stringify({ pass, total, results }, null, 1)}\n`);
 console.log(`\n${pass} of ${total}`);
