@@ -5,7 +5,11 @@
 // It opens on a Search shortcuts box: typed words keep the rows whose name or keys hold them all ('dupl', 'cmd+/'),
 // ArrowUp and ArrowDown move the highlight, and Enter (or a press on a row) shuts the sheet, gives the focus back and
 // presses the row's keys there. A row of more than one key set, or 'hold' (a key held with the pointer), is not run.
-// A new shortcut is one row in SHORTCUTS.
+// Beside the box a Mac / Windows switch (kept in this browser, starting on the system in use) shows either system's keys,
+// and Print prints the sheet as a page (shortcuts-os.js). A pressed row still runs as on the system in use.
+// A new shortcut is one row in SHORTCUTS; keys that differ by system add { win: … } or { mac: … } as a fourth item.
+import { rowKeys, keysOn, rowMatches, printSheetHtml, systemOf, SYSTEM_KEYS } from './shortcuts-os.js';
+
 export const SHORTCUTS = [
   ['Blocks', 'Copy', 'Mod+C'],
   ['Blocks', 'Cut', 'Mod+X'],
@@ -46,6 +50,7 @@ export const SHORTCUTS = [
   ['Code', 'Comment or uncomment', 'Mod+/'],
   ['Code', 'Move lines up or down', 'Alt+↑ ↓'],
   ['Code', 'Next match', 'Mod+G'],
+  ['Code', 'Go to line', 'Ctrl+G', { win: 'Alt+G' }],
   ['Code', 'Fold', 'Mod+Alt+['],
   ['Code', 'Unfold', 'Mod+Alt+]'],
   ['Code', 'To the matching bracket', 'Mod+Shift+\\'],
@@ -60,14 +65,13 @@ export const SHORTCUTS = [
   ['Keyboard reach', 'Block actions menu', 'Shift+F10'],
   ['Keyboard reach', "Section's buttons", 'Alt+Shift+E'],
   ['Keyboard reach', 'This sheet', '?'],
-].map(([group, label, keys, hold]) => ({ group, label, keys, hold: hold === 'hold' }));
+].map(([group, label, keys, more]) => ({ group, label, keys, hold: more === 'hold', ...(typeof more === 'object' && { own: more }) }));
 
 const MAC = /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || '');
 // 'Mod+Shift+Z' as its keys on this system, one <kbd> each: ⌘ ⇧ Z on a Mac, Ctrl Shift Z elsewhere.
-export const keysOf = (keys, mac = MAC) => {
-  const names = mac ? { Mod: '⌘', Alt: '⌥', Shift: '⇧' } : { Mod: 'Ctrl', Alt: 'Alt', Shift: 'Shift' };
-  return keys.split('+').map((k) => names[k] ?? k);
-};
+export const keysOf = (keys, mac = MAC) => keysOn(keys, mac ? 'mac' : 'win');
+const KEY = 'fe-shortcuts-system';
+let system = (() => { try { return systemOf(localStorage.getItem(KEY)); } catch { return null; } })() || (MAC ? 'mac' : 'win');
 // The keydown a row presses, or null: one key set only, never a held one. Mod+Shift+D gives Cmd (Ctrl) Shift D on KeyD.
 const CODES = { '.': 'Period', '[': 'BracketLeft', ']': 'BracketRight', '/': 'Slash', "'": 'Quote', '\\': 'Backslash' };
 export function pressOf(row, mac = MAC) {
@@ -79,17 +83,18 @@ export function pressOf(row, mac = MAC) {
   const has = (p) => parts.includes(p), mod = has('Mod');
   return { key: /^[A-Z]$/.test(key) && !has('Shift') ? key.toLowerCase() : key, code, metaKey: mod && mac, ctrlKey: mod && !mac, shiftKey: has('Shift'), altKey: has('Alt') };
 }
-// What a search looks in: the name and the keys as written, as Cmd, Ctrl, Option and the Mac's signs.
-const findIn = (r) => [r.label, r.keys, r.keys.replace(/Mod/g, 'Cmd').replace(/Alt/g, 'Option'), r.keys.replace(/Mod/g, 'Ctrl'), keysOf(r.keys, true).join('')].join(' ').toLowerCase();
-export const matches = (row, q) => { const hay = findIn(row); return q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w)); };
+// A search finds the name and the keys as the shown system writes them, and as Cmd, Option and Ctrl (shortcuts-os.js).
+export const matches = (row, q, on = system) => rowMatches(row, q, on);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-export function sheetHtml(rows = SHORTCUTS) {
+const kbds = (r, on) => rowKeys(r, on).map((k) => `<kbd>${esc(k)}</kbd>`).join('');
+const switchHtml = (on) => `<div class="ks-os" role="group" aria-label="Keys for">${Object.entries(SYSTEM_KEYS).map(([k, v]) => `<button type="button" class="ks-os-btn" data-ks-os="${k}" aria-pressed="${k === on}">${v.name}</button>`).join('')}</div>`;
+export function sheetHtml(rows = SHORTCUTS, on = system) {
   const groups = [...new Set(rows.map((r) => r.group))];
   return `<div class="ks-head"><h2 class="ks-title" id="ks-title">Keyboard Shortcuts</h2><button type="button" class="ks-close" data-ks-close>Close</button></div>
-<input type="search" class="ks-search" placeholder="Search shortcuts" aria-label="Search shortcuts" autocomplete="off" spellcheck="false" aria-controls="ks-list">
+<div class="ks-tools"><input type="search" class="ks-search" placeholder="Search shortcuts" aria-label="Search shortcuts" autocomplete="off" spellcheck="false" aria-controls="ks-list">${switchHtml(on)}<button type="button" class="ks-print" data-ks-print>Print</button></div>
 <p class="ks-none" hidden>No shortcut matches.</p>
-<div class="ks-body" id="ks-list">${groups.map((g) => `<section class="ks-group" aria-label="${esc(g)}"><h3>${esc(g)}</h3><dl>${rows.map((r, i) => [r, i]).filter(([r]) => r.group === g).map(([r, i]) => `<div class="ks-row" id="ks-row-${i}" data-ks-row="${i}"${pressOf(r) ? '' : ' data-ks-shown-only'}><dt>${esc(r.label)}</dt><dd>${keysOf(r.keys).map((k) => `<kbd>${esc(k)}</kbd>`).join('')}</dd></div>`).join('')}</dl></section>`).join('')}</div>`;
+<div class="ks-body" id="ks-list">${groups.map((g) => `<section class="ks-group" aria-label="${esc(g)}"><h3>${esc(g)}</h3><dl>${rows.map((r, i) => [r, i]).filter(([r]) => r.group === g).map(([r, i]) => `<div class="ks-row" id="ks-row-${i}" data-ks-row="${i}"${pressOf(r) ? '' : ' data-ks-shown-only'}><dt>${esc(r.label)}</dt><dd>${kbds(r, on)}</dd></div>`).join('')}</dl></section>`).join('')}</div>`;
 }
 
 const veil = document.createElement('div');
@@ -121,6 +126,27 @@ function filter() {
   light(search.value.trim() ? shown()[0] : null);
 }
 search.addEventListener('input', (e) => { e.stopPropagation(); filter(); });
+// The switch: every row's keys and the search follow the system chosen, kept in this browser; the page is not touched.
+function showSystem(on) {
+  if (!systemOf(on) || on === system) return;
+  system = on;
+  try { localStorage.setItem(KEY, on); } catch {}
+  for (const b of sheet.querySelectorAll('[data-ks-os]')) b.setAttribute('aria-pressed', String(b.dataset.ksOs === on));
+  for (const el of rowEls) el.querySelector('dd').innerHTML = kbds(SHORTCUTS[+el.dataset.ksRow], on);
+  filter();
+}
+// Print: the sheet alone as a page of its own, printed from a hidden frame that goes once the print is done.
+function printSheet() {
+  document.querySelectorAll('.ks-print-frame').forEach((x) => x.remove());
+  const f = document.createElement('iframe');
+  f.className = 'ks-print-frame';
+  f.setAttribute('aria-hidden', 'true');
+  f.tabIndex = -1;
+  Object.assign(f.style, { position: 'fixed', width: '0', height: '0', border: '0', left: '-9999px' });
+  f.addEventListener('load', () => { const w = f.contentWindow; w.addEventListener('afterprint', () => setTimeout(() => f.remove(), 0)); w.print(); }, { once: true });
+  f.srcdoc = printSheetHtml(SHORTCUTS, system);
+  document.body.append(f);
+}
 // The row's keys, pressed where the focus went back to: the page's own listeners take them as from the keyboard.
 function runRow(el) {
   const press = el && pressOf(SHORTCUTS[+el.dataset.ksRow]);
@@ -161,7 +187,7 @@ window.addEventListener('keydown', (e) => {
     if (at < 0 || (e.shiftKey ? at === 0 : at === all.length - 1)) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0].focus(); }
     return;
   }
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-ks-close]')) return;
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('button')) return;
   if (e.target === search) {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
@@ -184,7 +210,7 @@ function bindFrame() {
 }
 frame?.addEventListener('load', bindFrame);
 bindFrame();
-sheet.addEventListener('click', (e) => { if (e.target.closest('[data-ks-close]')) closeSheet(); else if (e.target.closest('[data-ks-row]')) runRow(e.target.closest('[data-ks-row]')); });
+sheet.addEventListener('click', (e) => { if (e.target.closest('[data-ks-close]')) closeSheet(); else if (e.target.closest('[data-ks-os]')) showSystem(e.target.closest('[data-ks-os]').dataset.ksOs); else if (e.target.closest('[data-ks-print]')) printSheet(); else if (e.target.closest('[data-ks-row]')) runRow(e.target.closest('[data-ks-row]')); });
 veil.addEventListener('click', closeSheet);
 // The developer menu's Keyboard Shortcuts: the menu closes and the focus goes back to its button on close.
 document.getElementById('shortcuts-open')?.addEventListener('click', () => {
