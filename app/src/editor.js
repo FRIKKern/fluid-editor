@@ -14,7 +14,7 @@ import { LINK_ENDINGS } from './link-endings.js';
 import { cleanPaste, insertPaste } from './paste.js';
 import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js';
 import { copySectionStyle, pasteSectionStyle } from './section-style-copy.js';
-import { sectionChromeHtml, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue } from './section-chrome.js';
+import { sectionChromeHtml, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
 const showActValue = (input, s) => { const v = input.type === 'text' && sectionActValue(s, input.dataset.act); if (typeof v === 'string') input.value = v; };
 import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutsPickTop, sectionLook, layoutTheme, layoutShown, restep, words as blockWords } from './section-layouts.js';
 import { artSeg, artShuffled, clampArt } from './section-art-rows.js';
@@ -6894,6 +6894,7 @@ sectionPanel.addEventListener('click', onSectionClick, true);
 tabArrows(sectionPanel, '[data-sact="tab"]');
 watchSectionEscape(sectionPanel, () => editSid);
 sectionPanel.addEventListener('change', onSectionChange);
+wireRowFit(sectionPanel);
 sectionPanel.addEventListener('change', async (e) => {
   const input = e.target.closest('input[data-art-image]');
   if (!input?.files[0] || !S(secSid())?.bgArt) return;

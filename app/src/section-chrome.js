@@ -185,6 +185,18 @@ export function sectionActValue(s, act) {
   }[act];
 }
 
+// Fit beside Row Count (ours, not read on the oracle): the number box takes its own min, the least rows the blocks need in
+// this layout, and sends it down the box's change path, so it is one undo step like a typed count.
+export function wireRowFit(root) {
+  root.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-fit-rows]');
+    const box = btn?.parentElement.querySelector('input[data-act="rows"]');
+    if (!box || btn.disabled) return;
+    box.value = box.min;
+    box.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+}
+
 export function sectionPanelHtml(s, o) {
   const tab = (t) => `<button type="button" role="tab" class="sp-tab${t === o.tab ? ' is-on' : ''}" aria-selected="${t === o.tab}" tabindex="${t === o.tab ? 0 : -1}" data-sact="tab" data-v="${t}">${t}</button>`;
   const seg = (act, v, label, on, html = label) => `<button type="button" class="sp-seg${on ? ' is-on' : ''}" data-sact="${act}" data-v="${v}" aria-label="${label}" aria-pressed="${on}" title="${label}">${html}</button>`;
@@ -223,7 +235,7 @@ export function sectionPanelHtml(s, o) {
   if (o.tab === 'Design') {
     const gk = o.gapKind;
     body = head('Grid')
-      + row('Row Count', `<input class="sp-num" type="number" data-act="rows" aria-label="Row Count" min="${o.minRows}" max="10000" value="${s.rows[o.bp]}">`)
+      + row('Row Count', `<input class="sp-num" type="number" data-act="rows" aria-label="Row Count" min="${o.minRows}" max="10000" value="${s.rows[o.bp]}"><button type="button" class="sp-fit" data-fit-rows aria-label="Fit rows to blocks" title="Fit rows to blocks"${s.rows[o.bp] === o.minRows ? ' disabled' : ''}>Fit</button>`)
       + row('Gap', seg('gap', 'zero', 'Zero gap', gk === 'zero', pi(PI.gapZero)) + seg('gap', 'medium', 'Medium gap', gk === 'medium', pi(PI.gapMedium)) + seg('gap', 'custom', 'Custom gap', gk === 'custom', pi(PI.more)))
       + (gk === 'custom' ? row('Column gap', `<input type="range" data-act="gap" aria-label="Column gap slider" min="0" max="50" value="${s.gap}"><input type="text" inputmode="numeric" class="sp-val" data-act="gap" aria-label="Column gap" value="${s.gap}">`) + row('Row gap', `<input type="range" data-act="rowGap" aria-label="Row gap slider" min="0" max="50" value="${s.rowGap ?? s.gap}"><input type="text" inputmode="numeric" class="sp-val" data-act="rowGap" aria-label="Row gap" value="${s.rowGap ?? s.gap}">`) : '')
       + head('Section')

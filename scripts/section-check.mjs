@@ -142,6 +142,30 @@ const styleCopy = [];
   styleCopy.push({ ok, ...r });
   console.log('Paste Style'.padEnd(12), ok ? 'match' : `DIFF want Paste greyed first, Large with a divider pasted in one step, blocks kept, one undo back; ours ${JSON.stringify(r)}`);
 }
+// Fit beside Row Count (ours, not read on the oracle: section-chrome.js wireRowFit). A section of 24 rows with a block on rows
+// 1 to 6 and one on rows 9 to 19: the bottom block removed, Fit sets desktop's rows to 6, the box reads 6, the grid has 6 rows,
+// Fit is greyed, phone keeps its 24, in one undo step that gives back 24.
+const rowFit = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = (id, area) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area, z: 1, justify: 'center', align: 'center' }, mobile: { area, z: 1, justify: 'center', align: 'center' } } });
+    fe.load({ version: 1, title: 't', sections: [{ id: 's0', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 24, mobile: 24 }, blocks: [shape('b0', [1, 2, 7, 8]), shape('b1', [9, 2, 20, 8])] }] }); await sleep(300);
+    fe.select('s0', 'b1'); await sleep(150);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true })); await sleep(200);
+    const removed = fe.model.sections[0].blocks.length === 1;
+    fe.select('s0', 'b0'); await sleep(150); document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(250);
+    const P = document.getElementById('section-panel'), q = (x) => P.querySelector(x);
+    const grid = () => getComputedStyle(document.getElementById('site-frame').contentDocument.querySelector('section[data-section-id="s0"] .fluid-engine')).gridTemplateRows.trim().split(/\\s+/).length;
+    const fitWas = !!q('[data-fit-rows]') && !q('[data-fit-rows]').disabled, depth = fe.undoDepth;
+    q('[data-fit-rows]').click(); await sleep(250);
+    const box = q('input[data-act="rows"]')?.value, rows = { ...fe.model.sections[0].rows }, gridRows = grid(), steps = fe.undoDepth - depth, greyed = !!q('[data-fit-rows]')?.disabled;
+    fe.undo(); await sleep(250);
+    return JSON.stringify({ removed, fitWas, box, rows, gridRows, steps, greyed, back: fe.model.sections[0].rows.desktop, boxBack: q('input[data-act="rows"]')?.value }); })()`);
+  const ok = r.removed && r.fitWas && r.box === '6' && r.rows.desktop === 6 && r.rows.mobile === 24 && r.gridRows === 6 && r.steps === 1 && r.greyed && r.back === 24 && r.boxBack === '24';
+  n++; if (!ok) bad++;
+  rowFit.push({ ok, ...r });
+  console.log('Row Fit'.padEnd(12), ok ? 'match' : `DIFF want Fit to 6 rows (box, grid), greyed, phone 24, one step, undo to 24; ours ${JSON.stringify(r)}`);
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);
