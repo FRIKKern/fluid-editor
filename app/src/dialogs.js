@@ -3,6 +3,7 @@
 // (an account, a lookup or a collection) are drawn faded and do nothing. The words are the oracle's labels;
 // no picture, font or script of theirs is here.
 import { canTranspose } from './chart-transpose.js';
+import { seriesColor, swatchHtml } from './chart-colors.js';
 import { LINE_KINDS } from './chart-line-style.js';
 import { axisRangeRows } from './chart-y-range.js';
 import { unitOf, unitRows } from './chart-units.js';
@@ -76,7 +77,7 @@ export const dialogValue = (b, k) => b?.[k] ?? DIALOG_DEFAULTS[k];
 const chartRows = (data) => (data.length ? data : [['']]);
 // A Pie Chart drawn as a donut (ours, not on the oracle): its hole as a part of the disc, 0.3 to 0.8; 0 is the whole disc.
 const holeOf = (b) => (dialogValue(b, 'chartType') === 'Pie Chart' && dialogValue(b, 'chartDonut') ? Math.min(80, Math.max(30, Number(dialogValue(b, 'chartHole')) || 50)) / 100 : 0);
-export const chartOf = (b) => ({ type: dialogValue(b, 'chartType'), flip: dialogValue(b, 'chartFlip'), title: dialogValue(b, 'chartTitle'), caption: dialogValue(b, 'chartCaption'), xTitle: dialogValue(b, 'chartXTitle'), yTitle: dialogValue(b, 'chartYTitle'), yStart: dialogValue(b, 'chartAxisStart'), yEnd: dialogValue(b, 'chartAxisEnd'), legend: dialogValue(b, 'chartLegend'), values: dialogValue(b, 'chartValues'), which: valuePickOf(dialogValue(b, 'chartValuesWhich'), dialogValue(b, 'chartType')), palette: dialogValue(b, 'chartPalette'), line: dialogValue(b, 'chartLine'), points: dialogValue(b, 'chartPoints'), fill: dialogValue(b, 'chartFill'), hole: holeOf(b), prefix: unitOf(dialogValue(b, 'chartPrefix')), suffix: unitOf(dialogValue(b, 'chartSuffix')), data: chartRows(dialogValue(b, 'chartData')) });
+export const chartOf = (b) => ({ type: dialogValue(b, 'chartType'), flip: dialogValue(b, 'chartFlip'), title: dialogValue(b, 'chartTitle'), caption: dialogValue(b, 'chartCaption'), xTitle: dialogValue(b, 'chartXTitle'), yTitle: dialogValue(b, 'chartYTitle'), yStart: dialogValue(b, 'chartAxisStart'), yEnd: dialogValue(b, 'chartAxisEnd'), legend: dialogValue(b, 'chartLegend'), values: dialogValue(b, 'chartValues'), which: valuePickOf(dialogValue(b, 'chartValuesWhich'), dialogValue(b, 'chartType')), palette: dialogValue(b, 'chartPalette'), line: dialogValue(b, 'chartLine'), points: dialogValue(b, 'chartPoints'), fill: dialogValue(b, 'chartFill'), hole: holeOf(b), colors: b?.chartColors ?? null, prefix: unitOf(dialogValue(b, 'chartPrefix')), suffix: unitOf(dialogValue(b, 'chartSuffix')), data: chartRows(dialogValue(b, 'chartData')) });
 // Plain CSV quoting: a cell holding a comma, a quote or edge spaces is written in quotes with its quotes doubled, so Update reads it back whole.
 export const csvCell = (c) => (/[",]|^\s|\s$/.test(c) ? `"${c.replaceAll('"', '""')}"` : c);
 export const chartCsv = (data) => data.map((r) => r.map(csvCell).join(',')).join('\n');
@@ -337,9 +338,14 @@ function rowHtml(r, cw, b, pages) {
       // Each header holds a Sort (bindChartGridSort), left of a series' Remove; a grid of one row has none.
       const sort = (y, x, c) => (d.length > 2 && !off ? `<button type="button" class="dl-sort" style="top:${y + 11}px;left:${x}px" data-dl-sort="${c}" aria-label="${esc(`Sort ${col(c)} ${chartSortsDown(d, c) ? 'descending' : 'ascending'}`)}">${SORT}</button>` : '');
       const rowsAt = [...d.slice(1).map((_, n) => 44 * (n + 1)), 44 * d.length + 2];
-      const html = head.map((c, k) => cell(0, c, k >= 1 && k <= n ? d[0][k] ?? '' : '', ' is-head', k >= 1 && k <= n && `0,${k}`, 1, k + 1)).join('') + plus(0, plusAt, 'series')
-        + rowsAt.map((y, r) => body.map((c, k) => cell(y, c, k >= 1 && k <= n + 1 ? d[r + 1]?.[k - 1] ?? '' : '', r % 2 && d[r + 1] ? ' is-alt' : '', d[r + 1] && k >= 1 && k <= n + 1 && `${r + 1},${k - 1}`, r + 2, k + 1)).join('') + (d[r + 1] ? `<span class="dl-grip" style="top:${y}px"${off ? '' : ` data-dl-grip="${r + 1}"`}></span>${remove(y, 33, 'row', r + 1, d.length > 2)}` : plus(y, 55, 'row'))).join('')
+      // Each series' header holds its colour's swatch (chart-colors.js); a Pie's or a flipped chart's colours go by row, so there
+      // each row's label holds it.
+      const cc = { ...chartOf(b), data: d }, byRow = cc.flip || cc.type === 'Pie Chart', pal = CHART_PALETTES[cc.palette] || CHART_PALETTES.Grayscale;
+      const hue = (k, x, y) => (off ? '' : swatchHtml(seriesColor(cc, k, pal), byRow ? d[k + 1]?.[0] ?? '' : d[0][k + 1] ?? '', x, y)), tinted = (on) => (on && !off ? ' has-color' : '');
+      const html = head.map((c, k) => cell(0, c, k >= 1 && k <= n ? d[0][k] ?? '' : '', ` is-head${tinted(!byRow && k >= 1 && k <= n)}`, k >= 1 && k <= n && `0,${k}`, 1, k + 1)).join('') + plus(0, plusAt, 'series')
+        + rowsAt.map((y, r) => body.map((c, k) => cell(y, c, k >= 1 && k <= n + 1 ? d[r + 1]?.[k - 1] ?? '' : '', (r % 2 && d[r + 1] ? ' is-alt' : '') + tinted(byRow && k === 1 && d[r + 1]), d[r + 1] && k >= 1 && k <= n + 1 && `${r + 1},${k - 1}`, r + 2, k + 1)).join('') + (d[r + 1] ? `<span class="dl-grip" style="top:${y}px"${off ? '' : ` data-dl-grip="${r + 1}"`}></span>${remove(y, 33, 'row', r + 1, d.length > 2)}` : plus(y, 55, 'row'))).join('')
         + series.map(([x], k) => remove(0, x + 110 - 28, 'series', k + 1, n > 1)).join('')
+        + (byRow ? d.slice(1).map((_, k) => hue(k, 55, rowsAt[k])) : series.map(([x], k) => hue(k, x, 0))).join('')
         + [[33 + 132, 0], ...series.map(([x], k) => [x + 110 - (n > 1 ? 28 : 0), k + 1])].map(([x, c]) => sort(0, x - 28, c)).join('');
       for (let again = true; again;) {
         const count = new Map();

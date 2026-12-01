@@ -5,7 +5,7 @@
 // picked ones: Values Last, Highest and lowest, Highest), Value prefix and
 // suffix go on every number a visitor reads, and a Line Chart's
 // Line, Points and Fill rows draw steps, a monotone curve, hidden points and a shaded area, and X and Y Axis Titles sit along
-// their axes, and Axis Start and Axis End set the value axis. The renders run in a worker, so an axis that never ends
+// their axes, and Axis Start and Axis End set the value axis, and a series' own colour draws its marks. The renders run in a worker, so an axis that never ends
 // fails on a timeout instead of hanging the chain.
 // Usage: node scripts/check-chart.mjs
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
@@ -337,6 +337,17 @@ if (isMainThread) {
   is(`trend: trendLabel(12, String) is '+12 a column' (${trendLabel(12, String)})`, trendLabel(12, String) === '+12 a column');
   is(`trend: trendLabel(-2.5, String) is '-2.5 a column' (${trendLabel(-2.5, String)})`, trendLabel(-2.5, String) === '-2.5 a column');
   is('trend: the tools\' page script holds trendOf, trendLabel and drawTrend', [trendOf, trendLabel, drawTrend].every((f) => CHART_TOOLS_SCRIPT.includes(`function ${f.name}(`)) && CHART_TOOLS_SCRIPT.includes("['trend', 'Trend']"));
+
+  // chart colours: a series' own colour from its Data header swatch, else the palette's in order (chart-colors.js); it is kept by
+  // name, so a rename carries it, and a Bar Chart draws its bars in it.
+  const { seriesColor, renameColors } = await import('../app/src/chart-colors.js');
+  const own = { data: [['', 'A', 'B']], colors: { B: '#ff0000' } }, pal2 = ['#111', '#222'];
+  is(`chart colours: seriesColor of B with its own red is #ff0000 (${seriesColor(own, 1, pal2)})`, seriesColor(own, 1, pal2) === '#ff0000');
+  is(`chart colours: seriesColor of A without one is the palette's first (${seriesColor(own, 0, pal2)})`, seriesColor(own, 0, pal2) === '#111');
+  is(`chart colours: seriesColor of a third series goes round the palette (${seriesColor({ data: [['', 'A']], colors: {} }, 2, pal2)})`, seriesColor({ data: [['', 'A']], colors: {} }, 2, pal2) === '#111');
+  is(`chart colours: renameColors({ B: '#f00' }, 'B', 'C') is { C: '#f00' } (${JSON.stringify(renameColors({ B: '#f00' }, 'B', 'C'))})`, JSON.stringify(renameColors({ B: '#f00' }, 'B', 'C')) === '{"C":"#f00"}');
+  const redBars = [...render({ chartType: 'Bar Chart', chartColors: { Population: '#ff0000' }, chartData: [['', 'Population'], ['New York', '150'], ['Las Vegas', '250']] }).matchAll(/<rect [^>]*fill="([^"]*)"[^>]*class="fe-chart-bar"/g)].map((m) => m[1]);
+  is(`chart colours: a Bar Chart with chartColors { Population: '#ff0000' } fills its bars #ff0000 (${redBars.join(', ')})`, redBars.length === 2 && redBars.every((f) => f === '#ff0000'));
 
   parentPort.postMessage({ fails, total, lines });
 }
