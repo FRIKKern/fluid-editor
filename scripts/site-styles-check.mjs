@@ -3,7 +3,7 @@
 // theme with the readings after one palette pick. Writes parity/site-styles-check.json.
 // Usage: npm run site-styles-check (FLUID_SURFACE=cdp:<port> FLUID_PORT=<port>).
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, browser } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, browser, mouse } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
@@ -879,6 +879,46 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   goto(S, `${BASE}/page.html?saved`); await pause(1500);
   const nb = await feel('#block-bh1 .sqs-block-button-element');
   add('button hover: None, a hovered published Primary button stays still', nb.off?.t === 'none' && nb.on?.t === 'none', JSON.stringify(nb));
+}
+
+// focus ring (ss-focus-ring.js, ours): Miscellaneous > Focus Ring, Thickness 4 and Style Dashed, one undo step each and one
+// Cmd+Z per change. In Preview a button reached by Tab draws a 4px dashed outline; the same button pressed with the mouse none.
+{
+  await openView('Misc');
+  browser(S, 'click', '[data-ss-view="FocusRing"]'); await pause(300);
+  const frRead = `(() => JSON.stringify({ title: document.querySelector('#site-styles .ss-title')?.textContent ?? null, focus: fe.model.siteStyles?.focus ?? null, depth: fe.undoDepth }))()`;
+  const fr0 = evalJs(S, frRead);
+  evalJs(S, `(() => { const b = document.querySelector('#site-styles .ss-slide > input[type="text"][data-ss-set="focus.w"]'); b.value = '4px'; b.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`); await pause(300);
+  const fr1 = evalJs(S, frRead);
+  evalJs(S, `(() => { document.activeElement?.blur(); return 'true'; })()`);
+  browser(S, 'click', '[data-ss-select="focus.style"]'); await pause(200);
+  browser(S, 'click', '[data-ss-set="focus.style"][data-v="Dashed"]'); await pause(300);
+  const fr2 = evalJs(S, frRead);
+  add('focus ring: the view opens from Miscellaneous; Thickness 4 and Style Dashed, one undo step each', fr0.title === 'Focus Ring' && fr0.focus === null && fr1.focus?.w === 4 && fr1.depth === fr0.depth + 1 && fr2.focus?.style === 'Dashed' && fr2.focus?.w === 4 && fr2.depth === fr1.depth + 1, JSON.stringify({ fr0, fr1, fr2 }));
+  evalJs(S, `(() => { document.activeElement?.blur(); return 'true'; })()`);
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const fr3 = evalJs(S, frRead);
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const fr4 = evalJs(S, frRead);
+  add('focus ring: one Cmd+Z per change', fr3.focus?.w === 4 && fr3.focus?.style === undefined && !fr4.focus?.w && fr4.depth === fr0.depth, JSON.stringify({ fr3, fr4 }));
+  // Preview: the site's styles hold the ring and the first section holds one Button block.
+  const place = (area) => ({ area, z: 1, justify: 'flex-start', align: 'flex-start' });
+  evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)), s = m.sections[0]; m.siteStyles = { ...(m.siteStyles || {}), focus: { w: 4, style: 'Dashed' } };
+    s.blocks = [{ id: 'fr1', type: 'button', label: 'Go', href: '#fr', layout: { desktop: ${JSON.stringify(place([1, 2, 6, 6]))}, mobile: ${JSON.stringify(place([1, 2, 6, 6]))} } }];
+    fe.load(m); await new Promise((r) => setTimeout(r, 400)); if (!document.body.classList.contains('is-preview')) document.getElementById('preview').click(); await new Promise((r) => setTimeout(r, 400));
+    const d = document.getElementById('site-frame').contentDocument; d.defaultView.focus(); d.activeElement?.blur(); return 'true'; })()`); await pause(300);
+  const btnRead = `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, b = d.querySelector('[data-block-id="fr1"] .sqs-block-button-element, #block-fr1 .sqs-block-button-element'); if (!b) return JSON.stringify(null);
+    const c = f.contentWindow.getComputedStyle(b), r = b.getBoundingClientRect(), o = f.getBoundingClientRect(); return JSON.stringify({ on: d.activeElement === b, w: c.outlineWidth, s: c.outlineStyle, x: Math.round(o.left + r.left + r.width / 2), y: Math.round(o.top + r.top + r.height / 2) }); })()`;
+  let tab = evalJs(S, btnRead);
+  for (let t = 0; t < 40 && tab && !tab.on; t++) { browser(S, 'press', 'Tab'); await pause(80); tab = evalJs(S, btnRead); }
+  add('focus ring: in Preview a button reached by Tab has a 4px dashed outline', tab?.on === true && tab.w === '4px' && tab.s === 'dashed', JSON.stringify(tab));
+  evalJs(S, `(() => { document.getElementById('site-frame').contentDocument.activeElement?.blur(); return 'true'; })()`); await pause(100);
+  const at = evalJs(S, btnRead);
+  mouse(S, 'move', at.x, at.y); await pause(40); mouse(S, 'down', at.x, at.y, { buttons: 1 }); await pause(80);
+  const press = evalJs(S, btnRead);
+  mouse(S, 'up', at.x, at.y); await pause(200);
+  add('focus ring: the same button pressed with the mouse has no outline', press?.on === true && press.s === 'none', JSON.stringify(press));
+  evalJs(S, `(() => { if (document.body.classList.contains('is-preview')) document.getElementById('preview').click(); return 'true'; })()`); await pause(300);
 }
 
 console.log(`Site Styles: ${pass} of ${total} checks match`);
