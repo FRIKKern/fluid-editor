@@ -81,6 +81,7 @@ import { CODE_STARTER, detectMode } from './code-detect.js';
 import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, foldKey, foldAll, unfoldAll, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
 import { mdWrap, mdLines as mdLinesEdit, mdHeading, mdState, mdEnter, mdBackspace, mdKey, mdHeadingKey, mdCode, mdFence, mdCodeKey, mdLinkIn, mdSetLink, mdPasteLink, mdPasteTable, mdAddDefinition, mdChangeLink, mdRemoveLink } from './markdown-edit.js';
 import { mdShiftHeadings, mdHeadingShiftKey } from './md-heading-shift.js';
+import { mdPasteRich } from './md-html-paste.js';
 import { APPEAR_FROM, APPEAR_MS, APPEAR_EASE } from './quote-appear.js';
 import { usedLinks } from './link-used.js';
 import { FOCAL_SPOTS, markSpots } from './focal-presets.js';
@@ -5405,12 +5406,14 @@ for (const root of [blockPanel, codeModal]) {
     const f = e.target, v = fullOf(f), s = realOf(f, f.selectionStart), en = realOf(f, f.selectionEnd), r = e.key === 'Enter' ? mdEnter(v, s, en) : e.key === 'Backspace' ? mdBackspace(v, s, en) : null;
     if (r) { e.preventDefault(); writeMd(f, r); }
   });
-  // Spreadsheet cells pasted make a table; a web address pasted over words in a line makes them its link. One undo step of the page.
+  // Spreadsheet cells pasted make a table; a web address pasted over words in a line makes them its link; rich text (a web
+  // page's, a document's) comes as Markdown, but for Shift+Cmd+V (md-html-paste.js). One undo step of the page.
+  root.addEventListener('keydown', notePlainPaste);
   root.addEventListener('paste', (e) => {
     const f = e.target;
     if (!sel || !f.matches?.('textarea[data-content="markdown"]')) return;
     const v = fullOf(f), s = realOf(f, f.selectionStart), en = realOf(f, f.selectionEnd), plain = e.clipboardData?.getData('text/plain');
-    const r = mdPasteTable(v, s, en, plain) || mdPasteLink(v, s, en, plain);
+    const r = mdPasteTable(v, s, en, plain) || mdPasteLink(v, s, en, plain) || (plainPaste() ? null : mdPasteRich(v, s, en, e.clipboardData?.getData('text/html')));
     if (!r) return;
     e.preventDefault();
     flushMdStep();
