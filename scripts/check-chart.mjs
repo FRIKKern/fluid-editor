@@ -379,6 +379,17 @@ if (isMainThread) {
   is('goal: a Line Chart and a flipped Bar Chart draw it too', /class="fe-chart-goal"/.test(render({ chartType: 'Line Chart', chartData: goalRowsData, chartGoal: '250' })) && /class="fe-chart-goal"/.test(render({ chartFlip: true, chartData: goalRowsData, chartGoal: '250' })));
   is('goal: a Pie draws none and greys its Goal rows', !/fe-chart-goal/.test(render({ chartType: 'Pie Chart', chartGoal: '250' })) && goalRows({ type: 'Pie Chart' }).every((r) => r.out) && goalRows({ type: 'Bar Chart' }).every((r) => !r.out));
   is('goal: an empty Goal draws none', !/fe-chart-goal/.test(render({ chartData: goalRowsData })));
+  // chart sound (chart-sound.js): S on a focused Line or Bar Chart plays each series, a tone per column from 220 to 880 Hz on
+  // a log scale and a click for a missing value; the keys sheet lists S and the page script binds it.
+  const { toneOf, melodyOf } = await import('../app/src/chart-sound.js');
+  const { CHART_KEY_ROWS, CHART_KEYS_SCRIPT } = await import('../app/src/chart-keys.js');
+  const soundMid = toneOf(50, 0, 100), soundNotes = melodyOf([1, null, 3], 0, 3);
+  is(`sound: toneOf 0, 100 and 50 of 0 to 100 are 220, 880 and between 400 and 500 (${toneOf(0, 0, 100)}, ${toneOf(100, 0, 100)}, ${soundMid})`, toneOf(0, 0, 100) === 220 && toneOf(100, 0, 100) === 880 && soundMid > 400 && soundMid < 500);
+  is(`sound: melodyOf([1, null, 3], 0, 3) is three notes, the middle one a click (${j(soundNotes)})`, soundNotes.length === 3 && soundNotes[1].click && !soundNotes[0].click && !soundNotes[2].click && soundNotes[0].hz < soundNotes[2].hz);
+  is('sound: the keys sheet lists S', CHART_KEY_ROWS.some((r) => r[0] === 'S'));
+  let soundParses = true;
+  try { new Function(CHART_KEYS_SCRIPT); } catch { soundParses = false; }
+  is('sound: CHART_KEYS_SCRIPT parses and holds bindChartSound', soundParses && CHART_KEYS_SCRIPT.includes('bindChartSound'));
 
   parentPort.postMessage({ fails, total, lines });
 }
