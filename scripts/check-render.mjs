@@ -29,6 +29,7 @@ import { shrinkPictures } from '../app/src/export-shrink.js';
 import { embedFonts } from '../app/src/export-fonts.js';
 import { embedPlayer } from '../app/src/embed-players.js';
 import { pageSchemaHtml } from '../app/src/page-schema.js';
+import { faqSchema } from '../app/src/faq-schema.js';
 import { keepSiteCode, withSiteCode } from '../app/src/code-injection.js';
 import { pageIconHtml } from '../app/src/page-icon.js';
 import { pageMarkdown } from '../app/src/export-markdown.js';
@@ -688,6 +689,17 @@ const schemaOk = schemaGraph(schemaRaw).some((n) => n['@type'] === 'WebSite' && 
   && exportHtml({ header: { title: 'Studio' }, title: 'Studio', sections: [{ ...base, blocks: [schemaMap] }] }, '').includes('"@type":"LocalBusiness"');
 console.log(`The published page names the site and a Map's business for search engines: ${schemaOk ? 'yes' : `NO ${schemaRaw}`}`);
 if (!schemaOk) process.exitCode = 1;
+
+// An Accordion marked as FAQ tells search engines its filled items are questions and answers (faq-schema.js): the
+// description as plain words; an item with no title is left out; off gives nothing; a hidden section's items are left out.
+const faqAcc = { id: 'fq', layout, type: 'accordion', faq: true, items: [{ title: 'Do you ship?', description: 'Yes, <b>worldwide</b> &amp; fast' }, { title: '', description: 'x' }] };
+const faqWant = { '@type': 'FAQPage', mainEntity: [{ '@type': 'Question', name: 'Do you ship?', acceptedAnswer: { '@type': 'Answer', text: 'Yes, worldwide & fast' } }] };
+const faqHtml = pageSchemaHtml({ title: 'Studio', sections: [{ ...base, blocks: [faqAcc] }] });
+const faqOk = JSON.stringify(faqSchema([faqAcc])) === JSON.stringify(faqWant) && faqSchema([{ ...faqAcc, faq: false }]) === null
+  && faqHtml.includes('"FAQPage"') && !faqHtml.includes('<b>')
+  && !pageSchemaHtml({ title: 'Studio', sections: [{ ...base, hidden: true, blocks: [faqAcc] }] }).includes('FAQPage');
+console.log(`An FAQ accordion's items reach search engines as questions and answers: ${faqOk ? 'yes' : `NO ${JSON.stringify(faqSchema([faqAcc]))}`}`);
+if (!faqOk) process.exitCode = 1;
 
 // The published page can go on a phone's Home Screen (page-icon.js): a data: manifest named after the site title, opening
 // standalone with the tab icon at 192 and 512, the first section's background as the browser bar's colour, and iOS's title.
