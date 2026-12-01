@@ -185,7 +185,7 @@ export function siteStylesHtml(styles, view = null, rows = [], opts = {}) {
   // Edit Color Theme (P5, parity/findings/CAP-DIVSHAPES.json): reached from the section panel's Colors tab.
   if (view === 'ColorTheme') {
     return `${close}<button type="button" class="ss-back" data-ss-back aria-label="Back to Colors">${svg('<path d="M15 4l-8 8 8 8"/>', 18)}<span>Colors</span></button>
-    <h1 class="ss-title">Edit Color Theme</h1><p class="ss-theme-help">Changes you make will affect all sections that use this color theme.</p>${filter}<button type="button" class="ss-theme-reset" data-ss-theme-reset>Reset Color Theme</button>`;
+    <h1 class="ss-title">Edit Color Theme</h1><p class="ss-theme-help">Changes you make will affect all sections that use this color theme.</p><button type="button" class="ss-theme-reset" data-ss-theme-reset>Reset Color Theme</button>`;
   }
   if (SUB[view]) {
     const parent = SUB[SUB[view][0]]?.[1] || SUB[view][0], title = view === 'FormOption' ? FORM_KINDS[opts.formKind] : view === 'FormFont' ? opts.formFont : view === 'AssignRow' ? assignName(opts.assignRow) : SUB[view][1];
