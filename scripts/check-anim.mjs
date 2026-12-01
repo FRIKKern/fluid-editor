@@ -11,6 +11,7 @@ import { staggerDelays, staggerRowHtml } from '../app/src/site-anim-stagger.js';
 import { SITE_ANIM_SCRIPT, siteAnimAttr } from '../app/src/site-anim.js';
 import { scheduleOf, shownAt, scheduleAttrs, SCHEDULE_SCRIPT } from '../app/src/block-schedule.js';
 import { parseCount, countText, countTargets, countUpRows, COUNT_UP_SCRIPT } from '../app/src/count-up.js';
+import { backToTopHtml, backToTopShown, scrollTopMs, BACK_TO_TOP_SCRIPT } from '../app/src/back-to-top.js';
 
 let fails = 0, total = 0;
 const is = (what, ok) => { total++; if (!ok) { fails++; console.log(`anim DIFF ${what}`); } };
@@ -87,6 +88,15 @@ is('a block until 31 Mar is hidden on 1 Apr', shownAt(untilMar, Date.UTC(2026, 3
 is(`an until before from is named (${scheduleOf({ schedule: { from: '2026-04-01', until: '2026-03-01' } })?.error})`, scheduleOf({ schedule: { from: '2026-04-01', until: '2026-03-01' } })?.error === 'Show until is before Show from');
 is('a block with no schedule has no attributes', scheduleAttrs({ id: 'x' }) === '' && scheduleAttrs(untilMar) === ` data-show-until="${Date.UTC(2026, 2, 31)}"`);
 is('the schedule script parses as source', (() => { try { new Function(SCHEDULE_SCRIPT); return true; } catch { return false; } })());
+
+// Back to Top (back-to-top.js): shown past one and a half window heights; the glide is at once with less motion, else
+// 300 to 800 ms; the button is named and placed, and off draws nothing.
+is('shown at 1300 of an 800 px window, not at 1100', backToTopShown(1300, 800) === true && backToTopShown(1100, 800) === false);
+is(`the glide: 0 ms with less motion, 300 to 800 ms without (${scrollTopMs(3000, false)})`, scrollTopMs(3000, true) === 0 && scrollTopMs(3000, false) >= 300 && scrollTopMs(3000, false) <= 800);
+const top = backToTopHtml({ backToTop: { on: true, position: 'left' } });
+is('the button is named Back to top and sits bottom left', top.includes('aria-label="Back to top"') && /class="[^"]*\bfe-top-left\b/.test(top));
+is('off, there is no button', backToTopHtml({}) === '' && backToTopHtml({ backToTop: { on: 'Off' } }) === '');
+is('the Back to Top script parses as source', (() => { try { new Function(BACK_TO_TOP_SCRIPT); return true; } catch { return false; } })());
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);
