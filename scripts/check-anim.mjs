@@ -27,6 +27,8 @@ import { frameTime, frameKey, frameSize } from '../app/src/video-scrub.js';
 import { shouldDock, dockHtml, AUDIO_DOCK_SCRIPT } from '../app/src/audio-dock.js';
 import { frameLooksBlank, nextTry, POSTER_TIMES, VIDEO_POSTER_SCRIPT } from '../app/src/video-poster.js';
 import { VIDEO_VIEW_SCRIPT } from '../app/src/video-view.js';
+import { nearestCorner, cornerPlace, cornerStep, CORNERS } from '../app/src/video-mini-drag.js';
+import { VIDEO_MINI_SCRIPT } from '../app/src/video-mini.js';
 import { hideOnScroll, bindInfoHide } from '../app/src/info-bar-hide.js';
 import { swingAt, SWING_MS } from '../app/src/compare-hint.js';
 import { IMAGE_COMPARE_SCRIPT } from '../app/src/image-compare.js';
@@ -229,6 +231,18 @@ endIs('nextTry inside a 3 s clip', nextTry([1, 2, 4, 8], 0, 0, 3), [1, 2]);
 endIs('nextTry inside the part 5–9 s of 60 s', nextTry([1, 2, 4, 8], 5, 9, 60), [6, 7]);
 is(`the poster tries 1, 2, 4 and 8 s (${POSTER_TIMES})`, POSTER_TIMES.join() === '1,2,4,8');
 is('the poster script parses and the page runs it with the video view script', (() => { try { new Function(VIDEO_POSTER_SCRIPT); return VIDEO_VIEW_SCRIPT.includes(VIDEO_POSTER_SCRIPT); } catch { return false; } })());
+
+// The published video corner player moves to any corner (video-mini-drag.js): let go, it snaps to the nearest one, 16 px
+// in and clear of the bars; Alt+arrows step corner to corner; the page runs it with the corner player.
+is(`nearestCorner(100, 80, 1280, 800) is top-left (${nearestCorner(100, 80, 1280, 800)})`, nearestCorner(100, 80, 1280, 800) === 'top-left');
+is(`nearestCorner(1200, 700, 1280, 800) is bottom-right (${nearestCorner(1200, 700, 1280, 800)})`, nearestCorner(1200, 700, 1280, 800) === 'bottom-right');
+const cp = cornerPlace('bottom-right', { w: 320, h: 180 }, { w: 1280, h: 800 }, { bottom: 60 });
+is(`cornerPlace bottom-right, 60 px kept at the foot, is { x: 944, y: 544 } (${JSON.stringify(cp)})`, JSON.stringify(cp) === '{"x":944,"y":544}');
+is(`cornerPlace top-left is { x: 16, y: 16 } (${JSON.stringify(cornerPlace('top-left', { w: 320, h: 180 }, { w: 1280, h: 800 }, {}))})`, JSON.stringify(cornerPlace('top-left', { w: 320, h: 180 }, { w: 1280, h: 800 }, {})) === '{"x":16,"y":16}');
+is(`Alt+ArrowUp from bottom-left is top-left (${cornerStep('bottom-left', 'ArrowUp')})`, cornerStep('bottom-left', 'ArrowUp') === 'top-left');
+is(`Alt+ArrowRight from top-left is top-right (${cornerStep('top-left', 'ArrowRight')})`, cornerStep('top-left', 'ArrowRight') === 'top-right');
+is(`four corners (${CORNERS})`, CORNERS.length === 4 && CORNERS.every((c) => CORNERS.includes(cornerStep(c, 'ArrowDown'))));
+is('the corner player script parses with the drag in it and the page runs it', (() => { try { new Function(VIDEO_MINI_SCRIPT); return VIDEO_MINI_SCRIPT.includes('bindMiniDrag') && VIDEO_VIEW_SCRIPT.includes(VIDEO_MINI_SCRIPT); } catch { return false; } })());
 
 // The Mobile Information Bar slides away scrolling down (info-bar-hide.js): back up, at the end, after a stop; under 24 px no change.
 for (const [args, want] of [[[100, 180, false, false], true], [[180, 150, false, false], false], [[100, 110, false, false], null],
