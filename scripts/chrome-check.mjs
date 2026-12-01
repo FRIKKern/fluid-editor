@@ -1675,6 +1675,42 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF view switch: ${name}: ${JSON.stringify(r)}`); results.push({ name: `view switch: ${name}`, same: !!ok }); }
 }
+// Autosave (auto-save.js; ours): with 'fe-autosave-ms' at 200 and the switch on, a real ArrowRight on a demo block leaves the
+// page dirty, and within 1 s it is saved: clean, the stored page holds the moved area, Save's tip names the time. A letter
+// typed in an open Text is not saved while the text is open; finishing the edit saves it. With the switch off a move stays unsaved.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(() => { localStorage.setItem('fe-autosave-ms', '200'); return 1; })()`);
+  reload(S); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const read = () => evalJs(S, `(() => { const s = fe.model.sections[0], b = s.blocks[0]; let kept = null;
+    try { kept = JSON.parse(localStorage.getItem('fluid-editor:model:v2')).sections[0].blocks.find((x) => x.id === b.id).layout.desktop.area; } catch { kept = null; }
+    return JSON.stringify({ dirty: fe.isDirty(), area: b.layout.desktop.area, kept, on: document.getElementById('autosave').getAttribute('aria-checked'), tip: document.getElementById('save').dataset.tip, title: document.title }); })()`);
+  const focusFirst = () => evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const s = fe.model.sections[0], id = s.blocks[0].id; fe.select(s.id, id); await sleep(200); const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="' + id + '"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
+  const start = read();
+  browser(S, 'click', '#autosave'); await pause(200);
+  await focusFirst();
+  browser(S, 'press', 'ArrowRight'); await pause(50); const moved = read();
+  await pause(1000); const saved = read();
+  const text = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.select(null); await sleep(150);
+    const s = fe.model.sections.find((o) => o.blocks.some((x) => x.type === 'text')), b = s && s.blocks.find((x) => x.type === 'text'); if (!b) return JSON.stringify(null);
+    fe.edit(s.id, b.id); await sleep(300); return JSON.stringify(b.id); })()`);
+  browser(S, 'press', 'x'); await pause(1000); const typing = read();
+  evalJs(S, `(() => { fe.finishEdit(); return 1; })()`); await pause(1000); const finished = read();
+  browser(S, 'click', '#autosave'); await pause(200); const off = read();
+  await focusFirst();
+  browser(S, 'press', 'ArrowRight'); await pause(1000); const unsaved = read();
+  evalJs(S, `(() => { fe.select(null); localStorage.clear(); return '1'; })()`); // the next case opens a fresh editor
+  const steps = [
+    ['the switch is off at first', start.on === 'false'],
+    ['with it on a moved block makes the page dirty', moved.dirty && JSON.stringify(moved.area) !== JSON.stringify(start.area)],
+    ['within 1 s it is saved with the moved area, the tab unmarked', !saved.dirty && JSON.stringify(saved.kept) === JSON.stringify(moved.area) && !saved.title.startsWith('* ')],
+    ["Save's tip reads 'Saved automatically at' a time", /^Saved automatically at \d\d:\d\d$/.test(saved.tip || '')],
+    ['a letter typed in an open Text is not saved after 1 s', !!text && typing.dirty],
+    ['finishing the edit saves it within 1 s', !finished.dirty],
+    ['with the switch off a move stays unsaved after 1 s', off.on === 'false' && unsaved.dirty],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF autosave: ${name}: ${JSON.stringify({ start, moved, saved, text, typing, finished, off, unsaved })}`); results.push({ name: `autosave: ${name}`, same: !!ok }); }
+}
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);

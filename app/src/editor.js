@@ -91,7 +91,7 @@ import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveI
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { bindLightbox } from './lightbox.js'; import { bindLightboxZoom } from './lightbox-zoom.js'; import { bindLightboxMorph } from './lightbox-morph.js'; import { bindLightboxGallery } from './lightbox-gallery.js'; import { downloadPicture } from './image-download.js'; import { needsAlt, bindAltHint } from './alt-hint.js';
 import { recentBlocks } from './recent-blocks.js'; import { isPickUnder, pickUnder } from './pick-under.js';
-import { bindPictureDrop } from './picture-drop.js'; import { bindSectionBgDrop } from './section-bg-drop.js'; import { heldAcross, clearAcross, landAcross, moveAcross, acrossKey, keyAreas } from './drag-across.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { dblClickAct, editTab, firstControl } from './dblclick-edit.js'; import { bindAddBlockDrag } from './add-block-drag.js'; import { guardLeave } from './leave-guard.js';
+import { bindPictureDrop } from './picture-drop.js'; import { bindSectionBgDrop } from './section-bg-drop.js'; import { heldAcross, clearAcross, landAcross, moveAcross, acrossKey, keyAreas } from './drag-across.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { dblClickAct, editTab, firstControl } from './dblclick-edit.js'; import { bindAddBlockDrag } from './add-block-drag.js'; import { guardLeave } from './leave-guard.js'; import { bindAutoSave } from './auto-save.js';
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { keepSectionInView, refocusChrome } from './section-moves.js';
 import { blockFind, isFindKey } from './find-blocks.js';
@@ -151,6 +151,8 @@ const redoStack = [];
 const keepSteps = () => keepUndo(keyFor(page), () => ({ modelJson: JSON.stringify(model), stack: undoStack, redo: redoStack }));
 // Each Undo and Redo that ran: an arrow key on a Scrolling block's range after one starts a step of its own (scrolling-panel.js).
 let undoRuns = 0;
+let stepsMade = 0; // every commit, so Autosave's wait starts again (auto-save.js)
+let autoSave = null; // bound beside Save
 // The 'Removed …' note with its Undo at the canvas's foot after a section or blocks go (undo-toast.js).
 const removedNote = undoToast({ host: stage, top: () => [undoStack.length, undoStack.at(-1)], undo: () => { undo(); updateUi(); } });
 window.addEventListener('keydown', removedNote.key, true);
@@ -210,7 +212,7 @@ function commit(before, label, force = false, base = before, placed = null) {
   const foot = footAt !== null && JSON.stringify(model) === footAt; footAt = null;
   const alone = waveAlone !== null && JSON.stringify(model) === waveAlone ? sel?.sid : null; waveAlone = null;
   if (!force && JSON.stringify(model) === before) return;
-  pushStep(undoStack, before, label);
+  pushStep(undoStack, before, label); stepsMade++;
   redoStack.length = 0;
   followPhoneRows(base, placed, foot, alone);
   keepDraft(keyFor(page), JSON.stringify(model), savedJson); // a closed tab offers it back (draft-keep.js)
@@ -6986,6 +6988,7 @@ function updateUi() {
   nameSteps($('undo'), $('redo'), undoStack, redoStack, typing && `Edited text in ${editing.bid}`); // step-labels.js
   // Words typed but not yet in the model count too: else Save stays off while typing on a saved page.
   const dirty = isDirty(); $('save').disabled = !dirty; document.title = tabTitle(pageTitle(), dirty); // page-rename.js
+  autoSave?.watch(`${stepsMade}/${undoRuns}/${undoStack.length}/${redoStack.length}`); // auto-save.js
   // The oracle's status line stays "Page · Published" with unsaved changes; only Save
   // turns on (parity/findings/EXIT.json).
   $('page-state').textContent = document.body.classList.contains('is-preview') ? 'Previewing' : 'Page · Published'; showPageName();
@@ -9842,7 +9845,8 @@ undoHistoryMenu({ button: $('undo'), stack: undoStack, kept: () => keptBelow, of
 undoHistoryMenu({ side: 'redo', button: $('redo'), stack: redoStack, off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'),
   undoSteps: (n) => { for (let i = 0; i < n && redoStack.length; i++) redo(); updateUi(); } });
 function isDirty() { return JSON.stringify(model) !== savedJson || !!(editing && !editing.atMark && editing.ce.innerHTML !== B(editing.sid, editing.bid).html); } guardLeave(window, isDirty); // leave-guard.js
-$('save').addEventListener('click', () => {
+// Save's path, for the button and for Autosave: true when the page is kept.
+function savePage() {
   if (editing) finishTextEdit(); // The words still in the edit go in, as with Exit
   clearDraft(keyFor(page)); // Save keeps them now; first, so the draft takes no room Save needs (draft-keep.js)
   let kept = persist();
@@ -9856,7 +9860,10 @@ $('save').addEventListener('click', () => {
     note('Save failed: storage is blocked');
   }
   updateUi();
-});
+  return kept;
+}
+$('save').addEventListener('click', () => autoSave.saved(savePage()));
+autoSave = bindAutoSave({ toggle: $('autosave'), saveButton: $('save'), save: savePage, dirty: isDirty, busy: () => !!editing || !!gesture || document.body.classList.contains('is-preview') }); // auto-save.js
 // Exit (Y3, parity/findings/EXIT.json): with unsaved changes the oracle asks "Exit Without
 // Saving?" with Save and Exit and no Cancel; Escape closes the question and keeps editing.
 // Exit discards the changes. Ours then opens the published page with the saved model.
@@ -9915,7 +9922,7 @@ window.addEventListener('keydown', (e) => {
 // the left and 22px from the right, with no delay and no fade. Icon buttons sit 11.5px above theirs.
 const barTip = $('bar-tip');
 function showBarTip(btn) {
-  if (btn.disabled) return;
+  if (btn.disabled && !(btn.id === 'save' && btn.dataset.tip.startsWith('Saved automatically'))) return; // Autosave's time shows on a clean Save (auto-save.js)
   const preview = document.body.classList.contains('is-preview');
   const closing = preview && btn.id === 'preview';
   const keys = closing ? '' : btn.dataset.tipKeys;

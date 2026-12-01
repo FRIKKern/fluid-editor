@@ -1143,6 +1143,11 @@ body.is-preview .bs-menu { display: none !important; }
 .bar-left .tb-icon { width: 36px; height: 36px; }
 .bar-left #undo { margin-left: 22px; }
 .bar-left #redo { margin-left: 8px; }
+/* Autosave (auto-save.js, ours): a small switch after Redo; its mark is green when on, red after a save that failed. */
+.bar-left .tb-autosave { display: inline-flex; align-items: center; gap: 6px; height: 28px; margin-left: 16px; padding: 0 8px; border: 1px solid #d4d4d4; border-radius: 14px; background: transparent; color: #0e0e0e; font: 500 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; }
+.tb-autosave-mark { width: 8px; height: 8px; border-radius: 50%; background: #b7b7b7; }
+.tb-autosave.is-on .tb-autosave-mark { background: #2e9e4f; }
+.tb-autosave.is-failed .tb-autosave-mark { background: #d93025; }
 .bar-right { display: flex; align-items: center; justify-content: flex-end; gap: 0; grid-column: 3; }
 .bar-right .tb-seg { gap: 0; padding: 0; border: 2px solid #f2f2f2; border-radius: 3px; background: #f2f2f2; }
 .bar-right .tb-seg-btn { width: 46px; height: 32px; border-radius: 2px; color: #666; }
