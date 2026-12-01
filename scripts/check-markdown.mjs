@@ -25,6 +25,8 @@ import { lineRange, CODE_LINES_SCRIPT } from '../app/src/code-lines.js';
 import { QUOTE_LINK_SCRIPT } from '../app/src/quote-link.js';
 import { mdBrokenAnchors, mdAnchorCount, mdAnchorRowsHtml } from '../app/src/md-anchor-check.js';
 import { labelCells, TABLE_CARDS_CSS } from '../app/src/table-cards.js';
+import { countWords, countLine, charsLine } from '../app/src/text-count.js';
+import { textBarHtml } from '../app/src/text-bar.js';
 
 const F = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T10MD.json', import.meta.url)));
 let bad = 0, n = 0;
@@ -433,6 +435,25 @@ if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++
     ['Export Site Markdown copies: a page .md as Export Markdown writes it', copies.length === 1 && copies[0].name === 'about.md' && copies[0].text.startsWith('---\ntitle: About'), copies],
     ['Export Site Markdown copies: folders keep index.md beside index.html', zip.some((f) => f.name === 'about/index.md') && zip.some((f) => f.name === 'llms.txt'), zip.map((f) => f.name)],
     ['Export Site Markdown copies: each page head names its copy', zip[1].text.includes('<link rel="alternate" type="text/markdown" href="index.md">'), zip[1].text],
+  ]) {
+    n++;
+    if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
+}
+// The text bar count (text-count.js): words as the page language splits them, the selection's share, characters on pointing.
+{
+  const bar = textBarHtml('normal', null, null, null, {}, undefined, null, { text: 'Fresh bread, daily.', selected: 'bread', lang: 'en' });
+  for (const [name, ok, seen] of [
+    ['text bar count: three English words', countWords('Fresh bread, daily.', 'en') === 3, countWords('Fresh bread, daily.', 'en')],
+    ['text bar count: blank is 0', countWords('  ', 'en') === 0, countWords('  ', 'en')],
+    ['text bar count: Japanese is more than one word', countWords('東京の天気', 'ja') > 1, countWords('東京の天気', 'ja')],
+    ['text bar count: a bad language tag still counts', countWords('one two', 'not a tag!') === 2, countWords('one two', 'not a tag!')],
+    ['text bar count: 142 words', countLine(142, 0) === '142 words', countLine(142, 0)],
+    ['text bar count: 12 of 142 words', countLine(142, 12) === '12 of 142 words', countLine(142, 12)],
+    ['text bar count: 1 word', countLine(1, 0) === '1 word', countLine(1, 0)],
+    ['text bar count: characters', charsLine('a b') === '3 characters, 2 without spaces', charsLine('a b')],
+    ['text bar count: the bar ends with it, out of its row', bar.includes('</div><span class="tx-count" title="19 characters, 17 without spaces">1 of 3 words</span>'), bar],
+    ['text bar count: no count without a block', !textBarHtml('normal', null).includes('tx-count'), ''],
   ]) {
     n++;
     if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }

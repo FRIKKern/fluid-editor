@@ -9,6 +9,7 @@ import { STYLES, TEXT_COLORS } from './text-format.js';
 import { mapAria, hueAria } from './color-math.js';
 import { recentEyeHtml, recentRowHtml } from './color-recent.js';
 import { listMarkerMenuHtml } from './list-markers.js';
+import { textCountHtml } from './text-count.js';
 
 const svg = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const I = {
@@ -68,7 +69,8 @@ export function messageBarHtml(style, open, on = {}, linkOff = false) {
 // `checked` holds which toggles are on (text-toggles.js), for their aria-checked only: nothing here shows lit.
 // `swatches`: the five [label, key, rgb] of the site's palette as it stands (editor.js), TEXT_COLORS by default.
 // `list`: the list the caret is in, if any: a Marker button follows Numbered List and opens its menu (list-markers.js, ours).
-export function textBarHtml(style, open, color = null, custom = null, checked = {}, swatches = TEXT_COLORS, list = null) {
+// `count`: { text, selected, lang } of the block being written; the bar's row is followed by its word count (text-count.js, ours).
+export function textBarHtml(style, open, color = null, custom = null, checked = {}, swatches = TEXT_COLORS, list = null, count = null) {
   const styleLabel = (STYLES.find(([, v]) => v === style) || STYLES[5])[0];
   const items = [
     `<button type="button" class="tx-btn" aria-label="Squarespace AI" title="Squarespace AI (out of scope)" data-unbuilt disabled>${svg(I.ai)}</button>`,
@@ -101,7 +103,7 @@ export function textBarHtml(style, open, color = null, custom = null, checked = 
   const palette = `<div class="tx-swatches">${swatches.map(([l, k, rgb]) => `<label class="tx-swatch"><span style="background:${rgb}"></span><input type="checkbox" aria-label="${l}" data-fmt="color" data-v="${k}" tabindex="${k === stop ? 0 : -1}" ${color === k ? 'checked' : ''}></label>`).join('')}</div>`;
   const customTab = custom && `<div class="tx-cmap"><i class="tx-cthumb" role="slider" tabindex="0" aria-label="Color Map" ${mapAria(custom.s ?? 0, custom.v ?? 0)}></i></div><div class="tx-chue"><i class="tx-cthumb" role="slider" tabindex="0" aria-label="Hue slider" ${hueAria(custom.h ?? 0)}></i></div><div class="tx-cfields"><input type="text" aria-label="Hex" spellcheck="false" value="${custom.hex}"><input type="text" aria-label="Alpha" value="100%">${recentEyeHtml('tx-ceye')}</div>${recentRowHtml('tx-crecent')}`;
   const colorMenu = open === 'color' ? `<div class="tx-pop tx-colors${custom ? ' is-custom' : ''}" role="dialog" aria-label="Text Color"><div class="tx-ctabs" role="tablist">${tab('Palette', !custom)}${tab('Custom', !!custom)}</div>${custom ? customTab : palette}</div>` : '';
-  return `<div class="tx-row">${items}</div>${styleMenu}${alignMenu}${colorMenu}${open === 'marker' && list ? listMarkerMenuHtml(list) : ''}`;
+  return `<div class="tx-row">${items}</div>${count ? textCountHtml(count) : ''}${styleMenu}${alignMenu}${colorMenu}${open === 'marker' && list ? listMarkerMenuHtml(list) : ''}`;
 }
 
 // 58px above the block's top edge, its left edge on the block's (oracle screenshot), kept
