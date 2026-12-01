@@ -8,6 +8,7 @@
 import { noteState, notesShown, notesCount, notesText } from './notes-done.js';
 import { repliesOf, replyCount, repliesWord, addReply, editReply, repliesHtml } from './note-replies.js';
 import { agoText } from './history-filter.js';
+import { isNoteStepKey, nextNote, stepWords } from './notes-walk.js';
 
 export const isNoteKey = (e) => e.altKey && e.shiftKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyC';
 
@@ -29,9 +30,11 @@ const FONT = '12px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif';
 // model(): the page; block(sid, bid); fe(sid): the section's grid element or null; area(b): the block's area in the view
 // shown, or null; name(sid, bid) and sectionName(sid); selected(): {sid, bid} or null; change(sid, bid, text): the undo step;
 // tick(sid, bid, on): the Done tick's undo step; reply(sid, bid, edit): edit(b) changes the replies and gives the step's
-// label; reveal(sid, bid): selects and scrolls to it; preview(): the canvas is previewed; button: the top bar's Notes.
-export function bindNotes({ model, block, fe, area, name, sectionName, selected, change, tick, reply, reveal, preview, button }) {
+// label; reveal(sid, bid): selects and scrolls to it; preview(): the canvas is previewed; button: the top bar's Notes;
+// say(text): the status line. step(by) goes to the next (1) or previous (-1) note shown (notes-walk.js).
+export function bindNotes({ model, block, fe, area, name, sectionName, selected, change, tick, reply, reveal, preview, button, say }) {
   let open = null; // { sid, bid, draft }
+  let stepAt = ''; // the list's count while stepping with Alt+] and Alt+[: 'Note 3 of 7'
   let showDone = false; // the list's Show done switch: off, done notes and their tabs hidden
   const list = document.createElement('div');
   list.className = 'notes-list'; list.id = 'notes-list'; list.hidden = true; list.setAttribute('role', 'dialog'); list.setAttribute('aria-label', 'Notes');
@@ -42,7 +45,7 @@ export function bindNotes({ model, block, fe, area, name, sectionName, selected,
   function drawList() {
     if (list.hidden) return;
     const all = notesOf(model()), rows = notesShown(all, showDone);
-    list.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b class="notes-count">Notes${all.length ? `: ${notesCount(all)}` : ''}</b><button type="button" data-note-add${selected() ? '' : ' disabled'}>Add</button></div>`
+    list.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b class="notes-count">${stepAt || `Notes${all.length ? `: ${notesCount(all)}` : ''}`}</b><button type="button" data-note-add${selected() ? '' : ' disabled'}>Add</button></div>`
       + `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><label><input type="checkbox" role="switch" data-note-show-done${showDone ? ' checked' : ''}> Show done</label><button type="button" data-note-copy${all.some((r) => !r.noteDone) ? '' : ' disabled'}>Copy as text</button></div>`
       + (rows.length ? rows.map((r) => `<div class="notes-row${r.noteDone ? ' is-done' : ''}" data-sid="${esc(r.sid)}" data-bid="${esc(r.bid)}" style="display:flex;gap:6px;align-items:flex-start;padding:6px 0;border-top:1px solid #eee">`
         + `<button type="button" data-note-go style="flex:1;text-align:left;border:0;background:none;padding:0;font:inherit;cursor:pointer"><span class="notes-row-name" style="color:#666">${esc(name(r.sid, r.bid))} · ${esc(sectionName(r.sid))}</span><br><span class="notes-row-text"${r.noteDone ? ' style="text-decoration:line-through;color:#888"' : ''}>${esc(r.note)}</span>${r.replies ? `<br><span class="notes-row-replies" style="color:#666">Note \u00b7 ${repliesWord(r.replies.length)}</span>` : ''}</button>`
@@ -108,14 +111,24 @@ export function bindNotes({ model, block, fe, area, name, sectionName, selected,
     ta.value = open.draft ?? b.note ?? '';
     ta.addEventListener('input', () => { if (open) open.draft = ta.value; });
     // The box's keys are its own: Enter keeps the note, Escape closes, and nothing reaches the canvas.
+    // Alt+] and Alt+[ go on to the next note, asking first when the words changed (notes-walk.js).
+    const stepKey = (e) => {
+      const by = isNoteStepKey(e);
+      if (!by) return false;
+      e.preventDefault();
+      if ((ta.value.trim() === (b.note || '').trim() && !rb?.value.trim()) || window.confirm('Leave this note without keeping the change?')) step(by);
+      return true;
+    };
     ta.addEventListener('keydown', (e) => {
       e.stopPropagation();
+      if (stepKey(e)) return;
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); keep(); }
       else if (e.key === 'Escape') { e.preventDefault(); close(); }
     });
     // The Reply box: Enter adds the reply as its own step and the box stays open for the next, Escape closes.
     rb?.addEventListener('keydown', (e) => {
       e.stopPropagation();
+      if (stepKey(e)) return;
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); const at = open, words = rb.value; if (words.trim()) { reply(at.sid, at.bid, (x) => addReply(x, words, Date.now())); focusReply(at.sid); } }
       else if (e.key === 'Escape') { e.preventDefault(); close(); }
     });
@@ -130,7 +143,7 @@ export function bindNotes({ model, block, fe, area, name, sectionName, selected,
   function openNote(sid, bid) {
     if (!block(sid, bid)) return;
     const was = open?.sid;
-    open = { sid, bid, draft: null };
+    open = { sid, bid, draft: null }; stepAt = '';
     if (was && was !== sid) draw(was);
     draw(sid);
     const ta = fe(sid)?.querySelector(':scope > .fe-note-box textarea');
@@ -140,16 +153,29 @@ export function bindNotes({ model, block, fe, area, name, sectionName, selected,
   function keep() {
     const at = open;
     if (!at) return;
-    open = null;
+    open = null; stepAt = '';
     const ta = fe(at.sid)?.querySelector(':scope > .fe-note-box textarea');
     draw(at.sid);
     change(at.sid, at.bid, ta ? ta.value : at.draft ?? '');
   }
-  function close() { const at = open; open = null; if (at) draw(at.sid); }
+  function close() { const at = open; open = null; stepAt = ''; if (at) draw(at.sid); }
+  // The next (by 1) or previous (by -1) note in page order, of the blocks shown in this view and the list's rows (done ones
+  // only with Show done), from the open note or the selected block: selected, scrolled to and opened. No undo step.
+  function step(by) {
+    const m = model(), shown = new Set();
+    for (const s of [...(m?.sections || []), ...(m?.footer || [])]) for (const b of s.blocks || []) if (area(b)) for (const x of [b, ...(b.children || [])]) shown.add(`${s.id}/${x.id}`);
+    const rows = notesShown(notesOf(m), showDone).filter((r) => shown.has(`${r.sid}/${r.bid}`)), here = open || selected();
+    const to = nextNote(rows, here ? rows.findIndex((r) => r.sid === here.sid && r.bid === here.bid) : -1, by);
+    if (!to) { say?.('No notes to step to'); return; }
+    const r = rows[to.index];
+    reveal(r.sid, r.bid); openNote(r.sid, r.bid);
+    stepAt = stepWords(to.index, rows.length); drawList();
+    if (to.wrapped) say?.(by > 0 ? 'First note' : 'Last note');
+  }
   // After every step: the list follows, and a box whose block is gone closes.
   function refresh() {
     if (open && !block(open.sid, open.bid)) open = null;
     drawList();
   }
-  return { draw, open: openNote, close, refresh, list: () => list, isOpen: () => open };
+  return { draw, open: openNote, close, refresh, step, stepKey: isNoteStepKey, list: () => list, isOpen: () => open };
 }
