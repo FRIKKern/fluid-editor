@@ -37,6 +37,8 @@ import { pageSettingsHtml } from '../app/src/page-settings.js';
 import { sectionLinkOf, headingOf, COPY_LINK_ROW } from '../app/src/section-link-copy.js';
 import { fsMode, fsLabel } from '../app/src/map-fullscreen.js';
 import { canFull, fullLabel, escapeStep } from '../app/src/lightbox-full.js';
+import { gridCols, gridMove, LIGHTBOX_GRID_SCRIPT } from '../app/src/lightbox-grid.js';
+import { LIGHTBOX_GALLERY_SCRIPT } from '../app/src/lightbox-gallery.js';
 import { LIGHTBOX_SCRIPT } from '../app/src/lightbox.js';
 import { previewModel, previewHtml } from '../app/src/promo-preview.js';
 import { qualifies, countVisit } from '../app/src/promo-visits.js';
@@ -574,6 +576,14 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (fullLabel(false) !== 'Full screen' || fullLabel(true) !== 'Exit full screen') errors.push(`fullLabel: want 'Full screen' and 'Exit full screen', got '${fullLabel(false)}' and '${fullLabel(true)}'`);
   if (escapeStep(true, true) !== 'leave-full' || escapeStep(false, true) !== 'close') errors.push(`escapeStep: want 'leave-full' in full screen and 'close' out of it, got '${escapeStep(true, true)}' and '${escapeStep(false, true)}'`);
   if (!LIGHTBOX_SCRIPT.includes('bindLightboxFull')) errors.push('LIGHTBOX_SCRIPT does not run bindLightboxFull');
+}
+// All pictures, the open lightbox's grid (lightbox-grid.js): columns of about 180 px, the arrows by row and column, Home and End.
+{
+  for (const [w, want] of [[1000, 5], [300, 1], [100, 1]]) if (gridCols(w, 180) !== want) errors.push(`gridCols(${w}, 180): want ${want}, got ${gridCols(w, 180)}`);
+  for (const [i, key, want] of [[2, 'ArrowDown', 7], [9, 'ArrowDown', 9], [7, 'ArrowUp', 2], [3, 'ArrowUp', 3], [0, 'ArrowLeft', 0], [11, 'ArrowRight', 11], [4, 'ArrowRight', 5], [4, 'End', 11], [8, 'Home', 0]]) {
+    if (gridMove(i, key, 5, 12) !== want) errors.push(`gridMove(${i}, '${key}', 5, 12): want ${want}, got ${gridMove(i, key, 5, 12)}`);
+  }
+  if (!LIGHTBOX_GRID_SCRIPT.includes('bindLightboxGrid') || !LIGHTBOX_GALLERY_SCRIPT.includes(LIGHTBOX_GRID_SCRIPT)) errors.push('LIGHTBOX_GALLERY_SCRIPT does not run bindLightboxGrid');
 }
 // The Promotional Pop-up dialog's Preview (promo-preview.js): the draft on at once, shown as a modal, marked a preview.
 {

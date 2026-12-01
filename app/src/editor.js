@@ -198,6 +198,7 @@ import { bindPageMap } from './page-map.js';
 import { bindReloadPlace, keepPlace, reopenPlace } from './reload-place.js';
 import { openCodeInjection, keepSiteCode, withSiteCode } from './code-injection.js';
 import { setIcon } from './button-icon.js';
+import { bindLightboxGrid, gridCols, gridMove } from './lightbox-grid.js';
 import { bindNotes, isNoteKey, setNote } from './block-notes.js';
 import { setNoteDone } from './notes-done.js';
 import { drawScheduleBadges, openScheduleBox, setSchedule } from './block-schedule.js';
@@ -11553,6 +11554,7 @@ function boot() {
   bindCompareHint(doc, () => doc.body.classList.contains('is-preview'), swingAt, SWING_MS); // Preview swings it once in view
   bindLightboxMorph(doc, () => doc.body.classList.contains('is-preview'));
   bindLightboxGallery(doc);
+  bindLightboxGrid(doc, gridCols, gridMove); // All pictures, the open lightbox as a grid
   bindLightboxCaption(doc);
   bindPhonePrefix(doc);
   // Edit Footer and Done Editing Footer: the selection and the hovered section let go, the canvas drawn again (footer-edit.js).
