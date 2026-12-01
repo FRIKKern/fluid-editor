@@ -1230,6 +1230,39 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF find blocks: ${name}: ${JSON.stringify({ before, opened, typed, next, closed })}`); results.push({ name: `find blocks: ${name}`, same: !!ok }); }
 }
+// Replace in the canvas find bar (find-blocks.js, ours): 'apple' to 'pear' with Replace All swaps it in two Texts, keeping
+// the bold, and a Button label, in any case; the bar reads No results; one undo gives all three back.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(async () => { fe.setBp('desktop');
+    const lay = (r) => ({ desktop: { area: [r, 2, r + 2, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [r, 2, r + 2, 10], z: 1, justify: 'flex-start', align: 'flex-start' } });
+    fe.load({ version: 1, title: 't', sections: [{ id: 'a', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 24, mobile: 24 }, blocks: [
+      { id: 't1', type: 'text', html: '<p>apple <b>pie</b></p>', layout: lay(1) }, { id: 't2', type: 'text', html: '<p>Apple tart</p>', layout: lay(4) },
+      { id: 'b1', type: 'button', label: 'Buy apple', href: '/shop', layout: lay(7) }] }] }); await new Promise((r) => setTimeout(r, 300));
+    fe.select(null); const f = document.getElementById('site-frame'); f.contentWindow.scrollTo(0, 0); f.focus(); f.contentDocument.body.focus(); await new Promise((r) => setTimeout(r, 150)); return 1; })()`);
+  const read = () => evalJs(S, `(() => { const m = fe.model.sections[0].blocks, bar = document.querySelector('.find-blocks');
+    return JSON.stringify({ t1: m[0].html, t2: m[1].html, b1: m[2].label, count: bar?.querySelector('.find-blocks-count')?.textContent ?? null, row: !!bar && !bar.querySelector('.find-blocks-row').hidden, depth: fe.undoDepth }); })()`);
+  browser(S, 'press', 'Meta+f'); await pause(250);
+  evalJs(S, `(() => { const i = document.querySelector('.find-blocks-q'); if (!i) return 0; i.value = 'apple'; i.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`); await pause(300);
+  const typed = read();
+  evalJs(S, `(() => { document.querySelector('.find-blocks-toggle')?.click(); const w = document.querySelector('.find-blocks-with'); if (!w) return 0; w.value = 'pear'; return 1; })()`); await pause(200);
+  const opened = read();
+  evalJs(S, `(() => { document.querySelector('[data-find-replace="all"]')?.click(); return 1; })()`); await pause(400);
+  const all = read();
+  evalJs(S, `(() => { fe.undo(); return 1; })()`); await pause(300);
+  const undone = read();
+  browser(S, 'press', 'Escape'); await pause(200);
+  evalJs(S, `(() => { fe.select(null); return 1; })()`);
+  const steps = [
+    ['apple reads 1 of 3', typed.count === '1 of 3'],
+    ['the Replace toggle opens the Replace row', !typed.row && opened.row],
+    ['Replace All swaps the Texts keeping the bold', all.t1 === '<p>pear <b>pie</b></p>' && all.t2 === '<p>pear tart</p>'],
+    ['Replace All swaps the Button label', all.b1 === 'Buy pear'],
+    ['the bar reads No results', all.count === 'No results'],
+    ['Replace All is one undo step', all.depth === typed.depth + 1],
+    ['one undo gives all three back', undone.t1 === '<p>apple <b>pie</b></p>' && undone.t2 === '<p>Apple tart</p>' && undone.b1 === 'Buy apple'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF find replace: ${name}: ${JSON.stringify({ typed, opened, all, undone })}`); results.push({ name: `find replace: ${name}`, same: !!ok }); }
+}
 // Keyboard focus shows on the Image focal point and the link pill (ours): a real Tab lands on each with a 2px solid ring,
 // and a mouse press on the focal point shows none.
 { const obj = (v) => (typeof v === 'string' ? JSON.parse(v) : v);

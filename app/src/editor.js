@@ -8151,13 +8151,14 @@ chrome.addEventListener('click', (e) => {
   if (e.detail === 0) refocusChrome(chrome, act);
 });
 // Find on the canvas (find-blocks.js): each match selected in turn, its section brought into view; Escape leaves the
-// focus on the selected block, so the arrows and the toolbar act on it.
+// focus on the selected block, so the arrows and the toolbar act on it. Its Replace and Replace All are one undo step each.
 const findBar = blockFind(stage, {
   model: () => model,
   words: blockWords,
   select: (sid, bid) => { if (S(sid) && B(sid, bid)) select({ sid, bid }); },
   reveal: (sid) => { if (sectionEl(sid) && keepSectionInView(sectionEl(sid), frame.contentWindow)) placeChrome(); placeToolbar(); },
   back: () => { const b = sel && blockEl(sel.bid); frame.focus({ preventScroll: true }); b?.focus({ preventScroll: true }); },
+  change: (fn) => { if (editing) finishTextEdit(); const before = JSON.stringify(model), label = fn(model); renderAll(); commit(before, label); },
 });
 // Check Page (page-check.js): a row selects its block, brings it into view and opens the panel tab that fixes it.
 pageCheck = bindPageCheck($('dev-pop'), frame, { model: () => model, words: blockWords, blockEl, busy: () => !!gesture || document.body.classList.contains('is-preview'), fix: (r) => { const b = S(r.sid) && B(r.sid, r.bid); if (!b) return; if (editing) finishTextEdit(); select({ sid: r.sid, bid: r.bid }); if (blockEl(r.bid) && keepSectionInView(blockEl(r.bid), frame.contentWindow)) placeChrome(); placeToolbar(); if (!r.tab) { frame.focus({ preventScroll: true }); blockEl(r.bid)?.focus({ preventScroll: true }); return; } openEdit(b); designTab = r.tab; updateUi(); (blockPanel.querySelector(r.field) || blockPanel).focus({ preventScroll: true }); } });
