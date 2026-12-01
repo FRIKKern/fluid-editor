@@ -11,6 +11,7 @@ import { renewIds } from './block-ids.js';
 import { dropCopies, DRAG_COPY_LABEL } from './drag-copy.js';
 import { dragAxis } from './drag-axis.js';
 import { keepsShape, ratioOf, shapeRows } from './resize-ratio.js';
+import { mirrorsPull, mirrorArea, mirrorSpan } from './resize-mirror.js';
 import { showSizeBadge, clearSizeBadge } from './gesture-badge.js';
 import { markClipboard, readClip, writeClip } from './block-clip.js';
 import { runPropsKey, sayProps } from './props-keys.js';
@@ -1892,6 +1893,9 @@ function updateResize(e) {
   const leastPx = m.colEnd[leastCols] - m.colStart[1];
   if (g.dir.includes('e')) R = clamp(R + dx, L + leastPx, q.right);
   if (g.dir.includes('w')) L = clamp(L + dx, q.left, R - leastPx);
+  // Alt held: the opposite side moves as far the other way (resize-mirror.js).
+  const mirror = mirrorsPull(e, false), R0 = m.colEnd[c1 - 2];
+  if (mirror && /[ew]/.test(g.dir)) [L, R] = mirrorSpan(left0, R0, g.dir.includes('e') ? R - R0 : left0 - L, leastPx, q.left, q.right, false);
   const el = blockEl(g.bid);
   // Out of the flow, so its height does not push the grid's rows. Its area is still its place.
   Object.assign(el.style, { position: 'absolute', left: '0', top: '0', width: `${R - L}px` });
@@ -1910,6 +1914,7 @@ function updateResize(e) {
   if (g.dir.includes('n')) r0 = Math.min(r1 - 1, Math.max(1, snapRow(m, r0, dy)));
   const shape = keepsShape(e, g.dir) && g.ratio0;
   if (shape) [r0, c0, r1, c1] = shapeRows(m, g.ratio0, [r0, c0, r1, c1], g.dir);
+  if (mirror) [r0, c0, r1, c1] = mirrorArea(g.dir, g.orig, [r0, c0, r1, c1], leastCols, LAST_LINE[bp]);
   // Guard: a target cannot be shorter than the content at the width the block has now.
   // A stand-in on a phone takes at least the rows of the height it drew at the press, on a side pull too, and keeps them as it
   // narrows; one whose content grows as it narrows, like a Quote, takes that (CAP-X6PHONEFLOORS.json).
@@ -1971,6 +1976,8 @@ function updateResize(e) {
   const keptH = shape ? (R - L) / g.ratio0 : null;
   if (g.dir.includes('s')) Bt = clamp(shape ? T + keptH : Bt + dy, T + least, fe.getBoundingClientRect().height);
   if (g.dir.includes('n')) T = clamp(shape ? Bt - keptH : T + dy, 0, Bt - least);
+  const Bt0 = (or1 - 1) * m.pitch - m.rg;
+  if (mirror && /[ns]/.test(g.dir)) [T, Bt] = mirrorSpan(top0, Bt0, g.dir.includes('s') ? Bt - Bt0 : top0 - T, least, 0, fe.getBoundingClientRect().height, false);
   el.style.height = `${Bt - T}px`;
   el.style.transform = `translate(${L - left0}px, ${T - top0}px)`;
 }

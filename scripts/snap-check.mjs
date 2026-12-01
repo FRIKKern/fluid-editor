@@ -209,6 +209,22 @@ viewport(S, 1600, 1000); await pause(300);
   total++; if (!diffs.length) pass++; else console.log(`DIFF Alt-drag copy: ${diffs.join('; ')}`);
   results.push({ kind: 'Alt-drag copy', leg: 'drop', ok: !diffs.length });
 }
+// Ours, not read on the oracle (resize-mirror.js): a real mouse pull of a Shape's east handle 2 columns right with Alt held
+// widens it 2 columns on each side, 3/10/6/16 to 3/8/6/18; without Alt only the east edge moves. One undo puts it back.
+for (const alt of [true, false]) {
+  const spot = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, phoneFollows: false, blocks: [{ id: 'a', type: 'shape', layout: { desktop: { area: [3, 10, 6, 16], z: 1 }, mobile: { area: [1, 2, 5, 10], z: 1 } }, content: {} }] }] });
+    await sleep(400); fe.select('s', 'a'); await sleep(150); const f = document.getElementById('site-frame'), o = f.getBoundingClientRect(), m = fe.measure('s');
+    const h = f.contentDocument.querySelector('.fe-handle[data-dir="e"]').getBoundingClientRect();
+    return JSON.stringify({ x: o.left + h.left + h.width / 2, y: o.top + h.top + h.height / 2, col: m.colStart[2] - m.colStart[1] }); })()`);
+  drag(S, [spot.x, spot.y], [spot.x + 2 * spot.col, spot.y], alt ? { mods: ['Alt'] } : {}); await pause(400);
+  const got = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const at = () => fe.model.sections[0].blocks[0].layout.desktop.area.join('/');
+    const out = { area: at() }; fe.undo(); await sleep(200); out.undone = at(); return JSON.stringify(out); })()`);
+  const want = alt ? '3/8/6/18' : '3/10/6/18';
+  const diffs = [got.area !== want && `area ${got.area}, want ${want}`, got.undone !== '3/10/6/16' && `one undo gives ${got.undone}, want 3/10/6/16`].filter(Boolean);
+  total++; if (!diffs.length) pass++; else console.log(`DIFF ${alt ? 'Alt' : 'plain'} east pull: ${diffs.join('; ')}`);
+  results.push({ kind: alt ? 'Alt side pull resizes about the centre' : 'plain side pull moves one edge', leg: 'drop', ok: !diffs.length });
+}
 // Ours, not read on the oracle (resize-ratio.js): a real mouse pull of a Shape's south-east handle 8 columns right with Shift
 // held ends on line 19 with more than 4 rows and keeps its drawn width over height within 10%; without Shift it keeps 4 rows.
 for (const shift of [true, false]) {
