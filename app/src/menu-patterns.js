@@ -2,6 +2,7 @@
 // Formatting Help's pattern at the end of the caret's line, with the blank lines it needs before and after, and gives
 // the new name's range so it can be selected. A count line under them says what the tile reads (menuParse).
 import { menuParse } from './standin-tiles.js';
+import { wireMenuPaste } from './menu-paste.js';
 
 // [label, the name to select, the lines after it, blank lines before it]. Pages and sections sit two blank lines below
 // what comes before, items one, as in the default text.
@@ -34,6 +35,7 @@ export function menuCount(text) {
 // A press keeps the caret in the text (no blur, so no change step of its own). Typing not yet taken is its own step
 // first, as leaving the box would make it; then the pattern is one step, and the redrawn text selects the new name.
 export function wireMenuPatterns(panel, set) {
+  wireMenuPaste(panel, set); // plain menu text pasted into the box is written in the pattern (menu-paste.js)
   panel.addEventListener('mousedown', (e) => { if (e.target.closest('[data-mn-add]')) e.preventDefault(); });
   panel.addEventListener('click', (e) => {
     const t = e.target.closest('[data-mn-add]'), ta = t && panel.querySelector('textarea[data-sp-field="mnText"]');

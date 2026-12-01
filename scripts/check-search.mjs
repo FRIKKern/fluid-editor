@@ -20,6 +20,7 @@ import { hotListItems, hotListHtml, HOT_LIST_CSS } from '../app/src/hotspots-lis
 import { noteState, notesShown, notesCount, notesText, setNoteDone } from '../app/src/notes-done.js';
 import { sectionMatches, markHtml, nextByLetter } from '../app/src/outline-filter.js';
 import { demoModel } from '../app/src/demo.js';
+import { priceOf, menuFromText, looksLikeMenu } from '../app/src/menu-paste.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -217,6 +218,21 @@ for (const [what, ok] of [
     ["after Credits, 'c' goes round to Contact", nextByLetter(['About', 'Contact', 'Credits'], 2, 'C') === 1],
     ["no name starts with 'z': -1", nextByLetter(['About'], 0, 'z') === -1],
   ]) { total++; if (!ok) errors.push(`Sections filter: ${what}`); }
+}
+// Menu paste (menu-paste.js, ours): plain menu text pasted into a Menu's box is written in its pattern, a price at a
+// line's end kept with its sign as written; text with no prices or already in the pattern pastes as it is.
+{
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  for (const [what, ok] of [
+    ["priceOf('Margherita ..... $12') is Margherita, $12", same(priceOf('Margherita ..... $12'), { name: 'Margherita', price: '$12' })],
+    ["priceOf('Margherita – 12,50 €') is Margherita, 12,50 €", same(priceOf('Margherita – 12,50 €'), { name: 'Margherita', price: '12,50 €' })],
+    ["priceOf('Margherita 12.50') is Margherita, 12.50", same(priceOf('Margherita 12.50'), { name: 'Margherita', price: '12.50' })],
+    ["priceOf('Pizzas') is null", priceOf('Pizzas') === null],
+    ['menuFromText writes a section and two priced items', menuFromText('Pizzas\nMargherita 12\nTomato, basil\nMarinara 10') === 'Pizzas\n--------\n\nMargherita\nTomato, basil\n12\n\nMarinara\n10'],
+    ["looksLikeMenu('just words\\nmore') is false", looksLikeMenu('just words\nmore') === false],
+    ['looksLikeMenu of priced lines is true', looksLikeMenu('Pizzas\nMargherita 12') === true],
+    ['looksLikeMenu of text in the pattern is false', looksLikeMenu('Pizzas\n------\n\nMargherita\n$12') === false],
+  ]) { total++; if (!ok) errors.push(`Menu paste: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
