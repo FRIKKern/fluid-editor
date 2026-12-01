@@ -489,6 +489,32 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone width: ${name}: ${JSON.stringify({ phone, small, desk })}`); results.push({ name: `phone width: ${name}`, same: !!ok }); }
 }
+// Preview's Rotate (preview-device.js; ours): on the phone at 390, Preview keeps the chip reading '390 px'; Rotate draws
+// the frame 844 wide inside (390's height), Rotate again 390; leaving Preview draws it 390 and Rotate is not shown.
+{ goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const read = () => evalJs(S, `(() => { const box = document.querySelector('.phone-width'), r = document.querySelector('.pd-rotate');
+    return JSON.stringify({ shown: !!box && !box.hidden && box.offsetWidth > 0, chip: box ? box.querySelector('.pw-chip').textContent : null,
+      inner: document.getElementById('site-frame').contentWindow.innerWidth, rotate: !!r && r.offsetWidth > 0 }); })()`);
+  evalJs(S, `(() => { sessionStorage.removeItem('fluid-editor:phone-width:v1'); fe.setBp('mobile'); return '1'; })()`); await pause(500);
+  browser(S, 'click', '.phone-width .pw-chip'); await pause(200);
+  browser(S, 'click', '.pw-list [data-w="390"]'); await pause(600);
+  browser(S, 'click', '#preview'); await pause(500);
+  const shown = read();
+  browser(S, 'click', '.pd-rotate'); await pause(500);
+  const turned = read();
+  browser(S, 'click', '.pd-rotate'); await pause(500);
+  const upright = read();
+  browser(S, 'click', '#preview'); await pause(500);
+  const left = read();
+  evalJs(S, `(() => { sessionStorage.removeItem('fluid-editor:phone-width:v1'); fe.setBp('desktop'); localStorage.removeItem('fluid-editor:view:v1'); return '1'; })()`);
+  const steps = [
+    ["Preview shows the chip reading '390 px' and Rotate", shown.shown && shown.chip === '390 px' && shown.rotate && shown.inner === 390],
+    ['Rotate draws the frame 844 wide inside', turned.inner === 844],
+    ['Rotate again draws it 390', upright.inner === 390],
+    ['leaving Preview draws it 390 and hides Rotate', left.inner === 390 && !left.rotate && left.shown],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF preview rotate: ${name}: ${JSON.stringify({ shown, turned, upright, left })}`); results.push({ name: `preview rotate: ${name}`, same: !!ok }); }
+}
 // The Desktop view's width chip (desk-width.js; ours): picking 1024 draws the frame 1024 wide inside, a selected block's
 // toolbar stands over the block (4 px in, as toolbarPosition puts it) within 2 px, and a real ArrowRight moves the block one
 // column; Fit fills the stage again; the Mobile view hides the chip. A stage narrower than 1024 fails the case.
