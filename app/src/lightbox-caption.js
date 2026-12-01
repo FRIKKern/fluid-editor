@@ -10,7 +10,7 @@ export function bindLightboxCaption(d) {
   const w = () => d.defaultView;
   const isOn = () => { try { return w().localStorage.getItem(KEY) !== 'off'; } catch { return true; } };
   const keep = (on) => { try { if (on) w().localStorage.removeItem(KEY); else w().localStorage.setItem(KEY, 'off'); } catch {} };
-  const pics = () => [...d.querySelectorAll('.image-lightbox .fluid-image-container img')];
+  const pics = () => [...d.querySelectorAll('.image-lightbox .fluid-image-container img, .fe-lightbox-inline img')];
   const draw = (box) => {
     const cap = box.querySelector('.fe-lightbox-caption'), pic = box.querySelector('.cdk-image-lightbox-padder img');
     if (!cap || !pic) return;

@@ -140,7 +140,7 @@ import { bindTranscripts } from './audio-transcript.js';
 import { wireMenuPatterns } from './menu-patterns.js';
 import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveIn } from './scrolling-panel.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
-import { bindLightbox } from './lightbox.js'; import { bindLightboxZoom } from './lightbox-zoom.js'; import { bindLightboxMorph } from './lightbox-morph.js'; import { bindLightboxGallery } from './lightbox-gallery.js'; import { bindLightboxCaption } from './lightbox-caption.js'; import { downloadPicture } from './image-download.js'; import { needsAlt, bindAltHint } from './alt-hint.js';
+import { bindLightbox } from './lightbox.js'; import { bindLightboxZoom } from './lightbox-zoom.js'; import { bindLightboxMorph } from './lightbox-morph.js'; import { bindLightboxGallery } from './lightbox-gallery.js'; import { bindLightboxCaption } from './lightbox-caption.js'; import { markInlinePictures, unmarkInlinePictures } from './lightbox-inline.js'; import { downloadPicture } from './image-download.js'; import { needsAlt, bindAltHint } from './alt-hint.js';
 import { recentBlocks } from './recent-blocks.js'; import { isPickUnder, pickUnder, blocksUnder, bindPickList } from './pick-under.js';
 import { bindPictureDrop } from './picture-drop.js'; import { bindTextDrop } from './text-drop.js'; import { bindLinkDrop } from './link-drop.js'; import { bindSectionBgDrop } from './section-bg-drop.js'; import { heldAcross, clearAcross, landAcross, moveAcross, acrossKey, keyAreas } from './drag-across.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { startDrawAdd } from './draw-add.js'; import { dblClickAct, editTab, firstControl } from './dblclick-edit.js'; import { bindAddBlockDrag } from './add-block-drag.js'; import { guardLeave } from './leave-guard.js'; import { bindAutoSave } from './auto-save.js'; import { regionKeys } from './region-keys.js';
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
@@ -11347,7 +11347,7 @@ function setBp(next, keep = false) {
 // Preview (oracle "Toggle preview mode"): the page without editor chrome; Escape or the
 // button again leaves it. Our developer tools sit behind the menu next to it.
 // Reload page preview (TOPBAR.json): ours draws the canvas again from the model.
-document.getElementById('reload-preview').addEventListener('click', () => { renderAll(); if (document.body.classList.contains('is-preview')) { startPageMotion(doc, rowsOfBlock, { less: lessMotion() }); playSiteAnim(doc, model.siteStyles); } });
+document.getElementById('reload-preview').addEventListener('click', () => { renderAll(); if (document.body.classList.contains('is-preview')) { markInlinePictures(doc, inPreview); startPageMotion(doc, rowsOfBlock, { less: lessMotion() }); playSiteAnim(doc, model.siteStyles); } });
 // Ctrl+Shift+D shows our developer menu, which stays out of the bar otherwise. With a block selected it is Duplicate beside.
 document.addEventListener('keydown', (e) => { if (e.ctrlKey && e.shiftKey && e.code === 'KeyD' && !sel) { e.preventDefault(); document.body.classList.toggle('dev-tools'); } });
 
@@ -11374,7 +11374,9 @@ function setPreview(on) {
   grid.redraw(); // Show Grid is off in Preview and back after it
   hiddenShow.redraw(); // and Show Hidden Blocks
   animMarks.redraw(); // and the Animations marks (anim-badges.js)
+  if (doc) { if (on) markInlinePictures(doc, inPreview); else unmarkInlinePictures(doc); } // inline pictures open in the lightbox in Preview only (lightbox-inline.js)
 }
+const inPreview = () => !!doc?.body.classList.contains('is-preview');
 let previewKept = null;
 const previewReturn = { has: (sid, bid) => !!S(sid) && (bid == null || !!B(sid, bid)), select,
   shown: (sid, bid) => !B(sid, bid)?.layout?.[bp]?.hidden, hidden: () => { note(`Hidden on ${bp}`); renderPanel(); }, // nothing may be selected after, so draw the note now

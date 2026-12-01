@@ -9,7 +9,7 @@
 //   FLIP: first = the page picture's box, last = the lightbox picture's box at rest;
 //   transform = translate(centre first - centre last) scale(first / last), animated to none.
 export function bindLightboxMorph(d, live = () => true) {
-  const T = 300, EASE = 'cubic-bezier(.2, 0, 0, 1)', PICS = '.image-lightbox .fluid-image-container';
+  const T = 300, EASE = 'cubic-bezier(.2, 0, 0, 1)', PICS = '.image-lightbox .fluid-image-container, .fe-lightbox-inline';
   const w = d.defaultView;
   let pressed = null;
   const calm = () => !w.Element.prototype.animate || !!w.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

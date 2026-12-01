@@ -30,6 +30,7 @@ import { pageSettingsHtml } from '../app/src/page-settings.js';
 import { sectionLinkOf, headingOf, COPY_LINK_ROW } from '../app/src/section-link-copy.js';
 import { revertBlock, revertable } from '../app/src/block-revert.js';
 import { diffSections, boxPressable } from '../app/src/changes-view.js';
+import { lightboxable, inlineName } from '../app/src/lightbox-inline.js';
 import { contextMenuHtml } from '../app/src/menus.js';
 import { foldedRows } from '../app/src/layers-fold.js';
 import { chipCounts, chipRows, chipsHtml } from '../app/src/layers-chips.js';
@@ -426,6 +427,17 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const html = transcriptHtml({ auTranscript: '0:30 Hi <b>' });
   if (!/<button[^>]*data-t="30"/.test(html) || !html.includes('Hi &lt;b&gt;')) errors.push(`transcriptHtml: no time button with data-t="30" and the escaped words, got ${html}`);
   if (!/<textarea[^>]*aria-label="Transcript"[^>]*data-sp-field="auTranscript"/.test(standinContentHtml({ name: 'Audio', values: {} }))) errors.push('the Audio block\'s Content panel has no Transcript box');
+}
+// A picture in a Markdown, Text or Code block opens in the lightbox (ours, lightbox-inline.js): 160 px across or more,
+// not in a link, not decorative; named 'Open image: <alt>'.
+{
+  const cat = { alt: 'Cat', inLink: false, decorative: false };
+  if (lightboxable(cat, { width: 400 }) !== true) errors.push('lightboxable: a 400 px picture with alt Cat does not open');
+  if (lightboxable(cat, { width: 120 }) !== false) errors.push('lightboxable: a 120 px picture opens');
+  if (lightboxable({ ...cat, inLink: true }, { width: 400 }) !== false) errors.push('lightboxable: a picture inside a link opens');
+  if (lightboxable({ alt: '', inLink: false, decorative: true }, { width: 400 }) !== false) errors.push('lightboxable: a decorative picture opens');
+  if (inlineName('Cat') !== 'Open image: Cat') errors.push(`inlineName('Cat'): got ${inlineName('Cat')}`);
+  if (inlineName('') !== 'Open image') errors.push(`inlineName(''): got ${inlineName('')}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
