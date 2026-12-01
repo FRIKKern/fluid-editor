@@ -497,6 +497,11 @@ button.ss-palette { display: block; border: 0; text-align: left; cursor: pointer
 .ss-fl-h { margin: 0 0 6px; padding: 0; height: 16px; font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: .75px; text-transform: uppercase; color: rgb(102, 102, 102); }
 .ss-fl-row { display: flex; align-items: center; justify-content: space-between; width: 320px; height: 36px; margin: 0 0 8px; padding: 0 19px 3px 3px; border: 0; box-shadow: 0 1px 0 #e7e7e7; background: none; color: rgb(49, 49, 49); font-size: 16px; line-height: 22px; text-align: left; cursor: pointer; content-visibility: auto; contain-intrinsic-size: 320px 36px; }
 .ss-fl-row + .ss-fl-h { margin-top: 30px; }
+.ss-fl-row.ss-fl-paired { flex-wrap: wrap; height: auto; min-height: 36px; padding-top: 6px; padding-bottom: 8px; contain-intrinsic-size: 320px 86px; }
+.ss-fl-pair { display: block; flex: 0 0 100%; margin-top: 4px; color: rgb(49, 49, 49); pointer-events: none; transition: color .2s; }
+.ss-fl-pair.is-wait { color: rgb(170, 170, 170); }
+.ss-fl-pair-h { display: block; font-size: 18px; line-height: 24px; font-weight: 400; }
+.ss-fl-pair-p { display: block; font-size: 13px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ss-fl-note { margin: 11px 0 47px; height: 16px; font-size: 12px; line-height: 16px; color: rgb(62, 62, 62); }
 .ss-fl-refuse { position: absolute; left: 0; top: 46px; width: 320px; margin: 0; font-size: 12px; line-height: 16px; color: rgb(204, 51, 51); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ss-fl-custom { position: relative; width: 320px; }
