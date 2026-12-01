@@ -21,6 +21,8 @@ import { timeLink, copyRowHtml, VIDEO_TIME_LINK_SCRIPT } from '../app/src/video-
 import { hashTime } from '../app/src/video-chapters.js';
 import { VIDEO_SEEK_SCRIPT } from '../app/src/video-seek.js';
 import { playOrder } from '../app/src/anim-playall.js';
+import { nearestCorner, cornerPlace, cornerStep, CORNERS } from '../app/src/video-mini-drag.js';
+import { VIDEO_MINI_SCRIPT } from '../app/src/video-mini.js';
 
 let fails = 0, total = 0;
 const is = (what, ok) => { total++; if (!ok) { fails++; console.log(`anim DIFF ${what}`); } };
@@ -171,6 +173,16 @@ is(`with stagger 0.1 the second block starts 0.1 s after the first, a new sectio
 is('each plays its On Appear row', order.every((x) => x.rows.length === 1 && x.rows[0].trigger === 'appear' && x.site === ''));
 const siteOrder = playOrder([{ id: 's1', blocks: [blk('plain', 1, []), blk('own', 2, [appear()]), blk('offOnly', 3, [{ ...appear(), off: true }])] }], 'desktop', 0, 'fade');
 is(`Site Styles plays only on a block with no rows of its own (${siteOrder.map((x) => `${x.id}:${x.site}`)})`, siteOrder.map((x) => `${x.id}:${x.site}`).join() === 'plain:fade,own:');
+
+// The corner player's corners (video-mini-drag.js): let go near a corner it snaps there; 16 px in from the edges, more
+// where a bar takes room; Alt+ArrowUp keeps the side; the page's script parses with the drag module inside it.
+is(`nearestCorner(100, 80) in 1280×800 is top-left (${nearestCorner(100, 80, 1280, 800)})`, nearestCorner(100, 80, 1280, 800) === 'top-left');
+is(`nearestCorner(1200, 700) in 1280×800 is bottom-right (${nearestCorner(1200, 700, 1280, 800)})`, nearestCorner(1200, 700, 1280, 800) === 'bottom-right');
+const cp = cornerPlace('bottom-right', { w: 320, h: 180 }, { w: 1280, h: 800 }, { bottom: 60 });
+is(`a 320×180 player at the bottom right, 60 px kept clear below, sits at 944, 544 (${JSON.stringify(cp)})`, cp.x === 944 && cp.y === 544);
+is(`Alt+ArrowUp from bottom-left is top-left (${cornerStep('bottom-left', 'ArrowUp')})`, cornerStep('bottom-left', 'ArrowUp') === 'top-left');
+is('every corner is a corner nearestCorner can answer', CORNERS.length === 4 && [[1, 1], [1279, 1], [1, 799], [1279, 799]].every(([x, y]) => CORNERS.includes(nearestCorner(x, y, 1280, 800))));
+is('the corner player script parses with the drag module in it', (() => { try { new Function(VIDEO_MINI_SCRIPT); return VIDEO_MINI_SCRIPT.includes('bindMiniDrag'); } catch { return false; } })());
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);
