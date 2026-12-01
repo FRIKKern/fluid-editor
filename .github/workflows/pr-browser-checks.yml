@@ -1,10 +1,11 @@
 # A few headless browser checks on every pull request to main, so a change that breaks what they cover is red before it
-# merges, not after. browser-checks.yml still runs all of them after every push to main; this runs three of them, on Linux,
+# merges, not after. browser-checks.yml still runs all of them after every push to main; this runs two of them, on Linux,
 # with the same steps and the same red or green: scripts/ci-count.mjs against the result file the PR's merge commit stores.
 # Picked (2026-12-01) for what broke main after a merge, against their time on a hosted Linux runner: chrome-check (about
-# 10 min; Save under a hidden box, a published Code block that never drew, undo after reload), coverage-check (about
-# 2.5 min) and t11-check (about 5 min). The three run side by side, so a push waits about 11 min; a newer push to the PR
-# cancels the run still going.
+# 10 min; Save under a hidden box, a published Code block that never drew, undo after reload) and t11-check (about
+# 5 min). The two run side by side, so a push waits about 10 min; a newer push to the PR cancels the run still going.
+# coverage-check is not here: its stored list moves with almost every feature, and a PR cannot store a new list (lists
+# are stored by hosted runs on main), so it held nearly every builder PR (2026-12-01 20:20). It still runs on main.
 # The job names are browser-checks' own, so a red one can be matched with the same job red on main.
 # pull_request, never pull_request_target: the PR's code runs with a read-only token and no secrets.
 # Run more on a branch by hand: gh workflow run browser-checks --ref <branch> -f checks=<name>
@@ -29,7 +30,6 @@ jobs:
         include:
           - { check: chrome-check, minutes: 20, joblimit: 25, os: ubuntu-24.04 }
           - { check: t11-check, minutes: 12, joblimit: 17, os: ubuntu-24.04 }
-          - { check: coverage-check, minutes: 8, joblimit: 13, os: ubuntu-24.04 }
     env:
       FLUID_PORT: 5178
       CDP_PORT: 9333
