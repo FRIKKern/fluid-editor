@@ -2379,6 +2379,29 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF draw add: ${name}: ${JSON.stringify({ p1, held, opened, added, plainHeld, plain })}`); results.push({ name: `draw add: ${name}`, same: !!ok }); }
 }
+// A lock holds Move Up and Move Down on the phone toolbar (block-lock.js phoneMoveHeld): Shapes 'a' (phone 1/2/3/10) and 'b'
+// (phone 3/2/5/10, locked). Move Up on b and Move Down on a leave both phone places and show the lock note; unlocked, Move Up on b
+// puts it on row 1.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x));
+    const shape = (id, ph, locked) => ({ id, type: 'shape', label: id, fill: '#ccc', ...(locked ? { locked: true } : {}), layout: { desktop: { area: [ph[0], 2, ph[2], 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: ph, z: 1, justify: 'center', align: 'center' } } });
+    fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 }, blocks: [shape('a', [1, 2, 3, 10]), shape('b', [3, 2, 5, 10], true)] }] }); await sleep(250);
+    fe.setBp('mobile'); await sleep(400);
+    const blk = (id) => fe.model.sections[0].blocks.find((o) => o.id === id), areas = () => ['a', 'b'].map((id) => blk(id).layout.mobile.area.join('/')).join(' ');
+    const hideNote = () => { const n = document.querySelector('.lock-note'); if (n) n.hidden = true; }, noted = () => { const n = document.querySelector('.lock-note'); return !!n && !n.hidden; };
+    const press = async (id, act) => { hideNote(); fe.select('s', id); await sleep(250); const btn = document.querySelector('#block-toolbar [data-tb="' + act + '"]'); btn?.click(); await sleep(250); return { btn: !!btn, areas: areas(), note: noted() }; };
+    const start = areas(), upB = await press('b', 'up'), downA = await press('a', 'down');
+    delete blk('b').locked; const free = await press('b', 'up');
+    fe.select(null); return JSON.stringify({ start, upB, downA, free, bRow: blk('b').layout.mobile.area[0] }); })()`);
+  evalJs(S, `(() => { fe.select(null); fe.setBp('desktop'); localStorage.clear(); sessionStorage.clear(); return '1'; })()`);
+  const v = typeof r === 'string' ? JSON.parse(r) : r;
+  const steps = [
+    ['locked b, Move Up: both phone areas unchanged, the lock note shows', v.upB?.btn && v.upB.areas === v.start && v.upB.note],
+    ['a under a locked b, Move Down: both phone areas unchanged, the lock note shows', v.downA?.btn && v.downA.areas === v.start && v.downA.note],
+    ['b unlocked, Move Up: b starts on phone row 1', v.free?.btn && v.bRow === 1 && !v.free.note],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone move lock: ${name}: ${JSON.stringify(v)}`); results.push({ name: `phone move lock: ${name}`, same: !!ok }); }
+}
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);
