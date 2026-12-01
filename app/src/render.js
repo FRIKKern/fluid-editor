@@ -1368,6 +1368,13 @@ export function exportHtml(model, siteCss, slug = '') {
   liveView = null;
   try { return withInjection(exportPage(visibleSections(model), siteCss, slug), model); } finally { liveView = was; } // Code Injection (code-injection.js)
 }
+// Print Site (print-site.js): the page's shown sections and the site footer as Export HTML draws them, without its
+// header, pop-ups or scripts.
+export function printPageHtml(model) {
+  const was = liveView;
+  liveView = null;
+  try { const m = visibleSections(model); return `<main>\n${renderPage(m)}\n</main>\n${renderFooter(m)}`; } finally { liveView = was; }
+}
 // Every block the page shows: its sections' and the site footer's. Animation rows are looked up here, on page.html and in the file.
 export function pageBlocks(model) {
   return [...(model.sections || []), ...(model.footer || [])].flatMap((sec) => sec.blocks || []);
