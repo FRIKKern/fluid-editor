@@ -1,8 +1,9 @@
 // The image editor's arithmetic (T4, parity/findings/IMAGEEDITOR.json). Runs in the browser and in Node.
 // The numbers are fitted to what the oracle's editor drew on its picture, with each slider read alone.
 import { FILTERS } from './image-filters.js';
+import { WARMTH_ROWS, warmPixel } from './image-warmth.js';
 
-export const ADJUST = [['Brightness', -100, 100], ['Contrast', -100, 100], ['Saturation', -100, 100], ['Sharpness', 0, 100], ['Blur', 0, 100], ['Highlights', -100, 100], ['Shadows', -100, 100]];
+export const ADJUST = [['Brightness', -100, 100], ['Contrast', -100, 100], ['Saturation', -100, 100], ['Sharpness', 0, 100], ['Blur', 0, 100], ['Highlights', -100, 100], ['Shadows', -100, 100], ...WARMTH_ROWS];
 export const RATIOS = { '2:3': 2 / 3, '3:4': 3 / 4, '4:5': 4 / 5, '9:16': 9 / 16, '1:1': 1, '3:2': 3 / 2, '4:3': 4 / 3, '5:4': 5 / 4, '16:9': 16 / 9 };
 export const SWAP_RATIO = { '2:3': '3:2', '3:2': '2:3', '3:4': '4:3', '4:3': '3:4', '4:5': '5:4', '5:4': '4:5', '9:16': '16:9', '16:9': '9:16', '1:1': '1:1' };
 
@@ -75,7 +76,7 @@ function blurInto(src, w, h, sigma) {
   return a;
 }
 
-// Blur and Sharpness first, then the tone, Saturation and the filter. The order is ours: each was read alone.
+// Blur and Sharpness first, then the tone, Saturation, Warmth and Tint, and the filter. The order is ours: each was read alone.
 export function applyColor(px, w, h, st, pictureWidth) {
   const a = st.adjust;
   if (a.Blur > 0) { const s = blurInto(px, w, h, blurSigma(a.Blur, pictureWidth)); for (let i = 0; i < px.length; i++) px[i] = s[i]; }
@@ -84,11 +85,12 @@ export function applyColor(px, w, h, st, pictureWidth) {
     for (let i = 0; i < px.length; i += 4) for (let c = 0; c < 3; c++) px[i + c] = clamp(px[i + c] + k * (px[i + c] - s[i + c]));
   }
   const tone = a.Brightness || a.Contrast || a.Highlights || a.Shadows ? Uint8ClampedArray.from({ length: 256 }, (_, x) => Math.round(toneOf(x, a))) : null;
-  const sat = saturationFactor(a.Saturation), mix = st.filter ? st.strength / 100 : 0;
+  const sat = saturationFactor(a.Saturation), warm = a.Warmth || a.Tint, mix = st.filter ? st.strength / 100 : 0;
   for (let i = 0; i < px.length; i += 4) {
     let r = px[i], g = px[i + 1], b = px[i + 2];
     if (tone) { r = tone[r]; g = tone[g]; b = tone[b]; }
     if (sat !== 1) { const m = Math.max(r, g, b); r = clamp(m + (r - m) * sat); g = clamp(m + (g - m) * sat); b = clamp(m + (b - m) * sat); }
+    if (warm) [r, g, b] = warmPixel(r, g, b, a.Warmth || 0, a.Tint || 0);
     if (mix) { const f = filterPixel(st.filter, r, g, b); r += (f[0] - r) * mix; g += (f[1] - g) * mix; b += (f[2] - b) * mix; }
     px[i] = r; px[i + 1] = g; px[i + 2] = b;
   }

@@ -18,6 +18,8 @@ import { listMarkerCss, setListMarker } from '../app/src/list-markers.js';
 import { simulate, hardPairs } from '../app/src/palette-cvd.js';
 import { pixelateInto } from '../app/src/image-redact.js';
 import { formatFor, fileEnding } from '../app/src/image-format.js';
+import { warmPixel } from '../app/src/image-warmth.js';
+import { applyColor, startState } from '../app/src/image-edit.js';
 import { layoutOf, modal, layoutCss } from '../app/src/promo-layouts.js';
 import { promoPopupHtml } from '../app/src/promo-popup.js';
 import { labelLineHtml } from '../app/src/line-label.js';
@@ -162,6 +164,22 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   const part = pixelateInto(pic(), 4, 4, [2, 2, 10, 10], 2);
   if (String([...part.slice(0, 4)]) !== '0,0,0,255') throw new Error(`pixelateInto [2, 2, 10, 10] changes pixel (0, 0): ${[...part.slice(0, 4)]}`);
   if (String(pixelateInto(pic(), 4, 4, [1, 1, 0, 3], 2)) !== String(pic())) throw new Error('pixelateInto a zero width box changes the picture');
+}
+
+// Edit image's Warmth and Tint (image-warmth.js): 0 and 0 change nothing; Warmth 100 makes grey warmer, red up and blue
+// down; black stays black and white keeps its blue when cooled; Tint -100 lifts green. applyColor with Warmth 100 warms grey.
+{
+  const same = (a, b) => String(a.map(Math.round)) === String(b);
+  const grey = warmPixel(128, 128, 128, 100, 0);
+  if (!same(warmPixel(128, 128, 128, 0, 0), [128, 128, 128])) throw new Error(`warmPixel 0, 0: ${warmPixel(128, 128, 128, 0, 0)}`);
+  if (!(grey[0] > 128 && grey[1] === 128 && grey[2] < 128)) throw new Error(`warmPixel grey, Warmth 100: ${grey}`);
+  if (!same(warmPixel(0, 0, 0, 100, 0), [0, 0, 0])) throw new Error(`warmPixel black, Warmth 100: ${warmPixel(0, 0, 0, 100, 0)}`);
+  if (warmPixel(255, 255, 255, -100, 0)[2] !== 255) throw new Error(`warmPixel white, Warmth -100: ${warmPixel(255, 255, 255, -100, 0)}`);
+  if (!(warmPixel(100, 100, 100, 0, -100)[1] > 100)) throw new Error(`warmPixel Tint -100: ${warmPixel(100, 100, 100, 0, -100)}`);
+  const st = startState(), px = new Uint8ClampedArray([128, 128, 128, 255]);
+  st.adjust.Warmth = 100;
+  applyColor(px, 1, 1, st, 1);
+  if (!(px[0] > 128 && px[1] === 128 && px[2] < 128)) throw new Error(`applyColor Warmth 100 on grey: ${[...px]}`);
 }
 
 // Edit image's Format (image-format.js): Automatic is a JPEG at 0.88, or a PNG when a pixel is see-through; WebP where the
