@@ -9,6 +9,7 @@ import { imageShapeById } from './image-shapes.js';
 import { renewIds } from './block-ids.js';
 import { dropCopies, DRAG_COPY_LABEL } from './drag-copy.js';
 import { dragAxis } from './drag-axis.js';
+import { keepsShape, ratioOf, shapeRows } from './resize-ratio.js';
 import { showSizeBadge, clearSizeBadge } from './gesture-badge.js';
 import { markClipboard, readClip, writeClip } from './block-clip.js';
 import { runPropsKey, sayProps } from './props-keys.js';
@@ -1753,6 +1754,7 @@ function startResize(e, dir) {
   gesture.fits = (held.type === 'text' || held.standin === 'instagram') && [contentRows(held, gesture.m), 2].includes(span) && span >= contentRows(held, gesture.m);
   if (gesture.fits) { gesture.need0 = contentRows(held, gesture.m); gesture.height0 = textHeight(held); }
   const q0 = blockEl(held.id).getBoundingClientRect();
+  gesture.ratio0 = ratioOf(q0); // Shift on a corner keeps this shape (resize-ratio.js)
   gesture.bottom0 = q0.bottom;
   gesture.top0 = q0.top;
   // On a phone a stand-in's content stretches its rows. A south pull counts from the rows that content needs on the plain
@@ -1890,6 +1892,8 @@ function updateResize(e) {
   if (g.dir.includes('w')) c0 = snapColumn(m, c0, dx, 1, Math.max(1, c1 - leastCols));
   if (g.dir.includes('s')) r1 = g.free ? r0 + g.free.need + Math.sign(dy) * Math.max(0, Math.round((Math.abs(dy) - g.free.rg / 2) / g.free.pitch)) : Math.max(r0 + 1, snapRow(m, r1, dy));
   if (g.dir.includes('n')) r0 = Math.min(r1 - 1, Math.max(1, snapRow(m, r0, dy)));
+  const shape = keepsShape(e, g.dir) && g.ratio0;
+  if (shape) [r0, c0, r1, c1] = shapeRows(m, g.ratio0, [r0, c0, r1, c1], g.dir);
   // Guard: a target cannot be shorter than the content at the width the block has now.
   // A stand-in on a phone takes at least the rows of the height it drew at the press, on a side pull too, and keeps them as it
   // narrows; one whose content grows as it narrows, like a Quote, takes that (CAP-X6PHONEFLOORS.json).
@@ -1947,8 +1951,10 @@ function updateResize(e) {
   const [or0, , or1] = g.orig;
   const top0 = (or0 - 1) * m.pitch, least = need * m.pitch - m.rg;
   let T = top0, Bt = (or1 - 1) * m.pitch - m.rg;
-  if (g.dir.includes('s')) Bt = clamp(Bt + dy, T + least, fe.getBoundingClientRect().height);
-  if (g.dir.includes('n')) T = clamp(T + dy, 0, Bt - least);
+  // With Shift the corner follows the pointer along the block's diagonal: its height goes by its width.
+  const keptH = shape ? (R - L) / g.ratio0 : null;
+  if (g.dir.includes('s')) Bt = clamp(shape ? T + keptH : Bt + dy, T + least, fe.getBoundingClientRect().height);
+  if (g.dir.includes('n')) T = clamp(shape ? Bt - keptH : T + dy, 0, Bt - least);
   el.style.height = `${Bt - T}px`;
   el.style.transform = `translate(${L - left0}px, ${T - top0}px)`;
 }
