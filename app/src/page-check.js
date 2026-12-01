@@ -9,6 +9,7 @@ import { needsAlt } from './alt-hint.js';
 import { contrastOf } from './theme-rows.js';
 import { sectionName } from './section-outline.js';
 import { phoneIssues } from './page-check-phone.js';
+import { pickedPhoneWidth } from './phone-tap.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const kind = (b) => (b.type ? b.type[0].toUpperCase() + b.type.slice(1) : 'Block');
@@ -81,7 +82,7 @@ export function pageIssues(model, words, { doc, win, blockEl } = {}) {
       if (r != null && r < 4.5) row(`Hard-to-read text (${r.toFixed(1)}:1)`);
     }
   }
-  return out.concat(phoneIssues(model, words)); // the Phones rows last, under their own heading
+  return out.concat(phoneIssues(model, words, pickedPhoneWidth())); // the Phones rows last, under their own heading
 }
 
 export const isCheckKey = (e) => (e.metaKey || e.ctrlKey) && e.altKey && !e.shiftKey && e.code === 'KeyK';

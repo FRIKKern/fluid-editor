@@ -6,7 +6,7 @@
 // in the editor only (never in Preview or on the page). The list's 'Show first screen' switch turns it off for the session.
 export const PHONE_WIDTHS = [360, 375, 390, 414, 428];
 export const FIRST_SCREEN = { 360: 640, 375: 667, 390: 844, 414: 896, 428: 926 };
-const KEY = 'fluid-editor:phone-width:v1';
+export const WIDTH_KEY = 'fluid-editor:phone-width:v1';
 const FOLD_KEY = 'fluid-editor:fold-line:v1';
 const DEFAULT = 428;
 
@@ -16,7 +16,7 @@ export function widthOptions(label, widths, name) {
 }
 
 function stored() {
-  try { const w = Number(sessionStorage.getItem(KEY)); return PHONE_WIDTHS.includes(w) ? w : DEFAULT; } catch { return DEFAULT; }
+  try { const w = Number(sessionStorage.getItem(WIDTH_KEY)); return PHONE_WIDTHS.includes(w) ? w : DEFAULT; } catch { return DEFAULT; }
 }
 
 export function bindPhoneWidth({ stage, redraw }) {
@@ -88,7 +88,7 @@ export function bindPhoneWidth({ stage, redraw }) {
     close(true);
     if (w === width) return;
     width = w;
-    try { sessionStorage.setItem(KEY, String(w)); } catch {}
+    try { sessionStorage.setItem(WIDTH_KEY, String(w)); } catch {}
     draw();
     redraw();
     requestAnimationFrame(placeFold);
