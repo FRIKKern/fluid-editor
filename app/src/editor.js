@@ -6500,18 +6500,21 @@ function copyBlocks() {
   writeClip([sel.bid, ...(sel.more || [])].map((id) => JSON.parse(JSON.stringify(B(sel.sid, id)))));
 }
 function pasteBlocks(sid) {
-  const s = S(sid);
-  const ids = readClip().map((src, n) => {
+  const s = S(sid), clip = readClip();
+  // A group moves together, one row and one column a step, while any of its areas is taken,
+  // so its blocks keep their places relative to each other; the right edge stops the columns.
+  const taken = (a) => s.blocks.some((b) => b.layout.desktop.area.join() === a.join());
+  const at = (a, dr, dc) => [a[0] + dr, a[1] + dc, a[2] + dr, a[3] + dc];
+  const right = Math.max(...clip.map((src) => src.layout.desktop.area[3]));
+  let dr = 0, dc = 0;
+  for (let k = 0; k < 50 && clip.some((src) => taken(at(src.layout.desktop.area, dr, dc))); k++) {
+    dr++;
+    dc = Math.min(dc + 1, LAST_LINE.desktop - right);
+  }
+  const ids = clip.map((src, n) => {
     const copy = JSON.parse(JSON.stringify(src));
     renewIds(copy, `${src.type}-${Date.now().toString(36)}-${n}`);
-    const d = copy.layout.desktop.area;
-    const w = d[3] - d[1];
-    const taken = (a) => s.blocks.some((b) => b.layout.desktop.area.join() === a.join());
-    for (let k = 0; k < 50 && taken(copy.layout.desktop.area); k++) {
-      const [r0, c0, r1] = copy.layout.desktop.area;
-      const c = Math.min(c0 + 1, LAST_LINE.desktop - w);
-      copy.layout.desktop.area = [r0 + 1, c, r1 + 1, c + w];
-    }
+    copy.layout.desktop.area = at(src.layout.desktop.area, dr, dc);
     const m = copy.layout.mobile.area;
     const top = Math.max(1, ...s.blocks.map((b) => b.layout.mobile.area[2]));
     copy.layout.mobile.area = [top, m[1], top + m[2] - m[0], m[3]];

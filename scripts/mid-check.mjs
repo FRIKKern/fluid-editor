@@ -523,6 +523,17 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
   evalJs(S, `fe.select('s', 't')`); await pause(80); keys('KeyX'); await pause(150); evalJs(S, `fe.select('s', 'l')`); await pause(80); keys('KeyV'); await pause(150); const c3 = texts();
   groupCases.push({ name: 'Cmd+X cuts a block, Cmd+V pastes it', diffs: [c1.t.length !== 0 && 'Cmd+X left the block', c1.depth - c0.depth !== 1 && `cut took ${c1.depth - c0.depth} undo steps`, JSON.stringify(c2.t) !== JSON.stringify([['t', '<p>cut me</p>']]) && `undo gave ${JSON.stringify(c2.t)}`,
     (c3.t.length !== 1 || c3.t[0][0] === 't' || c3.t[0][1] !== '<p>cut me</p>') && `paste gave ${JSON.stringify(c3.t)}`].filter(Boolean) });
+  // U11: a pasted group moves together while any of its areas is taken, so its blocks keep their places relative to each other (ours).
+  evalJs(S, `(async () => { fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [${JSON.stringify(sec('s', [bl('a', 'line', [1, 1, 3, 4], [1, 2, 3, 10]), bl('b', 'line', [1, 5, 3, 8], [3, 2, 5, 10])]))}, ${JSON.stringify(sec('t', [bl('m', 'line', [1, 1, 3, 4], [1, 2, 3, 10])]))}] }); await new Promise((r) => setTimeout(r, 150)); return 1; })()`); await pause(100);
+  evalJs(S, `(async () => { const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow; const e = d.querySelector('.fe-block[data-block-id="b"]'), r = e.getBoundingClientRect(); const c = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, shiftKey: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }; fe.select('s', 'a'); await new Promise((x) => setTimeout(x, 60)); e.dispatchEvent(new W.PointerEvent('pointerdown', { ...c, buttons: 1 })); d.dispatchEvent(new W.PointerEvent('pointerup', { ...c, buttons: 0 })); await new Promise((x) => setTimeout(x, 60)); return 1; })()`); await pause(60);
+  keys('KeyC'); await pause(80);
+  const picked = evalJs(S, `JSON.stringify(JSON.parse(localStorage.getItem('fe-block-clip') || '[]').map((b) => b.id).sort())`);
+  const pasted = (i, old) => evalJs(S, `JSON.stringify(fe.model.sections[${i}].blocks.filter((b) => !${JSON.stringify(old)}.includes(b.id)).map((b) => b.layout.desktop.area.join('/')).sort())`);
+  keys('KeyV'); await pause(150); const g1 = pasted(0, ['a', 'b']);
+  evalJs(S, `fe.select('t', 'm')`); await pause(80); keys('KeyV'); await pause(150); const g2 = pasted(1, ['m']);
+  groupCases.push({ name: 'U11 a pasted group keeps its places', diffs: [JSON.stringify(picked) !== JSON.stringify(['a', 'b']) && `copied ${JSON.stringify(picked)}`,
+    JSON.stringify(g1) !== JSON.stringify(['2/2/4/5', '2/6/4/9']) && `pasted on the sources ${JSON.stringify(g1)}`,
+    JSON.stringify(g2) !== JSON.stringify(['2/2/4/5', '2/6/4/9']) && `pasted where one area is taken ${JSON.stringify(g2)}`].filter(Boolean) });
 }
 // E7: the link editor's list, Hidden Navigation and Open link in new tab (LINKBOX.json, CAP-LINK.json).
 { const bl = (id, type, extra) => ({ id, type, label: id, ...extra, layout: { desktop: { area: [1, 2, 3, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } });
