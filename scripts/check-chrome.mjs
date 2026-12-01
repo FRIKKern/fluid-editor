@@ -21,7 +21,8 @@ import { textBarHtml, messageBarHtml } from '../app/src/text-bar.js';
 import { siteStylesHtml } from '../app/src/site-styles.js';
 import { DESIGN_DEFAULTS } from '../app/src/render.js';
 import { scrollingContentHtml } from '../app/src/scrolling-panel.js';
-import { fileName } from '../app/src/page-file.js';
+import { fileName, isPageModel } from '../app/src/page-file.js';
+import { versionFileName, downloadVersion } from '../app/src/save-download.js';
 import { stepWords } from '../app/src/step-words.js';
 import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
@@ -683,6 +684,20 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave with dirty false: want false');
   const list = delayListHtml(60000), checked = [...list.matchAll(/aria-checked="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
   if (!/aria-checked="true"[^>]*>After 1 minute</.test(list) || !checked.includes('After 1 minute') || !list.includes('aria-checked="false" data-ms="30000">After 30 seconds')) errors.push(`delayListHtml(60000): want 'After 1 minute' alone of the waits aria-checked true, got ${list}`);
+}
+// Download an earlier save (save-download.js, ours): the file is named by the page and the save's time, and its text is
+// a page file Open Page File reads back.
+{
+  const at = new Date(2026, 11, 1, 14, 32).getTime();
+  if (versionFileName('About us', at) !== 'about-us-14-32.json') errors.push(`versionFileName('About us', 14:32): want 'about-us-14-32.json', got ${versionFileName('About us', at)}`);
+  if (!versionFileName('', at).startsWith('page-')) errors.push(`versionFileName('', 14:32): want a name starting 'page-', got ${versionFileName('', at)}`);
+  const page = { title: 'About us', sections: [{ id: 's1', rows: {}, blocks: [{ id: 'b1', layout: { desktop: { area: [1, 1, 2, 2] }, mobile: { area: [1, 1, 2, 2] } } }] }] };
+  const memory = new Map([['page:about:saves', JSON.stringify([{ at, model: page }])]]), store = { getItem: (k) => memory.get(k) ?? null };
+  let saved = null;
+  const got = await downloadVersion('page:about', at, 'About us', { store, save: (text, name) => { saved = { text, name }; } });
+  let parsed = null; try { parsed = JSON.parse(got?.text); } catch {}
+  if (!isPageModel(parsed) || saved?.text !== got?.text || saved?.name !== 'about-us-14-32.json') errors.push(`downloadVersion of a store holding one save: want page-file text saved as about-us-14-32.json, got ${JSON.stringify(got)} saved ${JSON.stringify(saved)}`);
+  if (await downloadVersion('page:about', at + 1, 'About us', { store, save: () => errors.push('downloadVersion of a gone save: want nothing saved') }) !== null) errors.push('downloadVersion of a gone save: want null');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
