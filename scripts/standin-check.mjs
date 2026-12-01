@@ -562,6 +562,20 @@ viewport(S, 1600, 1400);
   add('Archive: Group by, Item date, Group count, Layout, Columns and Alignment keep their values; one undo step each; Dates ascending is off', ar.sp.arGroup === 'Year' && ar.sp.arDate === false && ar.sp.arCount === true && ar.sp.arLayout === 'List' && ar.sp.arColumns === 'false' && ar.sp.arAlign === 'center' && aru.sp.arAlign === undefined && aru.sp.arColumns === 'false' && off, JSON.stringify({ ar, aru, off }));
   if (process.env.SP_SHOT) screenshot(S, process.env.SP_SHOT);
 }
+// A published Map's zoom buttons (ours): in Preview, Zoom in moves one step along MAP_ZOOMS and the map group's scale doubles per
+// two steps, as render.js draws it; the block's saved zoom stays; at the ladder's end the button is aria-disabled.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const mz = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const d = document.getElementById('site-frame').contentDocument, pm = () => d.querySelector('#block-map1 .page-map'), scale = () => Number(pm().querySelector('.fe-map > g').getAttribute('transform').match(/scale\(([^)]+)\)/)[1]), btn = (l) => pm().querySelector('[aria-label="' + l + '"]'), saved = () => fe.model.sections[1].blocks.find((b) => b.id === 'map1').mapZoom; ${body} })()`);
+  const loadMap = (zoom) => mz(`const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'map1', type: 'map', mapControls: true, mapZoom: ${zoom}, layout: { desktop: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(next); await sleep(400); if (!document.body.classList.contains('is-preview')) document.getElementById('preview').click(); await sleep(350); return 'true';`);
+  loadMap(12);
+  const zin = mz(`const a = scale(); btn('Zoom in').click(); await sleep(50); const b = scale(); btn('Zoom in').click(); await sleep(50); return JSON.stringify({ a, b, c: scale(), saved: saved(), preview: d.body.classList.contains('is-preview') });`);
+  add('Map: Zoom in in Preview doubles per two steps; saved zoom stays', zin.preview && zin.a === 1 && Math.abs(zin.b - Math.SQRT2) < 1e-9 && zin.c === 2 && zin.saved === 12, JSON.stringify(zin));
+  loadMap(1);
+  const zout = mz(`const a = scale(), was = btn('Zoom out').getAttribute('aria-disabled'); btn('Zoom out').click(); await sleep(50); const b = scale(); btn('Zoom out').click(); await sleep(50); return JSON.stringify({ a, b, c: scale(), was, now: btn('Zoom out').getAttribute('aria-disabled'), inOn: btn('Zoom in').getAttribute('aria-disabled'), saved: saved() });`);
+  add('Map: Zoom out stops at the ladder\'s end, greyed there', zout.a === 2 ** (-11 / 2) && zout.b === 2 ** -6 && zout.c === 2 ** -6 && zout.was === null && zout.now === 'true' && zout.inOn === null && zout.saved === 1, JSON.stringify(zout));
+  mz(`if (document.body.classList.contains('is-preview')) document.getElementById('preview').click(); await sleep(300); return 'true';`);
+}
 writeFileSync(new URL('../parity/standin-check.json', import.meta.url), `${JSON.stringify({ check: 'content that follows the width', pass, total, results }, null, 1)}\n`);
 console.log(`Stand-ins: ${pass} of ${total} checks match`);
 process.exit(total && pass === total ? 0 : 1);
