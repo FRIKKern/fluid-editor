@@ -459,6 +459,42 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone width: ${name}: ${JSON.stringify({ phone, small, desk })}`); results.push({ name: `phone width: ${name}`, same: !!ok }); }
 }
+// The Desktop view's width chip (desk-width.js; ours): picking 1024 draws the frame 1024 wide inside, a selected block's
+// toolbar stands over the block (4 px in, as toolbarPosition puts it) within 2 px, and a real ArrowRight moves the block one
+// column; Fit fills the stage again; the Mobile view hides the chip. A stage narrower than 1024 fails the case.
+{ goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const read = () => evalJs(S, `(() => { const box = document.querySelector('.desk-width'), f = document.getElementById('site-frame'), st = document.querySelector('.stage');
+    const fr = f.getBoundingClientRect(), b = f.contentDocument.querySelector('.fe-block[data-block-id="dw"]'), tb = document.getElementById('block-toolbar');
+    const bq = b && b.getBoundingClientRect(), tq = tb.getBoundingClientRect();
+    return JSON.stringify({ shown: !!box && !box.hidden && box.offsetWidth > 0, chip: box ? box.querySelector('.pw-chip').textContent : null,
+      inner: f.contentWindow.innerWidth, frame: Math.round(fr.width), stage: st.clientWidth,
+      bar: bq && !tb.hidden ? Math.round((tq.left - fr.left - bq.left - 4) * 10) / 10 : null,
+      area: fe.model.sections[0]?.blocks[0]?.layout.desktop.area.join('/') }); })()`);
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); sessionStorage.removeItem('fluid-editor:desk-width:v1'); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [{ id: 'dw', type: 'text', html: '<p>width</p>', layout: { desktop: { area: [3, 2, 7, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [3, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }] }] }); await sleep(250); return 1; })()`);
+  const fit = read();
+  browser(S, 'click', '.desk-width .pw-chip'); await pause(200);
+  browser(S, 'click', '.desk-width .pw-list [data-w="1024"]'); await pause(600);
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x));
+    fe.select('s', 'dw'); await sleep(200); const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="dw"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
+  const small = read();
+  browser(S, 'press', 'ArrowRight'); await pause(300); const moved = read();
+  browser(S, 'click', '.desk-width .pw-chip'); await pause(200);
+  browser(S, 'click', '.desk-width .pw-list [data-w="0"]'); await pause(600);
+  const back = read();
+  evalJs(S, `(() => { fe.setBp('mobile'); return '1'; })()`); await pause(400);
+  const phone = read();
+  evalJs(S, `(() => { fe.setBp('desktop'); sessionStorage.removeItem('fluid-editor:desk-width:v1'); localStorage.removeItem('fluid-editor:view:v1'); return '1'; })()`);
+  const steps = [
+    ["on Desktop the chip reads 'Fit' over a frame as wide as the stage", fit.shown && fit.chip === 'Fit' && fit.stage >= 1024 && Math.abs(fit.frame - fit.stage) <= 1],
+    ['picking 1024 draws the frame 1024 wide inside', small.chip === '1024 px' && small.inner === 1024],
+    ["the selected block's toolbar stands over the block within 2 px", small.bar != null && Math.abs(small.bar) <= 2],
+    ['a real ArrowRight moves the block one column', small.area === '3/2/7/8' && moved.area === '3/3/7/9'],
+    ['Fit fills the stage again', back.chip === 'Fit' && Math.abs(back.frame - back.stage) <= 1],
+    ['the Mobile view hides the chip', !phone.shown],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF desk width: ${name}: ${JSON.stringify({ fit, small, moved, back, phone })}`); results.push({ name: `desk width: ${name}`, same: !!ok }); }
+}
 // The fold line (phone-width.js; ours): on the phone at 375 the stage holds one .fold-line 667 px below the page's top, at
 // 428 926; the list's 'Show first screen' switch off leaves none, and on again Preview leaves none either.
 { goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);

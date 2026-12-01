@@ -46,6 +46,12 @@ button { font: inherit; color: inherit; }
 .pw-order { height: 20px; margin-left: 6px; padding: 0 8px; border: 1px solid #e2e2e2; border-radius: 10px; background: #fff; color: #0e0e0e; font: inherit; cursor: pointer; }
 .pw-order:hover { background: #f6f6f6; }
 .pw-order[aria-checked="true"] { border-color: #0e0e0e; background: #0e0e0e; color: #fff; }
+/* The Desktop width chip (desk-width.js): top left of the stage, over the canvas at Fit, on the grey beside a narrower one. */
+.stage.is-deskw { background: #e9e9e9; }
+.stage.is-deskw #site-frame { width: var(--desk-width); flex: none; box-shadow: 0 0 25px rgba(0, 0, 0, 0.11); }
+.desk-width { position: absolute; top: 8px; left: 8px; z-index: 14; font: 500 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.desk-width[hidden], .desk-width .pw-list[hidden], body.is-preview .desk-width { display: none; }
+.pw-list button[aria-disabled="true"] { color: #b0b0b0; cursor: default; }
 /* The fold line (phone-width.js): over the canvas (z 1), under the section chrome (8) and the toolbar (10). */
 .fold-host { position: absolute; inset: 0; overflow: clip; z-index: 2; pointer-events: none; }
 .fold-line { position: absolute; height: 0; border-top: 1px dashed #8a8a8a; }
