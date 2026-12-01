@@ -52,7 +52,7 @@ const GLOBALS = new Set([
   // constructors
   'Event', 'MouseEvent', 'KeyboardEvent', 'CSSAnimation', 'CSSTransition', 'DOMException', 'DOMParser', 'XMLSerializer',
   'DOMPoint', 'Range', 'NodeFilter', 'MutationObserver', 'IntersectionObserver', 'Image', 'Audio', 'ImageData', 'Blob', 'FormData',
-  'FileReader', 'URL', 'URLSearchParams', 'TextEncoder', 'AbortController',
+  'FileReader', 'URL', 'URLSearchParams', 'TextEncoder', 'TextDecoder', 'AbortController',
 ]);
 
 // The sources, as check-app-modules reads them: every .js/.mjs under app/src, and each app/*.html page's inline module
