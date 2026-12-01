@@ -94,6 +94,7 @@ import { openSaveName } from './save-section-name.js'; import { openPositionBox,
 import { SUB as SS_SUB, siteStylesHtml, stylePopoverHtml, stylePopoverPosition, packFontLinks, slideKey } from './site-styles.js';
 import { cssTooBig } from './custom-css.js';
 import { bindSpacingGuide } from './ss-spacing-guide.js';
+import { styleRowHits, styleFindKey, markStyleRow } from './ss-search.js';
 import { bindAnimPreview } from './ss-anim-preview.js';
 import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js';
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
@@ -9152,6 +9153,7 @@ let ssView = null;
 let ssSelect = null, ssHelp = false, ssTheme = null, ssThemeList = false, ssTier = 'primary', ssFormKind = 'check', ssFormFont = 'Title', ssFormTheme = null, ssAssign = 0, ssPackTab = 'Sans-serif', ssTierFont = false, ssRowQuery = '', ssRowChanged = false, ssRowLow = false, ssPackQuery = '', ssCopyList = false, ssCopyNote = '';
 const pal = { swatch: 'accent', tab: 'Presets', format: 'Hex', list: false }; // Edit Palette's own view state
 let ssSheetBack = null; // the view a Type Sheet line opened: its Back returns to the sheet (ss-type-sheet.js)
+let ssStyleQuery = ''; // the cards' Search styles box (ss-search.js)
 let ssStylesNote = ''; // Miscellaneous: what Save styles to a file or Open a styles file last did (styles-file.js)
 let fontPop = null; // the open font list: { key, query, watch }
 let dot = null; // the open color popover: { row, custom, format, list }, and form: the theme when it is a Forms > Colors row
@@ -9183,6 +9185,7 @@ function renderSsPanel() {
   if (ssView === 'FontPacks') { opts = { ...opts, packTab: ssPackTab, packQuery: ssPackQuery }; for (const t of ssPackQuery.trim() ? Object.keys(ALL_FONT_PACKS) : [ssPackTab]) loadPackFonts(t); }
   if (ssView === 'ButtonTier') opts = { ...opts, tierFont: ssTierFont };
   if (ssView === 'Miscellaneous') opts = { ...opts, stylesNote: ssStylesNote };
+  if (!ssView) opts = { ...opts, styleQuery: ssStyleQuery };
   if (ssView === 'TypeSheet') { themeColors = themeColors || readThemeColors(); opts = { ...opts, sheet: { canvas: { width: win?.innerWidth, height: win?.innerHeight }, theme: themeColors[(model.sections[0]?.theme || '').replace(/^theme-/, '') || 'light'] } }; }
   if (ssView && ssView === ssSheetBack) opts = { ...opts, backTo: 'TypeSheet' };
   if (ssView === 'FormColors') { const list = themeRows(); opts = { ...opts, themeRows: list, formTheme: ssFormTheme || list.find((t) => t.used)?.name || 'Light 1', colorRow: dot?.form ? dot.row : null }; }
@@ -9229,7 +9232,7 @@ function setSiteStyles(on) {
   closeDotPop();
   closeFontList();
   hideStyleConfirm();
-  if (!on) { ssView = null; ssSelect = null; compareEnd(); }
+  if (!on) { ssView = null; ssSelect = null; ssStyleQuery = ''; compareEnd(); }
   placeThemeChips();
   siteStyles.hidden = !on;
   document.body.classList.toggle('styles-open', on);
@@ -9256,6 +9259,8 @@ siteStyles.addEventListener('click', (e) => {
   if (packTab) { ssPackTab = packTab.dataset.ssPacktab; renderSsPanel(); siteStyles.scrollTop = 0; return; }
   if (e.target.closest('[data-ss-tierfont]')) { ssTierFont = !ssTierFont; ssSelect = null; closeFontList(); renderSsPanel(); return; }
   if (tierPress(e) || formPress(e)) return;
+  const hitBtn = e.target.closest('[data-ss-hit]');
+  if (hitBtn) { openStyleHit(Number(hitBtn.dataset.ssHit)); return; }
   const open = e.target.closest('[data-ss-view]');
   if (open || e.target.closest('[data-ss-back]')) { ssPackQuery = ''; ssThemeList = false; ssCopyList = false; ssCopyNote = ''; ssTierFont = false; closeDotPop(); closeFontList(); pal.list = false; }
   // Edit Color Theme's back goes to Site Styles' Colors, not to the section panel it was opened from (CAP-DIVSHAPES.json).
@@ -9444,6 +9449,17 @@ siteStyles.addEventListener('keydown', (e) => {
   setPalette({ [key]: out.kind === 'hue' ? `${out.hue},${s}%,${l}%` : rgbToHsl(out.rgb) }, 'color');
   refocusHandle(siteStyles, out.kind);
 });
+// A Search styles hit opens its row's view with the row focused and marked; the box empties, so Back comes to the cards.
+function openStyleHit(i) {
+  const hit = styleRowHits(ssStyleQuery)[i];
+  if (!hit) return;
+  closeStylePopover(); closeFontList();
+  ssStyleQuery = ''; ssSelect = null; ssHelp = false; ssSheetBack = null; ssTierFont = false;
+  if (hit.tier) ssTier = hit.tier;
+  ssView = hit.view; renderSsPanel(); siteStyles.scrollTop = 0;
+  markStyleRow(siteStyles, hit);
+}
+siteStyles.addEventListener('keydown', (e) => { const i = styleFindKey(e, siteStyles); if (i !== null) openStyleHit(i); });
 // A list row opens from the keys with the focus on its current option; the segmented choices pick by the arrows (ss-list-keys.js).
 bindSsListKeys(siteStyles, { close: () => { ssSelect = null; renderSsPanel(); } });
 // A value box's arrows step it by its slider's step, one undo step a press; the redraw gives the focus back to the box.
@@ -9672,6 +9688,13 @@ siteStyles.addEventListener('input', (e) => {
     const at = e.target.selectionStart;
     ssPackQuery = e.target.value; renderSsPanel();
     const q = siteStyles.querySelector('.ss-pf-q'); q.focus(); q.setSelectionRange(at, at);
+    return;
+  }
+  // The cards' Search styles box: the rows whose names hold the words, or the cards again once it's empty.
+  if (e.target.matches('.ss-find-q')) {
+    const at = e.target.selectionStart;
+    ssStyleQuery = e.target.value; renderSsPanel();
+    const q = siteStyles.querySelector('.ss-find-q'); q.focus(); q.setSelectionRange(at, at);
     return;
   }
   if (!e.target.matches('.ss-slide input[type="range"]')) return;

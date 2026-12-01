@@ -25,6 +25,7 @@ import { linksHtml } from './link-styles.js';
 import { focusRingHtml } from './ss-focus-ring.js';
 import { customCssHtml } from './custom-css.js';
 import { typeSheetHtml } from './ss-type-sheet.js';
+import { styleSearchHtml } from './ss-search.js';
 import { formEffectsHtml, formOptionsHtml, formOptionHtml, formFontsHtml, formFontHtml, formColorsHtml } from './form-panels.js';
 
 const svg = (d, s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -210,7 +211,7 @@ export function siteStylesHtml(styles, view = null, rows = [], opts = {}) {
     <h2 class="ss-title">${view}</h2>${viewHtml(view, { styles, font, colors, bg, ink, btnStyle, rows, opts })}`;
   }
   return `${close}
-    <h2 class="ss-title">Site Styles</h2><button type="button" class="ss-compare" data-ss-compare aria-pressed="${!!opts.compareOn}"${opts.compare ? '' : ' disabled'} title="Hold to see the styles from when Site Styles opened">Compare</button><p class="ss-compare-note" role="status"${opts.compareOn ? '' : ' hidden'}>Showing original</p>
+    <h2 class="ss-title">Site Styles</h2><button type="button" class="ss-compare" data-ss-compare aria-pressed="${!!opts.compareOn}"${opts.compare ? '' : ' disabled'} title="Hold to see the styles from when Site Styles opened">Compare</button><p class="ss-compare-note" role="status"${opts.compareOn ? '' : ' hidden'}>Showing original</p>${styleSearchHtml(opts.styleQuery)}${opts.styleQuery?.trim() ? '' : `
     <button type="button" class="ss-card ss-themes" aria-label="Toggle Themes style pack popover" aria-expanded="false" data-ss-pop="Themes"><span class="ss-name">Themes</span><span class="ss-theme" style="background:${bg}"><span class="ss-aa" style="${headFont};color:${ink}">Aa</span>${strip('ss-strip-theme')}<span class="ss-btn ss-btn-small" style="${btnStyle}">Button</span></span></button>
     <hr class="ss-sep">
     ${pack('Fonts', `<span class="ss-heading" style="${headFont};color:${ink}">Heading</span><span class="ss-para" style="${paraFont};color:${ink}">This is your paragraph.</span>`)}
@@ -219,7 +220,7 @@ export function siteStylesHtml(styles, view = null, rows = [], opts = {}) {
     ${pack('Forms', `<span class="ss-form" style="background:${bg};color:${ink}"><span class="ss-input">Text</span><span class="ss-check">${svg(CHECK, 16)}</span></span>`)}
     <button type="button" class="ss-misc" data-ss-view="Miscellaneous">Miscellaneous${svg(CHEV)}</button>
     <button type="button" class="ss-misc ss-links-row" data-ss-view="Links">Links${svg(CHEV)}</button>
-    <button type="button" class="ss-misc ss-css-row" data-ss-view="CustomCss">Custom CSS${svg(CHEV)}</button>`;
+    <button type="button" class="ss-misc ss-css-row" data-ss-view="CustomCss">Custom CSS${svg(CHEV)}</button>`}`;
 }
 
 // A color theme's chip (ours): a theme with rows changed in Edit Color Theme carries a dot and 'N changed', and says so.

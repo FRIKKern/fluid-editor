@@ -458,7 +458,7 @@ button.ss-palette { display: block; border: 0; text-align: left; cursor: pointer
 .ss-theme-help.ss-theme-help-rows { margin-bottom: 0; }
 /* Ours: the rows' search box and Changed switch fill the 35px above the Aa row, so nothing below moves. */
 .ss-rf { display: flex; align-items: center; gap: 6px; width: 276px; height: 28px; margin: 4px 0 3px; }
-.ss-rf-q, .ss-pf-q { flex: 1; min-width: 0; height: 28px; box-sizing: border-box; border: 0; border-radius: 3px; padding: 0 8px; background: #f2f2f2; font: 13px/28px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; outline: none; }
+.ss-rf-q, .ss-pf-q, .ss-find-q { flex: 1; min-width: 0; height: 28px; box-sizing: border-box; border: 0; border-radius: 3px; padding: 0 8px; background: #f2f2f2; font: 13px/28px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; outline: none; }
 .ss-rf-l { font: 12px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #6f6f6f; }
 .ss-rf .ss-toggle { flex: none; }
 /* Ours: a text row's contrast under the AA line, an amber mark beside its dot that moves nothing. */
@@ -466,6 +466,14 @@ button.ss-palette { display: block; border: 0; text-align: left; cursor: pointer
 /* All Font Packs' search sits in the title row, so the tabs and tiles keep their read places. */
 .ss-pf { position: absolute; top: 88px; right: 22px; display: flex; width: 140px; height: 28px; }
 .ss-rf-none { margin: 22px 0 0; font-size: 14px; line-height: 22px; color: #6f6f6f; }
+/* Ours: the cards' Search styles box under the title; its hits replace the cards while it holds words (ss-search.js). */
+.ss-find { display: flex; width: 276px; height: 28px; margin: -10px 0 14px; }
+.ss-find-hits { display: flex; flex-direction: column; width: 276px; }
+.ss-find-hit { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 9px 0; border: 0; border-bottom: 1px solid #e7e7e7; background: none; text-align: left; cursor: pointer; font: 14px/18px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; }
+.ss-find-hit:hover, .ss-find-hit:focus-visible { background: #f6f6f6; outline: none; }
+.ss-find-p { font-size: 12px; line-height: 16px; color: #6f6f6f; }
+.ss-find-mark { animation: ss-find-mark 1.6s ease-out; }
+@keyframes ss-find-mark { from { background-color: #fff1b8; } to { background-color: transparent; } }
 .ss-copy-list { margin-top: 8px; }
 .ss-copy-note { margin: 12px 0 0; font-size: 14px; line-height: 22px; color: #6f6f6f; }
 .ss-tr.ss-tr-now { margin-bottom: 0; cursor: default; }
