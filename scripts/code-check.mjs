@@ -588,6 +588,22 @@ add('Undo takes the typing next', mdVal() === line('undo twice', MD7), JSON.stri
   await freshMd(); await setMd('a\nb'); selAll(); await key('Meta+]');
   add('Cmd+] in a Markdown block', mdVal() === '  a\n  b', JSON.stringify(mdVal()));
 }
+// Alt+ArrowUp and Alt+ArrowDown move the caret's line one place (code-keys.js, ours); one undo takes it back.
+{
+  const cm = fresh('code', `html: '',`);
+  await setText(CODE_FIELD, 'a\nb\nc'); await pause(600);
+  const onB = () => evalJs(S, `(() => { const f = document.querySelector('#block-panel ${CODE_FIELD}'); f.focus(); f.setSelectionRange(2, 2); return 'true'; })()`);
+  const codeNow = () => evalJs(S, `(() => JSON.stringify({ value: document.querySelector('#block-panel ${CODE_FIELD}').value, html: fe.model.sections[1].blocks.find((x) => x.id === '${cm}').html, sel: [document.querySelector('#block-panel ${CODE_FIELD}').selectionStart, document.querySelector('#block-panel ${CODE_FIELD}').selectionEnd] }))()`);
+  onB(); await key('Alt+ArrowUp');
+  const up = codeNow();
+  add('Alt+ArrowUp moves the line up', up.value === 'b\na\nc' && up.html === 'b\na\nc' && up.sel.join() === '0,0', JSON.stringify(up));
+  await key('Alt+ArrowUp');
+  const top = codeNow();
+  add('At the first line it stays', top.value === 'b\na\nc' && top.sel.join() === '0,0', JSON.stringify(top));
+  await pause(600);
+  const back = evalJs(S, `(async () => { fe.undo(); await new Promise((r) => setTimeout(r, 300)); return JSON.stringify({ html: fe.model.sections[1].blocks.find((x) => x.id === '${cm}').html, value: document.querySelector('#block-panel ${CODE_FIELD}')?.value }); })()`);
+  add('One undo takes the move back', back.html === 'a\nb\nc' && (back.value ?? 'a\nb\nc') === 'a\nb\nc', JSON.stringify(back));
+}
 
 if (FULL) { // a double-click, and the Code Editor view by real keys
 // Double-click, and the Code Editor view (CAP-T10MD3.json).

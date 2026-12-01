@@ -29,6 +29,25 @@ export function indentLines(v, s, e, out) {
   return { value: v.slice(0, from) + next.join('\n') + v.slice(to), start: move(s), end: move(e) };
 }
 
+// Alt+ArrowUp and Alt+ArrowDown (ours, not read on the oracle): the lines the selection touches (as indentLines counts
+// them) trade places with the line above or below, the selection moving with them; at the first or last line, no change.
+export function moveLines(v, s, e, up) {
+  const last = e > s && v[e - 1] === '\n' ? e - 1 : e;
+  const from = s ? v.lastIndexOf('\n', s - 1) + 1 : 0;
+  let to = v.indexOf('\n', last);
+  if (to < 0) to = v.length;
+  const block = v.slice(from, to);
+  if (up ? from === 0 : to === v.length) return { value: v, start: s, end: e };
+  if (up) {
+    const pf = from > 1 ? v.lastIndexOf('\n', from - 2) + 1 : 0, prev = v.slice(pf, from - 1);
+    return { value: v.slice(0, pf) + block + '\n' + prev + v.slice(to), start: s - prev.length - 1, end: e - prev.length - 1 };
+  }
+  let nt = v.indexOf('\n', to + 1);
+  if (nt < 0) nt = v.length;
+  const next = v.slice(to + 1, nt), value = v.slice(0, from) + next + '\n' + block + v.slice(nt);
+  return { value, start: s + next.length + 1, end: Math.min(value.length, e + next.length + 1) };
+}
+
 // Written as an edit of the field, so its input runs as typing does: a pause ends one step of the page's undo. Find's
 // Replace writes through here too (code-find.js).
 export function write(f, r, dir) {
@@ -45,6 +64,12 @@ export function write(f, r, dir) {
 // On the document, before the view's own keys: the view stops every key at itself.
 document.addEventListener('keydown', (e) => {
   const f = e.target.matches?.(FIELD) ? e.target : null;
+  if (f && e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+    e.preventDefault(); e.stopPropagation();
+    const r = moveLines(fullOf(f), realOf(f, f.selectionStart), realOf(f, f.selectionEnd), e.key === 'ArrowUp');
+    if (r.value !== fullOf(f)) write(f, r, f.selectionDirection);
+    return;
+  }
   const way = e.key === ']' || e.code === 'BracketRight' ? 'in' : e.key === '[' || e.code === 'BracketLeft' ? 'out' : null;
   if (!f || !way || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
   e.preventDefault(); e.stopPropagation();
