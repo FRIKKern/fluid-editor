@@ -192,6 +192,34 @@ add('J08: with nothing matching the list reads No blocks match', filtered.box &&
 add('J08: Escape in the Filter box empties it and all 3 rows show, Layers stays open', filtered.box && filtered.emptied?.value === '' && filtered.emptied.rows === 'h,i,p' && !filtered.emptied.none && filtered.emptied.open, JSON.stringify(filtered.emptied));
 add('J08: Enter on hello picks the first Text', filtered.picked === 'h', JSON.stringify({ picked: filtered.picked }));
 
+// J08 (ours, not read on the oracle): Layers' Next section arrow shows the second section's blocks in the open panel, the
+// title counts 'Section 2 of N' and the focus is on its first row; PageUp brings the first section's rows back, where
+// Previous section is off. The selection is left alone.
+const walked = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const L = (a, z) => ({ desktop: { area: a, z }, mobile: { area: [a[0], 2, a[2], 10], z } });
+  const next = JSON.parse(JSON.stringify(fe.model)), [s0, s1] = next.sections;
+  s0.rows = s1.rows = { desktop: 30, mobile: 30 };
+  s0.blocks = [{ id: 'w1', type: 'shape', layout: L([2, 3, 5, 9], 1) }];
+  s1.blocks = [{ id: 'w2', type: 'shape', layout: L([2, 3, 5, 9], 2) }, { id: 'w3', type: 'shape', layout: L([6, 3, 9, 9], 1) }];
+  fe.load(next); await sleep(200);
+  const d = document.getElementById('site-frame').contentDocument;
+  d.querySelector('section[data-section-id="' + s0.id + '"]').scrollIntoView({ block: 'center' }); await sleep(100);
+  fe.select(s0.id, 'w1'); await sleep(60);
+  document.querySelector('button[data-sc="layers"]').click(); await sleep(100);
+  const panel = document.getElementById('layers-panel'), n = fe.model.sections.length;
+  const read = () => ({ sid: panel.dataset.sid, rows: [...panel.querySelectorAll('li[data-layer]')].map((r) => r.dataset.layer).join(','), title: panel.querySelector('.lp-title')?.textContent, focus: document.activeElement?.closest?.('#layers-panel li[data-layer]')?.dataset.layer || null, prevOff: panel.querySelector('[data-walk="-1"]')?.getAttribute('aria-disabled'), sel: fe.sel && fe.sel.bid });
+  const first = read();
+  panel.querySelector('[data-walk="1"]')?.click(); await sleep(100);
+  const second = read();
+  document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageUp', bubbles: true, cancelable: true })); await sleep(100);
+  const back = read();
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  return JSON.stringify({ s0: s0.id, s1: s1.id, n, first, second, back });
+})()`);
+add('J08: Layers Next section shows the second section\'s rows, Section 2 of N, focus on its first row', walked.first?.sid === walked.s0 && walked.second?.sid === walked.s1 && walked.second.rows === 'w2,w3' && walked.second.title === `Layers · Section 2 of ${walked.n}` && walked.second.focus === 'w2' && walked.second.sel === 'w1', JSON.stringify({ first: walked.first, second: walked.second }));
+add('J08: PageUp in Layers brings the first section\'s rows back; Previous section is off there', walked.back?.sid === walked.s0 && walked.back.rows === 'w1' && walked.back.prevOff === 'true' && walked.back.focus === 'w1', JSON.stringify(walked.back));
+
 // J14 (ours, not read on the oracle): Add Block from the keyboard. 'butt' typed in Search, then Enter, adds a Button and
 // closes the menu; opened again, ArrowDown from Search focuses the first tile and ArrowRight the second. A 'v' typed on a
 // tile goes back to Search holding 'v', and Backspace on a tile goes back and empties it.

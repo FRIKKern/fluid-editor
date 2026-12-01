@@ -57,6 +57,7 @@ import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, blockPanelPosition, 
 import { soundcloudPlayer } from './soundcloud-block.js';
 import { dialogOf, dialogHtml, DIALOG_DEFAULTS, chartOf, chartCsv, parseCsv, bindChartGridSort, bindChartPaletteList } from './dialogs.js';
 import { bindLayersFilter } from './layers-filter.js';
+import { bindLayersWalk } from './layers-walk.js';
 import { addBlockMenuHtml, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml, keepLayersFocus, NO_PROPERTIES } from './menus.js';
 import { textBarHtml, textBarPosition } from './text-bar.js';
 import { toggleStates, syncToggles } from './text-toggles.js';
@@ -9389,10 +9390,12 @@ function renderLayersPanel() {
   const s = S(layersPanel.dataset.sid);
   if (!s) { layersPanel.hidden = true; return; }
   const rows = layerRows(s);
-  keepLayersFocus(layersPanel, () => layersFilter.draw(() => { layersPanel.innerHTML = layersPanelHtml(rows, bp === 'mobile'); }, rows));
+  layersWalk.draw(() => keepLayersFocus(layersPanel, () => layersFilter.draw(() => { layersPanel.innerHTML = layersPanelHtml(rows, bp === 'mobile'); }, rows)));
 }
 // The Filter blocks box under the title narrows the rows (layers-filter.js); its words last until Layers opens again.
 const layersFilter = bindLayersFilter(layersPanel);
+// Previous and Next section arrows walk the page's sections in the open panel (layers-walk.js).
+const layersWalk = bindLayersWalk(layersPanel, { sids: () => model.sections.map((x) => x.id), sectionEl, frame: () => frame, stage: () => stage, open: (sid) => { layersPanel.dataset.sid = sid; layersFilter.reset(); renderLayersPanel(); markChromeOpen(); } });
 layersPanel.addEventListener('click', (e) => {
   if (rowDragged) return;
   const lock = e.target.closest('[data-lock]');
