@@ -246,11 +246,11 @@ const overlayRowsOk = /<div class="sqs-block image-block[^"]*image-lightbox" [^>
 console.log(`Light Overlay and the Lightbox, Image Overlay and Menu Overlay rows reach the page: ${overlayRowsOk ? 'yes' : `NO ${JSON.stringify([lbCss, ovCss, menuCss])}`}`);
 if (!overlayRowsOk) process.exitCode = 1;
 
-// Light 1's Newsletter Block rows (found inside that group, not the first row of the name) colour its Newsletters' parts;
+// Light 1's Newsletter Block rows (found inside that group, not a later group's row of the same name) colour its Newsletters' parts;
 // the "on Background" twin holds for a Newsletter whose Background is on; an unchanged theme writes no Newsletter rule.
 const nlRow = (name, v) => themeRowsCss({ themeRows: { 'Light 1': { [rowAt('Newsletter Block', name)]: v } } });
 const nlTitle = nlRow('Title Color', { rgb: [10, 20, 30], a: 1 }), nlButton = nlRow('Button Background Color', red), nlOnBg = nlRow('Button Background Color on Background', red);
-const newsletterRowsOk = rowAt('Newsletter Block', 'Title Color') !== ROW_GROUPS.flatMap(([, r]) => r).indexOf('Title Color')
+const newsletterRowsOk = rowAt('Newsletter Block', 'Title Color') !== rowAt('Summary Block', 'Title Color')
   && /\.page-section\[data-section-theme="light"\] \.newsletter-form-header-title[^{]*\{ color: rgba\(10, 20, 30, 1\); \}/.test(nlTitle)
   && /\.page-section\[data-section-theme="light"\] \.newsletter-form-button[^{]*\{ background: rgba\(255, 0, 0, 1\); \}/.test(nlButton)
   && /\.page-section\[data-section-theme="light"\] \.newsletter-block\.sqs-background-enabled \.newsletter-form-button[^{]*\{ background: rgba\(255, 0, 0, 1\); \}/.test(nlOnBg)
