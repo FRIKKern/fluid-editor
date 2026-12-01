@@ -20,6 +20,8 @@ import { xIntent } from '../app/src/quote-share.js';
 import { chartMarkdown, menuMarkdown, frontMatter } from '../app/src/md-export-blocks.js';
 import { pageMarkdown } from '../app/src/export-markdown.js';
 import { codeFileName, extOfMode } from '../app/src/code-download.js';
+import { lineRange, CODE_LINES_SCRIPT } from '../app/src/code-lines.js';
+import { QUOTE_LINK_SCRIPT } from '../app/src/quote-link.js';
 import { mdBrokenAnchors, mdAnchorCount, mdAnchorRowsHtml } from '../app/src/md-anchor-check.js';
 
 const F = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T10MD.json', import.meta.url)));
@@ -318,6 +320,21 @@ if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++
     ['codeFileName: no language', codeFileName({ lang: '' }) === 'code.txt', codeFileName({ lang: '' })],
     ['codeFileName: a Code block in JavaScript', codeFileName({ lang: 'javascript' }) === 'code.js', codeFileName({ lang: 'javascript' })],
     ['extOfMode css', extOfMode('css') === 'css', extOfMode('css')],
+  ]) {
+    n++;
+    if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
+}
+// Line numbers on published source code (code-lines.js): the lines an address's #<block>-L3-L5 marks, and the script on every page.
+{
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  for (const [name, ok, seen] of [
+    ['lineRange #b7-L3-L5', same(lineRange('#b7-L3-L5', 'b7'), [3, 5]), lineRange('#b7-L3-L5', 'b7')],
+    ['lineRange #b7-L4', same(lineRange('#b7-L4', 'b7'), [4, 4]), lineRange('#b7-L4', 'b7')],
+    ['lineRange #b7-L5-L3 reads backwards', same(lineRange('#b7-L5-L3', 'b7'), [3, 5]), lineRange('#b7-L5-L3', 'b7')],
+    ['lineRange another block', lineRange('#b8-L3', 'b7') === null, lineRange('#b8-L3', 'b7')],
+    ['lineRange no number', lineRange('#b7-Lx', 'b7') === null, lineRange('#b7-Lx', 'b7')],
+    ['QUOTE_LINK_SCRIPT carries CODE_LINES_SCRIPT', QUOTE_LINK_SCRIPT.includes(CODE_LINES_SCRIPT), CODE_LINES_SCRIPT.slice(0, 40)],
   ]) {
     n++;
     if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }

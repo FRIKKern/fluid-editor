@@ -4,9 +4,11 @@
 // Shift+arrow selection. Selections in form fields, the site header and code get no button. Opened with such an address
 // in a browser without text fragments, the page finds the words itself and marks them with <mark class="fe-find">, as
 // the Search Field does (search-find.js), and scrolls to the first. Runs as page source: it imports nothing. The script
-// also carries the text autolinks (text-autolink.js), so page.html and Export HTML run both from this one line.
+// also carries the text autolinks (text-autolink.js) and the code line numbers (code-lines.js), so page.html and Export
+// HTML run all three from this one line.
 import { autoLinks, bindTextAutolink } from './text-autolink.js';
 import { NEW_TAB_WORDS } from './new-tab-links.js';
+import { CODE_LINES_SCRIPT } from './code-lines.js';
 
 // The fragment for a selection's text: up to ten words whole, longer ones as their first and last three words.
 export function textFragment(text) {
@@ -138,4 +140,5 @@ export function bindQuoteLink(doc, fragmentOf) {
 }
 
 export const QUOTE_LINK_SCRIPT = `(${bindQuoteLink})(document, ${textFragment});
-(${bindTextAutolink})(document, ${autoLinks}, ${JSON.stringify(NEW_TAB_WORDS)});`;
+(${bindTextAutolink})(document, ${autoLinks}, ${JSON.stringify(NEW_TAB_WORDS)});
+${CODE_LINES_SCRIPT}`;
