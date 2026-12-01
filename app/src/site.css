@@ -315,7 +315,8 @@ body { position: relative; }
 .header-nav { flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 1.3vw; white-space: nowrap; min-height: 25.6px; line-height: 1.4; }
 .header-nav-item, .header-action { color: inherit; text-decoration: none; font-size: 16px; }
 /* The link to the page on screen, or to the section in view (nav-spy.js), in the phone menu too. */
-.header-nav-item[aria-current="page"], .header-nav-item[aria-current="location"] { text-decoration: underline; text-underline-offset: 0.25em; }
+.header-nav-item[aria-current="page"], .header-nav-item[aria-current="location"],
+.header-action[aria-current="location"] { text-decoration: underline; text-underline-offset: 0.25em; }
 .header-actions { display: flex; gap: 1.3vw; white-space: nowrap; padding-left: 2vw; line-height: 1.4; }
 /* The button keeps the browser's own padding, as on the oracle: 35px + 1px + 1px in Chrome. */
 .header-burger { display: none; color: inherit; box-sizing: content-box; width: 35px; height: 35px; margin-left: auto; padding: revert; border: 0; background: none; cursor: pointer; flex-direction: column; justify-content: center; gap: 8px; }
