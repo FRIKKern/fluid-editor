@@ -36,6 +36,8 @@ import { markdownHtml } from '../app/src/markdown.js';
 import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
 import { pairsFor } from '../app/src/font-pairs.js';
 import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.js';
+import { moreMark } from '../app/src/inline-marks-more.js';
+import { inlineMark } from '../app/src/text-inlinemark.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -416,6 +418,18 @@ for (const [what, ok] of [
     ["readingLine of a 700-word page in 'no' is '4 min lesing'", readingLine(page(700), 'no') === '4 min lesing'],
     ["readingLine of a 700-word page with 12 pictures is '4 min read · 12 pictures', with 3 no count", readingLine(page(700, 12)) === '4 min read · 12 pictures' && readingLine(page(700, 3)) === '4 min read'],
   ]) { total++; if (!ok) errors.push(`Content Link reading line: ${what}`); }
+}
+// Two more inline marks while writing (inline-marks-more.js, ours): ==words== asks for a Highlight and `words` for inline
+// code; a == in a sum and words that start with a space stay as typed; **words** still asks for Bold.
+{
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), pick = (h) => h && { kind: h.kind, words: h.words };
+  for (const [what, ok] of [
+    ["moreMark('see ==this==') gives { kind: 'highlight', words: 'this' }", same(pick(moreMark('see ==this==')), { kind: 'highlight', words: 'this' })],
+    ["moreMark('run `npm i`') gives { kind: 'code', words: 'npm i' }", same(pick(moreMark('run `npm i`')), { kind: 'code', words: 'npm i' })],
+    ["moreMark('a == b ==') is null", moreMark('a == b ==') === null],
+    ["moreMark('==  x==') is null", moreMark('==  x==') === null],
+    ["inlineMark('**bold**') still gives bold", inlineMark('**bold**')?.name === 'bold' && inlineMark('**bold**')?.words === 'bold'],
+  ]) { total++; if (!ok) errors.push(`Inline marks: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);

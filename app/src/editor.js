@@ -7442,8 +7442,8 @@ function onTextInput(e) {
     // The letters typed right after **words** turned Bold are plain (text-inlinemark.js).
     if (e.inputType === 'insertText') typePlain(ed.ce, win.getSelection(), inline, e.data);
     ed.smart = e.inputType === 'insertText' && !e.isComposing && smartPunctOn() ? smartType(doc, ed.ce, win.getSelection(), e.data) : null;
-    // Closing **words**, *words*, _words_ or ~~words~~: Bold, Italic or Struck, the typed marks gone, a step of their own as
-    // the list rule's (text-inlinemark.js; ours, not read). Smart punctuation off turns it off too.
+    // Closing **words**, *words*, _words_, ~~words~~, ==words== or `words`: Bold, Italic, Struck, Highlight or inline code, the
+    // typed marks gone, a step of their own as the list rule's (text-inlinemark.js; ours, not read). Smart punctuation off turns it off too.
     if (e.inputType === 'insertText' && !e.isComposing && smartPunctOn()) {
       const typed = ed.ce.innerHTML, done = typeMark(doc, ed.ce, win.getSelection(), e.data);
       if (done) { textStep(ed, typed, ed.area); ed.inline = done; ed.stepNext = true; }
