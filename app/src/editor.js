@@ -41,7 +41,7 @@ import { distributeAreas, matchAreas } from './group-distribute.js';
 import { centerAreas } from './section-center.js';
 import { swapAreas } from './group-swap.js';
 import { copySectionStyle, pasteSectionStyle } from './section-style-copy.js';
-import { markHiddenSection } from './section-hide.js'; import { bindShowGrid, boldNumbers, gridShown, isGridKey, paintNumbers } from './grid-toggle.js'; import { bindShowHidden, isHiddenKey } from './hidden-show.js';
+import { markHiddenSection } from './section-hide.js'; import { bindShowGrid, boldNumbers, gridShown, isGridKey, paintNumbers } from './grid-toggle.js'; import { bindShowHidden, isHiddenKey } from './hidden-show.js'; import { bindChanges } from './changes-view.js';
 import { overlayColorOf, writeOverlayColor, writeOverlayOpacity, wireBgFocal } from './section-bg-look.js';
 import { footerEditing, FOOTER_ACTS, isFooterSection, sectionEditable, drawFooter, bindFooterEdit } from './footer-edit.js';
 import { animatedBlocks } from './section-anims.js';
@@ -604,6 +604,7 @@ function drawLabels(sid) {
     fe.append(g);
   }
   phoneNums.draw([sid]); // Phone order (phone-numbers.js): each shown block's place in the phone's order, Mobile view only
+  changes.redraw([sid]); // Changes (changes-view.js): the rings of what differs from the last Save, in this view
 }
 
 // Hover (U3): the same two rings as a selection, under it (10000 + z, Z5), with the block's pill.
@@ -1224,6 +1225,22 @@ const grid = bindShowGrid({ ids: () => model.sections.map((s) => s.id), fe: (sid
 // Show Hidden Blocks (hidden-show.js): Display Block on a box is Layers' eye, one undo step.
 const hiddenShow = bindShowHidden({ sections: () => model.sections, view: () => bp, fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null), name: (sid, bid) => (B(sid, bid) ? layerLabel(B(sid, bid)) : ''),
   show: (sid, bid) => { if (editing) finishTextEdit(); unhideBlock(sid, bid); }, preview: () => document.body.classList.contains('is-preview'), button: $('hidden-toggle') });
+// Changes (changes-view.js): the blocks that differ from the last Save, ringed; Revert Section on the chrome puts one section back.
+const changes = bindChanges({ saved: () => savedJson, sections: () => model.sections, view: () => bp, fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null),
+  preview: () => document.body.classList.contains('is-preview'), button: $('changes-toggle'), changed: () => placeChrome() });
+// The section as at the last Save, blocks and look, as one undo step; the other sections stay. A saved block now in another
+// section stays there, so no id is on the page twice. Its phone places are the saved ones: the phone order does not run on it.
+function revertSection(sid) {
+  const back = changes.savedSection(sid), k = model.sections.findIndex((o) => o.id === sid);
+  if (!back || k < 0) return;
+  if (editing) finishTextEdit();
+  const before = JSON.stringify(model);
+  const elsewhere = new Set(model.sections.filter((o) => o.id !== sid).flatMap((o) => o.blocks.map((b) => b.id)));
+  back.blocks = back.blocks.filter((b) => !elsewhere.has(b.id));
+  model.sections[k] = back;
+  commit(before, `Reverted ${sid} to the last Save`, false, JSON.stringify(model));
+  renderAll();
+}
 const phoneNums = bindPhoneOrder({ sections: () => model.sections, view: () => bp, fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null) });
 
 function layer(fe, cls, a, z) {
@@ -7256,6 +7273,7 @@ function updateUi() {
   if (editSid) renderSectionPanel();
   renderBlockPanel();
   placeToolbar();
+  changes.refresh(); // Changes: the rings follow every step and clear on Save (changes-view.js)
   placeChrome();
   placePhoneLines();
   sectionOutline?.refresh();
@@ -8139,6 +8157,7 @@ function placeChrome() {
   if (chrome.dataset.key !== key && !newSection) { if (blockSelected) addSectionAway(); chrome.classList.toggle('is-add-in', chrome.dataset.key?.split('|')[4] === 'true' && !blockSelected); }
   if (chrome.dataset.key !== key) { if (!newSection) chrome.classList.remove('is-outline-in'); chrome.innerHTML = sectionChromeHtml({ first: k === 0, last: k === model.sections.length - 1, phone, blockSelected, layouts: hasLayouts, open: chromeOpen(sid), footer, locked: !!S(sid)?.locked }); chrome.dataset.key = key; }
   markChromeOpen();
+  changes.chrome(chrome.querySelector('[data-sc-part="card"]'), footer ? null : sid); // '3 changes' and Revert Section (changes-view.js)
   { const s = S(sid); if (s) markRowHandle(chrome, s.rows[bp], rowNeed(s)); }
   if (appears) { chrome.classList.remove('is-in'); void chrome.offsetWidth; chrome.classList.add('is-in'); }
   if (newSection) { chrome.classList.remove('is-outline-in', 'is-add-in'); void chrome.offsetWidth; chrome.classList.add('is-add-in'); if (!outlineStays) chrome.classList.add('is-outline-in'); runCopiesBack(sid); }
@@ -8432,6 +8451,7 @@ chrome.addEventListener('click', (e) => {
   // Edit Section opens with the focus on its panel, a dialog labelled 'Section editor form' (CAP-T12SECTABS.json 'opened', S1 and
   // S2, R1 and R2 alike; read again in rowC's End reads). Not read: Edit Section pressed by a key; a ring on the panel (ours draws none).
   if (act === 'edit') { openEditSection(sid); return; }
+  if (act === 'revert-section') { revertSection(sid); return; } // Changes (changes-view.js)
   // Add Block and Layers open over the section's top left (oracle screenshots: the Add Block
   // panel at the Layers box plus 5px, the Layers panel under the Layers button).
   const pill = chrome.querySelector('[data-sc-part="layers"]').getBoundingClientRect(), st = stage.getBoundingClientRect();

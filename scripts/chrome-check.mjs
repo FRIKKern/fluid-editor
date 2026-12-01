@@ -2011,6 +2011,42 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF alt measure: ${name}: ${JSON.stringify({ p, overB, overEmpty, letGo, copied })}`); results.push({ name: `alt measure: ${name}`, same: !!ok }); }
 }
+// Changes (changes-view.js, ours): after Save, a block m moved by ArrowRight, a Shape added with fe.addBlock and a Text's words
+// changed; the Changes switch rings m as moved, the Shape as added and the Text as edited, and the section chrome says
+// '3 changes'. Its Revert Section puts the section back as saved, rings gone, in one undo step; one fe.undo() brings them back.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const bl = (id, type, area, m, extra) => ({ id, type, label: id, ...extra, layout: { desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: m, z: 1, justify: 'flex-start', align: 'flex-start' } } });
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 14, mobile: 14 }, blocks: [bl('m', 'shape', [2, 2, 4, 6], [1, 2, 3, 10], { fill: '#ccc' }), bl('t', 'text', [6, 8, 9, 20], [3, 2, 6, 10], { html: '<p>First words here</p>' })] }] }); await sleep(300);
+    const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow; W.scrollTo(0, 0);
+    document.getElementById('save').click(); await sleep(600);
+    const clean = !fe.isDirty(), saved = JSON.stringify(fe.model.sections[0]);
+    fe.select('s', 'm'); await sleep(150); d.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })); await sleep(250);
+    fe.select(null); fe.addBlock('s', 'Shape', true); await sleep(250); const shape = fe.sel?.bid; fe.select(null); await sleep(100);
+    fe.edit('s', 't'); await sleep(300); const ce = d.querySelector('.fe-block[data-block-id="t"] [contenteditable="true"]') || d.querySelector('[contenteditable="true"]'); ce.innerHTML = '<p>Other words</p>'; fe.finishEdit(); await sleep(250);
+    fe.select(null); d.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(100);
+    const rings = () => Object.fromEntries([...d.querySelectorAll('.fe-change-ring, .fe-change-removed')].map((e) => [e.dataset.for, e.className.replace(/^fe-change-(ring )?/, '')]));
+    const toggle = document.getElementById('changes-toggle'); toggle.click(); await sleep(200);
+    const on = rings(), sec = d.querySelector('section[data-section-id="s"]'), q = sec.getBoundingClientRect();
+    sec.dispatchEvent(new W.PointerEvent('pointermove', { bubbles: true, clientX: q.left + 500, clientY: q.bottom - 40 })); await sleep(250);
+    const c = document.getElementById('section-chrome'), count = c.querySelector('.sc-changes-count')?.textContent || null, revert = c.querySelector('[data-sc="revert-section"]');
+    const depth = fe.undoDepth; revert?.click(); await sleep(300);
+    const back = JSON.stringify(fe.model.sections[0]) === saved, after = rings(), steps = fe.undoDepth - depth;
+    fe.undo(); await sleep(300); const again = rings();
+    toggle.click(); await sleep(100); const off = rings();
+    return JSON.stringify({ clean, shape, on, count, revert: !!revert, back, after, steps, again, off }); })()`);
+  evalJs(S, `(() => { fe.select(null); localStorage.clear(); sessionStorage.clear(); return '1'; })()`);
+  const v = typeof r === 'string' ? JSON.parse(r) : r, three = (x) => x?.m === 'is-moved' && !!v.shape && x?.[v.shape] === 'is-added' && x?.t === 'is-edited' && Object.keys(x).length === 3;
+  const steps = [
+    ['Save leaves the page clean', v.clean],
+    ['m has the moved ring, the Shape the added ring, the Text the edited ring', three(v.on)],
+    ["the section chrome says '3 changes' with Revert Section", v.count === '3 changes' && v.revert],
+    ['Revert Section: the section equals the saved one, the rings gone, one undo step', v.back && Object.keys(v.after).length === 0 && v.steps === 1],
+    ['one fe.undo() brings the changes back', three(v.again)],
+    ['the switch off: no rings', Object.keys(v.off).length === 0],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF changes: ${name}: ${JSON.stringify(v)}`); results.push({ name: `changes: ${name}`, same: !!ok }); }
+}
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);
