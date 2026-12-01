@@ -8,6 +8,7 @@
 import { MEDIA_SESSION_SCRIPT } from './media-session.js';
 import { RATES } from './video-keys.js';
 import { AUDIO_NEXT_SCRIPT } from './audio-next.js';
+import { waveHtml, readPeaks } from './audio-wave.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const AUDIO_MAX = 20 * 1024 * 1024;
@@ -15,7 +16,7 @@ const AUDIO_TYPES = { mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', ogg
 export const AUDIO_ACCEPT = '.mp3,.m4a,.wav,.ogg,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav,audio/ogg';
 export const audioTime = (secs) => { const s = Math.max(0, Math.floor(Number.isFinite(secs) ? secs : 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
-// A file from this computer: { src, name, length } or { error } with the note to show.
+// A file from this computer: { src, name, length, peaks } or { error } with the note to show.
 export async function readAudioFile(file) {
   const ext = (file.name.match(/\.([a-z0-9]+)$/i)?.[1] || '').toLowerCase();
   if (!AUDIO_TYPES[ext] && !/^audio\//.test(file.type)) return { error: 'That file is not an .mp3, .m4a, .wav or .ogg' };
@@ -26,7 +27,7 @@ export async function readAudioFile(file) {
   if (!src.startsWith('data:audio/')) src = `data:${AUDIO_TYPES[ext] || 'audio/mpeg'};base64,${src.slice(src.indexOf(',') + 1)}`;
   // Its length, when the browser can read it within two seconds: the time line shows it before the player loads.
   const length = await new Promise((ok) => { const a = new Audio(); const done = () => ok(Number.isFinite(a.duration) ? a.duration : 0); a.onloadedmetadata = done; a.onerror = () => ok(0); setTimeout(done, 2000); a.preload = 'metadata'; a.src = src; });
-  return { src, name: file.name, length: Math.round(length * 10) / 10 };
+  return { src, name: file.name, length: Math.round(length * 10) / 10, peaks: await readPeaks(src) };
 }
 
 const ICON = (d) => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="${d}" fill="currentColor"/></svg>`;
@@ -37,12 +38,13 @@ export function audioHtml(b) {
   const play = `<button type="button" class="audio-play" aria-label="${esc(`Play${title ? ` ${title}` : ''}`)}"${src ? '' : ' disabled'}><span class="audio-i-play">${PLAY}</span><span class="audio-i-pause">${PAUSE}</span></button>`;
   const meta = title || artist ? `<div class="audio-meta">${title ? `<div class="audio-title">${esc(title)}</div>` : ''}${artist ? `<div class="audio-artist">${esc(artist)}</div>` : ''}</div>` : '';
   const seek = `<input type="range" class="audio-seek" aria-label="Seek" min="0" max="${Number(v.auLength) || 0}" step="any" value="0" style="--p:0%"${src ? '' : ' disabled'}>`;
+  const wave = src ? waveHtml(v) : '', seekBox = wave ? `<span class="audio-wave-box">${seek}${wave}</span>` : seek;
   const time = `<span class="audio-time">0:00 / ${audioTime(Number(v.auLength))}</span>`;
   const download = src && v.auDownload ? `<a class="audio-download" href="${esc(src)}" download="${esc(v.auName || 'audio')}">Download</a>` : '';
   const audio = src ? `<audio src="${esc(src)}" preload="metadata"></audio>` : '';
   const rows = RATES.map((r) => `<button type="button" role="menuitemradio" class="audio-rate" tabindex="-1" aria-checked="${r === 1}" data-au-rate="${r}">${r}x</button>`).join('');
   const speed = `<span class="audio-speed-wrap"><button type="button" class="audio-speed" aria-haspopup="menu" aria-expanded="false" aria-label="Speed 1x"${src ? '' : ' disabled'}>1x</button><span class="audio-speeds" role="menu" aria-label="Speed" hidden>${rows}</span></span>`;
-  const bar = `<div class="audio-bar">${seek}${time}${speed}</div>`;
+  const bar = `<div class="audio-bar">${seekBox}${time}${speed}</div>`;
   const body = classic ? `${meta}<div class="audio-row">${play}${bar}</div>${download}` : `${play}${meta}${bar}${download}`;
   return `<div class="audio-player ${classic ? 'audio-classic' : 'audio-minimal'} ${light ? 'color-light' : 'color-dark'}" role="group" tabindex="0" aria-label="${esc(title ? `Audio: ${title}` : 'Audio')}" data-title="${esc(title)}">${audio}${body}</div>`;
 }
@@ -119,6 +121,9 @@ export function bindAudioPlayers(doc, off = () => false, rates = RATES) {
     if (off()) { draw(p); return; }
     go(p, Number(e.target.value));
   });
+  // The waveform lights the bars from the played part to the pointer (--h, site.css .audio-wave-box).
+  doc.addEventListener('pointermove', (e) => { const s = e.target.matches && e.target.matches('.audio-wave-box .audio-seek') ? e.target : null; if (!s || off()) return; const r = s.getBoundingClientRect(); s.style.setProperty('--h', `${r.width ? Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100)) : 0}%`); });
+  doc.addEventListener('pointerout', (e) => { if (e.target.matches && e.target.matches('.audio-seek')) e.target.style.removeProperty('--h'); });
   doc.addEventListener('keydown', (e) => {
     const p = partsOf(e.target);
     if (!p || off() || e.metaKey || e.ctrlKey || e.altKey) return;

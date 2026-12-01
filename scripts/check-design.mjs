@@ -13,6 +13,19 @@ import { cssProblems } from '../app/src/css-lint.js';
 import { checkoutOf, checkoutHref, buyRowHtml } from '../app/src/product-buy.js';
 import { listMarkerCss, setListMarker } from '../app/src/list-markers.js';
 import { simulate, hardPairs } from '../app/src/palette-cvd.js';
+import { peaksOf, wavePath, waveHtml } from '../app/src/audio-wave.js';
+
+// Audio waveform (audio-wave.js): the loudest sample of each run, one bar per peak, and an svg only when there are peaks.
+{
+  const two = peaksOf(Float32Array.from([0, 0.5, -1, 0.25]), 2), zero = peaksOf(new Float32Array(10), 5);
+  if (JSON.stringify(two) !== '[0.5,1]') throw new Error(`peaksOf: ${JSON.stringify(two)}`);
+  if (JSON.stringify(zero) !== '[0,0,0,0,0]') throw new Error(`peaksOf silent: ${JSON.stringify(zero)}`);
+  const d = wavePath([1, 0.5], 4, 10);
+  if (d !== 'M0 0h1v10h-1zM2 2.5h1v5h-1z') throw new Error(`wavePath: ${d}`);
+  const one = waveHtml({ auPeaks: [0.5] });
+  if (waveHtml({ auPeaks: [] }) !== '' || waveHtml({}) !== '') throw new Error('waveHtml draws with no peaks');
+  if (!/^<svg\b[^>]*>[^]*<\/svg>$/.test(one) || (one.match(/<path\b/g) || []).length !== 1) throw new Error(`waveHtml one peak: ${one}`);
+}
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
