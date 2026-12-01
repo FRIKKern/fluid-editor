@@ -330,6 +330,11 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF step names: ${name}: ${JSON.stringify({ fresh, moved, undone })}`); results.push({ name: `step names: ${name}`, same: !!ok }); }
 }
+// The Undo history's Mark box (history-marks.js; ours) takes no room while hidden: when its own flex beat the hidden
+// attribute it stood over the top bar and took every press on Save (63cdffce).
+{ const mk = evalJs(S, `(() => { const b = document.getElementById('history-mark'), s = document.getElementById('save').getBoundingClientRect(), h = document.elementFromPoint(s.left + s.width / 2, s.top + s.height / 2); return JSON.stringify({ there: !!b, hidden: !!b && b.hidden, display: b && getComputedStyle(b).display, save: !!h && !!h.closest('#save') }); })()`);
+  const ok = mk.there && mk.hidden && mk.display === 'none' && mk.save;
+  total++; if (ok) pass++; else console.log(`DIFF history mark: hidden it takes no room and Save takes its press: ${JSON.stringify(mk)}`); results.push({ name: 'history mark: hidden it takes no room and Save takes its press', same: !!ok }); }
 // Leaving the tab with changes Save has not kept makes the browser ask (leave-guard.js; ours): a beforeunload on the
 // window is cancelled only while the page is dirty. A real ArrowDown moves the block, Cmd+Z goes back to the saved page.
 { const leaving = () => evalJs(S, `(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return JSON.stringify({ asks: e.defaultPrevented, dirty: fe.isDirty() }); })()`);
@@ -1358,7 +1363,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   const off = String(S).startsWith('cdp:') && made?.html ? JSON.parse(cdp(S, { op: 'noscript', url, js })) : null;
   goto(S, url); await pause(500);
   const on = evalJs(S, js);
-  goto(S, `${BASE}/index.html`); // off the data: page, whose storage the next case would need
+  goto(S, `${BASE}/index.html`); // back to the editor for the next case
   const steps = [
     ['the page opened with scripts off (the Menu tabs were not upgraded; headless Chrome only)', !!off && off.tabs === false],
     ['all 3 accordion descriptions show', !!off && off.desc.length === 3 && off.desc.every((x) => x > 0)],
