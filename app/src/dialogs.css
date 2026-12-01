@@ -117,3 +117,16 @@
 .dl-confirm button:focus { outline: none; }
 .dl-confirm.is-key button:focus { outline: 2px solid #3e3e3e; outline-offset: -2px; }
 .dl-veil { position: absolute; z-index: 3; left: 0; top: 0; width: 100%; }
+/* A series' own colour (chart-colors.js, chart-color-pop.js, ours): a 14 swatch at the start of its header, or of a row's
+   label where the rows take the colours, and the popup a press opens under it. */
+.dl-series-sw { width: 14px; height: 14px; padding: 0; border: 0; border-radius: 50%; box-shadow: rgba(0, 0, 0, .25) 0 0 0 1px inset; cursor: pointer; }
+.dl-series-sw:focus-visible, .dl-cc-pick:focus-visible, .dl-cc-reset:focus-visible { outline: 2px solid #3e3e3e; outline-offset: 1px; }
+.dl-cell.has-sw { padding-left: 30px; }
+.dl-cc-pop { z-index: 4; padding: 0 11px 11px; background: #fff; border-radius: 4px; box-shadow: rgba(0, 0, 0, .18) 0 4px 12px; }
+.dl-cc-sw { display: flex; flex-wrap: wrap; gap: 6px; margin: 11px 0; }
+.dl-cc-pick { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; box-shadow: rgba(14, 14, 14, .16) 0 0 0 1px inset; cursor: pointer; }
+.dl-cc-pick.is-on { box-shadow: #fff 0 0 0 2px inset, #3e3e3e 0 0 0 2px; }
+.dl-cc-hex { display: flex; align-items: center; gap: 8px; }
+.dl-cc-hex input { flex: 1; min-width: 0; height: 30px; padding: 0 8px; border: 1px solid #d0d0d0; border-radius: 2px; color: #3e3e3e; font: inherit; }
+.dl-cc-hex input[aria-invalid="true"] { border-color: #b3261e; }
+.dl-cc-reset { display: block; margin-top: 8px; padding: 0; border: 0; background: none; color: #3e3e3e; font: inherit; text-decoration: underline; cursor: pointer; }

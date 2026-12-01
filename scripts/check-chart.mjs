@@ -5,7 +5,7 @@
 // picked ones: Values Last, Highest and lowest, Highest), Value prefix and
 // suffix go on every number a visitor reads, and a Line Chart's
 // Line, Points and Fill rows draw steps, a monotone curve, hidden points and a shaded area, and X and Y Axis Titles sit along
-// their axes, Axis Start and Axis End set the value axis, and a Goal draws its dashed line. The renders run in a worker, so an axis that never ends
+// their axes, Axis Start and Axis End set the value axis, a Goal draws its dashed line, and a series takes its own colour. The renders run in a worker, so an axis that never ends
 // fails on a timeout instead of hanging the chain.
 // Usage: node scripts/check-chart.mjs
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
@@ -390,6 +390,23 @@ if (isMainThread) {
   let soundParses = true;
   try { new Function(CHART_KEYS_SCRIPT); } catch { soundParses = false; }
   is('sound: CHART_KEYS_SCRIPT parses and holds bindChartSound', soundParses && CHART_KEYS_SCRIPT.includes('bindChartSound'));
+
+  // chart colours (chart-colors.js): a series' own colour, kept by its name, wins over the palette's; the rest keep the
+  // palette's in order; a rename keeps it; only a hex colour is taken; a Bar Chart's bars and legend and a Pie's slice draw in it.
+  const { seriesColor, renameColors, colorsAfterEdit } = await import('../app/src/chart-colors.js');
+  const ab = { data: [['', 'A', 'B']], colors: { B: '#ff0000' } }, p2 = ['#111', '#222'];
+  is(`chart colours: series B takes its own (${seriesColor(ab, 1, p2)})`, seriesColor(ab, 1, p2) === '#ff0000');
+  is(`chart colours: series A keeps the palette's first (${seriesColor(ab, 0, p2)})`, seriesColor(ab, 0, p2) === '#111');
+  is('chart colours: a third series with none goes round the palette', seriesColor({ data: [['', 'A']], colors: {} }, 2, p2) === '#111');
+  is(`chart colours: a rename keeps it (${j(renameColors({ B: '#f00' }, 'B', 'C'))})`, j(renameColors({ B: '#f00' }, 'B', 'C')) === j({ C: '#f00' }));
+  is('chart colours: a header typed over renames its colour, a value cell does not', j(colorsAfterEdit(ab, 0, 2, 'C')) === j({ C: '#ff0000' }) && colorsAfterEdit(ab, 1, 2, '5') === ab.colors);
+  is('chart colours: a value not a hex colour is the palette\'s', seriesColor({ data: [['', 'A']], colors: { A: 'red" onload="x' } }, 0, p2) === '#111' && seriesColor({ data: [['', 'constructor']] }, 0, p2) === '#111');
+  const redBars = render({ chartLegend: true, chartColors: { Population: '#ff0000' } });
+  const barFills = [...redBars.matchAll(/<rect [^>]*fill="([^"]*)"[^>]*class="fe-chart-bar"/g)].map((m) => m[1]);
+  is(`chart colours: a Bar Chart with Population red fills its bars red (${barFills.join(', ')})`, barFills.length === 3 && barFills.every((f) => f === '#ff0000'));
+  is('chart colours: its legend item is red', redBars.includes('<li><span style="background-color:#ff0000"></span>Population</li>'));
+  const pieFills = [...render({ chartType: 'Pie Chart', chartColors: { 'Las Vegas': '#00ff00' } }).matchAll(/fill="([^"]*)" class="fe-chart-slice"/g)].map((m) => m[1]);
+  is(`chart colours: a Pie's Las Vegas slice takes its own, the others the palette's (${pieFills.join(', ')})`, j(pieFills) === j([CHART_PALETTES.Grayscale[0], '#00ff00', CHART_PALETTES.Grayscale[2]]));
 
   parentPort.postMessage({ fails, total, lines });
 }
