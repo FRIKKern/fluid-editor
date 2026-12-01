@@ -413,6 +413,12 @@ for (const [btn, x] of [['Bold', 'bold empty typed'], ['Italic', 'italic empty t
 await pressOn('Bold', 'word', 'Bold wraps a selection', firstLabel(MD2R['bold selected']));
 await pressAt(mdBtn('Bold')); add('Bold again takes it off', mdVal() === firstLabel(MD2R['bold again']), JSON.stringify(mdVal()));
 await pressOn('Italic', 'word', 'Italic wraps a selection', firstLabel(MD2R['italic selected']));
+// The bar's keys (ours): Cmd+B and Cmd+I do what Bold and Italic do, the selection kept.
+const mdSel = () => evalJs(S, `(() => { const f = document.querySelector('#block-panel ${MD_FIELD}'); return JSON.stringify([f.value, f.value.slice(f.selectionStart, f.selectionEnd)]); })()`);
+await setMd('word'); selAll(); await key('Meta+b');
+add('Cmd+B wraps a selection', mdSel().join() === '**word**,word', JSON.stringify(mdSel()));
+await key('Meta+b'); add('Cmd+B again takes it off', mdSel().join() === 'word,word', JSON.stringify(mdSel()));
+await key('Meta+i'); add('Cmd+I wraps it as Italic does', mdSel().join() === '*word*,word', JSON.stringify(mdSel()));
 await pressOn('Bold', 'one\ntwo', 'Bold over two lines', line('bold over two lines', MD7));
 await pressOn('Bulleted List', 'one\ntwo', 'Bullets on two lines', '* one\n* two');
 await pressAt(mdBtn('Bulleted List')); add('Bullets again', mdVal() === 'one\ntwo', JSON.stringify(mdVal()));
