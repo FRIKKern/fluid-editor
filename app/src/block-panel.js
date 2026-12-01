@@ -9,6 +9,7 @@ import { SHAPES, shapeById } from './shapes.js';
 import { IMAGE_SHAPE_TABS, imageShapesOf } from './image-shapes.js';
 import { richHtml, ACCORDION_STYLES, escapeHtml as esc, DESIGN_DEFAULTS, BLEND_MODES, STROKE_PX, MAP_STYLES, MAP_ZOOMS, mapArt, mapVars, socialGlyph, socialKind, SOCIAL_SIZES, SOCIAL_STYLES } from './render.js';
 import { linkKind, linkSummary, parseMail, parsePhone } from './link-kinds.js';
+import { SUGGEST_ID } from './link-suggest.js';
 import { HITS, resetBtn, ARROWS, barHtml, POSE_RANGE } from './anim-panel.js';
 import { effectPanelHtml } from './effect-panel.js';
 import { formFieldsPanelHtml } from './form-fields.js';
@@ -266,10 +267,11 @@ export function linkBoxHtml(href, groups, origin) {
     + '<div class="lk-box-acts"><button type="button" data-link-box="edit">Edit</button><button type="button" data-link-box="copy">Copy</button><button type="button" data-link-box="remove">Remove Link</button></div>';
 }
 function urlBodyHtml(href, groups, newTab) {
-  const pages = groups.filter((g) => g.pages.length).map((g) => `<div class="lk-set"><div class="lk-group">${esc(g.name)}</div>${g.pages.map((pg) => `<button type="button" class="lk-page" data-href="${esc(pg.href)}" aria-label="${esc(`${pg.label}${pg.href}`)}">${PAGE_ROW_ICON}<span>${esc(pg.label)}</span><span class="lk-path">${esc(pg.href)}</span></button>`).join('')}</div>`).join('');
-  return `<div class="lk-row"><input class="lk-input" type="text" placeholder="Enter link, search, or add files" value="${esc(href || '')}"><button type="button" class="lk-clear" aria-label="Clear selected page">×</button></div>`
+  let n = 0;
+  const pages = groups.filter((g) => g.pages.length).map((g) => `<div class="lk-set" role="group" aria-label="${esc(g.name)}"><div class="lk-group" aria-hidden="true">${esc(g.name)}</div>${g.pages.map((pg) => `<button type="button" role="option" tabindex="-1" aria-selected="false" id="${SUGGEST_ID}-${n++}" class="lk-page" data-href="${esc(pg.href)}" aria-label="${esc(`${pg.label}${pg.href}`)}">${PAGE_ROW_ICON}<span>${esc(pg.label)}</span><span class="lk-path">${esc(pg.href)}</span></button>`).join('')}</div>`).join('');
+  return `<div class="lk-row"><input class="lk-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${SUGGEST_ID}" placeholder="Enter link, search, or add files" value="${esc(href || '')}"><button type="button" class="lk-clear" aria-label="Clear selected page">×</button></div>`
     + `<label class="lk-newtab">Open link in new tab<input type="checkbox" class="lk-box"${newTab ? ' checked' : ''}></label>`
-    + `<div class="lk-pages">${pages}</div>`;
+    + `<div class="lk-pages" id="${SUGGEST_ID}" role="listbox" aria-label="Pages">${pages}</div>`;
 }
 function emailBodyHtml(href) {
   const m = parseMail(href);

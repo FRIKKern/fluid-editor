@@ -17,6 +17,7 @@ const showActValue = (input, s) => { const v = input.type === 'text' && sectionA
 import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutsPickTop, sectionLook, layoutTheme, layoutShown, restep, words as blockWords } from './section-layouts.js';
 import { artSeg, artShuffled, clampArt } from './section-art-rows.js';
 import { linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
+import { SITE_PAGES, activeOption, moveActive, syncSuggest } from './link-suggest.js';
 import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps } from './phone-order.js';
 import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with the find bar's marks
 import { tabArrows } from './tab-keys.js';
@@ -5180,7 +5181,6 @@ function closeLinkPopover() {
 // While Attach link's editor is open on a Scrolling block, its Link row still reads Attach link (scrolling-panel.js).
 // Read only on an opening on no link yet; opened by Edit on a link it has, the row shows the link as before.
 function scrollLinkHeld(b) { return !linkPop.hidden && !linkTarget && !!linkPop.dataset.fresh && linkPop.dataset.bid === b.id; }
-const SITE_PAGES = ['Services', 'About', 'Contact', 'Home'];
 function siteLinkGroups() {
   // The oracle lists each page as name and path, e.g. Services/services. Our header stores no
   // path for most pages, so the path comes from the name when none is stored.
@@ -5302,7 +5302,14 @@ function showLinkList(on) {
   const v = linkPop.querySelector('.lk-input').value.trim().toLowerCase();
   for (const pg of linkPop.querySelectorAll('.lk-page')) pg.hidden = !!v && !pg.getAttribute('aria-label').toLowerCase().includes(v);
   for (const set of linkPop.querySelectorAll('.lk-set')) set.hidden = !set.querySelector('.lk-page:not([hidden])');
-  linkPop.querySelector('.lk-pages').hidden = !on || !linkPop.querySelector('.lk-set:not([hidden])');
+  const list = linkPop.querySelector('.lk-pages');
+  list.hidden = !on || !linkPop.querySelector('.lk-set:not([hidden])');
+  syncSuggest(linkPop.querySelector('.lk-input'), list);
+}
+// A page from the list, by a press or by Enter on the one the arrow keys reached.
+function pickPage(href) {
+  applyLink(href);
+  if (linkPop.dataset.fresh) { linkPop.dataset.picked = href; linkPickedAt = undoStepNow(); }
 }
 // Enter or a page sets the link; the editor stays open, field focused, list gone (LINKBOX.json).
 function setLinkOnButton(v, newTab) {
@@ -5368,6 +5375,15 @@ function onLinkBoxKey(e) {
 }
 linkPop.addEventListener('keydown', (e) => {
   if (linkPop.classList.contains('is-box')) onLinkBoxKey(e);
+  // ArrowDown and ArrowUp walk the page list, opening it if it was closed; Enter then picks the page.
+  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target.matches('.lk-input') && !e.altKey && !e.metaKey) {
+    e.preventDefault(); e.stopPropagation();
+    const list = linkPop.querySelector('.lk-pages');
+    if (list.hidden) showLinkList(true);
+    if (!list.hidden) moveActive(e.target, list, e.key === 'ArrowDown' ? 1 : -1);
+  }
+  const active = e.key === 'Enter' && e.target.matches('.lk-input') && !linkPop.querySelector('.lk-pages').hidden && activeOption(e.target, linkPop.querySelector('.lk-pages'));
+  if (active) { e.preventDefault(); pickPage(active.dataset.href); return; }
   if (e.key === 'Enter' && e.target.matches('.lk-input')) {
     e.preventDefault();
     if (linkTarget?.markdown) { e.target.value = linkValue(e.target.value); closeLinkPopover(); }
@@ -5439,7 +5455,7 @@ linkPop.addEventListener('click', (e) => {
   const kind = e.target.closest('.lk-kind');
   if (kind) { if (!kind.disabled) switchLinkKind(kind.dataset.kind); return; }
   const pg = e.target.closest('.lk-page');
-  if (pg) { applyLink(pg.dataset.href); if (linkPop.dataset.fresh) { linkPop.dataset.picked = pg.dataset.href; linkPickedAt = undoStepNow(); } return; }
+  if (pg) { pickPage(pg.dataset.href); return; }
   const add = e.target.closest('[data-add]');
   if (add) {
     flushLinkStep();
