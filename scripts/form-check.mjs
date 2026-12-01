@@ -803,6 +803,24 @@ for (const [pick, want] of [['Spinner', 'spinner'], ['Label', 'label']]) {
     && E.bad.lines.join('|') === 'Name is required.|Email must be an email, like name@example.com.' && E.bad.named && !E.bad.sent
     && !E.good.lines.length && !E.good.invalid && E.good.sent, JSON.stringify(fe1));
 }
+// What a visitor typed stays through a reload until it is sent (ours, inferred; app/src/form-draft.js): on page.html?saved
+// Name, Email and Message typed as 'Ada', 'a@b.co' and 'Hello there' are back after a reload; a File Upload picked before
+// it is empty after it; once Send shows the Thank you, a reload shows all three empty.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(async () => { sessionStorage.clear(); const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; const at = { area: [1, 2, 13, 30], z: 1, justify: 'flex-start', align: 'flex-start' }; s.blocks = [{ id: 'fd1', type: 'form', button: 'Send', formName: 'Draft Form', fields: [{ kind: 'text', label: 'Name' }, { kind: 'email', label: 'Email' }, { kind: 'textarea', label: 'Message' }, { kind: 'file', label: 'Files' }], layout: { desktop: { ...at }, mobile: { ...at } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  const vals = `(() => { const f = document.querySelector('#block-fd1 .fe-form'); if (!f) return JSON.stringify(null); return JSON.stringify({ words: [...f.querySelectorAll('input[type=text], input[type=email], textarea')].map((c) => c.value), files: f.querySelector('input[type=file]').files.length }); })()`;
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const typed = evalJs(S, `(async () => { const f = document.querySelector('#block-fd1 .fe-form'); if (!f) return JSON.stringify(null); const type = (c, v) => { c.value = v; c.dispatchEvent(new Event('input', { bubbles: true })); }; type(f.querySelector('input[type=text]'), 'Ada'); type(f.querySelector('input[type=email]'), 'a@b.co'); type(f.querySelector('textarea'), 'Hello there'); const i = f.querySelector('input[type=file]'), d = new DataTransfer(); d.items.add(new File(['x'], 'one.pdf')); i.files = d.files; i.dispatchEvent(new Event('change', { bubbles: true })); return JSON.stringify({ files: i.files.length, kept: Object.keys(sessionStorage).filter((k) => k.startsWith('fe-form-draft:')).map((k) => sessionStorage.getItem(k)).join() }); })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const back = evalJs(S, vals);
+  const sent = evalJs(S, `(async () => { const f = document.querySelector('#block-fd1 .fe-form'); if (!f) return JSON.stringify(null); f.querySelector('.form-submit').click(); await new Promise((res) => setTimeout(res, ${FORM_SENDING_MS + 150})); return JSON.stringify(f.parentNode.classList.contains('is-submitted')); })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const after = evalJs(S, vals);
+  add('Published form: typed words stay through a reload until sent',
+    !!typed && typed.files === 1 && !typed.kept.includes('one.pdf') && back?.words.join('|') === 'Ada|a@b.co|Hello there' && back.files === 0
+    && sent === true && after?.words.join('|') === '||', JSON.stringify({ typed, back, sent, after }));
+}
 // A link to #form-<id> opens that form's popup (ours, inferred; app/src/form-popup-link.js): on page.html?saved a Text
 // link to #form-fm1 shows Lightbox form fm1's popup with the focus on its first field and no # in the address; Back
 // closes it and stays on the page with the focus on the link; opened again, Escape closes it and goes back over its

@@ -35,6 +35,7 @@ import { FORM_ERRORS_SCRIPT } from './src/form-errors.js';
 import { FORM_POPUP_LINK_SCRIPT } from './src/form-popup-link.js';
 import { playSiteAnim } from './src/site-anim.js';
 import { bindPhonePrefix } from './src/form-fields.js';
+import { bindFormDraft } from './src/form-draft.js';
 import { keyFor } from './src/model-key.js';
 import { rowOn, bindTriggers, startPageMotion } from './src/animations.js';
 // ?page=home renders another imported trial-site page (app/src/pages/home.js).
@@ -117,6 +118,7 @@ new Function(FORM_ERRORS_SCRIPT)(); // a form held back on Send names what is mi
 new Function(FORM_POPUP_LINK_SCRIPT)(); // a link to #form-<id> opens that form's popup; Back closes it
 playSiteAnim(document, model.siteStyles); // Site Styles Animations: blocks below the fold come in as they scroll into view
 bindPhonePrefix(document); // a phone field's +code follows its country
+const restoreDrafts = bindFormDraft(document); // what a visitor typed in a form stays through a reload until it is sent
 // Block animations play here as they do in Preview: Loop, On Appear, On Scroll, Follow, On Hover, On Press.
 const phone = matchMedia('(max-width: 767px)');
 const rowsOf = (id) => { const b = pageBlocks(model).find((x) => x.id === id); return b ? b.animations && b.animations.map((a) => rowOn(a, phone.matches ? 'mobile' : 'desktop')) : null; }; // footer blocks too
@@ -137,6 +139,7 @@ if (key) addEventListener('storage', (e) => {
   const x = scrollX, y = scrollY;
   model = next;
   draw();
+  restoreDrafts();
   // A new block video under reduced motion does not autoplay, as on the first draw (VIDEO_SCRIPT).
   if (calm.matches) for (const v of document.querySelectorAll('video[autoplay]')) { v.removeAttribute('autoplay'); v.autoplay = false; v.pause(); }
   startPageMotion(document, rowsOf, { calm: true });

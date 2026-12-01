@@ -28,6 +28,7 @@ import { SEARCH_FIND_SCRIPT } from './search-find.js';
 import { AUDIO_SCRIPT } from './audio-block.js';
 import { FORM_ERRORS_SCRIPT } from './form-errors.js';
 import { FORM_POPUP_LINK_SCRIPT } from './form-popup-link.js';
+import { bindFormDraft } from './form-draft.js';
 import { MOTION_SCRIPT } from './animations.js';
 import { SITE_ANIM_SCRIPT, siteAnimStyle, siteAnimAttr } from './site-anim.js';
 import { ACCORDION_MOTION_SCRIPT } from './accordion-motion.js';
@@ -1360,6 +1361,7 @@ ${AUDIO_SCRIPT}
 ${FORM_ERRORS_SCRIPT}
 ${FORM_POPUP_LINK_SCRIPT}
 (${bindPhonePrefix})(document);
+(${bindFormDraft})(document);
 (() => { ${IMAGE_EFFECT_SCRIPT} })();${motionScript(model)}${siteAnimStyle(model.siteStyles) ? `
 ${SITE_ANIM_SCRIPT}` : ''}</script>
 </body>
