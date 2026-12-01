@@ -56,6 +56,7 @@ import { cookieBannerHtml, bindCookieBanner, COOKIE_BANNER_SCRIPT } from '../app
 import { fileKindOf, fileLinks, fileWords } from '../app/src/file-links.js';
 import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
 import { barsOf, underStatus } from '../app/src/phone-bars.js';
+import { callHref, contactButtonsHtml } from '../app/src/map-call.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -573,6 +574,17 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const hit = underStatus([high], 390).map((b) => b.id).join(','), none = underStatus([low], 390);
   if (hit !== 'b1') errors.push(`underStatus of a first-section block at 0 px at 390: want b1, got '${hit}'`);
   if (none.length) errors.push(`underStatus of a first-section block at 80 px at 390: want [], got ${JSON.stringify(none)}`);
+}
+// A published Map card's Call and Email (map-call.js, ours): the number's tel: keeps its digits and leading +, named with
+// the number as written; no phone and no email draws nothing; off the published page the links leave the tab order.
+{
+  if (callHref('+47 12 34 56 78') !== 'tel:+4712345678') errors.push(`callHref('+47 12 34 56 78'): want 'tel:+4712345678', got '${callHref('+47 12 34 56 78')}'`);
+  if (callHref('') !== '') errors.push(`callHref(''): want '', got '${callHref('')}'`);
+  const both = { phone: '+47 12 34 56 78', email: 'hi@a.test' }, live = contactButtonsHtml(both, true), inert = contactButtonsHtml(both, false);
+  for (const want of ['href="tel:+4712345678"', 'href="mailto:hi@a.test"', 'aria-label="Call +47 12 34 56 78"']) if (!live.includes(want)) errors.push(`contactButtonsHtml with a phone and email: want ${want}, got ${live}`);
+  if (live.includes('tabindex')) errors.push(`contactButtonsHtml live: want no tabindex, got ${live}`);
+  if (contactButtonsHtml({}, true) !== '') errors.push(`contactButtonsHtml({}, true): want '', got '${contactButtonsHtml({}, true)}'`);
+  if ((inert.match(/tabindex="-1"/g) || []).length !== 2) errors.push(`contactButtonsHtml off the published page: want both links tabindex="-1", got ${inert}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
