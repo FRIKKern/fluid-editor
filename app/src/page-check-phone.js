@@ -1,9 +1,11 @@
 // Check Page's Phones rows (ours, not read on the oracle): what goes wrong on a phone only. Two shown blocks whose Mobile
 // places overlap ('Overlaps Image 2 on phones'), unless they overlap on desktop too, where the layering is meant; a block
 // hidden on desktop and on phones, so nobody sees it ('Hidden in both views'); and a block whose phone place ends below
-// the section's phone rows ('Cut off on phones'). Only a section's own blocks count: a stack's children have no place of
+// the section's phone rows ('Cut off on phones'), then a Button, Social Links or linked Image too small or too close to
+// tap at the phone width (phone-tap.js; 375 px unless one is picked). Only a section's own blocks count: a stack's children have no place of
 // their own. Each row carries view: 'mobile', so pressing it opens Mobile view (page-check.js). Pure: no DOM is read.
 import { sectionName } from './section-outline.js';
+import { tapIssues } from './phone-tap.js';
 
 const kind = (b) => (b.type ? b.type[0].toUpperCase() + b.type.slice(1) : 'Block');
 const over = (a, b) => !!a && !!b && a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
@@ -11,7 +13,7 @@ const over = (a, b) => !!a && !!b && a[0] < b[2] && b[0] < a[2] && a[1] < b[3] &
 const nameOf = (s, b) => b.name || `${kind(b)} ${s.blocks.filter((o) => o.type === b.type).indexOf(b) + 1}`;
 
 // The rows: { sid, bid, what, where, block, tab: null, field: null, view: 'mobile' }, section by section, top to bottom.
-export function phoneIssues(model, words) {
+export function phoneIssues(model, words, width = 375) {
   const out = [];
   for (const s of model.sections || []) {
     let where = null;
@@ -29,6 +31,7 @@ export function phoneIssues(model, words) {
       if (hit) row(b, `Overlaps ${nameOf(s, hit)} on phones`);
       if (rows && m.area[2] > rows + 1) row(b, 'Cut off on phones');
     });
+    for (const [b, what] of tapIssues(s, width, blocks)) row(b, what);
   }
   return out;
 }
