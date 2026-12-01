@@ -98,6 +98,7 @@ import { holdPanelPaging } from './panel-keys.js';
 import { scaleLinked, designTwin, poseTwin, scaleStep } from './scale-link.js';
 import { blockMenuKeys } from './menu-keys.js'; import { sectionMenuHtml, cellShift, bindSectionPages } from './section-menu.js';
 import { sectionChromeKeys, isChromeKey, pickSection } from './chrome-keys.js';
+import { isViewKey, readPlace, givePlace } from './view-switch.js';
 import { rowHandleKeys, markRowHandle } from './row-keys.js';
 import { blockToolbarKeys, isBarKey } from './bar-keys.js';
 import { bindShapeGridKeys } from './shape-grid-keys.js'; import { textBarKeys } from './text-bar-keys.js'; import { textMenuKeys } from './text-menu-keys.js'; import { textListKey } from './text-list-keys.js';
@@ -2123,6 +2124,7 @@ function onKey(e) {
     const sid = sel ? sel.sid : doc && pickSection({ doc, hoverSid });
     if (sid && S(sid) && sectionEl(sid) && sectionEditable(model, sid)) { e.preventDefault(); chromeKeys.open(sid, !sel); return; }
   }
+  if (!gesture && !inField && isViewKey(e) && !e.target.closest?.('[contenteditable="true"]')) { e.preventDefault(); setBp(bp === 'mobile' ? 'desktop' : 'mobile', true); return; } // Alt+Shift+M (view-switch.js)
   if (sel && !gesture && !inField && isBarKey(e) && !toolbar.hidden && !document.body.classList.contains('is-preview')) { e.preventDefault(); barKeys.open(); return; }
   // Tab and Shift+Tab on the focused selected block: the section's next or previous block in reading order, selected and focused (block-tab.js).
   { const from = !gesture && !document.body.classList.contains('is-preview') && tabFrom(e, sel), next = from && S(sel.sid) && nextInOrder(S(sel.sid).blocks, lay, from, e.shiftKey); if (next) { e.preventDefault(); select({ sid: sel.sid, bid: next }); blockEl(next)?.focus(); return; } }
@@ -9918,8 +9920,11 @@ $('export').addEventListener('click', async () => {
 });
 bindExportSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); } }); // export-site.js
 
-function setBp(next) {
+// keep: a press on Desktop or Mobile, or Alt+Shift+M: the selected block, or the section in the middle, keeps its place in the
+// canvas; a selected block hidden in the other view lets go with a note (view-switch.js; ours).
+function setBp(next, keep = false) {
   if (next === bp) return;
+  if (keep && sel && !gesture && [sel.bid, ...(sel.more || [])].some((id) => B(sel.sid, id)?.layout?.[next]?.hidden)) { if (editing) finishTextEdit(); note(`Hidden on ${next}`); select(null); }
   // A rule S hold falls as the view changes, before the phone shows (CAP-R2HOLDVIEWUNDO-A/B.json B: held 1/2/7/15, on the phone
   // and back on desktop 1/2/5/15). Not read: a narrowing's hold, which still drops its rows.
   // With the edit open it closes first, so the fall is not undone by the edit putting back its own area (review-746).
@@ -9931,6 +9936,7 @@ function setBp(next) {
   if (shapeUi?.kind === 'anchor') closeShapePop();
   if (editing) finishTextEdit();
   if (gesture) cancelGesture();
+  const place = keep ? readPlace(doc, sel && blockEl(sel.bid)) : null;
   bp = next; keepView(page, bp); // a reload opens this view again (model-key.js)
   setLiveView(bp);
   for (const s of model.sections) if (s.blocks.some((b) => b.designMobile)) renderSectionDom(s.id);
@@ -9947,6 +9953,7 @@ function setBp(next) {
   // The panel shows this view's own values (FORMFIELDS.json, phone; CAP-L6GOTO.json).
   if (sel && designOpen === sel.bid) { const top = blockPanel.scrollTop; renderBlockPanel(); blockPanel.scrollTop = top; }
   requestAnimationFrame(() => {
+    givePlace(doc, place, { block: blockEl, section: sectionEl });
     grid.redraw(); // Show Grid in this view's rows and columns
     drawSelection();
     updateUi();
@@ -9988,8 +9995,8 @@ $('preview').addEventListener('click', () => setPreview(!document.body.classList
 // An Escape a popup on the page took (an image or form lightbox: preventDefault) closes only that popup, so a form's typing
 // is kept for its next opening and Preview stays (ours, not read on the oracle).
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && document.body.classList.contains('is-preview')) setPreview(false); });
-$('bp-desktop').addEventListener('click', () => setBp('desktop'));
-$('bp-mobile').addEventListener('click', () => setBp('mobile'));
+$('bp-desktop').addEventListener('click', () => setBp('desktop', true));
+$('bp-mobile').addEventListener('click', () => setBp('mobile', true));
 // A picked phone width redraws the canvas; its body's ResizeObserver moves the chrome, this catches the rest (phone-width.js).
 const phoneWidth = bindPhoneWidth({ stage, redraw: () => requestAnimationFrame(() => { placeChrome(); placePhoneLines(); drawSelection(); placeToolbar(); placeBlockPanel(); }) });
 // A press on a block in the peek opens the Mobile view with that block selected and in view; elsewhere, at its section.

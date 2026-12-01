@@ -1547,6 +1547,41 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF preview return: ${name}: ${JSON.stringify({ picked, opened, inBlock, backBlock, sectionOpen, inSection, backSection })}`); results.push({ name: `preview return: ${name}`, same: !!ok }); }
 }
+// Switching the view keeps the place (view-switch.js, ours): on the demo a block in the fourth section, selected; a press on
+// Mobile keeps it selected with its top within the canvas within 40 px of before, and so does Alt+Shift+M back to Desktop.
+// A block hidden on mobile, selected, lets go on Alt+Shift+M with the note 'Hidden on mobile'.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const d = document.getElementById('site-frame').contentDocument, W = d.defaultView;
+    const top = (bid) => { const el = d.querySelector('.fe-block[data-block-id="' + bid + '"]'); const q = el && el.getBoundingClientRect(); return q && q.height ? Math.round(q.top) : null; };
+    const key = () => d.body.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'M', code: 'KeyM', altKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+    const read = (bid) => ({ bp: fe.bp, sel: fe.sel?.bid ?? null, top: top(bid), y: Math.round(W.scrollY) });
+    fe.setBp('desktop'); fe.select(null); await sleep(300);
+    const s = fe.model.sections[3], b = s && s.blocks.find((x) => !x.layout.desktop.hidden && !x.layout.mobile.hidden);
+    if (!b) return JSON.stringify(null);
+    d.querySelector('.fe-block[data-block-id="' + b.id + '"]').scrollIntoView({ block: 'center' }); await sleep(300);
+    fe.select(s.id, b.id); await sleep(250);
+    const start = read(b.id);
+    document.getElementById('bp-mobile').click(); await sleep(700);
+    const phone = read(b.id);
+    key(); await sleep(700);
+    const back = read(b.id);
+    const m = JSON.parse(JSON.stringify(fe.model)); m.sections[3].blocks.find((x) => x.id === b.id).layout.mobile.hidden = true;
+    fe.load(m); await sleep(300);
+    d.querySelector('.fe-block[data-block-id="' + b.id + '"]').scrollIntoView({ block: 'center' }); await sleep(300);
+    fe.select(s.id, b.id); await sleep(250);
+    key(); await sleep(700);
+    const hidden = { bp: fe.bp, sel: fe.sel?.bid ?? null, note: (document.querySelector('#panel pre.log')?.textContent || '').split('\\n')[0] };
+    fe.setBp('desktop'); fe.select(null); localStorage.clear();
+    return JSON.stringify({ bid: b.id, start, phone, back, hidden }); })()`);
+  const near40 = (x) => !!r && x.top != null && r.start.top != null && Math.abs(x.top - r.start.top) <= 40;
+  const steps = [
+    ['a block in the fourth section is selected on desktop', !!r && r.start.bp === 'desktop' && r.start.sel === r.bid && r.start.top != null],
+    ['a press on Mobile keeps it selected and within 40 px of its top in the canvas', !!r && r.phone.bp === 'mobile' && r.phone.sel === r.bid && near40(r.phone)],
+    ['Alt+Shift+M goes back to Desktop with it selected and within 40 px', !!r && r.back.bp === 'desktop' && r.back.sel === r.bid && near40(r.back)],
+    ["a block hidden on mobile lets go on Alt+Shift+M with the note 'Hidden on mobile'", !!r && r.hidden.bp === 'mobile' && r.hidden.sel === null && r.hidden.note === 'Hidden on mobile'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF view switch: ${name}: ${JSON.stringify(r)}`); results.push({ name: `view switch: ${name}`, same: !!ok }); }
+}
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);
