@@ -18,6 +18,8 @@ import { isoDuration, videoSchema } from '../app/src/video-schema.js';
 import { pageSchemaHtml } from '../app/src/page-schema.js';
 import { hotListItems, hotListHtml, HOT_LIST_CSS } from '../app/src/hotspots-list.js';
 import { noteState, notesShown, notesCount, notesText, setNoteDone } from '../app/src/notes-done.js';
+import { altSuggestions, cutWords, isCameraName } from '../app/src/alt-context.js';
+import { altHintHtml } from '../app/src/alt-hint.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -196,6 +198,23 @@ for (const [what, ok] of [
       && setNoteDone(b, true) === null && setNoteDone(b, false) === 'Note reopened' && noteState(b) === 'open' && !('noteDone' in b)],
     ['a block with no note has no state and takes no tick', noteState({}) === '' && setNoteDone({}, true) === null],
   ]) { total++; if (!ok) errors.push(`Done notes: ${what}`); }
+}
+// Alt text from context (alt-context.js, ours): an Image's Title and its Caption's first sentence, best first; a camera
+// file name is never offered; long words are cut at a word under 125 letters; the note offers them and Decoration.
+{
+  const cut = cutWords('a '.repeat(100), 125);
+  const html = altHintHtml({ src: 'a.jpg', posterTitle: 'Our bakery', filename: 'IMG_2041.jpg', href: '/menu', pages: [{ name: 'Main Navigation', pages: [{ label: 'Menu', href: '/menu' }] }] });
+  for (const [what, ok] of [
+    ["altSuggestions gives 'Our bakery', 'Fresh bread every morning.'", JSON.stringify(altSuggestions({ title: 'Our bakery', caption: 'Fresh bread every morning. Open at 7.', filename: 'IMG_2041.jpg' })) === JSON.stringify(['Our bakery', 'Fresh bread every morning.'])],
+    ["isCameraName('IMG_2041') and isCameraName('DSC0001')", isCameraName('IMG_2041') && isCameraName('DSC0001')],
+    ["isCameraName('Bakery front') is false", !isCameraName('Bakery front')],
+    ['cutWords keeps 125 letters at most and ends without a space', cut.length <= 125 && cut.length > 100 && !cut.endsWith(' ')],
+    ['altSuggestions({}) is []', JSON.stringify(altSuggestions({})) === '[]'],
+    ['equal suggestions are offered once, camera names not at all', JSON.stringify(altSuggestions({ title: 'Menu', caption: 'menu', href: 'https://x.test/IMG_0042.jpg' })) === '["Menu"]'],
+    ["another site's link gives its address's last part", JSON.stringify(altSuggestions({ href: 'https://www.bakery.test/our-bread/' })) === '["Our bread"]'],
+    ["the note offers the Title, the linked page's title and Decoration", html.includes('data-alt-suggest="Our bakery"') && html.includes('data-alt-suggest="Menu"') && html.includes('data-alt-decor-set')],
+    ['a picture marked as decoration says screen readers skip it', altHintHtml({ src: 'a.jpg', alt: ' ' }).includes('screen readers will skip this picture')],
+  ]) { total++; if (!ok) errors.push(`Alt from context: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
