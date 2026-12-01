@@ -43,6 +43,8 @@ import { cleanPaste, insertPaste, linkPaste, notePlainPaste, plainPaste } from '
 import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js';
 import { distributeAreas, matchAreas } from './group-distribute.js';
 import { centerAreas } from './section-center.js';
+import { heldStack, showSlot, clearSlot, fitStack } from './stack-drag.js';
+import { dropCell, placeArea } from './picture-drop.js';
 import { isViewHideAct, markViewHidden } from './section-view-hide.js';
 import { swapAreas } from './group-swap.js';
 import { copySectionStyle, pasteSectionStyle } from './section-style-copy.js';
@@ -1427,8 +1429,9 @@ function onDown(e) {
   const wasSelected = !pressedAfterEscape && sel && sel.sid === sid && sel.bid === bid && !sel.more?.length;
   pressedAfterEscape = false;
   const keep = sel && sel.sid === sid && [sel.bid, ...(sel.more || [])].includes(bid) && sel.more?.length;
-  // A click on the selected child keeps it; a drag from there moves the whole stack (S3.json children).
+  // A click on the selected child keeps it (S3.json children); on desktop a drag from there takes it within or out of its stack (stack-drag.js).
   const onKid = sel && sel.sid === sid && parentStack(sid, sel.bid)?.id === bid && e.target.closest(`[data-kid="${sel.bid}"]`);
+  if (onKid && bp === 'desktop' && !anyLocked([B(sid, sel.bid), B(sid, bid)])) { startKidDrag(e); return; }
   pressFresh = !sel;
   // The block is selected on let go, or when a drag starts, not on the press (CAP-U9FADE4D.json, CAP-SELECTLETGO.json).
   const pick = onKid ? null : keep ? { sid, bid, more: [sel.bid, ...sel.more].filter((x) => x !== bid) } : { sid, bid };
@@ -1512,6 +1515,7 @@ function onUp(e) {
   if (g.type === 'move' && g.alt) { dropDragCopies(g); return; }
   if (g.type === 'move' && g.across && S(g.across.sid)?.locked) { endGesture(); renderSectionDom(g.sid); sayHeld(); return; } // no drop into a locked section (section-lock.js)
   if (g.type === 'move' && g.across && landAcross(g, s, S(g.across.sid))) { dropAcross(g); return; }
+  if (g.type === 'move' && g.into) { joinStack(g); return; } // let go over a stack: it joins at the line (stack-drag.js)
   lay(b).area = g.target;
   for (const o of g.more || []) if (o.target && o.target[0] >= 1 && o.target[1] >= 1 && o.target[3] <= LAST_LINE[bp]) lay(B(g.sid, o.id)).area = o.target;
   growRows(s);
@@ -1582,6 +1586,18 @@ function dropNewSection(g) {
   select({ sid: to.id, bid: moved[0], ...(moved.length > 1 ? { more: moved.slice(1) } : {}) });
   commit(g.before, NEW_SECTION_LABEL, true);
   return true;
+}
+// Let go over a stack: the block is its child at the line's place, the stack grown by the block's span, selected, one undo step.
+function joinStack(g) {
+  const s = S(g.sid), b = B(g.sid, g.bid), st = B(g.sid, g.into.id), kid = b.type === 'button' ? { ...b, fit: true } : b;
+  endGesture();
+  s.blocks = s.blocks.filter((o) => o !== b);
+  st.children.splice(g.into.at, 0, kid);
+  fitStack(st, kid, 1);
+  for (const name of ['desktop', 'mobile']) s.rows[name] = Math.max(s.rows[name], st.layout[name].area[2] - 1);
+  renderSectionDom(g.sid);
+  select({ sid: g.sid, bid: b.id });
+  commit(g.before, `Moved ${b.id} into a stack`, true);
 }
 // Alt+Shift+PageUp (dir -1) and PageDown (1): the selection goes into the section above or below, at the same columns from
 // its first free rows (drag-across.js), selected there and scrolled into view, one undo step. Ours, not read on the oracle.
@@ -1830,6 +1846,7 @@ function beginMove(e) {
 function updateMove(e) {
   const g = gesture;
   if (!heldGap(doc, g, e, bp, (sid) => sectionEditable(model, sid))) heldAcross(doc, g, e, bp, measure); // on the line between two sections: a new one (drop-new-section.js); over another section's grid: its outline and ring, for a let go there (drag-across.js)
+  g.into = bp === 'desktop' && !g.alt && !g.gap && !g.across && !g.more.length && B(g.sid, g.bid).type !== 'stack' ? heldStack(doc, S(g.sid).blocks.filter((o) => o.type === 'stack' && !anyLocked([o])), g.bid, e.clientX, e.clientY, rectOf) : clearSlot(doc); // over a stack: the line where it would join (stack-drag.js)
   const fe = feEl(g.sid);
   const m = g.m;
   const top = fe.getBoundingClientRect().top;
@@ -2186,6 +2203,7 @@ function endGesture() {
   if (!g || g.type === 'pending') return;
   clearAcross(doc, g);
   clearGap(doc, g);
+  clearSlot(doc);
   const fe = feEl(g.sid);
   fe.dataset.gridIsVisible = 'false';
   fe.style.gridAutoRows = '';
@@ -7848,6 +7866,59 @@ function startKidResize(e, dir) {
     commit(before, `Resized ${bid} in its stack`);
   }
   try { doc.documentElement.setPointerCapture(e.pointerId); } catch {} // a let-go over the panel or top bar still ends it
+  for (const [o, t, f] of on) o.addEventListener(t, f, true);
+}
+
+// A child picked from Layers, dragged on desktop (stack-drag.js): over its stack a line shows its new place; off the stack, over
+// the grid, a ring shows the cell where it lands as a block of its own, the stack closing up, and a stack left with one child
+// unstacks. One undo step, the child selected; Escape or a cancelled pointer puts it back with no step.
+const rectOf = (id) => blockEl(id)?.getBoundingClientRect() || null;
+function startKidDrag(e) {
+  const { sid, bid } = sel, s = S(sid), st = parentStack(sid, bid), kid = B(sid, bid), fe = feEl(sid), before = JSON.stringify(model);
+  const x0 = e.clientX, y0 = e.clientY;
+  const own = (name) => { kid.layout ||= {}; kid.layout[name] ||= { z: 1, justify: 'flex-start', align: 'flex-start' }; kid.layout[name].area ||= [1, 2, 3, 10]; return kid.layout[name]; };
+  let armed = false, spot = null;
+  const move = (ev) => {
+    if (!armed && Math.hypot(ev.clientX - x0, ev.clientY - y0) <= 10) return;
+    armed = true;
+    const el = blockEl(bid); if (el) el.style.opacity = '0.5';
+    const into = heldStack(doc, [st], bid, ev.clientX, ev.clientY, rectOf), m = measure(fe), r = m.r;
+    const onGrid = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+    spot = into ? { at: into.at } : { cell: onGrid ? dropCell(m, ev.clientX, ev.clientY) : null };
+    if (into) return;
+    if (!spot.cell) { clearSlot(doc); return; }
+    const a = placeArea(spot.cell, own('desktop').area, LAST_LINE.desktop, Infinity);
+    showSlot(doc, { left: m.colStart[a[1] - 1], top: r.top + (a[0] - 1) * m.pitch, width: m.colEnd[a[3] - 2] - m.colStart[a[1] - 1], height: (a[2] - a[0]) * m.pitch - m.rg }, true);
+  };
+  const on = [[win, 'pointermove', move], [win, 'pointerup', up], [win, 'pointercancel', up], [win, 'keydown', up], [window, 'keydown', up]];
+  function up(ev) {
+    if (ev.type === 'keydown' && ev.key !== 'Escape') return;
+    for (const [o, t, f] of on) o.removeEventListener(t, f, true);
+    try { doc.documentElement.releasePointerCapture(e.pointerId); } catch {}
+    if (ev.type === 'keydown') { ev.preventDefault(); ev.stopImmediatePropagation(); }
+    if (armed && ev.type === 'pointerup') move(ev);
+    clearSlot(doc);
+    if (!armed) return;
+    if (ev.type !== 'pointerup' || !spot || (spot.at == null && !spot.cell)) { model = JSON.parse(before); return renderSectionDom(sid); }
+    const rest = st.children.filter((c) => c !== kid);
+    if (spot.at != null) { rest.splice(spot.at, 0, kid); st.children = rest; }
+    else {
+      st.children = rest;
+      fitStack(st, kid, -1);
+      for (const name of ['desktop', 'mobile']) own(name).z = Math.max(0, ...s.blocks.map((o) => o.layout[name].z)) + 1;
+      kid.layout.desktop.area = placeArea(spot.cell, kid.layout.desktop.area, LAST_LINE.desktop, Infinity);
+      const p = kid.layout.mobile.area, top = Math.max(1, ...s.blocks.map((o) => o.layout.mobile.area[2]));
+      kid.layout.mobile.area = [top, p[1], top + p[2] - p[0], p[3]];
+      s.blocks.splice(s.blocks.indexOf(st) + 1, 0, kid);
+      if (st.children.length === 1) unstack(sid, st);
+      else if (!st.children.length) s.blocks = s.blocks.filter((o) => o !== st);
+      for (const name of ['desktop', 'mobile']) s.rows[name] = Math.max(s.rows[name], ...s.blocks.map((o) => o.layout[name].area[2] - 1));
+    }
+    renderSectionDom(sid);
+    select({ sid, bid });
+    commit(before, spot.at != null ? `Moved ${bid} in its stack` : `Moved ${bid} out of its stack`);
+  }
+  try { doc.documentElement.setPointerCapture(e.pointerId); } catch {}
   for (const [o, t, f] of on) o.addEventListener(t, f, true);
 }
 

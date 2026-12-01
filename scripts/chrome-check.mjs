@@ -2668,6 +2668,51 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone move lock: ${name}: ${JSON.stringify(v)}`); results.push({ name: `phone move lock: ${name}`, same: !!ok }); }
 }
+// A block dragged into a stack, and a child dragged out of one (stack-drag.js, ours): a column stack 'st' on the right holding Texts
+// k1 and k2, and a Shape 's' on the left. A real drag of s to between k1 and k2 shows the line there; let go, st's children read k1, s, k2, the
+// section has 1 top-level block, one undo step. After fe.undo(), k2 picked from Layers and dragged onto the grid at row 9, line 3:
+// st holds k1 only, so it unstacks, and k2 is a block whose area starts 9/3.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const json = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
+  const read = () => json(evalJs(S, `(() => { const bs = fe.model.sections[0].blocks; return JSON.stringify({ top: bs.map((b) => b.id), kids: bs.find((b) => b.id === 'st')?.children.map((c) => c.id) || null, k2: bs.find((b) => b.id === 'k2')?.layout.desktop.area.join('/') || null, depth: fe.undoDepth }); })()`));
+  const at = (js) => json(evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const f = document.getElementById('site-frame'), d = f.contentDocument, o = f.getBoundingClientRect();
+    const box = (id) => d.querySelector('.fe-block[data-block-id="' + id + '"], .stack-child-container[data-kid="' + id + '"]').getBoundingClientRect(); ${js} })()`));
+  const p1 = at(`fe.setBp('desktop');
+    const L = (a, m) => ({ desktop: { area: a, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: m, z: 1, justify: 'flex-start', align: 'flex-start' } });
+    const text = (id, a) => ({ id, type: 'text', html: '<p>' + id + ' words</p>', layout: L(a, [1, 2, 3, 10]) });
+    fe.load({ version: 1, title: 't', sections: [{ id: 'z', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 14, mobile: 14 }, blocks: [
+      { id: 'st', type: 'stack', direction: 'column', gap: 20, children: [text('k1', [2, 16, 4, 24]), text('k2', [4, 16, 6, 24])], layout: L([2, 16, 8, 24], [1, 2, 7, 10]) },
+      { id: 's', type: 'shape', label: 's', fill: '#ccc', layout: L([2, 3, 5, 9], [8, 2, 11, 10]) }] }] }); await sleep(300);
+    f.contentWindow.scrollTo(0, 0); fe.select(null); await sleep(200);
+    const s = box('s'), st = box('st'), k1 = box('k1'), k2 = box('k2');
+    return JSON.stringify({ from: [o.left + s.left + s.width / 2, o.top + s.top + s.height / 2], to: [o.left + st.left + st.width / 2, o.top + (k1.bottom + k2.top) / 2] });`);
+  const path = (p) => Array.from({ length: 13 }, (_, k) => [p.from[0] + (p.to[0] - p.from[0]) * k / 12, p.from[1] + (p.to[1] - p.from[1]) * k / 12]);
+  const start = read();
+  moves(S, path(p1), { gapMs: 30, held: true, keep: true }); await pause(250);
+  const line = evalJs(S, `!!document.getElementById('site-frame').contentDocument.querySelector('.fe-stack-slot')`);
+  mouse(S, 'up', ...p1.to); await pause(500);
+  const joined = read();
+  evalJs(S, `(() => { fe.undo(); return 1; })()`); await pause(400);
+  const undone = read();
+  const p2 = at(`fe.select('z', 'st'); await sleep(200); document.querySelector('button[data-sc="layers"]')?.click(); await sleep(200);
+    document.querySelector('#layers-panel li[data-layer="k2"]')?.click(); await sleep(250);
+    document.getElementById('layers-panel').hidden = true; await sleep(100); // picked there; closed so its box covers no cell
+    const k2 = box('k2'), m = fe.measure('z'), y = m.r.top + m.rows.slice(0, 8).reduce((t, h) => t + h + m.rg, 0) + m.rows[8] / 2, x = (m.colStart[2] + m.colEnd[2]) / 2;
+    return JSON.stringify({ from: [o.left + k2.left + k2.width / 2, o.top + k2.top + k2.height / 2], to: [o.left + x, o.top + y] });`);
+  moves(S, path(p2), { gapMs: 30, held: true }); await pause(500);
+  const out = read();
+  evalJs(S, `(() => { fe.select(null); localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['held between k1 and k2, a line shows in the stack', line === true],
+    ["let go: st's children read k1, s, k2", JSON.stringify(joined.kids) === JSON.stringify(['k1', 's', 'k2'])],
+    ['the section has 1 top-level block', JSON.stringify(joined.top) === JSON.stringify(['st'])],
+    ['that is one undo step', joined.depth - start.depth === 1],
+    ['fe.undo() puts s back beside the stack', JSON.stringify(undone.top) === JSON.stringify(start.top) && JSON.stringify(undone.kids) === JSON.stringify(start.kids)],
+    ['k2 dragged out: the stack, left with k1, unstacks', out.kids === null && out.top.includes('k1') && out.top.includes('k2') && !out.top.includes('st')],
+    ['k2 is a block whose area starts 9/3', /^9\/3\//.test(out.k2 || '')],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF stack drag: ${name}: ${JSON.stringify({ p1, p2, line, start, joined, undone, out })}`); results.push({ name: `stack drag: ${name}`, same: !!ok }); }
+}
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);
