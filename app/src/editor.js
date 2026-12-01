@@ -5479,7 +5479,11 @@ function setScrolling(change, label, before = JSON.stringify(model), live = fals
   // CAP-T12TOPFALL.json Q, I, Y). A block at or under the old foot follows it up: 7/2/9/10 to 6/2/8/10, a row below 8/2/10/10
   // to 7/2/9/10, 150 to 120 6/2/8/10 to 5/2/7/10, and by ArrowLeft (CAP-T12BELOW.json a to d, R1 and R2 alike).
   const refit = need !== a[2] - a[0];
-  if (refit) scrollRows(b, a, need, live, !phone && (w !== w0 || sized) && fall > 0);
+  // The phone view's fall takes the stay rule too (scrollRows' stay): a block that starts above the old foot stays while it
+  // starts on or above the new foot. A Text block at 6/2/8/10 under 1/2/8/10 at 180 stays as 120 takes the foot to 6 and
+  // goes onto the foot at 2/2/4/10 as 0 takes it to 2, as one at 4/2/6/10 does; a Text Size fall the same (CAP-T12PHONETOP.json
+  // KA, KB and KE; CAP-T12PHONESIZE.json KH; R1 and R2 alike).
+  if (refit) scrollRows(b, a, need, live, (w !== w0 || sized || sizeFall) && fall > 0);
   // The phone stack from the desktop before this step (waveAlone), a drag's live step too; its commit then leaves it. A fall of
   // two steps or more that leaves the rows sets it too: H's 0 turns it, the second first (CAP-T12SHORT.json H, R3 and R4;
   // CAP-T12SHORTFALL.json HA and HE). Not read: another step that leaves the rows.
@@ -5493,17 +5497,18 @@ function setScrolling(change, label, before = JSON.stringify(model), live = fals
   if (!keep) renderBlockPanel();
 }
 // The Scrolling block b (area a) takes need rows, and the blocks below follow its foot (setScrolling).
-// stay: a desktop fall, where a block that starts on or above the new foot stays (a[0] + need: the new foot).
+// stay: a fall (a Wave or Text Size step), where a block that starts on or above the new foot stays (a[0] + need: the new foot).
 // s: its section (an undo's refit has no selection).
 function scrollRows(b, a, need, live, stay = false, s = S(sel.sid)) {
   const f0 = a[2], r0 = s.rows[bp], low = () => Math.max(...s.blocks.map((o) => o.layout[bp].area[2])), l0 = low();
   // A block that ends above the old foot, on the Scrolling block's rows, neither follows nor is stretched (twins below): in
   // the phone view a Text block on 3/2/5/10 inside a block made 1/2/12/10 by hand stays as the fall to 90 takes the foot to
-  // 10 (CAP-T12REFIT3.json G3, R1 and R2 alike), and on a growth (CAP-T12GROWSHORT.json Ga to Gc). A desktop fall (stay) is
+  // 10 (CAP-T12REFIT3.json G3, R1 and R2 alike), and on a growth (CAP-T12GROWSHORT.json Ga to Gc). A fall (stay) is
   // the exception: once the new foot is above its top it goes up by the foot's fall, as one that ends lower does. At 1100,
   // 180 takes the Text block as added to 6/2/8/10 under 1/2/8/26; the Scrolling block made 1/2/9/26 by hand, 90 takes it to
   // 1/2/5/26 and the Text block up by 4, to 2/2/4/10, the section from 13 rows to 9 (CAP-T12UNDOOVER.json WH and WI, R1 and
-  // R2 alike). Not read: a Cmd+Z's fall (refitScrollingUndone) or a Text Size fall with such a block; both take the same rule.
+  // R2 alike). The phone view's fall is the same (CAP-T12PHONETOP.json KA, KB and KE, R1 and R2 alike). Not read: a Cmd+Z's
+  // fall (refitScrollingUndone) or a desktop Text Size fall with such a block; both take the same rule.
   const follows = (o) => { const q = o.layout[bp].area; return q[0] >= (stay ? a[0] + need + 1 : a[0]) && (stay || q[2] >= f0) && q[1] < a[3] && q[3] > a[1]; };
   // A block with the Scrolling block's own area is stretched with it, not moved, in either view and of any kind: its top
   // stays, its end follows the foot down as it grows, and it stays as the foot falls. Two Scrolling blocks on 1/2/3/26, 150
