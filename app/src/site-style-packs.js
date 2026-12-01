@@ -15,6 +15,7 @@ import { viewTransitionHead } from './view-transitions.js';
 import { imageHoverCss } from './image-hover-fx.js';
 import { customCssHead } from './custom-css.js';
 import { wrapCss } from './type-wrap.js';
+import { browserPartsCss } from './site-accent-parts.js';
 
 export const PALETTES = [
   {"id":"#D9D9D9","vars":["0,0%,100%","0,0%,0%","0,0%,85.1%","0,0%,96.08%","0,0%,47.45%","0,0%,85.1%","0,0%,0%","0,0%,0%","0,0%,0%","0,0%,100%"]},
@@ -200,6 +201,8 @@ export function siteStylesCss(styles) {
     css += `:root { ${VARS.map((k) => `--${k}-hsl: ${v[k]};`).join(' ')} --paper: hsl(${picked ? v.lightAccent : v.darkAccent}); --accent: hsl(${v.darkAccent}); --accent-2: hsl(${v.lightAccent}); }\n`
       // The Text Color menu's five palette names follow the edited palette; untouched, site.css draws them.
       + ['white', 'lightAccent', 'accent', 'darkAccent', 'black'].map((k) => `.sqsrte-text-color--${k} { color: hsla(var(--${k}-hsl), 1); }\n`).join('');
+    // Selected text, scrollbars, the caret and form ticks take the accent (site-accent-parts.js); untouched, the browser's own.
+    css += browserPartsCss(v);
     // A popover's pick also ends the demo site's own mapping of Light 1 and Dark 2 (measured after a
     // pick). An edit in Edit Palette, a preset among them, leaves that mapping as it is.
     if (picked) css += `.page-section[data-section-theme=""], .page-section[data-section-theme="light"] { --section-bg: hsla(var(--lightAccent-hsl), 1); --heading-color: hsla(var(--black-hsl), 1); --section-ink: hsla(var(--black-hsl), 1); --button-bg: hsla(var(--safeDarkAccent-hsl), 1); --button-ink: hsla(var(--safeInverseDarkAccent-hsl), 1); }\n`

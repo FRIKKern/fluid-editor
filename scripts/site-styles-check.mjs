@@ -789,6 +789,22 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   add('animation sample: Slow plays longer than Fast', slow.tf !== 'none' && fast.tf === 'none', JSON.stringify({ at, slow, fast }));
 }
 
+// browser parts (ours, site-accent-parts.js): with a teal palette accent the published file selects text in teal and ticks
+// its checkboxes in teal; a light accent takes the darkest colour as selection ink; the default palette writes no rule.
+{
+  const { exportHtml } = await import('../app/src/render.js');
+  const { browserPartsCss } = await import('../app/src/site-accent-parts.js');
+  const { rgbToHsl, hexToRgb } = await import('../app/src/color-math.js');
+  const bpModel = (siteStyles) => ({ header: { title: 'x' }, title: 'x', siteStyles, sections: [{ id: 'a', theme: 'white', blocks: [], rows: { desktop: 8, mobile: 8 } }] });
+  const bpTeal = exportHtml(bpModel({ colors: { accent: rgbToHsl(hexToRgb('#0f766e')) } }), '');
+  add('browser parts: a teal accent selects text and ticks boxes in teal', /::selection \{ background: #0f766e;/.test(bpTeal) && bpTeal.includes('accent-color: #0f766e'), String(bpTeal.match(/::selection[^}]*\}/)?.[0]));
+  const bpPal = { white: '0,0%,100%', black: '0,0%,0%', accent: '50,90%,80%', lightAccent: '50,60%,95%', darkAccent: '50,60%,20%' };
+  const bpLight = browserPartsCss(bpPal);
+  add('browser parts: a light accent takes the darkest colour as selection ink', /::selection \{ background: #[0-9a-f]{6}; color: #000000; \}/.test(bpLight), bpLight.split('\n')[1]);
+  const bpDefault = exportHtml(bpModel(undefined), '');
+  add('browser parts: the default palette writes no ::selection', typeof bpDefault === 'string' && !bpDefault.includes('::selection'), String(bpDefault?.length));
+}
+
 // link styles (ours): Site Styles > Links sets how a Text block's link looks: Underline On hover takes the line away until
 // a hover, Thickness 3 draws it 3px; a Button keeps its own decoration; each change is one Cmd+Z; the published page has it.
 {
