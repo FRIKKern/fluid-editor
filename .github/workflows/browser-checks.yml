@@ -73,6 +73,8 @@ jobs:
         run: node scripts/ci-checks.mjs main
   check:
     needs: plan
+    # Without a status function a skipped seen (push and hand runs) would skip this job too.
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
     name: ${{ matrix.check }}${{ matrix.args && format(' {0}', matrix.args) }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     # The check's own limit is on its step, so Count still reports a check that ran out of time.
@@ -159,7 +161,7 @@ jobs:
   # out of time, was cancelled or never ran), failed, or a part ran in no shard or in two, or on fewer rows than main stores.
   shards:
     needs: [plan, check]
-    if: always() && needs.plan.outputs.sharded == 'yes'
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.sharded == 'yes'
     name: ${{ matrix.check }} shards added up
     runs-on: ubuntu-24.04
     timeout-minutes: 5
