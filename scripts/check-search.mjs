@@ -40,6 +40,7 @@ import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.j
 import { tableMarkdown, alertMarkdown, detailsMarkdown } from '../app/src/md-export-text.js';
 import { htmlMarkdown } from '../app/src/export-markdown.js';
 import { quotesFor, QUOTE_SETS } from '../app/src/smart-quotes.js';
+import { stepSections, placeWords, whereWords } from '../app/src/step-where.js';
 import { smartEdit } from '../app/src/text-smartpunct.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
@@ -462,6 +463,23 @@ for (const [what, ok] of [
     ["smartEdit('don', \"'\", 'fr').text is '’'", smartEdit('don', "'", 'fr')?.text === '’'],
     ["smartEdit('', '\"') is still the English '“'", smartEdit('', '"')?.text === '“'],
   ]) { total++; if (!ok) errors.push(`Smart quotes by language: ${what}`); }
+}
+// Undo, Redo and their history menus add the section a step happened in when it is not the one in view (step-where.js,
+// ours): by its own name or first words, 'in 2 sections' for more, nothing for the section in view or a site-wide step.
+{
+  const m = demoModel(), [sidA, sidB] = m.sections.map((s) => s.id), t = m.sections[1].blocks[0].id;
+  m.sections[1].name = 'About';
+  const moved = `Moved ${t} to 2/3/5/9`, hid = `Section ${sidB} hidden set to true`;
+  for (const [what, ok] of [
+    ["stepSections('Moved t to 2/3/5/9') gives the section holding block t", JSON.stringify(stepSections(moved, m)) === JSON.stringify([sidB])],
+    ["placeWords([sidB], model, sidA) is ' in About'", placeWords([sidB], m, sidA) === ' in About'],
+    ["placeWords([sidA], model, sidA) is ''", placeWords([sidA], m, sidA) === ''],
+    ["placeWords([sidA, sidB], model, null) is ' in 2 sections'", placeWords([sidA, sidB], m, null) === ' in 2 sections'],
+    ["placeWords([], model, null) is ''", placeWords([], m, null) === ''],
+    ["the Undo words for a move in another section end ' in About', and say nothing more in view", whereWords(moved, m, sidA).endsWith(' in About') && !whereWords(moved, m, sidB).includes(' in ')],
+    ["a step whose words name the section gets no place: 'Hid the section \"About\"'", whereWords(hid, m, sidA) === 'Hid the section "About"'],
+    ["an unnamed section goes by its first words, cut at 24 letters", (() => { const w = placeWords([sidA], m, sidB); return w.startsWith(' in ') && w.length > 4 && w.length <= 4 + 25 && !w.includes('<'); })()],
+  ]) { total++; if (!ok) errors.push(`Step places: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);

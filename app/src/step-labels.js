@@ -36,7 +36,11 @@ export function undoLabelAt(stack, i, side = 'undo') {
 }
 
 // typing: the name of the text step an open text edit would undo first, else nothing.
+// A pointer on, or the focus to, either button names the steps again: the section in view may have changed since.
+let again = null; const fresh = new WeakSet();
 export function nameSteps(undoBtn, redoBtn, undoStack, redoStack, typing) {
+  again = () => nameSteps(undoBtn, redoBtn, undoStack, redoStack, typing);
+  for (const b of [undoBtn, redoBtn]) if (b?.addEventListener && !fresh.has(b)) { fresh.add(b); for (const t of ['pointerenter', 'focus']) b.addEventListener(t, () => again()); }
   redoBtn.disabled = !redoStack.length;
   const undoName = shown(typing || labelOf('undo', undoStack)), redoName = shown(labelOf('redo', redoStack));
   undoBtn.title = undoName ? `Undo ${undoName}` : 'Undo';
