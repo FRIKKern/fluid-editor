@@ -18,6 +18,7 @@ import { simulate, hardPairs } from '../app/src/palette-cvd.js';
 import { pixelateInto } from '../app/src/image-redact.js';
 import { layoutOf, modal, layoutCss } from '../app/src/promo-layouts.js';
 import { promoPopupHtml } from '../app/src/promo-popup.js';
+import { bgVideoLink, linkedBgHtml } from '../app/src/section-bg-video-link.js';
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
@@ -144,6 +145,17 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (!bar.includes('role="region"') || bar.includes('aria-modal') || bar.includes('class="fe-promo-shade"') || !bar.includes('class="fe-promo fe-promo-bar"')) throw new Error('a Bar pop-up is not a region without aria-modal and shade');
   const card = promoPopupHtml({ promoPopup: { on: true, title: 'Sale' } });
   if (!card.includes('role="dialog" aria-modal="true"') || !card.includes('class="fe-promo-shade"') || !card.includes('class="fe-promo fe-promo-card"')) throw new Error('a Card pop-up is no longer a modal dialog');
+}
+
+// A section's background video from a link (section-bg-video-link.js): YouTube plays muted, looped, from its t= time; Vimeo
+// in its background mode; any other address is refused; the section draws the fallback picture and a titled frame.
+{
+  const yt = bgVideoLink('https://youtu.be/abc123?t=30') || '';
+  for (const want of ['youtube-nocookie.com/embed/abc123', 'mute=1', 'loop=1', 'playlist=abc123', 'start=30']) if (!yt.includes(want)) throw new Error(`bgVideoLink of a youtu.be link lacks ${want}: ${yt}`);
+  if (!(bgVideoLink('https://vimeo.com/76979871') || '').includes('background=1')) throw new Error(`bgVideoLink of a Vimeo link lacks background=1: ${bgVideoLink('https://vimeo.com/76979871')}`);
+  if (bgVideoLink('https://example.com/a.mp4') !== null) throw new Error('bgVideoLink takes a link that is not YouTube or Vimeo');
+  const html = linkedBgHtml({ bgKind: 'Video', bgVideoLink: 'https://www.youtube.com/watch?v=abc123', bgFallback: '/pics/still.jpg' }, false);
+  if (!/<img [^>]*src="\/pics\/still\.jpg"/.test(html) || !/<iframe [^>]*title="Background video"/.test(html)) throw new Error(`linkedBgHtml lacks the fallback img or the titled frame: ${html}`);
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));

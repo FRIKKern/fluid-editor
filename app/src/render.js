@@ -61,6 +61,7 @@ import { quoteShareHtml, QUOTE_SHARE_SCRIPT } from './quote-share.js';
 import { pieSlices } from './pie-slices.js';
 import { BG_VIDEO_SCRIPT } from './bg-video.js';
 import { slidesBgHtml, BG_SLIDES_SCRIPT } from './section-bg-slides.js';
+import { linkedBgHtml } from './section-bg-video-link.js';
 import { kenBurnsCss, zoomOn, BG_ZOOM_SCRIPT } from './section-bg-kenburns.js';
 import { IMAGE_EFFECT_PAUSE_SCRIPT } from './image-effect-pause.js';
 import { darkModeScript } from './ss-dark-mode.js';
@@ -1055,7 +1056,7 @@ export const artDefaults = (name) => (ART.find((a) => a[0] === name)?.[2] || [])
 export const artCss = (name, colors) => ART.find((a) => a[0] === name)?.[3](colors) ?? '';
 // Video filter: the strength is 0 to 100; what it does to a video needs an upload on the oracle (0005), so this mapping is ours.
 const FILTERS = { Blur: (v) => `blur(${v / 5}px)`, Brightness: (v) => `brightness(${100 + v}%)`, Contrast: (v) => `contrast(${100 + v}%)`, Invert: (v) => `invert(${v}%)`, Opacity: (v) => `opacity(${100 - v}%)`, Saturate: (v) => `saturate(${100 + v}%)`, Sepia: (v) => `sepia(${v}%)` };
-const bgMedia = (s) => {
+const bgMedia = (s, model) => {
   if (s.bgKind === 'Gradient' && s.bgGradient) return gradientBgHtml(s);
   if (s.bgKind === 'Slideshow') return slidesBgHtml(s, bgOverlayHtml(s)); // section-bg-slides.js
   if (s.bgKind === 'Art' && s.bgArt) return `<div class="section-background-art" data-art="${s.bgArt.name}" style="background: ${escapeHtml(artCss(s.bgArt.name, s.bgArt.colors))};"></div>`;
@@ -1063,6 +1064,7 @@ const bgMedia = (s) => {
     const filter = s.bgFilter && FILTERS[s.bgFilter] ? FILTERS[s.bgFilter](s.bgFilterStrength || 0) : '';
     return `<video class="section-background-image section-background-video" muted loop autoplay playsinline src="${escapeHtml(s.bgVideo)}"${filter ? ` style="filter: ${filter};"` : ''}${s.bgSpeed && s.bgSpeed !== 1 ? ` onloadedmetadata="this.playbackRate=${+s.bgSpeed}"` : ''}></video>${s.bgFallback ? `<img class="section-background-image section-background-fallback" alt="" src="${escapeHtml(s.bgFallback)}"${lazyAttrs()}>` : ''}`;
   }
+  if (s.bgKind === 'Video' && s.bgVideoLink) return linkedBgHtml(s, !liveView && cookieGated(model)); // a YouTube or Vimeo link (section-bg-video-link.js)
   // The picture's focal point and overlay (section-bg-look.js), its kept main colour while it loads (image-tint.js).
   return s.bgKind !== 'Video' && s.bgKind !== 'Art' && s.bgKind !== 'Gradient' && s.bgImage ? `<img class="section-background-image" alt="" src="${escapeHtml(s.bgImage)}"${withTint(bgFocalStyle(s), s.bgTint)}${zoomOn(s) ? ' data-kb' : ''}${lazyAttrs()}${tintOnload(s.bgTint, 'this')}>${bgOverlayHtml(s)}` : '';
 };
@@ -1095,7 +1097,7 @@ function sectionHtml(s, model) {
   const themeName = (s.theme || '').replace(/^theme-/, '');
   const vars = [s.height === 'custom' ? `--custom-height: ${s.flat ? 0 : s.customHeight ?? 0};` : '', s.divider && dividerBand(s) !== 6 ? `--divider-h: ${dividerBand(s)}vw;` : ''].filter(Boolean).join(' ');
   const style = vars ? ` style="${vars}"` : '';
-  return `<section class="${cls}"${s.anchor ? ` id="${escapeHtml(s.anchor)}"` : ''} data-section-id="${s.id}" data-section-theme="${themeName}"${style}><div class="section-background"${s.divider && dividerClip(s) ? ` style="clip-path: ${dividerClip(s)};"` : ''}>${bgMedia(s)}${patternBgHtml(s)}</div>${s.divider ? dividerSvg(s) : ''}<div class="content-wrapper"><div class="content"><style data-fe-css>${sectionCss(s)}</style><div class="fluid-engine fe-${s.id}">${s.blocks.map((b) => renderBlock(b, model)).join('')}</div></div></div></section>`;
+  return `<section class="${cls}"${s.anchor ? ` id="${escapeHtml(s.anchor)}"` : ''} data-section-id="${s.id}" data-section-theme="${themeName}"${style}><div class="section-background"${s.divider && dividerClip(s) ? ` style="clip-path: ${dividerClip(s)};"` : ''}>${bgMedia(s, model)}${patternBgHtml(s)}</div>${s.divider ? dividerSvg(s) : ''}<div class="content-wrapper"><div class="content"><style data-fe-css>${sectionCss(s)}</style><div class="fluid-engine fe-${s.id}">${s.blocks.map((b) => renderBlock(b, model)).join('')}</div></div></div></section>`;
 }
 
 // Site header (P7), measured on the oracle (parity/findings/P7.json): it lies over the

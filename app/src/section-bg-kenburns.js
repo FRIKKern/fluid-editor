@@ -3,6 +3,8 @@
 // published page, Preview and the export grow (or shrink) the picture from its focal point over Time and back, again and
 // again, under the overlay and the blocks; the canvas shows it at rest. It pauses off screen and while the tab is hidden,
 // and reduced motion keeps it still, as the background video's and the slideshow's rules do (bg-video.js, section-bg-slides.js).
+import { wireBgVideoLink } from './section-bg-video-link.js';
+
 const AMOUNT = [5, 25, 10], TIME = [10, 60, 20];
 const within = ([lo, hi, start], v) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, Math.round(+v))) : start);
 export const zoomAmount = (s) => within(AMOUNT, s.bgZoom?.amount ?? AMOUNT[2]);
@@ -38,6 +40,7 @@ export function kenBurnsRowsHtml(s) {
 
 // The panel's side. ctx: section(), snap(), save(before, what) redraws and commits one undo step (none without a change).
 export function wireBgKenBurns(host, ctx) {
+  wireBgVideoLink(host, ctx); // Background > Video's Video Link, through the same save: one undo step (section-bg-video-link.js)
   const edit = (change, what) => {
     const s = ctx.section();
     if (!s) return;
