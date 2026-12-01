@@ -36,10 +36,11 @@ export function otherPagesHtml(pages) {
 }
 
 // The other pages with their sections. start(name) gives a page's model as it opens (null when it cannot); store is
-// the browser's storage. A kept model that does not parse, or holds no list of sections, counts as unreadable.
-export async function loadOtherPages(current, start, store = globalThis.localStorage) {
+// the browser's storage; list the pages to read (Find's All pages adds the pages made here, find-pages.js). A kept model
+// that does not parse, or holds no list of sections, counts as unreadable.
+export async function loadOtherPages(current, start, store = globalThis.localStorage, list = sitePages()) {
   const sectionsOf = (m) => (Array.isArray(m?.sections) ? m.sections.filter((s) => Array.isArray(s?.blocks)) : null);
-  return Promise.all(sitePages().filter((p) => (p.name ?? null) !== (current ?? null)).map(async ({ name, title }) => {
+  return Promise.all(list.filter((p) => (p.name ?? null) !== (current ?? null)).map(async ({ name, title }) => {
     let kept = null;
     try { kept = store?.getItem(keyFor(name)) ?? null; } catch {}
     if (kept != null) {

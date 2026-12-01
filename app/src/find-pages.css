@@ -1,0 +1,8 @@
+/* All pages in the canvas Find bar (find-pages.js, ours): the This page / All pages switch and the other pages' list. */
+.find-blocks-scope { display: flex; gap: 4px; width: 100%; padding-bottom: 8px; line-height: 26px; }
+.find-blocks .find-blocks-scope [aria-pressed="true"] { border-color: #0e0e0e; background: #0e0e0e; color: #fff; }
+.find-pages { width: 100%; padding-bottom: 8px; line-height: 16px; }
+.find-pages-note { margin: 0 0 6px; color: #6b6b6b; }
+.find-pages-list { max-height: 240px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.find-blocks .find-pages-row { display: block; width: 100%; height: auto; margin-bottom: 4px; padding: 6px 8px; text-align: left; line-height: 16px; }
+.find-pages-snip { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #6b6b6b; }

@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { addBlockMenuHtml } from '../app/src/menus.js';
 import { fontListHtml } from '../app/src/font-list.js';
 import { SEARCH_WORDS } from '../app/src/search-words.js';
+import { siteFindRows } from '../app/src/find-pages.js';
+import { words } from '../app/src/section-layouts.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 const shown = (q) => { const h = addBlockMenuHtml(types, q); return h.includes('am-none') ? ['No Results'] : [...h.matchAll(/data-add="([^"]+)"/g)].map((m) => m[1]); };
@@ -34,5 +36,18 @@ for (const [what, ok] of [
   ['Text then Button: Recent first, its tiles Text, Button', heads(addBlockMenuHtml(types, '', ['Text', 'Button', 'Text', 'Nope']))[0] === 'Recent' && recentTiles(addBlockMenuHtml(types, '', ['Text', 'Button', 'Text', 'Nope'])).join() === 'Text,Button'],
   ['searching hides Recent', !addBlockMenuHtml(types, 'but', ['Button']).includes('Recent')],
 ]) { total++; if (!ok) errors.push(`Add Block Recent: ${what}`); }
+// Find's All pages (find-pages.js, ours): one row per other page holding the words, its count of matching blocks and the
+// first one's words round the match; an empty query gives none; any case matches, as findBlocks does.
+const text = (id, html) => ({ id, type: 'text', html });
+const sitePagesToFind = [
+  { name: 'about', title: 'About', sections: [{ id: 's1', blocks: [text('t1', '<p>Our opening hours</p>'), text('t2', '<p>Hours change in summer</p>')] }] },
+  { name: 'shop', title: 'Shop', sections: [{ id: 's2', blocks: [text('t3', '<p>Buy a mug</p>')] }] },
+];
+const rowsFor = (q) => siteFindRows(sitePagesToFind, q, words);
+for (const [what, ok] of [
+  ['hours: one row, About, count 2, its snippet holds the words', JSON.stringify(rowsFor('hours').map((r) => [r.name, r.title, r.count])) === '[["about","About",2]]' && /hours/i.test(rowsFor('hours')[0]?.snippet || '')],
+  ['an empty query gives no rows', rowsFor('').length === 0 && rowsFor('   ').length === 0],
+  ['HOURS finds what hours finds', JSON.stringify(rowsFor('HOURS')) === JSON.stringify(rowsFor('hours'))],
+]) { total++; if (!ok) errors.push(`Find All pages: ${what}`); }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);

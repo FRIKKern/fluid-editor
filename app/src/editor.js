@@ -132,7 +132,7 @@ import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { bindHandleFit, fitArea } from './handle-fit.js';
 import { keepSectionInView, refocusChrome } from './section-moves.js';
 import { bindSectionDrag } from './section-drag.js';
-import { blockFind, isFindKey } from './find-blocks.js';
+import { blockFind, isFindKey } from './find-blocks.js'; import { siteFind, takeFind } from './find-pages.js';
 import { bindPageCheck } from './page-check.js';
 import { revealChange } from './undo-reveal.js';
 import { addOnly, onlyIn, ONLY_LABEL } from './phone-only.js';
@@ -8964,6 +8964,7 @@ function foldSection(sid, others) {
 const findBar = blockFind(stage, {
   model: () => model,
   words: blockWords,
+  site: siteFind({ current: () => page, start: async (name) => (name ? pageStart(name) : demoModel()), go: (href) => goPage(href), words: blockWords }), // All pages (find-pages.js)
   shown: (sid, b) => sectionEditable(model, sid) && !b?.layout?.[bp]?.hidden, // a block hidden in this view, or outside the part being edited, is no match
   select: (sid, bid) => { if (!S(sid) || !B(sid, bid)) return; if (folds.open(sid)) renderSectionDom(sid); select({ sid, bid }); }, // a folded section opens (section-fold.js)
   reveal: (sid) => { if (sectionEl(sid) && keepSectionInView(sectionEl(sid), frame.contentWindow)) placeChrome(); placeToolbar(); },
@@ -11350,6 +11351,7 @@ function boot() {
   setMark(JSON.stringify(model), keptSteps.here); // marks come back with their steps (history-marks.js)
   if (keptSteps.undo.length || keptSteps.redo.length) updateUi();
   // Changes a closed tab left unsaved come back with Restore as one undo step: Cmd+Z goes back to the saved page (draft-keep.js).
+  { const q = takeFind(page); if (q) requestAnimationFrame(() => requestAnimationFrame(() => findBar.open(q))); } // opened from Find's All pages (find-pages.js)
   { const at = new URLSearchParams(location.search).get('section'); if (at && S(at)) requestAnimationFrame(() => requestAnimationFrame(() => sectionEl(at)?.scrollIntoView({ block: 'start', behavior: 'instant' }))); } // ?section=id, from a published page's Edit button (page-edit-link.js)
   offerDraft(keyFor(page), savedJson, (m) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); select(null); model = m; ruleForget(); renderAll(); pushStep(undoStack, before, 'Restored unsaved changes'); redoStack.length = 0; keepSteps(); note('Restored unsaved changes'); updateUi(); });
   // Expose state for automated checks (cmux / Playwright).
