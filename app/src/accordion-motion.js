@@ -3,6 +3,7 @@
 // shrinks it back, with Web Animations. Only a press on a title moves: a link's #id and Expand First open at once, and so does
 // every press for a visitor who asks for less motion. While it shrinks, data-accordion-moving keeps the dropdown shown (site.css).
 import { ACCORDION_ALL_SCRIPT } from './accordion-all.js';
+import { FIND_REVEAL_SCRIPT } from './find-reveal.js';
 
 export function bindAccordionMotion(doc) {
   const win = doc.defaultView;
@@ -51,4 +52,5 @@ export function bindAccordionMotion(doc) {
     }
   }).observe(doc.documentElement, { attributes: true, attributeFilter: ['data-is-open'], attributeOldValue: true, subtree: true });
 }
-export const ACCORDION_MOTION_SCRIPT = `(${bindAccordionMotion})(document);${ACCORDION_ALL_SCRIPT}`;
+export const ACCORDION_MOTION_SCRIPT = `(${bindAccordionMotion})(document);${ACCORDION_ALL_SCRIPT}
+${FIND_REVEAL_SCRIPT}`; // the browser's Find opens what holds the words (find-reveal.js)
