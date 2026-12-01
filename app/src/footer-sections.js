@@ -21,7 +21,8 @@ export function footerBarHtml(model, on) {
   const list = model.footer || [], k = list.findIndex((s) => s.id === marked);
   if (k < 0) marked = null;
   const sec = k < 0 ? '' : `<span class="fe-footer-sec" data-footer-sec-of="${marked}"><span>Footer section ${k + 1} of ${list.length}</span>${btn('duplicate', 'Duplicate')}${btn('up', 'Move Up', k === 0)}${btn('down', 'Move Down', k === list.length - 1)}${btn('remove', 'Remove')}</span>`;
-  return `<span class="fe-footer-acts">${sec}${btn('add', 'Add Section')}${btn('add-list', 'Add from List')}</span>`;
+  const links = `<button type="button" role="switch" aria-checked="${!!model.pageLinks}" data-footer-sec="page-links" title="Previous and Next page links above the footer, in the header's order">Page Links</button>`; // page-pager.js
+  return `<span class="fe-footer-acts">${sec}${btn('add', 'Add Section')}${btn('add-list', 'Add from List')}${links}</span>`;
 }
 
 // Does one act on model.footer; gives the undo step's words, or null when nothing changed. `ask(words)` confirms
@@ -29,6 +30,7 @@ export function footerBarHtml(model, on) {
 export function footerSectionAct(model, act, { newId, blank, copy, ask }) {
   const list = model.footer, k = list.findIndex((s) => s.id === marked);
   if (act === 'add') { list.push(blank(newId())); return 'Added a footer section'; }
+  if (act === 'page-links') { model.pageLinks = !model.pageLinks; return model.pageLinks ? 'Turned Page Links on' : 'Turned Page Links off'; }
   if (k < 0) return null;
   if (act === 'duplicate') { list.splice(k + 1, 0, copy(JSON.parse(JSON.stringify(list[k])), list, newId)); return 'Duplicated a footer section'; }
   if (act === 'up' || act === 'down') {

@@ -61,6 +61,7 @@ import { IMAGE_EFFECT_PAUSE_SCRIPT } from './image-effect-pause.js';
 import { darkModeScript } from './ss-dark-mode.js';
 import { bgFocalStyle, bgOverlayHtml } from './section-bg-look.js';
 import { footerSectionsHtml } from './site-footer.js';
+import { pagerLinks, pagerHtml } from './page-pager.js';
 import { CODE_COPY_SCRIPT } from './code-copy.js';
 import { parseCopy } from './link-copy.js';
 import { MD_TABLE_SORT_SCRIPT } from './md-table-sort.js';
@@ -1356,10 +1357,12 @@ export function renderPage(model) {
   return model.sections.map((s, i) => renderSection(s, model, i)).join('\n');
 }
 
-// The site footer: Fluid Engine sections of their own (P7).
-export function renderFooter(model) {
-  if (!model.footer?.length) return '';
-  return `<footer class="sections" id="footer-sections">${footerSectionsHtml(model, renderSection)}</footer>`;
+// The site footer: Fluid Engine sections of their own (P7). A published page (`pager` { current, pages, hrefOf }, page-pager.js)
+// with Page Links on puts its Previous and Next links above it; the editor's canvas gives no pager and draws none.
+export function renderFooter(model, pager = null) {
+  const links = pager && model.pageLinks ? pagerHtml(pagerLinks(model.header?.nav, pager.current, pager.pages, pager.hrefOf)) : '';
+  if (!model.footer?.length) return links;
+  return `${links}<footer class="sections" id="footer-sections">${footerSectionsHtml(model, renderSection)}</footer>`;
 }
 
 // The page's description for search and link previews (ours, not read on the oracle): the model's own, else the
@@ -1387,10 +1390,11 @@ export function pageMetaHtml(model, base) {
 }
 
 // slug: the page's own name ('home' for the demo), whose header link the file marks aria-current, as page.html does.
-export function exportHtml(model, siteCss, slug = '') {
+// pager: Export Site's { pages, hrefOf } for Page Links (page-pager.js); one page's export links them by site path.
+export function exportHtml(model, siteCss, slug = '', pager = {}) {
   const was = liveView;
   liveView = null;
-  try { return withInjection(exportPage(visibleSections(model), siteCss, slug), model); } finally { liveView = was; } // Code Injection (code-injection.js)
+  try { return withInjection(exportPage(visibleSections(model), siteCss, slug, pager), model); } finally { liveView = was; } // Code Injection (code-injection.js)
 }
 // Print Site (print-site.js): the page's shown sections and the site footer as Export HTML draws them, without its
 // header, pop-ups or scripts.
@@ -1418,7 +1422,7 @@ startPageMotion(document, rowsOf, { calm: true });
 phone.addEventListener('change', () => startPageMotion(document, rowsOf, { calm: true }));
 })();`;
 }
-function exportPage(model, siteCss, slug) {
+function exportPage(model, siteCss, slug, pager) {
   return `<!doctype html>
 <html ${htmlLangAttrs(model)}>
 <head>
@@ -1438,7 +1442,7 @@ ${renderHeader(model.header, headerTheme(model), slug)}
 <main id="page" tabindex="-1">
 ${nativeControls(renderPage(model))}
 </main>
-${nativeControls(renderFooter(model))}
+${nativeControls(renderFooter(model, { ...pager, current: slug }))}
 ${cookieBannerHtml(model)}
 ${promoPopupHtml(model, true)}
 ${infoBarHtml(model.infoBar, true)}
