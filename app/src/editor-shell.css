@@ -762,6 +762,10 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .as-saved-add span { font-size: 12px; line-height: 16px; color: #666; }
 .as-saved-remove, .as-saved-rename { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 3px; background: #fff; color: #0e0e0e; cursor: pointer; }
 .as-saved-rename { right: 40px; }
+.as-saved-file { display: flex; gap: 8px; margin-top: 14px; }
+.as-saved-file-btn { height: 32px; padding: 0 14px; border: 1px solid #d6d6d6; border-radius: 3px; background: #fff; color: #0e0e0e; font: 13px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; }
+.as-saved-file-btn:hover { background: #f2f2f2; }
+.as-saved-file-btn:disabled { color: #a6a6a6; cursor: default; background: #fff; }
 .as-saved-add.is-renaming { cursor: default; }
 .as-saved-add.is-renaming:hover { background: #f2f2f2; }
 .as-saved-name { width: 100%; box-sizing: border-box; padding: 2px 6px; border: 1px solid #0e0e0e; border-radius: 3px; background: #fff; color: #0e0e0e; font: 500 14px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; }

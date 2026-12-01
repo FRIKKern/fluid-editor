@@ -8,6 +8,26 @@ const box = (store) => store || globalThis.localStorage;
 export function savedSections(store) { try { return JSON.parse(box(store).getItem(SAVED_KEY)) || []; } catch { return []; } }
 export function writeSaved(list, store) { try { box(store).setItem(SAVED_KEY, JSON.stringify(list)); return true; } catch { return false; } }
 export const removeSaved = (id, store) => writeSaved(savedSections(store).filter((x) => x?.id !== id), store);
+// A file of saved sections (Download in Saved) added to this browser's list. The file must hold a list whose every
+// entry has section.blocks, else it is refused whole. Each new entry gets a new id and keeps its name; one whose id is
+// already here (as an id, or as the id it came with) is skipped, so opening the same file twice adds nothing.
+export const SAVED_FILE_MAX = 5 * 1024 * 1024;
+const freshId = () => Math.random().toString(16).slice(2, 14).padEnd(12, '0') + Date.now().toString(16).slice(-12);
+export function mergeSaved(list, text, makeId = freshId) {
+  const have = Array.isArray(list) ? list : [], no = { list: have, added: 0, refused: true };
+  if (typeof text !== 'string' || text.length > SAVED_FILE_MAX) return no;
+  let data;
+  try { data = JSON.parse(text); } catch { return no; }
+  if (!Array.isArray(data) || !data.length || !data.every((x) => x && typeof x === 'object' && Array.isArray(x.section?.blocks))) return no;
+  const seen = new Set(have.flatMap((x) => [x?.id, x?.from]).filter((v) => v != null)), out = [...have];
+  for (const x of data) {
+    if (x.id != null && seen.has(x.id)) continue;
+    if (x.id != null) seen.add(x.id);
+    const name = String(x.name ?? '').replace(/\s+/g, ' ').trim() || 'Blank section';
+    out.push({ id: makeId(), name, section: JSON.parse(JSON.stringify(x.section)), ...(x.id != null ? { from: x.id } : {}) });
+  }
+  return { list: out, added: out.length - have.length, refused: false };
+}
 // A new name: runs of spaces become one, ends trimmed. An empty name, or no such entry, keeps the old one.
 export function renameSaved(id, name, store) {
   const n = String(name ?? '').replace(/\s+/g, ' ').trim(), list = savedSections(store), x = list.find((e) => e?.id === id);

@@ -5,6 +5,7 @@
 // view buttons and Close at the top right. Add Blank works. The oracle's section templates are
 // Squarespace content (O2), so the template area holds empty tiles marked as not built. Saved
 // lists the sections kept with Save Section, in this browser, each with Rename and Remove (saved-sections.js);
+// Download and Open file under the tiles carry the list to another browser as saved-sections.json;
 // the oracle's Saved was not opened.
 export const ADD_SECTION_GROUPS = [
   ['Introduce', ['Intro', 'About', 'Contact', 'Team', 'FAQs']],
@@ -46,7 +47,7 @@ export function addSectionPanelHtml(current = 'Intro', saved = [], size = 'mediu
       <span class="as-terms">AI Terms apply</span>
     </nav>
     ${current === 'Saved'
-    ? `<div class="as-templates">${list.length ? `<div class="as-saved-list">${list.map((x) => `<div class="as-saved-tile">${savedAddHtml(x)}<button type="button" class="as-saved-rename" data-as-rename="${esc(x.id)}" aria-label="Rename ${esc(x.name)}">${svg(PEN)}</button><button type="button" class="as-saved-remove" data-as-unsave="${esc(x.id)}" aria-label="Remove ${esc(x.name)} from Saved">${svg(X)}</button></div>`).join('')}</div>` : '<p class="as-note">No saved sections yet. Save Section on a section keeps it here.</p>'}</div>`
+    ? `<div class="as-templates">${list.length ? `<div class="as-saved-list">${list.map((x) => `<div class="as-saved-tile">${savedAddHtml(x)}<button type="button" class="as-saved-rename" data-as-rename="${esc(x.id)}" aria-label="Rename ${esc(x.name)}">${svg(PEN)}</button><button type="button" class="as-saved-remove" data-as-unsave="${esc(x.id)}" aria-label="Remove ${esc(x.name)} from Saved">${svg(X)}</button></div>`).join('')}</div>` : '<p class="as-note">No saved sections yet. Save Section on a section keeps it here.</p>'}<div class="as-saved-file"><button type="button" class="as-saved-file-btn" data-as-file="download"${list.length ? '' : ' disabled'}>Download</button><button type="button" class="as-saved-file-btn" data-as-file="open">Open file</button><input type="file" accept=".json,application/json" data-as-file-input hidden></div></div>`
     : `<div class="as-templates" data-unbuilt title="Section templates are not built"><p class="as-note">Section templates are not built yet. Add Blank adds an empty section.</p><div class="as-grid is-${size}">${tiles}</div></div>`}
   </div>`;
 }

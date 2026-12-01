@@ -6,7 +6,7 @@ import { toolbarHtml } from '../app/src/toolbar.js';
 import { addBlockMenuHtml, layersPanelHtml } from '../app/src/menus.js';
 import { mixTiles, layoutTheme } from '../app/src/section-layouts.js';
 import { addSectionPanelHtml, savedAddHtml } from '../app/src/add-section.js';
-import { savedSections, writeSaved, renameSaved, endRename } from '../app/src/saved-sections.js';
+import { savedSections, writeSaved, renameSaved, endRename, mergeSaved } from '../app/src/saved-sections.js';
 import { fontListTop } from '../app/src/font-list.js';
 import { phoneButtonHtml, PHONE_MENU_HTML } from '../app/src/phone-overrides.js';
 import { LAYOUTS } from '../app/src/section-layouts-data.js';
@@ -81,6 +81,20 @@ if (tileName() !== 'Hero A') errors.push(`Add a Section: Saved after Rename to H
 endRename('s1', 'Other', 'Escape', store);
 renameSaved('s1', '   ', store);
 if (tileName() !== 'Hero A') errors.push(`Add a Section: Saved after Escape or an empty name reads ${tileName()}, want Hero A`);
+// Saved's Download and Open file: a two-entry file adds two entries with new ids and their names; opening it again adds
+// nothing; {} or an entry without section.blocks is refused whole. Panel has both buttons; Download is off with none saved.
+let nid = 0;
+const file = JSON.stringify([{ id: 'f1', name: 'Hero', section: { blocks: [{ id: 'b1' }] } }, { id: 'f2', name: 'Footer', section: { blocks: [] } }]);
+const merged = mergeSaved(savedSections(store), file, () => `n${++nid}`);
+const newOnes = merged.list.slice(1);
+if (merged.refused || merged.added !== 2 || newOnes.map((x) => `${x.id}:${x.name}`).join(' ') !== 'n1:Hero n2:Footer') errors.push(`Saved Open file: a two-entry file gives ${JSON.stringify(newOnes.map((x) => [x.id, x.name]))}, added ${merged.added}`);
+const again = mergeSaved(merged.list, file, () => `n${++nid}`);
+if (again.refused || again.added !== 0) errors.push(`Saved Open file: the same file opened twice adds ${again.added}`);
+for (const bad of ['{}', '[{"id":"x","name":"No blocks","section":{}}]', 'not json']) {
+  const r = mergeSaved(merged.list, bad);
+  if (!r.refused || r.added !== 0 || r.list.length !== merged.list.length) errors.push(`Saved Open file: ${bad} is not refused`);
+}
+if (!/data-as-file="download"(?! disabled)/.test(addSectionPanelHtml('Saved', merged.list)) || !addSectionPanelHtml('Saved', []).includes('data-as-file="download" disabled') || !addSectionPanelHtml('Saved', []).includes('data-as-file="open"')) errors.push('Add a Section: Saved has no Download and Open file buttons');
 // A section's theme may come as its class name: theme-dark turns as dark does, to bright.
 if (layoutTheme('theme-dark') !== 'bright' || layoutTheme('dark') !== 'bright') errors.push(`View Layouts theme: theme-dark gives ${layoutTheme('theme-dark')}, dark gives ${layoutTheme('dark')}, want bright`);
 // In a short window the font list keeps 8 from the top, so its search box stays on screen.

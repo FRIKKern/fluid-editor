@@ -35,7 +35,7 @@ import { addBlockMenuHtml, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, co
 import { textBarHtml, textBarPosition } from './text-bar.js';
 import { toggleStates, syncToggles } from './text-toggles.js';
 import { addSectionPanelHtml, blankSection } from './add-section.js';
-import { savedSections, writeSaved, removeSaved, savedRename } from './saved-sections.js';
+import { savedSections, writeSaved, removeSaved, savedRename, mergeSaved, SAVED_FILE_MAX } from './saved-sections.js';
 import { SUB as SS_SUB, siteStylesHtml, stylePopoverHtml, stylePopoverPosition, packFontLinks } from './site-styles.js';
 import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js';
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
@@ -8248,7 +8248,8 @@ function renderAddSection(pressed) {
   const top = nav ? nav.scrollTop : 0;
   const had = addSectionPanel.contains(document.activeElement) ? document.activeElement : pressed;
   const key = had?.dataset.asCat != null ? `[data-as-cat="${CSS.escape(had.dataset.asCat)}"]`
-    : had?.dataset.asView != null ? `[data-as-view="${CSS.escape(had.dataset.asView)}"]` : null;
+    : had?.dataset.asView != null ? `[data-as-view="${CSS.escape(had.dataset.asView)}"]`
+    : had?.dataset.asFile != null ? `[data-as-file="${CSS.escape(had.dataset.asFile)}"]:not(:disabled)` : null;
   addSectionPanel.innerHTML = addSectionPanelHtml(addSectionCat, savedSections(), addSectionSize);
   addSectionPanel.querySelector('.as-nav').scrollTop = top;
   if (had) (addSectionPanel.querySelector(key) || addSectionPanel.querySelector('.as-close')).focus({ preventScroll: true });
@@ -8274,7 +8275,7 @@ function closeAddSection(back = true) {
 }
 addSectionPanel.addEventListener('click', (e) => {
   if (e.target === addSectionPanel) { closeAddSection(); return; }
-  const a = e.target.closest('[data-as], [data-as-cat], [data-as-view], [data-as-saved], [data-as-unsave], [data-as-rename], .as-item, .as-classic');
+  const a = e.target.closest('[data-as], [data-as-cat], [data-as-view], [data-as-saved], [data-as-unsave], [data-as-rename], [data-as-file], .as-item, .as-classic');
   if (!a) return;
   e.preventDefault();
   if (a.dataset.as === 'close') { closeAddSection(); return; }
@@ -8282,6 +8283,8 @@ addSectionPanel.addEventListener('click', (e) => {
   if (a.dataset.asCat) { addSectionCat = a.dataset.asCat; renderAddSection(a); return; }
   if (a.dataset.asUnsave) { removeSaved(a.dataset.asUnsave); renderAddSection(a); return; }
   if (a.dataset.asRename) { rename.start(a.dataset.asRename); return; }
+  if (a.dataset.asFile === 'download') { downloadSaved(); return; }
+  if (a.dataset.asFile === 'open') { const f = addSectionPanel.querySelector('[data-as-file-input]'); f.value = ''; f.click(); return; }
   const insert = (s, label) => {
     const before = JSON.stringify(model);
     const i = model.sections.findIndex((x) => x.id === addSectionAt.sid);
@@ -8299,6 +8302,23 @@ addSectionPanel.addEventListener('click', (e) => {
     for (const b of s.blocks) renewIds(b, `yui_copy_${newId()}`);
     insert(s, 'Added a saved section');
   }
+});
+// Saved's Download: every saved section in one file, which Open file in another browser adds to its list.
+function downloadSaved() {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(savedSections(), null, 2)], { type: 'application/json' }));
+  const link = Object.assign(document.createElement('a'), { href: url, download: 'saved-sections.json' });
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+addSectionPanel.addEventListener('change', async (e) => {
+  const input = e.target.closest?.('[data-as-file-input]'), file = input?.files?.[0];
+  if (!file) return;
+  if (file.size > SAVED_FILE_MAX) { note('This file is larger than 5 MB'); return; }
+  const r = mergeSaved(savedSections(), await file.text());
+  if (r.refused) note('This file holds no saved sections');
+  else if (!r.added) note('These saved sections are already here');
+  else note(writeSaved(r.list) ? `Added ${r.added} saved section${r.added === 1 ? '' : 's'}` : 'This browser has no room to save the sections');
+  if (!addSectionPanel.hidden) renderAddSection(addSectionPanel.querySelector('[data-as-file="open"]'));
 });
 // A modal dialog: Tab and Shift+Tab go round its own controls, and no key reaches the editor behind.
 addSectionPanel.addEventListener('keydown', (e) => {
