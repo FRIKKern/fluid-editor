@@ -1028,7 +1028,12 @@ body.is-preview .ss-pop { display: none !important; }
 .lp-phone { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-left: auto; border: 0; border-radius: 3px; background: none; padding: 0; color: #0e0e0e; }
 button.lp-phone { cursor: pointer; }
 button.lp-phone:hover { background: #fff; }
-.lp-phone + .lp-eye { margin-left: 0; }
+.lp-phone ~ .lp-eye { margin-left: 0; }
+/* A row's lock (ours, block-lock.js): before the eye, shown like it, and kept while locked. */
+.lp-lock { flex: none; width: 36px; height: 36px; margin-left: auto; border: 0; border-radius: 3px; background: none; padding: 0; color: #0e0e0e; cursor: pointer; display: none; align-items: center; justify-content: center; }
+.lp-row:is(:hover, .is-on, .is-locked) .lp-lock { display: inline-flex; }
+.lp-lock:hover { background: #fff; }
+.lp-row:is(:hover, .is-on, .is-locked) .lp-lock + .lp-eye, .lp-phone ~ .lp-lock { margin-left: 0; }
 
 /* Pin popover (parity/findings/PIN.json): 248 by 140; radios 42px apart; Offset field 73 by 22,
    slider 204 wide. */

@@ -17,6 +17,7 @@ export const SHORTCUTS = [
   ['Blocks', "Select the section's blocks", 'Mod+A'],
   ['Blocks', 'Stack', 'Shift+S'],
   ['Blocks', 'Hide on desktop', 'Mod+Shift+H'],
+  ['Blocks', 'Lock or unlock', 'Mod+Shift+L'],
   ['Writing', 'Bold', 'Mod+B'],
   ['Writing', 'Italic', 'Mod+I'],
   ['Writing', 'Heading 1 to 4', 'Mod+Alt+6 5 4 3'],

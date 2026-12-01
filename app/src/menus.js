@@ -79,11 +79,14 @@ export function addBlockMenuHtml(types, query = '', recent = []) {
 // A row's eye shows on hover and while picked; a hidden row keeps it, crossed (SECTIONBAR.json, layersList).
 const EYE = '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>';
 const EYE_OFF = '<path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a15.5 15.5 0 0 1-3 3.4M6.5 7.5A15.4 15.4 0 0 0 3 12s4 6 9 6a9 9 0 0 0 4-1"/>';
+// A row's lock (block-lock.js) sits before the eye: shown on hover and while picked, and kept while locked.
+const LOCK = '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>';
 export function layersPanelHtml(rows, phone = false) {
+  const lock = (r) => `<button type="button" class="lp-lock" data-lock="${r.id}" aria-label="Lock Block" aria-pressed="${!!r.locked}">${svg(LOCK)}</button>`;
   const eye = (r) => (r.hidden
     ? `<button type="button" class="lp-eye" data-unhide="${r.id}" aria-label="Display Block" title="Hidden on this layout">${svg(EYE_OFF)}</button>`
     : `<button type="button" class="lp-eye" data-hide="${r.id}" aria-label="Hide Block">${svg(EYE)}</button>`);
-  return `<div class="lp-title">Layers</div><ol class="lp-list">${rows.map((r) => `<li class="lp-row${r.kidOf ? ' lp-kid' : ''}${r.on ? ' is-on' : ''}${r.hidden ? ' is-hidden' : ''}" role="button" tabindex="0" data-layer="${r.id}"${r.kidOf ? ` data-kid-of="${r.kidOf}"` : ''} aria-label="${r.label.replace(/"/g, '&quot;')}"><span class="lp-icon">${r.type === 'Shape' ? LP_SHAPE : svg(TYPE_ICON[r.type] || TYPE_ICON.Shape, 22)}</span><span class="lp-name">${r.label.replace(/</g, '&lt;')}</span>${r.own ? phoneMarkHtml(r.id, phone) : ''}${eye(r)}</li>`).join('')}</ol>`;
+  return `<div class="lp-title">Layers</div><ol class="lp-list">${rows.map((r) => `<li class="lp-row${r.kidOf ? ' lp-kid' : ''}${r.on ? ' is-on' : ''}${r.hidden ? ' is-hidden' : ''}${r.locked ? ' is-locked' : ''}" role="button" tabindex="0" data-layer="${r.id}"${r.kidOf ? ` data-kid-of="${r.kidOf}"` : ''} aria-label="${r.label.replace(/"/g, '&quot;')}"><span class="lp-icon">${r.type === 'Shape' ? LP_SHAPE : svg(TYPE_ICON[r.type] || TYPE_ICON.Shape, 22)}</span><span class="lp-name">${r.label.replace(/</g, '&lt;')}</span>${r.own ? phoneMarkHtml(r.id, phone) : ''}${lock(r)}${eye(r)}</li>`).join('')}</ol>`;
 }
 
 const K = { cmd: '⌘', shift: '⇧', back: '⌫' };
@@ -134,9 +137,9 @@ export function buttonStyleMenuHtml(cur) {
 // who pressed Enter, Space or an eye stays where they were (J14). The eye may have turned (Hide to Display).
 export function keepLayersFocus(panel, redraw) {
   const had = panel.contains(document.activeElement) ? document.activeElement : null;
-  const row = had?.closest('li[data-layer]'), eye = had?.closest('[data-hide], [data-unhide]');
+  const row = had?.closest('li[data-layer]'), eye = had?.closest('[data-hide], [data-unhide]'), lock = had?.closest('[data-lock]');
   redraw();
   if (!row) return;
   const li = [...panel.querySelectorAll('li[data-layer]')].find((r) => r.dataset.layer === row.dataset.layer);
-  (eye ? li?.querySelector('[data-hide], [data-unhide]') : li)?.focus();
+  (lock ? li?.querySelector('[data-lock]') : eye ? li?.querySelector('[data-hide], [data-unhide]') : li)?.focus();
 }

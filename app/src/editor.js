@@ -11,6 +11,7 @@ import { dragAxis } from './drag-axis.js';
 import { showSizeBadge, clearSizeBadge } from './gesture-badge.js';
 import { markClipboard, readClip, writeClip } from './block-clip.js';
 import { removeSelection } from './block-cut.js';
+import { isLockKey, anyLocked, toggleLocked, lockHeldKey, dragIds, sayLocked, LOCK_ICON } from './block-lock.js';
 import { openImageEditor } from './image-editor.js';
 import { copyEffect, effectClipMenuHtml, pastedEffect } from './effect-panel.js';
 import { EFFECTS, IMAGE_EFFECT_SCRIPT, effectData, effectDefaults, isEffectDefault, paintEffectTiles, shuffleEffect } from './image-effects.js';
@@ -612,6 +613,7 @@ function drawSelectionLayers() {
     h.dataset.dir = dir;
     ind.append(h);
   }
+  if (b.locked && !sel.more?.length) ind.insertAdjacentHTML('beforeend', `<span class="fe-lock">${LOCK_ICON}</span>`);
   feEl(sel.sid).append(ind);
   for (const id of sel.more || []) {
     const o = B(sel.sid, id);
@@ -632,6 +634,7 @@ function drawSelectionLayers() {
     const g = doc.createElement('div');
     g.className = 'fe-indicator is-group';
     setArea(g, box);
+    if (anyLocked(selBlocks())) g.insertAdjacentHTML('beforeend', `<span class="fe-lock">${LOCK_ICON}</span>`);
     g.style.zIndex = '999999';
     for (const dir of ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']) {
       const h = doc.createElement('div');
@@ -742,6 +745,7 @@ toolbar.addEventListener('click', (e) => {
     groupAlignOpen = false;
     const before = JSON.stringify(model);
     const ids = [bid, ...sel.more];
+    if (/^(gremove|align:|distribute:)/.test(act) && anyLocked(ids.map((id) => B(sid, id)))) { note(sayLocked()); return; }
     if (act === 'stack') stackBlocks();
     if (act === 'z+' || act === 'z-') groupZSwap(sid, ids, act === 'z+');
     if (act.startsWith('align:')) alignGroup(act.slice(6));
@@ -818,6 +822,7 @@ toolbar.addEventListener('click', (e) => {
   if (act === 'z+' || act === 'z-') zSwap(sid, b, act === 'z+');
   if (act === 'up' || act === 'down') moveInStack(sid, b, act === 'up');
   if (act === 'duplicate') duplicateBlock(sid, bid);
+  if (act === 'remove' && b.locked) { note(sayLocked()); return; }
   if (act === 'remove') { removeOne(sid, bid); sel = null; }
   renderSectionDom(sid);
   commit(before, `${btn.getAttribute('aria-label')} on ${bid}`);
@@ -1234,6 +1239,8 @@ function onMove(e) {
       if (gesture.armed && pressFresh) { pressFresh = false; placeChrome(); }
       return;
     }
+    // A locked block, or a group holding one, is not moved or resized: the press just selects it (block-lock.js).
+    if (anyLocked((gesture.resizeDir ? [sel.bid, ...(sel.more || [])] : dragIds(gesture, sel)).map((id) => B(gesture.sid, id)))) { const g = gesture; gesture = null; if (g.pick) select(g.pick); return; }
     if (gesture.resizeDir) startResize(e, gesture.resizeDir);
     else beginMove(e);
   }
@@ -2022,6 +2029,8 @@ function onKey(e) {
     commit(before, 'Hid on desktop with Cmd+Shift+H');
     return;
   }
+  // Cmd+Shift+L locks the selection, or unlocks it (block-lock.js).
+  if (sel && !gesture && !inField && isLockKey(e) && !document.body.classList.contains('is-preview')) { e.preventDefault(); lockBlocks(sel.sid, [sel.bid, ...(sel.more || [])]); return; }
   // Cmd+C and Cmd+V copy and paste blocks (the oracle's right-click menu shows the shortcuts). Not in Preview: the
   // pointer may still be over a section there, and a paste would add a block to the previewed page.
   if (mod && !e.shiftKey && !e.altKey && !gesture && !document.body.classList.contains('is-preview') && (e.code === 'KeyC' || e.code === 'KeyV' || e.code === 'KeyX') && !e.target.closest?.('input, textarea, select, [contenteditable="true"]')) {
@@ -2070,6 +2079,7 @@ function onKey(e) {
     }
     return;
   }
+  if (sel && !gesture && lockHeldKey(e) && anyLocked(selBlocks())) { e.preventDefault(); if (lockHeldKey(e) === 'remove') note(sayLocked()); return; }
   // Keys measured on the oracle (parity/findings/KEYS.json, KEYS2.json).
   if (sel && !gesture && (e.key === 'Delete' || e.key === 'Backspace')) {
     e.preventDefault(); removeSel(); return;
@@ -6774,7 +6784,8 @@ function duplicateBlock(sid, bid, suffix = '') {
 // The clip outlasts leaving the page and coming back, as on the oracle (CAP-U11RELOAD.json): ours keeps it in the browser.
 // The oracle's read held its clip in the capture tool, not the real clipboard: that a real clipboard keeps it is inferred.
 let transformClip = null;
-const removeSel = (cut) => removeSelection(sel, { snapshot: () => JSON.stringify(model), removeOne, unselect: () => { sel = null; }, render: renderSectionDom, commit }, cut);
+function selBlocks() { return sel ? [sel.bid, ...(sel.more || [])].map((id) => B(sel.sid, id)) : []; }
+const removeSel = (cut) => anyLocked(selBlocks()) ? note(sayLocked()) : removeSelection(sel, { snapshot: () => JSON.stringify(model), removeOne, unselect: () => { sel = null; }, render: renderSectionDom, commit }, cut);
 let pasteWait = null; // Cmd+V's fallback, until its paste event comes
 function copyBlocks(d = document) {
   writeClip([sel.bid, ...(sel.more || [])].map((id) => JSON.parse(JSON.stringify(B(sel.sid, id)))));
@@ -8841,10 +8852,18 @@ addMenu.addEventListener('input', (e) => {
 const tileName = (b) => { const n = b.label && b.type === 'shape' ? b.label : b.type; return n[0].toUpperCase() + n.slice(1); };
 function layerRows(s) {
   const picked = sel?.sid === s.id ? [sel.bid, ...(sel.more || [])] : [];
-  const row = (b, kidOf) => ({ id: b.id, kidOf, type: tileName(b), on: picked.includes(b.id), hidden: !!lay(b).hidden, own: hasOverrides(b),
+  const row = (b, kidOf) => ({ id: b.id, kidOf, type: tileName(b), on: picked.includes(b.id), hidden: !!lay(b).hidden, locked: !!b.locked, own: hasOverrides(b),
     label: b.type === 'text' ? blockWords(b) || 'Text' : tileName(b) });
   // A stack's children follow it, one step in (S3.json children).
   return [...s.blocks].sort((a, b) => lay(b).z - lay(a).z).flatMap((b) => [row(b), ...(b.children || []).map((c) => row(c, b.id))]);
+}
+// Lock or unlock blocks: one undo step (block-lock.js).
+function lockBlocks(sid, ids) {
+  const before = JSON.stringify(model);
+  const label = toggleLocked(ids.map((id) => B(sid, id)));
+  renderSectionDom(sid);
+  commit(before, label);
+  if (!layersPanel.hidden) renderLayersPanel();
 }
 function renderLayersPanel() {
   const s = S(layersPanel.dataset.sid);
@@ -8853,6 +8872,8 @@ function renderLayersPanel() {
 }
 layersPanel.addEventListener('click', (e) => {
   if (rowDragged) return;
+  const lock = e.target.closest('[data-lock]');
+  if (lock) { e.stopPropagation(); lockBlocks(layersPanel.dataset.sid, [lock.dataset.lock]); return; }
   const eye = e.target.closest('[data-unhide]');
   if (eye) { e.stopPropagation(); unhideBlock(layersPanel.dataset.sid, eye.dataset.unhide); return; }
   const hide = e.target.closest('[data-hide]');
@@ -8898,6 +8919,7 @@ layersPanel.addEventListener('keydown', (e) => {
   if (!e.altKey && (e.key === 'Delete' || e.key === 'Backspace')) {
     e.preventDefault(); e.stopPropagation();
     const sid = layersPanel.dataset.sid, at = all.indexOf(li), before = JSON.stringify(model);
+    if (B(sid, li.dataset.layer)?.locked) { note(sayLocked()); return; }
     removeOne(sid, li.dataset.layer);
     if (sel?.sid === sid && [sel.bid, ...(sel.more || [])].some((id) => !B(sid, id))) sel = null;
     renderSectionDom(sid);
@@ -9080,6 +9102,7 @@ contextMenu.addEventListener('click', (e) => {
   const sid = sel.sid;
   if (act === 'paste') pasteBlocks(sid);
   if (act === 'duplicate') duplicateBlock(sid, sel.bid);
+  if (act === 'delete' && anyLocked(selBlocks())) { note(sayLocked()); return; }
   if (act === 'delete') { const ids = [sel.bid, ...(sel.more || [])]; S(sid).blocks = S(sid).blocks.filter((b) => !ids.includes(b.id)); sel = null; }
   if (act === 'stack') stackBlocks();
   if (act.startsWith('z-')) arrange(sid, sel.bid, act.slice(2));

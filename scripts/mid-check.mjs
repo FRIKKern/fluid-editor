@@ -505,6 +505,31 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
   groupCases.push({ name: 'the eye in Layers', diffs: [e0 !== 'Display Block' && `hidden: oracle Display Block, ours ${e0}`, !grey && 'row not grey', e1 !== 'Hide Block' && `shown: oracle Hide Block, ours ${e1}`, back.w === 0 && 'not back', back.handles && 'selected after'].filter(Boolean) });
   evalJs(S, `(() => { document.querySelector('[data-sc="layers"]').click(); return 1; })()`); await pause(100);
 }
+// Lock (ours, block-lock.js): Cmd+Shift+L locks a block, so a real drag, ArrowRight and Backspace leave it; unlocked it moves
+// again. Lock and unlock are one undo step each, and the Layers row's lock says it is pressed.
+{ const bl = (id, type, d, m, extra = {}) => ({ id, type, label: id, layout: { desktop: { area: d, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: m, z: 1, justify: 'flex-start', align: 'flex-start' } }, ...extra });
+  const blocks = [bl('t', 'text', [2, 3, 5, 9], [1, 2, 3, 10], { html: '<p>Lock me</p>' }), bl('k', 'shape', [6, 3, 8, 9], [3, 2, 5, 10], { fill: '#ccc' })];
+  evalJs(S, `(async () => { fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 6 }, blocks: ${JSON.stringify(blocks)} }] }); await new Promise((r) => setTimeout(r, 150)); fe.select('s', 't'); return 1; })()`); await pause(100);
+  const read = () => evalJs(S, `(() => { const s = fe.model.sections[0], t = s.blocks.find((b) => b.id === 't'); return JSON.stringify({ n: s.blocks.length, area: t ? t.layout.desktop.area.join('/') : null, locked: !!t?.locked, pressed: document.querySelector('.lp-lock[data-lock="t"]')?.getAttribute('aria-pressed') ?? null }); })()`);
+  const press = async (key) => { cdp(S, { op: 'press', key }); await pause(150); };
+  await press('Meta+Shift+l'); const l1 = read();
+  const over = evalJs(S, `(() => { const f = document.getElementById('site-frame'), q = f.getBoundingClientRect(), b = f.contentDocument.querySelector('section[data-section-id="s"]').getBoundingClientRect(); return JSON.stringify([q.left + b.left + b.width / 2, q.top + b.top + 30]); })()`); mouse(S, 'move', over[0], over[1]); await pause(200);
+  evalJs(S, `(async () => { document.querySelector('[data-sc="layers"]').click(); await new Promise((r) => setTimeout(r, 200)); return 1; })()`); const l2 = read();
+  evalJs(S, `(async () => { document.querySelector('[data-sc="layers"]').click(); await new Promise((r) => setTimeout(r, 100)); fe.select(null); await new Promise((r) => setTimeout(r, 80)); return 1; })()`);
+  // A press on the empty part under the words, four columns right: the press only selects the locked block.
+  const p = evalJs(S, `(() => { const f = document.getElementById('site-frame'), q = f.getBoundingClientRect(), r = f.contentDocument.querySelector('.fe-block[data-block-id="t"]').getBoundingClientRect(); return JSON.stringify([q.left + r.left + r.width / 2, q.top + r.top + r.height * 0.85, r.width / 6 * 4]); })()`);
+  mouse(S, 'move', p[0], p[1]); await pause(40); mouse(S, 'down', p[0], p[1], { buttons: 1 }); await pause(40);
+  for (const f of [0.1, 0.4, 0.7, 1]) { mouse(S, 'move', p[0] + p[2] * f, p[1], { buttons: 1 }); await pause(50); }
+  mouse(S, 'up', p[0] + p[2], p[1]); await pause(200); const dragged = read(), picked = evalJs(S, `JSON.stringify(document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-is-selected="true"]')?.dataset.blockId ?? null)`);
+  await press('ArrowRight'); await press('Backspace'); const kept = read();
+  await press('Meta+Shift+l'); await press('ArrowRight'); const moved = read();
+  evalJs(S, 'fe.undo()'); await pause(120); evalJs(S, 'fe.undo()'); await pause(150); const back = read();
+  groupCases.push({ name: 'Cmd+Shift+L locks a block', diffs: [!l1.locked && 'not locked', l2.pressed !== 'true' && `Layers lock aria-pressed ${l2.pressed}`,
+    dragged.area !== '2/3/5/9' && `a drag moved it to ${dragged.area}`, picked !== 't' && `the press selected ${picked}`,
+    (kept.area !== '2/3/5/9' || kept.n !== 2) && `ArrowRight and Backspace gave ${JSON.stringify(kept)}`,
+    (moved.locked || moved.area !== '2/4/5/10') && `unlocked, ArrowRight gave ${JSON.stringify(moved)}`,
+    (!back.locked || back.area !== '2/3/5/9') && `two undos gave ${JSON.stringify(back)}`].filter(Boolean) });
+}
 // Y4: Copy and Paste keep the oracle's places (CAP-COPYPASTE.json, CAP-SYNTHCLIP.json): one row down and one column right, on top.
 { const bl = (id, type, d, m) => ({ id, type, label: id, layout: { desktop: { area: d, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: m, z: 1, justify: 'flex-start', align: 'flex-start' } } });
   const sec = (id, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 8, mobile: 6 }, blocks });
