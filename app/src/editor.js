@@ -1,7 +1,7 @@
 // Editor shell. The page renders inside an iframe (like #sqs-site-frame), so
 // media queries see the preview width. All gestures write to the model only
 // on commit; during a gesture we change inline styles and editor layers.
-import { escapeHtml, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, bindVideoPlayer, watchShapeRects, rectPath, cornerFor, shapeFill, phoneOwn, FOLLOW_DESKTOP, setLiveView, ruleForget, quoteOf, newsletterOf, PHONE_HEIGHTS, phoneHeightAt, phoneHeightOf } from './render.js';
+import { escapeHtml, embedVideo, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, bindVideoPlayer, watchShapeRects, rectPath, cornerFor, shapeFill, phoneOwn, FOLLOW_DESKTOP, setLiveView, ruleForget, quoteOf, newsletterOf, PHONE_HEIGHTS, phoneHeightAt, phoneHeightOf } from './render.js';
 import { imageShapeById } from './image-shapes.js';
 import { renewIds } from './block-ids.js';
 import { readClip, writeClip } from './block-clip.js';
@@ -2196,7 +2196,7 @@ function renderBlockPanel() {
     : b.type === 'social' ? (() => { const l = socialLook(b, bp === 'mobile'); return { kind: 'social', links: socialList(), err: socErr, iconBorder: l.iconBorder, iconStyle: l.iconStyle, iconThick: l.iconThick, iconSize: l.iconSize, align: l.align }; })()
     : b.type === 'map' ? { kind: 'map', ...mapOf(b), mapName: b.mapName, mapAddress: b.mapAddress, mapCity: b.mapCity, mapCountry: b.mapCountry }
     : b.type === 'form' ? { kind: 'form', formName: b.formName || `${pageTitle()} Form`, button: b.button || 'Send', ...formView(b, bp), highlight: b.highlight || 'none', fihOpen, lightboxBg: shapeColorOf(b, 'lightboxBg'), fields: b.fields || [], post: postOf(b), pages: siteLinkGroups() }
-    : b.type === 'embed' ? { kind: 'embed', html: b.html, as: b.embedAs || 'link', url: b.embedUrl, invalid: b.embedInvalid, description: b.description }
+    : b.type === 'embed' ? { kind: 'embed', html: b.html, as: b.embedAs || 'link', url: b.embedUrl, invalid: b.embedInvalid, description: b.description, video: b.embedAs !== 'code' && !!embedVideo(b.embedUrl), thumb: !!b.embedThumb, thumbSrc: b.embedThumbSrc }
     : b.standin === 'quote' ? { kind: 'quote', ...quoteOf(b), appear: b.appear }
     : b.standin === 'newsletter' ? { kind: 'newsletter', ...newsletterOf(b), post: postOf(b), pages: siteLinkGroups() }
     : b.type === 'scrolling' ? { kind: 'scrolling', ...scrollOf(b, bp), sizeMore: scrMore === b.id, href: b.href, linkHeld: scrollLinkHeld(b), pages: siteLinkGroups(), item: scrView?.bid === b.id && designTab === 'Content' ? scrView.n : null }
@@ -4518,7 +4518,8 @@ blockPanel.addEventListener('change', (e) => {
     if (!['html', 'markdown'].includes(c.value)) b.showSource = true;
   }
   if (c.dataset.content === 'showSource') { if (c.checked) b.showSource = true; else delete b.showSource; }
-  if (c.dataset.content === 'embedUrl') { c.blur(); if (c.value) { b.embedUrl = c.value; b.embedInvalid = true; } else { delete b.embedUrl; delete b.embedInvalid; } }
+  // No lookup service: a YouTube or Vimeo link plays in its own player, any other ends in the error.
+  if (c.dataset.content === 'embedUrl') { c.blur(); if (c.value) { b.embedUrl = c.value; if (embedVideo(c.value)) delete b.embedInvalid; else b.embedInvalid = true; } else { delete b.embedUrl; delete b.embedInvalid; } }
   if (c.dataset.content === 'description') { if (c.value) b.description = c.value; else delete b.description; }
   renderSectionDom(sel.sid);
   if (b.type === 'code') fitRows(b, was); // read in the Code Editor view, inferred for the panel's own controls
@@ -4533,6 +4534,21 @@ blockPanel.addEventListener('change', (e) => {
     src.querySelector('input').checked = !!b.showSource;
     src.querySelector('input').disabled = !open;
   }
+});
+// An embedded video's Custom thumbnail: the switch and the picture, each one undo step. The picture
+// checks are the Video block's (20 MB, a picture), and nothing is uploaded.
+const setEmbedThumb = (fn, label) => { const b = B(sel.sid, sel.bid), before = JSON.stringify(model); fn(b); renderSectionDom(sel.sid); commit(before, label); renderBlockPanel(); };
+blockPanel.addEventListener('click', (e) => { if (sel && e.target.closest('[data-embed-act="thumb"]')) blockPanel.querySelector('[data-embed-thumb-file]').click(); });
+blockPanel.addEventListener('change', async (e) => {
+  if (!sel) return;
+  const s = e.target.closest('input[data-embed-thumb]');
+  if (s) { setEmbedThumb((b) => { if (s.checked) b.embedThumb = true; else { delete b.embedThumb; delete b.embedThumbSrc; } }, 'Embed thumbnail'); return; }
+  const tf = e.target.closest('input[data-embed-thumb-file]');
+  if (!tf || !tf.files[0]) return;
+  if (tf.files[0].size > 20 * 1024 * 1024) { tf.value = ''; note('That picture is over 20 MB'); updateUi(); return; }
+  const pic = await readPicture(tf.files[0]).catch(() => null);
+  if (!pic) { tf.value = ''; note('That file is not a picture'); updateUi(); return; }
+  setEmbedThumb((b) => { b.embedThumbSrc = pic.src; }, 'Embed thumbnail picture');
 });
 blockPanel.addEventListener('click', (e) => {
   const a = e.target.closest('[data-embed]');

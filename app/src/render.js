@@ -157,6 +157,19 @@ export function sectionCss(s) {
   return sectionGridCss(s) + '\n' + s.blocks.map(blockCss).join('');
 }
 
+// The player address of a YouTube or Vimeo link, or null for any other link: the Embed block's
+// Custom thumbnail works for these alone ('Only available for embedded videos.').
+export function embedVideo(url) {
+  let u;
+  try { u = new URL(String(url || '').trim()); } catch { return null; }
+  const host = u.hostname.replace(/^(www\.|m\.)/, ''), path = u.pathname.split('/').filter(Boolean);
+  const yt = (id) => (/^[\w-]{6,}$/.test(id || '') ? `https://www.youtube-nocookie.com/embed/${id}` : null);
+  if (host === 'youtu.be') return yt(path[0]);
+  if (host === 'youtube.com' || host === 'youtube-nocookie.com') return path[0] === 'watch' || !path.length ? yt(u.searchParams.get('v')) : ['embed', 'shorts', 'live', 'v'].includes(path[0]) ? yt(path[1]) : null;
+  if (host === 'vimeo.com' || host === 'player.vimeo.com') { const id = path.find((x) => /^\d+$/.test(x)); return id ? `https://player.vimeo.com/video/${id}` : null; }
+  return null;
+}
+
 // A script in a code or embed block doesn't run while editing: a note stands in its place, under a
 // status box. Handlers stay, as they do on the oracle (CAP-T10MD2.json). Both show in the editor only:
 // with liveView off (page.html, Export) the script stays and runs.
@@ -595,6 +608,16 @@ function blockInner(b, model) {
     // class strings and block type 1337 of the corpus pages. An empty embed and an empty video
     // show a placeholder in the editor only. Our demo's code blocks show source text in <pre>.
     case 'embed': {
+      const player = b.embedAs !== 'code' && embedVideo(b.embedUrl);
+      if (player) {
+        // A video link plays in its own player; with a Custom thumbnail the picture stands in front, a play
+        // mark over it, and a press swaps the player in (bindVideoPlayer). Inferred: the oracle's was not read.
+        const frame = `<iframe src="${escapeHtml(player)}" title="Embedded video" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+        const inner = b.embedThumb && b.embedThumbSrc
+          ? `<button type="button" class="fe-embed-thumb" aria-label="Play" data-embed-player="${escapeHtml(frame.replace(player, `${player}${player.includes('?') ? '&' : '?'}autoplay=1`))}"><img src="${escapeHtml(b.embedThumbSrc)}" alt=""><span class="fe-embed-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></button>`
+          : frame;
+        return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-embed embed-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-embed-container"><div class="fe-embed-video">${inner}</div></div></div></div>`;
+      }
       const status = `<div class="sqs-blockStatus"${b.embedInvalid ? ' data-state="invalid"' : ''}><div class="sqs-blockStatus-box"><div class="sqs-blockStatus-box-title">Embed Block</div><div class="sqs-blockStatus-box-message">${b.embedInvalid ? 'Enter a valid embed URL or code.' : 'Add an embed URL or code.'}</div></div></div>`;
       return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-embed embed-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-embed-container">${b.html ? withoutScripts(b.html) : status}</div></div></div>`;
     }
@@ -1034,6 +1057,9 @@ export function bindVideoPlayer(document, live = () => true, calm = false) {
   document.addEventListener('fullscreenchange', () => { for (const p of document.querySelectorAll('.native-video-player')) name(p, 'fullscreen', document.fullscreenElement === p ? 'Exit fullscreen' : 'Enter fullscreen'); });
   document.addEventListener('click', (e) => {
     if (!live()) return;
+    // An embedded video's Custom thumbnail: a press puts the player in its place.
+    const shot = e.target.closest?.('.fe-embed-thumb');
+    if (shot) { shot.outerHTML = shot.dataset.embedPlayer; return; }
     // A press outside a player closes the menu open in it.
     const p = vpOf(e); vpClose(p); if (!p) return;
     const v = p.querySelector('video'), act = e.target.closest('[data-vp]')?.dataset.vp, menu = p.querySelector('.vp-menu');

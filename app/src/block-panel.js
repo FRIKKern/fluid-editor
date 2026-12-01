@@ -145,7 +145,8 @@ export const mdLinkSummaryHtml = (href) => `<div class="lk-md-sum"><span class="
 // Content tab of an embed block (CODEEMBED.json): Embed as Link or Code Snippet. A link goes
 // through a lookup service of the host, which we do not have, so every link ends in its error
 // text, and Learn More opens our own note, not the host's help page. A snippet is written in the Embed data view, with Back. Custom thumbnail stays off, as it
-// does on the oracle for anything but a video.
+// does on the oracle for anything but a video; a YouTube or Vimeo link turns it on, and on it has the Video block's
+// Add an Image box (render.js embedVideo).
 function embedContentHtml(c, open) {
   if (open === 'embed-data') return `<div class="bp-sub"><button type="button" class="bp-back" data-embed="back">${pi('<path d="M15 6l-6 6 6 6"/>')}Back</button><span>Embed data</span></div>${codeEditor('embedHtml', c.html, 'Add code…')}`;
   const seg = (v, l) => `<button type="button" role="radio" class="bp-mode${c.as === v ? ' is-on' : ''}" aria-checked="${c.as === v}" data-embed="${v}">${l}</button>`;
@@ -154,7 +155,10 @@ function embedContentHtml(c, open) {
     : `<input class="bp-text" type="text" placeholder="https://…" aria-label="Embed URL" data-content="embedUrl" value="${esc(c.url || '')}">${c.invalid ? '<p class="bp-note">No embeddable content found</p>' : ''}`;
   return `<p class="bp-note">Paste the URL of the item you’re embedding, and we’ll attempt to locate the content and format it for your site. <a class="bp-learn" href="help-embed.html" target="_blank" rel="noopener">Learn More</a></p>`
     + `<div class="bp-field"><span class="sp-label">Embed as</span><div class="bp-modes bp-modes-2" role="radiogroup" aria-label="Embed as">${seg('link', 'Link')}${seg('code', 'Code Snippet')}</div></div>${source}`
-    + `<div class="sp-row"><span class="sp-label">Custom thumbnail</span><label class="sp-switch" data-unbuilt title="Only available for embedded videos."><input type="checkbox" disabled aria-label="Custom thumbnail"><span aria-hidden="true"></span></label></div><p class="bp-note">Only available for embedded videos.</p>`
+    + (c.video
+      ? `<div class="sp-row"><span class="sp-label">Custom thumbnail</span><label class="sp-switch"><input type="checkbox" aria-label="Custom thumbnail" data-embed-thumb${c.thumb ? ' checked' : ''}><span aria-hidden="true"></span></label></div>`
+        + (!c.thumb ? '' : c.thumbSrc ? `<div class="bp-pic"><img class="bp-pic-img" alt="" src="${esc(c.thumbSrc)}"></div>` : `<button type="button" class="bp-add-box" data-embed-act="thumb" aria-label="Add an Image"><span class="bp-add-plus" aria-hidden="true">${pi('<path d="M12 5v14M5 12h14"/>')}</span><strong>Add an Image</strong><small>20 MB max</small></button><input type="file" accept="image/*" hidden data-embed-thumb-file>`)
+      : `<div class="sp-row"><span class="sp-label">Custom thumbnail</span><label class="sp-switch" title="Only available for embedded videos."><input type="checkbox" disabled aria-label="Custom thumbnail"><span aria-hidden="true"></span></label></div><p class="bp-note">Only available for embedded videos.</p>`)
     + `<div class="bp-field"><span class="sp-label">Description</span><textarea class="bp-desc" aria-label="Description" placeholder="Add description here..." data-content="description">${esc(c.description || '')}</textarea></div>`;
 }
 
