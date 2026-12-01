@@ -32,6 +32,7 @@ import { swingAt, SWING_MS } from '../app/src/compare-hint.js';
 import { IMAGE_COMPARE_SCRIPT } from '../app/src/image-compare.js';
 import { resumeWorth, keptPlaces } from '../app/src/audio-resume.js';
 import { AUDIO_NEXT_SCRIPT } from '../app/src/audio-next.js';
+import { cssOutline, jsOutline, htmlOutline, filterOutline } from '../app/src/code-outline.js';
 
 let fails = 0, total = 0;
 const is = (what, ok) => { total++; if (!ok) { fails++; console.log(`anim DIFF ${what}`); } };
@@ -254,5 +255,18 @@ is('keptPlaces keeps a place from yesterday', keptPlaces('{"p|a1":{"t":760,"at":
 is('keptPlaces reads broken text as none', Object.keys(keptPlaces('{', 0)).length === 0);
 is('AUDIO_NEXT_SCRIPT parses and holds bindAudioResume', (() => { try { new Function(AUDIO_NEXT_SCRIPT); return AUDIO_NEXT_SCRIPT.includes('bindAudioResume'); } catch { return false; } })());
 
+// code outline: the Code Editor view's Outline for a Code block (code-outline.js), read from its Mode, lines from 1.
+{
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), css = cssOutline('.a { x: 1 }\n@media (max-width: 600px) {\n  .b { y: 2 }\n}');
+  is(`code outline: cssOutline lists .a, the @media block and .b under it (${JSON.stringify(css)})`, same(css, [{ name: '.a', line: 1, depth: 0 }, { name: '@media (max-width: 600px)', line: 2, depth: 0 }, { name: '.b', line: 3, depth: 1 }]));
+  const js = jsOutline('function go() {}\nconst run = () => 1;\nclass Box {}');
+  is(`code outline: jsOutline names go, run and Box on lines 1 to 3 (${JSON.stringify(js)})`, same(js.map((o) => [o.name, o.line]), [['go', 1], ['run', 2], ['Box', 3]]));
+  const meth = jsOutline('class Box {\n  open() {\n    if (x) {}\n  }\n}');
+  is(`code outline: jsOutline lists a class's method under it, no if (${JSON.stringify(meth)})`, same(meth, [{ name: 'Box', line: 1, depth: 0 }, { name: 'open', line: 2, depth: 1 }]));
+  const html = htmlOutline('<h2>Prices</h2><div id="menu"></div>');
+  is(`code outline: htmlOutline names 'Prices' and '#menu' (${JSON.stringify(html)})`, same(html.map((o) => o.name), ['Prices', '#menu']));
+  is("code outline: filterOutline(cssOutline('.btn-primary{}'), 'btn') keeps it", filterOutline(cssOutline('.btn-primary{}'), 'btn').length === 1);
+  is("code outline: filterOutline(cssOutline('.btn-primary{}'), 'card') drops it", filterOutline(cssOutline('.btn-primary{}'), 'card').length === 0);
+}
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);

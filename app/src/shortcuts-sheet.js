@@ -54,6 +54,7 @@ export const SHORTCUTS = [
   ['Code', 'Move lines up or down', 'Alt+↑ ↓'],
   ['Code', 'Next match', 'Mod+G'],
   ['Code', 'Go to line', 'Ctrl+G', { win: 'Alt+G' }],
+  ['Code', 'Outline: go to a rule, function or heading', 'Mod+Shift+O'],
   ['Code', 'Fold', 'Mod+Alt+['],
   ['Code', 'Unfold', 'Mod+Alt+]'],
   ['Code', 'To the matching bracket', 'Mod+Shift+\\'],
