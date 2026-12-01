@@ -1267,7 +1267,7 @@ body.is-preview #reload-preview { display: inline-flex; }
 .code-find-count { min-width: 64px; color: #6b6b6b; }
 .code-find .code-find-with { width: 140px; }
 .code-find button { height: 30px; padding: 0 10px; border: 1px solid #d0d0d0; border-radius: 0; background: #fff; font: inherit; color: inherit; cursor: pointer; }
-.code-find button:hover, .code-find button:focus-visible { border-color: #0e0e0e; outline: none; }
+.code-find button:hover, .code-find button:focus-visible { border-color: #0e0e0e; outline: none; } .code-find .code-find-opt { padding: 0 7px; } .code-find [aria-pressed="true"] { background: #0e0e0e; border-color: #0e0e0e; color: #fff; }
 
 /* A shape's Design tab and popups (parity/findings/SHAPESTYLES.json). */
 .sh-head { margin: 13px 0 10px; font-weight: 500; }

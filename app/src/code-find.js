@@ -14,11 +14,30 @@ const live = () => !!bar?.isConnected && !bar.closest('[hidden]');
 const field = () => bar.closest('.code-modal-box')?.querySelector('.bp-code textarea');
 const query = () => bar.querySelector('.code-find-q').value;
 
-// Every place the words start, any case.
+// Every place q starts in text: any case unless matchCase (and only the same case where lower-casing changes the
+// text's length), and with wholeWord only where no letter, digit or underscore touches it on either side.
+const WORD = /[\p{L}\p{N}_]/u;
+export function matchesOf(text, q, { matchCase = false, wholeWord = false } = {}) {
+  const fold = !matchCase && text.toLowerCase().length === text.length, hay = fold ? text.toLowerCase() : text, needle = fold ? q.toLowerCase() : q, out = [];
+  if (!needle) return out;
+  for (let i = hay.indexOf(needle); i >= 0;) {
+    const ok = !wholeWord || (!WORD.test(text[i - 1] ?? '') && !WORD.test(text[i + needle.length] ?? ''));
+    if (ok) out.push(i);
+    i = hay.indexOf(needle, i + (ok ? needle.length : 1));
+  }
+  return out;
+}
+// The bar's Match Case and Whole Word switches.
+const pressed = (k) => bar.querySelector(`[data-find-opt="${k}"]`)?.getAttribute('aria-pressed') === 'true';
+function toggle(k) {
+  const b = bar.querySelector(`[data-find-opt="${k}"]`);
+  b.setAttribute('aria-pressed', String(!pressed(k)));
+  at = 0;
+  go(0);
+}
 function search(text) {
-  const q = query(), low = text.toLowerCase(), same = low.length === text.length, hay = same ? low : text, needle = same ? q.toLowerCase() : q;
-  hits = [];
-  if (needle) for (let i = hay.indexOf(needle); i >= 0; i = hay.indexOf(needle, i + needle.length)) hits.push(i);
+  const q = query();
+  hits = matchesOf(text, q, { matchCase: pressed('matchCase'), wholeWord: pressed('wholeWord') });
   at = Math.max(0, Math.min(at, hits.length - 1));
   bar.querySelector('.code-find-count').textContent = hits.length ? `${at + 1} of ${hits.length}` : q ? 'No results' : '';
 }
@@ -72,11 +91,19 @@ function openBar(modal, from = null) {
     bar = document.createElement('div');
     bar.className = 'code-find';
     bar.setAttribute('role', 'search');
-    bar.innerHTML = '<input type="text" class="code-find-q" aria-label="Find" placeholder="Find" spellcheck="false"><span class="code-find-count" aria-live="polite"></span>'
+    bar.innerHTML = '<input type="text" class="code-find-q" aria-label="Find" placeholder="Find" spellcheck="false">'
+      + '<button type="button" class="code-find-opt" data-find-opt="matchCase" aria-pressed="false" aria-label="Match Case" title="Match Case (Alt+C)">Aa</button>'
+      + '<button type="button" class="code-find-opt" data-find-opt="wholeWord" aria-pressed="false" aria-label="Whole Word" title="Whole Word (Alt+W)">ab|</button><span class="code-find-count" aria-live="polite"></span>'
       + '<input type="text" class="code-find-with" aria-label="Replace" placeholder="Replace" spellcheck="false"><button type="button" data-find-replace="one">Replace</button><button type="button" data-find-replace="all">Replace All</button>';
     modal.querySelector('.code-modal-head').append(bar);
     bar.querySelector('.code-find-q').addEventListener('input', () => { at = 0; go(0); });
-    bar.addEventListener('click', (e) => { const b = e.target.closest('[data-find-replace]'); if (b) replace(b.dataset.findReplace === 'all'); });
+    bar.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-find-replace]'), o = e.target.closest('[data-find-opt]');
+      if (b) replace(b.dataset.findReplace === 'all');
+      if (o) toggle(o.dataset.findOpt);
+    });
+    // A switch pressed with the mouse leaves the focus in the Find box.
+    bar.addEventListener('mousedown', (e) => { if (e.target.closest('[data-find-opt]')) e.preventDefault(); });
     at = 0;
   }
   const sel = from && picked(from);
@@ -107,6 +134,7 @@ if (typeof document !== 'undefined') document.addEventListener('keydown', (e) =>
   if (!live()) return;
   if (mod && !e.altKey && e.key?.toLowerCase() === 'g') { e.preventDefault(); e.stopPropagation(); go(e.shiftKey ? -1 : 1); return; }
   if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeBar(); return; }
+  if (e.altKey && !mod && !e.shiftKey && bar.contains(e.target) && (e.code === 'KeyC' || e.code === 'KeyW')) { e.preventDefault(); e.stopPropagation(); toggle(e.code === 'KeyC' ? 'matchCase' : 'wholeWord'); return; }
   if (e.key === 'Enter' && !e.altKey && e.target.matches?.('.code-find-with')) { e.preventDefault(); e.stopPropagation(); replace(mod); return; }
   if (e.key === 'Enter' && !mod && !e.altKey && e.target.matches?.('.code-find-q')) { e.preventDefault(); e.stopPropagation(); go(e.shiftKey ? -1 : 1); }
 }, true);

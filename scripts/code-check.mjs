@@ -345,6 +345,28 @@ const g2 = found();
 add('Find: Cmd+Shift+G steps back', g2.bar === '2 of 3' && g2.sel.join() === '5,7', JSON.stringify(g2));
 browser(S, 'press', 'Escape'); await pause(150); browser(S, 'press', 'Escape'); await pause(200);
 evalJs(S, `(async () => { fe.undo(); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+// Match Case and Whole Word (ours): a click or Alt+C narrows the matches, and both start off each time the bar opens.
+evalJs(S, `(async () => { if (!document.querySelector('#block-panel [data-code-expand]')) { fe.select(fe.model.sections[1].id, '${code3}'); await new Promise((r) => setTimeout(r, 150)); if (document.getElementById('block-panel').hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await new Promise((r) => setTimeout(r, 200)); } return 'true'; })()`);
+open(); await pause(100);
+typeModal('id hidden ID'); await pause(150);
+browser(S, 'press', 'Meta+f'); await pause(150);
+browser(S, 'press', 'i'); await pause(100); browser(S, 'press', 'd'); await pause(150);
+const opts = () => ({ ...found(), on: evalJs(S, `(() => JSON.stringify([...document.querySelectorAll('#code-modal [data-find-opt]')].map((b) => b.getAttribute('aria-pressed'))))()`) });
+const w0 = opts();
+add('Find: id over id hidden ID reads 1 of 3', w0.bar === '1 of 3' && w0.marks === 3 && w0.on?.join() === 'false,false', JSON.stringify(w0));
+browser(S, 'click', '#code-modal [data-find-opt="wholeWord"]'); await pause(150);
+const w1 = opts();
+add('Find: Whole Word reads 1 of 2', w1.bar === '1 of 2' && w1.marks === 2 && w1.on?.join() === 'false,true', JSON.stringify(w1));
+browser(S, 'press', 'Alt+c'); await pause(150);
+const w2 = opts();
+add('Find: Alt+C for Match Case reads 1 of 1', w2.bar === '1 of 1' && w2.marks === 1 && w2.sel.join() === '0,2' && w2.on?.join() === 'true,true', JSON.stringify(w2));
+browser(S, 'press', 'Escape'); await pause(150);
+evalJs(S, `(() => { const t = document.querySelector('#code-modal textarea'); t.focus(); t.setSelectionRange(0, 2); return 'true'; })()`);
+browser(S, 'press', 'Meta+f'); await pause(150);
+const w3 = opts();
+add('Find: the switches start off again', w3.bar === '1 of 3' && w3.marks === 3 && w3.on?.join() === 'false,false', JSON.stringify(w3));
+browser(S, 'press', 'Escape'); await pause(150); browser(S, 'press', 'Escape'); await pause(200);
+evalJs(S, `(async () => { fe.undo(); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 
 // Add Block > Markdown (CAP-T10PRE.json, CAP-T10MD*.json): a type of its own, with real presses and keys.
 const PRE = read('CAP-T10PRE'), MD3 = read('CAP-T10MD3'), MD5 = read('CAP-T10MD5'), MD6 = read('CAP-T10MD6'), MD7 = read('CAP-T10MD7');
