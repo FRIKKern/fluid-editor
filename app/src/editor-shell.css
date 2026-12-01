@@ -1350,6 +1350,20 @@ body.is-preview .bs-menu { display: none !important; }
 .tb-autosave-mark { width: 8px; height: 8px; border-radius: 50%; background: #b7b7b7; }
 .tb-autosave.is-on .tb-autosave-mark { background: #2e9e4f; }
 .tb-autosave.is-failed .tb-autosave-mark { background: #d93025; }
+/* Its wait and leave save (autosave-delay.js, ours): a chevron after the switch, its list under it. */
+.bar-left .tb-autosave-more { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 28px; margin-left: 2px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: #0e0e0e; cursor: pointer; }
+.bar-left .tb-autosave-more:hover, .bar-left .tb-autosave-more[aria-expanded="true"] { background: #f2f2f2; }
+.as-list { position: fixed; z-index: 1000; display: flex; flex-direction: column; min-width: 220px; padding: 6px 0; border-radius: 4px; background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18); font: 400 13px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.as-list[hidden] { display: none; }
+.as-opt { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px 0 30px; border: 0; background: transparent; color: #0e0e0e; font: inherit; text-align: left; cursor: pointer; position: relative; }
+.as-opt:hover, .as-opt:focus-visible { background: #f2f2f2; outline: none; }
+.as-opt[role="menuitemradio"][aria-checked="true"]::before { content: ""; position: absolute; left: 12px; top: 13px; width: 6px; height: 6px; border-radius: 50%; background: #0e0e0e; }
+.as-sep { height: 1px; margin: 6px 0; background: #e5e5e5; }
+.as-leave { padding-left: 14px; }
+.as-switch { position: relative; flex: none; width: 24px; height: 14px; border-radius: 7px; background: #b7b7b7; }
+.as-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+.as-leave[aria-checked="true"] .as-switch { background: #2e9e4f; }
+.as-leave[aria-checked="true"] .as-switch::after { left: 12px; }
 .bar-left .tb-hidden-toggle { width: 36px; height: 36px; margin-left: 8px; color: #8a8a8a; }
 .bar-left .tb-hidden-toggle.is-on { color: #0e0e0e; background: #ececec; }
 .bar-left .tb-changes { margin-left: 8px; } /* Changes (changes-view.js, ours) */

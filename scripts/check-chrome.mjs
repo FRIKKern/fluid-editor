@@ -61,6 +61,7 @@ import { barsOf, underStatus } from '../app/src/phone-bars.js';
 import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
+import { keptDelay, leaveSave, delayListHtml, DEFAULT_DELAY } from '../app/src/autosave-delay.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -633,6 +634,20 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (!card.includes('Copy address') || !card.includes('Write email') || !/role="dialog"[^>]*aria-label="hi@a.test"/.test(card)) errors.push(`contactCardHtml of hi@a.test: want a dialog named hi@a.test with Copy address and Write email, got ${card}`);
   if (!contactCardHtml(tel || { kind: 'phone', value: '+4712345678' }).includes('Copy number')) errors.push('contactCardHtml of a phone: want Copy number');
   try { new Function(CONTACT_LINKS_SCRIPT); } catch (e) { errors.push(`CONTACT_LINKS_SCRIPT does not parse: ${e.message}`); }
+}
+// Autosave's wait and leave save (autosave-delay.js, ours): a kept '60000' is a minute, anything else the default; leaving
+// saves only with unsaved changes and nothing held; the list marks the picked wait.
+{
+  const holding = (v) => ({ getItem: () => v });
+  if (keptDelay(holding('60000')) !== 60000) errors.push(`keptDelay of a store holding '60000': want 60000, got ${keptDelay(holding('60000'))}`);
+  if (keptDelay(holding('abc')) !== DEFAULT_DELAY) errors.push(`keptDelay of a store holding 'abc': want ${DEFAULT_DELAY}, got ${keptDelay(holding('abc'))}`);
+  let thrown = null; try { thrown = keptDelay({ getItem: () => { throw new Error('blocked'); } }); } catch (e) { thrown = e.message; }
+  if (thrown !== DEFAULT_DELAY) errors.push(`keptDelay of a store that throws: want ${DEFAULT_DELAY}, got ${thrown}`);
+  if (leaveSave({ on: true, leave: true, dirty: true, busy: false }) !== true) errors.push('leaveSave({ on, leave, dirty, not busy }): want true');
+  if (leaveSave({ on: true, leave: true, dirty: true, busy: true }) !== false) errors.push('leaveSave with busy true: want false');
+  if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave with dirty false: want false');
+  const list = delayListHtml(60000), checked = [...list.matchAll(/aria-checked="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
+  if (!/aria-checked="true"[^>]*>After 1 minute</.test(list) || !checked.includes('After 1 minute') || !list.includes('aria-checked="false" data-ms="30000">After 30 seconds')) errors.push(`delayListHtml(60000): want 'After 1 minute' alone of the waits aria-checked true, got ${list}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
