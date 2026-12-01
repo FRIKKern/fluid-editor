@@ -380,8 +380,9 @@ function chartHtml(b) {
       + edges.map((x) => vl(cx(x), up, B, 'grid') + vl(cx(x), B, B + past, 'axis')).join('');
   const axis = c.type === 'Pie Chart' ? '' : (isBar ? '' : lines) + ticks.map((t) => `<text x="${L - 10}" y="${y(t) + 5}" text-anchor="end" class="fe-chart-text">${t}</text>`).join('') + groups.map(([l], n) => `<text x="${line ? px(n) : L + band * (n + 0.5)}" y="${B + (line ? 19 : 24)}" text-anchor="middle" class="fe-chart-text">${escapeHtml(l)}</text>`).join('');
   const colour = (k) => pal[k % pal.length];
-  // Each bar, point and slice carries a <title>, so a pointer resting on it shows its row's label, its series' name when there
-  // are more than one, and its value ('New York, 2024: 150'). Flipped, a group is a series and its marks are the rows.
+  // Each bar, point and slice carries a <title>: its row's label, its series' name when there are more than one, and its value
+  // ('New York, 2024: 150'). Flipped, a group is a series and its marks are the rows. The published page moves it to a
+  // data-tip that its own label shows under the pointer and the arrow keys (chart-hover.js, chart-keys.js).
   const tip = (g, m) => { const [r, k] = c.flip ? [m, g] : [g, m]; return `<title>${escapeHtml(`${c.data[r + 1]?.[0] || ''}${ns > 1 ? `, ${names[k] || ''}` : ''}: ${all[r]?.[k] ?? 0}`)}</title>`; };
   let marks = '';
   // A 0 is drawn as a 1px line on the baseline in its colour (CAP-T12CHARTCELLS3.json headplus shot: 54 wide, the second swatch),
@@ -398,7 +399,9 @@ function chartHtml(b) {
     const hand = (n, s) => (n === 0 || n === P.length - 1 ? P[n] : [P[n][0] + s * 0.2 * (at(n + 1)[0] - at(n - 1)[0]), P[n][1] + s * 0.2 * (at(n + 1)[1] - at(n - 1)[1])]);
     const d = P.map((p, n) => (n ? `C${hand(n - 1, 1).join(' ')} ${hand(n, -1).join(' ')} ${p.join(' ')}` : `M${p.join(' ')}`)).join('');
     // Each point has a 1px ring of half white over its colour (the line3 shot, by pixel: 121 to 192, 191 to 223, 229 to 242).
-    return `<path d="${d}" fill="none" stroke="${colour(k)}" stroke-width="2" class="fe-chart-line" data-series="${k}"/>${P.map(([cx, cy], n) => `<circle cx="${cx}" cy="${cy}" r="4" fill="${colour(k)}" stroke="rgba(255, 255, 255, 0.5)" stroke-width="1" class="fe-chart-point" data-series="${k}">${tip(n, k)}</circle>`).join('')}`;
+    // It also names its column, its line when there are more than one, and its value, for the column label under the pointer.
+    const who = per > 1 ? ` data-name="${escapeHtml((c.flip ? c.data[k + 1]?.[0] : names[k]) || '')}"` : '';
+    return `<path d="${d}" fill="none" stroke="${colour(k)}" stroke-width="2" class="fe-chart-line" data-series="${k}"/>${P.map(([cx, cy], n) => `<circle cx="${cx}" cy="${cy}" r="4" fill="${colour(k)}" stroke="rgba(255, 255, 255, 0.5)" stroke-width="1" class="fe-chart-point" data-series="${k}" data-col="${escapeHtml(groups[n][0] || '')}"${who} data-v="${groups[n][1][k]}">${tip(n, k)}</circle>`).join('')}`;
   }).join('');
   else {
     // Only rows above 0 are slices: a negative value would sweep backwards. A lone slice is the whole disc, since an arc that
@@ -417,7 +420,7 @@ function chartHtml(b) {
   // Tab reaches the plot; on the published page its arrow keys step through the marks (chart-keys.js).
   const said = c.data.slice(1).map((r, n) => `${r[0] || ''} ${ns > 1 ? all[n].map((v, k) => `${names[k] || ''} ${v}`).join(' ') : all[n][0]}`.trim()).join(', ');
   const name = `${c.type}${c.title ? `, ${c.title}` : ''}${said ? `: ${said}` : ''}`;
-  return `${c.title ? `<h2 class="fe-chart-title">${escapeHtml(c.title)}</h2>` : ''}<div class="fe-chart"><div class="fe-chart-plot" role="img" tabindex="0" aria-label="${escapeHtml(name)}">${isBar ? lines : ''}<svg viewBox="0 0 459 229" aria-hidden="true">${axis}${marks}</svg></div></div>${legend}${c.caption ? `<div class="chart-block-caption"><figcaption>${escapeHtml(c.caption)}</figcaption></div>` : ''}`;
+  return `${c.title ? `<h2 class="fe-chart-title">${escapeHtml(c.title)}</h2>` : ''}<div class="fe-chart"><div class="fe-chart-plot" role="img" tabindex="0" aria-label="${escapeHtml(name)}">${isBar ? lines : ''}<svg viewBox="0 0 459 229" aria-hidden="true"${line ? ` data-span="${T} ${B}"` : ''}>${axis}${marks}</svg></div></div>${legend}${c.caption ? `<div class="chart-block-caption"><figcaption>${escapeHtml(c.caption)}</figcaption></div>` : ''}`;
 }
 export const QUOTE_TEXT = { quote: 'Whatever it is, the way you tell your story online can make all the difference.', source: 'Quote Source' };
 export const quoteOf = (b) => ({ quote: b.quote ?? QUOTE_TEXT.quote, source: b.source ?? QUOTE_TEXT.source });

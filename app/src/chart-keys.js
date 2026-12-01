@@ -1,35 +1,40 @@
+import { bindChartHover } from './chart-hover.js';
 // A published chart's marks from the keyboard (ours, inferred: not read on the oracle). Tab reaches the plot (render.js gives
 // .fe-chart-plot tabindex 0); ArrowRight and ArrowLeft step through its bars, points or slices in drawn order, Home and End go
-// to the ends. The focused mark is outlined and a small label over it shows its <title> text ('New York, 2024: 150'), the
-// same words a pointer gets; that text also goes to a polite live region beside the plot, so a screen reader hears each step.
+// to the ends. The focused mark is outlined and a small label over it shows its words ('New York, 2024: 150'), the
+// same label a pointer gets (chart-hover.js); that text also goes to a polite live region beside the plot, so a screen reader hears each step.
 // A series hidden from the legend is skipped. Leaving the plot hides the label. Only the published page (page.html,
 // exportPage) runs this; it binds on the document, so a redrawn page needs nothing new.
-export function bindChartKeys(doc) {
+// The label over a plot and the live region beside it, made the first time a mark is shown; the pointer shares them
+// (chart-hover.js). Self-contained, as it runs on the page as source.
+export function chartTipParts(doc, plot) {
+  let tip = plot.querySelector(':scope > .fe-chart-tip');
+  if (!tip) {
+    tip = doc.createElement('span');
+    tip.className = 'fe-chart-tip';
+    tip.setAttribute('aria-hidden', 'true');
+    tip.style.cssText = 'position:absolute;z-index:1;transform:translate(-50%,calc(-100% - 6px));padding:2px 6px;background:#000;color:#fff;font-size:12px;line-height:1.4;white-space:nowrap;pointer-events:none;border-radius:2px';
+    plot.append(tip);
+  }
+  let live = plot.parentElement.querySelector(':scope > .fe-chart-live');
+  if (!live) {
+    live = doc.createElement('span');
+    live.className = 'fe-chart-live';
+    live.setAttribute('aria-live', 'polite');
+    live.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
+    plot.after(live);
+  }
+  return { tip, live };
+}
+// The keys read a mark's words: its data-tip once chart-hover.js has lifted them off its <title>, else the <title> itself.
+export function bindChartKeys(doc, parts) {
   const win = doc.defaultView;
   if (win.__chartKeys) return;
   win.__chartKeys = true;
   const at = new WeakMap();
-  const marks = (plot) => [...plot.querySelectorAll('svg [data-series]')].filter((m) => m.querySelector(':scope > title') && win.getComputedStyle(m).display !== 'none');
+  const words = (m) => m.dataset.tip ?? m.querySelector(':scope > title')?.textContent;
+  const marks = (plot) => [...plot.querySelectorAll('svg [data-series]')].filter((m) => words(m) !== undefined && win.getComputedStyle(m).display !== 'none');
   const plain = (m) => { m.style.stroke = ''; m.style.strokeWidth = ''; };
-  const parts = (plot) => {
-    let tip = plot.querySelector(':scope > .fe-chart-tip');
-    if (!tip) {
-      tip = doc.createElement('span');
-      tip.className = 'fe-chart-tip';
-      tip.setAttribute('aria-hidden', 'true');
-      tip.style.cssText = 'position:absolute;z-index:1;transform:translate(-50%,calc(-100% - 6px));padding:2px 6px;background:#000;color:#fff;font-size:12px;line-height:1.4;white-space:nowrap;pointer-events:none;border-radius:2px';
-      plot.append(tip);
-    }
-    let live = plot.parentElement.querySelector(':scope > .fe-chart-live');
-    if (!live) {
-      live = doc.createElement('span');
-      live.className = 'fe-chart-live';
-      live.setAttribute('aria-live', 'polite');
-      live.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
-      plot.after(live);
-    }
-    return { tip, live };
-  };
   doc.addEventListener('keydown', (e) => {
     const plot = e.target.closest?.('.fe-chart-plot');
     if (!plot || e.target !== plot || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -40,7 +45,7 @@ export function bindChartKeys(doc) {
     if (next === undefined) return;
     e.preventDefault();
     if (was) plain(was);
-    const m = ms[next], text = m.querySelector(':scope > title').textContent, { tip, live } = parts(plot);
+    const m = ms[next], text = words(m), { tip, live } = parts(doc, plot);
     at.set(plot, m);
     m.style.stroke = 'currentColor';
     m.style.strokeWidth = '2';
@@ -60,4 +65,5 @@ export function bindChartKeys(doc) {
     if (tip) tip.hidden = true;
   });
 }
-export const CHART_KEYS_SCRIPT = `(${bindChartKeys})(document);`;
+export const CHART_KEYS_SCRIPT = `(${bindChartKeys})(document, ${chartTipParts});
+(${bindChartHover})(document, ${chartTipParts});`;

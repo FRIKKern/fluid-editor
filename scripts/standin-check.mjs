@@ -630,18 +630,43 @@ viewport(S, 1600, 1400);
     && lg.b.pressed === 'false' && all(lg.b.s0, false) && all(lg.b.s1, true) && lg.c.pressed === 'true' && all(lg.c.s0, false) && all(lg.c.s1, false), JSON.stringify(lg));
 }
 // A published three-row Bar Chart from the keyboard (ours, inferred): with its plot focused, ArrowRight shows a label over the
-// first bar whose text is that bar's <title> and puts it in the live region; ArrowRight again the second's; End the last's.
+// first bar whose text is that bar's words (its data-tip, lifted off its <title>) and puts it in the live region; ArrowRight again the second's; End the last's.
 {
   goto(S, `${BASE}/index.html`); await pause(1800);
   evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'chart2', type: 'shape', standin: 'chart', label: 'Chart', chartData: [['', 'A'], ['One', '100'], ['Two', '150'], ['Three', '50']], layout: { desktop: { area: [1, 2, 21, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 21, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
   goto(S, `${BASE}/page.html?saved`); await pause(1500);
   const ck = (body) => evalJs(S, `(async () => { const p = document.querySelector('#block-chart2 .fe-chart-plot'), tip = () => p.querySelector('.fe-chart-tip'), live = () => document.querySelector('#block-chart2 .fe-chart-live'), shown = (e) => !!e && e.getClientRects().length > 0; ${body} })()`);
-  const titles = ck(`p.focus(); return JSON.stringify({ focus: document.activeElement === p, tab: p.getAttribute('tabindex'), t: [...p.querySelectorAll('.fe-chart-bar > title')].map((t) => t.textContent) });`);
+  const titles = ck(`p.focus(); return JSON.stringify({ focus: document.activeElement === p, tab: p.getAttribute('tabindex'), t: [...p.querySelectorAll('.fe-chart-bar')].map((t) => t.dataset.tip) });`);
   const step = async (key) => { browser(S, 'press', key); await pause(80); return ck(`return JSON.stringify({ tip: shown(tip()) ? tip().textContent : null, live: live() ? live().textContent : null });`); };
   const r1 = await step('ArrowRight'), r2 = await step('ArrowRight'), rEnd = await step('End');
   const same = (r, t) => !!t && r.tip === t && r.live === t;
   add('Chart, published: arrows and End read each bar', titles.focus && titles.tab === '0' && titles.t.length === 3 && titles.t[0] === 'One: 100'
     && same(r1, titles.t[0]) && same(r2, titles.t[1]) && same(rEnd, titles.t[2]), JSON.stringify({ titles, r1, r2, rEnd }));
+}
+// A published chart under the pointer (chart-hover.js, ours, inferred): on the same three-row Bar Chart the pointer at the
+// second bar's centre shows 'Two: 150' and no mark keeps a <title>; on a two-series Line Chart the pointer at the second
+// column's x, 20px above the axis, draws the guide at that column and reads 'Two: A 150, B 50'; out of the plot the label hides.
+{
+  const hover = async (id, data, type) => {
+    goto(S, `${BASE}/index.html`); await pause(1800);
+    evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: '${id}', type: 'shape', standin: 'chart', label: 'Chart', chartType: '${type}', chartData: ${JSON.stringify(data)}, layout: { desktop: { area: [1, 2, 21, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 21, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+    goto(S, `${BASE}/page.html?saved`); await pause(1500);
+    const q = (body) => evalJs(S, `(async () => { const p = document.querySelector('#block-${id} .fe-chart-plot'), svg = p.querySelector('svg'), tip = () => p.querySelector('.fe-chart-tip'), shown = (e) => !!e && e.getClientRects().length > 0 && !e.hidden, label = () => (shown(tip()) ? tip().textContent : null); ${body} })()`);
+    q(`p.scrollIntoView({ block: 'center', behavior: 'instant' }); return 'true';`); await pause(1000);
+    return q;
+  };
+  const qb = await hover('chart2', [['', 'A'], ['One', '100'], ['Two', '150'], ['Three', '50']], 'Bar Chart');
+  const b0 = qb(`const r = p.querySelectorAll('.fe-chart-bar')[1].getBoundingClientRect(); return JSON.stringify({ at: [r.left + r.width / 2, r.top + r.height / 2], titles: p.querySelectorAll('title').length });`);
+  mouse(S, 'move', ...b0.at); await pause(100);
+  const b1 = qb(`return JSON.stringify({ label: label() });`);
+  const ql = await hover('chart4', [['', 'A', 'B'], ['One', '100', '200'], ['Two', '150', '50']], 'Line Chart');
+  const l0 = ql(`const m = svg.getScreenCTM(), c = p.querySelectorAll('.fe-chart-point')[1], r = c.getBoundingClientRect(), x = r.left + r.width / 2; return JSON.stringify({ at: [x, m.d * 200.5 + m.f - 20], x });`);
+  mouse(S, 'move', ...l0.at); await pause(100);
+  const l1 = ql(`const g = svg.querySelector('.fe-chart-guide'), r = g && g.getClientRects().length ? g.getBoundingClientRect() : null; return JSON.stringify({ label: label(), guide: r && r.left + r.width / 2 });`);
+  mouse(S, 'move', 2, 2); await pause(100);
+  const l2 = ql(`return JSON.stringify({ label: label() });`);
+  add('Chart, published: the pointer reads a bar; on a Line Chart a column with its guide; leaving hides it', b0.titles === 0 && b1.label === 'Two: 150'
+    && l1.label === 'Two: A 150, B 50' && l1.guide !== null && Math.abs(l1.guide - l0.x) <= 1 && l2.label === null, JSON.stringify({ b0, b1, l0, l1, l2 }));
 }
 // A published Bar Chart below the fold draws itself once it comes into view (chart-motion.js, ours, inferred): before any
 // scroll its first bar is scaled down (scaleY under 1); scrolled into view, a second later it stands at full height (none or
