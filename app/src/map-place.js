@@ -7,14 +7,18 @@
 // folds it away. placeMap (map-pan.js) moves the card with the pin. With every field empty the map is as before.
 // Save contact, beside Get directions, saves <Business Name>.vcf (contact-card.js): the name, the address split into
 // street, city, region, postcode and country, the Social Links' phone and email, and the page's address.
+// With a Business Name and the site's Hours set, a line under the address reads Open now or Closed with the next time,
+// and an Hours button opens the week, today marked (map-hours.js); the line follows the clock each minute while open.
 //
 //   .page-map  role group, aria-label 'Map: …'
 //     button.fe-map-pin  aria-label <name>  aria-expanded       the pin svg inside
+//     (in the card, under the address) div.fe-map-hours: span.fe-map-hours-now, button Hours, ul week[hidden]
 //     div.fe-map-card[hidden]  role dialog                       close button, <b>name</b>, address lines,
 //       button.fe-map-copy  button.fe-map-dir[aria-haspopup=menu]  button.fe-map-save[data-vcard][data-file]
 //       ul.fe-map-dir-menu[hidden] role menu  a[role=menuitem][data-svc]
 import { vcard, vcardName } from './contact-card.js';
 import { socialKind } from './social-networks.js';
+import { mapHoursHtml, siteHours, MAP_HOURS_TEXT } from './map-hours.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const placeOf = (b) => {
@@ -64,7 +68,7 @@ export function mapPinHtml(b, live, pinSvg, model) {
   const items = services.map(([k, name, href]) => `<li role="none"><a role="menuitem" tabindex="-1" data-svc="${k}" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${name}</a></li>`).join('');
   return `<button type="button" class="fe-map-pin" aria-label="${label}" aria-expanded="false" aria-controls="${id}">${pinSvg.replace(' class="fe-map-pin"', '')}</button>`
     + `<div class="fe-map-card" id="${id}" role="dialog" aria-label="${label}" hidden><button type="button" class="fe-map-card-close" aria-label="Close">×</button>`
-    + `${p.name ? `<b>${esc(p.name)}</b>` : ''}${p.lines.map((l) => `<span>${esc(l)}</span>`).join('')}`
+    + `${p.name ? `<b>${esc(p.name)}</b>` : ''}${p.lines.map((l) => `<span>${esc(l)}</span>`).join('')}${p.name ? mapHoursHtml(siteHours(model), id) : ''}`
     + `<div class="fe-map-card-acts"><button type="button" class="fe-map-copy">Copy address</button>`
     + `<button type="button" class="fe-map-dir" aria-haspopup="menu" aria-expanded="false" aria-controls="${id}-dir">Get directions</button>`
     + `<button type="button" class="fe-map-save" data-vcard="${esc(JSON.stringify(contactOf(b, model)))}" data-file="${esc(vcardName(contactOf(b, model)))}">Save contact</button></div>`
@@ -72,7 +76,7 @@ export function mapPinHtml(b, live, pinSvg, model) {
 }
 
 // Runs as text on the published page (MAP_PLACE_SCRIPT), so everything it uses is inside it.
-export function bindMapPlace(doc, vcard) {
+export function bindMapPlace(doc, vcard, hoursLine) {
   const win = doc.defaultView, editing = () => win.frameElement && !doc.body.classList.contains('is-preview');
   const KEY = 'fluid-editor:map-directions';
   const last = () => { try { return win.localStorage.getItem(KEY); } catch { return null; } };
@@ -88,10 +92,28 @@ export function bindMapPlace(doc, vcard) {
     const links = [...list.querySelectorAll('a')];
     if (on && focus != null) links.at(focus)?.focus();
   };
+  const week = (card, on) => { // the Hours button's week, today marked
+    const btn = card.querySelector('.fe-map-hours-btn'), list = card.querySelector('.fe-map-hours-week');
+    if (!btn || !list) return;
+    const today = (new Date().getDay() + 6) % 7;
+    for (const li of list.querySelectorAll('li')) { const t = +li.dataset.day === today; li.classList.toggle('fe-map-today', t); if (t) li.setAttribute('aria-current', 'date'); else li.removeAttribute('aria-current'); }
+    list.hidden = !on;
+    btn.setAttribute('aria-expanded', String(on));
+  };
+  const hours = (card, on) => { // the line, read now and each minute while the card is open
+    const box = card.querySelector('.fe-map-hours'), now = box?.querySelector('.fe-map-hours-now');
+    win.clearInterval(card.feHours);
+    if (!box || !now || !hoursLine) return;
+    let h = [];
+    try { h = JSON.parse(box.dataset.hours || '[]'); } catch { /* no hours: no line */ }
+    const tick = () => { now.textContent = hoursLine(h, new Date()); };
+    if (on) { tick(); card.feHours = win.setInterval(tick, 60000); } else week(card, false);
+  };
   const show = (pm, on) => {
     const card = pm.querySelector('.fe-map-card'), pin = pm.querySelector('button.fe-map-pin');
     if (!card || !pin) return;
     if (!on) menu(card, false);
+    hours(card, on);
     card.hidden = !on;
     pin.setAttribute('aria-expanded', String(on));
   };
@@ -123,6 +145,8 @@ export function bindMapPlace(doc, vcard) {
     if (copyBtn) copy(copyBtn);
     const saveBtn = t.closest?.('.fe-map-save');
     if (saveBtn) save(saveBtn);
+    const hoursBtn = t.closest?.('.fe-map-hours-btn');
+    if (hoursBtn) week(hoursBtn.closest('.fe-map-card'), hoursBtn.getAttribute('aria-expanded') !== 'true');
     if (pick) { try { win.localStorage.setItem(KEY, pick.dataset.svc); } catch { /* storage off: no order kept */ } }
     for (const card of doc.querySelectorAll('.fe-map-card')) {
       const list = card.querySelector('.fe-map-dir-menu');
@@ -160,4 +184,4 @@ export function bindMapPlace(doc, vcard) {
   });
 }
 // Appended to MAP_PAN_SCRIPT (map-pan.js): the function as text, so the published page needs no module.
-export const MAP_PLACE_SCRIPT = `(${bindMapPlace})(document, ${vcard});`;
+export const MAP_PLACE_SCRIPT = `(() => { ${MAP_HOURS_TEXT} (${bindMapPlace})(document, ${vcard}, hoursLine); })();`;
