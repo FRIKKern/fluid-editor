@@ -94,6 +94,8 @@ import { addReply, editReply, replyCount, repliesHtml } from '../app/src/note-re
 import { agoText } from '../app/src/history-filter.js';
 import { notesOf, setNote } from '../app/src/block-notes.js';
 import { notesText } from '../app/src/notes-done.js';
+import { contentsEntries, contentsHtml } from '../app/src/print-contents.js';
+import { printSiteHtml } from '../app/src/print-site.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -1021,6 +1023,21 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (!html.includes('>ok<') || !html.includes('>2 h<')) errors.push(`note replies: repliesHtml want 'ok' and '2 h', got ${html}`);
   const r = { note: 'y', noteReplies: [{ text: 'z', at: 0 }] };
   if (setNote(r, '') !== 'Resolved note' || 'noteReplies' in r) errors.push(`note replies: Resolve want the replies gone too, got ${JSON.stringify(r)}`);
+}
+// Print Site's contents sheet (print-contents.js): one entry per page with its id and first headings, each a link to its
+// part; a site of one page prints no sheet.
+{
+  const models = [{ title: 'Home', sections: [{ blocks: [{ type: 'text', html: '<h1>Welcome</h1><h2>Work</h2>' }] }] }, { title: 'About', sections: [] }];
+  const entries = contentsEntries(models);
+  const want = [{ title: 'Home', id: 'print-1', heads: ['Welcome', 'Work'] }, { title: 'About', id: 'print-2', heads: [] }];
+  if (JSON.stringify(entries) !== JSON.stringify(want)) errors.push(`contentsEntries: want ${JSON.stringify(want)}, got ${JSON.stringify(entries)}`);
+  const sheet = contentsHtml(entries, 'Site', '1 December 2026');
+  if (!sheet.includes('href="#print-1"') || !sheet.includes('href="#print-2"')) errors.push(`contentsHtml: want links to #print-1 and #print-2, got ${sheet}`);
+  const bare = [{ title: 'Home', sections: [] }, { title: 'About', sections: [] }]; // no blocks to draw outside a page
+  const two = printSiteHtml(bare, '');
+  if (!two.includes('fe-print-contents') || !two.includes('id="print-2"')) errors.push('printSiteHtml: want a contents sheet and page ids for two pages');
+  if (printSiteHtml(bare.slice(0, 1), '').includes('fe-print-contents')) errors.push('printSiteHtml: want no contents sheet for one page');
+  if (printSiteHtml(bare, '', bare[0], { contents: false }).includes('fe-print-contents')) errors.push('printSiteHtml: want no contents sheet with the tick off');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
