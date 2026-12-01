@@ -117,6 +117,8 @@ const moves = [];
   n++; if (!scrolled) bad++;
   console.log('Move scroll'.padEnd(12), scrolled ? 'match' : `DIFF the canvas never scrolled: from ${start.scrollY} to ${moves.at(-1)?.scrollY}`);
 }
+// Edit Section is reached as a keyboard user does with a block selected: Alt+Shift+E brings the section's card, which a
+// selected block hides (sectionChromeHtml), then its Edit Section.
 // Copy Style and Paste Style (ours, not read on the oracle: section-style-copy.js). Section 1 set to Large with a divider in its
 // panel, Copy Style; section 2's panel: Paste is greyed until then, and after Paste its height and divider match and its blocks
 // are as they were, in one undo step that puts section 2 back.
@@ -127,7 +129,7 @@ const styleCopy = [];
     const sec = (k) => ({ id: 's' + k, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 24, mobile: 24 }, blocks: [shape('b' + k)] });
     fe.load({ version: 1, title: 't', sections: [0, 1].map(sec) }); await sleep(300);
     const P = document.getElementById('section-panel'), q = (x) => P.querySelector(x);
-    const open = async (k) => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await sleep(100); fe.select('s' + k, 'b' + k); await sleep(150); document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(200); };
+    const open = async (k) => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await sleep(100); fe.select('s' + k, 'b' + k); await sleep(150); document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100); document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(200); };
     const S1 = () => fe.model.sections[1], look = (s) => JSON.stringify({ height: s.height, divider: !!s.divider }), blocks = () => JSON.stringify(S1().blocks);
     await open(0); const greyed = !!q('[data-sact="pasteStyle"]')?.disabled;
     q('[data-sact="height"][data-v="large"]').click(); await sleep(100); q('input[data-act="divider"]').click(); await sleep(150);
@@ -153,7 +155,7 @@ const rowFit = [];
     fe.select('s0', 'b1'); await sleep(150);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true })); await sleep(200);
     const removed = fe.model.sections[0].blocks.length === 1;
-    fe.select('s0', 'b0'); await sleep(150); document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(250);
+    fe.select('s0', 'b0'); await sleep(150); document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100); document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(250);
     const P = document.getElementById('section-panel'), q = (x) => P.querySelector(x);
     const grid = () => getComputedStyle(document.getElementById('site-frame').contentDocument.querySelector('section[data-section-id="s0"] .fluid-engine')).gridTemplateRows.trim().split(/\\s+/).length;
     const fitWas = !!q('[data-fit-rows]') && !q('[data-fit-rows]').disabled, depth = fe.undoDepth;
@@ -178,7 +180,7 @@ const restack = [];
     fe.load({ version: 1, title: 't', sections: [sec('s0', false, [shape('B', [1, 14, 4, 26], [1, 2, 4, 10]), shape('A', [1, 2, 4, 14], [6, 2, 9, 10])]), sec('s1', true, [shape('C', [1, 2, 4, 14], [1, 2, 4, 10])])] }); await sleep(300);
     fe.setBp('mobile'); await sleep(400);
     const P = document.getElementById('section-panel'), q = (x) => P.querySelector(x);
-    const open = async (sid, bid) => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await sleep(100); fe.select(sid, bid); await sleep(150); document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(250); };
+    const open = async (sid, bid) => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await sleep(100); fe.select(sid, bid); await sleep(150); document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100); document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(250); };
     const sec0 = () => fe.model.sections[0], at = (id) => sec0().blocks.find((b) => b.id === id).layout.mobile.area.join('/');
     await open('s0', 'A');
     const btn = q('[data-sact="restack"]'), shown = !!btn && /Restack from Desktop/.test(btn.textContent), depth = fe.undoDepth;
