@@ -13,6 +13,7 @@ import { linkKind, linkSummary, parseMail, parsePhone } from './link-kinds.js';
 import { SUGGEST_ID } from './link-suggest.js';
 import { HITS, resetBtn, ARROWS, barHtml, POSE_RANGE } from './anim-panel.js';
 import { scaleLinkHtml } from './scale-link.js';
+import { shadowRowsHtml } from './shadow-rows.js';
 import { effectPanelHtml } from './effect-panel.js';
 import { focalSpotsHtml } from './focal-presets.js';
 import { formFieldsPanelHtml } from './form-fields.js';
@@ -704,7 +705,7 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
         + row('Color', `<button type="button" class="bp-swatch sh-swatch-btn" data-shape-act="color" aria-label="Color"><i style="background:${esc(shape.color)}"></i></button>`)
         + blendRow(d.blend || 'normal', open === 'blend', true)
         + strokeRows({ ...d, strokeColor: d.strokeColor || shape.strokeInk }, false, true)
-        + row('Drop Shadow', sw('shadow', d.shadow, 'Drop Shadow'))
+        + row('Drop Shadow', sw('shadow', d.shadow, 'Drop Shadow')) + shadowRowsHtml(d)
         + blurRows(d, true)
         + '</div>'
         + `<div class="bp-thead"><span>Transforms</span>${MORE}</div>`

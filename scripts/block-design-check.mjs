@@ -336,6 +336,27 @@ add('Shape Blur: the amount alone, 15px', sb.kinds === 0 && !sb.note && sb.text 
 add('Shape Blur 15: filter on its contents', sb.contents.join() === 'blur(15px),none' && sb.block.join() === 'none,none', JSON.stringify(sb));
 sb = shapeBlur(40);
 add('Shape Blur 40: filter on its contents', sb.contents.join() === 'blur(40px),none' && sb.block.join() === 'none,none', JSON.stringify(sb));
+// Drop Shadow's rows (shadow-rows.js; ours, not read on the oracle): on a new Shape, the switch shows Offset X, Offset Y,
+// Blur and Color, and the contents' filter is the shadow drawn before the rows, 2, 2 and 3px in the text colour. Offset X 6
+// and Blur 10 move it; one Cmd+Z puts Blur back alone; off hides the rows, drops the filter and keeps the values.
+{
+  const sh = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const panel = document.getElementById('block-panel'), fr = document.getElementById('site-frame');
+    const k = () => fe.model.sections[1].blocks.at(-1), filter = () => fr.contentWindow.getComputedStyle(fr.contentDocument.querySelector('.fe-block-' + k().id + ' .sqs-block')).filter;
+    const rows = () => [...panel.querySelectorAll('.bp-shadow-row .sp-label')].map((e) => e.textContent.trim()).join();
+    const open = async () => { if (!panel.hidden && panel.querySelector('input[data-design="shadow"]')) return; fe.select(fe.model.sections[1].id, k().id); await sleep(150); if (panel.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(200); panel.querySelector('[data-btab="Design"]')?.click(); await sleep(150); };
+    const put = async (key, v) => { const e = panel.querySelector('input[type="text"][data-design="' + key + '"]'); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); await sleep(260); };
+    ${body} })()`);
+  const on = sh(`const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.blocks = []; fe.load(next); await sleep(250); fe.addBlock(s.id, 'Shape'); await sleep(300); await open(); panel.querySelector('input[data-design="shadow"]').click(); await sleep(260); return JSON.stringify({ rows: rows(), filter: filter() });`);
+  add('Drop Shadow on: four rows, 2px 2px 3px as before', on.rows === 'Offset X,Offset Y,Blur,Color' && /^drop-shadow\(rgba?\([^)]*\) 2px 2px 3px\)$/.test(on.filter), JSON.stringify(on));
+  const moved = sh(`await put('shadowX', '6'); await put('shadowBlur', '10'); document.activeElement?.blur?.(); return JSON.stringify({ filter: filter() });`);
+  add('Offset X 6, Blur 10: the shadow follows', moved.filter.includes('6px 2px 10px'), JSON.stringify(moved));
+  browser(S, 'press', 'Meta+z'); await pause(400);
+  const undone = sh(`return JSON.stringify({ filter: filter(), d: k().design || {} });`);
+  add('One Cmd+Z: Blur back to 3px, Offset X stays', undone.filter.includes('6px 2px 3px') && undone.d.shadowX === 6, JSON.stringify(undone));
+  const off = sh(`await open(); panel.querySelector('input[data-design="shadow"]').click(); await sleep(260); return JSON.stringify({ rows: rows(), filter: filter(), d: k().design || {} });`);
+  add('Drop Shadow off: rows hidden, no filter, values kept', off.rows === '' && off.filter === 'none' && off.d.shadowX === 6, JSON.stringify(off));
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
 // Where the editor keeps them (CAP-T15WHERE-A.json, -B, -C): Blur and Background color in style attributes for the view
 // shown, a Text's blur on the block, a Shape's on its contents; the transform-vars rule holds desktop's variables alone.
 const WH = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T15WHERE-A.json', import.meta.url))).reads;
