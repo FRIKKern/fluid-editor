@@ -68,7 +68,7 @@ traces/       recorded oracle gestures, replayed by Gate C
 
 ```sh
 npm run dev        # the editor on http://127.0.0.1:5178
-npm run check      # 31 plain-Node guards: render, design, items, traces, claims, docs and more
+npm run check      # 32 plain-Node guards: render, design, items, traces, claims, docs and more
 npm run status     # progress per milestone and area
 npm run capture && npm run fixtures   # grow the corpus politely, then extract CSS
 node scripts/box-diff.mjs --surface cdp:<ours> --oracle-frame cdp:<oracle> --oracle-path /how-fluid-engine-works --ours http://127.0.0.1:<port>/page.html   # Gate B, headless Chrome

@@ -32,52 +32,12 @@ jobs:
       sums: ${{ steps.pick.outputs.sums }}
       sharded: ${{ steps.pick.outputs.sharded }}
     steps:
-      # name, extra args, job time limit in minutes, runner, and for a sharded check its shard count. Longest first, so they start first. A check that measures
-      # text in the editor's own font (Helvetica Neue, which Linux has no match for) or leans on a Mac key runs on macOS.
-      # text-check runs twice: its 2-min sample on Linux, its --full replay on macOS (Meta+u underlines only on a Mac).
-      # marks-check runs on both (about 45 min). On Linux 5 rows that measure Helvetica Neue text miss by their width alone,
-      # excused for that only (fontRow in scripts/marks-check.mjs); macOS scores them in full. Its fades are read frame by
-      # frame and its tip by the ms, so the macOS job turns off the kernel's timer coalescing first (see "Fonts and Chrome").
-      # scrolling-check takes about 1.6 s a row on Linux and keeps growing (18 min at 607 rows; 20 min ran out at 638 of 647;
-      # 41 min at 1594 rows; 45 min ran out at 1661 of 1664; 44 min at 1752). So it runs as 6 shard jobs, shard k taking the
-      # parts whose place in its PARTS list is k-1 mod 6. A part runs whole in one shard, so the shards job turns red on a part
-      # over 15 min of rows (ci-shards.mjs): split it, as jumps was. At 1861 rows the parts took (s, run 46427598687): walk 610,
-      # blocks 164, follow 51, views 43, drag 505, keys 176, pause 56, falls 91, below 392, jumps 339, jumps2 395, refit 37,
-      # layouts 18, pages 37, so the shards take about 11.4, 4.9, 7.4, 6.4, 15.0 and 3.6 min of rows. 120 min each.
+      # The list of checks, each with its args, time limit and runner, and why, is in scripts/ci-checks.mjs, which
+      # pr-browser-checks reads too.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: pick
         env: { ONLY: "${{ inputs.checks }}" }
-        run: |
-          node -e '
-          const L = "ubuntu-24.04", M = "macos-15";
-          const all = [
-            ["scrolling-check", "", 120, L, 6],
-            ["marks-check", "", 75, L], ["marks-check", "", 75, M], ["neworder-check", "--full", 60, L], ["textpush-check", "", 45, L],
-            ["code-check", "--full", 40, M], ["mid-check", "", 40, M], ["row-check", "--full", 30, L],
-            ["text-check", "--full", 60, M], ["text-check", "", 20, L], ["x6-check", "", 40, L], ["form-check", "", 30, L],
-            ["dialog-check", "", 30, L], ["anim-check", "", 30, L], ["standin-check", "", 30, M],
-            ["t11-check", "", 30, L], ["block-design-check", "", 30, L], ["video-check", "", 30, L],
-            ["shape-check", "", 30, L], ["snap-check", "", 30, L], ["paste-check", "--full", 20, L],
-            ["chrome-check", "", 20, L], ["section-check", "", 20, L], ["design-edit-check", "", 20, L],
-            ["accordion-check", "", 20, L], ["accordion-styles-check", "", 20, L],
-            ["tiles-check", "", 20, L], ["fold-check", "", 20, L], ["rows-fit-check", "", 20, L],
-            ["resize-check", "", 20, L], ["image-check", "", 20, L], ["image-design-check", "", 20, L],
-            ["image-effect-check", "", 20, L], ["image-editor-check", "", 20, L], ["image-import-check", "", 20, L],
-            ["image-shape-check", "", 20, L], ["site-styles-check", "", 20, L], ["button-check", "", 20, L],
-            ["menu-check", "", 20, L], ["near-check", "", 20, L], ["autoscroll-check", "", 20, L], ["coverage-check", "", 20, L],
-          ];
-          const only = process.env.ONLY.split(",").map((s) => s.trim()).filter(Boolean);
-          const unknown = only.filter((n) => !all.some(([c]) => c === n));
-          if (unknown.length) { console.error(`not in the list: ${unknown.join(", ")}`); process.exit(1); }
-          const include = [], sums = [];
-          for (const [check, args, minutes, os, shards] of all.filter(([c]) => !only.length || only.includes(c))) {
-            const job = (shard) => include.push({ check, args: [args, shard && `--shard ${shard}`].filter(Boolean).join(" "), shard, minutes, joblimit: minutes + 5, os });
-            if (!shards) { job(""); continue; }
-            for (let k = 1; k <= shards; k++) job(`${k}-of-${shards}`);
-            sums.push({ check, n: shards });
-          }
-          require("fs").appendFileSync(process.env.GITHUB_OUTPUT, `matrix=${JSON.stringify({ include })}\nsums=${JSON.stringify({ include: sums })}\nsharded=${sums.length ? "yes" : "no"}\n`);
-          console.log(include.map((c) => `${c.check} (${c.os})`).join(", "));
-          '
+        run: node scripts/ci-checks.mjs main
   check:
     needs: plan
     name: ${{ matrix.check }}${{ matrix.args && format(' {0}', matrix.args) }} (${{ matrix.os }})

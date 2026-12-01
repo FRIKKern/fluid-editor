@@ -1,0 +1,63 @@
+// Cases for scripts/ci-checks.mjs, which picks the browser-checks jobs on main and the pr-browser-checks jobs on a PR.
+// The PR cases read made-up check files (FILES below), not the repo's, so a check that adds an import changes no case.
+import { CHECKS, EXTRA, mainPlan, prPlan } from './ci-checks.mjs';
+
+let pass = 0, total = 0;
+const add = (what, ok, detail) => { total++; if (ok) pass++; console.log(`${what.padEnd(70)} ${ok ? 'ok' : `FAIL ${JSON.stringify(detail)}`}`); };
+
+const FILES = {
+  'scripts/row-check.mjs': "import { replay } from './lib/row-replay.mjs';\nimport { near } from './lib/near.mjs';",
+  'scripts/button-check.mjs': "import { near } from './lib/near.mjs';",
+  'scripts/mid-check.mjs': "import { pin } from './lib/x8-phone-pin.mjs';",
+  'scripts/text-check.mjs': "import { t } from './lib/text-replay.mjs';",
+  'scripts/paste-check.mjs': "import { t } from './lib/text-replay.mjs';",
+  'scripts/image-import-check.mjs': "const { read } = await import('./lib/image-read.mjs');",
+  'scripts/scrolling-check.mjs': "import { jumpRows, jumpRows2 } from './scrolling-jumps.mjs';\nimport { dragRows } from './scrolling-drag.mjs';\nconst PARTS = ['walk', 'blocks', 'follow', 'views', 'drag', 'keys', 'pause', 'falls', 'below', 'jumps', 'jumps2', 'refit', 'layouts', 'pages'];",
+};
+const read = (p) => FILES[p] ?? (CHECKS.some(([c]) => p === `scripts/${c}.mjs`) ? '' : null);
+const jobs = (changed) => prPlan(changed, read).include.map((j) => [j.check, j.args].filter(Boolean).join(' '));
+const why = (changed, check) => prPlan(changed, read).picked.find((p) => p.check === check)?.why ?? '';
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const base = ['chrome-check', 't11-check'];
+
+// main
+const all = mainPlan();
+add('main, all: one job a check, 6 for scrolling-check', all.include.length === CHECKS.length + 5 && same(all.sums, [{ check: 'scrolling-check', n: 6 }]), all.sums);
+add('main, all: scrolling-check shard 3 has its --shard', all.include.some((j) => j.check === 'scrolling-check' && j.args === '--shard 3-of-6' && j.shard === '3-of-6'), all.include[2]);
+const two = mainPlan(['text-check', 'mid-check']);
+add('main, text-check,mid-check: its 3 jobs, no shards', same(two.include.map((j) => `${j.check}|${j.args}|${j.os}|${j.joblimit}`), ['mid-check||macos-15|45', 'text-check|--full|macos-15|65', 'text-check||ubuntu-24.04|25']) && !two.sums.length, two);
+let threw = '';
+try { mainPlan(['nope-check']); } catch (e) { threw = e.message; }
+add('main, a name not in the list: throws and names it', /nope-check/.test(threw), threw);
+
+// pull request
+add('PR with no changed path: chrome-check and t11-check', same(jobs([]), base), jobs([]));
+add('PR editing app code and docs only: the same two', same(jobs(['app/src/editor.js', 'README.md', 'parity/tiles-check.json']), base), jobs(['app/src/editor.js']));
+const t11 = prPlan([], read).include.find((j) => j.check === 't11-check');
+add('t11-check keeps its PR limit: 12 min, job 17', t11.minutes === 12 && t11.joblimit === 17 && t11.os === 'ubuntu-24.04', t11);
+add('PR editing tiles-check.mjs: + tiles-check', same(jobs(['scripts/tiles-check.mjs']), [...base, 'tiles-check']), jobs(['scripts/tiles-check.mjs']));
+const tiles = prPlan(['scripts/tiles-check.mjs'], read).include[2];
+add('  with main\'s limit (20, job 25) on Linux', tiles.minutes === 20 && tiles.joblimit === 25 && tiles.os === 'ubuntu-24.04' && tiles.shard === '', tiles);
+add('PR editing chrome-check.mjs: no second chrome-check', same(jobs(['scripts/chrome-check.mjs']), base), jobs(['scripts/chrome-check.mjs']));
+add('PR editing row-check.mjs and its helper: one row-check --full', same(jobs(['scripts/lib/row-replay.mjs', 'scripts/row-check.mjs']), [...base, 'row-check --full']), jobs(['scripts/lib/row-replay.mjs', 'scripts/row-check.mjs']));
+add('PR editing a helper one check imports (lib/row-replay.mjs): + row-check', same(jobs(['scripts/lib/row-replay.mjs']), [...base, 'row-check --full']), jobs(['scripts/lib/row-replay.mjs']));
+add('PR editing a helper import()ed by one check: + image-import-check', same(jobs(['scripts/lib/image-read.mjs']), [...base, 'image-import-check']), jobs(['scripts/lib/image-read.mjs']));
+add('PR editing a helper two checks share (lib/near.mjs): neither', same(jobs(['scripts/lib/near.mjs']), base), jobs(['scripts/lib/near.mjs']));
+add('PR editing lib/text-replay.mjs (text-check and paste-check): neither', same(jobs(['scripts/lib/text-replay.mjs']), base), jobs(['scripts/lib/text-replay.mjs']));
+add('PR editing a script that is not a browser check: nothing more', same(jobs(['scripts/oracle-setup-check.mjs', 'scripts/check-ci-count.mjs', 'scripts/ci-count.mjs']), base), jobs(['scripts/oracle-setup-check.mjs']));
+add('PR editing code-check.mjs (macOS only): main only, named', same(jobs(['scripts/code-check.mjs']), base) && /main only: macOS only \(code-check --full\)/.test(why(['scripts/code-check.mjs'], 'code-check')), why(['scripts/code-check.mjs'], 'code-check'));
+add('PR editing mid-check\'s helper: main only, named', same(jobs(['scripts/lib/x8-phone-pin.mjs']), base) && /main only/.test(why(['scripts/lib/x8-phone-pin.mjs'], 'mid-check')), why(['scripts/lib/x8-phone-pin.mjs'], 'mid-check'));
+add('PR editing marks-check.mjs: its Linux job; macOS on main', same(jobs(['scripts/marks-check.mjs']), [...base, 'marks-check']) && /macOS job stays on main/.test(why(['scripts/marks-check.mjs'], 'marks-check')), jobs(['scripts/marks-check.mjs']));
+add('PR editing text-check.mjs: its Linux sample', same(jobs(['scripts/text-check.mjs']), [...base, 'text-check']), jobs(['scripts/text-check.mjs']));
+add('PR editing coverage-check.mjs: main only', same(jobs(['scripts/coverage-check.mjs']), base) && /main only/.test(why(['scripts/coverage-check.mjs'], 'coverage-check')), why(['scripts/coverage-check.mjs'], 'coverage-check'));
+add('PR editing scrolling-jumps.mjs: the shards of jumps and jumps2', same(jobs(['scripts/scrolling-jumps.mjs']), [...base, 'scrolling-check --shard 4-of-6', 'scrolling-check --shard 5-of-6']), jobs(['scripts/scrolling-jumps.mjs']));
+add('PR editing scrolling-drag.mjs: shard 5 only', same(jobs(['scripts/scrolling-drag.mjs']), [...base, 'scrolling-check --shard 5-of-6']), jobs(['scripts/scrolling-drag.mjs']));
+add('PR editing scrolling-check.mjs: all 6 shards', same(jobs(['scripts/scrolling-check.mjs']), [...base, ...[1, 2, 3, 4, 5, 6].map((k) => `scrolling-check --shard ${k}-of-6`)]), jobs(['scripts/scrolling-check.mjs']));
+const eight = ['accordion-check', 'anim-check', 'button-check', 'dialog-check', 'fold-check', 'form-check', 'image-check', 'menu-check'].map((c) => `scripts/${c}.mjs`);
+add(`PR editing 8 checks: the first ${EXTRA}, in path order`, same(jobs(eight), [...base, 'accordion-check', 'anim-check', 'button-check', 'dialog-check', 'fold-check', 'form-check']), jobs(eight));
+add('  and the 2 left out are named', ['image-check', 'menu-check'].every((c) => /^left out: over the cap of 6/.test(why(eight, c))), prPlan(eight, read).picked.slice(-2));
+const big = ['scripts/tiles-check.mjs', 'scripts/scrolling-check.mjs', 'scripts/menu-check.mjs'];
+add('PR whose shards would pass the cap: scrolling-check left out whole, later ones still run', same(jobs(big), [...base, 'tiles-check', 'menu-check']) && /^left out/.test(why(big, 'scrolling-check')), jobs(big));
+
+console.log(`ci-checks cases: ${pass} of ${total}`);
+process.exit(pass === total && total === 27 ? 0 : 1);
