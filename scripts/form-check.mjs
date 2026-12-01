@@ -627,6 +627,18 @@ mbOn(`M().focus(); M().innerHTML = '<p><strong>abc</strong> def</p>'; M().dispat
   const moved = await mbKey('ArrowRight'), shut = mbOn(`await hit('Text Style')`);
   add('Menu open: an Underline waiting at the caret goes when it moves', waits.underline === 'true,true' && moved.underline === 'false,false' && moved.open === 'true' && moved.same, JSON.stringify([waits, moved]));
   add('Menu open: closed after that, Underline stays off', shut.underline === 'false,false' && shut.open === 'false', JSON.stringify(shut)); }
+// Keys with the Text Style menu open: Escape shuts just the menu and the caret stays in the box; Down lights a style, Enter takes it.
+{ const opened = mb(`end(); await sleep(60); await hit('Text Style'); return JSON.stringify(!!Bar.querySelector('.tx-styles'));`);
+  browser(S, 'press', 'Escape'); await pause(150);
+  const esc = mb(`return JSON.stringify({ menu: !!Bar.querySelector('.tx-styles'), bar: !Bar.hidden, focus: document.activeElement === M(), open: key('Text Style').getAttribute('aria-expanded'), panel: !!P.querySelector('[data-ff-post]') });`);
+  add('Menu open: Escape closes just the menu, the bar stays, the focus stays in the box', opened === true && !esc.menu && esc.bar && esc.focus && esc.open === 'false' && esc.panel, JSON.stringify([opened, esc]));
+  mb(`await hit('Text Style'); return JSON.stringify(1);`);
+  browser(S, 'press', 'ArrowDown'); await pause(150);
+  const lit = mb(`return JSON.stringify(Bar.querySelector('.tx-styles .is-key')?.getAttribute('aria-label') || null);`);
+  browser(S, 'press', 'Enter'); await pause(150);
+  const took = mb(`return JSON.stringify({ label: key('Text Style').textContent.trim(), menu: !!Bar.querySelector('.tx-styles'), focus: document.activeElement === M() });`);
+  add('Menu open: ArrowDown lights the first style, Enter takes it and shuts the menu', !!lit && took.label === lit && !took.menu && took.focus, JSON.stringify([lit, took]));
+  mb(`all(); await pick('Paragraph 2'); return JSON.stringify(1);`); }
 mb(`M().focus(); await sleep(60); return JSON.stringify(1);`); browser(S, 'press', 'Escape'); await pause(200);
 const mb9 = evalJs(S, `(() => JSON.stringify({ panel: document.getElementById('block-panel').hidden || !document.getElementById('block-panel').querySelector('[data-ff-post]'), bar: document.getElementById('msg-bar').hidden }))()`);
 add('Escape in the box closes the panel and the bar', mb9.panel && mb9.bar, JSON.stringify(mb9));

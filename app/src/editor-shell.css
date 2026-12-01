@@ -450,7 +450,7 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .tx-pop { position: absolute; top: 48px; background: #fff; border-radius: 6px; box-shadow: rgba(0, 0, 0, 0.12) 0 6px 24px 0, rgba(0, 0, 0, 0.08) 0 0 1px 0; padding: 6px; }
 .tx-styles { left: 46px; display: flex; flex-direction: column; min-width: 210px; }
 .tx-styles button { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border: 0; background: transparent; font: 14px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: left; cursor: pointer; }
-.tx-styles button:hover { background: #f2f2f2; }
+.tx-styles button:hover, .tx-styles button.is-key { background: #f2f2f2; }
 .tx-check { width: 14px; }
 .tx-aligns { left: 360px; display: flex; }
 .tx-sname { flex: 1; }
