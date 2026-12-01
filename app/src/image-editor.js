@@ -2,7 +2,7 @@
 // Crop and Filter over one picture, and Markup (ours, image-markup.js), with its own undo. Save writes one
 // new picture to the block; Cancel asks first if anything changed. Its numbers live in image-edit.js and image-filters.js.
 import { ADJUST, RATIOS, SWAP_RATIO, applyColor, autoAdjust, boxForSize, coverScale, dragBox, filterPixel, ratioBox, savedSize, startState, turnBox, turned } from './image-edit.js';
-import { FILTER_ORDER } from './image-filters.js';
+import { FILTER_ORDER, MORE_ORDER } from './image-filters.js';
 import { drawHistogram, histogramHtml } from './image-histogram.js';
 import { keep as keepEdits, recalled } from './image-recall.js';
 import { applyPreset, openPresets } from './image-presets.js';
@@ -242,7 +242,7 @@ function start(img, onSave, onFail, opener, blockAspect, inks) {
         + CROP_ACTS.map(([n, x, y, d, act]) => `<button type="button" class="ie-opt has-icon" style="left:${x}px;top:${y}px;height:44px" data-ie-act="${act}">${svg(d, 20)}<span>${n}</span></button>`).join('')
         + sizeHtml() + resetHtml();
     }
-    return `${title}<div class="ie-list">${FILTER_ORDER.map((n) => { const on = (st.filter || 'Original') === n, orig = n === 'Original'; return `<button type="button" class="ie-tile${on ? ' is-on' : ''}" aria-label="${n}" aria-pressed="${on}" tabindex="${on ? 0 : -1}" data-ie-filter="${n}"><canvas width="130" height="130" data-ie-thumb="${n}"></canvas>${orig ? '<em class="ie-orig"></em>' : `<em class="ie-chip">${n}</em>`}</button>`; }).join('')}</div>`;
+    return `${title}<div class="ie-list">${FILTER_ORDER.map((n) => { const on = (st.filter || 'Original') === n, orig = n === 'Original', ours = MORE_ORDER.includes(n); return `<button type="button" class="ie-tile${on ? ' is-on' : ''}" aria-label="${n}" aria-pressed="${on}"${ours ? ` title="${n} · Ours: not read on the oracle"` : ''} tabindex="${on ? 0 : -1}" data-ie-filter="${n}"><canvas width="130" height="130" data-ie-thumb="${n}"></canvas>${orig ? '<em class="ie-orig"></em>' : `<em class="ie-chip">${n}</em>`}</button>`; }).join('')}</div>`;
   }
   function underHtml() {
     const cx = 22 + (innerWidth - 364) / 2;
