@@ -1393,6 +1393,8 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
       const eye = pop.querySelector('[data-recent-eye]'); out.eye = !!eye; eye?.click(); await sleep(400); out.fill = fill();
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(200); fe.select(null); await sleep(200);
       fe.addBlock(s.id, 'Text', true); await sleep(300); const text = fe.model.sections[1].blocks.at(-1).id; fe.select(null); await sleep(150);
+      // A new Text is one empty paragraph: give it words to select and colour.
+      { const m = JSON.parse(JSON.stringify(fe.model)); m.sections[1].blocks.find((b) => b.id === text).html = '<p style="white-space:pre-wrap;" data-rte-preserve-empty="true">Harbour at dawn</p>'; fe.load(m); await sleep(300); }
       fe.edit(s.id, text); await sleep(500);
       const ce = d.querySelector('.fe-block[data-block-id="' + text + '"] .sqs-html-content'), t = d.createTreeWalker(ce, NodeFilter.SHOW_TEXT).nextNode();
       const end = t.textContent.indexOf(' ') > 0 ? t.textContent.indexOf(' ') : t.textContent.length, r = d.createRange(); r.setStart(t, 0); r.setEnd(t, end); W.getSelection().removeAllRanges(); W.getSelection().addRange(r);
