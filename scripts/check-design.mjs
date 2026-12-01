@@ -11,6 +11,7 @@ import { headerFixedCss, scrollBackState } from '../app/src/header-fixed.js';
 import { shadowCss } from '../app/src/button-shadow.js';
 import { cssProblems } from '../app/src/css-lint.js';
 import { checkoutOf, checkoutHref, buyRowHtml } from '../app/src/product-buy.js';
+import { listMarkerCss, setListMarker } from '../app/src/list-markers.js';
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
@@ -78,6 +79,17 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (JSON.stringify(checkoutOf({ pdCheckout: 'http://x' })) !== JSON.stringify({ error: 'Use an address starting with https://' })) throw new Error('checkoutOf takes an http address');
   const row = buyRowHtml({ id: 'p' }, { ...link, pdCart: true });
   if (!row.includes('<a class="product-buy" href="https://buy.example.com/abc?quantity=1">Buy now</a>') || row.includes('tabindex="-1"') || !row.includes('increase-button')) throw new Error(`buyRowHtml gives ${row}`);
+}
+
+// A Text list's marker (list-markers.js): drawn in CSS, circled numbers from the list's own count; the pick is a class on
+// that list, Bullet takes it off, and a numbered marker on a bulleted list is refused.
+{
+  const css = listMarkerCss();
+  if (!css.includes('.fe-list-check > li::before') || !/\.fe-list-circled > li::before[^{]*\{[^}]*counter\(list-item\)/.test(css)) throw new Error(`listMarkerCss gives ${css}`);
+  const ul = { className: '' };
+  if (!setListMarker(ul, 'check') || ul.className !== 'fe-list-check') throw new Error(`setListMarker check gives ${ul.className}`);
+  if (!setListMarker(ul, 'bullet') || ul.className !== '') throw new Error(`setListMarker bullet gives ${ul.className}`);
+  if (setListMarker(ul, 'circled') !== false || ul.className !== '') throw new Error('setListMarker puts circled numbers on a bulleted list');
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));

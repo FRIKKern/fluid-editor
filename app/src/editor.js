@@ -97,6 +97,7 @@ import { convert, convertTargets, convertMenuHtml } from './convert-block.js';
 import { addBlockMenuHtml, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml, keepLayersFocus, NO_PROPERTIES } from './menus.js';
 import { textBarHtml, textBarPosition } from './text-bar.js';
 import { toggleStates, syncToggles } from './text-toggles.js';
+import { currentList, setListMarker, setListAccent, listMarkerCss } from './list-markers.js';
 import { addSectionPanelHtml, blankSection } from './add-section.js'; import { templateSection, templateName } from './section-templates.js'; import { sectionTrash } from './section-trash.js'; import { loadOtherPages } from './page-sections.js';
 import { savedSections, writeSaved, removeSavedKeep, restoreSaved, savedRename, savedSearch, savedTileKeys, mergeSaved, SAVED_FILE_MAX } from './saved-sections.js';
 import { openSaveName } from './save-section-name.js'; import { sameName, replaceSaved, nextName } from './saved-replace.js'; import { openPositionBox, areaFrom, fieldsOf } from './block-position.js'; import { sectionOfBlocks } from './group-save.js';
@@ -6914,12 +6915,14 @@ function renderTextBar() {
   // A bar button holding the focus keeps it through the redraw: a style picked from the keyboard moves the selection, and
   // the selectionchange that follows draws the bar again after text-menu-keys.js gave Text Style the focus (ours, J14).
   const kept = textBar.contains(document.activeElement) && document.activeElement.matches('.tx-row button[data-fmt]') ? document.activeElement.dataset.fmt : null;
-  textBar.innerHTML = textBarHtml(fmt.currentStyle(editing.ce, win.getSelection()), textMenu, textMenu === 'color' ? currentColorKey() : null, textMenu === 'color' ? customColor : null, toggleStates(editing.ce, win.getSelection(), editing.strikeNext), textMenu === 'color' ? textSwatches() : undefined);
+  textBar.innerHTML = textBarHtml(fmt.currentStyle(editing.ce, win.getSelection()), textMenu, textMenu === 'color' ? currentColorKey() : null, textMenu === 'color' ? customColor : null, toggleStates(editing.ce, win.getSelection(), editing.strikeNext), textMenu === 'color' ? textSwatches() : undefined, currentList(editing.ce, win.getSelection()));
   if (kept) textBar.querySelector(`.tx-row button[data-fmt="${kept}"]`)?.focus({ preventScroll: true });
   paintCustomColor();
   // The color popover is centred under its button, 6px below it (TEXTCOLOR.json).
   const cp = textBar.querySelector('.tx-colors'), cb = textBar.querySelector('[data-fmt="color-menu"]');
   if (cp && cb) { cp.style.left = `${cb.offsetLeft + cb.offsetWidth / 2 - 127}px`; cp.style.top = `${cb.offsetTop + cb.offsetHeight + 6}px`; }
+  const mp = textBar.querySelector('.tx-markers'), mb = textBar.querySelector('[data-fmt="marker-menu"]'); // List Marker's menu, under its button
+  if (mp && mb) mp.style.left = `${mb.offsetLeft}px`;
   placeTextBar();
   textBar.hidden = false;
 }
@@ -6952,6 +6955,8 @@ function applyFormat(act, value) {
   if (kind === 'color' && !ed.keysOff) fmt.setTextColor(ed.ce, sel, value);
   if (kind === 'highlight' && fmt.addHighlight(doc, ed.ce, sel)) { ed.ce.blur(); ed.keysOff = true; }
   if (kind === 'scaled') fmt.toggleScaled(doc, ed.ce, sel);
+  // A list's marker or its Accent is a class on the list the caret is in, one undo step of its own (list-markers.js).
+  if (kind === 'marker' || kind === 'marker-accent') { ed.stepNext = true; if (kind === 'marker') setListMarker(currentList(ed.ce, sel), value); else setListAccent(currentList(ed.ce, sel), value === 'on'); }
   if (!ed.keysOff) ed.ce.focus();
   if (ed.ce.innerHTML !== was) { ed.strikeNext = null; joinOrStep(ed); onTextInput(); }
 }
@@ -7107,9 +7112,9 @@ textBar.addEventListener('click', (e) => {
   const act = b.dataset.fmt;
   if (act === 'link') { openTextLink(b); return; }
   if (act === 'color-menu') { customColor = null; if (textMenu !== 'color' && fmt.currentTextColor(editing.ce, win.getSelection()) === 'custom') openCustomColor(); }
-  if (act === 'style-menu' || act === 'align-menu' || act === 'color-menu') { const m = act.replace('-menu', ''); textMenu = textMenu === m ? null : m; renderTextBar(); return; }
+  if (act === 'style-menu' || act === 'align-menu' || act === 'color-menu' || act === 'marker-menu') { const m = act.replace('-menu', ''); textMenu = textMenu === m ? null : m; renderTextBar(); return; }
   textMenu = null;
-  if (act === 'style') applyFormat('style', b.dataset.v); else applyFormat(act);
+  if (act === 'style' || act === 'marker' || act === 'marker-accent') applyFormat(act, b.dataset.v); else applyFormat(act);
   renderTextBar();
 });
 // Pointing at or focusing a Text Style or a Text Color swatch shows it on the selected words until a pick or a leave (text-preview.js).
@@ -11450,6 +11455,7 @@ function boot() {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const back = takeSectionEscape(), was = editSid, opener = panelBack(); closeFloating(); closeSectionPanel(); if (was && !editSid) back?.(chrome)?.focus({ preventScroll: true }); if (opener) chrome.querySelector(`[data-sc="${opener}"]`)?.focus({ preventScroll: true }); if (designOpen) { designOpen = null; updateUi(); } } });
   frame.contentDocument.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !vAlignOpen && pinPop.hidden) { closeFloating(); closeSectionPanel(); } }); // An open toolbar menu is onKey's, and the block stays selected
   doc = frame.contentDocument;
+  doc.head.insertAdjacentHTML('beforeend', `<style data-fe-list-markers>${listMarkerCss()}</style>`); // a marker picked while writing shows at once
   win = frame.contentWindow; grid.watch(win);
   win.addEventListener('resize', () => fitScaledText(doc)); // a resize or a view switch refits Scaled Text
   doc.addEventListener('pointerdown', dialogPress, true);
