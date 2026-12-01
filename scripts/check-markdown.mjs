@@ -156,10 +156,10 @@ n++;
 if (!tableHtml.includes('<table') || (tableHtml.split('<tbody>')[1] || '').split('<tr').length - 1 !== 2) { bad++; console.error(`mdPasteTable read back: ${tableHtml}`); }
 n++;
 if (!mdPasteTable('x', 1, 1, 'a\tb\nc\td')?.value.startsWith('x\n\n| a | b |')) { bad++; console.error(`mdPasteTable after text: ${JSON.stringify(mdPasteTable('x', 1, 1, 'a\tb\nc\td'))}`); }
-const padded = mdPasteTable('', 0, 0, 'a\tb\tc\nd');
+const padded = mdPasteTable('', 0, 0, 'a\tb\tc\nd\te');
 n++;
-if (padded?.value !== '| a | b | c |\n| --- | --- | --- |\n| d |  |  |\n') { bad++; console.error(`mdPasteTable pads short rows: ${JSON.stringify(padded)}`); }
-for (const [name, clip] of [['one line', 'one\ttwo'], ['no tab', 'one\ntwo']]) {
+if (padded?.value !== '| a | b | c |\n| --- | --- | --- |\n| d | e |  |\n') { bad++; console.error(`mdPasteTable pads short rows: ${JSON.stringify(padded)}`); }
+for (const [name, clip] of [['one line', 'one\ttwo'], ['no tab', 'one\ntwo'], ['tab-indented code', 'if (a) {\n\treturn 1;\n}'], ['a nested list', '- a\n\t- b']]) {
   n++;
   if (mdPasteTable('', 0, 0, clip) !== null) { bad++; console.error(`mdPasteTable with ${name}: ${JSON.stringify(mdPasteTable('', 0, 0, clip))}`); }
 }
