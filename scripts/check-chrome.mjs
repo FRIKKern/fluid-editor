@@ -61,6 +61,7 @@ import { barsOf, underStatus } from '../app/src/phone-bars.js';
 import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
+import { trashKey, keptTrash, keepTrash } from '../app/src/trash-keep.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -633,6 +634,24 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (!card.includes('Copy address') || !card.includes('Write email') || !/role="dialog"[^>]*aria-label="hi@a.test"/.test(card)) errors.push(`contactCardHtml of hi@a.test: want a dialog named hi@a.test with Copy address and Write email, got ${card}`);
   if (!contactCardHtml(tel || { kind: 'phone', value: '+4712345678' }).includes('Copy number')) errors.push('contactCardHtml of a phone: want Copy number');
   try { new Function(CONTACT_LINKS_SCRIPT); } catch (e) { errors.push(`CONTACT_LINKS_SCRIPT does not parse: ${e.message}`); }
+}
+// Add a Section's Removed list kept for the tab (trash-keep.js, ours): a page's entries read back as kept, another
+// page's list is empty, ten at most, and a storage that throws or holds broken JSON reads as an empty list.
+{
+  const kept = new Map(), mem = { getItem: (k) => kept.get(k) ?? null, setItem: (k, x) => kept.set(k, String(x)), removeItem: (k) => kept.delete(k) };
+  const entry = (id) => ({ id, name: `Section ${id}`, count: 1, section: { id, blocks: [{ id: `${id}-b` }] } });
+  const a = entry('s-a'), b = entry('s-b');
+  keepTrash('about', [a, b], mem);
+  if (JSON.stringify(keptTrash('about', mem)) !== JSON.stringify([a, b])) errors.push(`keptTrash('about') after keepTrash('about', [a, b]): want [a, b], got ${JSON.stringify(keptTrash('about', mem))}`);
+  if (JSON.stringify(keptTrash('home', mem)) !== '[]') errors.push(`keptTrash('home') with only 'about' kept: want [], got ${JSON.stringify(keptTrash('home', mem))}`);
+  keepTrash('about', Array.from({ length: 11 }, (_, i) => entry(`s-${i}`)), mem);
+  const ten = keptTrash('about', mem);
+  if (ten.length !== 10 || ten[0].id !== 's-0' || ten[9].id !== 's-9') errors.push(`keepTrash of eleven entries: want the first ten kept, got ${ten.map((x) => x.id).join(' ')}`);
+  const broken = { getItem: () => { throw new Error('no storage'); }, setItem: () => { throw new Error('full'); }, removeItem: () => { throw new Error('no storage'); } };
+  if (JSON.stringify(keptTrash('about', broken)) !== '[]') errors.push(`keptTrash of a store that throws: want [], got ${JSON.stringify(keptTrash('about', broken))}`);
+  try { keepTrash('about', [a], broken); } catch (e) { errors.push(`keepTrash into a store that throws: want no throw, got ${e.message}`); }
+  kept.set(trashKey('about'), '[{"id":');
+  if (JSON.stringify(keptTrash('about', mem)) !== '[]') errors.push(`keptTrash of broken JSON: want [], got ${JSON.stringify(keptTrash('about', mem))}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));

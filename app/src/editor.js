@@ -10309,7 +10309,7 @@ pinPop.addEventListener('keydown', (e) => {
 const addSectionPanel = $('add-section-panel');
 let addSectionAt = null, addSectionOpener = null;
 let addSectionCat = 'Intro';
-const sectionsRemoved = sectionTrash();
+const sectionsRemoved = sectionTrash(undefined, page, (() => { try { return sessionStorage; } catch { return null; } })()); // kept for the tab per page (trash-keep.js)
 let addSectionSize = 'medium';
 // Other Pages' list, read once each time the panel opens (null while it is read).
 let otherPages = null, otherPagesRead = 0;
