@@ -1,5 +1,5 @@
 // Edit Palette and the color popover of Edit Color Theme's rows (U12, parity/findings/CAP-THEMEROWS.json).
-import { hslToRgb, rgbToHex, rgbToHsv, hexOf, hexToRgb, rgbToHslParts, mapAria, hueAria } from './color-math.js';
+import { hslToRgb, rgbToHex, rgbToHsv, hexOf, hexToRgb, rgbToHsl, rgbToHslParts, mapAria, hueAria } from './color-math.js';
 import { PRESETS } from './theme-rows-data.js';
 import { CIRCLE_ROLES, roleOfCircle } from './theme-rows.js';
 
@@ -12,6 +12,29 @@ const turned = (accent, d) => { const h = (parseFloat(accent) + d + 360) % 360; 
 export const fromColor = (accent, i) => turned(accent, FROM_COLOR[i][1]);
 // Swap Light and Dark (ours): the light and dark ends of the palette trade places; Accent stays.
 export const swapEnds = (v) => ({ white: v.black, lightAccent: v.darkAccent, darkAccent: v.lightAccent, black: v.white });
+// Paste a palette (ours): text holding two to five colours (#264653, 2a9d8f, rgb(233, 196, 106), or a palette link whose
+// path is hex codes joined by dashes) sets the palette. Sorted by lightness, the lightest is Light and the darkest Dark;
+// of five, the most saturated of the middle three is Accent (the middle one on a tie), the lighter of the other two
+// Light accent, the darker Dark accent. Two to four fill Light, Dark, then Accent and Light accent. Else null.
+const COLOR_IN_TEXT = /rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})[^)]*\)|#([0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-z])|(?<![0-9a-z#])([0-9a-f]{6})(?![0-9a-z])/gi;
+export function paletteFromText(text) {
+  const found = [];
+  for (const m of String(text).matchAll(COLOR_IN_TEXT)) {
+    const rgb = m[1] ? [m[1], m[2], m[3]].map(Number) : hexToRgb(`#${m[4] || m[5]}`);
+    if (rgb && rgb.every((x) => x <= 255)) found.push(rgb);
+  }
+  if (found.length < 2 || found.length > 5) return null;
+  const c = found.map((rgb) => { const [, s, l] = rgbToHslParts(rgb); return { hsl: rgbToHsl(rgb), s, l }; }).sort((a, b) => b.l - a.l);
+  const out = { white: c[0].hsl, black: c[c.length - 1].hsl }, mid = c.slice(1, -1);
+  if (mid.length === 3) {
+    const a = [1, 0, 2].reduce((best, i) => (mid[i].s > mid[best].s + 0.01 ? i : best), 1), rest = mid.filter((_, i) => i !== a);
+    return { ...out, accent: mid[a].hsl, lightAccent: rest[0].hsl, darkAccent: rest[1].hsl };
+  }
+  const bySat = [...mid].sort((a, b) => b.s - a.s);
+  if (bySat[0]) out.accent = bySat[0].hsl;
+  if (bySat[1]) out.lightAccent = bySat[1].hsl;
+  return out;
+}
 export const FORMATS = { Hex: ['Hex'], RGB: ['Red', 'Green', 'Blue'], HSL: ['Hue', 'Saturation', 'Lightness'] };
 
 const strip = (colors) => `<span class="ss-strip">${colors.map((c) => `<span style="background:${c}"></span>`).join('')}</span>`;

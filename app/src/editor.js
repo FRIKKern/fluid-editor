@@ -48,7 +48,7 @@ import { formColor } from './form-colors.js';
 import { fontListHtml, fontListKey, fontRowFocus, fontRowsHtml, fontListTop, recentFonts, watchFontRows } from './font-list.js';
 import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS } from './site-style-packs.js';
 import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, rgbToHslParts } from './color-math.js';
-import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, pickScreenColor, swapEnds } from './site-palette.js';
+import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickScreenColor, swapEnds } from './site-palette.js';
 import { palettesFromPixels } from './palette-from-image.js';
 import { rowValue } from './theme-rows.js';
 import { PRESETS as PALETTE_PRESETS } from './theme-rows-data.js';
@@ -8144,6 +8144,15 @@ async function paletteImage(file) {
 siteStyles.addEventListener('dragover', (e) => { const d = e.target.closest('[data-pal-drop]'); if (d) { e.preventDefault(); d.classList.add('is-over'); } });
 siteStyles.addEventListener('dragleave', (e) => e.target.closest('[data-pal-drop]')?.classList.remove('is-over'));
 siteStyles.addEventListener('drop', (e) => { if (!e.target.closest('[data-pal-drop]')) return; e.preventDefault(); paletteImage(e.dataTransfer.files[0]); });
+// Paste a palette (ours): two to five colours pasted into Edit Palette's Hex box set the palette as one undo step;
+// a single colour pastes into the box as before.
+siteStyles.addEventListener('paste', (e) => {
+  if (!e.target.matches('input[data-cformat="Hex"]')) return;
+  const colors = paletteFromText(e.clipboardData?.getData('text') || '');
+  if (!colors) return;
+  e.preventDefault();
+  setPalette(colors, 'paste palette');
+});
 siteStyles.addEventListener('change', (e) => {
   if (e.target.matches('[data-pal-image]')) { paletteImage(e.target.files[0]); e.target.value = ''; return; }
   if (e.target.matches('[data-cformat]')) { const rgb = typedColor(e.target); if (rgb) setPalette({ [pal.swatch]: rgbToHsl(rgb) }, 'palette color'); else renderSsPanel(); return; }

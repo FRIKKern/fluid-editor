@@ -235,6 +235,27 @@ browser(S, 'press', 'Meta+z'); await pause(300);
 const swap2 = evalJs(S, swapRead);
 add('Swap Light and Dark: one Cmd+Z puts all five back', JSON.stringify(swap2.five) === JSON.stringify(swap0.five) && swap2.bg === swap0.bg && swap2.depth === swap0.depth, `before ${JSON.stringify(swap0)}, after the undo ${JSON.stringify(swap2)}`);
 
+// Paste a palette (ours): five colours make the palette by lightness and saturation; one colour is no palette. Pasted into
+// Edit Palette's Hex box, the five swatches take them as one undo step.
+{
+  const { paletteFromText } = await import('../app/src/site-palette.js');
+  const { hexOf } = await import('../app/src/color-math.js');
+  const FIVE = '#FFFFFF, #000000, #FF0000, #FFE0E0, #400000';
+  const p = paletteFromText(FIVE);
+  add('Paste a palette: five colours sort into Light, Dark, Accent and the two accents', p?.white === '0,0%,100%' && p.black === '0,0%,0%' && p.accent === '0,100%,50%' && hexOf(p.lightAccent) === '#FFE0E0' && hexOf(p.darkAccent) === '#400000', JSON.stringify(p));
+  add('Paste a palette: a single colour is not a palette', paletteFromText('#123456') === null, JSON.stringify(paletteFromText('#123456')));
+  const pasteRead = `(() => JSON.stringify({ five: [...document.querySelectorAll('#site-styles [data-pal-swatch]')].map((b) => b.getAttribute('aria-label')), depth: fe.undoDepth }))()`;
+  const paste0 = evalJs(S, pasteRead);
+  evalJs(S, `(() => { const box = document.querySelector('#site-styles input[data-cformat="Hex"]'), dt = new DataTransfer(); dt.setData('text/plain', '${FIVE}');
+    box.focus(); box.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); return 'true'; })()`); await pause(300);
+  const paste1 = evalJs(S, pasteRead);
+  const want = ['Light #FFFFFF', 'Light accent #FFE0E0', 'Accent #FF0000', 'Dark accent #400000', 'Dark #000000'];
+  add('Paste a palette: the Hex box sets all five swatches as one undo step', JSON.stringify(paste1.five) === JSON.stringify(want) && paste1.depth === paste0.depth + 1, `before ${JSON.stringify(paste0)}, after ${JSON.stringify(paste1)}`);
+  evalJs(S, `(() => { fe.undo(); return 'true'; })()`); await pause(300);
+  const paste2 = evalJs(S, pasteRead);
+  add('Paste a palette: one undo gives the old palette', JSON.stringify(paste2.five) === JSON.stringify(paste0.five) && paste2.depth === paste0.depth, `before ${JSON.stringify(paste0)}, after the undo ${JSON.stringify(paste2)}`);
+}
+
 // Edit Color Theme's search box and Changed switch (ours): typed words keep the rows whose name holds them,
 // Changed keeps the rows this theme changed, and clearing both brings every row back.
 await openView('Colors');
