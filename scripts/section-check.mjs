@@ -432,6 +432,33 @@ const navSpy = [];
   navSpy.push({ ok, ...r });
   console.log('Nav spy'.padEnd(12), ok ? 'match' : `DIFF want no mark at the top, '#s3' aria-current location with s3 at the middle, '#s2' marked after pressing it; ours ${JSON.stringify(r)}`);
 }
+// Quick add (addsec-quick.js, ours): on the demo, the second section hovered, Alt+press on its bottom Add Section adds a
+// blank third section with no Add a Section dialog, Add Block open on it with the focus in Search; Undo takes it back.
+// Then, the pointer over the first section, Alt+Shift+N adds a blank second one.
+const quickAdd = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const d = await import('./src/demo.js'); fe.load(d.demoModel()); await sleep(400);
+    const f = document.getElementById('site-frame'), D = f.contentDocument, n = fe.model.sections.length, ids = fe.model.sections.map((x) => x.id);
+    const hover = (sid) => D.querySelector('section[data-section-id="' + sid + '"]').dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+    D.querySelector('section[data-section-id="' + ids[1] + '"]').scrollIntoView({ block: 'center', behavior: 'instant' }); await sleep(150);
+    hover(ids[1]); await sleep(150);
+    const btn = document.querySelector('#section-chrome [data-sc="add-section-below"]');
+    btn?.dispatchEvent(new MouseEvent('click', { altKey: true, bubbles: true, cancelable: true })); await sleep(300);
+    const m = document.getElementById('add-block-menu'), a = document.activeElement, third = fe.model.sections[2];
+    const out = { n, btn: !!btn, after: fe.model.sections.length, thirdNew: !!third && !ids.includes(third.id), thirdBlocks: third?.blocks.length ?? null,
+      dialog: !document.getElementById('add-section-panel').hidden, menu: !m.hidden && m.dataset.sid === third?.id, search: !!a && m.contains(a) && a.tagName === 'INPUT' };
+    fe.undo(); await sleep(200); out.undone = fe.model.sections.length;
+    hover(ids[0]); await sleep(150);
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyN', key: 'N', altKey: true, shiftKey: true, bubbles: true, cancelable: true })); await sleep(300);
+    const second = fe.model.sections[1];
+    out.key = fe.model.sections.length; out.secondNew = !!second && !ids.includes(second.id) && second.blocks.length === 0;
+    return JSON.stringify(out); })()`);
+  const ok = r.n >= 2 && r.btn && r.after === r.n + 1 && r.thirdNew && r.thirdBlocks === 0 && !r.dialog && r.menu && r.search && r.undone === r.n && r.key === r.n + 1 && r.secondNew;
+  n++; if (!ok) bad++;
+  quickAdd.push({ ok, ...r });
+  console.log('Quick add'.padEnd(12), ok ? 'match' : `DIFF want Alt+press to add a blank third section with Add Block open in Search and no dialog, Undo back to N, Alt+Shift+N a blank second; ours ${JSON.stringify(r)}`);
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);

@@ -103,6 +103,7 @@ import { holdPanelPaging } from './panel-keys.js';
 import { scaleLinked, designTwin, poseTwin, scaleStep } from './scale-link.js';
 import { blockMenuKeys } from './menu-keys.js'; import { sectionMenuHtml, cellShift, bindSectionPages } from './section-menu.js';
 import { sectionChromeKeys, isChromeKey, pickSection } from './chrome-keys.js';
+import { bindQuickAdd, isQuickAddKey, quickAddSection } from './addsec-quick.js';
 import { isViewKey, readPlace, givePlace } from './view-switch.js';
 import { rowHandleKeys, markRowHandle } from './row-keys.js';
 import { blockToolbarKeys, isBarKey } from './bar-keys.js';
@@ -2137,6 +2138,7 @@ function onKey(e) {
     const sid = sel ? sel.sid : doc && pickSection({ doc, hoverSid });
     if (sid && S(sid) && sectionEl(sid) && sectionEditable(model, sid)) { e.preventDefault(); chromeKeys.open(sid, !sel); return; }
   }
+  if (!gesture && !inField && doc && isQuickAddKey(e) && !e.target.closest?.('[contenteditable="true"]')) { e.preventDefault(); quickAdd.add(quickAddSection({ doc, hoverSid })); return; } // Alt+Shift+N (addsec-quick.js)
   if (!gesture && !inField && isViewKey(e) && !e.target.closest?.('[contenteditable="true"]')) { e.preventDefault(); setBp(bp === 'mobile' ? 'desktop' : 'mobile', true); return; } // Alt+Shift+M (view-switch.js)
   if (sel && !gesture && !inField && isBarKey(e) && !toolbar.hidden && !document.body.classList.contains('is-preview')) { e.preventDefault(); barKeys.open(); return; }
   // Tab and Shift+Tab on the focused selected block: the section's next or previous block in reading order, selected and focused (block-tab.js).
@@ -8191,7 +8193,7 @@ chrome.addEventListener('click', (e) => {
     markChromeOpen();
     return;
   }
-  if (act === 'add-section-above' || act === 'add-section-below') { openAddSection(sid, act.endsWith('below'), btn); return; }
+  if (act === 'add-section-above' || act === 'add-section-below') { if (e.altKey) quickAdd.add(sid, act.endsWith('below')); else openAddSection(sid, act.endsWith('below'), btn); return; } // Alt: a blank one at once (addsec-quick.js)
   // Save Section asks for the name first, the first words filled in (save-section-name.js).
   if (act === 'save') { openSaveName({ opener: btn, name: sectionName(S(sid), blockWords), save: (name) => { if (S(sid)) saveSection(sid, name); }, again: () => chrome.querySelector('button[data-sc="save"]') }); return; }
   if (act === 'layouts') { if (!btn.hasAttribute('data-unbuilt')) openLayouts(sid); else { note('View Layouts: not built for these blocks'); updateUi(); } return; }
@@ -8239,6 +8241,20 @@ const showSection = (sid) => {
   hoverSid = sid; placeChrome();
   if (keepSectionInView(sectionEl(sid), frame.contentWindow)) placeChrome();
 };
+// Alt+press on Add Section, Alt+Shift+N: a blank section at once, Add Block open on it with the focus in Search (addsec-quick.js).
+const quickAdd = bindQuickAdd({
+  model: () => model,
+  ok: (sid) => !!(sid && S(sid) && sectionEl(sid) && !isFooterSection(model, sid) && sectionEditable(model, sid) && !document.body.classList.contains('is-preview')),
+  newId,
+  before: () => { if (editing) finishTextEdit(); closeFloating(); closeSectionPanel(); if (!addSectionPanel.hidden) closeAddSection(false); },
+  commit: (before, label) => commit(before, label),
+  render: () => renderAll(),
+  reveal: (sid) => {
+    sectionEl(sid)?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    select(null); chromeKeys.forget(); hoverSid = sid; placeChrome();
+    chrome.querySelector('button[data-sc="add-block"]')?.click();
+  },
+});
 sectionOutline = bindSectionOutline($('sections-toggle'), $('section-outline'), {
   sections: () => model.sections,
   words: blockWords,
