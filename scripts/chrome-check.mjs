@@ -226,6 +226,24 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page file: ${name}: ${JSON.stringify({ down: { name: down.name, same: down.text === down.model }, opened, undone, refused })}`); results.push({ name: `page file: ${name}`, same: !!ok }); }
 }
+// The top bar's Undo and Redo name the step they would take, in title; aria-label stays Undo and Redo (step-labels.js;
+// ours, the oracle's title is not read). A real ArrowDown moves the selected block, Cmd+Z undoes it.
+{ const read = () => evalJs(S, `(() => { const u = document.getElementById('undo'), r = document.getElementById('redo');
+    return JSON.stringify({ undo: u.title, redo: r.title, labels: [u.getAttribute('aria-label'), r.getAttribute('aria-label')], area: fe.model.sections[0]?.blocks[0]?.layout.desktop.area.join('/') }); })()`);
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [{ id: 't', type: 'text', html: '<p>steps</p>', layout: { desktop: { area: [3, 2, 7, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [3, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }] }] }); await sleep(250);
+    fe.select('s', 't'); await sleep(200); const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="t"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
+  const fresh = read();
+  browser(S, 'press', 'ArrowDown'); await pause(300); const moved = read();
+  browser(S, 'press', 'Meta+z'); await pause(300); const undone = read();
+  const steps = [
+    ['a fresh page reads plain Undo and Redo', fresh.undo === 'Undo' && fresh.redo === 'Redo'],
+    ['after a move Undo names the move', moved.area === '4/2/8/8' && moved.undo === 'Undo Keyboard moved t to 4/2/8/8' && moved.redo === 'Redo'],
+    ['after Cmd+Z Redo names the move and Undo falls back', undone.area === '3/2/7/8' && undone.redo === 'Redo Keyboard moved t to 4/2/8/8' && undone.undo === 'Undo'],
+    ['aria-label stays Undo and Redo', [fresh, moved, undone].every((x) => x.labels.join() === 'Undo,Redo')],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF step names: ${name}: ${JSON.stringify({ fresh, moved, undone })}`); results.push({ name: `step names: ${name}`, same: !!ok }); }
+}
 // The editor reopens in the view it was left in (model-key.js; ours, the oracle keeps its view per session): a real press
 // on Mobile, then a reload, opens Mobile with the phone-wide frame; a stored 'x' opens Desktop.
 { goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);

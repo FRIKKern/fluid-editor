@@ -25,7 +25,7 @@ import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with t
 import { tabArrows } from './tab-keys.js';
 import { strokeArrows, cornerFieldTab, backgroundKeys, bgKeysFresh } from './stroke-keys.js';
 import { blockKeyAction } from './block-keys.js'; import { selectAllPick } from './select-all.js';
-import { zKeyStep, zEndOrder } from './z-keys.js';
+import { zKeyStep, zEndOrder } from './z-keys.js'; import { keepLabel, labelOf, nameSteps } from './step-labels.js';
 import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
 import { mdWrap, mdLines as mdLinesEdit, mdHeading, mdState, mdEnter, mdBackspace, mdLinkIn, mdSetLink, mdAddDefinition, mdChangeLink, mdRemoveLink } from './markdown-edit.js';
 import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, blockPanelPosition, CODE_PANEL_WIDTH, codeModalHtml, mdModalHtml, mdLinkSummaryHtml, linkBoxHtml, shapePickerHtml, shapeColorHtml, mapStylesHtml, DESIGN_FIELDS, designText, designRange, PAD_PCT, linkPopoverHtml, linkPopoverPosition, pinPopoverHtml, pinRangeValue , blendValue, clipLength, clipMeta } from './block-panel.js';
@@ -153,7 +153,7 @@ function commit(before, label, force = false, base = before, placed = null) {
   const foot = footAt !== null && JSON.stringify(model) === footAt; footAt = null;
   const alone = waveAlone !== null && JSON.stringify(model) === waveAlone ? sel?.sid : null; waveAlone = null;
   if (!force && JSON.stringify(model) === before) return;
-  undoStack.push(before);
+  undoStack.push(before); keepLabel('undo', undoStack, label);
   redoStack.length = 0;
   followPhoneRows(base, placed, foot, alone);
   note(label);
@@ -300,7 +300,7 @@ function undo(button = false) {
   const held = leaveField();
   if (shapeUi && !shapeUi.section && sel && B(sel.sid, sel.bid)?.type === 'video') closeShapePop(); // CAP-T7COLOR3.json
   const now = JSON.stringify(model);
-  redoStack.push(textRises.get(now) ?? now);
+  redoStack.push(textRises.get(now) ?? now); keepLabel('redo', redoStack, labelOf('undo', undoStack));
   if (hold) holdUndone = { hold, json: redoStack.at(-1) };
   // The layout a section shows before Undo sets the step of the one it goes back to, with the Layouts panel open or
   // closed (restep: CAP-U10WALK2.json, CAP-U10UNDOCLOSED-A.json). Only sections the Undo changes, in the same mix.
@@ -335,7 +335,7 @@ function redo() {
   unsettled = null;
   stored = null; if (thickCustom) thickCustom.from = null; // custom stays, checked (thickCustom)
   const held = leaveField();
-  undoStack.push(JSON.stringify(model));
+  undoStack.push(JSON.stringify(model)); keepLabel('undo', undoStack, labelOf('redo', redoStack));
   const had = new Set(model.sections.flatMap((o) => o.blocks.map((x) => x.id)));
   const json = redoStack.pop();
   model = JSON.parse(json);
@@ -6273,8 +6273,8 @@ function updateUi() {
   // Layers and Add Block close when their section is removed or undone away, else a pick acts on a gone section.
   if (!layersPanel.hidden) { if (S(layersPanel.dataset.sid)) renderLayersPanel(); else layersPanel.hidden = true; }
   if (!addMenu.hidden && !S(addMenu.dataset.sid)) addMenu.hidden = true;
-  $('undo').disabled = !undoStack.length && !(editing && (!editing.atMark || editing.marks.length > 1));
-  $('redo').disabled = !redoStack.length;
+  const typing = !!editing && (!editing.atMark || editing.marks.length > 1); $('undo').disabled = !undoStack.length && !typing;
+  nameSteps($('undo'), $('redo'), undoStack, redoStack, typing && `Edited text in ${editing.bid}`); // step-labels.js
   // Words typed but not yet in the model count too: else Save stays off while typing on a saved page.
   const dirty = JSON.stringify(model) !== savedJson || !!(editing && !editing.atMark && editing.ce.innerHTML !== B(editing.sid, editing.bid).html);
   $('save').disabled = !dirty;
@@ -6798,11 +6798,11 @@ function followHeight(input) {
   renderSectionDom(s.id);
   if (input.type !== 'range') { heightBefore ??= before; return; }
   // A step of its own, with no redraw of the panel under the held slider: it redraws on let go.
-  undoStack.push(before);
+  undoStack.push(before); keepLabel('undo', undoStack, `Section ${s.id} customHeight set to ${n}`);
   redoStack.length = 0;
   note(`Section ${s.id} customHeight set to ${n}`);
   $('undo').disabled = false;
-  $('redo').disabled = true;
+  nameSteps($('undo'), $('redo'), undoStack, redoStack);
 }
 function settleHeight(shown) {
   const before = heightBefore, sid = secSid();
