@@ -244,6 +244,28 @@ for (const shift of [true, false]) {
   total++; if (!diffs.length) pass++; else console.log(`DIFF ${shift ? 'Shift' : 'plain'} corner pull: ${diffs.join('; ')}`);
   results.push({ kind: shift ? 'Shift corner pull keeps the shape' : 'plain corner pull keeps the rows', leg: 'drop', ok: !diffs.length });
 }
+// Ours, not read on the oracle (group-ratio.js): a real mouse pull of a two-Shape group's south-east handle with Shift held,
+// box 2/2/4/12 (10 by 2) pulled 10 columns right, ends on line 22 with its rows doubled, 2/2/6/22 within one row; with Alt
+// held, box 2/8/4/18 pulled 5 columns right grows 5 on each side to 2/3/4/23. One undo puts each pull back.
+for (const [key, a, b, cols, want] of [['Shift', [2, 2, 4, 6], [2, 8, 4, 12], 10, [2, 2, 6, 22]], ['Alt', [2, 8, 4, 12], [2, 14, 4, 18], 5, [2, 3, 4, 23]]]) {
+  const shape = (id, area) => ({ id, type: 'shape', layout: { desktop: { area, z: 1 }, mobile: { area: [1, 2, 3, 10], z: 1 } }, content: {} });
+  const spot = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 20, mobile: 20 }, phoneFollows: false, blocks: ${JSON.stringify([shape('a', a), shape('b', b)])} }] });
+    await sleep(400); fe.select('s', 'a'); await sleep(150); const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, o = f.getBoundingClientRect(), m = fe.measure('s');
+    const p = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0 }, r = d.querySelector('.fe-block[data-block-id="b"]').getBoundingClientRect(), c = { ...p, shiftKey: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+    d.querySelector('.fe-block[data-block-id="b"]').dispatchEvent(new W.PointerEvent('pointerdown', { ...c, buttons: 1 })); d.dispatchEvent(new W.PointerEvent('pointerup', { ...c, buttons: 0 })); await sleep(150);
+    const h = d.querySelector('.fe-indicator.is-group .fe-handle[data-dir="se"]')?.getBoundingClientRect();
+    return JSON.stringify(h ? { x: o.left + h.left + h.width / 2, y: o.top + h.top + h.height / 2, col: m.colStart[2] - m.colStart[1] } : { none: true }); })()`);
+  if (!spot.none) { drag(S, [spot.x, spot.y], [spot.x + cols * spot.col, spot.y], { mods: [key] }); await pause(400); }
+  const got = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const box = () => { const as = fe.model.sections[0].blocks.map((x) => x.layout.desktop.area);
+      return [Math.min(...as.map((q) => q[0])), Math.min(...as.map((q) => q[1])), Math.max(...as.map((q) => q[2])), Math.max(...as.map((q) => q[3]))]; };
+    const at = () => fe.model.sections[0].blocks.map((x) => x.layout.desktop.area.join('/')).join(' ');
+    const out = { box: box() }; fe.undo(); await sleep(200); out.undone = at(); return JSON.stringify(out); })()`);
+  const [r0, c0, r1, c1] = got.box || [], was = `${a.join('/')} ${b.join('/')}`;
+  const diffs = [spot.none && 'no group handle', (r0 !== want[0] || c0 !== want[1] || c1 !== want[3]) && `box ${got.box?.join('/')}, want ${want.join('/')}`, Math.abs(r1 - want[2]) > (key === 'Shift' ? 1 : 0) && `box ends on row ${r1}, want ${want[2]}`, got.undone !== was && `one undo gives ${got.undone}, want ${was}`].filter(Boolean);
+  total++; if (!diffs.length) pass++; else console.log(`DIFF ${key} group corner pull: ${diffs.join('; ')}`);
+  results.push({ kind: key === 'Shift' ? 'Shift group corner pull keeps the shape' : 'Alt group corner pull sizes about the centre', leg: 'drop', ok: !diffs.length });
+}
 // Ours, not read on the oracle (drag-across.js): a real mouse drag of a Text from its middle to the point that puts its top
 // left on section b's cell at row 3, line 11, let go there, moves it into b on 3/11/6/17; one undo puts it back in a.
 { const blank = (id, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 8, mobile: 8 }, phoneFollows: false, blocks });
