@@ -811,6 +811,49 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   add('custom css: a box over 100 KB writes nothing', !siteStylesHead({ css: big }).includes('data-fe-custom-css'), String(big.length));
 }
 
+// button hover (ours, button-hover.js): Buttons > Primary ends with Hover effect tiles. Lift is one undo step and one Cmd+Z
+// puts None back; on the published page a Primary Button block and a form's Send button rise 2px with a shadow while
+// hovered, and not before; None leaves them still.
+{
+  await openView('Buttons');
+  browser(S, 'click', '[data-ss-view="ButtonTier"][data-ss-tier="primary"]'); await pause(300);
+  const bhRead = `(() => JSON.stringify({ hover: fe.model.siteStyles?.buttons?.primary?.hover ?? null, on: document.querySelector('#site-styles .ss-bh.is-on')?.dataset.v ?? null, tiles: [...document.querySelectorAll('#site-styles .ss-bh')].map((b) => b.dataset.v).join(), depth: fe.undoDepth }))()`;
+  const lift = '#site-styles [data-ss-set="buttons.primary.hover"][data-v="Lift"]';
+  const pickLift = async () => { evalJs(S, `(() => { document.querySelector('${lift}')?.scrollIntoView({ block: 'center', behavior: 'instant' }); return 'true'; })()`); await pause(100); browser(S, 'click', lift); await pause(300); };
+  const bh0 = evalJs(S, bhRead);
+  await pickLift();
+  const bh1 = evalJs(S, bhRead);
+  add('button hover: Primary shows None, Darken, Lift, Grow, Fill from left; Lift is one undo step', bh0.tiles === 'None,Darken,Lift,Grow,Fill from left' && bh0.on === 'None' && bh1.hover === 'Lift' && bh1.on === 'Lift' && bh1.depth === bh0.depth + 1, JSON.stringify({ bh0, bh1 }));
+  evalJs(S, `(() => { document.activeElement?.blur(); return 'true'; })()`);
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const bh2 = evalJs(S, bhRead);
+  add('button hover: one Cmd+Z puts None back', bh2.hover === null && bh2.on === 'None' && bh2.depth === bh0.depth, JSON.stringify(bh2));
+  await pickLift();
+  const place = (area) => ({ area, z: 1, justify: 'flex-start', align: 'flex-start' });
+  const save = (hover) => evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)), s = m.sections[1]; m.siteStyles = { ...(m.siteStyles || {}), buttons: { ...(m.siteStyles?.buttons || {}), primary: { ...(m.siteStyles?.buttons?.primary || {}), hover: '${hover}' } } };
+    s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'bh1', type: 'button', label: 'Go', href: '#', layout: { desktop: ${JSON.stringify(place([1, 2, 6, 6]))}, mobile: ${JSON.stringify(place([1, 2, 6, 6]))} } },
+      { id: 'bh2', type: 'form', button: 'Send', formName: 'Hover Form', fields: [{ kind: 'email', label: 'Email' }], layout: { desktop: ${JSON.stringify(place([7, 2, 13, 30]))}, mobile: ${JSON.stringify(place([1, 8, 13, 36]))} } }];
+    localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  const feel = async (sel) => {
+    evalJs(S, `(() => { document.querySelector('${sel}')?.scrollIntoView({ block: 'center', behavior: 'instant' }); return 'true'; })()`); await pause(200);
+    const rd = `(() => { const e = document.querySelector('${sel}'); if (!e) return JSON.stringify(null); const c = getComputedStyle(e); return JSON.stringify({ t: c.transform, s: c.boxShadow }); })()`;
+    const off = evalJs(S, rd);
+    browser(S, 'hover', sel); await pause(600);
+    return { off, on: evalJs(S, rd) };
+  };
+  const rises = (r) => r.off?.t === 'none' && r.on?.t === 'matrix(1, 0, 0, 1, 0, -2)' && r.on.s !== 'none' && r.on.s !== r.off.s;
+  save('Lift');
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const pb = await feel('#block-bh1 .sqs-block-button-element'), pf = await feel('#block-bh2 .form-submit');
+  add('button hover: Lift, a published Primary button rises 2px with a shadow while hovered', rises(pb), JSON.stringify(pb));
+  add("button hover: Lift, a published form's Send button does the same", rises(pf), JSON.stringify(pf));
+  goto(S, `${BASE}/index.html`); await pause(1500);
+  save('None');
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const nb = await feel('#block-bh1 .sqs-block-button-element');
+  add('button hover: None, a hovered published Primary button stays still', nb.off?.t === 'none' && nb.on?.t === 'none', JSON.stringify(nb));
+}
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);
