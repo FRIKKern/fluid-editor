@@ -46,6 +46,8 @@ import { formFieldHtml } from '../app/src/form-fields.js';
 import { transcriptLines, transcriptHtml } from '../app/src/audio-transcript.js';
 import { standinContentHtml } from '../app/src/standin-panels.js';
 import { pixelSize, badgeText } from '../app/src/badge-pixels.js';
+import { fitLinks, moreHtml } from '../app/src/header-more.js';
+import { HEADER_FIT_SCRIPT } from '../app/src/header-fit.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -478,6 +480,15 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (resize !== '6 × 3 · 480 × 216 px') errors.push(`badgeText of a resize: want '6 × 3 · 480 × 216 px', got '${resize}'`);
   if (!move.includes('col 6, row 2') || !move.includes('480 × 216 px')) errors.push(`badgeText of a move: want '480 × 216 px' and 'col 6, row 2', got '${move}'`);
   if (badgeText(t, false, null) !== '6 × 3' || badgeText(t, true, null) !== '6 × 3 · col 6, row 2') errors.push(`badgeText with no pixels: want '6 × 3' and '6 × 3 · col 6, row 2', got '${badgeText(t, false, null)}' and '${badgeText(t, true, null)}'`);
+}
+// A published header's links that do not fit go under More (header-more.js, ours); none fitting beside More means the phone menu.
+{
+  for (const [widths, room, want] of [[[80, 90, 100, 70], 400, 4], [[80, 90, 100, 70], 300, 2], [[80, 90], 100, 0], [[], 300, 0]]) {
+    const got = fitLinks(widths, room, 60);
+    if (got !== want) errors.push(`fitLinks(${JSON.stringify(widths)}, ${room}, 60): want ${want}, got ${got}`);
+  }
+  if (!/<button class="header-more-button"[^>]*aria-expanded="false"[^>]*>More<\/button>/.test(moreHtml())) errors.push('moreHtml has no closed More button');
+  if (!HEADER_FIT_SCRIPT.includes('bindHeaderMore') || !HEADER_FIT_SCRIPT.includes('function fitLinks')) errors.push('HEADER_FIT_SCRIPT does not run bindHeaderMore with fitLinks');
 }
 if (errors.length) {
   console.error(errors.join('\n'));

@@ -329,6 +329,13 @@ body { position: relative; }
 /* The link to the page on screen, or to the section in view (nav-spy.js), in the phone menu too. */
 .header-nav-item[aria-current="page"], .header-nav-item[aria-current="location"],
 .header-action[aria-current="location"] { text-decoration: underline; text-underline-offset: 0.25em; }
+/* More (header-more.js): the nav links that do not fit, last first, in a small menu under its button. */
+.header-more { position: relative; display: flex; }
+.header-more[hidden], .header-more-menu[hidden], .site-header.is-collapsed .header-more { display: none; }
+.header-more-button { font: inherit; font-size: 16px; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.header-more:has([aria-current]) > .header-more-button { text-decoration: underline; text-underline-offset: 0.25em; }
+.header-more-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 1; display: flex; flex-direction: column; min-width: 10em; padding: 8px 0; background: hsla(var(--white-hsl), 1); color: hsla(var(--black-hsl), 1); box-shadow: 0 4px 16px rgba(0, 0, 0, .15); }
+.header-more-menu .header-nav-item { padding: 6px 16px; }
 .header-actions { display: flex; gap: 1.3vw; white-space: nowrap; padding-left: 2vw; line-height: 1.4; }
 /* The button keeps the browser's own padding, as on the oracle: 35px + 1px + 1px in Chrome. */
 .header-burger { display: none; color: inherit; box-sizing: content-box; width: 35px; height: 35px; margin-left: auto; padding: revert; border: 0; background: none; cursor: pointer; flex-direction: column; justify-content: center; gap: 8px; }
