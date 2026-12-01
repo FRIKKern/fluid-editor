@@ -118,6 +118,7 @@ import { revealChange } from './undo-reveal.js';
 import { holdPanelPaging } from './panel-keys.js';
 import { scaleLinked, designTwin, poseTwin, scaleStep } from './scale-link.js';
 import { bindRotateDial } from './rotate-dial.js';
+import { gradientCss, gradAngle, newGradient, dialAngle } from './shape-gradient.js';
 import { colGapOf } from './text-columns.js';
 import { blockMenuKeys } from './menu-keys.js'; import { sectionMenuHtml, cellShift, bindSectionPages } from './section-menu.js';
 import { insertRows, removeRow, removeEmptyRows, emptyRows, rowBlocker, bindRowCount } from './row-insert.js';
@@ -2622,7 +2623,7 @@ function renderBlockPanel() {
   if (mdField && mdField === document.activeElement && fullOf(mdField) !== (b.text || '')) { dropFolds(mdField); mdField.value = b.text || ''; mdLines(mdField); paintMdBar(mdField); } // undo with the field still in focus
   if (codeCommit) return; // the field's own text changed nothing else here, and a redraw would take a press on Mode from under it
   if (blockPanel.contains(document.activeElement) && document.activeElement.matches('[data-content],[data-afield],[data-ff-field],[data-ff-opt],[data-ff-post],[data-form-lbtext],.bp-rt')) return; // keep a field being typed in
-  const shape = b.type === 'shape' && b.standin !== 'quote' && b.standin !== 'newsletter' && !standinPanelOf(b) ? { radius: cornerFor(b, bp).first, stretch: b.stretch !== false, shape: b.shape, corners: shownCorners(b), color: shapeFill(b, bp) || themeInk(b, 'fill'), strokeInk: themeInk(b, 'stroke') } : null;
+  const shape = b.type === 'shape' && b.standin !== 'quote' && b.standin !== 'newsletter' && !standinPanelOf(b) ? { radius: cornerFor(b, bp).first, stretch: b.stretch !== false, shape: b.shape, corners: shownCorners(b), color: shapeFill(b, bp) || themeInk(b, 'fill'), paint: gradOn(b) ? gradientCss(b.gradient) : null, strokeInk: themeInk(b, 'stroke') } : null;
   const image = b.type === 'image' ? { mode: b.mode || 'fill', shapeId: b.imageShape || 'circle', src: b.empty ? '' : b.src || '', focal: b.focal, aspect: b.aspect, corner: cornerFor(b, bp).first, corners: shownCorners(b), empty: !!b.empty, stretch: !!b.stretch, overlay: !!b.overlay, overlayColor: shapeColorOf(b, 'overlay'), blendName: BLEND_MODES.find((m) => blendValue(m) === (b.overlayBlend || 'normal')), lightbox: !!b.lightbox, themeName: b.lightboxTheme === 'light' ? 'Light Overlay' : 'Dark Overlay', fxView, fxOpen, effect: b.effect } : null;
   const stack = b.type === 'stack' ? { ...stackAxes(b, bp), gap: b.gap ?? 20, gapOpen: stackGapOpen, pad: b.padding, four: !!b.padFour } : null;
   const kidBox = parentStack(sel.sid, sel.bid) ? blockEl(sel.bid)?.getBoundingClientRect() : null;
@@ -4255,13 +4256,16 @@ function themeInk(b, which) {
   probe.remove();
   return c;
 }
-const shapeColorOf = (b, key) => (key === 'shadowColor' ? designFor(b, bp).shadowColor || blockInk(b) : key === 'overlay' ? b.overlayColor || 'rgba(0, 0, 0, 0.5)' : key === 'color' ? shapeFill(b, bp) || themeInk(b, 'fill') : key === 'lightboxBg' ? formView(b, bp).lightboxBg : b.type === 'video' && designFor(b, bp)[key] === '' ? 'rgb(0, 0, 0)' : key === 'bgColor' ? designFor(b, bp).bgColor || 'rgb(255, 255, 255)' : designFor(b, bp).strokeColor || (b.type === 'video' ? 'rgb(255, 255, 255)' : b.type === 'shape' ? themeInk(b, 'stroke') : 'rgb(0, 0, 0)'));
+const shapeColorOf = (b, key) => (key === 'shadowColor' ? designFor(b, bp).shadowColor || blockInk(b) : key === 'overlay' ? b.overlayColor || 'rgba(0, 0, 0, 0.5)' : key === 'color' ? (gradOn(b) ? b.gradient.stops[shapeUi?.stop || 0] : shapeFill(b, bp) || themeInk(b, 'fill')) : key === 'lightboxBg' ? formView(b, bp).lightboxBg : b.type === 'video' && designFor(b, bp)[key] === '' ? 'rgb(0, 0, 0)' : key === 'bgColor' ? designFor(b, bp).bgColor || 'rgb(255, 255, 255)' : designFor(b, bp).strokeColor || (b.type === 'video' ? 'rgb(255, 255, 255)' : b.type === 'shape' ? themeInk(b, 'stroke') : 'rgb(0, 0, 0)'));
 // On a phone a color set means its own: one that flows down from desktop shows no Reset and no Opacity (CAP-T6RESET.json).
 // A value that flows down shows Reset and Opacity on the phone too, until Reset says to follow (CAP-L6ROWS.json).
 const phoneSet = (b, k, desk) => (bp !== 'mobile' ? !!desk : phoneOwn(b, k) || (!(b.designMobile && k in b.designMobile) && !!desk));
 const strokeColorSet = (b) => phoneSet(b, 'strokeColor', b.design?.strokeColor);
+// A shape's gradient (shape-gradient.js) is the desktop's: its Color popup then edits the chosen stop, the first one kept as b.color.
+function gradOn(b) { return b.type === 'shape' && !!b.gradient && bp !== 'mobile'; }
 function writeShapeColor(b, key, css) {
-  if (key === 'color' && bp !== 'mobile') { if (css) b.color = css; else delete b.color; return; }
+  if (key === 'color' && gradOn(b) && css) { const n = shapeUi?.stop || 0, stops = [...b.gradient.stops]; stops[n] = css; b.gradient = { ...b.gradient, stops }; if (!n) b.color = css; return; }
+  if (key === 'color' && bp !== 'mobile') { if (!css) delete b.gradient; if (css) b.color = css; else delete b.color; return; }
   if (key === 'overlay') { if (css) b.overlayColor = css; else delete b.overlayColor; return; }
   if (key === 'lightboxBg') { setFormView(b, bp, key, css); return; }
   const bag = designBag(bp), d = { ...(b[bag] || {}) };
@@ -4402,7 +4406,7 @@ function renderShapePop() {
     if (custom) shapeUi.custom = custom;
     popRole('dialog', { bgColor: 'Background color', strokeColor: 'Stroke color', shadowColor: 'Shadow color', overlay: 'Overlay color', lightboxBg: 'Lightbox background color' }[kind] || 'Color');
     const video = b.type === 'video' && (kind === 'bgColor' || kind === 'strokeColor'), unset = video && designFor(b, bp)[kind] === '';
-    shapePop.innerHTML = shapeColorHtml({ swatches: fmt.TEXT_COLORS.map(([, , rgb]) => toHex(colorParts(rgb).rgb).toUpperCase()), rgb: c.rgb, a: c.a, hsl: hslOf(c.rgb), custom, unset, recent: true, tabs: video && kind === 'bgColor', set: video ? !unset : kind === 'overlay' ? !!b.overlayColor : kind === 'color' ? phoneSet(b, 'color', b.color) : kind === 'lightboxBg' ? !!b.lightboxBg : kind === 'bgColor' ? !!designFor(b, bp).bgColor : kind === 'shadowColor' ? phoneSet(b, 'shadowColor', b.design?.shadowColor) : b.type === 'shape' ? strokeColorSet(b) : true, opacity: video ? kind === 'bgColor' : !(kind === 'strokeColor' && b.type === 'shape') || strokeColorSet(b) });
+    shapePop.innerHTML = shapeColorHtml({ swatches: fmt.TEXT_COLORS.map(([, , rgb]) => toHex(colorParts(rgb).rgb).toUpperCase()), rgb: c.rgb, a: c.a, hsl: hslOf(c.rgb), custom, unset, recent: true, gradient: kind === 'color' && b.type === 'shape' && bp !== 'mobile' ? { g: b.gradient, stop: shapeUi.stop || 0 } : null, tabs: video && kind === 'bgColor', set: video ? !unset : kind === 'overlay' ? !!b.overlayColor : kind === 'color' ? phoneSet(b, 'color', b.color) : kind === 'lightboxBg' ? !!b.lightboxBg : kind === 'bgColor' ? !!designFor(b, bp).bgColor : kind === 'shadowColor' ? phoneSet(b, 'shadowColor', b.design?.shadowColor) : b.type === 'shape' ? strokeColorSet(b) : true, opacity: video ? kind === 'bgColor' : !(kind === 'strokeColor' && b.type === 'shape') || strokeColorSet(b) });
     const anchor = blockPanel.querySelector(`[data-shape-act="${kind}"]`)?.getBoundingClientRect();
     if (video) blockPanel.querySelector(`[data-shape-act="${kind}"]`)?.closest('.st-color')?.classList.add('is-open'); // framed while they're open (CAP-T7COLOR.json)
     shapePop.hidden = false;
@@ -4528,6 +4532,34 @@ shapePop.addEventListener('click', (e) => {
   if (recent) { pickedShapeColor(recent.dataset.recentColor); return; }
   if (e.target.closest('[data-recent-eye]')) { const ui = shapeUi, bid = sel.bid; pickScreenColor().then((rgb) => { if (rgb && shapeUi === ui && sel?.bid === bid) pickedShapeColor(toHex(rgb)); }); return; }
   if (e.target.closest('[data-color-reset]')) { if (B(sel.sid, sel.bid).type === 'video') { shapeUi.holdBottom = shapePop.getBoundingClientRect().bottom + (shapeUi.custom ? 39 : 0); shapeUi.custom = null; } setShape((b) => writeShapeColor(b, key, null), `${key} reset`); renderShapePop(); }
+});
+// The Gradient part of a shape's Color popup: each change one undo step; picking a stop changes nothing.
+const setGradient = (change, label) => { setShape((b) => { b.gradient = { ...b.gradient, ...change(b.gradient) }; }, label); renderShapePop(); };
+shapePop.addEventListener('click', (e) => {
+  if (!sel || shapeUi?.kind !== 'color') return;
+  const b = B(sel.sid, sel.bid), t = e.target.closest('[data-grad-tab],[data-grad-stop],[data-grad-type],[data-grad-dial]');
+  if (!t || b.type !== 'shape') return;
+  if (t.dataset.gradTab === 'solid') { shapeUi.stop = 0; if (b.gradient) { setShape((x) => { x.color = x.gradient.stops[0]; delete x.gradient; }, 'Color solid'); renderShapePop(); } return; }
+  if (t.dataset.gradTab === 'gradient') { shapeUi.stop = 0; if (!b.gradient) { const now = shapeColorOf(b, 'color'); setShape((x) => { x.gradient = newGradient(now); x.color = now; }, 'Color gradient'); renderShapePop(); } return; }
+  if (!b.gradient) return;
+  if (t.dataset.gradStop) { shapeUi.stop = Number(t.dataset.gradStop); shapeUi.custom = null; renderShapePop(); return; }
+  if (t.dataset.gradType) { if ((b.gradient.type || 'linear') !== t.dataset.gradType) setGradient(() => ({ type: t.dataset.gradType }), `Gradient ${t.dataset.gradType}`); return; }
+  const angle = dialAngle(t.getBoundingClientRect(), e.clientX, e.clientY);
+  if (angle !== b.gradient.angle) setGradient(() => ({ angle }), 'Gradient angle');
+  shapePop.querySelector('[data-grad-dial]')?.focus();
+});
+shapePop.addEventListener('change', (e) => {
+  if (!sel || !e.target.matches('[data-grad-angle]')) return;
+  const b = B(sel.sid, sel.bid), angle = gradAngle(e.target.value);
+  if (!b.gradient || angle == null || angle === b.gradient.angle) { e.target.value = b.gradient?.angle ?? ''; return; } // words or no change: the box shows the angle again
+  setGradient(() => ({ angle }), 'Gradient angle');
+});
+shapePop.addEventListener('keydown', (e) => {
+  if (!sel || !e.target.matches('[data-grad-dial]') || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+  e.preventDefault();
+  const b = B(sel.sid, sel.bid), step = (e.shiftKey ? 15 : 1) * (e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 1);
+  if (b.gradient) setGradient((g) => ({ angle: gradAngle(g.angle + step) }), 'Gradient angle');
+  shapePop.querySelector('[data-grad-dial]')?.focus();
 });
 function pickedShapeColor(hex) {
   const key = shapeUi.kind, rgb = rgbOf(hex), a = colorParts(shapeColorOf(B(sel.sid, sel.bid), key)).a;

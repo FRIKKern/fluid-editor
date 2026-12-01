@@ -27,6 +27,7 @@ import { scrollingContentHtml, scrollingDesignHtml } from './scrolling-panel.js'
 import { lineRowsHtml } from './line-style.js';
 import { STANDIN_PANELS, standinTabs, standinContentHtml, standinDesignHtml, standinHelpHtml, standinViewHtml } from './standin-panels.js';
 import { dialHtml } from './rotate-dial.js';
+import { gradientPopHtml } from './shape-gradient.js';
 import { columnsRows } from './text-columns.js';
 import { dropCapRows } from './drop-cap.js';
 import { trimRowsHtml } from './video-trim.js';
@@ -534,7 +535,7 @@ export function shapeColorHtml(c) {
   // The top row on a video's Background: one choice, Color, and a press changes nothing (CAP-T7COLOR.json, CAP-T7COLOR3.json).
   const tabs = c.tabs ? '<div class="sh-tabs" role="radiogroup" aria-label="Color type"><button type="button" role="radio" aria-checked="true" aria-label="Color"><svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><rect x="3" y="5" width="16" height="12" fill="#ccc" stroke="currentColor" stroke-width="2"/></svg></button></div>' : '';
   const recent = c.recent ? recentRowHtml('sh-recent') : '', eye = c.recent ? recentEyeHtml('sh-eye') : '';
-  return `${recent}${eye}${tabs}${map}<div class="sh-swatches">${row}</div>${hue}${bar}${fields}${c.set || (c.custom && !c.unset) ? '<button type="button" class="sh-reset" data-color-reset>Reset to theme</button>' : ''}`;
+  return `${recent}${eye}${tabs}${c.gradient ? gradientPopHtml(c.gradient) : ''}${map}<div class="sh-swatches">${row}</div>${hue}${bar}${fields}${c.set || (c.custom && !c.unset) ? '<button type="button" class="sh-reset" data-color-reset>Reset to theme</button>' : ''}`;
 }
 
 // Social Links (T11.json). The list is one for the whole site, so a change shows in every social block.
@@ -711,7 +712,7 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
         + '<div class="bp-shape-rows">'
         + row('Stretch', `<label class="sp-switch"><input type="checkbox" data-shape="stretch" aria-label="Stretch" ${shape.stretch ? 'checked' : ''}><span aria-hidden="true"></span></label>`)
         + '<div class="bp-thead"><span>Styling</span></div>'
-        + row('Color', `<button type="button" class="bp-swatch sh-swatch-btn" data-shape-act="color" aria-label="Color"><i style="background:${esc(shape.color)}"></i></button>`)
+        + row('Color', `<button type="button" class="bp-swatch sh-swatch-btn" data-shape-act="color" aria-label="Color"><i style="background:${esc(shape.paint || shape.color)}"></i></button>`)
         + blendRow(d.blend || 'normal', open === 'blend', true)
         + strokeRows({ ...d, strokeColor: d.strokeColor || shape.strokeInk }, false, true)
         + row('Drop Shadow', sw('shadow', d.shadow, 'Drop Shadow')) + shadowRowsHtml(d)

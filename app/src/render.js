@@ -9,6 +9,7 @@ import { announcementHtml, ANNOUNCEMENT_SCRIPT } from './announcement-bar.js';
 import { soundcloudHtml } from './soundcloud-block.js';
 import { siteStylesHead } from './site-style-packs.js';
 import { shapeById } from './shapes.js';
+import { gradientCss, gradientSvg } from './shape-gradient.js';
 import { shadowCss } from './shadow-rows.js';
 import { markdownHtml, markdownParts, safeUrl, unwrapUnsafeLinks } from './markdown.js';
 import { GLYPHS, IN_PLACE, socialKind } from './social-networks.js';
@@ -600,11 +601,13 @@ function blockInner(b, model) {
       // Stroke (SHAPESTYLES.json): black, 2, 6 or 15px unless set, dashes of 5 with a gap of the width
       // plus 15, the same px however the block stretches.
       const drawnIn = (bp) => {
-        const dg = designFor(b, bp), fill = shapeFill(b, bp) || 'var(--shape-theme-fill)', corner = cornerFor(b, bp), radius = corner.css || '0';
-        const style = `--shape-fill:${fill};--shape-radius:${radius};--shape-ink:${b.ink || 'inherit'}${stretched ? '' : `;--shape-ratio:${kind.w / kind.h}`}`;
+        // A gradient (shape-gradient.js) fills the outline from an SVG gradient, or a box from CSS; a phone's own colour stays solid.
+        const own = shapeFill(b, bp), grad = b.gradient && own === b.color ? b.gradient : null, gid = `fe-grad-${b.id}-${bp}`;
+        const dg = designFor(b, bp), fill = grad ? `url(#${gid})` : own || 'var(--shape-theme-fill)', corner = cornerFor(b, bp), radius = corner.css || '0';
+        const style = `--shape-fill:${grad ? gradientCss(grad) : fill};--shape-radius:${radius};--shape-ink:${b.ink || 'inherit'}${stretched ? '' : `;--shape-ratio:${kind.w / kind.h}`}`;
         const w = !dg.stroke ? 0 : dg.strokeSize === 'custom' ? dg.strokePx ?? 6 : STROKE_PX[dg.strokeSize || 'M'];
         const ink = w ? ` stroke="${dg.strokeColor || 'var(--shape-theme-stroke)'}" stroke-width="${w}" vector-effect="non-scaling-stroke"${rect ? ' stroke-linecap="square"' : ''}${dg.stroke === 'dashed' ? ` stroke-dasharray="5 ${w + 15}"` : ''}` : '';
-        const svg = (attrs, inner) => `<svg class="sqs-shape${rect ? ' sqs-shape-rectangle' : ''}${stretched ? '' : ' is-square'}" preserveAspectRatio="none"${attrs} style="${style};background:none;overflow:visible">${inner}</svg>`;
+        const svg = (attrs, inner) => `<svg class="sqs-shape${rect ? ' sqs-shape-rectangle' : ''}${stretched ? '' : ' is-square'}" preserveAspectRatio="none"${attrs} style="${style};background:none;overflow:visible">${grad ? gradientSvg(grad, gid) : ''}${inner}</svg>`;
         // A rectangle's stroke sits outside its box. With a corner it is a path, starting at the top's
         // middle, drawn at the box's size once that is known (CAP-T6CORNERS.json, watchShapeRects).
         const radii = corner.corners || [corner.first, corner.first, corner.first, corner.first];
