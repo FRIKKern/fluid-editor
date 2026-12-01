@@ -360,6 +360,12 @@ input.sp-val { width: 32px; padding: 0; border: 0; background: none; font: inher
 .ss-speeds { display: flex; width: 276px; padding: 2px; box-sizing: border-box; background: #f2f2f2; border-radius: 3px; }
 .ss-speed { flex: 1; height: 32px; border: 0; background: none; font: inherit; font-size: 14px; color: #666; cursor: pointer; }
 .ss-speed.is-on { background: #fff; color: #0e0e0e; font-weight: 500; }
+/* Spacing presets (ours, ss-spacing-presets.js): under the sliders, as the Speed choices are drawn. */
+.ss-group.ss-group-presets { margin: 34px 0 6px; }
+.ss-presets { display: flex; gap: 2px; width: 276px; margin-top: 8px; padding: 2px; box-sizing: border-box; background: #f2f2f2; border-radius: 3px; }
+.ss-preset { flex: 1; height: 32px; border: 0; border-radius: 2px; background: none; font: inherit; font-size: 14px; color: #666; cursor: pointer; }
+.ss-preset.is-on { background: #fff; color: #0e0e0e; font-weight: 500; }
+.ss-preset:focus-visible { outline: 2px solid #3e7bfa; outline-offset: -2px; }
 .ss-group.ss-group-sample { margin: 24px 0 8px; }
 /* Stagger (site-anim-stagger.js): the row under Speed, and three small cards that arrive one after another while pointed at. */
 .ss-group.ss-group-stagger { margin: 24px 0 6px; }
