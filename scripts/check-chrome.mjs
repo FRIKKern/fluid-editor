@@ -28,6 +28,8 @@ import { DEMO } from '../app/src/demo-data.js';
 import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
 import { pageSettingsHtml } from '../app/src/page-settings.js';
 import { sectionLinkOf, headingOf, COPY_LINK_ROW } from '../app/src/section-link-copy.js';
+import { fsMode, fsLabel } from '../app/src/map-fullscreen.js';
+import { MAP_ZOOM_SCRIPT } from '../app/src/map-zoom.js';
 import { revertBlock, revertable } from '../app/src/block-revert.js';
 import { diffSections, boxPressable } from '../app/src/changes-view.js';
 import { deskWidthName, tabletSideways } from '../app/src/tablet-width.js';
@@ -435,6 +437,12 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const [w, want] of [[768, 1024], [834, 1194], [1280, null]]) if (tabletSideways(w) !== want) errors.push(`tabletSideways(${w}): want ${want}, got ${tabletSideways(w)}`);
   const list = deskWidthListHtml(), at = list.indexOf('>Tablet 768<'), at1024 = list.indexOf('>1024 px<');
   if (at < 0 || at1024 < 0 || at > at1024) errors.push(`the Desktop width list has no 'Tablet 768' before '1024 px': ${list}`);
+}
+// A published Map's Full screen (map-fullscreen.js): the browser's own where it can, else the window; the button's two names.
+{
+  for (const [doc, want] of [[{ fullscreenEnabled: true }, 'native'], [{ fullscreenEnabled: false }, 'overlay'], [{}, 'overlay']]) if (fsMode(doc) !== want) errors.push(`fsMode(${JSON.stringify(doc)}): want ${want}, got ${fsMode(doc)}`);
+  if (fsLabel(false) !== 'Full screen' || fsLabel(true) !== 'Exit full screen') errors.push(`fsLabel: want 'Full screen' and 'Exit full screen', got '${fsLabel(false)}' and '${fsLabel(true)}'`);
+  if (!MAP_ZOOM_SCRIPT(22).includes('bindMapFullscreen')) errors.push('MAP_ZOOM_SCRIPT does not run bindMapFullscreen');
 }
 if (errors.length) {
   console.error(errors.join('\n'));

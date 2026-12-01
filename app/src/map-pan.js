@@ -33,7 +33,7 @@ export function bindMapPan(doc, last, place) {
   let held = null;
   doc.addEventListener('pointerdown', (e) => {
     const pm = e.target.closest?.('.page-map');
-    if (!pm || held || !e.isPrimary || e.button !== 0 || e.target.closest('.fe-map-controls, .fe-map-card, button.fe-map-pin') || editing()) return;
+    if (!pm || held || !e.isPrimary || e.button !== 0 || e.target.closest('.fe-map-controls, .fe-map-fs, .fe-map-card, button.fe-map-pin') || editing()) return;
     held = { pm, id: e.pointerId, x: e.clientX, y: e.clientY };
     pm.setPointerCapture?.(e.pointerId);
     e.preventDefault(); // no text selection or picture drag while panning; the press still focuses the map for the keys

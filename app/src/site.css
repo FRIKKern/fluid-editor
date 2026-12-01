@@ -429,6 +429,9 @@ button.fe-map-pin { width: 24px; height: 32px; padding: 0; border: 0; background
 .fe-map-controls { position: absolute; right: 11px; bottom: 25px; width: 40px; height: 80px; display: flex; flex-direction: column; background: #fff; color: #333; font: 300 26px/40px Arial, sans-serif; text-align: center; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
 .fe-map-controls button { height: 40px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .fe-map-controls button[aria-disabled="true"] { color: #bbb; cursor: default; }
+.fe-map-fs { position: absolute; top: 10px; right: 11px; width: 40px; height: 40px; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; background: #fff; color: #333; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); cursor: pointer; } /* a published map's Full screen (map-fullscreen.js) */
+.page-map.is-fs-overlay { position: fixed; inset: 0; z-index: 2147483000; width: auto; height: auto; }
+.page-map:fullscreen { width: 100%; height: 100%; } .page-map:-webkit-full-screen { width: 100%; height: 100%; }
 
 /* Image blocks (T4): fill the block; placeholder picture */
 .fluid-image-component-root { width: 100%; height: 100%; }
