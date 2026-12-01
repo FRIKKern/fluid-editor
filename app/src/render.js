@@ -99,6 +99,7 @@ import { readMoreHtml, READ_MORE_SCRIPT } from './text-readmore.js';
 import { fillTokens, tokenCtx, TOKEN_SCRIPT } from './text-tokens.js';
 import { calloutHtml } from './text-callout.js';
 import { LISTEN_SCRIPT } from './page-listen.js';
+import { withReadingTime } from './page-stats.js';
 import { lineHtml } from './line-style.js';
 
 export const COLS = { mobile: 8, desktop: 24 };
@@ -1353,8 +1354,10 @@ function bindMapZoom(doc, last, place) {
 }
 export const MAP_SCRIPT = `(${bindMapZoom})(document, ${MAP_ZOOMS.length - 1}, ${placeMap});\n${MAP_PAN_SCRIPT(MAP_ZOOMS.length - 1)}`;
 
+// Published (liveView off), Reading time puts 'n min read' under the first heading (page-stats.js); the canvas draws none.
 export function renderPage(model) {
-  return model.sections.map((s, i) => renderSection(s, model, i)).join('\n');
+  const html = model.sections.map((s, i) => renderSection(s, model, i)).join('\n');
+  return liveView ? html : withReadingTime(html, model);
 }
 
 // The site footer: Fluid Engine sections of their own (P7). A published page (`pager` { current, pages, hrefOf }, page-pager.js)
