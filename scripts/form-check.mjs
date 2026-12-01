@@ -250,6 +250,7 @@ add('Add Field keys: f then Enter adds File Upload', keyed.f === 'File Upload' &
 add('Add Field keys: Escape back on Add Field', keyed.esc, JSON.stringify(keyed));
 
 // Scrolled, Back stays on top and still takes a press.
+console.log('DIAG stay', JSON.stringify(inPage(`return JSON.stringify({ ffs: [...P.querySelectorAll('[data-ff]')].slice(0, 8).map((x) => x.dataset.ff), head: P.textContent.slice(0, 80), hidden: P.hidden, act: document.activeElement?.outerHTML.slice(0, 120), n: b().fields.length });`)));
 const stay = inPage(`P.scrollTop = 300; await sleep(60); const r = P.querySelector('[data-ff="back"]').getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); const out = { scrolled: P.scrollTop, y: box(P.querySelector('[data-ff="back"]'))[1], on: !!hit.closest('[data-ff="back"]') }; P.scrollTop = 0; return JSON.stringify(out);`);
 add('The list scrolls, Back stays on top', stay.scrolled > 0 && Math.abs(stay.y - 5) <= 1 && stay.on, JSON.stringify(stay));
 const openHit = inPage(`await ff('edit:5'); P.scrollTop = 200; await sleep(60); const r = P.querySelector('[data-ff="back"]').getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); const out = { scrolled: P.scrollTop, y: box(P.querySelector('[data-ff="back"]'))[1], on: !!hit.closest('[data-ff="back"]') }; P.scrollTop = 0; await ff('back'); return JSON.stringify(out);`);
