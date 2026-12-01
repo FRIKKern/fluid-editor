@@ -411,6 +411,14 @@ input.sp-val { width: 32px; padding: 0; border: 0; background: none; font: inher
 .ss-swap { display: block; margin: 20px 0 8px 12px; padding: 0; border: 0; background: none; color: #0e0e0e; font: 500 13px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .ss-swap:hover { color: #555; }
 .ss-swap:focus-visible { outline: 2px solid #0e0e0e; outline-offset: 2px; }
+.ss-pal-copy { position: relative; }
+.ss-pal-copy-menu { position: absolute; left: 12px; bottom: calc(100% - 4px); z-index: 5; display: flex; flex-direction: column; min-width: 140px; padding: 4px 0; background: #fff; border: 1px solid #e3e3e3; border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,.12); }
+.ss-pal-copy-menu[hidden], .ss-pal-copy-box[hidden] { display: none; }
+.ss-pal-copy-menu > button { padding: 6px 12px; border: 0; background: none; color: #0e0e0e; font: 400 13px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: left; cursor: pointer; }
+.ss-pal-copy-menu > button:hover, .ss-pal-copy-menu > button:focus-visible { background: #f2f2f2; outline: none; }
+.ss-pal-copy-box { margin: 0 12px 8px; }
+.ss-pal-copy-box textarea { box-sizing: border-box; width: 100%; font: 400 12px/16px ui-monospace, Menlo, monospace; }
+.ss-pal-copy-box button { margin-top: 4px; padding: 0; border: 0; background: none; font: 500 13px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; text-decoration: underline; cursor: pointer; }
 .ss-map { position: relative; width: 276px; height: 240px; cursor: crosshair; touch-action: none; }
 .ss-hue { position: relative; width: 276px; height: 22px; margin-top: 11px; border-radius: 3px; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); touch-action: none; }
 .ss-handle { position: absolute; top: 50%; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, .6); transform: translate(-50%, -50%); pointer-events: none; }

@@ -38,6 +38,7 @@ import { socialLook, ACCORDION_STYLES, ACCORDION_ICON, ACCORDION_LINE, ACCORDION
 import * as fmt from './text-format.js';
 import { splitHtml, joinHtml, isSplitKey, isJoinKey } from './text-split.js'; import { STYLE_KEYS, styleKey, styleName, styleHtml } from './group-text-style.js';
 import { fitScaledText } from './scaled-text.js';
+import { bindPaletteCopy } from './palette-copy.js';
 import { autoList } from './text-autolist.js';
 import { typeMark, markUndo, typePlain } from './text-inlinemark.js';
 import { smartType, smartUndo, smartPunctOn, setSmartPunct } from './text-smartpunct.js';
@@ -9627,6 +9628,7 @@ siteStyles.addEventListener('keydown', (e) => {
 });
 // A list row opens from the keys with the focus on its current option; the segmented choices pick by the arrows (ss-list-keys.js).
 siteStyles.addEventListener('click', (e) => { if (!e.target.closest?.('[data-ss-dark-preview]')) return; darkPreview = !darkPreview; syncDark(); renderSsPanel(); }); // Colors: Dark preview
+bindPaletteCopy(siteStyles); // Edit Palette's Copy menu (palette-copy.js)
 bindSsListKeys(siteStyles, { close: () => { ssSelect = null; renderSsPanel(); } }); bindStyleSearch(siteStyles, renderSsPanel); // Search styles (ss-search.js)
 // A value box's arrows step it by its slider's step, one undo step a press; the redraw gives the focus back to the box.
 siteStyles.addEventListener('keydown', (e) => { const k = slideKey(e); if (!k) return; e.preventDefault(); e.stopPropagation(); if (k.to !== k.now) setSsValue(k.path, k.to); siteStyles.querySelector(`.ss-slide > input[type="text"][data-ss-set="${k.path}"]`)?.focus(); });
