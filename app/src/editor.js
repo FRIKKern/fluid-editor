@@ -1,6 +1,7 @@
 // Editor shell. The page renders inside an iframe (like #sqs-site-frame), so
 // media queries see the preview width. All gestures write to the model only
 // on commit; during a gesture we change inline styles and editor layers.
+import './form-fields.js';
 import './shortcuts-sheet.js'; // first: while its sheet is open no key reaches the editor's own listeners
 import { soloVideos } from './video-solo.js';
 import { holdFree, freeHeld } from './drag-free.js';

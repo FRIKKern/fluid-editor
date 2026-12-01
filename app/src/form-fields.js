@@ -225,8 +225,7 @@ function fileAttrs(f) {
 
 // After a submit (FORMFIELDS.json, postSubmit). The editor shows it while its view is open; a real
 // submit shows the same, which is inferred: a submit writes to form storage (0005).
-import { THANKS } from './form-thanks.js';
-export { THANKS };
+export const THANKS = 'Thank you!';
 export const postOf = (b) => ({ redirect: false, message: THANKS, align: 'left', position: 'top', html: '', href: '', ...b.post });
 // The message is the box's rich text. One from before that, or from a file, is plain lines.
 export const messageHtml = (m) => (!m ? '' : /^\s*<(p|h[1-4]|pre)[\s>]/i.test(m) ? m : m.split('\n').map((l) => `<p>${e(l)}</p>`).join(''));

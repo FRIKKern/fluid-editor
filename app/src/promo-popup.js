@@ -7,7 +7,7 @@
 // Title, holding the focus; Close, Escape, a press on the shade or Back close it, under the lightbox's scroll lock (the
 // root's feScroll and feUnlock). It shows once per visitor per period, kept in this browser.
 import { newsletterFormTag, newsletterPostHtml } from './newsletter-post.js';
-import { THANKS } from './form-thanks.js';
+import { THANKS } from './form-fields.js';
 
 export const PROMO_KEY = 'fluid-editor:promo:v1';
 export const PROMO_DEFAULTS = { on: false, title: '', words: '', image: '', action: 'button', label: 'Learn more', href: '', post: { message: THANKS }, trigger: { seconds: 5 }, days: 7, pages: 'all', page: '' };
