@@ -753,6 +753,44 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
   add('Resume: once it has ended a reload offers nothing', r.ended === true && r.after === false, JSON.stringify(r));
 }
 
+// A video the visitor started keeps playing in a corner player when scrolled away (app/src/video-mini.js; ours,
+// inferred): a Video block started by its Play button, the page scrolled 3000 px past: it plays on inside .fe-video-dock
+// at the window's bottom right; Close pauses it and puts it back; scrolled back while playing it returns playing. An
+// autoplaying video beside it gets no dock.
+{
+  const mn = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); if (document.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await sleep(350); }
+    const c = document.createElement('canvas'); c.width = 320; c.height = 180; const g = c.getContext('2d'); const rec = new MediaRecorder(c.captureStream(20)); const parts = []; rec.ondataavailable = (e) => parts.push(e.data); rec.start(); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#33a' : '#aa3'; g.fillRect(0, 0, 320, 180); await sleep(60); } await new Promise((res) => { rec.onstop = res; rec.stop(); });
+    const src = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(new Blob(parts, { type: 'video/webm' })); });
+    const next = JSON.parse(JSON.stringify(fe.model)); while (next.sections.length < 6) next.sections.push({ ...JSON.parse(JSON.stringify(next.sections[1] || next.sections[0])), id: 'mn' + next.sections.length, blocks: [] });
+    const base = next.sections.flatMap((x) => x.blocks).find((b) => b.layout)?.layout;
+    const vid = (id, col, video) => { const layout = JSON.parse(JSON.stringify(base)); layout.desktop = { ...layout.desktop, area: [col, 2, col + 7, 10] }; return { id, type: 'video', layout, video: { src, controls: 'minimal', loop: true, muted: true, ...video } }; };
+    next.sections[0].blocks = [vid('minia', 2, { autoPlay: false }), vid('minib', 12, { autoPlay: true })]; next.sections[0].rows = { desktop: 40, mobile: 40 };
+    for (const s of next.sections.slice(1)) s.rows = { desktop: 160, mobile: 160 };
+    localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(next));
+    const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; });
+    const d = fr.contentDocument, w = fr.contentWindow; for (let i = 0; i < 40 && d.querySelectorAll('.sqs-block-video video').length < 2; i++) await sleep(100);
+    const a = d.querySelector('#block-minia video'), b = d.querySelector('#block-minib video'); if (!a || !b) { fr.remove(); return JSON.stringify(null); }
+    for (let i = 0; i < 30 && (a.readyState < 2 || b.paused); i++) await sleep(100);
+    const at = () => { const k = d.querySelector('.fe-video-dock'); if (!k || k.hidden) return null; const r = k.getBoundingClientRect(); return { right: d.documentElement.clientWidth - r.right, bottom: d.documentElement.clientHeight - r.bottom, width: r.width, holds: a.closest('.fe-video-dock') === k, b: !!b.closest('.fe-video-dock') }; };
+    const play = async () => { a.closest('.native-video-player').querySelector('[data-vp="play"]').click(); for (let i = 0; i < 20 && a.paused; i++) await sleep(50); };
+    const out = {};
+    await play(); out.started = !a.paused;
+    w.scrollTo(0, 3000); await sleep(800);
+    out.away = { paused: a.paused, dock: at(), bDocked: !!b.closest('.fe-video-dock'), docks: d.querySelectorAll('.fe-video-dock video').length };
+    d.querySelector('.fe-video-dock [data-dock="close"]')?.click(); await sleep(300);
+    out.closed = { paused: a.paused, home: !!a.closest('#block-minia .native-video-player'), dock: at() };
+    w.scrollTo(0, 0); await sleep(500); await play(); w.scrollTo(0, 3000); await sleep(800); out.again = !!at()?.holds;
+    w.scrollTo(0, 0); await sleep(800);
+    out.back = { paused: a.paused, home: !!a.closest('#block-minia .native-video-player'), dock: at() };
+    fr.remove(); return JSON.stringify(out); })()`);
+  const m = mn || {}, k = m.away?.dock;
+  add('Corner player: started by Play, scrolled 3000 px, plays on', m.started === true && m.away?.paused === false && k?.holds === true, JSON.stringify(m));
+  add('Corner player: 320 wide at the bottom right', !!k && near(k.width, 320, 1) && near(k.right, 16, 2) && near(k.bottom, 16, 2), JSON.stringify(k));
+  add('Corner player: an autoplaying video gets no dock', m.away?.bDocked === false && m.away?.docks === 1, JSON.stringify(m.away));
+  add('Corner player: Close pauses it and puts it back', m.closed?.paused === true && m.closed.home === true && !m.closed.dock, JSON.stringify(m.closed));
+  add('Corner player: scrolled back it returns playing', m.again === true && m.back?.paused === false && m.back.home === true && !m.back.dock, JSON.stringify(m));
+}
+
 // Stored settings keep the panel's Mute (plain Node): Mute off with Autoplay on is stored off, though the player plays muted;
 // with Autoplay off too, the player's button is named Mute.
 const vbase = demoModel().sections[0], vlayout = vbase.blocks[0].layout;

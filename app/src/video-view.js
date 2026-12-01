@@ -6,6 +6,7 @@
 // once it comes within one screen of the view, and shows its first picture: a seek a hair past 0 where the browser draws
 // none at metadata. A thumbnail (poster) is kept; the whole file still waits for Play.
 // Inferred, not read on the oracle. The page and Export HTML run it as VIDEO_VIEW_SCRIPT, so it names nothing outside itself.
+import { VIDEO_MINI_SCRIPT } from './video-mini.js';
 export function watchVideoView(document) {
   const win = document.defaultView;
   if (!win?.IntersectionObserver) return;
@@ -14,6 +15,8 @@ export function watchVideoView(document) {
   const stop = (v) => { ours.add(v); v.pause(); };
   document.addEventListener('pause', (e) => { const v = e.target; if (!seen.has(v)) return; if (ours.has(v)) ours.delete(v); else held.add(v); }, true);
   document.addEventListener('play', (e) => {
+    // A Video block started without autoplay was started by hand: video-mini.js docks it when scrolled away.
+    if (e.target.tagName === 'VIDEO' && !e.target.autoplay && e.target.closest('.sqs-block-video')) e.target.dataset.feHand = '';
     const v = e.target; if (!seen.has(v)) return;
     held.delete(v); ours.delete(v);
     // A video lower down starts by autoplay before anyone saw it: it waits until it comes into view.
@@ -48,4 +51,5 @@ export function watchVideoView(document) {
   // page.html draws the page again (a Save in another tab): its new videos are watched too.
   new win.MutationObserver((recs) => { if (recs.some((r) => [...r.addedNodes].some((n) => n.nodeType === 1 && (n.matches('video') || n.querySelector('video'))))) scan(); }).observe(document.documentElement, { childList: true, subtree: true });
 }
-export const VIDEO_VIEW_SCRIPT = `(${watchVideoView})(document);`;
+// A video the visitor started keeps playing in a corner player when scrolled away (video-mini.js).
+export const VIDEO_VIEW_SCRIPT = `(${watchVideoView})(document);\n${VIDEO_MINI_SCRIPT}`;
