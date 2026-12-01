@@ -82,7 +82,7 @@ import { bindOptionPaste } from './option-paste.js';
 import './code-keys.js'; import './code-pairs.js';
 import { keyFor, keepView, viewToReopen } from './model-key.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
-import { bindPageFile, fileName, saveFile } from './page-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindPageList } from './page-list.js'; import { bindSectionOutline, sectionName } from './section-outline.js';
+import { bindPageFile, fileName, saveFile } from './page-file.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindPageList } from './page-list.js'; import { bindSectionOutline, sectionName } from './section-outline.js';
 const $ = (id) => document.getElementById(id);
 const frame = $('site-frame');
 const panel = $('panel');
@@ -7700,6 +7700,7 @@ const siteStyles = $('site-styles');
 let ssView = null;
 let ssSelect = null, ssHelp = false, ssTheme = null, ssThemeList = false, ssTier = 'primary', ssFormKind = 'check', ssFormFont = 'Title', ssFormTheme = null, ssAssign = 0, ssPackTab = 'Sans-serif', ssTierFont = false, ssRowQuery = '', ssRowChanged = false, ssRowLow = false, ssPackQuery = '', ssCopyList = false, ssCopyNote = '';
 const pal = { swatch: 'accent', tab: 'Presets', format: 'Hex', list: false }; // Edit Palette's own view state
+let ssStylesNote = ''; // Miscellaneous: what Save styles to a file or Open a styles file last did (styles-file.js)
 let fontPop = null; // the open font list: { key, query, watch }
 let dot = null; // the open color popover: { row, custom, format, list }, and form: the theme when it is a Forms > Colors row
 function themeRows() {
@@ -7728,6 +7729,7 @@ function renderSsPanel() {
   if (ssView === 'AssignRow') opts = { ...opts, assignRow: ssAssign };
   if (ssView === 'FontPacks') { opts = { ...opts, packTab: ssPackTab, packQuery: ssPackQuery }; for (const t of ssPackQuery.trim() ? Object.keys(ALL_FONT_PACKS) : [ssPackTab]) loadPackFonts(t); }
   if (ssView === 'ButtonTier') opts = { ...opts, tierFont: ssTierFont };
+  if (ssView === 'Miscellaneous') opts = { ...opts, stylesNote: ssStylesNote };
   if (ssView === 'FormColors') { const list = themeRows(); opts = { ...opts, themeRows: list, formTheme: ssFormTheme || list.find((t) => t.used)?.name || 'Light 1', colorRow: dot?.form ? dot.row : null }; }
   const top = siteStyles.scrollTop;
   siteStyles.innerHTML = siteStylesHtml(model.siteStyles, ssView, rows, opts);
@@ -7779,6 +7781,12 @@ function setSiteStyles(on) {
 $('site-styles-toggle').addEventListener('click', () => setSiteStyles(siteStyles.hidden));
 siteStyles.addEventListener('click', (e) => {
   if (e.target.closest('[data-ss="close"]')) { setSiteStyles(false); return; }
+  const styleFile = e.target.closest('[data-ss-file]');
+  if (styleFile) {
+    if (styleFile.dataset.ssFile === 'open') { pickStylesFile(); return; }
+    ssStylesNote = `Saved ${saveFile(stylesFile(model), fileName(`${pageTitle()}-styles`, 'json'), 'application/json')}`;
+    note(ssStylesNote); renderSsPanel(); return;
+  }
   const card = e.target.closest('[data-ss-pop]');
   if (card) { openStylePopover(card.dataset.ssPop); return; }
   const tierBtn = e.target.closest('[data-ss-tier]');
@@ -7852,6 +7860,15 @@ siteStyles.addEventListener('click', (e) => {
   if (step) { setBaseSize(baseSize(model.siteStyles) + Number(step.dataset.ssBase)); return; }
   const r = e.target.closest('[data-ss-reset]');
   if (r) showStyleConfirm(r.dataset.ssReset);
+});
+// Open a styles file: its siteStyles become the site's, one undo step; a refused file leaves them and says why.
+const pickStylesFile = stylesFileInput(async (file) => {
+  const got = await openStylesFile(file);
+  if (got.note) { ssStylesNote = got.note; note(got.note); renderSsPanel(); return; }
+  ssStylesNote = `Opened ${file.name}`;
+  closeStylePopover(); closeDotPop(); closeFontList();
+  setSiteStyleKeys('open styles file', () => JSON.parse(JSON.stringify(got.siteStyles)));
+  renderSsPanel();
 });
 // Edit Palette (parity/findings/CAP-THEMEROWS.json): the selected swatch's color. Each change is one undo
 // step and a press on the map or hue moves it; a drag stays one step.

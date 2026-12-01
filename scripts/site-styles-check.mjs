@@ -459,6 +459,33 @@ const copy1 = evalJs(S, chipRead);
 add('Copy rows: the list holds the nine other themes', Array.isArray(copyList) && copyList.length === 9 && !copyList.includes('Light 1') && copyList.includes('Dark 1'), JSON.stringify(copyList));
 add('Copy rows: one undo step, note, Dark 1 reads 3 changed, undo gives 2', Number(depth1) === Number(depth0) + 1 && copyNote === 'Copied 2 rows to Dark 1' && copy0.dark.mark === '3 changed' && copy1.dark.mark === '2 changed', JSON.stringify({ depth0, depth1, copyNote, copy0, copy1 }));
 
+// Save styles to a file and Open a styles file (styles-file.js; ours): a file holding the second palette preset and Base Size 18
+// becomes the site's styles in one undo step and the canvas's html reads 18px; one undo gives the old styles; a file of
+// another kind changes nothing and says so under the rows; Save gives <page name>-styles.json that reads back the same.
+const { stylesFile } = await import('../app/src/styles-file.js');
+const wantStyles = { palette: '#209D50', base: 18 }; // PALETTES[1].id in site-style-packs.js
+add('Styles file: stylesFile(model) parses back to the same siteStyles', JSON.stringify(JSON.parse(stylesFile({ siteStyles: wantStyles })).siteStyles) === JSON.stringify(wantStyles) && JSON.parse(stylesFile({ siteStyles: wantStyles })).kind === 'fluid-site-styles', stylesFile({ siteStyles: wantStyles }));
+await openView('Misc');
+const giveStyles = (body, name) => `const input = document.getElementById('styles-file-input'), dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(body)}], '${name}', { type: 'application/json' })); input.files = dt.files; input.dispatchEvent(new Event('change')); await new Promise((r) => setTimeout(r, 500));`;
+const htmlSize = `getComputedStyle(document.querySelector('iframe').contentDocument.documentElement).fontSize`;
+const sf0 = evalJs(S, `(() => JSON.stringify({ styles: JSON.stringify(fe.model.siteStyles ?? null), depth: fe.undoDepth, rows: [...document.querySelectorAll('#site-styles [data-ss-file]')].map((b) => b.textContent.trim()) }))()`);
+const sf1 = evalJs(S, `(async () => { ${giveStyles(JSON.stringify({ kind: 'fluid-site-styles', version: 1, siteStyles: wantStyles }), 'look-styles.json')}
+  return JSON.stringify({ styles: JSON.stringify(fe.model.siteStyles), depth: fe.undoDepth, size: ${htmlSize} }); })()`);
+const sf2 = evalJs(S, `(async () => { fe.undo(); await new Promise((r) => setTimeout(r, 300)); return JSON.stringify({ styles: JSON.stringify(fe.model.siteStyles ?? null), size: ${htmlSize} }); })()`);
+const sf3 = evalJs(S, `(async () => { const was = JSON.stringify(fe.model.siteStyles ?? null), depth = fe.undoDepth; ${giveStyles(JSON.stringify({ kind: 'other' }), 'other.json')}
+  return JSON.stringify({ same: JSON.stringify(fe.model.siteStyles ?? null) === was && fe.undoDepth === depth, note: document.querySelector('#site-styles .ss-styles-note')?.textContent || '' }); })()`);
+add('Styles file: the two rows sit under Animations, Spacing and Image Blocks', JSON.stringify(sf0.rows) === '["Save styles to a file","Open a styles file"]', JSON.stringify(sf0.rows));
+add('Styles file: opening one makes it the site styles, one undo step, html 18px', sf1.styles === JSON.stringify(wantStyles) && sf1.depth === sf0.depth + 1 && sf1.size === '18px', JSON.stringify(sf1));
+add('Styles file: one undo gives the old styles', sf2.styles === sf0.styles && sf2.size !== '18px', JSON.stringify({ sf0, sf2 }));
+add('Styles file: another kind is refused, nothing changes, the note says so', sf3.same && sf3.note === 'other.json is not a styles file; nothing changed', JSON.stringify(sf3));
+evalJs(S, `(async () => { ${giveStyles(JSON.stringify({ kind: 'fluid-site-styles', version: 1, siteStyles: wantStyles }), 'look-styles.json')} return 'true'; })()`);
+const sf4 = evalJs(S, `(async () => { const click = HTMLAnchorElement.prototype.click; let got = null; HTMLAnchorElement.prototype.click = function () { got = { name: this.download, href: this.href }; };
+  try { document.querySelector('#site-styles [data-ss-file="save"]').click(); } finally { HTMLAnchorElement.prototype.click = click; }
+  const text = got ? await (await fetch(got.href)).text() : '';
+  return JSON.stringify({ name: got?.name, text, styles: JSON.stringify(fe.model.siteStyles) }); })()`);
+const saved = (() => { try { return JSON.parse(sf4.text); } catch { return null; } })();
+add('Styles file: Save gives <page name>-styles.json holding the site styles', /-styles\.json$/.test(sf4.name || '') && saved?.kind === 'fluid-site-styles' && saved?.version === 1 && JSON.stringify(saved.siteStyles) === sf4.styles, JSON.stringify(sf4));
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);

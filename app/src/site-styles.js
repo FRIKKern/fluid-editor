@@ -267,7 +267,9 @@ function viewHtml(view, { styles, font, colors, bg, ink, btnStyle, rows, opts })
     <div class="ss-forms-more">${disRow('Effects', '', 'FormEffects')}${disRow('Selection Options', '', 'FormOptions')}${disRow('Fonts', '', 'FormFonts')}${disRow('Colors', '', 'FormColors')}${disRow('Form Spacing', '', 'FormSpacing')}</div>
     ${reset('Reset Form Pack', 'data-ss-reset="form"', 'ss-reset-forms')}`;
   }
-  return `<div class="ss-miscs">${['Animations', 'Spacing', 'Image Blocks'].map((n) => `<button type="button" class="ss-mrow" data-ss-view="${n.replace(' ', '')}">${n}${svg(CHEV)}</button>`).join('')}</div>`;
+  // Save styles to a file and Open a styles file (styles-file.js; ours): a refused file's note sits under them.
+  const note = opts.stylesNote ? `<p class="ss-copy-note ss-styles-note" role="status">${opts.stylesNote.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>` : '';
+  return `<div class="ss-miscs">${['Animations', 'Spacing', 'Image Blocks'].map((n) => `<button type="button" class="ss-mrow" data-ss-view="${n.replace(' ', '')}">${n}${svg(CHEV)}</button>`).join('')}<button type="button" class="ss-mrow" data-ss-file="save">Save styles to a file</button><button type="button" class="ss-mrow" data-ss-file="open">Open a styles file</button>${note}</div>`;
 }
 
 // Read on each: it opens the view named on its card, with Save off (CAP-U12FADED.json).
