@@ -576,6 +576,17 @@ viewport(S, 1600, 1400);
   add('Map: Zoom out stops at the ladder\'s end, greyed there', zout.a === 2 ** (-11 / 2) && zout.b === 2 ** -6 && zout.c === 2 ** -6 && zout.was === null && zout.now === 'true' && zout.inOn === null && zout.saved === 1, JSON.stringify(zout));
   mz(`if (document.body.classList.contains('is-preview')) document.getElementById('preview').click(); await sleep(300); return 'true';`);
 }
+// A published two-series Bar Chart's legend (ours, inferred): a press on the second item hides that series' bars and greys the
+// item (aria-pressed false), the first series' bars still show; a second press shows them again.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'chart1', type: 'shape', standin: 'chart', label: 'Chart', chartLegend: true, chartData: [['', 'A', 'B'], ['One', '100', '200'], ['Two', '150', '50']], layout: { desktop: { area: [1, 2, 21, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 21, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const lg = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const lis = [...document.querySelectorAll('.chart-block-legend li')], gone = (e) => { const c = getComputedStyle(e); return c.display === 'none' || c.opacity === '0'; }, state = (k) => [...document.querySelectorAll('.fe-chart-bar[data-series="' + k + '"]')].map(gone); const a = { pressed: lis.map((l) => l.getAttribute('aria-pressed')), role: lis[1]?.getAttribute('role'), s0: state(0), s1: state(1) }; lis[1].click(); await sleep(50); const b = { pressed: lis[1].getAttribute('aria-pressed'), s0: state(0), s1: state(1) }; lis[1].click(); await sleep(50); const c = { pressed: lis[1].getAttribute('aria-pressed'), s0: state(0), s1: state(1) }; return JSON.stringify({ n: lis.length, a, b, c }); })()`);
+  const all = (xs, v) => xs.length === 2 && xs.every((x) => x === v);
+  add('Chart: a legend press hides its series; again shows it', lg.n === 2 && lg.a.role === 'button' && lg.a.pressed.join() === 'true,true' && all(lg.a.s0, false) && all(lg.a.s1, false)
+    && lg.b.pressed === 'false' && all(lg.b.s0, false) && all(lg.b.s1, true) && lg.c.pressed === 'true' && all(lg.c.s0, false) && all(lg.c.s1, false), JSON.stringify(lg));
+}
 writeFileSync(new URL('../parity/standin-check.json', import.meta.url), `${JSON.stringify({ check: 'content that follows the width', pass, total, results }, null, 1)}\n`);
 console.log(`Stand-ins: ${pass} of ${total} checks match`);
 process.exit(total && pass === total ? 0 : 1);
