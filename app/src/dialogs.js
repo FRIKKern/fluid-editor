@@ -64,14 +64,14 @@ export const CHART_PALETTES = {
 const PALETTE_NAMES = Object.keys(CHART_PALETTES);
 
 // Each live key's value when the block has none. setDialogValue drops a key that is back at this value.
-export const DIALOG_DEFAULTS = { galAspect: '1:1 Square', galCrop: true, galTitle: false, galNewWindow: false, tagCount: 5, chartType: 'Bar Chart', chartFlip: false, chartTitle: '', chartCaption: '', chartLegend: false, chartPalette: 'Grayscale', chartDonut: false, chartHole: 50, chartData: CHART_CSV, scUrl: '' };
+export const DIALOG_DEFAULTS = { galAspect: '1:1 Square', galCrop: true, galTitle: false, galNewWindow: false, tagCount: 5, chartType: 'Bar Chart', chartFlip: false, chartTitle: '', chartCaption: '', chartLegend: false, chartValues: false, chartPalette: 'Grayscale', chartDonut: false, chartHole: 50, chartData: CHART_CSV, scUrl: '' };
 export const dialogValue = (b, k) => b?.[k] ?? DIALOG_DEFAULTS[k];
 // Update with the Import/Export box emptied stores parseCsv('') = []; with no rows the grid and the tile read one empty cell.
 // An emptied box was not read on the oracle; one empty cell is our guess.
 const chartRows = (data) => (data.length ? data : [['']]);
 // A Pie Chart drawn as a donut (ours, not on the oracle): its hole as a part of the disc, 0.3 to 0.8; 0 is the whole disc.
 const holeOf = (b) => (dialogValue(b, 'chartType') === 'Pie Chart' && dialogValue(b, 'chartDonut') ? Math.min(80, Math.max(30, Number(dialogValue(b, 'chartHole')) || 50)) / 100 : 0);
-export const chartOf = (b) => ({ type: dialogValue(b, 'chartType'), flip: dialogValue(b, 'chartFlip'), title: dialogValue(b, 'chartTitle'), caption: dialogValue(b, 'chartCaption'), legend: dialogValue(b, 'chartLegend'), palette: dialogValue(b, 'chartPalette'), hole: holeOf(b), data: chartRows(dialogValue(b, 'chartData')) });
+export const chartOf = (b) => ({ type: dialogValue(b, 'chartType'), flip: dialogValue(b, 'chartFlip'), title: dialogValue(b, 'chartTitle'), caption: dialogValue(b, 'chartCaption'), legend: dialogValue(b, 'chartLegend'), values: dialogValue(b, 'chartValues'), palette: dialogValue(b, 'chartPalette'), hole: holeOf(b), data: chartRows(dialogValue(b, 'chartData')) });
 // Plain CSV quoting: a cell holding a comma, a quote or edge spaces is written in quotes with its quotes doubled, so Update reads it back whole.
 const csvCell = (c) => (/[",]|^\s|\s$/.test(c) ? `"${c.replaceAll('"', '""')}"` : c);
 export const chartCsv = (data) => data.map((r) => r.map(csvCell).join(',')).join('\n');
@@ -176,11 +176,13 @@ export const DIALOGS = {
         { k: 'label', y: 188, text: 'Caption' },
         { k: 'field', y: 210, key: 'chartCaption', name: 'Caption' },
         { k: 'check', y: 276, key: 'chartLegend', text: 'Show Legend' },
-        { k: 'label', y: 320, text: 'Color Palette' },
-        { k: 'palette', y: 342, key: 'chartPalette' },
+        // Not on the oracle: Show Values writes each mark's value on the chart (chart-values.js).
+        { k: 'check', y: 320, key: 'chartValues', text: 'Show Values' },
+        { k: 'label', y: 364, text: 'Color Palette' },
+        { k: 'palette', y: 386, key: 'chartPalette' },
         // Not on the oracle: a Pie Chart's Donut switch and, with it on, its hole's size (pie-slices.js).
-        { k: 'check', y: 408, key: 'chartDonut', text: 'Donut', pie: true },
-        { k: 'slider', y: 452, key: 'chartHole', min: 30, max: 80, unit: 'Hole', suffix: '%', pie: true, donut: true },
+        { k: 'check', y: 452, key: 'chartDonut', text: 'Donut', pie: true },
+        { k: 'slider', y: 496, key: 'chartHole', min: 30, max: 80, unit: 'Hole', suffix: '%', pie: true, donut: true },
       ],
       'Import / Export': [
         { k: 'heading', y: 100, text: 'Import or Export Chart Data' },

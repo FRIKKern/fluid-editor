@@ -905,6 +905,8 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-chart-grid { stroke-opacity: .05; }
 .fe-chart-axis { stroke-opacity: .1; }
 .fe-chart-text { fill: currentColor; fill-opacity: .45; font-size: 16px; }
+/* Show Values (chart-values.js): each mark's value in the chart's text colour. */
+.fe-chart-value { fill: currentColor; font-size: 13px; pointer-events: none; }
 /* A published chart draws itself once it comes into view (chart-motion.js; ours, the oracle's timing was not read): from
    fe-chart-wait a bar scales up from its own bottom, the line is uncovered left to right, its points fade in last, and a
    Pie's disc is uncovered clockwise from twelve o'clock by a conic mask about its centre. Under reduced motion the wait

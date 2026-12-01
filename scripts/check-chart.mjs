@@ -1,7 +1,7 @@
 // The Chart block in plain Node: a Line Chart's value axis ends (rows 30 and 120, 3 and 12 once
 // looped forever), a Pie's legend names its slices in their colours with Flip off and on, an
 // emptied Import/Export box still renders, and a cell holding a comma or a quote survives
-// Import/Export (parseCsv of chartCsv), and a donut Pie draws ring bands. The renders run in a worker, so an axis that never ends
+// Import/Export (parseCsv of chartCsv), a donut Pie draws ring bands, and Show Values writes each mark's value. The renders run in a worker, so an axis that never ends
 // fails on a timeout instead of hanging the chain.
 // Usage: node scripts/check-chart.mjs
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
@@ -129,6 +129,16 @@ if (isMainThread) {
   is(`donut: a Pie Chart with Donut on draws ${rows.length} ring slices and no point at 229.5 114.5`, ds.length === rows.length && ds.every((d) => !d.includes('229.5 114.5')) && /data-hole="0.5"/.test(donutSvg));
   const loneDonut = render({ chartType: 'Pie Chart', chartDonut: true, chartData: [['', 'v'], ['A', '5']] });
   is('donut: a lone slice with Donut on is a ring path, not a disc', !/<circle /.test(loneDonut) && /class="fe-chart-slice"/.test(loneDonut));
+
+  // show values: Show Values writes each bar's value on it; off, the chart is drawn as before; a Pie writes each slice's share.
+  const valueTexts = (html) => [...html.matchAll(/<text [^>]*class="fe-chart-value"[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
+  const valuesOn = render({ chartType: 'Bar Chart', chartValues: true }), valuesOff = render({ chartType: 'Bar Chart', chartValues: false });
+  is(`show values: the default Bar Chart writes 150, 250, 150 (${valueTexts(valuesOn).join(', ')})`, valueTexts(valuesOn).join(',') === '150,250,150');
+  is(`show values: off writes none and draws as before (${valueTexts(valuesOff).length})`, valueTexts(valuesOff).length === 0 && valuesOff === render({ chartType: 'Bar Chart' }) && valuesOn.replace(/<text [^>]*class="fe-chart-value"[^>]*>[^<]*<\/text>/g, '') === valuesOff);
+  const pieValueTexts = valueTexts(render({ chartType: 'Pie Chart', chartValues: true, chartData: [['', 'v'], ['A', '150'], ['B', '400']] }));
+  is(`show values: a Pie of 150 and 400 writes 27% and 73% (${pieValueTexts.join(', ')})`, pieValueTexts.join(',') === '27%,73%');
+  const lineValueTexts = valueTexts(render({ chartType: 'Line Chart', chartValues: true, chartData: [['Label', 'A'], ['a', '1500'], ['b', '250']] }));
+  is(`show values: a Line Chart writes 1.5K and 250 (${lineValueTexts.join(', ')})`, lineValueTexts.join(',') === '1.5K,250');
 
   // Import/Export: a comma, a quote or edge spaces in a cell come back whole; the default data's CSV is plain.
   const d = [['Label', 'Population'], ['Washington, D.C.', '5'], ['x, y', '1'], ['He said "hi"', '2'], [' padded ', '3']];
