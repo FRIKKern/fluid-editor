@@ -109,7 +109,8 @@ add('Design is the transforms alone', design.transforms && !design.stroke && !de
 const embed2 = start('embed', '');
 const learn = evalJs(S, `(() => { const a = [...document.querySelectorAll('#block-panel a')].find((x) => x.textContent === 'Learn More'); if (!a) return JSON.stringify(null); const c = getComputedStyle(a); return JSON.stringify({ target: a.target, last: a === a.parentElement.lastElementChild && a.parentElement.textContent.startsWith('Paste the URL'), font: [c.fontSize, c.fontWeight, c.textDecorationLine] }); })()`);
 add('Learn More ends the note, new tab', learn?.target === '_blank' && learn.last && learn.font[0] === M.learnMore.font[0] && learn.font[1] === M.learnMore.font[1] && learn.font[2] === M.learnMore.font[3], JSON.stringify(learn));
-add('Embed data has no Expand', evalJs(S, `(() => { document.querySelector('#block-panel [data-embed="code"]').click(); document.querySelector('#block-panel [data-embed="data"]').click(); return JSON.stringify(!document.querySelector('#block-panel [data-code-expand]')); })()`));
+// The oracle's Embed data has no Expand (CODEMODAL.json); ours has the Code block's editor, Expand with it.
+add('Embed data has Expand (ours)', evalJs(S, `(() => { document.querySelector('#block-panel [data-embed="code"]').click(); document.querySelector('#block-panel [data-embed="data"]').click(); return JSON.stringify(!!document.querySelector('#block-panel .bp-code.is-look[data-lang="html"] [data-code-expand]')); })()`));
 
 const setText = async (sel, text, through) => { evalJs(S, `(() => { const t = document.querySelector('#block-panel ${sel}'); t.focus(); t.select(); if (${!!through} || !${JSON.stringify(text)}) document.execCommand('delete'); if (${JSON.stringify(text)}) { t.select(); document.execCommand('insertText', false, ${JSON.stringify(text)}); } return 'true'; })()`); await pause(120); };
 const CODE_FIELD = 'textarea[data-content="code"]';
@@ -664,6 +665,28 @@ add('Undo takes the typing next', mdVal() === line('undo twice', MD7), JSON.stri
   add('A second Cmd+/ takes the comment off', off.value === 'a\nb' && off.html === 'a\nb', JSON.stringify(off));
   const js = toggleComment('x', 0, 1, 'javascript');
   add('toggleComment gives // in JavaScript', js.value === '// x', JSON.stringify(js));
+}
+// Ours: Embed data is the Code block's HTML editor, colours, folds, its keys and Expand; typing is one undo step per pause.
+{
+  const em = fresh('embed', '');
+  evalJs(S, `(() => { ${toEmbedData} return 'true'; })()`); await pause(200);
+  const EMBED_FIELD = 'textarea[data-content="embedHtml"]';
+  await setText(EMBED_FIELD, '<div><p>x</p></div>'); await pause(600);
+  const tag = evalJs(S, `(() => JSON.stringify([...document.querySelectorAll('#block-panel .bp-code-hl .c-tag')].map((x) => x.textContent)))()`);
+  add('Embed data colours the tags', tag[0] === 'div', JSON.stringify(tag));
+  evalJs(S, `(() => { const f = document.querySelector('#block-panel ${EMBED_FIELD}'); f.focus(); f.setSelectionRange(3, 3); return 'true'; })()`); await key('Meta+/');
+  const onIt = evalJs(S, `(() => JSON.stringify(fe.model.sections[1].blocks.find((x) => x.id === '${em}').html))()`);
+  add('Cmd+/ comments Embed data', onIt === '<!-- <div><p>x</p></div> -->', JSON.stringify(onIt));
+  await pause(600);
+  const view = evalJs(S, `(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); document.querySelector('#block-panel [data-code-expand]').click(); await sleep(150); const M = document.getElementById('code-modal'); const got = { open: !M.hidden, title: M.querySelector('.code-modal-head span')?.textContent, value: M.querySelector('textarea[data-content="embedHtml"]')?.value }; M.querySelector('.code-modal-close').click(); await sleep(250); return JSON.stringify(got); })()`);
+  add('Expand opens Embed data in the view', view.open && view.title === 'Embed data' && view.value === '<!-- <div><p>x</p></div> -->', JSON.stringify(view));
+  const undoneEm = evalJs(S, `(async () => { fe.undo(); await new Promise((r) => setTimeout(r, 300)); return JSON.stringify(fe.model.sections[1].blocks.find((x) => x.id === '${em}').html); })()`);
+  add('One undo takes the comment back', undoneEm === '<div><p>x</p></div>', JSON.stringify(undoneEm));
+  await openPanel(em, true);
+  await setText(EMBED_FIELD, '<div>\n<p>x</p>\n</div>'); await pause(200);
+  const fold = evalJs(S, `(() => JSON.stringify(!!document.querySelector('#block-panel .bp-code-n:first-child [data-fold]')))()`);
+  add('Embed data folds a tag over lines', fold === true, fold);
+  blur(); await pause(250);
 }
 // Alt+ArrowUp and Alt+ArrowDown move the caret's line one place (code-keys.js, ours); one undo takes it back.
 {

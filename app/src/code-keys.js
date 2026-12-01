@@ -2,10 +2,10 @@ import { foldsOf, fullOf, realOf, foldReplace, showRange } from './code-fold.js'
 import { matchOf } from './code-look.js';
 import { formatRange } from './code-format.js';
 
-// Cmd+] and Cmd+[ (Ctrl on other systems) in a Code or Markdown block's editor, in the panel and in the Code Editor view:
+// Cmd+] and Cmd+[ (Ctrl on other systems) in a Code or Markdown block's editor or an Embed block's Embed data, in the panel and in the Code Editor view:
 // two spaces more, or up to two fewer, at the start of each line the selection touches (or the caret's line). Ours, not
 // read on the oracle. Tab is left alone: it moves the focus, as the view's focus trap needs.
-export const FIELD = '#block-panel .bp-code textarea[data-content="code"], #block-panel .bp-code textarea[data-content="markdown"], #code-modal .bp-code textarea[data-content="code"], #code-modal .bp-code textarea[data-content="markdown"]';
+export const FIELD = ['#block-panel', '#code-modal'].flatMap((r) => ['code', 'markdown', 'embedHtml'].map((k) => `${r} .bp-code textarea[data-content="${k}"]`)).join(', ');
 const STEP = '  ';
 
 // The text and selection after the change. A selection ending at a line's very start leaves that line out; the

@@ -134,7 +134,6 @@ export const CODE_PANEL_WIDTH = 575;
 // Ours: the note under the Mode row after a paste set Mode from what the code is (code-detect.js); Undo puts the Mode before back.
 export const codeGuessHtml = (label) => `<p class="bp-note bp-code-guess" role="status">Mode set to ${esc(label)} <button type="button" class="bp-code-guess-undo" data-code-guess-undo>Undo</button></p>`;
 const EXPAND = `<button type="button" class="bp-code-expand" data-code-expand aria-label="Expand">${pi('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>')}</button>`;
-const codeEditor = (key, value, placeholder = '', expand = false) => `<div class="bp-code">${expand ? EXPAND : ''}<div class="bp-code-lines" aria-hidden="true">${Array.from({ length: Math.max(1, String(value || '').split('\n').length) }, (_, n) => n + 1).join('<br>')}</div><textarea spellcheck="false" aria-label="Code" data-content="${key}" placeholder="${placeholder}">${esc(value || '')}</textarea></div>`;
 // The editors with a look of their own (CAP-T10LOOK.json): a band on the caret's line, a layer of colours over a field whose
 // own text is clear, wrapped lines on HTML and Markdown. editor.js paints them.
 const lookEditor = (key, value, lang, placeholder = '', expand = false) => lookBox(`data-content="${key}"`, value, lang, { placeholder, top: expand ? EXPAND : '' });
@@ -144,6 +143,8 @@ function codeContentHtml(c, expand = true) {
     + lookEditor('code', c.html, c.mode, '', expand);
 }
 export const codeModalHtml = (c) => `<div class="code-modal-scrim" data-code-modal="close"></div><div class="code-modal-box" role="dialog" aria-modal="true" aria-label="Code Editor"><div class="code-modal-head"><button type="button" class="code-modal-close" data-code-modal="close">Close</button><span>Code Editor</span>${codeFileHtml()}</div>${codeContentHtml(c, false)}${codeStatusHtml(CODE_MODES.find(([, v]) => v === c.mode)?.[0] ?? 'HTML')}</div>`;
+
+export const embedModalHtml = (text) => `<div class="code-modal-scrim" data-code-modal="close"></div><div class="code-modal-box" role="dialog" aria-modal="true" aria-label="Code Editor"><div class="code-modal-head"><button type="button" class="code-modal-close" data-code-modal="close">Close</button><span>Embed data</span>${codeFileHtml()}</div>${lookEditor('embedHtml', text, 'html', 'Add code…')}${codeStatusHtml('HTML')}</div>`;
 
 // Content tab of a Markdown block (CAP-T10PRE.json, CAP-T10MD3.json): a toolbar over the editor, Expand, and
 // the note. Expand opens the same toolbar and editor in the Code Editor view. The cheatsheet is our own note.
@@ -164,11 +165,11 @@ export const mdLinkSummaryHtml = (href) => `<div class="lk-md-sum"><span class="
 
 // Content tab of an embed block (CODEEMBED.json): Embed as Link or Code Snippet. A link goes
 // through a lookup service of the host, which we do not have, so every link ends in its error
-// text, and Learn More opens our own note, not the host's help page. A snippet is written in the Embed data view, with Back. Custom thumbnail stays off, as it
+// text, and Learn More opens our own note, not the host's help page. A snippet is written in the Embed data view, with Back, in the Code block's HTML editor; its Expand opens the Code Editor view, titled Embed data (ours: the oracle's has no Expand). Custom thumbnail stays off, as it
 // does on the oracle for anything but a video; a YouTube or Vimeo link turns it on, and on it has the Video block's
 // Add an Image box (render.js embedVideo).
 function embedContentHtml(c, open) {
-  if (open === 'embed-data') return `<div class="bp-sub"><button type="button" class="bp-back" data-embed="back">${pi('<path d="M15 6l-6 6 6 6"/>')}Back</button><span>Embed data</span></div>${codeEditor('embedHtml', c.html, 'Add code…')}`;
+  if (open === 'embed-data') return `<div class="bp-sub"><button type="button" class="bp-back" data-embed="back">${pi('<path d="M15 6l-6 6 6 6"/>')}Back</button><span>Embed data</span></div>${lookEditor('embedHtml', c.html, 'html', 'Add code…', true)}`;
   const seg = (v, l) => `<button type="button" role="radio" class="bp-mode${c.as === v ? ' is-on' : ''}" aria-checked="${c.as === v}" data-embed="${v}">${l}</button>`;
   const source = c.as === 'code'
     ? '<button type="button" class="sp-row bp-rowbtn" data-embed="data"><span class="sp-label">Embed data</span><span aria-hidden="true">›</span></button>'

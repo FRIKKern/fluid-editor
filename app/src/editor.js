@@ -44,7 +44,7 @@ import { zKeyStep, zEndOrder } from './z-keys.js'; import { keepLabel, labelOf, 
 import { CODE_STARTER, detectMode } from './code-detect.js';
 import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, foldKey, foldAll, unfoldAll, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
 import { mdWrap, mdLines as mdLinesEdit, mdHeading, mdState, mdEnter, mdBackspace, mdKey, mdHeadingKey, mdCode, mdFence, mdCodeKey, mdLinkIn, mdSetLink, mdPasteLink, mdPasteTable, mdAddDefinition, mdChangeLink, mdRemoveLink } from './markdown-edit.js';
-import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, blockPanelPosition, CODE_MODES, CODE_PANEL_WIDTH, codeGuessHtml, codeModalHtml, mdModalHtml, mdLinkSummaryHtml, linkBoxHtml, shapePickerHtml, shapeColorHtml, mapStylesHtml, DESIGN_FIELDS, designText, designRange, PAD_PCT, linkPopoverHtml, linkPopoverPosition, pinPopoverHtml, pinRangeValue , blendValue, clipLength, clipMeta, dataUrlBytes, picSize } from './block-panel.js';
+import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, blockPanelPosition, CODE_MODES, CODE_PANEL_WIDTH, codeGuessHtml, codeModalHtml, embedModalHtml, mdModalHtml, mdLinkSummaryHtml, linkBoxHtml, shapePickerHtml, shapeColorHtml, mapStylesHtml, DESIGN_FIELDS, designText, designRange, PAD_PCT, linkPopoverHtml, linkPopoverPosition, pinPopoverHtml, pinRangeValue , blendValue, clipLength, clipMeta, dataUrlBytes, picSize } from './block-panel.js';
 import { dialogOf, dialogHtml, DIALOG_DEFAULTS, chartOf, chartCsv, parseCsv, bindChartGridSort, bindChartPaletteList } from './dialogs.js';
 import { addBlockMenuHtml, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml, keepLayersFocus, NO_PROPERTIES } from './menus.js';
 import { textBarHtml, textBarPosition } from './text-bar.js';
@@ -4700,21 +4700,23 @@ function openCodeModal(b) {
   codeModal.hidden = false;
 }
 // The view drawn from the block: on opening, and after Undo or Redo while it is open.
+// An Embed block's Embed data opens it too, in HTML with no Mode row (ours).
 function drawCodeModal(b) {
-  codeDraft = b.type === 'markdown' ? { html: b.text || '' } : { html: b.html, mode: b.codeMode || 'html', showSource: !!b.showSource };
-  codeModal.innerHTML = b.type === 'markdown' ? mdModalHtml(codeDraft.html) : codeModalHtml(codeDraft);
+  codeDraft = b.type === 'markdown' ? { html: b.text || '' } : b.type === 'embed' ? { html: b.html || '', mode: 'html', embed: true } : { html: b.html, mode: b.codeMode || 'html', showSource: !!b.showSource };
+  codeModal.innerHTML = b.type === 'markdown' ? mdModalHtml(codeDraft.html) : codeDraft.embed ? embedModalHtml(codeDraft.html) : codeModalHtml(codeDraft);
   const f = codeModal.querySelector('textarea');
   f.focus();
   paintCode(f);
   if (b.type === 'markdown') paintMdBar(f);
 }
-const redrawCodeModal = () => { const b = !codeModal.hidden && sel && B(sel.sid, sel.bid); if (b && (b.type === 'code' || b.type === 'markdown')) drawCodeModal(b); };
+const redrawCodeModal = () => { const b = !codeModal.hidden && sel && B(sel.sid, sel.bid); if (b && ['code', 'markdown', 'embed'].includes(b.type)) drawCodeModal(b); };
 // Open file in the view (code-file.js): what was typed there first reaches the block as its own step, then the file's
 // text (and, on a Code block, its Mode) as one more, so one Undo gives the field before.
 function openCodeFile(text, mode) {
   const b = sel && B(sel.sid, sel.bid), d = codeDraft;
   if (!b || !d) return;
   const md = b.type === 'markdown';
+  if (d.embed) { for (const t of [d.html, text]) setEmbedHtml(b, t); drawCodeModal(b); return; } // an embed keeps HTML whatever the file
   for (const next of [d, { html: text, mode: mode || d.mode, showSource: mode && !['html', 'markdown'].includes(mode) ? true : d.showSource }]) {
     if (md ? next.html === (b.text || '') : next.html === b.html && next.mode === (b.codeMode || 'html') && next.showSource === !!b.showSource) continue;
     const before = JSON.stringify(model), was = rowsNow(b);
@@ -4724,6 +4726,16 @@ function openCodeFile(text, mode) {
     commit(before, md ? 'Markdown changed' : 'Code changed');
   }
   drawCodeModal(b);
+}
+// Embed data's text to the block as one undo step; empty takes the snippet away, as the panel's field does.
+const embedHtmlIn = (b, v) => { if (v) { b.html = v; delete b.embedInvalid; } else delete b.html; };
+function setEmbedHtml(b, v) {
+  if ((b.html || '') === v) return;
+  const before = JSON.stringify(model), was = rowsNow(b);
+  embedHtmlIn(b, v);
+  renderSectionDom(sel.sid);
+  fitRows(b, was);
+  commit(before, 'Embed data changed');
 }
 function closeCodeModal() {
   const d = codeDraft, b = sel && B(sel.sid, sel.bid);
@@ -4742,8 +4754,9 @@ function closeCodeModal() {
     if (f) { if (d.html !== textWas) f.setSelectionRange(d.html.length, d.html.length); else if (fullOf(f) !== (b.text || '')) { dropFolds(f); f.value = b.text || ''; } mdLines(f); f.focus(); paintMdBar(f); } // new text from the view: the caret ends it (CAP-T10FOLD5.json)
     return;
   }
-  if (!b || b.type !== 'code') return;
-  if (d.html !== b.html || d.mode !== (b.codeMode || 'html') || d.showSource !== !!b.showSource) {
+  if (b?.type === 'embed' && d.embed) setEmbedHtml(b, d.html);
+  if (!b || !(b.type === 'code' || (b.type === 'embed' && d.embed))) return;
+  if (!d.embed && (d.html !== b.html || d.mode !== (b.codeMode || 'html') || d.showSource !== !!b.showSource)) {
     const before = JSON.stringify(model), was = rowsNow(b);
     b.html = d.html;
     if (d.mode === 'html') delete b.codeMode; else b.codeMode = d.mode;
@@ -4877,12 +4890,12 @@ blockPanel.addEventListener('input', (e) => {
   const was = rowsNow(b);
   if (f.dataset.content === 'code') b.html = fullOf(f);
   else if (f.dataset.content === 'markdown') b.text = fullOf(f);
-  else if (f.value) { b.html = f.value; delete b.embedInvalid; } else delete b.html;
+  else embedHtmlIn(b, fullOf(f));
   renderSectionDom(sel.sid);
   fitRows(b, was);
   // A pause in the typing ends a step of the page's undo (CAP-T10STEPS.json, CAP-T10STEPS2.json; 400 ms lies inside what those show).
   clearTimeout(codeIdle);
-  if (f.dataset.content !== 'embedHtml') codeIdle = setTimeout(() => { if (codeBefore == null) return; codeCommit = true; commit(codeBefore, f.dataset.content === 'code' ? 'Code changed' : 'Markdown changed'); codeCommit = false; codeBefore = null; }, 400);
+  codeIdle = setTimeout(() => { if (codeBefore == null) return; codeCommit = true; commit(codeBefore, f.dataset.content === 'code' ? 'Code changed' : f.dataset.content === 'markdown' ? 'Markdown changed' : 'Embed data changed'); codeCommit = false; codeBefore = null; }, 400);
   mdLines(f);
   if (f.dataset.content === 'markdown') paintMdBar(f);
   placeBlockPanel();
