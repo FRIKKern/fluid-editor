@@ -990,6 +990,26 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF print all: ${name}: ${JSON.stringify({ before, r, after })}`); results.push({ name: `print all: ${name}`, same: !!ok }); }
 }
+// A pasted frame fits its block (embed-fit.js, site.css; ours): on page.html?saved at 375 wide an Embed block's
+// <iframe width="560" height="315"> is no wider than its block, 315/560 as tall as it is wide (±1), and the page has no sideways scroll.
+{ const KEY = 'fluid-editor:model:v2';
+  const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
+  const page = { version: 1, title: 'Fit', header: { title: 'Fit', nav: [], actions: [] }, sections: [{ id: 'ef0', theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 },
+    blocks: [{ id: 'efe', type: 'embed', html: '<iframe src="https://example.com/x" width="560" height="315"></iframe>', layout: at([3, 2, 7, 11]) }] }] };
+  viewport(S, 375, 812);
+  evalJs(S, `(() => { localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(page))}); return '1'; })()`);
+  goto(S, `${BASE}/page.html?saved`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(500);
+  const r = evalJs(S, `(() => { const b = document.getElementById('block-efe'), f = b && b.querySelector('iframe'); if (!f) return JSON.stringify(null);
+    const br = b.getBoundingClientRect(), fr = f.getBoundingClientRect();
+    return JSON.stringify({ bw: br.width, bl: br.left, br: br.right, fw: fr.width, fh: fr.height, fl: fr.left, fr: fr.right, sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }); })()`);
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['the iframe is no wider than its block and inside it', !!r && r.fw > 0 && r.fw <= r.bw + 0.5 && r.fl >= r.bl - 0.5 && r.fr <= r.br + 0.5],
+    ['the iframe keeps its 560 by 315 shape', !!r && Math.abs(r.fh - r.fw * 315 / 560) <= 1],
+    ['the page has no horizontal scroll', !!r && r.sw <= r.cw],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF embed fit: ${name}: ${JSON.stringify(r)}`); results.push({ name: `embed fit: ${name}`, same: !!ok }); }
+}
 // Reduced motion (site.css, ours): at desktop width a section's Video background with a Mobile Fallback Image shows the
 // picture instead of the video when the visitor asks for less motion, and hides the video's Pause button; without the emulation
 // the video and its button show. Headless Chrome only.

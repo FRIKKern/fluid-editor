@@ -49,6 +49,7 @@ import { SITE_ANIM_SCRIPT, siteAnimStyle, siteAnimAttr } from './site-anim.js';
 import { ACCORDION_MOTION_SCRIPT } from './accordion-motion.js';
 import { newTabLinks } from './new-tab-links.js';
 import { stillOf } from './embed-still.js';
+import { fitFrames } from './embed-fit.js';
 import { captionAttrs, captionHtml } from './block-caption.js';
 import { pageIconHtml } from './page-icon.js';
 import { visibleSections } from './section-hide.js';
@@ -228,7 +229,7 @@ function withoutScripts(html) {
 function codeOutput(b) {
   const mode = b.codeMode || 'html';
   if (b.showSource || (mode !== 'html' && mode !== 'markdown')) return `<pre class="source-code">${escapeHtml(b.html)}</pre>`;
-  if (mode !== 'markdown') return withoutScripts(b.html);
+  if (mode !== 'markdown') return fitFrames(withoutScripts(b.html));
   let found = false;
   const parts = markdownParts(b.html, { scriptNote: SCRIPT_NOTE, onScript: () => { found = true; } });
   return (found ? SCRIPT_STATUS : '') + parts.join('');
@@ -685,7 +686,7 @@ function blockInner(b, model) {
         return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-embed embed-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-embed-container"><div class="fe-embed-video"${found.height ? ` style="aspect-ratio:auto;height:${found.height}px"` : ''}${captionAttrs(b)}>${inner}</div>${captionHtml(b)}</div></div></div>`;
       }
       const status = `<div class="sqs-blockStatus"${b.embedInvalid ? ' data-state="invalid"' : ''}><div class="sqs-blockStatus-box"><div class="sqs-blockStatus-box-title">Embed Block</div><div class="sqs-blockStatus-box-message">${b.embedInvalid ? 'Enter a valid embed URL or code.' : 'Add an embed URL or code.'}</div></div></div>`;
-      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-embed embed-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-embed-container">${!b.html ? status : captionAttrs(b) ? `<div${captionAttrs(b)}>${withoutScripts(b.html)}</div>${captionHtml(b)}` : withoutScripts(b.html)}</div></div></div>`;
+      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-embed embed-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-embed-container">${!b.html ? status : captionAttrs(b) ? `<div${captionAttrs(b)}>${fitFrames(withoutScripts(b.html))}</div>${captionHtml(b)}` : fitFrames(withoutScripts(b.html))}</div></div></div>`;
     }
     case 'video':
       {

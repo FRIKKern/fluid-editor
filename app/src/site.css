@@ -793,6 +793,10 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-embed-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .fe-embed-play { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; }
 .fe-embed-play svg { width: 28px; height: 28px; fill: #fff; }
+/* An iframe or picture pasted into an Embed, Code or Markdown block is at most its block's width; an iframe with width and
+   height keeps that shape (embed-fit.js). Nothing grows past its typed size. Ours. */
+.sqs-embed-container iframe, .sqs-embed-container img, .sqs-code-container iframe, .sqs-code-container img, .sqs-block-markdown iframe, .sqs-block-markdown img { max-width: 100%; }
+.sqs-embed-container img[width], .sqs-code-container img[width], .sqs-block-markdown img[width] { height: auto; }
 /* A Video or Embed block's Description, under its player (block-caption.js): Paragraph 3, line breaks kept; the player keeps its box. Ours. */
 .fe-block-caption { flex: none; margin: 12px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
 /* Embed and video placeholders (T7, T10): the editor shows them, the published page does not. */

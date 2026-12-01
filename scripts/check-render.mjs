@@ -474,6 +474,18 @@ const schemaOk = schemaGraph(schemaRaw).some((n) => n['@type'] === 'WebSite' && 
 console.log(`The published page names the site and a Map's business for search engines: ${schemaOk ? 'yes' : `NO ${schemaRaw}`}`);
 if (!schemaOk) process.exitCode = 1;
 
+// A pasted iframe with width and height keeps that shape as site.css narrows it to its block (embed-fit.js): in an Embed
+// and a Code block's HTML; one without both numbers, and a Code block's source text, stay as typed.
+const fitFrame = '<iframe src="https://example.com/x" width="560" height="315"></iframe>';
+const fitPage = renderPage({ sections: [{ ...base, blocks: [{ id: 'fe1', layout, type: 'embed', html: fitFrame }] }] });
+const fitOf = (block) => renderSection({ ...base, blocks: [{ id: 'fx', layout, ...block }] }, { sections: [] });
+const fitOk = /<iframe src="https:\/\/example\.com\/x" width="560" height="315" style="aspect-ratio: 560 \/ 315;[^"]*">/.test(fitPage)
+  && fitOf({ type: 'code', html: fitFrame }).includes('aspect-ratio: 560 / 315')
+  && !fitOf({ type: 'embed', html: '<iframe src="x" width="100%" height="315"></iframe>' }).includes('aspect-ratio')
+  && !fitOf({ type: 'code', html: fitFrame, showSource: true }).includes('aspect-ratio');
+console.log(`A pasted iframe keeps its width and height as its shape: ${fitOk ? 'yes' : `NO ${fitPage.match(/<iframe[^>]*>/)?.[0] ?? 'no iframe'}`}`);
+if (!fitOk) process.exitCode = 1;
+
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
   process.exitCode = 1;
