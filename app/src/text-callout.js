@@ -13,7 +13,7 @@ import { hslToRgb } from './color-math.js';
 import { resolveSiteStyles, VARS, BASE_VARS } from './site-style-packs.js';
 import { MORE_CALLOUTS } from './callout-more.js';
 
-const ICON = {
+export const CALLOUT_ICON = {
   note: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
   tip: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
   warning: '<path d="M12 3.5L2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.3"/>',
@@ -53,11 +53,13 @@ export function calloutCss(styles, kind) {
   return { band: rgb(band), bg: rgb(bg), title: rgb(title), ink: rgb(INK) };
 }
 
-const CSS = '<style class="fe-callout-css">.fe-callout { border-left: 4px solid var(--fe-co-band); border-radius: 4px; background: var(--fe-co-bg); color: var(--fe-co-ink); padding: 1em 1.25em; }'
+export const CALLOUT_CSS = '<style class="fe-callout-css">.fe-callout { border-left: 4px solid var(--fe-co-band); border-radius: 4px; background: var(--fe-co-bg); color: var(--fe-co-ink); padding: 1em 1.25em; }'
   + ' .fe-callout-title { display: flex; align-items: center; gap: .5em; margin: 0 0 .5em; font-weight: 700; color: var(--fe-co-title); }'
   + ' .fe-callout-quote .fe-callout-title svg { width: 2em; height: 2em; } .fe-callout-title svg { flex: none; width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }'
   + ' .fe-block .fe-callout.fe-callout .sqs-html-content, .fe-block .fe-callout.fe-callout .sqs-html-content * { color: inherit; }'
-  + ' .fe-callout .sqs-html-content > :first-child { margin-top: 0; } .fe-callout .sqs-html-content > :last-child { margin-bottom: 0; }</style>';
+  + ' .fe-callout .sqs-html-content > :first-child { margin-top: 0; } .fe-callout .sqs-html-content > :last-child { margin-bottom: 0; }'
+  + ' .fe-callout.fe-callout .fe-callout-body, .fe-callout.fe-callout .fe-callout-body * { color: inherit; }'
+  + ' .fe-callout-body > :first-child { margin-top: 0; } .fe-callout-body > :last-child { margin-bottom: 0; }</style>';
 
 // The text case's content: inner is the block's words (and their Read more); styles the site's styles.
 export function calloutHtml(b, inner, styles) {
@@ -66,7 +68,7 @@ export function calloutHtml(b, inner, styles) {
   const k = calloutCss(styles, c.kind), id = `fe-callout-${esc(b.id)}`;
   const name = c.title ? `aria-labelledby="${id}"` : `aria-label="${c.name}"`;
   return `<div class="fe-callout fe-callout-${c.kind}" role="note" aria-roledescription="${c.name}" ${name} style="--fe-co-band: ${k.band}; --fe-co-bg: ${k.bg}; --fe-co-title: ${k.title}; --fe-co-ink: ${k.ink};">`
-    + `<p class="fe-callout-title" id="${id}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[c.kind]}</svg>${c.title ? `<span>${esc(c.title)}</span>` : ''}</p>${inner}</div>${CSS}`;
+    + `<p class="fe-callout-title" id="${id}"><svg viewBox="0 0 24 24" aria-hidden="true">${CALLOUT_ICON[c.kind]}</svg>${c.title ? `<span>${esc(c.title)}</span>` : ''}</p>${inner}</div>${CALLOUT_CSS}`;
 }
 
 // The Design tab's rows: Callout (None and the eight kinds), and with one picked, its Title.

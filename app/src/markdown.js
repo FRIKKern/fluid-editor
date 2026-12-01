@@ -1,6 +1,8 @@
 // A Markdown reader of our own (parity/findings/CAP-T10MD.json): what the oracle's page holds for each
 // kind of syntax. Raw HTML in it is untrusted, so no tag goes through as typed: each is read and written
 // again from a short list of tags and attributes. Script and style go with what's in them.
+import { alertKind, alertHtml } from './md-alerts.js';
+
 const KEPT_TAGS = new Set('a abbr address article aside b bdi bdo big blockquote br caption center cite code col colgroup dd del details dfn div dl dt em figcaption figure footer h1 h2 h3 h4 h5 h6 header hr i img ins kbd li main mark nav ol p pre q s samp section small span strike strong sub summary sup table tbody td tfoot th thead time tr tt u ul var wbr'.split(' '));
 const KEPT_ATTR = /^(?:class|id|title|alt|href|src|width|height|align|colspan|rowspan|start|reversed|lang|dir|name|target|rel|style|role|tabindex|open|datetime|aria-[\w-]+|data-[\w-]+)$/;
 const VOID = new Set(['br', 'col', 'hr', 'img', 'wbr']);
@@ -243,7 +245,9 @@ function blocks(lines, ctx, tight = false) {
     if (QUOTE.test(line)) {
       const body = [];
       while (i < lines.length && lines[i].trim() && (QUOTE.test(lines[i]) || (!startsBlock(lines[i]) && !ITEM.test(lines[i])))) body.push(lines[i++].replace(/^ {0,3}> ?/, ''));
-      out.push(`<blockquote>\n${blocks(body, ctx).join('')}</blockquote>\n`);
+      const alert = alertKind(body[0]); // > [!NOTE] and its kin draw as a callout (md-alerts.js)
+      if (alert && body.slice(1).some((l) => l.trim())) out.push(alertHtml(alert, blocks(body.slice(1), ctx).join('')));
+      else out.push(`<blockquote>\n${blocks(body, ctx).join('')}</blockquote>\n`);
       continue;
     }
     const item = line.match(ITEM);
