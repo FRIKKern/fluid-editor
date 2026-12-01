@@ -53,6 +53,8 @@ import { HEADER_FIT_SCRIPT } from '../app/src/header-fit.js';
 import { kindOf, allowed, keptChoices } from '../app/src/cookie-choices.js';
 import { cookieBannerHtml, COOKIE_BANNER_SCRIPT } from '../app/src/cookie-banner.js';
 import { fileKindOf, fileLinks, fileWords } from '../app/src/file-links.js';
+import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
+import { PAGE_A11Y_SCRIPT } from '../app/src/page-a11y.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -529,6 +531,21 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const image = '<a class="sqs-block-image-link" href="/menu.pdf"><img alt="Menu"></a>';
   if (fileLinks(image) !== image) errors.push('fileLinks changed an Image link');
   if (fileWords('Menu', 'PDF') !== 'Menu, PDF file') errors.push(`fileWords('Menu', 'PDF'): want 'Menu, PDF file', got '${fileWords('Menu', 'PDF')}'`);
+}
+// Phone and email links on a computer offer Call or Copy (contact-links.js, ours): the number as written, the address
+// without its ?subject, no card for a web address or a touch device, the card's words and the published page carrying it.
+{
+  const phone = contactOf('tel:+4712345678'), mail = contactOf('mailto:hi@a.test?subject=Hello');
+  if (phone?.kind !== 'phone' || !['+47 12 34 56 78', '+4712345678'].includes(phone.value)) errors.push(`contactOf('tel:+4712345678'): want a phone '+4712345678', got ${JSON.stringify(phone)}`);
+  if (contactOf('tel:+47%2012%2034')?.value !== '+47 12 34') errors.push(`contactOf('tel:+47%2012%2034'): want the spaces kept, got ${JSON.stringify(contactOf('tel:+47%2012%2034'))}`);
+  if (mail?.kind !== 'email' || mail.value !== 'hi@a.test' || mail.href !== 'mailto:hi@a.test?subject=Hello') errors.push(`contactOf('mailto:hi@a.test?subject=Hello'): want email 'hi@a.test' keeping its href, got ${JSON.stringify(mail)}`);
+  for (const href of ['https://a.test', '/about', 'tel:', 'copy:SAVE10']) if (contactOf(href) !== null) errors.push(`contactOf('${href}'): want null, got ${JSON.stringify(contactOf(href))}`);
+  if (wantsCard({ coarse: false, touch: false }) !== true || wantsCard({ coarse: true, touch: true }) !== false || wantsCard({ coarse: false, touch: true }) !== false) errors.push('wantsCard: want a card only with no touch and a fine pointer');
+  const mc = contactCardHtml(mail), pc = contactCardHtml(phone);
+  if (!mc.includes('Copy address') || !mc.includes('Write email') || !mc.includes('role="dialog" aria-label="hi@a.test"') || !mc.includes('href="mailto:hi@a.test?subject=Hello"')) errors.push(`contactCardHtml of the email: want a dialog named hi@a.test with Write email (its href kept) and Copy address, got ${mc}`);
+  if (!pc.includes('Copy number') || !pc.includes('Call with an app')) errors.push(`contactCardHtml of the phone: want Call with an app and Copy number, got ${pc}`);
+  if (!PAGE_A11Y_SCRIPT.includes(CONTACT_LINKS_SCRIPT)) errors.push('CONTACT_LINKS_SCRIPT is not run by the published page (PAGE_A11Y_SCRIPT)');
+  try { new Function(CONTACT_LINKS_SCRIPT); } catch (err) { errors.push(`CONTACT_LINKS_SCRIPT does not parse: ${err.message}`); }
 }
 if (errors.length) {
   console.error(errors.join('\n'));

@@ -11578,7 +11578,7 @@ function boot() {
     restore: (sid, before) => { const i = model.sections.findIndex((s) => s.id === sid), was = JSON.parse(before).sections.find((s) => s.id === sid); if (i < 0 || !was) return; model.sections[i] = was; renderSectionDom(sid); updateUi(); } }, [document]); // before onKey (key-lift.js)
   doc.addEventListener('keydown', onKey); doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && document.body.classList.contains('is-preview')) setPreview(false); }); // a press on the previewed page moves keys here
   doc.addEventListener('click', (e) => {
-    if (e.target.closest('a')) { e.preventDefault(); if (document.body.classList.contains('is-preview')) previewLinks.press(e.target.closest('a')); } else if (e.target.closest('[data-empty-add]')) openAddSection(null, true, e.target.closest('[data-empty-add]')); // appended: no section to place it by
+    if (e.target.closest('a')) { const taken = e.defaultPrevented; e.preventDefault(); if (document.body.classList.contains('is-preview') && !taken) previewLinks.press(e.target.closest('a')); } else if (e.target.closest('[data-empty-add]')) openAddSection(null, true, e.target.closest('[data-empty-add]')); // appended: no section to place it by
   });
   renderAll(); setBp(viewToReopen(page)); // a reload reopens the view the page was left in, as a press on it (model-key.js)
   reopenPlace(); // and the canvas's place, the picked block and its panel (reload-place.js)
