@@ -233,7 +233,7 @@ const shown = () => R(`(() => { ${LB} if (!lb) return null; return { src: lb.que
 await act(`box.click()`, 400);
 await act(`W.focus(); d.querySelector('.cdk-image-lightbox .sqs-lightbox-close')?.focus()`, 60);
 let lb = shown();
-add('Two pictures: Previous, Next, Captions, Zoom and Play by Close, then the strip', JSON.stringify(lb?.buttons) === '["Previous","Next","Captions","Zoom in","Play","Close","First room","Second room"]' && lb.first && lb.name === 'First room', JSON.stringify(lb));
+add('Two pictures: Previous, Next, Captions, Full screen, Zoom and Play by Close, then the strip', JSON.stringify(lb?.buttons) === '["Previous","Next","Captions","Full screen","Zoom in","Play","Close","First room","Second room"]' && lb.first && lb.name === 'First room', JSON.stringify(lb));
 browser(S, 'press', 'ArrowRight'); await pause(300);
 lb = shown();
 add('Arrow Right shows the second picture', lb?.second && lb.name === 'Second room', JSON.stringify(lb));

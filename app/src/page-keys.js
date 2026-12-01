@@ -12,7 +12,7 @@ export const PAGE_KEY_GROUPS = [
   { name: 'Page', rows: [['?', 'Show these keys'], ['Tab', 'Skip to content, first on the page'], ['/', 'Go to the search field', '.search-block .search-input']] },
   { name: 'Video', sel: '.native-video-player', rows: VIDEO_KEY_ROWS },
   { name: 'Audio', sel: '.audio-player', rows: [['Space', 'Play or pause'], ['Left and Right', 'Back or on 5 seconds'], ['Up and Down', 'Volume up or down'], ['Home and End', 'Go to the start or the end'], ['< and >', 'Slower or faster']] },
-  { name: 'Lightbox', sel: '.image-lightbox', rows: [['Enter or Space', 'Open the focused picture'], ['Left and Right', 'Previous or next picture'], ['+ and -', 'Zoom in or out'], ['Escape', 'Close']] },
+  { name: 'Lightbox', sel: '.image-lightbox', rows: [['Enter or Space', 'Open the focused picture'], ['Left and Right', 'Previous or next picture'], ['+ and -', 'Zoom in or out'], ['F', 'Full screen'], ['Escape', 'Close']] },
   { name: 'Charts', sel: '.fe-chart-plot', rows: CHART_KEY_ROWS },
   { name: 'Menus', sel: '.menu-block [role="tab"]', rows: [['Left and Right', 'Previous or next menu'], ['Home and End', 'First or last menu']] },
   { name: 'Accordions', sel: '.accordion-item__click-target', rows: [['Up and Down', 'Previous or next title'], ['Home and End', 'First or last title']] },
