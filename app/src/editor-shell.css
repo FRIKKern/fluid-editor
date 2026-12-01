@@ -1317,6 +1317,13 @@ body.is-preview .bs-menu { display: none !important; }
 .tb-autosave-mark { width: 8px; height: 8px; border-radius: 50%; background: #b7b7b7; }
 .tb-autosave.is-on .tb-autosave-mark { background: #2e9e4f; }
 .tb-autosave.is-failed .tb-autosave-mark { background: #d93025; }
+.bar-left .tb-autosave-more { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 28px; margin-left: 2px; padding: 0; border: 0; background: transparent; color: #6b6b6b; cursor: pointer; }
+.tb-autosave-list { position: fixed; z-index: 1000; min-width: 220px; padding: 6px 0; border: 1px solid #e2e2e2; border-radius: 6px; background: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12); }
+.tb-autosave-list[hidden] { display: none; }
+.tb-autosave-list .as-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 14px; border: 0; background: transparent; color: #0e0e0e; font: 400 13px/1.2 "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: left; cursor: pointer; }
+.tb-autosave-list .as-row:hover, .tb-autosave-list .as-row:focus-visible { background: #f2f2f2; }
+.tb-autosave-list .as-leave { margin-top: 6px; border-top: 1px solid #ececec; padding-top: 10px; }
+.tb-autosave-list .as-check { width: 12px; }
 .bar-left .tb-hidden-toggle { width: 36px; height: 36px; margin-left: 8px; color: #8a8a8a; }
 .bar-left .tb-hidden-toggle.is-on { color: #0e0e0e; background: #ececec; }
 .bar-left .tb-changes { margin-left: 8px; } /* Changes (changes-view.js, ours) */

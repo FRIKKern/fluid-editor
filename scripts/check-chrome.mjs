@@ -44,6 +44,7 @@ import { dateRowsHtml, dateLimits, dateError, writeDateBound } from '../app/src/
 import { formFieldHtml } from '../app/src/form-fields.js';
 import { transcriptLines, transcriptHtml } from '../app/src/audio-transcript.js';
 import { standinContentHtml } from '../app/src/standin-panels.js';
+import { keptDelay, leaveSave, delayListHtml, DEFAULT_DELAY } from '../app/src/autosave-delay.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -453,6 +454,17 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const want of ['Sale', 'role="dialog"', 'data-preview']) if (!html.includes(want)) errors.push(`previewHtml of 'Sale' with an email sign-up has no ${want}`);
   if (/ hidden data-after=|<script|onsubmit=/.test(html)) errors.push('previewHtml: the preview is hidden, or its sign-up can send');
   if (!/<button[^>]*class="fe-promo-close"[^>]*aria-label="Close"/.test(previewHtml({ title: '' }, 'mobile'))) errors.push('previewHtml of an empty title has no Close button');
+}
+// Autosave's wait and its leave-save (ours, autosave-delay.js): the kept delay, a bad or blocked store, when leaving saves, the list.
+{
+  const kept = (v) => ({ getItem: () => v });
+  if (keptDelay(kept('60000')) !== 60000) errors.push(`keptDelay of '60000': want 60000, got ${keptDelay(kept('60000'))}`);
+  if (keptDelay(kept('abc')) !== DEFAULT_DELAY) errors.push(`keptDelay of 'abc': want the default, got ${keptDelay(kept('abc'))}`);
+  if (keptDelay({ getItem: () => { throw new Error('blocked'); } }) !== DEFAULT_DELAY) errors.push('keptDelay of a store that throws is not the default');
+  const base = { on: true, leave: true, dirty: true, busy: false };
+  if (leaveSave(base) !== true) errors.push('leaveSave: with changes, nothing busy, it does not save');
+  if (leaveSave({ ...base, busy: true }) !== false || leaveSave({ ...base, dirty: false }) !== false) errors.push('leaveSave: saves while busy or with nothing to save');
+  if (!/<button[^>]*aria-checked="true"[^>]*>(?:<span[^>]*>[^<]*<\/span>)?After 1 minute</.test(delayListHtml(60000))) errors.push(`delayListHtml(60000) does not mark 'After 1 minute' aria-checked true: ${delayListHtml(60000)}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
