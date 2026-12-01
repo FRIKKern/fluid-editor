@@ -1817,6 +1817,7 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .bp-ishape-grid { display: grid; grid-template-columns: repeat(3, 96px); grid-auto-rows: 88px; justify-content: space-between; row-gap: 6px; padding-bottom: 12px; }
 .bp-ishape-tile { display: grid; place-items: center; width: 96px; height: 88px; border: 0; background: none; padding: 0; cursor: pointer; }
 .bp-ishape-tab, .bp-ishape-tile { scroll-margin-top: 55px; }
+.bp-ishape-tab:focus-visible, .bp-ishape-tile:focus-visible, .sh-tile:focus-visible { outline: 2px solid #0072f0; outline-offset: -2px; } /* the keys' ring (shape-grid-keys.js) */
 .bp-ishape-tile svg { display: block; overflow: visible; }
 .bp-ishape-fill { fill: #767676; stroke: transparent; stroke-width: 2px; }
 .bp-ishape-line { fill: none; stroke: rgba(0, 0, 0, .25); stroke-width: 1px; }

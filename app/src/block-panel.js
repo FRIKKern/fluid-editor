@@ -251,14 +251,15 @@ function imageShapePic(s, w, h, pic, inset) {
   return `<clipPath id="${id}"><path d="${s.d}"/></clipPath><g transform="${inset}" clip-path="url(#${id})"><image class="bp-ishape-pic" href="${esc(pic.src)}" transform="scale(${1 / w} ${1 / h})" x="${(w - iw) * fx}" y="${(h - ih) * fy}" width="${iw}" height="${ih}" preserveAspectRatio="xMidYMid slice"/></g><path class="bp-ishape-line" vector-effect="non-scaling-stroke" transform="${inset}" d="${s.d}"/>`;
 }
 function imageShapeHtml(cur, tab, pic = {}) {
+  const list = imageShapesOf(tab), stop = list.some((s) => s.id === cur) ? cur : list[0]?.id; // the grid's one Tab stop (shape-grid-keys.js)
   const tile = (s) => {
     const [w, h] = IMAGE_TILE[tab], on = s.id === cur, inset = `translate(${1 / (w + 2)} ${1 / (h + 2)}) scale(${w / (w + 2)} ${h / (h + 2)})`;
     const body = pic.src ? imageShapePic(s, w, h, pic, inset) : '';
-    return `<button type="button" class="bp-ishape-tile${on ? ' is-on' : ''}" aria-label="${s.label}" aria-pressed="${on}" data-image-shape="${s.id}"><svg width="${w + 2}" height="${h + 2}" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path class="bp-ishape-ring" vector-effect="non-scaling-stroke" d="${s.d}"/><path class="bp-ishape-fill" vector-effect="non-scaling-stroke" transform="${inset}" d="${s.d}"/>${body}</svg></button>`;
+    return `<button type="button" class="bp-ishape-tile${on ? ' is-on' : ''}" aria-label="${s.label}" aria-pressed="${on}" tabindex="${s.id === stop ? 0 : -1}" data-image-shape="${s.id}"><svg width="${w + 2}" height="${h + 2}" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path class="bp-ishape-ring" vector-effect="non-scaling-stroke" d="${s.d}"/><path class="bp-ishape-fill" vector-effect="non-scaling-stroke" transform="${inset}" d="${s.d}"/>${body}</svg></button>`;
   };
   return `<div class="bp-ishape-head"><button type="button" class="bp-back" data-image-nav="back">${pi('<path d="M15 6l-6 6 6 6"/>')}Back</button><span>Shape</span></div>`
-    + `<div class="bp-ishape-tabs" role="tablist">${IMAGE_SHAPE_TABS.map((t) => `<button type="button" role="tab" aria-selected="${t === tab}" class="bp-ishape-tab${t === tab ? ' is-on' : ''}" data-image-tab="${t}">${t}</button>`).join('')}</div>`
-    + `<div class="bp-ishape-grid">${imageShapesOf(tab).map(tile).join('')}</div>`;
+    + `<div class="bp-ishape-tabs" role="tablist">${IMAGE_SHAPE_TABS.map((t) => `<button type="button" role="tab" aria-selected="${t === tab}" tabindex="${t === tab ? 0 : -1}" class="bp-ishape-tab${t === tab ? ' is-on' : ''}" data-image-tab="${t}">${t}</button>`).join('')}</div>`
+    + `<div class="bp-ishape-grid">${list.map(tile).join('')}</div>`;
 }
 const row2 = (label, control) => `<div class="sp-row"><span class="sp-label">${label}</span><span class="sp-ctl">${control}</span></div>`;
 
@@ -491,7 +492,7 @@ function buttonDesignHtml(c, open) {
 
 // A shape's popups (parity/findings/SHAPESTYLES.json): the style picker, and Color and Stroke Color.
 const shapeThumb = (s) => `<svg class="sh-thumb" viewBox="0 0 ${s.d ? `${s.w} ${s.h}` : '1 1'}" width="43" height="43" aria-hidden="true">${s.d ? `<path d="${s.d}"/>` : '<rect width="1" height="1"/>'}</svg>`;
-export const shapePickerHtml = (cur) => `<div class="sh-grid" role="radiogroup" aria-label="Shape style">${SHAPES.map((s) => `<button type="button" role="radio" class="sh-tile${s.id === (cur || 'rectangle') ? ' is-on' : ''}" aria-checked="${s.id === (cur || 'rectangle')}" aria-label="${s.label}" data-shape-pick="${s.id}">${shapeThumb(s)}</button>`).join('')}</div>`;
+export const shapePickerHtml = (cur) => `<div class="sh-grid" role="radiogroup" aria-label="Shape style">${SHAPES.map((s) => `<button type="button" role="radio" class="sh-tile${s.id === (cur || 'rectangle') ? ' is-on' : ''}" aria-checked="${s.id === (cur || 'rectangle')}" tabindex="${s.id === (cur || 'rectangle') ? 0 : -1}" aria-label="${s.label}" data-shape-pick="${s.id}">${shapeThumb(s)}</button>`).join('')}</div>`;
 // c: { swatches: [hex], rgb: [r, g, b], a: 0-1, set: did the user pick one, custom: null or { h, s, v, format }, opacity: show the bar,
 // recent: a block's popup (ours), which adds the eyedropper and the Recent row (color-recent.js) }. The row hangs under the
 // popup, out of its box, so the popup keeps the size and place read on the oracle.

@@ -87,7 +87,7 @@ import { blockMenuKeys } from './menu-keys.js'; import { sectionMenuHtml, cellSh
 import { sectionChromeKeys, isChromeKey, pickSection } from './chrome-keys.js';
 import { rowHandleKeys, markRowHandle } from './row-keys.js';
 import { blockToolbarKeys, isBarKey } from './bar-keys.js';
-import { textBarKeys } from './text-bar-keys.js'; import { textMenuKeys } from './text-menu-keys.js'; import { textListKey } from './text-list-keys.js';
+import { bindShapeGridKeys } from './shape-grid-keys.js'; import { textBarKeys } from './text-bar-keys.js'; import { textMenuKeys } from './text-menu-keys.js'; import { textListKey } from './text-list-keys.js';
 import { addBlockMenuKeys } from './add-block-keys.js';
 import { layoutsPanelKeys } from './layouts-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, openPhoneMenu } from './phone-overrides.js';
@@ -3156,6 +3156,8 @@ blockPanel.addEventListener('click', (e) => {
   renderBlockPanel();
 });
 
+// The arrow keys move through the Shape view's tabs and tiles, Enter or Space picks (shape-grid-keys.js); the style popup's too.
+bindShapeGridKeys(blockPanel);
 // Image Corner (Fit and Fill) goes through the shape's fields below. Overlay, Lightbox and Stretch
 // The Shape picker (IMAGESHAPES.json): opens on the chosen shape's tab; a tab only changes the list.
 blockPanel.addEventListener('click', (e) => {
@@ -4414,6 +4416,7 @@ shapePop.addEventListener('keydown', (e) => {
   if (live && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.startsWith('Arrow')) { e.preventDefault(); nudgeCustom(handle, e.key, e.shiftKey); shapePop.querySelector(which)?.focus(); return; }
   if (e.key === 'Escape') closeShapePop();
 });
+bindShapeGridKeys(shapePop);
 document.addEventListener('mousedown', (e) => { if (shapeUi && !shapePop.contains(e.target) && !e.target.closest('[data-shape-act], [data-acc-menu], [data-ff-menu], [data-sp-color], [data-image-sel], [data-appear]')) closeShapePop(); }, true);
 // Button and image Content tabs: the text and the link (parity/findings/BUTTONEDIT.json). The
 // text is one undo step when the field is left; each link change is one step.
