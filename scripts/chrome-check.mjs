@@ -396,7 +396,11 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   browser(S, 'press', 'ArrowDown'); await pause(300);
   browser(S, 'press', 'Meta+d'); await pause(400); const made = read();
   browser(S, 'click', '#save'); await pause(300);
+  evalJs(S, `(() => { sessionStorage.setItem('diag81', JSON.stringify(fe.model)); return 1; })()`);
   reload(S); waitFor(S, '(() => !!window.fe)()', 20); await pause(800); const back = read();
+  console.log('DIAG81', JSON.stringify(evalJs(S, `(() => { const was = JSON.parse(sessionStorage.getItem('diag81') || 'null'), now = JSON.parse(JSON.stringify(fe.model)); const out = [];
+    const walk = (a, b, p) => { if (out.length > 12) return; if (JSON.stringify(a) === JSON.stringify(b)) return; if (a && b && typeof a === 'object' && typeof b === 'object') { for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) walk(a[k], b[k], p + '.' + k); return; } out.push([p, JSON.stringify(a)?.slice(0, 120), JSON.stringify(b)?.slice(0, 120)]); };
+    walk(was, now, 'm'); return JSON.stringify({ keys: Object.keys(sessionStorage), undoKeys: Object.keys(sessionStorage).filter((k) => k.endsWith(':undo')).map((k) => [k, sessionStorage.getItem(k).length]), diffs: out }); })()`)));
   evalJs(S, `(() => { document.getElementById('site-frame').focus(); return 1; })()`);
   browser(S, 'press', 'Meta+z'); await pause(400); const undone = read();
   browser(S, 'click', '#save'); await pause(300);
