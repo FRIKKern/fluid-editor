@@ -9,6 +9,7 @@ import { demoModel } from './demo.js';
 import { keyFor } from './model-key.js';
 import { withSiteFooter } from './site-footer.js';
 import { withSiteAnnouncement } from './announcement-bar.js';
+import { withSitePromo } from './promo-popup.js';
 import { sitePages } from './page-list.js';
 import { fileName, saveFile } from './page-file.js';
 import { missingModel } from './page-missing.js';
@@ -33,14 +34,14 @@ export function siteBundle(models, siteCss, slugs = []) {
 }
 export const siteFiles = (models, siteCss, slugs = []) => siteBundle(models, siteCss, slugs).files;
 
-// The site footer and the Announcement Bar (announcement-bar.js) as last saved on any page.
-const sited = (m, store) => withSiteAnnouncement(withSiteFooter(m, store), store);
+// The site footer, the Announcement Bar (announcement-bar.js) and the Promotional Pop-up (promo-popup.js) as last saved on any page.
+const sited = (m, store, name) => withSitePromo(withSiteAnnouncement(withSiteFooter(m, store), store), name, store);
 // One page's model: the open one as given, else its last Save here, else its import (the demo for no name).
 async function pageModel(name, { current, open, store }) {
   if ((name ?? null) === (current ?? null)) return open;
-  try { const raw = store.getItem(keyFor(name)); if (raw) return sited(await fillPictures(JSON.parse(raw)), store); } catch {} // pictures from the store (picture-store.js)
-  if (!name) return sited(demoModel(), store);
-  return sited({ header: demoModel().header, ...structuredClone((await import(`./pages/${name}.js`)).PAGE) }, store);
+  try { const raw = store.getItem(keyFor(name)); if (raw) return sited(await fillPictures(JSON.parse(raw)), store, name); } catch {} // pictures from the store (picture-store.js)
+  if (!name) return sited(demoModel(), store, name);
+  return sited({ header: demoModel().header, ...structuredClone((await import(`./pages/${name}.js`)).PAGE) }, store, name);
 }
 export const siteModels = (current, open, store = globalThis.localStorage) =>
   Promise.all(sitePages().map(({ name }) => pageModel(name, { current, open, store })));

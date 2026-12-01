@@ -1137,6 +1137,24 @@ add('Open Form button: aria-haspopup="dialog"', /<button [^>]*class="lightbox-ha
   add('half width: Full puts Phone under Email', !!H.full && H.saved === 'full' && H.full.tops[1] >= H.full.bottoms[0] - 1 && Math.abs(H.full.widths[1] - H.full.form) <= 1, JSON.stringify(H.full));
   add('half width: one undo puts it back beside', H.back === 'half' && halfOk(H.undone), JSON.stringify(H.undone));
 }
+// Promotional Pop-up (ours; app/src/promo-popup.js): on page.html?saved with a stored pop-up { on, title 'Join us', action
+// email, trigger scroll 50 }, nothing shows at the top; scrolled to 60% a dialog named 'Join us' shows and holds the focus;
+// Escape closes it and the focus leaves it; after a reload the same scroll shows nothing; a sign-up with a@b.co shows Thank you!
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(async () => { localStorage.removeItem('fluid-editor:promo-shown:v1'); localStorage.removeItem('fluid-editor:promo:v1'); const m = JSON.parse(JSON.stringify(fe.model)); m.promoPopup = { on: true, title: 'Join us', action: 'email', trigger: { scroll: 50 } }; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  const PP = (tail) => `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const dlg = () => [...document.querySelectorAll('[role=dialog]')].find((d) => d.getClientRects().length > 0) || null; const named = (d) => { const by = d && d.getAttribute('aria-labelledby'); return by ? document.getElementById(by)?.textContent : d && d.getAttribute('aria-label'); }; const to = async (f) => { scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * f); await sleep(300); }; const out = { tall: document.documentElement.scrollHeight - innerHeight }; ${tail}; return JSON.stringify(out); })()`;
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const p1 = evalJs(S, PP(`await to(0); out.top = !!dlg(); await to(0.6); const d = dlg(); out.name = named(d); out.focus = !!d && d.contains(document.activeElement); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(300); out.closed = !dlg(); out.back = !!d && !d.contains(document.activeElement)`));
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const p2 = evalJs(S, PP(`await to(0.6); out.again = !!dlg(); localStorage.removeItem('fluid-editor:promo-shown:v1')`));
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const p3 = evalJs(S, PP(`await to(0.6); const d = dlg(), em = d && d.querySelector('input[type=email]'); if (!em) return JSON.stringify(out); em.value = 'a@b.co'; em.dispatchEvent(new Event('input', { bubbles: true })); d.querySelector('button[type=submit]').click(); await sleep(${FORM_SENDING_MS + 200}); const t = d.querySelector('.newsletter-form-submission-text'); out.thanks = t && t.getClientRects().length > 0 ? t.textContent.trim() : null`));
+  add('Promotional Pop-up: none at the top, Join us at 60% with the focus', !!p1 && p1.tall > 0 && !p1.top && p1.name === 'Join us' && p1.focus, JSON.stringify(p1));
+  add('Promotional Pop-up: Escape closes it and the focus leaves it', !!p1 && p1.closed && p1.back, JSON.stringify(p1));
+  add('Promotional Pop-up: not again after a reload', !!p2 && p2.tall > 0 && p2.again === false, JSON.stringify(p2));
+  add('Promotional Pop-up: a sign-up with a@b.co shows Thank you!', !!p3 && p3.thanks === 'Thank you!', JSON.stringify(p3));
+}
 writeFileSync(new URL('../parity/form-check.json', import.meta.url), `${JSON.stringify({ check: 'Add Block > Form', pass, total, results }, null, 1)}\n`);
 console.log(`Form: ${pass} of ${total} checks match`);
 process.exit(pass === total && total > 0 ? 0 : 1);

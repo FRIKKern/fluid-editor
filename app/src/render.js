@@ -3,6 +3,7 @@
 // Runs in the browser and in Node.
 import { embedPlayer } from './embed-players.js';
 import { cookieBannerHtml, cookieGated, gateFrames, COOKIE_BANNER_SCRIPT } from './cookie-banner.js';
+import { promoPopupHtml } from './promo-popup.js';
 import { announcementHtml, ANNOUNCEMENT_SCRIPT } from './announcement-bar.js';
 import { soundcloudHtml } from './soundcloud-block.js';
 import { siteStylesHead } from './site-style-packs.js';
@@ -1384,6 +1385,7 @@ ${renderPage(model)}
 </main>
 ${renderFooter(model)}
 ${cookieBannerHtml(model)}
+${promoPopupHtml(model, true)}
 <script>${HEADER_SCRIPT}
 ${MENU_SCRIPT}
 ${ACCORDION_SCRIPT}
