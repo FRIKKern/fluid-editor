@@ -144,7 +144,7 @@ import { newField, changeFieldKind, writeFieldText, writeFieldSet, postOf, follo
 import { setFields } from './form-field-sets.js';
 import { bindPhoneWidth } from './phone-width.js'; import { bindDeskWidth } from './desk-width.js'; import { bindPhoneOrder } from './phone-numbers.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
 import './code-keys.js'; import './code-pairs.js';
-import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
+import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { bindMarks, markRows, setMark } from './history-marks.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
 import { stashPictures, fillPictures, failOf } from './picture-store.js';
 import { bindSsListKeys, ssRoving, ssFocusKeep, ssFocusBack } from './ss-list-keys.js';
@@ -10519,11 +10519,15 @@ $('redo').addEventListener('click', redo);
 showStepsAs((label) => stepWords(label, model)); // Undo, Redo and their lists name a step in plain words (step-words.js)
 // A right press on Undo lists the last steps by name; a pick undoes back to it, each step as one press would (step-labels.js).
 // Not in Preview, nor with a text edit open: its typing is a step the list does not show.
+// A mark (Cmd+Alt+S) shows above its step, and the Marks submenu undoes back to one in one pick (history-marks.js).
 undoHistoryMenu({ button: $('undo'), stack: undoStack, kept: () => keptBelow, off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'),
+  marks: () => markRows(undoStack, JSON.stringify(model)),
   undoSteps: (n) => { undoClosedLink = null; for (let i = 0; i < n && undoStack.length; i++) undo(true); updateUi(); } });
 // Redo's the same: its list runs from the next step Redo would bring back; a pick redoes up to that one.
 undoHistoryMenu({ side: 'redo', button: $('redo'), stack: redoStack, off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'),
   undoSteps: (n) => { for (let i = 0; i < n && redoStack.length; i++) redo(); updateUi(); } });
+bindMarks({ frame, button: $('undo'), off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), has: () => undoStack.length > 0,
+  page: () => JSON.stringify(model), live: () => [...undoStack, ...redoStack], kept: () => { keepSteps(); note('Marked this step'); } });
 function isDirty() { return JSON.stringify(model) !== savedJson || !!(editing && !editing.atMark && editing.ce.innerHTML !== B(editing.sid, editing.bid).html); } guardLeave(window, isDirty); // leave-guard.js
 // Save's path, for the button and for Autosave: true when the page is kept.
 // The page as it was when Save was pressed is what is kept, though the pictures are written first.
@@ -10932,8 +10936,9 @@ function boot() {
   renderAll(); setBp(viewToReopen(page)); // a reload reopens the view the page was left in, as a press on it (model-key.js)
   // A reload that opens the page as the model its kept steps lead to gives them back, Undo's and Redo's, names and all (undo-keep.js).
   const keptSteps = keptUndo(keyFor(page), JSON.stringify(model));
-  for (const [entry, name] of keptSteps.undo) pushStep(undoStack, entry, name);
-  for (const [entry, name] of keptSteps.redo) { redoStack.push(entry); keepLabel('redo', redoStack, name); }
+  for (const [entry, name, mark] of keptSteps.undo) { pushStep(undoStack, entry, name); setMark(entry, mark); }
+  for (const [entry, name, mark] of keptSteps.redo) { redoStack.push(entry); keepLabel('redo', redoStack, name); setMark(entry, mark); }
+  setMark(JSON.stringify(model), keptSteps.here); // marks come back with their steps (history-marks.js)
   if (keptSteps.undo.length || keptSteps.redo.length) updateUi();
   // Changes a closed tab left unsaved come back with Restore as one undo step: Cmd+Z goes back to the saved page (draft-keep.js).
   { const at = new URLSearchParams(location.search).get('section'); if (at && S(at)) requestAnimationFrame(() => requestAnimationFrame(() => sectionEl(at)?.scrollIntoView({ block: 'start', behavior: 'instant' }))); } // ?section=id, from a published page's Edit button (page-edit-link.js)
