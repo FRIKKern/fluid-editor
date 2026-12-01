@@ -13,6 +13,7 @@ import { linkStylesCss } from './link-styles.js';
 import { focusRingCss } from './ss-focus-ring.js';
 import { imageHoverCss } from './image-hover-fx.js';
 import { customCssHead } from './custom-css.js';
+import { wrapCss } from './type-wrap.js';
 
 export const PALETTES = [
   {"id":"#D9D9D9","vars":["0,0%,100%","0,0%,0%","0,0%,85.1%","0,0%,96.08%","0,0%,47.45%","0,0%,85.1%","0,0%,0%","0,0%,0%","0,0%,0%","0,0%,100%"]},
@@ -226,7 +227,7 @@ export function siteStylesCss(styles) {
     if (z.bw) css += `.sqs-block-button-element { font-weight: ${z.bw}; }\n`;
     if (z.bls) css += `.sqs-block-button-element { letter-spacing: ${z.bls}em; }\n`;
   }
-  css += typeCss(styles) + assignCss(styles, font);
+  css += typeCss(styles) + wrapCss(styles) + assignCss(styles, font);
   if (button) {
     css += `.sqs-block-button-element { border-radius: ${button.radius}; border: ${button.border}px solid var(--tier-bg, var(--button-bg, #000)); padding: ${button.pad}; }\n`;
   }
