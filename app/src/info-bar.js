@@ -4,10 +4,12 @@
 // undo step; the editor's Save keeps it for the site, as the Announcement Bar is. On the published page and in Export HTML,
 // below 768 px wide, a bar is fixed along the bottom: Call (tel:), Email (mailto:), Directions (map-place.js's maps
 // address) and Hours, for whichever are filled. Hours opens a sheet listing the week, today marked, reading Open now or
-// Closed from the visitor's clock. The bar hides while the phone menu is open or the page is scroll-locked (a lightbox).
+// Closed from the visitor's clock. It slides away while scrolling down (info-bar-hide.js). The bar hides while the phone
+// menu is open or the page is scroll-locked (a lightbox).
 import { placeOf } from './map-place.js';
 import { socialKind } from './social-networks.js';
 import { chatOf, chatButtonsHtml, fitButtons, MORE_CSS, bindInfoChat, chatFieldsHtml, chatValues, chatWaits } from './info-bar-chat.js';
+import { hideOnScroll, bindInfoHide, HIDE_CSS } from './info-bar-hide.js';
 
 export const INFO_KEY = 'fluid-editor:info-bar:v1';
 export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -57,7 +59,7 @@ export function openNow(hours, at = new Date()) {
 }
 
 const CSS = `.fe-info-bar,.fe-info-sheet{display:none}
-@media (max-width:767px){body:has(.fe-info-bar){padding-bottom:60px}
+@media (max-width:767px){body:has(.fe-info-bar:not(.fe-info-away)){padding-bottom:60px}
 .fe-info-bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:9000;box-shadow:0 -2px 12px rgba(0,0,0,.15);font:500 14px/1.2 sans-serif}
 .fe-info-light{background:#fff;color:#111}.fe-info-dark{background:#111;color:#fff}.fe-info-accent{background:var(--accent,#2f5bd3);color:#fff}
 .fe-info-btn{flex:1;min-height:56px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:inherit;font:inherit;text-decoration:none;cursor:pointer}
@@ -66,6 +68,7 @@ const CSS = `.fe-info-bar,.fe-info-sheet{display:none}
 .fe-info-sheet ul{list-style:none;margin:8px 0 0;padding:0}.fe-info-sheet li{display:flex;justify-content:space-between;padding:4px 0}.fe-info-sheet .fe-info-today{font-weight:700}
 .fe-info-close{float:right;border:0;background:none;font:22px/1 sans-serif;cursor:pointer;color:inherit}
 ${MORE_CSS}
+${HIDE_CSS}
 body:has(.is-menu-open) .fe-info-ui,html[style*="overflow: hidden"] .fe-info-ui{display:none}}`;
 
 // The bar and its Hours sheet; '' when it is off or nothing is filled. With script, it carries its own (Export HTML).
@@ -88,6 +91,7 @@ export function infoBarHtml(bar, script = false) {
 // Runs on the page as written (stringified into Export HTML with openNow beside it). A redraw replaces the elements.
 export function bindInfoBar(doc) {
   bindInfoChat(doc); // More and Text (info-bar-chat.js)
+  bindInfoHide(doc.querySelector('.fe-info-bar'), doc.defaultView); // slides away while scrolling down (info-bar-hide.js)
   const btn = doc.querySelector('[data-info-hours]'), sheet = doc.getElementById('fe-info-hours');
   if (!btn || !sheet) return;
   const show = (on) => {
@@ -103,7 +107,7 @@ export function bindInfoBar(doc) {
   sheet.querySelector('.fe-info-close').addEventListener('click', () => show(false));
   sheet.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); show(false); } });
 }
-export const INFO_SCRIPT = `(() => { const openNow = ${openNow}, bindInfoChat = ${bindInfoChat}; (${bindInfoBar})(document); })();`;
+export const INFO_SCRIPT = `(() => { const openNow = ${openNow}, bindInfoChat = ${bindInfoChat}, hideOnScroll = ${hideOnScroll}, bindInfoHide = ${bindInfoHide}; (${bindInfoBar})(document); })();`;
 
 // The editor's dialog (page-settings.css). read(): the model's infoBar; seed: infoSeed(model); save(next) when changed.
 export function openInfoBar({ read, seed = {}, save, back }) {
