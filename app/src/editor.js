@@ -4,6 +4,7 @@
 import { escapeHtml, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, bindVideoPlayer, watchShapeRects, rectPath, cornerFor, shapeFill, phoneOwn, FOLLOW_DESKTOP, setLiveView, ruleForget, quoteOf, newsletterOf, PHONE_HEIGHTS, phoneHeightAt, phoneHeightOf } from './render.js';
 import { imageShapeById } from './image-shapes.js';
 import { renewIds } from './block-ids.js';
+import { readClip, writeClip } from './block-clip.js';
 import { openImageEditor } from './image-editor.js';
 import { EFFECTS, IMAGE_EFFECT_SCRIPT, effectData, effectDefaults, paintEffectTiles, shuffleEffect } from './image-effects.js';
 import { socialLook, ACCORDION_STYLES, ACCORDION_ICON, ACCORDION_LINE, ACCORDION_PAD, ACCORDION_WIDTH, BLEND_MODES, renderPage, renderSection, renderHeader, headerTheme, HEADER_SCRIPT, MAP_SCRIPT, exportHtml, LAST_LINE, COLS, DESIGN_DEFAULTS, STROKE_PX, designBag, designFor, ACCORDION_DESCRIPTION, ACCORDION_SCRIPT, stackAxes, kidSize, kidSizeKey, DEFAULT_SOCIAL, socialKind, mapOf, MAP_ZOOMS } from './render.js';
@@ -1914,7 +1915,7 @@ function onKey(e) {
   if (mod && !e.shiftKey && !e.altKey && !gesture && !document.body.classList.contains('is-preview') && (e.code === 'KeyC' || e.code === 'KeyV') && !e.target.closest?.('input, textarea, select, [contenteditable="true"]')) {
     if (e.code === 'KeyC' && sel) { e.preventDefault(); copyBlocks(); return; }
     const to = sel?.sid || hoverSid;
-    if (e.code === 'KeyV' && blockClip && to) {
+    if (e.code === 'KeyV' && readClip() && to) {
       e.preventDefault();
       const before = JSON.stringify(model);
       pasteBlocks(to);
@@ -6459,16 +6460,13 @@ function duplicateBlock(sid, bid, suffix = '') {
 // area is taken, at the bottom of the phone layout.
 // The clip outlasts leaving the page and coming back, as on the oracle (CAP-U11RELOAD.json): ours keeps it in the browser.
 // The oracle's read held its clip in the capture tool, not the real clipboard: that a real clipboard keeps it is inferred.
-const CLIP_KEY = 'fe-block-clip';
-let blockClip = (() => { try { return JSON.parse(localStorage.getItem(CLIP_KEY)); } catch { return null; } })();
 let transformClip = null;
 function copyBlocks() {
-  blockClip = [sel.bid, ...(sel.more || [])].map((id) => JSON.parse(JSON.stringify(B(sel.sid, id))));
-  try { localStorage.setItem(CLIP_KEY, JSON.stringify(blockClip)); } catch {}
+  writeClip([sel.bid, ...(sel.more || [])].map((id) => JSON.parse(JSON.stringify(B(sel.sid, id)))));
 }
 function pasteBlocks(sid) {
   const s = S(sid);
-  const ids = blockClip.map((src, n) => {
+  const ids = readClip().map((src, n) => {
     const copy = JSON.parse(JSON.stringify(src));
     renewIds(copy, `${src.type}-${Date.now().toString(36)}-${n}`);
     const d = copy.layout.desktop.area;
@@ -8403,7 +8401,7 @@ function onContextMenu(e) {
   // A right press on a group leaves that one block selected (CAP-COPYANIM.json).
   if (sel?.bid !== blk.dataset.blockId || sel.more?.length) select({ sid, bid: blk.dataset.blockId });
   closeFloating();
-  contextMenu.innerHTML = contextMenuHtml({ canPaste: !!blockClip, phone: bp === 'mobile', tile: tileName(B(sid, blk.dataset.blockId)), alone: S(sid).blocks.length < 2 });
+  contextMenu.innerHTML = contextMenuHtml({ canPaste: !!readClip(), phone: bp === 'mobile', tile: tileName(B(sid, blk.dataset.blockId)), alone: S(sid).blocks.length < 2 });
   const fr = frame.getBoundingClientRect(), st = stage.getBoundingClientRect();
   contextMenu.hidden = false;
   contextMenu.style.left = `${Math.max(0, Math.min(fr.left - st.left + e.clientX, st.width - contextMenu.offsetWidth))}px`;
