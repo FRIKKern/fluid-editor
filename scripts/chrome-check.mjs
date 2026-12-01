@@ -2091,6 +2091,28 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF block tab: ${name}: ${JSON.stringify({ seen, phone, onPhone })}`); results.push({ name: `block tab: ${name}`, same: !!ok }); }
 }
+// Space lifts the focused selected block: the arrows move it with no step per press, Space drops it as one step and Escape
+// puts it back with none (key-lift.js; ours, not read on the oracle). Real key presses.
+{ evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 16, mobile: 16 }, blocks: [{ id: 's', type: 'shape', label: 's', fill: '#ccc', layout: { desktop: { area: [2, 2, 4, 6], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'center', align: 'center' } } }] }] }); await sleep(300);
+    fe.select('s', 's'); await sleep(200); const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="s"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
+  const read = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument; return JSON.stringify({ area: fe.model.sections[0].blocks[0].layout.desktop.area.join('/'), depth: fe.undoDepth, lifted: d.documentElement.dataset.lifted ?? null }); })()`);
+  const start = read();
+  browser(S, 'press', 'Space'); await pause(150); const up = read();
+  for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowDown']) { browser(S, 'press', key); await pause(120); }
+  const moved = read();
+  browser(S, 'press', 'Space'); await pause(150); const dropped = read();
+  browser(S, 'press', 'Space'); await pause(150); browser(S, 'press', 'ArrowRight'); await pause(120); browser(S, 'press', 'Escape'); await pause(150); const back = read();
+  evalJs(S, `(() => { fe.select(null); return 1; })()`);
+  const all = { start, up, moved, dropped, back };
+  const steps = [
+    ['Space lifts s', up.lifted === 's' && up.depth === start.depth],
+    ['three ArrowRight and one ArrowDown carry it to 3/5/5/9 with no step', moved.area === '3/5/5/9' && moved.depth === start.depth && moved.lifted === 's'],
+    ['Space drops it as one step', dropped.lifted === null && dropped.area === '3/5/5/9' && dropped.depth === start.depth + 1],
+    ['lifted again, ArrowRight then Escape puts it back with no step', back.lifted === null && back.area === '3/5/5/9' && back.depth === dropped.depth],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF key lift: ${name}: ${JSON.stringify(all)}`); results.push({ name: `key lift: ${name}`, same: !!ok }); }
+}
 // Leaving Preview gives back what was picked (preview-return.js; ours): on the demo a Text in the second section with its Edit
 // panel on the Design tab; Preview leaves nothing selected, Preview again selects it with the panel on Design. Then Edit Section on
 // Background with nothing selected comes back on Background after Preview twice.

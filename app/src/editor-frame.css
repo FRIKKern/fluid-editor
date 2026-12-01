@@ -218,3 +218,5 @@ body.is-preview .fe-footer-rule { display: none; }
 body:not(.is-preview):not(.fe-footer-on) #footer-sections, body:not(.is-preview):not(.fe-footer-on) #footer-sections *,
 body.fe-footer-on:not(.is-preview) main#page, body.fe-footer-on:not(.is-preview) main#page * { pointer-events: none !important; }
 body.fe-footer-on:not(.is-preview) main#page { opacity: 0.5; }
+/* A block lifted with Space for keyboard moving (key-lift.js): its ring thickens and casts a shadow until the drop. */
+html[data-lifted] .fe-indicator:not(.is-member)::after { border-width: 2px; inset: -3px; box-shadow: 0 6px 18px rgba(2, 122, 255, 0.35); }
