@@ -64,6 +64,8 @@ import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
 import { keptDelay, leaveSave, delayListHtml, DEFAULT_DELAY } from '../app/src/autosave-delay.js';
+import { contentsEntries, contentsHtml } from '../app/src/print-contents.js';
+import { printSiteHtml } from '../app/src/print-site.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -683,6 +685,21 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave with dirty false: want false');
   const list = delayListHtml(60000), checked = [...list.matchAll(/aria-checked="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
   if (!/aria-checked="true"[^>]*>After 1 minute</.test(list) || !checked.includes('After 1 minute') || !list.includes('aria-checked="false" data-ms="30000">After 30 seconds')) errors.push(`delayListHtml(60000): want 'After 1 minute' alone of the waits aria-checked true, got ${list}`);
+}
+// Print Site's contents sheet (print-contents.js, ours): each page's title, its part's id and its first headings from Text
+// and Markdown blocks (three at most, hidden sections none); the sheet links each part; one page prints no sheet.
+{
+  const entries = contentsEntries([{ title: 'Home', sections: [{ blocks: [{ type: 'text', html: '<h1>Welcome</h1><h2>Work</h2>' }] }] }, { title: 'About', sections: [] }]);
+  const wantEntries = [{ title: 'Home', id: 'print-1', heads: ['Welcome', 'Work'] }, { title: 'About', id: 'print-2', heads: [] }];
+  if (JSON.stringify(entries) !== JSON.stringify(wantEntries)) errors.push(`contentsEntries of Home and About: want ${JSON.stringify(wantEntries)}, got ${JSON.stringify(entries)}`);
+  const more = contentsEntries([{ title: 'Notes', sections: [{ hidden: true, blocks: [{ type: 'text', html: '<h2>Hidden</h2>' }] }, { blocks: [{ type: 'markdown', text: '```\n# not a heading\n```\n# One **bold**\n## Two\ntext' }, { type: 'text', html: '<h3>Three &amp; more</h3><h3>Four</h3>' }] }] }])[0].heads;
+  if (JSON.stringify(more) !== '["One bold","Two","Three & more"]') errors.push(`contentsEntries of a hidden section, a Markdown and a Text block: want ["One bold","Two","Three & more"], got ${JSON.stringify(more)}`);
+  const sheet = contentsHtml(entries, { title: 'My Site', addresses: ['https://a.test/', 'https://a.test/about.html'] }, '1 December 2026');
+  if (!sheet.includes('href="#print-1"') || !sheet.includes('href="#print-2"') || !sheet.includes('My Site') || !sheet.includes('https://a.test/about.html') || !sheet.includes('<li>Welcome</li>')) errors.push(`contentsHtml of Home and About: want links to #print-1 and #print-2, the site title, the addresses and the headings, got ${sheet}`);
+  if (printSiteHtml([DEMO], '').includes('fe-print-contents')) errors.push('printSiteHtml of one page: want no fe-print-contents');
+  const two = printSiteHtml([DEMO, { ...DEMO, title: 'About' }], '');
+  if (!two.includes('class="fe-print-contents"') || !two.includes('id="print-2"') || two.indexOf('fe-print-contents"') > two.indexOf('class="fe-print-page"')) errors.push('printSiteHtml of two pages: want the contents sheet first and the second page with id print-2');
+  if (printSiteHtml([DEMO, { ...DEMO, title: 'About' }], '', DEMO, { contents: false }).includes('fe-print-contents')) errors.push('printSiteHtml with contents off: want no fe-print-contents');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
