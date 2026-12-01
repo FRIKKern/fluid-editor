@@ -60,7 +60,7 @@ import { blockToolbarKeys, isBarKey } from './bar-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, phoneMenuPlace } from './phone-overrides.js';
 import { newField, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, formView, setFormView, bindPhonePrefix } from './form-fields.js';
 import './code-keys.js';
-import { keyFor } from './model-key.js';
+import { keyFor, keepView, viewToReopen } from './model-key.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
 import { bindPageFile, fileName, saveFile } from './page-file.js';
 const $ = (id) => document.getElementById(id);
@@ -8697,7 +8697,7 @@ function setBp(next) {
   if (shapeUi?.kind === 'anchor') closeShapePop();
   if (editing) finishTextEdit();
   if (gesture) cancelGesture();
-  bp = next;
+  bp = next; keepView(page, bp); // a reload opens this view again (model-key.js)
   setLiveView(bp);
   for (const s of model.sections) if (s.blocks.some((b) => b.designMobile)) renderSectionDom(s.id);
   $('bp-desktop').classList.toggle('is-on', bp === 'desktop');
@@ -8809,7 +8809,7 @@ function boot() {
   doc.addEventListener('click', (e) => {
     if (e.target.closest('a')) e.preventDefault();
   });
-  renderAll();
+  renderAll(); setBp(viewToReopen(page)); // a reload reopens the view the page was left in, as a press on it (model-key.js)
   // Expose state for automated checks (cmux / Playwright).
   // Replay mode (?replay) always hides the inspector so the canvas width matches the oracle frame.
   if (new URLSearchParams(location.search).has('replay')) document.body.classList.add('is-replay');

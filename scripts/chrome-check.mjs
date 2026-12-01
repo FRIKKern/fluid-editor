@@ -5,7 +5,7 @@
 // Our icons are drawn by us (O2), so the check compares boxes and colors, not pixels.
 // Writes parity/chrome-check.json. Usage: npm run chrome-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, requireSameEngine, mouse, cleanStart, browser } from './lib/cmux.mjs';
+import { evalJs, goto, reload, waitFor, viewport, pause, ensureVisible, requireSameEngine, mouse, cleanStart, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 
@@ -225,6 +225,25 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     ['a file holding {} is refused with a note and the page is unchanged', refused.same && /not a page file/.test(refused.note)],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page file: ${name}: ${JSON.stringify({ down: { name: down.name, same: down.text === down.model }, opened, undone, refused })}`); results.push({ name: `page file: ${name}`, same: !!ok }); }
+}
+// The editor reopens in the view it was left in (model-key.js; ours, the oracle keeps its view per session): a real press
+// on Mobile, then a reload, opens Mobile with the phone-wide frame; a stored 'x' opens Desktop.
+{ goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const read = () => evalJs(S, `(() => { const m = document.getElementById('bp-mobile'); return JSON.stringify({ bp: fe.bp, pressed: m.classList.contains('is-on') && m.getAttribute('aria-checked') === 'true', stage: document.getElementById('stage').classList.contains('is-mobile'), frame: Math.round(document.getElementById('site-frame').getBoundingClientRect().width) }); })()`);
+  const before = read();
+  browser(S, 'click', '#bp-mobile'); await pause(500);
+  reload(S); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const kept = read();
+  evalJs(S, `(() => { localStorage.setItem('fluid-editor:view:v1', 'x'); return '1'; })()`);
+  reload(S); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const odd = read();
+  evalJs(S, `(() => { localStorage.removeItem('fluid-editor:view:v1'); return '1'; })()`);
+  const steps = [
+    ['a fresh visit opens Desktop', before.bp === 'desktop' && !before.pressed && !before.stage],
+    ['after Mobile and a reload, Mobile is pressed and the frame is phone wide', kept.bp === 'mobile' && kept.pressed && kept.stage && kept.frame === 428],
+    ["a stored 'x' opens Desktop", odd.bp === 'desktop' && !odd.pressed && !odd.stage && odd.frame > 428],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF view on reload: ${name}: ${JSON.stringify({ before, kept, odd })}`); results.push({ name: `view on reload: ${name}`, same: !!ok }); }
 }
 // The published phone menu (J14, ours): opening it puts the focus on its first link, Tab goes round its links and the
 // Close Menu button while open, and Escape gives the focus back to the button.
