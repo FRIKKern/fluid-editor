@@ -8758,6 +8758,7 @@ let ssView = null;
 let ssSelect = null, ssHelp = false, ssTheme = null, ssThemeList = false, ssTier = 'primary', ssFormKind = 'check', ssFormFont = 'Title', ssFormTheme = null, ssAssign = 0, ssPackTab = 'Sans-serif', ssTierFont = false, ssRowQuery = '', ssRowChanged = false, ssRowLow = false, ssPackQuery = '', ssCopyList = false, ssCopyNote = '';
 const pal = { swatch: 'accent', tab: 'Presets', format: 'Hex', list: false }; // Edit Palette's own view state
 let ssStylesNote = ''; // Miscellaneous: what Save styles to a file or Open a styles file last did (styles-file.js)
+let ssSheetBack = null; // the view a Type Sheet line opened: its Back returns to the sheet (ss-type-sheet.js)
 let fontPop = null; // the open font list: { key, query, watch }
 let dot = null; // the open color popover: { row, custom, format, list }, and form: the theme when it is a Forms > Colors row
 function themeRows() {
@@ -8788,6 +8789,8 @@ function renderSsPanel() {
   if (ssView === 'FontPacks') { opts = { ...opts, packTab: ssPackTab, packQuery: ssPackQuery }; for (const t of ssPackQuery.trim() ? Object.keys(ALL_FONT_PACKS) : [ssPackTab]) loadPackFonts(t); }
   if (ssView === 'ButtonTier') opts = { ...opts, tierFont: ssTierFont };
   if (ssView === 'Miscellaneous') opts = { ...opts, stylesNote: ssStylesNote };
+  if (ssView === 'TypeSheet') { themeColors = themeColors || readThemeColors(); opts = { ...opts, sheet: { width: win.innerWidth, height: win.innerHeight, theme: themeColors[(model.sections[0]?.theme || '').replace(/^theme-/, '') || 'light'] } }; }
+  opts.sheetBack = !!ssSheetBack && ssSheetBack === ssView;
   if (ssView === 'FormColors') { const list = themeRows(); opts = { ...opts, themeRows: list, formTheme: ssFormTheme || list.find((t) => t.used)?.name || 'Light 1', colorRow: dot?.form ? dot.row : null }; }
   const top = siteStyles.scrollTop, keep = ssFocusKeep(siteStyles);
   siteStyles.innerHTML = siteStylesHtml(model.siteStyles, ssView, rows, opts);
@@ -8928,7 +8931,11 @@ siteStyles.addEventListener('click', (e) => {
   if (open || e.target.closest('[data-ss-back]')) {
     closeStylePopover();
     ssSelect = null; ssHelp = false;
-    ssView = open ? open.dataset.ssView : SS_SUB[ssView]?.[0] ?? null;
+    // A line of the Type Sheet opens its view with Back to the sheet; a view opened from that one keeps the mark for its own Back.
+    if (open) ssSheetBack = open.hasAttribute('data-ss-sheet') ? open.dataset.ssView : ssSheetBack === ssView ? ssSheetBack : null;
+    const toSheet = !open && ssSheetBack && ssSheetBack === ssView;
+    if (toSheet) ssSheetBack = null;
+    ssView = open ? open.dataset.ssView : toSheet ? 'TypeSheet' : SS_SUB[ssView]?.[0] ?? null;
     renderSsPanel();
     siteStyles.scrollTop = 0;
     return;

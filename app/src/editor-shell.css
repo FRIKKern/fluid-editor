@@ -1023,6 +1023,13 @@ body.styles-open .bar { padding-right: 24px; }
 .ss-dec { left: 218px; } .ss-inc { left: 250px; }
 .ss-reset { display: block; width: 276px; height: 36px; padding: 0; border: 0; background: none; color: #0e0e0e; font: 500 12px/22px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; }
 .ss-reset-fonts { margin-top: 34px; }
+/* Type Sheet (ss-type-sheet.js, ours): its row under Reset Font Pack, then one line per text style on the first section's theme. */
+.ss-ts-row { margin-top: 12px; }
+.ss-ts { width: 276px; margin-top: 16px; padding: 4px 0; border-radius: 6px; }
+.ss-ts-line { display: block; width: 100%; padding: 8px 12px; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.ss-ts-line:hover, .ss-ts-line:focus-visible { background: rgba(127, 127, 127, .15); outline: none; }
+.ss-ts-s { display: block; overflow: hidden; line-height: 1.2; white-space: nowrap; text-overflow: ellipsis; }
+.ss-ts-m { display: block; margin-top: 2px; font: 400 11px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; opacity: .7; }
 .ss-reset-red { margin-top: 33px; color: rgb(195, 45, 56); }
 .ss-reset-forms { margin-top: 50px; }
 .ss-palette { width: 276px; height: 104px; margin-top: 27px; padding: 16px; box-sizing: border-box; border-radius: 3px; background: #f2f2f2; }

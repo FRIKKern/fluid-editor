@@ -811,6 +811,29 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   add('custom css: a box over 100 KB writes nothing', !siteStylesHead({ css: big }).includes('data-fe-custom-css'), String(big.length));
 }
 
+// Type Sheet (ss-type-sheet.js, ours): Fonts > Type Sheet draws 14 lines; Heading 1 is in the Headings font at a canvas h1's size;
+// a line opens Headings, Back returns to the sheet, and a Heading 1 of 5rem grows its size label.
+{
+  await openView('Fonts');
+  evalJs(S, `(() => { document.querySelector('#site-styles .ss-ts-row').scrollIntoView({ block: 'center' }); return 'true'; })()`); await pause(60);
+  browser(S, 'click', '#site-styles .ss-ts-row'); await pause(300);
+  const tsRead = `(() => { const f = document.querySelector('iframe'), h1 = f.contentDocument.querySelector('h1'), line = [...document.querySelectorAll('#site-styles .ss-ts-line')].find((b) => b.querySelector('.ss-ts-s').textContent === 'Heading 1');
+    return JSON.stringify({ title: document.querySelector('#site-styles .ss-title')?.textContent, n: document.querySelectorAll('#site-styles .ss-ts-line').length, ff: line ? getComputedStyle(line).fontFamily : null, px: line?.querySelector('.ss-ts-px').textContent ?? null,
+      h1: h1 ? Math.round(parseFloat(f.contentWindow.getComputedStyle(h1).fontSize)) : null }); })()`;
+  const ts0 = evalJs(S, tsRead);
+  const headFont = evalJs(S, `(() => JSON.stringify(getComputedStyle(document.querySelector('iframe').contentDocument.querySelector('h1')).fontFamily.split(',')[0].replace(/"/g, '').trim()))()`);
+  add('type sheet: Fonts > Type Sheet draws 14 lines', ts0.title === 'Type Sheet' && ts0.n === 14, JSON.stringify(ts0));
+  add('type sheet: Heading 1 in the Headings font, at a canvas h1\'s size', !!ts0.ff && fam(ts0.ff) === headFont && ts0.px === `${ts0.h1}px`, JSON.stringify({ ts0, headFont }));
+  evalJs(S, `(() => { [...document.querySelectorAll('#site-styles .ss-ts-line')].find((b) => b.querySelector('.ss-ts-s').textContent === 'Heading 1').click(); return 'true'; })()`); await pause(300);
+  const ts1 = evalJs(S, `(() => JSON.stringify({ title: document.querySelector('#site-styles .ss-title')?.textContent, back: document.querySelector('#site-styles [data-ss-back]')?.getAttribute('aria-label') }))()`);
+  add('type sheet: a press on Heading 1 opens Headings', ts1.title === 'Headings' && ts1.back === 'Back to Type Sheet', JSON.stringify(ts1));
+  evalJs(S, `(() => { const b = document.querySelector('#site-styles .ss-slide > input[type="text"][data-ss-set="type.h.s1"]'); b.value = '5rem'; b.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`); await pause(300);
+  browser(S, 'click', '#site-styles [data-ss-back]'); await pause(300);
+  const ts2 = evalJs(S, tsRead);
+  add('type sheet: Back returns to the sheet', ts2.title === 'Type Sheet' && ts2.n === 14, JSON.stringify(ts2));
+  add('type sheet: Heading 1 at 5rem grows its size label', parseFloat(ts2.px) > parseFloat(ts0.px) && ts2.px === `${ts2.h1}px`, JSON.stringify({ ts0, ts2 }));
+}
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);
