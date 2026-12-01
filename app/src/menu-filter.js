@@ -1,0 +1,89 @@
+// A published Menu block's filter chips (ours): marks the owner already writes on an item's name or description, in
+// brackets or between slashes, such as (V), (GF) or /vg/, become a row of chips above the shown menu, one per mark found in
+// any of the block's menus, named from MARK_NAMES or by the mark itself. Pressing chips (buttons with aria-pressed) shows
+// only the items carrying every picked mark, a polite live line says 'Showing 2 of 3' of the shown menu, sections left
+// empty fold away, and Clear shows them all. The pick holds across the block's menu names (menu-tabs.js). A block with
+// no marks gets no row. The editor canvas is unchanged: this runs on the published page, Export and Preview, appended to
+// MENU_TABS_SCRIPT, so it names nothing outside itself and its arguments.
+export const MARK_NAMES = { V: 'Vegetarian', VG: 'Vegan', VE: 'Vegan', GF: 'Gluten free', DF: 'Dairy free', N: 'Contains nuts', S: 'Spicy' };
+
+// The marks in a line, in order, each once, upper case: '(V)' or '/gf/' of one to three letters. A known mark may be
+// written in any case; another must be capitals in brackets, so '(add)' or 'Tea / no marks' carry none.
+export function marksOf(text) {
+  const known = { V: 1, VG: 1, VE: 1, GF: 1, DF: 1, N: 1, S: 1 }, out = [];
+  for (const m of String(text ?? '').matchAll(/\(([A-Za-z]{1,3})\)|(?:^|\s)\/([A-Za-z]{1,3})\/(?=\s|$|[.,;])/g)) {
+    const raw = m[1] ?? m[2], k = raw.toUpperCase();
+    if ((known[k] || (m[1] && raw === k)) && !out.includes(k)) out.push(k);
+  }
+  return out;
+}
+
+export function bindMenuFilter(doc, marksOf, names) {
+  const win = doc.defaultView;
+  if (win.__menuFilter) return;
+  win.__menuFilter = true;
+  const picks = new Map(); // a block's id: its picked marks, kept across a redraw of the page
+  const keyOf = (block) => block.closest('.sqs-block')?.id || '';
+  const itemMarks = (it) => marksOf([...it.querySelectorAll('.menu-item-title, .menu-item-description')].map((e) => e.textContent).join(' '));
+  const apply = (block) => {
+    const row = block.querySelector(':scope > .menu-filter');
+    if (!row) return;
+    const on = [...row.querySelectorAll('.menu-filter-chip[aria-pressed="true"]')].map((b) => b.dataset.mark);
+    picks.set(keyOf(block), on);
+    for (const sec of block.querySelectorAll('.menus > .menu .menu-section')) {
+      let any = false;
+      for (const it of sec.querySelectorAll('.menu-item')) {
+        const has = itemMarks(it), ok = on.every((k) => has.includes(k));
+        it.hidden = !ok;
+        any = any || ok;
+      }
+      sec.hidden = !any && on.length > 0;
+    }
+    const shown = block.querySelector('.menus > .menu:not([hidden])'), all = shown ? shown.querySelectorAll('.menu-item') : [];
+    row.querySelector('.menu-filter-clear').hidden = !on.length;
+    row.querySelector('.menu-filter-count').textContent = on.length ? `Showing ${[...all].filter((e) => !e.hidden).length} of ${all.length}` : '';
+  };
+  const upgrade = () => {
+    for (const block of doc.querySelectorAll('.menu-block')) {
+      if (block.querySelector(':scope > .menu-filter')) continue;
+      const found = [];
+      for (const it of block.querySelectorAll('.menus .menu-item')) for (const k of itemMarks(it)) if (!found.includes(k)) found.push(k);
+      if (!found.length) continue;
+      const kept = picks.get(keyOf(block)) || [];
+      const row = doc.createElement('div');
+      row.className = 'menu-filter';
+      row.setAttribute('role', 'group');
+      row.setAttribute('aria-label', 'Filter the menu');
+      for (const k of found) {
+        const b = doc.createElement('button');
+        b.type = 'button'; b.className = 'menu-filter-chip'; b.dataset.mark = k;
+        b.textContent = names[k] || k;
+        b.setAttribute('aria-pressed', String(kept.includes(k)));
+        row.append(b);
+      }
+      const clear = doc.createElement('button');
+      clear.type = 'button'; clear.className = 'menu-filter-clear'; clear.textContent = 'Clear';
+      const count = doc.createElement('div');
+      count.className = 'menu-filter-count';
+      count.setAttribute('aria-live', 'polite');
+      row.append(clear, count);
+      block.querySelector(':scope > .menus')?.before(row);
+      // Another menu name shown: the pick holds, the count reads the menu now shown.
+      for (const m of block.querySelectorAll(':scope > .menus > .menu')) new win.MutationObserver(() => apply(block)).observe(m, { attributes: true, attributeFilter: ['hidden'] });
+      apply(block);
+    }
+  };
+  doc.addEventListener('click', (e) => {
+    const b = e.target.closest?.('.menu-filter button');
+    if (!b || !doc.contains(b)) return;
+    const block = b.closest('.menu-block');
+    if (b.classList.contains('menu-filter-clear')) {
+      for (const c of block.querySelectorAll('.menu-filter-chip')) c.setAttribute('aria-pressed', 'false');
+      block.querySelector('.menu-filter-chip')?.focus();
+    } else b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+    apply(block);
+  });
+  upgrade();
+  new win.MutationObserver(upgrade).observe(doc.body, { childList: true, subtree: true });
+}
+export const MENU_FILTER_SCRIPT = `(${bindMenuFilter})(document, ${marksOf}, ${JSON.stringify(MARK_NAMES)});`;
