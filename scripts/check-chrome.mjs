@@ -43,6 +43,7 @@ import { ACCORDION_ALL_SCRIPT } from '../app/src/accordion-all.js';
 import { chipCounts, chipRows, chipsHtml } from '../app/src/layers-chips.js';
 import { mdWordCount, readingMinutes, countText } from '../app/src/md-count.js';
 import { stepSize, keptView, viewStyle } from '../app/src/code-view-prefs.js';
+import { contentsEntries, contentsHtml } from '../app/src/print-contents.js';
 import { sectionOf, moveSection } from '../app/src/md-outline-move.js';
 import { dateRowsHtml, dateLimits, dateError, writeDateBound } from '../app/src/form-date-range.js';
 import { formFieldHtml } from '../app/src/form-fields.js';
@@ -560,6 +561,21 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (none.wrap !== false || none.size !== 14) errors.push(`keptView of a store that throws: want { wrap: false, size: 14 }, got ${JSON.stringify(none)}`);
   const style = viewStyle({ wrap: true, size: 16 });
   if (!style.includes('pre-wrap') || !style.includes('16px')) errors.push(`viewStyle({ wrap: true, size: 16 }): want pre-wrap and 16px, got ${style}`);
+}
+// Print Site's contents sheet (print-contents.js, ours): each page's entry holds its id and its first headings, the sheet
+// links each page's part, the sheet comes first when there are two pages, and one page prints none.
+{
+  const entries = contentsEntries([{ title: 'Home', sections: [{ blocks: [{ type: 'text', html: '<h1>Welcome</h1><h2>Work</h2>' }] }] }, { title: 'About', sections: [] }]);
+  const wantEntries = [{ title: 'Home', id: 'print-1', heads: ['Welcome', 'Work'] }, { title: 'About', id: 'print-2', heads: [] }];
+  if (JSON.stringify(entries) !== JSON.stringify(wantEntries)) errors.push(`contentsEntries: want ${JSON.stringify(wantEntries)}, got ${JSON.stringify(entries)}`);
+  const sheet = contentsHtml(entries, { title: 'Studio' }, '1 December 2026');
+  const links = [...sheet.matchAll(/<a href="([^"]*)"/g)].map((m) => m[1]);
+  if (JSON.stringify(links) !== '["#print-1","#print-2"]' || !sheet.includes('Studio') || !sheet.includes('<li>Work</li>')) errors.push(`contentsHtml: want links to #print-1 and #print-2 under Studio, got ${sheet}`);
+  const { printSiteHtml } = await import('../app/src/print-site.js');
+  const one = printSiteHtml([{ title: 'Home', sections: [] }], ''), two = printSiteHtml([{ title: 'Home', sections: [] }, { title: 'About', sections: [] }], '', undefined, { address: 'https://example.com' });
+  if (one.includes('fe-print-contents')) errors.push('printSiteHtml of one page: want no fe-print-contents sheet, got one');
+  if (!(two.indexOf('<nav class="fe-print-contents"') > -1 && two.indexOf('<nav class="fe-print-contents"') < two.indexOf('id="print-1"') && two.includes('id="print-2"') && two.includes('https://example.com/about.html'))) errors.push('printSiteHtml of two pages: want the contents sheet first, with each address, then sections print-1 and print-2');
+  if (printSiteHtml([{ title: 'Home', sections: [] }, { title: 'About', sections: [] }], '', undefined, { contents: false }).includes('<nav class="fe-print-contents"')) errors.push('printSiteHtml with contents: false: want no contents sheet');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
