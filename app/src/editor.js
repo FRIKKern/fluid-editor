@@ -159,7 +159,7 @@ import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDr
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
 import { stashPictures, fillPictures, failOf } from './picture-store.js';
 import { bindSsListKeys, ssRoving, ssFocusKeep, ssFocusBack } from './ss-list-keys.js';
-import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, pageHref } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { openPageSettings } from './page-settings.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles } from './export-site.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
+import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, pageHref } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { openPageSettings } from './page-settings.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles } from './export-site.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
 import { openAnnouncementBar, keepSiteAnnouncement, withSiteAnnouncement } from './announcement-bar.js';
 import { openInfoBar, keepSiteInfo, withSiteInfo, infoSeed } from './info-bar.js';
 import { bindPageMap } from './page-map.js';
@@ -8472,6 +8472,7 @@ function placeChrome() {
   if (appears) { chrome.classList.remove('is-in'); void chrome.offsetWidth; chrome.classList.add('is-in'); }
   if (newSection) { chrome.classList.remove('is-outline-in', 'is-add-in'); void chrome.offsetWidth; chrome.classList.add('is-add-in'); if (!outlineStays) chrome.classList.add('is-outline-in'); runCopiesBack(sid); }
   if (outlineMoves) { chrome.classList.remove('is-outline-in'); void chrome.offsetWidth; chrome.classList.add('is-outline-in'); runCopiesBack(oSid); }
+  sectionNameTag(chrome.querySelector('.sc-outline'), S(oSid)?.name); // its own name, top left (section-name.js)
   const header = k === 0 ? doc.getElementById('header') : null;
   const grid = el.querySelector('.fluid-engine')?.getBoundingClientRect() || null;
   // The Add Section buttons sit on the sum of the rounded heights above, not on the section's edge
@@ -8871,6 +8872,15 @@ const quickAdd = bindQuickAdd({
     chrome.querySelector('button[data-sc="add-block"]')?.click();
   },
 });
+// A row's name is given from the row (section-name.js): one undo step; an empty name gives the section its first words back.
+bindSectionRename($('section-outline'), { rename: (sid, name) => {
+  const s = S(sid);
+  if (!s || (s.name || '') === name) return;
+  if (editing) finishTextEdit();
+  const before = JSON.stringify(model);
+  if (name) s.name = name; else delete s.name;
+  commit(before, `Renamed section ${sid}`);
+} });
 pageMap = bindPageMap(stage, frame, { sections: () => model.sections, selectedSid: () => sel?.sid ?? null, name: (s) => sectionName(s, blockWords), sectionEl: (sid) => doc && sectionEl(sid) });
 sectionOutline = bindSectionOutline($('sections-toggle'), $('section-outline'), {
   sections: () => model.sections,

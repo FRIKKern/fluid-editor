@@ -2,7 +2,7 @@
 // oracle). The stored label stays as it is (checks and undo-keep.js read it); only what is shown is put into words:
 // 'Moved t to 2/3/5/9' reads 'Moved the Text "Welcome to Fluid Engine"', 'Section s customHeight set to 40' reads
 // 'Changed the section's height'. A block goes by its Layers name when it has one, else its kind and, for a Text, its
-// first words cut at WORDS_CUT characters; a section by its first words. A label no pattern knows is shown as stored.
+// first words cut at WORDS_CUT characters; a section by its own name, else its first words. A label no pattern knows is shown as stored.
 import { words } from './section-layouts.js';
 
 export const WORDS_CUT = 24;
@@ -36,6 +36,7 @@ export function blockName(b) {
 }
 export function sectionWords(model, id) {
   const s = (model?.sections || []).find((x) => x.id === id);
+  if (s?.name) return `the section "${cut(s.name)}"`; // its own name (section-name.js)
   const said = s ? cut(plain(s.blocks.flatMap((b) => [b, ...(b.children || [])]).filter((b) => b.type === 'text').map(words).join(' '))) : '';
   return said ? `the section "${said}"` : 'the section';
 }
@@ -51,6 +52,9 @@ const PATTERNS = [
   [/^Moved (\S+) back$/, (m, at) => `Sent ${at.block(m[1])} to the back`],
   [/^Edited text in (\S+)$/, (m, at) => `Edited ${at.block(m[1])}`],
   [/^Pinned (\S+)$/, (m, at) => `Pinned ${at.block(m[1])}`],
+  [/^Moved section (\S+)$/, (m, at) => `Moved ${at.section(m[1])}`],
+  [/^Move Section (Up|Down) (\S+)$/, (m, at) => `Moved ${at.section(m[2])} ${m[1].toLowerCase()}`],
+  [/^Renamed section (\S+)$/, (m, at) => `Named ${at.section(m[1])}`],
   [/^Showed every block of (\S+) on mobile$/, (m, at) => `Showed every block of ${at.section(m[1])} on mobile`],
   [/^Section (\S+) (?:customHeight|height) set to .*$/, () => 'Changed the section\'s height'],
   [/^Section (\S+) hidden set to (true|false)$/, (m, at) => `${m[2] === 'true' ? 'Hid' : 'Showed'} ${at.section(m[1])}`],

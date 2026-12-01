@@ -6,7 +6,7 @@ import { toolbarHtml } from '../app/src/toolbar.js';
 import { addBlockMenuHtml, layersPanelHtml } from '../app/src/menus.js';
 import { mixTiles, layoutTheme } from '../app/src/section-layouts.js';
 import { addSectionPanelHtml, savedAddHtml } from '../app/src/add-section.js';
-import { otherPagesHtml } from '../app/src/page-sections.js';
+import { otherPagesHtml, firstWords } from '../app/src/page-sections.js';
 import { savedSections, writeSaved, renameSaved, endRename, mergeSaved, removeSavedKeep, restoreSaved, savedSearch } from '../app/src/saved-sections.js';
 import { fontListTop } from '../app/src/font-list.js';
 import { phoneButtonHtml, PHONE_MENU_HTML } from '../app/src/phone-overrides.js';
@@ -217,6 +217,13 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
     ['Moved w to 2/3/5/9', 'Moved the Text "Welcome to Fluid…"'], ['Moved x to 2/3/5/9', 'Moved a block'], ['Duplicated 2 blocks', 'Duplicated 2 blocks'], ['Hid on desktop with Cmd+Shift+H', 'Hid on desktop with Cmd+Shift+H']]) {
     if (stepWords(label, page) !== w) errors.push(`stepWords(${JSON.stringify(label)}): want ${w}, got ${stepWords(label, page)}`);
   }
+}
+// A section's own name (section-name.js) names it in Undo and in Other Pages; unnamed, its first words do.
+{ const page = { sections: [{ id: 'p', name: 'Pricing', blocks: [{ id: 'q', type: 'text', html: '<p>Plans and prices</p>' }] }, { id: 'u', blocks: [{ id: 'v', type: 'text', html: '<p>Plans and prices</p>' }] }] };
+  for (const [label, w] of [['Move Section Down p', 'Moved the section "Pricing" down'], ['Moved section p', 'Moved the section "Pricing"'], ['Renamed section p', 'Named the section "Pricing"'], ['Move Section Up u', 'Moved the section "Plans and prices" up']]) {
+    if (stepWords(label, page) !== w) errors.push(`stepWords(${JSON.stringify(label)}): want ${w}, got ${stepWords(label, page)}`);
+  }
+  if (firstWords(page.sections[0]) !== 'Pricing' || firstWords(page.sections[1]) !== 'Plans and prices') errors.push(`firstWords: want Pricing and Plans and prices, got ${firstWords(page.sections[0])} and ${firstWords(page.sections[1])}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));

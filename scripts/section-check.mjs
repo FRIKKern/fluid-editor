@@ -563,6 +563,47 @@ const fold = [];
   fold.push({ ok, ...r });
   console.log('Fold'.padEnd(12), ok ? 'match' : `DIFF want Fold to draw the second section as a 44 px bar with its name and block count and no model change nor undo step, Alt+Fold on the first to fold all others, Preview at full heights, Unfold giving the height back; ours ${JSON.stringify(r)}`);
 }
+// A section's own name (section-name.js, ours, not read on the oracle): on the demo the Sections list open, its second row
+// focused, F2 opens a box; 'Pricing' and Enter name the second section in one undo step: its row reads 'Pricing', its hover
+// tag too, and Save Section fills 'Pricing'. Saved, page.html?saved holds no more 'Pricing' than the page did before, and
+// one Undo takes the name away.
+const sectionNames = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const start = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop'); localStorage.removeItem('fe-saved-sections');
+    const d = await import('./src/demo.js'); fe.load(d.demoModel()); await sleep(400);
+    const ids = fe.model.sections.map((x) => x.id), was = JSON.stringify(fe.model).split('Pricing').length - 1;
+    document.getElementById('sections-toggle').click(); await sleep(200);
+    const row = document.querySelector('#section-outline .so-row[data-sid="' + ids[1] + '"]'); row?.focus();
+    return JSON.stringify({ ids, was, row: !!row && document.activeElement === row, depth: fe.undoDepth }); })()`);
+  browser(S, 'press', 'F2'); await pause(200);
+  const box = evalJs(S, `(() => { const b = document.querySelector('#section-outline .so-name-box'); return JSON.stringify({ box: !!b && document.activeElement === b }); })()`);
+  browser(S, 'fill', '#section-outline .so-name-box', 'Pricing'); await pause(100);
+  browser(S, 'press', 'Enter'); await pause(300);
+  const named = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const sid = ${JSON.stringify(start.ids[1])};
+    const rowName = document.querySelector('#section-outline .so-row[data-sid="' + sid + '"] .so-name')?.textContent ?? null, depth = fe.undoDepth;
+    document.getElementById('sections-toggle').click(); await sleep(150);
+    const D = document.getElementById('site-frame').contentDocument, el = D.querySelector('section[data-section-id="' + sid + '"]');
+    el.scrollIntoView({ block: 'center', behavior: 'instant' }); for (const t of ['pointerover', 'pointermove']) el.querySelector('.fluid-engine').dispatchEvent(new PointerEvent(t, { bubbles: true })); await sleep(250);
+    const tag = document.querySelector('#section-chrome .sc-name')?.textContent ?? null;
+    document.querySelector('#section-chrome [data-sc="save"]')?.click(); await sleep(250);
+    const fill = document.querySelector('[role=dialog][aria-label="Save Section"] input')?.value ?? null;
+    return JSON.stringify({ name: fe.model.sections[1].name ?? null, rowName, depth, tag, fill }); })()`);
+  browser(S, 'press', 'Escape'); await pause(200);
+  const after = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x));
+    document.getElementById('save').click(); await sleep(300); const dirty = fe.isDirty();
+    fe.undo(); await sleep(300);
+    return JSON.stringify({ dirty, undone: fe.model.sections[1].name ?? null }); })()`);
+  await pause(1500);
+  goto(S, `${BASE}/page.html?saved`); await pause(2200);
+  const pub = evalJs(S, `(() => JSON.stringify({ count: document.documentElement.outerHTML.split('Pricing').length - 1, sections: document.querySelectorAll('section[data-section-id]').length }))()`);
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const r = { start, box, named, after, pub };
+  const ok = start.ids.length >= 2 && start.row && box.box && named.name === 'Pricing' && named.rowName === 'Pricing' && named.depth === start.depth + 1
+    && named.tag === 'Pricing' && named.fill === 'Pricing' && !after.dirty && after.undone === null && pub.sections === start.ids.length && pub.count === start.was;
+  n++; if (!ok) bad++;
+  sectionNames.push({ ok, ...r });
+  console.log('Name'.padEnd(12), ok ? 'match' : `DIFF want F2 on the second Sections row, 'Pricing' and Enter to name it in one step, its row, hover tag and Save Section reading 'Pricing', none on the published page, one Undo taking it away; ours ${JSON.stringify(r)}`);
+}
 // A copied section gets a free Anchor Link (copySectionIds, block-ids.js, ours): 'a' anchored 'about' and 'b'; Duplicate
 // Section on a gives the copy 'about-2' and a keeps 'about'; again, 'about-3'; a saved with Save Section and added from
 // Add a Section > Saved comes in as 'about-4'. Saved, page.html?saved has one element with id 'about'.
@@ -1016,5 +1057,5 @@ const sectionClip = [];
   evalJs(S, `fe.select(null)`);
 }
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, sectionClip }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, sectionNames, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, sectionClip }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);

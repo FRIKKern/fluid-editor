@@ -1,6 +1,7 @@
 // The Sections list in the top bar (ours, not read on the oracle). The button opens a panel listing the page's sections
 // top to bottom, each named by its first words as Save Section names it (else 'Blank section') with its block count.
-// A press on a row shows that section in the canvas. Dragging a row, or Alt+ArrowUp/Alt+ArrowDown on a focused row,
+// A section given its own name (section-name.js: F2 or a double-click on a row) goes by it. A press on a row shows that
+// section in the canvas. Dragging a row, or Alt+ArrowUp/Alt+ArrowDown on a focused row,
 // moves the section to that place in one undo step (move(from, to)), as Move Up and Move Down do one place at a time.
 // ArrowUp/ArrowDown, Home and End move between rows; Escape or a pointercancel during a row drag put the order back;
 // Escape closes the panel and gives the focus to the button. refresh() draws it again after an undo or redo.
@@ -12,8 +13,10 @@
 import { viewHideTag } from './section-view-hide.js';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-// A stack's blocks count too; entities read as text; a no-break space stays (Save Section's name).
+// A section's own name first (section-name.js); else its first words: a stack's blocks count too; entities read as text;
+// a no-break space stays (Save Section's name).
 export function sectionName(s, words) {
+  if (s.name) return s.name;
   const html = s.blocks.flatMap((b) => [b, ...(b.children || [])]).map(words).join(' ');
   const text = new DOMParser().parseFromString(html, 'text/html').body.textContent.replace(/[ \t\n\r\f]+/g, ' ').trim();
   return text ? text.split(' ').slice(0, 5).join(' ') : 'Blank section';
