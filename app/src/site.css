@@ -983,6 +983,10 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .vp-menu:has(.vp-speeds:not([hidden])) { width: 160px; }
 .vp-row { display: flex; justify-content: space-between; box-sizing: border-box; width: 100%; height: 32.4px; align-items: center; padding: 0 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .vp-row[aria-checked="true"] { font-weight: 600; }
+/* A video's right press menu (video-time-link.js). */
+.vp-ctx { position: fixed; z-index: 2147483000; box-sizing: border-box; min-width: 164px; padding: 8px 0; border-radius: 4px; background: rgba(255, 255, 255, .95); color: #1c1c1c; font: 13px sans-serif; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+.vp-ctx .vp-row { white-space: nowrap; }
+@media print { .vp-ctx { display: none !important; } }
 .vp-back::before { content: "\2039"; margin-right: 8px; }
 .vp-back { justify-content: flex-start; }
 .vp-btn { flex: none; width: 24px; height: 24px; padding: 3px; border: 0; background: none; color: inherit; cursor: pointer; }

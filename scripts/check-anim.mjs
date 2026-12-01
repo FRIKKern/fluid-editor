@@ -17,6 +17,9 @@ import { readEase, easeCss } from '../app/src/ease-paste.js';
 import { endOf } from '../app/src/video-end.js';
 import { trimAttrs } from '../app/src/video-trim.js';
 import { backToTopHtml, backToTopShown, scrollTopMs, BACK_TO_TOP_SCRIPT } from '../app/src/back-to-top.js';
+import { timeLink, copyRowHtml, VIDEO_TIME_LINK_SCRIPT } from '../app/src/video-time-link.js';
+import { hashTime } from '../app/src/video-chapters.js';
+import { VIDEO_SEEK_SCRIPT } from '../app/src/video-seek.js';
 
 let fails = 0, total = 0;
 const is = (what, ok) => { total++; if (!ok) { fails++; console.log(`anim DIFF ${what}`); } };
@@ -143,6 +146,16 @@ endIs('endOf a button to javascript:', endOf({ endScreen: 'button', endLabel: 'X
 endIs('endOf a looping video', endOf({ loop: true, endScreen: 'replay' }), null);
 is('trimAttrs of a video with endScreen replay holds data-end-screen="replay"', trimAttrs({ endScreen: 'replay' }).includes('data-end-screen="replay"'));
 is('trimAttrs of a video without an end screen holds none', !trimAttrs({ start: 2 }).includes('data-end-'));
+
+// A video's link at its time (video-time-link.js): the page's address, its hash dropped, ending #<block>&t=<whole
+// seconds>; a trimmed video counts from its Start at; no time is the plain link; video-chapters.js reads it back.
+const vlink = timeLink('https://a.test/page#x', 'block-v1', 65.4, 0);
+is(`at 65.4 s the link is …#block-v1&t=65 (${vlink})`, vlink === 'https://a.test/page#block-v1&t=65');
+is(`trimmed from 10 s, 70 s ends &t=60 (${timeLink('https://a.test/page', 'block-v1', 70, 10)})`, timeLink('https://a.test/page', 'block-v1', 70, 10).endsWith('&t=60'));
+is('no time yet is the plain link', timeLink('https://a.test/page', 'block-v1', 0, 0) === 'https://a.test/page#block-v1');
+is('the page reads the link back as 65 s', hashTime(vlink.split('&').pop().slice(2)) === 65 && vlink.split('&').pop() === 't=65');
+is('the Settings row reads Copy link at 1:05, or Copy link with no time', copyRowHtml('1:05').includes('>Copy link at 1:05<') && copyRowHtml('').includes('>Copy link<') && copyRowHtml('1:05').includes('role="menuitem"'));
+is('the time link script parses and runs with the video seek script', (() => { try { new Function(VIDEO_TIME_LINK_SCRIPT); return VIDEO_SEEK_SCRIPT.includes(VIDEO_TIME_LINK_SCRIPT); } catch { return false; } })());
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);
