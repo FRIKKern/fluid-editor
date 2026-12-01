@@ -1,5 +1,6 @@
 import { shortNumber } from './chart-numbers.js';
 import { unitHtml } from './chart-units.js';
+import { centerMarks } from './pie-center.js';
 // Show Values (ours, not on the oracle): each mark's value written on the chart, as the axis writes it (shortNumber: 150,
 // 1.5K), in the chart's text colour. A bar's value sits 5 past its top, or 15 inside it when that would leave the plot; a
 // point's sits 10 above it, each with the Value prefix and suffix (chart-units.js); a slice's share ('27%') sits halfway out along its middle, or between the rings of a donut, and
@@ -19,11 +20,12 @@ export function pieValues(vs, hole = 0) {
   });
 }
 // geometry: the plot's top T, its value-to-height y, its groups ([label, values]), a bar's [x, width] (barAt) or a point's x
-// (px), and a Pie's row values.
+// (px), and a Pie's row values. A donut's middle (pie-center.js) comes first, with Show Values on or off.
 export function valueMarks(c, g) {
-  if (!c.values) return '';
+  const mid = centerMarks(c, g.rows);
+  if (!c.values) return mid;
   const text = (x, y, s, at) => `<text x="${+x.toFixed(2)}" y="${+y.toFixed(2)}" text-anchor="middle" class="fe-chart-value"${at}>${s}</text>`;
-  if (c.type === 'Pie Chart') return pieValues(g.rows, c.hole).map((p, n) => (p ? text(p.x, p.y, `${p.share}%`, ` dominant-baseline="central" data-slice="${n}"`) : '')).join('');
+  if (c.type === 'Pie Chart') return mid + pieValues(g.rows, c.hole).map((p, n) => (p ? text(p.x, p.y, `${p.share}%`, ` dominant-baseline="central" data-slice="${n}"`) : '')).join('');
   if (c.type === 'Line Chart') return g.groups.map(([, vs], n) => vs.map((v, k) => text(g.px(n), g.y(v) - 10, unitHtml(shortNumber(v), c), ` data-series="${k}"`)).join('')).join('');
   return g.groups.map(([, vs], n) => vs.map((v, k) => {
     const [x, w] = g.barAt(n, k), top = g.y(Math.max(g.floor ?? 0, v)), room = top - 18 >= g.T;

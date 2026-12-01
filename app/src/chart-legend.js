@@ -54,6 +54,7 @@ export function bindChartLegends(doc, pie, values) {
       said.push(`${m.dataset.label} ${m.dataset.w ?? m.dataset.v} (${out[n].share}%)`.trim());
     });
     plot.setAttribute('aria-label', `${plot.dataset.kind}${said.length ? `: ${said.join(', ')}` : ''}`);
+    plot.dispatchEvent(new win.CustomEvent('fe-chart-mark', { bubbles: true })); // a donut's middle sums the slices left (pie-center.js)
   };
   const itemOf = (e) => { const li = e.target.closest?.('.chart-block-legend li[aria-pressed]'); return li && doc.contains(li) ? li : null; };
   doc.addEventListener('click', (e) => { const li = itemOf(e); if (li) toggle(li); });
