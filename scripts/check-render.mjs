@@ -51,6 +51,8 @@ import { guardEmails, restoreEmail } from '../app/src/email-guard.js';
 import { promoPopupHtml } from '../app/src/promo-popup.js';
 import { promoCodeOf } from '../app/src/promo-code.js';
 import { readingStats, statsLine } from '../app/src/page-stats.js';
+import { phoneProblem, PHONE_CHECK_SCRIPT } from '../app/src/phone-check.js';
+import { FORM_ERRORS_SCRIPT } from '../app/src/form-errors.js';
 
 const verbose = process.argv.includes('--verbose');
 const root = new URL('../fixtures/', import.meta.url);
@@ -1015,6 +1017,20 @@ const rtRows = [
 const rtOk = rtRows.every(([got, want]) => got === want);
 console.log(`Reading time counts the shown words, pictures and links, and puts 'n min read' under the first heading when on: ${rtOk ? 'yes' : `NO ${JSON.stringify(rtRows.filter(([g, w]) => g !== w))}`}`);
 if (!rtOk) process.exitCode = 1;
+
+// A published Phone field's number fits its country (phone-check.js): digits only, a trunk 0 allowed where the place
+// dials one, 6 to 15 for a place the table does not know; the page runs it with the form's own checks.
+const phRows = [
+  [phoneProblem('NO', '1234 567'), 'Phone should have 8 digits for Norway (+47).'],
+  [phoneProblem('NO', '123 45 678'), ''],
+  [phoneProblem('GB', '07700 900123'), ''],
+  [phoneProblem('ZZ', '12345'), 'Phone should have 6 to 15 digits.'],
+  [phoneProblem('NO', ''), ''],
+  [FORM_ERRORS_SCRIPT.includes(PHONE_CHECK_SCRIPT), true],
+];
+const phOk = phRows.every(([got, want]) => got === want);
+console.log(`A Phone number is checked against its country's digit count, and the page's form script runs it: ${phOk ? 'yes' : `NO ${JSON.stringify(phRows.filter(([g, w]) => g !== w))}`}`);
+if (!phOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');

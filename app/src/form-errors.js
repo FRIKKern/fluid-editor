@@ -3,6 +3,7 @@ import { FORM_LIMIT_SCRIPT } from './form-limit.js';
 import { FORM_STEPS_SCRIPT } from './form-steps.js';
 import { FORM_DATE_SCRIPT } from './form-date-range.js';
 import { wordsFor } from './form-words.js';
+import { PHONE_CHECK_SCRIPT } from './phone-check.js';
 
 // A published Form or Newsletter names what is missing or wrong under each field (ours, inferred: not read on the oracle).
 // Each form is noValidate, so the browser's bubble never shows; a capture submit listener reads each control's validity
@@ -47,6 +48,8 @@ export function bindFormErrors(doc, wordsFor) {
     const c = bad[0], name = nameOf(item, c), w = words();
     if (c.validity.valueMissing) return [bad, w.required(name)];
     if (c.validity.typeMismatch && c.type === 'email') return [bad, w.email(name)];
+    // A Phone number that does not fit its country (phone-check.js) says so in its own words.
+    if (c.validity.customError && c.dataset.fePhone != null) return [bad, c.validationMessage];
     // A Date's Earliest date, Latest date and No weekends (form-date-range.js).
     if (c.type === 'date' && c.validity.rangeUnderflow) return [bad, w.after(w.day(c.min))];
     if (c.type === 'date' && c.validity.rangeOverflow) return [bad, w.before(w.day(c.max))];
@@ -113,5 +116,5 @@ export function bindFormErrors(doc, wordsFor) {
   doc.addEventListener('change', follow);
 }
 // The mistyped-domain suggestion (email-hint.js), the Character Limit counters (form-limit.js), a form's steps
-// (form-steps.js) and a Date's bounds (form-date-range.js) ride along, so every page that runs this runs them too.
-export const FORM_ERRORS_SCRIPT = `(${bindFormErrors})(document, ${wordsFor});${EMAIL_HINT_SCRIPT}${FORM_LIMIT_SCRIPT}${FORM_STEPS_SCRIPT}${FORM_DATE_SCRIPT}`;
+// (form-steps.js), a Date's bounds (form-date-range.js) and a Phone number's length (phone-check.js) ride along, so every page that runs this runs them too.
+export const FORM_ERRORS_SCRIPT = `(${bindFormErrors})(document, ${wordsFor});${EMAIL_HINT_SCRIPT}${FORM_LIMIT_SCRIPT}${FORM_STEPS_SCRIPT}${FORM_DATE_SCRIPT}${PHONE_CHECK_SCRIPT}`;
