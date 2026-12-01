@@ -18,6 +18,7 @@ import { textHighlightCss } from '../app/src/text-highlight.js';
 import { visibleSections } from '../app/src/section-hide.js';
 import { embedMedia } from '../app/src/export-media.js';
 import { embedPlayer } from '../app/src/embed-players.js';
+import { pageSchemaHtml } from '../app/src/page-schema.js';
 import { soundcloudPlayer } from '../app/src/soundcloud-block.js';
 
 const verbose = process.argv.includes('--verbose');
@@ -443,6 +444,21 @@ const tierOk = pillRule.includes('border-radius: 300px;') && tierRule(pillCss, '
   && tierRule(primCss, '.page-section .newsletter-form-button').includes('border-radius: 0px;') && tierCss({}) === '';
 console.log(`A form's buttons and the Newsletter's Sign Up take their button type's look: ${tierOk ? 'yes' : `NO ${pillRule || 'no rule'}`}`);
 if (!tierOk) process.exitCode = 1;
+
+// The published page tells search engines the site's name and, from a named Map block, the business's name and address
+// (page-schema.js): one ld+json script whose text cannot close it; a page with no Map has no LocalBusiness.
+const schemaMap = { id: 'sm', layout, type: 'map', mapName: 'Cafe <b>', mapAddress: '1 Main St', mapCity: 'Oslo, 0150', mapCountry: 'Norway' };
+const schemaRaw = pageSchemaHtml({ header: { title: 'Studio' }, title: 'Studio', sections: [{ ...base, blocks: [schemaMap] }] });
+const schemaGraph = (html) => JSON.parse(/^<script type="application\/ld\+json">([\s\S]*)<\/script>$/.exec(html)?.[1] || '{}')['@graph'] || [];
+const schemaBiz = schemaGraph(schemaRaw).find((n) => n['@type'] === 'LocalBusiness');
+const schemaOk = schemaGraph(schemaRaw).some((n) => n['@type'] === 'WebSite' && n.name === 'Studio')
+  && schemaBiz?.name === 'Cafe <b>' && schemaBiz.address?.addressLocality === 'Oslo' && schemaBiz.address?.postalCode === '0150'
+  && schemaBiz.address?.streetAddress === '1 Main St' && schemaBiz.address?.addressCountry === 'Norway'
+  && schemaRaw.includes('\\u003cb>') && !schemaRaw.includes('<b>')
+  && !schemaGraph(pageSchemaHtml({ header: { title: 'Studio' }, title: 'Studio', sections: [] })).some((n) => n['@type'] === 'LocalBusiness')
+  && exportHtml({ header: { title: 'Studio' }, title: 'Studio', sections: [{ ...base, blocks: [schemaMap] }] }, '').includes('"@type":"LocalBusiness"');
+console.log(`The published page names the site and a Map's business for search engines: ${schemaOk ? 'yes' : `NO ${schemaRaw}`}`);
+if (!schemaOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');

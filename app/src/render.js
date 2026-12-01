@@ -16,6 +16,7 @@ import { tileOf, tileHtml } from './standin-tiles.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { MAP_PAN_SCRIPT, placeMap } from './map-pan.js';
 import { mapNameAttrs, mapPinHtml } from './map-place.js';
+import { pageSchemaHtml } from './page-schema.js';
 import { LIGHTBOX_SCRIPT } from './lightbox.js';
 import { LIGHTBOX_GALLERY_SCRIPT } from './lightbox-gallery.js';
 import { VIDEO_VIEW_SCRIPT } from './video-view.js';
@@ -1302,9 +1303,10 @@ export function pageDescription(model) {
 }
 // The head tags that carry it, with the title as og:title; an empty page gets no description tags. Beside them the tab
 // icon and link-preview picture (page-icon.js); `base`, page.html's own address, makes a site-path picture absolute.
+// Last, the structured data search engines read (page-schema.js).
 export function pageMetaHtml(model, base) {
   const title = escapeHtml(model.title || 'Page'), d = escapeHtml(pageDescription(model));
-  return `<meta property="og:title" content="${title}">${d ? `\n<meta name="description" content="${d}">\n<meta property="og:description" content="${d}">` : ''}\n${pageIconHtml(model, base)}`;
+  return `<meta property="og:title" content="${title}">${d ? `\n<meta name="description" content="${d}">\n<meta property="og:description" content="${d}">` : ''}\n${pageIconHtml(model, base)}\n${pageSchemaHtml(model)}`;
 }
 
 export function exportHtml(model, siteCss) {
