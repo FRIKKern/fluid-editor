@@ -11,6 +11,7 @@ import { checkoutOf } from './product-buy.js';
 import { AUDIO_ACCEPT } from './audio-block.js';
 import { TRANSCRIPT_MAX } from './audio-transcript.js';
 import { MENU_PATTERNS, menuCount } from './menu-patterns.js';
+import { marksRowHtml } from './menu-marks.js';
 import { leaderRows } from './menu-leaders.js';
 
 const pi = (p) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -65,8 +66,9 @@ const focal = () => () => `<button type="button" class="bp-sp-focal" disabled>${
 // Menu's rows: the menu's text in a code box that grows with it, a layout tile with its menu, help texts with code boxes.
 // The default text lives with the tile that draws it (standin-tiles.js).
 const code = (key, label, def) => (v) => `<div class="bp-sp-code"><textarea aria-label="${label}" data-sp-field="${key}" spellcheck="false">${esc(v[key] ?? def)}</textarea></div>`;
-// Under the text: a button per Formatting Help pattern and a line counting what the text reads (menu-patterns.js).
-const patterns = (key, def) => (v) => `<div class="bp-sp-mpats">${Object.entries(MENU_PATTERNS).map(([k, [l]]) => `<button type="button" class="bp-sp-mpat" data-mn-add="${k}">${l}</button>`).join('')}</div><p class="bp-sp-mcount" aria-live="polite">${menuCount(v[key] ?? def)}</p>`;
+// Under the text: a button per Formatting Help pattern, the Marks row, off until the caret is on an item (menu-marks.js),
+// and a line counting what the text reads (menu-patterns.js).
+const patterns = (key, def) => (v) => `<div class="bp-sp-mpats">${Object.entries(MENU_PATTERNS).map(([k, [l]]) => `<button type="button" class="bp-sp-mpat" data-mn-add="${k}">${l}</button>`).join('')}</div>${marksRowHtml(null)}<p class="bp-sp-mcount" aria-live="polite">${menuCount(v[key] ?? def)}</p>`;
 const LAYOUT_ICON = '<path d="M5 7h3M5 12h3M5 17h3M11 7h8M11 12h8M11 17h8"/>';
 const layout = (key, opts, def, icon = LAYOUT_ICON) => (v) => `<label class="bp-sp-layout"><span class="bp-sp-ltile">${pi(icon)}</span><span class="bp-sp-lname">${esc(v[key] ?? def)}</span>${pi('<path d="M7 10l5 5 5-5"/>')}<select aria-label="Layout" data-sp-set="${key}">${opts.map((o) => `<option${(v[key] ?? def) === o ? ' selected' : ''}>${o}</option>`).join('')}</select></label>`;
 const hhead = (t) => () => `<h4 class="bp-sp-hhead">${t}</h4>`;

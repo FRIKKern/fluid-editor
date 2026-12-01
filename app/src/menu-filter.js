@@ -7,13 +7,15 @@
 // MENU_TABS_SCRIPT, so it names nothing outside itself and its arguments.
 export const MARK_NAMES = { V: 'Vegetarian', VG: 'Vegan', VE: 'Vegan', GF: 'Gluten free', DF: 'Dairy free', N: 'Contains nuts', S: 'Spicy' };
 
-// The marks in a line, in order, each once, upper case: '(V)' or '/gf/' of one to three letters. A known mark may be
+// The marks in a line, in order, each once, upper case: '(V)', '(V, GF)' or '/gf/' of one to three letters. A known mark may be
 // written in any case; another must be capitals in brackets, so '(add)' or 'Tea / no marks' carry none.
 export function marksOf(text) {
   const known = { V: 1, VG: 1, VE: 1, GF: 1, DF: 1, N: 1, S: 1 }, out = [];
-  for (const m of String(text ?? '').matchAll(/\(([A-Za-z]{1,3})\)|(?:^|\s)\/([A-Za-z]{1,3})\/(?=\s|$|[.,;])/g)) {
-    const raw = m[1] ?? m[2], k = raw.toUpperCase();
-    if ((known[k] || (m[1] && raw === k)) && !out.includes(k)) out.push(k);
+  for (const m of String(text ?? '').matchAll(/\(([A-Za-z]{1,3}(?:, ?[A-Za-z]{1,3})*)\)|(?:^|\s)\/([A-Za-z]{1,3})\/(?=\s|$|[.,;])/g)) {
+    for (const raw of (m[1] ?? m[2]).split(/, ?/)) {
+      const k = raw.toUpperCase();
+      if ((known[k] || (m[1] && raw === k)) && !out.includes(k)) out.push(k);
+    }
   }
   return out;
 }

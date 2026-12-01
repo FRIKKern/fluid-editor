@@ -18,6 +18,8 @@ import { isoDuration, videoSchema } from '../app/src/video-schema.js';
 import { pageSchemaHtml } from '../app/src/page-schema.js';
 import { hotListItems, hotListHtml, HOT_LIST_CSS } from '../app/src/hotspots-list.js';
 import { noteState, notesShown, notesCount, notesText, setNoteDone } from '../app/src/notes-done.js';
+import { toggleMark, marksRowHtml } from '../app/src/menu-marks.js';
+import { marksOf } from '../app/src/menu-filter.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -196,6 +198,19 @@ for (const [what, ok] of [
       && setNoteDone(b, true) === null && setNoteDone(b, false) === 'Note reopened' && noteState(b) === 'open' && !('noteDone' in b)],
     ['a block with no note has no state and takes no tick', noteState({}) === '' && setNoteDone({}, true) === null],
   ]) { total++; if (!ok) errors.push(`Done notes: ${what}`); }
+}
+// Menu marks (menu-marks.js, ours): a press adds the mark in brackets to the caret's item's name, a second mark joins it,
+// a press on a mark it has takes it off, the caret stays on the item, and a heading takes none; chips read what it wrote.
+{
+  const t = 'Pizzas\n--------\n\nMargherita\nTomato, basil\n$12', a = toggleMark(t, 30, 'V'), b = a && toggleMark(a.text, a.caret, 'GF'), c = b && toggleMark(b.text, b.caret, 'V');
+  for (const [what, ok] of [
+    ["toggleMark(t, 30, 'V') writes 'Margherita (V)', caret still in 'Tomato'", a?.text.includes('\nMargherita (V)\n') && a.text.slice(a.caret - 2, a.caret + 4) === 'Tomato'],
+    ["then 'GF' writes 'Margherita (V, GF)'", b?.text.includes('\nMargherita (V, GF)\n')],
+    ["then 'V' again writes 'Margherita (GF)'", c?.text.includes('\nMargherita (GF)\n') && c.text.endsWith('\nTomato, basil\n$12')],
+    ["toggleMark(t, 2, 'V') is null: the caret is on a section heading", toggleMark(t, 2, 'V') === null],
+    ["marksOf reads ['GF'] off the result, ['V', 'GF'] off '(V, GF)'", marksOf(c?.text.split('\n')[3]).join() === 'GF' && marksOf('Margherita (V, GF)').join() === 'V,GF'],
+    ['the row off says why in its tips; on, the pressed mark shows', /aria-disabled="true"[^>]*>V</.test(marksRowHtml(null)) && /title="Vegetarian" aria-pressed="true"/.test(marksRowHtml(['V']))],
+  ]) { total++; if (!ok) errors.push(`Menu marks: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
