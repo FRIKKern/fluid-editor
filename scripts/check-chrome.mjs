@@ -19,6 +19,7 @@ import { DESIGN_DEFAULTS } from '../app/src/render.js';
 import { scrollingContentHtml } from '../app/src/scrolling-panel.js';
 import { fileName } from '../app/src/page-file.js';
 import { stepWords } from '../app/src/step-words.js';
+import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -224,6 +225,16 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
     if (stepWords(label, page) !== w) errors.push(`stepWords(${JSON.stringify(label)}): want ${w}, got ${stepWords(label, page)}`);
   }
   if (firstWords(page.sections[0]) !== 'Pricing' || firstWords(page.sections[1]) !== 'Plans and prices') errors.push(`firstWords: want Pricing and Plans and prices, got ${firstWords(page.sections[0])} and ${firstWords(page.sections[1])}`);
+}
+// Pinned earlier saves (save-pins.js, ours): every pinned save outlives the ten kept, the oldest unpinned go first.
+{ const list = Array.from({ length: 12 }, (_, k) => ({ at: 12 - k, pin: k === 11 })), ats = (l) => l.map((v) => v.at).join(' ');
+  if (ats(trimSaves(list, 10)) !== '12 11 10 9 8 7 6 5 4 1') errors.push(`trimSaves of 12 with the oldest pinned: want 12 11 10 9 8 7 6 5 4 1, got ${ats(trimSaves(list, 10))}`);
+  const pinned = Array.from({ length: 11 }, (_, k) => ({ at: 11 - k, pin: true }));
+  if (trimSaves(pinned, 10).length !== 11) errors.push(`trimSaves of 11 pinned: want all 11, got ${trimSaves(pinned, 10).length}`);
+  const one = [{ at: 3 }, { at: 2 }, { at: 1, pin: true }];
+  if (dropOrder(one).join(' ') !== '1 0 2') errors.push(`dropOrder with the oldest pinned: want 1 0 2, got ${dropOrder(one).join(' ')}`);
+  const row = saveRowHtml({ at: 1, name: 'Before the redesign', pin: true }, 0, 'Today 14:32, 6 sections', '');
+  if (!row.includes('Before the redesign') || !row.includes('Today 14:32, 6 sections') || !row.includes('aria-checked="true"')) errors.push('the row of a named pinned save lacks its name, its time or its pin');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
