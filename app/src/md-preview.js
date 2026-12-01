@@ -7,6 +7,7 @@ import { offsetOf } from './code-goto.js';
 import { mdTaskToggle } from './markdown-edit.js';
 import { write } from './code-keys.js';
 import { markAnchors } from './md-anchor-check.js';
+import './md-emoji.js'; // :name in the field offers emoji (md-emoji.js)
 
 const SWITCH = 'input[data-md-preview]';
 export const mdPreviewSwitchHtml = () => '<label class="code-modal-preview-switch"><span>Preview</span><span class="sp-switch"><input type="checkbox" aria-label="Preview" data-md-preview><span aria-hidden="true"></span></span></label>';

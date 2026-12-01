@@ -11,6 +11,7 @@ import { words } from '../app/src/section-layouts.js';
 import { styleRowHits } from '../app/src/ss-search.js';
 import { pagerLinks, pagerHtml } from '../app/src/page-pager.js';
 import { SYMBOLS, symbolSearch } from '../app/src/text-symbols.js';
+import { emojiMatches, emojiAt } from '../app/src/md-emoji.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -113,5 +114,20 @@ for (const [what, ok] of [
   ['zzz: none', symbolSearch('zzz').length === 0],
   ['nothing typed: every symbol in group order', symbolSearch('').join() === SYMBOLS.map((s) => s.ch).join() && SYMBOLS.length > 40 && SYMBOLS.every((s, k) => !k || s.group === SYMBOLS[k - 1].group || !SYMBOLS.slice(0, k).some((o) => o.group === s.group))],
 ]) { total++; if (!ok) errors.push(`Special Characters: ${what}`); }
+// Emoji by name in a Markdown field (md-emoji.js, ours): names that start with the letters first, then names holding them;
+// fewer than two letters or no name gives none. ':name' counts after a space or a line's start, never in a code span.
+{
+  const thu = emojiMatches('thu'), at = (t, c) => JSON.stringify(emojiAt(t, c));
+  for (const [what, ok] of [
+    ["thu: ['thumbsup', '👍'] first, ['thumbsdown', '👎'] in it", thu[0]?.join() === 'thumbsup,👍' && thu.some((r) => r.join() === 'thumbsdown,👎')],
+    ['x: none (fewer than two letters)', emojiMatches('x').length === 0],
+    ['zzqq: none', emojiMatches('zzqq').length === 0],
+    ['at most eight', emojiMatches('ar').length === 8],
+    ["'hi :roc' at 7: { start: 3, query: 'roc' }", at('hi :roc', 7) === '{"start":3,"query":"roc"}'],
+    ["'a:b' at 3: null", emojiAt('a:b', 3) === null],
+    ["'`:smi' at 5: null", emojiAt('`:smi', 5) === null],
+    ["in a fence: null", emojiAt('```\n:smi', 8) === null],
+  ]) { total++; if (!ok) errors.push(`Markdown emoji: ${what}`); }
+}
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
