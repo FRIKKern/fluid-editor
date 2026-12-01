@@ -21,6 +21,9 @@ function stored() {
   try { const w = Number(sessionStorage.getItem(KEY)); return PHONE_WIDTHS.includes(w) ? w : DEFAULT; } catch { return DEFAULT; }
 }
 
+// The width picked this session, or null when none is (Check Page's tap rows, phone-tap.js).
+export const pickedPhoneWidth = () => { try { const w = Number(sessionStorage.getItem(KEY)); return PHONE_WIDTHS.includes(w) ? w : null; } catch { return null; } };
+
 export function bindPhoneWidth({ stage, redraw }) {
   let width = stored();
   let foldOn = true;

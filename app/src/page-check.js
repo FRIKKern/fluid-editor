@@ -10,6 +10,7 @@ import { needsAlt } from './alt-hint.js';
 import { contrastOf } from './theme-rows.js';
 import { sectionName } from './section-outline.js';
 import { phoneIssues } from './page-check-phone.js';
+import { pickedPhoneWidth } from './phone-width.js';
 import { anchorsOf, linkIssues, pageNames } from './check-links.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -53,7 +54,7 @@ function lowestContrast(el, sectionEl, win) {
 }
 
 // The rows: { sid, bid, what, where, tab, field }, in page order. doc and blockEl give the drawn page for contrast.
-export function pageIssues(model, words, { doc, win, blockEl, pages = pageNames() } = {}) {
+export function pageIssues(model, words, { doc, win, blockEl, pages = pageNames(), phone = pickedPhoneWidth() ?? 375 } = {}) {
   const out = [], links = { anchors: anchorsOf(model), pages };
   let level = 0, h1 = 0;
   for (const s of model.sections || []) {
@@ -87,7 +88,7 @@ export function pageIssues(model, words, { doc, win, blockEl, pages = pageNames(
       if (r != null && r < 4.5) row(`Hard-to-read text (${r.toFixed(1)}:1)`);
     }
   }
-  return out.concat(phoneIssues(model, words)); // the Phones rows last, under their own heading
+  return out.concat(phoneIssues(model, words, phone)); // the Phones rows last, under their own heading
 }
 
 export const isCheckKey = (e) => (e.metaKey || e.ctrlKey) && e.altKey && !e.shiftKey && e.code === 'KeyK';
