@@ -5,6 +5,8 @@
 // (#button-…) leaves that element's block to the address; a ?find= search leaves the whole page to the search. Restored
 // items open at once: no slide (accordion-motion.js moves only on a press) and no focus move. READ_MORE_SCRIPT carries
 // it, so page.html, Preview and both exports run it. Each function names nothing outside itself but the others here.
+// Charts' hidden series, tables' sort and filter, and Compare's split ride along too (page-state-more.js).
+import { moreState, restoreMore } from './page-state-more.js';
 
 // An accordion item's key: the block's element id and the item's number from 1, as in its #button-<block>-<n>.
 export function stateKey(block, item) {
@@ -28,7 +30,7 @@ export function pageState(doc) {
     if (id && k > 0) state.tabs[id] = k;
   }
   for (const w of doc.querySelectorAll('.fe-more.is-open')) { const id = blockOf(w); if (id) state.more.push(id); }
-  return state;
+  return Object.assign(state, moreState(doc));
 }
 
 // Puts a kept state back. A block or item the page no longer has is passed over; skip is a block id left as it is.
@@ -66,6 +68,7 @@ export function restoreState(doc, state, skip) {
     btn.setAttribute('aria-expanded', 'true');
     btn.textContent = btn.dataset.less;
   }
+  restoreMore(doc, state, skip);
 }
 
 // The page's script: puts the kept state back once, then keeps it after each press, key and #id change, and on leaving.
@@ -79,7 +82,11 @@ export function bindPageState(doc) {
   try { find = new win.URLSearchParams(win.location.search).has('find'); } catch {}
   try { const id = decodeURIComponent(win.location.hash.slice(1)); skip = (id && doc.getElementById(id)?.closest('[id^="block-"]')?.id) || undefined; } catch {}
   const kept = plain(win.history.state) ? win.history.state?.fePageState : null;
-  if (kept && !find && live()) try { restoreState(doc, kept, skip); } catch {}
+  if (kept && !find && live()) {
+    try { restoreState(doc, kept, skip); } catch {}
+    // Again once the page's later scripts have made the legends, sort buttons and Filter boxes (presses made already stay).
+    win.setTimeout(() => { try { restoreMore(doc, kept, skip); } catch {} }, 0);
+  }
   const keep = () => {
     if (!live() || !plain(win.history.state)) return;
     try { win.history.replaceState({ ...win.history.state, fePageState: pageState(doc) }, ''); } catch {}
@@ -87,7 +94,9 @@ export function bindPageState(doc) {
   const soon = () => win.setTimeout(keep, 0); // after the accordion's, the Menu's and Read more's own handlers
   doc.addEventListener('click', soon);
   doc.addEventListener('keydown', soon);
+  doc.addEventListener('input', soon); // a Filter box's pasted words
+  doc.addEventListener('pointerup', soon); // a Compare handle let go
   win.addEventListener('hashchange', soon);
   win.addEventListener('pagehide', keep);
 }
-export const PAGE_STATE_SCRIPT = `(() => { const stateKey = ${stateKey}; const pageState = ${pageState}; const restoreState = ${restoreState}; (${bindPageState})(document); })();`;
+export const PAGE_STATE_SCRIPT = `(() => { const stateKey = ${stateKey}; const pageState = ${pageState}; const restoreState = ${restoreState}; const moreState = ${moreState}; const restoreMore = ${restoreMore}; (${bindPageState})(document); })();`;

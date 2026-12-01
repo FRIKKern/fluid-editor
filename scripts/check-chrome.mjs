@@ -79,7 +79,8 @@ import { cookieBannerHtml, bindCookieBanner, COOKIE_BANNER_SCRIPT } from '../app
 import { fileKindOf, fileLinks, fileWords } from '../app/src/file-links.js';
 import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
 import { barsOf, underStatus } from '../app/src/phone-bars.js';
-import { stateKey, restoreState } from '../app/src/page-state.js';
+import { stateKey, restoreState, PAGE_STATE_SCRIPT } from '../app/src/page-state.js';
+import { restoreMore } from '../app/src/page-state-more.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
 import { keptDelay, leaveSave, delayListHtml, DEFAULT_DELAY } from '../app/src/autosave-delay.js';
@@ -802,6 +803,26 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (opened() !== '2' || items[1].btn.attrs['aria-expanded'] !== 'true' || items[0].btn.attrs['aria-expanded'] !== 'false') errors.push(`restoreState of { open: ['block-a1:2'] }: want item 2 alone open, got '${opened()}'`);
   try { restoreState(page, { open: ['block-gone:1'] }); } catch (e) { errors.push(`restoreState naming block-gone threw ${e.message}`); }
   if (opened() !== '2') errors.push(`restoreState of { open: ['block-gone:1'] } changed the page: open now '${opened()}'`);
+}
+// ...and a chart's hidden series and an Image Compare's split (page-state-more.js): a three-item legend under block-c1
+// whose items toggle on a press as chart-legend.js's do, a Compare box under block-i1, and a state naming block-gone.
+{
+  const el = (attrs = {}) => { const a = { ...attrs }; return { attrs: a, getAttribute: (k) => (k in a ? a[k] : null), setAttribute: (k, v) => { a[k] = String(v); }, removeAttribute: (k) => { delete a[k]; }, hasAttribute: (k) => k in a }; };
+  const lis = [1, 2, 3].map(() => { const li = el({ 'aria-pressed': 'true' }); li.tagName = 'LI'; li.presses = 0; li.click = () => { li.presses++; li.setAttribute('aria-pressed', String(li.attrs['aria-pressed'] === 'false')); }; return li; });
+  const ul = { children: lis };
+  const chart = { querySelector: (s) => (s === '.chart-block-legend ul' ? ul : null), querySelectorAll: () => [] };
+  const props = {}, handle = el({ 'aria-valuenow': '50' }), box = { style: { setProperty: (k, v) => { props[k] = v; } }, querySelector: (s) => (s === '.fe-compare-handle' ? handle : null) };
+  const image = { querySelector: (s) => (s === '.fe-compare' ? box : null), querySelectorAll: () => [] };
+  const page = { getElementById: (id) => ({ 'block-c1': chart, 'block-i1': image })[id] || null };
+  const pressed = () => lis.map((li) => li.attrs['aria-pressed']).join(',');
+  try { restoreMore(page, { legend: { 'block-c1': [2] }, compare: { 'block-i1': 30 } }); } catch (e) { errors.push(`restoreMore on a fake page threw ${e.message}`); }
+  if (pressed() !== 'true,false,true' || lis.map((li) => li.presses).join('') !== '010') errors.push(`restoreMore of { legend: { 'block-c1': [2] } }: want item 2 alone pressed (aria-pressed true,false,true), got ${pressed()}`);
+  if (props['--at'] !== '30%' || handle.attrs['aria-valuenow'] !== '30') errors.push(`restoreMore of { compare: { 'block-i1': 30 } }: want --at 30% and aria-valuenow 30, got '${props['--at']}' and '${handle.attrs['aria-valuenow']}'`);
+  try { restoreMore(page, { legend: { 'block-c1': [2] } }); } catch (e) { errors.push(`restoreMore run again threw ${e.message}`); }
+  if (lis[1].presses !== 1) errors.push(`restoreMore run again pressed item 2 again: ${lis[1].presses} presses`);
+  try { restoreMore(page, { legend: { 'block-gone': [1] }, sort: { 'block-gone:1': [0, 'ascending'] }, filter: { 'block-gone:1': 'x' }, compare: { 'block-gone': 10 } }); } catch (e) { errors.push(`restoreMore naming block-gone threw ${e.message}`); }
+  if (pressed() !== 'true,false,true' || props['--at'] !== '30%') errors.push(`restoreMore naming block-gone changed the page: legend ${pressed()}, --at '${props['--at']}'`);
+  try { new Function(PAGE_STATE_SCRIPT); } catch (e) { errors.push(`PAGE_STATE_SCRIPT does not parse: ${e.message}`); }
 }
 // Send another response (form-again.js, ours): its button, the plan for a three-step form at step 3 holding a typed
 // text field and a ticked checkbox, and none for a form that redirects after sending.
