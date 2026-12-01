@@ -1080,6 +1080,11 @@ body.is-preview #reload-preview { display: inline-flex; }
 .an-rm, .an-ra { opacity: 0; }
 .an-item:hover .an-rm, .an-item:hover .an-ra, .an-rm:focus-visible, .an-ra:focus-visible { opacity: 1; }
 .an-item:hover .an-sub, .an-item:hover .an-name { max-width: 76px; }
+/* The eye sits over the row's icon and shows there on hover; an off row keeps it, crossed, and is faded. */
+.an-eye { position: absolute; left: 4px; top: 9px; opacity: 0; background: #f2f2f2; }
+.an-item:hover .an-eye, .an-eye:focus-visible, .an-item.is-off .an-eye { opacity: 1; }
+.an-item.is-off .an-ico, .an-item.is-off .an-open { opacity: .4; }
+.an-item.is-off .an-eye { background: none; }
 .an-list.is-phone .an-open { width: 133px; }
 .an-list.is-phone .an-rm { left: 189px; }
 .an-picker, .an-editor { display: flex; flex-direction: column; min-height: 502px; }

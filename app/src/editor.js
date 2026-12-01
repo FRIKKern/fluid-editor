@@ -2545,7 +2545,8 @@ function animAction(el) {
     anim = { ...ANIM_LIST, view: a.preset === 'custom' ? 'editor' : 'picker', i, trigger: a.trigger, tab: TABS[a.trigger].includes(anim.tab) ? anim.tab : TABS[a.trigger][0] };
     if (anim.view === 'picker') animPlay = 'tiles';
   } else if (act === 'remove') { const bk = B(sel.sid, sel.bid); animEdit('Remove animation', (l) => { if (bp === 'mobile' && l[i].phone) bk.animPhoneGone = true; l.splice(i, 1); }); return; }
-  else if (act === 'play') { animPreview(rows[i ?? anim.i]); return; }
+  else if (act === 'eye') { animEdit(rows[i].off ? 'Turned animation on' : 'Turned animation off', (l) => { const a = { ...l[i] }; if (a.off) delete a.off; else a.off = true; l[i] = a; }); return; }
+  else if (act === 'play') { if (!rows[i ?? anim.i]?.off) animPreview(rows[i ?? anim.i]); return; }
   else if (act === 'menu') anim.menu = !anim.menu;
   else if (act === 'trigger') { anim = { ...anim, trigger: el.dataset.v, menu: false }; animPlay = 'tiles'; }
   else if (act === 'gear') { anim = { ...anim, view: 'editor', tab: TABS[anim.trigger].includes(anim.tab) ? anim.tab : TABS[anim.trigger][0] }; renderBlockPanel(); stageOnOpen(); return; }

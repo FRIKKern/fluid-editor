@@ -199,6 +199,26 @@ add('One undo leaves one row', model().length === 1, JSON.stringify(model()));
 await clickSel(`panel.querySelector('[data-anim="listacts"]')`);
 add('List actions: no Duplicate', q(`return JSON.stringify(!!pop.querySelector('[data-an-clip="copy"]') && !pop.querySelector('[data-an-clip="duplicate"]'));`));
 
+// The eye switches a row off and on, one undo step each: an off row keeps its values, shows faded, and is left out of the
+// published file's rows; on again, or undo, brings it back as it was.
+await fresh();
+await clickSel(act('add')); await pickTrigger('On Appear'); await clickRadio('appear-1', 80); await clickSel(`panel.querySelector('.an-back')`);
+await clickSel(act('add')); await clickRadio('hover-1', 80); await clickSel(`panel.querySelector('.an-back')`);
+const twoRows = model(), eyeDepth = q(`return JSON.stringify(fe.undoDepth);`);
+const fileRows = () => q(`const { exportHtml } = await import('./src/render.js'); const m = /const ROWS = (\\{.*?\\}), phone =/s.exec(exportHtml(fe.model, '')); const r = m ? JSON.parse(m[1]) : {}; return JSON.stringify((r[${JSON.stringify(id)}] || []).map((a) => a.trigger));`);
+await clickSel(act('eye', '[data-i="0"]'));
+const offRows = model();
+add('Eye: Appear off, its values kept, one undo step', offRows[0]?.off === true && offRows[1]?.trigger === 'hover' && !offRows[1].off && JSON.stringify({ ...offRows[0], off: undefined }) === JSON.stringify({ ...twoRows[0], off: undefined }) && q(`return JSON.stringify(fe.undoDepth);`) === eyeDepth + 1, JSON.stringify(offRows));
+add('Eye: the off row is faded, its eye pressed', q(`const r = panel.querySelectorAll('.an-item'); return JSON.stringify(r[0].classList.contains('is-off') && !r[1].classList.contains('is-off') && r[0].querySelector('.an-eye').getAttribute('aria-pressed') === 'true');`));
+same2('Eye: the published file plays only Hover', fileRows(), ['hover']);
+await clickSel(act('eye', '[data-i="0"]'));
+add('Eye: on again brings Appear back as it was', JSON.stringify(model()) === JSON.stringify(twoRows), JSON.stringify(model()));
+same2('Eye: on again, the file plays both', fileRows(), ['appear', 'hover']);
+q(`fe.undo(); await sleep(250); return 'true';`);
+add('Eye: undo switches it off again', model()[0]?.off === true, JSON.stringify(model()));
+q(`fe.undo(); await sleep(250); return 'true';`);
+add('Eye: undo again brings Appear back', JSON.stringify(model()) === JSON.stringify(twoRows) && q(`return JSON.stringify(!panel.querySelector('.an-item.is-off'));`), JSON.stringify(model()));
+
 // Typing, scrub and Reset on a field.
 await fresh();
 await clickSel(act('add')); await clickRadio('hover-1', 80); await clickSel(act('gear')); await clickTab('End');

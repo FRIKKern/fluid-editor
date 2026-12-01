@@ -86,6 +86,8 @@ export function rowOn(a, bp) {
   }
   return row;
 }
+// The rows that play: a row switched off in the Animation tab (off: true) keeps its values but plays nowhere.
+export function playing(rows) { return (rows || []).filter((a) => !a.off); }
 // Every value of a row picked on a phone, so all of them are the phone's own.
 export function ownOf(row) {
   const own = {};
@@ -321,7 +323,7 @@ export function playStage(square, a) {
 export function bindTriggers(doc, rowsOf, live = () => doc.body.classList.contains('is-preview')) {
   const states = new WeakMap();
   const go = (el) => {
-    const st = states.get(el), rows = rowsOf(el.dataset.blockId) || [];
+    const st = states.get(el), rows = playing(rowsOf(el.dataset.blockId));
     const hover = rows.find((a) => a.trigger === 'hover'), press = rows.find((a) => a.trigger === 'press');
     const a = (st.down && press) || (st.over && hover);
     if (a) { st.last = a; morph(el, numbers(a.end), a, seconds(a)); return; }
@@ -330,7 +332,7 @@ export function bindTriggers(doc, rowsOf, live = () => doc.body.classList.contai
   const on = (type, set) => doc.addEventListener(type, (e) => {
     if (!live()) return;
     const el = e.target.closest?.('.fe-block');
-    if (!el || !rowsOf(el.dataset.blockId)?.length) return;
+    if (!el || !playing(rowsOf(el.dataset.blockId)).length) return;
     if (/^(pointerover|pointerout|focusin|focusout)$/.test(type) && e.relatedTarget && el.contains(e.relatedTarget)) return;
     if (!states.has(el)) states.set(el, { over: false, down: false, last: null });
     if (set(states.get(el), e) === false) return;
@@ -525,7 +527,7 @@ export function startPageMotion(doc, rowsOf, { calm = false } = {}) {
   const win = doc.defaultView, els = new Set(), appear = [], scroll = [], follow = [], loops = [];
   const still = calm && !!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   for (const el of doc.querySelectorAll('.fe-block')) {
-    const rows = rowsOf(el.dataset.blockId) || [];
+    const rows = playing(rowsOf(el.dataset.blockId));
     const row = (t) => rows.find((a) => a.trigger === t);
     const a = row('scroll') || row('appear') || row('loop') || row('follow');
     if (!a || (still && a.trigger !== 'scroll')) continue;
@@ -571,7 +573,7 @@ export const MOTION_SCRIPT = [
   `const REST = ${JSON.stringify(REST)}, BEZIER = ${JSON.stringify(BEZIER)}, SCROLL_BEZIER = ${JSON.stringify(SCROLL_BEZIER)};`,
   `const SHARE = ${JSON.stringify(SHARE)}, FOLLOW_W = ${JSON.stringify(FOLLOW_W)}, FOLLOW_Z = ${JSON.stringify(FOLLOW_Z)};`,
   `const len = ${len}, css = ${css}, pct = ${pct}, rad = ${rad}, between = ${between}, seconds = ${seconds};`,
-  ...[rowOn, bezier, spring, curve, scrollCurve, numbers, stateOf, write, stop, clear, morph, watched, startMatrix, appearSpan,
+  ...[rowOn, playing, bezier, spring, curve, scrollCurve, numbers, stateOf, write, stop, clear, morph, watched, startMatrix, appearSpan,
     scrollSpan, scrollProgress, runLoop, followPose, followSpring, chaser, followBox, stopPageMotion, startPageMotion, bindTriggers].map(String),
   'const REST_N = numbers(REST), live = new WeakMap();',
   'let motion = null;',

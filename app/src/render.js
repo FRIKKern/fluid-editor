@@ -1279,7 +1279,7 @@ export function exportHtml(model, siteCss) {
 // Block animations play in the file as on the published page (page.html): each block's rows as JSON, and the player.
 function motionScript(model) {
   const rows = {};
-  for (const sec of model.sections || []) for (const b of sec.blocks || []) if (b.animations?.length) rows[b.id] = b.animations;
+  for (const sec of model.sections || []) for (const b of sec.blocks || []) if (b.animations?.some((a) => !a.off)) rows[b.id] = b.animations.filter((a) => !a.off); // an off row stays out of the file
   if (!Object.keys(rows).length) return '';
   return `
 (() => { ${MOTION_SCRIPT}
