@@ -38,6 +38,8 @@ import { deskWidthName, tabletSideways } from '../app/src/tablet-width.js';
 import { deskWidthListHtml } from '../app/src/desk-width.js';
 import { contextMenuHtml } from '../app/src/menus.js';
 import { foldedRows } from '../app/src/layers-fold.js';
+import { printSiteHtml } from '../app/src/print-site.js';
+import { contentsEntries, contentsHtml } from '../app/src/print-contents.js';
 import { foldAt, moreLabel } from '../app/src/accordion-more.js';
 import { ACCORDION_ALL_SCRIPT } from '../app/src/accordion-all.js';
 import { chipCounts, chipRows, chipsHtml } from '../app/src/layers-chips.js';
@@ -573,6 +575,23 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const hit = underStatus([high], 390).map((b) => b.id).join(','), none = underStatus([low], 390);
   if (hit !== 'b1') errors.push(`underStatus of a first-section block at 0 px at 390: want b1, got '${hit}'`);
   if (none.length) errors.push(`underStatus of a first-section block at 80 px at 390: want [], got ${JSON.stringify(none)}`);
+}
+// Print Site's contents sheet (print-contents.js, ours): one entry per page with its id and first headings, a link to each
+// page's part, and no sheet for a site of one page.
+{
+  const two = [{ title: 'Home', sections: [{ blocks: [{ type: 'text', html: '<h1>Welcome</h1><h2>Work</h2>' }] }] }, { title: 'About', sections: [] }];
+  const entries = contentsEntries(two), want = [{ title: 'Home', id: 'print-1', heads: ['Welcome', 'Work'] }, { title: 'About', id: 'print-2', heads: [] }];
+  if (JSON.stringify(entries) !== JSON.stringify(want)) errors.push(`contentsEntries of Home and About: want ${JSON.stringify(want)}, got ${JSON.stringify(entries)}`);
+  const sheet = contentsHtml(entries, { title: 'Site' }, new Date(2026, 11, 1));
+  if (!sheet.includes('href="#print-1"') || !sheet.includes('href="#print-2"')) errors.push(`contentsHtml of Home and About: want links to #print-1 and #print-2, got ${sheet}`);
+  const md = contentsEntries([{ title: 'Notes', sections: [{ hidden: true, blocks: [{ type: 'text', html: '<h2>Kept off</h2>' }] }, { blocks: [{ type: 'markdown', text: '# One\n\ntext\n## Two\n### Three\n#### Four' }] }] }])[0].heads;
+  if (JSON.stringify(md) !== '["One","Two","Three"]') errors.push(`contentsEntries of a hidden Text and a Markdown block: want ["One","Two","Three"], got ${JSON.stringify(md)}`);
+  const bare = [{ title: 'Home', sections: [] }, { title: 'About', sections: [] }];
+  const one = printSiteHtml([bare[0]], '', bare[0], { address: '' });
+  if (one.includes('fe-print-contents')) errors.push('printSiteHtml of one page: want no contents sheet, got one');
+  const both = printSiteHtml(bare, '', bare[0], { address: '' });
+  if (!both.includes('fe-print-contents') || !both.includes('<section class="fe-print-page" id="print-2">')) errors.push('printSiteHtml of two pages: want the contents sheet and page sections with ids');
+  if (printSiteHtml(bare, '', bare[0], { address: '', contents: false }).includes('fe-print-contents')) errors.push('printSiteHtml with contents off: want no contents sheet, got one');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
