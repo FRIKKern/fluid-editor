@@ -183,5 +183,15 @@ if (isMainThread) {
   // Proof that the round trip comparison can fail: a bare comma split loses the cell.
   is('a bare comma split would fail the round trip', JSON.stringify(chartCsv(d).split('\n').map((l) => l.split(','))) !== JSON.stringify(d));
 
+  // Chart Data's totals line (chart-stats.js): a cell that is no number is left out and counted, an empty one left out.
+  const { seriesStats, statsHtml } = await import('../app/src/chart-stats.js');
+  const st = seriesStats([['', 'A', 'B'], ['x', '10', 'n/a'], ['y', '30', '4']]);
+  is(`totals: seriesStats of 10, 30 and n/a, 4 (${JSON.stringify(st)})`, JSON.stringify(st) === JSON.stringify([{ total: 40, average: 20, low: 10, high: 30, bad: 0 }, { total: 4, average: 4, low: 4, high: 4, bad: 1 }]));
+  const none = seriesStats([['', 'A'], ['x', '']]);
+  is(`totals: a series with no numbers has total 0 and no average (${JSON.stringify(none)})`, none.length === 1 && none[0].total === 0 && none[0].average == null);
+  const sh = statsHtml(st);
+  is('totals: statsHtml names the group and holds 20 and 1 not a number', /aria-label="Series totals"/.test(sh) && /Average 20</.test(sh) && sh.includes('1 not a number'));
+  is('totals: long values are shortened as the axis does, others written whole', /Total 1,250</.test(statsHtml(seriesStats([['', 'A'], ['x', '1250'], ['y', '0']]))) && /Total 15K</.test(statsHtml(seriesStats([['', 'A'], ['x', '15000'], ['y', '0']]))));
+
   parentPort.postMessage({ fails, total, lines });
 }
