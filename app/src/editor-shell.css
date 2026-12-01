@@ -519,6 +519,13 @@ button.ss-palette { display: block; border: 0; text-align: left; cursor: pointer
 .am-search input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; outline: none; -webkit-appearance: none; }
 .am-search input::-webkit-search-cancel-button { display: none; }
 .am-clear { display: flex; padding: 0; border: 0; background: none; color: #0e0e0e; cursor: pointer; }
+/* Ours (phone-only.js): Phone only or Desktop only under Search, set over the gap above the first group so no tile moves. */
+.am-only { position: absolute; top: 56px; right: 11px; display: flex; align-items: center; gap: 6px; height: 20px; padding: 0 2px; border: 0; background: none; font: 12px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #3e3e3e; cursor: pointer; }
+.am-only i { position: relative; width: 24px; height: 14px; border-radius: 7px; background: #c8c8c8; transition: background 0.15s; }
+.am-only i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.am-only[aria-checked="true"] { color: #0e0e0e; }
+.am-only[aria-checked="true"] i { background: rgb(2, 122, 255); }
+.am-only[aria-checked="true"] i::after { transform: translateX(10px); }
 .am-head { height: 34px; margin: 22px 0 6px; font-weight: 500; line-height: 34px; }
 .am-body { padding-bottom: 22px; }
 .am-grid { display: grid; grid-template-columns: 146px 146px; gap: 6px; }
@@ -537,6 +544,7 @@ button.ss-palette { display: block; border: 0; text-align: left; cursor: pointer
 .lp-ghost { position: fixed; z-index: 14; box-sizing: border-box; background: rgba(215, 230, 253, .57); box-shadow: rgba(0, 0, 0, 0.12) 0 6px 12px 0; list-style: none; pointer-events: none; }
 .lp-icon { display: inline-flex; color: #0e0e0e; }
 .lp-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-only { flex: none; padding: 0 6px; border-radius: 3px; background: #ececec; font-size: 11px; line-height: 18px; color: #3e3e3e; white-space: nowrap; }
 .lp-name-box { flex: 1; min-width: 0; font: inherit; color: inherit; padding: 2px 4px; border: 1px solid rgb(2, 122, 255); border-radius: 2px; outline: none; }
 .lp-filter { display: block; width: 100%; box-sizing: border-box; margin: 0 0 11px; padding: 7px 11px; font: inherit; color: inherit; border: 1px solid #d9d9d9; border-radius: 6px; outline: none; }
 .lp-filter:focus { border-color: rgb(2, 122, 255); }
