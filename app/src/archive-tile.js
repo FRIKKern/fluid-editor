@@ -5,8 +5,8 @@
 // inline link, as read. Not read: the status box's look.
 // Ours (the oracle's were not read): each sample post's author, category and tags, the Author, Category and Tag groups (by name,
 // A to Z; a post with two tags is in both), and Drop down: one select-style box reading 'Select a month' (or year, author,
-// category, tag), its options the groups, with their counts when Group count is on. The canvas draws the box alone; the
-// published page writes each group's posts hidden under it and shows the picked group's (bindArchivePicker below). Columns
+// category, tag), its options the groups, with their counts when Group count is on, each group's posts hidden under it; the
+// published page and Preview show the picked group's (bindArchivePicker below), the canvas keeps the box out of reach. Columns
 // sets the shown posts in two columns, Alignment aligns them.
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -43,15 +43,15 @@ export function archiveHtml(b, published) {
     const prompt = `Select ${by === 'Author' ? 'an' : 'a'} ${by.toLowerCase()}`;
     const opts = groups.map(([name, posts], i) => `<option value="${i}">${esc(name)}${v.arCount ? ` (${posts.length})` : ''}</option>`).join('');
     const select = `<select class="archive-select" aria-label="${prompt}"${published ? '' : ' tabindex="-1" style="pointer-events:none"'}><option value="" selected disabled>${prompt}</option>${opts}</select>`;
-    const lists = published ? groups.map(([, posts], i) => items(posts, ` data-archive-group="${i}" hidden`)).join('') : '';
+    const lists = groups.map(([, posts], i) => items(posts, ` data-archive-group="${i}" hidden`)).join('');
     return `<div class="${cls}" style="${style}">${select}${lists}</div>`;
   }
   const group = ([name, posts]) => `<li class="archive-group"><div class="archive-group-name"><a class="archive-group-name-link">${esc(name)}${v.arCount ? ` <span class="archive-group-count">${posts.length}</span>` : ''}</a></div>${layout === 'list' ? '' : items(posts)}</li>`;
   return `<div class="${cls}" style="${style}"><ul class="archive-groups">${groups.map(group).join('')}</ul></div>`;
 }
 
-// A published Drop down Archive: picking a group shows its posts under the box, the others hidden. Only the published page
-// (page.html, exportPage) runs this; the canvas writes no posts.
+// A published Drop down Archive: picking a group shows its posts under the box, the others hidden. The published page
+// (page.html, exportPage) runs this, and Preview (preview-scripts.js).
 export function bindArchivePicker(doc) {
   const win = doc.defaultView;
   if (win.__archivePicker) return;
