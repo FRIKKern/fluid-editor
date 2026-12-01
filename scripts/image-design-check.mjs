@@ -2,7 +2,7 @@
 // real presses, against parity/findings/IMAGEDESIGN.json. Writes parity/image-design-check.json.
 // Usage: npm run image-design-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, mouse, browser, wheel, drag } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, mouse, browser, wheel, drag, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { KEY } from '../app/src/model-key.js';
@@ -325,6 +325,17 @@ browser(S, 'press', 'ArrowRight'); await pause(300);
 const zn = zoomNow();
 add('Page: fitted, Arrow Right steps to 2 of', /^2 of \d+$/.test(zn?.count || ''), JSON.stringify(zn));
 browser(S, 'press', 'Escape'); await pause(600);
+
+// The morph (lightbox-morph.js): a 200px picture at the page's top-left grows into the lightbox, so 100ms after the
+// press its lightbox picture is transformed and smaller than at rest, and by 400ms it is at rest; with less motion
+// asked for it is at rest at once. Escape still leaves the focus on the picture.
+const MORPH = (calmNow) => `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); ${calmNow === 'stub' ? `const mm = matchMedia; matchMedia = (q) => (/reduced-motion: reduce/.test(q) ? { matches: true, media: q } : mm.call(window, q));` : ''} scrollTo(0, 0); const c = document.querySelector('.image-lightbox .fluid-image-container'); c.style.cssText += ';position: fixed; left: 0; top: 0; width: 200px; height: 200px; z-index: 1;'; await sleep(100); c.click(); const p = document.querySelector('.cdk-image-lightbox-padder img'), at = () => [getComputedStyle(p).transform, p.getBoundingClientRect().width, p.getBoundingClientRect().height]; await sleep(0); const now = at(); await sleep(100); const t1 = at(); await sleep(300); const t4 = at(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(400); const out = { now, t1, t4, gone: !document.querySelector('.cdk-image-lightbox'), focus: document.activeElement === c }; ${calmNow === 'stub' ? 'matchMedia = mm;' : ''} c.style.position = c.style.left = c.style.top = c.style.width = c.style.height = c.style.zIndex = ''; return JSON.stringify(out); })()`;
+const mo = evalJs(S, MORPH());
+add('Page: at 100ms the picture is still growing', mo?.t1[0] !== 'none' && mo.t1[1] < mo.t4[1] && mo.t1[2] < mo.t4[2], JSON.stringify(mo));
+add('Page: at 400ms the picture is at rest', mo?.t4[0] === 'none', JSON.stringify(mo));
+add('Page: Escape after the morph leaves focus on the picture', mo?.gone && mo.focus, JSON.stringify(mo));
+const calmMo = String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-reduced-motion', value: 'reduce' }], js: MORPH() })) : evalJs(S, MORPH('stub'));
+add('Page: less motion opens it at rest at once', calmMo?.now[0] === 'none' && calmMo.gone && calmMo.focus, JSON.stringify(calmMo));
 
 writeFileSync(new URL('../parity/image-design-check.json', import.meta.url), `${JSON.stringify({ check: 'image Focal point, Corner, Overlay, Lightbox, Stretch', pass, total, results }, null, 1)}\n`);
 console.log(`Image design: ${pass} of ${total} checks match`);
