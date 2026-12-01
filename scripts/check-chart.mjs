@@ -38,6 +38,17 @@ if (isMainThread) {
     is(`Line Chart ${lo}/${hi} ticks are even (${steps.join(', ')})`, steps.length > 0 && steps.every((s) => s > 0 && s === steps[0]));
   }
 
+  // A Bar Chart's value axis: upright it ticks every 100 for values up to 300; flipped, every 50, as the flip2 shot
+  // (CAP-T12CHARTLEGEND2.json: Population 150, 250, 150 and Bb 200, 100, 300), each label 5 under its place on the plot (184 to 16).
+  const flip2 = [['', 'Population', 'Bb'], ['New York', '150', '200'], ['Las Vegas', '250', '100'], ['San Francisco', '150', '300']];
+  for (const [flip, want] of [[false, [0, 100, 200, 300, 400]], [true, [0, 50, 100, 150, 200, 250, 300, 350]]]) {
+    const html = render({ chartType: 'Bar Chart', chartFlip: flip, chartData: flip2 });
+    const got = [...html.matchAll(/y="([^"]*)" text-anchor="end" class="fe-chart-text">([^<]*)</g)].map((m) => [Number(m[2]), Number(m[1])]);
+    const top = want.at(-1), at = (t) => 184 - (168 * t) / top + 5;
+    is(`${flip ? 'flipped' : 'upright'} Bar Chart ticks ${want.join(', ')} (${got.map((g) => g[0]).join(', ')})`, JSON.stringify(got.map((g) => g[0])) === JSON.stringify(want));
+    is(`${flip ? 'flipped' : 'upright'} Bar Chart tick labels sit at their places (${got.map((g) => g[1]).join(', ')})`, got.length === want.length && got.every(([t, yy]) => Math.abs(yy - at(t)) < 1e-6));
+  }
+
   // A Pie's legend lists its rows in the slice colours, whatever Flip is set to.
   const rows = chartOf({}).data.slice(1).map((r) => r[0]), pal = CHART_PALETTES[chartOf({}).palette];
   is('the default data has rows', rows.length > 0);

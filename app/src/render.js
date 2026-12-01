@@ -314,9 +314,10 @@ function chartHtml(b) {
   // line each, a legend item each, in the palette's order (the oracle's canvas marks aren't read; inferred from its picture).
   const c = chartOf(b), pal = CHART_PALETTES[c.palette], names = c.data[0].slice(1), ns = Math.max(1, names.length);
   const all = c.data.slice(1).map((r) => Array.from({ length: ns }, (_, k) => Number(r[k + 1]) || 0)), rows = c.data.slice(1).map((r, n) => [r[0], all[n][0]]);
-  const max = Math.max(1, ...all.flat()), step = 10 ** Math.floor(Math.log10(max)), top = (Math.floor(max / step) + 1) * step;
   // Flipped, the axes swap: a band per series under its name, a bar per row in the row's colour (CAP-T12CHARTSERIES.json flip3,
-  // CAP-T12CHARTLEGEND2.json flip2, CAP-T12CHARTASK.json legflip). The flipped chart's ticks every 50 in those shots are not built.
+  // CAP-T12CHARTLEGEND2.json flip2, CAP-T12CHARTASK.json legflip). Its value axis ticks every 50 in those shots, values up to 250
+  // and 300, where the upright one ticks every 100: half the upright step. Its end, a step past the top value as upright, is inferred.
+  const max = Math.max(1, ...all.flat()), step = 10 ** Math.floor(Math.log10(max)) / (c.flip ? 2 : 1), top = +((Math.floor(max / step) + 1) * step).toPrecision(12);
   const groups = c.flip ? names.map((nm, k) => [nm, all.map((r) => r[k])]) : rows.map(([l], n) => [l, all[n]]), per = Math.max(1, groups[0]?.[1].length ?? 1);
   // A Line Chart's plot is its own box, wider and taller than a Bar's, its points on the band lines: the first on the axis, the
   // last on the right edge (CAP-T12LINECHART.json line1 and line3 shots, by pixel: 352 by 184 from 48.5, 16.5 in the picture).
