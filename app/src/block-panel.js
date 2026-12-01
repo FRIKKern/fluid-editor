@@ -24,6 +24,7 @@ import { mdOutlineHtml } from './md-outline.js';
 import { codeFileHtml } from './code-file.js';
 import { altHintHtml } from './alt-hint.js';
 import { scrollingContentHtml, scrollingDesignHtml } from './scrolling-panel.js';
+import { lineRowsHtml } from './line-style.js';
 import { STANDIN_PANELS, standinTabs, standinContentHtml, standinDesignHtml, standinHelpHtml, standinViewHtml } from './standin-panels.js';
 import { dialHtml } from './rotate-dial.js';
 import { columnsRows } from './text-columns.js';
@@ -690,8 +691,10 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
         + (sp.look ? `<div class="bp-look-rows">${appearanceRows(d)}${blendRow(d.blend || 'normal', open === 'blend', true)}${blurRows(d)}</div>` : '')
         + (sp.transforms ? `<div class="bp-thead"><span>Transforms</span>${MORE}</div>${pairs.join('')}` : '');
     }
-    // Code, embed and Line blocks (CODEEMBED.json, T11.json) and a form as a Lightbox button have the transforms alone.
-    else if (content?.kind === 'code' || content?.kind === 'embed' || content?.kind === 'line' || (content?.kind === 'form' && content.lightbox)) body = `<div class="bp-thead"><span>Transforms</span>${MORE}</div>${pairs.join('')}`;
+    // A Line (T11.json) has its Style and Ends rows over the transforms (line-style.js).
+    // Code and embed blocks (CODEEMBED.json) and a form as a Lightbox button have the transforms alone.
+    else if (content?.kind === 'line') body = lineRowsHtml(content) + `<div class="bp-thead"><span>Transforms</span>${MORE}</div>${pairs.join('')}`;
+    else if (content?.kind === 'code' || content?.kind === 'embed' || (content?.kind === 'form' && content.lightbox)) body = `<div class="bp-thead"><span>Transforms</span>${MORE}</div>${pairs.join('')}`;
     // A shape's Design tab (parity/findings/SHAPESTYLES.json):
     // shape style, Corner radius with Uniform or Individual radii, Stretch, Color, Blend Mode,
     // Drop Shadow, Blur, then the transforms.

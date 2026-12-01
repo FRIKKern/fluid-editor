@@ -143,6 +143,7 @@ import { bindPageFile, fileName, saveFile } from './page-file.js'; import { page
 import { openAnnouncementBar, keepSiteAnnouncement, withSiteAnnouncement } from './announcement-bar.js';
 import { bindPageMap } from './page-map.js';
 import { bindNotes, isNoteKey, setNote } from './block-notes.js';
+import { bindLineStyle } from './line-style.js';
 const $ = (id) => document.getElementById(id);
 const frame = $('site-frame');
 const panel = $('panel');
@@ -2596,7 +2597,7 @@ function renderBlockPanel() {
     : b.type === 'markdown' ? { kind: 'markdown', text: b.text || '' }
     : b.type === 'code' && b.html != null ? { kind: 'code', html: b.html, mode: b.codeMode || 'html', showSource: !!b.showSource }
     : b.type === 'accordion' ? { kind: 'accordion', items: b.items, expandFirst: b.expandFirst, multiple: b.multiple, dividers: b.dividers, showFirst: b.showFirst, showLast: b.showLast, iconSize: b.iconSize, iconThickness: b.iconThickness, iconLeft: b.iconLeft, rowPadding: b.rowPadding, icon: b.icon, titleStyle: b.titleStyle, titleAlign: b.titleAlign, descStyle: b.descStyle, descWidth: b.descWidth, descPad: b.descPad, descAlign: b.descAlign, descPlace: b.descPlace, dividerSize: b.dividerSize, dividerOpacity: b.dividerOpacity }
-    : b.type === 'line' ? { kind: 'line' }
+    : b.type === 'line' ? { kind: 'line', lineStyle: b.lineStyle, lineEnds: b.lineEnds }
     : b.type === 'social' ? (() => { const l = socialLook(b, bp === 'mobile'); return { kind: 'social', links: socialList(), err: socErr, iconBorder: l.iconBorder, iconStyle: l.iconStyle, iconThick: l.iconThick, iconSize: l.iconSize, align: l.align }; })()
     : b.type === 'map' ? { kind: 'map', ...mapOf(b), mapName: b.mapName, mapAddress: b.mapAddress, mapCity: b.mapCity, mapCountry: b.mapCountry }
     : b.type === 'form' ? { kind: 'form', fieldShape: formValues(model.siteStyles).shape, formName: b.formName || `${pageTitle()} Form`, button: b.button || 'Send', ...formView(b, bp), highlight: b.highlight || 'none', fihOpen, lightboxBg: shapeColorOf(b, 'lightboxBg'), fields: b.fields || [], post: postOf(b), pages: siteLinkGroups() }
@@ -5187,7 +5188,8 @@ blockPanel.addEventListener('change', (e) => {
   renderBlockPanel();
   if (c.dataset.content === 'codeMode') showCodeMode(c.value, b); // the Mode list keeps the focus, so the panel doesn't redraw round it
 });
-// The panel's code box, Display Source Code and the Mode list follow a Mode set without a redraw.
+// A Line's Style and Ends (line-style.js): each pick one undo step, drawn on the canvas at once.
+bindLineStyle(blockPanel, (fn, label) => { if (!sel) return; const b = B(sel.sid, sel.bid); if (b?.type !== 'line') return; const before = JSON.stringify(model); fn(b); renderSectionDom(sel.sid); commit(before, label); renderBlockPanel(); });
 function showCodeMode(mode, b) {
   const box = blockPanel.querySelector('.bp-code.is-look'), open = ['html', 'markdown'].includes(mode), src = blockPanel.querySelector('.bp-code-source');
   blockPanel.querySelector('.bp-code-guess')?.remove();

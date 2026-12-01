@@ -18,7 +18,7 @@ const TABLE = [
   ['Quote Block', 'Source', [['.sqs-quote-block-contents .source', 'color']]],
   ['Quote Block', 'Text Color on Background', [[`${QUOTE} .sqs-quote-block-contents blockquote`, 'color']]],
   ['Quote Block', 'Source Color on Background', [[`${QUOTE} .sqs-quote-block-contents .source`, 'color']]],
-  ['Line Block', 'Line Color', [['.sqs-block-horizontalrule hr', 'background']]],
+  ['Line Block', 'Line Color', [['.sqs-block-horizontalrule hr', 'background'], ['.sqs-block-horizontalrule .fe-line', 'color']]],
   ['Shape Block', 'Background Color', '--shape-theme-fill'],
   ['Shape Block', 'Stroke Color', '--shape-theme-stroke'],
   ['Menu Block', 'Menu Nav Color', [['.menu-select-labels', 'color']]],
