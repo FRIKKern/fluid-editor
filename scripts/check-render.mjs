@@ -96,6 +96,18 @@ const lazyOk = lazyParts.length === lazyModel.sections.length && /<img [^>]*src=
 console.log(`Pictures below the first section load lazily: ${lazyOk ? 'yes' : 'NO'}`);
 if (!lazyOk) process.exitCode = 1;
 
+// A section picture's focal point crops it at every size, and its overlay lays a tint over it (section-bg-look.js);
+// without them the picture draws with no style and no overlay.
+const bgLook = (extra) => renderSection({ ...base, bgImage: 'bg.png', ...extra }, { sections: [] });
+const lookHtml = bgLook({ bgFocal: [0.2, 0.8], bgOverlay: { color: '#000000', opacity: 0.4 } }), plainHtml = bgLook({});
+const lookImg = lookHtml.match(/<img class="section-background-image"[^>]*>/)?.[0] || '';
+const lookOverlay = lookHtml.slice(lookHtml.indexOf(lookImg) + lookImg.length).match(/^<div class="section-background-overlay" style="([^"]*)"><\/div>/)?.[1] || '';
+const plainImg = plainHtml.match(/<img class="section-background-image"[^>]*>/)?.[0] || '';
+const bgLookOk = /style="[^"]*object-position: 20% 80%/.test(lookImg) && /opacity: 0\.4\b/.test(lookOverlay) && /background: #000000/.test(lookOverlay)
+  && plainImg !== '' && !plainImg.includes('style=') && !plainHtml.includes('section-background-overlay');
+console.log(`Section picture keeps its focal point and overlay: ${bgLookOk ? 'yes' : 'NO'}`);
+if (!bgLookOk) process.exitCode = 1;
+
 // Each imported page saves on its own: no name is the demo's key, a page name a key of its own, an odd name none.
 const keysOk = keyFor() === KEY && keyFor('home') !== KEY && keyFor('home') !== keyFor('about') && keyFor('../x') === null;
 console.log(`Each page saved under its own key: ${keysOk ? 'yes' : 'NO'}`);

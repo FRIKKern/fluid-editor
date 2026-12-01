@@ -103,6 +103,8 @@ p { margin: 1rem 0; letter-spacing: var(--body-font-letter-spacing); }
 /* A section's background image fills that layer (P5; the fit is inferred, no image was uploaded on the oracle). */
 .section-background-image { display: block; width: 100%; height: 100%; object-fit: cover; }
 .section-background-art { width: 100%; height: 100%; }
+/* A tint over the section's picture so text on it reads (section-bg-look.js). */
+.section-background-overlay { position: absolute; inset: 0; pointer-events: none; }
 .section-background-fallback { display: none; }
 @media (max-width: 767px) { .section-background-fallback { display: block; } .section-background-fallback ~ .section-background-video, .section-background-video:has(+ .section-background-fallback) { display: none; } }
 /* Reduced motion (ours, inferred): the Mobile Fallback Image stands in for the video at every width; with no fallback the video stays, paused. */
