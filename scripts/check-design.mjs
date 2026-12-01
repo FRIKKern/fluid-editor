@@ -45,6 +45,7 @@ import { MORE_CALLOUTS } from '../app/src/callout-more.js';
 import { contrastOf } from '../app/src/theme-rows.js';
 import { canWebp, smaller, webpNote } from '../app/src/export-webp.js';
 import { shrinkNote } from '../app/src/export-shrink.js';
+import { usedStyles, keepRule, keptRules, stylesNote } from '../app/src/export-font-weights.js';
 
 // Export tries pictures as WebP (export-webp.js): the smaller data: address wins either way round; a canvas that hands back
 // PNG for 'image/webp' cannot write it; the note names the count and the bytes, and shrinkNote carries it.
@@ -55,6 +56,22 @@ import { shrinkNote } from '../app/src/export-shrink.js';
   const note = webpNote({ webp: 2, before: 4e6, after: 1.5e6 });
   if (note !== ', 2 pictures as WebP: 4.0 MB to 1.5 MB' || webpNote({ webp: 0, before: 1, after: 1 }) !== '') throw new Error(`webpNote gives ${note}`);
   if (!shrinkNote({ count: 0, before: 0, after: 0, webp: 2, webpBefore: 4e6, webpAfter: 1.5e6 }).includes(note)) throw new Error('shrinkNote leaves out the WebP note');
+}
+
+// Export puts in only the font styles the page uses (export-font-weights.js): usedStyles reads each family's weights and
+// italics from the page's CSS, its regular 400 always kept; keepRule drops a service rule of a weight the page never asks
+// for; a family left with no rule keeps them all; the note counts the styles kept and the bytes spared.
+{
+  const used = usedStyles('<style>h1{font-family:Poppins;font-weight:500}p{font-family:Poppins}em{font-style:italic}</style>');
+  if (JSON.stringify(used) !== JSON.stringify({ Poppins: ['400', '400i', '500'] })) throw new Error(`usedStyles gives ${JSON.stringify(used)}`);
+  const face = (w) => `@font-face{font-family:'Poppins';font-style:normal;font-weight:${w};src:url(a)}`;
+  if (keepRule(face(700), { Poppins: ['400', '500'] }) !== false || keepRule(face(500), { Poppins: ['400', '500'] }) !== true) throw new Error('keepRule does not keep only the weights used');
+  if (keepRule(face('100 900'), { Poppins: ['500'] }) !== true || keepRule(face(700), { Lato: ['400'] }) !== true) throw new Error('keepRule drops a weight range in use or a family the page does not name');
+  const inline = usedStyles('<p style="font-family:&quot;Open Sans&quot;;font-weight:600">a <strong>b</strong></p>');
+  if (JSON.stringify(inline) !== JSON.stringify({ 'Open Sans': ['400', '600', '700'] })) throw new Error(`usedStyles of an inline style gives ${JSON.stringify(inline)}`);
+  if (keptRules([face(700), face(800)], { Poppins: ['400'] }).length !== 2) throw new Error('keptRules leaves a family with no rule');
+  const note = stylesNote(3, 8, 412000);
+  if (note !== ', fonts: 3 of 8 styles kept (412 KB less)' || stylesNote(4, 4, 0) !== '') throw new Error(`stylesNote gives ${note}`);
 }
 
 // A section's Fixed background (section-bg-fixed.js): on for an Image picture, off under Slow Zoom and for a Video; the
