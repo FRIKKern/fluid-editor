@@ -6,7 +6,7 @@ export const ADJUST = [['Brightness', -100, 100], ['Contrast', -100, 100], ['Sat
 export const RATIOS = { '2:3': 2 / 3, '3:4': 3 / 4, '4:5': 4 / 5, '9:16': 9 / 16, '1:1': 1, '3:2': 3 / 2, '4:3': 4 / 3, '5:4': 5 / 4, '16:9': 16 / 9 };
 export const SWAP_RATIO = { '2:3': '3:2', '3:2': '2:3', '3:4': '4:3', '4:3': '3:4', '4:5': '5:4', '5:4': '4:5', '9:16': '16:9', '16:9': '9:16', '1:1': '1:1' };
 
-export const startState = () => ({ adjust: Object.fromEntries(ADJUST.map(([n]) => [n, 0])), ratio: 'Original', box: [0, 0, 1, 1], rot: 0, flipX: false, flipY: false, straighten: 0, filter: null, strength: 100 });
+export const startState = () => ({ adjust: Object.fromEntries(ADJUST.map(([n]) => [n, 0])), ratio: 'Original', box: [0, 0, 1, 1], rot: 0, flipX: false, flipY: false, straighten: 0, filter: null, strength: 100, marks: [] });
 
 const clamp = (v) => (v < 0 ? 0 : v > 255 ? 255 : v);
 const SHADOWS = [[0, 0], [16, 5.6], [48, 18.1], [80, 24.5], [112, 29.3], [144, 30.7], [176, 30.9], [208, 21.7], [240, 8.4], [255, 0]];

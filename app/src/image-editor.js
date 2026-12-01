@@ -1,14 +1,18 @@
 // The full-screen image editor behind Edit > Edit image (T4, parity/findings/IMAGEEDITOR.json): Adjust,
-// Crop and Filter over one picture, with its own undo. Save writes one new picture to the block; Cancel
-// asks first if anything changed. Its numbers live in image-edit.js and image-filters.js.
+// Crop and Filter over one picture, and Markup (ours, image-markup.js), with its own undo. Save writes one
+// new picture to the block; Cancel asks first if anything changed. Its numbers live in image-edit.js and image-filters.js.
 import { ADJUST, RATIOS, SWAP_RATIO, applyColor, autoAdjust, boxForSize, coverScale, dragBox, filterPixel, ratioBox, savedSize, startState, turnBox, turned } from './image-edit.js';
 import { FILTER_ORDER } from './image-filters.js';
 import { drawHistogram, histogramHtml } from './image-histogram.js';
 import { keep as keepEdits, recalled } from './image-recall.js';
 import { encode, keepPick, outSize, savedPick, sizeListHtml, weightText } from './image-save-size.js';
+import { MARKUP_ICON, TOOLS, constrain, drawMarks, inksOf, markupPanelHtml, shapeOf, textSize } from './image-markup.js';
+import { pickScreenColor } from './site-palette.js';
 
 const svg = (d, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+// Markup (ours) comes first, so the oracle's three tabs keep their places at the bar's right end.
 const TABS = [
+  ['markup', 'Markup', MARKUP_ICON],
   ['adjust', 'Adjust', '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>'],
   ['crop', 'Crop', '<path d="M7 3v14h14M3 7h14v14"/>'],
   ['filter', 'Filter', '<circle cx="10" cy="10" r="6.5"/><circle cx="14" cy="14" r="6.5"/>'],
@@ -36,14 +40,15 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // opener: the control that opened it, which takes the focus back on close while it is still on the page.
 // blockAspect: the width over height of the block it came from, for Crop's Fit to block; none leaves that off.
-export function openImageEditor({ src, onSave, onFail, opener = document.activeElement, blockAspect = null }) {
+// vars: the site's ten palette values, whose five are Markup's colours.
+export function openImageEditor({ src, onSave, onFail, opener = document.activeElement, blockAspect = null, vars = null }) {
   const img = new Image();
   img.onerror = () => onFail?.();
-  img.onload = () => start(img, onSave, onFail, opener, blockAspect > 0 && Number.isFinite(blockAspect) ? blockAspect : null);
+  img.onload = () => start(img, onSave, onFail, opener, blockAspect > 0 && Number.isFinite(blockAspect) ? blockAspect : null, inksOf(vars));
   img.src = src;
 }
 
-function start(img, onSave, onFail, opener, blockAspect) {
+function start(img, onSave, onFail, opener, blockAspect, inks) {
   const NW = img.naturalWidth, NH = img.naturalHeight, FIRST = startState(), LAST = recalled();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   let st = startState(), tab = 'adjust', past = [], future = [], before = null, queued = false, held = false, box = null, thumbKey = '', thumb = null;
@@ -51,6 +56,7 @@ function start(img, onSave, onFail, opener, blockAspect) {
   // css px from the middle. Only what is shown; never in st, the undo or the save.
   let view = { z: 0, x: 0, y: 0 };
   let pick = savedPick(), weighing = 0;
+  const mk = { tool: 'pen', c: inks[2], w: 4 }; // Markup's tool, colour and width: what is shown, never in st
   const root = document.createElement('div');
   root.id = 'image-editor';
   root.tabIndex = -1;
@@ -66,20 +72,36 @@ function start(img, onSave, onFail, opener, blockAspect) {
   const canvas = root.querySelector('.ie-canvas'), frame = root.querySelector('.ie-frame'), under = root.querySelector('.ie-under'), panel = root.querySelector('.ie-panel'), zoomBox = root.querySelector('.ie-zoom');
   frame.tabIndex = 0; frame.setAttribute('role', 'group'); frame.setAttribute('aria-label', 'Crop frame');
 
-  // Draw the picture as it stands, or only its crop, at a given size in pixels.
-  function draw(c, outW, outH, cropped) {
-    const [W, H] = turned(NW, NH, st.rot), b = cropped ? st.box : [0, 0, 1, 1];
-    c.width = outW; c.height = outH;
-    const g = c.getContext('2d', { willReadFrequently: true }), sx = outW / (b[2] * W), sy = outH / (b[3] * H), k = coverScale(st.straighten, W, H);
+  // Set g to the picture's own pixels as they are drawn at outW by outH: turned, flipped, straightened, the crop or all.
+  function place(g, outW, outH, cropped) {
+    const [W, H] = turned(NW, NH, st.rot), b = cropped ? st.box : [0, 0, 1, 1], sx = outW / (b[2] * W), sy = outH / (b[3] * H), k = coverScale(st.straighten, W, H);
     g.setTransform(sx, 0, 0, sy, -b[0] * W * sx, -b[1] * H * sy);
     g.translate(W / 2, H / 2);
     g.scale(st.flipX ? -1 : 1, st.flipY ? -1 : 1);
     g.rotate(((st.rot + st.straighten) * Math.PI) / 180);
     g.scale(k, k);
+    g.translate(-NW / 2, -NH / 2);
+  }
+  // Draw the picture as it stands, or only its crop, at a given size in pixels.
+  function draw(c, outW, outH, cropped) {
+    c.width = outW; c.height = outH;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    place(g, outW, outH, cropped);
     g.imageSmoothingQuality = 'high';
-    g.drawImage(img, -NW / 2, -NH / 2);
+    g.drawImage(img, 0, 0);
     g.setTransform(1, 0, 0, 1, 0, 0);
     return g;
+  }
+  // The marks, over the colour work.
+  const ink = (g, outW, outH, cropped) => { place(g, outW, outH, cropped); drawMarks(g, st.marks); g.setTransform(1, 0, 0, 1, 0, 0); };
+  // A screen point in the picture's own pixels.
+  function toPic(x, y) {
+    const r = canvas.getBoundingClientRect(), g = canvas.getContext('2d');
+    place(g, canvas.width, canvas.height, tab !== 'crop');
+    const m = g.getTransform().invertSelf();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    const q = m.transformPoint(new DOMPoint(((x - r.left) * canvas.width) / r.width, ((y - r.top) * canvas.height) / r.height));
+    return [q.x, q.y];
   }
   function placed() {
     const maxW = innerWidth - 364, maxH = innerHeight - (tab === 'adjust' ? 123 : 199), [W, H] = turned(NW, NH, st.rot);
@@ -94,7 +116,7 @@ function start(img, onSave, onFail, opener, blockAspect) {
   // The canvas where it stands; zoomed in, clipped to the stage.
   function placeCanvas() {
     const { left, top, w, h, stage: [sx, sy, sw, sh] } = box, zoomed = box.z > box.fit;
-    const clip = zoomed ? `;clip-path:inset(${Math.max(0, sy - top)}px ${Math.max(0, left + w - sx - sw)}px ${Math.max(0, top + h - sy - sh)}px ${Math.max(0, sx - left)}px);cursor:grab` : '';
+    const clip = (zoomed ? `;clip-path:inset(${Math.max(0, sy - top)}px ${Math.max(0, left + w - sx - sw)}px ${Math.max(0, top + h - sy - sh)}px ${Math.max(0, sx - left)}px);cursor:grab` : '') + (tab === 'markup' ? ';cursor:crosshair;touch-action:none' : '');
     canvas.style.cssText = `left:${left}px;top:${top}px;width:${w}px;height:${h}px${clip}`;
     if (zoomed) canvas.tabIndex = 0; else canvas.removeAttribute('tabindex');
     zoomBox.hidden = tab === 'crop';
@@ -131,6 +153,8 @@ function start(img, onSave, onFail, opener, blockAspect) {
     applyColor(d.data, outW, outH, st, box.pictureWidth);
     g.putImageData(d, 0, 0);
     drawHistogram(panel.querySelector('.ie-histo'), d.data); // on Adjust only; held Compare gives the first picture's
+    ink(g, outW, outH, tab !== 'crop'); // held Compare shows none: the first picture has no marks
+    canvas.dataset.marks = String(st.marks.length);
     placeFrame();
   }
   // The picture Save writes, at the Save size, and a short pause after each change the line under the list weighs it.
@@ -139,6 +163,7 @@ function start(img, onSave, onFail, opener, blockAspect) {
     const c = document.createElement('canvas'), g = draw(c, outW, outH, true), px = g.getImageData(0, 0, outW, outH);
     applyColor(px.data, outW, outH, st, outW / st.box[2]);
     g.putImageData(px, 0, 0);
+    ink(g, outW, outH, true);
     return { src: encode(c, px.data, pick), aspect: (st.box[2] * W) / (st.box[3] * H) };
   }
   const weigh = () => {
@@ -195,6 +220,7 @@ function start(img, onSave, onFail, opener, blockAspect) {
   const resetHtml = () => `<button type="button" class="ie-reset" style="top:${RESET_TOP[tab]}px" data-ie="reset"${resetOn() ? '' : ' disabled'}>Reset</button>`;
   function panelHtml() {
     const title = `<div class="ie-title">${TABS.find(([k]) => k === tab)[1]}</div>`;
+    if (tab === 'markup') return title + markupPanelHtml(mk, inks);
     if (tab === 'adjust') return title + '<button type="button" class="ie-auto" data-ie="auto">Auto</button>' + ADJUST.map(([n, min, max], i) => `<div class="ie-row" style="top:${141 + 77 * i}px"><span>${n}</span><input type="text" aria-label="${n}" data-ie-field="${n}" data-min="${min}" data-max="${max}" value="${st.adjust[n]}"><span class="ie-icon">${svg(ICON[n])}</span><input type="range" class="ie-range" aria-label="${n}" data-ie-range="${n}" min="${min}" max="${max}" step="1" value="${st.adjust[n]}" style="${fill(min, max, st.adjust[n])}"></div>`).join('') + resetHtml() + histogramHtml(RESET_TOP.adjust + 48);
     if (tab === 'crop') {
       const icon = (r) => { const big = 16, w = r >= 1 ? big : big * r, h = r >= 1 ? big / r : big; return `<svg class="ie-ratio" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><rect x="${10 - w / 2}" y="${10 - h / 2}" width="${w}" height="${h}"/></svg>`; };
@@ -269,8 +295,12 @@ function start(img, onSave, onFail, opener, blockAspect) {
   root.addEventListener('click', (e) => {
     const t = e.target.closest('button');
     if (!t || t.disabled) return;
+    endWords(); // a press on any button keeps the words being typed first
     const d = t.dataset;
     if (d.ieTab) { tab = d.ieTab; render(); return; }
+    if (d.ieTool) { mk.tool = d.ieTool; render(); return; }
+    if (d.ieInk) { mk.c = d.ieInk; render(); return; }
+    if ('ieEye' in d) { pickScreenColor().then((rgb) => { if (rgb && root.isConnected) { mk.c = `rgb(${rgb.join(',')})`; if (tab === 'markup') render(); } }); return; }
     if (d.ieRatio) { step(toRatio(d.ieRatio), `Crop ${d.ieRatio}`); return; }
     // Fit to block: the biggest frame of the block's shape, in the middle, then a Custom one to move and size.
     if (d.ie === 'fit') { step((s) => { const [W, H] = turned(NW, NH, s.rot); s.ratio = 'Custom'; s.box = ratioBox(null, W, H, blockAspect); }, 'Fit to Block'); return; }
@@ -333,6 +363,7 @@ function start(img, onSave, onFail, opener, blockAspect) {
     if (i.dataset.ieRange) live(i, (v) => { st.adjust[i.dataset.ieRange] = v; panel.querySelector(`[data-ie-field="${i.dataset.ieRange}"]`).value = v; });
     else if ('ieStraight' in i.dataset) live(i, (v) => { st.straighten = v; });
     else if ('ieStrength' in i.dataset) live(i, (v) => { st.strength = v; under.querySelector('output').textContent = `${v} %`; });
+    else if ('ieWidth' in i.dataset) { mk.w = Number(i.value); i.style.setProperty('--to', `${((mk.w - 2) / 22) * 100}%`); i.previousElementSibling.querySelector('output').textContent = `${mk.w} px`; }
   });
   root.addEventListener('change', (e) => {
     const i = e.target;
@@ -420,9 +451,60 @@ function start(img, onSave, onFail, opener, blockAspect) {
       s.box = [x, y, w, h];
     }, 'Crop Frame');
   }
+  // Markup: a drag draws the picked tool's mark, shown as it goes and one undo step when let go; Shift keeps an Arrow
+  // to 45 degree steps and a Box or Circle square. A cancelled drag, or one too short for its shape, leaves nothing.
+  const NAMES = Object.fromEntries(TOOLS.map(([k, n]) => [k, n]));
+  let words = null; // the Text box being typed in: { el, mark }
+  function endWords() {
+    if (!words) return;
+    const { el, mark } = words, s = el.value.trim();
+    words = null; el.remove();
+    if (s && root.isConnected) step((x) => { x.marks.push({ ...mark, s }); }, 'Text');
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button || tab !== 'markup' || held) return;
+    e.preventDefault();
+    endWords();
+    const a = [e.clientX, e.clientY], k = mk.tool;
+    // Text: a box of words where it was pressed, in the colour and size picked, kept when it loses the focus.
+    if (k === 'text') {
+      const up = () => {
+        removeEventListener('pointerup', up);
+        const f = textSize(mk.w), el = document.createElement('input');
+        el.type = 'text'; el.setAttribute('aria-label', 'Markup text');
+        el.style.cssText = `position:absolute;left:${a[0]}px;top:${a[1]}px;z-index:3;min-width:160px;padding:0;border:0;outline:1px dashed #888;background:none;color:${mk.c};font:${f}px sans-serif;line-height:1`;
+        words = { el, mark: { k, c: mk.c, f, p: [toPic(...a), toPic(a[0] + 1, a[1]), toPic(a[0], a[1] + 1)] } };
+        root.append(el);
+        el.addEventListener('blur', () => { if (words?.el === el) endWords(); });
+        el.focus({ preventScroll: true });
+      };
+      addEventListener('pointerup', up);
+      return;
+    }
+    const old = JSON.parse(JSON.stringify(st)), p0 = toPic(...a), p1 = toPic(a[0] + 1, a[1]);
+    const mark = { k, c: mk.c, w: mk.w * Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), p: k === 'pen' ? [p0] : [] };
+    let last = a, far = 0;
+    st.marks.push(mark);
+    const move = (m) => {
+      let b = [m.clientX, m.clientY];
+      if (k === 'pen') { if (Math.hypot(b[0] - last[0], b[1] - last[1]) < 2) return; mark.p.push(toPic(...b)); last = b; } else {
+        if (m.shiftKey) b = constrain(k, a, b);
+        far = Math.min(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
+        if (k === 'arrow') far = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        mark.p = shapeOf(k, a, b, toPic);
+      }
+      soon();
+    };
+    const up = (ev) => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      if (ev.type === 'pointercancel' || (k !== 'pen' && far < 3)) { st = old; paint(); return; }
+      keep(old, NAMES[k]); render();
+    };
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  });
   // Zoomed in, the picture drags with the pointer; Ctrl+wheel or a pinch zooms about the pointer, a plain wheel pans.
   canvas.addEventListener('pointerdown', (e) => {
-    if (e.button || !view.z || tab === 'crop') return;
+    if (e.button || !view.z || tab === 'crop' || tab === 'markup') return;
     e.preventDefault();
     canvas.focus({ preventScroll: true });
     let x0 = e.clientX, y0 = e.clientY;
@@ -448,6 +530,8 @@ function start(img, onSave, onFail, opener, blockAspect) {
   const onKey = (e) => {
     if (!root.contains(e.target)) root.focus({ preventScroll: true });
     e.stopPropagation();
+    // Enter or Escape in a Text mark's box ends it, which keeps the words.
+    if (e.target === words?.el && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); e.target.blur(); return; }
     const mod = e.metaKey || e.ctrlKey;
     if (e.key === 'Escape') { e.preventDefault(); pressOn(root.querySelector('.ie-scrim') ? 'resume' : 'cancel'); return; }
     const scrim = root.querySelector('.ie-scrim');
