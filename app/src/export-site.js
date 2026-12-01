@@ -4,7 +4,7 @@
 // last Save in this browser (keyFor), else its import (app/src/pages): the rule the Pages menu marks Edited by. Each
 // draws the site footer as last saved on any page (site-footer.js).
 // The zip is stored (no compression), so it needs only a CRC-32 per file.
-import { exportHtml } from './render.js';
+import { exportHtml, pageDescription } from './render.js';
 import { demoModel } from './demo.js';
 import { keyFor } from './model-key.js';
 import { withSiteFooter } from './site-footer.js';
@@ -38,9 +38,11 @@ export function pageNames(models) {
     return name;
   });
 }
+// Page Links (page-pager.js) name each page by its title and description and open its file, so they work inside the zip.
 export function siteBundle(models, siteCss, slugs = []) {
   const names = pageNames(models);
-  return shareAssets(models.map((m, i) => ({ name: names[i], text: exportHtml(m, siteCss, slugs[i] || '') })), siteCss);
+  const pager = { pages: models.map((m, i) => ({ slug: slugs[i], title: m.title, description: pageDescription(m) })), hrefOf: (s) => names[slugs.indexOf(s)] };
+  return shareAssets(models.map((m, i) => ({ name: names[i], text: exportHtml(m, siteCss, slugs[i] || '', pager) })), siteCss);
 }
 export const siteFiles = (models, siteCss, slugs = []) => siteBundle(models, siteCss, slugs).files;
 

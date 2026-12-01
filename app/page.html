@@ -15,7 +15,7 @@
 <div id="header-slot"></div>
 <main id="page" tabindex="-1"></main>
 <script type="module">
-import { renderPage, renderHeader, headerTheme, renderFooter, pageBlocks, pageMetaHtml, HEADER_SCRIPT, MENU_SCRIPT, ACCORDION_SCRIPT, VIDEO_SCRIPT, SHAPE_SCRIPT, MAP_SCRIPT } from './src/render.js';
+import { renderPage, renderHeader, headerTheme, renderFooter, pageBlocks, pageMetaHtml, pageDescription, HEADER_SCRIPT, MENU_SCRIPT, ACCORDION_SCRIPT, VIDEO_SCRIPT, SHAPE_SCRIPT, MAP_SCRIPT } from './src/render.js';
 import { demoModel } from './src/demo.js';
 import { missingModel } from './src/page-missing.js';
 import { pageLang, pageDir } from './src/page-seo.js';
@@ -91,6 +91,8 @@ const siteFooter = (m) => (keep ? withSiteHeaderFixed(withSiteCode(withSiteInfo(
 let model = siteFooter(saved || (slug ? await pageModel(slug) : demoModel()));
 // The site's pages: the demo ('') and the files in app/src/pages.
 const PAGES = new Set(['home', 'services', 'about', 'contact']);
+// Page Links (page-pager.js): the site's pages by title and description, read once when the switch is on.
+const pagerPages = model.pageLinks ? await Promise.all([...PAGES].map(async (s) => { const m = s === (slug || 'home') ? model : await pageModel(s); return { slug: s, title: m.title, description: pageDescription(m) }; })) : [];
 // draw() puts the model on the page; a newer Save of this page draws it again (below). What it put in the head goes
 // first, and the header's own listeners are let go with an AbortController, so a redraw never binds them twice.
 let headNodes = [], headerOff = null;
@@ -106,8 +108,8 @@ const draw = () => {
   (document.getElementById('header') || document.getElementById('header-slot')).outerHTML = renderHeader(model.header, headerTheme(visibleSections(model)), slug || 'home') || '<div id="header-slot"></div>';
   document.querySelector('.fe-announcement')?.remove(); document.getElementById(document.getElementById('header') ? 'header' : 'header-slot').insertAdjacentHTML('beforebegin', announcementHtml(model)); bindAnnouncement(document); // the bar above the header
   document.getElementById('page').innerHTML = renderPage(visibleSections(model)); // a hidden section stays out (section-hide.js)
-  document.getElementById('footer-sections')?.remove();
-  document.getElementById('page').insertAdjacentHTML('afterend', renderFooter(visibleSections(model)));
+  document.getElementById('footer-sections')?.remove(); document.querySelector('main#page ~ .fe-pager')?.remove();
+  document.getElementById('page').insertAdjacentHTML('afterend', renderFooter(visibleSections(model), { current: slug || 'home', pages: pagerPages })); // Page Links above it (page-pager.js)
   document.querySelector('.fe-cookie-ui')?.remove(); document.body.insertAdjacentHTML('beforeend', cookieBannerHtml(model)); bindCookieBanner(document); // the Cookie Banner, and frames that wait for it
   document.querySelector('.fe-promo')?.remove(); document.body.insertAdjacentHTML('beforeend', promoPopupHtml(model)); bindPromoPopup(document); // the Promotional Pop-up, waiting for its trigger
   document.querySelector('.fe-info-ui')?.remove(); document.body.insertAdjacentHTML('beforeend', infoBarHtml(model.infoBar)); bindInfoBar(document); // the Mobile Information Bar, phones only (info-bar.js)

@@ -8,6 +8,7 @@ import { nearTypes } from '../app/src/add-block-fuzzy.js';
 import { siteFindRows } from '../app/src/find-pages.js';
 import { words } from '../app/src/section-layouts.js';
 import { styleRowHits } from '../app/src/ss-search.js';
+import { pagerLinks, pagerHtml } from '../app/src/page-pager.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -74,5 +75,19 @@ for (const [what, ok] of [
   ['LETTER SPACING finds what letter spacing finds', JSON.stringify(hitPaths('LETTER SPACING')) === JSON.stringify(hitPaths('letter spacing'))],
   ['zzzz and an empty box: no hits', styleRowHits('zzzz').length === 0 && styleRowHits('').length === 0 && styleRowHits('  ').length === 0],
 ]) { total++; if (!ok) errors.push(`Search styles: ${what}`); }
+// Page Links (page-pager.js, ours): Previous and Next follow the header's own pages, outside links skipped; the first page
+// has no Previous, a page not in the header neither; the row is a nav named Pages with each page's title and description.
+{
+  const nav = [{ label: 'Home', href: '/' }, { label: 'About', href: '/about' }, { label: 'Shop', href: 'https://x.co' }, { label: 'Contact', href: '/contact' }];
+  const pages = [{ slug: 'home', title: 'Home' }, { slug: 'about', title: 'About' }, { slug: 'contact', title: 'Contact', description: 'Write to us' }];
+  const about = pagerLinks(nav, 'about', pages), home = pagerLinks(nav, 'home', pages), gone = pagerLinks(nav, 'missing', pages), html = pagerHtml(about);
+  for (const [what, ok] of [
+    ['about: prev home, next contact (Shop skipped)', about.prev?.slug === 'home' && about.next?.slug === 'contact' && about.next.href === '/contact'],
+    ['home: no prev, next about', home.prev === null && home.next?.slug === 'about'],
+    ['a page not in the header: neither', gone.prev === null && gone.next === null && pagerHtml(gone) === ''],
+    ['the row: nav aria-label="Pages", Previous: Home, Next: Contact and its description', html.includes('aria-label="Pages"') && html.includes('Previous: Home') && html.includes('Next: Contact') && html.includes('Write to us')],
+    ['Export Site: hrefOf gives the file name', pagerLinks(nav, 'about', pages, (s) => `${s}.html`).next?.href === 'contact.html'],
+  ]) { total++; if (!ok) errors.push(`Page Links: ${what}`); }
+}
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
