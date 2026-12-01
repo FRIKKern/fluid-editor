@@ -48,6 +48,8 @@ import { standinContentHtml } from '../app/src/standin-panels.js';
 import { pixelSize, badgeText } from '../app/src/badge-pixels.js';
 import { fitLinks, moreHtml } from '../app/src/header-more.js';
 import { HEADER_FIT_SCRIPT } from '../app/src/header-fit.js';
+import { kindOf, allowed, keptChoices } from '../app/src/cookie-choices.js';
+import { cookieBannerHtml, COOKIE_BANNER_SCRIPT } from '../app/src/cookie-banner.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -489,6 +491,21 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   }
   if (!/<button class="header-more-button"[^>]*aria-expanded="false"[^>]*>More<\/button>/.test(moreHtml())) errors.push('moreHtml has no closed More button');
   if (!HEADER_FIT_SCRIPT.includes('bindHeaderMore') || !HEADER_FIT_SCRIPT.includes('function fitLinks')) errors.push('HEADER_FIT_SCRIPT does not run bindHeaderMore with fitLinks');
+}
+// The Cookie Banner's choices per kind (cookie-choices.js, ours): a frame's kind from its address, what a kept choice
+// allows ('accept' all, an object its kinds), a Decline kept as every kind off, and Manage on the banner with Manage choices on.
+{
+  for (const [src, want] of [['https://www.youtube-nocookie.com/embed/x', 'videos'], ['https://open.spotify.com/embed/track/y', 'music'], ['https://maps.google.com/maps?q=a&output=embed', 'maps'], ['https://codepen.io/a/embed/b', 'other']]) {
+    if (kindOf(src) !== want) errors.push(`kindOf('${src}'): want '${want}', got '${kindOf(src)}'`);
+  }
+  if (allowed('accept', 'maps') !== true) errors.push("allowed('accept', 'maps'): want true");
+  if (allowed({ videos: true }, 'maps') !== false) errors.push("allowed({ videos: true }, 'maps'): want false");
+  const none = keptChoices('decline');
+  if (!Object.keys(none).length || Object.values(none).some(Boolean) || JSON.stringify(Object.keys(none)) !== '["videos","music","maps","other"]') errors.push(`keptChoices('decline'): want every kind false, got ${JSON.stringify(none)}`);
+  const on = cookieBannerHtml({ cookieBanner: { on: true, manage: true } }), off = cookieBannerHtml({ cookieBanner: { on: true } });
+  if (!/<button type="button" data-cookie="manage">Manage<\/button>/.test(on) || !/class="fe-cookie-panel" role="dialog" aria-modal="true" aria-labelledby=/.test(on)) errors.push('cookieBannerHtml with manage on has no Manage button or no labelled panel');
+  if (off.includes('data-cookie="manage"') || off.includes('fe-cookie-panel')) errors.push('cookieBannerHtml with manage off has a Manage button or a panel');
+  for (const name of ['function kindOf', 'function allowed', 'function keptChoices', 'function bindChoices', 'const KINDS']) if (!COOKIE_BANNER_SCRIPT.includes(name)) errors.push(`COOKIE_BANNER_SCRIPT does not write ${name} ahead of bindCookieBanner`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
