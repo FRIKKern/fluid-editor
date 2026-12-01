@@ -3,10 +3,11 @@
 // as its width (the first screen heights in phone-width.js, 667 to 926), past the phone breakpoint, as a turned phone shows
 // the page. Rotate again, or leaving Preview, draws the phone upright; the editing view is never drawn turned.
 import { FIRST_SCREEN } from './phone-width.js';
+import { tabletSideways } from './tablet-width.js';
 
-// The width a phone of this width shows the page at when turned sideways.
+// The width a phone, or a tablet (tablet-width.js), of this width shows the page at when turned sideways.
 export function sideways(width) {
-  return FIRST_SCREEN[width] || width;
+  return FIRST_SCREEN[width] || tabletSideways(width) || width;
 }
 
 export function bindPreviewDevice({ stage, phoneWidth, redraw }) {

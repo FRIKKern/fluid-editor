@@ -57,7 +57,9 @@ body.is-preview .stage.is-sideways .phone-width { left: calc(50% + var(--phone-s
 .stage.is-deskw { background: #e9e9e9; }
 .stage.is-deskw #site-frame { width: var(--desk-width); flex: none; box-shadow: 0 0 25px rgba(0, 0, 0, 0.11); }
 .desk-width { position: absolute; top: 8px; left: 8px; z-index: 14; font: 500 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; }
-.desk-width[hidden], .desk-width .pw-list[hidden], body.is-preview .desk-width { display: none; }
+.desk-width[hidden], .desk-width .pw-list[hidden], .dw-note[hidden], body.is-preview .desk-width:not(.is-tablet) { display: none; }
+/* At a tablet width (tablet-width.js) a thin note under the chip; Preview keeps the chip and its Rotate. */
+.dw-note { margin-top: 4px; color: #6f6f6f; font-weight: 400; font-size: 11px; white-space: nowrap; }
 .pw-list button[aria-disabled="true"] { color: #b0b0b0; cursor: default; }
 /* The fold line (phone-width.js): over the canvas (z 1), under the section chrome (8) and the toolbar (10). */
 .fold-host { position: absolute; inset: 0; overflow: clip; z-index: 2; pointer-events: none; }
