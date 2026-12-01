@@ -658,7 +658,7 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
     const ap = panel.querySelector('.bp-appear'); if (ap) { const r = rel(ap), a = getComputedStyle(ap, '::after'); lines.push([r[1] + r[3] - 1, r[0] + parseFloat(a.left), r[2] - parseFloat(a.left) - parseFloat(a.right)]); }
     const v = panel.querySelector('.bp-blend-value'), vr = rel(v);
     // How far it scrolls without a Quote's Style row (ours), which the oracle's tab has not.
-    const qs = panel.querySelector('.bp-q-style'), hide = qs && qs.previousElementSibling?.textContent === 'Style' ? [qs.previousElementSibling, qs] : []; for (const e of hide) e.style.display = 'none'; const bare = hide.length ? panel.scrollHeight - panel.clientHeight : null; for (const e of hide) e.style.display = '';
+    const qs = panel.querySelector('.bp-q-style'), hide = qs && qs.previousElementSibling?.textContent === 'Style' ? [qs.previousElementSibling, qs] : []; const top0 = panel.scrollTop; for (const e of hide) e.style.display = 'none'; const bare = hide.length ? panel.scrollHeight - panel.clientHeight : null; for (const e of hide) e.style.display = ''; panel.scrollTop = top0;
     return JSON.stringify({ lab, lines, normal: [vr[0] + vr[2], getComputedStyle(v).color], chev: !!panel.querySelector('.bp-blend .bp-chev'), ap: ap && [...rel(ap), getComputedStyle(ap.firstElementChild).color], max: panel.scrollHeight - panel.clientHeight, bare });`);
   const theirs = (looks, left, top, scroll = 0) => {
     const lab = {}, lines = [];
