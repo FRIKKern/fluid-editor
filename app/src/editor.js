@@ -28,6 +28,7 @@ import { EFFECTS, IMAGE_EFFECT_SCRIPT, effectData, effectDefaults, isEffectDefau
 import { bindPreviewScripts } from './preview-scripts.js';
 import { socialLook, ACCORDION_STYLES, ACCORDION_ICON, ACCORDION_LINE, ACCORDION_PAD, ACCORDION_WIDTH, BLEND_MODES, renderPage, renderFooter, renderSection, renderHeader, headerTheme, HEADER_SCRIPT, MAP_SCRIPT, exportHtml, LAST_LINE, COLS, DESIGN_DEFAULTS, STROKE_PX, designBag, designFor, ACCORDION_DESCRIPTION, ACCORDION_SCRIPT, stackAxes, kidSize, kidSizeKey, DEFAULT_SOCIAL, socialKind, splitSocialLinks, mapOf, MAP_ZOOMS, pageDescription } from './render.js';
 import * as fmt from './text-format.js';
+import { splitHtml, joinHtml, isSplitKey, isJoinKey } from './text-split.js';
 import { fitScaledText } from './scaled-text.js';
 import { autoList } from './text-autolist.js';
 import { typeMark, markUndo, typePlain } from './text-inlinemark.js';
@@ -2134,6 +2135,7 @@ function onKey(e) {
       textStepScrolled(ed, y0);
       return;
     }
+    if (isSplitKey(e) && !editing.soft) { e.preventDefault(); splitTextAtCaret(); return; } // Alt+Enter (text-split.js)
     if (e.key === 'Enter' && e.shiftKey && !mod && !e.altKey) {
       e.preventDefault();
       if (fmt.insertLineBreak(doc, editing.ce, win.getSelection())) { joinOrStep(editing); onTextInput(); }
@@ -2197,6 +2199,8 @@ function onKey(e) {
   }
   // Cmd+Alt+C, Cmd+Alt+V and Cmd+Alt+H: Copy and Paste Properties > Transforms and Hide on mobile, as the block menu's rows (props-keys.js).
   if (sel && !gesture && !inField && !e.target.closest?.('[contenteditable="true"]') && !document.body.classList.contains('is-preview') && runPropsKey(e, { sel, hasProps: () => bp !== 'mobile' && !NO_PROPERTIES.has(tileName(B(sel.sid, sel.bid))), hasClip: () => !!transformClip, copy: copyTransforms, paste: pasteTransforms, hide: (sid, ids) => hideBlocks(sid, ids, 'mobile'), model: () => JSON.stringify(model), render: renderSectionDom, commit, say: (t) => { note(t); sayProps(t); } })) return;
+  // Alt+J joins two or more selected Texts into the first picked (text-split.js).
+  if (sel?.more?.length && !gesture && !inField && isJoinKey(e) && !document.body.classList.contains('is-preview') && joinTexts()) { e.preventDefault(); return; }
   // Cmd+Shift+L locks the selection, or unlocks it (block-lock.js).
   if (sel && !gesture && !inField && isLockKey(e) && !document.body.classList.contains('is-preview')) { e.preventDefault(); lockBlocks(sel.sid, [sel.bid, ...(sel.more || [])]); return; }
   // Cmd+Shift+V pastes the block clip in place (paste-place.js); like Cmd+V it lets the paste event decide first.
@@ -7022,6 +7026,68 @@ function softenTextEdit() {
   renderTextBar();
   placeToolbar();
   placeBlockPanel();
+}
+
+// Alt+Enter while writing (ours, not read on the oracle): the words after the caret go to a new Text right under this one, in
+// its columns, both sized to their words and the blocks below moved down as a growing text moves them. One undo step, after
+// the step of what was typed; the caret goes to the new Text's start. A locked Text, or one in a stack, is held.
+function splitTextAtCaret() {
+  const ed = editing, { sid } = ed, s = S(sid), b = B(sid, ed.bid), ws = win.getSelection();
+  if (b.locked) { note(sayLocked()); return; }
+  if (parentStack(sid, b.id) || !ws.rangeCount || !ed.ce.contains(ws.anchorNode)) return;
+  const r = ws.getRangeAt(0).cloneRange();
+  r.collapse(true);
+  r.setStart(ed.ce, 0);
+  const [head, tail] = splitHtml(ed.ce.innerHTML, r.toString().length, doc);
+  if (!head || !tail) return;
+  finishTextEdit();
+  const before = JSON.stringify(model), a = lay(b).area, span = a[2] - a[0], other = bp === 'desktop' ? 'mobile' : 'desktop';
+  b.html = head;
+  const nb = renewIds(JSON.parse(JSON.stringify(b)), `text-${Date.now().toString(36)}`);
+  nb.html = tail;
+  lay(nb).area = [a[2], a[1], a[2] + 1, a[3]];
+  s.blocks.splice(s.blocks.indexOf(b) + 1, 0, nb);
+  renderSectionDom(sid);
+  const m = measure(feEl(sid)), up = contentRows(b, m), down = contentRows(nb, m);
+  s.blocks.splice(s.blocks.indexOf(nb), 1);
+  if (up + down > span) moveWithText(s, b, a, up + down - span);
+  a[2] = a[0] + up;
+  lay(nb).area = [a[2], a[1], a[2] + down, a[3]];
+  lay(nb).z = Math.max(0, ...s.blocks.map((o) => lay(o).z)) + 1;
+  // The other view: under the old Text too, or where the phone stack puts it while it follows the desktop.
+  const o = b.layout[other].area, h = o[2] - o[0];
+  if (other === 'mobile' && s.phoneFollows) followNewBlock(s, nb);
+  else {
+    for (const q of s.blocks) { const qa = q.layout[other].area; if (q !== b && qa[0] >= o[2]) q.layout[other].area = [qa[0] + h, qa[1], qa[2] + h, qa[3]]; }
+    nb.layout[other].area = [o[2], o[1], o[2] + h, o[3]];
+  }
+  s.blocks.splice(s.blocks.indexOf(b) + 1, 0, nb);
+  for (const v of ['desktop', 'mobile']) s.rows[v] = Math.max(s.rows[v], ...s.blocks.map((q) => q.layout[v].area[2] - 1));
+  renderSectionDom(sid);
+  commit(before, `Split ${b.id} into ${nb.id}`);
+  startTextEdit(sid, nb.id);
+  if (editing?.bid !== nb.id) return;
+  const at = doc.createRange();
+  at.selectNodeContents(editing.ce.querySelector('h1, h2, h3, h4, p, pre') ?? editing.ce);
+  at.collapse(true);
+  ws.removeAllRanges();
+  ws.addRange(at);
+}
+// Alt+J (ours): the selected Texts, top to bottom, into the first one picked, each paragraph's style and marks kept; the others
+// go and it grows to its words, moving the blocks below. One undo step. False when the selection isn't Texts alone.
+function joinTexts() {
+  const { sid } = sel, s = S(sid), list = [sel.bid, ...sel.more].map((id) => B(sid, id));
+  if (list.some((b) => b?.type !== 'text' || parentStack(sid, b.id))) return false;
+  if (anyLocked(list)) { note(sayLocked()); return true; }
+  const before = JSON.stringify(model), keep = list[0];
+  keep.html = joinHtml([...list].sort((p, q) => lay(p).area[0] - lay(q).area[0] || lay(p).area[1] - lay(q).area[1]).map((b) => b.html));
+  for (const b of list.slice(1)) removeOne(sid, b.id);
+  select({ sid, bid: keep.id });
+  renderSectionDom(sid);
+  const a = lay(keep).area, d = contentRows(keep, measure(feEl(sid))) - (a[2] - a[0]);
+  if (d > 0) { moveWithText(s, keep, a, d); a[2] += d; renderSectionDom(sid); }
+  commit(before, `Joined ${list.length} texts into ${keep.id}`);
+  return true;
 }
 
 // Redo of a step that fell gives back the rows it had only if the text needs them (CAP-Y2KEYS3.json, CAP-Y2KEYS4.json).

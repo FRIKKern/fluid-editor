@@ -712,6 +712,38 @@ for (const [start, keys, back, want, tag] of [['<p style="white-space:pre-wrap;"
   ]) { results.push({ name: `Scaled Text fit: ${what} (ours)`, ok }); if (!ok) console.log(`Scaled Text fit ${what} DIFF ${JSON.stringify(got)}`); }
 }
 
+// Ours: Alt+Enter while writing splits a Text at the caret, and Alt+J joins the selected Texts (text-split.js). A Text 't' on 2/2/8/12
+// holding One and Two, the caret at the start of Two: Alt+Enter leaves One in t and puts Two in a new Text starting on the row under
+// t's end, in its columns, the caret in it. Let go, t picked and the new one Shift+Entered: Alt+J leaves one Text holding both
+// paragraphs. One fe.undo() takes the join back, one more the split.
+{ fresh();
+  evalJs(S, `(async () => { fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 8 }, phoneFollows: true,
+    blocks: [{ id: 't', type: 'text', html: '<p>One</p><p>Two</p>', layout: { desktop: { area: [2, 2, 8, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }] }] });
+    await new Promise((r) => setTimeout(r, 300)); fe.edit('s', 't'); const d = document.getElementById('site-frame').contentDocument, c = d.querySelector('.fe-block[data-block-id="t"] .sqs-html-content');
+    c.focus(); const r = d.createRange(); r.setStart(c.querySelectorAll('p')[1].firstChild, 0); r.collapse(true); d.getSelection().removeAllRanges(); d.getSelection().addRange(r); return 1; })()`);
+  await pause(300);
+  const st = () => evalJs(S, `(() => { const s = fe.model.sections[0], d = document.getElementById('site-frame').contentDocument, a = d.activeElement, sel = d.getSelection();
+    return JSON.stringify({ texts: s.blocks.filter((b) => b.type === 'text').map((b) => ({ id: b.id, html: b.html, area: b.layout.desktop.area })), depth: fe.undoDepth,
+      caret: !!a && a.isContentEditable && sel.isCollapsed && sel.anchorOffset === 0 && (a.closest('.fe-block')?.dataset.blockId || null) }); })()`);
+  browser(S, 'press', 'Alt+Enter'); await pause(500); const split = st();
+  browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
+  const nb = split.texts.find((b) => b.id !== 't')?.id;
+  evalJs(S, `(() => { fe.select('s', 't'); document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="${nb}"]')?.focus(); return 1; })()`);
+  browser(S, 'press', 'Shift+Enter'); await pause(250);
+  browser(S, 'press', 'Alt+j'); await pause(400); const joined = st();
+  evalJs(S, `(() => { fe.undo(); return 1; })()`); await pause(300); const back1 = st();
+  evalJs(S, `(() => { fe.undo(); return 1; })()`); await pause(300); const back2 = st();
+  const t = (r, id) => r.texts.find((b) => b.id === id), h = (b) => b && norm(b.html);
+  const T = t(split, 't'), N = t(split, nb);
+  for (const [what, ok, got] of [
+    ['Alt+Enter at the start of Two: t holds One, a new Text holds Two, from the row under t, in its columns, the caret at its start', split.texts.length === 2 && h(T) === '<p>One</p>' && h(N) === '<p>Two</p>'
+      && N.area[0] === T.area[2] && N.area[1] === 2 && N.area[3] === 12 && T.area[0] === 2 && split.caret === nb, split],
+    ['Alt+J with both picked: one Text, t, holding One then Two', joined.texts.length === 1 && joined.texts[0].id === 't' && h(joined.texts[0]) === '<p>One</p><p>Two</p>' && joined.depth === split.depth + 1, joined],
+    ['one undo takes the join back', back1.texts.length === 2 && h(t(back1, 't')) === '<p>One</p>' && h(t(back1, nb)) === '<p>Two</p>', back1],
+    ['one more undo takes the split back', back2.texts.length === 1 && h(back2.texts[0]) === '<p>One</p><p>Two</p>', back2],
+  ]) { results.push({ name: `Text split and join: ${what} (ours)`, ok }); if (!ok) console.log(`Text split and join ${what} DIFF ${JSON.stringify(got)}`); }
+}
+
 // E4: with a caret, undo by time, nesting, Clear Formatting, Highlight: replayed with real keys and presses.
 const noRun = [];
 // Y2's named misses (docs/PARITY.md Y2), each with the parts of its read that its reason covers and how far each may be off.
