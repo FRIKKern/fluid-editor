@@ -380,7 +380,9 @@ browser(S, 'press', 'Escape'); await pause(600);
 // opens the lightbox on that picture, '2 of 2', with the focus inside; a hashchange to the first shows it; and Share,
 // with no share sheet, puts the address on the clipboard and reads 'Link copied'.
 const HASH2 = `#image-${encodeURIComponent(bid2)}`;
-goto(S, `${BASE}/page.html?saved`); await pause(1500);
+// An address of its own: a goto to the address already shown replaces its entry and keeps the forward one the last
+// lightbox's close went back over, so the lightbox's new entry would take that one's place and the length not grow.
+goto(S, `${BASE}/page.html?saved&address`); await pause(1500);
 const pressed = evalJs(S, `(async () => { const before = history.length; document.getElementById('block-${bid2}').querySelector('.fluid-image-container').click(); await new Promise((r) => setTimeout(r, 400)); return JSON.stringify({ hash: location.hash, before, len: history.length, open: !!document.querySelector('.cdk-image-lightbox') }); })()`);
 add('Page: a press writes the picture\'s address, no new entry', pressed?.open && pressed.hash === HASH2 && pressed.len === pressed.before + 1, JSON.stringify(pressed));
 browser(S, 'press', 'Escape'); await pause(600);
@@ -433,7 +435,7 @@ const lensNow = () => R(`(() => { const l = d.querySelector('.fe-lens'), i = blk
 let at = await lensSetup('');
 mouse(S, 'move', at[0] - 20, at[1]); await pause(60); mouse(S, 'move', at[0], at[1]); await pause(300);
 let ln = lensNow();
-const sized = ln.on && ln.size === `${ln.want[0]}px ${ln.want[1]}px` && near(ln.mid, [at[0], at[1]], 1) && ln.w === 180;
+const sized = ln.on && /^[\d.]+px [\d.]+px$/.test(String(ln.size)) && near(String(ln.size).split(' ').map(parseFloat), ln.want, 0.001) && near(ln.mid, [at[0], at[1]], 1) && ln.w === 180; // the style writes 512.531px for 512.53125
 add('zoom lens: 2x in Preview, twice the picture under the pointer', at[4] === '2' && sized && near(ln.pos, [88 - ln.want[0] / 2, 88 - ln.want[1] / 2], 1), JSON.stringify({ at, ln }));
 mouse(S, 'move', at[2], at[3]); await pause(300);
 ln = lensNow();
@@ -511,7 +513,7 @@ add("compare: published, two imgs and a slider named 'Before and after' at 50", 
 // Title 'Spring' and Button 'Shop' linked to /shop holds the img and over it an h2 'Spring' and an a[href='/shop'] 'Shop',
 // on the canvas and the published page; Site Styles' Poster Text Alignment Center centres the title; Inline draws no title.
 goto(S, `${BASE}/index.html`); await pause(1600);
-const posterLoad = (extra) => evalJs(S, `(() => { const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections.find((x) => x.id === '${sid}'); s.blocks = s.blocks.filter((b) => b.id === '${bid}'); const a = s.blocks[0]; const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#2d6'; g.fillRect(0, 0, 400, 300); Object.assign(a, { src: c.toDataURL('image/png'), mode: 'fill', aspect: 400 / 300 }); for (const k of ['lightbox', 'lightboxTheme', 'focal', 'href', 'lens', 'effect', 'hotspots', 'compare', 'compareSrc', 'compareAlt', 'layout']) delete a[k]; ${extra} fe.load(next); return 'true'; })()`);
+const posterLoad = (extra) => evalJs(S, `(() => { const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections.find((x) => x.id === '${sid}'); s.blocks = s.blocks.filter((b) => b.id === '${bid}'); const a = s.blocks[0]; const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#2d6'; g.fillRect(0, 0, 400, 300); Object.assign(a, { src: c.toDataURL('image/png'), mode: 'fill', aspect: 400 / 300 }); for (const k of ['lightbox', 'lightboxTheme', 'focal', 'href', 'lens', 'effect', 'hotspots', 'compare', 'compareSrc', 'compareAlt', 'imageLayout']) delete a[k]; ${extra} fe.load(next); return 'true'; })()`);
 posterLoad(`Object.assign(a, { posterTitle: 'Spring', posterButton: 'Shop', posterHref: '/shop' });`);
 await pause(600);
 await act(`blk.scrollIntoView({ block: 'center', behavior: 'instant' })`, 300);
@@ -521,7 +523,7 @@ await act(`document.querySelector('#block-toolbar [data-tb="edit"]')?.click()`, 
 await tab('Design');
 const depth0 = evalJs(S, `(() => JSON.stringify(fe.undoDepth))()`);
 await act(`P.querySelector('[data-image-layout="poster"]').click()`, 300);
-const laid = evalJs(S, `(() => JSON.stringify({ layout: ${M}.layout || null, depth: fe.undoDepth }))()`);
+const laid = evalJs(S, `(() => JSON.stringify({ layout: ${M}.imageLayout || null, depth: fe.undoDepth }))()`);
 add('poster layout: Layout Poster is one undo step', laid.layout === 'poster' && laid.depth === depth0 + 1, JSON.stringify([depth0, laid]));
 await tab('Content');
 const boxes = R(`['posterTitle', 'posterSubtitle', 'posterButton', 'posterHref'].map((k) => P.querySelector('input[data-content="' + k + '"]')?.value ?? null)`);
@@ -530,8 +532,8 @@ const posterNow = (js) => evalJs(S, `(() => { ${js} const t = root?.querySelecto
 const posterCanvas = posterNow(inFrame);
 add("poster layout: the canvas draws 'Spring' and 'Shop' over the picture", posterCanvas.img && posterCanvas.title === 'Spring' && posterCanvas.button === 'Shop' && posterCanvas.over, JSON.stringify(posterCanvas));
 await undo();
-add('poster layout: undo gives Inline back, no title', !evalJs(S, `(() => JSON.stringify(${M}.layout || null))()`) && posterNow(inFrame).title === null, JSON.stringify(posterNow(inFrame)));
-posterLoad(`a.layout = 'poster'; Object.assign(a, { posterTitle: 'Spring', posterButton: 'Shop', posterHref: '/shop' }); next.siteStyles = { ...(next.siteStyles || {}), imageBlocks: { poster: { TextAlignment: 'Center' } } };`);
+add('poster layout: undo gives Inline back, no title', !evalJs(S, `(() => JSON.stringify(${M}.imageLayout || null))()`) && posterNow(inFrame).title === null, JSON.stringify(posterNow(inFrame)));
+posterLoad(`a.imageLayout = 'poster'; Object.assign(a, { posterTitle: 'Spring', posterButton: 'Shop', posterHref: '/shop' }); next.siteStyles = { ...(next.siteStyles || {}), imageBlocks: { poster: { TextAlignment: 'Center' } } };`);
 await pause(600);
 evalJs(S, `(() => { localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true'; })()`);
 goto(S, `${BASE}/page.html?saved`); await pause(1500);

@@ -17,7 +17,7 @@ export function posterCss(styles) {
 
 // What lies over the picture; '' for an Inline block. esc and safeHref are render.js's own.
 export function posterHtml(b, styles, esc, safeHref) {
-  if (b.layout !== 'poster') return '';
+  if (b.imageLayout !== 'poster') return ''; // b.layout is the block's place on the grid
   const width = num(row(styles, 'Content Width'), 70), titleGap = num(row(styles, 'Title Separation'), 5), buttonGap = num(row(styles, 'Button Separation'), 6);
   const title = b.posterTitle ? `<h2 class="image-title" style="margin:0 0 ${titleGap * 0.2}em;color:var(--poster-title, #fff)">${esc(b.posterTitle)}</h2>` : '';
   const sub = b.posterSubtitle ? `<p class="image-subtitle" style="margin:0;color:var(--poster-subtitle, #fff)">${esc(b.posterSubtitle)}</p>` : '';

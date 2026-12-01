@@ -16,7 +16,9 @@
 // form popup (form-fields.js) takes the same lock through the root's feScroll and feUnlock.
 // Opening it on a page of its own (not in Preview's frame) adds one history entry with the address
 // unchanged, so Back closes it and keeps the visitor on the page; closing it any other way goes back
-// over that entry, so a later Back leaves the page as before.
+// over that entry, so a later Back leaves the page as before. A new address on top of that entry (a link to
+// #image-<block>, lightbox-link.js) is not Back: it leaves the lightbox open, and only going back past its entry
+// closes it (read by the Navigation API's entry index where there is one).
 // A Zoom button sits left of Close; the zoom itself is lightbox-zoom.js. While the picture is zoomed (the
 // box's feZoomed()) the arrow keys and a swipe pan it there instead of stepping, and a step fits it again.
 import { LIGHTBOX_ZOOM_SCRIPT } from './lightbox-zoom.js';
@@ -26,8 +28,9 @@ import { IMAGE_COMPARE_SCRIPT } from './image-compare.js'; // and its Compare sl
 import { LIGHTBOX_MORPH_SCRIPT } from './lightbox-morph.js'; // it grows out of the picture and shrinks back
 import { VIDEO_LINK_SCRIPT } from './video-link.js'; // a link to a YouTube or Vimeo video plays it over the page
 export function bindLightbox(d, live = () => true) {
-  let from = null, pushed = false, going = 0, touch = null, swiped = 0;
+  let from = null, pushed = false, going = 0, touch = null, swiped = 0, at = null;
   const w0 = d.defaultView;
+  const index = () => w0?.navigation?.currentEntry?.index ?? null;
   const lock = () => {
     const r = d.documentElement, w = d.defaultView;
     if (r.feScroll) { r.feScroll.n++; return; }
@@ -44,7 +47,7 @@ export function bindLightbox(d, live = () => true) {
   };
   const close = (box, popped) => {
     box.remove();
-    if (pushed) { pushed = false; if (!popped) { going++; w0.history.back(); } }
+    if (pushed) { pushed = false; if (!popped) { going++; const i = index(); w0.history.go(i != null && at != null && i > at ? at - 1 - i : -1); } }
     d.documentElement.feUnlock?.();
     if (from?.isConnected) { if (!from.hasAttribute('tabindex')) from.tabIndex = -1; from.focus(); }
     from = null;
@@ -85,7 +88,7 @@ export function bindLightbox(d, live = () => true) {
     show(big, el);
     d.body.append(big);
     lock();
-    if (w0 && !w0.frameElement) { w0.history.pushState({ feLightbox: true }, ''); pushed = true; }
+    if (w0 && !w0.frameElement) { w0.history.pushState({ feLightbox: true }, ''); pushed = true; at = index(); }
     big.querySelector('.sqs-lightbox-close').focus();
     return true;
   };
@@ -132,7 +135,8 @@ export function bindLightbox(d, live = () => true) {
   w0?.addEventListener('popstate', () => {
     if (going) { going--; return; }
     const box = d.querySelector('.cdk-image-lightbox');
-    if (box && pushed) close(box, true);
+    const i = index();
+    if (box && pushed && !(i != null && at != null && i >= at)) close(box, true);
   });
 }
 export const LIGHTBOX_SCRIPT = `(${bindLightbox})(document);\n${LIGHTBOX_ZOOM_SCRIPT}\n${IMAGE_MAGNIFY_SCRIPT}\n${IMAGE_HOTSPOTS_SCRIPT}\n${IMAGE_COMPARE_SCRIPT}\n${LIGHTBOX_MORPH_SCRIPT}\n${VIDEO_LINK_SCRIPT}`;
