@@ -2126,6 +2126,16 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .ss-bhp-grow:is(:hover, :focus) .ss-bh-btn { transform: scale(1.08); }
 .ss-bhp-fill-from-left .ss-bh-btn { background: linear-gradient(#0e0e0e, #0e0e0e) no-repeat left center / 0% 100%, #fff; color: #0e0e0e; }
 .ss-bhp-fill-from-left:is(:hover, :focus) .ss-bh-btn { background-size: 100% 100%; color: #fff; }
+/* Image Hover tiles (image-hover-fx.js): each plays its effect on a sample picture while pointed at or focused. */
+.ss-ih-grid { grid-template-columns: 135px 135px; margin: 20px 0 0; }
+.ss-ih { height: 91px; }
+.ss-ih-box { position: absolute; left: 34px; top: 12px; width: 66px; height: 44px; overflow: hidden; border-radius: 2px; transition: transform .3s ease, box-shadow .3s ease; }
+.ss-ih-pic { position: absolute; inset: 0; background: linear-gradient(160deg, #f2b46b 0 35%, transparent 35%), linear-gradient(20deg, #3f7f5e 0 45%, #7cb8d8 45%); transition: transform .3s ease, filter .3s ease; }
+.ss-ihp-colour-from-grey .ss-ih-pic { filter: grayscale(1); }
+.ss-ihp-zoom:is(:hover, :focus) .ss-ih-pic { transform: scale(1.06); }
+.ss-ihp-lift:is(:hover, :focus) .ss-ih-box { transform: translateY(-3px); box-shadow: 0 6px 12px rgba(0, 0, 0, .2); }
+.ss-ihp-colour-from-grey:is(:hover, :focus) .ss-ih-pic { filter: grayscale(0); }
+.ss-ihp-brighten:is(:hover, :focus) .ss-ih-pic { filter: brightness(1.12); }
 @media (prefers-reduced-motion: reduce) { .ss-bh:is(:hover, :focus) .ss-bh-btn { transform: none; box-shadow: none; } }
 .ss-fo-kind { height: 45px; margin-top: -1px; }
 .ss-fo .ss-slide { padding-top: 11px; }
