@@ -492,7 +492,7 @@ add('Follow Range: its fields and note', fieldsNow().join() === F.poses.follow1.
 add('Follow Range: the block moved by its offset', q(`const b = d.querySelector('.fe-block[data-block-id="${id}"]'); return JSON.stringify(W.getComputedStyle(b).translate);`) === F.poses.follow1.Range[0][2], '');
 await clickSel(`panel.querySelector('.an-back')`);
 await pickTrigger('Loop'); await clickRadio('loop-2', 80); await clickSel(act('gear')); await clickTab('Timing');
-add('Loop: its rows, then our Pause on hover', labels().join() === 'Type,Ease,Duration,Delay,Pause on hover', labels());
+add('Loop: its rows, then our Repeat and Pause on hover', labels().join() === 'Type,Ease,Duration,Delay,Repeat,Pause on hover', labels());
 await clickSel(`panel.querySelector('.an-sel')`);
 add('Type: Ping Pong and Continuous', q(`return JSON.stringify([...pop.querySelectorAll('[data-an-opt]')].map((e) => e.textContent));`).join() === F.options.type.map((x) => x.split(' @')[0]).join(), '');
 await clickSel(`[...pop.querySelectorAll('[data-an-opt]')][1]`);
@@ -1001,7 +1001,7 @@ add('After a pick: the first block keeps its row', (await model()).length === 1)
   await clickTab('Timing'); await setField('duration', '1.2');
   await clickTab('End'); await setField('end:0', '40');
   const mine = (await model())[0];
-  add('Save as preset: on the foot beside Preview', q(`const b = [...panel.querySelectorAll('.an-foot .an-footbtn')].map((e) => e.textContent); return JSON.stringify(b[0] === 'Preview' && b[1] === 'Save as preset');`));
+  add('Save as preset: on the foot beside Preview', q(`const b = [...panel.querySelectorAll('.an-foot .an-footbtn:not(.an-speed)')].map((e) => e.textContent); /* the speed chip (anim-slowmo.js, ours) sits between */ return JSON.stringify(b[0] === 'Preview' && b[1] === 'Save as preset');`));
   await clickSel(act('saveas'));
   add('Save as preset: asks for a name, On Hover 1 by default', q(`return JSON.stringify(panel.querySelector('[data-anim-name]')?.value === 'On Hover 1');`), q(`return JSON.stringify(panel.querySelector('[data-anim-name]')?.value ?? null);`));
   q(`const n = panel.querySelector('[data-anim-name]'); n.value = 'Soft'; n.dispatchEvent(new Event('input', { bubbles: true })); return 'true';`);
@@ -1287,7 +1287,8 @@ add('After a pick: the first block keeps its row', (await model()).length === 1)
   viewport(S, 1600, 1000);
   await fresh();
   await clickSel(act('add')); await pickTrigger('Loop'); await clickRadio('loop-1', 300); await clickSel(act('gear')); await clickTab('Timing');
-  await clickSel(`panel.querySelector('input[data-afield="hoverPause"]').closest('label')`);
+  // Pause on hover ends the Loop's Timing rows, under Repeat (anim-loop-count.js): scrolled to the panel's middle, clear of the sticky foot.
+  await clickSel(`(() => { const e = panel.querySelector('input[data-afield="hoverPause"]').closest('label'); e.scrollIntoView({ block: 'center', behavior: 'instant' }); return e; })()`);
   const on = model()[0]?.hoverPause === true;
   add('loop pause: the Timing switch sets Pause on hover', on, JSON.stringify(model()));
   q(`document.getElementById('preview').click(); await sleep(1000); return 'true';`);
@@ -1348,9 +1349,11 @@ add('After a pick: the first block keeps its row', (await model()).length === 1)
   viewport(S, 1600, 1000);
   await fresh();
   await clickSel(act('add')); await pickTrigger('On Appear'); await clickRadio('appear-1', 300); await clickSel(act('gear')); await clickTab('Timing');
-  await clickSel(`panel.querySelector('.an-sel[data-key="reduced"]')`); await clickSel(`[...pop.querySelectorAll('[data-an-opt]')].find((e) => e.textContent === 'Fade')`);
+  // With less motion ends the Timing tab, past the panel's 500px on a Text's On Appear: scrolled to the panel's middle, clear of
+  // the sticky foot, as pickSplit does; Back is scrolled to before its press after.
+  await clickSel(`(() => { const e = panel.querySelector('.an-sel[data-key="reduced"]'); e?.scrollIntoView({ block: 'center', behavior: 'instant' }); return e; })()`); await clickSel(`[...pop.querySelectorAll('[data-an-opt]')].find((e) => e.textContent === 'Fade')`);
   add('less motion: Timing keeps With less motion Fade, and the preset', model()[0]?.reduced === 'Fade' && model()[0]?.preset === 'appear-1', JSON.stringify(model()[0]));
-  for (let n = 0; n < 3 && !q(`return JSON.stringify(!!panel.querySelector('.an-list'));`); n++) await clickSel(`panel.querySelector('.an-back')`);
+  for (let n = 0; n < 3 && !q(`return JSON.stringify(!!panel.querySelector('.an-list'));`); n++) await clickSel(`(() => { const e = panel.querySelector('.an-back'); e?.scrollIntoView({ block: 'nearest', behavior: 'instant' }); return e; })()`);
   add('less motion: the list row shows its mark', q(`return JSON.stringify(!!panel.querySelector('.an-item .an-less'));`));
   const js = `(async () => { ${lib} const e = d.querySelector('.fe-block[data-block-id="${id}"]'); e.scrollIntoView({ block: 'center', behavior: 'instant' }); await sleep(150); const seen = [];
     const read = () => { const c = W.getComputedStyle(e); seen.push([Number(c.opacity), c.transform, c.translate]); };
