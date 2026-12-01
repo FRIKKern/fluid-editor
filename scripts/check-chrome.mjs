@@ -97,6 +97,8 @@ import { notesText } from '../app/src/notes-done.js';
 import { tocLevels, tocTree } from '../app/src/md-contents.js';
 import { markdownHtml } from '../app/src/markdown.js';
 import { MD_TABLE_SORT_SCRIPT } from '../app/src/md-table-sort.js';
+import { contentsEntries, contentsHtml } from '../app/src/print-contents.js';
+import { printSiteHtml } from '../app/src/print-site.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -1036,6 +1038,17 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (markdownHtml('see [[contents]] here').includes('fe-toc')) errors.push('markdownHtml: [[contents]] inside a line must stay text');
   try { new Function(MD_TABLE_SORT_SCRIPT); } catch (e) { errors.push(`MD_TABLE_SORT_SCRIPT does not parse: ${e.message}`); }
   if (!MD_TABLE_SORT_SCRIPT.includes('bindToc')) errors.push('MD_TABLE_SORT_SCRIPT: want bindToc in its text');
+}
+// Print Site's contents sheet (print-contents.js): each page's title, its id and its first headings; a link to each part;
+// one page prints no sheet.
+{
+  const ce = contentsEntries([{ title: 'Home', sections: [{ blocks: [{ type: 'text', html: '<h1>Welcome</h1><h2>Work</h2>' }] }] }, { title: 'About', sections: [] }]);
+  const want = [{ title: 'Home', id: 'print-1', heads: ['Welcome', 'Work'] }, { title: 'About', id: 'print-2', heads: [] }];
+  if (JSON.stringify(ce) !== JSON.stringify(want)) errors.push(`contentsEntries: want ${JSON.stringify(want)}, got ${JSON.stringify(ce)}`);
+  const ch = contentsHtml(ce, { title: 'Site' }, '1 December 2026');
+  if (!ch.includes('href="#print-1"') || !ch.includes('href="#print-2"')) errors.push(`contentsHtml: want links to #print-1 and #print-2, got ${ch}`);
+  const one = printSiteHtml([{ title: 'Home', sections: [] }], '');
+  if (one.includes('fe-print-contents')) errors.push('printSiteHtml of one page: want no fe-print-contents');
 }
 if (errors.length) {
   console.error(errors.join('\n'));

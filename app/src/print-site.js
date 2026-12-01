@@ -5,17 +5,25 @@
 // page's print rules (site.css @media print) apply; hidden sections stay out (section-hide.js). No page scripts run in it.
 import { printPageHtml, escapeHtml } from './render.js';
 import { siteStylesHead } from './site-style-packs.js';
-import { htmlLangAttrs } from './page-seo.js';
+import { htmlLangAttrs, pageLang } from './page-seo.js';
 import { siteModels } from './export-site.js';
+import { siteAddress, keptAddress } from './export-sitemap.js';
+import { contentsEntries, contentsHtml, CONTENTS_CSS } from './print-contents.js';
+
+// The 'Contents page' tick beside Print Site, kept in this browser: on unless turned off.
+const CONTENTS_KEY = 'fluid-editor:print-contents:v1';
+const keptContents = () => { try { return localStorage.getItem(CONTENTS_KEY) !== 'off'; } catch { return true; } };
 
 // Each page starts a sheet; the first needs no break of its own.
 export const PRINT_CSS = '.fe-print-page { break-before: page; }\n.fe-print-page:first-child { break-before: auto; }\n'
   + '.fe-print-title { margin: 0; padding: 24px 4%; font: 600 28px/1.2 sans-serif; color: #000; background: #fff; }';
 
 // One document holding every page model given, in order. `open` (the open page) gives the language, the site title the
-// print dialog names the file by, and the Site Styles every page is drawn with.
-export function printSiteHtml(models, siteCss, open = models[0] || {}) {
-  const pages = models.map((m) => `<section class="fe-print-page">\n<h1 class="fe-print-title">${escapeHtml(m.title || 'Page')}</h1>\n${printPageHtml(m)}\n</section>`).join('\n');
+// print dialog names the file by, and the Site Styles every page is drawn with. With more than one page a contents sheet
+// (print-contents.js) comes first, unless `contents` is false; `address` is Export Site's, `date` the words it is dated.
+export function printSiteHtml(models, siteCss, open = models[0] || {}, { contents = true, address = '', date = '' } = {}) {
+  const sheet = contents && models.length > 1 ? `${contentsHtml(contentsEntries(models, address), { title: open.header?.title }, date)}\n` : '';
+  const pages = sheet + models.map((m, i) => `<section class="fe-print-page" id="print-${i + 1}">\n<h1 class="fe-print-title">${escapeHtml(m.title || 'Page')}</h1>\n${printPageHtml(m)}\n</section>`).join('\n');
   return `<!doctype html>
 <html ${htmlLangAttrs(open)}>
 <head>
@@ -24,7 +32,7 @@ export function printSiteHtml(models, siteCss, open = models[0] || {}) {
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;1,400&display=swap">
 <style>${siteCss}</style>
 ${siteStylesHead(open.siteStyles)}
-<style>${PRINT_CSS}</style>
+<style>${PRINT_CSS}\n${CONTENTS_CSS}</style>
 </head>
 <body>
 ${pages}
@@ -46,6 +54,11 @@ export function picturesReady(doc, ms = 10000) {
 // read(): the open model, any open edit closed first. current: the open page's name (null for the demo).
 // told(text): the editor's own note of what happened, 'Printing 5 pages'.
 export function bindPrintSite({ read, current, told }) {
+  const tick = document.getElementById('print-contents');
+  if (tick) {
+    tick.checked = keptContents();
+    tick.addEventListener('change', () => { try { localStorage.setItem(CONTENTS_KEY, tick.checked ? 'on' : 'off'); } catch {} });
+  }
   document.getElementById('print-site').addEventListener('click', async () => {
     const open = read(); // the words still in the edit are printed
     const [css, models] = await Promise.all([fetch('src/site.css').then((r) => r.text()), siteModels(current, open)]);
@@ -65,7 +78,8 @@ export function bindPrintSite({ read, current, told }) {
       x.contentWindow.focus();
       x.contentWindow.print();
     }, { once: true });
-    x.srcdoc = printSiteHtml(models, css, open);
+    const date = new Date().toLocaleDateString(pageLang(open), { year: 'numeric', month: 'long', day: 'numeric' });
+    x.srcdoc = printSiteHtml(models, css, open, { contents: keptContents(), address: siteAddress(keptAddress()) || '', date });
     document.body.append(x);
   });
 }
