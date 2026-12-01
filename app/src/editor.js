@@ -48,7 +48,7 @@ import { dropCell, placeArea } from './picture-drop.js';
 import { isViewHideAct, markViewHidden } from './section-view-hide.js';
 import { swapAreas } from './group-swap.js';
 import { copySectionStyle, pasteSectionStyle } from './section-style-copy.js';
-import { markHiddenSection } from './section-hide.js'; import { bindShowGrid, boldNumbers, gridShown, isGridKey, paintNumbers } from './grid-toggle.js'; import { bindShowHidden, isHiddenKey } from './hidden-show.js'; import { bindChanges } from './changes-view.js';
+import { markHiddenSection } from './section-hide.js'; import { bindShowGrid, boldNumbers, gridShown, isGridKey, paintNumbers } from './grid-toggle.js'; import { bindGapDrag } from './gap-drag.js'; import { bindShowHidden, isHiddenKey } from './hidden-show.js'; import { bindChanges } from './changes-view.js';
 import { overlayColorOf, writeOverlayColor, writeOverlayOpacity, wireBgFocal } from './section-bg-look.js';
 import { newSectionGradient, roleCss, stopRole, defaultStop, wireBgGradient } from './section-bg-gradient.js';
 import { wireBgSlides } from './section-bg-slides.js';
@@ -11156,6 +11156,12 @@ function boot() {
   win.addEventListener('keydown', holdDialogEscape, true);
   win.addEventListener('keydown', removedNote.key, true); // Escape on the canvas hides the Removed note
   doc.addEventListener('pointerdown', closeLinkOutside, true);
+  // Show Grid's gutters (gap-drag.js): a drag sets the section's Column gap or Row gap as Edit Section's Custom rows do, one undo step.
+  bindGapDrag({ ready: () => gridShown() && !gesture && !editing && !document.body.classList.contains('is-preview'), measure: (sid) => (S(sid) && sectionEl(sid) ? measure(feEl(sid)) : null),
+    section: (t) => { const el = t.closest?.('section[data-section-id]'), sid = el?.dataset.sectionId; return sid && S(sid) && !S(sid).locked && el.querySelector('.fluid-engine')?.contains(t) && !t.closest('.fe-block') ? sid : null; },
+    begin: (sid) => { const s = S(sid), before = JSON.stringify(model), was = [s.gap, s.rowGap]; let act = 'gap', v = s.gap;
+      return { set: (axis, n) => { act = axis === 'col' ? 'gap' : 'rowGap'; v = n; if (axis === 'col') { s.rowGap = s.rowGap ?? s.gap; s.gap = n; } else s.rowGap = n; renderSectionDom(sid); },
+        end: (keep) => { if (keep) { commit(before, `Section ${sid} ${act} set to ${v}`); return; } [s.gap, s.rowGap] = was; if (was[1] === undefined) delete s.rowGap; renderSectionDom(sid); updateUi(); } }; } }).watch(doc);
   bindLightbox(doc, () => doc.body.classList.contains('is-preview'));
   bindLightboxZoom(doc, () => doc.body.classList.contains('is-preview'));
   bindImageMagnify(doc, () => doc.body.classList.contains('is-preview')); // the canvas shows no lens
