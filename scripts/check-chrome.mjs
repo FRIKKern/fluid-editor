@@ -25,6 +25,7 @@ import { fileName } from '../app/src/page-file.js';
 import { stepWords } from '../app/src/step-words.js';
 import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
+import { weightIssues } from '../app/src/check-weight.js';
 import { DEMO } from '../app/src/demo-data.js';
 import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
 import { pageSettingsHtml } from '../app/src/page-settings.js';
@@ -350,6 +351,20 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (phoneIssues({ sections: [layered] }, () => '').length) errors.push('phoneIssues: two blocks that overlap on desktop too are a layer, not a phone problem');
   const demo = phoneIssues(DEMO, () => '');
   if (demo.length) errors.push(`phoneIssues on the demo: want no rows, got ${demo.map((r) => `${r.bid} ${r.what}`).join('; ')}`);
+}
+// Check Page's weight rows (check-weight.js, ours): a picture over 1 MB as stored, a heading over 70 letters, a section
+// with nothing shown and no background picture or video. A picture of unknown size is skipped; a background is content.
+{ const pic = (bytes) => weightIssues({ sections: [{ id: 's1', name: 'Pictures', blocks: [{ id: 'i1', type: 'image', src: 'data:image/png;base64,x' }] }] }, () => bytes).map((r) => r.what).join('; ');
+  if (!pic(3.4e6).includes('Heavy picture (3.4 MB)')) errors.push(`weightIssues, a 3.4 MB picture: want 'Heavy picture (3.4 MB)', got '${pic(3.4e6)}'`);
+  if (pic(400e3)) errors.push(`weightIssues, a 400 KB picture: want no rows, got '${pic(400e3)}'`);
+  if (pic(null)) errors.push(`weightIssues, a picture not read yet: want no rows, got '${pic(null)}'`);
+  const head = `<h2>${'a'.repeat(90)} &amp; b</h2><p>${'c'.repeat(200)}</p>`;
+  const text = weightIssues({ sections: [{ id: 's2', name: 'Words', blocks: [{ id: 't1', type: 'text', html: head }] }] }, () => null).map((r) => `${r.bid} ${r.what}`).join('; ');
+  if (text !== 't1 Long heading (94 letters)') errors.push(`weightIssues, a 94-letter h2: want 't1 Long heading (94 letters)', got '${text}'`);
+  const empty = weightIssues({ sections: [{ id: 's3', name: 'Gap', blocks: [] }] }, () => null).map((r) => `${r.sid} ${r.bid} ${r.what}`).join('; ');
+  if (empty !== 's3 null Empty section') errors.push(`weightIssues, a section with no blocks: want 's3 null Empty section', got '${empty}'`);
+  const backed = weightIssues({ sections: [{ id: 's4', name: 'Backdrop', blocks: [], bgImage: 'https://example.com/a.jpg' }] }, () => null);
+  if (backed.length) errors.push(`weightIssues, a section with only a background picture: want no rows, got ${backed.map((r) => r.what).join('; ')}`);
 }
 // Page Settings' SEO Title (page-seo-title.js, ours): empty, the Title — the site's name; set, its own words. The box sits
 // under Title, named SEO Title, with a 'n / 60' counter; the search preview cuts it past 60 characters.

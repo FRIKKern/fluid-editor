@@ -69,6 +69,9 @@ export async function fillPictures(m) {
   return JSON.parse(json.replace(REF, (ref, h) => known.get(h) ?? ref));
 }
 
+// A picture as its data address: a 'store:<hash>' reference this tab has read gives the store's entry, one not read yet null.
+export const storedPicture = (src) => { const m = /^store:([0-9a-f]{32})$/.exec(src || ''); return m ? known.get(m[1]) ?? null : src; };
+
 // The saved page under key in local storage, its pictures back; null when there is none or it is not JSON.
 export async function readSavedPage(key) {
   let m = null;

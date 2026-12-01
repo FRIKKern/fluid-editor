@@ -1,7 +1,8 @@
 // Check Page (ours, not read on the oracle): the developer menu's Check Page, or Cmd+Alt+K (Ctrl+Alt+K off a Mac), opens
 // a panel listing what a visitor with a screen reader or weak sight trips on: an Image with no alt text, a Button with no
 // words or no address, a link in a Text with no words or no address, a heading level skipped (an H1 then an H3), more than
-// one H1, and text under 4.5:1 against what it sits on (contrastOf, the rule behind Edit Color Theme's marks). A row names
+// one H1, and text under 4.5:1 against what it sits on (contrastOf, the rule behind Edit Color Theme's marks); then a heavy
+// picture, an overlong heading and an empty section (check-weight.js). A row names
 // the block and its section; pressing it selects the block, brings it into view and opens the panel tab that fixes it
 // (Image > Content with the alt field focused). Under a Phones heading come the phone rows (page-check-phone.js), whose
 // press opens Mobile view first. refresh() redraws it after every step, undo and redo too. It changes nothing.
@@ -9,6 +10,9 @@ import { needsAlt } from './alt-hint.js';
 import { contrastOf } from './theme-rows.js';
 import { sectionName } from './section-outline.js';
 import { phoneIssues } from './page-check-phone.js';
+import { weightIssues } from './check-weight.js';
+import { storedPicture } from './picture-store.js';
+import { dataUrlBytes } from './block-panel.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const kind = (b) => (b.type ? b.type[0].toUpperCase() + b.type.slice(1) : 'Block');
@@ -81,7 +85,8 @@ export function pageIssues(model, words, { doc, win, blockEl } = {}) {
       if (r != null && r < 4.5) row(`Hard-to-read text (${r.toFixed(1)}:1)`);
     }
   }
-  return out.concat(phoneIssues(model, words)); // the Phones rows last, under their own heading
+  const sizeOf = (src) => { const pic = storedPicture(src); return pic ? dataUrlBytes(pic) || null : null; };
+  return out.concat(weightIssues(model, sizeOf, words), phoneIssues(model, words)); // then the weight rows; the Phones rows last, under their own heading
 }
 
 export const isCheckKey = (e) => (e.metaKey || e.ctrlKey) && e.altKey && !e.shiftKey && e.code === 'KeyK';
@@ -106,7 +111,7 @@ export function bindPageCheck(menu, frame, ed) {
     rows = pageIssues(ed.model(), ed.words, { doc: d, win: frame?.contentWindow, blockEl: ed.blockEl });
     panel.querySelector('.page-check-count').textContent = rows.length ? `${rows.length} ${rows.length === 1 ? 'issue' : 'issues'}` : 'No issues found';
     const phone = rows.findIndex((r) => r.view === 'mobile');
-    list.innerHTML = rows.map((r, i) => `${i === phone ? '<li class="page-check-group" role="presentation"><h3>Phones</h3></li>' : ''}<li><button type="button" class="page-check-row" data-row="${i}"><span class="page-check-what">${esc(r.what)}</span><span class="page-check-where">${esc(r.block)} in ${esc(r.where)}</span></button></li>`).join('');
+    list.innerHTML = rows.map((r, i) => `${i === phone ? '<li class="page-check-group" role="presentation"><h3>Phones</h3></li>' : ''}<li><button type="button" class="page-check-row" data-row="${i}"><span class="page-check-what">${esc(r.what)}</span><span class="page-check-where">${r.bid ? `${esc(r.block)} in ` : ''}${esc(r.where)}</span></button></li>`).join('');
   }
   function open() {
     if (!menu.hidden) { menu.hidden = true; toggle?.setAttribute('aria-expanded', 'false'); }
