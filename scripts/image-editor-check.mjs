@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, mouse, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
-import { filterPixel, startState, toneOf, saturationFactor, ratioBox, boxForSize, savedSize, dragBox } from '../app/src/image-edit.js';
+import { autoAdjust, filterPixel, startState, toneOf, saturationFactor, ratioBox, boxForSize, savedSize, dragBox } from '../app/src/image-edit.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/IMAGEEDITOR.json', import.meta.url)));
@@ -23,6 +23,11 @@ add('Brightness adds 49 at 97', Math.round(toneOf(100, { ...a0, Brightness: 97 }
 add('Highlights grow with the square', Math.abs(toneOf(240, { ...a0, Highlights: -97 }) - (240 - 107)) < 1, String(toneOf(240, { ...a0, Highlights: -97 })));
 add('Shadows at their middle', Math.abs(toneOf(144, { ...a0, Shadows: 97 }) - 174.7) < 0.1, String(toneOf(144, { ...a0, Shadows: 97 })));
 for (const [v, k] of Object.entries(F.tone.Saturation.factor)) add(`Saturation factor at ${v}`, Math.abs(saturationFactor(Number(v)) - k) < 0.03, String(saturationFactor(Number(v))));
+// Auto (ours): a dull picture gets more Contrast and Brightness; one already spread end to end gets 0 and 0.
+const greys = (f) => Uint8ClampedArray.from({ length: 64 * 64 * 4 }, (_, i) => (i % 4 === 3 ? 255 : f(i >> 2)));
+const dull = greys((p) => 60 + Math.round(((p % 64) * 60) / 63)), dullAuto = autoAdjust(dull), evenAuto = autoAdjust(greys((p) => p >> 4));
+add('Auto on grey 60 to 120 raises both', dullAuto.Contrast > 0 && dullAuto.Brightness > 0, JSON.stringify(dullAuto));
+add('Auto on grey 0 to 255 gives 0 and 0', evenAuto.Contrast === 0 && evenAuto.Brightness === 0, JSON.stringify(evenAuto));
 for (const [n, f] of Object.entries(F.crop.frames)) if (n !== 'note') {
   const b = ratioBox(n, 896, 1200), box = [341 + b[0] * 598, 89 + b[1] * 801, b[2] * 598, b[3] * 801];
   add(`Ratio ${n}: the frame's rule`, near(box, f, 3), JSON.stringify(box));
@@ -308,6 +313,17 @@ await press(`E.querySelector('[data-ie="save"]')`, 700);
 const natural = evalJs(S, `(async () => { const i = new Image(); i.src = ${M}.src; await i.decode(); return JSON.stringify(\`\${i.naturalWidth} x \${i.naturalHeight} px\`); })()`);
 add('Save gives a picture of that size', natural === sizeLine, String(natural));
 evalJs(S, `(() => { document.getElementById('undo').click(); return 'true'; })()`); await pause(400);
+
+// Auto in the editor, on the grey 60 to 120 picture: one undo step named Auto; a second press adds none.
+evalJs(S, `(async () => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); for (let x = 0; x < 64; x++) { const v = 60 + Math.round((x * 60) / 63); g.fillStyle = \`rgb(\${v},\${v},\${v})\`; g.fillRect(x, 0, 1, 64); } const { openImageEditor } = await import('./src/image-editor.js'); openImageEditor({ src: c.toDataURL('image/png'), onSave() {} }); await new Promise((res) => setTimeout(res, 500)); return 'true'; })()`); await pause(300);
+await press(`E.querySelector('[data-ie="auto"]')`, 300);
+const autoField = field('Contrast'), autoNames = histNames();
+await press(`E.querySelector('[data-ie="auto"]')`, 300);
+const autoAgain = histNames();
+await press(`E.querySelector('[data-ie="undo"]')`, 300);
+add('Auto sets Contrast, one undo step named Auto', autoField === String(dullAuto.Contrast) && autoNames[0] === 'Undo Auto|Undo Auto' && JSON.stringify(autoAgain) === JSON.stringify(autoNames) && !state().undo && field('Contrast') === '0', JSON.stringify([autoField, autoNames, autoAgain, state()]));
+await press(`E.querySelector('[data-ie="cancel"]')`, 300);
+add('and Cancel without a change leaves at once', R(`!E`) === true);
 
 writeFileSync(new URL('../parity/image-editor-check.json', import.meta.url), `${JSON.stringify({ check: 'Edit menu and image editor', pass, total, results }, null, 1)}\n`);
 console.log(`Image editor: ${pass} of ${total} checks match`);

@@ -1,7 +1,7 @@
 // The full-screen image editor behind Edit > Edit image (T4, parity/findings/IMAGEEDITOR.json): Adjust,
 // Crop and Filter over one picture, with its own undo. Save writes one new picture to the block; Cancel
 // asks first if anything changed. Its numbers live in image-edit.js and image-filters.js.
-import { ADJUST, RATIOS, SWAP_RATIO, applyColor, boxForSize, coverScale, dragBox, filterPixel, ratioBox, savedSize, startState, turnBox, turned } from './image-edit.js';
+import { ADJUST, RATIOS, SWAP_RATIO, applyColor, autoAdjust, boxForSize, coverScale, dragBox, filterPixel, ratioBox, savedSize, startState, turnBox, turned } from './image-edit.js';
 import { FILTER_ORDER } from './image-filters.js';
 
 const svg = (d, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -142,7 +142,7 @@ function start(img, onSave, onFail, opener) {
   const resetHtml = () => `<button type="button" class="ie-reset" style="top:${RESET_TOP[tab]}px" data-ie="reset"${resetOn() ? '' : ' disabled'}>Reset</button>`;
   function panelHtml() {
     const title = `<div class="ie-title">${TABS.find(([k]) => k === tab)[1]}</div>`;
-    if (tab === 'adjust') return title + ADJUST.map(([n, min, max], i) => `<div class="ie-row" style="top:${141 + 77 * i}px"><span>${n}</span><input type="text" aria-label="${n}" data-ie-field="${n}" data-min="${min}" data-max="${max}" value="${st.adjust[n]}"><span class="ie-icon">${svg(ICON[n])}</span><input type="range" class="ie-range" aria-label="${n}" data-ie-range="${n}" min="${min}" max="${max}" step="1" value="${st.adjust[n]}" style="${fill(min, max, st.adjust[n])}"></div>`).join('') + resetHtml();
+    if (tab === 'adjust') return title + '<button type="button" class="ie-auto" data-ie="auto">Auto</button>' + ADJUST.map(([n, min, max], i) => `<div class="ie-row" style="top:${141 + 77 * i}px"><span>${n}</span><input type="text" aria-label="${n}" data-ie-field="${n}" data-min="${min}" data-max="${max}" value="${st.adjust[n]}"><span class="ie-icon">${svg(ICON[n])}</span><input type="range" class="ie-range" aria-label="${n}" data-ie-range="${n}" min="${min}" max="${max}" step="1" value="${st.adjust[n]}" style="${fill(min, max, st.adjust[n])}"></div>`).join('') + resetHtml();
     if (tab === 'crop') {
       const icon = (r) => { const big = 16, w = r >= 1 ? big : big * r, h = r >= 1 ? big / r : big; return `<svg class="ie-ratio" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><rect x="${10 - w / 2}" y="${10 - h / 2}" width="${w}" height="${h}"/></svg>`; };
       return title + CROP_ROWS.map(([n, x, y, h]) => `<button type="button" class="ie-opt${RATIOS[n] ? ' has-icon' : ''}${st.ratio === n ? ' is-on' : ''}" style="left:${x}px;top:${y}px;height:${h}px" aria-pressed="${st.ratio === n}" data-ie-ratio="${n}">${RATIOS[n] ? icon(RATIOS[n]) : ''}<span>${n}</span></button>`).join('')
@@ -211,6 +211,14 @@ function start(img, onSave, onFail, opener) {
       return;
     }
     if (d.ieFilter) { const n = d.ieFilter; step((s) => { s.filter = n === 'Original' ? null : n; s.strength = 100; }, `Filter ${n}`); return; }
+    // Auto reads the picture as it came in, crop and straighten applied, and sets Brightness and Contrast from it.
+    if (d.ie === 'auto') {
+      const [W, H] = turned(NW, NH, st.rot), w = st.box[2] * W, h = st.box[3] * H, k = Math.min(1, 256 / Math.max(w, h));
+      const c = document.createElement('canvas'), ow = Math.max(1, Math.round(w * k)), oh = Math.max(1, Math.round(h * k));
+      const got = autoAdjust(draw(c, ow, oh, true).getImageData(0, 0, ow, oh).data);
+      step((s) => { Object.assign(s.adjust, got); }, 'Auto');
+      return;
+    }
     if (d.ie === 'reset') { step((s) => { if (tab === 'adjust') s.adjust = { ...FIRST.adjust }; else Object.assign(s, { ratio: 'Original', box: [0, 0, 1, 1], rot: 0, flipX: false, flipY: false, straighten: 0 }); }, 'Reset'); return; }
     if (d.ie === 'undo') { const e = past.pop(); future.push({ s: st, n: e.n }); st = e.s; render(); return; }
     if (d.ie === 'redo') { const e = future.pop(); past.push({ s: st, n: e.n }); st = e.s; render(); return; }

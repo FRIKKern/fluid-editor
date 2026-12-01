@@ -17,6 +17,23 @@ export function toneOf(x, a) {
   const contrast = -21.5 * Math.sin((2 * Math.PI * x) / 255);
   return x + (a.Brightness * 49 + a.Contrast * contrast + a.Highlights * 0.00186 * x * x + a.Shadows * shadowAt(x)) / 97;
 }
+// Auto (ours): Contrast spreads the darkest and lightest 1 percent toward black and white, Brightness moves the
+// middle tone toward mid grey, both through toneOf. Ends within 3 levels count as there, so a picture already spread
+// end to end gets 0 and 0. pixels: RGBA; fully clear pixels are not read.
+export function autoAdjust(pixels) {
+  const hist = new Uint32Array(256);
+  let n = 0;
+  for (let i = 0; i < pixels.length; i += 4) if (pixels[i + 3]) { hist[Math.round(0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2])]++; n++; }
+  if (!n) return { Brightness: 0, Contrast: 0 };
+  const at = (share) => { let sum = 0; for (let x = 0; x < 256; x++) if ((sum += hist[x]) >= share * n) return x; return 255; };
+  const lo = at(0.01), hi = at(0.99), mid = at(0.5), TOL = 3, wave = (x) => -21.5 * Math.sin((2 * Math.PI * x) / 255);
+  const gap = Math.max(0, lo - TOL) + Math.max(0, 255 - TOL - hi), widen = (wave(hi) - wave(lo)) / 97; // levels added per Contrast step
+  const fit = (v) => Math.max(-100, Math.min(100, Math.round(v))) + 0;
+  const Contrast = gap && widen ? fit(gap / widen) : 0;
+  const off = 127.5 - mid, want = Math.sign(off) * Math.max(0, Math.abs(off) - TOL);
+  const Brightness = want ? fit(((want - (Contrast * wave(mid)) / 97) * 97) / 49) : 0;
+  return { Brightness, Contrast };
+}
 // Saturation pulls each channel to the pixel's brightest one, not to a luminance: -100 read as max(r, g, b).
 export const saturationFactor = (v) => (v >= 0 ? 1 + v * 0.00786 : 1 + v / 100);
 export const blurSigma = (v, pictureWidth) => (v * 0.32 * pictureWidth) / 655;
