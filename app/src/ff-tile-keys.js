@@ -2,18 +2,19 @@
 // (add-block-keys.js). The grid is one Tab stop: the focused tile holds tabindex 0, the rest -1. ArrowLeft and ArrowRight go
 // one tile back or on, ArrowUp and ArrowDown a row, Home and End to the first and the last tile; a typed letter goes to the
 // next kind whose name starts with it, round from the end. Enter or Space adds it as a press does, then added(tile) runs;
-// Escape is Back's press.
-const TILE = '.bp-ff-tile';
+// Escape is Back's press. The Sets row above the tiles (form-field-sets.js) is a grid of its own, with the same keys.
+const TILE = '.bp-ff-tile, .bp-ff-set';
+const inGrid = (t) => [...t.parentElement.children].filter((b) => b.matches(TILE));
 
 export function ffTileKeys(panel, added = () => {}) {
   const go = (b) => { if (b) { b.focus({ preventScroll: true }); b.scrollIntoView?.({ block: 'nearest' }); } };
   panel.addEventListener('focusin', (e) => {
     const t = e.target.closest?.(TILE);
-    if (t) for (const b of panel.querySelectorAll(TILE)) b.tabIndex = b === t ? 0 : -1;
+    if (t) for (const b of inGrid(t)) b.tabIndex = b === t ? 0 : -1;
   });
   panel.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing || !e.target.matches?.(TILE)) return;
-    const list = [...panel.querySelectorAll(TILE)], n = list.length, at = list.indexOf(e.target);
+    const list = inGrid(e.target), n = list.length, at = list.indexOf(e.target);
     const top = list[0].getBoundingClientRect().top;
     const cols = Math.max(1, list.filter((b) => Math.abs(b.getBoundingClientRect().top - top) < 1).length);
     const k = e.key;
