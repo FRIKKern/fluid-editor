@@ -851,7 +851,7 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   const bh0 = evalJs(S, bhRead);
   await pickLift();
   const bh1 = evalJs(S, bhRead);
-  add('button hover: Primary shows None, Darken, Lift, Grow, Fill from left; Lift is one undo step', bh0.tiles === 'None,Darken,Lift,Grow,Fill from left' && bh0.on === 'None' && bh1.hover === 'Lift' && bh1.on === 'Lift' && bh1.depth === bh0.depth + 1, JSON.stringify({ bh0, bh1 }));
+  add('button hover: Primary shows None, Darken, Lift, Grow, Fill from left and the five more; Lift is one undo step', bh0.tiles === 'None,Darken,Lift,Grow,Fill from left,Underline slide,Shine,Outline fill,Glow,Nudge' && bh0.on === 'None' && bh1.hover === 'Lift' && bh1.on === 'Lift' && bh1.depth === bh0.depth + 1, JSON.stringify({ bh0, bh1 }));
   evalJs(S, `(() => { document.activeElement?.blur(); return 'true'; })()`);
   browser(S, 'press', 'Meta+z'); await pause(300);
   const bh2 = evalJs(S, bhRead);

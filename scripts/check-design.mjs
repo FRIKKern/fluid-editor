@@ -11,6 +11,7 @@ import { lockedShuffle } from '../app/src/palette-locks.js';
 import { wrapCss } from '../app/src/type-wrap.js';
 import { headerFixedCss, scrollBackState } from '../app/src/header-fixed.js';
 import { shadowCss } from '../app/src/button-shadow.js';
+import { HOVERS, hoverCss } from '../app/src/button-hover.js';
 import { iconHtml, iconRowsHtml } from '../app/src/button-icon.js';
 import { MORE_ICONS } from '../app/src/button-icons-more.js';
 import { styleChanges, changesHtml } from '../app/src/ss-changes.js';
@@ -157,6 +158,18 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (shadowCss(['.b'], 'None', '0,0%,0%') !== '') throw new Error('shadowCss None writes rules');
   if (!/box-shadow: \S+ \S+ 0px color-mix\(in srgb, hsl\(210,50%,40%\)/.test(hard)) throw new Error(`shadowCss Hard: ${JSON.stringify(hard)}`);
   if (hard.includes(':hover') || !shadowCss(['.b'], 'Hard', '210,50%,40%', true).includes('.b:is(:hover, :focus-visible) { box-shadow: 6px 6px 0px')) throw new Error('shadowCss does not grow only with Lift');
+}
+
+// Button Hover, five more (button-hover-more.js): listed after Fill from left with no name twice; Glow grows a shadow
+// while hovered or focused, Underline slide scales its line in, each new one has a reduced-motion rule; Wobble writes nothing.
+{
+  const c = { bg: '#123456', sweep: '#000', over: '#fff' }, at = HOVERS.indexOf('Fill from left');
+  if (at < 0 || HOVERS.indexOf('Shine') <= at || HOVERS.indexOf('Glow') <= at || new Set(HOVERS).size !== HOVERS.length) throw new Error(`HOVERS: ${JSON.stringify(HOVERS)}`);
+  const glow = hoverCss(['.btn'], 'Glow', c);
+  if (!glow.includes(':focus-visible') || !glow.includes('box-shadow')) throw new Error(`hoverCss Glow: ${JSON.stringify(glow)}`);
+  if (!hoverCss(['.btn'], 'Underline slide', c).includes('scaleX')) throw new Error('hoverCss Underline slide has no scaleX');
+  for (const n of ['Underline slide', 'Shine', 'Outline fill', 'Glow', 'Nudge']) if (!hoverCss(['.btn'], n, c).includes('prefers-reduced-motion')) throw new Error(`hoverCss ${n} has no prefers-reduced-motion rule`);
+  if (hoverCss(['.btn'], 'Wobble', c) !== '') throw new Error('hoverCss Wobble writes rules');
 }
 
 // Button icons (button-icon.js, button-icons-more.js): Cart draws an svg before the words, a name this build does not know
