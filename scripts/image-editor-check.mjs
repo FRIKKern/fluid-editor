@@ -474,6 +474,14 @@ await press(`E.querySelector('[data-ie="save"]')`, 900);
 const markSaved = evalJs(S, `(async () => { const src = window.__markupSaved; if (!src) return JSON.stringify(null); const i = new Image(); i.src = src; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const k = 2400 / ${mc[2]}, d = g.getImageData(Math.floor(150 * k), Math.floor(100 * k), 1, 1).data; return JSON.stringify({ w: c.width, px: [d[0], d[1], d[2]] }); })()`);
 add('markup: Save draws the Box, red at its top edge', R(`!E`) === true && markSaved?.w === 2400 && markSaved.px[0] > 200 && markSaved.px[1] < 60 && markSaved.px[2] < 60, JSON.stringify(markSaved));
 
+// A short window (1280 by 800): Adjust's panel scrolls, so its last slider and Reset come in view below the bar.
+viewport(S, 1280, 800); await pause(400);
+evalJs(S, `(async () => { const c = document.createElement('canvas'); c.width = 800; c.height = 600; const g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, 800, 600); const { openImageEditor } = await import('./src/image-editor.js'); openImageEditor({ src: c.toDataURL('image/png') }); await new Promise((res) => setTimeout(res, 700)); return 'true'; })()`); await pause(300);
+const short = R(`(() => { const p = E.querySelector('.ie-panel'); p.scrollTop = p.scrollHeight; const r = B(E.querySelector('[data-ie="reset"]')), t = B(E.querySelector('input[type=range][aria-label="Tint"]')), bar = B(E.querySelector('.ie-bar')); return { h: innerHeight, bar: bar[1] + bar[3], reset: [r[1], r[1] + r[3]], tint: [t[1], t[1] + t[3]] }; })()`);
+add('short window: Adjust scrolls to Tint and Reset', short.h <= 800 && short.reset[1] <= short.h && short.reset[0] >= short.bar && short.tint[1] <= short.h && short.tint[0] >= short.bar, JSON.stringify(short));
+await press(`E.querySelector('[data-ie="cancel"]')`, 300);
+viewport(S, 1600, 1000); await pause(300);
+
 writeFileSync(new URL('../parity/image-editor-check.json', import.meta.url), `${JSON.stringify({ check: 'Edit menu and image editor', pass, total, results }, null, 1)}\n`);
 console.log(`Image editor: ${pass} of ${total} checks match`);
 process.exit(total && pass === total ? 0 : 1);
