@@ -13,6 +13,8 @@ import { cssProblems } from '../app/src/css-lint.js';
 import { checkoutOf, checkoutHref, buyRowHtml } from '../app/src/product-buy.js';
 import { listMarkerCss, setListMarker } from '../app/src/list-markers.js';
 import { simulate, hardPairs } from '../app/src/palette-cvd.js';
+import { labelLineHtml } from '../app/src/line-label.js';
+import { lineHtml } from '../app/src/line-style.js';
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
@@ -104,6 +106,19 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   const d = hardPairs(v, 'deuteranopia');
   if (!d.some(([a, b]) => a === 'accent' && b === 'darkAccent')) throw new Error(`hardPairs deuteranopia gives ${JSON.stringify(d)}`);
   if (hardPairs(v, 'typical').length) throw new Error(`hardPairs typical gives ${JSON.stringify(hardPairs(v, 'typical'))}`);
+}
+
+// A Line with words in its middle (line-label.js): a named separator, line pieces on both sides, or one after a Left label;
+// the words escaped; a Line with no label is the plain rule as before.
+{
+  const pieces = (h) => h.split('class="fe-line-part"').length - 1;
+  const or = labelLineHtml({ id: 'l1', lineLabel: 'OR', thickness: 2 });
+  if (!or.includes('role="separator" aria-label="OR"') || pieces(or) !== 2 || !or.includes('<span class="fe-line-label">OR</span>')) throw new Error(`labelLineHtml OR gives ${or}`);
+  const left = labelLineHtml({ id: 'l1', lineLabel: 'OR', lineLabelAt: 'left' });
+  if (pieces(left) !== 1 || left.indexOf('fe-line-part') < left.indexOf('<span class="fe-line-label"')) throw new Error(`labelLineHtml at left gives ${left}`);
+  const b = labelLineHtml({ lineLabel: '<b>' });
+  if (!b.includes('&lt;b&gt;') || b.includes('<b>')) throw new Error(`labelLineHtml does not escape its words: ${b}`);
+  if (lineHtml({ thickness: 1 }) !== '<hr>') throw new Error(`lineHtml with no label gives ${lineHtml({ thickness: 1 })}`);
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
