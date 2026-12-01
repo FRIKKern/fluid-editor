@@ -5,7 +5,7 @@
 // picked ones: Values Last, Highest and lowest, Highest), Value prefix and
 // suffix go on every number a visitor reads, and a Line Chart's
 // Line, Points and Fill rows draw steps, a monotone curve, hidden points and a shaded area, and X and Y Axis Titles sit along
-// their axes, and Axis Start and Axis End set the value axis. The renders run in a worker, so an axis that never ends
+// their axes, and Axis Start and Axis End set the value axis, and a series' own colour (chart-colors.js) draws its marks. The renders run in a worker, so an axis that never ends
 // fails on a timeout instead of hanging the chain.
 // Usage: node scripts/check-chart.mjs
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
@@ -362,6 +362,27 @@ if (isMainThread) {
   const refused = [gridEditKey(key('Backspace'), 0, 1, three), gridEditKey(key('Backspace', { shiftKey: true }), 1, 0, three), gridEditKey(key('Backspace'), 1, 1, two2), gridEditKey(key('Backspace', { shiftKey: true }), 1, 1, two2)];
   is(`remove: never the header row, the label column, the last row or the last series (${j(refused)})`, refused.every((x) => x && x.data === null));
   is('insert: a plain Enter, Cmd+D and Alt+ArrowRight are not these keys', gridEditKey({ key: 'Enter' }, 1, 1, three) === null && gridEditKey(key('d'), 1, 1, three) === null && gridEditKey({ key: 'ArrowRight', altKey: true }, 1, 1, three) === null);
+
+  // Chart colours (chart-colors.js): a series' own colour from its Data header swatch, kept by its name in chartColors; a
+  // series without one keeps the palette's colour at its place, and a rename takes the colour with it.
+  const { seriesColor, renameColors } = await import('../app/src/chart-colors.js');
+  const { dialogHtml } = await import('../app/src/dialogs.js');
+  const own = { data: [['', 'A', 'B']], colors: { B: '#ff0000' } }, pal2 = ['#111', '#222'];
+  is(`chart colours: seriesColor(B red, 1) is #ff0000 (${seriesColor(own, 1, pal2)})`, seriesColor(own, 1, pal2) === '#ff0000');
+  is(`chart colours: seriesColor(B red, 0) is the palette's #111 (${seriesColor(own, 0, pal2)})`, seriesColor(own, 0, pal2) === '#111');
+  is(`chart colours: seriesColor(no colours, 2) wraps to #111 (${seriesColor({ data: [['', 'A']], colors: {} }, 2, pal2)})`, seriesColor({ data: [['', 'A']], colors: {} }, 2, pal2) === '#111');
+  is(`chart colours: renameColors({ B }, B, C) is { C } (${j(renameColors({ B: '#f00' }, 'B', 'C'))})`, j(renameColors({ B: '#f00' }, 'B', 'C')) === j({ C: '#f00' }));
+  is('chart colours: renameColors of a name with no colour leaves them as they are', j(renameColors({ B: '#f00' }, 'A', 'C')) === j({ B: '#f00' }));
+  const popData = [['', 'Population', 'Area'], ['New York', '150', '20'], ['Las Vegas', '250', '30']];
+  const red = render({ chartType: 'Bar Chart', chartLegend: true, chartData: popData, chartColors: { Population: '#ff0000' } });
+  const fills = (k) => [...red.matchAll(new RegExp(`<rect [^>]*fill="([^"]*)" class="fe-chart-bar" data-series="${k}"`, 'g'))].map((m) => m[1]);
+  is(`chart colours: chartColors { Population: red } fills Population's bars #ff0000 (${fills(0).join(', ')})`, fills(0).length === 2 && fills(0).every((f) => f === '#ff0000'));
+  is(`chart colours: Area keeps the palette's second colour (${fills(1).join(', ')})`, fills(1).length === 2 && fills(1).every((f) => f === CHART_PALETTES[chartOf({}).palette][1]));
+  is('chart colours: the legend draws Population in #ff0000', red.includes('<li><span style="background-color:#ff0000"></span>Population</li>'));
+  const pieRed = render({ chartType: 'Pie Chart', chartData: popData, chartColors: { 'Las Vegas': '#00ff00' } });
+  is('chart colours: a Pie slice takes its row label\'s colour', /fill="#00ff00" class="fe-chart-slice" data-series="1"/.test(pieRed));
+  const swGrid = dialogHtml({ id: 'c', type: 'shape', standin: 'chart', label: 'Chart', chartData: popData, chartColors: { Population: '#ff0000' } }, 'Data');
+  is('chart colours: the Data grid gives each series header a swatch in its colour', /background:#ff0000" data-dl-swatch="Population"/.test(swGrid) && /data-dl-swatch="Area"/.test(swGrid));
 
   parentPort.postMessage({ fails, total, lines });
 }

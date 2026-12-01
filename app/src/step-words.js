@@ -58,6 +58,7 @@ const PATTERNS = [
   [/^Showed every block of (\S+) on mobile$/, (m, at) => `Showed every block of ${at.section(m[1])} on mobile`],
   [/^Section (\S+) (?:customHeight|height) set to .*$/, () => 'Changed the section\'s height'],
   [/^Section (\S+) hidden set to (true|false)$/, (m, at) => `${m[2] === 'true' ? 'Hid' : 'Showed'} ${at.section(m[1])}`],
+  [/^chart:(.*) (changed|reset)$/, (m) => `${m[2] === 'reset' ? 'Reset' : 'Changed'} the color of the chart series "${m[1]}"`],
   [/^Section (\S+) color (changed|reset)$/, (m) => `${m[2] === 'reset' ? 'Reset' : 'Changed'} the section's color`],
   [/^Section (\S+) background .+$/, () => 'Changed the section\'s background'],
   [/^Section (\S+) (\w+) set to .*$/, (m) => `Changed the section's ${setting(m[2])}`],

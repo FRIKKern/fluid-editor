@@ -93,7 +93,8 @@ import { usedLinks } from './link-used.js';
 import { FOCAL_SPOTS, markSpots } from './focal-presets.js';
 import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, blockPanelPosition, CODE_MODES, CODE_PANEL_WIDTH, codeGuessHtml, codeModalHtml, embedModalHtml, mdModalHtml, mdLinkSummaryHtml, linkBoxHtml, shapePickerHtml, shapeColorHtml, mapStylesHtml, DESIGN_FIELDS, designText, designRange, PAD_PCT, linkPopoverHtml, linkPopoverPosition, pinPopoverHtml, pinRangeValue , blendValue, clipLength, clipMeta, dataUrlBytes, picSize } from './block-panel.js';
 import { soundcloudPlayer } from './soundcloud-block.js';
-import { dialogOf, dialogHtml, DIALOG_DEFAULTS, chartOf, chartCsv, parseCsv, bindChartGridSort, bindChartPaletteList } from './dialogs.js';
+import { dialogOf, dialogHtml, DIALOG_DEFAULTS, chartOf, chartCsv, parseCsv, bindChartGridSort, bindChartPaletteList, CHART_PALETTES } from './dialogs.js';
+import { colorKeys as chartColorKeys, renameColors, seriesColor } from './chart-colors.js';
 import { bindLayersFilter } from './layers-filter.js';
 import { bindLayersFold } from './layers-fold.js';
 import { hitKeys } from './addsec-search.js';
@@ -2884,8 +2885,9 @@ function renderDialog(b) {
 // max(fit, rows - 1 - ceil(drop / pitch)), new or not, after keys or a pull (CAP-T12INSTAFLOOR-2.json: 5 of 5 unseen, frozen).
 // One that grows the content fits it.
 // Chart's rows only grow: a title over its 8 rows kept them, and a Flip that took 44 off kept 11 (CAP-T12CHARTLOOK.json).
-function setDialogValue(k, v) {
+function setDialogValue(k, v, also) {
   const b = B(sel.sid, sel.bid), before = JSON.stringify(model);
+  also?.(b); // a change that goes with it, in the same undo step
   const content = () => blockEl(b.id)?.querySelector('.sqs-block-content')?.getBoundingClientRect().height;
   const was = content();
   if (JSON.stringify(v) === JSON.stringify(DIALOG_DEFAULTS[k])) delete b[k]; else b[k] = v;
@@ -2920,6 +2922,9 @@ dialogEl.addEventListener('click', (e) => {
   if (box && !box.disabled) setDialogValue(box.dataset.dl, box.getAttribute('aria-checked') !== 'true');
   const pg = e.target.closest('[data-dl-page]');
   if (pg && sel) { pickLinkPage(pg.dataset.dlPage); return; }
+  // A Chart series' swatch opens the block colour popup for that series; a second press closes it (chart-colors.js).
+  const sw = e.target.closest('[data-dl-swatch]');
+  if (sw && sel) { const kind = `chart:${sw.dataset.dlSwatch}`; if (shapeUi?.kind === kind) closeShapePop(); else { shapeUi = { kind, bid: sel.bid, custom: null }; renderShapePop(); } return; }
   // The + under the rows adds a row of 0s, the + after the series a series of 0s, and the focus goes to its name (CAP-T12CHARTCELLS2.json,
   // CAP-T12CHARTCELLS3.json). One undo step each.
   const add = e.target.closest('[data-dl-add]');
@@ -2986,9 +2991,10 @@ dialogEl.addEventListener('keydown', (e) => {
 dialogEl.addEventListener('change', (e) => {
   const cell = e.target.closest('[data-dl-cell]');
   if (cell && sel) {
-    const [r, k] = cell.dataset.dlCell.split(',').map(Number), data = chartOf(B(sel.sid, sel.bid)).data.map((row) => [...row]);
+    const [r, k] = cell.dataset.dlCell.split(',').map(Number), data = chartOf(B(sel.sid, sel.bid)).data.map((row) => [...row]), was = data[r][k];
     data[r][k] = cell.value;
-    setDialogValue('chartData', data);
+    // A series or a row renamed keeps its own colour (chart-colors.js), in the same undo step.
+    setDialogValue('chartData', data, (b) => { const named = !r !== !k && renameColors(b.chartColors, was ?? '', cell.value); if (named && named !== b.chartColors) b.chartColors = named; });
     return;
   }
   const c = e.target.closest('[data-dl]');
@@ -3001,6 +3007,8 @@ dialogEl.addEventListener('change', (e) => {
 const dialogOpen = () => !dialogEl.hidden && sel && designOpen === sel.bid;
 function holdDialogEscape(e) {
   if (dialogOpen()) dialogEl.querySelector('.dl-confirm')?.classList.add('is-key'); // a key shows Confirm's ring (CAP-T12CHARTASK.json escape)
+  // A Chart series' colour popup closes first, the focus back on its swatch.
+  if (e.key === 'Escape' && dialogOpen() && shapeUi?.kind?.startsWith('chart:')) { const name = shapeUi.kind.slice(6); closeShapePop(); dialogEl.querySelector(`[data-dl-swatch="${CSS.escape(name)}"]`)?.focus({ preventScroll: true }); e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (e.key === 'Escape' && dialogOpen()) { chartPaletteList.close(); e.preventDefault(); e.stopImmediatePropagation(); } // an open Color Palette list closes, the dialog stays
 }
 window.addEventListener('keydown', holdDialogEscape, true);
@@ -4591,7 +4599,9 @@ function themeInk(b, which) {
   probe.remove();
   return c;
 }
-const shapeColorOf = (b, key) => (key === 'shadowColor' ? designFor(b, bp).shadowColor || blockInk(b) : key === 'overlay' ? b.overlayColor || 'rgba(0, 0, 0, 0.5)' : key === 'color' ? (gradOn(b) ? b.gradient.stops[shapeUi?.stop || 0] ?? b.gradient.stops[0] : shapeFill(b, bp) || themeInk(b, 'fill')) : key === 'lightboxBg' ? formView(b, bp).lightboxBg : b.type === 'video' && designFor(b, bp)[key] === '' ? 'rgb(0, 0, 0)' : key === 'bgColor' ? designFor(b, bp).bgColor || 'rgb(255, 255, 255)' : designFor(b, bp).strokeColor || (b.type === 'video' ? 'rgb(255, 255, 255)' : b.type === 'shape' ? themeInk(b, 'stroke') : 'rgb(0, 0, 0)'));
+// A Chart series' colour (chart-colors.js), key 'chart:<name>': its own, else the palette's at its place.
+const chartSeriesCss = (b, name) => { const c = chartOf(b), pal = CHART_PALETTES[c.palette] || CHART_PALETTES.Grayscale; const keys = chartColorKeys(c); return seriesColor(c, Math.max(0, keys.indexOf(name)), pal, keys); };
+const shapeColorOf = (b, key) => (key.startsWith('chart:') ? chartSeriesCss(b, key.slice(6)) : key === 'shadowColor' ? designFor(b, bp).shadowColor || blockInk(b) : key === 'overlay' ? b.overlayColor || 'rgba(0, 0, 0, 0.5)' : key === 'color' ? (gradOn(b) ? b.gradient.stops[shapeUi?.stop || 0] ?? b.gradient.stops[0] : shapeFill(b, bp) || themeInk(b, 'fill')) : key === 'lightboxBg' ? formView(b, bp).lightboxBg : b.type === 'video' && designFor(b, bp)[key] === '' ? 'rgb(0, 0, 0)' : key === 'bgColor' ? designFor(b, bp).bgColor || 'rgb(255, 255, 255)' : designFor(b, bp).strokeColor || (b.type === 'video' ? 'rgb(255, 255, 255)' : b.type === 'shape' ? themeInk(b, 'stroke') : 'rgb(0, 0, 0)'));
 // On a phone a color set means its own: one that flows down from desktop shows no Reset and no Opacity (CAP-T6RESET.json).
 // A value that flows down shows Reset and Opacity on the phone too, until Reset says to follow (CAP-L6ROWS.json).
 const phoneSet = (b, k, desk) => (bp !== 'mobile' ? !!desk : phoneOwn(b, k) || (!(b.designMobile && k in b.designMobile) && !!desk));
@@ -4599,6 +4609,7 @@ const strokeColorSet = (b) => phoneSet(b, 'strokeColor', b.design?.strokeColor);
 // A shape's gradient (shape-gradient.js) is the desktop's: its Color popup then edits the chosen stop, the first one kept as b.color.
 function gradOn(b) { return b.type === 'shape' && !!b.gradient && bp !== 'mobile'; }
 function writeShapeColor(b, key, css) {
+  if (key.startsWith('chart:')) { const name = key.slice(6), colors = { ...b.chartColors }; if (css) colors[name] = toHex(colorParts(css).rgb).toUpperCase(); else delete colors[name]; if (Object.keys(colors).length) b.chartColors = colors; else delete b.chartColors; return; }
   if (key === 'color' && gradOn(b) && css) { const n = Math.min(shapeUi?.stop || 0, b.gradient.stops.length - 1), stops = [...b.gradient.stops]; stops[n] = css; b.gradient = { ...b.gradient, stops }; if (!n) b.color = css; return; }
   if (key === 'color' && bp !== 'mobile') { if (!css) delete b.gradient; if (css) b.color = css; else delete b.color; return; }
   if (key === 'overlay') { if (css) b.overlayColor = css; else delete b.overlayColor; return; }
@@ -4755,10 +4766,11 @@ function renderShapePop() {
     const c = colorParts(shapeColorOf(b, kind));
     const custom = shapeUi.custom && (shapeUi.custom.hex === toHex(c.rgb) ? shapeUi.custom : { ...shapeUi.custom, ...hexToHsv(toHex(c.rgb)), hex: toHex(c.rgb) });
     if (custom) shapeUi.custom = custom;
-    popRole('dialog', { bgColor: 'Background color', strokeColor: 'Stroke color', shadowColor: 'Shadow color', overlay: 'Overlay color', lightboxBg: 'Lightbox background color' }[kind] || 'Color');
+    const series = kind.startsWith('chart:') ? kind.slice(6) : null; // a Chart series' swatch in its dialog (chart-colors.js)
+    popRole('dialog', series != null ? `Color for ${series || 'unnamed'}` : { bgColor: 'Background color', strokeColor: 'Stroke color', shadowColor: 'Shadow color', overlay: 'Overlay color', lightboxBg: 'Lightbox background color' }[kind] || 'Color');
     const video = b.type === 'video' && (kind === 'bgColor' || kind === 'strokeColor'), unset = video && designFor(b, bp)[kind] === '';
-    shapePop.innerHTML = shapeColorHtml({ swatches: fmt.TEXT_COLORS.map(([, , rgb]) => toHex(colorParts(rgb).rgb).toUpperCase()), rgb: c.rgb, a: c.a, hsl: hslOf(c.rgb), custom, unset, recent: true, gradient: kind === 'color' && b.type === 'shape' && bp !== 'mobile' ? { g: b.gradient, stop: shapeUi.stop || 0 } : null, tabs: video && kind === 'bgColor', set: video ? !unset : kind === 'overlay' ? !!b.overlayColor : kind === 'color' ? phoneSet(b, 'color', b.color) : kind === 'lightboxBg' ? !!b.lightboxBg : kind === 'bgColor' ? !!designFor(b, bp).bgColor : kind === 'shadowColor' ? phoneSet(b, 'shadowColor', b.design?.shadowColor) : b.type === 'shape' ? strokeColorSet(b) : true, opacity: video ? kind === 'bgColor' : !(kind === 'strokeColor' && b.type === 'shape') || strokeColorSet(b) });
-    const anchor = blockPanel.querySelector(`[data-shape-act="${kind}"]`)?.getBoundingClientRect();
+    shapePop.innerHTML = shapeColorHtml({ swatches: fmt.TEXT_COLORS.map(([, , rgb]) => toHex(colorParts(rgb).rgb).toUpperCase()), rgb: c.rgb, a: c.a, hsl: hslOf(c.rgb), custom, unset, recent: true, gradient: kind === 'color' && b.type === 'shape' && bp !== 'mobile' ? { g: b.gradient, stop: shapeUi.stop || 0 } : null, tabs: video && kind === 'bgColor', set: series != null ? !!b.chartColors?.[series] : video ? !unset : kind === 'overlay' ? !!b.overlayColor : kind === 'color' ? phoneSet(b, 'color', b.color) : kind === 'lightboxBg' ? !!b.lightboxBg : kind === 'bgColor' ? !!designFor(b, bp).bgColor : kind === 'shadowColor' ? phoneSet(b, 'shadowColor', b.design?.shadowColor) : b.type === 'shape' ? strokeColorSet(b) : true, opacity: series == null && (video ? kind === 'bgColor' : !(kind === 'strokeColor' && b.type === 'shape') || strokeColorSet(b)) });
+    const anchor = (series != null ? dialogEl.querySelector(`[data-dl-swatch="${CSS.escape(series)}"]`) : blockPanel.querySelector(`[data-shape-act="${kind}"]`))?.getBoundingClientRect(), Q = series != null ? dialogEl.getBoundingClientRect() : P;
     if (video) blockPanel.querySelector(`[data-shape-act="${kind}"]`)?.closest('.st-color')?.classList.add('is-open'); // framed while they're open (CAP-T7COLOR.json)
     shapePop.hidden = false;
     const h = shapePop.offsetHeight;
@@ -4766,7 +4778,7 @@ function renderShapePop() {
     // A video's opens level with the swatch's bottom, and Reset holds its bottom, 39 lower out of the Custom view (CAP-T7COLOR.json, CAP-T7COLOR3.json, CAP-T7COLOR6.json).
     if (shapeUi.holdBottom != null) { shapeUi.mid = shapeUi.holdBottom - h / 2; shapeUi.holdBottom = null; }
     shapeUi.mid ??= (anchor?.bottom ?? P.top + h) + (video ? 0 : 5.5) - h / 2;
-    shapePop.style.cssText = `left:${P.right + 311 > innerWidth - 11 ? P.left - 311 : P.right + 11}px;top:${Math.max(60, Math.min(shapeUi.mid - h / 2, innerHeight - h - 8))}px`;
+    shapePop.style.cssText = `left:${Q.right + 311 > innerWidth - 11 ? Q.left - 311 : Q.right + 11}px;top:${Math.max(60, Math.min(shapeUi.mid - h / 2, innerHeight - h - 8))}px`;
   }
   shapePop.hidden = false;
 }
@@ -5171,7 +5183,7 @@ shapePop.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeShapePop();
 });
 bindShapeGridKeys(shapePop);
-document.addEventListener('mousedown', (e) => { if (shapeUi && !shapePop.contains(e.target) && !e.target.closest('[data-shape-act], [data-acc-menu], [data-ff-menu], [data-sp-color], [data-image-sel], [data-appear]')) closeShapePop(); }, true);
+document.addEventListener('mousedown', (e) => { if (shapeUi && !shapePop.contains(e.target) && !e.target.closest('[data-shape-act], [data-acc-menu], [data-ff-menu], [data-sp-color], [data-image-sel], [data-appear], [data-dl-swatch]')) closeShapePop(); }, true);
 // Button and image Content tabs: the text and the link (parity/findings/BUTTONEDIT.json). The
 // text is one undo step when the field is left; each link change is one step.
 function setButton(change, label) {

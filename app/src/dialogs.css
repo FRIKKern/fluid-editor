@@ -100,6 +100,10 @@
 /* A header's Sort (dialogs.js bindChartGridSort, not on the oracle): a 22 box left of the series' Remove, shown as it is. */
 .dl-sort { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 2px; background: #fff; color: #3e3e3e; cursor: pointer; opacity: 0; }
 .dl-sort:hover, .dl-sort:focus-visible, .dl-sort.is-hover, .dl-sort.is-focus { opacity: 1; }
+/* A series' (or a Pie row's) own colour (chart-colors.js, not on the oracle): a 16 swatch at the cell's left, its text after it. */
+.dl-swatch { width: 16px; height: 16px; padding: 0; border: 1px solid rgba(0, 0, 0, .2); border-radius: 50%; cursor: pointer; }
+.dl-swatch:focus-visible { outline: 2px solid #3e3e3e; outline-offset: 1px; }
+.dl-cell.has-swatch { padding-left: 28px; }
 .dl-plus-x { flex: none; transform: translate(-0.6px, -0.9px); }
 .dl-area textarea { width: 100%; height: 100%; box-sizing: border-box; padding: 11px; border: 0; background: #fff; color: #3e3e3e; font: inherit; resize: vertical; }
 .dl-button button { width: 100%; height: 100%; padding: 11px; border: 0; background: #3e3e3e; color: #fff; font: 500 11px/22px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .5px; text-transform: uppercase; }
