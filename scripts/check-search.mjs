@@ -36,6 +36,8 @@ import { markdownHtml } from '../app/src/markdown.js';
 import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
 import { pairsFor } from '../app/src/font-pairs.js';
 import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.js';
+import { quotesFor } from '../app/src/smart-quotes.js';
+import { smartEdit } from '../app/src/text-smartpunct.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -416,6 +418,20 @@ for (const [what, ok] of [
     ["readingLine of a 700-word page in 'no' is '4 min lesing'", readingLine(page(700), 'no') === '4 min lesing'],
     ["readingLine of a 700-word page with 12 pictures is '4 min read · 12 pictures', with 3 no count", readingLine(page(700, 12)) === '4 min read · 12 pictures' && readingLine(page(700, 3)) === '4 min read'],
   ]) { total++; if (!ok) errors.push(`Content Link reading line: ${what}`); }
+}
+// Smart punctuation's quotes by the page's Language (smart-quotes.js, text-smartpunct.js; ours): the opening mark after
+// nothing or a space, the closing one after a word, and the apostrophe in don’t whatever the language.
+{
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  for (const [what, ok] of [
+    ["quotesFor('fr').double is ['«\\u00a0', '\\u00a0»']", same(quotesFor('fr').double, ['«\u00a0', '\u00a0»'])],
+    ["quotesFor('de').double is ['„', '“']", same(quotesFor('de').double, ['„', '“'])],
+    ["quotesFor('ja').double is ['「', '」']", same(quotesFor('ja').double, ['「', '」'])],
+    ["quotesFor('xx') is the English set", same(quotesFor('xx'), { double: ['“', '”'], single: ['‘', '’'] }) && quotesFor('xx') === quotesFor('en')],
+    ["smartEdit(' ', '\"', 'de').text is '„'", smartEdit(' ', '"', 'de')?.text === '„'],
+    ["smartEdit('Haus', '\"', 'de').text is '“'", smartEdit('Haus', '"', 'de')?.text === '“'],
+    ["smartEdit('don', \"'\", 'fr').text is '’'", smartEdit('don', "'", 'fr')?.text === '’'],
+  ]) { total++; if (!ok) errors.push(`Smart quotes by language: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);

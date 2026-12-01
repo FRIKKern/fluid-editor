@@ -7441,7 +7441,7 @@ function onTextInput(e) {
     // A typed " or ' curls, -- and --- make dashes, ... an ellipsis; not pasted, not in a Monospace block (text-smartpunct.js; ours).
     // The letters typed right after **words** turned Bold are plain (text-inlinemark.js).
     if (e.inputType === 'insertText') typePlain(ed.ce, win.getSelection(), inline, e.data);
-    ed.smart = e.inputType === 'insertText' && !e.isComposing && smartPunctOn() ? smartType(doc, ed.ce, win.getSelection(), e.data) : null;
+    ed.smart = e.inputType === 'insertText' && !e.isComposing && smartPunctOn() ? smartType(doc, ed.ce, win.getSelection(), e.data, pageLang(model)) : null;
     // Closing **words**, *words*, _words_ or ~~words~~: Bold, Italic or Struck, the typed marks gone, a step of their own as
     // the list rule's (text-inlinemark.js; ours, not read). Smart punctuation off turns it off too.
     if (e.inputType === 'insertText' && !e.isComposing && smartPunctOn()) {
