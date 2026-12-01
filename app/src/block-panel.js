@@ -557,14 +557,15 @@ function formContentHtml(c) {
     + '<div class="bp-form-note">Receive an email for each form response.</div><div class="bp-form-note bp-form-trial">Email notifications are disabled during trial</div>'
     + row('Additional Storage') + row('Google reCAPTCHA', 'On');
 }
-// A form's own Design rows (parity/findings/FORMADD.json). Form Style reaches every form on the site:
-// shown as the oracle shows it, its list is not built and was read only.
+// A form's own Design rows (parity/findings/FORMADD.json). Form Style reaches every form on the site: the row opens
+// Site Styles at Forms, and its sample field takes the site's Field Shape.
 const FORM_HIGHLIGHTS = [['none', 'None', 'NONE'], ['wave', 'Wave', '<i class="bp-fih-line"></i>'], ['double', 'Double Wave', '<i class="bp-fih-line"></i><i class="bp-fih-line"></i>'], ['glow', 'Glow', '<i class="bp-fih-box"></i>']];
+const FIELD_RADIUS = { Square: '0', 'Rounded Rectangle': '3px', Pill: '10px' }; // the sample field's corner, Custom: 4px
 function formDesignHtml(c, open) {
   const seg = (v, icon) => `<button type="button" role="radio" class="sp-seg sp-txt${c.buttonAlign === v ? ' is-on' : ''}" aria-checked="${c.buttonAlign === v}" aria-label="${v}" data-form-set="buttonAlign" data-v="${v}">${pi(icon)}</button>`;
   const hi = FORM_HIGHLIGHTS.find(([k]) => k === c.highlight);
   const tiles = !c.fihOpen ? '' : `<div class="bp-fih-grid" role="radiogroup" aria-label="First Input Highlight">${FORM_HIGHLIGHTS.map(([k, n, inner]) => `<button type="button" role="radio" class="bp-fih-tile bp-fih-tile--${k}${k === c.highlight ? ' is-on' : ''}" aria-checked="${k === c.highlight}" aria-label="${n}" data-form-set="highlight" data-v="${k}">${inner}</button>`).join('')}</div>`;
-  return `<div class="bp-form-h">Form Style</div><div class="bp-form-style" data-unbuilt title="Not built yet"><span class="bp-form-style-in">Text</span><span class="bp-form-style-ok">${pi('<path d="M7 12.5l3.5 3.5L17 9"/>')}</span>${pi('<path d="M7 10l5 5 5-5"/>')}</div><div class="bp-form-note">Form style affects all forms on your site.</div>`
+  return `<div class="bp-form-h">Form Style</div><button type="button" class="bp-form-style" aria-label="Form Style: ${c.fieldShape}" data-ss-open="Forms"><span class="bp-form-style-in" style="border-radius:${FIELD_RADIUS[c.fieldShape] ?? '4px'}">Text</span><span class="bp-form-style-ok">${pi('<path d="M7 12.5l3.5 3.5L17 9"/>')}</span>${pi('<path d="M7 10l5 5 5-5"/>')}</button><div class="bp-form-note">Form style affects all forms on your site.</div>`
     + `<div class="bp-form-h">Button Style</div>${buttonStyleHtml(c.buttonStyle, open)}`
     + `<div class="bp-form-h">Button Alignment</div><div class="bp-seg4 bp-form-seg" role="radiogroup" aria-label="Button Alignment">${seg('left', '<path d="M5 5v14M19 12H9M13 8l-4 4 4 4"/>')}${seg('center', '<path d="M12 5v14M4 12h5M6.5 9.5L9 12l-2.5 2.5M20 12h-5M17.5 9.5L15 12l2.5 2.5"/>')}${seg('right', '<path d="M19 5v14M5 12h10M11 8l4 4-4 4"/>')}${seg('stretch', '<path d="M5 5v14M19 5v14M8 12h8M10.5 9.5L8 12l2.5 2.5M13.5 9.5L16 12l-2.5 2.5"/>')}</div>`
     + `<button type="button" class="bp-fih-row" data-fih-toggle aria-expanded="${!!c.fihOpen}"><span>First Input Highlight</span><em>${hi[1]}</em>${pi('<path d="M7 10l5 5 5-5"/>')}</button>${tiles}`

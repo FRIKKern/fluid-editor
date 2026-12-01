@@ -69,7 +69,7 @@ add('The rows, in the oracle\'s order', order.every((v, i) => v >= 0 && (i === 0
 const ys = P(`(() => { const t = P.getBoundingClientRect().top, y = (s) => P.querySelector(s).getBoundingClientRect().top - t; return { 'Form Style tile': y('.bp-form-style'), 'Button Style tile': y('.bp-bs-cur'), 'Alignment control': y('.bp-form-seg .sp-seg'), 'First Input Highlight row': y('.bp-fih-row') }; })()`);
 for (const [k, v] of Object.entries(D.panelY)) add(`Panel: ${k} at ${v}`, Math.abs(ys[k] - v) <= 2.5, ys[k]);
 add('Form Style\'s note', P(`P.querySelector('.bp-form-note').textContent`) === D.formStyle.note);
-add('Form Style does nothing yet', P(`P.querySelector('.bp-form-style').hasAttribute('data-unbuilt') && !P.querySelector('.bp-form-style button, .bp-form-style input')`) === true);
+add('Form Style: a button naming the site\'s field shape', P(`(() => { const r = P.querySelector('.bp-form-style'); return r.tagName === 'BUTTON' && !r.disabled && !r.hasAttribute('data-unbuilt') && r.getAttribute('aria-label') === 'Form Style: Pill'; })()`) === true);
 add('Alignment: the four, left on', P(`[...P.querySelectorAll('[data-form-set="buttonAlign"]')].map((e) => e.getAttribute('aria-label') + (e.getAttribute('aria-checked') === 'true' ? '*' : '')).join()`) === 'left*,center,right,stretch');
 for (const a of ['center', 'right', 'stretch', 'left']) {
   press(`[data-form-set="buttonAlign"][data-v="${a}"]`);
@@ -108,6 +108,19 @@ evalJs(S, `(() => { document.getElementById('undo').click(); return 'true'; })()
 add('Highlight: one undo step back', evalJs(S, `(() => JSON.stringify(${B}.highlight))()`) === 'double');
 press('[data-form-set="highlight"][data-v="none"]');
 add('Highlight None: the layer is gone', fxRead().n === 0 && evalJs(S, `(() => JSON.stringify(${B}.highlight === undefined))()`) === true);
+
+// Form Style opens Site Styles at Forms; a Field Shape set there repaints the form's inputs, and Close goes back to the form.
+const ssJs = (js) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)), ss = document.getElementById('site-styles'), inR = () => getComputedStyle(${doc}.querySelector('#block-${id} input[type=text]')).borderTopLeftRadius; ${js} })()`);
+const fs = ssJs(`document.querySelector('#block-panel [data-ss-open="Forms"]').click(); await sleep(300); return JSON.stringify({ open: !ss.hidden, forms: !!ss.querySelector('.ss-form-shape [data-ss-select="form-shape"]'), r: inR() });`);
+add('Form Style opens Site Styles at Forms', fs.open && fs.forms, JSON.stringify(fs));
+const shapeTo = (n) => ssJs(`if (!ss.querySelector('[data-ss-fshape]')) { ss.querySelector('[data-ss-select="form-shape"]').click(); await sleep(150); } ss.querySelector('[data-ss-fshape="${n}"]').click(); await sleep(300); return JSON.stringify(inR());`);
+const sq = shapeTo('Square'), pill = shapeTo('Pill');
+add('Field Shape there repaints the form\'s inputs', sq === '0px' && pill !== '0px' && pill === fs.r, `${fs.r} ${sq} ${pill}`);
+const fsBack = ssJs(`ss.querySelector('[data-ss="close"]').click(); await sleep(300); const r = document.querySelector('#block-panel:not([hidden]) .bp-form-style'); return JSON.stringify({ closed: ss.hidden, label: r && r.getAttribute('aria-label') });`);
+add('Close: back with the form still selected', fsBack.closed && fsBack.label === 'Form Style: Pill', JSON.stringify(fsBack));
+evalJs(S, `(() => { document.getElementById('undo').click(); document.getElementById('undo').click(); return 'true'; })()`); await pause(250);
+add('Field Shape: two undo steps back', evalJs(S, `(() => JSON.stringify(fe.model.siteStyles?.forms?.shape === undefined))()`) === true);
+evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.select(fe.model.sections[1].id, ${JSON.stringify(id)}); await sleep(150); if (document.getElementById('block-panel').hidden) { document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(300); } document.querySelector('#block-panel [data-btab="Design"]').click(); await sleep(250); return 'true'; })()`);
 
 // Lightbox (FORMFIELDS.json, lightbox): the reads came from a new form like this one.
 const LB = JSON.parse(readFileSync(new URL('../parity/findings/FORMFIELDS.json', import.meta.url))).lightbox;
