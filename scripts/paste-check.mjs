@@ -92,6 +92,29 @@ for (const [name, o] of Object.entries(F)) {
   results.push({ name: 'onto the page', ok });
   console.log('onto the page'.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
 }
+// After a block Copy, text copied later in another app still pastes as a Text block: only a paste carrying the block
+// Copy's mark pastes the block clip (block-clip.js, text-paste.js). Ours, not read on the oracle.
+{ goto(S, `${BASE}/index.html`); await pause(2000);
+  const got = evalJs(S, `(async () => { const s = fe.model.sections[2], src = s.blocks[0]; fe.select(s.id, src.id);
+    await new Promise((r) => setTimeout(r, 80));
+    const f = document.getElementById('site-frame'); const d = f.contentDocument, W = f.contentWindow;
+    d.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'c', code: 'KeyC', metaKey: true, bubbles: true, cancelable: true }));
+    const n0 = s.blocks.length, ids0 = s.blocks.map((b) => b.id);
+    const paste = (types) => { const dt = new W.DataTransfer(); for (const [k, v] of types) dt.setData(k, v);
+      d.body.dispatchEvent(new W.ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); };
+    paste([['text/plain', 'from elsewhere']]);
+    const one = fe.model.sections[2].blocks.filter((b) => !ids0.includes(b.id));
+    const out = { clip: !!localStorage.getItem('fe-block-clip'), added: one.length, text: one.length === 1 && one[0].type === 'text' && one[0].html.includes('from elsewhere') };
+    const ids1 = fe.model.sections[2].blocks.map((b) => b.id);
+    paste([['application/x-fluid-editor-block', '1'], ['text/plain', '']]);
+    const two = fe.model.sections[2].blocks.filter((b) => !ids1.includes(b.id));
+    out.marked = two.length; out.same = two.length === 1 && two[0].type === src.type && !two[0].html?.includes('from elsewhere');
+    out.total = fe.model.sections[2].blocks.length - n0;
+    return JSON.stringify(out); })()`);
+  const ok = got.clip && got.added === 1 && got.text && got.marked === 1 && got.same && got.total === 2;
+  results.push({ name: 'text after a block copy', ok });
+  console.log('after a copy'.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
+}
 // Cmd+Shift+V in a Text being written pastes the plain words only; a plain Cmd+V after keeps the cleaned formatting
 // (paste.js plainPaste). Ours, not read on the oracle.
 for (const shift of [true, false]) {

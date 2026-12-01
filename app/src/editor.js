@@ -4,7 +4,7 @@
 import { escapeHtml, embedVideo, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, bindVideoPlayer, watchShapeRects, rectPath, cornerFor, shapeFill, phoneOwn, FOLLOW_DESKTOP, setLiveView, ruleForget, quoteOf, newsletterOf, PHONE_HEIGHTS, phoneHeightAt, phoneHeightOf } from './render.js';
 import { imageShapeById } from './image-shapes.js';
 import { renewIds } from './block-ids.js';
-import { readClip, writeClip } from './block-clip.js';
+import { markClipboard, readClip, writeClip } from './block-clip.js';
 import { removeSelection } from './block-cut.js';
 import { openImageEditor } from './image-editor.js';
 import { EFFECTS, IMAGE_EFFECT_SCRIPT, effectData, effectDefaults, isEffectDefault, paintEffectTiles, shuffleEffect } from './image-effects.js';
@@ -1928,15 +1928,15 @@ function onKey(e) {
   // Cmd+C and Cmd+V copy and paste blocks (the oracle's right-click menu shows the shortcuts). Not in Preview: the
   // pointer may still be over a section there, and a paste would add a block to the previewed page.
   if (mod && !e.shiftKey && !e.altKey && !gesture && !document.body.classList.contains('is-preview') && (e.code === 'KeyC' || e.code === 'KeyV' || e.code === 'KeyX') && !e.target.closest?.('input, textarea, select, [contenteditable="true"]')) {
-    if (e.code === 'KeyC' && sel) { e.preventDefault(); copyBlocks(); return; }
-    if (e.code === 'KeyX' && sel) { e.preventDefault(); copyBlocks(); removeSel(true); return; }
+    const kd = e.target.nodeType === 9 ? e.target : e.target.ownerDocument || document;
+    if (e.code === 'KeyC' && sel) { e.preventDefault(); copyBlocks(kd); return; }
+    if (e.code === 'KeyX' && sel) { e.preventDefault(); copyBlocks(kd); removeSel(true); return; }
     const to = sel?.sid || hoverSid;
+    // Cmd+V lets the browser's paste event come: it decides between the block clip and text copied later in another
+    // app (text-paste.js). No paste event by the next turn (no clipboard access): the block clip pastes, as before.
     if (e.code === 'KeyV' && readClip() && to) {
-      e.preventDefault();
-      const before = JSON.stringify(model);
-      pasteBlocks(to);
-      renderSectionDom(to);
-      commit(before, 'Pasted a block');
+      const wait = pasteWait = {};
+      setTimeout(() => { if (pasteWait === wait) { pasteWait = null; pasteClipTo(to); } }, 0);
       return;
     }
   }
@@ -6547,8 +6547,16 @@ function duplicateBlock(sid, bid, suffix = '') {
 // The oracle's read held its clip in the capture tool, not the real clipboard: that a real clipboard keeps it is inferred.
 let transformClip = null;
 const removeSel = (cut) => removeSelection(sel, { snapshot: () => JSON.stringify(model), removeOne, unselect: () => { sel = null; }, render: renderSectionDom, commit }, cut);
-function copyBlocks() {
+let pasteWait = null; // Cmd+V's fallback, until its paste event comes
+function copyBlocks(d = document) {
   writeClip([sel.bid, ...(sel.more || [])].map((id) => JSON.parse(JSON.stringify(B(sel.sid, id)))));
+  markClipboard(d);
+}
+function pasteClipTo(sid) {
+  const before = JSON.stringify(model);
+  pasteBlocks(sid);
+  renderSectionDom(sid);
+  commit(before, 'Pasted a block');
 }
 function pasteBlocks(sid) {
   const s = S(sid), clip = readClip();
@@ -8919,7 +8927,7 @@ function boot() {
   bindPhonePrefix(doc);
   bindPictureDrop(doc, { off: () => document.body.classList.contains('is-preview'), sectionOf: (sid) => (S(sid) && sectionEl(sid) ? measure(feEl(sid)) : null), hover: (sid) => { if (sid !== hoverSid) { hoverSid = sid; placeChrome(); } }, read: (f) => readPicture(f).catch(() => null), refuse: (t) => { note(t); updateUi(); }, add: (sid, fill) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); addBlock(sid, 'Image'); landedPast = false; fill(B(sid, sel.bid), S(sid), bp); renderSectionDom(sid); commit(before, 'Added an image'); } });
   bindVideoPlayer(doc, () => doc.body.classList.contains('is-preview'));
-  bindTextPaste(doc, { off: () => !!editing || !!gesture || !!readClip() || document.body.classList.contains('is-preview'), to: () => sel?.sid || hoverSid, section: S, add: (sid, fill) => { const before = JSON.stringify(model); addBlock(sid, 'Text'); landedPast = false; fill(B(sid, sel.bid)); renderSectionDom(sid); commit(before, 'Pasted text'); } }); // text from another app (text-paste.js)
+  bindTextPaste(doc, { off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), to: () => sel?.sid || hoverSid, section: S, came: () => { pasteWait = null; }, clip: pasteClipTo, add: (sid, fill) => { const before = JSON.stringify(model); addBlock(sid, 'Text'); landedPast = false; fill(B(sid, sel.bid)); renderSectionDom(sid); commit(before, 'Pasted text'); } }); // text from another app (text-paste.js)
   new win.Function(IMAGE_EFFECT_SCRIPT)();
   new win.Function(MARQUEE_SCRIPT + ACCORDION_SCRIPT + MAP_SCRIPT)(); // the Scrolling block's moving text (marquee.js), Preview's accordion titles and map zoom
   watchShapeRects(doc, rectPath);

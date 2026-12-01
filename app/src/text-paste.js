@@ -1,7 +1,9 @@
 // Text pasted from another app onto the page, with nothing being written, no field focused and no block copied, becomes
 // a new Text block: in the selected block's section, else the one under the pointer, at the first free place 6 columns
 // wide from the section's top, holding the text cleaned as a paste into a text is (paste.js). Ours, not read on the
-// oracle (its clipboard did not reach the page in the probe, U11). A copied block still wins: its Cmd+V never gets here.
+// oracle (its clipboard did not reach the page in the probe, U11). A paste carrying a block Copy's mark, or no words
+// with a block copied, pastes the block clip instead (block-clip.js).
+import { pastesClip } from './block-clip.js';
 import { cleanPaste } from './paste.js';
 import { LAST_LINE } from './render.js';
 
@@ -19,13 +21,17 @@ export function freeArea(blocks, w = W, h = H) {
   return [bottom, 2, bottom + h, 2 + w];
 }
 
-// ed: { off() no paste onto the page now (text being written, a gesture, Preview, a block copied), to() the section id or
-// null, section(sid), add(sid, fill) Add Block's new Text, selected, given to fill(block), drawn, one undo step }.
+// ed: { off() no paste onto the page now (text being written, a gesture, Preview), to() the section id or null,
+// section(sid), add(sid, fill) Add Block's new Text, selected, given to fill(block), drawn, one undo step,
+// clip(sid) paste the block clip there, one undo step, came() a paste event came, so Cmd+V's own fallback stands down }.
 export function bindTextPaste(doc, ed) {
   doc.addEventListener('paste', (e) => {
+    ed.came();
     if (e.defaultPrevented || ed.off() || e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
     const sid = ed.to(), s = sid && ed.section(sid), dt = e.clipboardData;
-    if (!s || !dt) return;
+    if (!s) return;
+    if (pastesClip(dt)) { e.preventDefault(); ed.clip(sid); return; }
+    if (!dt) return;
     const html = cleanPaste(doc, dt.getData('text/html'), dt.getData('text/plain')).map((n) => n.outerHTML).join('');
     if (!html) return;
     e.preventDefault();

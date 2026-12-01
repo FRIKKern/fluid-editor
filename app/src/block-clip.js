@@ -18,3 +18,21 @@ export function writeClip(clip) {
     try { localStorage.removeItem(CLIP_KEY); } catch {}
   }
 }
+
+// A block Copy or Cut also puts this mark on the system clipboard, through the copy event's own data, so a paste can
+// tell ours from text copied later in another app (text-paste.js): the stored clip has no end, the clipboard does.
+export const CLIP_MARK = 'application/x-fluid-editor-block';
+export function markClipboard(doc) {
+  const put = (e) => { if (!e.clipboardData) return; e.clipboardData.setData(CLIP_MARK, '1'); e.clipboardData.setData('text/plain', ''); e.preventDefault(); };
+  doc.addEventListener('copy', put, true);
+  try { doc.execCommand('copy'); } catch {}
+  doc.removeEventListener('copy', put, true);
+}
+
+// A paste is the block clip's when one is held and the paste carries the mark, or carries no words at all (no
+// clipboard access); other text is the other app's.
+export function pastesClip(dt) {
+  if (!readClip()) return false;
+  if (!dt || dt.types?.includes(CLIP_MARK)) return true;
+  return !dt.getData('text/plain') && !dt.getData('text/html');
+}
