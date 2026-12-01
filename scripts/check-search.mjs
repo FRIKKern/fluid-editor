@@ -1,6 +1,7 @@
 // U5: Add Block's search against every query read on the oracle (CAP-U5WORDS.json, CAP-U5PHRASES.json, CAP-U5RULE.json):
 // the tiles it shows, in menu order, or No Results.
 import { readFileSync } from 'node:fs';
+import { runCaseFiles } from './lib/case-files.mjs';
 import { addBlockMenuHtml } from '../app/src/menus.js';
 import { fontListHtml } from '../app/src/font-list.js';
 import { SEARCH_WORDS } from '../app/src/search-words.js';
@@ -59,6 +60,8 @@ const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 const shown = (q) => { const h = addBlockMenuHtml(types, q); return h.includes('am-none') || h.includes('am-near') ? ['No Results'] : [...h.matchAll(/data-add="([^"]+)"/g)].map((m) => m[1]); };
 const errors = [];
 let total = 0;
+// New cases go in scripts/cases/search/<feature>.mjs, one file each (scripts/lib/case-files.mjs), not at the end of this file.
+await runCaseFiles('search', { errors, query: (ok, what) => { total++; if (!ok) errors.push(what); } });
 for (const f of ['CAP-U5WORDS', 'CAP-U5PHRASES', 'CAP-U5RULE']) {
   const reads = JSON.parse(readFileSync(new URL(`../parity/findings/${f}.json`, import.meta.url))).reads?.words || {};
   if (!Object.keys(reads).length) errors.push(`${f}: holds no reads, nothing to check`);

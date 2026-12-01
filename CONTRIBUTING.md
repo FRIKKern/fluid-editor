@@ -20,6 +20,21 @@ item in parity/items.json ─► trace on the oracle (if unknown) ─► branch 
 npm run check
 ```
 
+## Adding a check case
+
+A case for `check-chrome`, `check-search` or `check-anim` (all in `npm run check`) goes in a new file of its own, never at the end of the check, so two PRs that add cases never touch the same lines:
+
+```js
+// scripts/cases/chrome/md-contents.mjs: [[contents]] in a Markdown block
+import { tocLevels } from '../../../app/src/md-contents.js';
+
+export default ({ errors }) => {
+  if (JSON.stringify(tocLevels('2-3')) !== '[2,3]') errors.push(`tocLevels('2-3'): ${JSON.stringify(tocLevels('2-3'))}`);
+};
+```
+
+`check-search` hands its files `{ errors, query(ok, what) }` and `check-anim` hands `{ is(what, ok) }`; [`scripts/lib/case-files.mjs`](scripts/lib/case-files.mjs) loads each folder in file-name order.
+
 ## After a merge
 
 The `browser-checks` workflow runs the headless checks on main after every push, one job per check. A red job means main is red: its summary gives the check's count in CI next to the count stored in `parity/`, and its log is attached. It never runs on, or blocks, a PR. A PR runs two of them, chrome-check and t11-check, on Linux (`pr-browser-checks`, about 10 min a push): a red one holds the PR. To run some by hand: `gh workflow run browser-checks -f checks=text-check,mid-check`.
