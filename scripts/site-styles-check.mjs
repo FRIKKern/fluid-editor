@@ -213,6 +213,21 @@ add('Theme rows Changed: exactly the one changed row shows', undoBefore === true
 evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-row-changed]').click(); return 'true'; })()`); await pause(300);
 add('Theme rows: clearing both shows every row again', evalJs(S, rowNames).length === 313);
 
+// Edit Color Theme's Heading Links row (ours): Light 1's row set to the Accent circle colours a link in a Heading 2 of a
+// Light 1 section; the heading's own text and a paragraph link keep their colours.
+const { ROW_NAMES } = await import('../app/src/theme-rows.js');
+await openView('Colors');
+const linkRead = (rows) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const m = JSON.parse(JSON.stringify(fe.model));
+  m.siteStyles = { ...(m.siteStyles || {}), themeRows: ${JSON.stringify(rows)} }; fe.load(m); await sleep(400);
+  const f = document.querySelector('iframe'), d = f.contentDocument, W = f.contentWindow, s = d.createElement('section');
+  s.className = 'page-section'; s.dataset.sectionTheme = 'light'; s.style.cssText = 'position:absolute;left:-9999px';
+  s.innerHTML = '<div class="sqs-html-content"><h2>Head <a href="#">link</a></h2><p>Text <a href="#">link</a></p><i style="color: hsla(var(--accent-hsl), 1)">x</i></div>';
+  d.querySelector('#page').append(s); const c = (q) => W.getComputedStyle(s.querySelector(q)).color;
+  const r = { h2: c('h2'), h2a: c('h2 a'), pa: c('p a'), accent: c('i') }; s.remove(); return JSON.stringify(r); })()`);
+const linkBefore = linkRead({});
+const linkAfter = linkRead({ 'Light 1': { [ROW_NAMES.indexOf('Heading Links')]: { role: 'accent', a: 1 } } });
+add('Theme rows: Heading Links colours a heading\'s link', linkBefore.h2a !== linkAfter.accent && linkAfter.h2a === linkAfter.accent && linkAfter.h2 === linkBefore.h2 && linkAfter.pa === linkBefore.pa, `before ${JSON.stringify(linkBefore)}, after ${JSON.stringify(linkAfter)}`);
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);

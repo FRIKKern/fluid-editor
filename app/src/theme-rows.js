@@ -24,7 +24,7 @@ export const roleOfCircle = (c) => ROLE_VAR[c];
 // The rows we can draw. Each is the first row of that name: the later ones belong to named blocks.
 const at = (name) => ROW_NAMES.indexOf(name);
 const VARS = { [at('Section Background')]: '--section-bg', [at('Primary Button Background')]: '--button-bg', [at('Primary Button Text')]: '--button-ink' };
-const PARTS = { [at('Heading 1')]: 'h1', [at('Heading 2')]: 'h2', [at('Heading 3')]: 'h3', [at('Heading 4')]: 'h4', [at('Paragraph 1')]: '.sqsrte-large', [at('Paragraph 2')]: 'p:not(.sqsrte-large):not(.sqsrte-small)', [at('Paragraph 3')]: '.sqsrte-small', [at('Text Links')]: 'p a' };
+const PARTS = { [at('Heading 1')]: 'h1', [at('Heading 2')]: 'h2', [at('Heading 3')]: 'h3', [at('Heading 4')]: 'h4', [at('Paragraph 1')]: '.sqsrte-large', [at('Paragraph 2')]: 'p:not(.sqsrte-large):not(.sqsrte-small)', [at('Paragraph 3')]: '.sqsrte-small', [at('Text Links')]: 'p a', [at('Heading Links')]: 'h1 a, h2 a, h3 a, h4 a' };
 const STROKE = at('Section Divider Stroke'), INSET = at('Inset Border'), TITLE = at('Site Title'), NAV = at('Navigation Links');
 export const sections = (key) => (key === 'light' ? ['.page-section:not([data-section-theme])', '.page-section[data-section-theme=""]', '.page-section[data-section-theme="light"]'] : [`.page-section[data-section-theme="${key}"]`]);
 
@@ -32,7 +32,7 @@ export function themeRowsCss(styles) {
   let css = '';
   for (const [theme, rows] of Object.entries(styles?.themeRows || {})) {
     const sel = sections(THEME_KEYS[theme]);
-    const on = (part) => sel.map((s) => `${s} ${part}`).join(', ');
+    const on = (part) => sel.flatMap((s) => part.split(', ').map((p) => `${s} ${p}`)).join(', ');
     const head = (part) => (THEME_KEYS[theme] === 'light' ? ['', 'light'] : [THEME_KEYS[theme]]).map((k) => `.site-header[data-section-theme="${k}"]${part}`).join(', ');
     let vars = '';
     for (const [k, v] of Object.entries(rows)) {
