@@ -16,6 +16,7 @@ import { VIDEO_VIEW_SCRIPT } from './video-view.js';
 import { soloVideos } from './video-solo.js';
 import { CHART_LEGEND_SCRIPT } from './chart-legend.js';
 import { CHART_KEYS_SCRIPT } from './chart-keys.js';
+import { CHART_MOTION_SCRIPT } from './chart-motion.js';
 import { BG_VIDEO_SCRIPT } from './bg-video.js';
 import { CODE_COPY_SCRIPT } from './code-copy.js';
 import { MENU_TABS_SCRIPT } from './menu-tabs.js';
@@ -1336,6 +1337,7 @@ ${MARQUEE_SCRIPT}
 ${MAP_SCRIPT}
 ${CHART_LEGEND_SCRIPT}
 ${CHART_KEYS_SCRIPT}
+${CHART_MOTION_SCRIPT}
 ${BG_VIDEO_SCRIPT}
 ${CODE_COPY_SCRIPT}
 ${MENU_TABS_SCRIPT}

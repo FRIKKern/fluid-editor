@@ -1,7 +1,7 @@
 // T12: five menu types whose content sets the rows and follows the width, against
 // parity/findings/STANDINS.json. Writes parity/standin-check.json. FLUID_SURFACE=cdp:<port> npm run standin-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, drag, mouse, screenshot, browser } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, drag, mouse, screenshot, browser, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 
@@ -622,6 +622,22 @@ viewport(S, 1600, 1400);
   const same = (r, t) => !!t && r.tip === t && r.live === t;
   add('Chart, published: arrows and End read each bar', titles.focus && titles.tab === '0' && titles.t.length === 3 && titles.t[0] === 'One: 100'
     && same(r1, titles.t[0]) && same(r2, titles.t[1]) && same(rEnd, titles.t[2]), JSON.stringify({ titles, r1, r2, rEnd }));
+}
+// A published Bar Chart below the fold draws itself once it comes into view (chart-motion.js, ours, inferred): before any
+// scroll its first bar is scaled down (scaleY under 1); scrolled into view, a second later it stands at full height (none or
+// scale 1). Under emulated reduced motion it is at full height before any scroll (headless Chrome only, required here).
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 120, mobile: 120 }; s.blocks = [{ id: 'chart3', type: 'shape', standin: 'chart', label: 'Chart', chartData: [['', 'A'], ['One', '100'], ['Two', '150'], ['Three', '50']], layout: { desktop: { area: [101, 2, 121, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [101, 2, 121, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const read = `(() => { const p = document.querySelector('#block-chart3 .fe-chart-plot'), bar = p && p.querySelector('.fe-chart-bar'); if (!bar) return JSON.stringify(null); const t = getComputedStyle(bar).transform, m = /^matrix\\((.*)\\)$/.exec(t); return JSON.stringify({ top: p.getBoundingClientRect().top, h: innerHeight, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, t, sy: t === 'none' ? 1 : m ? +m[1].split(',')[3] : null }); })()`;
+  const before = evalJs(S, read);
+  const calm = String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-reduced-motion', value: 'reduce' }], js: read })) : null;
+  evalJs(S, `(() => { document.querySelector('#block-chart3 .fe-chart-plot').scrollIntoView({ block: 'center', behavior: 'instant' }); return 'true'; })()`);
+  await pause(1000);
+  const after = evalJs(S, read);
+  add('Chart, published: bars rise once scrolled into view', !!before && !!after && before.top > before.h && !before.reduced && before.sy !== null && before.sy < 1
+    && after.top < after.h && after.sy === 1 && !!calm?.reduced && calm.sy === 1, JSON.stringify({ before, calm, after }));
 }
 // A published Menu with the default text (ours, inferred: the oracle's second menu was not read): its names are tabs; a press
 // on DRINKS shows the wine in place of the meals and marks DRINKS aria-selected. The canvas writes the first menu alone.

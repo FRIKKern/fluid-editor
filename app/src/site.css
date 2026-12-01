@@ -802,6 +802,21 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-chart-grid { stroke-opacity: .05; }
 .fe-chart-axis { stroke-opacity: .1; }
 .fe-chart-text { fill: currentColor; fill-opacity: .45; font-size: 16px; }
+/* A published chart draws itself once it comes into view (chart-motion.js; ours, the oracle's timing was not read): from
+   fe-chart-wait a bar scales up from its own bottom, the line is uncovered left to right, its points fade in last. Under
+   reduced motion the wait state shows the finished chart. */
+.fe-chart-plot .fe-chart-bar { transform-box: fill-box; transform-origin: 50% 100%; }
+.fe-chart-wait .fe-chart-bar { transform: scaleY(0); }
+.fe-chart-wait .fe-chart-line { clip-path: inset(0 100% 0 0); }
+.fe-chart-wait .fe-chart-point { opacity: 0; }
+.fe-chart-in .fe-chart-bar { transition: transform .6s cubic-bezier(.2, .7, .3, 1); }
+.fe-chart-in .fe-chart-line { transition: clip-path .6s linear; }
+.fe-chart-in .fe-chart-point { transition: opacity .2s .45s; }
+@media (prefers-reduced-motion: reduce) {
+  .fe-chart-wait .fe-chart-bar { transform: none; }
+  .fe-chart-wait .fe-chart-line { clip-path: none; }
+  .fe-chart-wait .fe-chart-point { opacity: 1; }
+}
 .sqs-block-chart .fe-chart-title { margin: 0; }
 .chart-block-legend { text-align: center; }
 .chart-block-legend .legend-content { display: inline-block; vertical-align: top; padding: 15px 15px 0; }
