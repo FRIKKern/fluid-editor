@@ -327,18 +327,6 @@ for (const [file, { ast }] of modules) {
   seen(ast);
 }
 const pageScripts = built.filter((b) => !inside.has(b.key));
-// Parse each; the page's own scope is every script's top. A piece that came from a file names its line there.
-const pageTop = new Set(), parsedScripts = [];
-for (const sc of pageScripts) {
-  let ast;
-  try { ast = acorn.parse(sc.text, { ecmaVersion: 'latest', sourceType: 'script', locations: true }); } catch (e) {
-    misses.push(`${sc.file}:${sc.line}: ${sc.label} does not parse as the published page gets it (${e.message})`);
-    continue;
-  }
-  const { free, top } = freeNames(ast);
-  top.forEach((n) => pageTop.add(n));
-  parsedScripts.push({ sc, free });
-}
 const whereIs = (sc, offset) => {
   let pos = 0;
   for (const p of sc.pieces) {
@@ -347,6 +335,19 @@ const whereIs = (sc, offset) => {
   }
   return `${sc.file}:${sc.line}`;
 };
+// Parse each; the page's own scope is every script's top. A piece that came from a file names its line there.
+const pageTop = new Set(), parsedScripts = [];
+for (const sc of pageScripts) {
+  let ast;
+  try { ast = acorn.parse(sc.text, { ecmaVersion: 'latest', sourceType: 'script', locations: true }); } catch (e) {
+    const at = e.pos ?? 0, line = sc.text.slice(sc.text.lastIndexOf('\n', at - 1) + 1, sc.text.indexOf('\n', at) < 0 ? undefined : sc.text.indexOf('\n', at)).trim().slice(0, 160);
+    misses.push(`${whereIs(sc, at)}: ${sc.label} does not parse as the published page gets it (${e.message}), at: ${line}`);
+    continue;
+  }
+  const { free, top } = freeNames(ast);
+  top.forEach((n) => pageTop.add(n));
+  parsedScripts.push({ sc, free });
+}
 const textMisses = new Set();
 for (const { sc, free } of parsedScripts) {
   for (const node of free) {
