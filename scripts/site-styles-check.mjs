@@ -861,7 +861,9 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
     s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'bh1', type: 'button', label: 'Go', href: '#', layout: { desktop: ${JSON.stringify(place([1, 2, 6, 6]))}, mobile: ${JSON.stringify(place([1, 2, 6, 6]))} } },
       { id: 'bh2', type: 'form', button: 'Send', formName: 'Hover Form', fields: [{ kind: 'email', label: 'Email' }], layout: { desktop: ${JSON.stringify(place([7, 2, 13, 30]))}, mobile: ${JSON.stringify(place([1, 8, 13, 36]))} } }];
     localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  // The pointer goes to the corner first: left where the last button was, the next one scrolled to the middle sits under it.
   const feel = async (sel) => {
+    mouse(S, 'move', 2, 2); await pause(300);
     evalJs(S, `(() => { document.querySelector('${sel}')?.scrollIntoView({ block: 'center', behavior: 'instant' }); return 'true'; })()`); await pause(200);
     const rd = `(() => { const e = document.querySelector('${sel}'); if (!e) return JSON.stringify(null); const c = getComputedStyle(e); return JSON.stringify({ t: c.transform, s: c.boxShadow }); })()`;
     const off = evalJs(S, rd);
