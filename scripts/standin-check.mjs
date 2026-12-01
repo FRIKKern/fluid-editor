@@ -628,13 +628,41 @@ viewport(S, 1600, 1400);
   const mc = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const pm = document.querySelector('#block-map1 .page-map'), card = () => pm.querySelector('.fe-map-card'), shown = () => !!card() && !card().hidden && card().getBoundingClientRect().height > 0; ${body} })()`);
   const p0 = mc(`pm.scrollIntoView({ block: 'center' }); await sleep(200); return JSON.stringify({ label: pm.getAttribute('aria-label'), pin: pm.querySelector('button.fe-map-pin')?.getAttribute('aria-label') ?? null, shown: shown() });`);
   browser(S, 'click', '#block-map1 button.fe-map-pin'); await pause(200);
-  const p1 = mc(`const a = card()?.querySelector('a'); return JSON.stringify({ shown: shown(), text: card()?.textContent ?? '', href: a?.getAttribute('href') ?? '', target: a?.getAttribute('target') ?? '', link: a?.textContent ?? '' });`);
+  const p1 = mc(`const a = card()?.querySelector('.fe-map-dir-menu a'); return JSON.stringify({ shown: shown(), text: card()?.textContent ?? '', href: a?.getAttribute('href') ?? '', target: a?.getAttribute('target') ?? '', link: card()?.querySelector('.fe-map-dir')?.textContent ?? '' });`);
   browser(S, 'press', 'Escape'); await pause(100);
   const p2 = mc(`const other = document.querySelector('#block-map2 .page-map'); return JSON.stringify({ shown: shown(), plain: other.getAttribute('aria-label'), plainCard: !!other.querySelector('.fe-map-card') });`);
   add('Map, published: its place names it; a press on the pin shows the card with Get directions; Escape folds it; an empty map keeps "Map"',
     p0.label === 'Map: Harbor Cafe, 1 Pier Rd, Oslo, Norway' && p0.pin === 'Harbor Cafe' && !p0.shown
     && p1.shown && p1.text.includes('Harbor Cafe') && p1.link === 'Get directions' && p1.href.includes('1%20Pier%20Rd') && p1.target === '_blank'
     && !p2.shown && p2.plain === 'Map' && !p2.plainCard, JSON.stringify({ p0, p1, p2 }));
+}
+// A published Map card's Copy address and directions menu (ours; map-place.js): Kafe at 1 Main St, Oslo; Copy address puts
+// the three lines on a stubbed clipboard and reads Copied; Get directions lists Google Maps, Apple Maps and OpenStreetMap
+// directions links, ArrowDown walks them and Escape goes back to its button with the card open; after picking Apple Maps
+// the menu opens with Apple Maps first on reload.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'map1', type: 'map', mapZoom: 12, mapName: 'Kafe', mapAddress: '1 Main St', mapCity: 'Oslo', layout: { desktop: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); localStorage.removeItem('fluid-editor:map-directions'); return 'true'; })()`);
+  const open = () => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { window.feCopied = t; return Promise.resolve(); } } }); addEventListener('click', (e) => { if (e.target.closest?.('a[target]')) e.preventDefault(); }, true); const pm = document.querySelector('#block-map1 .page-map'); pm.scrollIntoView({ block: 'center' }); await sleep(200); pm.querySelector('button.fe-map-pin').click(); await sleep(50); return 'true'; })()`);
+  const dc = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const card = document.querySelector('#block-map1 .fe-map-card'), list = card.querySelector('.fe-map-dir-menu'), btn = card.querySelector('.fe-map-dir'), items = () => [...list.querySelectorAll('a')].map((a) => ({ name: a.textContent, href: a.getAttribute('href'), target: a.getAttribute('target') })), at = () => document.activeElement?.textContent ?? ''; ${body} })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500); open();
+  const d0 = dc(`const c = card.querySelector('.fe-map-copy'); c.click(); await sleep(50); const a = { copied: window.feCopied ?? null, label: c.textContent }; await sleep(2100); return JSON.stringify({ ...a, after: c.textContent, open: !list.hidden });`);
+  const d1 = dc(`btn.focus(); return JSON.stringify({ focus: document.activeElement === btn });`);
+  browser(S, 'press', 'ArrowDown'); await pause(80);
+  const d2 = dc(`return JSON.stringify({ open: !list.hidden, expanded: btn.getAttribute('aria-expanded'), items: items(), at: at() });`);
+  browser(S, 'press', 'ArrowDown'); await pause(80);
+  const d3 = dc(`return JSON.stringify({ at: at() });`);
+  browser(S, 'press', 'Escape'); await pause(80);
+  const d4 = dc(`const r = { open: !list.hidden, back: document.activeElement === btn, card: !card.hidden }; btn.click(); await sleep(50); list.querySelector('a[data-svc="apple"]').click(); await sleep(50); return JSON.stringify({ ...r, closed: list.hidden });`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500); open();
+  const d5 = dc(`btn.click(); await sleep(50); return JSON.stringify({ first: items()[0]?.name ?? '', n: items().length });`);
+  const hrefs = d2.items?.map((i) => i.href) ?? [];
+  add('Map card: Copy address, the directions menu and its last pick first',
+    d0.copied === 'Kafe\n1 Main St\nOslo' && d0.label === 'Copied' && d0.after === 'Copy address' && !d0.open && d1.focus
+    && d2.open && d2.expanded === 'true' && d2.items.map((i) => i.name).join() === 'Google Maps,Apple Maps,OpenStreetMap' && d2.items.every((i) => i.target === '_blank')
+    && hrefs[0].startsWith('https://www.google.com/maps/dir/') && hrefs[1].startsWith('https://maps.apple.com/?daddr=') && hrefs[2].startsWith('https://www.openstreetmap.org/directions')
+    && d2.at === 'Google Maps' && d3.at === 'Apple Maps' && !d4.open && d4.back && d4.card && d4.closed
+    && d5.first === 'Apple Maps' && d5.n === 3, JSON.stringify({ d0, d1, d2, d3, d4, d5 }));
 }
 // A published Map zooms about a point (ours, inferred; map-zoom.js): with it focused, + is one step (scale √2) and the saved
 // zoom stays 12; a Ctrl wheel of -100 at 100px right of the centre is one more (scale 2) and the map point under that pointer
