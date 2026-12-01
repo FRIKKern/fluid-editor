@@ -1354,8 +1354,8 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   goto(S, `${BASE}/page.html?saved`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(800);
   const js = `(() => { const p = document.querySelector('#block-pfc .fe-chart-plot'), bar = p && p.querySelector('.fe-chart-bar'), t = bar ? getComputedStyle(bar).transform : null, m = t && /^matrix\\((.*)\\)$/.exec(t);
     return JSON.stringify({ print: matchMedia('print').matches, top: p ? Math.round(p.getBoundingClientRect().top) : null, h: innerHeight, sy: !bar ? null : t === 'none' ? 1 : m ? +m[1].split(',')[3] : null,
-      desc: [...document.querySelectorAll('#page .accordion-item__description')].map((d) => Math.round(d.getBoundingClientRect().height)),
-      menus: [...document.querySelectorAll('#page .menu-block .menus > .menu')].map((x) => { const e = x.querySelector('.menu-item-title'); return !!e && e.getBoundingClientRect().height > 0; }) }); })()`;
+      desc: [...document.querySelectorAll('#page .accordion-item__description')].map((d) => d.checkVisibility() ? Math.round(d.getBoundingClientRect().height) : 0),
+      menus: [...document.querySelectorAll('#page .menu-block .menus > .menu')].map((x) => { const e = x.querySelector('.menu-item-title'); return !!e && e.checkVisibility() && e.getBoundingClientRect().height > 0; }) }); })()`;
   const before = (evalJs(S, js));
   const r = String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'print', js })) : null;
   const after = (evalJs(S, js));
@@ -1392,8 +1392,8 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   const url = `${BASE}/noscript-check.html`;
   const js = `(() => { const v = document.querySelector('#page video'), play = document.querySelector('#page .vp-play'), p = document.querySelector('.fe-block[data-block-id="nsp"]');
     return JSON.stringify({ tabs: !!document.querySelector('.menu-block [role="tablist"]'),
-      desc: [...document.querySelectorAll('#page .accordion-item__description')].map((d) => Math.round(d.getBoundingClientRect().height)),
-      menus: [...document.querySelectorAll('#page .menu-block .menus > .menu')].map((x) => { const e = x.querySelector('.menu-item-title'); return !!e && e.getBoundingClientRect().height > 0; }),
+      desc: [...document.querySelectorAll('#page .accordion-item__description')].map((d) => d.checkVisibility() ? Math.round(d.getBoundingClientRect().height) : 0),
+      menus: [...document.querySelectorAll('#page .menu-block .menus > .menu')].map((x) => { const e = x.querySelector('.menu-item-title'); return !!e && e.checkVisibility() && e.getBoundingClientRect().height > 0; }),
       op: p ? getComputedStyle(p).opacity : null, controls: v ? v.controls : null, play: play ? getComputedStyle(play).display : null }); })()`;
   const off = String(S).startsWith('cdp:') && made?.html ? JSON.parse(cdp(S, { op: 'noscript', url, js })) : null;
   goto(S, url); await pause(500);

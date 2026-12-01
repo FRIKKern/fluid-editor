@@ -30,6 +30,8 @@ import { nearPages, editDistance, wordsOf, missingSearchHtml } from '../app/src/
 import { missingModel } from '../app/src/page-missing.js';
 import { rowKeys, rowMatches, printSheetHtml } from '../app/src/shortcuts-os.js';
 import { filterSteps, agoText } from '../app/src/history-filter.js';
+import { findable, revealFor, FIND_REVEAL_SCRIPT } from '../app/src/find-reveal.js';
+import { ACCORDION_MOTION_SCRIPT } from '../app/src/accordion-motion.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -349,5 +351,18 @@ for (const [what, ok] of [
     ["agoText(7200000) is '2 h'", agoText(7200000) === '2 h'],
   ]) { total++; if (!ok) errors.push(`Undo history filter: ${what}`); }
 }
+// The browser's own Find on a published page (find-reveal.js, ours): a closed accordion item is pressed, a folded Read more
+// unfolds, a menu not shown gets its tab; a closed dropdown or menu is hidden="until-found"; the page's accordion script runs it.
+for (const [what, ok] of [
+  ["revealFor({ kind: 'accordion', open: false }) is 'press'", revealFor({ kind: 'accordion', open: false }) === 'press'],
+  ["revealFor({ kind: 'accordion', open: true }) is null", revealFor({ kind: 'accordion', open: true }) === null],
+  ["revealFor({ kind: 'readmore', open: false }) is 'unfold'", revealFor({ kind: 'readmore', open: false }) === 'unfold'],
+  ["revealFor({ kind: 'menu', shown: false }) is 'tab'", revealFor({ kind: 'menu', shown: false }) === 'tab'],
+  ["revealFor({ kind: 'menu', shown: true }) is null", revealFor({ kind: 'menu', shown: true }) === null],
+  ["findable({ hidden: true, kind: 'accordion' }) gives 'until-found'", findable({ hidden: true, kind: 'accordion' }) === 'until-found'],
+  ["findable({ hidden: false, kind: 'accordion' }) gives null", findable({ hidden: false, kind: 'accordion' }) === null],
+  ["findable({ hidden: true, kind: 'menu' }) gives 'until-found'", findable({ hidden: true, kind: 'menu' }) === 'until-found'],
+  ['ACCORDION_MOTION_SCRIPT carries FIND_REVEAL_SCRIPT', ACCORDION_MOTION_SCRIPT.includes(FIND_REVEAL_SCRIPT)],
+]) { total++; if (!ok) errors.push(`Browser Find reveal: ${what}`); }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
