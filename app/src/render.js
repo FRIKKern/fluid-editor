@@ -551,7 +551,7 @@ function blockInner(b, model) {
       const effect = b.effect && b.src ? `<div class="imageEffectContainer" data-effect="${escapeHtml(effectData(b.effect))}"><canvas></canvas></div>` : '';
       // With Lightbox on the picture is a button: Tab reaches it, Enter or Space opens it (lightbox.js).
       const opens = b.lightbox ? ` tabindex="0" role="button" aria-label="${alt || 'Open image'}"` : '';
-      const inner = b.src ? `<div class="fluid-image-container has-picture" style="${r}${aspect}${clip}"${opens}><img src="${escapeHtml(b.src)}" alt="${alt}"${focal}>${effect}${overlay}</div>${clipDef}`
+      const inner = b.src ? `<div class="fluid-image-container has-picture" style="${r}${aspect}${clip}"${opens}><img src="${escapeHtml(b.src)}" alt="${alt}"${focal}${lazyAttrs()}>${effect}${overlay}</div>${clipDef}`
         : `<div class="fluid-image-container" style="${r}${aspect}${clip}"${alt ? ` role="img" aria-label="${alt}"` : ''}>${overlay}</div>${clipDef}`;
       // A new block has no picture yet (MEDIAEMPTY.json): the editor shows a white box with a +.
       if (b.empty) return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-image image-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="fluid-image-component-empty-state-node"><input class="fluid-image-input" type="file" accept="image/*" tabindex="-1" aria-hidden="true"><span class="fluid-image-add" aria-hidden="true"><svg viewBox="0 0 22 22" width="22" height="22"><path d="M11 3v16M3 11h16" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></div></div></div>`;
@@ -904,12 +904,21 @@ const bgMedia = (s) => {
   if (s.bgKind === 'Art' && s.bgArt) return `<div class="section-background-art" data-art="${s.bgArt.name}" style="background: ${escapeHtml(artCss(s.bgArt.name, s.bgArt.colors))};"></div>`;
   if (s.bgKind === 'Video' && s.bgVideo) {
     const filter = s.bgFilter && FILTERS[s.bgFilter] ? FILTERS[s.bgFilter](s.bgFilterStrength || 0) : '';
-    return `<video class="section-background-image section-background-video" muted loop autoplay playsinline src="${escapeHtml(s.bgVideo)}"${filter ? ` style="filter: ${filter};"` : ''}${s.bgSpeed && s.bgSpeed !== 1 ? ` onloadedmetadata="this.playbackRate=${+s.bgSpeed}"` : ''}></video>${s.bgFallback ? `<img class="section-background-image section-background-fallback" alt="" src="${escapeHtml(s.bgFallback)}">` : ''}`;
+    return `<video class="section-background-image section-background-video" muted loop autoplay playsinline src="${escapeHtml(s.bgVideo)}"${filter ? ` style="filter: ${filter};"` : ''}${s.bgSpeed && s.bgSpeed !== 1 ? ` onloadedmetadata="this.playbackRate=${+s.bgSpeed}"` : ''}></video>${s.bgFallback ? `<img class="section-background-image section-background-fallback" alt="" src="${escapeHtml(s.bgFallback)}"${lazyAttrs()}>` : ''}`;
   }
-  return s.bgKind !== 'Video' && s.bgKind !== 'Art' && s.bgImage ? `<img class="section-background-image" alt="" src="${escapeHtml(s.bgImage)}">` : '';
+  return s.bgKind !== 'Video' && s.bgKind !== 'Art' && s.bgImage ? `<img class="section-background-image" alt="" src="${escapeHtml(s.bgImage)}"${lazyAttrs()}>` : '';
 };
 
-export function renderSection(s, model) {
+// A published page (page.html, Export) fetches the pictures below its first section as the visitor scrolls; the first
+// section loads at once so the top does not flash. The editor's canvas (liveView set) loads every picture.
+let lazyPics = false;
+const lazyAttrs = () => (lazyPics ? ' loading="lazy" decoding="async"' : '');
+export function renderSection(s, model, index = 0) {
+  const was = lazyPics;
+  lazyPics = !liveView && index > 0;
+  try { return sectionHtml(s, model); } finally { lazyPics = was; }
+}
+function sectionHtml(s, model) {
   // Section settings (P3, P4, P5): height S/M/L, vertical alignment, content width, background width.
   const cls = [
     'page-section',
@@ -1102,7 +1111,7 @@ document.addEventListener('keydown', (e) => {
 });`;
 
 export function renderPage(model) {
-  return model.sections.map((s) => renderSection(s, model)).join('\n');
+  return model.sections.map((s, i) => renderSection(s, model, i)).join('\n');
 }
 
 // The site footer: Fluid Engine sections of their own (P7).

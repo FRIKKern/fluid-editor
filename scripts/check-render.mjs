@@ -4,7 +4,7 @@
 // Usage: node scripts/check-render.mjs [--verbose]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { sectionCss, renderSection } from '../app/src/render.js';
+import { sectionCss, renderSection, renderPage } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
 import { KEY, keyFor } from '../app/src/model-key.js';
 import { parseSectionCss } from './lib/parse.mjs';
@@ -79,6 +79,19 @@ const productAlign = (pdAlign) => renderSection({ ...base, blocks: [{ id: 'p', l
 const alignOk = productAlign() === '' && productAlign('left') === '' && productAlign('center') === ' style="text-align:center"' && productAlign('right') === ' style="text-align:right"';
 console.log(`Product Block Alignment centres and right-aligns its details: ${alignOk ? 'yes' : 'NO'}`);
 if (!alignOk) process.exitCode = 1;
+
+// Published pictures below the first section load lazily; the first section's load at once. The demo has no
+// pictures, so this gives the first and third sections an image block and the third a background picture.
+const lazyModel = demoModel(), pic = (id) => ({ id, layout, type: 'image', alt: '', src: `${id}.png` });
+lazyModel.sections[0].blocks.push(pic('lazy-top'));
+lazyModel.sections[2].blocks.push(pic('lazy-low'));
+lazyModel.sections[2].bgImage = 'bg.png';
+const lazyParts = renderPage(lazyModel).split('<section ').slice(1);
+const laterImgs = lazyParts.slice(1).join('').match(/<img [^>]*>/g) || [];
+const lazyOk = lazyParts.length === lazyModel.sections.length && /<img [^>]*src="lazy-top\.png"/.test(lazyParts[0]) && !lazyParts[0].includes('loading="lazy"')
+  && laterImgs.length >= 2 && laterImgs.every((i) => i.includes('loading="lazy"') && i.includes('decoding="async"'));
+console.log(`Pictures below the first section load lazily: ${lazyOk ? 'yes' : 'NO'}`);
+if (!lazyOk) process.exitCode = 1;
 
 // Each imported page saves on its own: no name is the demo's key, a page name a key of its own, an odd name none.
 const keysOk = keyFor() === KEY && keyFor('home') !== KEY && keyFor('home') !== keyFor('about') && keyFor('../x') === null;
