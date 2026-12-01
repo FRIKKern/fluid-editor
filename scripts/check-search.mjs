@@ -46,6 +46,8 @@ import { smartEdit } from '../app/src/text-smartpunct.js';
 import { findTimes, toLocal, relDay } from '../app/src/local-times.js';
 import { templateHits } from '../app/src/addsec-search.js';
 import { addSectionPanelHtml } from '../app/src/add-section.js';
+import { findable, revealFor, FIND_REVEAL_SCRIPT } from '../app/src/find-reveal.js';
+import { ACCORDION_MOTION_SCRIPT } from '../app/src/accordion-motion.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -532,6 +534,23 @@ for (const [what, ok] of [
     ["the panel with 'zzz' says No sections match with a Clear button", none.includes('No sections match') && none.includes('data-as-clear')],
     ['the panel with no words draws the box and the category tiles', /data-as-search[^>]*value=""/.test(addSectionPanelHtml('Intro')) && addSectionPanelHtml('Intro').includes('data-as-template="intro-') && !addSectionPanelHtml('Intro').includes('as-hits')],
   ]) { total++; if (!ok) errors.push(`Add a Section search: ${what}`); }
+}
+// The browser's own Find on a published page (find-reveal.js, ours): a shut accordion dropdown or menu is until-found, and a
+// match there presses the title, unfolds the Read more or picks the tab; the script rides with the accordion's.
+{
+  for (const [what, ok] of [
+    ["revealFor({ kind: 'accordion', open: false }) is 'press'", revealFor({ kind: 'accordion', open: false }) === 'press'],
+    ["revealFor({ kind: 'accordion', open: true }) is null", revealFor({ kind: 'accordion', open: true }) === null],
+    ["revealFor({ kind: 'readmore', open: false }) is 'unfold'", revealFor({ kind: 'readmore', open: false }) === 'unfold'],
+    ["revealFor({ kind: 'readmore', open: true }) is null", revealFor({ kind: 'readmore', open: true }) === null],
+    ["revealFor({ kind: 'menu', shown: false }) is 'tab'", revealFor({ kind: 'menu', shown: false }) === 'tab'],
+    ["revealFor({ kind: 'menu', shown: true }) is null", revealFor({ kind: 'menu', shown: true }) === null],
+    ["findable({ hidden: true, kind: 'accordion' }) is 'until-found'", findable({ hidden: true, kind: 'accordion' }) === 'until-found'],
+    ["findable({ hidden: true, kind: 'menu' }) is 'until-found'", findable({ hidden: true, kind: 'menu' }) === 'until-found'],
+    ["findable({ hidden: false, kind: 'accordion' }) is null", findable({ hidden: false, kind: 'accordion' }) === null],
+    ['ACCORDION_MOTION_SCRIPT carries FIND_REVEAL_SCRIPT, which listens for beforematch', ACCORDION_MOTION_SCRIPT.includes(FIND_REVEAL_SCRIPT) && FIND_REVEAL_SCRIPT.includes("'beforematch'")],
+    ['FIND_REVEAL_SCRIPT parses', (() => { try { new Function(FIND_REVEAL_SCRIPT); return true; } catch { return false; } })()],
+  ]) { total++; if (!ok) errors.push(`Find reveal: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
