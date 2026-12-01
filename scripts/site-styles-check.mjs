@@ -261,6 +261,21 @@ browser(S, 'press', 'ArrowUp'); await pause(150);
 const keys1 = evalJs(S, keyRead);
 add('Font list keys: ArrowUp from the first row goes to the search box', keys1.focus === 'Search all fonts' && keys1.open, JSON.stringify(keys1));
 
+// A slider row's value box (ours): in Headings' Line Height box, ArrowUp twice and Shift+ArrowUp once step it by the
+// slider's 0.1, ten steps with Shift; the box keeps its em, the model follows, and one Cmd+Z takes back only the last press.
+await openView('Fonts');
+browser(S, 'click', '[data-ss-view="Headings"]'); await pause(300);
+const lhBox = '#site-styles .ss-slide > input[type="text"][data-ss-set="type.h.lh"]';
+const lhRead = `(() => { const b = document.querySelector('${lhBox}'); return JSON.stringify({ box: b?.value, lh: fe.model.siteStyles?.type?.h?.lh ?? null, focus: document.activeElement === b }); })()`;
+evalJs(S, `(() => { document.querySelector('${lhBox}').focus(); return 'true'; })()`);
+const lh0 = evalJs(S, lhRead), v0 = parseFloat(lh0.box), r1 = (x) => Math.round(x * 10) / 10;
+for (const k of ['ArrowUp', 'ArrowUp', 'Shift+ArrowUp']) { browser(S, 'press', k); await pause(200); }
+const lh1 = evalJs(S, lhRead);
+add('Value box arrows: Line Height steps by 0.1, Shift by 1, keeps em', lh0.box === '1.3em' && lh1.box === `${r1(v0 + 1.2)}em` && lh1.lh === r1(v0 + 1.2) && lh1.focus, `before ${JSON.stringify(lh0)}, after ${JSON.stringify(lh1)}`);
+browser(S, 'press', 'Meta+z'); await pause(300);
+const lh2 = evalJs(S, lhRead);
+add('Value box arrows: one Cmd+Z takes back one press', lh2.box === `${r1(v0 + 0.2)}em` && lh2.lh === r1(v0 + 0.2), JSON.stringify(lh2));
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);

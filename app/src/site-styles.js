@@ -294,3 +294,13 @@ export const POPOVER_HEIGHT = { Themes: 650, Fonts: 521, Colors: 521, Buttons: 5
 export function stylePopoverPosition(kind, cardTop, frameRight, windowHeight) {
   return { left: frameRight - 22 - 342, top: Math.max(16, Math.min(cardTop, windowHeight - 38 - POPOVER_HEIGHT[kind])), height: POPOVER_HEIGHT[kind] };
 }
+// ArrowUp and ArrowDown in a slider row's value box (ours): the value one press gives, the slider's step, ten with Shift,
+// held to the slider's range. Null for any other key or field.
+export function slideKey(e) {
+  const box = e.target.closest?.('.ss-slide > input[type="text"][data-ss-set]'), dir = { ArrowUp: 1, ArrowDown: -1 }[e.key];
+  if (!box || !dir || e.metaKey || e.ctrlKey || e.altKey) return null;
+  const r = box.parentElement.querySelector('input[type="range"]'), typed = parseFloat(box.value), now = Number.isFinite(typed) ? typed : Number(r.value);
+  const places = Math.max(...[r.step, now].map((x) => (String(x).split('.')[1] || '').length));
+  const to = Number(Math.min(Number(r.max), Math.max(Number(r.min), now + dir * Number(r.step) * (e.shiftKey ? 10 : 1))).toFixed(places));
+  return { path: box.dataset.ssSet, now, to };
+}
