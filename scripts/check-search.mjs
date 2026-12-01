@@ -36,6 +36,7 @@ import { markdownHtml } from '../app/src/markdown.js';
 import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
 import { pairsFor } from '../app/src/font-pairs.js';
 import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.js';
+import { templateHits, hitsHtml } from '../app/src/addsec-search.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -416,6 +417,23 @@ for (const [what, ok] of [
     ["readingLine of a 700-word page in 'no' is '4 min lesing'", readingLine(page(700), 'no') === '4 min lesing'],
     ["readingLine of a 700-word page with 12 pictures is '4 min read · 12 pictures', with 3 no count", readingLine(page(700, 12)) === '4 min read · 12 pictures' && readingLine(page(700, 3)) === '4 min read'],
   ]) { total++; if (!ok) errors.push(`Content Link reading line: ${what}`); }
+}
+// Add a Section's search (addsec-search.js, ours): templates by name, category or key words in every category, case
+// and accents ignored, and Saved sections by name; no words, no hits.
+{
+  const keys = (q, saved = []) => templateHits(q, saved).filter((h) => h.key).map((h) => h.key).join();
+  const menu = templateHits('menu', [{ name: 'Menu card', section: { blocks: [] } }]);
+  for (const [what, ok] of [
+    ["templateHits('faq', []) is the three FAQs keys in their order", keys('faq') === 'faqs-accordion,faqs-side,faqs-button'],
+    ["templateHits('MAP', []) holds 'contact-map'", keys('MAP').split(',').includes('contact-map')],
+    ["templateHits('team three', []) is ['team-three']", keys('team three') === 'team-three' && templateHits('team three', []).length === 1],
+    ["templateHits('Tëam  THREE', []) is ['team-three'] too", keys('Tëam  THREE') === 'team-three'],
+    ["templateHits('zzz', []) is []", templateHits('zzz', []).length === 0],
+    ["templateHits('menu', [a saved 'Menu card']) lists that entry under Saved", menu.length === 1 && menu[0].cat === 'Saved' && menu[0].saved.name === 'Menu card'],
+    ["templateHits('', []) and templateHits('   ', []) are []", templateHits('', []).length === 0 && templateHits('   ', []).length === 0],
+    ["hitsHtml of 'faq' draws a FAQs heading and its three tiles", /as-hit-group">FAQs</.test(hitsHtml(templateHits('faq', []))) && (hitsHtml(templateHits('faq', [])).match(/data-as-template=/g) || []).length === 3],
+    ["hitsHtml of no hits says No sections match with a Clear button", /No sections match/.test(hitsHtml([])) && hitsHtml([]).includes('data-as-search-clear')],
+  ]) { total++; if (!ok) errors.push(`Add a Section search: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
