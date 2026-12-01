@@ -42,6 +42,7 @@ import { trimRowsHtml } from './video-trim.js';
 import { iconRowsHtml } from './button-icon.js';
 import { posterFieldsHtml } from './image-layout-poster.js';
 import { listFieldHtml } from './newsletter-send-to.js';
+import { faqRowHtml } from './faq-schema.js';
 
 const pi = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
 
@@ -220,7 +221,7 @@ export function accordionContentHtml(c, open) {
       + `<div class="bp-item-actions"><button type="button" data-acc="dup:${n}">Duplicate</button><button type="button" class="bp-link-remove" data-acc="del:${n}">Delete</button></div>`;
   }
   return c.items.map((it, n) => `<div class="bp-acc-row"><span class="bp-acc-grip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="bp-acc-t" aria-hidden="true">T</span><button type="button" class="bp-acc-name" data-acc="open:${n}" aria-label="${rowName(it.title, n)}">${esc(it.title)}</button><button type="button" class="bp-acc-trash" data-acc="del:${n}" aria-label="Delete ${rowName(it.title, n)}">${pi('<path d="M5 7h14M10 7V4h4v3M7 7v13h10V7M10.5 11v5M13.5 11v5"/>')}</button><button type="button" class="bp-acc-go" data-acc="open:${n}" aria-hidden="true" tabindex="-1">${pi('<path d="M9 6l6 6-6 6"/>')}</button></div>`).join('')
-    + '<button type="button" class="bp-acc-add" data-acc="add">Add Item</button>';
+    + '<button type="button" class="bp-acc-add" data-acc="add">Add Item</button>' + faqRowHtml(c.faq);
 }
 // Design tab of an accordion, in the oracle's order (parity/findings/ACCORDIONSTYLES.json). Icon
 // Background, Stroke, Blend Mode and Blur are the rows every block has.

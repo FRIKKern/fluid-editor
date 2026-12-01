@@ -1,12 +1,13 @@
 // The published page's structured data for search engines (ours; schema.org's shape): one ld+json script in the head.
 // A WebSite named by the site title, with the Social Links' addresses as sameAs; a WebPage with the page title and its
-// description; and per Map block with a Business Name a LocalBusiness with the block's address. Text that could close
+// description; and per Map block with a Business Name a LocalBusiness with the block's address; FAQ accordions add a FAQPage. Text that could close
 // the script is escaped: < becomes \u003c.
 //
 //   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[WebSite, WebPage, LocalBusiness…]}</script>
 import { pageDescription } from './render.js';
 import { placeOf, cityParts } from './map-place.js';
 import { safeUrl } from './markdown.js';
+import { faqSchema } from './faq-schema.js';
 
 export { cityParts };
 
@@ -26,7 +27,9 @@ export function pageSchemaHtml(model) {
   const page = { '@type': 'WebPage', name: String(model?.title || 'Page'), ...(description && { description }) };
   const blocks = [...(model?.sections || []), ...(model?.footer || [])].flatMap((s) => s.blocks || []);
   const places = blocks.filter((b) => b.type === 'map').map(business).filter(Boolean);
-  const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': [site, page, ...places] })
+  // An FAQ accordion's items, as the page shows them: a hidden section's and the site footer's are left out (faq-schema.js).
+  const faq = faqSchema((model?.sections || []).filter((s) => !s.hidden).flatMap((s) => s.blocks || []));
+  const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': [site, page, ...places, ...(faq ? [faq] : [])] })
     .replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   return `<script type="application/ld+json">${json}</script>`;
 }
