@@ -1,4 +1,8 @@
-# The headless browser checks on GitHub runners (Linux, or macOS where Linux drifts), one job per check, after every push to main and on demand.
+# The headless browser checks on GitHub runners (Linux, or macOS where Linux drifts), one job per check, after every push to main,
+# every hour on main's head, and on demand.
+# The hourly run gives main a full verdict: a push run waiting for its turn is replaced by the next push, so on a busy day
+# 292 of 300 push runs were replaced and main had one full result in 5 h. The hourly run has its own queue, is never
+# replaced while it runs, and skips a commit that already has a full run finished or under way.
 # Phase 1: it reports only. No pull_request trigger and no required check, so it never blocks a PR.
 # Each job serves app/, starts its own headless Chrome (scripts/lib/chrome.mjs) and runs one check. The job's
 # summary has the check's pass count here and in main's stored result file; a red job uploads its log and result.
@@ -10,6 +14,9 @@ name: browser-checks
 on:
   push:
     branches: [main]
+  # :35, off the top of the hour that other schedules crowd. GitHub runs a schedule on the default branch's head only.
+  schedule:
+    - cron: '35 * * * *'
   workflow_dispatch:
     inputs:
       checks:
@@ -18,13 +25,39 @@ on:
         default: ''
 permissions:
   contents: read
-# One run at a time per branch and event; a newer one waits, and replaces any run still waiting. A hand-run subset
-# never replaces a push run.
+# One run at a time per branch and event; a newer one waits, and replaces any run still waiting. None is cancelled once it
+# runs. The event is in the group, so a hand-run subset never replaces a push run, and pushes never replace the hourly run.
 concurrency:
   group: browser-checks-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: false
 jobs:
+  # Hourly runs only. It skips a commit that another push or hourly run already finished green or red, or is running now:
+  # no runner time spent twice on one commit. If the lookup fails the run goes on. A skipping run cancels itself and waits
+  # for the cancel to land, so it never reads as a green verdict on main and a later hourly run does not count it; a cancel
+  # that fails or does not land turns this job red. Its own job, with no checkout and no repo code, because it alone holds
+  # actions: write.
+  seen:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: { actions: write }
+    outputs:
+      skip: ${{ steps.done.outputs.skip }}
+    steps:
+      - id: done
+        env: { GH_TOKEN: "${{ github.token }}", REPO: "${{ github.repository }}", SHA: "${{ github.sha }}", SELF: "${{ github.run_id }}" }
+        run: |
+          runs=$(gh api "repos/$REPO/actions/workflows/browser-checks.yml/runs?head_sha=$SHA&per_page=100" --jq "[.workflow_runs[] | select(.id != $SELF and (.event == \"push\" or .event == \"schedule\") and (.conclusion == \"success\" or .conclusion == \"failure\" or .status == \"in_progress\" or .status == \"queued\")) | .id] | join(\" \")") || runs=
+          echo "other full runs on $SHA, finished or running: ${runs:-none}"
+          if [ -n "$runs" ]; then
+            echo skip=yes >> "$GITHUB_OUTPUT"
+            gh run cancel "$SELF" --repo "$REPO" || { echo "cancel failed"; exit 1; }
+            sleep 120; echo "still running 120 s after the cancel"; exit 1
+          fi
   plan:
+    # Push and hand runs skip seen; !cancelled() lets plan run after a skipped seen.
+    needs: seen
+    if: ${{ !cancelled() && needs.seen.outputs.skip != 'yes' && needs.seen.result != 'failure' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -40,6 +73,8 @@ jobs:
         run: node scripts/ci-checks.mjs main
   check:
     needs: plan
+    # Without a status function a skipped seen (push and hand runs) would skip this job too.
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
     name: ${{ matrix.check }}${{ matrix.args && format(' {0}', matrix.args) }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     # The check's own limit is on its step, so Count still reports a check that ran out of time.
@@ -126,7 +161,7 @@ jobs:
   # out of time, was cancelled or never ran), failed, or a part ran in no shard or in two, or on fewer rows than main stores.
   shards:
     needs: [plan, check]
-    if: always() && needs.plan.outputs.sharded == 'yes'
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.sharded == 'yes'
     name: ${{ matrix.check }} shards added up
     runs-on: ubuntu-24.04
     timeout-minutes: 5
