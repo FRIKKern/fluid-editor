@@ -816,6 +816,37 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
   add('Chapters: two named lines draw ticks on Seek', c.ticks === true, JSON.stringify(c));
 }
 
+// A published Button to a YouTube video plays it in a lightbox over the page (app/src/video-link.js; ours): the Embed
+// block's player address, autoplaying from the link's t=; the page stays; Escape ends it and the focus is back on the
+// Button. The same Button set to open in a new tab opens no lightbox (the test stops that tab).
+{
+  const vl = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); if (document.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await sleep(350); }
+    const page = async (newTab) => {
+      const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[0], layout = JSON.parse(JSON.stringify(next.sections.flatMap((x) => x.blocks).find((b) => b.layout)?.layout));
+      s.blocks = [{ id: 'vlink', type: 'button', layout, label: 'Watch', href: 'https://youtu.be/abc123?t=42', newTab }]; s.rows = { desktop: 40, mobile: 40 };
+      localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(next));
+      const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; });
+      const d = fr.contentDocument, w = fr.contentWindow; let a = null; for (let i = 0; i < 40 && !(a = d.querySelector('#block-vlink a.sqs-block-button-element')); i++) await sleep(100);
+      return { fr, d, w, a };
+    };
+    const out = {};
+    { const { fr, d, w, a } = await page(false); if (!a) { fr.remove(); return JSON.stringify(null); }
+      const at = w.location.href; a.focus(); a.click(); await sleep(200);
+      const box = d.querySelector('[role="dialog"]');
+      out.src = box?.querySelector('iframe')?.getAttribute('src') || null; out.stayed = w.location.href === at;
+      d.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(100);
+      out.gone = !d.querySelector('[role="dialog"]'); out.focus = d.activeElement === a; fr.remove(); }
+    { const { fr, d, w, a } = await page(true); if (!a) { fr.remove(); return JSON.stringify(out); }
+      w.addEventListener('click', (e) => { out.newTabLeft = !e.defaultPrevented; e.preventDefault(); });
+      a.click(); await sleep(200); out.newTabDialog = !!d.querySelector('[role="dialog"]'); fr.remove(); }
+    return JSON.stringify(out); })()`);
+  const v = vl || {};
+  add('Video link: a Button to YouTube opens a player dialog', /^https:\/\/www\.youtube-nocookie\.com\/embed\/abc123\?/.test(v.src || '') && /[?&]start=42\b/.test(v.src) && /[?&]autoplay=1\b/.test(v.src), JSON.stringify(v));
+  add('Video link: the page stays where it is', v.stayed === true, JSON.stringify(v));
+  add('Video link: Escape ends it, the focus is on the Button', v.gone === true && v.focus === true, JSON.stringify(v));
+  add('Video link: a new-tab Button opens no dialog', v.newTabDialog === false && v.newTabLeft === true, JSON.stringify(v));
+}
+
 // Stored settings keep the panel's Mute (plain Node): Mute off with Autoplay on is stored off, though the player plays muted;
 // with Autoplay off too, the player's button is named Mute.
 const vbase = demoModel().sections[0], vlayout = vbase.blocks[0].layout;
