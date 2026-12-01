@@ -13,19 +13,28 @@ const OUTLINE = 'rgb(72, 148, 255)'; // the section chrome's hover outline (edit
 // The other section under the pointer, with where each held block lands there, or null. Draws the outline and the ring
 // there, and hides the own section's ring meanwhile. g: the move gesture; measure(fe): the grid's measure (editor.js).
 export function heldAcross(doc, g, e, view, measure) {
-  const sec = view === 'desktop' && !g.alt ? doc.elementsFromPoint(e.clientX, e.clientY).map((el) => el.closest?.(SECTION)).find(Boolean) : null;
-  const fe = sec && sec.dataset.sectionId !== g.sid ? sec.querySelector('.fluid-engine') : null;
-  const q = fe?.getBoundingClientRect();
-  if (!fe || e.clientX < q.left || e.clientX >= q.right || e.clientY < q.top || e.clientY >= q.bottom) { clearAcross(doc, g); return null; }
+  if (view !== 'desktop' || g.alt) { clearAcross(doc, g); return null; }
+  // Each grid's box at the first move, in page coordinates: the held section's grid grows after the held block (editor.js
+  // updateMove) and pushes the sections below it away from the pointer, so a section is found where it was at the start.
+  const W = doc.defaultView, y = e.clientY + W.scrollY;
+  g.grids0 ??= [...doc.querySelectorAll(SECTION)].map((s) => {
+    const r = s.querySelector('.fluid-engine')?.getBoundingClientRect();
+    return r && { sid: s.dataset.sectionId, left: r.left, right: r.right, top: r.top + W.scrollY, bottom: r.bottom + W.scrollY };
+  }).filter(Boolean);
+  const at = g.grids0.find((q) => q.sid !== g.sid && e.clientX >= q.left && e.clientX < q.right && y >= q.top && y < q.bottom);
+  const sec = at && [...doc.querySelectorAll(SECTION)].find((s) => s.dataset.sectionId === at.sid);
+  const fe = sec?.querySelector('.fluid-engine');
+  if (!fe) { clearAcross(doc, g); return null; }
+  const sid = at.sid;
+  if (g.across && g.across.sid !== sid) clearAcross(doc, g);
   const m = measure(fe);
+  const pushed = fe.getBoundingClientRect().top + W.scrollY - at.top; // how far the held section's growth moved this grid
   const held = [[g.bid, g.orig], ...g.more.map((o) => [o.id, o.orig])];
   const box = [0, 1, 2, 3].map((k) => (k < 2 ? Math.min : Math.max)(...held.map(([, a]) => a[k])));
-  // The cell under the held block's top left; the group's box keeps the held block's place in it.
-  const [row, col] = dropCell(m, e.clientX - g.grabX, e.clientY - g.grabY);
+  // The cell under the held block's top left, on the grid where it was; the group's box keeps the held block's place in it.
+  const [row, col] = dropCell(m, e.clientX - g.grabX, e.clientY - g.grabY + pushed);
   const to = placeArea([row - (g.orig[0] - box[0]), col - (g.orig[1] - box[1])], box, LAST_LINE.desktop, Infinity);
   const dr = to[0] - box[0], dc = to[1] - box[1];
-  const sid = sec.dataset.sectionId;
-  if (g.across && g.across.sid !== sid) clearAcross(doc, g);
   let ring = fe.querySelector(':scope > .fe-across-ring');
   if (!ring) {
     ring = doc.createElement('div');
