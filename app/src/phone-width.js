@@ -17,6 +17,11 @@ export function widthOptions(label, widths, name) {
   return `<div class="pw-options" role="listbox" aria-label="${label}">${widths.map((w) => `<button type="button" role="option" tabindex="-1" data-w="${w}">${name(w)}</button>`).join('')}</div>`;
 }
 
+// The width picked this session, or undefined when none was (Check Page's tap rows read 375 then).
+export function pickedPhoneWidth() {
+  try { const w = Number(sessionStorage.getItem(KEY)); return PHONE_WIDTHS.includes(w) ? w : undefined; } catch { return undefined; }
+}
+
 function stored() {
   try { const w = Number(sessionStorage.getItem(KEY)); return PHONE_WIDTHS.includes(w) ? w : DEFAULT; } catch { return DEFAULT; }
 }
