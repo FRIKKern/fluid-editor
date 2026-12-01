@@ -6,6 +6,7 @@
 // Site Footer before </body>; scripts there run there, as a Code block's do. The canvas and Preview never run them.
 import { lookBox } from './code-look.js';
 import { fullOf } from './code-fold.js';
+import { withPhoneCopies } from './export-srcset.js';
 
 export const CODE_KEY = 'fluid-editor:code-injection:v1';
 const PARTS = [['siteHeader', 'Site Header'], ['siteFooter', 'Site Footer'], ['pageHeader', 'This Page Header']];
@@ -27,9 +28,11 @@ export function withSiteCode(model, store = globalThis.localStorage) {
   return k && typeof k === 'object' ? { ...model, codeInjection: { ...(model.codeInjection || {}), siteHeader: str(k.siteHeader), siteFooter: str(k.siteFooter) } } : model;
 }
 
-// An exported page with the code in: the head parts before its </head>, the footer before its </body>.
+// An exported page with the code in: the head parts before its </head>, the footer before its </body>. Its large
+// pictures name their phone copies first (model.phoneCopies, export-srcset.js).
 export function withInjection(html, model) {
   const c = codeOf(model), head = headOf(c), foot = footOf(c);
+  html = withPhoneCopies(html, model?.phoneCopies);
   const h = head ? html.indexOf('</head>') : -1;
   let out = h < 0 ? html : html.slice(0, h) + head + html.slice(h);
   const b = foot ? out.lastIndexOf('</body>') : -1;

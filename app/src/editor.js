@@ -73,6 +73,7 @@ import { onLinkMenuKey } from './link-menu-keys.js';
 import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop } from './phone-order.js';
 import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with the find bar's marks
 import { tabArrows } from './tab-keys.js';
+import { phoneCopies } from './export-srcset.js';
 import { stepPreview } from './step-preview.js';
 import { bindKeyLift } from './key-lift.js'; import { bindBlockNav } from './block-nav.js';
 import { strokeArrows, choiceArrows, cornerFieldTab, backgroundKeys, bgKeysFresh, thickKeys } from './stroke-keys.js';
@@ -11270,9 +11271,11 @@ $('export-zip').addEventListener('click', async () => {
   if (!(await exportCheck([page], $('export-zip')))) return;
   const css = await (await fetch('src/site.css')).text();
   const { model: out, left } = await embedMedia(model, (src) => fetch(src).then((r) => r.blob()));
+  out.phoneCopies = await phoneCopies(out, canvasRedraw); // a picture wider than 1200 px gets a -1200 copy beside it (export-srcset.js)
   const files = exportFiles(out, css, page || 'home'), fonts = await embedFonts(files[0].text, fetch);
   files[0].text = fonts.html;
-  note(`Exported ${saveFile(zipFiles(files), fileName(model.title, 'zip'), 'application/zip')} with ${files.length - 1} picture${files.length === 2 ? '' : 's'}${fontsNote(fonts)}${leftOutNote(left)}`);
+  const pics = files.filter((f) => f.name.startsWith('images/') && !f.phone).length;
+  note(`Exported ${saveFile(zipFiles(files), fileName(model.title, 'zip'), 'application/zip')} with ${pics} picture${pics === 1 ? '' : 's'}${shrinkNote({ phones: files.length - 1 - pics })}${fontsNote(fonts)}${leftOutNote(left)}`);
   updateUi();
 });
 bindExportSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); }, check: exportCheck }); // export-site.js
