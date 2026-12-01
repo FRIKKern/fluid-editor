@@ -26,6 +26,7 @@ import { stepWords } from '../app/src/step-words.js';
 import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
 import { linkIssues, anchorsOf } from '../app/src/check-links.js';
+import { weightIssues, headingLength } from '../app/src/check-weight.js';
 import { DEMO } from '../app/src/demo-data.js';
 import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
 import { pageSettingsHtml } from '../app/src/page-settings.js';
@@ -353,6 +354,26 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (phoneIssues({ sections: [layered] }, () => '').length) errors.push('phoneIssues: two blocks that overlap on desktop too are a layer, not a phone problem');
   const demo = phoneIssues(DEMO, () => '');
   if (demo.length) errors.push(`phoneIssues on the demo: want no rows, got ${demo.map((r) => `${r.bid} ${r.what}`).join('; ')}`);
+}
+// Check Page's weight rows (check-weight.js, ours): a picture over 1 MB as stored, a heading over 70 letters, a section
+// that shows nothing. Sizes come from the sizeOf given; a picture whose size is unknown is skipped.
+{ const img = { id: 'i1', type: 'image', src: 'data:image/jpeg;base64,AAAA' };
+  const rows = (s, size) => weightIssues({ sections: [s] }, () => size).map((r) => r.what);
+  const heavy = rows({ id: 's1', blocks: [img] }, 3.4e6);
+  if (!heavy.some((w) => w.startsWith('Heavy picture (3.4 MB)'))) errors.push(`weightIssues: a 3.4 MB picture gives ${JSON.stringify(heavy)}`);
+  if (rows({ id: 's1', blocks: [img] }, 400e3).length) errors.push('weightIssues: a 400 KB picture is not heavy');
+  if (rows({ id: 's1', blocks: [img] }, null).length) errors.push('weightIssues: a picture of unknown size is skipped');
+  const h2 = 'x'.repeat(94);
+  const long = rows({ id: 's1', blocks: [{ id: 't1', type: 'text', html: `<h2>${h2}</h2><h2>Short</h2>` }] }, null);
+  if (long.join('; ') !== 'Long heading (94 letters)') errors.push(`weightIssues: a 94-letter h2 gives ${JSON.stringify(long)}`);
+  if (headingLength('<strong>Fish</strong> &amp;  chips') !== 12) errors.push(`headingLength: want 12, got ${headingLength('<strong>Fish</strong> &amp;  chips')}`);
+  const empty = rows({ id: 's2', blocks: [] }, null);
+  if (empty.join('; ') !== 'Empty section') errors.push(`weightIssues: a section with no blocks gives ${JSON.stringify(empty)}`);
+  const hidden = { id: 'h1', type: 'text', html: '<p>Hi</p>', layout: { desktop: { hidden: true }, mobile: { hidden: true } } };
+  if (rows({ id: 's3', blocks: [hidden] }, null).join('; ') !== 'Empty section') errors.push('weightIssues: a section whose only block is hidden in both views is empty');
+  if (rows({ id: 's4', blocks: [], bgImage: 'https://example.com/a.jpg' }, null).length) errors.push('weightIssues: a section with a background picture is not empty');
+  const demo = weightIssues(DEMO, () => null).filter((r) => r.what === 'Empty section');
+  if (demo.length) errors.push(`weightIssues on the demo: want no empty sections, got ${demo.map((r) => r.sid).join(', ')}`);
 }
 // Check Page's links that lead nowhere (check-links.js, ours): a #name not on the page, a site page that does not
 // exist, a mailto: with no address or no @, a tel: with under 3 digits; outside addresses are not listed.

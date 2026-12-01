@@ -25,6 +25,9 @@ export function hashOf(src) {
   return h;
 }
 
+// The picture stored or read in this tab under a hash, or null (Check Page's sizes, check-weight.js).
+export const storedPicture = (h) => known.get(h) ?? null;
+
 let opening = null;
 const open = () => (opening ??= new Promise((res, rej) => {
   const req = indexedDB.open(DB, 1);
