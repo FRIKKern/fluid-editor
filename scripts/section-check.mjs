@@ -166,6 +166,31 @@ const rowFit = [];
   rowFit.push({ ok, ...r });
   console.log('Row Fit'.padEnd(12), ok ? 'match' : `DIFF want Fit to 6 rows (box, grid), greyed, phone 24, one step, undo to 24; ours ${JSON.stringify(r)}`);
 }
+// The row handle from the keyboard (ours, not read on the oracle: row-keys.js). A section of 10 rows whose block ends at row 6:
+// its row handle focused, ArrowDown twice gives 12 rows and aria-valuenow 12, its least 6; Home gives 6, and one undo gives 12
+// back, the two arrows one step of their own.
+const rowKeys = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const area = [1, 2, 7, 8], shape = { id: 'b0', type: 'shape', label: 'b0', fill: '#ccc', layout: { desktop: { area, z: 1, justify: 'center', align: 'center' }, mobile: { area, z: 1, justify: 'center', align: 'center' } } };
+    fe.load({ version: 1, title: 't', sections: [{ id: 's0', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 }, blocks: [shape] }] }); await sleep(300);
+    const D = document.getElementById('site-frame').contentDocument, el = D.querySelector('section[data-section-id="s0"] .fluid-engine');
+    for (const t of ['pointerover', 'pointermove']) el.dispatchEvent(new PointerEvent(t, { bubbles: true })); await sleep(200);
+    const h = () => document.querySelector('#section-chrome .sc-rows');
+    const handle = h(); if (!handle) return JSON.stringify({ handle: false });
+    handle.focus(); const focused = document.activeElement === handle, role = handle.getAttribute('role');
+    const key = async (k) => { h().dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); await sleep(60); };
+    await key('ArrowDown'); await key('ArrowDown');
+    const rows = fe.model.sections[0].rows.desktop, now = h().getAttribute('aria-valuenow'), min = h().getAttribute('aria-valuemin');
+    await key('Home'); await sleep(100);
+    const home = fe.model.sections[0].rows.desktop, nowHome = h()?.getAttribute('aria-valuenow');
+    fe.undo(); await sleep(200);
+    return JSON.stringify({ handle: true, focused, role, rows, now, min, home, nowHome, back: fe.model.sections[0].rows.desktop }); })()`);
+  const ok = r.handle && r.focused && r.role === 'slider' && r.rows === 12 && r.now === '12' && r.min === '6' && r.home === 6 && r.nowHome === '6' && r.back === 12;
+  n++; if (!ok) bad++;
+  rowKeys.push({ ok, ...r });
+  console.log('Row keys'.padEnd(12), ok ? 'match' : `DIFF want the handle a focusable slider, ArrowDown twice 12 rows (valuenow 12, min 6), Home 6, one undo back to 12; ours ${JSON.stringify(r)}`);
+}
 // Add Section on an empty page (ours, not read on the oracle: section-chrome.js EMPTY_PAGE_HTML). Both sections removed by their
 // own Remove: the canvas shows one button named Add Section; it opens Add a Section, and Add Blank gives one section of 8 rows in
 // one undo step. Undo empties the page again and the button is back.
@@ -217,5 +242,5 @@ const layoutKeys = [];
   console.log('Layout keys'.padEnd(12), ok ? 'match' : `DIFF want tile 1 focused, ArrowDown to tile 2, Enter picks it: focus, aria-current and the mark on tile 2, one step; ours ${JSON.stringify({ ...r0, moved, ...r })}`);
 }
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, emptyPage, layoutKeys }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, rowKeys, emptyPage, layoutKeys }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);

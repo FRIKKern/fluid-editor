@@ -62,6 +62,7 @@ import { keepSectionInView, refocusChrome } from './section-moves.js';
 import { holdPanelPaging } from './panel-keys.js';
 import { blockMenuKeys } from './menu-keys.js';
 import { sectionChromeKeys, isChromeKey } from './chrome-keys.js';
+import { rowHandleKeys, markRowHandle } from './row-keys.js';
 import { blockToolbarKeys, isBarKey } from './bar-keys.js';
 import { textBarKeys } from './text-bar-keys.js';
 import { addBlockMenuKeys } from './add-block-keys.js';
@@ -290,6 +291,7 @@ const backToField = (held) => {
 };
 function undo(button = false) {
   settleAccField();
+  rowKeys.flush();
   // The Undo button during an edit: the edit closes, its last step goes, and the block lets go (CAP-Y2EDIT.json, CAP-ESC1.json).
   const ed = editing;
   // The Undo button lets a block selected with only its toolbar go as well; Cmd+Z keeps it (CAP-E7REOPEN3.json "Clear, Undo",
@@ -6946,6 +6948,15 @@ const addMenu = $('add-block-menu');
 let hoverSid = null;
 // Alt+Shift+E shows a selected block's section chrome, card too, for the keys (chrome-keys.js).
 const chromeKeys = sectionChromeKeys({ chrome, place: () => placeChrome(), block: () => sel && blockEl(sel.bid) });
+// The row handle from the keyboard (row-keys.js): the same rule as its drag below, need from the blocks.
+const rowNeed = (s) => Math.max(1, ...s.blocks.map((b) => lay(b).area[2] - 1));
+const rowKeys = rowHandleKeys({
+  chrome,
+  rows: () => { const s = S(chromeSid()); return s ? { sid: s.id, now: s.rows[bp], need: rowNeed(s) } : null; },
+  set: (sid, n) => { S(sid).rows[bp] = n; renderSectionDom(sid); placeChrome(); },
+  snap: () => JSON.stringify(model),
+  commit,
+});
 let editSid = null;
 let panelPlace = null;
 const secSid = () => editSid || sel?.sid || null;
@@ -7133,6 +7144,7 @@ function placeChrome() {
   if (chrome.dataset.key !== key && !newSection) { if (blockSelected) addSectionAway(); chrome.classList.toggle('is-add-in', chrome.dataset.key?.split('|')[4] === 'true' && !blockSelected); }
   if (chrome.dataset.key !== key) { if (!newSection) chrome.classList.remove('is-outline-in'); chrome.innerHTML = sectionChromeHtml({ first: k === 0, last: k === model.sections.length - 1, phone, blockSelected, layouts: hasLayouts, open: chromeOpen(sid) }); chrome.dataset.key = key; }
   markChromeOpen();
+  { const s = S(sid); if (s) markRowHandle(chrome, s.rows[bp], rowNeed(s)); }
   if (appears) { chrome.classList.remove('is-in'); void chrome.offsetWidth; chrome.classList.add('is-in'); }
   if (newSection) { chrome.classList.remove('is-outline-in', 'is-add-in'); void chrome.offsetWidth; chrome.classList.add('is-add-in'); if (!outlineStays) chrome.classList.add('is-outline-in'); runCopiesBack(sid); }
   if (outlineMoves) { chrome.classList.remove('is-outline-in'); void chrome.offsetWidth; chrome.classList.add('is-outline-in'); runCopiesBack(oSid); }
@@ -8104,7 +8116,7 @@ chrome.addEventListener('pointerdown', (e) => {
   const before = JSON.stringify(model);
   const step = measure(fe).pitch;
   const start = s.rows[bp];
-  const need = Math.max(1, ...s.blocks.map((b) => lay(b).area[2] - 1));
+  const need = rowNeed(s);
   const y0 = e.clientY;
   // Over the canvas the pointer would otherwise go to the frame.
   chrome.setPointerCapture(e.pointerId);
