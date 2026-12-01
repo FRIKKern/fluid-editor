@@ -50,6 +50,7 @@ import { fitLinks, moreHtml } from '../app/src/header-more.js';
 import { HEADER_FIT_SCRIPT } from '../app/src/header-fit.js';
 import { kindOf, allowed, keptChoices } from '../app/src/cookie-choices.js';
 import { cookieBannerHtml, COOKIE_BANNER_SCRIPT } from '../app/src/cookie-banner.js';
+import { fileKindOf, fileLinks, fileWords } from '../app/src/file-links.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -506,6 +507,18 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (!/<button type="button" data-cookie="manage">Manage<\/button>/.test(on) || !/class="fe-cookie-panel" role="dialog" aria-modal="true" aria-labelledby=/.test(on)) errors.push('cookieBannerHtml with manage on has no Manage button or no labelled panel');
   if (off.includes('data-cookie="manage"') || off.includes('fe-cookie-panel')) errors.push('cookieBannerHtml with manage off has a Manage button or a panel');
   for (const name of ['function kindOf', 'function allowed', 'function keptChoices', 'function bindChoices', 'const KINDS']) if (!COOKIE_BANNER_SCRIPT.includes(name)) errors.push(`COOKIE_BANNER_SCRIPT does not write ${name} ahead of bindCookieBanner`);
+}
+// A published link to a file says its kind (file-links.js, ours): the kind from the path before ? or #, a span reading
+// it, a download for a file on the same site only, and the words a screen reader hears.
+{
+  for (const [href, want] of [['/files/menu.pdf?v=2', 'PDF'], ['https://a.test/report.XLSX#x', 'XLSX'], ['/about', null], ['https://shop.zip/', null]]) {
+    if (fileKindOf(href) !== want) errors.push(`fileKindOf('${href}'): want ${want}, got ${fileKindOf(href)}`);
+  }
+  const own = fileLinks('<a href="/menu.pdf">Menu</a>'), far = fileLinks('<a href="https://b.test/a.pdf">A</a>');
+  if (!/\sdownload\b/.test(own) || !/<span[^>]*>PDF<\/span>/.test(own)) errors.push(`fileLinks on /menu.pdf: want download and a span reading PDF, got ${own}`);
+  if (/\sdownload\b/.test(far) || !/<span[^>]*>PDF<\/span>/.test(far)) errors.push(`fileLinks on another site's PDF: want no download and a PDF span, got ${far}`);
+  if (fileLinks('<a href="/a.pdf"><img src="/a.png" alt=""></a>') !== '<a href="/a.pdf"><img src="/a.png" alt=""></a>') errors.push('fileLinks changed an Image link');
+  if (fileWords('Menu', 'PDF') !== 'Menu, PDF file') errors.push(`fileWords('Menu', 'PDF'): want 'Menu, PDF file', got '${fileWords('Menu', 'PDF')}'`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
