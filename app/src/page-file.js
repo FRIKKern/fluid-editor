@@ -3,9 +3,9 @@
 // sections each hold a blocks list replaces the page as one undo step and stays unsaved until Save; anything else is refused
 // with a note under the buttons and changes nothing. A .json file dropped on the window or the canvas opens the same way.
 
-// A file name from the page title, as Export HTML names its file: lower case, letters and digits of any script kept (é, ü,
-// 東), each run of other characters one dash (so / \ : * ? " < > | go), "page" when nothing is left.
-export const fileName = (title, ext) => `${String(title || '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'page'}.${ext}`;
+// A file name from the page title, as Export HTML names its file: lower case, letters, their vowel signs and digits of any
+// script kept (é, ü, 東, हिन्दी), each run of other characters one dash (so / \ : * ? " < > | go), "page" when nothing is left.
+export const fileName = (title, ext) => `${String(title || '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'page'}.${ext}`;
 
 // The browser saves text as a file named name; returns the name.
 export function saveFile(text, name, type) {

@@ -188,8 +188,8 @@ for (const [name, bar] of [['text bar', (o) => textBarHtml('normal', o)], ['mess
     if (!btns.length || btns.some((b) => !/aria-haspopup="\w+"/.test(b)) || !pop || !on.includes(`aria-haspopup="${pop}"`)) errors.push(`${name} with ${open} open: aria-expanded buttons without aria-haspopup, or the open one not naming its ${pop || 'missing'} popup`);
   }
 }
-// Download Page File and Export HTML keep letters of any script in the file name; anything else becomes one dash.
-for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café', 'html', 'café.html'], ['東京', 'json', '東京.json'], ['a/b:c', 'json', 'a-b-c.json'], ['', 'json', 'page.json']]) {
+// Download Page File and Export HTML keep letters and vowel signs of any script in the file name; anything else becomes one dash.
+for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café', 'html', 'café.html'], ['東京', 'json', '東京.json'], ['हिन्दी', 'json', 'हिन्दी.json'], ['สวัสดี', 'html', 'สวัสดี.html'], ['a/b:c', 'json', 'a-b-c.json'], ['', 'json', 'page.json']]) {
   if (fileName(title, ext) !== w) errors.push(`fileName(${JSON.stringify(title)}, '${ext}'): want ${w}, got ${fileName(title, ext)}`);
 }
 if (errors.length) {
