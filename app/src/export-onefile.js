@@ -16,6 +16,7 @@ import { embedFonts, fontsNote } from './export-fonts.js';
 import { shrinkNote } from './export-shrink.js';
 import { pageNames, siteExportModels } from './export-site.js';
 import { sitePages } from './page-list.js';
+import { fadeWanted, swapWithFade } from './onefile-fade.js';
 
 const MAIN_OPEN = '<main id="page" tabindex="-1">\n', MAIN_CLOSE = '\n</main>\n';
 const STYLE = /<style\b[^>]*>[\s\S]*?<\/style>/g;
@@ -24,18 +25,24 @@ const STYLE = /<style\b[^>]*>[\s\S]*?<\/style>/g;
 const routeOf = (name, i) => (i ? name.replace(/\.html$/, '') : '');
 
 // Runs in the file: shows the main the address names (#/about; no hash the first page), its styles on, the others off.
+// A move to another page cross-fades with the header held still (onefile-fade.js); the first show at load swaps at once.
 function switchPages(doc, win) {
   const mains = [...doc.querySelectorAll('main[data-page]')];
+  let shown = null;
   const routeNow = () => { const h = win.location.hash; return !h || h === '#' ? '' : h.startsWith('#/') ? decodeURIComponent(h.slice(2)) : null; };
   const show = (route, scroll) => {
     const on = mains.find((m) => m.dataset.page === route) || mains.find((m) => 'missing' in m.dataset) || mains[0];
-    for (const m of mains) { m.hidden = m !== on; if (m === on) m.id = 'page'; else m.removeAttribute('id'); }
-    for (const s of doc.querySelectorAll('style[data-page-style]')) s.media = s.dataset.pageStyle === on.dataset.page ? 'all' : 'not all';
-    for (const a of doc.querySelectorAll('#header-nav a[href^="#/"]')) {
-      if (a.getAttribute('href') === `#/${on.dataset.page}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-    }
-    doc.title = on.dataset.title;
-    if (scroll) win.scrollTo({ top: 0, behavior: 'instant' });
+    const from = shown; shown = on.dataset.page;
+    const swap = () => {
+      for (const m of mains) { m.hidden = m !== on; if (m === on) m.id = 'page'; else m.removeAttribute('id'); }
+      for (const s of doc.querySelectorAll('style[data-page-style]')) s.media = s.dataset.pageStyle === on.dataset.page ? 'all' : 'not all';
+      for (const a of doc.querySelectorAll('#header-nav a[href^="#/"]')) {
+        if (a.getAttribute('href') === `#/${on.dataset.page}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      }
+      doc.title = on.dataset.title;
+      if (scroll) win.scrollTo({ top: 0, behavior: 'instant' });
+    };
+    if (scroll && fadeWanted(win, from, on.dataset.page)) swapWithFade(win, swap); else swap();
   };
   win.addEventListener('hashchange', () => { const r = routeNow(); if (r !== null) show(r, true); }); // #page (Skip to content) stays put
   show(routeNow() ?? '', false);
@@ -82,7 +89,7 @@ export function oneFileHtml(models, siteCss, slug = '') {
   const tail = first.html.slice(first.to + MAIN_CLOSE.length), end = tail.lastIndexOf('</body>');
   const text = `${first.html.slice(0, headAt)}${ownHead(first.head)}<style>main[data-page][hidden]{display:none!important}</style>\n`
     + `${pages.flatMap((p) => p.styles).join('\n')}\n${first.html.slice(first.html.indexOf('</head>'), first.from)}`
-    + `${pages.map((p) => p.main).join('\n')}\n${tail.slice(0, end)}<script>(${switchPages})(document, window);\n${SEARCH_SCRIPT}${pages.map((p) => p.motion).join('')}</script>\n${tail.slice(end)}`;
+    + `${pages.map((p) => p.main).join('\n')}\n${tail.slice(0, end)}<script>(() => { const fadeWanted = ${fadeWanted}; const swapWithFade = ${swapWithFade};\n(${switchPages})(document, window); })();\n${SEARCH_SCRIPT}${pages.map((p) => p.motion).join('')}</script>\n${tail.slice(end)}`;
   // Each link to one of the site's pages opens its #/page; a #part or ?query of it cannot ride along.
   return text.replace(/(\shref=")([^"]*)"/g, (all, pre, href) => {
     const to = fileOf(href, names);
