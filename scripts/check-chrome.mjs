@@ -10,6 +10,7 @@ import { addSectionPanelHtml, savedAddHtml } from '../app/src/add-section.js';
 import { templateSection, hasTemplates } from '../app/src/section-templates.js';
 import { SHOWCASE_TEMPLATES } from '../app/src/section-showcase.js';
 import { starterModel, starterListHtml } from '../app/src/page-starters.js';
+import { renamePage, linksTo, updateLinks } from '../app/src/page-rename.js';
 import { otherPagesHtml, firstWords } from '../app/src/page-sections.js';
 import { savedSections, writeSaved, renameSaved, endRename, mergeSaved, removeSavedKeep, restoreSaved, savedSearch } from '../app/src/saved-sections.js';
 import { fontListTop } from '../app/src/font-list.js';
@@ -573,6 +574,27 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const hit = underStatus([high], 390).map((b) => b.id).join(','), none = underStatus([low], 390);
   if (hit !== 'b1') errors.push(`underStatus of a first-section block at 0 px at 390: want b1, got '${hit}'`);
   if (none.length) errors.push(`underStatus of a first-section block at 80 px at 390: want [], got ${JSON.stringify(none)}`);
+}
+// A page made in the Pages menu renamed from its row (page-rename.js, ours): its model and earlier saves move to the
+// new name's key and nothing stays under the old one; an empty name is refused; links to the old address follow.
+{
+  const mem = new Map(), store = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+  const key = 'fluid-editor:model:v2:about-us';
+  store.setItem('fluid-editor:pages:v1', JSON.stringify([{ name: 'about-us', title: 'About Us' }]));
+  store.setItem(key, JSON.stringify({ title: 'About Us', sections: [{ id: 's1', blocks: [] }] })); store.setItem(`${key}:saves`, '[{"at":1}]');
+  if (renamePage('about-us', '  ', store) !== null || !mem.has(key)) errors.push('renamePage to an empty name: want null and the page kept');
+  const page = renamePage('about-us', 'Our Story', store), moved = JSON.parse(store.getItem('fluid-editor:model:v2:our-story') || 'null');
+  if (page?.name !== 'our-story') errors.push(`renamePage('about-us', 'Our Story'): want our-story, got ${JSON.stringify(page)}`);
+  if (moved?.sections?.[0]?.id !== 's1' || moved.title !== 'Our Story') errors.push(`renamePage: want the model under our-story titled Our Story, got ${JSON.stringify(moved)}`);
+  if (store.getItem('fluid-editor:model:v2:our-story:saves') !== '[{"at":1}]') errors.push('renamePage: want the earlier saves under our-story');
+  const left = [...mem.keys()].filter((k) => k.includes('about-us'));
+  if (left.length) errors.push(`renamePage: want no about-us key, got ${left.join(', ')}`);
+  const model = { sections: [{ id: 's', blocks: [{ type: 'button', link: '/about-us' }, { type: 'text', html: '<p><a href="/about-us#team">Team</a> <a href="/about-usx">x</a></p>' }] }] };
+  const rows = linksTo('about-us', [{ name: 'home', title: 'Home', model }]);
+  if (rows.length !== 1 || rows[0].count !== 2) errors.push(`linksTo('about-us'): want Home with 2 links, got ${JSON.stringify(rows)}`);
+  const b = updateLinks(model, 'about-us', 'our-story').sections[0].blocks;
+  if (b[0].link !== '/our-story' || !b[1].html.includes('href="/our-story#team"') || !b[1].html.includes('/about-usx')) errors.push(`updateLinks: want /our-story and /our-story#team, got ${JSON.stringify(b)}`);
+  if (model.sections[0].blocks[0].link !== '/about-us') errors.push('updateLinks changed the model handed in');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
