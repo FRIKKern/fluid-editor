@@ -18,6 +18,7 @@ import { simulate, hardPairs } from '../app/src/palette-cvd.js';
 import { pixelateInto } from '../app/src/image-redact.js';
 import { layoutOf, modal, layoutCss } from '../app/src/promo-layouts.js';
 import { promoPopupHtml } from '../app/src/promo-popup.js';
+import { presetOf, savePreset, applyPreset, loadPresets } from '../app/src/image-presets.js';
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
@@ -144,6 +145,18 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (!bar.includes('role="region"') || bar.includes('aria-modal') || bar.includes('class="fe-promo-shade"') || !bar.includes('class="fe-promo fe-promo-bar"')) throw new Error('a Bar pop-up is not a region without aria-modal and shade');
   const card = promoPopupHtml({ promoPopup: { on: true, title: 'Sale' } });
   if (!card.includes('role="dialog" aria-modal="true"') || !card.includes('class="fe-promo-shade"') || !card.includes('class="fe-promo fe-promo-card"')) throw new Error('a Card pop-up is no longer a modal dialog');
+}
+
+// Edit image's Presets (image-presets.js): a preset keeps Adjust, Filter and Strength under its name and no crop; a new one of a
+// used name replaces it, newest first; applying sets only the sliders there are now and leaves the crop; a broken store reads as none.
+{
+  const p = presetOf({ adjust: { Brightness: 20, Contrast: 0 }, filter: 'Mono', strength: 80, box: [0, 0, 1, 1] }, 'Warm');
+  if (JSON.stringify(p) !== JSON.stringify({ name: 'Warm', adjust: { Brightness: 20, Contrast: 0 }, filter: 'Mono', strength: 80 })) throw new Error(`presetOf gives ${JSON.stringify(p)}`);
+  const list = savePreset([{ name: 'Cool', adjust: {} }, { name: 'Warm', adjust: { Brightness: 1 } }], { ...p, adjust: { Brightness: 30 } });
+  if (list.length !== 2 || list[0].name !== 'Warm' || list[0].adjust.Brightness !== 30 || list.filter((x) => x.name === 'Warm').length !== 1) throw new Error(`savePreset of a used name gives ${JSON.stringify(list)}`);
+  const st = applyPreset({ adjust: { Brightness: 0, Contrast: 9 }, box: [0.1, 0.2, 0.5, 0.5], filter: null, strength: 100, marks: [1] }, { adjust: { Brightness: 20, Gone: 5 } });
+  if (st.adjust.Brightness !== 20 || st.adjust.Contrast !== 0 || 'Gone' in st.adjust || String(st.box) !== '0.1,0.2,0.5,0.5' || st.marks.length !== 1) throw new Error(`applyPreset gives ${JSON.stringify(st)}`);
+  if (loadPresets({ getItem: () => '{broken' }).length || loadPresets({ getItem: () => { throw new Error('refused'); } }).length) throw new Error('a broken or refusing store does not read as no presets');
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
