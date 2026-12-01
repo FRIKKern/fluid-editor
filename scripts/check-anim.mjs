@@ -11,6 +11,7 @@ import { staggerDelays, staggerRowHtml } from '../app/src/site-anim-stagger.js';
 import { SITE_ANIM_SCRIPT, siteAnimAttr } from '../app/src/site-anim.js';
 import { scheduleOf, shownAt, scheduleAttrs, SCHEDULE_SCRIPT } from '../app/src/block-schedule.js';
 import { parseCount, countText, countTargets, countUpRows, COUNT_UP_SCRIPT } from '../app/src/count-up.js';
+import { timelineBars, timelineHtml } from '../app/src/anim-timeline.js';
 import { backToTopHtml, backToTopShown, scrollTopMs, BACK_TO_TOP_SCRIPT } from '../app/src/back-to-top.js';
 
 let fails = 0, total = 0;
@@ -97,6 +98,15 @@ const top = backToTopHtml({ backToTop: { on: true, position: 'left' } });
 is('the button is named Back to top and sits bottom left', top.includes('aria-label="Back to top"') && /class="[^"]*\bfe-top-left\b/.test(top));
 is('off, there is no button', backToTopHtml({}) === '' && backToTopHtml({ backToTop: { on: 'Off' } }) === '');
 is('the Back to Top script parses as source', (() => { try { new Function(BACK_TO_TOP_SCRIPT); return true; } catch { return false; } })());
+
+// Edit Section's Animations timeline (anim-timeline.js): an On Appear row is a bar from its Delay to Delay plus Duration;
+// On Hover is listed under interaction without a bar; a switched-off row's bar is off; no bars draw nothing.
+const tl = timelineBars([{ id: 'a', label: 'Heading', animations: [{ trigger: 'appear', delay: '0.2s', duration: '0.6s' }] }, { id: 'b', label: 'Button', animations: [{ trigger: 'hover', duration: '0.3s' }] }]);
+is(`one bar from 0.2 to 0.8 for a (${JSON.stringify(tl.bars)})`, tl.bars.length === 1 && tl.bars[0].id === 'a' && tl.bars[0].start === 0.2 && tl.bars[0].end === 0.8);
+is('b is listed under interaction', tl.interaction.length === 1 && tl.interaction[0].id === 'b');
+is('no bars draw no Timeline', timelineHtml({ bars: [], interaction: [] }) === '' && timelineHtml(timelineBars([{ id: 'b', label: 'Button', animations: [{ trigger: 'press' }] }])) === '');
+is('a switched-off row\'s bar is off', timelineBars([{ id: 'c', label: 'Image', animations: [{ trigger: 'appear', duration: '0.4s', off: true }] }]).bars[0]?.off === true);
+is('the bar is named and opens its block', timelineHtml(tl).includes('aria-label="Heading, On Appear, 0.2 s to 0.8 s"') && timelineHtml(tl).includes('data-sanim="a"'));
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);
