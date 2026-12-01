@@ -75,6 +75,7 @@ import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
 import { keptDelay, leaveSave, delayListHtml, DEFAULT_DELAY } from '../app/src/autosave-delay.js';
 import { callHref, contactButtonsHtml } from '../app/src/map-call.js';
+import { stepBar, stepState, stepsSaid, FORM_STEP_BAR_SCRIPT } from '../app/src/form-step-bar.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -824,6 +825,22 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (JSON.stringify(read) !== '[]') errors.push(`keptTrash of a store that throws: want [], got ${JSON.stringify(read)}`);
   const broken = { getItem: () => '{not json' };
   if (JSON.stringify(keptTrash('about', broken)) !== '[]') errors.push(`keptTrash of a store holding broken JSON: want [], got ${JSON.stringify(keptTrash('about', broken))}`);
+}
+// A stepped form's bar (form-step-bar.js, ours): three items, the second current and named 'Step 2', the first done with
+// a button, the third greyed with none; the states and the line said for the step.
+{
+  const bar = stepBar([{ title: 'You' }, { title: '' }, { title: 'Done' }], 1), items = bar.match(/<li [^]*?<\/li>/g) || [];
+  if (items.length !== 3) errors.push(`stepBar of three steps: want 3 items, got ${items.length}: ${bar}`);
+  else {
+    if (!/aria-current="step"/.test(items[1]) || !/class="form-step-name">Step 2</.test(items[1])) errors.push(`stepBar at 1: want the second item aria-current="step" and named 'Step 2', got ${items[1]}`);
+    if (!/is-done/.test(items[0]) || !/<button [^>]*data-go="0"/.test(items[0]) || /aria-current/.test(items[0])) errors.push(`stepBar at 1: want the first item done with a button to step 0, got ${items[0]}`);
+    if (!/is-next/.test(items[2]) || /<button/.test(items[2])) errors.push(`stepBar at 1: want the third item greyed with no button, got ${items[2]}`);
+  }
+  if (stepState(0, 1) !== 'done') errors.push(`stepState(0, 1): want 'done', got ${stepState(0, 1)}`);
+  if (stepState(2, 1) !== 'next') errors.push(`stepState(2, 1): want 'next', got ${stepState(2, 1)}`);
+  if (stepsSaid(1, 3, 'Details') !== 'Step 2 of 3: Details') errors.push(`stepsSaid(1, 3, 'Details'): want 'Step 2 of 3: Details', got ${stepsSaid(1, 3, 'Details')}`);
+  if (!stepBar([{ title: 'A' }, { title: '<b>' }], 0).includes('&#60;b&#62;')) errors.push('stepBar: a title is not escaped');
+  try { new Function(FORM_STEP_BAR_SCRIPT); } catch (e) { errors.push(`FORM_STEP_BAR_SCRIPT does not parse: ${e.message}`); }
 }
 if (errors.length) {
   console.error(errors.join('\n'));
