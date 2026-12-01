@@ -5754,7 +5754,35 @@ textBar.addEventListener('pointerdown', (e) => {
   const map = e.target.closest('.tx-cmap'), hue = e.target.closest('.tx-chue');
   if (map) dragCustomColor(e, map, (x, y) => { customColor.s = x; customColor.v = 1 - y; });
   if (hue) dragCustomColor(e, hue, (x) => { customColor.h = x * 360; });
+  if ((map || hue) && editing) editing.colorKeys = false;
 });
+// The handles take the keys too (J14; ours, not read on the oracle): on the Color Map Left and Right turn the saturation and Up
+// and Down the brightness, on the Hue Left and Right the hue, 1 a press and 10 with Shift. The words keep their selection, as in
+// a drag, and the keys pressed while a handle has the focus are one undo step. Escape closes the popover and gives the text the focus.
+textBar.addEventListener('keydown', (e) => {
+  const thumb = e.target.closest?.('.tx-cthumb'), ed = editing, c = customColor;
+  if (!thumb || !ed || !c || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'Escape') {
+    e.preventDefault(); e.stopPropagation();
+    const off = textOffsets(ed.ce);
+    ed.colorKeys = false; textMenu = null; customColor = null; renderTextBar();
+    ed.ce.focus();
+    if (off) selectOffsets(ed.ce, off);
+    return;
+  }
+  const hue = !!thumb.closest('.tx-chue'), step = e.shiftKey ? 10 : 1;
+  const dx = e.key === 'ArrowRight' ? step : e.key === 'ArrowLeft' ? -step : 0, dy = hue ? 0 : e.key === 'ArrowUp' ? step : e.key === 'ArrowDown' ? -step : 0;
+  if (!dx && !dy) return;
+  e.preventDefault(); e.stopPropagation();
+  const pct = (x, d) => Math.max(0, Math.min(100, Math.round(x * 100) + d)) / 100;
+  if (hue) c.h = Math.max(0, Math.min(360, Math.round(c.h) + dx));
+  else { c.s = pct(c.s, dx); c.v = pct(c.v, dy); }
+  c.hex = hsvToHex(c);
+  if (ed.colorKeys) ed.lastInput = performance.now(); // the run joins its first step however slow the keys
+  ed.colorKeys = true;
+  pickCustomColor();
+});
+textBar.addEventListener('focusout', (e) => { if (editing && e.target.matches?.('.tx-cthumb') && !e.relatedTarget?.matches?.('.tx-cthumb')) editing.colorKeys = false; });
 textBar.addEventListener('input', (e) => {
   if (e.target.matches('input[aria-label="Alpha"]')) { e.target.value = `${e.target.value.replace(/\D/g, '')}%`; return; }
   if (!e.target.matches('input[aria-label="Hex"]')) return;
