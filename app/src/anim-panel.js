@@ -7,7 +7,7 @@ import { reducedPlan } from './anim-reduced.js';
 import { easeGraphHtml } from './anim-ease.js';
 import { loopCountRows } from './anim-loop-count.js';
 import { savedPresets } from './anim-presets.js';
-import { scaleLinkHtml } from './scale-link.js';
+import { scaleLinkHtml } from './scale-link.js'; import { speedChipHtml } from './anim-slowmo.js';
 
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const ICONS = {
@@ -211,7 +211,7 @@ export function animEditorHtml(a, tab, naming = null, linked = false, text = fal
   stageRow = a.trigger === 'scroll' ? a : null;
   timedRow = TIMED.includes(a.trigger) ? a : null;
   const foot = naming != null ? `<input type="text" class="an-pname" data-anim-name aria-label="Preset name" value="${esc(naming)}" autocomplete="off" spellcheck="false"><button type="button" class="an-footbtn" data-anim="savename">Save</button><button type="button" class="an-footbtn" data-anim="cancelname">Cancel</button>`
-    : `<button type="button" class="an-footbtn" data-anim="play">${a.trigger === 'scroll' ? 'Scroll to preview' : 'Preview'}</button><button type="button" class="an-footbtn" data-anim="saveas">Save as preset</button>`;
+    : `<button type="button" class="an-footbtn" data-anim="play">${a.trigger === 'scroll' ? 'Scroll to preview' : 'Preview'}</button>${speedChipHtml(a)}<button type="button" class="an-footbtn" data-anim="saveas">Save as preset</button>`;
   return `<div class="an-view an-editor">${BACK}<div class="an-head">${triggerName(a.trigger)}</div>
     <div class="an-stage"><span class="an-sq"></span></div>${scrubHtml(a)}
     <div class="an-tabs an-t${tabs.length}" role="tablist">${tabs.map((t) => `<button type="button" role="tab" class="an-tab${t === tab ? ' is-on' : ''}" aria-selected="${t === tab}" data-anim="tab" data-v="${t}">${t}</button>`).join('')}</div>
