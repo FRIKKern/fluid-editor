@@ -1289,6 +1289,23 @@ viewport(S, 1600, 1400);
     && again.a.on === 'a,b' && again.a.count === '2 of 3 done' && again.reset === 'Reset ticks'
     && again.b.on === 'b' && again.b.count === '1 of 3 done', JSON.stringify({ canvas, first, again }));
 }
+// A Code block in Markdown mode draws the same task boxes and gets the same ticks (md-checklist.js): '1 of 2 done' and two
+// enabled boxes; a press on the first reads '2 of 2 done' and a reload keeps it. A Code block in HTML mode with its own
+// checkbox in a list item gets no count line and its box is left as written.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; const at = (a) => ({ desktop: { area: a, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: a, z: 1, justify: 'flex-start', align: 'flex-start' } }); s.blocks = [{ id: 'cdt1', type: 'code', html: '- [ ] a\\n- [x] b', codeMode: 'markdown', layout: at([1, 2, 13, 10]) }, { id: 'cdt2', type: 'code', html: '<ul><li><input type="checkbox"> x</li></ul>', codeMode: 'html', layout: at([1, 12, 13, 18]) }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const look = `const boxes = [...document.querySelectorAll('#block-cdt1 input[type=checkbox]')], c = document.querySelector('#block-cdt1 .md-check-count'); const look = () => ({ n: boxes.length, enabled: boxes.every((b) => !b.disabled), on: boxes.map((b) => b.checked ? b.closest('li').textContent.trim() : '').filter(Boolean).join(), count: c && c.textContent, html: { boxes: document.querySelectorAll('#block-cdt2 input[type=checkbox]').length, count: !!document.querySelector('#block-cdt2 .md-check-count') } });`;
+  const first = evalJs(S, `(async () => { ${look} const a = look(); if (!boxes.length) return JSON.stringify({ a }); boxes[0].click(); await new Promise((r) => setTimeout(r, 50)); return JSON.stringify({ a, b: look() }); })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const again = evalJs(S, `(() => { ${look} return JSON.stringify(look()); })()`);
+  add('Code block checklist, Markdown mode: ticks and keeps them on reload; HTML mode gets no count line',
+    first.a.n === 2 && first.a.enabled && first.a.on === 'b' && first.a.count === '1 of 2 done'
+    && first.a.html.boxes === 1 && !first.a.html.count
+    && first.b && first.b.on === 'a,b' && first.b.count === '2 of 2 done'
+    && again.on === 'a,b' && again.count === '2 of 2 done' && !again.html.count, JSON.stringify({ first, again }));
+}
 writeFileSync(new URL('../parity/standin-check.json', import.meta.url), `${JSON.stringify({ check: 'content that follows the width', pass, total, results }, null, 1)}\n`);
 console.log(`Stand-ins: ${pass} of ${total} checks match`);
 process.exit(total && pass === total ? 0 : 1);
