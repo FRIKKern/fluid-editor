@@ -7,7 +7,9 @@
 // list: each asks for a name in a small box (Enter makes it, Escape cancels), keeps the page (blank, or a copy of the one
 // being edited) under its own key in this browser and opens the editor on it. Pages made here are listed after the site's,
 // tagged Made here, each with a Remove that asks first (or Delete on its row); a site page has none. A name that clashes
-// with a listed page gets ' 2' (then ' 3'). Ours, not read on the oracle.
+// with a listed page gets ' 2' (then ' 3'). With starters (page-starters.js, handed in by the editor), New Page first
+// lists Blank, About, Contact, Services and FAQ; a starter fills the name box with its free name and makes the page from
+// its sections, and Escape in the name box goes back to that list. Ours, not read on the oracle.
 import { keyFor } from './model-key.js';
 import { SITE_PAGES } from './link-suggest.js';
 
@@ -48,7 +50,7 @@ const MADE_TAG = (title) => `<span class="pl-side"><span class="pl-edited pl-mad
 export const pageListHtml = (current, edited = isEdited, made = madePages()) => [...sitePages(), ...made.map((p) => ({ ...p, made: true }))].map(({ name, title, made: m }) => `<li role="option" tabindex="-1" class="pl-page" data-page="${name ?? ''}"${(name ?? null) === (current ?? null) ? ' aria-current="page" aria-selected="true"' : ' aria-selected="false"'}><span class="pl-title">${esc(title)}</span>${m ? MADE_TAG(title) : edited(name) ? '<span class="pl-edited">Edited</span>' : ''}</li>`).join('')
   + '<li role="button" tabindex="-1" class="pl-page pl-settings" data-header-fixed>Site Header</li><li role="button" tabindex="-1" class="pl-page pl-settings" data-announce>Announcement Bar</li><li role="button" tabindex="-1" class="pl-page pl-settings" data-code>Code Injection</li><li role="button" tabindex="-1" class="pl-page pl-settings" data-settings>Page Settings</li><li role="button" tabindex="-1" class="pl-page pl-settings" data-cookies>Cookie Banner</li><li role="button" tabindex="-1" class="pl-page pl-settings" data-promo>Promotional Pop-up</li><li role="button" tabindex="-1" class="pl-page pl-settings" data-info>Mobile Information Bar</li><li role="button" tabindex="-1" class="pl-page pl-make" data-new>New Page</li><li role="button" tabindex="-1" class="pl-page pl-make" data-copy>Duplicate Page</li>';
 
-export function bindPageList(button, list, { current, go, settings, headerFixed, announce, cookies, promo, info, code, blank, copy }) {
+export function bindPageList(button, list, { current, go, settings, headerFixed, announce, cookies, promo, info, code, blank, copy, starters }) {
   const options = () => [...list.querySelectorAll('.pl-page')];
   const close = (refocus) => {
     if (list.hidden) return;
@@ -60,14 +62,14 @@ export function bindPageList(button, list, { current, go, settings, headerFixed,
     list.hidden = false; button.setAttribute('aria-expanded', 'true');
     (list.querySelector('[aria-current="page"]') || options()[0])?.focus();
   };
-  // The name box takes the list's place; Enter keeps the page and goes to it, Escape closes.
-  const ask = (start, model) => {
+  // The name box takes the list's place; Enter keeps the page and goes to it, Escape closes (or goes back).
+  const ask = (start, model, back) => {
     list.innerHTML = '<li class="pl-name-row"><input type="text" class="pl-name" aria-label="Page name" placeholder="Page name" maxlength="80"></li>';
     const input = list.querySelector('.pl-name');
     input.value = start; input.focus(); input.select();
     input.addEventListener('keydown', (e) => {
       e.stopPropagation();
-      if (e.key === 'Escape') { e.preventDefault(); close(true); }
+      if (e.key === 'Escape') { e.preventDefault(); if (back) back(); else close(true); }
       else if (e.key === 'Tab') close(false);
       else if (e.key === 'Enter') {
         e.preventDefault();
@@ -81,6 +83,13 @@ export function bindPageList(button, list, { current, go, settings, headerFixed,
     row.innerHTML = `<span class="pl-title">Remove ${esc(title)}?</span><span class="pl-side"><button type="button" class="pl-remove" data-remove-yes>Remove</button><button type="button" class="pl-remove" data-remove-no>Cancel</button></span>`;
     row.querySelector('[data-remove-no]').focus();
   };
+  // New Page's starters: Blank as before, or a starter's sections under the blank page's header, named as freeName would.
+  const showStarters = (kind = 'blank') => { list.innerHTML = starters.list(); (list.querySelector(`[data-starter="${kind}"]`) || options()[0])?.focus(); };
+  const pickStarter = (kind, name) => {
+    const back = () => showStarters(kind);
+    if (kind === 'blank') return ask('', blank, back);
+    ask(freeName(name, [...sitePages(), ...madePages()], (n) => isEdited(n)).title, () => ({ ...blank(), ...starters.model(kind) }), back);
+  };
   const redraw = (name) => { list.innerHTML = pageListHtml(current); (list.querySelector(`[data-page="${name}"]`) || options()[0])?.focus(); };
   const pick = (opt) => {
     if (opt.hasAttribute('data-code')) { close(false); code?.(); return; }
@@ -90,7 +99,8 @@ export function bindPageList(button, list, { current, go, settings, headerFixed,
     if (opt.hasAttribute('data-cookies')) { close(false); cookies?.(); return; }
     if (opt.hasAttribute('data-promo')) { close(false); promo?.(); return; }
     if (opt.hasAttribute('data-info')) { close(false); info?.(); return; }
-    if (opt.hasAttribute('data-new')) { if (blank) ask('', blank); return; }
+    if (opt.hasAttribute('data-new')) { if (blank) (starters ? showStarters() : ask('', blank)); return; }
+    if (opt.hasAttribute('data-starter')) { if (blank && starters) pickStarter(opt.dataset.starter, opt.textContent); return; }
     if (opt.hasAttribute('data-copy')) { const m = copy?.(); if (m) ask(`${m.title || 'Page'} copy`, () => m); return; }
     const name = opt.dataset.page || null;
     close(false);
