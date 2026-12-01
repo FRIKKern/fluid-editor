@@ -7,6 +7,7 @@ import { lookBox } from './code-look.js';
 import { postHtmlSlot, POST_HTML_RUN_JS } from './form-post-html.js';
 import { setsHtml } from './form-field-sets.js';
 import { NUMBER_BOUNDS, numberRowsHtml, numberInputAttrs, writeNumberBound } from './form-number.js';
+import { LIMIT_KEY, limitAttr, limitCountHtml, limitRowHtml, writeLimit } from './form-limit.js';
 
 const REQ = '(required)';
 export const isRequired = (l = '') => l.endsWith(REQ);
@@ -65,6 +66,7 @@ export function changeFieldKind(f, kind) {
   Object.assign(f, { kind, ...fresh, label: withReq(plain === from[2]().label ? fresh.label : plain, isRequired(old.label)) });
   if (old.description) f.description = old.description;
   if (old.placeholder && PLACEHOLDER_KINDS.includes(kind)) f.placeholder = old.placeholder;
+  if (old.limit && (kind === 'text' || kind === 'textarea')) f.limit = old.limit;
   if (OPTION_KINDS.includes(kind)) {
     f.options = old.options || fresh.options;
     if (old.follow) f.follow = old.follow;
@@ -184,7 +186,7 @@ function oneFieldHtml(f, ctl) {
       const parts = (f.parts || []).map((p, i) => [p, i]).filter(([, i]) => !f.hide?.[i]);
       return `<fieldset class="form-item form-name"${db}>${legend}<div class="name-parts">${parts.map(([p, i]) => { const pid = nid(); return `<div class="field">${caption(p, '', pid)}${ctl(`<input type="text" id="${pid}"${ac(i)}${isRequired(p) ? ' required' : ''}>`)}</div>`; }).join('')}</div></fieldset>`;
     }
-    case 'textarea': return `<div class="form-item">${title}${ctl(`<textarea id="${id}"${db}${ph(f)}${rq}></textarea>`)}</div>`;
+    case 'textarea': return `<div class="form-item">${title}${ctl(`<textarea id="${id}"${db}${ph(f)}${limitAttr(f)}${rq}></textarea>`)}${limitCountHtml(f)}</div>`;
     case 'checkbox':
     case 'radio': { const group = `form-radio-${++radioGroup}`; const box = f.kind === 'checkbox' && rq; return `<fieldset class="form-item form-checkbox${f.kind === 'radio' ? ' form-radio' : ''}${f.loose ? ' form-checkbox--loose' : ''}"${db}${box ? ` onchange="${BOX_JS}"` : ''}>${legend}${(f.options || []).map((o) => `<div class="option"><label><input type="${f.kind}"${f.kind === 'radio' ? ` name="${group}"${rq}` : rq}><span>${e(o)}</span></label></div>`).join('')}</fieldset>`; }
     case 'select': return `<div class="form-item form-select">${title}${ctl(`<span class="form-select-box"><select id="${id}"${db}${f.placeholder != null ? ' class="is-empty"' : ''}${rq}>${f.placeholder != null ? `<option${rq && ' value=""'}>${e(f.placeholder)}</option>` : ''}${(f.options || []).map((o) => `<option>${e(o)}</option>`).join('')}</select>${CHEVRON}</span>`)}</div>`;
@@ -201,7 +203,7 @@ function oneFieldHtml(f, ctl) {
     case 'time': return `<div class="form-item form-time">${title}${pick('time')}<p class="caption-text">in Central European Time</p></div>`;
     case 'file': return `<div class="form-item">${title}<div class="file-upload"><label><input type="file" id="${id}"${db}${fileAttrs(f)} data-max="${f.maxFiles || 1}" onchange="${FILE_PICK_JS}"${rq}><span class="file-upload-in"><span class="file-upload-ic">${UPLOAD}</span><span>Add a File</span></span></label></div><ul class="file-list" aria-live="polite" onclick="${FILE_REMOVE_JS}" hidden></ul></div>`;
     case 'hidden': return '';
-    default: return `<div class="form-item">${title}${ctl(`<input${f.kind === 'number' ? numberInputAttrs(f) : ` type="${f.kind === 'email' ? 'email' : 'text'}"`} id="${id}"${db}${ph(f)}${ac()}${rq}>`)}${f.signup ? `<div class="form-signup"><label><input type="checkbox"><span>${e(f.signup)}</span></label></div>` : ''}</div>`;
+    default: return `<div class="form-item">${title}${ctl(`<input${f.kind === 'number' ? numberInputAttrs(f) : ` type="${f.kind === 'email' ? 'email' : 'text'}"`} id="${id}"${db}${ph(f)}${limitAttr(f)}${ac()}${rq}>`)}${limitCountHtml(f)}${f.signup ? `<div class="form-signup"><label><input type="checkbox"><span>${e(f.signup)}</span></label></div>` : ''}</div>`;
   }
 }
 
@@ -369,7 +371,7 @@ function followHtml(f, n, i, k) {
     } else if (kind === 'select' || kind === 'checkbox' || kind === 'radio' || kind === 'survey') {
       more = `${required(f)}${cap('Options').replace('bp-ff-cap', 'bp-ff-cap bp-ff-cap-opt')}${optionRows(f, n, true)}<button type="button" class="bp-soc-add bp-ffo-add" data-ff="opt-add">Add option</button>`;
     } else if (kind === 'address' || kind === 'date' || kind === 'time' || kind === 'x') more = required(f);
-    else more = `${placeholder}${required(f)}`;
+    else more = `${placeholder}${limitRowHtml(f, fuLine)}${required(f)}`;
     rows = `${top}${description}${more}`;
   }
   return `<div class="bp-ff-note bp-fu-note">Follows-ups appear when visitors select one of your form field options.</div>${rows}<button type="button" class="bp-fu-act bp-ff-red" data-ff="fu-del:${n}:${i}:${k}">Delete Field</button>`;
@@ -407,7 +409,7 @@ function editorHtml(f, n) {
   } else if (k === 'phone' || k === 'address' || k === 'date' || k === 'time' || k === 'x') {
     rows = required(f);
   } else {
-    rows = `${placeholder}${k === 'number' ? numberRowsHtml(f, line) : ''}${required(f)}`;
+    rows = `${placeholder}${limitRowHtml(f, line)}${k === 'number' ? numberRowsHtml(f, line) : ''}${required(f)}`;
     // The form's first Email carries the sign-up row and verification (types.default:Email).
     if (k === 'email' && (f.signup != null || f.signupOff != null)) rows += `<div class="bp-ff-note">This email address will be stored in <span class="bp-ff-u">Contacts</span> as the contact for the form submission.</div>${swi('signup', f.signup != null, 'Email Signup')}<div class="bp-ff-note">Allow form submitters to sign up for your marketing emails. Subscribers will be automatically stored in <span class="bp-ff-u">Contacts</span>.</div>${cap('Verification')}${swi('confirm', false, 'Send confirmation email', true)}`;
   }
@@ -455,6 +457,7 @@ export function formFieldsPanelHtml(c, view, linkField) {
 export function writeFieldText(f, key, v) {
   if (key === 'label') f.label = withReq(v, isRequired(f.label));
   else if (NUMBER_BOUNDS.includes(key)) return writeNumberBound(f, key, v);
+  else if (key === LIMIT_KEY) return writeLimit(f, v);
   else if (v || key === 'symbol') f[key] = v;
   else delete f[key];
 }

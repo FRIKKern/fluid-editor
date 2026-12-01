@@ -545,6 +545,8 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-form label.caption { display: block; padding-bottom: 4px; }
 /* A field held back on Send names what is missing or wrong under itself (form-errors.js; ours, inferred). */
 .fe-form .form-error, .newsletter-form .form-error { margin: 6px 0 0; font-size: 14px; line-height: 1.4; }
+/* A Text or Text Area with a Character Limit counts its letters under itself (form-limit.js; ours, inferred). */
+.fe-form .form-count { margin: 6px 0 0; font-size: 14px; line-height: 1.4; text-align: right; opacity: .7; }
 /* A mistyped email domain gets a suggestion under the field (email-hint.js; ours, inferred). */
 .fe-form .email-hint, .newsletter-form .email-hint { margin: 6px 0 0; font-size: 14px; line-height: 1.4; }
 .fe-form .email-hint-fix, .newsletter-form .email-hint-fix { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }

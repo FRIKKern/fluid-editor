@@ -967,6 +967,36 @@ for (const [pick, want] of [['Spinner', 'spinner'], ['Label', 'label']]) {
   add('number bounds: published as a number input, none as a decimal box',
     /<input type="number" inputmode="decimal" min="0" step="0.5"/.test(pub) && /<input type="text" inputmode="decimal" id=/.test(plain), pub.slice(0, 300));
 }
+// character limit: a Text Area's Character Limit (ours, inferred; app/src/form-limit.js): given 10 in its view, the
+// canvas draws 0 / 10; 'x' is refused and the box shows 10 again; in Preview 'abcdefghijkl' is held to 'abcdefghij' and
+// the counter reads 10 / 10, and two letters deleted read 8 / 10.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const cl = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; const at = { area: [1, 2, 13, 20], z: 1, justify: 'flex-start', align: 'flex-start' }; s.blocks = [{ id: 'cl1', type: 'form', button: 'Send', formName: 'Limit Form', fields: [{ kind: 'textarea', label: 'Note' }], layout: { desktop: { ...at }, mobile: { ...at } } }]; fe.load(m); await sleep(400);
+    const P = document.getElementById('block-panel'), q = (w) => P.querySelector(w), b = () => fe.model.sections[1].blocks[0];
+    fe.select(fe.model.sections[1].id, 'cl1'); await sleep(150); document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(200);
+    for (let i = 0; i < 5 && !q('.bp-ff-list'); i++) { const t = q('[data-btab="Content"]'); if (t) t.click(); const go = q('[data-ff="list"]') || q('[data-ff="back"]'); if (go) go.click(); await sleep(120); }
+    const ed = q('[data-ff="edit:0"]'); if (!ed) return JSON.stringify(null); ed.click(); await sleep(100);
+    const type = async (v) => { const i = q('[data-ff-field="limit"]'); if (!i) return; i.focus(); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); i.blur(); await sleep(80); };
+    const out = { box: !!q('[data-ff-field="limit"]') };
+    await type('10'); await type('x');
+    out.shown = q('[data-ff-field="limit"]')?.value; out.kept = b().fields[0].limit;
+    const d = document.getElementById('site-frame').contentDocument;
+    out.canvas = d.querySelector('#block-cl1 .form-count')?.textContent;
+    document.getElementById('preview').click(); await sleep(400);
+    const c = d.querySelector('#block-cl1 .fe-form textarea'); if (!c) return JSON.stringify(out);
+    const n = d.querySelector('#block-cl1 .form-count'), put = (v) => { c.value = v; c.dispatchEvent(new Event('input', { bubbles: true })); };
+    out.max = c.maxLength;
+    put('abcdefghijkl'); out.held = c.value; out.full = n.textContent; out.said = n.nextElementSibling?.textContent;
+    put(c.value.slice(0, -2)); out.less = n.textContent;
+    document.getElementById('preview').click(); await sleep(300); return JSON.stringify(out); })()`);
+  const L = cl || {};
+  add('character limit: the box keeps 10, refuses x', !!cl && L.box && L.shown === '10' && L.kept === '10' && L.canvas === '0 / 10', JSON.stringify(cl));
+  add('character limit: Preview holds 10 letters and counts them',
+    L.max === 10 && L.held === 'abcdefghij' && L.full === '10 / 10' && L.said === 'Character limit reached' && L.less === '8 / 10', JSON.stringify(cl));
+  const none = formFieldHtml({ kind: 'textarea', label: 'Note' }, (h) => h), email = formFieldHtml({ kind: 'email', label: 'E', limit: '10' }, (h) => h);
+  add('character limit: none without one, none on other kinds', !/maxlength|form-count/.test(none + email), (none + email).slice(0, 300));
+}
 // Site Styles > Forms > Effects tiles play their effect while pointed at or focused (ours, inferred; form-panels.js
 // ss-fxp-*): the Spinner tile's mark turns under the pointer and stops when it leaves; the focused Scale tile's field
 // grows; under reduced motion the pointed-at Spinner stays still.
