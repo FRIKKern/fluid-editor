@@ -176,10 +176,11 @@ export const DIALOGS = {
         { k: 'label', y: 188, text: 'Caption' },
         { k: 'field', y: 210, key: 'chartCaption', name: 'Caption' },
         { k: 'check', y: 276, key: 'chartLegend', text: 'Show Legend' },
-        // Not on the oracle: Show Values writes each mark's value on the chart (chart-values.js).
-        { k: 'check', y: 320, key: 'chartValues', text: 'Show Values' },
-        { k: 'label', y: 364, text: 'Color Palette' },
-        { k: 'palette', y: 386, key: 'chartPalette' },
+        { k: 'label', y: 320, text: 'Color Palette' },
+        { k: 'palette', y: 342, key: 'chartPalette' },
+        // Not on the oracle: Show Values writes each mark's value on the chart (chart-values.js). Under the oracle's rows,
+        // so Color Palette keeps its place (CAP Chart Design read rows: 320 and 342).
+        { k: 'check', y: 408, key: 'chartValues', text: 'Show Values' },
         // Not on the oracle: a Pie Chart's Donut switch and, with it on, its hole's size (pie-slices.js).
         { k: 'check', y: 452, key: 'chartDonut', text: 'Donut', pie: true },
         { k: 'slider', y: 496, key: 'chartHole', min: 30, max: 80, unit: 'Hole', suffix: '%', pie: true, donut: true },
