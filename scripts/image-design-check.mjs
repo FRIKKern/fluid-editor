@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, mouse, browser, wheel } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
+import { KEY } from '../app/src/model-key.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/IMAGEDESIGN.json', import.meta.url)));
@@ -233,6 +234,23 @@ add('Arrow Left wraps back to the second', lb?.second && lb.name === 'Second roo
 browser(S, 'press', 'Escape'); await pause(300);
 add('Escape gives the focus to the picture last shown', R(`(() => { ${LB} return !lb && d.activeElement === two; })()`) === true, R(`d.activeElement?.outerHTML.slice(0, 120)`));
 await act(`document.getElementById('preview').click()`, 400);
+
+// The saved page: Back with a lightbox open closes it and keeps the visitor on the page; Escape
+// goes back over the entry the lightbox added, so no lightbox marker is left in the history.
+evalJs(S, `(() => { localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true'; })()`);
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+const H = (js) => evalJs(S, `(() => JSON.stringify(${js}))()`);
+const start = H(`[location.href, history.length]`);
+evalJs(S, `(() => { document.querySelector('.image-lightbox .fluid-image-container').click(); return 'true'; })()`); await pause(400);
+const opened = H(`[!!document.querySelector('.cdk-image-lightbox'), !!history.state?.feLightbox, location.href]`);
+evalJs(S, `(() => { history.back(); return 'true'; })()`); await pause(600);
+const after = H(`[!!document.querySelector('.cdk-image-lightbox'), location.href, history.length]`);
+add('Page: Back closes the lightbox and stays', opened[0] && opened[1] && opened[2] === start[0] && !after[0] && after[1] === start[0] && after[2] >= start[1], JSON.stringify({ start, opened, after }));
+evalJs(S, `(() => { document.querySelector('.image-lightbox .fluid-image-container').click(); return 'true'; })()`); await pause(400);
+const again = H(`!!document.querySelector('.cdk-image-lightbox')`);
+browser(S, 'press', 'Escape'); await pause(600);
+const esc = H(`[!!document.querySelector('.cdk-image-lightbox'), !!history.state?.feLightbox, location.href]`);
+add('Page: Escape leaves no lightbox entry', again && !esc[0] && !esc[1] && esc[2] === start[0], JSON.stringify({ again, esc }));
 
 writeFileSync(new URL('../parity/image-design-check.json', import.meta.url), `${JSON.stringify({ check: 'image Focal point, Corner, Overlay, Lightbox, Stretch', pass, total, results }, null, 1)}\n`);
 console.log(`Image design: ${pass} of ${total} checks match`);

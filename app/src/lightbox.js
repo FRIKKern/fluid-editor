@@ -10,8 +10,12 @@
 // While it is open the page under it does not scroll: the root takes overflow hidden and the
 // scrollbar's width as padding; the last popup to close puts back the old styles and scroll. The
 // form popup (form-fields.js) takes the same lock through the root's feScroll and feUnlock.
+// Opening it on a page of its own (not in Preview's frame) adds one history entry with the address
+// unchanged, so Back closes it and keeps the visitor on the page; closing it any other way goes back
+// over that entry, so a later Back leaves the page as before.
 export function bindLightbox(d, live = () => true) {
-  let from = null;
+  let from = null, pushed = false, going = 0;
+  const w0 = d.defaultView;
   const lock = () => {
     const r = d.documentElement, w = d.defaultView;
     if (r.feScroll) { r.feScroll.n++; return; }
@@ -26,8 +30,9 @@ export function bindLightbox(d, live = () => true) {
       w.scrollTo(k.x, k.y);
     };
   };
-  const close = (box) => {
+  const close = (box, popped) => {
     box.remove();
+    if (pushed) { pushed = false; if (!popped) { going++; w0.history.back(); } }
     d.documentElement.feUnlock?.();
     if (from?.isConnected) { if (!from.hasAttribute('tabindex')) from.tabIndex = -1; from.focus(); }
     from = null;
@@ -57,6 +62,7 @@ export function bindLightbox(d, live = () => true) {
     show(big, el);
     d.body.append(big);
     lock();
+    if (w0 && !w0.frameElement) { w0.history.pushState({ feLightbox: true }, ''); pushed = true; }
     big.querySelector('.sqs-lightbox-close').focus();
     return true;
   };
@@ -82,6 +88,12 @@ export function bindLightbox(d, live = () => true) {
     if (go) { step(box, go.classList.contains('cdk-lightbox-next') ? 1 : -1); return; }
     if (box) { if (!e.target.closest('.cdk-image-lightbox-padder img')) close(box); return; }
     open(e.target.closest('.image-lightbox .fluid-image-container'));
+  });
+  // Our own back() fires a popstate too: that one is not the visitor's Back.
+  w0?.addEventListener('popstate', () => {
+    if (going) { going--; return; }
+    const box = d.querySelector('.cdk-image-lightbox');
+    if (box && pushed) close(box, true);
   });
 }
 export const LIGHTBOX_SCRIPT = `(${bindLightbox})(document);`;
