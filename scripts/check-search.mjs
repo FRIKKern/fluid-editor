@@ -39,6 +39,7 @@ import { filterSteps, agoText } from '../app/src/history-filter.js';
 import { alertKind } from '../app/src/md-alerts.js';
 import { alertHead } from '../app/src/md-alert-fold.js';
 import { markdownHtml } from '../app/src/markdown.js';
+import { isHtmlFile, htmlFileBody } from '../app/src/html-drop.js';
 import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
 import { pairsFor } from '../app/src/font-pairs.js';
 import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.js';
@@ -595,6 +596,18 @@ for (const [what, ok] of [
     ["hitsIn('Two cities', 'city') marks cities whole", forms('Two cities', 'city') === 'cities~'],
     ["hitsIn('booked', '\"booking\"') finds nothing (quoted)", forms('booked', '"booking"') === ''],
   ]) { total++; if (!ok) errors.push(`Search Field forms: ${what}`); }
+}
+// A dropped .html or .htm file (html-drop.js, ours) gives its main element's words, bold kept; its title, menus, scripts and
+// event attributes left out.
+{
+  const page = htmlFileBody(null, '<html><head><title>T</title><script>x()</script></head><body><nav>Menu</nav><main><h2>Hi</h2><p onclick="x()">One <b>two</b></p></main></body></html>');
+  for (const [what, ok] of [
+    ["htmlFileBody holds the main's h2 words", /<h2>Hi<\/h2>/.test(page)],
+    ["htmlFileBody keeps 'two' bold", /<(b|strong)>two<\/\1>/.test(page)],
+    ["htmlFileBody holds neither 'Menu', '<script', 'onclick' nor the title 'T'", !page.includes('Menu') && !page.includes('<script') && !page.includes('onclick') && !page.includes('T')],
+    ["isHtmlFile({ name: 'page.HTM' }) is true", isHtmlFile({ name: 'page.HTM' }) === true],
+    ["isHtmlFile({ name: 'a.txt' }) is false", isHtmlFile({ name: 'a.txt' }) === false],
+  ]) { total++; if (!ok) errors.push(`HTML file drop: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
