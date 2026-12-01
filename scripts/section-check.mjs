@@ -311,7 +311,7 @@ const bgDrop = [];
   const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
     const sec = () => fe.model.sections[1], P = document.getElementById('section-panel'), q = (x) => P.querySelector(x);
     fe.select(sec().id, sec().blocks[0].id); await sleep(200);
-    document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(300);
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100); document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(300);
     q('[data-sact="tab"][data-v="Background"]').click(); await sleep(200);
     q('[data-sact="bgKind"][data-v="Image"]')?.click(); await sleep(200);
     const c = document.createElement('canvas'); c.width = 40; c.height = 30; c.getContext('2d').fillRect(0, 0, 40, 30);

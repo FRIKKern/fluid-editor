@@ -380,11 +380,11 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
 // left) and a reload: Undo has the one step, Redo the two, named; Cmd+Shift+Z twice gives the third step's page. A right
 // press on Undo draws 'Before reload' above the kept rows; a step made now is listed above the divider.
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
-  const pick = () => JSON.parse(evalJs(S, `(() => { const s = fe.model.sections.find((x) => x.blocks.some((b) => b.type === 'text')), b = s.blocks.find((x) => x.type === 'text');
+  const pick = () => (evalJs(S, `(() => { const s = fe.model.sections.find((x) => x.blocks.some((b) => b.type === 'text')), b = s.blocks.find((x) => x.type === 'text');
     fe.normalize(s.id); fe.select(s.id, b.id); return JSON.stringify({ json: JSON.stringify(fe.model), bid: b.id }); })()`));
   const keys = (list) => evalJs(S, `(async () => { const key = (o) => { document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...o })); return new Promise((r) => setTimeout(r, 200)); };
     for (const o of ${JSON.stringify(list)}) await key(o); return '1'; })()`);
-  const read = () => JSON.parse(evalJs(S, `(() => { const m = document.getElementById('undo-history'), r = document.getElementById('redo');
+  const read = () => (evalJs(S, `(() => { const m = document.getElementById('undo-history'), r = document.getElementById('redo');
     return JSON.stringify({ depth: fe.undoDepth, redoOn: !r.disabled, redoTitle: r.title, json: JSON.stringify(fe.model), open: !!m && !m.hidden,
       menu: m ? [...m.children].map((c) => c.getAttribute('role') === 'separator' ? '|' + c.textContent.trim() : c.textContent.trim()) : [] }); })()`));
   const start = pick();
@@ -595,7 +595,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   evalJs(S, `(() => { scrollTo({ top: 0, behavior: 'instant' }); return '1'; })()`); await pause(200);
   const frame = `(async () => { const h = document.getElementById('header'), b = h.querySelector('.header-burger'); b.click(); await new Promise((res) => requestAnimationFrame(res));
     const out = { reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, h: h.getBoundingClientRect().height, full: h.querySelector('.header-inner').getBoundingClientRect().height }; b.click(); return JSON.stringify(out); })()`;
-  const moving = JSON.parse(evalJs(S, frame));
+  const moving = (evalJs(S, frame));
   const calm = String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-reduced-motion', value: 'reduce' }], js: frame })) : null;
   const steps = [
     ['open, the header has is-menu-open and the root is overflow hidden', !before.open && opened.open && opened.overflow === 'hidden' && before.overflow !== 'hidden'],
@@ -976,9 +976,9 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     return JSON.stringify({ print: matchMedia('print').matches, top: p ? Math.round(p.getBoundingClientRect().top) : null, h: innerHeight, sy: !bar ? null : t === 'none' ? 1 : m ? +m[1].split(',')[3] : null,
       desc: [...document.querySelectorAll('#page .accordion-item__description')].map((d) => Math.round(d.getBoundingClientRect().height)),
       menus: [...document.querySelectorAll('#page .menu-block .menus > .menu')].map((x) => { const e = x.querySelector('.menu-item-title'); return !!e && e.getBoundingClientRect().height > 0; }) }); })()`;
-  const before = JSON.parse(evalJs(S, js));
+  const before = (evalJs(S, js));
   const r = String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'print', js })) : null;
-  const after = JSON.parse(evalJs(S, js));
+  const after = (evalJs(S, js));
   evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
   const steps = [
     ['on screen the chart is below the fold and waits, the items are closed, one menu shows', !before.print && before.top > before.h && before.sy !== null && before.sy < 1 && before.desc.length === 3 && before.desc.every((x) => x === 0) && before.menus.join() === 'true,false'],
@@ -1113,9 +1113,9 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
 // saves newest first; the second row puts the first save's page back as one undo step with Save on; one Undo gives the
 // twice-moved block back.
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
-  const start = JSON.parse(evalJs(S, `(() => { const s = fe.model.sections[0], b = s.blocks[0]; fe.normalize(s.id); document.activeElement?.blur?.();
+  const start = (evalJs(S, `(() => { const s = fe.model.sections[0], b = s.blocks[0]; fe.normalize(s.id); document.activeElement?.blur?.();
     fe.select(s.id, b.id); return JSON.stringify({ sid: s.id, bid: b.id }); })()`));
-  const at = () => JSON.parse(evalJs(S, `(() => { const m = document.getElementById('save-versions'), b = fe.model.sections.find((x) => x.id === '${start.sid}').blocks.find((x) => x.id === '${start.bid}');
+  const at = () => (evalJs(S, `(() => { const m = document.getElementById('save-versions'), b = fe.model.sections.find((x) => x.id === '${start.sid}').blocks.find((x) => x.id === '${start.bid}');
     return JSON.stringify({ area: b ? b.layout.desktop.area.join('/') : null, depth: fe.undoDepth, save: !document.getElementById('save').disabled,
       open: !!m && !m.hidden, rows: m ? [...m.querySelectorAll('[role=menuitem]')].map((r) => r.firstElementChild.textContent.trim()) : [] }); })()`));
   const save = () => evalJs(S, `(() => { document.getElementById('save').click(); return '1'; })()`);
@@ -1143,9 +1143,9 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
 // the pointer on the second row draw the first save on the canvas, the block back at its first place and the copy gone,
 // under 'Showing the save of'; the model keeps the copy. Escape draws the page as it is again, no undo step taken.
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
-  const start = JSON.parse(evalJs(S, `(() => { const s = fe.model.sections[0], b = s.blocks[0]; fe.normalize(s.id); document.activeElement?.blur?.();
+  const start = (evalJs(S, `(() => { const s = fe.model.sections[0], b = s.blocks[0]; fe.normalize(s.id); document.activeElement?.blur?.();
     fe.select(s.id, b.id); return JSON.stringify({ sid: s.id, bid: b.id }); })()`));
-  const at = () => JSON.parse(evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, m = document.getElementById('save-versions'), n = document.getElementById('save-preview-banner');
+  const at = () => (evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, m = document.getElementById('save-versions'), n = document.getElementById('save-preview-banner');
     const el = d.querySelector('.fe-block[data-block-id="${start.bid}"]'), q = el && el.getBoundingClientRect();
     return JSON.stringify({ place: q ? [q.left, q.top].map(Math.round).join(',') : null, drawn: d.querySelectorAll('.fe-block').length,
       blocks: fe.model.sections.reduce((t, s) => t + s.blocks.length, 0), depth: fe.undoDepth, open: !!m && !m.hidden,
@@ -1276,7 +1276,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
       { id: 'b', type: 'button', label: '', href: '/about', layout: lay(12, 14) }] }] }); await new Promise((r) => setTimeout(r, 300));
     fe.select(null); document.getElementById('dev-toggle').click(); await new Promise((r) => setTimeout(r, 100));
     document.getElementById('page-check-open').click(); await new Promise((r) => setTimeout(r, 200)); return 1; })()`);
-  const read = () => JSON.parse(evalJs(S, `(() => { const p = document.getElementById('page-check'), f = document.activeElement;
+  const read = () => (evalJs(S, `(() => { const p = document.getElementById('page-check'), f = document.activeElement;
     return JSON.stringify({ open: !!p && !p.hidden, rows: p ? [...p.querySelectorAll('.page-check-row .page-check-what')].map((e) => e.textContent) : [], count: p?.querySelector('.page-check-count')?.textContent ?? null,
       sel: fe.sel ? fe.sel.bid : null, alt: !!f && f.matches('#block-panel input[data-content="alt"]') }); })()`));
   const opened = read();
@@ -1401,7 +1401,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
 // section, with an Edit Footer button; a press on it lets the footer's first block be selected, and a real ArrowDown moves it
 // one row in model.footer, the page's sections unchanged; one fe.undo() moves it back.
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
-  const read = () => JSON.parse(evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, f = fe.model.footer?.[0], b = f?.blocks[0];
+  const read = () => (evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, f = fe.model.footer?.[0], b = f?.blocks[0];
     const foot = d.getElementById('footer-sections'), last = [...d.querySelectorAll('main#page > .page-section')].at(-1);
     return JSON.stringify({ foot: !!foot, after: !!foot && !!last && !!(last.compareDocumentPosition(foot) & Node.DOCUMENT_POSITION_FOLLOWING),
       button: d.querySelector('[data-footer-edit]')?.textContent || '', sid: f?.id, bid: b?.id, area: b?.layout.desktop.area.join('/'), page: JSON.stringify(fe.model.sections), depth: fe.undoDepth }); })()`));
