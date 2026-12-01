@@ -8,6 +8,7 @@ import { hslToRgb, contrast } from '../app/src/color-math.js';
 import { lockedShuffle } from '../app/src/palette-locks.js';
 import { wrapCss } from '../app/src/type-wrap.js';
 import { headerFixedCss, scrollBackState } from '../app/src/header-fixed.js';
+import { shadowCss } from '../app/src/button-shadow.js';
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
@@ -43,6 +44,16 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
     const got = scrollBackState(was, y, h);
     if (got?.shown !== shown) throw new Error(`scrollBackState(${JSON.stringify(was)}, ${y}, ${h}) gives ${JSON.stringify(got)}, want shown: ${shown}`);
   }
+}
+
+// Button Shadow (button-shadow.js): Soft writes a blurred box-shadow on the type's selectors, None writes nothing,
+// Hard is a solid offset (0px blur) in the fill darkened, and with Lift the shadow grows while hovered.
+{
+  const soft = shadowCss(['.b'], 'Soft', '0,0%,0%'), hard = shadowCss(['.b'], 'Hard', '210,50%,40%');
+  if (!soft.includes('.b') || !/box-shadow: \S+ \S+ [1-9]\d*px/.test(soft)) throw new Error(`shadowCss Soft: ${JSON.stringify(soft)}`);
+  if (shadowCss(['.b'], 'None', '0,0%,0%') !== '') throw new Error('shadowCss None writes rules');
+  if (!/box-shadow: \S+ \S+ 0px color-mix\(in srgb, hsl\(210,50%,40%\)/.test(hard)) throw new Error(`shadowCss Hard: ${JSON.stringify(hard)}`);
+  if (hard.includes(':hover') || !shadowCss(['.b'], 'Hard', '210,50%,40%', true).includes('.b:is(:hover, :focus-visible) { box-shadow: 6px 6px 0px')) throw new Error('shadowCss does not grow only with Lift');
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
