@@ -75,9 +75,11 @@ export function bindChanges({ saved, sections, view, fe, preview, button, change
       for (const id of c.removed) ring('fe-change-removed', id, c.removedAt[id]);
     }
   };
-  // The count and Revert Section on the section chrome's card, when its section differs from the last Save.
-  const chrome = (card, sid) => {
-    const c = card && diff()?.[sid], key = c?.changed ? `${sid}|${changesWords(c)}|${c.saved}` : '', had = card?.querySelector(':scope > .sc-changes');
+  // The count and Revert Section on the section chrome's card, when its section differs from the last Save; Revert Block too
+  // when bid, the selected block, is ringed (block-revert.js).
+  const chrome = (card, sid, bid = null) => {
+    const c = card && diff()?.[sid], one = c && bid && [c.added, c.moved, c.edited, c.removed].some((ids) => ids.includes(bid)) ? bid : '';
+    const key = c?.changed ? `${sid}|${changesWords(c)}|${c.saved}|${one}` : '', had = card?.querySelector(':scope > .sc-changes');
     if (had?.dataset.key === key) return; // kept: a press on Revert Section lands on the button it went down on
     had?.remove();
     if (!key) return;
@@ -88,6 +90,7 @@ export function bindChanges({ saved, sections, view, fe, preview, button, change
     words.className = 'sc-changes-count';
     words.textContent = changesWords(c);
     row.append(words);
+    if (one) row.insertAdjacentHTML('beforeend', `<button type="button" class="sc-revert" data-sc="revert-block" data-bid="${one}" aria-label="Revert Block" title="Put this block back as it was at the last Save">Revert Block</button>`);
     if (c.saved) row.insertAdjacentHTML('beforeend', '<button type="button" class="sc-revert" data-sc="revert-section" aria-label="Revert Section" title="Put this section back as it was at the last Save">Revert Section</button>');
     card.append(row);
   };
@@ -106,5 +109,5 @@ export function bindChanges({ saved, sections, view, fe, preview, button, change
   };
   mark();
   button?.addEventListener('click', () => toggle());
-  return { redraw: paint, refresh, chrome, savedSection, toggle, diff };
+  return { redraw: paint, refresh, chrome, savedSection, savedSections: savedOf, toggle, diff };
 }

@@ -19,6 +19,8 @@ import { DESIGN_DEFAULTS } from '../app/src/render.js';
 import { scrollingContentHtml } from '../app/src/scrolling-panel.js';
 import { fileName } from '../app/src/page-file.js';
 import { stepWords } from '../app/src/step-words.js';
+import { diffSections } from '../app/src/changes-view.js';
+import { revertBlock } from '../app/src/block-revert.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -224,6 +226,21 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
     if (stepWords(label, page) !== w) errors.push(`stepWords(${JSON.stringify(label)}): want ${w}, got ${stepWords(label, page)}`);
   }
   if (firstWords(page.sections[0]) !== 'Pricing' || firstWords(page.sections[1]) !== 'Plans and prices') errors.push(`firstWords: want Pricing and Plans and prices, got ${firstWords(page.sections[0])} and ${firstWords(page.sections[1])}`);
+}
+// Revert Block (block-revert.js): an edited block takes back its saved words and place, an added one goes, a removed one comes
+// back where it was; reverted one by one, the page is as saved again (diffSections counts 0).
+{ const at = (area) => ({ desktop: { area, z: 1 } });
+  const saved = [{ id: 's', blocks: [{ id: 't1', type: 'text', html: 'a', layout: at([1, 1, 2, 5]) }, { id: 'i1', type: 'image', layout: at([3, 1, 5, 5]) }] }];
+  const now = [{ id: 's', blocks: [{ id: 't1', type: 'text', html: 'b', layout: at([3, 1, 4, 5]) }, { id: 'b9', type: 'shape', layout: at([6, 1, 7, 5]) }] }];
+  const keep = JSON.stringify(now), r1 = revertBlock(now, saved, 's', 't1', 'desktop'), t1 = r1[0].blocks.find((b) => b.id === 't1');
+  if (t1?.html !== 'a' || JSON.stringify(t1.layout.desktop.area) !== '[1,1,2,5]' || !r1[0].blocks.some((b) => b.id === 'b9')) errors.push(`revertBlock t1: want text a at [1,1,2,5] and b9 kept, got ${JSON.stringify(r1[0].blocks)}`);
+  if (JSON.stringify(now) !== keep) errors.push('revertBlock: changed the sections it was given');
+  const r2 = revertBlock(now, saved, 's', 'b9', 'desktop');
+  if (r2[0].blocks.some((b) => b.id === 'b9')) errors.push('revertBlock b9: an added block was not dropped');
+  const r3 = revertBlock(now, saved, 's', 'i1', 'desktop');
+  if (!r3[0].blocks.some((b) => b.id === 'i1')) errors.push('revertBlock i1: a removed block was not put back');
+  const all = ['t1', 'b9', 'i1'].reduce((p, id) => revertBlock(p, saved, 's', id, 'desktop'), now), d = diffSections(saved, all, 'desktop').s;
+  if (d.count !== 0) errors.push(`revertBlock t1, b9 and i1: want diffSections count 0, got ${d.count} (${JSON.stringify(d)})`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));

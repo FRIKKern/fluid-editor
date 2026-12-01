@@ -132,6 +132,7 @@ import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { bindHandleFit, fitArea } from './handle-fit.js';
 import { keepSectionInView, refocusChrome } from './section-moves.js';
 import { bindSectionDrag } from './section-drag.js';
+import { revertBlock, isRinged, bindRemovedBoxes } from './block-revert.js';
 import { blockFind, isFindKey } from './find-blocks.js';
 import { bindPageCheck } from './page-check.js';
 import { revealChange } from './undo-reveal.js';
@@ -672,6 +673,7 @@ function drawLabels(sid) {
   readOrder.draw([sid]); // Reading order (reading-order.js): each shown block's place in the page's order, jumps in red
   phoneNums.draw([sid]); // Phone order (phone-numbers.js): each shown block's place in the phone's order, Mobile view only
   changes.redraw([sid]); // Changes (changes-view.js): the rings of what differs from the last Save, in this view
+  bindRemovedBoxes(doc, (s, b) => revertOneBlock(s, b)); // a press on a removed block's box puts it back (block-revert.js)
   blockNotes.draw(sid); // Notes (block-notes.js): a yellow tab on each block with a note, and the open note's box
   animMarks.redraw([sid]); // Animations (anim-badges.js): each animated block's trigger mark in this view
 }
@@ -1319,6 +1321,16 @@ function revertSection(sid) {
   back.blocks = back.blocks.filter((b) => !elsewhere.has(b.id));
   model.sections[k] = back;
   commit(before, `Reverted ${sid} to the last Save`, false, JSON.stringify(model));
+  renderAll();
+}
+// Revert Block (block-revert.js): one ringed block as at the last Save in this view, one undo step named for the block.
+function revertOneBlock(sid, bid) {
+  if (!S(sid) || !isRinged(changes.diff(), sid, bid)) return;
+  if (editing) finishTextEdit();
+  const before = JSON.stringify(model), was = B(sid, bid) || changes.savedSection(sid)?.blocks.find((b) => b.id === bid);
+  model.sections = revertBlock(model.sections, changes.savedSections(), sid, bid, bp);
+  if (sel?.sid === sid && !B(sid, bid)) select(null);
+  commit(before, `Reverted ${was ? layerLabel(was) : 'a block'}`, false, JSON.stringify(model));
   renderAll();
 }
 // Reading order (reading-order.js): Match Layout and Alt+Arrow on a number set the section's blocks order, one undo step. Only the
@@ -8596,7 +8608,7 @@ function placeChrome() {
   if (chrome.dataset.key !== key && !newSection) { if (blockSelected) addSectionAway(); chrome.classList.toggle('is-add-in', chrome.dataset.key?.split('|')[4] === 'true' && !blockSelected); }
   if (chrome.dataset.key !== key) { if (!newSection) chrome.classList.remove('is-outline-in'); chrome.innerHTML = sectionChromeHtml({ first: k === 0, last: k === model.sections.length - 1, phone, blockSelected, layouts: hasLayouts, open: chromeOpen(sid), footer, locked: !!S(sid)?.locked }); chrome.dataset.key = key; }
   markChromeOpen();
-  changes.chrome(chrome.querySelector('[data-sc-part="card"]'), footer ? null : sid); // '3 changes' and Revert Section (changes-view.js)
+  changes.chrome(chrome.querySelector('[data-sc-part="card"]'), footer ? null : sid, sel?.sid === sid ? sel.bid : null); // '3 changes' and Revert Section (changes-view.js)
   { const s = S(sid); if (s) markRowHandle(chrome, s.rows[bp], rowNeed(s)); }
   if (appears) { chrome.classList.remove('is-in'); void chrome.offsetWidth; chrome.classList.add('is-in'); }
   if (newSection) { chrome.classList.remove('is-outline-in', 'is-add-in'); void chrome.offsetWidth; chrome.classList.add('is-add-in'); if (!outlineStays) chrome.classList.add('is-outline-in'); runCopiesBack(sid); }
@@ -8893,6 +8905,7 @@ chrome.addEventListener('click', (e) => {
   // S2, R1 and R2 alike; read again in rowC's End reads). Not read: Edit Section pressed by a key; a ring on the panel (ours draws none).
   if (act === 'edit') { openEditSection(sid); return; }
   if (act === 'revert-section') { revertSection(sid); return; } // Changes (changes-view.js)
+  if (act === 'revert-block') { revertOneBlock(sid, btn.dataset.bid); return; } // block-revert.js
   // Add Block and Layers open over the section's top left (oracle screenshots: the Add Block
   // panel at the Layers box plus 5px, the Layers panel under the Layers button).
   const pill = chrome.querySelector('[data-sc-part="layers"]').getBoundingClientRect(), st = stage.getBoundingClientRect();
@@ -10573,7 +10586,7 @@ function onContextMenu(e) {
   if (sel?.bid !== blk.dataset.blockId || sel.more?.length) select({ sid, bid: blk.dataset.blockId });
   closeFloating();
   const kin = sameKind(S(sid), blk.dataset.blockId, bp, tileName);
-  contextMenu.innerHTML = contextMenuHtml({ canPaste: !!readClip(), canEarlier: hasEarlier(clipHistory(), readClip()), phone: bp === 'mobile', tile: tileName(B(sid, blk.dataset.blockId)), alone: S(sid).blocks.length < 2, kindRow: selectKindLabel(tileName(B(sid, blk.dataset.blockId))), kindOff: kin.length < 2, convert: convertTargets(B(sid, blk.dataset.blockId)).length > 0 });
+  contextMenu.innerHTML = contextMenuHtml({ canPaste: !!readClip(), canEarlier: hasEarlier(clipHistory(), readClip()), phone: bp === 'mobile', tile: tileName(B(sid, blk.dataset.blockId)), alone: S(sid).blocks.length < 2, kindRow: selectKindLabel(tileName(B(sid, blk.dataset.blockId))), kindOff: kin.length < 2, convert: convertTargets(B(sid, blk.dataset.blockId)).length > 0, revert: isRinged(changes.diff(), sid, blk.dataset.blockId) });
   contextMenu.hidden = false;
   atPointer(contextMenu, e.clientX, e.clientY);
 
@@ -10678,6 +10691,7 @@ contextMenu.addEventListener('click', (e) => {
   contextMenu.hidden = true; arrangeMenu.hidden = true; subClosed();
   if (act === 'select-kind') { const ids = sameKind(S(sel.sid), sel.bid, bp, tileName); if (ids.length > 1) select({ sid: sel.sid, bid: ids[0], more: ids.slice(1) }); return; } // select-kind.js, no undo step
   if (act === 'position') { openPosition(sel.sid, menuIds()); return; }
+  if (act === 'revert-block') { revertOneBlock(sel.sid, sel.bid); return; } // block-revert.js
   if (act === 'save-blocks') { saveBlocksAsSection(sel.sid, menuIds(), at); return; }
   if (it.hasAttribute('data-unbuilt')) { note(`${it.getAttribute('aria-label')}: not built yet`); updateUi(); return; }
   if (act === 'copy') { copyBlocks(); return; }

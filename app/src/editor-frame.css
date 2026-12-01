@@ -173,12 +173,13 @@ body.is-preview .fe-hidden-box { display: none; }
 .fe-anim-mark { pointer-events: auto; position: absolute; top: 4px; right: 4px; max-width: calc(100% - 8px); padding: 0 6px; border: 0; border-radius: 9px; background: #6b4fd8; color: #fff; font: 500 11px/18px "Helvetica Neue", Helvetica, Arial, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .fe-anim-mark:hover { background: #573cc4; }
 body.is-preview .fe-anim-mark-box { display: none; }
-/* Changes (changes-view.js): what differs from the last Save. Rings take no pointer; off in Preview. */
+/* Changes (changes-view.js): what differs from the last Save. Rings take no pointer; a removed block's box does, a press
+   puts it back (block-revert.js). Off in Preview. */
 .fe-change-ring, .fe-change-removed { position: relative; pointer-events: none; z-index: 999996; box-sizing: border-box; border-radius: 2px; }
 .fe-change-ring.is-added { box-shadow: 0 0 0 2px rgb(46, 158, 79); }
 .fe-change-ring.is-moved { box-shadow: 0 0 0 2px rgb(47, 111, 222); }
 .fe-change-ring.is-edited { box-shadow: 0 0 0 2px rgb(224, 161, 0); }
-.fe-change-removed { border: 2px dashed rgb(217, 48, 37); background: rgba(217, 48, 37, 0.05); }
+.fe-change-removed { border: 2px dashed rgb(217, 48, 37); background: rgba(217, 48, 37, 0.05); pointer-events: auto; cursor: pointer; }
 body.is-preview .fe-change-ring, body.is-preview .fe-change-removed { display: none; }
 /* Phone order (phone-numbers.js): a round number at the top left of each block the phone shows; never takes the pointer. */
 .fe-phone-num { position: relative; pointer-events: none; z-index: 999996; }
