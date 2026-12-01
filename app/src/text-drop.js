@@ -2,17 +2,19 @@
 // section's columns, its rows grown to the words. A .txt is one paragraph per line, as a plain paste is; a .md is read by the
 // Markdown block's rules (markdown.js) and cleaned as a paste into a text is (paste.js): headings, lists, quotes, bold, safe
 // links. Several dropped at once land side by side in one undo step, as several pictures do (picture-drop.js). A file over
-// 1 MB, or one with no words, is refused with a note naming it. A .csv or .tsv becomes a Chart or a Markdown block (csv-drop.js).
+// 1 MB, or one with no words, is refused with a note naming it. A .csv or .tsv becomes a Chart or a Markdown block (csv-drop.js),
+// a .html or .htm its article's words, cleaned as a paste from a web page is (html-drop.js).
 // Ours, not read on the oracle.
 import { dropCell, placeInRow } from './picture-drop.js';
 import { cleanPaste } from './paste.js';
 import { markdownHtml } from './markdown.js';
 import { isTableFile, tableFill } from './csv-drop.js';
+import { isHtmlFile, htmlFileBody } from './html-drop.js';
 
 export const MAX_TEXT = 1024 * 1024;
-const TEXT_TYPES = ['text/plain', 'text/markdown', 'text/x-markdown', 'text/csv', 'text/tab-separated-values'];
+const TEXT_TYPES = ['text/plain', 'text/markdown', 'text/x-markdown', 'text/csv', 'text/tab-separated-values', 'text/html'];
 const isMd = (f) => /\.(?:md|markdown)$/i.test(f.name || '') || /markdown/.test(f.type || '');
-export const isTextFile = (f) => !!f && (/\.(?:txt|md|markdown|csv|tsv)$/i.test(f.name || '') || TEXT_TYPES.includes(f.type));
+export const isTextFile = (f) => !!f && (/\.(?:txt|md|markdown|csv|tsv|html?)$/i.test(f.name || '') || TEXT_TYPES.includes(f.type));
 
 // A drop whose files are all text files; while dragged, only the types show, so every file item a text type.
 export function isTextDrop(e) {
@@ -24,6 +26,7 @@ export function isTextDrop(e) {
 
 // The Text block's html for a file's words, '' when it has none.
 export function textFileHtml(doc, file, text) {
+  if (isHtmlFile(file)) return htmlFileBody(doc, text);
   const nodes = isMd(file) ? cleanPaste(doc, markdownHtml(text), text) : cleanPaste(doc, '', text);
   return nodes.filter((n) => n.textContent.trim()).map((n) => n.outerHTML).join('');
 }
