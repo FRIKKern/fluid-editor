@@ -1234,6 +1234,19 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
 .audio-rate[aria-checked="true"] { font-weight: 600; }
 .audio-rate[aria-checked="true"]::before { content: '\2713\00a0'; }
 .audio-rate:hover, .audio-rate:focus-visible { background: rgba(127, 127, 127, .18); }
+/* An Audio block's transcript (ours, audio-transcript.js): a Transcript button under the player; its text opens over what
+   follows, scrolling past 320px. The line being heard is marked. */
+.sqs-block-content:has(> .audio-transcript) { overflow: visible; }
+.audio-transcript { position: relative; margin-top: 6px; font-size: 14px; line-height: 1.5; }
+.audio-tr-toggle { padding: 2px 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.audio-tr-toggle::after { content: ' \25BE'; }
+.audio-tr-toggle[aria-expanded="true"]::after { content: ' \25B4'; }
+.audio-tr-text { position: absolute; top: 100%; left: 0; right: 0; z-index: 5; max-height: 320px; overflow: auto; margin-top: 4px; padding: 10px 14px; border-radius: 6px; background: rgb(255, 255, 255); color: rgb(17, 17, 17); box-shadow: 0 2px 10px rgba(0, 0, 0, .2); }
+.audio-tr-text[hidden] { display: none; }
+.audio-tr-line { margin: 0 0 8px; padding: 0 4px; border-radius: 3px; }
+.audio-tr-line:last-child { margin-bottom: 0; }
+.audio-tr-line.is-now { background: rgba(127, 127, 127, .2); }
+.audio-tr-at { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; font-weight: 600; text-decoration: underline; cursor: pointer; }
 /* Newsletter (CAP-T12NEWSLETTER.json, read at 10 columns, 576.8 wide). Float puts the email field and the button on one
    line when they fit, a space apart; Stack puts them under each other. The heading is an h2 at Heading 3's size (41.2px),
    1.2 high. Its margins stay
@@ -1307,7 +1320,7 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
   .marquee-svg { display: none; }
   .marquee-text { position: static; clip-path: none; white-space: nowrap; }
   /* What a visitor has not scrolled to or opened prints finished (ours): charts drawn, every accordion description open
-     (titles as they are), every menu of a Menu block one under the other, On Appear blocks at rest. Print emulation fires
+     (titles as they are), every menu of a Menu block one under the other, every Audio transcript, On Appear blocks at rest. Print emulation fires
      no beforeprint, so it is CSS alone; !important outranks an appear block's inline start pose (animations.js). */
   .fe-chart-plot .fe-chart-bar { transform: none !important; }
   .fe-chart-plot .fe-chart-line, .fe-chart-plot .fe-chart-area { clip-path: none !important; }
@@ -1315,6 +1328,8 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
   .fe-chart-data-toggle { display: none; }
   .accordion-item__dropdown { display: block !important; height: auto !important; }
   .menu-block .menus > .menu[hidden] { display: block; }
+  .audio-tr-toggle { display: none; }
+  .audio-tr-text, .audio-tr-text[hidden] { display: block; position: static; max-height: none; overflow: visible; box-shadow: none; padding: 0; }
   .menu-block .menus > .menu + .menu { margin-top: 80px; }
   .fe-block[data-appear-wait] { transform: none !important; translate: none !important; opacity: 1 !important; }
   .fe-block[data-appear-wait] [data-split], .fe-block[data-appear-wait] [data-split] > span { transform: none !important; translate: none !important; opacity: 1 !important; }

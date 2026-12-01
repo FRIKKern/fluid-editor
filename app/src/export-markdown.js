@@ -7,6 +7,7 @@ import { shownAt } from './block-schedule.js';
 import { quoteOf } from './render.js';
 import { fillTokens, tokenCtx } from './text-tokens.js';
 import { tileOf } from './standin-tiles.js';
+import { transcriptMarkdown } from './audio-transcript.js';
 import { chartMarkdown, menuMarkdown, socialMarkdown, mapMarkdown, frontMatter } from './md-export-blocks.js';
 
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
@@ -104,7 +105,7 @@ function blockMarkdown(b, left, ctx, model) {
         return `${String(q.quote).split('\n').map((l) => `> ${esc(l)}`).join('\n')}${q.source ? `\n>\n> — ${esc(q.source)}` : ''}`;
       }
       if (b.standin === 'chart') return chartMarkdown(b);
-      if (!b.standin) return tileOf(b) === 'Menu' ? menuMarkdown(b) : '';
+      if (!b.standin) return tileOf(b) === 'Menu' ? menuMarkdown(b) : tileOf(b) === 'Audio' ? transcriptMarkdown(b.sp, esc) : '';
       left.push(`a ${NAMES[b.standin] || b.standin}`);
       return noted(`A ${NAMES[b.standin] || b.standin}`);
     }

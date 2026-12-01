@@ -37,6 +37,8 @@ import { mdWordCount, readingMinutes, countText } from '../app/src/md-count.js';
 import { sectionOf, moveSection } from '../app/src/md-outline-move.js';
 import { dateRowsHtml, dateLimits, dateError, writeDateBound } from '../app/src/form-date-range.js';
 import { formFieldHtml } from '../app/src/form-fields.js';
+import { transcriptLines, transcriptHtml } from '../app/src/audio-transcript.js';
+import { standinContentHtml } from '../app/src/standin-panels.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -415,6 +417,15 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (!writeDateBound(f, 'latest', '2026-12-24', today) || f.latest !== '2026-12-24' || writeDateBound(f, 'earliest', 'soon', today) !== false) errors.push('writeDateBound: a fixed Latest date is refused, or a word that is no date is kept');
   const html = formFieldHtml({ kind: 'date', label: 'Date', earliest: 'today' }, (h) => h);
   if (!html.includes('data-earliest="today"')) errors.push('the Date field\'s markup with Earliest date Today has no data-earliest="today"');
+}
+// An Audio block's transcript (ours, audio-transcript.js): paragraphs, times in seconds, escaped words, the panel's box.
+{
+  const got = JSON.stringify(transcriptLines('0:30 Host: Hello\nThanks for\n\n1:02:05 Bye'));
+  if (got !== JSON.stringify([{ t: 30, text: 'Host: Hello Thanks for' }, { t: 3725, text: 'Bye' }])) errors.push(`transcriptLines: got ${got}`);
+  if (transcriptHtml({ auTranscript: '' }) !== '') errors.push('transcriptHtml: an empty Transcript box draws something');
+  const html = transcriptHtml({ auTranscript: '0:30 Hi <b>' });
+  if (!/<button[^>]*data-t="30"/.test(html) || !html.includes('Hi &lt;b&gt;')) errors.push(`transcriptHtml: no time button with data-t="30" and the escaped words, got ${html}`);
+  if (!/<textarea[^>]*aria-label="Transcript"[^>]*data-sp-field="auTranscript"/.test(standinContentHtml({ name: 'Audio', values: {} }))) errors.push('the Audio block\'s Content panel has no Transcript box');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
