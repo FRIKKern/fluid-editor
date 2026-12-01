@@ -137,6 +137,7 @@ import { blockToolbarKeys, isBarKey } from './bar-keys.js';
 import { bindShapeGridKeys } from './shape-grid-keys.js'; import { textBarKeys } from './text-bar-keys.js'; import { textMenuKeys } from './text-menu-keys.js'; import { textPreview } from './text-preview.js'; import { textListKey } from './text-list-keys.js';
 import { addBlockMenuKeys } from './add-block-keys.js';
 import { ffTileKeys } from './ff-tile-keys.js';
+import { drawBlankHint, bindBlankHint, pickPicture } from './blank-hint.js';
 import { layoutsPanelKeys } from './layouts-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, openPhoneMenu } from './phone-overrides.js';
 import { NUMBER_BOUNDS } from './form-number.js';
@@ -600,6 +601,7 @@ function decorate(sid) {
   }
   drawLabels(sid);
   drawPhoneNote(sid);
+  drawBlankHint(sectionEl(sid), S(sid), bp === 'desktop' && !isFooterSection(model, sid) && sectionEditable(model, sid)); // a section with no blocks says what to do in it (blank-hint.js)
   grid.redraw([sid]); // Show Grid (grid-toggle.js): a redrawn section gets its resting grid back
   hiddenShow.redraw([sid]); // Show Hidden Blocks (hidden-show.js): this view's hidden blocks as boxes
 }
@@ -9866,9 +9868,9 @@ function renderAddSection(pressed) {
   if (had) (addSectionPanel.querySelector(key) || addSectionPanel.querySelector('.as-close')).focus({ preventScroll: true });
   search.restore();
 }
-function openAddSection(sid, below, opener) {
+function openAddSection(sid, below, opener, replace = false) {
   closeFloating(); closeSectionPanel();
-  addSectionAt = { sid, below };
+  addSectionAt = { sid, below, replace }; // replace: the pick takes the section's place (blank-hint.js, Pick a Layout)
   addSectionOpener = opener || null;
   addSectionCat = 'Intro';
   addSectionSize = 'medium';
@@ -9919,8 +9921,8 @@ addSectionPanel.addEventListener('click', (e) => {
   if (a.dataset.asFile === 'open') { const f = addSectionPanel.querySelector('[data-as-file-input]'); f.value = ''; f.click(); return; }
   const insert = (s, label) => {
     const before = JSON.stringify(model);
-    const i = model.sections.findIndex((x) => x.id === addSectionAt.sid);
-    model.sections.splice(i < 0 ? model.sections.length : i + (addSectionAt.below ? 1 : 0), 0, s);
+    const i = model.sections.findIndex((x) => x.id === addSectionAt.sid), swap = addSectionAt.replace && i >= 0;
+    model.sections.splice(i < 0 ? model.sections.length : i + (addSectionAt.below && !swap ? 1 : 0), swap ? 1 : 0, s);
     closeAddSection(false);
     commit(before, label);
     renderAll();
@@ -10942,6 +10944,15 @@ function boot() {
   bindHandleFit(doc, { lone: () => (sel && !sel.more?.length && !parentStack(sel.sid, sel.bid) && !document.body.classList.contains('is-preview') ? { sid: sel.sid, bid: sel.bid } : null), fit: fitByHandle }); // before onDblClick: a handle's double-click fits (handle-fit.js)
   doc.addEventListener('dblclick', onDblClick);
   bindPhoneEmpty(doc, phoneEmptyAct); // the Mobile view's notes in a section with nothing to show (phone-empty.js)
+  // A blank section's panel (blank-hint.js): Add Block as the chrome's, a picture as a dropped one, a layout in its place.
+  bindBlankHint(doc, (sid, act, btn) => {
+    if (!S(sid) || document.body.classList.contains('is-preview')) return;
+    if (editing) finishTextEdit();
+    if (act === 'layout') { openAddSection(sid, false, btn, true); return; }
+    if (act === 'add-image') { pickPicture(doc, pictureEd, sid); return; }
+    select(null); chromeKeys.forget(); hoverSid = sid; placeChrome();
+    chrome.querySelector('button[data-sc="add-block"]')?.click();
+  });
   doc.addEventListener('keydown', regionKey, true); // F6 from the canvas (region-keys.js)
   doc.addEventListener('keydown', onKey); doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && document.body.classList.contains('is-preview')) setPreview(false); }); // a press on the previewed page moves keys here
   doc.addEventListener('click', (e) => {

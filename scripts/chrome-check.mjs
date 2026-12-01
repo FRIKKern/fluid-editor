@@ -2124,6 +2124,38 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone empty: ${name}: ${JSON.stringify(r)}`); results.push({ name: `phone empty: ${name}`, same: !!ok }); }
 }
+// A section with no blocks on the desktop canvas (blank-hint.js, ours): on the demo fe.addSection() adds one, holding one
+// .blank-hint with 3 buttons and no other section one; its Add Block opens Add Block for that section with the focus in Search;
+// Text picked: the section has 1 block and no .blank-hint; in Preview no section shows a .blank-hint.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const d = document.getElementById('site-frame').contentDocument;
+    fe.setBp('desktop'); fe.select(null); await sleep(200);
+    const sid = fe.addSection(); await sleep(400);
+    const sec = () => d.querySelector('section[data-section-id="' + sid + '"]'), hints = () => sec()?.querySelectorAll('.blank-hint').length ?? -1;
+    const others = [...d.querySelectorAll('section[data-section-id]')].filter((x) => x.dataset.sectionId !== sid && x.querySelector('.blank-hint')).length;
+    const buttons = sec()?.querySelector('.blank-hint')?.querySelectorAll('button').length ?? 0;
+    sec()?.scrollIntoView({ block: 'center', behavior: 'instant' }); await sleep(300);
+    sec()?.querySelector('.blank-hint [data-blank-hint="add-block"]')?.click(); await sleep(400);
+    const m = document.getElementById('add-block-menu'), search = m.querySelector('input');
+    const opened = { open: !m.hidden, sid: m.dataset.sid === sid, focus: !!search && document.activeElement === search };
+    m.querySelector('button[data-add="Text"]')?.click(); await sleep(500);
+    const picked = { blocks: fe.model.sections.find((s) => s.id === sid)?.blocks.length, hints: hints() };
+    fe.select(null); await sleep(100);
+    const sid2 = fe.addSection(); await sleep(400);
+    document.getElementById('preview').click(); await sleep(500);
+    const shown = [...d.querySelectorAll('.blank-hint')].filter((x) => x.getClientRects().length && getComputedStyle(x).display !== 'none').length;
+    document.getElementById('preview').click(); await sleep(300);
+    const out = { first: hints(), others, buttons, opened, picked, sid2: !!sid2, shown };
+    fe.select(null); localStorage.clear(); sessionStorage.clear(); return JSON.stringify(out); })()`);
+  const v = typeof r === 'string' ? JSON.parse(r) : r;
+  const steps = [
+    ['fe.addSection(): its section holds one .blank-hint with 3 buttons, no other section one', v.first === 1 && v.buttons === 3 && v.others === 0],
+    ["its Add Block opens Add Block for that section with the focus in Search", v.opened?.open && v.opened.sid && v.opened.focus],
+    ['Text picked: the section has 1 block and no .blank-hint', v.picked?.blocks === 1 && v.picked.hints === 0],
+    ['in Preview no section shows a .blank-hint', v.sid2 && v.shown === 0],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF blank hint: ${name}: ${JSON.stringify(v)}`); results.push({ name: `blank hint: ${name}`, same: !!ok }); }
+}
 // Tab and Shift+Tab on the focused selected block select the section's next or previous block by top row, then left column,
 // going round; in Mobile by the phone rows (block-tab.js; ours, not read on the oracle). Real key presses.
 { const read = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument; return JSON.stringify({ sel: fe.sel?.bid ?? null, focus: d.activeElement?.dataset?.blockId ?? null }); })()`);
