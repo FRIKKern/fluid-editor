@@ -30,6 +30,8 @@ import { pageSettingsHtml } from '../app/src/page-settings.js';
 import { sectionLinkOf, headingOf, COPY_LINK_ROW } from '../app/src/section-link-copy.js';
 import { fsMode, fsLabel } from '../app/src/map-fullscreen.js';
 import { previewModel, previewHtml } from '../app/src/promo-preview.js';
+import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
+import { PAGE_A11Y_SCRIPT } from '../app/src/page-a11y.js';
 import { MAP_ZOOM_SCRIPT } from '../app/src/map-zoom.js';
 import { revertBlock, revertable } from '../app/src/block-revert.js';
 import { diffSections, boxPressable } from '../app/src/changes-view.js';
@@ -453,6 +455,21 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const want of ['Sale', 'role="dialog"', 'data-preview']) if (!html.includes(want)) errors.push(`previewHtml of 'Sale' with an email sign-up has no ${want}`);
   if (/ hidden data-after=|<script|onsubmit=/.test(html)) errors.push('previewHtml: the preview is hidden, or its sign-up can send');
   if (!/<button[^>]*class="fe-promo-close"[^>]*aria-label="Close"/.test(previewHtml({ title: '' }, 'mobile'))) errors.push('previewHtml of an empty title has no Close button');
+}
+// Phone and email links on a computer (contact-links.js): what a link names, who gets the card, and the card's buttons.
+{
+  const tel = contactOf('tel:+4712345678');
+  if (tel?.kind !== 'phone' || !['+47 12 34 56 78', '+4712345678'].includes(tel.value)) errors.push(`contactOf('tel:+4712345678'): want a phone +4712345678, got ${JSON.stringify(tel)}`);
+  const spaced = contactOf('tel:+47%2012%2034');
+  if (spaced?.value !== '+47 12 34') errors.push(`contactOf keeps a number's spaces: got ${JSON.stringify(spaced)}`);
+  const mail = contactOf('mailto:hi@a.test?subject=Hello');
+  if (mail?.kind !== 'email' || mail.value !== 'hi@a.test') errors.push(`contactOf('mailto:hi@a.test?subject=Hello'): want an email hi@a.test, got ${JSON.stringify(mail)}`);
+  if (contactOf('https://a.test') !== null) errors.push(`contactOf('https://a.test'): want null, got ${JSON.stringify(contactOf('https://a.test'))}`);
+  if (wantsCard({ coarse: false, touch: false }) !== true || wantsCard({ coarse: true, touch: true }) !== false) errors.push('wantsCard: want a card on a mouse-only computer and none on a phone');
+  const card = contactCardHtml(mail, 'mailto:hi@a.test?subject=Hello');
+  for (const want of ['Copy address', 'Write email', 'role="dialog"', 'aria-label="hi@a.test"', 'href="mailto:hi@a.test?subject=Hello"']) if (!card.includes(want)) errors.push(`contactCardHtml of an email has no ${want}: ${card}`);
+  for (const want of ['Copy number', 'Call with an app']) if (!contactCardHtml(tel, 'tel:+4712345678').includes(want)) errors.push(`contactCardHtml of a phone has no ${want}`);
+  if (!PAGE_A11Y_SCRIPT.includes(CONTACT_LINKS_SCRIPT)) errors.push('PAGE_A11Y_SCRIPT does not run the contact links script');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
