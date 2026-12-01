@@ -24,6 +24,7 @@ export function bindBgVideos(doc) {
       v.addEventListener('play', () => show(btn, false));
       v.addEventListener('pause', () => show(btn, true));
       btn.addEventListener('click', () => {
+        if (v.tagName === 'IFRAME') return void v.dispatchEvent(new win.CustomEvent('fe-bg-toggle', { detail: btn.getAttribute('aria-pressed') === 'true' ? 'play' : 'pause' })); // a linked video's player (section-bg-video-link.js)
         if (btn.getAttribute('aria-pressed') === 'true') { show(btn, false); v.play()?.catch?.(() => show(btn, true)); }
         else { v.pause(); show(btn, true); }
       });

@@ -15,6 +15,7 @@ import { CHART_MOTION_SCRIPT } from './chart-motion.js';
 import { BG_VIDEO_SCRIPT } from './bg-video.js';
 import { BG_SLIDES_SCRIPT } from './section-bg-slides.js';
 import { BG_ZOOM_SCRIPT } from './section-bg-kenburns.js';
+import { BG_VIDEO_LINK_SCRIPT } from './section-bg-video-link.js';
 import { CODE_COPY_SCRIPT } from './code-copy.js';
 import { FORM_ERRORS_SCRIPT } from './form-errors.js';
 import { FORM_POPUP_LINK_SCRIPT } from './form-popup-link.js';
@@ -24,7 +25,7 @@ import { VIDEO_SEEK_SCRIPT } from './video-seek.js';
 import { IMAGE_EFFECT_PAUSE_SCRIPT } from './image-effect-pause.js';
 import { backToTopHtml, BACK_TO_TOP_SCRIPT } from './back-to-top.js';
 
-export const PREVIEW_SCRIPTS = [MENU_TABS_SCRIPT, SEARCH_FIND_SCRIPT, CHART_LEGEND_SCRIPT, CHART_KEYS_SCRIPT, CHART_MOTION_SCRIPT, BG_VIDEO_SCRIPT, BG_SLIDES_SCRIPT, BG_ZOOM_SCRIPT, CODE_COPY_SCRIPT, FORM_ERRORS_SCRIPT, FORM_POPUP_LINK_SCRIPT, SEARCH_PREVIEW_SCRIPT,
+export const PREVIEW_SCRIPTS = [MENU_TABS_SCRIPT, SEARCH_FIND_SCRIPT, CHART_LEGEND_SCRIPT, CHART_KEYS_SCRIPT, CHART_MOTION_SCRIPT, BG_VIDEO_SCRIPT, BG_SLIDES_SCRIPT, BG_ZOOM_SCRIPT, BG_VIDEO_LINK_SCRIPT, CODE_COPY_SCRIPT, FORM_ERRORS_SCRIPT, FORM_POPUP_LINK_SCRIPT, SEARCH_PREVIEW_SCRIPT,
   ARCHIVE_PICKER_SCRIPT, VIDEO_SEEK_SCRIPT, IMAGE_EFFECT_PAUSE_SCRIPT, BACK_TO_TOP_SCRIPT];
 
 // win: the canvas's window; live: true while the editor is previewing.

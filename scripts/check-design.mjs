@@ -16,6 +16,7 @@ import { checkoutOf, checkoutHref, buyRowHtml } from '../app/src/product-buy.js'
 import { listMarkerCss, setListMarker } from '../app/src/list-markers.js';
 import { simulate, hardPairs } from '../app/src/palette-cvd.js';
 import { pixelateInto } from '../app/src/image-redact.js';
+import { bgVideoLink, linkedBgHtml } from '../app/src/section-bg-video-link.js';
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
@@ -129,6 +130,18 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   const part = pixelateInto(pic(), 4, 4, [2, 2, 10, 10], 2);
   if (String([...part.slice(0, 4)]) !== '0,0,0,255') throw new Error(`pixelateInto [2, 2, 10, 10] changes pixel (0, 0): ${[...part.slice(0, 4)]}`);
   if (String(pixelateInto(pic(), 4, 4, [1, 1, 0, 3], 2)) !== String(pic())) throw new Error('pixelateInto a zero width box changes the picture');
+}
+
+// A section's background video as a YouTube or Vimeo link (section-bg-video-link.js): muted, looped, from the link's t=; any
+// other address is refused; the section's background holds the waiting player and its fallback picture.
+{
+  const yt = bgVideoLink('https://youtu.be/abc123?t=30')?.src || '';
+  for (const want of ['youtube-nocookie.com/embed/abc123', 'mute=1', 'loop=1', 'playlist=abc123', 'start=30']) if (!yt.includes(want)) throw new Error(`bgVideoLink YouTube share link lacks ${want}: ${yt}`);
+  const vimeo = bgVideoLink('https://vimeo.com/76979871')?.src || '';
+  if (!vimeo.includes('background=1')) throw new Error(`bgVideoLink Vimeo link lacks background=1: ${vimeo}`);
+  if (bgVideoLink('https://example.com/a.mp4') !== null) throw new Error('bgVideoLink takes an address that is not YouTube or Vimeo');
+  const html = linkedBgHtml({ id: 's1', bgKind: 'Video', bgVideoLink: 'https://www.youtube.com/watch?v=abc123', bgFallback: 'still.jpg' }, false);
+  if (!/<img[^>]*section-background-fallback[^>]*src="still\.jpg"/.test(html) || !/<iframe[^>]*title="Background video"/.test(html)) throw new Error(`linkedBgHtml lacks the fallback picture or the titled frame: ${html}`);
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
