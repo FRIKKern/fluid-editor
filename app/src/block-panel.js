@@ -754,9 +754,10 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
       + blurRows(d)
       + `<div class="bp-thead"><span>Transforms</span>${MORE}</div>`
       + pairs.join('');
-    else body = (content?.kind === 'scrolling' ? scrollingDesignHtml(content) : content?.kind === 'quote' ? quoteStyleRowHtml(content.quoteStyle) : '') + `<div class="bp-look-rows">${appearanceRows(d)}${blendRow(d.blend || 'normal', open === 'blend', true)}${blurRows(d)}</div>`
+    // A Quote's Style (ours) goes last, under its Effects, so the rows the oracle draws keep their places (QUOTE.json).
+    else body = (content?.kind === 'scrolling' ? scrollingDesignHtml(content) : '') + `<div class="bp-look-rows">${appearanceRows(d)}${blendRow(d.blend || 'normal', open === 'blend', true)}${blurRows(d)}</div>`
       + `<div class="bp-thead"><span>Transforms</span>${MORE}</div>`
-      + pairs.join('') + (content?.kind === 'quote' ? effectsRows(content.appear) : '') + (d.textCols ? columnsRows(d) + dropCapRows(d) + readMoreRows(d) : '');
+      + pairs.join('') + (content?.kind === 'quote' ? effectsRows(content.appear) + quoteStyleRowHtml(content.quoteStyle) : '') + (d.textCols ? columnsRows(d) + dropCapRows(d) + readMoreRows(d) : '');
   } else {
     // The Animation tab's list (anim-panel.js); its picker and editor replace the whole panel.
     body = open;
