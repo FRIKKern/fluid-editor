@@ -288,7 +288,8 @@ const lnPress = (v) => click(`document.querySelector('#block-toolbar [data-tb="$
 const lnBar = barOf();
 add('Line bar: five buttons where the oracle has them', sameBar(lnBar, lefts(LN.reads['1 row'])), JSON.stringify(lnBar.map((b) => b[0])));
 add('Line bar: 205 wide, 207 with its halo', Math.abs(q(`return JSON.stringify(document.getElementById('block-toolbar').getBoundingClientRect().width);`) - 205) <= 0.5, q(`return JSON.stringify(document.getElementById('block-toolbar').getBoundingClientRect().width);`));
-add('Line bar: one line, before Duplicate', q(`return JSON.stringify([...document.querySelectorAll('#block-toolbar > *')].map((e) => e.getAttribute('aria-label') || 'line').join());`) === 'Edit,Align Vertically,Pin,line,Duplicate,Remove', '');
+// the size chip (toolbar-size.js, ours) hangs past the bar's end and is left out, as the bar's width rows do
+add('Line bar: one line, before Duplicate', q(`return JSON.stringify([...document.querySelectorAll('#block-toolbar > :not(.tb-size)')].map((e) => e.getAttribute('aria-label') || 'line').join());`) === 'Edit,Align Vertically,Pin,line,Duplicate,Remove', '');
 add('A new Line is Center', Math.abs(lnTop() - 6.6) <= 0.6 && q(`const f = block('${id}'); return JSON.stringify(W.getComputedStyle(f.querySelector('.sqs-block')).justifyContent);`) === 'center', lnTop());
 await lnPress('align');
 add('The menu marks Center', q(`return JSON.stringify(document.querySelector('[data-tb="valign:center"]').classList.contains('tb-open'));`), '');
