@@ -11,6 +11,8 @@ import { KEY, keyFor } from '../app/src/model-key.js';
 import { parseSectionCss } from './lib/parse.mjs';
 import { themeRowsCss, ROW_GROUPS } from '../app/src/theme-rows.js';
 import { siteStylesCss } from '../app/src/site-style-packs.js';
+import { assignCss } from '../app/src/assign-styles.js';
+import { ASSIGN_GROUPS } from '../app/src/assign-names.js';
 import { textHighlightCss } from '../app/src/text-highlight.js';
 import { visibleSections } from '../app/src/section-hide.js';
 import { embedMedia } from '../app/src/export-media.js';
@@ -351,6 +353,18 @@ const miscOk = ['.menu-item-price-bottom', '.product-price', '.archive-item-date
 }) && !/menu-item-price-bottom|product-price|archive-item-date/.test(siteStylesCss({}));
 console.log(`Miscellaneous font reaches prices and dates: ${miscOk ? 'yes' : 'NO'}`);
 if (!miscOk) process.exitCode = 1;
+
+// Assign Styles' block rows reach those blocks' parts: a row's Style gives its font, its Size the size; Site Title alone writes no block rule.
+const assignRowAt = (g, n) => { let i = 0; for (const [head, rows] of ASSIGN_GROUPS) { if (head === g) return i + rows.findIndex(([r]) => r === n); i += rows.length; } return -1; };
+const asRule = (css, sel) => [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(([, s]) => s.trim() === sel).map(([, , b]) => b).join(' ');
+const asQuote = asRule(assignCss({ type: { h: { family: 'Lora' } }, fontAssign: { [assignRowAt('Quote Block', 'Text')]: { style: 'Heading', size: 'Heading 3' } } }), '.sqs-quote-block-contents blockquote');
+const asPrice = asRule(assignCss({ fontAssign: { [assignRowAt('Menu Block', 'Menu Item Price Font')]: { style: 'Miscellaneous', size: 'Miscellaneous' } } }), '.menu-item-price-bottom');
+const asTitle = assignCss({ fontAssign: { 0: { size: 'Custom', rem: 3 } } });
+const assignOk = /font-family:\s*"Lora"/.test(asQuote) && /font-size:[^;]*var\(--heading-3-size-value\)/.test(asQuote)
+  && /font-size:[^;]*var\(--meta-size-value/.test(asPrice)
+  && /header-title/.test(asTitle) && !/menu-|newsletter-|quote|product-/.test(asTitle);
+console.log(`Assign Styles block rows reach Menu, Newsletter, Quote and Product parts: ${assignOk ? 'yes' : 'NO'}`);
+if (!assignOk) process.exitCode = 1;
 
 // An edited palette redraws all five Text Color palette names from their role's var; with nothing set it writes none.
 const palOut = siteStylesCss({ colors: { white: '0,0%,98%', black: '0,0%,5%', accent: '200,50%,50%', lightAccent: '60,80%,80%', darkAccent: '300,60%,30%' } });

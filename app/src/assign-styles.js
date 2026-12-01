@@ -1,9 +1,10 @@
 // Fonts > Assign Styles (U12, parity/findings/CAP-U12ASSIGN.json): 35 groups, 122 rows, each opening a Style and a Size. All read, with no pick, as Site Styles is read only.
 // Inferred: the 8 Form Block rows share a store with Forms > Fonts (they read the same values). A row set to Style Custom shows what Header Button shows, the only one read at Custom.
-// A guess: Site Title's Size reaches the page, with Form Block's rows. Every other row stores its value only: ours has no such block, or no rule read for it.
+// A guess: Site Title's Size reaches the page, with Form Block's rows and the Menu, Newsletter, Quote and Product Block rows. Every other row stores its value only.
 import { ASSIGN_GROUPS } from './assign-names.js';
 import { formFont, formFontRem, formFontStyle, fontSizeVar } from './form-rows.js';
 import { styleSizeHtml } from './form-panels.js';
+import { assignBlocksCss } from './assign-blocks.js';
 
 const ROWS = ASSIGN_GROUPS.flatMap(([group, rows]) => rows.map(([name, style, size, rem]) => ({ group, name, style, size, rem })));
 const isForm = (i) => ROWS[i].group === 'Form Block';
@@ -36,9 +37,9 @@ export function assignRowHtml(styles, opts, parts, fontRow) {
   return `${html.slice(0, at)}${own}${html.slice(at)}`;
 }
 
-// The guess named above. A Size is a value in the title's own size formula.
-export function assignCss(styles) {
-  if (!styles?.fontAssign?.[0]) return '';
+// The guess named above. A Size is a value in the title's own size formula. The block rows: assign-blocks.js.
+export function assignCss(styles, font) {
   const { size, rem } = assignValue(styles, 0);
-  return `.header-title { --site-title-font-size-value: ${size === 'Custom' ? rem : fontSizeVar(size)}; }\n`;
+  const title = styles?.fontAssign?.[0] ? `.header-title { --site-title-font-size-value: ${size === 'Custom' ? rem : fontSizeVar(size)}; }\n` : '';
+  return title + assignBlocksCss(styles, font, (i) => assignValue(styles, i));
 }

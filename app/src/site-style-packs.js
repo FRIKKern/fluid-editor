@@ -222,7 +222,7 @@ export function siteStylesCss(styles) {
     if (z.bw) css += `.sqs-block-button-element { font-weight: ${z.bw}; }\n`;
     if (z.bls) css += `.sqs-block-button-element { letter-spacing: ${z.bls}em; }\n`;
   }
-  css += typeCss(styles) + assignCss(styles);
+  css += typeCss(styles) + assignCss(styles, font);
   if (button) {
     css += `.sqs-block-button-element { border-radius: ${button.radius}; border: ${button.border}px solid var(--tier-bg, var(--button-bg, #000)); padding: ${button.pad}; }\n`;
   }
