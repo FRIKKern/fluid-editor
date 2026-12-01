@@ -39,6 +39,8 @@ import { rowKeys, rowMatches, printSheetHtml } from '../app/src/shortcuts-os.js'
 import { comboOf, rowsWithCombo, freeText } from '../app/src/shortcuts-catch.js';
 import { filterSteps, agoText } from '../app/src/history-filter.js';
 import { alertKind } from '../app/src/md-alerts.js';
+import { headingSlug } from '../app/src/heading-links.js';
+import { PAGE_A11Y_SCRIPT } from '../app/src/page-a11y.js';
 import { alertHead } from '../app/src/md-alert-fold.js';
 import { markdownHtml } from '../app/src/markdown.js';
 import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
@@ -635,6 +637,20 @@ for (const [what, ok] of [
     ["isCameraFiller('Harbour at dawn') is false", isCameraFiller('Harbour at dawn') === false],
     ['a JPEG with neither gives an empty description', pictureDescription(none) === ''],
   ]) { total++; if (!ok) errors.push(`Picture description: ${what}`); }
+}
+// A published heading's '#' link (heading-links.js): ids as md-anchor-check.js makes them, a taken one numbered on, and
+// the page script that draws the buttons parses and carries them.
+{
+  let parses = true;
+  try { new Function(PAGE_A11Y_SCRIPT); } catch { parses = false; }
+  for (const [what, ok] of [
+    ["headingSlug('Our Team!') is 'our-team'", headingSlug('Our Team!', new Set()) === 'our-team'],
+    ["headingSlug('Our Team') with our-team taken is 'our-team-2'", headingSlug('Our Team', new Set(['our-team'])) === 'our-team-2'],
+    ["headingSlug('Über uns') is 'über-uns'", headingSlug('Über uns', new Set()) === 'über-uns'],
+    ["headingSlug('') is 'section'", headingSlug('', new Set()) === 'section'],
+    ['PAGE_A11Y_SCRIPT parses', parses],
+    ['PAGE_A11Y_SCRIPT holds bindHeadingLinks', PAGE_A11Y_SCRIPT.includes('bindHeadingLinks')],
+  ]) { total++; if (!ok) errors.push(`Heading links: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
