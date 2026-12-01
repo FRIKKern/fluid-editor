@@ -65,7 +65,7 @@ import { blockMenuKeys } from './menu-keys.js';
 import { sectionChromeKeys, isChromeKey } from './chrome-keys.js';
 import { rowHandleKeys, markRowHandle } from './row-keys.js';
 import { blockToolbarKeys, isBarKey } from './bar-keys.js';
-import { textBarKeys } from './text-bar-keys.js'; import { textListKey } from './text-list-keys.js';
+import { textBarKeys } from './text-bar-keys.js'; import { textMenuKeys } from './text-menu-keys.js'; import { textListKey } from './text-list-keys.js';
 import { addBlockMenuKeys } from './add-block-keys.js';
 import { layoutsPanelKeys } from './layouts-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, openPhoneMenu } from './phone-overrides.js';
@@ -5928,6 +5928,9 @@ textBar.addEventListener('click', (e) => {
   if (act === 'style') applyFormat('style', b.dataset.v); else applyFormat(act);
   renderTextBar();
 });
+// Text Style's and Text Alignment's menus from the keyboard (text-menu-keys.js), before the bar's keys so a menu keeps its own.
+// Escape there closes the menu alone; the focus stays in the bar and the text keeps its selection.
+textMenuKeys({ bar: textBar, close: () => { textMenu = null; customColor = null; renderTextBar(); } });
 // The bar's keys after Alt+F10 (text-bar-keys.js); after the click above, so a redrawn bar keeps the focus. Escape closes an
 // open menu and gives the text the focus with the selection it had.
 const textKeys = textBarKeys({ bar: textBar, back: () => {

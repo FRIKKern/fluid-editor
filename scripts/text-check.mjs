@@ -513,6 +513,34 @@ for (const [typed, z, want] of [['- apples', false, 'ul > li > p'], ['1. one', f
   browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
 }
 
+// J14, ours: Text Style's menu from the keyboard (text-menu-keys.js). Alt+F10 to Text Style, ArrowDown opens the menu on its
+// checked item (Paragraph 2), ArrowUp twice then Enter makes the paragraph Heading 4, closes the menu and gives Text Style the
+// focus; Enter opens it again on Heading 4 and Escape closes it alone, the focus on Text Style and abc still selected.
+{ fresh();
+  const id = evalJs(S, `(() => { const s = fe.model.sections[1], had = new Set(s.blocks.map((b) => b.id)); fe.addBlock(s.id, 'Text', true); const id = s.blocks.find((b) => !had.has(b.id)).id;
+    fe.edit(s.id, id); const c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="' + id + '"] .sqs-html-content');
+    c.focus(); const r = c.ownerDocument.createRange(); r.setStart(c.querySelector('p'), 0); r.collapse(true); c.ownerDocument.getSelection().removeAllRanges(); c.ownerDocument.getSelection().addRange(r); return JSON.stringify(id); })()`);
+  await pause(350);
+  cdp(S, { op: 'presses', keys: ['a', 'b', 'c', 'Shift+ArrowLeft', 'Shift+ArrowLeft', 'Shift+ArrowLeft'] }); await pause(300);
+  const st = () => evalJs(S, `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, c = d.querySelector('.fe-block[data-block-id="${id}"] .sqs-html-content'), a = document.activeElement;
+    return JSON.stringify({ focus: a?.closest?.('#text-bar') ? a.getAttribute('aria-label') : a === f && c.contains(d.activeElement) ? 'text' : a?.tagName || null, sel: d.getSelection().toString(), html: c.innerHTML,
+      menu: !!document.querySelector('#text-bar .tx-styles'), expanded: document.querySelector('#text-bar [aria-label="Text Style"]')?.getAttribute('aria-expanded') }); })()`);
+  browser(S, 'press', 'Alt+F10'); await pause(250); const start = st();
+  browser(S, 'press', 'ArrowDown'); await pause(300); const opened = st();
+  browser(S, 'press', 'ArrowUp'); await pause(150); browser(S, 'press', 'ArrowUp'); await pause(150); const moved = st();
+  browser(S, 'press', 'Enter'); await pause(400); const picked = st();
+  browser(S, 'press', 'Enter'); await pause(300); const again = st();
+  browser(S, 'press', 'Escape'); await pause(250); const closed = st();
+  for (const [what, ok, got] of [
+    ['ArrowDown on Text Style opens its menu on Paragraph 2', start.focus === 'Text Style' && opened.menu && opened.expanded === 'true' && opened.focus === 'Paragraph 2' && opened.sel === 'abc', [start, opened]],
+    ['ArrowUp twice goes to Heading 4', moved.focus === 'Heading 4' && moved.menu, moved],
+    ['Enter makes it Heading 4, closes the menu and focuses Text Style', /<h4[\s>]/.test(picked.html) && !/<p[\s>]/.test(picked.html) && !picked.menu && picked.expanded === 'false' && picked.focus === 'Text Style', picked],
+    ['Enter opens it again on Heading 4', again.menu && again.focus === 'Heading 4', again],
+    ['Escape closes the menu alone, Text Style focused, abc still selected', !closed.menu && closed.expanded === 'false' && closed.focus === 'Text Style' && closed.sel === 'abc', closed],
+  ]) { results.push({ name: `Text menu keys: ${what} (ours)`, ok }); if (!ok) console.log(`Text menu keys ${what} DIFF ${JSON.stringify(got)}`); }
+  browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
+}
+
 // E4: with a caret, undo by time, nesting, Clear Formatting, Highlight: replayed with real keys and presses.
 const noRun = [];
 // Y2's named misses (docs/PARITY.md Y2), each with the parts of its read that its reason covers and how far each may be off.
