@@ -18,7 +18,7 @@ import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutsPickTop, s
 import { artSeg, artShuffled, clampArt } from './section-art-rows.js';
 import { linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
 import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps } from './phone-order.js';
-import { codeLines, gutterWidth } from './code-look.js';
+import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with the find bar's marks
 import { tabArrows } from './tab-keys.js';
 import { strokeArrows, cornerFieldTab, backgroundKeys, bgKeysFresh } from './stroke-keys.js';
 import { blockKeyAction } from './block-keys.js';

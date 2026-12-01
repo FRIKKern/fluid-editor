@@ -308,6 +308,23 @@ add('Escape closes it, the panel stays', reselected && afterEsc.gone && afterEsc
 open(); await pause(100);
 const r0 = evalJs(S, `(() => { document.querySelector('.code-modal-scrim').click(); return JSON.stringify({ gone: document.getElementById('code-modal').hidden, panel: !document.getElementById('block-panel').hidden }); })()`);
 add('A scrim click closes it, the panel stays', r0.gone && r0.panel, JSON.stringify(r0));
+// Find in the view (ours): Cmd+F opens a bar, typing marks the matches, Enter steps, Escape shuts the bar and not the view.
+open(); await pause(100);
+typeModal('a b a c a'); await pause(150);
+browser(S, 'press', 'Meta+f'); await pause(150);
+browser(S, 'press', 'a'); await pause(150);
+const found = () => evalJs(S, `(() => { const t = document.querySelector('#code-modal textarea'); return JSON.stringify({ bar: document.querySelector('#code-modal .code-find-count')?.textContent ?? null, marks: document.querySelectorAll('#code-modal .bp-code-hl .c-find').length, sel: [t.selectionStart, t.selectionEnd], open: !document.getElementById('code-modal').hidden }); })()`);
+const f1 = found();
+add('Find: the bar reads 1 of 3', f1.bar === '1 of 3' && f1.marks === 3, JSON.stringify(f1));
+browser(S, 'press', 'Enter'); await pause(120); browser(S, 'press', 'Enter'); await pause(150);
+const f3 = found();
+add('Find: Enter twice picks the third', f3.bar === '3 of 3' && f3.sel.join() === '8,9', JSON.stringify(f3));
+browser(S, 'press', 'Escape'); await pause(150);
+const f4 = found();
+add('Find: Escape shuts the bar, not the view', f4.bar === null && f4.marks === 0 && f4.open, JSON.stringify(f4));
+browser(S, 'press', 'Escape'); await pause(200);
+add('Find: a second Escape shuts the view', found().open === false);
+evalJs(S, `(async () => { fe.undo(); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 
 // Add Block > Markdown (CAP-T10PRE.json, CAP-T10MD*.json): a type of its own, with real presses and keys.
 const PRE = read('CAP-T10PRE'), MD3 = read('CAP-T10MD3'), MD5 = read('CAP-T10MD5'), MD6 = read('CAP-T10MD6'), MD7 = read('CAP-T10MD7');

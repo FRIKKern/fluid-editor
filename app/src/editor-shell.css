@@ -1237,6 +1237,10 @@ body.is-preview #reload-preview { display: inline-flex; }
 .code-modal-box .bp-code-top { margin-top: auto; }
 .code-modal-box .bp-code-top .bp-code-mode { flex: 0 0 406px; }
 .code-modal-box .bp-code { flex: 0 0 471px; }
+.code-find { position: absolute; right: 0; top: 7px; display: flex; align-items: center; gap: 8px; height: 30px; font: 400 12px/30px Poppins, sans-serif; }
+.code-find input { width: 180px; height: 30px; box-sizing: border-box; padding: 0 8px; border: 1px solid #d0d0d0; border-radius: 0; font: inherit; color: inherit; }
+.code-find input:focus { outline: none; border-color: #0e0e0e; }
+.code-find-count { min-width: 64px; color: #6b6b6b; }
 
 /* A shape's Design tab and popups (parity/findings/SHAPESTYLES.json). */
 .sh-head { margin: 13px 0 10px; font-weight: 500; }
@@ -1954,6 +1958,8 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .c-def { color: #0000ff; }
 .c-pdef { color: #0000cc; }
 .c-match { background: rgba(50, 140, 130, 0.32); }
+.c-find { background: rgba(255, 200, 0, 0.35); }
+.c-find-on { background: rgba(255, 150, 0, 0.6); }
 .c-nomatch { background: rgba(187, 85, 85, 0.267); }
 .c-meta { color: #404740; }
 .c-url { color: #221199; }
