@@ -338,6 +338,15 @@ if (isMainThread) {
   is(`trend: trendLabel(-2.5, String) is '-2.5 a column' (${trendLabel(-2.5, String)})`, trendLabel(-2.5, String) === '-2.5 a column');
   is('trend: the tools\' page script holds trendOf, trendLabel and drawTrend', [trendOf, trendLabel, drawTrend].every((f) => CHART_TOOLS_SCRIPT.includes(`function ${f.name}(`)) && CHART_TOOLS_SCRIPT.includes("['trend', 'Trend']"));
 
+  // ahead: the Trend's forecast past the last column (chart-ahead.js): its values, its columns' names, and the page script
+  // carries it.
+  const { aheadValues, nextLabels } = await import('../app/src/chart-ahead.js');
+  is(`ahead: aheadValues({ slope: 10, start: 100 }, 4, 3) is [140, 150, 160] (${j(aheadValues({ slope: 10, start: 100 }, 4, 3))})`, j(aheadValues({ slope: 10, start: 100 }, 4, 3)) === j([140, 150, 160]));
+  is(`ahead: aheadValues(null, 4, 3) is [] (${j(aheadValues(null, 4, 3))})`, j(aheadValues(null, 4, 3)) === j([]));
+  is(`ahead: nextLabels(['Jan', 'Feb', 'Mar'], 2) is ['Apr', 'May'] (${j(nextLabels(['Jan', 'Feb', 'Mar'], 2))})`, j(nextLabels(['Jan', 'Feb', 'Mar'], 2)) === j(['Apr', 'May']));
+  is(`ahead: nextLabels(['Q1', 'Q2'], 1) is ['+1'] (${j(nextLabels(['Q1', 'Q2'], 1))})`, j(nextLabels(['Q1', 'Q2'], 1)) === j(['+1']));
+  is('ahead: the tools\' page script holds aheadValues, nextLabels and drawAhead', ['aheadValues', 'nextLabels', 'drawAhead'].every((f) => CHART_TOOLS_SCRIPT.includes(`function ${f}(`)));
+
   // Insert and remove at the caret (chart-grid-insert.js): a row of 0s under or above a row, never above the header; a
   // series named Series n after or before a column; Cmd+Backspace keeps the Remove buttons' limits.
   const { insertRow, insertSeries, nextSeriesName, gridEditKey } = await import('../app/src/chart-grid-insert.js');

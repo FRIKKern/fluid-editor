@@ -8,10 +8,12 @@
 // flipped) follow. A zoom (chart-zoom.js) is undone first and read again from the new places. The plot's spoken name says
 // 'sorted, highest first' while sorted. render.js chartHtml draws nothing new: this reads each mark's data-series, x and
 // words as drawn. Trend (chart-trend.js) draws each shown series' straight trend line; it greys while Sort bars is on, and a
-// zoom fits it to the shown columns. Pie Charts are left alone. Only the published page (page.html, exportPage) runs this.
+// zoom fits it to the shown columns. A Line Chart's Ahead choice beside it (chart-ahead.js) runs each trend on past the last
+// column as a dotted forecast. Pie Charts are left alone. Only the published page (page.html, exportPage) runs this.
 import { trendOf, trendLabel, drawTrend } from './chart-trend.js';
+import { aheadValues, nextLabels, drawAhead } from './chart-ahead.js';
 
-export function bindChartTools(doc, fitTrend, trendText, drawTrends) {
+export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead, labelsAhead, drawAheads) {
   const win = doc.defaultView;
   if (win.__chartTools) return;
   win.__chartTools = true;
@@ -36,7 +38,7 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends) {
     const svg = plot.querySelector(':scope > svg');
     if (!svg || svg.classList.contains('fe-chart-pie') || !svg.querySelector('.fe-chart-bar, .fe-chart-line')) return null;
     if (labelsOf(svg).length < 4) return null;
-    if (!state.has(plot)) state.set(plot, { svg, bar: !!svg.querySelector('.fe-chart-bar'), avg: false, trend: false, said: [], sorted: false, order: null, name: plot.getAttribute('aria-label') || '' });
+    if (!state.has(plot)) state.set(plot, { svg, bar: !!svg.querySelector('.fe-chart-bar'), avg: false, trend: false, ahead: 0, said: [], sorted: false, order: null, name: plot.getAttribute('aria-label') || '' });
     return state.get(plot);
   };
   // The plot's ends along x, from the column labels shown (so a zoomed plot's too): a Bar's bands reach half a band past its
@@ -79,13 +81,18 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends) {
       st.svg.append(g);
     }
   };
-  const h = { doc, NS, r3, axis, ends, shownSeries, valueOf, words, centre, labelsOf, trendOf: fitTrend, trendLabel: trendText };
+  const h = { doc, NS, r3, axis, ends, shownSeries, valueOf, words, centre, labelsOf, trendOf: fitTrend, trendLabel: trendText, aheadValues: valuesAhead, nextLabels: labelsAhead };
   // The plot's spoken name: 'sorted, highest first' while sorted, and each trend line's words.
   const speak = (plot, st) => {
     const extra = (st.sorted ? ', sorted, highest first' : '') + st.said.map((w) => `, ${w}`).join('');
     plot.setAttribute('aria-label', extra ? st.name.replace(/:|$/, (m) => extra + m) : st.name);
   };
-  const trend = (plot, st) => { st.said = drawTrends(st, h); speak(plot, st); };
+  // Each trend's words, followed by its forecast's when Ahead draws one.
+  const trend = (plot, st) => {
+    const said = drawTrends(st, h), more = drawAheads(st, h, st.ahead);
+    st.said = said.flatMap((w, n) => (more[n] ? [w, more[n]] : [w]));
+    speak(plot, st);
+  };
   // Each element into the place its column's element now takes: one category at a time, so bars stay under their values.
   const permute = (els, rank) => {
     const next = els.map((el, i) => [el, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([el]) => el);
@@ -148,6 +155,17 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends) {
         b.style.cssText = 'padding:2px 8px;border:1px solid currentColor;border-radius:2px;background:none;color:inherit;font:inherit;font-size:12px;line-height:1.4;cursor:pointer';
         row.append(b);
       }
+      // A Line Chart's Ahead choice, after Trend: how many columns its forecast runs past the last.
+      if (!st.bar) {
+        const pick = doc.createElement('select');
+        pick.dataset.chartAhead = '';
+        pick.setAttribute('aria-label', 'Trend ahead');
+        pick.title = 'Ahead';
+        for (const [v, t] of [['0', 'Ahead: Off'], ['1', 'Ahead: 1'], ['2', 'Ahead: 2'], ['3', 'Ahead: 3']]) pick.add(new win.Option(t, v));
+        pick.value = String(st.ahead);
+        pick.style.cssText = 'padding:2px 4px;border:1px solid currentColor;border-radius:2px;background:none;color:inherit;font:inherit;font-size:12px;line-height:1.4;cursor:pointer';
+        row.querySelector('[data-chart-tool="trend"]').after(pick);
+      }
       plot.before(row);
     }
   };
@@ -162,9 +180,8 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends) {
     else {
       st.sorted = on;
       sort(plot, st);
-      // Trend reads the written order: it greys while sorted and comes back with it.
-      const t = b.parentElement.querySelector('[data-chart-tool="trend"]');
-      if (t) { t.disabled = on; t.style.opacity = on ? '.4' : ''; t.style.cursor = on ? 'default' : 'pointer'; }
+      // Trend (and its Ahead) reads the written order: it greys while sorted and comes back with it.
+      for (const t of b.parentElement.querySelectorAll('[data-chart-tool="trend"], [data-chart-ahead]')) { t.disabled = on; t.style.opacity = on ? '.4' : ''; t.style.cursor = on ? 'default' : 'pointer'; }
       trend(plot, st);
     }
   });
@@ -177,6 +194,12 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends) {
     win.setTimeout(() => { drawAverage(st); if (st.sorted) sort(plot, st); trend(plot, st); });
   };
   doc.addEventListener('click', legend);
+  doc.addEventListener('change', (e) => {
+    const pick = e.target.closest?.('.fe-chart-tools [data-chart-ahead]'), plot = pick?.closest('.fe-chart-tools').parentElement.querySelector(':scope > .fe-chart-plot'), st = plot && read(plot);
+    if (!st) return;
+    st.ahead = +pick.value || 0;
+    trend(plot, st);
+  });
   // A zoom (chart-zoom.js) shows other columns: the trend lines are fitted to them again.
   doc.addEventListener('fe-chart-zoom', (e) => { const st = state.get(e.target); if (st?.trend) trend(e.target, st); });
   doc.addEventListener('keydown', legend);
@@ -184,4 +207,4 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends) {
   // A redraw of the page (page.html draws a newer Save in place) brings new charts.
   new win.MutationObserver(upgrade).observe(doc.body, { childList: true, subtree: true });
 }
-export const CHART_TOOLS_SCRIPT = `(${bindChartTools})(document, ${trendOf}, ${trendLabel}, ${drawTrend});`;
+export const CHART_TOOLS_SCRIPT = `(${bindChartTools})(document, ${trendOf}, ${trendLabel}, ${drawTrend}, ${aheadValues}, ${nextLabels}, ${drawAhead});`;
