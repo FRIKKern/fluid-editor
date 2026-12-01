@@ -77,7 +77,9 @@ export function bindEmailHint(doc, suggest) {
     b.type = 'button';
     b.className = 'email-hint-fix';
     b.textContent = fix;
-    line.append('Did you mean ', b, '?');
+    // In the page's language when form-errors.js runs on the page (form-words.js).
+    const [before, after] = win.__feWords ? win.__feWords().mean : ['Did you mean ', '?'];
+    line.append(before, b, after);
     c.setAttribute('aria-describedby', `${c.getAttribute('aria-describedby') || ''} ${line.id}`.trim());
     b.addEventListener('click', () => {
       drop(item);

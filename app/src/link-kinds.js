@@ -10,8 +10,11 @@ export function linkKind(href) {
 }
 
 // A typed domain gets https:// (LINKMENU.json, one read: example.com/x). A path or a lone word stays;
-// a scheme safeUrl refuses, such as javascript: or data:, is no link at all.
-export const linkValue = (v) => { const t = String(v).trim(); return /^[a-z0-9-]+(\.[a-z0-9-]+)+([/?#].*)?$/i.test(t) ? `https://${t}` : safeUrl(t) ? t : ''; };
+// a scheme safeUrl refuses, such as javascript: or data:, is no link at all. A host may hold any letters
+// (bücher.de) and a port (example.com:8080); a lone word with a port (localhost:3000) is a host too,
+// unless the word is a scheme we keep, as tel:12345 is.
+const HOST = /^(?:[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+(?::\d{1,5})?|(?!(?:https?|mailto|tel|sms):)[\p{L}\p{N}-]+:\d{1,5})(?:[/?#].*)?$/iu;
+export const linkValue = (v) => { const t = String(v).trim(); return HOST.test(t) ? `https://${t}` : safeUrl(t) ? t : ''; };
 
 const decode = (v) => { try { return decodeURIComponent(v); } catch { return v; } };
 

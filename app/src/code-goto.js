@@ -4,6 +4,7 @@
 // put the caret at line 40's start, opening a fold over it, and 40:7 at its column 7. Escape shuts the box and gives the
 // focus back to the code. Nothing changes the text, so there is no undo step.
 import { fullOf, realOf, showRange } from './code-fold.js';
+import { paintSwatch, swatchHtml } from './code-colors.js';
 
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || '');
 
@@ -19,7 +20,7 @@ export function offsetOf(text, line, col = 1) {
   for (let i = 0; i < n; i++) at += lines[i].length + 1;
   return at + Math.min(Math.max(1, col), lines[n].length + 1) - 1;
 }
-export const codeStatusHtml = (mode) => `<button type="button" class="code-status" data-code-goto title="Go to line (${MAC ? '⌃G' : 'Alt+G'})"><span class="code-status-at">Ln 1, Col 1</span><span class="code-status-mode">${mode}</span></button>`;
+export const codeStatusHtml = (mode) => `<button type="button" class="code-status" data-code-goto title="Go to line (${MAC ? '⌃G' : 'Alt+G'})"><span class="code-status-at">Ln 1, Col 1</span><span class="code-status-mode">${mode}</span></button>${swatchHtml()}`;
 
 const fieldOf = (modal) => modal.querySelector('.bp-code textarea');
 function paint(modal) {
@@ -27,6 +28,7 @@ function paint(modal) {
   if (!f || !out) return;
   const s = realOf(f, f.selectionStart), e = realOf(f, f.selectionEnd), [ln, col] = lineCol(fullOf(f), f.selectionDirection === 'backward' ? s : e);
   out.textContent = `Ln ${ln}, Col ${col}${e > s ? ` (${e - s} selected)` : ''}`;
+  paintSwatch(modal);
 }
 
 let box = null;

@@ -670,7 +670,6 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
 // width between them; they go with the focus and are never in the published page.
 {
   const { contentBox } = await import('../app/src/ss-spacing-guide.js');
-  const { renderPage } = await import('../app/src/render.js');
   await openView('Misc');
   browser(S, 'click', '[data-ss-view="Spacing"]'); await pause(300);
   const sgRead = `(() => { const d = document.querySelector('iframe').contentDocument, xs = [...d.querySelectorAll('.fe-space-guide')].map((e) => e.getBoundingClientRect().left);
@@ -679,11 +678,106 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   const sg1 = evalJs(S, sgRead), want = Math.round(contentBox(sg1.vw, 1000, 4).width);
   add('spacing guide: focused Page Width 1000 draws two lines its width apart', sg1.xs.length === 2 && Math.abs(Math.abs(sg1.xs[1] - sg1.xs[0]) - want) <= 1 && sg1.pe === 'none', JSON.stringify({ sg1, want }));
   add('spacing guide: the label reads the width', sg1.label === `${want}px`, JSON.stringify(sg1));
+  // The page as Export writes it, taken in the editor while the lines are on the canvas (they never enter the model).
+  const sgPub = evalJs(S, `(async () => { const { exportHtml } = await import('./src/render.js'); const html = exportHtml(fe.model, '');
+    return JSON.stringify({ drawn: document.querySelector('iframe').contentDocument.querySelectorAll('.fe-space-guide').length, len: html.length, guide: html.includes('fe-space-guide') }); })()`);
+  add('spacing guide: the published page holds no guide', sgPub.drawn === 2 && sgPub.len > 0 && !sgPub.guide, JSON.stringify(sgPub));
   evalJs(S, `(() => { document.querySelector('#site-styles input[type="range"][data-ss-set="space.width"]').blur(); return 'true'; })()`); await pause(200);
   const sg2 = evalJs(S, sgRead);
   add('spacing guide: blurring the slider takes the lines away', sg2.xs.length === 0 && sg2.label === null, JSON.stringify(sg2));
-  const html = renderPage(evalJs(S, `JSON.stringify(fe.model)`));
-  add('spacing guide: the published page holds no guide', typeof html === 'string' && html.length > 0 && !html.includes('fe-space-guide'), String(html.length));
+}
+
+// animation sample (ours): pointing at a style in Animations plays it on the view's sample card at the picked speed, and
+// back to still after the style's time; Slow plays longer than Fast; pointing writes nothing to the site's styles.
+{
+  const { SPEED } = await import('../app/src/site-anim.js');
+  await openView('Misc');
+  browser(S, 'click', '[data-ss-view="Animations"]'); await pause(300);
+  const pickAnim = async (sel) => { evalJs(S, `(() => { document.querySelector('#site-styles ${sel}').click(); return 'true'; })()`); await pause(300); };
+  await pickAnim('input[data-ss-set="anim.style"][data-v="Fade"]');
+  // Point at Slide, then read the card's transform at `at` ms after.
+  const point = (at) => evalJs(S, `(async () => { const lab = document.querySelector('#site-styles input[data-ss-set="anim.style"][data-v="Slide"]').closest('.ss-radio');
+    lab.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); const t0 = performance.now(); await new Promise((r) => setTimeout(r, ${at}));
+    const card = document.querySelector('#site-styles .ss-anim-card');
+    return JSON.stringify({ tf: card ? getComputedStyle(card).transform : null, ms: Math.round(performance.now() - t0) }); })()`);
+  await pickAnim('.ss-speed[data-v="Medium"]');
+  const was = evalJs(S, `JSON.stringify(fe.model.siteStyles ?? null)`);
+  const an1 = point(50), an2 = point(SPEED.Medium * 1000 + 200);
+  const now = evalJs(S, `JSON.stringify(fe.model.siteStyles ?? null)`);
+  add('animation sample: pointing at Slide moves the card within 100 ms', an1.tf && an1.tf !== 'none' && an1.ms < 100, JSON.stringify(an1));
+  add('animation sample: still again after the style\'s time plus 200 ms', an2.tf === 'none', JSON.stringify(an2));
+  add('animation sample: pointing leaves the site styles as they were', now === was && JSON.parse(now)?.anim?.style === 'Fade', JSON.stringify({ was, now }));
+  const at = Math.round((SPEED.Fast + SPEED.Slow) * 500); // after Fast ends, before Slow does
+  await pickAnim('.ss-speed[data-v="Slow"]');
+  const slow = point(at);
+  await pickAnim('.ss-speed[data-v="Fast"]');
+  const fast = point(at);
+  add('animation sample: Slow plays longer than Fast', slow.tf !== 'none' && fast.tf === 'none', JSON.stringify({ at, slow, fast }));
+}
+
+// link styles (ours): Site Styles > Links sets how a Text block's link looks: Underline On hover takes the line away until
+// a hover, Thickness 3 draws it 3px; a Button keeps its own decoration; each change is one Cmd+Z; the published page has it.
+{
+  const { renderPage } = await import('../app/src/render.js');
+  goto(S, `${BASE}/index.html`); await pause(800);
+  evalJs(S, `(() => { localStorage.clear(); return 'true'; })()`);
+  goto(S, `${BASE}/index.html`); await pause(1500);
+  browser(S, 'click', '#site-styles-toggle'); await pause(300);
+  browser(S, 'click', '.ss-links-row'); await pause(300);
+  // A Text block's link and a Button, added to the canvas for each read; the hover rule is the sheet rule whose selector,
+  // without :hover, takes the link.
+  const lsRead = `(() => { const f = document.querySelector('iframe'), d = f.contentDocument, W = f.contentWindow, s = d.createElement('section');
+    s.className = 'page-section'; s.dataset.sectionTheme = 'light'; s.style.cssText = 'position:absolute;left:-9999px';
+    s.innerHTML = '<div class="sqs-block html-block sqs-block-html"><div class="sqs-html-content"><p>Text <a href="#">link</a></p></div></div><div class="sqs-block button-block sqs-block-button"><a class="sqs-block-button-element" href="#">Button</a></div>';
+    d.querySelector('#page').append(s); const a = s.querySelector('p a'), b = s.querySelector('.sqs-block-button-element'), c = W.getComputedStyle(a), cb = W.getComputedStyle(b);
+    let hover = null; for (const sh of d.styleSheets) { let rules; try { rules = sh.cssRules; } catch { continue; } for (const r of rules) { if (!r.selectorText?.includes(':hover') || !r.style.textDecorationLine) continue; const plain = r.selectorText.split(',').filter((x) => x.includes(':hover')).map((x) => x.replace(':hover', '')).join(','); if (a.matches(plain)) hover = r.style.textDecorationLine; } }
+    const r = { line: c.textDecorationLine, thick: c.textDecorationThickness, hover, btn: cb.textDecorationLine + ' ' + cb.textDecorationThickness, title: document.querySelector('#site-styles .ss-title')?.textContent, depth: fe.undoDepth };
+    s.remove(); return JSON.stringify(r); })()`;
+  const ls0 = evalJs(S, lsRead);
+  browser(S, 'click', '[data-ss-select="links.underline"]'); await pause(200);
+  browser(S, 'click', '[data-ss-set="links.underline"][data-v="On hover"]'); await pause(300);
+  const ls1 = evalJs(S, lsRead);
+  add('link styles: the Links view opens from Site Styles', ls0.title === 'Links', JSON.stringify(ls0));
+  add('link styles: Underline On hover takes the line away, a hover puts it back', ls0.line === 'underline' && ls1.line === 'none' && ls1.hover === 'underline' && ls1.depth === ls0.depth + 1, JSON.stringify({ ls0, ls1 }));
+  evalJs(S, `(() => { const b = document.querySelector('#site-styles .ss-slide > input[type="text"][data-ss-set="links.thick"]'); b.value = '3px'; b.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`); await pause(300);
+  const ls2 = evalJs(S, lsRead);
+  add('link styles: Thickness 3 draws the line 3px', ls2.thick === '3px' && ls2.depth === ls1.depth + 1, JSON.stringify(ls2));
+  add('link styles: a Button keeps its decoration', ls2.btn === ls0.btn, JSON.stringify({ before: ls0.btn, after: ls2.btn }));
+  const lsHtml = renderPage(evalJs(S, `JSON.stringify(fe.model)`));
+  add('link styles: the published page has the link look', typeof lsHtml === 'string' && lsHtml.includes('text-decoration-thickness: 3px') && lsHtml.includes('a:not(.sqs-block-button-element):hover'), String(lsHtml?.length));
+  evalJs(S, `(() => { document.activeElement?.blur(); return 'true'; })()`); // Cmd+Z in the value box would undo its text
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const ls3 = evalJs(S, lsRead);
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const ls4 = evalJs(S, lsRead);
+  add('link styles: one Cmd+Z per change', ls3.thick === ls1.thick && ls3.line === 'none' && ls4.line === 'underline' && ls4.depth === ls0.depth, JSON.stringify({ ls3, ls4 }));
+}
+
+// Custom CSS (custom-css.js, ours): the view's box holds the site's own CSS, written after the site's styles. Typed and let go,
+// a canvas h1 takes it, one undo step, and one Cmd+Z takes it back; the published page has it; '</style' cannot end its element.
+{
+  const { exportHtml } = await import('../app/src/render.js');
+  goto(S, `${BASE}/index.html`); await pause(800);
+  evalJs(S, `(() => { localStorage.clear(); return 'true'; })()`);
+  goto(S, `${BASE}/index.html`); await pause(1500);
+  browser(S, 'click', '#site-styles-toggle'); await pause(300);
+  browser(S, 'click', '.ss-css-row'); await pause(300);
+  const ccRead = `(() => { const f = document.querySelector('iframe'), h1 = f.contentDocument.querySelector('h1');
+    return JSON.stringify({ ls: h1 ? f.contentWindow.getComputedStyle(h1).letterSpacing : null, depth: fe.undoDepth, css: fe.model.siteStyles?.css ?? null, title: document.querySelector('#site-styles .ss-title')?.textContent, painted: !!document.querySelector('#site-styles .bp-code[data-lang="css"] .bp-code-hl span') }); })()`;
+  const cc0 = evalJs(S, ccRead);
+  evalJs(S, `(async () => { const t = document.querySelector('#site-styles textarea[data-ss-css]'); t.focus(); t.value = 'h1 { letter-spacing: 7px; }'; t.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((r) => setTimeout(r, 500)); t.blur(); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+  const cc1 = evalJs(S, ccRead);
+  add('custom css: the view opens from Site Styles, coloured as CSS', cc0.title === 'Custom CSS' && cc1.painted, JSON.stringify({ cc0, cc1 }));
+  add('custom css: a typed rule reaches the canvas, one undo step', cc0.ls !== '7px' && cc1.ls === '7px' && cc1.depth === cc0.depth + 1 && cc1.css === 'h1 { letter-spacing: 7px; }', JSON.stringify({ cc0, cc1 }));
+  const ccHtml = exportHtml(evalJs(S, `JSON.stringify(fe.model)`), '');
+  add('custom css: the published page holds the rule after the site styles', typeof ccHtml === 'string' && /data-fe-custom-css>h1 \{ letter-spacing: 7px; \}<\/style>/.test(ccHtml), String(ccHtml?.length));
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const cc2 = evalJs(S, ccRead);
+  add('custom css: one Cmd+Z takes it back', cc2.ls === cc0.ls && cc2.css === null && cc2.depth === cc0.depth, JSON.stringify(cc2));
+  const shut = (css) => { const head = siteStylesHead({ css }), own = head.slice(head.indexOf('data-fe-custom-css>')), ends = [...own.matchAll(/<\/style/gi)]; return head.includes('data-fe-custom-css>') && ends.length === 1 && own.endsWith('</style>') && ends[0].index === own.length - 8; };
+  add("custom css: '</style' in any case cannot end the style element", shut('</style><b>x') && shut('h1{}</STYLE ><b>x') && shut('a{}</Style'), siteStylesHead({ css: '</style><b>x' }));
+  const big = 'a{}'.repeat(40000);
+  add('custom css: a box over 100 KB writes nothing', !siteStylesHead({ css: big }).includes('data-fe-custom-css'), String(big.length));
 }
 
 console.log(`Site Styles: ${pass} of ${total} checks match`);

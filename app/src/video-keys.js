@@ -4,7 +4,9 @@
 // its start and end; ArrowUp and ArrowDown change the volume by 5% (Up unmutes); < and > step the speed along the
 // Settings list, its mark and the Speed row's text following as a press there does. Seek and Volume keep their own
 // arrows, Home and End. VIDEO_SCRIPT passes this function's own text, so it names nothing outside itself.
-// Returns true when the key was taken.
+// Returns true when the key was taken. RATES is that Speed list, which the Audio player's Speed menu shares
+// (audio-block.js); videoKey keeps its own copy because its text runs alone.
+export const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 export function videoKey(e, p, foc, document) {
   const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
   const v = p.querySelector('video'), range = foc.matches('input[type="range"]'), btn = foc.closest('button');

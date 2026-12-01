@@ -1,4 +1,5 @@
 import { FORM_TEXTAREA_SCRIPT } from './form-textarea.js';
+import { FORM_COPY_SCRIPT } from './form-copy.js';
 
 // A form shown as a popup (Lightbox on) opens from any link on the page whose address ends in #form-<block id>
 // (a nav item, a button, a text link), as its own Open Form button does: the link presses that button, so the
@@ -8,7 +9,8 @@ import { FORM_TEXTAREA_SCRIPT } from './form-textarea.js';
 // history entry with the address unchanged, so Back closes it and keeps the visitor on the page; closing it with
 // its X, its shade or Escape goes back over that entry, as the image lightbox does (lightbox.js).
 // The published page (page.html, exportPage) runs it as FORM_POPUP_LINK_SCRIPT, so it names nothing outside itself.
-// The Text Area's growing, its count and Cmd/Ctrl+Enter to send (form-textarea.js) ride along.
+// The Text Area's growing, its count and Cmd/Ctrl+Enter to send (form-textarea.js), and the sent form's
+// 'Keep a copy' line (form-copy.js) ride along.
 export function bindFormPopupLink(d) {
   const w = d.defaultView;
   if (w.__formPopupLink) return;
@@ -57,4 +59,4 @@ export function bindFormPopupLink(d) {
     n.querySelector('.form-lightbox-close')?.click();
   });
 }
-export const FORM_POPUP_LINK_SCRIPT = `(${bindFormPopupLink})(document);${FORM_TEXTAREA_SCRIPT}`;
+export const FORM_POPUP_LINK_SCRIPT = `(${bindFormPopupLink})(document);${FORM_TEXTAREA_SCRIPT}${FORM_COPY_SCRIPT}`;

@@ -19,9 +19,10 @@ export function bindAutoSave({ toggle, saveButton, save, dirty, busy, store = lo
     timer = 0;
     if (!on || !dirty()) return;
     if (busy()) { arm(250); return; } // a held block, an open text or Preview: try again when it ends
-    const kept = save();
-    fail(!kept);
-    if (kept) saveButton.dataset.tip = `Saved automatically at ${clock(new Date())}`;
+    Promise.resolve(save()).then((kept) => { // Save may wait for the picture store (picture-store.js)
+      fail(!kept);
+      if (kept) saveButton.dataset.tip = `Saved automatically at ${clock(new Date())}`;
+    });
   }
   toggle.addEventListener('click', () => {
     on = !on;

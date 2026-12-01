@@ -18,7 +18,9 @@
 import { renderPage, renderHeader, headerTheme, renderFooter, pageBlocks, pageMetaHtml, HEADER_SCRIPT, MENU_SCRIPT, ACCORDION_SCRIPT, VIDEO_SCRIPT, SHAPE_SCRIPT, MAP_SCRIPT } from './src/render.js';
 import { demoModel } from './src/demo.js';
 import { missingModel } from './src/page-missing.js';
+import { pageLang, pageDir } from './src/page-seo.js';
 import { visibleSections } from './src/section-hide.js';
+import { cookieBannerHtml, bindCookieBanner } from './src/cookie-banner.js';
 import { IMAGE_EFFECT_SCRIPT } from './src/image-effects.js';
 import { siteStylesHead } from './src/site-style-packs.js';
 import { MARQUEE_SCRIPT } from './src/marquee.js';
@@ -35,6 +37,7 @@ import { BG_VIDEO_SCRIPT } from './src/bg-video.js';
 import { IMAGE_EFFECT_PAUSE_SCRIPT } from './src/image-effect-pause.js';
 import { CODE_COPY_SCRIPT } from './src/code-copy.js';
 import { MD_TABLE_SORT_SCRIPT } from './src/md-table-sort.js';
+import { TABLE_COPY_SCRIPT } from './src/table-copy.js';
 import { PAGE_A11Y_SCRIPT } from './src/page-a11y.js';
 import { MENU_TABS_SCRIPT } from './src/menu-tabs.js';
 import { SEARCH_FIND_SCRIPT } from './src/search-find.js';
@@ -50,7 +53,9 @@ import { playSiteAnim } from './src/site-anim.js';
 import { bindPhonePrefix } from './src/form-fields.js';
 import { bindFormDraft } from './src/form-draft.js';
 import { keyFor } from './src/model-key.js';
+import { readSavedPage, fillPictures } from './src/picture-store.js';
 import { withSiteFooter, FOOTER_KEY } from './src/site-footer.js';
+import { announcementHtml, bindAnnouncement, withSiteAnnouncement, ANNOUNCE_KEY } from './src/announcement-bar.js';
 import { rowOn, bindTriggers, startPageMotion } from './src/animations.js';
 import { bindEditLink } from './src/page-edit-link.js';
 import { SCALED_TEXT_SCRIPT } from './src/scaled-text.js';
@@ -59,7 +64,7 @@ const slug = new URLSearchParams(location.search).get('page');
 // ?saved renders the model the editor last saved in this browser (Exit opens it).
 // Each page has its own save (keyFor), so ?page=about&saved shows the About page's.
 const keep = new URLSearchParams(location.search).has('saved');
-const saved = (() => { if (!keep || !keyFor(slug)) return null; try { return JSON.parse(localStorage.getItem(keyFor(slug))); } catch { return null; } })();
+const saved = keep && keyFor(slug) ? await readSavedPage(keyFor(slug)) : null; // its pictures from the store (picture-store.js)
 // Only a bare page name is imported; an unknown or odd slug renders Page Not Found (page-missing.js).
 const pageModel = async (name) => {
   try {
@@ -70,7 +75,8 @@ const pageModel = async (name) => {
   }
 };
 // Opened with ?saved, the page draws the site footer as last saved on any page (site-footer.js).
-const siteFooter = (m) => (keep ? withSiteFooter(m) : m);
+// The Announcement Bar likewise, as last saved on any page (announcement-bar.js).
+const siteFooter = (m) => (keep ? withSiteAnnouncement(withSiteFooter(m)) : m);
 let model = siteFooter(saved || (slug ? await pageModel(slug) : demoModel()));
 // The site's pages: the demo ('') and the files in app/src/pages.
 const PAGES = new Set(['home', 'services', 'about', 'contact']);
@@ -79,6 +85,7 @@ const PAGES = new Set(['home', 'services', 'about', 'contact']);
 let headNodes = [], headerOff = null;
 const draw = () => {
   if (model.title) document.title = model.title;
+  document.documentElement.lang = pageLang(model); document.documentElement.dir = pageDir(model); // page-seo.js
   for (const n of headNodes) n.remove();
   const mark = document.head.lastChild;
   document.head.insertAdjacentHTML('beforeend', pageMetaHtml(model, location.href));
@@ -86,9 +93,11 @@ const draw = () => {
   headNodes = []; for (let n = mark.nextSibling; n; n = n.nextSibling) headNodes.push(n);
   // A page without a header keeps the empty slot, so the next draw has a place to put one.
   (document.getElementById('header') || document.getElementById('header-slot')).outerHTML = renderHeader(model.header, headerTheme(visibleSections(model)), slug || 'home') || '<div id="header-slot"></div>';
+  document.querySelector('.fe-announcement')?.remove(); document.getElementById(document.getElementById('header') ? 'header' : 'header-slot').insertAdjacentHTML('beforebegin', announcementHtml(model)); bindAnnouncement(document); // the bar above the header
   document.getElementById('page').innerHTML = renderPage(visibleSections(model)); // a hidden section stays out (section-hide.js)
   document.getElementById('footer-sections')?.remove();
-  document.getElementById('page').insertAdjacentHTML('afterend', renderFooter(model));
+  document.getElementById('page').insertAdjacentHTML('afterend', renderFooter(visibleSections(model)));
+  document.querySelector('.fe-cookie-ui')?.remove(); document.body.insertAdjacentHTML('beforeend', cookieBannerHtml(model)); bindCookieBanner(document); // the Cookie Banner, and frames that wait for it
   // A link to / or /<slug> of an imported page opens that page here; /contact alone is a missing file.
   // A form's After Submit redirect is its data-redirect, which its submit reads, so it follows too.
   for (const [el, attr] of [...document.querySelectorAll('a[href^="/"]')].map((a) => [a, 'href']).concat([...document.querySelectorAll('form[data-redirect^="/"]')].map((f) => [f, 'data-redirect']))) {
@@ -136,13 +145,14 @@ new Function(IMAGE_EFFECT_PAUSE_SCRIPT)(); // an Image Effect that moves on its 
 new Function(CODE_COPY_SCRIPT)(); // code shown as source gets a Copy button
 new Function(PAGE_A11Y_SCRIPT)(); // untitled embedded frames get a title; code and tables wider than their block take the keyboard
 new Function(MD_TABLE_SORT_SCRIPT)(); // a Markdown table's headers sort its rows
+new Function(TABLE_COPY_SCRIPT)(); // a table gets a Copy button for a spreadsheet or a document
 new Function(MENU_TABS_SCRIPT)(); // a Menu block's names switch which menu it shows
 new Function(SEARCH_FIND_SCRIPT)(); // a Search Field finds and marks words on the page
 // It also lists the site's other pages that hold the words, each from its last Save here when opened with ?saved.
 {
   const LABELS = { '': 'Demo', home: 'Home', services: 'Services', about: 'About', contact: 'Contact' };
   const modelOf = async (name) => {
-    if (keep) { try { const m = JSON.parse(localStorage.getItem(keyFor(name))); if (m && Array.isArray(m.sections)) return siteFooter(m); } catch {} }
+    if (keep) { const m = await readSavedPage(keyFor(name)); if (m && Array.isArray(m.sections)) return siteFooter(m); }
     return siteFooter(name ? await pageModel(name) : demoModel());
   };
   const hrefOf = (name, q) => `page.html?${name ? `page=${name}&` : ''}${keep ? 'saved&' : ''}find=${encodeURIComponent(q)}`;
@@ -174,10 +184,10 @@ phone.addEventListener('change', () => startPageMotion(document, rowsOf, { calm:
 // reload, at the same scroll place. A save of another page changes only the footer it saved; a stored value that is not a
 // page changes nothing.
 const key = keep && keyFor(slug);
-if (key) addEventListener('storage', (e) => {
-  if ((e.key !== key && e.key !== FOOTER_KEY) || e.storageArea !== localStorage) return;
+if (key) addEventListener('storage', async (e) => {
+  if ((e.key !== key && e.key !== FOOTER_KEY && e.key !== ANNOUNCE_KEY) || e.storageArea !== localStorage) return;
   let next = e.key === key ? null : model; // a footer saved on another page redraws this one with it
-  if (e.key === key) try { next = JSON.parse(e.newValue); } catch {}
+  if (e.key === key) try { next = await fillPictures(JSON.parse(e.newValue)); } catch {}
   if (!next || typeof next !== 'object' || !Array.isArray(next.sections)) return;
   const x = scrollX, y = scrollY;
   model = siteFooter(next);

@@ -5,11 +5,16 @@
 // Maps, Apple Maps and OpenStreetMap, each a directions link in a new tab, the last pick first (kept in this browser). The
 // menu takes Up, Down, Home, End, Enter, and Escape back to its button. A press beside the card, Escape or its close button
 // folds it away. placeMap (map-pan.js) moves the card with the pin. With every field empty the map is as before.
+// Save contact, beside Get directions, saves <Business Name>.vcf (contact-card.js): the name, the address split into
+// street, city, region, postcode and country, the Social Links' phone and email, and the page's address.
 //
 //   .page-map  role group, aria-label 'Map: …'
 //     button.fe-map-pin  aria-label <name>  aria-expanded       the pin svg inside
 //     div.fe-map-card[hidden]  role dialog                       close button, <b>name</b>, address lines,
-//       button.fe-map-copy  button.fe-map-dir[aria-haspopup=menu]  ul.fe-map-dir-menu[hidden] role menu  a[role=menuitem][data-svc]
+//       button.fe-map-copy  button.fe-map-dir[aria-haspopup=menu]  button.fe-map-save[data-vcard][data-file]
+//       ul.fe-map-dir-menu[hidden] role menu  a[role=menuitem][data-svc]
+import { vcard, vcardName } from './contact-card.js';
+import { socialKind } from './social-networks.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const placeOf = (b) => {
@@ -17,6 +22,29 @@ export const placeOf = (b) => {
   return { name: f('mapName'), lines: [f('mapAddress'), f('mapCity'), f('mapCountry')].filter(Boolean) };
 };
 const hasPlace = (p) => !!(p.name || p.lines.length);
+
+// The panel's 'City, State, Zip Code' row split at commas: the first piece the city, a last piece holding a digit the
+// postcode, anything between the state ('New York, NY, 10014'; 'Oslo, 0150').
+export function cityParts(text) {
+  const parts = String(text || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const out = {};
+  if (parts.length > 1 && /\d/.test(parts[parts.length - 1])) out.postalCode = parts.pop();
+  if (parts.length) out.addressLocality = parts.shift();
+  if (parts.length) out.addressRegion = parts.join(', ');
+  return out;
+}
+
+// What Save contact writes: the place's fields and the first shown phone and email in the site's Social Links.
+export function contactOf(b, model) {
+  const f = (k) => String(b[k] ?? '').trim(), c = cityParts(f('mapCity'));
+  const out = { name: f('mapName'), street: f('mapAddress'), city: c.addressLocality || '', region: c.addressRegion || '', postcode: c.postalCode || '', country: f('mapCountry') };
+  for (const l of model?.socialLinks || []) {
+    const k = !l.hidden && l.url ? socialKind(String(l.url)) : null;
+    if (k?.net === 'phone' && !out.phone) out.phone = k.name;
+    if (k?.net === 'email' && !out.email) out.email = k.name;
+  }
+  return out;
+}
 
 // The attributes the map's box takes: role and name. A box holding a button is a group, not an image.
 export const mapNameAttrs = (b, live) => {
@@ -26,7 +54,7 @@ export const mapNameAttrs = (b, live) => {
 };
 
 // The pin as drawn, or (published, with a place) the pin as a button and its card.
-export function mapPinHtml(b, live, pinSvg) {
+export function mapPinHtml(b, live, pinSvg, model) {
   const p = placeOf(b);
   if (!live || !hasPlace(p)) return pinSvg;
   const id = `fe-map-card-${esc(b.id)}`, label = esc(p.name || p.lines[0]);
@@ -38,12 +66,13 @@ export function mapPinHtml(b, live, pinSvg) {
     + `<div class="fe-map-card" id="${id}" role="dialog" aria-label="${label}" hidden><button type="button" class="fe-map-card-close" aria-label="Close">×</button>`
     + `${p.name ? `<b>${esc(p.name)}</b>` : ''}${p.lines.map((l) => `<span>${esc(l)}</span>`).join('')}`
     + `<div class="fe-map-card-acts"><button type="button" class="fe-map-copy">Copy address</button>`
-    + `<button type="button" class="fe-map-dir" aria-haspopup="menu" aria-expanded="false" aria-controls="${id}-dir">Get directions</button></div>`
+    + `<button type="button" class="fe-map-dir" aria-haspopup="menu" aria-expanded="false" aria-controls="${id}-dir">Get directions</button>`
+    + `<button type="button" class="fe-map-save" data-vcard="${esc(JSON.stringify(contactOf(b, model)))}" data-file="${esc(vcardName(contactOf(b, model)))}">Save contact</button></div>`
     + `<ul class="fe-map-dir-menu" id="${id}-dir" role="menu" aria-label="Get directions" hidden>${items}</ul></div>`;
 }
 
 // Runs as text on the published page (MAP_PLACE_SCRIPT), so everything it uses is inside it.
-export function bindMapPlace(doc) {
+export function bindMapPlace(doc, vcard) {
   const win = doc.defaultView, editing = () => win.frameElement && !doc.body.classList.contains('is-preview');
   const KEY = 'fluid-editor:map-directions';
   const last = () => { try { return win.localStorage.getItem(KEY); } catch { return null; } };
@@ -76,11 +105,24 @@ export function bindMapPlace(doc) {
       btn.feCopied = setTimeout(() => { btn.textContent = 'Copy address'; }, 2000);
     }, () => {});
   };
+  const save = (btn) => { // the card as a .vcf; on a phone the file opens the address book's Add Contact sheet
+    let c = {};
+    try { c = JSON.parse(btn.dataset.vcard || '{}'); } catch { /* no fields: an empty card */ }
+    const at = win.location.href.split('#')[0];
+    if (/^https?:/.test(at)) c.url = at;
+    const a = doc.createElement('a');
+    a.href = win.URL.createObjectURL(new win.Blob([vcard(c)], { type: 'text/vcard;charset=utf-8' }));
+    a.download = btn.dataset.file || 'contact.vcf';
+    a.click();
+    win.setTimeout(() => win.URL.revokeObjectURL(a.href), 1000);
+  };
   doc.addEventListener('click', (e) => {
     if (editing()) return;
     const t = e.target, pin = t.closest?.('button.fe-map-pin'), close = t.closest?.('.fe-map-card-close');
     const dir = t.closest?.('.fe-map-dir'), pick = t.closest?.('.fe-map-dir-menu a[data-svc]'), copyBtn = t.closest?.('.fe-map-copy');
     if (copyBtn) copy(copyBtn);
+    const saveBtn = t.closest?.('.fe-map-save');
+    if (saveBtn) save(saveBtn);
     if (pick) { try { win.localStorage.setItem(KEY, pick.dataset.svc); } catch { /* storage off: no order kept */ } }
     for (const card of doc.querySelectorAll('.fe-map-card')) {
       const list = card.querySelector('.fe-map-dir-menu');
@@ -118,4 +160,4 @@ export function bindMapPlace(doc) {
   });
 }
 // Appended to MAP_PAN_SCRIPT (map-pan.js): the function as text, so the published page needs no module.
-export const MAP_PLACE_SCRIPT = `(${bindMapPlace})(document);`;
+export const MAP_PLACE_SCRIPT = `(${bindMapPlace})(document, ${vcard});`;

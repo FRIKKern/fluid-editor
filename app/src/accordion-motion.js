@@ -2,15 +2,18 @@
 // still only sets data-is-open; this watches that attribute and grows the item's dropdown from 0 to its height over 0.3 s, or
 // shrinks it back, with Web Animations. Only a press on a title moves: a link's #id and Expand First open at once, and so does
 // every press for a visitor who asks for less motion. While it shrinks, data-accordion-moving keeps the dropdown shown (site.css).
+import { ACCORDION_ALL_SCRIPT } from './accordion-all.js';
+
 export function bindAccordionMotion(doc) {
   const win = doc.defaultView;
   if (win.__accordionMotion) return;
   win.__accordionMotion = true;
   const runs = new WeakMap();
   let pressed = false;
-  // Capture runs before ACCORDION_SCRIPT's own click handler, so the attribute changes it makes are known to come from a press.
+  // Capture runs before ACCORDION_SCRIPT's own click handler, so the attribute changes it makes are known to come from a press;
+  // Expand all and Collapse all (accordion-all.js) count as one.
   doc.addEventListener('click', (e) => {
-    if (!e.target.closest?.('.accordion-item__click-target') || (win.frameElement && !doc.body.classList.contains('is-preview'))) return;
+    if (!e.target.closest?.('.accordion-item__click-target, .accordion-all') || (win.frameElement && !doc.body.classList.contains('is-preview'))) return;
     pressed = true;
     win.setTimeout(() => { pressed = false; }, 0);
   }, true);
@@ -48,4 +51,4 @@ export function bindAccordionMotion(doc) {
     }
   }).observe(doc.documentElement, { attributes: true, attributeFilter: ['data-is-open'], attributeOldValue: true, subtree: true });
 }
-export const ACCORDION_MOTION_SCRIPT = `(${bindAccordionMotion})(document);`;
+export const ACCORDION_MOTION_SCRIPT = `(${bindAccordionMotion})(document);${ACCORDION_ALL_SCRIPT}`;

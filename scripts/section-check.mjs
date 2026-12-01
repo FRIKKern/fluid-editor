@@ -495,6 +495,171 @@ const putBack = [];
   putBack.push({ ok, ...r });
   console.log('Put back'.padEnd(12), ok ? 'match' : `DIFF want the removed second section listed once under Removed after a later step, put back in one undo step with its blocks, Removed gone, one Undo taking it out; ours ${JSON.stringify(r)}`);
 }
+// Fold (section-fold.js, ours): on the demo the second section's Fold draws it as a 44 px bar with its name, as the Sections
+// list names it, and its block count, with the model and the undo depth as they were; Alt+press on the first section's Fold
+// folds every section but the first; Preview draws every section in full; out of Preview, the second's Unfold gives it its
+// height back.
+const fold = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const d = await import('./src/demo.js'); fe.load(d.demoModel()); await sleep(400);
+    const D = document.getElementById('site-frame').contentDocument, ids = fe.model.sections.map((x) => x.id), n = ids.length;
+    const el = (sid) => D.querySelector('section[data-section-id="' + sid + '"]'), h = (sid) => Math.round(el(sid).getBoundingClientRect().height * 10) / 10;
+    const hover = (sid) => { el(sid).scrollIntoView({ block: 'center', behavior: 'instant' }); for (const t of ['pointerover', 'pointermove']) el(sid).querySelector('.fluid-engine').dispatchEvent(new PointerEvent(t, { bubbles: true })); };
+    const tog = document.getElementById('sections-toggle'); tog.click(); await sleep(200);
+    const name = document.querySelector('#section-outline .so-row[data-sid="' + ids[1] + '"] .so-name')?.textContent ?? null; tog.click(); await sleep(150);
+    const count = fe.model.sections[1].blocks.length, full = ids.map(h), model0 = JSON.stringify(fe.model), depth0 = fe.undoDepth;
+    hover(ids[1]); await sleep(200);
+    const btn = document.querySelector('#section-chrome [data-sc="fold"]'); btn?.click(); await sleep(300);
+    const bar = el(ids[1]).querySelector('.fe-fold-bar');
+    const out = { n, name, count, full, btn: !!btn, folded: h(ids[1]), barName: bar?.querySelector('.fe-fold-name')?.textContent ?? null,
+      barCount: bar?.querySelector('.fe-fold-count')?.textContent ?? null, same: JSON.stringify(fe.model) === model0, depth: fe.undoDepth - depth0 };
+    hover(ids[0]); await sleep(200);
+    document.querySelector('#section-chrome [data-sc="fold"]')?.dispatchEvent(new MouseEvent('click', { altKey: true, bubbles: true, cancelable: true })); await sleep(300);
+    out.alt = ids.map(h); out.altSame = JSON.stringify(fe.model) === model0 && fe.undoDepth === depth0;
+    document.getElementById('preview').click(); await sleep(500);
+    out.preview = ids.map(h);
+    document.getElementById('preview').click(); await sleep(500);
+    el(ids[1]).querySelector('.fe-fold-open')?.click(); await sleep(300);
+    out.back = h(ids[1]); out.stillFolded = ids.slice(2).map(h);
+    return JSON.stringify(out); })()`);
+  const near = (a, b) => Math.abs(a - b) <= 1;
+  const ok = r.n >= 2 && r.btn && r.folded === 44 && !!r.name && r.barName === r.name && r.barCount === `${r.count} ${r.count === 1 ? 'block' : 'blocks'}` && r.same && r.depth === 0
+    && r.alt[0] > 44 && r.alt.slice(1).every((x) => x === 44) && r.altSame
+    && r.preview.every((x) => x > 44) && near(r.back, r.full[1]) && r.stillFolded.every((x) => x === 44);
+  n++; if (!ok) bad++;
+  fold.push({ ok, ...r });
+  console.log('Fold'.padEnd(12), ok ? 'match' : `DIFF want Fold to draw the second section as a 44 px bar with its name and block count and no model change nor undo step, Alt+Fold on the first to fold all others, Preview at full heights, Unfold giving the height back; ours ${JSON.stringify(r)}`);
+}
+// A copied section gets a free Anchor Link (copySectionIds, block-ids.js, ours): 'a' anchored 'about' and 'b'; Duplicate
+// Section on a gives the copy 'about-2' and a keeps 'about'; again, 'about-3'; a saved with Save Section and added from
+// Add a Section > Saved comes in as 'about-4'. Saved, page.html?saved has one element with id 'about'.
+const anchorCopy = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); await pause(2500);
+  const L = (d, m) => ({ desktop: { area: d, z: 1, justify: 'center', align: 'center' }, mobile: { area: m, z: 1, justify: 'center', align: 'center' } });
+  const sec = (id, words, anchor) => ({ id, ...(anchor ? { anchor } : {}), theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 6, mobile: 6 },
+    blocks: [{ id: `${id}t`, type: 'text', html: `<p>${words}</p>`, layout: L([2, 2, 12, 5], [1, 2, 8, 5]) }] });
+  const page = { version: 1, title: 't', sections: [sec('a', 'About us', 'about'), sec('b', 'Second words')] };
+  const hov = `const D = document.getElementById('site-frame').contentDocument;
+    const hover = (sid) => { const el = D.querySelector('section[data-section-id="' + sid + '"]'); el.scrollIntoView({ block: 'center', behavior: 'instant' }); for (const t of ['pointerover', 'pointermove']) el.querySelector('.fluid-engine').dispatchEvent(new PointerEvent(t, { bubbles: true })); };`;
+  const dup = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); localStorage.removeItem('fe-saved-sections');
+    fe.setBp('desktop'); fe.load(${JSON.stringify(page)}); await sleep(400); ${hov}
+    const anchors = () => fe.model.sections.map((x) => x.anchor || '');
+    hover('a'); await sleep(200); document.querySelector('#section-chrome [data-sc="duplicate"]')?.click(); await sleep(300); const once = anchors();
+    hover('a'); await sleep(200); document.querySelector('#section-chrome [data-sc="duplicate"]')?.click(); await sleep(300); const twice = anchors();
+    hover('a'); await sleep(200); document.querySelector('#section-chrome [data-sc="save"]')?.click(); await sleep(200);
+    const i = document.querySelector('[role=dialog][aria-label="Save Section"] input'); if (i) { i.value = 'Anchored'; i.dispatchEvent(new Event('input', { bubbles: true })); }
+    return JSON.stringify({ once, twice, dialog: !!i }); })()`);
+  browser(S, 'press', 'Enter'); await pause(300);
+  const add = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); ${hov}
+    const ids = fe.model.sections.map((x) => x.id); hover('b'); await sleep(200);
+    document.querySelector('#section-chrome [data-sc="add-section-below"]')?.click(); await sleep(300);
+    const P = document.getElementById('add-section-panel'); P.querySelector('[data-as-cat="Saved"]')?.click(); await sleep(250);
+    const t = [...P.querySelectorAll('[data-as-saved]')].find((x) => (x.closest('.as-saved-tile') || x).textContent.includes('Anchored')); t?.click(); await sleep(400);
+    const added = fe.model.sections.find((x) => !ids.includes(x.id));
+    const save = document.getElementById('save'); save.click(); await sleep(300);
+    return JSON.stringify({ tile: !!t, added: added?.anchor ?? null, all: fe.model.sections.map((x) => x.anchor || ''), dirty: fe.isDirty() }); })()`);
+  await pause(1500);
+  goto(S, `${BASE}/page.html?saved`); await pause(2200);
+  const pub = evalJs(S, `(() => JSON.stringify({ about: document.querySelectorAll('[id="about"]').length, sections: document.querySelectorAll('section[data-section-id]').length }))()`);
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const r = { dup, add, pub };
+  const ok = dup.once.join() === 'about,about-2,' && dup.twice.join() === 'about,about-3,about-2,' && dup.dialog && add.tile && add.added === 'about-4' && !add.dirty
+    && pub.about === 1 && pub.sections === 5;
+  n++; if (!ok) bad++;
+  anchorCopy.push({ ok, ...r });
+  console.log('Anchor copy'.padEnd(12), ok ? 'match' : `DIFF want Duplicate Section to give the copy 'about-2' then 'about-3' with a keeping 'about', a saved copy added as 'about-4', and one id 'about' on the published page; ours ${JSON.stringify(r)}`);
+}
+// A locked section (ours, section-lock.js): the lock beside Edit Section holds its blocks as a block lock does (ArrowRight,
+// Backspace, a real drag) and holds the section (Remove, Move Down), saying 'Section locked'; unlocked, ArrowRight moves the
+// block again. Lock and unlock are one undo step each.
+const sectionLock = [];
+{ const L = (d) => ({ desktop: { area: d, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } });
+  const sec = (id, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 8, mobile: 6 }, blocks });
+  const page = { version: 1, title: 't', sections: [sec('s', [{ id: 'a', type: 'shape', label: 'a', fill: '#ccc', layout: L([2, 2, 4, 6]) }]), sec('t', [])] };
+  viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const hov = `const D = document.getElementById('site-frame').contentDocument, sleep = (x) => new Promise((res) => setTimeout(res, x));
+    const hover = async (sid) => { fe.select(null); await sleep(60); const el = D.querySelector('section[data-section-id="' + sid + '"]'); el.scrollIntoView({ block: 'center', behavior: 'instant' }); for (const t of ['pointerover', 'pointermove']) el.querySelector('.fluid-engine').dispatchEvent(new PointerEvent(t, { bubbles: true })); await sleep(200); };
+    const sc = async (act) => { await hover('s'); document.querySelector('#section-chrome [data-sc="' + act + '"]')?.click(); await sleep(250); };`;
+  const read = () => evalJs(S, `(() => { const s = fe.model.sections.find((x) => x.id === 's'), a = s?.blocks.find((b) => b.id === 'a'), n = document.querySelector('.lock-note');
+    return JSON.stringify({ order: fe.model.sections.map((x) => x.id).join(), locked: !!s?.locked, area: a ? a.layout.desktop.area.join('/') : null, note: n && !n.hidden ? n.textContent : null, pressed: document.querySelector('#section-chrome [data-sc="lock"]')?.getAttribute('aria-pressed') ?? null }); })()`);
+  const hideNote = `{ const n = document.querySelector('.lock-note'); if (n) n.hidden = true; }`;
+  evalJs(S, `(async () => { ${hov} fe.setBp('desktop'); fe.load(${JSON.stringify(page)}); await sleep(400); await sc('lock'); return 1; })()`);
+  const locked = read();
+  evalJs(S, `(async () => { fe.select('s', 'a'); await new Promise((r) => setTimeout(r, 120)); return 1; })()`);
+  browser(S, 'press', 'ArrowRight'); await pause(150); browser(S, 'press', 'Backspace'); await pause(150); const keys = read();
+  evalJs(S, `(() => { fe.select(null); ${hideNote} return 1; })()`); await pause(100);
+  const p = evalJs(S, `(() => { const f = document.getElementById('site-frame'), q = f.getBoundingClientRect(), r = f.contentDocument.querySelector('.fe-block[data-block-id="a"]').getBoundingClientRect(); return JSON.stringify([q.left + r.left + r.width / 2, q.top + r.top + r.height / 2, r.width]); })()`);
+  mouse(S, 'move', p[0], p[1]); await pause(40); mouse(S, 'down', p[0], p[1], { buttons: 1 }); await pause(40);
+  for (const f of [0.1, 0.4, 0.7, 1]) { mouse(S, 'move', p[0] + p[2] * f, p[1] + 40 * f, { buttons: 1 }); await pause(50); }
+  mouse(S, 'up', p[0] + p[2], p[1] + 40); await pause(250); const dragged = read();
+  evalJs(S, `(async () => { ${hov} ${hideNote} await sc('remove'); return 1; })()`); const removed = read();
+  evalJs(S, `(async () => { ${hov} ${hideNote} await sc('down'); return 1; })()`); const down = read();
+  evalJs(S, `(async () => { ${hov} await sc('lock'); fe.select('s', 'a'); await sleep(120); return 1; })()`); const open = read();
+  browser(S, 'press', 'ArrowRight'); await pause(150); const moved = read();
+  const undo = async () => { evalJs(S, 'fe.undo()'); await pause(150); return read(); };
+  const u1 = await undo(), u2 = await undo(), u3 = await undo();
+  const diffs = [!locked.locked && 'the lock did not lock s', locked.pressed !== 'true' && `the lock's aria-pressed ${locked.pressed}`,
+    keys.area !== '2/2/4/6' && `ArrowRight and Backspace gave ${keys.area}`, keys.note !== 'Section locked' && `Backspace said ${keys.note}`,
+    dragged.area !== '2/2/4/6' && `a drag moved a to ${dragged.area}`,
+    removed.order !== 's,t' && `Remove gave ${removed.order}`, removed.note !== 'Section locked' && `Remove said ${removed.note}`,
+    down.order !== 's,t' && `Move Down gave ${down.order}`, down.note !== 'Section locked' && `Move Down said ${down.note}`,
+    open.locked && 'the lock did not unlock s', moved.area !== '2/3/4/7' && `unlocked, ArrowRight gave ${moved.area}`,
+    (u1.area !== '2/2/4/6' || u1.locked) && `undo 1 gave ${JSON.stringify(u1)}`, !u2.locked && `undo 2 (the unlock) gave ${JSON.stringify(u2)}`,
+    u3.locked && `undo 3 (the lock) gave ${JSON.stringify(u3)}`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  sectionLock.push({ ok: !diffs.length, diffs });
+  console.log('Section lock'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+  evalJs(S, `fe.select(null)`);
+}
+// A section dragged by its grip (ours, section-drag.js). On the demo, sections A, B, C, D: A's grip dragged with a real mouse
+// to below C, the canvas scrolling by itself when the gap is out of view, lands A there (B, C, A, D) with the blue line shown,
+// in one undo step; a drag to below B then Escape before the let go leaves A, B, C, D with no step; the grip of B focused,
+// ArrowDown gives A, C, B, D.
+const sectionDrag = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const ids = evalJs(S, `(async () => { const d = await import('./src/demo.js'); fe.setBp('desktop'); fe.load(d.demoModel()); await new Promise((r) => setTimeout(r, 400)); return JSON.stringify(fe.model.sections.slice(0, 4).map((x) => x.id)); })()`);
+  const [A, B, C, D] = ids;
+  const hov = `const f = document.getElementById('site-frame'), Dc = f.contentDocument, sleep = (x) => new Promise((res) => setTimeout(res, x));
+    const hover = async (sid) => { fe.select(null); await sleep(60); f.contentWindow.scrollTo({ top: 0, behavior: 'instant' }); const el = Dc.querySelector('section[data-section-id="' + sid + '"]'); el.scrollIntoView({ block: 'start', behavior: 'instant' }); for (const t of ['pointerover', 'pointermove']) (el.querySelector('.fluid-engine') || el).dispatchEvent(new PointerEvent(t, { bubbles: true })); await sleep(250); };`;
+  const order = () => evalJs(S, `(() => JSON.stringify({ order: fe.model.sections.slice(0, 4).map((x) => x.id).join(), depth: fe.undoDepth }))()`);
+  const grip = (sid) => evalJs(S, `(async () => { ${hov} await hover(${JSON.stringify(sid)}); const g = document.querySelector('#section-chrome .sc-grip'); if (!g) return 'null'; const r = g.getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+  // The gap over section `over`, in the window: [y, the canvas's top, its bottom].
+  const gap = (over) => evalJs(S, `(() => { const f = document.getElementById('site-frame'), q = f.getBoundingClientRect(), r = f.contentDocument.querySelector('section[data-section-id="${over}"]').getBoundingClientRect(); return JSON.stringify([q.top + r.top - 4, q.top, q.bottom]); })()`);
+  const lineShown = () => evalJs(S, `(() => { const l = document.querySelector('.sc-drop-line'); return JSON.stringify(!!l && !l.hidden); })()`);
+  const drag = async (sid, over, finish) => {
+    const g = await grip(sid);
+    if (!g) return { grip: false };
+    let x = g[0], y = g[1], scrolled = 0;
+    mouse(S, 'move', x, y); await pause(60); mouse(S, 'down', x, y, { buttons: 1 }); await pause(60);
+    x -= 300; y += 12; mouse(S, 'move', x, y, { buttons: 1 }); await pause(80);
+    for (let i = 0; i < 80; i++) {
+      const [gy, top, bottom] = await gap(over);
+      if (gy > top + 80 && gy < bottom - 80) { mouse(S, 'move', x, (y + gy) / 2, { buttons: 1 }); await pause(60); y = gy; mouse(S, 'move', x, y, { buttons: 1 }); await pause(120); break; }
+      y = bottom - 20; mouse(S, 'move', x, y, { buttons: 1 }); await pause(400); scrolled++;
+    }
+    const line = await lineShown();
+    if (finish === 'escape') { browser(S, 'press', 'Escape'); await pause(150); }
+    mouse(S, 'up', x, y); await pause(400);
+    return { grip: true, line, scrolled };
+  };
+  const start = await order();
+  const down = await drag(A, D, 'drop'); const dropped = await order();
+  evalJs(S, 'fe.undo()'); await pause(300); const undone = await order();
+  const esc = await drag(A, C, 'escape'); const kept = await order();
+  evalJs(S, `(async () => { ${hov} await hover(${JSON.stringify(B)}); document.querySelector('#section-chrome .sc-grip')?.focus(); return 1; })()`); await pause(100);
+  browser(S, 'press', 'ArrowDown'); await pause(400); const keyed = await order();
+  const diffs = [ids.length < 4 && `the demo has ${ids.length} sections`, !down.grip && 'no grip on A',
+    dropped.order !== [B, C, A, D].join() && `the drag below C gave ${dropped.order}`, dropped.depth - start.depth !== 1 && `the drag took ${dropped.depth - start.depth} undo steps`,
+    !down.line && 'no drop line during the drag',
+    undone.order !== [A, B, C, D].join() && `undo gave ${undone.order}`,
+    (kept.order !== [A, B, C, D].join() || kept.depth !== undone.depth) && `the drag with Escape gave ${JSON.stringify(kept)}`, !esc.line && 'no drop line before Escape',
+    keyed.order !== [A, C, B, D].join() && `ArrowDown on B's grip gave ${keyed.order}`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  sectionDrag.push({ ok: !diffs.length, diffs, ids, down, esc });
+  console.log('Section drag'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+  evalJs(S, `fe.select(null)`);
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, sectionLock, sectionDrag }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);

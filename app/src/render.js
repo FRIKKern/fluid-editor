@@ -2,6 +2,8 @@
 // Squarespace publishes for Fluid Engine sections, captured 2026-11-03.
 // Runs in the browser and in Node.
 import { embedPlayer } from './embed-players.js';
+import { cookieBannerHtml, cookieGated, gateFrames, COOKIE_BANNER_SCRIPT } from './cookie-banner.js';
+import { announcementHtml, ANNOUNCEMENT_SCRIPT } from './announcement-bar.js';
 import { soundcloudHtml } from './soundcloud-block.js';
 import { siteStylesHead } from './site-style-packs.js';
 import { shapeById } from './shapes.js';
@@ -18,6 +20,7 @@ import { tileOf, tileHtml } from './standin-tiles.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { MAP_PAN_SCRIPT, placeMap } from './map-pan.js';
 import { mapNameAttrs, mapPinHtml } from './map-place.js';
+import { htmlLangAttrs, seoHeadHtml } from './page-seo.js';
 import { pageSchemaHtml } from './page-schema.js';
 import { LIGHTBOX_SCRIPT } from './lightbox.js';
 import { LIGHTBOX_GALLERY_SCRIPT } from './lightbox-gallery.js';
@@ -34,8 +37,10 @@ import { pieSlices } from './pie-slices.js';
 import { BG_VIDEO_SCRIPT } from './bg-video.js';
 import { IMAGE_EFFECT_PAUSE_SCRIPT } from './image-effect-pause.js';
 import { bgFocalStyle, bgOverlayHtml } from './section-bg-look.js';
+import { footerSectionsHtml } from './site-footer.js';
 import { CODE_COPY_SCRIPT } from './code-copy.js';
 import { MD_TABLE_SORT_SCRIPT } from './md-table-sort.js';
+import { TABLE_COPY_SCRIPT } from './table-copy.js';
 import { PAGE_A11Y_SCRIPT } from './page-a11y.js';
 import { MENU_TABS_SCRIPT } from './menu-tabs.js';
 import { HEADER_MENU_SCRIPT } from './header-menu.js';
@@ -59,6 +64,8 @@ import { captionAttrs, captionHtml } from './block-caption.js';
 import { pageIconHtml } from './page-icon.js';
 import { visibleSections } from './section-hide.js';
 import { newsletterFormTag, newsletterPostHtml } from './newsletter-post.js';
+import { columnsCss } from './text-columns.js';
+import { dropCapCss } from './drop-cap.js';
 
 export const COLS = { mobile: 8, desktop: 24 };
 // Column lines: 1 is the left edge of the left gutter track,
@@ -526,12 +533,12 @@ export const standinHtml = (b) => `<div class="sqs-block ${STANDIN_BLOCK[b.stand
 
 export const mapOf = (b) => ({ style: b.mapStyle ?? 2, labels: b.mapLabels !== false, terrain: !!b.mapTerrain, controls: !!b.mapControls, zoom: b.mapZoom ?? 12 });
 export const mapArt = (labels = true, terrain = false) => `<rect class="m-land" x="-400" y="-400" width="1200" height="1200"/>${terrain ? '<g class="m-hill"><ellipse cx="90" cy="110" rx="90" ry="60"/><ellipse cx="320" cy="310" rx="110" ry="70"/><ellipse cx="310" cy="70" rx="70" ry="45"/></g>' : ''}<path class="m-park" d="M250 150l60-14 22 58-58 20zM60 300l58-10 14 50-60 14z"/><path class="m-water" d="M-400 330C40 300 90 240 150 170S210 30 250-400H330C300 40 260 130 210 200S120 340-400 480z"/><g class="m-road"><path d="M-400 90L800 40M-400 250L800 210M-400 370L800 330M60-400L110 800M300-400L340 800"/><path class="m-thin" d="M-400 150L800 110M-400 310L800 270M-400 30L800-10M10-400L50 800M180-400L220 800M250-400L290 800M370-400L410 800"/></g>${labels ? '<g class="m-label"><text x="262" y="122">Harbor</text><text x="42" y="214">Old Town</text><text x="238" y="286">Riverside</text><text x="120" y="368">South Park</text></g>' : ''}`;
-function mapHtml(b) {
+function mapHtml(b, model) {
   const m = mapOf(b);
   // A typed zoom past the ladder stays in the field; what the oracle's map does with it is not read, ours stops at the ladder's ends.
   const z = Math.max(0, Math.min(MAP_ZOOMS.length - 1, m.zoom)), scale = 2 ** ((z - 12) / 2);
   const ctx = escapeHtml(JSON.stringify({ style: m.style, labels: m.labels, terrain: m.terrain, controls: m.controls, location: { mapZoom: m.zoom } }));
-  return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-map map-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="page-map" ${mapNameAttrs(b, !liveView)}${liveView ? '' : ' tabindex="0"'} style="${mapVars(m.style)}" data-context="${ctx}"><svg class="fe-map" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g transform="translate(200 200) scale(${scale}) translate(-200 -200)">${mapArt(m.labels, m.terrain)}</g></svg>${mapPinHtml(b, !liveView, '<svg class="fe-map-pin" viewBox="0 0 24 32" width="24" height="32" aria-hidden="true"><path d="M12 0a12 12 0 0 1 12 12c0 8-12 20-12 20S0 20 0 12A12 12 0 0 1 12 0z"/><circle cx="12" cy="12" r="4" fill="#fff"/></svg>')}${m.controls ? `<div class="fe-map-controls"><button type="button" data-map-step="1" aria-label="Zoom in"${z >= MAP_ZOOMS.length - 1 ? ' aria-disabled="true"' : ''}>+</button><button type="button" data-map-step="-1" aria-label="Zoom out"${z <= 0 ? ' aria-disabled="true"' : ''}>−</button></div>` : ''}</div></div></div>`;
+  return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-map map-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="page-map" ${mapNameAttrs(b, !liveView)}${liveView ? '' : ' tabindex="0"'} style="${mapVars(m.style)}" data-context="${ctx}"><svg class="fe-map" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g transform="translate(200 200) scale(${scale}) translate(-200 -200)">${mapArt(m.labels, m.terrain)}</g></svg>${mapPinHtml(b, !liveView, '<svg class="fe-map-pin" viewBox="0 0 24 32" width="24" height="32" aria-hidden="true"><path d="M12 0a12 12 0 0 1 12 12c0 8-12 20-12 20S0 20 0 12A12 12 0 0 1 12 0z"/><circle cx="12" cy="12" r="4" fill="#fff"/></svg>', model)}${m.controls ? `<div class="fe-map-controls"><button type="button" data-map-step="1" aria-label="Zoom in"${z >= MAP_ZOOMS.length - 1 ? ' aria-disabled="true"' : ''}>+</button><button type="button" data-map-step="-1" aria-label="Zoom out"${z <= 0 ? ' aria-disabled="true"' : ''}>−</button></div>` : ''}</div></div></div>`;
 }
 
 const VIDEO_PLACEHOLDER = '<div class="sqs-block-video-placeholder sqs-block-video-placeholder--empty"><div class="sqs-block-video-placeholder__ui"><div class="sqs-block-video-placeholder__icon"><svg viewBox="0 0 26 21" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2 2" aria-hidden="true"><rect x="1" y="1" width="24" height="19"/><path d="M10.5 7v7l6-3.5z" fill="currentColor" stroke="none"/></svg></div></div></div>';
@@ -653,7 +660,7 @@ function blockInner(b, model) {
       // First Input Highlight (FORMADD.json): a layer over the form's first control only.
       let fx = b.highlight;
       const ctl = (html) => { if (!fx) return html; const k = fx; fx = null; return `<span class="form-fx-box">${html}<span class="form-input-effects"><span class="form-fx form-fx--${k}"></span></span></span>`; };
-      const form = `<div class="form-wrapper">${formPostHtml(b)}<form class="fe-form"${formRedirectAttr(b)} onsubmit="${formSubmitJs(b).replace(/"/g, '&quot;')}">${(b.fields || []).map((f) => formFieldHtml(f, ctl)).join('')}<div class="form-button-wrapper form-button-wrapper--align-${formView(b).buttonAlign}${phoneAlign('form-button-wrapper', b)}"><button class="form-submit sqs-button-element--${formView(b).buttonStyle}${phoneStyle(b)}" type="submit">${e(b.button || 'Send')}</button></div></form></div>`;
+      const form = `<div class="form-wrapper">${formPostHtml(b)}<form class="fe-form" data-name="${e(b.formName || `${model?.title || 'Page'} Form`)}"${formRedirectAttr(b)} onsubmit="${formSubmitJs(b).replace(/"/g, '&quot;')}">${(b.fields || []).map((f) => formFieldHtml(f, ctl)).join('')}<div class="form-button-wrapper form-button-wrapper--align-${formView(b).buttonAlign}${phoneAlign('form-button-wrapper', b)}"><button class="form-submit sqs-button-element--${formView(b).buttonStyle}${phoneStyle(b)}" type="submit">${e(b.button || 'Send')}</button></div></form></div>`;
       return `<div class="sqs-block form-block sqs-block-form" id="block-${b.id}"><div class="sqs-block-content">${formBody(b, form, model?.title)}</div></div>`;
     }
     case 'scrolling': {
@@ -675,27 +682,29 @@ function blockInner(b, model) {
       return `<div class="sqs-block horizontalrule-block sqs-block-horizontalrule" id="block-${b.id}"><div class="sqs-block-content"><div><hr></div></div></div>`;
     }
     case 'social': return socialHtml(b, model);
-    case 'map': return mapHtml(b);
+    case 'map': return mapHtml(b, model);
     // Code, Embed and Video (T7, T10; parity/findings/CODEEMBED.json, T7.json): the published
     // class strings and block type 1337 of the corpus pages. An empty embed and an empty video
     // show a placeholder in the editor only. Our demo's code blocks show source text in <pre>.
     case 'embed': {
       const found = b.embedAs !== 'code' && embedPlayer(b.embedUrl), player = found && found.src, video = found && found.kind === 'video';
+      // With the Cookie Banner on, the published page's frames wait for the visitor's Accept (cookie-banner.js).
+      const gate = !liveView && cookieGated(model), code = b.html && (gate ? gateFrames(fitFrames(withoutScripts(b.html))) : fitFrames(withoutScripts(b.html)));
       if (player) {
         // A video link plays in its own player; with a Custom thumbnail the picture stands in front, a play
         // mark over it, and a press swaps the player in (bindVideoPlayer). Inferred: the oracle's was not read.
         // Below the published page's first section the player waits until it nears the view, as pictures do (lazyAttrs).
-        const frame = `<iframe src="${escapeHtml(player)}" title="${video ? 'Embedded video' : 'Embedded player'}"${lazyPics ? ' loading="lazy"' : ''} allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+        const frame = `<iframe ${gate ? 'data-src' : 'src'}="${escapeHtml(player)}" title="${video ? 'Embedded video' : 'Embedded player'}"${lazyPics ? ' loading="lazy"' : ''} allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
         // Published with no Custom thumbnail, a YouTube video shows its own still the same way (embed-still.js);
         // the editor's canvas and Preview keep the frame.
-        const pic = !video ? null : b.embedThumb && b.embedThumbSrc ? b.embedThumbSrc : !liveView && stillOf(player);
+        const pic = !video || gate ? null : b.embedThumb && b.embedThumbSrc ? b.embedThumbSrc : !liveView && stillOf(player);
         const inner = pic
           ? `<button type="button" class="fe-embed-thumb" aria-label="${pic === b.embedThumbSrc ? 'Play' : 'Play video'}" data-embed-player="${escapeHtml(frame.replace(player, `${player}${player.includes('?') ? '&' : '?'}autoplay=1`))}"><img src="${escapeHtml(pic)}" alt=""${lazyAttrs()}><span class="fe-embed-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></button>`
           : frame;
         return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-embed embed-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-embed-container"><div class="fe-embed-video"${found.height ? ` style="aspect-ratio:auto;height:${found.height}px"` : ''}${captionAttrs(b)}>${inner}</div>${captionHtml(b)}</div></div></div>`;
       }
       const status = `<div class="sqs-blockStatus"${b.embedInvalid ? ' data-state="invalid"' : ''}><div class="sqs-blockStatus-box"><div class="sqs-blockStatus-box-title">Embed Block</div><div class="sqs-blockStatus-box-message">${b.embedInvalid ? 'Enter a valid embed URL or code.' : 'Add an embed URL or code.'}</div></div></div>`;
-      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-embed embed-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-embed-container">${!b.html ? status : captionAttrs(b) ? `<div${captionAttrs(b)}>${fitFrames(withoutScripts(b.html))}</div>${captionHtml(b)}` : fitFrames(withoutScripts(b.html))}</div></div></div>`;
+      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-embed embed-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-embed-container">${!b.html ? status : captionAttrs(b) ? `<div${captionAttrs(b)}>${code}</div>${captionHtml(b)}` : code}</div></div></div>`;
     }
     case 'video':
       {
@@ -922,7 +931,7 @@ export function renderBlock(b, model) {
   // A block with animations says so on its .sqs-block (ANIMFLOW.json).
   let inner = b.animations?.length ? blockInner(b, model).replace('<div class="sqs-block ', '<div data-has-block-animations="" class="sqs-block ') : blockInner(b, model);
   if (live?.inner) inner = inner.replace(/^<div /, `<div style="${live.inner}" `);
-  return `<div class="fe-block fe-block-${b.id}" data-block-id="${b.id}"${b.animations?.length && siteAnimStyle(model?.siteStyles) ? ' data-site-anim-skip' : ''}${live?.block ? ` style="${live.block}"` : ''}>${inner}${design}</div>`;
+  return `<div class="fe-block fe-block-${b.id}" data-block-id="${b.id}"${b.animations?.length && siteAnimStyle(model?.siteStyles) ? ' data-site-anim-skip' : ''}${live?.block ? ` style="${live.block}"` : ''}>${inner}${design}${columnsCss(b, liveView)}${dropCapCss(b, model?.siteStyles)}</div>`;
 }
 
 // Section divider (P5), measured on the oracle (parity/findings/DIVIDER.json, CAP-DIVSHAPES.json):
@@ -1071,6 +1080,9 @@ export const HEADER_SCRIPT = `(() => {
     // The oracle switched at 817px for this title and menu (measured): the width is stored on
     // the header as a floor; header-fit.js, appended, collapses it wider too when the row does not fit.
     if (window.innerWidth < Number(header.dataset.collapseBelow || 817)) header.classList.add('is-collapsed');
+    // An Announcement Bar (announcement-bar.js) sits above the header in the flow: the header moves down by its height.
+    const bar = document.querySelector('.fe-announcement');
+    header.style.top = bar && !bar.hidden ? bar.getBoundingClientRect().height + 'px' : '';
     const first = document.querySelector('main#page .page-section');
     if (first) first.style.paddingTop = header.getBoundingClientRect().height + 'px';
   };
@@ -1292,7 +1304,7 @@ export function renderPage(model) {
 // The site footer: Fluid Engine sections of their own (P7).
 export function renderFooter(model) {
   if (!model.footer?.length) return '';
-  return `<footer class="sections" id="footer-sections">${model.footer.map((s) => renderSection(s, model)).join('')}</footer>`;
+  return `<footer class="sections" id="footer-sections">${footerSectionsHtml(model, renderSection)}</footer>`;
 }
 
 // The page's description for search and link previews (ours, not read on the oracle): the model's own, else the
@@ -1313,10 +1325,10 @@ export function pageDescription(model) {
 }
 // The head tags that carry it, with the title as og:title; an empty page gets no description tags. Beside them the tab
 // icon and link-preview picture (page-icon.js); `base`, page.html's own address, makes a site-path picture absolute.
-// Last, the structured data search engines read (page-schema.js). A page marked noindex (page-missing.js) asks them to skip it.
+// Last, the structured data search engines read (page-schema.js). A page marked noindex (page-missing.js), or hidden from search (page-seo.js), asks them to skip it.
 export function pageMetaHtml(model, base) {
   const title = escapeHtml(model.title || 'Page'), d = escapeHtml(pageDescription(model));
-  return `<meta property="og:title" content="${title}">${model.noindex ? '\n<meta name="robots" content="noindex">' : ''}${d ? `\n<meta name="description" content="${d}">\n<meta property="og:description" content="${d}">` : ''}\n${pageIconHtml(model, base)}\n${pageSchemaHtml(model)}`;
+  return `<meta property="og:title" content="${title}">${model.noindex ? '\n<meta name="robots" content="noindex">' : ''}${seoHeadHtml(model)}${d ? `\n<meta name="description" content="${d}">\n<meta property="og:description" content="${d}">` : ''}\n${pageIconHtml(model, base)}\n${pageSchemaHtml(model)}`;
 }
 
 // slug: the page's own name ('home' for the demo), whose header link the file marks aria-current, as page.html does.
@@ -1346,7 +1358,7 @@ phone.addEventListener('change', () => startPageMotion(document, rowsOf, { calm:
 }
 function exportPage(model, siteCss, slug) {
   return `<!doctype html>
-<html lang="en">
+<html ${htmlLangAttrs(model)}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1358,11 +1370,13 @@ ${siteStylesHead(model.siteStyles)}
 </head>
 <body${siteAnimAttr(model.siteStyles)}>
 <a class="skip-link" href="#page">Skip to content</a>
+${announcementHtml(model)}
 ${renderHeader(model.header, headerTheme(model), slug)}
 <main id="page" tabindex="-1">
 ${renderPage(model)}
 </main>
 ${renderFooter(model)}
+${cookieBannerHtml(model)}
 <script>${HEADER_SCRIPT}
 ${MENU_SCRIPT}
 ${ACCORDION_SCRIPT}
@@ -1383,6 +1397,7 @@ ${BG_VIDEO_SCRIPT}
 ${CODE_COPY_SCRIPT}
 ${PAGE_A11Y_SCRIPT}
 ${MD_TABLE_SORT_SCRIPT}
+${TABLE_COPY_SCRIPT}
 ${MENU_TABS_SCRIPT}
 ${SEARCH_FIND_SCRIPT}
 ${QUOTE_LINK_SCRIPT}
@@ -1395,7 +1410,9 @@ ${SCALED_TEXT_SCRIPT}
 (${bindPhonePrefix})(document);
 (${bindFormDraft})(document);
 (() => { ${IMAGE_EFFECT_SCRIPT} })();
-${IMAGE_EFFECT_PAUSE_SCRIPT}${motionScript(model)}${siteAnimStyle(model.siteStyles) ? `
+${IMAGE_EFFECT_PAUSE_SCRIPT}${announcementHtml(model) ? `
+${ANNOUNCEMENT_SCRIPT}` : ''}${cookieGated(model) ? `
+${COOKIE_BANNER_SCRIPT}` : ''}${motionScript(model)}${siteAnimStyle(model.siteStyles) ? `
 ${SITE_ANIM_SCRIPT}` : ''}</script>
 </body>
 </html>

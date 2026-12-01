@@ -199,6 +199,33 @@ add('One undo leaves one row', model().length === 1, JSON.stringify(model()));
 await clickSel(`panel.querySelector('[data-anim="listacts"]')`);
 add('List actions: no Duplicate', q(`return JSON.stringify(!!pop.querySelector('[data-an-clip="copy"]') && !pop.querySelector('[data-an-clip="duplicate"]'));`));
 
+// split appear (ours, not read): 'Hello big world' with Pop, Split Words and a Stagger of 0.1 s. Preview plays its three
+// words 0, 0.1 and 0.2 s apart while the block's own box stays still, and leaves the text's HTML as it was; Split None
+// plays the block whole and makes no spans.
+{ await fresh();
+  q(`const next = JSON.parse(JSON.stringify(fe.model)); next.sections[1].blocks.find((b) => b.id === ${JSON.stringify(id)}).html = '<p>Hello big world</p>'; fe.load(next); await sleep(300); fe.select(next.sections[1].id, ${JSON.stringify(id)}); await sleep(120); if (!panel.querySelector('[data-anim="add"]')) { document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); await sleep(200); panel.querySelector('[data-btab="Animation"]')?.click(); await sleep(150); } return 'true';`);
+  await clickSel(act('add')); await pickTrigger('On Appear'); await clickRadio('appear-1', 80); await clickSel(act('gear'), 300); await clickTab('Timing');
+  const pickSplit = async (v) => { await clickSel(`panel.querySelector('.an-sel[data-key="split"]')`); await clickSel(`[...pop.querySelectorAll('[data-an-opt]')].find((e) => e.textContent === ${JSON.stringify(v)})`); };
+  add('split appear: Timing has Split None, no Stagger yet', q(`const s = panel.querySelector('.an-sel[data-key="split"]'); return JSON.stringify(!!s && s.textContent.trim() === 'None' && !panel.querySelector('[data-afield="stagger"]'));`));
+  await pickSplit('Words');
+  add('split appear: Split Words shows Stagger 0.05s', q(`return JSON.stringify(panel.querySelector('[data-afield="stagger"]')?.value === '0.05s');`));
+  q(`const i = panel.querySelector('[data-afield="stagger"]'); i.value = '0.1'; i.dispatchEvent(new Event('change', { bubbles: true })); await sleep(200); return 'true';`);
+  const sm = model()[0];
+  add('split appear: the row keeps Split Words, Stagger 0.1s', sm?.split === 'Words' && sm?.stagger === '0.1s', JSON.stringify(sm));
+  await clickSel(`panel.querySelector('.an-back')`); await clickSel(`panel.querySelector('.an-back')`);
+  const play = () => q(`const blk = d.querySelector('.fe-block[data-block-id="${id}"]'), box = blk.querySelector('.sqs-html-content'), was = box.innerHTML; panel.querySelector('.an-pv').click(); const parts = [...box.querySelectorAll('[data-split]')], first = parts.map((p) => p.style.transform), at = parts.map(() => null), t0 = W.performance.now(); let moved = false; await new Promise((res) => { const tick = () => { const t = W.performance.now() - t0; parts.forEach((p, i) => { if (at[i] == null && p.style.transform !== first[i]) at[i] = t; }); if (blk.style.transform) moved = true; if (t < 1700) W.requestAnimationFrame(tick); else res(); }; W.requestAnimationFrame(tick); }); await sleep(200); return JSON.stringify({ words: parts.map((p) => p.textContent), at, moved, same: box.innerHTML === was, left: box.querySelectorAll('[data-split]').length });`);
+  const w = play();
+  add('split appear: Preview makes 3 word spans', w.words.join() === 'Hello,big,world', JSON.stringify(w));
+  add('split appear: they start 0, 0.1 and 0.2 s apart', w.at.length === 3 && w.at.every((x) => x != null) && near((w.at[1] - w.at[0]) / 1000, 0.1, 0.02) && near((w.at[2] - w.at[0]) / 1000, 0.2, 0.02), JSON.stringify(w.at));
+  add('split appear: the block box stays still', !w.moved, JSON.stringify(w));
+  add('split appear: after the play the HTML is as it was', w.same && w.left === 0, JSON.stringify(w));
+  await clickSel(`panel.querySelector('.an-open')`); await clickTab('Timing');
+  await pickSplit('None');
+  add('split appear: Split None hides Stagger', q(`return JSON.stringify(!panel.querySelector('[data-afield="stagger"]'));`));
+  await clickSel(`panel.querySelector('.an-back')`); await clickSel(`panel.querySelector('.an-back')`);
+  const n = play();
+  add('split appear: Split None makes no spans', n.words.length === 0 && n.same, JSON.stringify(n)); }
+
 // Apply to section (ours, not read): Text A (row 1, col 1) with an On Appear row at Delay 0s, B (row 1, col 7) and C (row 4,
 // col 1); a Stagger of 0.15s gives B 0.15s and C 0.3s, A's pose and time otherwise, as one undo step named for it.
 { const { staggerRows } = await import('../app/src/animations.js');
@@ -449,7 +476,7 @@ add('On Scroll Start: the note', q(`return JSON.stringify(panel.querySelector('.
 add('On Scroll Start: the block in the Start pose', poseNow()[0] === F.poses.scroll1.Start[0][0], poseNow());
 await clickSel(`panel.querySelector('.an-back')`);
 await pickTrigger('On Appear'); await clickRadio('appear-3', 80); await clickSel(act('gear')); await clickTab('Timing');
-add('On Appear: its rows', labels().join() === 'Ease,Bounce,Duration,Delay,When,Edge,Passes Screen', labels());
+add('On Appear: its rows, then our Split on a Text block', labels().join() === 'Ease,Bounce,Duration,Delay,When,Edge,Passes Screen,Split', labels());
 await clickTab('Start');
 add('On Appear Start: the block in the Start pose', poseNow()[0] === F.poses.appear3.Start[0][0] && poseNow()[1] === F.poses.appear3.Start[0][1], poseNow());
 await clickSel(`panel.querySelector('.an-back')`);

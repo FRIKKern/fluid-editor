@@ -5,19 +5,10 @@
 //
 //   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[WebSite, WebPage, LocalBusiness…]}</script>
 import { pageDescription } from './render.js';
-import { placeOf } from './map-place.js';
+import { placeOf, cityParts } from './map-place.js';
 import { safeUrl } from './markdown.js';
 
-// The panel's 'City, State, Zip Code' row split at commas: the first piece the city, a last piece holding a digit the
-// postcode, anything between the state ('New York, NY, 10014'; 'Oslo, 0150').
-export function cityParts(text) {
-  const parts = String(text || '').split(',').map((s) => s.trim()).filter(Boolean);
-  const out = {};
-  if (parts.length > 1 && /\d/.test(parts[parts.length - 1])) out.postalCode = parts.pop();
-  if (parts.length) out.addressLocality = parts.shift();
-  if (parts.length) out.addressRegion = parts.join(', ');
-  return out;
-}
+export { cityParts };
 
 function business(b) {
   const p = placeOf(b);

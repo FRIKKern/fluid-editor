@@ -14,6 +14,7 @@ import { matchOf as jumpOf } from '../app/src/code-look.js';
 import { toggleComment, codeEnter, duplicateLines, deleteLines } from '../app/src/code-keys.js';
 import { codePair, codeUnpair } from '../app/src/code-pairs.js';
 import { lineCol } from '../app/src/code-goto.js';
+import { colourAt as cssColourAt, recolour } from '../app/src/code-colors.js';
 import { detectMode } from '../app/src/code-detect.js';
 import { formatCode, formatRange } from '../app/src/code-format.js';
 
@@ -409,6 +410,25 @@ add('Go to: lineCol of a, bc at 3 is [2, 2]', lineCol('a\nbc', 3).join() === '2,
   evalJs(S, `(async () => { fe.undo(); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
 
+// Ours, not on the oracle (app/src/code-colors.js): with the caret in a CSS colour the Code Editor view shows its swatch
+// by the status line; the picker's colour goes into the code as written, one undo step; elsewhere the swatch hides.
+{
+  add('css colour swatch: #abc stays short, same case', recolour(cssColourAt('a{color:#ABC}', 10, 'css'), '#112233') === '#123' && recolour(cssColourAt('p{color:rgba(1, 2, 3, .5)}', 12, 'css'), '#00ff00') === 'rgba(0, 255, 0, .5)', 'no');
+  const id = start('code', `html: 'a { color: #ff0000; }', codeMode: 'css',`);
+  const undoKey = evalJs(S, `(() => JSON.stringify(/Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || '') ? 'Meta+z' : 'Control+z'))()`);
+  const swatch = (x) => evalJs(S, `(async () => { const t = document.querySelector('#code-modal textarea'); t.focus(); t.setSelectionRange(${x}, ${x}); t.dispatchEvent(new Event('keyup', { bubbles: true })); await new Promise((r) => setTimeout(r, 150)); const w = document.querySelector('#code-modal .code-swatch'); return JSON.stringify({ shown: !!w && !w.hidden && w.getBoundingClientRect().width > 0, bg: w ? getComputedStyle(w).backgroundColor : null, code: t.value }); })()`);
+  evalJs(S, `(async () => { document.querySelector('#block-panel [data-code-expand]').click(); await new Promise((r) => setTimeout(r, 200)); return 'true'; })()`);
+  const s1 = swatch(14);
+  add('css colour swatch: shown in the colour', s1.shown && s1.bg === 'rgb(255, 0, 0)', JSON.stringify(s1));
+  const picked = evalJs(S, `(async () => { const i = document.querySelector('#code-modal [data-code-swatch]'); i.value = '#00ff00'; i.dispatchEvent(new Event('change', { bubbles: true })); await new Promise((r) => setTimeout(r, 200)); const t = document.querySelector('#code-modal textarea'); return JSON.stringify({ code: t.value, inCode: document.activeElement === t }); })()`);
+  add('css colour swatch: the pick goes into the code', picked.code === 'a { color: #00ff00; }' && picked.inCode, JSON.stringify(picked));
+  browser(S, 'press', undoKey); await pause(200);
+  const undone = evalJs(S, `(() => JSON.stringify(document.querySelector('#code-modal textarea').value))()`);
+  add('css colour swatch: one undo gives #ff0000', undone === 'a { color: #ff0000; }', JSON.stringify(undone));
+  const s2 = swatch(1);
+  add('css colour swatch: hidden off a colour', !s2.shown, JSON.stringify(s2));
+  evalJs(S, `(async () => { document.querySelector('#code-modal .code-modal-close').click(); await new Promise((r) => setTimeout(r, 250)); return JSON.stringify('${id}'); })()`);
+}
 // Add Block > Markdown (CAP-T10PRE.json, CAP-T10MD*.json): a type of its own, with real presses and keys.
 const PRE = read('CAP-T10PRE'), MD3 = read('CAP-T10MD3'), MD5 = read('CAP-T10MD5'), MD6 = read('CAP-T10MD6'), MD7 = read('CAP-T10MD7');
 const MD_FIELD = 'textarea[data-content="markdown"]';

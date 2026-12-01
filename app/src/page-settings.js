@@ -7,6 +7,9 @@
 // Social Image, under Description: a strip of tiles, Automatic (the first picture), None, and one per shown Image block
 // with a picture (pagePictures). The tile in use is outlined and is the strip's one Tab stop; the arrow keys, Home and End
 // move along it and pick, as Enter or a press does. Save keeps the pick as model.socialImage (a block id, 'none', or unset).
+// Below it, Hide from Search Engines (a switch; on, the search preview greys under 'Hidden from search engines') and
+// Language (page-seo.js LANGUAGES); Save keeps them as model.hideFromSearch and model.lang in the same one step.
+import { LANGUAGES } from './page-seo.js';
 export const DESCRIPTION_MAX = 160;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const counterText = (text) => `${text.length} / ${DESCRIPTION_MAX}`;
@@ -18,18 +21,24 @@ export const socialTilesHtml = (pictures = [], social = '') => [
   ...pictures.map((b, i) => tile(b.id, social === b.id, `<img src="${esc(b.src)}" alt="">`, b.alt || `Image ${i + 1}`)),
 ].join('');
 
-export const pageSettingsHtml = ({ title, description, auto, address, pictures, social }) => `<div class="ps-shade" data-ps="cancel"></div>
+export const languageOptionsHtml = (lang = 'en') => LANGUAGES.map(([code, name]) => `<option value="${code}"${code === lang ? ' selected' : ''}>${name}</option>`).join('');
+
+export const pageSettingsHtml = ({ title, description, auto, address, pictures, social, hideFromSearch = false, lang = 'en' }) => `<div class="ps-shade" data-ps="cancel"></div>
 <div class="ps-dialog" role="dialog" aria-modal="true" aria-labelledby="ps-head">
 <h2 class="ps-head" id="ps-head">Page Settings</h2>
 <label class="ps-label">Title<input type="text" class="ps-title" value="${esc(title)}" spellcheck="false" autocomplete="off"></label>
 <label class="ps-label">Description<textarea class="ps-desc" rows="3" maxlength="${DESCRIPTION_MAX}" placeholder="${esc(auto)}">${esc(description)}</textarea></label>
 <div class="ps-count" aria-live="polite">${counterText(description)}</div>
 <div class="ps-label"><span id="ps-social-head">Social Image</span><div class="ps-social" role="radiogroup" aria-labelledby="ps-social-head">${socialTilesHtml(pictures, social)}</div></div>
-<div class="ps-preview" aria-label="Search preview"><div class="ps-p-title"></div><div class="ps-p-url">${esc(address)}</div><div class="ps-p-desc"></div></div>
+<label class="ps-switch"><input type="checkbox" class="ps-hide" role="switch"${hideFromSearch ? ' checked' : ''}>Hide from Search Engines</label>
+<label class="ps-label">Language<select class="ps-lang">${languageOptionsHtml(lang)}</select></label>
+<div class="ps-hidden-note"${hideFromSearch ? '' : ' hidden'}>Hidden from search engines</div>
+<div class="ps-preview${hideFromSearch ? ' is-hidden' : ''}" aria-label="Search preview"><div class="ps-p-title"></div><div class="ps-p-url">${esc(address)}</div><div class="ps-p-desc"></div></div>
 <div class="ps-row"><button type="button" class="ps-cancel" data-ps="cancel">Cancel</button><button type="button" class="ps-save" data-ps="save">Save</button></div>
 </div>`;
 
-// read(): { title, description, auto, address, pictures, social } for the page now; save({ title, description, socialImage }):
+// read(): { title, description, auto, address, pictures, social, hideFromSearch, lang } for the page now;
+// save({ title, description, socialImage, hideFromSearch, lang }):
 // keeps them as one step. A social pick naming a block no longer in pictures shows as Automatic.
 export function openPageSettings({ read, save, back }) {
   if (document.querySelector('.page-settings')) return;
@@ -40,6 +49,8 @@ export function openPageSettings({ read, save, back }) {
   host.innerHTML = pageSettingsHtml({ ...now, description: now.description || '', pictures, social });
   document.body.append(host);
   const title = host.querySelector('.ps-title'), desc = host.querySelector('.ps-desc');
+  const hide = host.querySelector('.ps-hide'), lang = host.querySelector('.ps-lang');
+  const wasHidden = !!now.hideFromSearch, wasLang = lang.value;
   const tiles = [...host.querySelectorAll('.ps-tile')];
   let picked = social;
   const pick = (t) => {
@@ -51,14 +62,17 @@ export function openPageSettings({ read, save, back }) {
     host.querySelector('.ps-p-title').textContent = title.value.trim() || now.title;
     host.querySelector('.ps-p-desc').textContent = desc.value.replace(/\s+/g, ' ').trim() || now.auto;
     host.querySelector('.ps-count').textContent = counterText(desc.value);
+    host.querySelector('.ps-preview').classList.toggle('is-hidden', hide.checked);
+    host.querySelector('.ps-hidden-note').hidden = !hide.checked;
   };
   const close = (keep) => {
-    const next = { title: title.value.trim() || now.title, description: desc.value.replace(/\s+/g, ' ').trim(), socialImage: picked };
+    const next = { title: title.value.trim() || now.title, description: desc.value.replace(/\s+/g, ' ').trim(), socialImage: picked, hideFromSearch: hide.checked, lang: lang.value };
     host.remove();
     back?.focus?.();
-    if (keep && (next.title !== now.title || next.description !== (now.description || '') || picked !== social)) save(next);
+    if (keep && (next.title !== now.title || next.description !== (now.description || '') || picked !== social || hide.checked !== wasHidden || lang.value !== wasLang)) save(next);
   };
   host.addEventListener('input', preview);
+  host.addEventListener('change', preview);
   host.addEventListener('click', (e) => { const t = e.target.closest('.ps-tile'); if (t) { pick(t); return; } const b = e.target.closest('[data-ps]'); if (b) close(b.dataset.ps === 'save'); });
   // The dialog's keys are its own: Cmd+Z undoes typing, Backspace never removes a block, Escape closes only the dialog.
   host.addEventListener('keydown', (e) => {
@@ -71,7 +85,7 @@ export function openPageSettings({ read, save, back }) {
       if (to !== undefined) { e.preventDefault(); pick(tiles[Math.max(0, Math.min(tiles.length - 1, to))]); return; }
     }
     if (e.key !== 'Tab') return;
-    const all = [...host.querySelectorAll('input, textarea, button:not([tabindex="-1"])')], at = all.indexOf(document.activeElement);
+    const all = [...host.querySelectorAll('input, textarea, select, button:not([tabindex="-1"])')], at = all.indexOf(document.activeElement);
     const to = e.shiftKey ? (at <= 0 ? all.length - 1 : at - 1) : (at + 1) % all.length;
     e.preventDefault(); all[to].focus();
   });

@@ -9,6 +9,8 @@ import { tierCss, tierSelector } from './button-tiers.js';
 import { formCss } from './form-rows.js';
 import { siteAnimCss } from './site-anim.js';
 import { textHighlightCss } from './text-highlight.js';
+import { linkStylesCss } from './link-styles.js';
+import { customCssHead } from './custom-css.js';
 
 export const PALETTES = [
   {"id":"#D9D9D9","vars":["0,0%,100%","0,0%,0%","0,0%,85.1%","0,0%,96.08%","0,0%,47.45%","0,0%,85.1%","0,0%,0%","0,0%,0%","0,0%,0%","0,0%,100%"]},
@@ -226,14 +228,14 @@ export function siteStylesCss(styles) {
   if (button) {
     css += `.sqs-block-button-element { border-radius: ${button.radius}; border: ${button.border}px solid var(--tier-bg, var(--button-bg, #000)); padding: ${button.pad}; }\n`;
   }
-  return css + tierCss(styles, button) + formCss(styles, font ? family(font.h) : null) + themeRowsCss(styles) + textHighlightCss(styles, picked) + siteAnimCss(styles);
+  return css + tierCss(styles, button) + formCss(styles, font ? family(font.h) : null) + themeRowsCss(styles) + textHighlightCss(styles, picked) + siteAnimCss(styles) + linkStylesCss(styles);
 }
 
 // What goes in the page head for the picks: the two fonts and the rules.
 export function siteStylesHead(styles) {
   const { font } = resolveSiteStyles(styles);
   const css = siteStylesCss(styles);
-  if (!css) return '';
+  if (!css) return customCssHead(styles);
   const picked = pickedFonts(styles).filter((f) => !isFontStack(f)).map(fontListLink).join('');
-  return `${font ? fontLink(font.h, font.hw) + fontLink(font.p, font.pw) : ''}${picked}<style data-fe-site-styles>${customFontCss(styles)}${css}</style>`;
+  return `${font ? fontLink(font.h, font.hw) + fontLink(font.p, font.pw) : ''}${picked}<style data-fe-site-styles>${customFontCss(styles)}${css}</style>${customCssHead(styles)}`; // the site's own CSS last, so it wins
 }

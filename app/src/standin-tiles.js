@@ -85,12 +85,12 @@ export const MENU_TEXT = 'MEALS\n=========\n\nSandwiches\n----------\n\nLE PAYSA
 
 // Search Field: its input, full width and 51 high, placeholder Search at 16px (CAP-T12PRESS-D.json, CAP-ROWSSEARCHFIELD.json).
 // Theme Light turns the block's class to color-light and the input's text rgb(247, 247, 247) from rgb(0, 0, 0). Search specific
-// page and Quick preview change nothing on the block: not drawn. Published, Quick preview (on unless sfPreview is false) is
-// data-preview on the block, and typing lists the matches in a dropdown under the box (search-preview.js).
+// page and Quick preview change nothing on the block: not drawn. Quick preview (on unless sfPreview is false) is data-preview
+// on the block; published and in Preview, typing lists the matches in a dropdown under the box (search-preview.js).
 // Published, the box takes typing and finds words on its page (ours, search-find.js), saying what it found in a polite
 // status line under it; the canvas keeps it inert.
 function searchHtml(b, published) {
-  const light = (b.sp || {}).sfTheme === 'light', preview = published ? ` data-preview="${(b.sp || {}).sfPreview !== false}"` : '';
+  const light = (b.sp || {}).sfTheme === 'light', preview = ` data-preview="${(b.sp || {}).sfPreview !== false}"`;
   const input = published ? '<input type="search" class="search-input" placeholder="Search" aria-label="Search"><div class="search-status" role="status" aria-live="polite"></div>' : '<input type="search" class="search-input" placeholder="Search" aria-label="Search" tabindex="-1" readonly>';
   return `<div class="search-block ${light ? 'color-light' : 'color-dark'}"${preview}>${input}</div>`;
 }

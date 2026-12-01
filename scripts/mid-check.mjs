@@ -203,6 +203,28 @@ groupCases.push({ name: 'group Cmd+ArrowRight', ...(() => {
     return JSON.stringify({ after, undone }); })()`);
   return { diffs: [got.after !== '1/2/3/8 1/8/3/14' && `after 4 presses: want 1/2/3/8 1/8/3/14, ours ${got.after}`, got.undone !== '1/2/3/7 1/8/3/13' && `one undo: want 1/2/3/7 1/8/3/13, ours ${got.undone}`].filter(Boolean) };
 })() });
+// Duplicate on a group of two Shapes, from the group toolbar, the block menu and Cmd+D: both are copied and both copies stay
+// selected, the first-picked block's copy first (group-dup.js).
+groupCases.push({ name: 'group Duplicate selects every copy', ...(() => {
+  const bl = (id, area) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } });
+  const got = evalJs(S, `(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 16, mobile: 6 }, blocks: ${JSON.stringify([bl('a', [2, 2, 4, 6]), bl('b', [2, 10, 4, 14])])} }] }); await sleep(150);
+    const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow;
+    const block = (id) => d.querySelector('.fe-block[data-block-id="' + id + '"]');
+    const o = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0 };
+    const click = (id, shiftKey) => { const r = block(id).getBoundingClientRect(); const c = { ...o, shiftKey, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }; block(id).dispatchEvent(new W.PointerEvent('pointerdown', { ...c, buttons: 1 })); d.dispatchEvent(new W.PointerEvent('pointerup', { ...c, buttons: 0 })); };
+    const both = async () => { fe.select('s', 'a'); await sleep(50); click('b', true); await sleep(80); };
+    const look = () => { const ids = fe.model.sections[0].blocks.map((b) => b.id); const on = [...d.querySelectorAll('.fe-block[data-is-selected="true"]')].map((e) => e.dataset.blockId); return { n: ids.length, first: fe.sel?.bid, on: on.sort().join(), copies: ids.filter((id) => id !== 'a' && id !== 'b').sort().join() }; };
+    const out = {};
+    await both(); document.querySelector('[data-tb="gduplicate"]').click(); await sleep(120); out.toolbar = look(); fe.undo(); await sleep(100);
+    await both(); const q = block('a').getBoundingClientRect(); (block('a').querySelector('*') || block('a')).dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: q.left + 5, clientY: q.top + 5, button: 2 })); await sleep(60);
+    document.querySelector('#context-menu [data-cm="duplicate"]').click(); await sleep(120); out.menu = look(); fe.undo(); await sleep(100);
+    await both(); d.dispatchEvent(new KeyboardEvent('keydown', { key: 'd', code: 'KeyD', metaKey: true, bubbles: true, cancelable: true })); await sleep(120); out.key = look();
+    while (fe.canUndo) fe.undo();
+    return JSON.stringify(out); })()`);
+  const diffs = Object.entries(got).flatMap(([how, g]) => [g.n !== 4 && `${how}: ${g.n} blocks, want 4`, (!g.copies || g.on !== g.copies) && `${how}: selected ${g.on}, copies ${g.copies}`, !(g.copies.split(',').includes(g.first) && g.first.endsWith('-0')) && `${how}: first selected ${g.first}, want a's copy`].filter(Boolean));
+  return { diffs: Object.keys(got).length === 3 ? diffs : [`ran ${Object.keys(got)}`] };
+})() });
 // X13: the marquee, on the same section. Empty space is left of the blocks and below the paragraph.
 const marqueeRun = (startY, moves, withP = false) => evalJs(S, `(async () => { ${FRAME}
   const clear = () => { for (const t of [document, d]) t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); };

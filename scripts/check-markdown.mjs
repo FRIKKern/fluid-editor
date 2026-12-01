@@ -119,6 +119,12 @@ const kept = '<p><a href="https://example.com/x">x</a> <a href="#top">y</a></p>'
 if (unwrapUnsafeLinks(kept) !== kept) { bad++; console.error(`Stored safe links: ${unwrapUnsafeLinks(kept)}`); }
 n++;
 if (linkValue('example.com/x') !== 'https://example.com/x') { bad++; console.error(`linkValue example.com/x: ${JSON.stringify(linkValue('example.com/x'))}`); }
+// link hosts: a port or letters beyond English in a typed host still get https://; a lone word, a path and a kept scheme stay.
+for (const [typed, want] of [['example.com:8080/shop', 'https://example.com:8080/shop'], ['localhost:3000', 'https://localhost:3000'],
+  ['bücher.de/kontakt', 'https://bücher.de/kontakt'], ['例え.jp', 'https://例え.jp'], ['about', 'about'], ['/contact', '/contact'], ['tel:12345', 'tel:12345']]) {
+  n++;
+  if (linkValue(typed) !== want) { bad++; console.error(`link hosts: linkValue(${JSON.stringify(typed)}) is ${JSON.stringify(linkValue(typed))}, want ${JSON.stringify(want)}`); }
+}
 // Add Link and a changed link write an address with a space or a parenthesis so the page still reads it as a link to that address.
 const typedLink = (name, value, href) => { n++; const html = markdownHtml(value), want = `<a href="${href}">word</a>`; if (!html.includes(want)) { bad++; console.error(`${name}: ${JSON.stringify(value)} renders ${html}, want ${want}`); } };
 typedLink('mdSetLink with a space', mdSetLink('word', 0, 4, 'https://x.org/a b').value, 'https://x.org/a b');

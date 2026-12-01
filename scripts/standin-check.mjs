@@ -664,6 +664,23 @@ viewport(S, 1600, 1400);
     && d2.at === 'Google Maps' && d3.at === 'Apple Maps' && !d4.open && d4.back && d4.card && d4.closed
     && d5.first === 'Apple Maps' && d5.n === 3, JSON.stringify({ d0, d1, d2, d3, d4, d5 }));
 }
+// A published Map card's Save contact (ours; map-place.js, contact-card.js): Kafé; Ørken at 1 Main St, Oslo, 0150, with
+// the site's phone and email in Social Links; the button sits beside Get directions and saves 'Kafé; Ørken.vcf', a vCard
+// 3.0 with the name escaped, the address in its slots, the phone and the email.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); m.socialLinks = [{ url: 'http://instagram.com/x' }, { url: 'tel:+4712345678' }, { url: 'mailto:a@b.co' }]; const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'map1', type: 'map', mapZoom: 12, mapName: 'Kafé; Ørken', mapAddress: '1 Main St', mapCity: 'Oslo, 0150', mapCountry: 'Norway', layout: { desktop: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const sv = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const pm = document.querySelector('#block-map1 .page-map'); pm.scrollIntoView({ block: 'center' }); await sleep(200); pm.querySelector('button.fe-map-pin').click(); await sleep(50);
+    const card = pm.querySelector('.fe-map-card'), btn = card.querySelector('.fe-map-save'), acts = [...card.querySelectorAll('.fe-map-card-acts button')].map((b) => b.textContent);
+    const made = URL.createObjectURL, click = HTMLAnchorElement.prototype.click, got = []; URL.createObjectURL = (x) => { got.push({ blob: x }); return made.call(URL, x); }; HTMLAnchorElement.prototype.click = function () { if (got.length) got[got.length - 1].name = this.download; };
+    try { btn?.click(); for (let i = 0; i < 20 && !got.length; i++) await sleep(50); } finally { URL.createObjectURL = made; HTMLAnchorElement.prototype.click = click; }
+    return JSON.stringify({ shown: !card.hidden, acts, name: got[0]?.name ?? null, type: got[0]?.blob.type ?? '', text: got[0] ? await got[0].blob.text() : '' }); })()`);
+  add('Map card: Save contact saves <Business Name>.vcf with the name, address, phone and email',
+    sv.shown && sv.acts.join() === 'Copy address,Get directions,Save contact' && sv.name === 'Kafé; Ørken.vcf' && sv.type.startsWith('text/vcard')
+    && sv.text.startsWith('BEGIN:VCARD\r\nVERSION:3.0') && sv.text.includes('FN:Kafé\; Ørken') && sv.text.includes('ADR:;;1 Main St;Oslo;;0150;Norway')
+    && sv.text.includes('TEL:+4712345678') && sv.text.includes('EMAIL:a@b.co'), JSON.stringify(sv));
+}
 // A published Map zooms about a point (ours, inferred; map-zoom.js): with it focused, + is one step (scale √2) and the saved
 // zoom stays 12; a Ctrl wheel of -100 at 100px right of the centre is one more (scale 2) and the map point under that pointer
 // stays within 1px; 0 goes back to scale 1 about 200 200; a plain wheel over it scrolls the page, not the map, and shows the note.
@@ -862,12 +879,28 @@ viewport(S, 1600, 1400);
     && !edit.preview && edit.role === null && !edit.on && edit.items.includes('LE PAYSAN') && !edit.items.some((t) => t.startsWith('Sauvignon Blanc')) && edit.sel === 'menu1'
     && !!phone && phone.shown && phone.open.menu && phone.open.expanded === 'true' && phone.open.nav && !phone.left && !phone.editing, JSON.stringify({ inPv, edit, phone }));
 }
+// Preview runs Quick preview and the Archive picker too (preview-scripts.js): with a Search Field (Quick preview on) and a Text
+// reading 'Quokka alpha', 'quok' typed in Preview lists one option; out of Preview the same typing lists none. A Drop down
+// Archive grouped by Author shows Jonas Berg's posts alone in Preview once he is picked, and none while editing. PREVIEW_SCRIPTS
+// holds the Quick preview, Archive picker, video Seek and Image Effect Pause scripts.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const pv = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const d = document.getElementById('site-frame').contentDocument, isPv = () => document.body.classList.contains('is-preview'), preview = async (on) => { if (isPv() !== on) document.getElementById('preview').click(); await sleep(400); }, type = async (q) => { const i = d.querySelector('#block-sf1 .search-input'); i.value = q; i.dispatchEvent(new d.defaultView.Event('input', { bubbles: true })); await sleep(300); const l = d.querySelector('#block-sf1 [role="listbox"]'); return { readonly: i.readOnly, n: l ? l.querySelectorAll('[role="option"]').length : 0 }; }, pick = async () => { const b = d.getElementById('block-ar1'), sel = b.querySelector('select'); sel.value = sel.options[2].value; sel.dispatchEvent(new d.defaultView.Event('change', { bubbles: true })); await sleep(100); return { picked: sel.options[2].textContent, seen: [...b.querySelectorAll('.archive-item-link')].filter((e) => e.getClientRects().length > 0).map((e) => e.textContent) }; }; ${body} })()`);
+  pv(`const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; const at = (a) => ({ desktop: { area: a, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: a, z: 1, justify: 'flex-start', align: 'flex-start' } }); s.blocks = [{ id: 'sf1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Search Field', layout: at([1, 2, 9, 10]) }, { id: 'sft', type: 'text', html: '<p>Quokka alpha</p>', layout: at([12, 2, 18, 10]) }, { id: 'ar1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Archive', sp: { arGroup: 'Author', arLayout: 'Drop down' }, layout: at([20, 2, 38, 10]) }]; fe.load(m); await sleep(400); return 'true';`);
+  const listed = pv(`const src = (f) => import(new URL('src/' + f, location.href).href), { PREVIEW_SCRIPTS } = await src('preview-scripts.js'); return JSON.stringify([[(await src('search-preview.js')).SEARCH_PREVIEW_SCRIPT, (await src('archive-tile.js')).ARCHIVE_PICKER_SCRIPT, (await src('video-seek.js')).VIDEO_SEEK_SCRIPT, (await src('image-effect-pause.js')).IMAGE_EFFECT_PAUSE_SCRIPT].map((x) => !!x && PREVIEW_SCRIPTS.includes(x))]);`);
+  const inPv = pv(`await preview(true); const typed = await type('quok'), picked = await pick(); return JSON.stringify({ preview: isPv(), typed, picked });`);
+  const edit = pv(`await preview(false); const typed = await type('quok'), picked = await pick(); return JSON.stringify({ preview: isPv(), typed, picked });`);
+  add('Preview: Quick preview lists a match and a Drop down Archive shows the picked group; editing, neither',
+    !!inPv && inPv.preview && !inPv.typed.readonly && inPv.typed.n === 1 && inPv.picked.picked === 'Jonas Berg' && inPv.picked.seen.join() === 'Cursus Amet,Elit Condimentum'
+    && !!edit && !edit.preview && edit.typed.n === 0 && edit.picked.seen.length === 0
+    && !!listed && listed[0].length === 4 && listed[0].every(Boolean), JSON.stringify({ listed, inPv, edit }));
+}
 // An Archive's Group by and Drop down (ours, archive-tile.js): Author draws the sample authors, not month names, and the same
-// total of posts as Month; Drop down draws one select with an option per group and no post list. On page.html picking the
+// total of posts as Month; Drop down draws one select with an option per group and no post list showing. On page.html picking the
 // second group shows its posts and only those.
 {
   goto(S, `${BASE}/index.html`); await pause(1800);
-  const arDraw = (sp) => evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'ar1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Archive', sp: ${JSON.stringify(sp)}, layout: { desktop: { area: [1, 2, 22, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 22, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); const b = document.getElementById('site-frame').contentDocument.getElementById('block-ar1'); return JSON.stringify({ names: [...b.querySelectorAll('.archive-group-name-link')].map((e) => e.firstChild.textContent.trim()), posts: b.querySelectorAll('.archive-item').length, selects: b.querySelectorAll('select').length, options: [...b.querySelectorAll('select option')].map((o) => [o.value, o.textContent]), lists: b.querySelectorAll('.archive-group-list').length }); })()`);
+  const arDraw = (sp) => evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'ar1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Archive', sp: ${JSON.stringify(sp)}, layout: { desktop: { area: [1, 2, 22, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 22, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); const b = document.getElementById('site-frame').contentDocument.getElementById('block-ar1'); return JSON.stringify({ names: [...b.querySelectorAll('.archive-group-name-link')].map((e) => e.firstChild.textContent.trim()), posts: b.querySelectorAll('.archive-item').length, selects: b.querySelectorAll('select').length, options: [...b.querySelectorAll('select option')].map((o) => [o.value, o.textContent]), lists: [...b.querySelectorAll('.archive-group-list')].filter((e) => e.getClientRects().length > 0).length }); })()`);
   const month = arDraw({}), author = arDraw({ arGroup: 'Author' }), drop = arDraw({ arGroup: 'Author', arLayout: 'Drop down' });
   const months = /^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/;
   goto(S, `${BASE}/page.html?saved`); await pause(1500);
@@ -1130,6 +1163,46 @@ viewport(S, 1600, 1400);
     ms.one && ms.one.title === 'Night Song' && ms.one.artist === 'Ana' && ms.one.state === 'playing' && ms.one.playing
     && ms.paused.paused && ms.paused.state === 'paused' && ms.two.title === 'Day Song' && ms.two.artist === 'Bo' && ms.two.state === 'playing' && ms.two.playing, JSON.stringify(ms));
 }
+// A published Audio player's Speed menu (ours; audio-block.js, the video's Speed list): the button reads 1x; picking 1.5x
+// sets the <audio>'s playbackRate and the button; with the player focused > steps to 1.75, < twice to 1.25; Escape in the
+// menu goes back to the button; a second Audio played after starts at 1.25 (kept in this browser).
+{
+  const n = 16000, w = Buffer.alloc(44 + n, 128);
+  w.write('RIFF', 0); w.writeUInt32LE(36 + n, 4); w.write('WAVEfmt ', 8); w.writeUInt32LE(16, 16); w.writeUInt16LE(1, 20); w.writeUInt16LE(1, 22);
+  w.writeUInt32LE(8000, 24); w.writeUInt32LE(8000, 28); w.writeUInt16LE(1, 32); w.writeUInt16LE(8, 34); w.write('data', 36); w.writeUInt32LE(n, 40);
+  const src = `data:audio/wav;base64,${w.toString('base64')}`;
+  const block = (id, row) => ({ id, type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Audio', sp: { auTitle: id, auSrc: src, auLength: 2 }, layout: { desktop: { area: [row, 2, row + 3, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [row, 2, row + 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } });
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = ${JSON.stringify([block('sp1', 1), block('sp2', 6)])}; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); localStorage.removeItem('fluid-editor:audio-rate'); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const sp = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const b1 = document.querySelector('#block-sp1 .audio-player'), b2 = document.querySelector('#block-sp2 .audio-player'), a1 = b1 && b1.querySelector('audio'), a2 = b2 && b2.querySelector('audio'), btn = b1 && b1.querySelector('button.audio-speed'); if (!a1 || !a2 || !btn) return JSON.stringify({ a1: !!a1, a2: !!a2, btn: !!btn }); a1.muted = a2.muted = true; const menu = b1.querySelector('.audio-speeds'); const got = { first: btn.textContent }; btn.click(); await sleep(50); got.open = !menu.hidden && btn.getAttribute('aria-expanded') === 'true'; got.rows = [...menu.querySelectorAll('[role=menuitemradio]')].map((x) => x.textContent).join(); got.focusChecked = document.activeElement && document.activeElement.textContent; [...menu.querySelectorAll('[role=menuitemradio]')].find((x) => x.textContent === '1.5x').click(); await sleep(50); got.picked = { rate: a1.playbackRate, btn: btn.textContent, closed: menu.hidden, back: document.activeElement === btn, checked: menu.querySelector('[aria-checked=true]').textContent }; btn.click(); await sleep(50); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(50); got.esc = { closed: menu.hidden, back: document.activeElement === btn }; const key = (k) => b1.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); b1.focus(); key('>'); await sleep(50); got.up = { rate: a1.playbackRate, btn: btn.textContent }; key('<'); key('<'); await sleep(50); got.down = { rate: a1.playbackRate, btn: btn.textContent }; b2.querySelector('button.audio-play').click(); await sleep(400); got.next = { rate: a2.playbackRate, btn: b2.querySelector('button.audio-speed').textContent, playing: !a2.paused }; a2.pause(); return JSON.stringify(got); })()`);
+  add('Audio, published: Speed menu picks 1.5x; > and < step it; the next Audio starts at the kept speed',
+    sp.first === '1x' && sp.open && sp.rows === '0.5x,0.75x,1x,1.25x,1.5x,1.75x,2x' && sp.focusChecked === '1x'
+    && sp.picked.rate === 1.5 && sp.picked.btn === '1.5x' && sp.picked.closed && sp.picked.back && sp.picked.checked === '1.5x'
+    && sp.esc.closed && sp.esc.back && sp.up.rate === 1.75 && sp.up.btn === '1.75x' && sp.down.rate === 1.25 && sp.down.btn === '1.25x'
+    && sp.next.rate === 1.25 && sp.next.btn === '1.25x' && sp.next.playing, JSON.stringify(sp));
+}
+// Published Audio blocks play one after another (ours; audio-next.js): pressing One's Play shows 'Up next: Two'; when One
+// ends, Two plays within 1 s; Autoplay next turned off in One's player turns both switches off and, after a reload, One
+// playing to its end leaves Two paused.
+{
+  const n = 4000, w = Buffer.alloc(44 + n, 128);
+  w.write('RIFF', 0); w.writeUInt32LE(36 + n, 4); w.write('WAVEfmt ', 8); w.writeUInt32LE(16, 16); w.writeUInt16LE(1, 20); w.writeUInt16LE(1, 22);
+  w.writeUInt32LE(8000, 24); w.writeUInt32LE(8000, 28); w.writeUInt16LE(1, 32); w.writeUInt16LE(8, 34); w.write('data', 36); w.writeUInt32LE(n, 40);
+  const src = `data:audio/wav;base64,${w.toString('base64')}`;
+  const block = (id, title, row) => ({ id, type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Audio', sp: { auTitle: title, auSrc: src, auLength: 0.5 }, layout: { desktop: { area: [row, 2, row + 3, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [row, 2, row + 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } });
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = ${JSON.stringify([block('an1', 'One', 1), block('an2', 'Two', 6)])}; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); localStorage.removeItem('fluid-editor:audio-next'); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const parts = `const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const b1 = document.querySelector('#block-an1 .audio-player'), b2 = document.querySelector('#block-an2 .audio-player'), a1 = b1 && b1.querySelector('audio'), a2 = b2 && b2.querySelector('audio'), sw1 = b1 && b1.querySelector('button.audio-autonext'), sw2 = b2 && b2.querySelector('button.audio-autonext'); if (!a1 || !a2 || !sw1 || !sw2) return JSON.stringify({ a1: !!a1, a2: !!a2, sw1: !!sw1, sw2: !!sw2 }); a1.muted = a2.muted = true; const toEnd = async () => { for (let i = 0; i < 40 && !a1.ended; i++) await sleep(50); return a1.ended; };`;
+  const on = evalJs(S, `(async () => { ${parts} const got = { pressed: sw1.getAttribute('aria-pressed') }; b1.querySelector('button.audio-play').click(); await sleep(150); const up = b1.querySelector('.audio-upnext'); got.upnext = up && !up.hidden ? up.textContent : null; got.ended = await toEnd(); let played = false; for (let i = 0; i < 20 && !played; i++) { await sleep(50); played = !a2.paused; } got.twoPlays = played; a2.pause(); sw1.click(); await sleep(50); got.off = [sw1.getAttribute('aria-pressed'), sw2.getAttribute('aria-pressed')].join(); return JSON.stringify(got); })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const off = evalJs(S, `(async () => { ${parts} const got = { pressed: sw2.getAttribute('aria-pressed') }; b1.querySelector('button.audio-play').click(); got.ended = await toEnd(); await sleep(1000); got.twoPaused = a2.paused; return JSON.stringify(got); })()`);
+  evalJs(S, `(() => { localStorage.removeItem('fluid-editor:audio-next'); return 'true'; })()`);
+  add('Audio, published: One plays into Two with Up next; Autoplay next off is kept and stops at the end',
+    on.pressed === 'true' && on.upnext === 'Up next: Two' && on.ended && on.twoPlays && on.off === 'false,false'
+    && off.pressed === 'false' && off.ended && off.twoPaused, JSON.stringify({ on, off }));
+}
 // A published Markdown table sorts by a press on a header (ours, inferred; md-table-sort.js): Price's '3', '12', '1,5' sort as
 // numbers, Jam first; a second press turns them down, a third gives the written order back with no aria-sort.
 {
@@ -1142,6 +1215,19 @@ viewport(S, 1600, 1400);
     && ts.b.items.join() === 'Jam,Tea,Cake' && ts.b.sort === 'ascending' && ts.b.status === 'Sorted by Price, up' && ts.b.live === 'polite'
     && ts.c.items.join() === 'Cake,Tea,Jam' && ts.c.sort === 'descending' && ts.c.status === 'Sorted by Price, down'
     && ts.d.items.join() === 'Tea,Cake,Jam' && ts.d.sort === null && ts.d.status === '', JSON.stringify(ts));
+}
+// A published table gets a Copy button (ours, inferred; table-copy.js): shown on hover, a press puts the cells on the
+// clipboard tab-separated as text/plain and as a table in text/html, and the button reads Copied. The clipboard is a stub.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'mdc1', type: 'markdown', text: '| A | B |\\n| --- | --- |\\n| 1 | 2 |\\n| 3 | 4 |\\n', layout: { desktop: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const before = evalJs(S, `(() => { const b = document.querySelector('#block-mdc1 .table-copy-button'); return JSON.stringify(b ? { opacity: getComputedStyle(b).opacity, text: b.textContent } : null); })()`);
+  browser(S, 'hover', '#block-mdc1 table'); await pause(300);
+  const tc = evalJs(S, `(async () => { const b = document.querySelector('#block-mdc1 .table-copy-button'); if (!b) return JSON.stringify({ button: false }); const shown = getComputedStyle(b).opacity; const got = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { write: async (items) => { got.push(...items); }, writeText: async () => {} } }); b.click(); await new Promise((r) => setTimeout(r, 200)); const item = got[0]; const text = item ? await (await item.getType('text/plain')).text() : null, html = item ? await (await item.getType('text/html')).text() : null; return JSON.stringify({ button: true, shown, text, html, label: b.textContent }); })()`);
+  add('Markdown table, published: Copy on hover puts its cells on the clipboard tab-separated and as HTML',
+    before && before.opacity === '0' && before.text === 'Copy' && tc.button && tc.shown === '1'
+    && tc.text === 'A\tB\n1\t2\n3\t4' && typeof tc.html === 'string' && tc.html.includes('<table') && tc.label === 'Copied', JSON.stringify({ before, tc }));
 }
 // A published Markdown checklist can be ticked by a visitor (ours, inferred; md-checklist.js): '1 of 3 done' and three enabled
 // boxes; a press on the first ticks it, strikes it and reads '2 of 3 done'; a reload keeps it; Reset ticks leaves only 'b'

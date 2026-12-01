@@ -10,6 +10,11 @@ const KEY = 'fluid-editor:phone-width:v1';
 const FOLD_KEY = 'fluid-editor:fold-line:v1';
 const DEFAULT = 428;
 
+// The list's options, shared with the Desktop view's width chip (desk-width.js).
+export function widthOptions(label, widths, name) {
+  return `<div class="pw-options" role="listbox" aria-label="${label}">${widths.map((w) => `<button type="button" role="option" tabindex="-1" data-w="${w}">${name(w)}</button>`).join('')}</div>`;
+}
+
 function stored() {
   try { const w = Number(sessionStorage.getItem(KEY)); return PHONE_WIDTHS.includes(w) ? w : DEFAULT; } catch { return DEFAULT; }
 }
@@ -30,7 +35,7 @@ export function bindPhoneWidth({ stage, redraw }) {
   const list = document.createElement('div');
   list.className = 'pw-list';
   list.hidden = true;
-  list.innerHTML = `<div class="pw-options" role="listbox" aria-label="Phone width">${PHONE_WIDTHS.map((w) => `<button type="button" role="option" tabindex="-1" data-w="${w}">${w} px</button>`).join('')}</div>`
+  list.innerHTML = widthOptions('Phone width', PHONE_WIDTHS, (w) => `${w} px`)
     + '<button type="button" class="pw-fold" role="switch" tabindex="-1">Show first screen</button>';
   box.append(chip, list);
   stage.append(box);

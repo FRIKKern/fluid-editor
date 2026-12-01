@@ -67,6 +67,12 @@ html { scroll-behavior: auto; }
 .fe-center-line { position: absolute; top: 0; bottom: 0; left: calc(50% - 1px); border-left: 2px dashed rgb(2, 122, 255); opacity: 0.65; pointer-events: none; }
 .fe-center-line.is-phone:not(.is-centered) { display: none; }
 .fe-center-line.is-centered { left: calc(50% - 1.5px); border-left: 2px solid rgb(255, 184, 2); border-right: 1px solid rgb(255, 215, 2); opacity: 1; z-index: 999999; }
+/* Alt with a selection (measure-gaps.js, ours): red lines between the selection and the block or edge pointed at, the gap on a label. */
+.fe-measure { position: absolute; z-index: 1000001; pointer-events: none; box-sizing: border-box; }
+.fe-measure.is-h { border-top: 1px solid rgb(242, 54, 74); }
+.fe-measure.is-v, .fe-measure.is-middle { border-left: 1px solid rgb(242, 54, 74); }
+.fe-measure.is-middle { border-left-style: dashed; width: 0; }
+.fe-measure-label { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 2px 5px; border-radius: 3px; background: rgb(242, 54, 74); color: #fff; font: 500 11px/1.2 -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; white-space: nowrap; }
 
 /* Placeholders of empty embed and video blocks, editor only (parity/findings/T10.json, T7.json). */
 /* Embed status box (CODEEMBED.json; CAP-93MDEMBED.json, embed empty): at the top of the block, 95px tall, white with a
@@ -155,6 +161,17 @@ body.is-preview .fe-layer-ghost { display: none; }
 .fe-hidden-display { pointer-events: auto; flex: none; padding: 0 6px; border: 1px solid #d4d4d4; border-radius: 3px; background: #fff; color: #0e0e0e; font: inherit; cursor: pointer; }
 .fe-hidden-display:hover { background: #f2f2f2; }
 body.is-preview .fe-hidden-box { display: none; }
+/* Changes (changes-view.js): what differs from the last Save. Rings take no pointer; off in Preview. */
+.fe-change-ring, .fe-change-removed { position: relative; pointer-events: none; z-index: 999996; box-sizing: border-box; border-radius: 2px; }
+.fe-change-ring.is-added { box-shadow: 0 0 0 2px rgb(46, 158, 79); }
+.fe-change-ring.is-moved { box-shadow: 0 0 0 2px rgb(47, 111, 222); }
+.fe-change-ring.is-edited { box-shadow: 0 0 0 2px rgb(224, 161, 0); }
+.fe-change-removed { border: 2px dashed rgb(217, 48, 37); background: rgba(217, 48, 37, 0.05); }
+body.is-preview .fe-change-ring, body.is-preview .fe-change-removed { display: none; }
+/* Phone order (phone-numbers.js): a round number at the top left of each block the phone shows; never takes the pointer. */
+.fe-phone-num { position: relative; pointer-events: none; z-index: 999996; }
+.fe-phone-num > span { position: absolute; top: 4px; left: 4px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: rgb(2, 122, 255); color: #fff; font: 600 11px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: center; }
+body.is-preview .fe-phone-num { display: none; }
 .sqs-block-stack { position: relative; }
 /* A page with no sections: one Add Section button in the middle of the canvas (section-chrome.js EMPTY_PAGE_HTML), as the section edges' own. */
 .fe-empty-page { min-height: 70vh; display: grid; place-items: center; }
@@ -174,6 +191,16 @@ body.is-preview .fe-phone-empty { display: none; }
 .page-section[data-fe-hidden] { outline: 2px dashed rgba(0, 0, 0, 0.35); outline-offset: -2px; }
 .page-section[data-fe-hidden] > .section-background, .page-section[data-fe-hidden] > .content-wrapper, .page-section[data-fe-hidden] > svg { opacity: 0.4; }
 .page-section[data-fe-hidden]::after { content: 'Hidden'; position: absolute; top: 6px; left: 6px; z-index: 5; padding: 2px 8px; border-radius: 3px; background: rgba(0, 0, 0, 0.7); color: #fff; font: 500 11px/16px system-ui, sans-serif; pointer-events: none; }
+/* Fold (section-fold.js, ours): outside Preview a folded section is a 44 px bar; its own parts are not drawn, so it takes no drops. */
+.fe-fold-bar { display: none; }
+body:not(.is-preview) .page-section[data-fe-folded] { height: 44px !important; min-height: 0 !important; padding: 0 !important; overflow: hidden; }
+body:not(.is-preview) .page-section[data-fe-folded] > :not(.fe-fold-bar) { display: none !important; }
+body:not(.is-preview) .page-section[data-fe-folded]::after { display: none; }
+body:not(.is-preview) .page-section[data-fe-folded] > .fe-fold-bar { display: flex; align-items: center; gap: 12px; box-sizing: border-box; height: 44px; padding: 0 16px; background: #f4f4f4; border-top: 1px solid #e2e2e2; border-bottom: 1px solid #e2e2e2; color: #313131; font: 500 13px/20px system-ui, sans-serif; }
+.fe-fold-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fe-fold-count { flex: none; color: #767676; }
+.fe-fold-open { flex: none; margin-left: auto; height: 28px; padding: 0 12px; border: 1px solid #d4d4d4; border-radius: 3px; background: #fff; color: #0e0e0e; font: inherit; cursor: pointer; }
+.fe-fold-open:hover { background: #f2f2f2; }
 /* The site footer under the page (footer-edit.js): its rule, and the part that takes no press while the other is edited. */
 .fe-footer-rule { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 22px; border-top: 1px solid #e7e7e7; background: #fafafa; color: #6b6b6b; font: 500 11px/16px system-ui, sans-serif; letter-spacing: 0.5px; text-transform: uppercase; }
 .fe-footer-rule button { padding: 6px 12px; border: 1px solid #e7e7e7; border-radius: 3px; background: #fff; color: #313131; font: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }

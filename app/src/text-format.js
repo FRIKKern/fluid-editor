@@ -33,7 +33,7 @@ export function currentStyle(root, sel) {
   return b ? styleOf(b) : 'p';
 }
 
-function retag(doc, el, style) {
+export function retag(doc, el, style) {
   const [tag, cls] = style.split('.');
   const next = doc.createElement(tag);
   for (const a of el.attributes) if (a.name !== 'class') next.setAttribute(a.name, a.value);
