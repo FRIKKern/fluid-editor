@@ -11,7 +11,7 @@ const unescape = (s) => s.replace(/&quot;/g, '"').replace(/&#0*39;|&apos;/g, "'"
 const decode = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // A heading's id, as most Markdown sites make it: lower case, marks dropped, spaces as '-'. 'Our Team!' is #our-team.
-const slug = (t) => t.toLowerCase().trim().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s+/g, '-');
+export const slug = (t) => t.toLowerCase().trim().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s+/g, '-');
 
 // What a '#' in this text can land on: its headings' ids and any id="" in its raw HTML, as the reader draws them, then
 // the page's own ids.

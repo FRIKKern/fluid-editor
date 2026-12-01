@@ -95,6 +95,8 @@ body.is-preview .fluid-engine .sqs-html-content.is-text-empty > p:first-child::b
 .fluid-engine .sqs-block-markdown .sqs-blockStatus { display: block; position: relative; z-index: 1001; color: rgba(0, 0, 0, 0.3); }
 .fluid-engine .sqs-block-markdown .sqs-blockStatus p { margin: 0; color: inherit; }
 body.is-preview .fluid-engine .sqs-block-markdown .sqs-blockStatus { color: inherit; } /* Preview keeps it, at the block's own colour (CAP-T10MD9.json) */
+/* A [[contents]] line's place (md-contents.js): its list is drawn on the published page only. */
+.fluid-engine .sqs-block-markdown .fe-toc:empty::before { content: 'On this page (published page)'; display: block; padding: 0.6em 0.8em; border: 1px dashed currentColor; opacity: 0.55; font-size: 0.85em; }
 /* A script's status box and note (CAP-T10MD2.json). */
 .fluid-engine .sqs-code-container .sqs-blockStatus, .fluid-engine .sqs-embed-container .sqs-blockStatus:has(.sqs-blockStatus-box-button) { display: block; color: #3e3e3e; position: relative; z-index: 1001; background: none; border-radius: 0; box-shadow: none; font: inherit; }
 .fluid-engine .sqs-blockStatus:has(.sqs-blockStatus-box-button) .sqs-blockStatus-box { height: auto; border-radius: 4px; box-shadow: -2px 1px 6px 1px rgba(0, 0, 0, 0.1); }

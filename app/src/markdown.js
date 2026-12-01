@@ -292,6 +292,9 @@ function blocks(lines, ctx, tight = false) {
     const setext = i < lines.length ? lines[i].match(SETEXT) : null;
     const body = para.map((p, k) => (k ? p.replace(/^ +/, '') : p.replace(/^ {0,3}/, ''))).join('\n').replace(/\s+$/, '');
     if (setext) { const n = setext[1][0] === '=' ? 1 : 2; out.push(`<h${n}>${inline(body, ctx)}</h${n}>\n`); i++; continue; }
+    // [[contents]] alone on its line: the page's On this page list goes here (md-contents.js), [[contents 2-3]] for Heading 2 to 3.
+    const toc = !tight && para.length === 1 && body.trim().match(/^\[\[contents(?: +([1-6](?:-[1-6])?))?\]\]$/);
+    if (toc) { out.push(`<nav class="fe-toc"${toc[1] ? ` data-levels="${toc[1]}"` : ''}></nav>\n`); continue; }
     out.push(tight ? `${inline(body, ctx)}` : `<p>${inline(body, ctx)}</p>\n`);
   }
   return out;
