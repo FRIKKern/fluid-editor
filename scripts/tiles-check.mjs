@@ -195,8 +195,8 @@ const dropped = qs(`const s = fe.model.sections[0], b = s.blocks[0], one = { cou
   fe.undo(); await sleep(300); return JSON.stringify({ ...one, after: fe.model.sections[0].blocks.length });`);
 add('Add Block: Button tile dragged to row 5 line 9 lands there, undone', tile && dropped?.count === 1 && dropped.type === 'button' && dropped.area?.[0] === 5 && dropped.area[1] === 9 && dropped.selected && dropped.after === 0, JSON.stringify({ tile, dropped }));
 
-writeFileSync(new URL('../parity/tiles-check.json', import.meta.url), `${JSON.stringify({ check: 'what the plain stand-in tiles draw', pass, total, results }, null, 1)}\n`);
-console.log(`Tiles: ${pass} of ${total} checks match`);
 // PROOF (throwaway PR, never merge): a deliberately wrong new row.
 add("PROOF: a deliberately wrong row", false, "wrong on purpose");
+writeFileSync(new URL('../parity/tiles-check.json', import.meta.url), `${JSON.stringify({ check: 'what the plain stand-in tiles draw', pass, total, results }, null, 1)}\n`);
+console.log(`Tiles: ${pass} of ${total} checks match`);
 process.exit(total && pass === total ? 0 : 1);
