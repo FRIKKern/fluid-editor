@@ -9749,7 +9749,8 @@ const trash = blockTrash(layersPanel, { redraw: () => renderLayersPanel(), putBa
   const s = S(sid);
   if (!s) return;
   const before = JSON.stringify(model), a = b.layout.desktop.area;
-  const taken = (r) => s.blocks.some((o) => o.layout.desktop.area.join() === r.join());
+  // Any block on part of its cells counts, not only one on exactly the same cells.
+  const taken = (r) => s.blocks.some((o) => overlaps(o.layout.desktop.area, r));
   for (let k = 0; k < 50 && taken(a); k++) { a[0]++; a[2]++; }
   for (const bpName of ['desktop', 'mobile']) {
     if (!b.layout[bpName]) continue;

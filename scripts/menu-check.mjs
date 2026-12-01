@@ -231,6 +231,32 @@ add('J08: Layers shows Removed (1) after a block is deleted and another moved', 
 add('J08: Put Back returns the block to its old cells, selected; the other stays moved', trash.back.a === '2/2/4/6' && trash.back.sel === 'a' && trash.back.b === '2/11/4/15' && !trash.back.row, JSON.stringify(trash.back));
 add('J08: Put Back is one undo step: one undo takes the block away again', trash.back.depth === trash.depth + 1 && trash.undone.a === null && trash.undone.b === '2/11/4/15', JSON.stringify({ depth: trash.depth, back: trash.back.depth, undone: trash.undone }));
 
+// Put Back lands on free rows: Shape a (2/2/4/6) deleted, then Shape c of another size (4/3/6/9) moved one row up onto
+// part of a's old cells; Put Back brings a back below, on its old columns, overlapping no block.
+const over = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const L = (a) => ({ desktop: { area: a, z: 1 }, mobile: { area: [a[0], 2, a[2], 10], z: 1 } });
+  const next = JSON.parse(JSON.stringify(fe.model)); next.sections = [next.sections[1]]; const s = next.sections[0]; s.rows = { desktop: 30, mobile: 30 };
+  s.blocks = [{ id: 'a', type: 'shape', layout: L([2, 2, 4, 6]) }, { id: 'c', type: 'shape', layout: L([4, 3, 6, 9]) }];
+  fe.load(next); await sleep(200);
+  const d = document.getElementById('site-frame').contentDocument;
+  const key = (key) => { d.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, bubbles: true, cancelable: true })); return sleep(100); };
+  const area = (id) => fe.model.sections[0].blocks.find((b) => b.id === id)?.layout.desktop.area || null;
+  d.querySelector('section[data-section-id="' + s.id + '"]').scrollIntoView({ block: 'center' }); await sleep(100);
+  fe.select(s.id, 'a'); await sleep(60); await key('Backspace');
+  fe.select(s.id, 'c'); await sleep(60); await key('ArrowUp');
+  document.querySelector('button[data-sc="layers"]').click(); await sleep(150);
+  const panel = document.getElementById('layers-panel');
+  panel.querySelector('[data-trash-toggle]')?.click(); await sleep(100);
+  panel.querySelector('[data-put-back="a"]')?.click(); await sleep(150);
+  const a = area('a'), c = area('c');
+  const hit = (x, y) => x[0] < y[2] && y[0] < x[2] && x[1] < y[3] && y[1] < x[3];
+  const others = fe.model.sections[0].blocks.filter((b) => b.id !== 'a').map((b) => b.layout.desktop.area);
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  return JSON.stringify({ a: a && a.join('/'), c: c && c.join('/'), overlaps: !!a && others.some((o) => hit(a, o)) });
+})()`);
+add('J08: Put Back next to a moved block of another size on part of its cells lands below it, overlapping nothing', over.c === '3/3/5/9' && !!over.a && !over.overlaps && over.a.split('/')[1] === '2' && over.a.split('/')[3] === '6' && +over.a.split('/')[0] >= 5, JSON.stringify(over));
+
 // J08 (ours, not read on the oracle): F2 on a focused Layers row opens a box for the block's own name. 'Hero' and Enter name
 // Image a: its row and its canvas pill read 'Hero', one undo step. F2 then Escape keeps 'Hero'; one undo takes it away.
 const named = evalJs(S, `(async () => {
