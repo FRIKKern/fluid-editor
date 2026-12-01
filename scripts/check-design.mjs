@@ -53,6 +53,7 @@ import { stopsOf, addStop, moveStop, removeStop, stopsCss } from '../app/src/sha
 import { gradientCss, gradientSvg } from '../app/src/shape-gradient.js';
 import { colsAt, fillCss } from '../app/src/text-columns-more.js';
 import { columnsCss, columnsRows } from '../app/src/text-columns.js';
+import { socialBox, socialNote } from '../app/src/crop-social.js';
 
 // Export tries pictures as WebP (export-webp.js): the smaller data: address wins either way round; a canvas that hands back
 // PNG for 'image/webp' cannot write it; the note names the count and the bytes, and shrinkNote carries it.
@@ -463,6 +464,19 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (!css.includes('column-count: 4') || !css.includes('column-fill: balance') || !/max-width: 899px\) \{[^}]*\{ column-count: 2; \}/.test(css)) throw new Error(`columnsCss of 4 columns gives ${css}`);
   if (!columnsCss({ type: 'text', id: 't4', design: { cols: '4', colBalance: false } }, 'desktop').includes('column-fill: auto')) throw new Error('Balance off does not fill auto');
   if (!columnsRows({ cols: '4' }).includes('data-v="4"') || !columnsRows({ cols: '4' }).includes('data-design="colBalance" aria-label="Balance" checked')) throw new Error('the Design rows lack 4 or Balance');
+}
+
+// Crop's Social sizes (crop-social.js): the frame takes the size's shape; the note names a crop too small for it.
+{
+  const post = socialBox('Instagram post', 4000, 3000), postRatio = (post[2] * 4000) / (post[3] * 3000);
+  if (Math.abs(postRatio - 0.8) > 0.01) throw new Error(`socialBox of Instagram post on 4000 x 3000 gives ${post} (${postRatio})`);
+  const x = socialBox('X header', 1500, 1500), xRatio = (x[2] * 1500) / (x[3] * 1500);
+  if (Math.abs(xRatio - 3) > 0.01) throw new Error(`socialBox of X header on 1500 x 1500 gives ${x} (${xRatio})`);
+  const off = socialBox('Instagram post', 4000, 3000, [0.95, 0.5]);
+  if (Math.abs(off[0] + off[2] - 1) > 1e-9) throw new Error(`socialBox round a focal point at the edge gives ${off}`);
+  const small = socialNote('Instagram post', [820, 1025]);
+  if (!small.includes('will be saved at 820 x 1025') || !small.startsWith('Smaller than 1080 x 1350')) throw new Error(`socialNote of 820 x 1025 gives '${small}'`);
+  if (socialNote('Instagram post', [2000, 2500]) !== '') throw new Error('socialNote of 2000 x 2500 is not empty');
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));

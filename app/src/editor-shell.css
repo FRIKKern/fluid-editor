@@ -2085,6 +2085,11 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .ie-pmenu { position: absolute; z-index: 3; top: 104px; left: 22px; width: 276px; max-height: 60vh; overflow: auto; box-sizing: border-box; padding: 6px 0; background: #fff; box-shadow: 0 2px 24px rgba(0, 0, 0, 0.16); font-size: 13px; }
 .ie-pmenu button { height: 30px; padding: 0 8px; border: 0; border-radius: 2px; background: none; color: inherit; font: inherit; cursor: pointer; }
 .ie-pmenu button:hover, .ie-pmenu button:focus-visible { background: #f0f0f0; }
+.ie-social { top: 452px; }
+.ie-social button { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; }
+.ie-social button[aria-checked=true] { font-weight: 500; }
+.ie-social small { margin-left: auto; color: #757575; font-size: 11px; font-variant-numeric: tabular-nums; }
+.ie-social-note { position: absolute; top: 574px; left: 22px; width: 276px; color: #9a5b00; font-size: 11px; line-height: 14px; text-align: center; }
 .ie-psave { display: block; width: 100%; text-align: left; font-weight: 500 !important; }
 .ie-prow { display: flex; align-items: center; border-top: 1px solid #f0f0f0; }
 .ie-prow .ie-pname { flex: 1; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
