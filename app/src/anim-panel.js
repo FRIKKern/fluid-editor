@@ -126,6 +126,7 @@ function timingHtml(a, text) {
     case 'appear': return easeRows(a) + line('When', select('when', a.when)) + line('Edge', edges('edge', a.edge)) + timingField(a, 'Passes Screen', 'screen') + (text ? splitRows(a) : '');
     case 'follow': return line('Motion', select('motion', a.motion)) + line('On', select('on', a.on)) + timingField(a, 'Smoothing', 'smoothing') + timingField(a, 'Radius', 'radius') + timingField(a, 'Bounce', 'bounce')
       + line('Snap Back', `<label class="sp-switch"><input type="checkbox" data-afield="snap" aria-label="Snap Back"${a.snap ? ' checked' : ''}><span aria-hidden="true"></span></label>`);
+    case 'press': return easeRows(a) + line('Stay after press', `<label class="sp-switch"><input type="checkbox" data-afield="stay" aria-label="Stay after press"${a.stay ? ' checked' : ''}><span aria-hidden="true"></span></label>`); // anim-press-toggle.js
     default: return easeRows(a);
   }
 }

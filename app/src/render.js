@@ -1364,7 +1364,7 @@ function motionScript(model) {
 const ROWS = ${JSON.stringify(rows).replace(/</g, '\\u003c')}, phone = matchMedia('(max-width: 767px)');
 const rowsOf = (id) => ROWS[id] && ROWS[id].map((a) => rowOn(a, phone.matches ? 'mobile' : 'desktop'));
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-bindTriggers(document, rowsOf, () => !calm.matches);
+bindTriggers(document, rowsOf, () => true, calm); // less motion: only Stay after press, at once
 startPageMotion(document, rowsOf, { calm: true });
 phone.addEventListener('change', () => startPageMotion(document, rowsOf, { calm: true }));
 })();`;
