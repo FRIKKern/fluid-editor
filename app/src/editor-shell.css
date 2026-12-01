@@ -1486,6 +1486,10 @@ body.is-preview #reload-preview { display: inline-flex; }
 .an-ico { position: absolute; left: 0; top: 5px; width: 44px; height: 44px; border-radius: 6px; background: #f2f2f2; display: flex; align-items: center; justify-content: center; }
 .an-open { position: absolute; left: 50px; top: 8px; width: 87px; height: 38px; padding: 0 0 0 11px; border: 0; background: none; font: inherit; color: #0e0e0e; text-align: left; cursor: pointer; }
 .an-name { display: block; line-height: 22px; white-space: nowrap; }
+/* A row's own name (anim-name.js): its trigger in small words after it, and the box that renames it in the row's place. */
+.an-name:has(.an-trig) { overflow: hidden; text-overflow: ellipsis; }
+.an-trig { margin-left: 5px; font-size: 11px; color: #6f6f6f; }
+.an-name-box { position: absolute; left: 61px; top: 14px; width: 120px; height: 26px; font: inherit; color: #0e0e0e; padding: 2px 4px; border: 1px solid rgb(2, 122, 255); border-radius: 2px; outline: none; }
 .an-sub { display: flex; align-items: center; gap: 3px; font-size: 12px; line-height: 16px; color: #6f6f6f; white-space: nowrap; }
 .an-rm, .an-ra, .an-pv { position: absolute; top: 9px; }
 .an-rm { left: 143px; } .an-ra { left: 189px; } .an-pv { left: 236px; }

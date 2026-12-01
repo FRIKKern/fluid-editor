@@ -1425,7 +1425,7 @@ export function pageBlocks(model) {
 // Block animations play in the file as on the published page (page.html): each block's rows as JSON, and the player.
 function motionScript(model) {
   const rows = {};
-  for (const b of pageBlocks(model)) if (b.animations?.some((a) => !a.off)) rows[b.id] = b.animations.filter((a) => !a.off); // an off row stays out of the file
+  for (const b of pageBlocks(model)) if (b.animations?.some((a) => !a.off)) rows[b.id] = b.animations.filter((a) => !a.off).map(({ name: _n, ...a }) => a); // an off row stays out of the file, a row's own name too (anim-name.js)
   if (!Object.keys(rows).length) return '';
   return `
 (() => { ${MOTION_SCRIPT}

@@ -198,7 +198,7 @@ import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDr
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
 import { stashPictures, fillPictures, failOf } from './picture-store.js';
 import { bindSsListKeys, ssRoving, ssFocusKeep, ssFocusBack } from './ss-list-keys.js'; import { styleSearch, bindStyleSearch } from './ss-search.js';
-import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove, bindChartGridStats } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, pageHref } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { openPageSettings } from './page-settings.js'; import { readingStats } from './page-stats.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles, siteModels } from './export-site.js'; import { checkBeforeExport, handShow, takeShow } from './export-check.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
+import { bindAnimRename, setRowName } from './anim-name.js'; import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove, bindChartGridStats } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, pageHref } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { openPageSettings } from './page-settings.js'; import { readingStats } from './page-stats.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles, siteModels } from './export-site.js'; import { checkBeforeExport, handShow, takeShow } from './export-check.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
 import { openAnnouncementBar, keepSiteAnnouncement, withSiteAnnouncement } from './announcement-bar.js';
 import { openHeaderFixed, keepSiteHeaderFixed, withSiteHeaderFixed } from './header-fixed.js';
 import { openInfoBar, keepSiteInfo, withSiteInfo, infoSeed } from './info-bar.js';
@@ -3194,7 +3194,7 @@ function animPick(id) {
 // A pick: a new row, or on this row. On a phone it stays the phone's alone, and desktop keeps its row.
 function animPlace(l, at, a) {
   if (bp === 'mobile' && l[at]) l[at] = { ...l[at], phone: ownOf(a) };
-  else l[at] = l[at]?.phone ? { ...a, phone: l[at].phone } : a;
+  else l[at] = { ...a, ...(l[at]?.name ? { name: l[at].name } : {}), ...(l[at]?.phone ? { phone: l[at].phone } : {}) }; // a row keeps its own name (anim-name.js)
 }
 // One value, in the layout being edited.
 function animPut(l, i, key, v) {
@@ -3214,8 +3214,10 @@ function animWrite(a, key, v) {
 }
 // After a change the stage square stays still, on every trigger; the mouse on the stage plays it (CAP-T15STAGE2.json, CAP-T15STAGE6-*.json).
 function animSet(key, v) {
-  animEdit(`Animation ${key}`, (l) => { animPut(l, anim.i, key, v); });
+  animEdit(animLabel(key), (l) => { animPut(l, anim.i, key, v); });
 }
+// A change to a row with its own name is named for it in the Undo history ('Changed Logo spin', anim-name.js).
+function animLabel(key) { const own = animRows()[anim.i]?.name; return own ? `Changed ${own}` : `Animation ${key}`; }
 blockPanel.addEventListener('change', (e) => {
   const input = e.target.closest('[data-afield]');
   if (!input || !sel || anim.i == null) return;
@@ -3230,7 +3232,7 @@ blockPanel.addEventListener('change', (e) => {
   input.blur();
   if (v == null || v === cur) { renderBlockPanel(); return; }
   const twin = scaleLinked(B(sel.sid, sel.bid), 'pose') && poseTwin(key); // a linked Scale pair: both, one step (scale-link.js)
-  if (twin) animEdit(`Animation ${key}`, (l) => { animPut(l, anim.i, key, v); animPut(l, anim.i, twin, v); });
+  if (twin) animEdit(animLabel(key), (l) => { animPut(l, anim.i, key, v); animPut(l, anim.i, twin, v); });
   else animSet(key, v);
 });
 // The preset name in the editor's foot: Enter saves, Escape leaves it and the panel stays. Delete on a focused Saved tile removes it.
@@ -10680,6 +10682,12 @@ layersPanel.addEventListener('click', (e) => {
   // A row's phone mark takes its block and opens the block panel's Phone overrides menu under the mark (ours).
   if (e.target.closest('[data-phone-mark]')) { e.stopPropagation(); select({ sid: layersPanel.dataset.sid, bid: li.dataset.layer }); renderLayersPanel(); if (phoneMenu.hidden) openPhoneMenu(phoneMenu, layersPanel.querySelector(`[data-phone-mark="${li.dataset.layer}"]`)); else closePhoneMenu(); return; }
   if (li) pressLayerRow(li, e.shiftKey);
+});
+// An animation row's own name, from its list row (anim-name.js): one undo step; an empty name gives the trigger's name back.
+bindAnimRename(blockPanel, {
+  rows: () => (sel ? animRows() : []),
+  rename: (i, text) => { const l = sel && B(sel.sid, sel.bid)?.animations; if (!l?.[i]) return; const a = { ...l[i] }, label = setRowName(a, text); if (label) animEdit(label, (r) => { r[i] = a; }); },
+  list: () => { anim = { ...ANIM_LIST, tab: anim.tab }; renderBlockPanel(); },
 });
 // A row's name is given from the row (layers-rename.js): one undo step; an empty name takes the block's own name away.
 bindLayersRename(layersPanel, { rename: (bid, name) => {

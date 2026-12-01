@@ -230,6 +230,21 @@ add('List actions: no Duplicate', q(`return JSON.stringify(!!pop.querySelector('
   const n = play();
   add('split appear: Split None makes no spans', n.words.length === 0 && n.same, JSON.stringify(n)); }
 
+// Animation names (ours, not read): a row's own name stands for its trigger's, one undo step to give, spaces take it away.
+{ const { newAnimation } = await import('../app/src/animations.js');
+  const { rowName, setRowName, nameBoxHtml } = await import('../app/src/anim-name.js');
+  const { timelineBars } = await import('../app/src/anim-timeline.js');
+  const { animSummary } = await import('../app/src/anim-badges.js');
+  const row = newAnimation('hover');
+  add('animation names: a new row reads its trigger', rowName(row) === 'On Hover', rowName(row));
+  const first = setRowName(row, 'Logo spin');
+  add('animation names: a rename is one step, read after', first === 'Renamed animation' && rowName(row) === 'Logo spin', JSON.stringify([first, rowName(row)]));
+  add('animation names: the same name again is no step', setRowName(row, 'Logo spin') === null);
+  add('animation names: the box holds the name', /<input[^>]*value="Logo spin"/.test(nameBoxHtml(row)), nameBoxHtml(row));
+  add('animation names: the mark and the timeline read it', animSummary({ animations: [row] }, 'desktop', '').label === 'Logo spin' && timelineBars([{ id: 'b', label: 'T', animations: [row] }]).interaction[0]?.name === 'Logo spin');
+  const gone = setRowName(row, '  ');
+  add('animation names: spaces give the trigger name back', gone === 'Renamed animation' && rowName(row) === 'On Hover' && !('name' in row), JSON.stringify([gone, rowName(row)])); }
+
 // Apply to section (ours, not read): Text A (row 1, col 1) with an On Appear row at Delay 0s, B (row 1, col 7) and C (row 4,
 // col 1); a Stagger of 0.15s gives B 0.15s and C 0.3s, A's pose and time otherwise, as one undo step named for it.
 { const { staggerRows } = await import('../app/src/animations.js');

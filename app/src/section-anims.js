@@ -3,7 +3,7 @@
 // row's icon shows faded. A press (or Enter, it is a button) selects that block and opens its Edit panel on the Animation
 // tab (editor.js), as a Layers row picks its block.
 import { ICONS } from './anim-panel.js';
-import { TRIGGERS } from './animations.js';
+import { rowName } from './anim-name.js';
 import { escapeHtml as esc } from './render.js';
 import { timelineBars, timelineHtml } from './anim-timeline.js';
 
@@ -24,7 +24,7 @@ export function sectionAnimsHtml(rows) {
   return head + `<div class="sa-list">${rows.map(({ id, label, animations: l }) => {
     const n = l.length, off = l.filter((a) => a.off).length;
     const say = `${n} animation${n === 1 ? '' : 's'}${off ? `, ${off} off` : ''}`;
-    const icons = l.map((a) => `<span class="sa-ico${a.off ? ' is-off' : ''}" title="${TRIGGERS.find((t) => t[0] === a.trigger)?.[1] || ''}${a.off ? ' (off)' : ''}">${svg(ICONS[a.trigger] || '')}</span>`).join('');
+    const icons = l.map((a) => `<span class="sa-ico${a.off ? ' is-off' : ''}" title="${a.trigger in ICONS ? esc(rowName(a)) : ''}${a.off ? ' (off)' : ''}">${svg(ICONS[a.trigger] || '')}</span>`).join('');
     return `<button type="button" class="sp-row sa-row" data-sanim="${esc(id)}" aria-label="${esc(label)}, ${say}"><span class="sa-name">${esc(label)}</span><span class="sa-icos">${icons}</span><span class="sa-count">${n} animation${n === 1 ? '' : 's'}</span></button>`;
   }).join('')}</div>${timelineHtml(timelineBars(rows))}`;
 }
