@@ -437,6 +437,28 @@ evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-row-low]').cli
 const low1 = evalJs(S, `(() => JSON.stringify([...document.querySelectorAll('#site-styles .ss-theme-row')].map((e) => Number(e.dataset.ssRow))))()`);
 add('Contrast: Low contrast shows Paragraph 2, not Heading 1', low1.includes(P2) && !low1.includes(H1), JSON.stringify(low1));
 
+// Copy changes to... (ours): Light 1's rows 5 and 9 go onto Dark 1, whose own row 12 stays and whose row 9 is replaced;
+// Light 1 is unchanged. In the panel the copy is one undo step: Dark 1 reads 3 changed, and one undo gives 2.
+const { copyThemeRows } = await import('../app/src/theme-rows.js');
+const copyRows = { 'Light 1': { 5: { role: 'accent', a: 1 }, 9: { rgb: [1, 2, 3], a: 0.5 } }, 'Dark 1': { 9: { role: 'white', a: 1 }, 12: { role: 'black', a: 1 } } };
+const copied = copyThemeRows({ themeRows: copyRows }, 'Light 1', 'Dark 1').themeRows;
+add('Copy rows: Dark 1 gets rows 5 and 9, keeps 12, Light 1 unchanged', JSON.stringify(Object.keys(copied['Dark 1'])) === '["5","9","12"]' && copied['Dark 1'][5].role === 'accent' && JSON.stringify(copied['Dark 1'][9]) === '{"rgb":[1,2,3],"a":0.5}' && copied['Dark 1'][12].role === 'black' && JSON.stringify(copied['Light 1']) === JSON.stringify(copyRows['Light 1']), JSON.stringify(copied));
+await openView('Colors');
+evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); m.siteStyles = { ...(m.siteStyles || {}), themeRows: ${JSON.stringify(copyRows)} }; fe.load(m); return 'true'; })()`); await pause(400);
+evalJs(S, `(() => { document.querySelector('#site-styles .ss-tr[data-ss-theme="Light 1"]').click(); return 'true'; })()`); await pause(300);
+evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-copy-list]').click(); return 'true'; })()`); await pause(250);
+const copyList = evalJs(S, `(() => JSON.stringify([...document.querySelectorAll('#site-styles [data-ss-copy-to]')].map((e) => e.dataset.ssCopyTo)))()`);
+const depth0 = evalJs(S, `(() => String(fe.undoDepth))()`);
+evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-copy-to="Dark 1"]').click(); return 'true'; })()`); await pause(300);
+const copyNote = evalJs(S, `(() => JSON.stringify(document.querySelector('#site-styles .ss-copy-note')?.textContent || ''))()`);
+const depth1 = evalJs(S, `(() => String(fe.undoDepth))()`);
+evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-back]').click(); return 'true'; })()`); await pause(300);
+const copy0 = evalJs(S, chipRead);
+evalJs(S, `(() => { fe.undo(); return 'true'; })()`); await pause(300);
+const copy1 = evalJs(S, chipRead);
+add('Copy rows: the list holds the nine other themes', Array.isArray(copyList) && copyList.length === 9 && !copyList.includes('Light 1') && copyList.includes('Dark 1'), JSON.stringify(copyList));
+add('Copy rows: one undo step, note, Dark 1 reads 3 changed, undo gives 2', Number(depth1) === Number(depth0) + 1 && copyNote === 'Copied 2 rows to Dark 1' && copy0.dark.mark === '3 changed' && copy1.dark.mark === '2 changed', JSON.stringify({ depth0, depth1, copyNote, copy0, copy1 }));
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);

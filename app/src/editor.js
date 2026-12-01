@@ -50,7 +50,7 @@ import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, 
 import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, rgbToHslParts } from './color-math.js';
 import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickScreenColor, swapEnds } from './site-palette.js';
 import { palettesFromPixels } from './palette-from-image.js';
-import { rowValue } from './theme-rows.js';
+import { rowValue, copyThemeRows } from './theme-rows.js';
 import { PRESETS as PALETTE_PRESETS } from './theme-rows-data.js';
 import { demoModel } from './demo.js';
 import { rowOn, ownOf, animPhoneOrder, TABS, REST, newAnimation, poseKey, typed, scrubbed, commas, defaultOf, playPreview, holdPose, releasePose, playTile, playStage, bindTriggers, startPageMotion, stopPageMotion, PRESETS, customStart } from './animations.js';
@@ -7633,7 +7633,7 @@ const contextMenu = $('context-menu');
 // button again close it.
 const siteStyles = $('site-styles');
 let ssView = null;
-let ssSelect = null, ssHelp = false, ssTheme = null, ssThemeList = false, ssTier = 'primary', ssFormKind = 'check', ssFormFont = 'Title', ssFormTheme = null, ssAssign = 0, ssPackTab = 'Sans-serif', ssTierFont = false, ssRowQuery = '', ssRowChanged = false, ssRowLow = false, ssPackQuery = '';
+let ssSelect = null, ssHelp = false, ssTheme = null, ssThemeList = false, ssTier = 'primary', ssFormKind = 'check', ssFormFont = 'Title', ssFormTheme = null, ssAssign = 0, ssPackTab = 'Sans-serif', ssTierFont = false, ssRowQuery = '', ssRowChanged = false, ssRowLow = false, ssPackQuery = '', ssCopyList = false, ssCopyNote = '';
 const pal = { swatch: 'accent', tab: 'Presets', format: 'Hex', list: false }; // Edit Palette's own view state
 let fontPop = null; // the open font list: { key, query, watch }
 let dot = null; // the open color popover: { row, custom, format, list }, and form: the theme when it is a Forms > Colors row
@@ -7656,7 +7656,7 @@ function renderSsPanel() {
   if (ssView === 'ThemeRows') {
     themeColors = themeColors || readThemeColors();
     const hit = THEMES.find(([name]) => name === ssTheme);
-    opts = { ...opts, theme: { name: ssTheme, ...(hit ? themeColors[hit[1]] : {}) }, themeList: ssThemeList, themeRows: ssThemeList ? themeRows() : [], rowQuery: ssRowQuery, rowChanged: ssRowChanged, rowLow: ssRowLow };
+    opts = { ...opts, theme: { name: ssTheme, ...(hit ? themeColors[hit[1]] : {}) }, themeList: ssThemeList, themeRows: ssThemeList ? themeRows() : [], themeNames: ssCopyList ? themeRows() : [], copyList: ssCopyList, copyNote: ssCopyNote, rowQuery: ssRowQuery, rowChanged: ssRowChanged, rowLow: ssRowLow };
   }
   if (ssView === 'FormOption') opts = { ...opts, formKind: ssFormKind };
   if (ssView === 'FormFont') opts = { ...opts, formFont: ssFormFont };
@@ -7692,7 +7692,7 @@ function placeThemeChips() {
 $('theme-chips').addEventListener('click', (e) => {
   const c = e.target.closest('[data-chip-theme]');
   if (!c) return;
-  closeStylePopover(); ssTheme = c.dataset.chipTheme; ssView = 'ThemeRows'; ssSelect = null; ssRowQuery = ''; ssRowChanged = false; ssRowLow = false; renderSsPanel(); siteStyles.scrollTop = 0;
+  closeStylePopover(); ssTheme = c.dataset.chipTheme; ssView = 'ThemeRows'; ssSelect = null; ssCopyList = false; ssCopyNote = ''; ssRowQuery = ''; ssRowChanged = false; ssRowLow = false; renderSsPanel(); siteStyles.scrollTop = 0;
 });
 function setSiteStyles(on) {
   if (on) {
@@ -7726,15 +7726,24 @@ siteStyles.addEventListener('click', (e) => {
   if (e.target.closest('[data-ss-tierfont]')) { ssTierFont = !ssTierFont; ssSelect = null; closeFontList(); renderSsPanel(); return; }
   if (tierPress(e) || formPress(e)) return;
   const open = e.target.closest('[data-ss-view]');
-  if (open || e.target.closest('[data-ss-back]')) { ssPackQuery = ''; ssThemeList = false; ssTierFont = false; closeDotPop(); closeFontList(); pal.list = false; }
+  if (open || e.target.closest('[data-ss-back]')) { ssPackQuery = ''; ssThemeList = false; ssCopyList = false; ssCopyNote = ''; ssTierFont = false; closeDotPop(); closeFontList(); pal.list = false; }
   // Edit Color Theme's back goes to Site Styles' Colors, not to the section panel it was opened from (CAP-DIVSHAPES.json).
   if (ssView === 'ColorTheme' && e.target.closest('[data-ss-back]')) { ssView = 'Colors'; ssSelect = null; renderSsPanel(); siteStyles.scrollTop = 0; return; }
   if (e.target.closest('[data-ss-help]')) { ssHelp = !ssHelp; renderSsPanel(); return; }
   if (e.target.closest('[data-ss-theme-list]')) { ssThemeList = !ssThemeList; renderSsPanel(); return; }
   if (e.target.closest('[data-ss-row-changed]')) { ssRowChanged = !ssRowChanged; renderSsPanel(); return; }
   if (e.target.closest('[data-ss-row-low]')) { ssRowLow = !ssRowLow; renderSsPanel(); return; }
+  if (e.target.closest('[data-ss-copy-list]')) { ssCopyList = !ssCopyList; ssCopyNote = ''; renderSsPanel(); return; }
+  // Copy changes to...: this theme's changed rows onto the picked theme, one undo step.
+  const copyTo = e.target.closest('[data-ss-copy-to]');
+  if (copyTo) {
+    const to = copyTo.dataset.ssCopyTo, n = Object.keys(model.siteStyles?.themeRows?.[ssTheme] || {}).length;
+    ssCopyList = false; ssCopyNote = `Copied ${n} ${n === 1 ? 'row' : 'rows'} to ${to}`;
+    setSiteStyleKeys('copy theme rows', (st) => copyThemeRows(st, ssTheme, to));
+    return;
+  }
   const row = e.target.closest('[data-ss-theme]');
-  if (row) { closeStylePopover(); ssTheme = row.dataset.ssTheme; ssView = 'ThemeRows'; ssSelect = null; ssThemeList = false; ssRowQuery = ''; ssRowChanged = false; ssRowLow = false; renderSsPanel(); siteStyles.scrollTop = 0; return; }
+  if (row) { closeStylePopover(); ssTheme = row.dataset.ssTheme; ssView = 'ThemeRows'; ssSelect = null; ssThemeList = false; ssCopyList = false; ssCopyNote = ''; ssRowQuery = ''; ssRowChanged = false; ssRowLow = false; renderSsPanel(); siteStyles.scrollTop = 0; return; }
   const rowBtn = e.target.closest('[data-ss-row]');
   if (rowBtn) { openDotPop(Number(rowBtn.dataset.ssRow), rowBtn); return; }
   if (e.target.closest('[data-ss-theme-reset]')) { showStyleConfirm('theme'); return; }

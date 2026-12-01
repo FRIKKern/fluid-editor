@@ -377,6 +377,8 @@ button.ss-palette { display: block; border: 0; text-align: left; cursor: pointer
 /* All Font Packs' search sits in the title row, so the tabs and tiles keep their read places. */
 .ss-pf { position: absolute; top: 88px; right: 22px; display: flex; width: 140px; height: 28px; }
 .ss-rf-none { margin: 22px 0 0; font-size: 14px; line-height: 22px; color: #6f6f6f; }
+.ss-copy-list { margin-top: 8px; }
+.ss-copy-note { margin: 12px 0 0; font-size: 14px; line-height: 22px; color: #6f6f6f; }
 .ss-tr.ss-tr-now { margin-bottom: 0; cursor: default; }
 .ss-tr-now svg { position: absolute; right: 30px; top: 14px; }
 .ss-tr-list .ss-tr-n { width: 286px; }

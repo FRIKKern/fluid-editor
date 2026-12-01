@@ -135,8 +135,11 @@ function subHtml(view, styles, font, opts) {
     const filter = `<div class="ss-rf"><input type="text" class="ss-rf-q" aria-label="Search rows" placeholder="Search rows" value="${(opts.rowQuery || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}"><span class="ss-rf-l">Changed</span><button type="button" role="switch" class="ss-toggle${opts.rowChanged ? ' is-on' : ''}" aria-label="Changed" aria-checked="${!!opts.rowChanged}" data-ss-row-changed><i></i></button><span class="ss-rf-l">Low contrast</span><button type="button" role="switch" class="ss-toggle${opts.rowLow ? ' is-on' : ''}" aria-label="Low contrast" aria-checked="${!!opts.rowLow}" data-ss-row-low><i></i></button></div>`;
     const tr = (t) => themeChip(styles, t, t.name === r.name ? ' is-now' : '');
     const list = opts.themeList ? `<div class="ss-tr-list"><div class="ss-group">Color themes on this page</div>${opts.themeRows.filter((t) => t.used).map(tr).join('')}<div class="ss-group ss-group-2">Other color themes</div>${opts.themeRows.filter((t) => !t.used).map(tr).join('')}</div>` : '';
+    // Copy changes to... (ours): shown when this theme has changed rows; the other nine themes are its list.
+    const copy = Object.keys(own).length ? `<button type="button" class="ss-theme-reset ss-theme-copy" data-ss-copy-list aria-expanded="${!!opts.copyList}">Copy changes to...</button>${opts.copyList ? `<div class="ss-tr-list ss-copy-list">${(opts.themeNames || []).filter((t) => t.name !== r.name).map((t) => themeChip(styles, t).replace('data-ss-theme=', 'data-ss-copy-to=')).join('')}</div>` : ''}` : '';
+    const note = opts.copyNote ? `<p class="ss-copy-note" role="status">${opts.copyNote}</p>` : '';
     return `<p class="ss-theme-help ss-theme-help-rows">Changes you make will affect all sections that use this color theme.</p>${filter}<button type="button" class="ss-tr ss-tr-now" data-ss-theme-list aria-expanded="${!!opts.themeList}" style="background:${r.bg};color:${r.ink}"><span class="ss-tr-aa">Aa</span><span class="ss-tr-n">${r.name}</span>${svg(CHEV_DOWN)}</button>${list}
-    ${rows}<button type="button" class="ss-theme-reset ss-theme-reset-rows" data-ss-theme-reset>Reset Color Theme</button>`;
+    ${rows}<button type="button" class="ss-theme-reset ss-theme-reset-rows" data-ss-theme-reset>Reset Color Theme</button>${copy}${note}`;
   }
   const cur = styles || {};
   if (view === 'FontPacks') {

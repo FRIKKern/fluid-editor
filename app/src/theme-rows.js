@@ -18,6 +18,13 @@ export function rowValue(styles, picked, theme, i) {
   const roles = picked ? ROLES_PICKED : ROLES, alphas = picked ? ALPHAS_PICKED : ALPHAS;
   return { role: ROLE_VAR[roles[theme]?.[i]] || 'black', a: alphas[theme]?.[i] ?? 1 };
 }
+// Copy changes to... (ours): each row `from` changed, as stored, goes onto the same row of `to`; `to`'s other rows stay.
+export function copyThemeRows(styles, from, to) {
+  const src = styles?.themeRows?.[from];
+  if (!src || from === to || !Object.keys(src).length) return styles;
+  const copy = Object.fromEntries(Object.entries(src).map(([i, v]) => [i, JSON.parse(JSON.stringify(v))]));
+  return { ...styles, themeRows: { ...styles.themeRows, [to]: { ...(styles.themeRows[to] || {}), ...copy } } };
+}
 // As a color for the page: a role stays tied to the palette.
 export const rowCss = (v) => (v.rgb ? `rgba(${v.rgb.join(', ')}, ${v.a ?? 1})` : `hsla(var(--${v.role}-hsl), ${v.a ?? 1})`);
 export const roleOfCircle = (c) => ROLE_VAR[c];
