@@ -664,6 +664,23 @@ viewport(S, 1600, 1400);
     && d2.at === 'Google Maps' && d3.at === 'Apple Maps' && !d4.open && d4.back && d4.card && d4.closed
     && d5.first === 'Apple Maps' && d5.n === 3, JSON.stringify({ d0, d1, d2, d3, d4, d5 }));
 }
+// A published Map card's Save contact (ours; map-place.js, contact-card.js): Kafé; Ørken at 1 Main St, Oslo, 0150, with
+// the site's phone and email in Social Links; the button sits beside Get directions and saves 'Kafé; Ørken.vcf', a vCard
+// 3.0 with the name escaped, the address in its slots, the phone and the email.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); m.socialLinks = [{ url: 'http://instagram.com/x' }, { url: 'tel:+4712345678' }, { url: 'mailto:a@b.co' }]; const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'map1', type: 'map', mapZoom: 12, mapName: 'Kafé; Ørken', mapAddress: '1 Main St', mapCity: 'Oslo, 0150', mapCountry: 'Norway', layout: { desktop: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const sv = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const pm = document.querySelector('#block-map1 .page-map'); pm.scrollIntoView({ block: 'center' }); await sleep(200); pm.querySelector('button.fe-map-pin').click(); await sleep(50);
+    const card = pm.querySelector('.fe-map-card'), btn = card.querySelector('.fe-map-save'), acts = [...card.querySelectorAll('.fe-map-card-acts button')].map((b) => b.textContent);
+    const made = URL.createObjectURL, click = HTMLAnchorElement.prototype.click, got = []; URL.createObjectURL = (x) => { got.push({ blob: x }); return made.call(URL, x); }; HTMLAnchorElement.prototype.click = function () { if (got.length) got[got.length - 1].name = this.download; };
+    try { btn?.click(); for (let i = 0; i < 20 && !got.length; i++) await sleep(50); } finally { URL.createObjectURL = made; HTMLAnchorElement.prototype.click = click; }
+    return JSON.stringify({ shown: !card.hidden, acts, name: got[0]?.name ?? null, type: got[0]?.blob.type ?? '', text: got[0] ? await got[0].blob.text() : '' }); })()`);
+  add('Map card: Save contact saves <Business Name>.vcf with the name, address, phone and email',
+    sv.shown && sv.acts.join() === 'Copy address,Get directions,Save contact' && sv.name === 'Kafé; Ørken.vcf' && sv.type.startsWith('text/vcard')
+    && sv.text.startsWith('BEGIN:VCARD\r\nVERSION:3.0') && sv.text.includes('FN:Kafé\; Ørken') && sv.text.includes('ADR:;;1 Main St;Oslo;;0150;Norway')
+    && sv.text.includes('TEL:+4712345678') && sv.text.includes('EMAIL:a@b.co'), JSON.stringify(sv));
+}
 // A published Map zooms about a point (ours, inferred; map-zoom.js): with it focused, + is one step (scale √2) and the saved
 // zoom stays 12; a Ctrl wheel of -100 at 100px right of the centre is one more (scale 2) and the map point under that pointer
 // stays within 1px; 0 goes back to scale 1 about 200 200; a plain wheel over it scrolls the page, not the map, and shows the note.

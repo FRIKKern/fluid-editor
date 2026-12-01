@@ -30,6 +30,7 @@ import { pageSchemaHtml } from '../app/src/page-schema.js';
 import { pageIconHtml } from '../app/src/page-icon.js';
 import { pageMarkdown } from '../app/src/export-markdown.js';
 import { soundcloudPlayer } from '../app/src/soundcloud-block.js';
+import { vcard } from '../app/src/contact-card.js';
 
 const verbose = process.argv.includes('--verbose');
 const root = new URL('../fixtures/', import.meta.url);
@@ -642,6 +643,14 @@ const cbOk = /<div class="fe-cookie-banner[^"]*" role="region"/.test(cbOn) && /d
   && !cbOff.includes('fe-cookie-banner') && /\ssrc="[^"]*youtube/.test(cbFrame(cbOff)) && !cbFrame(cbOff).includes('data-src');
 console.log(`A Cookie Banner holds an Embed's YouTube player until Accept: ${cbOk ? 'yes' : `NO ${cbFrame(cbOn)} | ${cbFrame(cbOff)}`}`);
 if (!cbOk) process.exitCode = 1;
+
+// A Map card's Save contact (contact-card.js): a vCard 3.0 with CRLF lines, the name escaped, the address in its slots.
+const vc = vcard({ name: 'Kafé; Ørken', street: '1 Main St', city: 'Oslo', postcode: '0150', country: 'Norway', phone: '+47 1234', email: 'a@b.co', url: 'https://ex.com/' });
+const vcOk = vc.startsWith('BEGIN:VCARD\r\nVERSION:3.0') && vc.includes('FN:Kafé\; Ørken') && vc.includes('ORG:Kafé\; Ørken') && vc.includes('ADR:;;1 Main St;Oslo;;0150;Norway')
+  && vc.includes('TEL:+47 1234') && vc.includes('EMAIL:a@b.co') && vc.includes('URL:https://ex.com/') && vc.endsWith('END:VCARD\r\n')
+  && vcard({ name: 'A, B\nC' }).includes('FN:A\\, B\\nC');
+console.log(`Save contact writes a vCard 3.0 with the place's name, address, phone and email: ${vcOk ? 'yes' : `NO ${JSON.stringify(vc)}`}`);
+if (!vcOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
