@@ -1,6 +1,8 @@
 // U5: Add Block's search against every query read on the oracle (CAP-U5WORDS.json, CAP-U5PHRASES.json, CAP-U5RULE.json):
 // the tiles it shows, in menu order, or No Results.
 import { readFileSync } from 'node:fs';
+import { moreMark } from '../app/src/inline-marks-more.js';
+import { inlineMark } from '../app/src/text-inlinemark.js';
 import { addBlockMenuHtml } from '../app/src/menus.js';
 import { fontListHtml } from '../app/src/font-list.js';
 import { SEARCH_WORDS } from '../app/src/search-words.js';
@@ -416,6 +418,18 @@ for (const [what, ok] of [
     ["readingLine of a 700-word page in 'no' is '4 min lesing'", readingLine(page(700), 'no') === '4 min lesing'],
     ["readingLine of a 700-word page with 12 pictures is '4 min read · 12 pictures', with 3 no count", readingLine(page(700, 12)) === '4 min read · 12 pictures' && readingLine(page(700, 3)) === '4 min read'],
   ]) { total++; if (!ok) errors.push(`Content Link reading line: ${what}`); }
+}
+// ==words== and `words` typed in a Text (inline-marks-more.js, ours): the mark a closed run asks for; a sum or a lone
+// mark stays as typed, and **bold** is still text-inlinemark.js's.
+{
+  const is = (got, kind, words) => got?.kind === kind && got?.words === words;
+  for (const [what, ok] of [
+    ["moreMark('see ==this==') is highlight 'this'", is(moreMark('see ==this=='), 'highlight', 'this')],
+    ["moreMark('run `npm i`') is code 'npm i'", is(moreMark('run `npm i`'), 'code', 'npm i')],
+    ["moreMark('a == b ==') is null", moreMark('a == b ==') === null],
+    ["moreMark('==  x==') is null", moreMark('==  x==') === null],
+    ["inlineMark('**bold**') is still bold", inlineMark('**bold**')?.name === 'bold' && inlineMark('**bold**')?.words === 'bold'],
+  ]) { total++; if (!ok) errors.push(`Typed highlight and code marks: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);

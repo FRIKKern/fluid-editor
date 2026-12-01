@@ -8,6 +8,7 @@
 
 import { safeUrl } from './markdown.js';
 import { scaledFit } from './scaled-text.js';
+import { wrapFor } from './inline-marks-more.js';
 
 export const STYLES = [
   ['Heading 1', 'h1'], ['Heading 2', 'h2'], ['Heading 3', 'h3'], ['Heading 4', 'h4'],
@@ -353,9 +354,7 @@ export const setCustomColor = (root, sel, hex) => setColor(root, sel, 'sqsrte-te
 // A highlight at a paragraph's end is followed by a <br> (CAP-E4FRESH3.json).
 export function addHighlight(doc, root, sel) {
   if (!sel.rangeCount || sel.isCollapsed) return false;
-  const el = doc.createElement('span');
-  el.className = 'sqsrte-text-highlight';
-  el.setAttribute('data-text-attribute-id', (doc.defaultView.crypto || crypto).randomUUID());
+  const el = wrapFor('highlight', doc);
   wrapRange(doc, sel, el);
   // At the end: nothing follows, or only an empty text node does.
   const next = el.nextSibling;
