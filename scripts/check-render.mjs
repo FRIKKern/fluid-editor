@@ -432,6 +432,16 @@ const assignOk = /font-family:\s*"Lora"/.test(asQuote) && /font-size:[^;]*var\(-
 console.log(`Assign Styles block rows reach Menu, Newsletter, Quote and Product parts: ${assignOk ? 'yes' : 'NO'}`);
 if (!assignOk) process.exitCode = 1;
 
+// Assign Styles' Site Navigation row styles the header's links and actions; Mobile Site Title sizes the collapsed header's title; with nothing set, neither is written.
+const asNav = asRule(assignCss({ type: { h: { family: 'Lora' } }, fontAssign: { 2: { style: 'Heading', size: 'Heading 4' } } }), '.header-nav-item, .header-action');
+const asMobile = asRule(assignCss({ fontAssign: { 1: { size: 'Heading 2' } } }), '.site-header.is-collapsed .header-title');
+const asNone = assignCss({});
+const headerAssignOk = /font-family:\s*"Lora"/.test(asNav) && /font-size:[^;]*var\(--heading-4-size-value\)/.test(asNav)
+  && /--site-title-font-size-value:\s*var\(--heading-2-size-value\)/.test(asMobile)
+  && !/header-nav-item|is-collapsed/.test(asNone);
+console.log(`Assign Styles Site Navigation and Mobile Site Title reach the header: ${headerAssignOk ? 'yes' : 'NO'}`);
+if (!headerAssignOk) process.exitCode = 1;
+
 // An edited palette redraws all five Text Color palette names from their role's var; with nothing set it writes none.
 const palOut = siteStylesCss({ colors: { white: '0,0%,98%', black: '0,0%,5%', accent: '200,50%,50%', lightAccent: '60,80%,80%', darkAccent: '300,60%,30%' } });
 const palNames = ['white', 'lightAccent', 'accent', 'darkAccent', 'black'];
