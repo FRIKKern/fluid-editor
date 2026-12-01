@@ -175,6 +175,7 @@ import { setIcon } from './button-icon.js';
 import { bindNotes, isNoteKey, setNote } from './block-notes.js';
 import { bindLineStyle } from './line-style.js';
 import { bindExportPreview } from './export-preview.js';
+import { keepTint, tintOf, tintOfUrl } from './image-tint.js';
 const $ = (id) => document.getElementById(id);
 const frame = $('site-frame');
 const panel = $('panel');
@@ -4687,7 +4688,7 @@ shapePop.addEventListener('click', (e) => {
     closeShapePop();
     // Fit to block in Crop takes the block's own shape as it is drawn on the canvas.
     const r = blockEl(bid)?.getBoundingClientRect(), blockAspect = r?.width && r.height ? r.width / r.height : null;
-    openImageEditor({ src: b.src, opener, blockAspect, vars: resolveSiteStyles(model.siteStyles).vars, onFail: () => note('The picture could not be opened'), onSave: ({ src, aspect }) => { if (sel?.bid === bid) setShape((x) => { x.src = src; x.aspect = aspect; }, `image edit on ${bid}`); } });
+    openImageEditor({ src: b.src, opener, blockAspect, vars: resolveSiteStyles(model.siteStyles).vars, onFail: () => note('The picture could not be opened'), onSave: async ({ src, aspect }) => { const tint = await tintOfUrl(src); if (sel?.bid === bid) setShape((x) => { x.src = src; x.aspect = aspect; keepTint(x, 'tint', tint); }, `image edit on ${bid}`); } });
     return;
   }
   const fxc = e.target.closest('[data-fx-clip]');
@@ -6120,7 +6121,7 @@ blockPanel.addEventListener('click', (e) => {
     return;
   }
   if (a.dataset.imageAct === 'download') { const b = B(sel.sid, sel.bid); downloadPicture(b?.src, b?.filename).then((name) => { note(name ? `Downloaded ${name}` : 'That picture could not be read'); updateUi(); }); return; }
-  setButton((b) => { delete b.src; delete b.aspect; b.empty = true; }, 'Image removed');
+  setButton((b) => { delete b.src; delete b.aspect; delete b.tint; b.empty = true; }, 'Image removed');
   renderBlockPanel();
 });
 blockPanel.addEventListener('change', async (e) => {
@@ -6132,7 +6133,7 @@ blockPanel.addEventListener('change', async (e) => {
   if (file.size > 20 * 1024 * 1024) { f.value = ''; note('That picture is over 20 MB'); updateUi(); return; }
   const pic = await readPicture(file).catch(() => null);
   if (!pic) { f.value = ''; note('That file is not a picture'); updateUi(); return; }
-  setButton((b) => { b.src = pic.src; b.aspect = pic.aspect; b.filename = file.name; delete b.empty; }, 'Image replaced');
+  setButton((b) => { b.src = pic.src; b.aspect = pic.aspect; b.filename = file.name; keepTint(b, 'tint', pic.tint); delete b.empty; }, 'Image replaced');
   renderBlockPanel();
 }, true);
 // The editor saves to the browser, which holds only a few MB: a picture is kept at most 1600px wide or tall.
@@ -6142,7 +6143,7 @@ async function readPicture(file) {
   const c = document.createElement('canvas');
   c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
   c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-  return { src: c.toDataURL('image/webp', 0.85), aspect: bmp.width / bmp.height };
+  return { src: c.toDataURL('image/webp', 0.85), aspect: bmp.width / bmp.height, tint: tintOf(bmp) }; // its main colour (image-tint.js)
 }
 // Keys typed in a panel field stay in the field: a Backspace there must not remove the block.
 // Cmd+Z in a transform field with nothing typed in it is the page's: the last step goes and the focus stays (CAP-T15CHEAP.json).
@@ -8452,7 +8453,7 @@ for (const host of [panel, sectionPanel]) {
     const s = S(secSid());
     if (act === 'removeVideo') delete s.bgVideo;
     else if (act === 'removeFallback') delete s.bgFallback;
-    else { delete s.bgImage; delete s.bgFocal; delete s.bgFocalMobile; delete s.bgOverlay; }
+    else { delete s.bgImage; delete s.bgTint; delete s.bgFocal; delete s.bgFocalMobile; delete s.bgOverlay; }
     renderSectionDom(s.id);
     commit(before, 'Section background image removed');
   });
@@ -8481,7 +8482,7 @@ async function setSectionBgImage(file, step) {
   const s = S(secSid());
   if (!s) return;
   const before = JSON.stringify(model);
-  s.bgImage = pic.src; renderSectionDom(s.id); commit(before, step);
+  s.bgImage = pic.src; keepTint(s, 'bgTint', pic.tint); renderSectionDom(s.id); commit(before, step);
 }
 async function setSectionBgVideo(file, step) {
   const src = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(file); });

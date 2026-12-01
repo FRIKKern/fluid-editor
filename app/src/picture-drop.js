@@ -1,6 +1,7 @@
 // A picture file dropped from the computer on a section adds an Image block at the cell under the drop.
 // Ours, not read on the oracle. The size and type are refused as Add an Image's Replace refuses them.
 import { LAST_LINE } from './render.js';
+import { keepTint } from './image-tint.js';
 import { isPageDrop } from './page-file.js';
 import { isTextDrop } from './text-drop.js';
 
@@ -63,11 +64,11 @@ export function bindPictureDrop(doc, ed) {
     if (!pic) { ed.refuse('That file is not a picture'); return; }
     // On an Image block: its picture replaced, its place, size, crop shape, design and link kept.
     if (bid && ed.isImage(sid, bid)) {
-      ed.replace(sid, bid, (b) => { Object.assign(b, { src: pic.src, aspect: pic.aspect, filename: file.name }); delete b.empty; });
+      ed.replace(sid, bid, (b) => { Object.assign(b, { src: pic.src, aspect: pic.aspect, filename: file.name }); keepTint(b, 'tint', pic.tint); delete b.empty; });
       return;
     }
     ed.add(sid, (b, s, bp) => {
-      Object.assign(b, { src: pic.src, aspect: pic.aspect, filename: file.name });
+      Object.assign(b, { src: pic.src, aspect: pic.aspect, filename: file.name }); keepTint(b, 'tint', pic.tint);
       delete b.empty;
       if (bp !== 'desktop') return;
       b.layout.desktop.area = placeArea(cell, b.layout.desktop.area, LAST_LINE.desktop, s.rows.desktop);
@@ -89,7 +90,7 @@ async function dropMany(ed, sid, files, cell) {
   if (!pics.length) { ed.refuse(`Nothing added, ${skipped.join(', ')}`); return; }
   const place = placeInRow(cell);
   ed.addMany(sid, pics.map(({ file, pic }) => (b, s, bp) => {
-    Object.assign(b, { src: pic.src, aspect: pic.aspect, filename: file.name });
+    Object.assign(b, { src: pic.src, aspect: pic.aspect, filename: file.name }); keepTint(b, 'tint', pic.tint);
     delete b.empty;
     if (bp === 'desktop') place(b, s);
   }));
@@ -119,7 +120,7 @@ export async function pastePicture(ed, sid, file, place) {
   const pic = await ed.read(file);
   if (!pic) { ed.refuse('That file is not a picture'); return; }
   ed.add(sid, (b, s) => {
-    Object.assign(b, { src: pic.src, aspect: pic.aspect, filename: file.name });
+    Object.assign(b, { src: pic.src, aspect: pic.aspect, filename: file.name }); keepTint(b, 'tint', pic.tint);
     delete b.empty;
     place(b, s);
   });

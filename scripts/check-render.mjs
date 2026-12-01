@@ -4,7 +4,7 @@
 // Usage: node scripts/check-render.mjs [--verbose]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { sectionCss, renderSection, renderPage, renderFooter, renderHeader, headerTheme, exportHtml, setLiveView, socialKind, socialHtml } from '../app/src/render.js';
+import { sectionCss, renderBlock, renderSection, renderPage, renderFooter, renderHeader, headerTheme, exportHtml, setLiveView, socialKind, socialHtml } from '../app/src/render.js';
 import { pageLang } from '../app/src/page-seo.js';
 import { demoModel } from '../app/src/demo.js';
 import { siteFiles, zipFiles, crc32 } from '../app/src/export-site.js';
@@ -36,6 +36,7 @@ import { vcard } from '../app/src/contact-card.js';
 import { infoBarHtml, openNow } from '../app/src/info-bar.js';
 import { marksOf } from '../app/src/menu-filter.js';
 import { autoLinks } from '../app/src/text-autolink.js';
+import { averageColour } from '../app/src/image-tint.js';
 
 const verbose = process.argv.includes('--verbose');
 const root = new URL('../fixtures/', import.meta.url);
@@ -807,6 +808,14 @@ const alOk = JSON.stringify(alHits.map((h) => h.href)) === '["tel:+4712345678","
   && autoLinks('From 1999 to 2024, 2010 - 2020, on 01.05.2024, for €1 234 567 or 12345678').length === 0;
 console.log(`Plain-text phones, emails and web addresses become links: ${alOk ? 'yes' : `NO ${JSON.stringify(alHits)}`}`);
 if (!alOk) process.exitCode = 1;
+
+// A picture's kept main colour (image-tint.js): the average of its pixels, painted on the Image's box while it loads.
+const tintBlock = (tint) => renderBlock({ id: 'tint', type: 'image', src: 'a.jpg', ...(tint ? { tint } : {}), layout: { desktop: { area: [1, 1, 3, 3] } } }, demoModel());
+const tintBox = (html) => html.match(/<div class="fluid-image-container[^>]*>/)?.[0] || '';
+const tintOk = averageColour([255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255]) === 'rgb(128, 0, 128)'
+  && tintBox(tintBlock('rgb(10, 20, 30)')).includes('background-color:rgb(10, 20, 30)') && tintBox(tintBlock()) !== '' && !tintBox(tintBlock()).includes('background-color');
+console.log(`A picture's kept main colour fills its box while it loads: ${tintOk ? 'yes' : `NO ${tintBox(tintBlock('rgb(10, 20, 30)'))} | ${tintBox(tintBlock())}`}`);
+if (!tintOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
