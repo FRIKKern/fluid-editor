@@ -1,3 +1,5 @@
+import { MENU_FILTER_SCRIPT } from './menu-filter.js';
+
 // A published Menu block's menu names (ours, inferred: the oracle's second menu was not read). With two or more menus the
 // page carries every menu, the others hidden (standin-tiles.js menuHtml, published), and here each name becomes a tab: a
 // press, or Enter or Space on it, shows that menu in place of the one shown and marks the name is-on and aria-selected; the
@@ -67,4 +69,5 @@ export function bindMenuTabs(doc) {
   new win.MutationObserver(() => { upgrade(); if (pending) pending = !fromHash(); }).observe(doc.body, { childList: true, subtree: true });
   win.addEventListener('hashchange', fromHash);
 }
-export const MENU_TABS_SCRIPT = `(${bindMenuTabs})(document);`;
+// The filter chips for the marks a menu's items carry ride along (menu-filter.js).
+export const MENU_TABS_SCRIPT = `(${bindMenuTabs})(document);\n${MENU_FILTER_SCRIPT}`;

@@ -303,6 +303,38 @@ const layoutPreview = [];
   layoutPreview.push({ ok, ...r });
   console.log('Layout hover'.padEnd(12), ok ? 'match' : `DIFF want tile 2 hovered to draw the image where its pick puts it, no model change and no step, the pointer off the panel to draw it back, the pick one step; ours ${JSON.stringify(r)}`);
 }
+// View Layouts and a locked block (ours, block-lock.js): a section holding a locked Text keeps every area on a tile's press,
+// shows the lock note and the panel's held line, and makes no undo step; unlocked with Cmd+Shift+L, the same press lays it
+// out in one step.
+const layoutLock = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const bl = (id, type, d, extra = {}) => ({ id, type, label: id, layout: { desktop: { area: d, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } }, ...extra });
+  const blocks = [bl('t', 'text', [2, 2, 4, 10], { html: '<p>Lock me</p>', locked: true }), bl('k', 'shape', [2, 14, 6, 20], { fill: '#ccc' }), bl('q', 'shape', [6, 2, 9, 8], { fill: '#999' })];
+  // The second built tile pressed: the areas before and after, the lock note and the held line, and the steps it made.
+  const pick = `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)), P = document.getElementById('layouts-panel');
+    const areas = () => fe.model.sections[0].blocks.map((b) => b.id + ':' + b.layout.desktop.area.join('/')).join(' ');
+    const held = /Unlock the locked blocks to change the layout/.test(P.querySelector('.lo-held')?.textContent || '');
+    const old = document.querySelector('.lock-note'); if (old) old.hidden = true;
+    const t = [...P.querySelectorAll('.lo-tile[data-layout]:not(:disabled)')][1], before = areas(), depth = fe.undoDepth;
+    t?.click(); await sleep(400);
+    const n = document.querySelector('.lock-note');
+    return JSON.stringify({ open: !P.hidden, tile: !!t, held, before, after: areas(), note: n && !n.hidden ? n.textContent : null, steps: fe.undoDepth - depth }); })()`;
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 6 }, blocks: ${JSON.stringify(blocks)} }] }); await sleep(300);
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100); [...document.querySelectorAll('#section-chrome [data-sc="layouts"]')].find((b) => b.getBoundingClientRect().width > 0)?.click(); await sleep(300); return 1; })()`);
+  const locked = evalJs(S, pick);
+  evalJs(S, `(() => { document.activeElement?.blur?.(); fe.select('s', 't'); return 1; })()`); await pause(150);
+  browser(S, 'press', 'Meta+Shift+l'); await pause(300);
+  const unlocked = evalJs(S, `JSON.stringify(!fe.model.sections[0].blocks.find((b) => b.id === 't')?.locked)`);
+  evalJs(S, `fe.select(null)`); await pause(150);
+  const free = evalJs(S, pick);
+  const r = { locked, unlocked, free };
+  const ok = locked.open && locked.tile && locked.held && locked.after === locked.before && /^Locked/.test(locked.note || '') && locked.steps === 0
+    && unlocked && free.open && !free.held && free.before === locked.before && free.after !== free.before && free.steps === 1;
+  n++; if (!ok) bad++;
+  layoutLock.push({ ok, ...r });
+  console.log('Layout lock'.padEnd(12), ok ? 'match' : `DIFF want the second tile to leave every area with t locked, the lock note and the held line shown, no step; unlocked, the press changes the areas in one step; ours ${JSON.stringify(r)}`);
+}
 // A picture dropped on Edit Section's Background tab (ours, not read on the oracle: section-bg-drop.js). The demo's second
 // section, Background, Image: a 40x30 PNG dropped on the panel becomes its picture and the tab shows Replace, in one undo
 // step that takes it away; a text file dropped there leaves no picture and no step.
@@ -839,6 +871,102 @@ const gradientBg = [];
   gradientBg.push({ ok: !diffs.length, diffs, ...r });
   console.log('Gradient bg'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
 }
+// Background slideshow (ours: section-bg-slides.js). Background > Slideshow, three pictures added from this computer, Time 3 s:
+// the published section holds 3 slide layers; in Preview after 3.5 s the second slide shows (opacity 1); with reduced motion
+// only the first shows; the canvas shows the first and no timer runs; Remove takes one picture; each change one undo step.
+const bgSlides = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = { id: 'b0', type: 'shape', label: 'b0', fill: '#ccc', layout: { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center' } } };
+    fe.load({ version: 1, title: 't', sections: [{ id: 's0', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [shape] }] }); await sleep(300);
+    const P = document.getElementById('section-panel'), q = (x) => P.querySelector(x), d = document.getElementById('site-frame').contentDocument;
+    fe.select('s0', 'b0'); await sleep(150); document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100);
+    document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(200);
+    q('[data-sact="tab"][data-v="Background"]').click(); await sleep(150);
+    const out = { steps: [] }, step = async (what, act, wait = 250) => { const depth = fe.undoDepth; await act(); await sleep(wait); out.steps.push([what, fe.undoDepth - depth]); };
+    const pic = (c) => new Promise((ok) => { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 48; const g = cv.getContext('2d'); g.fillStyle = c; g.fillRect(0, 0, 64, 48); cv.toBlob((b) => ok(new File([b], c.slice(1) + '.png', { type: 'image/png' }))); });
+    const slides = (doc) => [...doc.querySelectorAll('section[data-section-id="s0"] .section-background-slide, .section-background-slides > .section-background-slide')].map((e) => e.style.opacity);
+    await step('kind', () => q('[data-sact="bgKind"][data-v="Slideshow"]').click());
+    out.kindOn = fe.model.sections[0].bgKind;
+    await step('add 3', async () => { const dt = new DataTransfer(); for (const c of ['#ff0000', '#00ff00', '#0000ff']) dt.items.add(await pic(c)); const f = q('input[data-slides-file]'); f.files = dt.files; f.dispatchEvent(new Event('change', { bubbles: true })); }, 800);
+    out.count = fe.model.sections[0].bgSlides?.pics?.length;
+    await step('time 3', () => { const tx = q('input[type="text"][data-slides-act="time"]'); tx.value = '3'; tx.dispatchEvent(new Event('change', { bubbles: true })); });
+    out.time = fe.model.sections[0].bgSlides?.time;
+    out.canvas0 = slides(d); await sleep(3500); out.canvas = slides(d);
+    const html = (await import('./src/render.js')).renderPage(fe.model);
+    const pub = new DOMParser().parseFromString(html, 'text/html');
+    out.layers = pub.querySelectorAll('section[data-section-id="s0"] .section-background-slide').length;
+    // The page script on the published section, in a frame on screen: as a visitor, and as one who asks for less motion.
+    const { bindBgSlides } = await import('./src/section-bg-slides.js');
+    const frame = async (still) => { const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:' + (still ? 420 : 0) + 'px;top:0;width:400px;height:300px;z-index:99999;border:0'; document.body.append(f); await sleep(100);
+      const w = f.contentWindow; w.document.body.innerHTML = pub.querySelector('section[data-section-id="s0"]').outerHTML; if (still) w.matchMedia = () => ({ matches: true }); bindBgSlides(w.document); return f; };
+    const fa = await frame(false), fb = await frame(true); await sleep(3500);
+    out.published = slides(fa.contentDocument); out.still = slides(fb.contentDocument); out.stillButton = !!fb.contentDocument.querySelector('.section-background-slides-toggle');
+    out.pauseButton = fa.contentDocument.querySelector('.section-background-slides-toggle')?.getAttribute('aria-label') ?? null;
+    fa.remove(); fb.remove();
+    document.getElementById('preview').click(); await sleep(3600); out.preview = slides(d);
+    document.getElementById('preview').click(); await sleep(500);
+    out.afterPreview = slides(d);
+    if (!q('[data-slides-remove="0"]')) { fe.select('s0', 'b0'); await sleep(150); document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100);
+      document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(200); q('[data-sact="tab"][data-v="Background"]').click(); await sleep(150); }
+    await step('remove', () => q('[data-slides-remove="0"]')?.click());
+    out.left = fe.model.sections[0].bgSlides?.pics?.length;
+    const depth = fe.undoDepth; fe.undo(); await sleep(250); out.undoOne = depth - fe.undoDepth; out.back = fe.model.sections[0].bgSlides?.pics?.length;
+    return JSON.stringify(out); })()`);
+  const shown = (o, i) => Array.isArray(o) && o.length === 3 && o.every((v, k) => v === (k === i ? '1' : '0'));
+  const diffs = [r.steps.some(([, k]) => k !== 1) && `each change one undo step, ours ${JSON.stringify(r.steps)}`,
+    r.kindOn !== 'Slideshow' && `the Slideshow kind gave ${r.kindOn}`,
+    r.count !== 3 && `Add Pictures took ${r.count} of 3`, r.time !== 3 && `Time 3 stored ${r.time}`,
+    r.layers !== 3 && `the published section holds ${r.layers} slide layers`,
+    (!shown(r.canvas0, 0) || !shown(r.canvas, 0)) && `the canvas showed ${JSON.stringify(r.canvas0)} then after 3.5 s ${JSON.stringify(r.canvas)}, want the first still`,
+    !shown(r.published, 1) && `the published page after 3.5 s showed ${JSON.stringify(r.published)}, want the second`,
+    r.pauseButton !== 'Pause' && `the published slideshow's Pause button is ${r.pauseButton}`,
+    (!shown(r.still, 0) || r.stillButton) && `reduced motion showed ${JSON.stringify(r.still)}${r.stillButton ? ' with a Pause button' : ''}, want the first only`,
+    !shown(r.preview, 1) && `Preview after 3.5 s showed ${JSON.stringify(r.preview)}, want the second`,
+    r.left !== 2 && `Remove left ${r.left} pictures`, (r.undoOne !== 1 || r.back !== 3) && `one undo after Remove gave ${r.back} pictures`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  bgSlides.push({ ok: !diffs.length, diffs, ...r });
+  console.log('Slideshow bg'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+}
+// Cmd+C, Cmd+X and Cmd+V on a section's chrome (ours, not read on the oracle: section-clip.js). The demo cut to sections A, B,
+// C; A's chrome reached by Alt+Shift+E with nothing selected, a real Meta+c; C's chrome and Meta+v: 4 sections, the last a
+// copy of A with other ids and the same block count, one undo step; B's chrome and Meta+x: 3 sections without B, the Removed
+// note shown, one undo step; one fe.undo() each takes them back.
+const sectionClip = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const ids = evalJs(S, `(async () => { localStorage.removeItem('fe-section-clip'); const d = await import('./src/demo.js'); const m = d.demoModel(); m.sections = m.sections.slice(0, 3); fe.setBp('desktop'); fe.load(m); await new Promise((r) => setTimeout(r, 400)); return JSON.stringify(fe.model.sections.map((x) => x.id)); })()`);
+  const [A, B, C] = ids;
+  // Nothing selected, the section across the middle of the canvas, Alt+Shift+E: the focus on its chrome (chrome-keys.js).
+  const reach = (sid) => evalJs(S, `(async () => { const sleep = (x) => new Promise((r) => setTimeout(r, x)); fe.select(null); await sleep(80);
+    const f = document.getElementById('site-frame'), el = f.contentDocument.querySelector('section[data-section-id="' + ${JSON.stringify(sid)} + '"]');
+    el.scrollIntoView({ block: 'center', behavior: 'instant' }); await sleep(150);
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(150);
+    return JSON.stringify(!!document.activeElement?.closest('#section-chrome')); })()`);
+  const look = () => evalJs(S, `(() => { const t = document.querySelector('#stage .undo-toast'); return JSON.stringify({ secs: fe.model.sections.map((s) => ({ id: s.id, blocks: s.blocks.map((b) => b.id) })), depth: fe.undoDepth, note: t && !t.hidden ? t.textContent : '' }); })()`);
+  const start = await look();
+  const atA = await reach(A); browser(S, 'press', 'Meta+c'); await pause(200);
+  const copied = await look();
+  const atC = await reach(C); browser(S, 'press', 'Meta+v'); await pause(400);
+  const pasted = await look();
+  const atB = await reach(B); browser(S, 'press', 'Meta+x'); await pause(400);
+  const cut = await look();
+  evalJs(S, 'fe.undo()'); await pause(300); const undo1 = await look();
+  evalJs(S, 'fe.undo()'); await pause(300); const undo2 = await look();
+  const order = (o) => o.secs.map((x) => x.id).join();
+  const a = start.secs[0], copy = pasted.secs[3];
+  const diffs = [ids.length !== 3 && `the page has ${ids.length} sections`, !(atA && atB && atC) && `Alt+Shift+E left the focus off the chrome (A ${atA}, C ${atC}, B ${atB})`,
+    (order(copied) !== order(start) || copied.depth !== start.depth) && 'Meta+c changed the page',
+    pasted.secs.length !== 4 && `Meta+v on C gave ${pasted.secs.length} sections`, order(pasted).startsWith([A, B, C].join()) === false && `Meta+v on C gave ${order(pasted)}`,
+    copy && ([A, B, C].includes(copy.id) || copy.blocks.length !== a.blocks.length || copy.blocks.some((id) => a.blocks.includes(id))) && `the copy ${JSON.stringify(copy)} is not A's with other ids`,
+    pasted.depth - copied.depth !== 1 && `the paste took ${pasted.depth - copied.depth} undo steps`,
+    order(cut) !== [A, C, copy?.id].join() && `Meta+x on B gave ${order(cut)}`, cut.depth - pasted.depth !== 1 && `the cut took ${cut.depth - pasted.depth} undo steps`,
+    !/Removed/.test(cut.note) && `the note after the cut read '${cut.note}'`,
+    order(undo1) !== order(pasted) && `one undo after the cut gave ${order(undo1)}`, order(undo2) !== order(start) && `one more undo gave ${order(undo2)}`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  sectionClip.push({ ok: !diffs.length, diffs, ids, copy });
+  console.log('Section clip'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+  evalJs(S, `fe.select(null)`);
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, bgSlides, sectionClip }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);

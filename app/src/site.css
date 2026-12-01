@@ -106,6 +106,9 @@ p { margin: 1rem 0; letter-spacing: var(--body-font-letter-spacing); }
 @media (max-width: 767px) { .section-background-image[style*="--bg-pos-m"] { object-position: var(--bg-pos-m) !important; } }
 .section-background-art { width: 100%; height: 100%; }
 .section-background-gradient { width: 100%; height: 100%; }
+/* A slideshow background (section-bg-slides.js): the pictures stacked; reduced motion keeps the first. */
+.section-background-slides, .section-background-slide { position: absolute; inset: 0; }
+@media (prefers-reduced-motion: reduce) { .section-background-slide:not(:first-child) { display: none; } }
 /* A tint over the section's picture so text on it reads (section-bg-look.js). */
 .section-background-overlay { position: absolute; inset: 0; pointer-events: none; }
 .section-background-fallback { display: none; }
@@ -179,6 +182,9 @@ p { margin: 1rem 0; letter-spacing: var(--body-font-letter-spacing); }
 .sqs-block-button-container--right { justify-content: flex-end; text-align: right; }
 .sqs-block-button-container:not(.sqs-stretched) { height: auto; margin-block: auto; }
 .sqs-block-button-container:not(.sqs-stretched) > .sqs-block-button-element { display: block; flex: 0 1 auto; width: auto; height: auto; padding: 20.8px 56px; }
+/* A Copy text button (link-copy.js) is a <button>: the browser's own button look goes, the link's stays. Kept at the
+   class's weight, so a style pack's border and type still win. */
+:where(button).sqs-block-button-element { border: 0; margin: 0; cursor: pointer; line-height: inherit; font-style: inherit; text-transform: inherit; word-spacing: inherit; }
 .sqs-button-block-container-system_mobile { display: none; }
 /* A button's icon (button-icon.js): a line icon in the text colour at the text size, a third of it apart.
    An Arrow after the words slides 3px while the button is hovered or focused, unless less motion is asked for. */
@@ -940,6 +946,16 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .sqs-quote-block-contents { margin: 16px 0; }
 .sqs-quote-block-contents blockquote { margin: 0; font-size: 24.4px; line-height: 34.16px; }
 .sqs-quote-block-contents .source { font-size: 16px; line-height: 16px; font-weight: 500; text-align: right; }
+/* A Quote's Style (quote-style.js; ours, not read on the oracle). The words keep their text styles and theme colours. Large
+   marks: a big opening mark in the theme's accent above the words, in place of the small marks. Side bar: a 4px bar in the
+   Quote Text colour down the left, the words set in from it. Card: the quote on the block's Background colour, rounded
+   and padded, the source under a short rule. */
+.quote-style-marks blockquote::before { content: "\201C"; display: block; height: .55em; margin-bottom: 8px; color: hsla(var(--accent-hsl), 1); font-family: Georgia, "Times New Roman", serif; font-size: 3.6em; line-height: 1; }
+.quote-style-marks blockquote > span { display: none; }
+.quote-style-bar blockquote { padding-left: 20px; border-left: 4px solid currentColor; }
+.quote-style-bar .source { padding-left: 24px; }
+.quote-style-card { padding: 28px 32px; border-radius: 12px; background-color: var(--quote-card-bg, var(--block-bg, rgb(255, 255, 255))); }
+.quote-style-card .source::before { content: ""; display: block; width: 40px; height: 1px; margin: 18px 0 14px auto; background: currentColor; opacity: .5; }
 .fe-chart { padding: 15px 0 5.75px; }
 .fe-chart svg { position: relative; display: block; width: 100%; aspect-ratio: 2 / 1; height: auto; overflow: visible; }
 .fe-chart-plot { position: relative; container-type: inline-size; }
@@ -1065,6 +1081,13 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .menu-layout-centered .menu-item-title { padding-right: 0; }
 .menu-layout-centered .menu-item-description { margin-right: 0; }
 .menu-layout-centered .menu-item-price-bottom { position: static; margin: 7px 0 9px; }
+/* Filter chips (ours; menu-filter.js): a row above the shown menu, one chip per mark, pressed filled; the count after them. */
+.menu-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 16px; font-size: 14px; line-height: 20px; }
+.menu-filter button { padding: 6px 14px; border: 1px solid currentColor; border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.menu-filter .menu-filter-chip[aria-pressed="true"] { background: rgba(0, 0, 0, 0.85); color: #fff; border-color: transparent; }
+.menu-filter .menu-filter-clear { border-style: dashed; }
+.menu-filter button[hidden] { display: none; }
+.menu-filter-count { opacity: 0.7; }
 /* Price Leaders (ours; menu-leaders.js): a priced item's name, leader and price in one row, the price on the name's last
    baseline; the leader fills the gap 9 above the row's foot (the title's baseline), in the item's text colour at 40 per
    cent, its right edge at the price's left. Both layouts and the phone draw it so. */

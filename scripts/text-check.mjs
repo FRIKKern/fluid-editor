@@ -658,7 +658,8 @@ for (const [start, keys, back, want, tag] of [['<p style="white-space:pre-wrap;"
 }
 
 // J14, ours: Text Color's popover from the keyboard (text-menu-keys.js). Alt+F10, ArrowRight three times to Text Color, Enter opens
-// it on Lightest; ArrowRight twice then Enter gives abc the Bright (accent) color, closes it and focuses Text Color; Enter opens it
+// it on the words' own colour, Darkest, checked as the oracle checks it (TEXTCOLOR.json colorPopover; the swatches draw the site's
+// palette since da90ed3a); ArrowLeft twice then Enter gives abc the Bright (accent) color, closes it and focuses Text Color; Enter opens it
 // again and Escape closes it alone, the focus on Text Color and abc still selected.
 { fresh();
   const id = evalJs(S, `(() => { const s = fe.model.sections[1], had = new Set(s.blocks.map((b) => b.id)); fe.addBlock(s.id, 'Text', true); const id = s.blocks.find((b) => !had.has(b.id)).id;
@@ -673,13 +674,13 @@ for (const [start, keys, back, want, tag] of [['<p style="white-space:pre-wrap;"
   for (let i = 0; i < 3; i++) { browser(S, 'press', 'ArrowRight'); await pause(150); }
   const start = st();
   browser(S, 'press', 'Enter'); await pause(300); const opened = st();
-  browser(S, 'press', 'ArrowRight'); await pause(150); browser(S, 'press', 'ArrowRight'); await pause(150); const moved = st();
+  browser(S, 'press', 'ArrowLeft'); await pause(150); browser(S, 'press', 'ArrowLeft'); await pause(150); const moved = st();
   browser(S, 'press', 'Enter'); await pause(400); const picked = st();
   browser(S, 'press', 'Enter'); await pause(300); const again = st();
   browser(S, 'press', 'Escape'); await pause(250); const closed = st();
   for (const [what, ok, got] of [
-    ['Enter on Text Color opens it on Lightest, the swatches and the tabs a Tab stop each', start.focus === 'Text Color' && opened.pop && opened.focus === 'Lightest' && opened.stops === 2 && opened.sel === 'abc', [start, opened]],
-    ['ArrowRight twice goes to Bright', moved.focus === 'Bright' && moved.pop && moved.stops === 2, moved],
+    ['Enter on Text Color opens it on Darkest, the colour of the words, the swatches and the tabs a Tab stop each', start.focus === 'Text Color' && opened.pop && opened.focus === 'Darkest' && opened.stops === 2 && opened.sel === 'abc', [start, opened]],
+    ['ArrowLeft twice goes to Bright', moved.focus === 'Bright' && moved.pop && moved.stops === 2, moved],
     ['Enter colours abc with sqsrte-text-color--accent, closes it and focuses Text Color', /<span class="sqsrte-text-color--accent">abc<\/span>/.test(picked.html) && !picked.pop && picked.focus === 'Text Color', picked],
     ['Enter opens it again on Bright', again.pop && again.focus === 'Bright', again],
     ['Escape closes it alone, Text Color focused, abc still selected', !closed.pop && closed.focus === 'Text Color' && closed.sel === 'abc', closed],

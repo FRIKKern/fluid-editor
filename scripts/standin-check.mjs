@@ -861,6 +861,17 @@ viewport(S, 1600, 1400);
   add('Menu, published: the shown menu goes in the address and an address opens its menu', !!press && press.a.items.join() === 'Soup' && press.b.hash === '#block-menu1-happy-hour' && press.same && press.b.items.join() === 'Spritz'
     && !!opened && opened.a.sel.join() === 'false,true' && opened.a.items.join() === 'Spritz' && opened.b.sel.join() === 'true,false' && opened.b.items.join() === 'Soup', JSON.stringify({ press, opened }));
 }
+// Filter chips (menu-filter.js): on page.html a Menu with 'Soup (V)', 'Steak' and 'Salad (V) (GF)' shows Vegetarian and
+// Gluten free; Vegetarian leaves 2 shown, 'Showing 2 of 3'; Gluten free too leaves 1; Clear shows 3. No marks, no row.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; const at = (a) => ({ desktop: { area: a, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: a, z: 1, justify: 'flex-start', align: 'flex-start' } }); s.blocks = [{ id: 'menu1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Menu', sp: { mnText: 'Soup (V)\\n$5\\n\\nSteak\\n$20\\n\\nSalad (V) (GF)\\n$9' }, layout: at([1, 2, 29, 14]) }, { id: 'menu2', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Menu', sp: { mnText: 'Tea\\n$2' }, layout: at([1, 16, 29, 28]) }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const mf = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const b = document.getElementById('block-menu1'), chips = b ? [...b.querySelectorAll('.menu-filter-chip')] : [], clear = b && b.querySelector('.menu-filter-clear'), now = () => ({ items: [...b.querySelectorAll('.menu-item-title')].filter((e) => e.getClientRects().length > 0).length, count: b.querySelector('.menu-filter-count')?.textContent, pressed: chips.map((c) => c.getAttribute('aria-pressed')) }); if (!chips.length || !clear) return JSON.stringify({ chips: chips.length }); const a = { names: chips.map((c) => c.textContent), live: b.querySelector('.menu-filter-count').getAttribute('aria-live'), tag: chips[0].tagName, ...now() }; chips[0].click(); await sleep(50); const veg = now(); chips[1].click(); await sleep(50); const both = now(); clear.click(); await sleep(50); return JSON.stringify({ a, veg, both, cleared: now(), none: document.querySelectorAll('#block-menu2 .menu-filter').length }); })()`);
+  add('Menu, published: filter chips Vegetarian and Gluten free show the items carrying them', !!mf && !!mf.a && mf.a.names.join() === 'Vegetarian,Gluten free' && mf.a.live === 'polite' && mf.a.tag === 'BUTTON' && mf.a.items === 3 && mf.a.pressed.join() === 'false,false'
+    && mf.veg.items === 2 && mf.veg.count === 'Showing 2 of 3' && mf.veg.pressed.join() === 'true,false' && mf.both.items === 1 && mf.both.count === 'Showing 1 of 3'
+    && mf.cleared.items === 3 && mf.cleared.pressed.join() === 'false,false' && mf.none === 0, JSON.stringify(mf));
+}
 // menu leaders (menu-leaders.js): a Menu with 'Soup' at 8, Price Leaders on and Dots, draws a .menu-leader whose bottom border
 // is dotted and whose right edge meets the price's left, on the canvas and on the published page; off, none.
 {
@@ -1227,6 +1238,25 @@ viewport(S, 1600, 1400);
     && ts.b.items.join() === 'Jam,Tea,Cake' && ts.b.sort === 'ascending' && ts.b.status === 'Sorted by Price, up' && ts.b.live === 'polite'
     && ts.c.items.join() === 'Cake,Tea,Jam' && ts.c.sort === 'descending' && ts.c.status === 'Sorted by Price, down'
     && ts.d.items.join() === 'Tea,Cake,Jam' && ts.d.sort === null && ts.d.status === '', JSON.stringify(ts));
+}
+// A long published Markdown table gets a Filter box (ours, inferred; table-filter.js): of 10 rows, 3 hold Oslo (one as
+// 'OSLO'); 'oslo' leaves those 3 and 'Showing 3 of 10 rows'; Name pressed twice sorts the 3 shown down; 'tromso' finds
+// Tromsø; 'zzz' shows 'No rows match'; Escape shows all 10. A table of 5 rows has no box.
+{
+  const cities = ['Oslo', 'Bergen', 'OSLO', 'Tromsø', 'Bodø', 'Oslo S', 'Ålesund', 'Molde', 'Hamar', 'Skien'];
+  const md = (list) => `| Name | City |\n| --- | --- |\n${list.map((c, k) => `| P${k + 1} | ${c} |`).join('\n')}\n`;
+  const place = { justify: 'flex-start', align: 'flex-start', z: 1 };
+  const block = (id, list, row) => ({ id, type: 'markdown', text: md(list), layout: { desktop: { area: [row, 2, row + 14, 10], ...place }, mobile: { area: [row, 2, row + 14, 10], ...place } } });
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 60, mobile: 60 }; s.blocks = ${JSON.stringify([block('mdf1', cities, 1), block('mdf2', cities.slice(0, 5), 20)])}; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const tf = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const t = document.querySelector('#block-mdf1 table'), box = document.querySelector('#block-mdf1 .table-filter'), input = box && box.querySelector('input'), count = document.querySelector('#block-mdf1 .table-filter-count'); if (!t || !input || !count) return JSON.stringify({ box: !!box, count: !!count }); const shown = () => [...t.tBodies[0].rows].filter((r) => getComputedStyle(r).display !== 'none').map((r) => r.cells[0].textContent.trim()).join(); const type = async (w) => { input.value = w; input.dispatchEvent(new Event('input', { bubbles: true })); await sleep(50); return { rows: shown(), count: count.textContent }; }; const got = { label: input.labels[0] && input.labels[0].textContent, live: count.getAttribute('aria-live'), small: !!document.querySelector('#block-mdf2 .table-filter'), all: shown() }; got.oslo = await type('oslo'); const name = t.querySelector('thead th button'); name.click(); await sleep(50); name.click(); await sleep(50); got.sorted = shown(); got.accent = await type('tromso'); got.none = await type('zzz'); const stand = t.querySelector('.table-filter-none'); got.stand = stand ? stand.textContent : null; input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(50); got.esc = { n: shown().split(',').length, count: count.textContent, value: input.value, stand: !!t.querySelector('.table-filter-none') }; return JSON.stringify(got); })()`);
+  add('Markdown table, published: a long table filters by typed words, with the sort; Escape shows all; short has no box',
+    tf.label === 'Filter rows' && tf.live === 'polite' && tf.small === false && tf.all === 'P1,P2,P3,P4,P5,P6,P7,P8,P9,P10'
+    && tf.oslo.rows === 'P1,P3,P6' && tf.oslo.count === 'Showing 3 of 10 rows' && tf.sorted === 'P6,P3,P1'
+    && tf.accent.rows === 'P4' && tf.accent.count === 'Showing 1 of 10 rows'
+    && tf.none.rows === '' && tf.none.count === 'Showing 0 of 10 rows' && tf.stand === 'No rows match'
+    && tf.esc.n === 10 && tf.esc.count === '' && tf.esc.value === '' && !tf.esc.stand, JSON.stringify(tf));
 }
 // A published table gets a Copy button (ours, inferred; table-copy.js): shown on hover, a press puts the cells on the
 // clipboard tab-separated as text/plain and as a table in text/html, and the button reads Copied. The clipboard is a stub.

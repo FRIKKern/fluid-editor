@@ -1,3 +1,4 @@
+import { dropOldestSel } from './undo-select.js';
 // The top bar's Undo and Redo name the step they would take: title "Undo Moved t to 3/2/7/8", falling back to plain
 // "Undo" or "Redo" when the step on top has no name (a text step's marks, a fresh page). aria-label stays "Undo" and
 // "Redo": the oracle's buttons read that way and its probes find them by it (ours, the oracle's title is not read).
@@ -15,7 +16,7 @@ export function keepLabel(side, stack, label) {
 // The undo history keeps the newest UNDO_LIMIT steps: each is a whole copy of the page, so the oldest drop with their names.
 export const UNDO_LIMIT = 500;
 export function pushStep(stack, entry, label) {
-  stack.push(entry); while (stack.length > UNDO_LIMIT) { stack.shift(); names.undo.shift(); }
+  stack.push(entry); while (stack.length > UNDO_LIMIT) { stack.shift(); names.undo.shift(); dropOldestSel(); }
   keepLabel('undo', stack, label);
 }
 
@@ -54,24 +55,36 @@ const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 // kept(): how many steps at the foot of the stack came from before a reload (undo-keep.js keptBelow); a thin 'Before reload'
 // divider sits above the first of them when it is listed.
 const BEFORE_RELOAD = '<div role="separator" class="undo-kept" style="margin:4px 0 2px;padding:3px 12px 0;border-top:1px solid #e7e7e7;font-size:11px;color:#8a8a8a;cursor:default">Before reload</div>';
-export function undoHistoryMenu({ button, stack, off, undoSteps, side = 'undo', kept = () => 0 }) {
+// marks(): { at(i) the mark on the step at place i of the stack, list [name, steps] } (history-marks.js markRows): each mark
+// a 'Mark: <name>' divider above its step, and a Marks row on top whose submenu undoes back to one in one pick.
+const MARK = (name) => `<div role="separator" class="undo-mark" style="margin:4px 0 2px;padding:3px 12px 0;border-top:1px solid #c9c9c9;font-size:11px;color:#444;cursor:default;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Mark: ${esc(name)}</div>`;
+const marksRows = (list) => !list.length ? '' : `<button type="button" class="cm-item" role="menuitem" tabindex="-1" data-marks aria-haspopup="menu" aria-expanded="false"><span>Marks</span><span aria-hidden="true" style="margin-left:auto">\u203a</span></button>`
+  + `<div role="menu" aria-label="Marks" class="undo-marks" hidden style="padding-left:12px;border-bottom:1px solid #e7e7e7">${list.map(([name, n]) => `<button type="button" class="cm-item" role="menuitem" tabindex="-1" data-mark data-steps="${n}" title="${esc(name)}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</span></button>`).join('')}</div>`;
+export function undoHistoryMenu({ button, stack, off, undoSteps, side = 'undo', kept = () => 0, marks = null }) {
   const menu = document.createElement('div');
   Object.assign(menu, { className: 'cm-menu', id: `${side}-history`, hidden: true });
   menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', side === 'redo' ? 'Redo history' : 'Undo history');
   menu.style.cssText = 'position:fixed;width:auto;min-width:174px;max-width:320px;z-index:30';
   document.body.append(menu);
-  const rows = () => [...menu.querySelectorAll('[role="menuitem"]')];
+  const rows = () => [...menu.querySelectorAll('[role="menuitem"]')].filter((r) => !r.parentElement.hidden);
+  const sub = () => menu.querySelector('.undo-marks'), head = () => menu.querySelector('[data-marks]');
+  const showMarks = (on) => { // the focus moves before its row hides, so the menu does not see it leave
+    if (!sub()) return;
+    if (on) { sub().hidden = false; sub().querySelector('[role="menuitem"]').focus(); } else { head().focus(); sub().hidden = true; }
+    head().setAttribute('aria-expanded', String(on));
+  };
   const close = (back) => { if (menu.hidden) return; menu.hidden = true; if (back) button.focus(); };
   const open = () => {
     if (off() || button.disabled || !stack.length) return;
     const from = kept() > 0 ? stack.length - kept() : -1; // the row of the newest kept step
-    menu.innerHTML = stepNames(stack, HISTORY_ROWS, side).map((name, k) => `${k === from ? BEFORE_RELOAD : ''}<button type="button" class="cm-item" role="menuitem" tabindex="-1" data-steps="${k + 1}" title="${esc(name)}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</span></button>`).join('');
+    const m = marks?.(), markAt = (k) => (m ? m.at(stack.length - 1 - k) : '');
+    menu.innerHTML = (m ? marksRows(m.list) : '') + stepNames(stack, HISTORY_ROWS, side).map((name, k) => `${k === from ? BEFORE_RELOAD : ''}${markAt(k) ? MARK(markAt(k)) : ''}<button type="button" class="cm-item" role="menuitem" tabindex="-1" data-steps="${k + 1}" title="${esc(name)}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</span></button>`).join('');
     const r = button.getBoundingClientRect();
     menu.style.left = `${Math.round(r.left)}px`; menu.style.top = `${Math.round(r.bottom + 4)}px`;
     menu.hidden = false;
     rows()[0].focus();
   };
-  const pick = (row) => { const n = Number(row.dataset.steps); close(true); undoSteps(n); };
+  const pick = (row) => { if (row.matches('[data-marks]')) { showMarks(sub().hidden); return; } const n = Number(row.dataset.steps); close(true); undoSteps(n); };
   button.addEventListener('contextmenu', (e) => { e.preventDefault(); open(); });
   button.addEventListener('keydown', (e) => {
     if (e.key !== 'ContextMenu' && !(e.key === 'F10' && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey)) return;
@@ -82,6 +95,8 @@ export function undoHistoryMenu({ button, stack, off, undoSteps, side = 'undo', 
   menu.addEventListener('keydown', (e) => {
     const list = rows(), at = list.indexOf(document.activeElement);
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') list[(at + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length]?.focus();
+    else if (e.key === 'ArrowRight' && document.activeElement?.matches('[data-marks]')) showMarks(true);
+    else if (e.key === 'ArrowLeft' && document.activeElement?.matches('[data-mark]')) showMarks(false);
     else if (e.key === 'Home' || e.key === 'End') (e.key === 'Home' ? list[0] : list.at(-1))?.focus();
     else if (e.key === 'Enter' || e.key === ' ') { if (list[at]) pick(list[at]); }
     else if (e.key === 'Escape') close(true);

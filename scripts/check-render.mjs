@@ -28,11 +28,13 @@ import { shrinkPictures } from '../app/src/export-shrink.js';
 import { embedFonts } from '../app/src/export-fonts.js';
 import { embedPlayer } from '../app/src/embed-players.js';
 import { pageSchemaHtml } from '../app/src/page-schema.js';
+import { keepSiteCode, withSiteCode } from '../app/src/code-injection.js';
 import { pageIconHtml } from '../app/src/page-icon.js';
 import { pageMarkdown } from '../app/src/export-markdown.js';
 import { soundcloudPlayer } from '../app/src/soundcloud-block.js';
 import { vcard } from '../app/src/contact-card.js';
 import { infoBarHtml, openNow } from '../app/src/info-bar.js';
+import { marksOf } from '../app/src/menu-filter.js';
 
 const verbose = process.argv.includes('--verbose');
 const root = new URL('../fixtures/', import.meta.url);
@@ -711,6 +713,21 @@ const ibOk = ibOn.includes('href="tel:+471234"') && ibOn.includes('href="mailto:
 console.log(`A Mobile Information Bar holds Call, Email and Hours, and reads Open now from the clock: ${ibOk ? 'yes' : `NO ${ibOn}`}`);
 if (!ibOk) process.exitCode = 1;
 
+// Code Injection (code-injection.js): Export HTML writes Site Header then This Page Header just before </head> and Site
+// Footer just before </body>; with all three empty the file is the same as without. A page read back takes the site's two
+// as last saved, keeping its own header.
+const ciPage = { title: 'Code', header: { title: 'Site', nav: [] }, sections: [{ ...base, blocks: [] }] };
+const ciCode = { siteHeader: '<meta name="x" content="1">', pageHeader: '<style>.y{}</style>', siteFooter: '<script>window.z=1</script>' };
+const ciOn = exportHtml({ ...ciPage, codeInjection: ciCode }, '');
+const ciStore = { v: {}, getItem(k) { return this.v[k] ?? null; }, setItem(k, x) { this.v[k] = x; } };
+keepSiteCode({ codeInjection: { ...ciCode, siteFooter: '<p>F</p>' } }, ciStore);
+const ciRead = withSiteCode({ codeInjection: { siteHeader: 'old', pageHeader: 'own' } }, ciStore).codeInjection;
+const ciOk = ciOn.includes('<meta name="x" content="1">\n<style>.y{}</style>\n</head>') && ciOn.includes('<script>window.z=1</script>\n</body>')
+  && exportHtml({ ...ciPage, codeInjection: { siteHeader: '', pageHeader: '', siteFooter: '' } }, '') === exportHtml(ciPage, '')
+  && ciRead.siteHeader === ciCode.siteHeader && ciRead.siteFooter === '<p>F</p>' && ciRead.pageHeader === 'own';
+console.log(`Code Injection writes its head code before </head> and its footer code before </body>: ${ciOk ? 'yes' : `NO ${ciOn.slice(-400)}`}`);
+if (!ciOk) process.exitCode = 1;
+
 // Export Site with an address (export-sitemap.js): sitemap.xml names each page's full address (index.html the root) with
 // its lastmod, a noindex page left out; robots.txt names the sitemap; each page gets one canonical link; ftp is refused.
 const smXml = sitemapXml('https://ex.com', [{ name: 'index.html', time: '2026-12-01' }, { name: 'about.html', time: '2026-11-30' },
@@ -724,6 +741,12 @@ const smOk = smXml.includes('<loc>https://ex.com/</loc><lastmod>2026-12-01</last
   && siteAddress('https://ex.com/') === 'https://ex.com' && siteAddress('') === '' && siteAddress('ftp://ex.com') === null && siteAddress('ex.com') === null;
 console.log(`Export Site with an address adds sitemap.xml, robots.txt and canonical links: ${smOk ? 'yes' : `NO ${smXml} | ${smPage}`}`);
 if (!smOk) process.exitCode = 1;
+
+// A Menu item's marks (menu-filter.js): bracketed or between slashes, each once, in order; plain words and slashes carry none.
+const mfOk = JSON.stringify(marksOf('Falafel wrap (V) (GF)')) === '["V","GF"]' && JSON.stringify(marksOf('Tea / no marks')) === '[]'
+  && JSON.stringify(marksOf('Soup /vg/ (add) (V) (V)')) === '["VG","V"]';
+console.log(`A Menu item's marks are read from its words: ${mfOk ? 'yes' : `NO ${JSON.stringify([marksOf('Falafel wrap (V) (GF)'), marksOf('Tea / no marks')])}`}`);
+if (!mfOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');

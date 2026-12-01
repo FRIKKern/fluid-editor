@@ -14,16 +14,18 @@ import { renewIds, copySectionIds } from './block-ids.js';
 import { dropCopies, DRAG_COPY_LABEL } from './drag-copy.js'; import { bindMeasureGaps } from './measure-gaps.js'; import { heldGap, clearGap, newSectionAreas, dressLike, NEW_SECTION_LABEL } from './drop-new-section.js';
 import { dragAxis } from './drag-axis.js';
 import { duplicateGroup } from './group-dup.js';
+import { isBesideKey, besideArea, boxOf } from './duplicate-beside.js';
 import { keepsShape, ratioOf, shapeRows } from './resize-ratio.js';
 import { mirrorsPull, mirrorArea, mirrorSpan } from './resize-mirror.js';
 import { showSizeBadge, clearSizeBadge, flashSizeBadge, keyPlaceRegion } from './gesture-badge.js';
 import { markClipboard, readClip, writeClip } from './block-clip.js';
 import { clipHistory, earlierMenuHtml, hasEarlier } from './clip-history.js';
 import { runPropsKey, sayProps } from './props-keys.js';
+import { copyDesign, pasteDesign, takesDesign, designNote, isDesignPasteKey } from './design-clip.js';
 import { removeSelection } from './block-cut.js'; import { blockTrash } from './block-trash.js';
 import { undoToast } from './undo-toast.js';
 import { isPlaceKey, PLACE_STEP } from './paste-place.js';
-import { isLockKey, anyLocked, toggleLocked, lockHeldKey, blocksStack, dragIds, sayLocked, LOCK_ICON, LOCK_NOTE } from './block-lock.js';
+import { isLockKey, anyLocked, toggleLocked, lockHeldKey, blocksStack, dragIds, sayLocked, phoneMoveHeld, LOCK_ICON, LOCK_NOTE } from './block-lock.js';
 import { setSectionOf, toggleSectionLock, SECTION_LOCK_NOTE } from './section-lock.js';
 import { openImageEditor } from './image-editor.js';
 import { copyEffect, effectClipMenuHtml, liveEffectTiles, pastedEffect } from './effect-panel.js';
@@ -47,22 +49,24 @@ import { copySectionStyle, pasteSectionStyle } from './section-style-copy.js';
 import { markHiddenSection } from './section-hide.js'; import { bindShowGrid, boldNumbers, gridShown, isGridKey, paintNumbers } from './grid-toggle.js'; import { bindShowHidden, isHiddenKey } from './hidden-show.js'; import { bindChanges } from './changes-view.js';
 import { overlayColorOf, writeOverlayColor, writeOverlayOpacity, wireBgFocal } from './section-bg-look.js';
 import { newSectionGradient, roleCss, stopRole, defaultStop, wireBgGradient } from './section-bg-gradient.js';
+import { wireBgSlides } from './section-bg-slides.js';
 import { footerEditing, FOOTER_ACTS, isFooterSection, sectionEditable, drawFooter, bindFooterEdit } from './footer-edit.js';
 import { animatedBlocks } from './section-anims.js';
 import { sectionChromeHtml, EMPTY_PAGE_HTML, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
 const showActValue = (input, s) => { const v = input.type === 'text' && sectionActValue(s, input.dataset.act); if (typeof v === 'string') input.value = v; };
 import { sectionFolds } from './section-fold.js';
-import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutsPickTop, sectionLook, layoutTheme, layoutShown, restep, words as blockWords } from './section-layouts.js';
+import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutHeld, layoutsPickTop, sectionLook, layoutTheme, layoutShown, restep, words as blockWords } from './section-layouts.js';
 import { artSeg, artShuffled, clampArt } from './section-art-rows.js';
-import { linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
+import { copyHref, linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
 import { SITE_PAGES, activeOption, anchorClash, moveActive, sectionAnchors, syncSuggest } from './link-suggest.js';
 import { onLinkMenuKey } from './link-menu-keys.js';
 import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop } from './phone-order.js';
 import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with the find bar's marks
 import { tabArrows } from './tab-keys.js';
+import { bindKeyLift } from './key-lift.js';
 import { strokeArrows, choiceArrows, cornerFieldTab, backgroundKeys, bgKeysFresh, thickKeys } from './stroke-keys.js';
 import { blockKeyAction } from './block-keys.js'; import { nextInOrder, tabFrom } from './block-tab.js'; import { selectAllPick } from './select-all.js'; import { sameKind, selectKindLabel } from './select-kind.js';
-import { zKeyStep, zEndOrder, groupArrange, arrangeEnds } from './z-keys.js'; import { keepLabel, labelOf, nameSteps, pushStep, showStepsAs, undoHistoryMenu } from './step-labels.js'; import { stepWords } from './step-words.js';
+import { zKeyStep, zEndOrder, groupArrange, arrangeEnds } from './z-keys.js'; import { keepLabel, labelOf, nameSteps, pushStep, showStepsAs, undoHistoryMenu } from './step-labels.js'; import { stepWords } from './step-words.js'; import { holdSel, keepSel, passSel, selMoved } from './undo-select.js';
 import { CODE_STARTER, detectMode } from './code-detect.js';
 import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, foldKey, foldAll, unfoldAll, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
 import { mdWrap, mdLines as mdLinesEdit, mdHeading, mdState, mdEnter, mdBackspace, mdKey, mdHeadingKey, mdCode, mdFence, mdCodeKey, mdLinkIn, mdSetLink, mdPasteLink, mdPasteTable, mdAddDefinition, mdChangeLink, mdRemoveLink } from './markdown-edit.js';
@@ -89,7 +93,7 @@ import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js'
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
 import { formColor } from './form-colors.js';
 import { customFontFaces, fontFileName, fontFileRefusal, fontListHtml, fontListKey, fontRowFocus, fontRowsHtml, fontListTop, recentFonts, watchFontRows } from './font-list.js';
-import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS, TYPE_DEFAULTS } from './site-style-packs.js'; import { scaled, scaleRatio } from './type-scale.js'; import { playSiteAnim } from './site-anim.js'; import { packPreview, pickedStyles } from './pack-preview.js'; import { styleCompare } from './ss-compare.js'; import { blendPreview } from './blend-preview.js';
+import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS, TYPE_DEFAULTS } from './site-style-packs.js'; import { scaled, scaleRatio } from './type-scale.js'; import { playSiteAnim, siteAnimStyle } from './site-anim.js'; import { bindAnimMarks } from './anim-badges.js'; import { packPreview, pickedStyles } from './pack-preview.js'; import { styleCompare } from './ss-compare.js'; import { blendPreview } from './blend-preview.js';
 import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, rgbToHslParts } from './color-math.js';
 import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickScreenColor, savedPalettes, shufflePalette, swapEnds } from './site-palette.js';
 import { fixFor } from './palette-contrast.js';
@@ -101,6 +105,7 @@ import { demoModel } from './demo.js';
 import { rowOn, ownOf, animPhoneOrder, TABS, REST, newAnimation, poseKey, typed, scrubbed, commas, defaultOf, playPreview, splitStep, holdPose, releasePose, playTile, playStage, bindTriggers, startPageMotion, stopPageMotion, PRESETS, customStart, staggerRows } from './animations.js';
 import { animListHtml, animPickerHtml, animEditorHtml, animOptionsHtml, animClipMenuHtml, animStaggerHtml, staggerOf, barAt, POSE_RANGE } from './anim-panel.js';
 import { savedPresets, fromSaved } from './anim-presets.js';
+import { tiltMax } from './anim-tilt.js';
 import { messageBox, cleanMessage } from './form-message.js';
 import { showPostHtml } from './form-post-html.js';
 import { standinPanelOf, PLAN_PARTS, planHeight } from './standin-panels.js';
@@ -128,6 +133,7 @@ import { colGapOf } from './text-columns.js';
 import { blockMenuKeys } from './menu-keys.js'; import { sectionMenuHtml, cellShift, bindSectionPages } from './section-menu.js'; import { canSplit, splitAt, mergeNext } from './section-split.js';
 import { insertRows, removeRow, removeEmptyRows, emptyRows, rowBlocker, bindRowCount } from './row-insert.js';
 import { sectionChromeKeys, isChromeKey, pickSection } from './chrome-keys.js';
+import { bindSectionClip } from './section-clip.js';
 import { bindQuickAdd, isQuickAddKey, quickAddSection } from './addsec-quick.js';
 import { isViewKey, readPlace, givePlace } from './view-switch.js';
 import { rowHandleKeys, markRowHandle } from './row-keys.js';
@@ -135,6 +141,7 @@ import { blockToolbarKeys, isBarKey } from './bar-keys.js';
 import { bindShapeGridKeys } from './shape-grid-keys.js'; import { textBarKeys } from './text-bar-keys.js'; import { textMenuKeys } from './text-menu-keys.js'; import { textPreview } from './text-preview.js'; import { textListKey } from './text-list-keys.js';
 import { addBlockMenuKeys } from './add-block-keys.js';
 import { ffTileKeys } from './ff-tile-keys.js';
+import { drawBlankHint, bindBlankHint, pickPicture } from './blank-hint.js';
 import { layoutsPanelKeys } from './layouts-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, openPhoneMenu } from './phone-overrides.js';
 import { NUMBER_BOUNDS } from './form-number.js';
@@ -143,14 +150,15 @@ import { newField, changeFieldKind, writeFieldText, writeFieldSet, postOf, follo
 import { setFields } from './form-field-sets.js';
 import { bindPhoneWidth } from './phone-width.js'; import { bindDeskWidth } from './desk-width.js'; import { bindPhoneOrder } from './phone-numbers.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
 import './code-keys.js'; import './code-pairs.js';
-import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
+import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { bindMarks, markRows, setMark } from './history-marks.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
 import { stashPictures, fillPictures, failOf } from './picture-store.js';
 import { bindSsListKeys, ssRoving, ssFocusKeep, ssFocusBack } from './ss-list-keys.js';
-import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, pageHref } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { openPageSettings } from './page-settings.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles } from './export-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
+import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, pageHref } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { openPageSettings } from './page-settings.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles } from './export-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
 import { openAnnouncementBar, keepSiteAnnouncement, withSiteAnnouncement } from './announcement-bar.js';
 import { openInfoBar, keepSiteInfo, withSiteInfo, infoSeed } from './info-bar.js';
 import { bindPageMap } from './page-map.js';
+import { openCodeInjection, keepSiteCode, withSiteCode } from './code-injection.js';
 import { setIcon } from './button-icon.js';
 import { bindNotes, isNoteKey, setNote } from './block-notes.js';
 import { bindLineStyle } from './line-style.js';
@@ -175,6 +183,7 @@ const pageModel = page && await pageStart(page);
 if (!pageModel) page = null; // an unknown or odd name edits the demo
 const startModel = () => (page ? structuredClone(pageModel) : demoModel());
 let model = withSiteInfo(withSitePromo(withSiteAnnouncement(withSiteFooter((await fillPictures(load())) ?? startModel())), page)); // and the Mobile Information Bar (info-bar.js) // the footer and the Announcement Bar (announcement-bar.js) as last saved on any page (site-footer.js); its pictures from the store (picture-store.js)
+model = withSiteCode(model); // Code Injection's Site Header and Footer as last saved on any page (code-injection.js)
 let savedJson = JSON.stringify(model);
 let bp = 'desktop';
 setLiveView(bp); // the frame draws Blur and Background color for the view it shows (render.js liveStyle)
@@ -182,6 +191,7 @@ let phonePeek = null; // the Desktop view's phone peek, bound below (phone-peek.
 let sel = null; // { sid, bid }
 let editing = null; // text edit session
 let gesture = null; // move or resize session
+let keyLift = null; // Space lifts the selection for keyboard moving, bound with the frame (key-lift.js)
 // A press with nothing selected, not yet let go and not past the drag's 10 px: Add Section stays (CAP-U9FADE4D.json).
 let pressFresh = false;
 const undoStack = [];
@@ -256,10 +266,12 @@ function note(text) {
 // base: what the phone order compares with, when a text's save while typing already laid the section out (textSave).
 // placed: a section whose phone places the edit set itself (a View Layouts pick), so it doesn't follow desktop then.
 function commit(before, label, force = false, base = before, placed = null) {
+  if (keyLift?.holding()) { updateUi(); return; } // an arrow on a lifted block: its drop makes the one step (key-lift.js)
   const foot = footAt !== null && JSON.stringify(model) === footAt; footAt = null;
   const alone = waveAlone !== null && JSON.stringify(model) === waveAlone ? sel?.sid : null; waveAlone = null;
   if (!force && JSON.stringify(model) === before) return;
   pushStep(undoStack, before, label); stepsMade++;
+  keepSel(undoStack, before, sel, JSON.stringify(model)); // the selection before and after the step, for Undo and Redo (undo-select.js)
   redoStack.length = 0;
   trash.note(before, model, layerLabel); // blocks the step took off the page, for Layers' Removed list (block-trash.js)
   followPhoneRows(base, placed, foot, alone);
@@ -399,7 +411,8 @@ const backToField = (held) => {
 };
 // A step that changed a section out of the canvas's view brings it back and flashes its changed blocks (undo-reveal.js).
 const revealUndone = (before) => { if (revealChange(before, model, { win: frame.contentWindow, sectionEl, blockEl })) placeChrome(); };
-function undo(button = false) {
+// pick: a pick on Undo's or Redo's history list, which keeps today's selection rule (undo-select.js is for one step).
+function undo(button = false, pick = false) {
   settleAccField();
   rowKeys.flush();
   // The Undo button during an edit: the edit closes, its last step goes, and the block lets go (CAP-Y2EDIT.json, CAP-ESC1.json).
@@ -417,6 +430,7 @@ function undo(button = false) {
   if (shapeUi && !shapeUi.section && sel && B(sel.sid, sel.bid)?.type === 'video') closeShapePop(); // CAP-T7COLOR3.json
   const now = JSON.stringify(model);
   redoStack.push(textRises.get(now) ?? now); keepLabel('redo', redoStack, labelOf('undo', undoStack));
+  const selWas = passSel('undo', undoStack, redoStack); // the selection held before the step (undo-select.js)
   if (hold) holdUndone = { hold, json: redoStack.at(-1) };
   // The layout a section shows before Undo sets the step of the one it goes back to, with the Layouts panel open or
   // closed (restep: CAP-U10WALK2.json, CAP-U10UNDOCLOSED-A.json). Only sections the Undo changes, in the same mix.
@@ -446,9 +460,10 @@ function undo(button = false) {
   keepDraft(keyFor(page), JSON.stringify(model), savedJson); // undone to the saved page: no draft (draft-keep.js)
   keepSteps();
   redrawCodeModal(); // an open Code Editor view shows the block undone (code-file.js)
-  if (ed || bare) select(null); else backToField(held);
+  if (ed || bare) select(null); else if (pick || !selectKept(selWas)) backToField(held);
+  holdSel(sel, JSON.stringify(model));
 }
-function redo() {
+function redo(pick = false) {
   settleAccField();
   const ed = editing;
   if (ed) finishTextEdit();
@@ -457,6 +472,7 @@ function redo() {
   stored = null; if (thickCustom) thickCustom.from = null; // custom stays, checked (thickCustom)
   const held = leaveField();
   undoStack.push(JSON.stringify(model)); keepLabel('undo', undoStack, labelOf('redo', redoStack));
+  const selAfter = passSel('redo', redoStack, undoStack); // the selection held after the step (undo-select.js)
   const had = new Set(model.sections.flatMap((o) => o.blocks.map((x) => x.id)));
   const json = redoStack.pop();
   model = JSON.parse(json); keepDraft(keyFor(page), json, savedJson); keepSteps(); // draft-keep.js, undo-keep.js
@@ -470,10 +486,24 @@ function redo() {
   syncLayouts();
   revealUndone(undoStack.at(-1));
   redrawCodeModal();
-  if (ed) { select(null); return; }
+  if (ed) { select(null); holdSel(sel, json); return; }
   // A block that comes back comes back selected (CAP-Y2KEYS.json).
   const back = model.sections.flatMap((o) => o.blocks.filter((x) => !had.has(x.id)).map((x) => ({ sid: o.id, bid: x.id })));
-  if (back.length === 1) select(back[0]); else backToField(held);
+  if (back.length === 1) select(back[0]); else if (pick || !selectKept(selAfter)) backToField(held);
+  holdSel(sel, json);
+}
+
+// The selection an Undo or Redo brings back (undo-select.js): undefined, none kept, gives false and today's rule holds. null
+// lets the blocks go. Else the kept blocks still on the page and shown in this view, selected, the toolbar and the focus on them;
+// none of them left, today's rule. The same selection as now gives false too: the field kept through the step keeps its focus.
+function selectKept(k) {
+  if (k === undefined) return false;
+  if (k === null) { if (!sel) return false; select(null); return true; }
+  const ids = S(k.sid) ? k.ids.filter((id) => B(k.sid, id) && blockEl(id)?.getClientRects().length) : [];
+  if (!ids.length || (sel?.sid === k.sid && [sel.bid, ...(sel.more || [])].join() === ids.join())) return false;
+  select({ sid: k.sid, bid: ids[0], more: ids.slice(1) });
+  frame.focus({ preventScroll: true }); blockEl(ids[0])?.focus({ preventScroll: true });
+  return true;
 }
 
 // ---------- rendering ----------
@@ -588,7 +618,7 @@ function decorate(sid) {
   fe.dataset.gridIsVisible = 'false';
   for (const el of fe.querySelectorAll(':scope > .fe-block')) {
     el.setAttribute('role', 'gridcell');
-    el.tabIndex = 0;
+    el.tabIndex = sectionEditable(model, sid) ? 0 : -1; // a part the footer mode closes takes no Tab (footer-edit.js)
     el.dataset.isSelected = String(sel?.bid === el.dataset.blockId);
     el.dataset.isNearDraggedBlock = 'false';
     el.dataset.isMatchingWidth = 'false';
@@ -596,6 +626,7 @@ function decorate(sid) {
   }
   drawLabels(sid);
   drawPhoneNote(sid);
+  drawBlankHint(sectionEl(sid), S(sid), bp === 'desktop' && !isFooterSection(model, sid) && sectionEditable(model, sid)); // a section with no blocks says what to do in it (blank-hint.js)
   grid.redraw([sid]); // Show Grid (grid-toggle.js): a redrawn section gets its resting grid back
   hiddenShow.redraw([sid]); // Show Hidden Blocks (hidden-show.js): this view's hidden blocks as boxes
 }
@@ -625,6 +656,7 @@ function drawLabels(sid) {
   phoneNums.draw([sid]); // Phone order (phone-numbers.js): each shown block's place in the phone's order, Mobile view only
   changes.redraw([sid]); // Changes (changes-view.js): the rings of what differs from the last Save, in this view
   blockNotes.draw(sid); // Notes (block-notes.js): a yellow tab on each block with a note, and the open note's box
+  animMarks.redraw([sid]); // Animations (anim-badges.js): each animated block's trigger mark in this view
 }
 
 // Hover (U3): the same two rings as a selection, under it (10000 + z, Z5), with the block's pill.
@@ -970,7 +1002,7 @@ toolbar.addEventListener('click', (e) => {
   }
   const before = JSON.stringify(model);
   if (act === 'z+' || act === 'z-') zSwap(sid, b, act === 'z+');
-  if (act === 'up' || act === 'down') moveInStack(sid, b, act === 'up');
+  if ((act === 'up' || act === 'down') && !moveInStack(sid, b, act === 'up')) return;
   if (act === 'duplicate') duplicateBlock(sid, bid);
   if (act === 'remove' && anyLocked([b])) { note(sayLocked()); return; }
   if (act === 'remove') { removeOne(sid, bid); sel = null; }
@@ -1008,6 +1040,7 @@ function select(next) {
   if (document.activeElement?.matches?.('#block-panel [data-scr-text]')) document.activeElement.blur();
   if (unsettled && (next?.sid !== unsettled.sid || next?.bid !== unsettled.bid)) settleTextRows();
   sel = next;
+  selMoved(sel, () => JSON.stringify(model)); // the selection a next step was made from (undo-select.js)
   if (!boxUp) leftRings = null;
   drawSelection();
   updateUi();
@@ -1245,6 +1278,10 @@ const grid = bindShowGrid({ ids: () => model.sections.map((s) => s.id), fe: (sid
 // Show Hidden Blocks (hidden-show.js): Display Block on a box is Layers' eye, one undo step.
 const hiddenShow = bindShowHidden({ sections: () => model.sections, view: () => bp, fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null), name: (sid, bid) => (B(sid, bid) ? layerLabel(B(sid, bid)) : ''),
   show: (sid, bid) => { if (editing) finishTextEdit(); unhideBlock(sid, bid); }, preview: () => document.body.classList.contains('is-preview'), button: $('hidden-toggle') });
+// Animations (anim-badges.js): a press on a block's mark picks it and opens its Edit panel on the Animation tab.
+const animMarks = bindAnimMarks({ sections: () => model.sections, view: () => bp, fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null), lay: (b) => lay(b),
+  siteAnim: () => siteAnimStyle(model.siteStyles), name: (b) => layerLabel(b), preview: () => document.body.classList.contains('is-preview'), button: $('anim-marks-toggle'),
+  open: (sid, bid) => { const b = B(sid, bid); if (!b) return; if (editing) finishTextEdit(); closeSectionPanel(); select({ sid, bid }); openEdit(b); designTab = 'Animation'; updateUi(); if (!blockPanel.hidden) blockPanel.focus({ preventScroll: true }); } });
 // Changes (changes-view.js): the blocks that differ from the last Save, ringed; Revert Section on the chrome puts one section back.
 const changes = bindChanges({ saved: () => savedJson, sections: () => model.sections, view: () => bp, fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null),
   preview: () => document.body.classList.contains('is-preview'), button: $('changes-toggle'), changed: () => placeChrome() });
@@ -2249,7 +2286,7 @@ function onKey(e) {
   // Tab and Shift+Tab on the focused selected block: the section's next or previous block in reading order, selected and focused (block-tab.js).
   { const from = !gesture && !document.body.classList.contains('is-preview') && tabFrom(e, sel), next = from && S(sel.sid) && nextInOrder(S(sel.sid).blocks, lay, from, e.shiftKey); if (next) { e.preventDefault(); select({ sid: sel.sid, bid: next }); blockEl(next)?.focus(); return; } }
   if (sel && !gesture && !inField && styleKey(e) && !e.target.closest?.('[contenteditable="true"]') && !document.body.classList.contains('is-preview') && styleTexts(styleKey(e))) { e.preventDefault(); return; } // Cmd+Alt+digit on picked Texts (group-text-style.js)
-  const blockKey = !gesture && !document.body.classList.contains('is-preview') && blockKeyAction(e, sel, (bid) => B(e.target.closest('section').dataset.sectionId, bid)?.type);
+  const blockKey = !gesture && !document.body.classList.contains('is-preview') && blockKeyAction(e, sel, (bid) => B(e.target.closest('section').dataset.sectionId, bid)?.type, (sid) => sectionEditable(model, sid));
   if (blockKey) {
     e.preventDefault();
     const sid = e.target.closest('section').dataset.sectionId, bid = e.target.dataset.blockId;
@@ -2269,6 +2306,8 @@ function onKey(e) {
     commit(before, 'Hid on desktop with Cmd+Shift+H');
     return;
   }
+  // Cmd+Alt+Shift+V: Paste Properties > Design on every block of the selection (design-clip.js).
+  if (sel && designClip && isDesignPasteKey(e) && bp !== 'mobile' && !gesture && !inField && !e.target.closest?.('[contenteditable="true"]') && !document.body.classList.contains('is-preview')) { e.preventDefault(); pasteDesignOn(sel.sid, [sel.bid, ...(sel.more || [])], 'with Cmd+Alt+Shift+V'); return; }
   // Cmd+Alt+C, Cmd+Alt+V and Cmd+Alt+H: Copy and Paste Properties > Transforms and Hide on mobile, as the block menu's rows (props-keys.js).
   if (sel && !gesture && !inField && !e.target.closest?.('[contenteditable="true"]') && !document.body.classList.contains('is-preview') && runPropsKey(e, { sel, hasProps: () => bp !== 'mobile' && !NO_PROPERTIES.has(tileName(B(sel.sid, sel.bid))), hasClip: () => !!transformClip, copy: copyTransforms, paste: pasteTransforms, hide: (sid, ids) => hideBlocks(sid, ids, 'mobile'), model: () => JSON.stringify(model), render: renderSectionDom, commit, say: (t) => { note(t); sayProps(t); } })) return;
   // Alt+J joins two or more selected Texts into the first picked (text-split.js).
@@ -2285,6 +2324,7 @@ function onKey(e) {
     const kd = e.target.nodeType === 9 ? e.target : e.target.ownerDocument || document;
     if (e.code === 'KeyC' && sel) { e.preventDefault(); copyBlocks(kd); return; }
     if (e.code === 'KeyX' && sel) { e.preventDefault(); copyBlocks(kd); removeSel(true); return; }
+    if (e.code === 'KeyV' && !sel && S(hoverSid) && sectionClip.canvasPaste(S(hoverSid))) { e.preventDefault(); return; } // a section clip copied last (section-clip.js)
     const to = sel?.sid || hoverSid;
     // Cmd+V lets the browser's paste event come: it decides between the block clip and text copied later in another
     // app (text-paste.js). No paste event by the next turn (no clipboard access): the block clip pastes, as before.
@@ -2335,6 +2375,7 @@ function onKey(e) {
   if (sel && !gesture && (e.key === 'Delete' || e.key === 'Backspace')) {
     e.preventDefault(); removeSel(); return;
   }
+  if (sel && !gesture && isBesideKey(e) && duplicateBeside()) { e.preventDefault(); return; } // Cmd+Shift+D (duplicate-beside.js)
   if (sel && !gesture && mod && e.key.toLowerCase() === 'd') {
     e.preventDefault();
     const before = JSON.stringify(model);
@@ -2615,7 +2656,7 @@ function renderBlockPanel() {
     : b.type === 'map' ? { kind: 'map', ...mapOf(b), mapName: b.mapName, mapAddress: b.mapAddress, mapCity: b.mapCity, mapCountry: b.mapCountry }
     : b.type === 'form' ? { kind: 'form', fieldShape: formValues(model.siteStyles).shape, formName: b.formName || `${pageTitle()} Form`, button: b.button || 'Send', ...formView(b, bp), highlight: b.highlight || 'none', fihOpen, lightboxBg: shapeColorOf(b, 'lightboxBg'), fields: b.fields || [], post: postOf(b), pages: siteLinkGroups() }
     : b.type === 'embed' ? { kind: 'embed', html: b.html, as: b.embedAs || 'link', url: b.embedUrl, invalid: b.embedInvalid, description: b.description, video: b.embedAs !== 'code' && !!embedVideo(b.embedUrl), thumb: !!b.embedThumb, thumbSrc: b.embedThumbSrc }
-    : b.standin === 'quote' ? { kind: 'quote', ...quoteOf(b), appear: b.appear }
+    : b.standin === 'quote' ? { kind: 'quote', ...quoteOf(b), appear: b.appear, quoteStyle: b.quoteStyle }
     : b.standin === 'newsletter' ? { kind: 'newsletter', ...newsletterOf(b), post: postOf(b), pages: siteLinkGroups() }
     : b.type === 'scrolling' ? { kind: 'scrolling', ...scrollOf(b, bp), sizeMore: scrMore === b.id, href: b.href, linkHeld: scrollLinkHeld(b), pages: siteLinkGroups(), item: scrView?.bid === b.id && designTab === 'Content' ? scrView.n : null }
     : standinPanelOf(b) ? { kind: 'standin', name: b.label, values: b.sp || {} } : null;
@@ -2653,12 +2694,13 @@ function renderBlockPanel() {
   // An item's view holds that item open on the canvas (ACCORDION.json).
   if (b.type === 'accordion') showAccordionItem(b);
   placeBlockPanel();
+  const opening = blockPanel.hidden; // shut until now: Edit opens it again, on any block, at the top
   blockPanel.hidden = false;
   placeBlendList();
   const lookNow = blockPanel.querySelector('.bp-code.is-look textarea');
   if (lookNow && lookKeep?.value === lookNow.value) { adoptFolds(lookNow, lookKeep.folds); lookNow.setSelectionRange(lookKeep.start, lookKeep.end, lookKeep.dir); lookNow.scrollTop = lookKeep.top; } // the band stays when focus leaves (CAP-T10LOOK.json)
   paintCode(lookNow); // measures, so it must be showing
-  if (blockPanel.dataset.bid !== b.id) { blockPanel.dataset.bid = b.id; blockPanel.scrollTop = 0; } // another block starts at the top
+  if (blockPanel.dataset.bid !== b.id || opening) { blockPanel.dataset.bid = b.id; blockPanel.scrollTop = 0; } // another block, or the panel opened again, starts at the top
   if (shapeUi) renderShapePop(); // undo can change what an open popup shows
   drawPhoneControls(b);
 }
@@ -2874,7 +2916,7 @@ phoneMenu.addEventListener('click', (e) => {
 function syncAnimView(b) {
   const el = b ? blockEl(b.id) : null, a = b && designTab === 'Animation' && anim.view === 'editor' && !document.body.classList.contains('is-preview') ? animRowsOf(b)[anim.i] : null, key = a && poseKey(anim.tab);
   if (animPosed && (animPosed !== el || !key)) { releasePose(animPosed); animPosed = null; }
-  if (key && el && !animPlaying) { holdPose(el, a[key]); animPosed = el; }
+  if (key && el && !animPlaying) { holdPose(el, a[key], a); animPosed = el; }
   const play = animPlay;
   animPlay = null;
   if (play === 'tiles' && b) blockPanel.querySelectorAll('.an-tile[data-anim-tile]').forEach((t) => { const a = tileRow(t.dataset.animTile); if (a) playTile(t.querySelector('.an-sq'), a); });
@@ -3017,6 +3059,7 @@ blockPanel.addEventListener('change', (e) => {
   const cur = key.includes(':') ? a[key.split(':')[0]][parseInt(key.split(':')[1], 10)] : a[key] ?? defaultOf(a, key);
   let v = typed(input.value, cur);
   if (key === 'stagger' && v != null) v = `${splitStep({ stagger: v })}s`; // held to 0.01..0.5 s
+  if (key === 'max' && v != null) v = `${tiltMax({ max: v })}°`; // Tilt's Max angle, held to 2..30
   input.blur();
   if (v == null || v === cur) { renderBlockPanel(); return; }
   const twin = scaleLinked(B(sel.sid, sel.bid), 'pose') && poseTwin(key); // a linked Scale pair: both, one step (scale-link.js)
@@ -3916,6 +3959,17 @@ blockPanel.addEventListener('click', (e) => {
   const t = e.target.closest('button[data-nl-set]');
   if (t && sel) setNewsletter(t.dataset.nlSet, t.dataset.v);
 });
+// A Quote's Style (quote-style.js): one undo step a change; the block's rows follow the quote's new height.
+blockPanel.addEventListener('click', (e) => {
+  const t = e.target.closest('button[data-quote-style]');
+  if (!t || !sel) return;
+  const b = B(sel.sid, sel.bid), v = t.dataset.quoteStyle;
+  if ((b.quoteStyle || '') === v) return;
+  standinFlush?.();
+  const before = JSON.stringify(model);
+  refitStandin(b, () => { if (v) b.quoteStyle = v; else delete b.quoteStyle; });
+  commit(before, 'Quote style');
+});
 // What a form's rows answer to: the form or its message, and any padding and stroke round it.
 function formHeight(b) {
   const root = blockEl(b.id), lb = formView(b, bp).lightbox;
@@ -4533,7 +4587,7 @@ shapePop.addEventListener('click', (e) => {
     const step = staggerOf(shapePop.querySelector('[data-an-stagger]')?.value);
     closeShapePop();
     if (ac.dataset.anClip === 'section-go') { animToSection(u.i, step); return; }
-    if (ac.dataset.anClip === 'copy') { const rows = animRows(); animClip = JSON.parse(JSON.stringify(u.mode === 'row' ? [rows[u.i]] : rows)); transformClip = null; renderBlockPanel(); return; }
+    if (ac.dataset.anClip === 'copy') { const rows = animRows(); animClip = JSON.parse(JSON.stringify(u.mode === 'row' ? [rows[u.i]] : rows)); transformClip = null; designClip = null; renderBlockPanel(); return; }
     if (ac.dataset.anClip === 'duplicate') { animEdit('Duplicate animation', (l) => { if (l[u.i]) l.splice(u.i + 1, 0, JSON.parse(JSON.stringify(l[u.i]))); }); return; }
     // Paste on the list adds the copied rows; on a row it takes that row's place.
     const clip = JSON.parse(JSON.stringify(animClip));
@@ -6181,6 +6235,7 @@ function applyLink(href) {
 function linkFormHref() {
   const v = (f) => linkPop.querySelector(`[data-f="${f}"]`).value;
   if (linkPop.dataset.kind === 'email') return mailHref({ to: v('to'), cc: v('cc'), bcc: v('bcc'), subject: v('subject'), body: v('body') });
+  if (linkPop.dataset.kind === 'copy') return copyHref(v('copy'), v('after'));
   return phoneHref(v('phone'), linkPop.querySelector('.lk-radio[aria-checked="true"]').dataset.mode);
 }
 // On a button the link follows the form; on text it waits for the close.
@@ -6292,8 +6347,8 @@ linkPop.addEventListener('click', (e) => {
     } else onLinkAction(act, boxAct);
     return;
   }
-  // A press on the box's row opens the link in a new tab (CAP-E7BOX2.json, read from the browser's tabs). Inferred for an email or a number.
-  if (e.target.closest('.lk-box-row')) { const b = B(sel.sid, sel.bid); if (b?.href) window.open(b.href, '_blank', 'noopener'); return; }
+  // A press on the box's row opens the link in a new tab (CAP-E7BOX2.json, read from the browser's tabs). Inferred for an email or a number; a Copy text has no page.
+  if (e.target.closest('.lk-box-row')) { const b = B(sel.sid, sel.bid); if (b?.href && linkKind(b.href) !== 'copy') window.open(b.href, '_blank', 'noopener'); return; }
   const mdAct = e.target.closest('[data-md-link]');
   if (mdAct) {
     const t = linkTarget, act = mdAct.dataset.mdLink;
@@ -6609,11 +6664,17 @@ function renderTextBar() {
   // The color popover is centred under its button, 6px below it (TEXTCOLOR.json).
   const cp = textBar.querySelector('.tx-colors'), cb = textBar.querySelector('[data-fmt="color-menu"]');
   if (cp && cb) { cp.style.left = `${cb.offsetLeft + cb.offsetWidth / 2 - 127}px`; cp.style.top = `${cb.offsetTop + cb.offsetHeight + 6}px`; }
+  placeTextBar();
+  textBar.hidden = false;
+}
+function placeTextBar() {
   const p = textBarPosition(blockEl(editing.bid).getBoundingClientRect(), frame.getBoundingClientRect(), stage.getBoundingClientRect());
   textBar.style.left = `${p.left}px`;
   textBar.style.top = `${p.top}px`;
-  textBar.hidden = false;
 }
+// A scroll or a resize moves the bar; while a style or colour is previewed (or about to be) it only moves, as a redraw
+// would end the preview: a Heading 1 shown grows the block, and its resize put the words back (text-preview.js).
+const followTextBar = () => { if (!editing) return; if (txPreview.busy && !textBar.hidden) placeTextBar(); else renderTextBar(); };
 function applyFormat(act, value) {
   const ed = editing;
   if (!ed) return;
@@ -7378,6 +7439,7 @@ function updateUi() {
   renderBlockPanel();
   placeToolbar();
   changes.refresh(); // Changes: the rings follow every step and clear on Save (changes-view.js)
+  animMarks.redraw(); // Animations: the marks follow every step, Site Styles too (anim-badges.js; drawn again only on a change)
   blockNotes.refresh(); // the Notes list follows every step (block-notes.js)
   placeChrome();
   placePhoneLines();
@@ -7520,6 +7582,22 @@ function removeOne(sid, bid) {
 }
 // Every block of ids copied, the copies selected as a group (group-dup.js).
 function duplicateSel(sid, ids) { sel = duplicateGroup(sid, ids, (id, suffix) => { duplicateBlock(sid, id, suffix); return sel.bid; }); }
+// Cmd+Shift+D: the selection copied as Cmd+D does (phone places alike), then moved, as one, to the free place beside it on
+// desktop (duplicate-beside.js). A stack's child keeps Cmd+D's copy: false.
+function duplicateBeside() {
+  const sid = sel.sid, s = S(sid), ids = [sel.bid, ...(sel.more || [])];
+  if (ids.some((id) => !B(sid, id) || parentStack(sid, id))) return false;
+  const before = JSON.stringify(model), rows = s.rows.desktop;
+  const areas = ids.map((id) => B(sid, id).layout.desktop.area.slice()), box = boxOf(areas), to = besideArea(box, s.blocks, LAST_LINE.desktop);
+  const dr = to[0] - box[0], dc = to[1] - box[1];
+  duplicateSel(sid, ids);
+  const copies = [sel.bid, ...(sel.more || [])].map((id) => B(sid, id));
+  copies.forEach((c, n) => { const a = areas[n]; c.layout.desktop.area = [a[0] + dr, a[1] + dc, a[2] + dr, a[3] + dc]; });
+  s.rows.desktop = Math.max(rows, ...copies.map((c) => c.layout.desktop.area[2] - 1));
+  renderSectionDom(sid);
+  commit(before, 'Duplicated beside');
+  return true;
+}
 // A group's copies share a millisecond, so each takes its own suffix, as pasteBlocks does.
 function duplicateBlock(sid, bid, suffix = '') {
   const s = S(sid);
@@ -7569,6 +7647,7 @@ function duplicateBlock(sid, bid, suffix = '') {
 // The clip outlasts leaving the page and coming back, as on the oracle (CAP-U11RELOAD.json): ours keeps it in the browser.
 // The oracle's read held its clip in the capture tool, not the real clipboard: that a real clipboard keeps it is inferred.
 let transformClip = null;
+let designClip = null; // Copy Properties > Design (design-clip.js), kept in this editor session
 function selBlocks() { return sel ? [sel.bid, ...(sel.more || [])].map((id) => B(sel.sid, id)) : []; }
 const removeSel = (cut) => anyLocked(selBlocks()) ? note(sayLocked()) : removeSelection(sel, { snapshot: () => JSON.stringify(model), removeOne, unselect: () => { sel = null; }, render: renderSectionDom, commit, removed: (t) => removedNote.show(t) }, cut);
 let pasteWait = null; // Cmd+V's fallback, until its paste event comes
@@ -7631,7 +7710,7 @@ const TRANSFORM_KEYS = [...DESIGN_FIELDS.map(([k]) => k), 'ox', 'oy']; // Anchor
 // Copy Properties, Transforms: the values of the Design tab's Transforms group. The oracle has one
 // clip: copying transforms drops copied animations and the other way round (CAP-COPYANIM.json).
 function copyTransforms() {
-  animClip = null;
+  animClip = null; designClip = null;
   const d = B(sel.sid, sel.bid).design || {};
   transformClip = Object.fromEntries(TRANSFORM_KEYS.filter((k) => k in d).map((k) => [k, d[k]]));
 }
@@ -7643,6 +7722,12 @@ function pasteTransforms(sid, ids) {
     Object.assign(d, transformClip);
     if (Object.keys(d).length) b.design = d; else delete b.design;
   }
+}
+// Paste Properties > Design on these blocks, one undo step, nothing refitted; the note says how many took it.
+function pasteDesignOn(sid, ids, how) {
+  const before = JSON.stringify(model), took = ids.filter((id) => pasteDesign(B(sid, id), designClip)).length;
+  if (took) { renderSectionDom(sid); commit(before, `Paste Design ${how}`); }
+  const t = designNote(took, ids.length); note(t); sayProps(t);
 }
 
 // Align Group, as on the oracle (traces T0018, T0019): blocks line up on the group's
@@ -7669,17 +7754,20 @@ function zSwap(sid, b, up) {
 function phoneStack(sid) {
   return S(sid).blocks.filter((o) => o.layout.mobile && !o.layout.mobile.hidden).sort((x, y) => x.layout.mobile.area[0] - y.layout.mobile.area[0] || x.layout.mobile.area[1] - y.layout.mobile.area[1]);
 }
+// A lock on either block holds the swap (block-lock.js), with the note; it returns false then.
 function moveInStack(sid, b, up) {
   const stack = phoneStack(sid);
   const k = stack.indexOf(b);
   const other = stack[up ? k - 1 : k + 1];
-  if (!other) return;
+  if (!other) return true;
+  if (phoneMoveHeld(b, other)) { note(sayLocked()); return false; }
   const [upper, lower] = up ? [other, b] : [b, other];
   const U = upper.layout.mobile.area, Lw = lower.layout.mobile.area;
   const gap = Lw[0] - U[2];
   const uh = U[2] - U[0], lh = Lw[2] - Lw[0];
   lower.layout.mobile.area = [U[0], Lw[1], U[0] + lh, Lw[3]];
   upper.layout.mobile.area = [U[0] + lh + gap, U[1], U[0] + lh + gap + uh, U[3]];
+  return true;
 }
 
 function alignGroup(kind) {
@@ -7926,7 +8014,7 @@ panel.addEventListener('click', (e) => {
   const b = B(sel.sid, sel.bid);
   const L = lay(b);
   if (btn.dataset.act === 'z+' || btn.dataset.act === 'z-') zSwap(sel.sid, b, btn.dataset.act === 'z+');
-  if (btn.dataset.act === 'up' || btn.dataset.act === 'down') moveInStack(sel.sid, b, btn.dataset.act === 'up');
+  if ((btn.dataset.act === 'up' || btn.dataset.act === 'down') && !moveInStack(sel.sid, b, btn.dataset.act === 'up')) return;
   if (btn.dataset.act === 'justify') L.justify = btn.dataset.v;
   if (btn.dataset.act === 'align') alignGroup(btn.dataset.v);
   if (btn.dataset.act === 'stack') stackBlocks();
@@ -8048,6 +8136,35 @@ const chromeKeys = sectionChromeKeys({ chrome, place: () => placeChrome(), block
   if (!b) frame.focus({ preventScroll: true });
   return b || null;
 } });
+// Cmd+C, Cmd+X and Cmd+V on a section's chrome with no block selected: the whole section, cut in one step with the Removed
+// note, pasted below with new ids and a free anchor, brought into view (section-clip.js).
+const sectionClip = bindSectionClip({ chrome,
+  sid: () => { const sid = !sel && !editing && !gesture && chromeSid(); return (sid && S(sid)) || null; },
+  ok: (sid) => !!(S(sid) && sectionEl(sid) && sectionEditable(model, sid) && !isFooterSection(model, sid) && !document.body.classList.contains('is-preview')),
+  cut: (sid) => {
+    if (S(sid).locked) { sayHeld(); return; } // a locked section is not removed (section-lock.js)
+    const before = JSON.stringify(model), k = model.sections.findIndex((x) => x.id === sid);
+    sectionsRemoved.keep(model.sections[k], sectionName(model.sections[k], blockWords)); // Add a Section's Removed list (section-trash.js)
+    model.sections.splice(k, 1);
+    if (editSid === sid) editSid = null;
+    hoverSid = null; chromeKeys.forget();
+    renderAll(); renderSectionPanel();
+    commit(before, `Cut section ${sid}`);
+    placeChrome(); frame.focus({ preventScroll: true });
+    removedNote.show('Removed a section');
+  },
+  paste: (section, below) => {
+    const before = JSON.stringify(model), k = model.sections.findIndex((x) => x.id === below);
+    const copy = copySectionIds(section, model.sections, newId);
+    model.sections.splice(k + 1, 0, copy);
+    renderAll(); renderSectionPanel();
+    commit(before, `Pasted section ${copy.id}`);
+    const keyed = !!chromeKeys.sid();
+    hoverSid = copy.id;
+    if (keyed) chromeKeys.open(copy.id, true); else placeChrome();
+    if (keepSectionInView(sectionEl(copy.id), frame.contentWindow)) placeChrome();
+  },
+});
 // The row handle from the keyboard (row-keys.js): the same rule as its drag below, need from the blocks.
 const rowNeed = (s) => Math.max(1, ...s.blocks.map((b) => lay(b).area[2] - 1));
 const rowKeys = rowHandleKeys({
@@ -8116,6 +8233,7 @@ for (const host of [panel, sectionPanel]) {
   };
   wireBgFocal(host, bgCtx);
   wireBgGradient(host, bgCtx); // Background > Gradient's bar, Angle and type (section-bg-gradient.js)
+  wireBgSlides(host, { ...bgCtx, read: (f) => readPicture(f), refuse: (t) => { note(t); updateUi(); } }); // Background > Slideshow (section-bg-slides.js)
   host.addEventListener('click', (e) => {
     const a = e.target.closest('[data-sbg]');
     if (!a || !secSid()) return;
@@ -8380,7 +8498,7 @@ function renderLayouts() {
     t.remove();
     return out;
   };
-  layoutsPanel.innerHTML = layoutsPanelHtml(layoutsMix, layoutsPicked, look, S(layoutsSid) && layoutsMix.list.length ? layoutShown(S(layoutsSid), layoutsMix, layoutsLast) : null);
+  layoutsPanel.innerHTML = layoutsPanelHtml(layoutsMix, layoutsPicked, look, S(layoutsSid) && layoutsMix.list.length ? layoutShown(S(layoutsSid), layoutsMix, layoutsLast) : null, layoutHeld(S(layoutsSid)));
 }
 // Undo and Redo leave the panel open, even with every block gone: it then lists nothing (CAP-U10UNDOPAST.json).
 // The mark goes unless the section shows the last pick (CAP-U10WALK2.json). A section that shows no layout starts over.
@@ -8478,6 +8596,7 @@ layoutsPanel.addEventListener('click', (e) => {
   const t = e.target.closest('[data-layout]');
   const mix = t && S(layoutsSid) && openedMix();
   if (!mix) return;
+  if (layoutHeld(S(layoutsSid))) { unpreviewLayouts(); note(sayLocked(document, LOCK_NOTE)); return; } // a locked block stays (block-lock.js)
   unpreviewLayouts(); // the lines below are read off the section as it is
   const before = JSON.stringify(model), top = layoutsPanel.querySelector('.lo-list').scrollTop;
   layoutsPicked = layoutsLast = Number(t.dataset.layout);
@@ -8510,7 +8629,7 @@ function unpreviewLayouts() {
 }
 function previewLayout(n) {
   const s = layoutsSid && S(layoutsSid), mix = s && openedMix();
-  if (!mix || n == null || !mix.list[n] || mix.list[n].unbuilt || n === layoutShown(s, mix, layoutsLast)) { unpreviewLayouts(); return; }
+  if (!mix || n == null || !mix.list[n] || mix.list[n].unbuilt || layoutHeld(s) || n === layoutShown(s, mix, layoutsLast)) { unpreviewLayouts(); return; }
   if (layoutsPreview?.n === n && layoutsPreview.el === sectionEl(layoutsSid)) return;
   unpreviewLayouts();
   const lines = (b) => { const el = textOf(b); return el ? countLines(el) : 1; };
@@ -8635,6 +8754,7 @@ function foldSection(sid, others) {
 const findBar = blockFind(stage, {
   model: () => model,
   words: blockWords,
+  shown: (sid, b) => sectionEditable(model, sid) && !b?.layout?.[bp]?.hidden, // a block hidden in this view, or outside the part being edited, is no match
   select: (sid, bid) => { if (!S(sid) || !B(sid, bid)) return; if (folds.open(sid)) renderSectionDom(sid); select({ sid, bid }); }, // a folded section opens (section-fold.js)
   reveal: (sid) => { if (sectionEl(sid) && keepSectionInView(sectionEl(sid), frame.contentWindow)) placeChrome(); placeToolbar(); },
   back: () => { const b = sel && blockEl(sel.bid); frame.focus({ preventScroll: true }); b?.focus({ preventScroll: true }); },
@@ -8675,6 +8795,7 @@ pageMap = bindPageMap(stage, frame, { sections: () => model.sections, selectedSi
 sectionOutline = bindSectionOutline($('sections-toggle'), $('section-outline'), {
   sections: () => model.sections,
   words: blockWords,
+  thumbs: bindSectionThumbs({ model: () => model, view: () => bp }).fill, // each row's picture (section-thumbs.js)
   move: (from, to) => {
     if (editing) finishTextEdit();
     if (model.sections[from]?.locked) { sayHeld(); return; } // a locked section stays (section-lock.js)
@@ -9849,9 +9970,9 @@ function renderAddSection(pressed) {
   if (had) (addSectionPanel.querySelector(key) || addSectionPanel.querySelector('.as-close')).focus({ preventScroll: true });
   search.restore();
 }
-function openAddSection(sid, below, opener) {
+function openAddSection(sid, below, opener, replace = false) {
   closeFloating(); closeSectionPanel();
-  addSectionAt = { sid, below };
+  addSectionAt = { sid, below, replace }; // replace: the pick takes the section's place (blank-hint.js, Pick a Layout)
   addSectionOpener = opener || null;
   addSectionCat = 'Intro';
   addSectionSize = 'medium';
@@ -9902,8 +10023,8 @@ addSectionPanel.addEventListener('click', (e) => {
   if (a.dataset.asFile === 'open') { const f = addSectionPanel.querySelector('[data-as-file-input]'); f.value = ''; f.click(); return; }
   const insert = (s, label) => {
     const before = JSON.stringify(model);
-    const i = model.sections.findIndex((x) => x.id === addSectionAt.sid);
-    model.sections.splice(i < 0 ? model.sections.length : i + (addSectionAt.below ? 1 : 0), 0, s);
+    const i = model.sections.findIndex((x) => x.id === addSectionAt.sid), swap = addSectionAt.replace && i >= 0;
+    model.sections.splice(i < 0 ? model.sections.length : i + (addSectionAt.below && !swap ? 1 : 0), swap ? 1 : 0, s);
     closeAddSection(false);
     commit(before, label);
     renderAll();
@@ -9981,6 +10102,7 @@ function lockBlocks(sid, ids) {
   renderSectionDom(sid);
   commit(before, label);
   if (!layersPanel.hidden) renderLayersPanel();
+  if (layoutsSid === sid) renderLayouts(); // its held note comes and goes with the lock
 }
 function renderLayersPanel() {
   const s = S(layersPanel.dataset.sid);
@@ -10409,8 +10531,8 @@ function openSubmenu(it) {
   if (!earlier && !sel) return false;
   const html = earlier ? earlierMenuHtml(clipHistory(), blockWords)
     : act === 'arrange' ? arrangeMenuHtml(arrangeEnds(S(sel.sid).blocks, menuIds(), (o) => lay(o).z))
-      : act === 'copy-props' ? copyPropsMenuHtml({ hasAnimations: animRows().length > 0 })
-        : act === 'paste-props' ? pastePropsMenuHtml({ canTransforms: !!transformClip, canAnimations: !!animClip })
+      : act === 'copy-props' ? copyPropsMenuHtml({ hasAnimations: animRows().length > 0, hasDesign: takesDesign(B(sel.sid, sel.bid)) })
+        : act === 'paste-props' ? pastePropsMenuHtml({ canTransforms: !!transformClip, canAnimations: !!animClip, canDesign: !!designClip })
           : act === 'convert' ? convertMenuHtml(convertTargets(B(sel.sid, sel.bid))) || null : null;
   if (!html) return false;
   arrangeMenu.classList.toggle('cm-props', !earlier && act !== 'arrange');
@@ -10450,7 +10572,10 @@ arrangeMenu.addEventListener('click', (e) => {
   if (it.hasAttribute('data-unbuilt')) { note(`${it.getAttribute('aria-label')}: not built yet`); updateUi(); return; }
   if (act.startsWith('convert-')) { convertSel(act.slice(8)); return; }
   if (act === 'pcopy-transforms') { copyTransforms(); return; }
-  if (act === 'pcopy-animations') { animClip = JSON.parse(JSON.stringify(animRows())); transformClip = null; return; }
+  if (act === 'pcopy-animations') { animClip = JSON.parse(JSON.stringify(animRows())); transformClip = null; designClip = null; return; }
+  // One clip, as the others: copying Design drops copied Transforms and Animations (design-clip.js).
+  if (act === 'pcopy-design') { designClip = copyDesign(B(sel.sid, sel.bid)); transformClip = null; animClip = null; return; }
+  if (act === 'ppaste-design') { pasteDesignOn(sel.sid, [sel.bid], 'from the block menu'); return; }
   // Paste goes to the block the menu opened on, not to the rest of a group.
   if (act === 'ppaste-animations' || act === 'preplace-animations') {
     const clip = JSON.parse(JSON.stringify(animClip));
@@ -10511,15 +10636,19 @@ document.addEventListener('click', (e) => {
   if (e.target.closest?.('#bp-desktop, #bp-mobile')) select(null); // The other view lets the block go (CAP-ESC2.json)
 }, true);
 $('undo').addEventListener('click', (e) => { const skip = !!undoClosedLink && e.detail > 0 && undoClosedLink === undoStepNow(); undoClosedLink = null; if (skip) { updateUi(); return; } undo(true); });
-$('redo').addEventListener('click', redo);
+$('redo').addEventListener('click', () => redo());
 showStepsAs((label) => stepWords(label, model)); // Undo, Redo and their lists name a step in plain words (step-words.js)
 // A right press on Undo lists the last steps by name; a pick undoes back to it, each step as one press would (step-labels.js).
 // Not in Preview, nor with a text edit open: its typing is a step the list does not show.
+// A mark (Cmd+Alt+S) shows above its step, and the Marks submenu undoes back to one in one pick (history-marks.js).
 undoHistoryMenu({ button: $('undo'), stack: undoStack, kept: () => keptBelow, off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'),
-  undoSteps: (n) => { undoClosedLink = null; for (let i = 0; i < n && undoStack.length; i++) undo(true); updateUi(); } });
+  marks: () => markRows(undoStack, JSON.stringify(model)),
+  undoSteps: (n) => { undoClosedLink = null; for (let i = 0; i < n && undoStack.length; i++) undo(true, true); updateUi(); } });
 // Redo's the same: its list runs from the next step Redo would bring back; a pick redoes up to that one.
 undoHistoryMenu({ side: 'redo', button: $('redo'), stack: redoStack, off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'),
-  undoSteps: (n) => { for (let i = 0; i < n && redoStack.length; i++) redo(); updateUi(); } });
+  undoSteps: (n) => { for (let i = 0; i < n && redoStack.length; i++) redo(true); updateUi(); } });
+bindMarks({ frame, button: $('undo'), off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), has: () => undoStack.length > 0,
+  page: () => JSON.stringify(model), live: () => [...undoStack, ...redoStack], kept: () => { keepSteps(); note('Marked this step'); } });
 function isDirty() { return JSON.stringify(model) !== savedJson || !!(editing && !editing.atMark && editing.ce.innerHTML !== B(editing.sid, editing.bid).html); } guardLeave(window, isDirty); // leave-guard.js
 // Save's path, for the button and for Autosave: true when the page is kept.
 // The page as it was when Save was pressed is what is kept, though the pictures are written first.
@@ -10534,6 +10663,7 @@ async function savePage() {
     keepSiteAnnouncement(model); // and this Announcement Bar (announcement-bar.js)
     keepSitePromo(model); // and this Promotional Pop-up (promo-popup.js)
     keepSiteInfo(model); // and this Mobile Information Bar (info-bar.js)
+    keepSiteCode(model); // and Code Injection's Site Header and Footer (code-injection.js)
     savedJson = json;
     keepVersion(keyFor(page), savedJson); // the save menu lists it (save-versions.js)
     note('Saved to this browser');
@@ -10570,7 +10700,9 @@ function goPage(href) {
 }
 // A link pressed on the canvas in Preview does what the published page would (preview-links.js; ours).
 const previewLinks = bindPreviewLinks({ host: stage, current: () => page, open: (name) => goPage(pageHref(name)) });
-bindPageList($('pages-toggle'), $('page-list'), { current: page, go: goPage, announce: () => openAnnouncementBar({ back: $('pages-toggle'), read: () => model.announcement || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.announcement = next; commit(before, 'Changed announcement bar'); } }), cookies: () => openCookieBanner({ back: $('pages-toggle'), read: () => model.cookieBanner || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.cookieBanner = next; commit(before, 'Changed cookie banner'); } }), promo: () => openPromoPopup({ back: $('pages-toggle'), read: () => model.promoPopup || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.promoPopup = { ...next, page: page || '' }; commit(before, 'Changed promotional pop-up'); } }), info: () => openInfoBar({ back: $('pages-toggle'), read: () => model.infoBar, seed: infoSeed(model), save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.infoBar = next; commit(before, 'Changed mobile information bar'); } }), blank: () => ({ version: 1, header: demoModel().header, sections: [blankSection(`section-${Date.now().toString(36)}`)] }), copy: () => structuredClone(model), settings: () => openPageSettings({ back: $('pages-toggle'), read: () => ({ title: pageTitle(), description: model.description || '', auto: pageDescription({ ...model, description: '' }), address: `${location.host}/${page || ''}`, pictures: pagePictures(model), social: model.socialImage || '', hideFromSearch: !!model.hideFromSearch, lang: pageLang(model), listen: !!model.listen }),
+// Code Injection (code-injection.js): the three boxes, coloured as an HTML Code block is; Save is one undo step.
+const openCode = () => openCodeInjection({ back: $('pages-toggle'), read: () => model.codeInjection, paint: paintCode, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.codeInjection = next; commit(before, 'Changed code injection'); } });
+bindPageList($('pages-toggle'), $('page-list'), { current: page, go: goPage, code: openCode, announce: () => openAnnouncementBar({ back: $('pages-toggle'), read: () => model.announcement || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.announcement = next; commit(before, 'Changed announcement bar'); } }), cookies: () => openCookieBanner({ back: $('pages-toggle'), read: () => model.cookieBanner || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.cookieBanner = next; commit(before, 'Changed cookie banner'); } }), promo: () => openPromoPopup({ back: $('pages-toggle'), read: () => model.promoPopup || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.promoPopup = { ...next, page: page || '' }; commit(before, 'Changed promotional pop-up'); } }), info: () => openInfoBar({ back: $('pages-toggle'), read: () => model.infoBar, seed: infoSeed(model), save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.infoBar = next; commit(before, 'Changed mobile information bar'); } }), blank: () => ({ version: 1, header: demoModel().header, sections: [blankSection(`section-${Date.now().toString(36)}`)] }), copy: () => structuredClone(model), settings: () => openPageSettings({ back: $('pages-toggle'), read: () => ({ title: pageTitle(), description: model.description || '', auto: pageDescription({ ...model, description: '' }), address: `${location.host}/${page || ''}`, pictures: pagePictures(model), social: model.socialImage || '', hideFromSearch: !!model.hideFromSearch, lang: pageLang(model), listen: !!model.listen }),
   save: ({ title, description, socialImage, hideFromSearch, lang, listen }) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.title = title; if (description) model.description = description; else delete model.description; if (socialImage) model.socialImage = socialImage; else delete model.socialImage; if (hideFromSearch) model.hideFromSearch = true; else delete model.hideFromSearch; if (lang && lang !== 'en') model.lang = lang; else delete model.lang; if (listen) model.listen = true; else delete model.listen; commit(before, 'Changed page settings'); showPageName(); } }) }); // page-list.js, page-settings.js
 $('exit-save').addEventListener('click', async () => { showExitDialog(false); if (!$('save').disabled) autoSave.saved(await savePage()); if (JSON.stringify(model) === savedJson) leave(); });
 // A right press on Save lists the last saves by time; a pick puts that page on the canvas as one undo step, Save then on (save-versions.js).
@@ -10741,8 +10873,8 @@ function setBp(next, keep = false) {
 // button again leaves it. Our developer tools sit behind the menu next to it.
 // Reload page preview (TOPBAR.json): ours draws the canvas again from the model.
 document.getElementById('reload-preview').addEventListener('click', () => { renderAll(); if (document.body.classList.contains('is-preview')) { startPageMotion(doc, rowsOfBlock); playSiteAnim(doc, model.siteStyles); } });
-// Ctrl+Shift+D shows our developer menu, which stays out of the bar otherwise.
-document.addEventListener('keydown', (e) => { if (e.ctrlKey && e.shiftKey && e.code === 'KeyD') { e.preventDefault(); document.body.classList.toggle('dev-tools'); } });
+// Ctrl+Shift+D shows our developer menu, which stays out of the bar otherwise. With a block selected it is Duplicate beside.
+document.addEventListener('keydown', (e) => { if (e.ctrlKey && e.shiftKey && e.code === 'KeyD' && !sel) { e.preventDefault(); document.body.classList.toggle('dev-tools'); } });
 
 const rowsOfBlock = (id) => { for (const sec of model.sections) { const b = sec.blocks.find((x) => x.id === id); if (b) return b.animations && animRowsOf(b); } return null; };
 let previewScripts = null;
@@ -10764,6 +10896,7 @@ function setPreview(on) {
   if (on) { closeFloating(); closeSectionPanel(); designOpen = null; animStopPreview(); if (editing) finishTextEdit(); select(null); syncAnimView(null); startPageMotion(doc, rowsOfBlock); playSiteAnim(doc, model.siteStyles); } // Site Styles Animations play here as on the page
   grid.redraw(); // Show Grid is off in Preview and back after it
   hiddenShow.redraw(); // and Show Hidden Blocks
+  animMarks.redraw(); // and the Animations marks (anim-badges.js)
 }
 let previewKept = null;
 const previewReturn = { has: (sid, bid) => !!S(sid) && (bid == null || !!B(sid, bid)), select,
@@ -10844,12 +10977,12 @@ function watchEmptyText() {
 function boot() {
   watchEmptyText();
   frame.contentDocument.addEventListener('keyup', (e) => { if (!editing?.caretGone) return; win.getSelection().removeAllRanges(); if (!e.metaKey && !e.ctrlKey) editing.caretGone = false; });
-  frame.contentWindow.addEventListener('scroll', () => { phonePeek?.follow(); letGoOutOfView(); placeToolbar(); placeChrome(); placeLayouts(); placeBlockPanel(); placePhoneLines(); placeThemeChips(); placeBarPopovers(); findBar.refresh(); pageMap?.draw(); if (editing) renderTextBar(); }, { passive: true });
+  frame.contentWindow.addEventListener('scroll', () => { phonePeek?.follow(); letGoOutOfView(); placeToolbar(); placeChrome(); placeLayouts(); placeBlockPanel(); placePhoneLines(); placeThemeChips(); placeBarPopovers(); findBar.refresh(); pageMap?.draw(); followTextBar(); }, { passive: true });
   // The canvas changes width when the layout switches; place the overlays again once it has.
   // Watch the canvas page itself: it reflows after the canvas element changes width. Not View Layouts: a pick reflows the
   // page too, and pickMovesLayouts has placed the panel for it already; the window's resize below places it.
-  new frame.contentWindow.ResizeObserver(() => { placeToolbar(); placeChrome(); placeBlockPanel(); placePhoneLines(); placeThemeChips(); findBar.refresh(); pageMap?.draw(); if (editing) renderTextBar(); }).observe(frame.contentDocument.body);
-  window.addEventListener('resize', () => { placeToolbar(); placeChrome(); placeLayouts(); placeBlockPanel(); placeBarPopovers(); findBar.refresh(); if (editing) renderTextBar(); });
+  new frame.contentWindow.ResizeObserver(() => { placeToolbar(); placeChrome(); placeBlockPanel(); placePhoneLines(); placeThemeChips(); findBar.refresh(); pageMap?.draw(); followTextBar(); }).observe(frame.contentDocument.body);
+  window.addEventListener('resize', () => { placeToolbar(); placeChrome(); placeLayouts(); placeBlockPanel(); placeBarPopovers(); findBar.refresh(); followTextBar(); });
   frame.contentDocument.addEventListener('pointermove', onHover);
   frame.contentDocument.addEventListener('pointerover', onHoverSection);
   frame.contentDocument.documentElement.addEventListener('pointerleave', () => setHover(null));
@@ -10917,7 +11050,18 @@ function boot() {
   bindHandleFit(doc, { lone: () => (sel && !sel.more?.length && !parentStack(sel.sid, sel.bid) && !document.body.classList.contains('is-preview') ? { sid: sel.sid, bid: sel.bid } : null), fit: fitByHandle }); // before onDblClick: a handle's double-click fits (handle-fit.js)
   doc.addEventListener('dblclick', onDblClick);
   bindPhoneEmpty(doc, phoneEmptyAct); // the Mobile view's notes in a section with nothing to show (phone-empty.js)
+  // A blank section's panel (blank-hint.js): Add Block as the chrome's, a picture as a dropped one, a layout in its place.
+  bindBlankHint(doc, (sid, act, btn) => {
+    if (!S(sid) || document.body.classList.contains('is-preview')) return;
+    if (editing) finishTextEdit();
+    if (act === 'layout') { openAddSection(sid, false, btn, true); return; }
+    if (act === 'add-image') { pickPicture(doc, pictureEd, sid); return; }
+    select(null); chromeKeys.forget(); hoverSid = sid; placeChrome();
+    chrome.querySelector('button[data-sc="add-block"]')?.click();
+  });
   doc.addEventListener('keydown', regionKey, true); // F6 from the canvas (region-keys.js)
+  keyLift = bindKeyLift(doc, { sel: () => sel, busy: () => !!gesture || !!editing || document.body.classList.contains('is-preview'), locked: () => anyLocked(selBlocks()), heldLock: () => note(sayLocked()), parentStack, model: () => JSON.stringify(model), commit, say: (t) => { keySay.textContent = t; },
+    restore: (sid, before) => { const i = model.sections.findIndex((s) => s.id === sid), was = JSON.parse(before).sections.find((s) => s.id === sid); if (i < 0 || !was) return; model.sections[i] = was; renderSectionDom(sid); updateUi(); } }, [document]); // before onKey (key-lift.js)
   doc.addEventListener('keydown', onKey); doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && document.body.classList.contains('is-preview')) setPreview(false); }); // a press on the previewed page moves keys here
   doc.addEventListener('click', (e) => {
     if (e.target.closest('a')) { e.preventDefault(); if (document.body.classList.contains('is-preview')) previewLinks.press(e.target.closest('a')); } else if (e.target.closest('[data-empty-add]')) openAddSection(null, true, e.target.closest('[data-empty-add]')); // appended: no section to place it by
@@ -10925,8 +11069,9 @@ function boot() {
   renderAll(); setBp(viewToReopen(page)); // a reload reopens the view the page was left in, as a press on it (model-key.js)
   // A reload that opens the page as the model its kept steps lead to gives them back, Undo's and Redo's, names and all (undo-keep.js).
   const keptSteps = keptUndo(keyFor(page), JSON.stringify(model));
-  for (const [entry, name] of keptSteps.undo) pushStep(undoStack, entry, name);
-  for (const [entry, name] of keptSteps.redo) { redoStack.push(entry); keepLabel('redo', redoStack, name); }
+  for (const [entry, name, mark] of keptSteps.undo) { pushStep(undoStack, entry, name); setMark(entry, mark); }
+  for (const [entry, name, mark] of keptSteps.redo) { redoStack.push(entry); keepLabel('redo', redoStack, name); setMark(entry, mark); }
+  setMark(JSON.stringify(model), keptSteps.here); // marks come back with their steps (history-marks.js)
   if (keptSteps.undo.length || keptSteps.redo.length) updateUi();
   // Changes a closed tab left unsaved come back with Restore as one undo step: Cmd+Z goes back to the saved page (draft-keep.js).
   { const at = new URLSearchParams(location.search).get('section'); if (at && S(at)) requestAnimationFrame(() => requestAnimationFrame(() => sectionEl(at)?.scrollIntoView({ block: 'start', behavior: 'instant' }))); } // ?section=id, from a published page's Edit button (page-edit-link.js)
@@ -10949,6 +11094,7 @@ function boot() {
     get model() { return model; },
     get bp() { return bp; },
     get sel() { return sel ? { sid: sel.sid, bid: sel.bid } : null; }, // the selected block, for the checks
+    get selIds() { return sel ? [sel.bid, ...(sel.more || [])] : []; }, // every selected block, a group too
     get gesture() { return gesture; },
     get canUndo() { return undoStack.length > 0; },
     get undoDepth() { return undoStack.length; },

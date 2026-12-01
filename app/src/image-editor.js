@@ -5,6 +5,7 @@ import { ADJUST, RATIOS, SWAP_RATIO, applyColor, autoAdjust, boxForSize, coverSc
 import { FILTER_ORDER } from './image-filters.js';
 import { drawHistogram, histogramHtml } from './image-histogram.js';
 import { keep as keepEdits, recalled } from './image-recall.js';
+import { encode, keepPick, outSize, savedPick, sizeListHtml, weightText } from './image-save-size.js';
 
 const svg = (d, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const TABS = [
@@ -49,6 +50,7 @@ function start(img, onSave, onFail, opener, blockAspect) {
   // The view on Adjust and Filter: z is picture pixels per screen pixel (1 is 100%, 0 is fit), x and y the pan in
   // css px from the middle. Only what is shown; never in st, the undo or the save.
   let view = { z: 0, x: 0, y: 0 };
+  let pick = savedPick(), weighing = 0;
   const root = document.createElement('div');
   root.id = 'image-editor';
   root.tabIndex = -1;
@@ -56,7 +58,7 @@ function start(img, onSave, onFail, opener, blockAspect) {
   root.innerHTML = `<div class="ie-bar"><button type="button" class="ie-save" data-ie="save">Save</button><button type="button" class="ie-cancel" data-ie="cancel">Cancel</button>`
     + `<button type="button" class="ie-hist" aria-label="Undo" title="Undo" data-ie="undo" disabled>${svg('<path d="M8 7L4 11l4 4M4 11h11a5 5 0 0 1 0 10h-3"/>')}</button><button type="button" class="ie-hist" aria-label="Redo" title="Redo" data-ie="redo" disabled>${svg('<path d="M16 7l4 4-4 4M20 11H9a5 5 0 0 0 0 10h3"/>')}</button>`
     + `<button type="button" class="ie-hist ie-compare" aria-label="Compare" aria-pressed="false" data-ie="compare">${svg('<rect x="4" y="5" width="16" height="14" rx="1"/><path d="M12 3v18"/><path d="M12 5h8v14h-8z" fill="currentColor" stroke="none"/>')}</button>`
-    + (LAST ? '<button type="button" class="ie-recall" data-ie="recall">Apply last edits</button>' : '')
+    + (LAST ? '<button type="button" class="ie-recall" data-ie="recall">Apply last edits</button>' : '') + sizeListHtml(pick)
     + `<div class="ie-tabs" role="tablist">${TABS.map(([k, l, d]) => `<button type="button" role="tab" class="ie-tab" id="ie-tab-${k}" aria-label="${l}" aria-controls="ie-panel" data-ie-tab="${k}">${svg(d)}<span class="ie-tip">${l}</span></button>`).join('')}</div></div>`
     + '<div class="ie-panel" id="ie-panel" role="tabpanel"></div><canvas class="ie-canvas"></canvas><div class="ie-frame" hidden></div><div class="ie-under"></div>'
     + '<div class="ie-zoom" role="group" aria-label="Zoom"><output aria-live="polite"></output><button type="button" data-ie="zoom-fit">Fit</button><button type="button" data-ie="zoom-100">100%</button></div>';
@@ -119,6 +121,7 @@ function start(img, onSave, onFail, opener, blockAspect) {
     const keep = st;
     if (held) st = FIRST;
     try { paintNow(); } finally { st = keep; }
+    weigh();
   }
   function paintNow() {
     box = placed();
@@ -130,6 +133,18 @@ function start(img, onSave, onFail, opener, blockAspect) {
     drawHistogram(panel.querySelector('.ie-histo'), d.data); // on Adjust only; held Compare gives the first picture's
     placeFrame();
   }
+  // The picture Save writes, at the Save size, and a short pause after each change the line under the list weighs it.
+  function output() {
+    const [W, H] = turned(NW, NH, st.rot), [outW, outH] = outSize(pick, [st.box[2] * W, st.box[3] * H], savedSize(NW, NH, st));
+    const c = document.createElement('canvas'), g = draw(c, outW, outH, true), px = g.getImageData(0, 0, outW, outH);
+    applyColor(px.data, outW, outH, st, outW / st.box[2]);
+    g.putImageData(px, 0, 0);
+    return { src: encode(c, px.data, pick), aspect: (st.box[2] * W) / (st.box[3] * H) };
+  }
+  const weigh = () => {
+    clearTimeout(weighing);
+    weighing = setTimeout(() => { if (!root.isConnected) return; try { root.querySelector('.ie-weight').textContent = weightText(output().src); } catch { /* left as it was */ } }, 400);
+  };
   const soon = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; paint(); }); };
 
   function placeFrame() {
@@ -302,13 +317,9 @@ function start(img, onSave, onFail, opener, blockAspect) {
     if (d.ie === 'resume') { root.querySelectorAll('.ie-scrim').forEach((n) => n.remove()); root.querySelector('[data-ie="cancel"]').focus(); return; }
     if (d.ie === 'discard') { close(); return; }
     if (d.ie === 'save') {
-      if (same(st, FIRST)) { close(); return; }
+      if (same(st, FIRST) && pick === 'Original') { close(); return; }
       try {
-        const [outW, outH, aspect] = savedSize(NW, NH, st);
-        const c = document.createElement('canvas'), g = draw(c, outW, outH, true), px = g.getImageData(0, 0, outW, outH);
-        applyColor(px.data, outW, outH, st, outW / st.box[2]);
-        g.putImageData(px, 0, 0);
-        const out = c.toDataURL('image/webp', 0.85);
+        const { src: out, aspect } = output();
         keepEdits(st);
         close();
         onSave({ src: out, aspect });
@@ -325,6 +336,7 @@ function start(img, onSave, onFail, opener, blockAspect) {
   });
   root.addEventListener('change', (e) => {
     const i = e.target;
+    if ('ieOut' in i.dataset) { pick = i.value; keepPick(pick); weigh(); return; }
     if (i.dataset.ieField) { const n = parseFloat(i.value), name = i.dataset.ieField; const v = Number.isNaN(n) ? st.adjust[name] : Math.max(Number(i.dataset.min), Math.min(Number(i.dataset.max), Math.round(n))); step((s) => { s.adjust[name] = v; }, name); i.value = st.adjust[name]; return; }
     // A typed size is one undo step. The panel stays as it is, so Tab goes on to the next box.
     if (i.dataset.iePx) {

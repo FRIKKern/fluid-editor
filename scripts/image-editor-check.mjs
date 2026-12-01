@@ -8,6 +8,7 @@ import { FILTER_ORDER } from '../app/src/image-filters.js';
 import { near } from './lib/near.mjs';
 import { histogram } from '../app/src/image-histogram.js';
 import { autoAdjust, filterPixel, startState, toneOf, saturationFactor, ratioBox, boxForSize, savedSize, dragBox } from '../app/src/image-edit.js';
+import { fitSize } from '../app/src/image-save-size.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/IMAGEEDITOR.json', import.meta.url)));
@@ -426,6 +427,25 @@ await press(`E.querySelector('[data-ie-tab="crop"]')`, 400);
 add('fit to block: off with no block behind it', R(`E.querySelector('[data-ie="fit"]').disabled`) === true);
 await press(`E.querySelector('[data-ie="cancel"]')`, 300);
 add('and Cancel leaves at once', R(`!E`) === true);
+
+// save size (ours): Medium makes the long side 1600 px, never larger than the crop. On a 4000 by 3000 picture with no
+// other change, Save writes the block's picture at 1600 by 1200 as a JPEG; the list under it weighs the file; the
+// choice is kept for the next picture.
+add('save size: fitSize(4000, 3000, 1600) is 1600 x 1200', JSON.stringify(fitSize(4000, 3000, 1600)) === '[1600,1200]', JSON.stringify(fitSize(4000, 3000, 1600)));
+add('save size: fitSize(800, 600, 1600) stays 800 x 600', JSON.stringify(fitSize(800, 600, 1600)) === '[800,600]', JSON.stringify(fitSize(800, 600, 1600)));
+evalJs(S, `(() => { const c = document.createElement('canvas'); c.width = 4000; c.height = 3000; const g = c.getContext('2d'); g.fillStyle = '#c04030'; g.fillRect(0, 0, 2000, 3000); g.fillStyle = '#3040c0'; g.fillRect(2000, 0, 2000, 3000); ${M}.src = c.toDataURL('image/png'); return 'true'; })()`);
+await openEditor(); await pause(400);
+await set('#image-editor [data-ie-out]', "'Medium'"); await pause(900);
+const weight = R(`E.querySelector('.ie-weight')?.textContent`);
+add('save size: the line under it reads the file size', /^about \d+(\.\d)? (KB|MB)$/.test(weight || ''), String(weight));
+await press(`E.querySelector('[data-ie="save"]')`, 900);
+const medium = evalJs(S, `(async () => { const src = ${M}.src, i = new Image(); i.src = src; await i.decode(); return JSON.stringify({ w: i.naturalWidth, h: i.naturalHeight, jpeg: src.startsWith('data:image/jpeg') }); })()`);
+add('save size: Medium saves 4000 x 3000 as a 1600 x 1200 JPEG', R(`!E`) === true && medium.w === 1600 && medium.h === 1200 && medium.jpeg, JSON.stringify(medium));
+await openEditor(); await pause(400);
+const keptPick = R(`E.querySelector('[data-ie-out]')?.value`);
+add('save size: the next picture opens on Medium', keptPick === 'Medium', String(keptPick));
+await press(`E.querySelector('[data-ie="cancel"]')`, 300);
+evalJs(S, `(() => { localStorage.removeItem('fe.imageSaveSize'); return 'true'; })()`);
 
 writeFileSync(new URL('../parity/image-editor-check.json', import.meta.url), `${JSON.stringify({ check: 'Edit menu and image editor', pass, total, results }, null, 1)}\n`);
 console.log(`Image editor: ${pass} of ${total} checks match`);

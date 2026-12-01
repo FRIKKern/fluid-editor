@@ -18,6 +18,7 @@ export function bands(heights, viewTop, viewHeight) {
 }
 
 const INSET = 18; // clear of the canvas's scrollbar
+const GAP = 8; // from the frame's right edge when the strip sits beside it
 export function bindPageMap(stage, frame, { sections, selectedSid, name, sectionEl }) {
   const strip = document.createElement('div');
   strip.className = 'page-map'; strip.id = 'page-map'; strip.setAttribute('aria-hidden', 'true'); strip.hidden = true;
@@ -33,7 +34,9 @@ export function bindPageMap(stage, frame, { sections, selectedSid, name, section
     if (!m.length) { strip.hidden = true; return; }
     strip.hidden = false;
     const fr = frame.getBoundingClientRect(), sr = stage.getBoundingClientRect();
-    strip.style.left = `${fr.right - sr.left - INSET - 10}px`;
+    // Beside the frame when the canvas has room there (the phone view), so the strip never lies over a block at the
+    // frame's right edge and its handles; else inside the frame's edge, clear of its scrollbar.
+    strip.style.left = `${sr.right - fr.right >= 10 + 2 * GAP ? fr.right - sr.left + GAP : fr.right - sr.left - INSET - 10}px`;
     strip.style.top = `${fr.top - sr.top + 24}px`;
     strip.style.height = `${Math.max(0, fr.height - 48)}px`;
     const b = bands(m.map((x) => x.height), w.scrollY - m[0].top, w.innerHeight);

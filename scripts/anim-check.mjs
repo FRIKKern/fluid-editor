@@ -1034,7 +1034,7 @@ add('After a pick: the first block keeps its row', (await model()).length === 1)
   const anims = (bid) => q(`const b = fe.model.sections.flatMap((s) => s.blocks).find((x) => x.id === '${bid}'); return JSON.stringify((b.animations || []).map((r) => r.preset));`);
   const menu = async (bid) => { q(`document.getElementById('arrange-menu').hidden = true; const e = d.querySelector('.fe-block[data-block-id="${bid}"]'); e.scrollIntoView({ block: 'center' }); await sleep(60); const r = e.getBoundingClientRect(); e.firstElementChild.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 30, clientY: r.top + 10, button: 2, view: W })); await sleep(120); return 'true';`); };
   const hover = async (label) => { const c = q(`const e = document.querySelector('#context-menu [aria-label="${label}"]'); const r = e.getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]);`); mouse(S, 'move', c[0], c[1]); await pause(160); };
-  const subRows = () => q(`const m = document.getElementById('arrange-menu'); return JSON.stringify(m.hidden ? null : [...m.querySelectorAll('button')].map((b) => [b.getAttribute('aria-label'), !b.disabled]));`);
+  const subRows = () => q(`const m = document.getElementById('arrange-menu'); return JSON.stringify(m.hidden ? null : [...m.querySelectorAll('button:not([data-ours])')].map((b) => [b.getAttribute('aria-label'), !b.disabled]));`);
   const press = (label) => clickSel(`document.querySelector('#arrange-menu [aria-label="${label}"]')`, 200);
   const copyAnim = async (bid) => { await menu(bid); await hover('Copy Properties'); await press('Animations'); };
   const paste = async (bid, label) => { await menu(bid); await hover('Paste Properties'); await press(label); };
@@ -1052,7 +1052,7 @@ add('After a pick: the first block keeps its row', (await model()).length === 1)
   add('Arrange: a hover opens it, box', near(ar.w, bs.arrangeSub[2], 0.5) && near(ar.h, bs.arrangeSub[3]) && near(ar.top, 0) && near(ar.gap, bs.arrangeSub[0] - bs.arrangeParentRow[0] - bs.arrangeParentRow[2], 1), JSON.stringify(ar));
   await hover('Copy Properties');
   add('Copy Properties: a hover opens it, Animations grey with no rows', same(subRows(), [['Transforms', true], ['Animations', false]]), JSON.stringify(subRows()));
-  const sub = (label) => q(`const m = document.getElementById('arrange-menu').getBoundingClientRect(), p = document.querySelector('#context-menu [aria-label="${label}"]').getBoundingClientRect(), it = document.querySelector('#arrange-menu button'), t = it.querySelector('span').getBoundingClientRect(), c = getComputedStyle(it), g = getComputedStyle(document.querySelector('#arrange-menu button:disabled')); return JSON.stringify({ gap: m.left - p.right, top: m.top - p.top, w: m.width, h: m.height, row: it.getBoundingClientRect().height, text: t.left - m.left, font: c.fontSize, on: c.color, grey: g.color, radius: getComputedStyle(document.getElementById('arrange-menu')).borderRadius });`);
+  const sub = (label) => q(`const m = document.getElementById('arrange-menu').getBoundingClientRect(), p = document.querySelector('#context-menu [aria-label="${label}"]').getBoundingClientRect(), it = document.querySelector('#arrange-menu button'), t = it.querySelector('span').getBoundingClientRect(), c = getComputedStyle(it), g = getComputedStyle(document.querySelector('#arrange-menu button:disabled')); return JSON.stringify({ gap: m.left - p.right, top: m.top - p.top, w: m.width, h: m.height - [...document.querySelectorAll('#arrange-menu [data-ours]')].reduce((t, x) => t + x.offsetHeight, 0), row: it.getBoundingClientRect().height, text: t.left - m.left, font: c.fontSize, on: c.color, grey: g.color, radius: getComputedStyle(document.getElementById('arrange-menu')).borderRadius });`);
   const cs = sub('Copy Properties');
   add('Copy Properties rows: box', near(cs.gap, bs.copySub[0] - bs.copyParentRow[0] - bs.copyParentRow[2], 1) && near(cs.top, 0) && near(cs.w, bs.copySub[2]) && near(cs.h, bs.copySub[3]) && near(cs.row, bs.copySubRow[3]) && near(cs.text, bs.rowTextLeft), JSON.stringify(cs));
   add('Copy Properties rows: type', cs.font === bs.fontSize && cs.on === bs.on && cs.grey === bs.grey && cs.radius === bs.subRadius, JSON.stringify(cs));
@@ -1304,6 +1304,36 @@ add('After a pick: the first block keeps its row', (await model()).length === 1)
   if (b0.at) { mouse(S, 'move', b0.at[0], b0.at[1]); await pause(60); mouse(S, 'down', b0.at[0], b0.at[1], { buttons: 1 }); await pause(40); mouse(S, 'up', b0.at[0], b0.at[1]); await pause(300); }
   const after = pg(`const a = t(); await sleep(500); const out = { a, b: t(), names: btns().map((x) => x.textContent.trim()), kept: sessionStorage.getItem('fe-motion-paused') }; sessionStorage.removeItem('fe-motion-paused'); return JSON.stringify(out);`);
   add('loop pause: pressed, every loop holds and it reads Play motion', !!b0.at && after.a !== 'none' && after.a === after.b && after.names.join() === 'Play motion' && after.kept === '1', JSON.stringify(after));
+}
+
+// tilt (ours, not read): Follow's third Motion turns the block toward the pointer by up to its Max angle (anim-tilt.js), in
+// Preview and on the published page, and back to none within 1 s when the pointer leaves.
+{
+  const { tiltAt } = await import('../app/src/anim-tilt.js');
+  const t = tiltAt({ left: 0, top: 0, width: 200, height: 100 }, 200, 50, 10);
+  add('tilt: the right edge turns Y by the Max angle and X not at all', t?.ry === 10 && t?.rx === 0, JSON.stringify(t));
+  viewport(S, 1600, 1000);
+  await fresh();
+  await clickSel(act('add')); await pickTrigger('Follow'); await clickRadio('follow-1', 300); await clickSel(act('gear')); await clickTab('Timing');
+  await clickSel(`panel.querySelector('.an-sel[data-key="motion"]')`); await clickSel(`[...pop.querySelectorAll('[data-an-opt]')].find((e) => e.textContent === 'Tilt')`);
+  await clickTab('Range');
+  add('tilt: Motion Tilt, its Range tab a Max angle of 10°', model()[0]?.motion === 'Tilt' && fieldsNow().join() === '10°', JSON.stringify([model()[0]?.motion, fieldsNow()]));
+  const turnY = (s) => { const m = /rotateY\((-?[\d.e-]+)deg\)/.exec(String(s)); return m ? +m[1] : 0; };
+  q(`document.getElementById('preview').click(); await sleep(600); return 'true';`);
+  const inPreview = () => q(`return JSON.stringify(d.querySelector('.fe-block[data-block-id="${id}"]').style.transform);`);
+  const at = q(`W.scrollTo(0, 0); const e = d.querySelector('.fe-block[data-block-id="${id}"]'); e.scrollIntoView({ block: 'center', behavior: 'instant' }); await sleep(150); const f = fr.getBoundingClientRect(), r = e.getBoundingClientRect(); return JSON.stringify([f.left + r.right - 1, f.top + r.top + r.height / 2, f.left + 8, f.top + 8]);`);
+  mouse(S, 'move', at[0] - 40, at[1]); await pause(100); mouse(S, 'move', at[0], at[1]); await pause(1500);
+  const on = inPreview();
+  add('tilt: in Preview the pointer at the right edge turns it near 10deg about Y', near(turnY(on), 10, 0.6), on);
+  mouse(S, 'move', at[2], at[3]); await pause(1000);
+  const off = inPreview();
+  add('tilt: in Preview the pointer away, no turn within 1 s', Math.abs(turnY(off)) < 0.1, off);
+  q(`document.getElementById('preview').click(); await sleep(300); localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true';`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const pat = evalJs(S, `(async () => { const e = document.querySelector('.fe-block[data-block-id="${id}"]'); e.scrollIntoView({ block: 'center', behavior: 'instant' }); await new Promise((res) => setTimeout(res, 300)); const r = e.getBoundingClientRect(); return JSON.stringify([r.right - 1, r.top + r.height / 2]); })()`);
+  mouse(S, 'move', pat[0] - 40, pat[1]); await pause(100); mouse(S, 'move', pat[0], pat[1]); await pause(1500);
+  const pub = evalJs(S, `(() => JSON.stringify(document.querySelector('.fe-block[data-block-id="${id}"]').style.transform))()`);
+  add('tilt: the published page turns it near 10deg about Y too', near(turnY(pub), 10, 0.6), pub);
 }
 
 writeFileSync(new URL('../parity/anim-check.json', import.meta.url), JSON.stringify({ pass, total, ...(known.length && { known }), results }, null, 2) + '\n');

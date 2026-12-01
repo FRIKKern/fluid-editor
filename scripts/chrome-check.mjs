@@ -1009,6 +1009,39 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF sections list hidden: ${name}: ${JSON.stringify({ opened, shown, undone })}`); results.push({ name: `sections list hidden: ${name}`, same: !!ok }); }
 }
+// Each row of the Sections list holds one aria-hidden picture of its section, a grey box drawn in within 2 s as a
+// 96-wide canvas; a block moved in the first section draws again only the first row's picture (section-thumbs.js, ours).
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(() => { fe.setBp('desktop'); fe.select(null); return 1; })()`); await pause(200);
+  const pics = () => evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)), t0 = performance.now();
+    const rows = () => [...document.querySelectorAll('#section-outline .so-row')];
+    while (performance.now() - t0 < 2000 && !(rows().length && rows().every((r) => r.querySelector('.so-thumb canvas, .so-thumb img')?.width === 96))) await sleep(50);
+    return JSON.stringify({ ms: Math.round(performance.now() - t0), n: fe.model.sections.length, rows: rows().map((r) => { const t = r.querySelectorAll('.so-thumb'), p = t[0]?.querySelector('canvas, img');
+      return { sid: r.dataset.sid, thumbs: t.length, hidden: t[0]?.getAttribute('aria-hidden'), width: p?.width ?? null, at: p?.dataset.at ?? null }; }) }); })()`);
+  browser(S, 'click', '#sections-toggle'); await pause(100);
+  const first = pics();
+  browser(S, 'click', '#sections-toggle'); await pause(150);
+  const json = () => evalJs(S, `(() => JSON.stringify(fe.model.sections.map((s) => JSON.stringify(s))))()`);
+  const before = json();
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const s = fe.model.sections[0], b0 = s.blocks[0];
+    fe.select(s.id, b0.id); await sleep(200); const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="' + b0.id + '"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
+  browser(S, 'press', 'ArrowRight'); await pause(300);
+  const after = json();
+  evalJs(S, `(() => { fe.select(null); return 1; })()`); await pause(200);
+  browser(S, 'click', '#sections-toggle'); await pause(100);
+  const second = pics();
+  evalJs(S, `(() => { localStorage.clear(); sessionStorage.clear(); return '1'; })()`);
+  const a = typeof first === 'string' ? JSON.parse(first) : first, b = typeof second === 'string' ? JSON.parse(second) : second;
+  const was = typeof before === 'string' ? JSON.parse(before) : before, now = typeof after === 'string' ? JSON.parse(after) : after;
+  const drawn = (v) => v.rows.length === v.n && v.n >= 2 && v.rows.every((r) => r.thumbs === 1 && r.hidden === 'true' && r.width === 96 && r.at) && v.ms < 2000;
+  const steps = [
+    ['on the demo every row holds one aria-hidden .so-thumb, each a 96-wide picture within 2 s', drawn(a)],
+    ['ArrowRight moved a block of the first section and changed no other section', was[0] !== now[0] && was.slice(1).every((x, i) => x === now[i + 1])],
+    ['reopened, every row has its picture again within 2 s', drawn(b) && b.rows.map((r) => r.sid).join() === a.rows.map((r) => r.sid).join()],
+    ["only the first row's picture was drawn again", b.rows[0]?.at !== a.rows[0]?.at && b.rows.slice(1).every((r, i) => r.at === a.rows[i + 1].at)],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF sections list pictures: ${name}: ${JSON.stringify({ a, b, changed: was.map((x, i) => x !== now[i]) })}`); results.push({ name: `sections list pictures: ${name}`, same: !!ok }); }
+}
 // The browser tab reads '<page name> - Editor' and starts with '* ' while Save has changes to keep (page-rename.js, ours).
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const tab = () => evalJs(S, '(() => JSON.stringify(document.title))()');
@@ -1460,6 +1493,50 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF undo history: ${name}: ${JSON.stringify({ start: start.depth, stepped: { ...stepped, json: 0 }, opened: { ...opened, json: 0 }, down: { ...down, json: 0 }, closed: { ...closed, json: 0 }, picked: { ...picked, json: picked.json === start.json }, redone: { ...redone, json: redone.json === stepped.json } })}`); results.push({ name: `undo history: ${name}`, same: !!ok }); }
 }
+// Marks in the Undo history (history-marks.js, ours): a keyboard move, Cmd+Alt+S opens the name box filled with the time,
+// 'Good' and Enter mark that step; three more moves; the Undo history shows a 'Mark: Good' divider above its fourth row, and
+// Marks > Good undoes the three later moves in one pick; three Redos and the divider is back above the fourth row.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const r = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+    const s = fe.model.sections.find((x) => x.blocks.some((b) => b.type === 'text')), b = s.blocks.find((x) => x.type === 'text');
+    fe.normalize(s.id); fe.select(s.id, b.id); await sleep(200);
+    const start = fe.undoDepth;
+    const key = (o, at = document.body) => { at.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...o })); return sleep(200); };
+    const down = { key: 'ArrowDown', code: 'ArrowDown' };
+    await key(down);
+    const first = { json: JSON.stringify(fe.model), depth: fe.undoDepth };
+    await key({ key: 'ß', code: 'KeyS', metaKey: true, altKey: true });
+    const box = document.getElementById('history-mark'), input = box && box.querySelector('input');
+    const asked = { open: !!box && !box.hidden, value: input ? input.value : null, focus: !!input && document.activeElement === input };
+    if (input) { input.value = 'Good'; await key({ key: 'Enter', code: 'Enter' }, input); }
+    const kept = !!box && box.hidden;
+    fe.select(s.id, b.id); await sleep(100);
+    for (let i = 0; i < 3; i++) await key(down);
+    const moved = fe.undoDepth;
+    const open = async () => { document.getElementById('undo').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); await sleep(150); return document.getElementById('undo-history'); };
+    const above = (m) => { const row = m && m.querySelector('[data-steps="4"]:not([data-mark])'), d = row && row.previousElementSibling; return d && d.matches('[role=separator]') ? d.textContent.trim() : null; };
+    let m = await open();
+    const divider = above(m), others = m ? m.querySelectorAll('.undo-mark').length : 0;
+    m.querySelector('[data-marks]')?.click(); await sleep(50);
+    const good = [...m.querySelectorAll('[data-mark]')].find((x) => x.textContent.trim() === 'Good');
+    const shown = !!good && !good.parentElement.hidden;
+    good?.click(); await sleep(600);
+    const picked = { json: JSON.stringify(fe.model), depth: fe.undoDepth, open: !m.hidden };
+    for (let i = 0; i < 3; i++) { document.getElementById('redo').click(); await sleep(300); }
+    m = await open(); const again = above(m); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    localStorage.clear();
+    return JSON.stringify({ start, first: first.depth, asked, kept, moved, divider, others, shown, picked: { depth: picked.depth, open: picked.open, same: picked.json === first.json }, again }); })()`);
+  const steps = [
+    ['Cmd+Alt+S opens the name box filled with the time, its field focused', r.asked.open && /^\d\d:\d\d$/.test(r.asked.value || '') && r.asked.focus],
+    ['Enter keeps the mark and closes the box', r.kept === true],
+    ['four moves are four steps', r.first === r.start + 1 && r.moved === r.start + 4],
+    ["a 'Mark: Good' divider sits above the fourth row, the only mark", r.divider === 'Mark: Good' && r.others === 1],
+    ['Marks lists Good', r.shown === true],
+    ['picking Marks > Good undoes back to the first move in one go', !r.picked.open && r.picked.same && r.picked.depth === r.moved - 3],
+    ['three Redos bring the mark back above the fourth row', r.again === 'Mark: Good'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF history marks: ${name}: ${JSON.stringify(r)}`); results.push({ name: `history marks: ${name}`, same: !!ok }); }
+}
 // The Redo history (step-labels.js, ours): the same three named steps, then Cmd+Z three times; a right press on Redo lists
 // them nearest first, the move on top; Escape gives the focus back to Redo; the third row redoes all three, the block hidden again.
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
@@ -1610,6 +1687,31 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     ['Escape shuts the bar and c\'s Text stays selected', !closed.bar && closed.picked === 'tc'],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF find blocks: ${name}: ${JSON.stringify({ before, opened, typed, next, closed })}`); results.push({ name: `find blocks: ${name}`, same: !!ok }); }
+}
+// Find skips what cannot be reached (find-blocks.js, ours): of two Texts with 'apple', the second hidden on desktop, the
+// Desktop view reads 1 of 1 with the first selected and Enter keeps it; the Mobile view reads 1 of 2.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(async () => { fe.setBp('desktop');
+    const lay = (r, dh) => ({ desktop: { area: [r, 2, r + 2, 8], z: 1, justify: 'flex-start', align: 'flex-start', ...(dh ? { hidden: true } : {}) }, mobile: { area: [r, 2, r + 2, 10], z: 1, justify: 'flex-start', align: 'flex-start' } });
+    fe.load({ version: 1, title: 't', sections: [{ id: 'a', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 24, mobile: 24 }, blocks: [
+      { id: 't1', type: 'text', html: '<p>apple one</p>', layout: lay(1) }, { id: 't2', type: 'text', html: '<p>apple two</p>', layout: lay(4, true) }] }] }); await new Promise((r) => setTimeout(r, 300));
+    fe.select(null); const f = document.getElementById('site-frame'); f.contentWindow.scrollTo(0, 0); f.focus(); f.contentDocument.body.focus(); await new Promise((r) => setTimeout(r, 150)); return 1; })()`);
+  const read = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, bar = document.querySelector('.find-blocks');
+    return JSON.stringify({ count: bar?.querySelector('.find-blocks-count')?.textContent ?? null, picked: [...d.querySelectorAll('.fe-block[data-is-selected="true"]')].map((e) => e.dataset.blockId).join(',') }); })()`);
+  const type = () => evalJs(S, `(() => { const i = document.querySelector('.find-blocks-q'); if (!i) return 0; i.value = 'apple'; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); return 1; })()`);
+  browser(S, 'press', 'Meta+f'); await pause(250);
+  type(); await pause(300); const typed = read();
+  browser(S, 'press', 'Enter'); await pause(300); const next = read();
+  evalJs(S, `(() => { fe.setBp('mobile'); return 1; })()`); await pause(500);
+  type(); await pause(300); const mobile = read();
+  browser(S, 'press', 'Escape'); await pause(200);
+  evalJs(S, `(() => { fe.select(null); fe.setBp('desktop'); return 1; })()`);
+  const steps = [
+    ['the Desktop view reads 1 of 1 with the shown Text selected', typed.count === '1 of 1' && typed.picked === 't1'],
+    ['Enter keeps the shown Text', next.count === '1 of 1' && next.picked === 't1'],
+    ['the Mobile view reads 1 of 2', mobile.count === '1 of 2'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF find hidden: ${name}: ${JSON.stringify({ typed, next, mobile })}`); results.push({ name: `find hidden: ${name}`, same: !!ok }); }
 }
 // Every match at once (find-marks.js, ours): 'apple' rings both matching Texts, the first also as the current one, and the
 // strip by the canvas's edge holds 2 marks; a press on the second mark reads 2 of 2 with that Text selected; Escape clears all.
@@ -1878,6 +1980,36 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF show hidden blocks: ${name}: ${JSON.stringify({ off, desk, phone, back, at, shown, undone, offAgain })}`); results.push({ name: `show hidden blocks: ${name}`, same: !!ok }); }
 }
+// Animations (anim-badges.js; ours): Shapes 'a' with one On Appear row (switched off on the phone only), 'b' with On Hover
+// and Loop rows, 'c' with none. The switch marks a 'On Appear' and b '2', c not; a press on a's mark selects a with its
+// Edit panel on the Animation tab; in Mobile view a has no mark and b keeps its '2'.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const L = (d, m) => ({ desktop: { area: d, z: 1, justify: 'center', align: 'center' }, mobile: { area: m, z: 1, justify: 'center', align: 'center' } });
+  const REST = ['100%', '0°', '100%', '100%', '0px', '0px', '0°', '0°'];
+  const appear = { trigger: 'appear', preset: 'custom', ease: 'Out', duration: '0.4s', delay: '0s', when: 'Block', screen: '0%', edge: 'Top', start: REST, end: REST, phone: { off: true } };
+  const hover = { trigger: 'hover', preset: 'custom', ease: 'Out', duration: '0.4s', delay: '0s', end: REST };
+  const loop = { trigger: 'loop', preset: 'custom', type: 'Continuous', ease: 'Out', duration: '0.4s', delay: '0s', end: REST };
+  const shape = (id, d, m, animations) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: L(d, m), ...(animations ? { animations } : {}) });
+  const page = { version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 12 }, blocks: [
+    shape('a', [2, 2, 5, 8], [1, 1, 4, 9], [appear]), shape('b', [2, 9, 5, 15], [5, 1, 8, 9], [hover, loop]), shape('c', [2, 16, 5, 22], [9, 1, 12, 9])] }] };
+  evalJs(S, `(async () => { sessionStorage.removeItem('fe-anim-marks'); fe.setBp('desktop'); fe.load(${JSON.stringify(page)}); await new Promise((res) => setTimeout(res, 400)); return 1; })()`);
+  const read = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument;
+    const marks = Object.fromEntries([...d.querySelectorAll('.fluid-engine > .fe-anim-mark-box')].map((e) => [e.dataset.for, e.querySelector('.fe-anim-mark')?.textContent ?? null]));
+    const p = document.getElementById('block-panel'), t = p.querySelector('[data-btab="Animation"]');
+    return JSON.stringify({ marks, on: document.getElementById('anim-marks-toggle').getAttribute('aria-checked'), sel: fe.sel?.bid ?? null, panel: !p.hidden, tab: t?.getAttribute('aria-selected') ?? null }); })()`);
+  const off = read();
+  evalJs(S, `(() => { document.getElementById('anim-marks-toggle').click(); return 1; })()`); await pause(300); const desk = read();
+  const pressed = evalJs(S, `(() => { const btn = document.getElementById('site-frame').contentDocument.querySelector('.fe-anim-mark-box[data-for="a"] .fe-anim-mark'); if (!btn) return JSON.stringify(null); btn.click(); return JSON.stringify(btn.textContent); })()`); await pause(500); const opened = read();
+  evalJs(S, `(() => { fe.select(null); fe.setBp('mobile'); return 1; })()`); await pause(600); const phone = read();
+  evalJs(S, `(() => { fe.setBp('desktop'); sessionStorage.removeItem('fe-anim-marks'); localStorage.removeItem('fluid-editor:view:v1'); return 1; })()`); await pause(400);
+  const steps = [
+    ['off at first: no mark', off.on === 'false' && !Object.keys(off.marks).length],
+    ["the switch marks a 'On Appear' and b '2', c not", desk.on === 'true' && desk.marks.a === 'On Appear' && desk.marks.b === '2' && !('c' in desk.marks)],
+    ["a press on a's mark selects a with its Edit panel on the Animation tab", pressed === 'On Appear' && opened.sel === 'a' && opened.panel && opened.tab === 'true'],
+    ['in Mobile view, its row off on the phone, a has no mark and b keeps its 2', !('a' in phone.marks) && phone.marks.b === '2' && !('c' in phone.marks)],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF animation marks: ${name}: ${JSON.stringify({ off, desk, pressed, opened, phone })}`); results.push({ name: `animation marks: ${name}`, same: !!ok }); }
+}
 // Phone order (phone-numbers.js; ours): one section with Shapes 'a' (phone 5/2/7/10), 'b' (1/2/3/10) and 'c' (3/2/5/10, hidden
 // on mobile). In Mobile view the Phone order switch draws two numbers, b 1 and a 2; a's Move Up turns them round; desktop has none.
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
@@ -1964,6 +2096,31 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF site footer: ${name}: ${JSON.stringify({ start: { ...start, page: 0 }, opened: { ...opened, page: 0 }, moved: { ...moved, page: 0 }, undone: { ...undone, page: 0 } })}`); results.push({ name: `site footer: ${name}`, same: !!ok }); }
 }
+// The page's blocks while Edit Footer is on (footer-edit.js, block-keys.js): on the demo, after a press on Edit Footer the
+// page's first block holds tabindex -1 and a real Enter on it, focused by element.focus(), selects nothing; after Done
+// Editing Footer it holds tabindex 0 again and the same Enter selects it.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(() => { fe.setBp('desktop'); fe.select(null); return 1; })()`); await pause(200);
+  // Presses the footer rule's button, then focuses the page's first block; gives its id, tabindex and the button's words.
+  const toggle = () => evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const f = document.getElementById('site-frame'), d = f.contentDocument;
+    d.querySelector('[data-footer-edit]').click(); await sleep(300);
+    const b = d.querySelector('main#page .fe-block'); f.focus(); b?.focus(); await sleep(100);
+    return JSON.stringify({ bid: b?.dataset.blockId ?? null, tab: b?.getAttribute('tabindex') ?? null, focus: d.activeElement === b, button: d.querySelector('[data-footer-edit]')?.textContent || '' }); })()`);
+  const selected = () => evalJs(S, `(() => JSON.stringify({ bid: fe.sel?.bid ?? '' }))()`).bid;
+  const on = toggle();
+  browser(S, 'press', 'Enter'); await pause(300); const onSel = selected();
+  const off = toggle();
+  browser(S, 'press', 'Enter'); await pause(300); const offSel = selected();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['Edit Footer is on and the page\'s first block has the focus', on.button === 'Done Editing Footer' && !!on.bid && on.focus],
+    ['the page\'s first block holds tabindex -1', on.tab === '-1'],
+    ['a real Enter on it selects nothing', onSel === ''],
+    ['after Done Editing Footer it holds tabindex 0', off.button === 'Edit Footer' && off.bid === on.bid && off.tab === '0' && off.focus],
+    ['a real Enter on it then selects it', offSel === on.bid],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF footer page keys: ${name}: ${JSON.stringify({ on, onSel, off, offSel })}`); results.push({ name: `footer page keys: ${name}`, same: !!ok }); }
+}
 // Links in Preview (preview-links.js, ours): the demo's first Button links to '#services', the third section's anchor. In
 // Preview a real press on it glides the canvas so that section's top meets the frame's top; a real press on the header's
 // /about link shows a note with Open and Stay and leaves the address alone. Outside Preview the same press moves nothing.
@@ -2022,6 +2179,38 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone empty: ${name}: ${JSON.stringify(r)}`); results.push({ name: `phone empty: ${name}`, same: !!ok }); }
 }
+// A section with no blocks on the desktop canvas (blank-hint.js, ours): on the demo fe.addSection() adds one, holding one
+// .blank-hint with 3 buttons and no other section one; its Add Block opens Add Block for that section with the focus in Search;
+// Text picked: the section has 1 block and no .blank-hint; in Preview no section shows a .blank-hint.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const d = document.getElementById('site-frame').contentDocument;
+    fe.setBp('desktop'); fe.select(null); await sleep(200);
+    const sid = fe.addSection(); await sleep(400);
+    const sec = () => d.querySelector('section[data-section-id="' + sid + '"]'), hints = () => sec()?.querySelectorAll('.blank-hint').length ?? -1;
+    const others = [...d.querySelectorAll('section[data-section-id]')].filter((x) => x.dataset.sectionId !== sid && x.querySelector('.blank-hint')).length;
+    const buttons = sec()?.querySelector('.blank-hint')?.querySelectorAll('button').length ?? 0;
+    sec()?.scrollIntoView({ block: 'center', behavior: 'instant' }); await sleep(300);
+    sec()?.querySelector('.blank-hint [data-blank-hint="add-block"]')?.click(); await sleep(400);
+    const m = document.getElementById('add-block-menu'), search = m.querySelector('input');
+    const opened = { open: !m.hidden, sid: m.dataset.sid === sid, focus: !!search && document.activeElement === search };
+    m.querySelector('button[data-add="Text"]')?.click(); await sleep(500);
+    const picked = { blocks: fe.model.sections.find((s) => s.id === sid)?.blocks.length, hints: hints() };
+    fe.select(null); await sleep(100);
+    const sid2 = fe.addSection(); await sleep(400);
+    document.getElementById('preview').click(); await sleep(500);
+    const shown = [...d.querySelectorAll('.blank-hint')].filter((x) => x.getClientRects().length && getComputedStyle(x).display !== 'none').length;
+    document.getElementById('preview').click(); await sleep(300);
+    const out = { first: hints(), others, buttons, opened, picked, sid2: !!sid2, shown };
+    fe.select(null); localStorage.clear(); sessionStorage.clear(); return JSON.stringify(out); })()`);
+  const v = typeof r === 'string' ? JSON.parse(r) : r;
+  const steps = [
+    ['fe.addSection(): its section holds one .blank-hint with 3 buttons, no other section one', v.first === 1 && v.buttons === 3 && v.others === 0],
+    ["its Add Block opens Add Block for that section with the focus in Search", v.opened?.open && v.opened.sid && v.opened.focus],
+    ['Text picked: the section has 1 block and no .blank-hint', v.picked?.blocks === 1 && v.picked.hints === 0],
+    ['in Preview no section shows a .blank-hint', v.sid2 && v.shown === 0],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF blank hint: ${name}: ${JSON.stringify(v)}`); results.push({ name: `blank hint: ${name}`, same: !!ok }); }
+}
 // Tab and Shift+Tab on the focused selected block select the section's next or previous block by top row, then left column,
 // going round; in Mobile by the phone rows (block-tab.js; ours, not read on the oracle). Real key presses.
 { const read = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument; return JSON.stringify({ sel: fe.sel?.bid ?? null, focus: d.activeElement?.dataset?.blockId ?? null }); })()`);
@@ -2046,6 +2235,54 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     ['Mobile: Tab from the first in phone order selects the second', phone.length >= 2 && at(onPhone, phone[1])],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF block tab: ${name}: ${JSON.stringify({ seen, phone, onPhone })}`); results.push({ name: `block tab: ${name}`, same: !!ok }); }
+}
+// Space lifts the focused selected block: the arrows move it with no step per press, Space drops it as one step and Escape
+// puts it back with none (key-lift.js; ours, not read on the oracle). Real key presses.
+{ evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 16, mobile: 16 }, blocks: [{ id: 's', type: 'shape', label: 's', fill: '#ccc', layout: { desktop: { area: [2, 2, 4, 6], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'center', align: 'center' } } }] }] }); await sleep(300);
+    fe.select('s', 's'); await sleep(200); const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="s"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
+  const read = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument; return JSON.stringify({ area: fe.model.sections[0].blocks[0].layout.desktop.area.join('/'), depth: fe.undoDepth, lifted: d.documentElement.dataset.lifted ?? null }); })()`);
+  const start = read();
+  browser(S, 'press', 'Space'); await pause(150); const up = read();
+  for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowDown']) { browser(S, 'press', key); await pause(120); }
+  const moved = read();
+  browser(S, 'press', 'Space'); await pause(150); const dropped = read();
+  browser(S, 'press', 'Space'); await pause(150); browser(S, 'press', 'ArrowRight'); await pause(120); browser(S, 'press', 'Escape'); await pause(150); const back = read();
+  evalJs(S, `(() => { fe.select(null); return 1; })()`);
+  const all = { start, up, moved, dropped, back };
+  const steps = [
+    ['Space lifts s', up.lifted === 's' && up.depth === start.depth],
+    ['three ArrowRight and one ArrowDown carry it to 3/5/5/9 with no step', moved.area === '3/5/5/9' && moved.depth === start.depth && moved.lifted === 's'],
+    ['Space drops it as one step', dropped.lifted === null && dropped.area === '3/5/5/9' && dropped.depth === start.depth + 1],
+    ['lifted again, ArrowRight then Escape puts it back with no step', back.lifted === null && back.area === '3/5/5/9' && back.depth === dropped.depth],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF key lift: ${name}: ${JSON.stringify(all)}`); results.push({ name: `key lift: ${name}`, same: !!ok }); }
+}
+// Cmd+Shift+D copies the selection beside itself, one empty column apart, and selects the copy; with no room to the right the
+// copy goes below, one empty row apart (duplicate-beside.js; ours). Cmd+D keeps one row down and one column right. Real presses.
+{ const focus = (id) => evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.select('s', '${id}'); await sleep(200);
+    const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="${id}"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
+  evalJs(S, `(async () => { fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 16, mobile: 16 }, blocks: [{ id: 's', type: 'shape', label: 's', fill: '#ccc', layout: { desktop: { area: [2, 2, 5, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 4, 10], z: 1, justify: 'center', align: 'center' } } }] }] }); await new Promise((r) => setTimeout(r, 300)); return 1; })()`);
+  await focus('s');
+  const read = () => { const r = evalJs(S, `(() => { const bs = fe.model.sections[0].blocks, at = (id) => bs.find((b) => b.id === id)?.layout.desktop.area.join('/') ?? null;
+    return JSON.stringify({ n: bs.length, sel: fe.sel?.bid ?? null, at: fe.sel ? at(fe.sel.bid) : null, s: at('s'), depth: fe.undoDepth, title: document.getElementById('undo').title }); })()`); return typeof r === 'string' ? JSON.parse(r) : r; };
+  const start = read(), presses = [];
+  for (let i = 0; i < 3; i++) { browser(S, 'press', 'Meta+Shift+d'); await pause(400); presses.push(read()); }
+  await focus('s'); browser(S, 'press', 'Meta+d'); await pause(400); const plain = read();
+  const undos = [];
+  for (let i = 0; i < 4; i++) { evalJs(S, `(() => { fe.undo(); return 1; })()`); await pause(250); undos.push(read()); }
+  evalJs(S, `(() => { fe.select(null); return 1; })()`);
+  const [one, two, three] = presses, all = { start, presses, plain, undos };
+  const made = (p, area, k) => p.n === start.n + k && p.sel && p.sel !== 's' && p.at === area && p.depth === start.depth + k && p.title === 'Undo Duplicated beside';
+  const steps = [
+    ['Meta+Shift+d on s on 2/2/5/8: a copy on 2/9/5/15, selected', made(one, '2/9/5/15', 1)],
+    ['again: a copy on 2/16/5/22, selected', made(two, '2/16/5/22', 2)],
+    ['again, no room to the right: a copy on 6/2/9/8, selected', made(three, '6/2/9/8', 3)],
+    ['Meta+d on s still lands on 3/3/6/9', plain.n === start.n + 4 && plain.at === '3/3/6/9' && plain.s === '2/2/5/8' && plain.depth === start.depth + 4],
+    ['one fe.undo() takes back each press', undos.map((u) => u.n).join() === [3, 2, 1, 0].map((k) => start.n + k).join() && undos.at(-1).depth === start.depth],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF duplicate beside: ${name}: ${JSON.stringify(all)}`); results.push({ name: `duplicate beside: ${name}`, same: !!ok }); }
 }
 // Leaving Preview gives back what was picked (preview-return.js; ours): on the demo a Text in the second section with its Edit
 // panel on the Design tab; Preview leaves nothing selected, Preview again selects it with the panel on Design. Then Edit Section on
@@ -2378,6 +2615,58 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     ['a plain drag over the same cells draws no box, adds nothing and opens nothing', plainHeld.box === null && plain.blocks.length === 0 && !plain.open],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF draw add: ${name}: ${JSON.stringify({ p1, held, opened, added, plainHeld, plain })}`); results.push({ name: `draw add: ${name}`, same: !!ok }); }
+}
+// Undo and Redo bring back the selection held when each step was made (undo-select.js, ours): Shapes 'a' on 2/2/4/6 and 'b'
+// on 2/10/4/14, both selected with Shift and moved one column with ArrowRight; nothing selected, then Undo selects a and b as a
+// group again on their first areas, the focus on a; the Redo button keeps both selected, on the moved areas.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x));
+    const shape = (id, area) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area, z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'center', align: 'center' } } });
+    fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 }, blocks: [shape('a', [2, 2, 4, 6]), shape('b', [2, 10, 4, 14])] }] }); await sleep(300);
+    const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow; W.scrollTo(0, 0);
+    const areas = () => fe.model.sections[0].blocks.map((o) => o.id + ' ' + o.layout.desktop.area.join('/')).join(), read = () => ({ ids: fe.selIds, areas: areas(), focus: d.activeElement?.dataset?.blockId || null });
+    fe.select('s', 'a'); await sleep(150);
+    const e = d.querySelector('.fe-block[data-block-id="b"]'), q = e.getBoundingClientRect(), o = { bubbles: true, cancelable: true, clientX: q.left + q.width / 2, clientY: q.top + q.height / 2, pointerId: 1, isPrimary: true, shiftKey: true };
+    e.dispatchEvent(new W.PointerEvent('pointerdown', { ...o, button: 0, buttons: 1 })); d.documentElement.dispatchEvent(new W.PointerEvent('pointerup', { ...o, button: 0, buttons: 0 })); await sleep(200);
+    const group = read();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', bubbles: true, cancelable: true })); await sleep(200);
+    const moved = read(), depth = fe.undoDepth;
+    fe.select(null); await sleep(150); const none = read();
+    fe.undo(); await sleep(300); const undone = read();
+    document.getElementById('redo').click(); await sleep(300); const redone = read();
+    fe.select(null); return JSON.stringify({ group, moved, depth, none, undone, redone }); })()`);
+  evalJs(S, `(() => { fe.select(null); localStorage.clear(); return '1'; })()`);
+  const v = typeof r === 'string' ? JSON.parse(r) : r;
+  const steps = [
+    ['Shift picks a and b, ArrowRight moves both one column in one step', v.group?.ids.join() === 'a,b' && v.moved.areas === 'a 2/3/4/7,b 2/11/4/15' && v.depth === 1],
+    ['with nothing selected, Undo selects a and b as a group again, on their first areas', v.none?.ids.length === 0 && v.undone?.ids.join() === 'a,b' && v.undone.areas === 'a 2/2/4/6,b 2/10/4/14'],
+    ['the focus is on a after the Undo', v.undone?.focus === 'a'],
+    ['the Redo button keeps both selected, on the moved areas', v.redone?.ids.join() === 'a,b' && v.redone.areas === 'a 2/3/4/7,b 2/11/4/15'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF undo selection: ${name}: ${JSON.stringify(v)}`); results.push({ name: `undo selection: ${name}`, same: !!ok }); }
+}
+// A lock holds Move Up and Move Down on the phone toolbar (block-lock.js phoneMoveHeld): Shapes 'a' (phone 1/2/3/10) and 'b'
+// (phone 3/2/5/10, locked). Move Up on b and Move Down on a leave both phone places and show the lock note; unlocked, Move Up on b
+// puts it on row 1.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x));
+    const shape = (id, ph, locked) => ({ id, type: 'shape', label: id, fill: '#ccc', ...(locked ? { locked: true } : {}), layout: { desktop: { area: [ph[0], 2, ph[2], 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: ph, z: 1, justify: 'center', align: 'center' } } });
+    fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 }, blocks: [shape('a', [1, 2, 3, 10]), shape('b', [3, 2, 5, 10], true)] }] }); await sleep(250);
+    fe.setBp('mobile'); await sleep(400);
+    const blk = (id) => fe.model.sections[0].blocks.find((o) => o.id === id), areas = () => ['a', 'b'].map((id) => blk(id).layout.mobile.area.join('/')).join(' ');
+    const hideNote = () => { const n = document.querySelector('.lock-note'); if (n) n.hidden = true; }, noted = () => { const n = document.querySelector('.lock-note'); return !!n && !n.hidden; };
+    const press = async (id, act) => { hideNote(); fe.select('s', id); await sleep(250); const btn = document.querySelector('#block-toolbar [data-tb="' + act + '"]'); btn?.click(); await sleep(250); return { btn: !!btn, areas: areas(), note: noted() }; };
+    const start = areas(), upB = await press('b', 'up'), downA = await press('a', 'down');
+    delete blk('b').locked; const free = await press('b', 'up');
+    fe.select(null); return JSON.stringify({ start, upB, downA, free, bRow: blk('b').layout.mobile.area[0] }); })()`);
+  evalJs(S, `(() => { fe.select(null); fe.setBp('desktop'); localStorage.clear(); sessionStorage.clear(); return '1'; })()`);
+  const v = typeof r === 'string' ? JSON.parse(r) : r;
+  const steps = [
+    ['locked b, Move Up: both phone areas unchanged, the lock note shows', v.upB?.btn && v.upB.areas === v.start && v.upB.note],
+    ['a under a locked b, Move Down: both phone areas unchanged, the lock note shows', v.downA?.btn && v.downA.areas === v.start && v.downA.note],
+    ['b unlocked, Move Up: b starts on phone row 1', v.free?.btn && v.bRow === 1 && !v.free.note],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone move lock: ${name}: ${JSON.stringify(v)}`); results.push({ name: `phone move lock: ${name}`, same: !!ok }); }
 }
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
