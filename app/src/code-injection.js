@@ -7,6 +7,8 @@
 import { lookBox } from './code-look.js';
 import { fullOf } from './code-fold.js';
 import { withPhoneCopies } from './export-srcset.js';
+import { lintBoxes } from './inject-lint.js';
+import { sayLocked } from './block-lock.js';
 
 export const CODE_KEY = 'fluid-editor:code-injection:v1';
 const PARTS = [['siteHeader', 'Site Header'], ['siteFooter', 'Site Footer'], ['pageHeader', 'This Page Header']];
@@ -80,10 +82,14 @@ ${PARTS.map(([k, label]) => `<div class="ps-label" id="ci-${k}">${esc(label)}${l
   const boxes = [...host.querySelectorAll('[data-ci]')];
   for (const f of boxes) paint?.(f);
   host.addEventListener('input', (e) => { if (e.target.matches('[data-ci]')) paint?.(e.target); });
+  const problems = lintBoxes(host, boxes); // warns under each box, never blocks Save (inject-lint.js)
   const close = (keep) => {
     const next = Object.fromEntries(boxes.map((f) => [f.dataset.ci, fullOf(f)]));
     host.remove(); back?.focus?.();
-    if (keep && JSON.stringify(codeOf({ codeInjection: next })) !== JSON.stringify(was)) save(codeOf({ codeInjection: next }));
+    if (!keep || JSON.stringify(codeOf({ codeInjection: next })) === JSON.stringify(was)) return;
+    const n = problems();
+    save(codeOf({ codeInjection: next }));
+    if (n) sayLocked(document, `Saved with ${n} problem${n === 1 ? '' : 's'}`);
   };
   host.addEventListener('click', (e) => { const b = e.target.closest('[data-ps]'); if (b) close(b.dataset.ps === 'save'); });
   host.addEventListener('keydown', (e) => {
