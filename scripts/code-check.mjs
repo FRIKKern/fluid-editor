@@ -14,6 +14,7 @@ import { matchOf as jumpOf } from '../app/src/code-look.js';
 import { toggleComment, codeEnter, duplicateLines, deleteLines } from '../app/src/code-keys.js';
 import { codePair, codeUnpair } from '../app/src/code-pairs.js';
 import { lineCol } from '../app/src/code-goto.js';
+import { detectMode } from '../app/src/code-detect.js';
 
 const FULL = process.argv.includes('--full');
 // Any other argument is refused before the browser is used: a misspelt --full would run the short way, write nothing and exit 0.
@@ -1253,6 +1254,16 @@ for (const n of 'ABCDE') {
   evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)), b = m.sections[1].blocks.at(-1); b.design = { ...(b.design || {}), rotate: 50 }; fe.load(m); await new Promise((r) => setTimeout(r, 400)); fe.select(null); return 'true'; })()`);
   const want = JSON.parse(readFileSync(new URL('../parity/findings/SAMPLE-ROWS.json', import.meta.url))).picks.find((p) => p.tile === 'Embed' && p.name === 'Rotate').round3.oracle.d1, got = evalJs(S, lookJs('site-frame', id));
   add('95 Rotate 50: the content box moves as read', ['w', 'h', 'cl', 'ct', 'cr', 'cb'].every((k) => Math.abs(got[k] - want[k][1]) <= 1), JSON.stringify([got, want]));
+}
+// Ours, not on the oracle (app/src/code-detect.js): the Mode a paste is written in, and a paste over a new Code block's
+// starter text takes it, one undo step with the paste.
+{
+  const cases = [['.a { color: red; }', 'css'], ['<div>x</div>', 'html'], ['const x = () => 1;', 'javascript'], ['# Title\n\n- a', 'markdown'], ['hello', null]];
+  for (const [text, want] of cases) add(`Detect ${JSON.stringify(text)}`, detectMode(text) === want, detectMode(text));
+  const id = start('code', `html: '<p>Hello, World!</p>',`);
+  const got = evalJs(S, `(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const f = document.querySelector('#block-panel textarea[data-content="code"]'); f.focus(); f.select(); const d = new DataTransfer(); d.setData('text/plain', '.a { color: red; }'); f.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); await sleep(200); const at = () => fe.model.sections[1].blocks.find((x) => x.id === '${id}'); const pasted = { html: at().html, mode: at().codeMode, select: document.querySelector('#block-panel select[data-content="codeMode"]').value, note: document.querySelector('#block-panel .bp-code-guess')?.textContent || '' }; fe.undo(); await sleep(300); return JSON.stringify({ pasted, undone: { html: at().html, mode: at().codeMode || 'html' } }); })()`);
+  add('A CSS paste sets Mode to CSS', got.pasted.html === '.a { color: red; }' && got.pasted.mode === 'css' && got.pasted.select === 'css' && /Mode set to CSS/.test(got.pasted.note), JSON.stringify(got.pasted));
+  add('One undo: the starter in HTML', got.undone.html === '<p>Hello, World!</p>' && got.undone.mode === 'html', JSON.stringify(got.undone));
 }
 // Ours, not on the oracle: on the published page a Code block in Plain Text gets a Copy button (app/src/code-copy.js) that
 // puts its text on the clipboard and reads Copied; the editor canvas shows none. The clipboard is a stub in the page, so

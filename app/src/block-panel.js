@@ -128,6 +128,8 @@ function videoContentHtml(c) {
 // code, in a panel 575 wide. Expand opens the same rows in a full-screen view (CODEMODAL.json).
 export const CODE_MODES = [['CSS', 'css'], ['HTML', 'html'], ['JavaScript', 'javascript'], ['Markdown', 'markdown'], ['Plain Text', 'plain']];
 export const CODE_PANEL_WIDTH = 575;
+// Ours: the note under the Mode row after a paste set Mode from what the code is (code-detect.js); Undo puts the Mode before back.
+export const codeGuessHtml = (label) => `<p class="bp-note bp-code-guess" role="status">Mode set to ${esc(label)} <button type="button" class="bp-code-guess-undo" data-code-guess-undo>Undo</button></p>`;
 const EXPAND = `<button type="button" class="bp-code-expand" data-code-expand aria-label="Expand">${pi('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>')}</button>`;
 const codeEditor = (key, value, placeholder = '', expand = false) => `<div class="bp-code">${expand ? EXPAND : ''}<div class="bp-code-lines" aria-hidden="true">${Array.from({ length: Math.max(1, String(value || '').split('\n').length) }, (_, n) => n + 1).join('<br>')}</div><textarea spellcheck="false" aria-label="Code" data-content="${key}" placeholder="${placeholder}">${esc(value || '')}</textarea></div>`;
 // The editors with a look of their own (CAP-T10LOOK.json): a band on the caret's line, a layer of colours over a field whose

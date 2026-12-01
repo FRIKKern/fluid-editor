@@ -40,9 +40,10 @@ import { tabArrows } from './tab-keys.js';
 import { strokeArrows, cornerFieldTab, backgroundKeys, bgKeysFresh } from './stroke-keys.js';
 import { blockKeyAction } from './block-keys.js'; import { selectAllPick } from './select-all.js';
 import { zKeyStep, zEndOrder } from './z-keys.js'; import { keepLabel, labelOf, nameSteps, pushStep, undoHistoryMenu } from './step-labels.js';
+import { CODE_STARTER, detectMode } from './code-detect.js';
 import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, foldKey, foldAll, unfoldAll, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
 import { mdWrap, mdLines as mdLinesEdit, mdHeading, mdState, mdEnter, mdBackspace, mdKey, mdHeadingKey, mdCode, mdFence, mdCodeKey, mdLinkIn, mdSetLink, mdPasteLink, mdPasteTable, mdAddDefinition, mdChangeLink, mdRemoveLink } from './markdown-edit.js';
-import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, blockPanelPosition, CODE_PANEL_WIDTH, codeModalHtml, mdModalHtml, mdLinkSummaryHtml, linkBoxHtml, shapePickerHtml, shapeColorHtml, mapStylesHtml, DESIGN_FIELDS, designText, designRange, PAD_PCT, linkPopoverHtml, linkPopoverPosition, pinPopoverHtml, pinRangeValue , blendValue, clipLength, clipMeta, dataUrlBytes, picSize } from './block-panel.js';
+import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, blockPanelPosition, CODE_MODES, CODE_PANEL_WIDTH, codeGuessHtml, codeModalHtml, mdModalHtml, mdLinkSummaryHtml, linkBoxHtml, shapePickerHtml, shapeColorHtml, mapStylesHtml, DESIGN_FIELDS, designText, designRange, PAD_PCT, linkPopoverHtml, linkPopoverPosition, pinPopoverHtml, pinRangeValue , blendValue, clipLength, clipMeta, dataUrlBytes, picSize } from './block-panel.js';
 import { dialogOf, dialogHtml, DIALOG_DEFAULTS, chartOf, chartCsv, parseCsv, bindChartGridSort, bindChartPaletteList } from './dialogs.js';
 import { addBlockMenuHtml, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml, keepLayersFocus, NO_PROPERTIES } from './menus.js';
 import { textBarHtml, textBarPosition } from './text-bar.js';
@@ -4818,15 +4819,59 @@ blockPanel.addEventListener('change', (e) => {
   if (b.type === 'code') fitRows(b, was); // read in the Code Editor view, inferred for the panel's own controls
   commit(before, `${c.dataset.content} changed on ${b.id}`);
   renderBlockPanel();
-  if (c.dataset.content === 'codeMode') { // the Mode list keeps the focus, so the panel doesn't redraw round it
-    const box = blockPanel.querySelector('.bp-code.is-look'), open = ['html', 'markdown'].includes(c.value), src = blockPanel.querySelector('.bp-code-source');
-    box.dataset.lang = c.value;
-    box.classList.toggle('is-wrap', open);
-    paintCode(box.querySelector('textarea'));
-    src.classList.toggle('is-locked', !open);
-    src.querySelector('input').checked = !!b.showSource;
-    src.querySelector('input').disabled = !open;
-  }
+  if (c.dataset.content === 'codeMode') showCodeMode(c.value, b); // the Mode list keeps the focus, so the panel doesn't redraw round it
+});
+// The panel's code box, Display Source Code and the Mode list follow a Mode set without a redraw.
+function showCodeMode(mode, b) {
+  const box = blockPanel.querySelector('.bp-code.is-look'), open = ['html', 'markdown'].includes(mode), src = blockPanel.querySelector('.bp-code-source');
+  blockPanel.querySelector('.bp-code-guess')?.remove();
+  blockPanel.querySelector('select[data-content="codeMode"]').value = mode;
+  box.dataset.lang = mode;
+  box.classList.toggle('is-wrap', open);
+  paintCode(box.querySelector('textarea'));
+  src.classList.toggle('is-locked', !open);
+  src.querySelector('input').checked = !!b.showSource;
+  src.querySelector('input').disabled = !open;
+}
+// Ours (code-detect.js): code pasted over the whole of a new Code block, its starter text or nothing, sets Mode from what the
+// code is; the paste and the Mode are one undo step, and the note's Undo puts the Mode before back. Code already written keeps its Mode.
+let codeGuess = null;
+blockPanel.addEventListener('paste', (e) => {
+  const f = e.target.closest?.('textarea[data-content="code"]');
+  if (!f || !sel || f.closest('#code-modal')) return;
+  const b = B(sel.sid, sel.bid), text = e.clipboardData?.getData('text/plain') || '', was = b.codeMode || 'html', mode = detectMode(text);
+  if (b.type !== 'code' || !mode || mode === was || fullOf(f) !== f.value || ![CODE_STARTER, ''].includes(b.html ?? '') || f.value !== (b.html ?? '') || f.selectionStart !== 0 || f.selectionEnd !== f.value.length) return;
+  e.preventDefault();
+  clearTimeout(codeIdle);
+  codeCommit = true;
+  if (codeBefore != null) commit(codeBefore, 'Code changed');
+  codeBefore = null;
+  const before = JSON.stringify(model), rows = rowsNow(b);
+  codeGuess = { bid: b.id, mode: was, showSource: !!b.showSource };
+  f.setRangeText(text, 0, f.value.length, 'end');
+  b.html = text;
+  if (mode === 'html') delete b.codeMode; else b.codeMode = mode;
+  if (!['html', 'markdown'].includes(mode)) b.showSource = true;
+  renderSectionDom(sel.sid);
+  fitRows(b, rows);
+  commit(before, 'Code pasted');
+  codeCommit = false;
+  showCodeMode(mode, b);
+  blockPanel.querySelector('.bp-code-top').insertAdjacentHTML('afterend', codeGuessHtml(CODE_MODES.find(([, v]) => v === mode)[0]));
+  placeBlockPanel();
+});
+blockPanel.addEventListener('click', (e) => {
+  if (!sel || !e.target.closest('[data-code-guess-undo]')) return;
+  const b = B(sel.sid, sel.bid), g = codeGuess;
+  codeGuess = null;
+  if (!g || g.bid !== b?.id) { blockPanel.querySelector('.bp-code-guess')?.remove(); return; }
+  const before = JSON.stringify(model), rows = rowsNow(b);
+  if (g.mode === 'html') delete b.codeMode; else b.codeMode = g.mode;
+  if (g.showSource) b.showSource = true; else delete b.showSource;
+  renderSectionDom(sel.sid);
+  fitRows(b, rows);
+  commit(before, 'Mode set back');
+  renderBlockPanel();
 });
 // An embedded video's Custom thumbnail: the switch and the picture, each one undo step. The picture
 // checks are the Video block's (20 MB, a picture), and nothing is uploaded.
@@ -6734,7 +6779,7 @@ const ADD_TYPES = [
   ['Map', 8, 12, () => ({ type: 'map' })],
   ['Social Links', 4, 2, () => ({ type: 'social', align: 'center' })],
   // From the menu search (parity/findings/T10.json): Code 4 by 6, Embed 8 by 8.
-  ['Code', 4, 6, () => ({ type: 'code', html: '<p>Hello, World!</p>' })],
+  ['Code', 4, 6, () => ({ type: 'code', html: CODE_STARTER })],
   ['Embed', 8, 8, () => ({ type: 'embed' })],
   ['Markdown', 4, 6, () => ({ type: 'markdown', text: '' })], // CAP-T10PRE.json
   // Not built yet (T11, T12): a stand-in of the size the oracle gives (parity/findings/U5.json sizes).
