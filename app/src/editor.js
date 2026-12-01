@@ -65,7 +65,7 @@ import { tabArrows } from './tab-keys.js';
 import { bindKeyLift } from './key-lift.js';
 import { strokeArrows, choiceArrows, cornerFieldTab, backgroundKeys, bgKeysFresh, thickKeys } from './stroke-keys.js';
 import { blockKeyAction } from './block-keys.js'; import { nextInOrder, tabFrom } from './block-tab.js'; import { selectAllPick } from './select-all.js'; import { sameKind, selectKindLabel } from './select-kind.js';
-import { zKeyStep, zEndOrder, groupArrange, arrangeEnds } from './z-keys.js'; import { keepLabel, labelOf, nameSteps, pushStep, showStepsAs, undoHistoryMenu } from './step-labels.js'; import { stepWords } from './step-words.js';
+import { zKeyStep, zEndOrder, groupArrange, arrangeEnds } from './z-keys.js'; import { keepLabel, labelOf, nameSteps, pushStep, showStepsAs, undoHistoryMenu } from './step-labels.js'; import { stepWords } from './step-words.js'; import { holdSel, keepSel, passSel, selMoved } from './undo-select.js';
 import { CODE_STARTER, detectMode } from './code-detect.js';
 import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, foldKey, foldAll, unfoldAll, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
 import { mdWrap, mdLines as mdLinesEdit, mdHeading, mdState, mdEnter, mdBackspace, mdKey, mdHeadingKey, mdCode, mdFence, mdCodeKey, mdLinkIn, mdSetLink, mdPasteLink, mdPasteTable, mdAddDefinition, mdChangeLink, mdRemoveLink } from './markdown-edit.js';
@@ -270,6 +270,7 @@ function commit(before, label, force = false, base = before, placed = null) {
   const alone = waveAlone !== null && JSON.stringify(model) === waveAlone ? sel?.sid : null; waveAlone = null;
   if (!force && JSON.stringify(model) === before) return;
   pushStep(undoStack, before, label); stepsMade++;
+  keepSel(undoStack, before, sel, JSON.stringify(model)); // the selection before and after the step, for Undo and Redo (undo-select.js)
   redoStack.length = 0;
   trash.note(before, model, layerLabel); // blocks the step took off the page, for Layers' Removed list (block-trash.js)
   followPhoneRows(base, placed, foot, alone);
@@ -409,7 +410,8 @@ const backToField = (held) => {
 };
 // A step that changed a section out of the canvas's view brings it back and flashes its changed blocks (undo-reveal.js).
 const revealUndone = (before) => { if (revealChange(before, model, { win: frame.contentWindow, sectionEl, blockEl })) placeChrome(); };
-function undo(button = false) {
+// pick: a pick on Undo's or Redo's history list, which keeps today's selection rule (undo-select.js is for one step).
+function undo(button = false, pick = false) {
   settleAccField();
   rowKeys.flush();
   // The Undo button during an edit: the edit closes, its last step goes, and the block lets go (CAP-Y2EDIT.json, CAP-ESC1.json).
@@ -427,6 +429,7 @@ function undo(button = false) {
   if (shapeUi && !shapeUi.section && sel && B(sel.sid, sel.bid)?.type === 'video') closeShapePop(); // CAP-T7COLOR3.json
   const now = JSON.stringify(model);
   redoStack.push(textRises.get(now) ?? now); keepLabel('redo', redoStack, labelOf('undo', undoStack));
+  const selWas = passSel('undo', undoStack, redoStack); // the selection held before the step (undo-select.js)
   if (hold) holdUndone = { hold, json: redoStack.at(-1) };
   // The layout a section shows before Undo sets the step of the one it goes back to, with the Layouts panel open or
   // closed (restep: CAP-U10WALK2.json, CAP-U10UNDOCLOSED-A.json). Only sections the Undo changes, in the same mix.
@@ -456,9 +459,10 @@ function undo(button = false) {
   keepDraft(keyFor(page), JSON.stringify(model), savedJson); // undone to the saved page: no draft (draft-keep.js)
   keepSteps();
   redrawCodeModal(); // an open Code Editor view shows the block undone (code-file.js)
-  if (ed || bare) select(null); else backToField(held);
+  if (ed || bare) select(null); else if (pick || !selectKept(selWas)) backToField(held);
+  holdSel(sel, JSON.stringify(model));
 }
-function redo() {
+function redo(pick = false) {
   settleAccField();
   const ed = editing;
   if (ed) finishTextEdit();
@@ -467,6 +471,7 @@ function redo() {
   stored = null; if (thickCustom) thickCustom.from = null; // custom stays, checked (thickCustom)
   const held = leaveField();
   undoStack.push(JSON.stringify(model)); keepLabel('undo', undoStack, labelOf('redo', redoStack));
+  const selAfter = passSel('redo', redoStack, undoStack); // the selection held after the step (undo-select.js)
   const had = new Set(model.sections.flatMap((o) => o.blocks.map((x) => x.id)));
   const json = redoStack.pop();
   model = JSON.parse(json); keepDraft(keyFor(page), json, savedJson); keepSteps(); // draft-keep.js, undo-keep.js
@@ -480,10 +485,24 @@ function redo() {
   syncLayouts();
   revealUndone(undoStack.at(-1));
   redrawCodeModal();
-  if (ed) { select(null); return; }
+  if (ed) { select(null); holdSel(sel, json); return; }
   // A block that comes back comes back selected (CAP-Y2KEYS.json).
   const back = model.sections.flatMap((o) => o.blocks.filter((x) => !had.has(x.id)).map((x) => ({ sid: o.id, bid: x.id })));
-  if (back.length === 1) select(back[0]); else backToField(held);
+  if (back.length === 1) select(back[0]); else if (pick || !selectKept(selAfter)) backToField(held);
+  holdSel(sel, json);
+}
+
+// The selection an Undo or Redo brings back (undo-select.js): undefined, none kept, gives false and today's rule holds. null
+// lets the blocks go. Else the kept blocks still on the page and shown in this view, selected, the toolbar and the focus on them;
+// none of them left, today's rule. The same selection as now gives false too: the field kept through the step keeps its focus.
+function selectKept(k) {
+  if (k === undefined) return false;
+  if (k === null) { if (!sel) return false; select(null); return true; }
+  const ids = S(k.sid) ? k.ids.filter((id) => B(k.sid, id) && blockEl(id)?.getClientRects().length) : [];
+  if (!ids.length || (sel?.sid === k.sid && [sel.bid, ...(sel.more || [])].join() === ids.join())) return false;
+  select({ sid: k.sid, bid: ids[0], more: ids.slice(1) });
+  frame.focus({ preventScroll: true }); blockEl(ids[0])?.focus({ preventScroll: true });
+  return true;
 }
 
 // ---------- rendering ----------
@@ -1020,6 +1039,7 @@ function select(next) {
   if (document.activeElement?.matches?.('#block-panel [data-scr-text]')) document.activeElement.blur();
   if (unsettled && (next?.sid !== unsettled.sid || next?.bid !== unsettled.bid)) settleTextRows();
   sel = next;
+  selMoved(sel, () => JSON.stringify(model)); // the selection a next step was made from (undo-select.js)
   if (!boxUp) leftRings = null;
   drawSelection();
   updateUi();
@@ -10592,17 +10612,17 @@ document.addEventListener('click', (e) => {
   if (e.target.closest?.('#bp-desktop, #bp-mobile')) select(null); // The other view lets the block go (CAP-ESC2.json)
 }, true);
 $('undo').addEventListener('click', (e) => { const skip = !!undoClosedLink && e.detail > 0 && undoClosedLink === undoStepNow(); undoClosedLink = null; if (skip) { updateUi(); return; } undo(true); });
-$('redo').addEventListener('click', redo);
+$('redo').addEventListener('click', () => redo());
 showStepsAs((label) => stepWords(label, model)); // Undo, Redo and their lists name a step in plain words (step-words.js)
 // A right press on Undo lists the last steps by name; a pick undoes back to it, each step as one press would (step-labels.js).
 // Not in Preview, nor with a text edit open: its typing is a step the list does not show.
 // A mark (Cmd+Alt+S) shows above its step, and the Marks submenu undoes back to one in one pick (history-marks.js).
 undoHistoryMenu({ button: $('undo'), stack: undoStack, kept: () => keptBelow, off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'),
   marks: () => markRows(undoStack, JSON.stringify(model)),
-  undoSteps: (n) => { undoClosedLink = null; for (let i = 0; i < n && undoStack.length; i++) undo(true); updateUi(); } });
+  undoSteps: (n) => { undoClosedLink = null; for (let i = 0; i < n && undoStack.length; i++) undo(true, true); updateUi(); } });
 // Redo's the same: its list runs from the next step Redo would bring back; a pick redoes up to that one.
 undoHistoryMenu({ side: 'redo', button: $('redo'), stack: redoStack, off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'),
-  undoSteps: (n) => { for (let i = 0; i < n && redoStack.length; i++) redo(); updateUi(); } });
+  undoSteps: (n) => { for (let i = 0; i < n && redoStack.length; i++) redo(true); updateUi(); } });
 bindMarks({ frame, button: $('undo'), off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), has: () => undoStack.length > 0,
   page: () => JSON.stringify(model), live: () => [...undoStack, ...redoStack], kept: () => { keepSteps(); note('Marked this step'); } });
 function isDirty() { return JSON.stringify(model) !== savedJson || !!(editing && !editing.atMark && editing.ce.innerHTML !== B(editing.sid, editing.bid).html); } guardLeave(window, isDirty); // leave-guard.js
@@ -11050,6 +11070,7 @@ function boot() {
     get model() { return model; },
     get bp() { return bp; },
     get sel() { return sel ? { sid: sel.sid, bid: sel.bid } : null; }, // the selected block, for the checks
+    get selIds() { return sel ? [sel.bid, ...(sel.more || [])] : []; }, // every selected block, a group too
     get gesture() { return gesture; },
     get canUndo() { return undoStack.length > 0; },
     get undoDepth() { return undoStack.length; },
