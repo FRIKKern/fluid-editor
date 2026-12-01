@@ -13,6 +13,7 @@ import { chartMarkdown, menuMarkdown, socialMarkdown, mapMarkdown, frontMatter }
 import { hotListMarkdown } from './hotspots-list.js';
 import { calloutOf } from './text-callout.js';
 import { tableMarkdown, alertMarkdown, detailsMarkdown } from './md-export-text.js';
+import { linkMarkdown } from './md-export-links.js';
 
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 const decode = (s) => s.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (m, e) => (e[0] !== '#' ? ENT[e.toLowerCase()] ?? m
@@ -62,8 +63,8 @@ function flowMarkdown(html) {
     else if (name === 's' || name === 'del' || name === 'strike') line += '~~';
     else if (name === 'code') line += '`';
     else if (name === 'a') {
-      if (!close) { const href = attr(tag, 'href'); links.push(href); if (href) line += '['; }
-      else { const href = links.pop(); if (href) line += `](${url(href)})`; }
+      if (!close) { const href = attr(tag, 'href'); links.push([href, line.length]); if (href) line += '['; }
+      else { const [href, at] = links.pop() || []; if (href && /^(event|copy):/i.test(href) && line[at] === '[') line = line.slice(0, at) + linkMarkdown(line.slice(at + 1), href); else if (href) line += `](${url(href)})`; }
     } else if (name === 'ul' || name === 'ol') {
       end(false);
       if (!close) lists.push({ ol: name === 'ol', n: 0 });
@@ -92,7 +93,7 @@ function blockMarkdown(b, left, ctx, model) {
       const md = htmlMarkdown(fillTokens(b.html, ctx), left), c = calloutOf(b.design);
       return c && md ? alertMarkdown(c.kind, c.title, md) : md;
     }
-    case 'button': return b.label ? (b.href ? `[${esc(b.label)}](${url(b.href)})` : esc(b.label)) : '';
+    case 'button': return b.label ? (b.href ? linkMarkdown(esc(b.label), b.href) : esc(b.label)) : ''; // event: and copy: as words (md-export-links.js)
     case 'image': {
       if (!b.src || b.empty) return '';
       const alt = esc(b.alt || '');

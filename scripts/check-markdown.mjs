@@ -20,6 +20,7 @@ import { demoModel } from '../app/src/demo.js';
 import { xIntent } from '../app/src/quote-share.js';
 import { chartMarkdown, menuMarkdown, frontMatter } from '../app/src/md-export-blocks.js';
 import { pageMarkdown } from '../app/src/export-markdown.js';
+import { linkMarkdown } from '../app/src/md-export-links.js';
 import { markdownCopies, llmsTxt, withMarkdownCopies } from '../app/src/export-llms.js';
 import { codeFileName, extOfMode } from '../app/src/code-download.js';
 import { lineRange, CODE_LINES_SCRIPT } from '../app/src/code-lines.js';
@@ -488,6 +489,24 @@ for (const [name, ok, seen] of [
 ]) {
   n++;
   if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+}
+// Export Markdown event and copy links (md-export-links.js): an Add to calendar or Copy text link as words, not an event: or copy: link.
+{
+  const evMd = linkMarkdown('Party', eventHref({ title: 'Launch', start: '2026-03-12T19:00:00Z', end: '2026-03-12T21:00:00Z', location: 'Oslo' }));
+  const evPage = pageMarkdown({ title: 'E', sections: [{ id: 's', blocks: [
+    { id: 'b', type: 'button', label: 'Add to calendar', href: eventHref({ title: 'Launch', start: '2026-03-12T19:00:00Z', location: 'Oslo' }) },
+    { id: 't', type: 'text', html: `<p>Use <a href="copy:SPRING10">code</a> or <a href="https://a.io">site</a></p>`, layout: { desktop: { area: [1, 0] } } }] }] });
+  for (const [name, ok, seen] of [
+    ['Export Markdown event and copy links: an event as its label, day, place and Google Calendar', ['**Party**', '12 March 2026', 'Oslo', 'calendar.google.com'].every((w) => evMd.includes(w)) && !evMd.includes('event:'), evMd],
+    ['Export Markdown event and copy links: the day and time in UTC', evMd.includes('Thursday 12 March 2026, 19:00-21:00 UTC'), evMd],
+    ['Export Markdown event and copy links: a copy link as its text in code', linkMarkdown('Discount code', 'copy:SPRING10') === 'Discount code: `SPRING10`', linkMarkdown('Discount code', 'copy:SPRING10')],
+    ['Export Markdown event and copy links: other links as today', linkMarkdown('Site', 'https://a.io') === '[Site](https://a.io)', linkMarkdown('Site', 'https://a.io')],
+    ['Export Markdown event and copy links: a Button page holds no event: link', !evPage.includes('(event:') && evPage.includes('Oslo'), evPage],
+    ['Export Markdown event and copy links: a Text link the same', evPage.includes('code: `SPRING10`') && !evPage.includes('(copy:') && evPage.includes('[site](https://a.io)'), evPage],
+  ]) {
+    n++;
+    if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
 }
 if (bad) { console.error(`Markdown: ${bad} of ${n} wrong`); process.exit(1); }
 console.log(`Markdown: ${n} of ${n} match`);
