@@ -1241,10 +1241,10 @@ body.is-preview #reload-preview { display: inline-flex; }
 /* The shared Design tab (CAP-DESIGNTAB-QUOTE.json, -TEXT.json): rows right under the tabs, 46, 45, 45 and 44 tall;
    Background's and Blend Mode's lines 5 wider each side than Stroke's; one full line 12 under Blur, then Transforms. */
 .bp-look-rows { margin-top: -8px; }
-.bp-look-rows > .sp-row, .bp-look-rows > .bp-blend-wrap > .sp-row { min-height: 45px; }
-.bp-look-rows > .sp-row:first-child { min-height: 46px; }
+.bp-look-rows > .sp-row { min-height: 45px; } .bp-look-rows > .sp-row:last-child { min-height: 44px; border-bottom: 0; }
+.bp-look-rows > .sp-row:first-child, .bp-look-rows > .bp-blend-wrap > .sp-row, .bp-look-rows > .bp-blend-wrap + .sp-row:not(:last-child) { min-height: 46px; }
 .bp-look-rows > .sp-row:first-child, .bp-look-rows > .bp-blend-wrap > .sp-row { margin: 0 -5px; padding: 0 5px; }
-.bp-look-rows > .sp-row:last-child { min-height: 44px; border-bottom: 0; }
+/* Blend Mode and Blur start 1 over the line above, 1 taller (CAP-T12TEXTROWS.json) */ .bp-look-rows > .bp-blend-wrap, .bp-look-rows > .bp-blend-wrap + .sp-row { margin-top: -1px; } .bp-look-rows > .bp-blend-wrap + .sp-row:last-child { min-height: 45px; }
 .bp-look-rows + .bp-thead { min-height: 56px; margin: 12px -22px 0; padding: 11px 22px 0; }
 .bp-look-rows .bp-blend-value, .bp-shape-rows .bp-blend-value { margin-left: auto; color: #3e3e3e; }
 .bp-blend .bp-chev { flex: none; margin: 0 -4.5px 0 -5.5px; }

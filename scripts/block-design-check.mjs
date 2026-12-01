@@ -1176,6 +1176,19 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
     add(`Corner Video, ${row}`, runs.length >= 2 && runs.every(([n, w]) => JSON.stringify(w) === JSON.stringify(got[n])), JSON.stringify(runs.map(([n, w]) => [n, got[n], w])));
   }
 }
+// The rows above a Text panel's Blend Mode toggle (CAP-T12TEXTROWS.json, runs L1b, L2, L3, L4; task-f4afca0f85829df7): under the
+// panel's top, the tab bar 0 to 55, Background 55 to 101, Stroke 101 to 146, Blend Mode 145 to 191 (1 over the Stroke line),
+// Blur from 190. A new Text, a real press on Edit, nothing picked. Per row its top and its height to the foot of its line.
+{
+  const TR = Object.values(JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12TEXTROWS.json', import.meta.url))).runs).map((run) => run.rows);
+  const c = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); document.getElementById('site-frame').contentDocument.querySelectorAll('.page-section')[1].scrollIntoView(); await sleep(300); fe.select(s.id, b.id); await sleep(300); const r = document.querySelector('#block-toolbar [data-tb="edit"]').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+  mouse(S, 'move', c[0], c[1]); await pause(250); mouse(S, 'down', c[0], c[1], { buttons: 1 }); await pause(40); mouse(S, 'up', c[0], c[1]); await pause(1000);
+  const got = evalJs(S, `(() => { const p = document.getElementById('block-panel'), P = p.getBoundingClientRect().top, row = (x) => x?.closest('.sp-row'); const box = (n, e, foot = true) => { if (!e) return [n, null, null]; const q = e.getBoundingClientRect(), cs = getComputedStyle(e); return [n, Math.round((q.top - P) * 100) / 100, foot ? Math.round(q.height * 100) / 100 : null, cs.borderBottomWidth, cs.marginTop]; }; return JSON.stringify(p.hidden || p.querySelector('.sp-tab.is-on')?.dataset.btab !== 'Design' ? null : [box('tabs', p.querySelector('.sp-tabs')), box('Background', row(p.querySelector('input[data-design="background"]'))), box('Stroke', row(p.querySelector('[data-dset="stroke"]'))), box('Blend Mode', p.querySelector('[data-blend-toggle]')), box('Blur', row(p.querySelector('input[data-design="blur"]')), false)]); })()`);
+  const ok = Array.isArray(got) && TR.length >= 4 && TR.every((w) => w.length === 5 && w.every(([n, t, h], i) => got[i][0] === n && got[i][1] !== null && Math.abs(got[i][1] - t) <= 0.3 && (h === null ? got[i][2] === null : Math.abs(got[i][2] - h) <= 0.3)));
+  add('Text panel: the rows above Blend Mode at the oracle\'s tops and heights', ok, JSON.stringify([got, TR[0]]));
+  browser(S, 'press', 'Escape'); await pause(400);
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nBlock design: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);
