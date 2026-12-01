@@ -530,7 +530,7 @@ add('Cmd+Shift+8 bullets the lines as Bulleted List does', mdVal() === '* a\n* b
 await key('Meta+Shift+8'); add('Cmd+Shift+8 again takes them off', mdVal() === 'a\nb', JSON.stringify(mdVal()));
 await key('Meta+Shift+7'); add('Cmd+Shift+7 numbers them', mdVal() === '1. a\n1. b', JSON.stringify(mdVal()));
 await setMd('a\nb'); selAll(); await key('Meta+Shift+9'); add('Cmd+Shift+9 quotes them', mdVal() === '> a\n> b', JSON.stringify(mdVal()));
-const sheetSrc = readFileSync(new URL('../app/src/shortcuts-sheet.js', import.meta.url), 'utf8');
+const sheetSrc = readFileSync(new URL('../app/src/shortcuts-os.js', import.meta.url), 'utf8');
 const sheetDigits = (/'Heading 1 to 4', 'Mod\+Alt\+([\d ]+)'/.exec(sheetSrc)?.[1] || '').split(' ');
 add('The sheet lists Heading 1 to 4 as Mod+Alt+6 5 4 3', sheetDigits.join() === '6,5,4,3', JSON.stringify(sheetDigits));
 await setMd('a\nb'); caret(0);

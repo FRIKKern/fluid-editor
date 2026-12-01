@@ -129,6 +129,13 @@ body.show-inspector:not(.is-replay) .panel { display: block; }
 .ks-search { display: block; width: 100%; box-sizing: border-box; height: 36px; margin: 0 0 16px; padding: 0 11px; border: 1px solid #d4d4d4; border-radius: 3px; background: #fff; color: #0e0e0e; font: inherit; }
 .ks-search:focus { outline: none; border-color: #0e0e0e; }
 .ks-none { margin: 0 0 16px; color: #797979; }
+.ks-print { margin-left: auto; }
+.ks-tools { display: flex; align-items: center; gap: 11px; margin: 0 0 16px; }
+.ks-tools .ks-search { flex: 1; min-width: 0; margin: 0; }
+.ks-os { display: flex; flex: none; height: 36px; border: 1px solid #d4d4d4; border-radius: 3px; overflow: hidden; }
+.ks-os button { padding: 0 11px; border: 0; background: #fff; color: #0e0e0e; font: inherit; font-size: 12px; cursor: pointer; }
+.ks-os button + button { border-left: 1px solid #d4d4d4; }
+.ks-os button[aria-pressed="true"] { background: #0e0e0e; color: #fff; }
 .ks-group[hidden], .ks-row[hidden], .ks-none[hidden] { display: none; }
 .ks-row { margin: 0 -6px; padding: 0 6px; border-radius: 3px; cursor: pointer; }
 .ks-row[data-ks-shown-only] { cursor: default; }

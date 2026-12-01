@@ -24,6 +24,7 @@ import { priceOf, menuFromText, looksLikeMenu } from '../app/src/menu-paste.js';
 import { toggleMark } from '../app/src/menu-marks.js';
 import { marksOf } from '../app/src/menu-filter.js';
 import { altSuggestions, cutWords, isCameraName } from '../app/src/alt-context.js';
+import { SHORTCUTS, rowKeys, matches as shortcutMatches, printSheetHtml } from '../app/src/shortcuts-os.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -266,6 +267,24 @@ for (const [what, ok] of [
     ['a site page link gives its title, equal ones once', JSON.stringify(altSuggestions({ title: 'Menu', href: '/menu' }, () => 'Menu')) === '["Menu"]'],
     ["another site's link gives its address's last part", JSON.stringify(altSuggestions({ href: 'https://example.com/fresh-bread' })) === '["Fresh bread"]'],
   ]) { total++; if (!ok) errors.push(`Alt words: ${what}`); }
+}
+// The Keyboard Shortcuts sheet's Mac / Windows switch (shortcuts-os.js, ours): the keys as each system writes them, the
+// search in the shown system's words, and the printed sheet: every group, no search box.
+{
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const found = (q, sys) => SHORTCUTS.filter((r) => shortcutMatches(r, q, sys)).map((r) => r.label);
+  const printed = printSheetHtml(SHORTCUTS, 'win');
+  const goTo = SHORTCUTS.find((r) => r.label === 'Go to line');
+  for (const [what, ok] of [
+    ["rowKeys of Mod+Shift+Z on Windows is Ctrl Shift Z", same(rowKeys({ keys: 'Mod+Shift+Z' }, 'win'), ['Ctrl', 'Shift', 'Z'])],
+    ["rowKeys of Mod+Shift+Z on a Mac is ⌘ ⇧ Z", same(rowKeys({ keys: 'Mod+Shift+Z' }, 'mac'), ['⌘', '⇧', 'Z'])],
+    ["Go to line is ⌃ G on a Mac and Alt G on Windows", !!goTo && same(rowKeys(goTo, 'mac'), ['⌃', 'G']) && same(rowKeys(goTo, 'win'), ['Alt', 'G'])],
+    ["'ctrl+d' on Windows finds Duplicate", found('ctrl+d', 'win').includes('Duplicate')],
+    ["'alt+g' on Windows finds Go to line, on a Mac not", found('alt+g', 'win').includes('Go to line') && !found('alt+g', 'mac').includes('Go to line')],
+    ["the printed sheet holds every group's name", [...new Set(SHORTCUTS.map((r) => r.group))].every((g) => printed.includes(`<h2>${g}</h2>`))],
+    ["the printed sheet has no search box and no button", !printed.includes('ks-search') && !printed.includes('<button') && !printed.includes('<input')],
+    ["the printed sheet names Windows in its title", printed.includes('Keyboard Shortcuts (Windows)')],
+  ]) { total++; if (!ok) errors.push(`Shortcuts sheet: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
