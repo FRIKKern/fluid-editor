@@ -28,6 +28,7 @@ import { htmlProblems, problemsHtml } from '../app/src/inject-lint.js';
 import { nearPages, editDistance, wordsOf, missingSearchHtml } from '../app/src/missing-search.js';
 import { missingModel } from '../app/src/page-missing.js';
 import { rowKeys, rowMatches, printSheetHtml } from '../app/src/shortcuts-os.js';
+import { findable, revealFor, FIND_REVEAL_SCRIPT } from '../app/src/find-reveal.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -320,5 +321,15 @@ for (const [what, ok] of [
     ["printSheetHtml(rows, 'win') holds every group's name, Windows in its heading, and no 'ks-search' or button", groups.every((g) => page.includes(`<h2>${g}</h2>`)) && page.includes('<h1>Keyboard Shortcuts (Windows)</h1>') && !page.includes('ks-search') && !page.includes('<button') && !page.includes('<input')],
   ]) { total++; if (!ok) errors.push(`Shortcuts for either system: ${what}`); }
 }
+// The browser's own Find opens the closed part that holds the words (find-reveal.js, ours): what opens each kind, and which
+// closed parts are hidden until found. The page script carries both helpers, so it runs on its own.
+for (const [what, ok] of [
+  ["revealFor({ kind: 'accordion', open: false }) is 'press'", revealFor({ kind: 'accordion', open: false }) === 'press'],
+  ["revealFor({ kind: 'accordion', open: true }) is null", revealFor({ kind: 'accordion', open: true }) === null],
+  ["revealFor({ kind: 'readmore', open: false }) is 'unfold'", revealFor({ kind: 'readmore', open: false }) === 'unfold'],
+  ["revealFor({ kind: 'menu', shown: false }) is 'tab'", revealFor({ kind: 'menu', shown: false }) === 'tab' && revealFor({ kind: 'menu', shown: true }) === null],
+  ["findable({ hidden: true, kind: 'accordion' }) is 'until-found'", findable({ hidden: true, kind: 'accordion' }) === 'until-found' && findable({ hidden: false, kind: 'accordion' }) === null],
+  ['FIND_REVEAL_SCRIPT parses and names its helpers', (() => { try { new Function(FIND_REVEAL_SCRIPT); return FIND_REVEAL_SCRIPT.includes('function findable') && FIND_REVEAL_SCRIPT.includes('function revealFor'); } catch { return false; } })()],
+]) { total++; if (!ok) errors.push(`Find opens closed parts: ${what}`); }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
