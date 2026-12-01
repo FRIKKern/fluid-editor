@@ -8261,7 +8261,8 @@ addMenu.addEventListener('input', (e) => {
 // A block's tile name, as the add menu and Layers name it: a stand-in's label, else its type.
 const tileName = (b) => { const n = b.label && b.type === 'shape' ? b.label : b.type; return n[0].toUpperCase() + n.slice(1); };
 function layerRows(s) {
-  const row = (b, kidOf) => ({ id: b.id, kidOf, type: tileName(b), on: sel?.bid === b.id, hidden: !!lay(b).hidden, own: hasOverrides(b),
+  const picked = sel?.sid === s.id ? [sel.bid, ...(sel.more || [])] : [];
+  const row = (b, kidOf) => ({ id: b.id, kidOf, type: tileName(b), on: picked.includes(b.id), hidden: !!lay(b).hidden, own: hasOverrides(b),
     label: b.type === 'text' ? blockWords(b) || 'Text' : tileName(b) });
   // A stack's children follow it, one step in (S3.json children).
   return [...s.blocks].sort((a, b) => lay(b).z - lay(a).z).flatMap((b) => [row(b), ...(b.children || []).map((c) => row(c, b.id))]);
@@ -8289,8 +8290,15 @@ layersPanel.addEventListener('click', (e) => {
   if (li && B(layersPanel.dataset.sid, li.dataset.layer) && lay(B(layersPanel.dataset.sid, li.dataset.layer)).hidden) return;
   // A row's phone mark takes its block and opens the block panel's Phone overrides menu under the mark (ours).
   if (e.target.closest('[data-phone-mark]')) { e.stopPropagation(); select({ sid: layersPanel.dataset.sid, bid: li.dataset.layer }); renderLayersPanel(); if (phoneMenu.hidden) openPhoneMenu(phoneMenu, layersPanel.querySelector(`[data-phone-mark="${li.dataset.layer}"]`)); else closePhoneMenu(); return; }
-  if (li) { select({ sid: layersPanel.dataset.sid, bid: li.dataset.layer }); renderLayersPanel(); }
+  if (li) pressLayerRow(li, e.shiftKey);
 });
+// A row's press picks its block alone; with Shift the block joins the selection or leaves it, as on the canvas (X8,
+// ours, not read on the oracle). A stack's child is picked alone, as before.
+function pressLayerRow(li, shift) {
+  const sid = layersPanel.dataset.sid, bid = li.dataset.layer;
+  if (shift && !li.dataset.kidOf) shiftPick(sid, bid); else select({ sid, bid });
+  renderLayersPanel();
+}
 // One list of rows (the section's blocks, or one stack's children) in a new order, front first: the blocks are
 // numbered 1 to n, the front row highest.
 function orderLayers(sid, kidOf, order) {
@@ -8303,7 +8311,7 @@ function orderLayers(sid, kidOf, order) {
 layersPanel.addEventListener('keydown', (e) => {
   const li = e.target;
   if (!li.matches('li[data-layer]')) return;
-  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); li.click(); return; }
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); li.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: e.shiftKey })); return; }
   if (e.metaKey || e.ctrlKey || e.shiftKey) return;
   const all = [...layersPanel.querySelectorAll('li[data-layer]')];
   // Delete or Backspace removes the row's block, a child from its stack, as the canvas Delete does: one undo step, and the
