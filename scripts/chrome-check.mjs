@@ -3149,7 +3149,8 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     document.querySelector('#layers-panel li[data-layer="k2"]')?.click(); await sleep(250);
     document.getElementById('layers-panel').hidden = true; await sleep(100); // picked there; closed so its box covers no cell
     const k2 = box('k2'), m = fe.measure('z'), y = m.r.top + m.rows.slice(0, 8).reduce((t, h) => t + h + m.rg, 0) + m.rows[8] / 2, x = (m.colStart[2] + m.colEnd[2]) / 2;
-    return JSON.stringify({ from: [o.left + k2.left + k2.width / 2, o.top + k2.top + k2.height / 2], to: [o.left + x, o.top + y] });`);
+    // a quarter in from k2's left: picked, its south resize handle (34px, at the middle of its foot) covers its centre
+    return JSON.stringify({ from: [o.left + k2.left + k2.width / 4, o.top + k2.top + k2.height / 2], to: [o.left + x, o.top + y] });`);
   moves(S, path(p2), { gapMs: 30, held: true }); await pause(500);
   const out = read();
   evalJs(S, `(() => { fe.select(null); localStorage.clear(); return '1'; })()`);
