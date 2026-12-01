@@ -745,7 +745,7 @@ function blockInner(b, model) {
         // A video link plays in its own player; with a Custom thumbnail the picture stands in front, a play
         // mark over it, and a press swaps the player in (bindVideoPlayer). Inferred: the oracle's was not read.
         // Below the published page's first section the player waits until it nears the view, as pictures do (lazyAttrs).
-        const frame = `<iframe ${gate ? 'data-src' : 'src'}="${escapeHtml(player)}" title="${video ? 'Embedded video' : 'Embedded player'}"${lazyPics ? ' loading="lazy"' : ''} allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+        const frame = `<iframe ${gate ? 'data-src' : 'src'}="${escapeHtml(player)}" title="${video ? 'Embedded video' : escapeHtml(found.title || 'Embedded player')}"${lazyPics ? ' loading="lazy"' : ''} allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
         // Published with no Custom thumbnail, a YouTube video shows its own still the same way (embed-still.js);
         // the editor's canvas and Preview keep the frame.
         const pic = !video || gate ? null : b.embedThumb && b.embedThumbSrc ? b.embedThumbSrc : !liveView && stillOf(player);

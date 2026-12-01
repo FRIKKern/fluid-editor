@@ -36,6 +36,7 @@ import { markdownHtml } from '../app/src/markdown.js';
 import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
 import { pairsFor } from '../app/src/font-pairs.js';
 import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.js';
+import { embedPlayer } from '../app/src/embed-players.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -416,6 +417,23 @@ for (const [what, ok] of [
     ["readingLine of a 700-word page in 'no' is '4 min lesing'", readingLine(page(700), 'no') === '4 min lesing'],
     ["readingLine of a 700-word page with 12 pictures is '4 min read · 12 pictures', with 3 no count", readingLine(page(700, 12)) === '4 min read · 12 pictures' && readingLine(page(700, 3)) === '4 min read'],
   ]) { total++; if (!ok) errors.push(`Content Link reading line: ${what}`); }
+}
+// More Embed players (embed-more.js, ours): Calendly, Typeform, Google Forms, Airtable, Figma and Miro share links
+// become the service's embedded frame, titled for it; an address the table does not know stays unplayed.
+{
+  const cal = embedPlayer('https://calendly.com/anna/30min'), tf = embedPlayer('https://form.typeform.com/to/AbC12');
+  const gf = embedPlayer('https://docs.google.com/forms/d/e/XYZ/viewform'), fg = embedPlayer('https://www.figma.com/design/KEY/Name');
+  const at = embedPlayer('https://airtable.com/appAbc/shrXyz'), mi = embedPlayer('https://miro.com/app/board/uXjVabc=/');
+  for (const [what, ok] of [
+    ["embedPlayer('https://calendly.com/anna/30min') gives kind 'calendly' and height 700", cal?.kind === 'calendly' && cal.height === 700 && cal.src.startsWith('https://calendly.com/anna/30min')],
+    ["embedPlayer('https://form.typeform.com/to/AbC12') gives a src holding 'typeform.com/to/AbC12', 500 px", String(tf?.src).includes('typeform.com/to/AbC12') && tf.height === 500],
+    ["embedPlayer('https://docs.google.com/forms/d/e/XYZ/viewform') gives a src holding 'embedded=true', 800 px", String(gf?.src).includes('embedded=true') && gf.height === 800],
+    ["embedPlayer('https://www.figma.com/design/KEY/Name') gives a src holding 'figma.com/embed', 16:9", String(fg?.src).includes('figma.com/embed') && fg.height === null],
+    ["embedPlayer('https://airtable.com/appAbc/shrXyz') gives 'airtable.com/embed/appAbc/shrXyz', 533 px", at?.src === 'https://airtable.com/embed/appAbc/shrXyz' && at.height === 533],
+    ["embedPlayer('https://miro.com/app/board/uXjVabc=/') gives Miro's live embed", mi?.src === 'https://miro.com/app/live-embed/uXjVabc=/' && mi.kind === 'miro'],
+    ['each frame has a title naming its service', cal?.title.includes('Calendly') && tf?.title.includes('Typeform') && gf?.title.includes('Google') && fg?.title.includes('Figma') && at?.title.includes('Airtable') && mi?.title.includes('Miro')],
+    ["embedPlayer('https://example.com/x') is null", embedPlayer('https://example.com/x') === null],
+  ]) { total++; if (!ok) errors.push(`More Embed players: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
