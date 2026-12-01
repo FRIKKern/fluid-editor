@@ -5,41 +5,42 @@
 // there are unsaved changes, as the Pages menu asks) with the Find bar open on the same words and the first match
 // selected. The page being edited keeps its own '1 of 3'; Replace stays on this page only, and the list says so.
 import { findBlocks, findText } from './find-blocks.js';
+import { matchAt } from './find-case.js';
 import { loadOtherPages } from './page-sections.js';
 import { sitePages, madePages, pageHref } from './page-list.js';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const plain = (t) => String(t).replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
-// The words round the first place needle (lower case) stands in text: some before, more after, '…' where cut.
-function snippet(text, needle) {
-  const t = plain(text), i = t.toLowerCase().indexOf(needle);
+// The words round the first place needle stands in text (as opts says, find-case.js): some before, more after, '…' where cut.
+function snippet(text, needle, opts) {
+  const t = plain(text), i = matchAt(t, needle, opts)[0] ?? -1;
   if (i < 0) return t.length > 60 ? `${t.slice(0, 60)}…` : t;
   const a = Math.max(0, i - 24), e = Math.min(t.length, i + needle.length + 36);
   return `${a ? '…' : ''}${t.slice(a, e)}${e < t.length ? '…' : ''}`;
 }
 
 // pages: [{ name, title, sections }] (loadOtherPages; sections null for a page that could not be read). One row per page
-// holding q in any case, in the pages' order: { name, title, count, snippet }, count its matching blocks as findBlocks
+// holding q in any case (or as opts says), in the pages' order: { name, title, count, snippet }, count its matching blocks as findBlocks
 // counts them, snippet the first one's words round the match. An empty q gives no rows.
-export function siteFindRows(pages, q, words) {
-  const needle = String(q || '').trim().toLowerCase(), rows = [];
+export function siteFindRows(pages, q, words, opts = {}) {
+  const needle = String(q || '').trim(), rows = [];
   if (!needle) return rows;
   for (const p of pages || []) {
     if (!Array.isArray(p?.sections)) continue;
-    const hits = findBlocks({ sections: p.sections }, q, words);
+    const hits = findBlocks({ sections: p.sections }, q, words, undefined, opts);
     if (!hits.length) continue;
     const s = p.sections.find((x) => x.id === hits[0].sid), b = (s?.blocks || []).flatMap((x) => [x, ...(x.children || [])]).find((x) => x.id === hits[0].bid);
-    rows.push({ name: p.name ?? null, title: p.title, count: hits.length, snippet: b ? snippet(findText(b, words), needle) : '' });
+    rows.push({ name: p.name ?? null, title: p.title, count: hits.length, snippet: b ? snippet(findText(b, words), needle, opts) : '' });
   }
   return rows;
 }
 
-export function siteFindHtml(pages, q, words) {
+export function siteFindHtml(pages, q, words, opts = {}) {
   const note = '<p class="find-pages-note">Replace changes this page only.</p>';
   if (!String(q || '').trim()) return note;
   if (!pages) return `${note}<p class="find-pages-note" role="status">Reading the other pages</p>`;
-  const rows = siteFindRows(pages, q, words);
+  const rows = siteFindRows(pages, q, words, opts);
   if (!rows.length) return `${note}<p class="find-pages-note" role="status">No other page holds these words</p>`;
   return `${note}<ul class="find-pages-list" aria-label="Other pages">${rows.map((r) => `<li><button type="button" class="find-pages-row" data-find-page="${esc(r.name ?? '')}"><strong>${esc(r.title)}: ${r.count} match${r.count === 1 ? '' : 'es'}</strong><span class="find-pages-snip">${esc(r.snippet)}</span></button></li>`).join('')}</ul>`;
 }
@@ -56,15 +57,15 @@ export function takeFind(current, store = globalThis.sessionStorage) {
 }
 
 // ed: { current() the page being edited, start(name) a page's model as it opens, go(href) leaving as the Pages menu
-// does, words }. Gives what blockFind calls with each new bar and its box's words: { search(), close() }.
+// does, words }. Gives what blockFind calls with each new bar, its box's words and its switches: { search(), close() }.
 export function siteFind({ current, start, go, words, store = globalThis.localStorage }) {
-  return (bar, query) => {
+  return (bar, query, opts = () => ({})) => {
     let all = false, pages = null, run = 0;
     const list = document.createElement('div');
     list.className = 'find-pages';
     list.hidden = true;
     bar.append(list);
-    const draw = () => { list.hidden = !all; list.innerHTML = all ? siteFindHtml(pages, query(), words) : ''; };
+    const draw = () => { list.hidden = !all; list.innerHTML = all ? siteFindHtml(pages, query(), words, opts()) : ''; };
     function scope(on) {
       all = on;
       for (const b of bar.querySelectorAll('[data-find-scope]')) b.setAttribute('aria-pressed', String((b.dataset.findScope === 'all') === on));

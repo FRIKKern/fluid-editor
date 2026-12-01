@@ -6,6 +6,7 @@ import { fontListHtml } from '../app/src/font-list.js';
 import { SEARCH_WORDS } from '../app/src/search-words.js';
 import { nearTypes } from '../app/src/add-block-fuzzy.js';
 import { siteFindRows } from '../app/src/find-pages.js';
+import { matchAt, loadFindOpts } from '../app/src/find-case.js';
 import { words } from '../app/src/section-layouts.js';
 import { styleRowHits } from '../app/src/ss-search.js';
 import { pagerLinks, pagerHtml } from '../app/src/page-pager.js';
@@ -66,6 +67,19 @@ for (const [what, ok] of [
   ['an empty query gives no rows', rowsFor('').length === 0 && rowsFor('   ').length === 0],
   ['HOURS finds what hours finds', JSON.stringify(rowsFor('HOURS')) === JSON.stringify(rowsFor('hours'))],
 ]) { total++; if (!ok) errors.push(`Find All pages: ${what}`); }
+// Match Case and Whole Word in the canvas Find bar (find-case.js, ours): off, any case and inside words; Whole Word only where
+// no letter or digit stands on either side; Match Case the same case only; All pages follows them; a storage that throws
+// keeps them off.
+const at = (t, n, o) => JSON.stringify(matchAt(t, n, o));
+for (const [what, ok] of [
+  ["'art' in 'Start the art': [2, 10]", at('Start the art', 'art', {}) === '[2,10]'],
+  ["Whole Word 'art' in 'Start the art': [10]", at('Start the art', 'art', { wordOn: true }) === '[10]'],
+  ["Match Case 'art' in 'Art and art': [8]", at('Art and art', 'art', { caseOn: true }) === '[8]'],
+  ["Whole Word 'café' in 'é café': [2]", at('é café', 'café', { wordOn: true }) === '[2]'],
+  ['a needle of regex marks is found as typed', at('a.b axb (c)', 'a.b', {}) === '[0]' && at('a.b axb (c)', '(c)', { wordOn: true }) === '[8]'],
+  ['All pages with Whole Word: 'hour' finds no page, 'our' still finds About', siteFindRows(sitePagesToFind, 'our', words).length === 1 && siteFindRows(sitePagesToFind, 'our', words, { wordOn: true }).length === 1 && siteFindRows(sitePagesToFind, 'hour', words, { wordOn: true }).length === 0],
+  ['a storage that throws keeps both off', JSON.stringify(loadFindOpts({ getItem() { throw new Error('no'); } })) === '{"caseOn":false,"wordOn":false}'],
+]) { total++; if (!ok) errors.push(`Find switches: ${what}`); }
 // Site Styles' Search styles (ss-search.js, ours): a row by its name, with the views that lead to it; every word must be in
 // the name; any case; nothing typed or nothing found gives no hits.
 const hitPaths = (q) => styleRowHits(q).map((h) => h.path);
