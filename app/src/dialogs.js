@@ -9,6 +9,7 @@ import { unitOf, unitRows } from './chart-units.js';
 import { GOAL_DEFAULTS, goalRows } from './chart-goal.js';
 import { VALUE_PICKS, PIE_PICKS, valuePickOf } from './chart-values-which.js';
 import { readTableText, padRows } from './chart-import-tables.js';
+import { isNotNumber } from './chart-cell-numbers.js';
 // The + in the Chart's grid: a 12px cross, 1.6 thick, its middle 17.2 across and 21.1 down its 35.6 by 44 box (CAP-T12CHARTCELLS3.json headplus shot, by pixel).
 const PLUS = '<svg class="dl-plus-x" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 0v12M0 6h12"/></svg>';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -349,7 +350,7 @@ function rowHtml(r, cw, b, pages) {
         again = false;
         for (const c of cells) if (count.get(c.name) > 1 && c.name !== c.place) { c.name = c.place; again = true; }
       }
-      const out = html.replace(/\0(\d+)\0/g, (_, i) => { const { y, x, w, val, extra, at, name } = cells[i]; return `<input type="text" class="dl-cell${extra}" style="top:${y}px;left:${x}px;width:${w}px" value="${esc(val)}" aria-label="${esc(name)}"${at && !off ? ` data-dl-cell="${at}"` : ' disabled'}>`; });
+      const out = html.replace(/\0(\d+)\0/g, (_, i) => { const { y, x, w, val, extra, at, name } = cells[i], nan = at && !/^0,|,0$/.test(at) && isNotNumber(val); return `<input type="text" class="dl-cell${extra}${nan ? ' is-nan' : ''}" style="top:${y}px;left:${x}px;width:${w}px" value="${esc(val)}" aria-label="${esc(name)}"${nan ? ' title="Not a number: drawn as 0"' : ''}${at && !off ? ` data-dl-cell="${at}"` : ' disabled'}>`; });
       return `<div class="${cls}" ${at(r.y, rowsAt.at(-1) + 44, 0, cw + 66)}>${out}<span class="dl-grid-end" style="top:0;left:${plusAt + 44}px"></span></div>`;
     }
     case 'area': return `<div class="${cls}" ${at(r.y, r.h)}><textarea aria-label="Chart Data" data-dl-area="${r.key}"${dis}>${esc(chartCsv(v))}</textarea></div>`;

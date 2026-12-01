@@ -8,6 +8,7 @@ import { seriesStats, statsHtml, shareOf } from './chart-stats.js';
 import { bindChartGridRange } from './chart-range.js';
 import { fillKey } from './chart-fill.js';
 import { gridEditKey } from './chart-grid-insert.js';
+import { cleanData } from './chart-cell-numbers.js';
 
 // read() gives the open Chart's data or null; write(data) stores it as one step and redraws the dialog.
 export function bindChartGridPaste(dialogEl, read, write) {
@@ -20,7 +21,7 @@ export function bindChartGridPaste(dialogEl, read, write) {
     if (!data) return;
     e.preventDefault();
     const at = cell.dataset.dlCell;
-    write(pasteCells(data, at.split(',').map(Number), block));
+    write(cleanData(pasteCells(data, at.split(',').map(Number), block))); // '$1,200' pastes as 1200 (chart-cell-numbers.js)
     dialogEl.querySelector(`[data-dl-cell="${at}"]`)?.focus({ preventScroll: true });
   });
 }
@@ -174,6 +175,8 @@ export function bindChartGridMove(dialogEl, read, write) {
 // The totals line under the grid (chart-stats.js): read from the cells as typed, so it follows each keystroke before the
 // change is stored, and drawn again whenever the dialog is. Hidden under 2 data rows. pie() tells whether the open Chart is
 // a Pie, whose series' value cells then give their share of the total on hover.
+// A unit offered under the grid (chart-cell-numbers.js offerUnit) sits under the totals line, the grid grown to hold it.
+const roomForOffer = (grid, h) => { const o = grid.querySelector('.dl-unit-offer'); if (o) { o.style.top = `${h}px`; grid.style.height = `${h + 44}px`; } };
 export function bindChartGridStats(dialogEl, pie) {
   const draw = () => {
     const grid = dialogEl.querySelector('.dl-grid');
@@ -183,14 +186,15 @@ export function bindChartGridStats(dialogEl, pie) {
     const cells = [...grid.querySelectorAll('[data-dl-cell]')];
     for (const c of cells) { const [r, k] = c.dataset.dlCell.split(',').map(Number); (data[r] ||= [])[k] = c.value; }
     grid.style.height = `${base}px`;
-    if (!data[0] || data.length < 3) return;
+    if (!data[0] || data.length < 3) { roomForOffer(grid, base); return; }
     const stats = seriesStats(data), isPie = pie();
     for (const c of cells) {
       const [r, k] = c.dataset.dlCell.split(',').map(Number), share = isPie && r >= 1 && k === 1 ? shareOf(c.value, stats[0]?.total) : '';
-      if (share) c.title = share; else c.removeAttribute('title');
+      if (share) c.title = share; else if (!c.classList.contains('is-nan')) c.removeAttribute('title');
     }
     grid.insertAdjacentHTML('beforeend', statsHtml(stats, base));
     grid.style.height = `${base + 74}px`;
+    roomForOffer(grid, base + 74);
   };
   dialogEl.addEventListener('input', (e) => { if (e.target.closest?.('[data-dl-cell]')) draw(); });
   new MutationObserver(draw).observe(dialogEl, { childList: true }); // the dialog drawn again

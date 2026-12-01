@@ -5,7 +5,7 @@
 // picked ones: Values Last, Highest and lowest, Highest), Value prefix and
 // suffix go on every number a visitor reads, and a Line Chart's
 // Line, Points and Fill rows draw steps, a monotone curve, hidden points and a shaded area, and X and Y Axis Titles sit along
-// their axes, Axis Start and Axis End set the value axis, and a Goal draws its dashed line. The renders run in a worker, so an axis that never ends
+// their axes, Axis Start and Axis End set the value axis, and a Goal draws its dashed line, and typed money in Chart Data ($1,200, 45%) reads as numbers. The renders run in a worker, so an axis that never ends
 // fails on a timeout instead of hanging the chain.
 // Usage: node scripts/check-chart.mjs
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
@@ -379,6 +379,23 @@ if (isMainThread) {
   is('goal: a Line Chart and a flipped Bar Chart draw it too', /class="fe-chart-goal"/.test(render({ chartType: 'Line Chart', chartData: goalRowsData, chartGoal: '250' })) && /class="fe-chart-goal"/.test(render({ chartFlip: true, chartData: goalRowsData, chartGoal: '250' })));
   is('goal: a Pie draws none and greys its Goal rows', !/fe-chart-goal/.test(render({ chartType: 'Pie Chart', chartGoal: '250' })) && goalRows({ type: 'Pie Chart' }).every((r) => r.out) && goalRows({ type: 'Bar Chart' }).every((r) => !r.out));
   is('goal: an empty Goal draws none', !/fe-chart-goal/.test(render({ chartData: goalRowsData })));
+
+  // Typed money in Chart Data (chart-cell-numbers.js): thousands, currency, per cent, k and M, brackets read as numbers;
+  // a value cell is stored as its plain number, a cell that is no number keeps its text and is marked in the grid.
+  const { readNumber, unitOf: cellUnit, cleanData } = await import('../app/src/chart-cell-numbers.js');
+  const { dialogHtml } = await import('../app/src/dialogs.js');
+  for (const [text, comma, want] of [['$1,200', false, 1200], ['1.200,50', true, 1200.5], ['45%', false, 45], ['£3.5k', false, 3500], ['(30)', false, -30], ['n/a', false, null], ['1 200', false, 1200], ['12 €', false, 12], ['2M', false, 2e6], ['-$12', false, -12], ['1.200.000', false, 1200000], ['', false, null]]) {
+    is(`cell numbers: readNumber(${j(text)}${comma ? ', true' : ''}) is ${want} (${readNumber(text, comma)})`, readNumber(text, comma) === want);
+  }
+  is(`cell numbers: unitOf('$12') is { prefix: '$' } (${j(cellUnit('$12'))})`, j(cellUnit('$12')) === j({ prefix: '$' }));
+  is(`cell numbers: unitOf('45%') is { suffix: '%' } (${j(cellUnit('45%'))})`, j(cellUnit('45%')) === j({ suffix: '%' }));
+  is(`cell numbers: unitOf('12') is null (${j(cellUnit('12'))})`, cellUnit('12') === null);
+  const cleaned = cleanData([['', 'A'], ['x', '$1,200']]);
+  is(`cell numbers: cleanData([['', 'A'], ['x', '$1,200']]) gives [['', 'A'], ['x', '1200']] (${j(cleaned)})`, j(cleaned) === j([['', 'A'], ['x', '1200']]));
+  is(`cell numbers: a series with '3,5' reads '1.200' as 1200 and keeps 'n/a' (${j(cleanData([['', 'A'], ['a', '3,5'], ['b', '1.200'], ['c', 'n/a']]))})`, j(cleanData([['', 'A'], ['a', '3,5'], ['b', '1.200'], ['c', 'n/a']])) === j([['', 'A'], ['a', '3.5'], ['b', '1200'], ['c', 'n/a']]));
+  is('cell numbers: a cleaned $1,200 draws the same bar as 1200', render({ chartData: cleaned }) === render({ chartData: [['', 'A'], ['x', '1200']] }));
+  const nanGrid = dialogHtml({ type: 'shape', label: 'Chart', chartData: [['', 'A'], ['x', 'n/a'], ['y', '4']] }, 'Data');
+  is('cell numbers: a value cell that is no number is marked, the tip says it draws as 0', /class="dl-cell[^"]* is-nan"[^>]*value="n\/a"[^>]*title="Not a number: drawn as 0"/.test(nanGrid) && (nanGrid.match(/is-nan/g) || []).length === 1);
 
   parentPort.postMessage({ fails, total, lines });
 }

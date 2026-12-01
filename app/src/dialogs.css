@@ -83,6 +83,10 @@
 .dl-cell { height: 44px; padding: 0 11px; border: 0; background: none; color: #3e3e3e; font: inherit; }
 .dl-cell.is-head { border-bottom: 1px solid #d0d0d0; }
 .dl-cell.is-alt { background: #e4e4e4; }
+/* A value cell that is no number, drawn as 0 (chart-cell-numbers.js, ours): a red underline; the unit offered under the grid. */
+.dl-cell.is-nan { box-shadow: inset 0 -2px 0 #b3261e; }
+.dl-unit-offer { height: 44px; display: flex; align-items: center; gap: 8px; color: #3e3e3e; font-size: 13px; white-space: nowrap; }
+.dl-unit-offer button { padding: 4px 10px; border: 1px solid #d0d0d0; background: #fff; color: inherit; font: inherit; cursor: pointer; }
 /* A block of cells (chart-range.js, ours): a tint on each, a ring round the block; its focused cell stays white. */
 .dl-cell.is-range { background: rgba(0, 0, 0, .08); }
 .dl-range { border: 2px solid #3e3e3e; pointer-events: none; }
