@@ -16,6 +16,7 @@ import { timelineBars, timelineHtml } from '../app/src/anim-timeline.js';
 import { readEase, easeCss } from '../app/src/ease-paste.js';
 import { endOf } from '../app/src/video-end.js';
 import { trimAttrs } from '../app/src/video-trim.js';
+import { playOrder } from '../app/src/anim-playall.js';
 import { backToTopHtml, backToTopShown, scrollTopMs, BACK_TO_TOP_SCRIPT } from '../app/src/back-to-top.js';
 
 let fails = 0, total = 0;
@@ -143,6 +144,16 @@ endIs('endOf a button to javascript:', endOf({ endScreen: 'button', endLabel: 'X
 endIs('endOf a looping video', endOf({ loop: true, endScreen: 'replay' }), null);
 is('trimAttrs of a video with endScreen replay holds data-end-screen="replay"', trimAttrs({ endScreen: 'replay' }).includes('data-end-screen="replay"'));
 is('trimAttrs of a video without an end screen holds none', !trimAttrs({ start: 2 }).includes('data-end-'));
+
+// Play all (anim-playall.js): On Appear blocks section by section in reading order; an On Hover row or a switched-off row
+// plays nothing; the Site Styles stagger puts the second block of a section the step after the first.
+const at = (r, c = 1) => ({ desktop: { area: [r, c, r + 1, c + 2] } }), ap = { trigger: 'appear', delay: '0s', duration: '0.4s' };
+const po = playOrder([
+  { id: 's1', blocks: [{ id: 'r3', layout: at(3), animations: [ap] }, { id: 'hov', layout: at(2), animations: [{ trigger: 'hover' }] }, { id: 'r1', layout: at(1), animations: [ap] }, { id: 'off', layout: at(4), animations: [{ ...ap, off: true }] }] },
+  { id: 's2', blocks: [{ id: 'z', layout: at(1), animations: [ap] }] },
+], 'desktop', 0.1);
+is(`Play all plays r1, r3, then z (${JSON.stringify(po.map((x) => x.bid))})`, JSON.stringify(po.map((x) => x.bid)) === JSON.stringify(['r1', 'r3', 'z']));
+is(`with Stagger 0.1 the second starts 0.1 s after the first (${JSON.stringify(po.map((x) => x.at))})`, po[1].at - po[0].at === 0.1 && po[2].at === 0);
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);

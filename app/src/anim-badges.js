@@ -6,6 +6,7 @@
 // the phone only, has no mark there. Off in Preview, never on the published page (editor layers, not the model). Kept for
 // the session.
 import { rowOn, playing, triggerName } from './animations.js';
+import { bindPlayAll } from './anim-playall.js';
 
 const KEY = 'fe-anim-marks';
 let on = (() => { try { return sessionStorage.getItem(KEY) === '1'; } catch { return false; } })();
@@ -21,9 +22,11 @@ export function animSummary(b, view, siteAnim) {
 
 // sections(): the model's sections on the canvas; view(): 'desktop' or 'mobile'; fe(sid): the section's grid element, or
 // null; lay(b): the block's layout in view; siteAnim(): the Site Styles animation style or ''; name(b): the block's name;
-// open(sid, bid): select and open its Animation tab; preview(): the canvas is previewed; button: the top bar switch.
-export function bindAnimMarks({ sections, view, fe, lay, siteAnim, name, open, preview, button }) {
+// open(sid, bid): select and open its Animation tab; preview(): the canvas is previewed; button: the top bar switch;
+// playAll: Play all's own needs (anim-playall.js bindPlayAll: doc, block, section, styles, busy).
+export function bindAnimMarks({ sections, view, fe, lay, siteAnim, name, open, preview, button, playAll }) {
   const paint = (sids) => {
+    player?.show(on && !preview());
     const all = sections(), want = new Set(sids || all.map((s) => s.id)), v = view(), st = siteAnim();
     for (const s of all) {
       const host = want.has(s.id) && fe(s.id);
@@ -59,7 +62,8 @@ export function bindAnimMarks({ sections, view, fe, lay, siteAnim, name, open, p
       }
     }
   };
-  const mark = () => { button?.setAttribute('aria-checked', String(on)); button?.classList.toggle('is-on', on); };
+  const player = button && playAll ? bindPlayAll(button, { sections, view, siteAnim, ...playAll }) : null; // Play all, beside the switch
+  const mark = () => { button?.setAttribute('aria-checked', String(on)); button?.classList.toggle('is-on', on); player?.show(on && !preview()); };
   const toggle = () => {
     on = !on;
     try { sessionStorage.setItem(KEY, on ? '1' : '0'); } catch {}

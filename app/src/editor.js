@@ -1364,6 +1364,7 @@ const hiddenShow = bindShowHidden({ sections: () => model.sections, view: () => 
 // Animations (anim-badges.js): a press on a block's mark picks it and opens its Edit panel on the Animation tab.
 const animMarks = bindAnimMarks({ sections: () => model.sections, view: () => bp, fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null), lay: (b) => lay(b),
   siteAnim: () => siteAnimStyle(model.siteStyles), name: (b) => layerLabel(b), preview: () => document.body.classList.contains('is-preview'), button: $('anim-marks-toggle'),
+  playAll: { doc: () => doc, block: (bid) => blockEl(bid), section: (sid) => (doc ? sectionEl(sid) : null), styles: () => model.siteStyles, busy: (on) => { if (on) { if (editing) finishTextEdit(); closeFloating(); select(null); } } }, // Play all (anim-playall.js)
   open: (sid, bid) => { const b = B(sid, bid); if (!b) return; if (editing) finishTextEdit(); closeSectionPanel(); select({ sid, bid }); openEdit(b); designTab = 'Animation'; updateUi(); if (!blockPanel.hidden) blockPanel.focus({ preventScroll: true }); } });
 // Changes (changes-view.js): the blocks that differ from the last Save, ringed; Revert Section on the chrome puts one section back.
 const changes = bindChanges({ saved: () => savedJson, sections: () => model.sections, view: () => bp, fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null),
