@@ -652,6 +652,10 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .tx-styles button:hover, .tx-styles button.is-key { background: #f2f2f2; }
 .tx-check { width: 14px; }
 .tx-aligns { left: 360px; display: flex; }
+.tx-markers { left: 520px; display: flex; flex-direction: column; min-width: 180px; } /* the List Marker menu (list-markers.js) */
+.tx-markers button { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 0; background: transparent; font: 14px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: left; cursor: pointer; }
+.tx-markers button:hover { background: #f2f2f2; }
+.tx-msep { height: 1px; margin: 4px 0; background: #e7e7e7; }
 .tx-sname { flex: 1; }
 .tx-keys { display: inline-flex; gap: 3px; }
 .tx-keys kbd { font: 10px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; padding: 2px 4px; border-radius: 3px; background: #f2f2f2; color: #6f6f6f; }

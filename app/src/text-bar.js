@@ -8,6 +8,7 @@
 import { STYLES, TEXT_COLORS } from './text-format.js';
 import { mapAria, hueAria } from './color-math.js';
 import { recentEyeHtml, recentRowHtml } from './color-recent.js';
+import { listMarkerMenuHtml } from './list-markers.js';
 
 const svg = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const I = {
@@ -31,6 +32,7 @@ const I = {
   clear: '<path d="M6 6h11M11 6l-3 13M15 15l5 5M20 15l-5 5"/>',
   ai: '<circle cx="8" cy="8" r="3" fill="currentColor"/><circle cx="16" cy="11" r="2" fill="currentColor"/><circle cx="9" cy="16" r="1.5" fill="currentColor"/>',
   chevron: '<path d="M8 10l4 4 4-4"/>',
+  marker: '<path d="M3.5 7l1.5 1.5L8 5.5M3.5 13l1.5 1.5L8 11.5M4 18h3M11 7h9M11 13h9M11 18h9"/>',
 };
 // A toggle is role=checkbox with aria-checked, as the oracle's are (text-toggles.js). A <button> still
 // takes Space and Enter, so the keys and presses stay as they were.
@@ -64,7 +66,8 @@ export function messageBarHtml(style, open, on = {}, linkOff = false) {
 
 // `checked` holds which toggles are on (text-toggles.js), for their aria-checked only: nothing here shows lit.
 // `swatches`: the five [label, key, rgb] of the site's palette as it stands (editor.js), TEXT_COLORS by default.
-export function textBarHtml(style, open, color = null, custom = null, checked = {}, swatches = TEXT_COLORS) {
+// `list`: the list the caret is in, if any: a Marker button follows Numbered List and opens its menu (list-markers.js, ours).
+export function textBarHtml(style, open, color = null, custom = null, checked = {}, swatches = TEXT_COLORS, list = null) {
   const styleLabel = (STYLES.find(([, v]) => v === style) || STYLES[5])[0];
   const items = [
     `<button type="button" class="tx-btn" aria-label="Squarespace AI" title="Squarespace AI (out of scope)" data-unbuilt disabled>${svg(I.ai)}</button>`,
@@ -76,6 +79,7 @@ export function textBarHtml(style, open, color = null, custom = null, checked = 
     `<button type="button" class="tx-btn" data-fmt="align-menu" aria-label="Text Alignment" aria-haspopup="menu" aria-expanded="${open === 'align'}">${svg(I['align:left'])}</button>`,
     sep,
     btn('quote', 'Quote', { checked: checked.quote }), btn('bullet', 'Bullet List', { checked: checked.bullet }), btn('numbered', 'Numbered List', { checked: checked.numbered }),
+    list ? `<button type="button" class="tx-btn" data-fmt="marker-menu" aria-label="List Marker" title="List Marker" aria-haspopup="menu" aria-expanded="${open === 'marker'}">${svg(I.marker)}</button>` : '',
     sep,
     btn('strike', 'Strike', { checked: checked.strike }),
     sep,
@@ -96,7 +100,7 @@ export function textBarHtml(style, open, color = null, custom = null, checked = 
   const palette = `<div class="tx-swatches">${swatches.map(([l, k, rgb]) => `<label class="tx-swatch"><span style="background:${rgb}"></span><input type="checkbox" aria-label="${l}" data-fmt="color" data-v="${k}" tabindex="${k === stop ? 0 : -1}" ${color === k ? 'checked' : ''}></label>`).join('')}</div>`;
   const customTab = custom && `<div class="tx-cmap"><i class="tx-cthumb" role="slider" tabindex="0" aria-label="Color Map" ${mapAria(custom.s ?? 0, custom.v ?? 0)}></i></div><div class="tx-chue"><i class="tx-cthumb" role="slider" tabindex="0" aria-label="Hue slider" ${hueAria(custom.h ?? 0)}></i></div><div class="tx-cfields"><input type="text" aria-label="Hex" spellcheck="false" value="${custom.hex}"><input type="text" aria-label="Alpha" value="100%">${recentEyeHtml('tx-ceye')}</div>${recentRowHtml('tx-crecent')}`;
   const colorMenu = open === 'color' ? `<div class="tx-pop tx-colors${custom ? ' is-custom' : ''}" role="dialog" aria-label="Text Color"><div class="tx-ctabs" role="tablist">${tab('Palette', !custom)}${tab('Custom', !!custom)}</div>${custom ? customTab : palette}</div>` : '';
-  return `<div class="tx-row">${items}</div>${styleMenu}${alignMenu}${colorMenu}`;
+  return `<div class="tx-row">${items}</div>${styleMenu}${alignMenu}${colorMenu}${open === 'marker' && list ? listMarkerMenuHtml(list) : ''}`;
 }
 
 // 58px above the block's top edge, its left edge on the block's (oracle screenshot), kept

@@ -80,6 +80,8 @@ function blocks(doc, root) {
     if (tag === 'UL' || tag === 'OL') {
       const list = doc.createElement(tag.toLowerCase());
       list.setAttribute('data-rte-list', 'default');
+      const marker = String(node.className || '').match(/\bfe-list-(?:check|arrow|dash|circled|accent)\b/g); // a list's marker class (list-markers.js) stays
+      if (marker) list.className = marker.join(' ');
       for (const li of node.children) {
         const item = doc.createElement('li');
         const inner = blocks(doc, li);
