@@ -111,11 +111,12 @@ export function pastePropsMenuHtml({ canTransforms, canAnimations }) {
 // On a phone the oracle's menu has no Copy Properties or Paste Properties (parity/findings/LINKBOX.json), and on
 // desktop these 16 tiles have neither (CAP-MENUS.json). Arrange is grey on a block alone in its section (27 of 27).
 export const NO_PROPERTIES = new Set(['Accordion', 'Pricing Plan', 'Donation', 'Newsletter', 'Calendar', 'Menu', 'Chart', 'Markdown', 'Page Link', 'Tag Cloud', 'RSS', 'Instagram', 'Tock', 'SoundCloud', 'Flickr', 'Bandsintown']);
-export function contextMenuHtml({ canPaste, phone = false, tile = '', alone = false }) {
+export function contextMenuHtml({ canPaste, canEarlier = false, phone = false, tile = '', alone = false }) {
   const item = (act, label, keys = '', opts = {}) => `<button type="button" class="cm-item" role="menuitem" data-cm="${act}" aria-label="${label}"${opts.off ? ' disabled' : ''}${opts.unbuilt ? ' data-unbuilt' : ''}${opts.ours ? ' data-ours' : ''}${opts.more ? ' aria-haspopup="menu" aria-expanded="false"' : ''}><span>${label}</span>${keys ? `<kbd>${keys}</kbd>` : ''}${opts.more ? '<span class="cm-more">›</span>' : ''}</button>`;
   return [
     item('copy', 'Copy', `${K.cmd} C`),
     item('paste', 'Paste', `${K.cmd} V`, { off: !canPaste }),
+    item('paste-earlier', 'Paste Earlier Copy', '', { more: true, off: !canEarlier, ours: true }), // ours (clip-history.js)
     item('duplicate', 'Duplicate', `${K.cmd} D`),
     item('delete', 'Delete', K.back),
     '<hr>',

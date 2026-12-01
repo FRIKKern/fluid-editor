@@ -11,13 +11,14 @@ import { keyFor } from './model-key.js';
 import { renewIds } from './block-ids.js';
 
 const item = (act, label, keys = '', off = false) => `<button type="button" class="cm-item" role="menuitem" data-cm="${act}" aria-label="${label}"${off ? ' disabled' : ''}><span>${label}</span>${keys ? `<kbd>${keys}</kbd>` : ''}</button>`;
-const more = (act, label) => `<button type="button" class="cm-item" role="menuitem" data-cm="${act}" aria-label="${label}" aria-haspopup="menu" aria-expanded="false"><span>${label}</span><span class="cm-more">›</span></button>`;
+const more = (act, label, off = false) => `<button type="button" class="cm-item" role="menuitem" data-cm="${act}" aria-label="${label}"${off ? ' disabled' : ''} aria-haspopup="menu" aria-expanded="false"><span>${label}</span><span class="cm-more">›</span></button>`;
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const TO_PAGE = { 'sm-copy-to': 'Copy to Page', 'sm-move-to': 'Move to Page' };
 
-export function sectionMenuHtml({ canPaste }) {
+export function sectionMenuHtml({ canPaste, canEarlier = false }) {
   return [
     item('sm-paste', 'Paste here', '', !canPaste),
+    more('sm-earlier', 'Paste Earlier Copy', !canEarlier), // its pick pastes at the cell as Paste here does (clip-history.js)
     item('sm-add', 'Add Block here'),
     '<hr>',
     item('sm-all', 'Select All Blocks', '⌘ A'),
@@ -57,7 +58,7 @@ export function bindSectionPages({ menu, sub, stage, current, section, start, ne
   const open = (row) => {
     const act = row?.dataset.cm;
     if (!TO_PAGE[act] || row.disabled) return false;
-    sub.classList.remove('cm-props');
+    sub.classList.remove('cm-props', 'cm-earlier');
     sub.innerHTML = toPageMenuHtml(current);
     sub.dataset.how = act;
     sub.setAttribute('aria-label', TO_PAGE[act]);

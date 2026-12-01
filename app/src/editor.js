@@ -14,6 +14,7 @@ import { keepsShape, ratioOf, shapeRows } from './resize-ratio.js';
 import { mirrorsPull, mirrorArea, mirrorSpan } from './resize-mirror.js';
 import { showSizeBadge, clearSizeBadge, flashSizeBadge, keyPlaceRegion } from './gesture-badge.js';
 import { markClipboard, readClip, writeClip } from './block-clip.js';
+import { clipHistory, earlierMenuHtml, hasEarlier } from './clip-history.js';
 import { runPropsKey, sayProps } from './props-keys.js';
 import { removeSelection } from './block-cut.js';
 import { undoToast } from './undo-toast.js';
@@ -7183,6 +7184,19 @@ function pasteClipTo(sid) {
   renderSectionDom(sid);
   commit(before, 'Pasted a block');
 }
+// Paste Earlier Copy's pick (clip-history.js): copy n of the last copies becomes the current one and pastes as Paste does
+// on the menu it came from: the block menu steps down while cells are taken, the section menu puts it at the pointer's cell.
+function pasteEarlier(n) {
+  const { sid: here, cell } = contextMenu.dataset, clip = clipHistory()[n], sid = here || sel?.sid;
+  arrangeMenu.hidden = true; contextMenu.hidden = true; subClosed();
+  if (!clip || !S(sid)) return;
+  writeClip(clip);
+  markClipboard(document, clip);
+  const before = JSON.stringify(model);
+  pasteBlocks(sid, here ? cell.split(',').map(Number) : null);
+  renderSectionDom(sid);
+  commit(before, 'Pasted an earlier copy');
+}
 function pasteBlocks(sid, cell = null) {
   const s = S(sid), clip = readClip();
   // A group moves together, one row and one column a step, while any of its areas is taken,
@@ -9595,7 +9609,7 @@ function onContextMenu(e) {
   menuGroup = sel?.sid === sid && sel.more?.length && [sel.bid, ...sel.more].includes(blk.dataset.blockId) ? { sid, ids: [sel.bid, ...sel.more] } : null;
   if (sel?.bid !== blk.dataset.blockId || sel.more?.length) select({ sid, bid: blk.dataset.blockId });
   closeFloating();
-  contextMenu.innerHTML = contextMenuHtml({ canPaste: !!readClip(), phone: bp === 'mobile', tile: tileName(B(sid, blk.dataset.blockId)), alone: S(sid).blocks.length < 2 });
+  contextMenu.innerHTML = contextMenuHtml({ canPaste: !!readClip(), canEarlier: hasEarlier(clipHistory(), readClip()), phone: bp === 'mobile', tile: tileName(B(sid, blk.dataset.blockId)), alone: S(sid).blocks.length < 2 });
   contextMenu.hidden = false;
   atPointer(contextMenu, e.clientX, e.clientY);
 
@@ -9610,7 +9624,7 @@ function openSectionMenu(e) {
   if (!spot) return;
   e.preventDefault();
   closeFloating();
-  contextMenu.innerHTML = sectionMenuHtml({ canPaste: !!readClip() });
+  contextMenu.innerHTML = sectionMenuHtml({ canPaste: !!readClip(), canEarlier: hasEarlier(clipHistory(), readClip()) });
   Object.assign(contextMenu.dataset, { sid: spot.sid, cell: spot.cell.join(), x: e.clientX, y: e.clientY });
   contextMenu.setAttribute('aria-label', 'Section actions');
   contextMenu.hidden = false;
@@ -9636,7 +9650,7 @@ contextMenu.addEventListener('mousedown', (e) => e.preventDefault());
 contextMenu.addEventListener('click', (e) => {
   const it = e.target.closest('button[data-cm]');
   if (it && !it.disabled && it.dataset.cm.startsWith('sm-')) {
-    if (!toPage.open(it)) sectionMenuAct(it.dataset.cm);
+    if (!toPage.open(it) && !openSubmenu(it)) sectionMenuAct(it.dataset.cm);
     else if (e.detail === 0) arrangeMenu.querySelector('[role="menuitem"]')?.focus(); // Enter opens it as ArrowRight does
     return;
   }
@@ -9723,13 +9737,18 @@ const toPage = bindSectionPages({ menu: contextMenu, sub: arrangeMenu, stage, cu
     commit(before, `Moved ${sid} to another page`);
   } });
 function openSubmenu(it) {
-  const act = it.dataset.cm;
-  const zs = act === 'arrange' && S(sel.sid).blocks.map((o) => lay(o).z), z = lay(B(sel.sid, sel.bid)).z;
-  const html = act === 'arrange' ? arrangeMenuHtml({ top: z >= Math.max(...zs), bottom: z <= Math.min(...zs) })
-    : act === 'copy-props' ? copyPropsMenuHtml({ hasAnimations: animRows().length > 0 })
-      : act === 'paste-props' ? pastePropsMenuHtml({ canTransforms: !!transformClip, canAnimations: !!animClip }) : null;
+  const act = it.dataset.cm, earlier = act === 'paste-earlier' || act === 'sm-earlier';
+  // Paste Earlier Copy, on the block menu and the section menu (which may have no block selected): the last copies.
+  if (earlier && it.disabled) return false;
+  if (!earlier && !sel) return false;
+  const zs = act === 'arrange' && S(sel.sid).blocks.map((o) => lay(o).z), z = act === 'arrange' && lay(B(sel.sid, sel.bid)).z;
+  const html = earlier ? earlierMenuHtml(clipHistory(), blockWords)
+    : act === 'arrange' ? arrangeMenuHtml({ top: z >= Math.max(...zs), bottom: z <= Math.min(...zs) })
+      : act === 'copy-props' ? copyPropsMenuHtml({ hasAnimations: animRows().length > 0 })
+        : act === 'paste-props' ? pastePropsMenuHtml({ canTransforms: !!transformClip, canAnimations: !!animClip }) : null;
   if (!html) return false;
-  arrangeMenu.classList.toggle('cm-props', act !== 'arrange');
+  arrangeMenu.classList.toggle('cm-props', !earlier && act !== 'arrange');
+  arrangeMenu.classList.toggle('cm-earlier', earlier);
   arrangeMenu.innerHTML = html;
   arrangeMenu.setAttribute('aria-label', it.getAttribute('aria-label'));
   const r = it.getBoundingClientRect(), st = stage.getBoundingClientRect();
@@ -9751,13 +9770,14 @@ contextMenu.addEventListener('mouseover', (e) => {
   const it = e.target.closest('button[data-cm]');
   if (!it) return;
   // The section menu's rows: Copy and Move to Page open their pages, the others close them (section-menu.js).
-  if (it.dataset.cm.startsWith('sm-') ? toPage.open(it) : !sel || (!it.disabled && openSubmenu(it))) return;
+  if (it.dataset.cm.startsWith('sm-') ? toPage.open(it) || openSubmenu(it) : !sel || (!it.disabled && openSubmenu(it))) return;
   arrangeMenu.hidden = true;
   subClosed();
 });
 arrangeMenu.addEventListener('mousedown', (e) => e.preventDefault());
 arrangeMenu.addEventListener('click', (e) => {
   const it = e.target.closest('button[data-cm]');
+  if (it?.dataset.cm === 'pe-pick') { pasteEarlier(+it.dataset.n); return; }
   if (!it || it.disabled || !sel) return;
   arrangeMenu.hidden = true; contextMenu.hidden = true; subClosed();
   const act = it.dataset.cm;
@@ -9777,7 +9797,7 @@ arrangeMenu.addEventListener('click', (e) => {
   commit(before, `${it.getAttribute('aria-label')} from the block menu`);
 });
 // The block menu's keys: the rule is in menu-keys.js.
-const menuKeys = blockMenuKeys({ menu: contextMenu, sub: arrangeMenu, openSub: (it) => !it.disabled && (toPage.open(it) || (!!sel && !it.dataset.cm.startsWith('sm-') && openSubmenu(it))) });
+const menuKeys = blockMenuKeys({ menu: contextMenu, sub: arrangeMenu, openSub: (it) => !it.disabled && (toPage.open(it) || openSubmenu(it)) });
 
 function onHover(e) {
   if (document.body.classList.contains('is-preview')) return;

@@ -2,6 +2,7 @@
 // is shared by every editor tab: each read takes it fresh, so the clip copied last in any tab is the one that pastes.
 import { words } from './section-layouts.js';
 import { escapeHtml } from './render.js';
+import { rememberClip } from './clip-history.js';
 
 const CLIP_KEY = 'fe-block-clip';
 let held = null;
@@ -16,6 +17,7 @@ export function readClip() {
 
 export function writeClip(clip) {
   held = clip;
+  rememberClip(clip); // the last five copies, for Paste Earlier Copy
   try { localStorage.setItem(CLIP_KEY, JSON.stringify(clip)); } catch {
     // Storage full or blocked: drop the older stored clip so this tab's own copy is the one read back.
     try { localStorage.removeItem(CLIP_KEY); } catch {}

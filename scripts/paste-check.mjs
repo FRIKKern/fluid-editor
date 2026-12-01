@@ -157,6 +157,44 @@ for (const [url, type] of [['https://example.com/cat.jpg', 'image'], ['https://y
   results.push({ name: 'block copy words', ok });
   console.log('copy words'.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
 }
+// Paste Earlier Copy (clip-history.js): copy a Text, then a Shape; the block menu's Paste Earlier Copy names both, newest
+// first; its Text row pastes the Text as Paste does, one undo step, and Cmd+V then pastes a Text too. Ours, not read on the oracle.
+{ goto(S, `${BASE}/index.html`); await pause(2000);
+  const got = evalJs(S, `(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    localStorage.removeItem('fe-block-clip'); localStorage.removeItem('fe-clip-history');
+    const L = (a) => ({ desktop: { area: a, z: 1, justify: 'center', align: 'center' }, mobile: { area: [a[0], 2, a[2], 10], z: 1, justify: 'center', align: 'center' } });
+    const next = JSON.parse(JSON.stringify(fe.model));
+    next.sections = [{ ...next.sections[1], id: 'pe', rows: { desktop: 20, mobile: 20 }, blocks: [
+      { id: 't', type: 'text', html: '<p>Our story</p>', layout: L([2, 2, 4, 8]) },
+      { id: 's', type: 'shape', fill: '#d9d4ca', radius: '0', layout: L([2, 12, 4, 16]) }] }];
+    fe.load(next); await sleep(400);
+    const f = document.getElementById('site-frame'); const d = f.contentDocument, W = f.contentWindow;
+    const key = (k) => d.dispatchEvent(new W.KeyboardEvent('keydown', { key: k, code: 'Key' + k.toUpperCase(), metaKey: true, bubbles: true, cancelable: true }));
+    fe.select('pe', 't'); await sleep(80); key('c');
+    fe.select('pe', 's'); await sleep(80); key('c');
+    const e = d.querySelector('.fe-block[data-block-id="s"]'); e.scrollIntoView({ block: 'center' }); await sleep(80); const r = e.getBoundingClientRect();
+    e.firstElementChild.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 10, clientY: r.top + 10, button: 2, view: W })); await sleep(120);
+    const row = document.querySelector('#context-menu [data-cm="paste-earlier"]');
+    const out = { row: !!row, on: !!row && !row.disabled };
+    row?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); await sleep(80);
+    const sub = document.getElementById('arrange-menu'), rows = sub.hidden ? [] : [...sub.querySelectorAll('[data-cm="pe-pick"]')];
+    out.rows = rows.map((x) => x.getAttribute('aria-label'));
+    const n0 = fe.model.sections[0].blocks.length, d0 = fe.undoDepth;
+    rows[1]?.click(); await sleep(120);
+    const blocks = fe.model.sections[0].blocks, added = blocks[blocks.length - 1];
+    out.count = blocks.length; out.steps = fe.undoDepth - d0;
+    out.text = blocks.length === n0 + 1 && added.type === 'text' && added.html.includes('Our story');
+    out.closed = document.getElementById('context-menu').hidden && sub.hidden;
+    fe.undo(); await sleep(80); out.undone = fe.model.sections[0].blocks.length === n0;
+    fe.select('pe', 's'); await sleep(80); const d1 = fe.undoDepth; key('v'); await sleep(200);
+    const now = fe.model.sections[0].blocks, last = now[now.length - 1];
+    out.cmdV = now.length === n0 + 1 && last.type === 'text' && last.html.includes('Our story'); out.vSteps = fe.undoDepth - d1;
+    fe.undo(); await sleep(80); out.vUndone = fe.model.sections[0].blocks.length === n0;
+    return JSON.stringify(out); })()`);
+  const ok = got.row && got.on && got.rows.length === 2 && got.rows[1] === 'Text: Our story' && got.count === 3 && got.steps === 1 && got.text && got.closed && got.undone && got.cmdV && got.vSteps === 1 && got.vUndone;
+  results.push({ name: 'paste earlier copy', ok });
+  console.log('earlier copy'.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
+}
 // Cmd+Shift+V in a Text being written pastes the plain words only; a plain Cmd+V after keeps the cleaned formatting
 // (paste.js plainPaste). Ours, not read on the oracle.
 for (const shift of [true, false]) {
