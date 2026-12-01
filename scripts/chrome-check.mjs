@@ -1460,6 +1460,50 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF undo history: ${name}: ${JSON.stringify({ start: start.depth, stepped: { ...stepped, json: 0 }, opened: { ...opened, json: 0 }, down: { ...down, json: 0 }, closed: { ...closed, json: 0 }, picked: { ...picked, json: picked.json === start.json }, redone: { ...redone, json: redone.json === stepped.json } })}`); results.push({ name: `undo history: ${name}`, same: !!ok }); }
 }
+// Marks in the Undo history (history-marks.js, ours): a keyboard move, Cmd+Alt+S opens the name box filled with the time,
+// 'Good' and Enter mark that step; three more moves; the Undo history shows a 'Mark: Good' divider above its fourth row, and
+// Marks > Good undoes the three later moves in one pick; three Redos and the divider is back above the fourth row.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const r = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+    const s = fe.model.sections.find((x) => x.blocks.some((b) => b.type === 'text')), b = s.blocks.find((x) => x.type === 'text');
+    fe.normalize(s.id); fe.select(s.id, b.id); await sleep(200);
+    const start = fe.undoDepth;
+    const key = (o, at = document.body) => { at.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...o })); return sleep(200); };
+    const down = { key: 'ArrowDown', code: 'ArrowDown' };
+    await key(down);
+    const first = { json: JSON.stringify(fe.model), depth: fe.undoDepth };
+    await key({ key: 'ß', code: 'KeyS', metaKey: true, altKey: true });
+    const box = document.getElementById('history-mark'), input = box && box.querySelector('input');
+    const asked = { open: !!box && !box.hidden, value: input ? input.value : null, focus: !!input && document.activeElement === input };
+    if (input) { input.value = 'Good'; await key({ key: 'Enter', code: 'Enter' }, input); }
+    const kept = !!box && box.hidden;
+    fe.select(s.id, b.id); await sleep(100);
+    for (let i = 0; i < 3; i++) await key(down);
+    const moved = fe.undoDepth;
+    const open = async () => { document.getElementById('undo').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); await sleep(150); return document.getElementById('undo-history'); };
+    const above = (m) => { const row = m && m.querySelector('[data-steps="4"]:not([data-mark])'), d = row && row.previousElementSibling; return d && d.matches('[role=separator]') ? d.textContent.trim() : null; };
+    let m = await open();
+    const divider = above(m), others = m ? m.querySelectorAll('.undo-mark').length : 0;
+    m.querySelector('[data-marks]')?.click(); await sleep(50);
+    const good = [...m.querySelectorAll('[data-mark]')].find((x) => x.textContent.trim() === 'Good');
+    const shown = !!good && !good.parentElement.hidden;
+    good?.click(); await sleep(600);
+    const picked = { json: JSON.stringify(fe.model), depth: fe.undoDepth, open: !m.hidden };
+    for (let i = 0; i < 3; i++) { document.getElementById('redo').click(); await sleep(300); }
+    m = await open(); const again = above(m); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    localStorage.clear();
+    return JSON.stringify({ start, first: first.depth, asked, kept, moved, divider, others, shown, picked: { depth: picked.depth, open: picked.open, same: picked.json === first.json }, again }); })()`);
+  const steps = [
+    ['Cmd+Alt+S opens the name box filled with the time, its field focused', r.asked.open && /^\d\d:\d\d$/.test(r.asked.value || '') && r.asked.focus],
+    ['Enter keeps the mark and closes the box', r.kept === true],
+    ['four moves are four steps', r.first === r.start + 1 && r.moved === r.start + 4],
+    ["a 'Mark: Good' divider sits above the fourth row, the only mark", r.divider === 'Mark: Good' && r.others === 1],
+    ['Marks lists Good', r.shown === true],
+    ['picking Marks > Good undoes back to the first move in one go', !r.picked.open && r.picked.same && r.picked.depth === r.moved - 3],
+    ['three Redos bring the mark back above the fourth row', r.again === 'Mark: Good'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF history marks: ${name}: ${JSON.stringify(r)}`); results.push({ name: `history marks: ${name}`, same: !!ok }); }
+}
 // The Redo history (step-labels.js, ours): the same three named steps, then Cmd+Z three times; a right press on Redo lists
 // them nearest first, the move on top; Escape gives the focus back to Redo; the third row redoes all three, the block hidden again.
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
