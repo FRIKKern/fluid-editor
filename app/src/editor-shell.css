@@ -1958,9 +1958,11 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .ie-compare[aria-pressed="true"] { background: #f0f0f0; }
 .ie-recall { position: absolute; left: 304px; top: 9px; height: 37px; padding: 0 10px; border: 0; border-radius: 3px; background: none; color: inherit; font: inherit; white-space: nowrap; }
 .ie-recall:hover, .ie-recall:focus-visible { background: #f0f0f0; }
-.ie-out { position: absolute; left: 450px; top: 5px; display: flex; gap: 6px; align-items: center; font-size: 12px; white-space: nowrap; }
-.ie-out select { height: 24px; font: inherit; }
-.ie-weight { position: absolute; left: 450px; top: 34px; font-size: 11px; color: #707070; white-space: nowrap; }
+.ie-outs { position: absolute; left: 450px; top: 5px; display: flex; gap: 10px; align-items: center; font-size: 12px; white-space: nowrap; }
+.ie-out { display: flex; gap: 6px; align-items: center; }
+.ie-out select, .ie-q { height: 24px; font: inherit; }
+.ie-q[hidden] { display: none; }
+.ie-weigh { position: absolute; left: 450px; top: 34px; display: flex; gap: 10px; font-size: 11px; color: #707070; white-space: nowrap; }
 .ie-hist:disabled { color: #c4c4c4 !important; cursor: default !important; }
 .ie-tabs { position: absolute; right: 9px; top: 0; display: flex; }
 .ie-tab { position: relative; display: grid; place-items: center; width: 44px; height: 55px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; }
