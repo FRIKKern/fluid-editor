@@ -459,6 +459,33 @@ for (const [typed, z, want] of [['- apples', false, 'ul > li > p'], ['1. one', f
   browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
 }
 
+// J14, ours: Alt+F10 while writing takes the focus to the text bar's Text Style, the selection kept; ArrowRight to Bold and
+// Enter bolds it and gives the text the focus back; Alt+F10 again, then Escape, gives the text the focus with 'abc' still
+// selected, and 'x' typed replaces it (text-bar-keys.js). Real keys in a new Text.
+{ fresh();
+  const id = evalJs(S, `(() => { const s = fe.model.sections[1], had = new Set(s.blocks.map((b) => b.id)); fe.addBlock(s.id, 'Text', true); const id = s.blocks.find((b) => !had.has(b.id)).id;
+    fe.edit(s.id, id); const c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="' + id + '"] .sqs-html-content');
+    c.focus(); const r = c.ownerDocument.createRange(); r.setStart(c.querySelector('p'), 0); r.collapse(true); c.ownerDocument.getSelection().removeAllRanges(); c.ownerDocument.getSelection().addRange(r); return JSON.stringify(id); })()`);
+  await pause(350);
+  cdp(S, { op: 'presses', keys: ['a', 'b', 'c', 'Shift+ArrowLeft', 'Shift+ArrowLeft', 'Shift+ArrowLeft'] }); await pause(300);
+  const st = () => evalJs(S, `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, c = d.querySelector('.fe-block[data-block-id="${id}"] .sqs-html-content'), a = document.activeElement;
+    return JSON.stringify({ focus: a?.closest?.('#text-bar') ? a.getAttribute('aria-label') : a === f && c.contains(d.activeElement) ? 'text' : a?.tagName || null, sel: d.getSelection().toString(), html: c.innerHTML }); })()`);
+  browser(S, 'press', 'Alt+F10'); await pause(250); const opened = st();
+  browser(S, 'press', 'ArrowRight'); await pause(150); const moved = st();
+  browser(S, 'press', 'Enter'); await pause(400); const bolded = st();
+  browser(S, 'press', 'Alt+F10'); await pause(250); const again = st();
+  browser(S, 'press', 'Escape'); await pause(250); const back = st();
+  cdp(S, { op: 'presses', keys: ['x'] }); await pause(300); const typed = st();
+  for (const [what, ok, got] of [
+    ['Alt+F10 focuses Text Style, the selection kept', opened.focus === 'Text Style' && opened.sel === 'abc', opened],
+    ['ArrowRight goes to Bold', moved.focus === 'Bold' && moved.sel === 'abc', moved],
+    ['Enter on Bold makes <strong>abc</strong> and gives the text the focus', bolded.html.includes('<strong>abc</strong>') && bolded.focus === 'text', bolded],
+    ['Escape gives the text the focus with abc still selected', again.focus === 'Text Style' && back.focus === 'text' && back.sel === 'abc', [again, back]],
+    ["'x' typed replaces the selection", typed.focus === 'text' && typed.html.replace(/<[^>]+>/g, '') === 'x', typed],
+  ]) { results.push({ name: `Text bar keys: ${what} (ours)`, ok }); if (!ok) console.log(`Text bar keys ${what} DIFF ${JSON.stringify(got)}`); }
+  browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
+}
+
 // E4: with a caret, undo by time, nesting, Clear Formatting, Highlight: replayed with real keys and presses.
 const noRun = [];
 // Y2's named misses (docs/PARITY.md Y2), each with the parts of its read that its reason covers and how far each may be off.

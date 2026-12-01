@@ -63,6 +63,7 @@ import { holdPanelPaging } from './panel-keys.js';
 import { blockMenuKeys } from './menu-keys.js';
 import { sectionChromeKeys, isChromeKey } from './chrome-keys.js';
 import { blockToolbarKeys, isBarKey } from './bar-keys.js';
+import { textBarKeys } from './text-bar-keys.js';
 import { addBlockMenuKeys } from './add-block-keys.js';
 import { layoutsPanelKeys } from './layouts-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, openPhoneMenu } from './phone-overrides.js';
@@ -1865,6 +1866,8 @@ function onKey(e) {
       if (editing.soft) { finishTextEdit(); select(null); } else softenTextEdit();
       return;
     }
+    // Alt+F10 takes the focus to the text bar, the text keeping its selection (text-bar-keys.js).
+    if (isBarKey(e) && !editing.soft && !textBar.hidden) { e.preventDefault(); textKeys.open(); return; }
     // Cmd+Z and Cmd+Shift+Z are the edit's own: one step, and the edit stays open (CAP-Y2EDIT.json). A field keeps its own.
     if (mod && !e.altKey && e.code === 'KeyZ' && !e.target.closest?.('input, textarea, select')) {
       e.preventDefault();
@@ -5882,6 +5885,16 @@ textBar.addEventListener('click', (e) => {
   if (act === 'style') applyFormat('style', b.dataset.v); else applyFormat(act);
   renderTextBar();
 });
+// The bar's keys after Alt+F10 (text-bar-keys.js); after the click above, so a redrawn bar keeps the focus. Escape closes an
+// open menu and gives the text the focus with the selection it had.
+const textKeys = textBarKeys({ bar: textBar, back: () => {
+  const ed = editing;
+  if (!ed) return;
+  const off = textOffsets(ed.ce);
+  if (textMenu) { textMenu = null; customColor = null; renderTextBar(); }
+  ed.ce.focus();
+  if (off) selectOffsets(ed.ce, off);
+} });
 
 // Text Link (E7, parity/findings/TEXTLINK.json): the popover opens centred under the Link
 // button, 10px below it, for the selected text; Enter or a page wraps it in <a href>.
