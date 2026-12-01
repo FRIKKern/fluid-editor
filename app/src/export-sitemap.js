@@ -72,7 +72,7 @@ export function askSiteAddress({ back, pages = [] } = {}) {
     host.className = 'page-settings';
     host.innerHTML = `<div class="ps-shade" data-ps="cancel"></div><div class="ps-dialog" role="dialog" aria-modal="true" aria-labelledby="xs-head"><h2 class="ps-head" id="xs-head">Export Site</h2>
 <label class="ps-label">Site address<input type="url" class="ps-title" data-k="address" value="${esc(keptAddress())}" placeholder="https://example.com" autocomplete="off" aria-describedby="xs-why"></label>
-<p class="ps-count ps-why" id="xs-why" aria-live="polite">With an address the zip also holds sitemap.xml and robots.txt.</p>
+<p class="ps-count ps-why" id="xs-why" aria-live="polite">With an address the zip also holds sitemap.xml, robots.txt, feed.xml.</p>
 <label class="ps-label">URL Mappings<textarea class="ps-desc" data-k="mappings" rows="3" placeholder="/old-about -> /about 301" spellcheck="false" autocomplete="off" aria-describedby="xs-map-why">${esc(keptMappings())}</textarea></label>
 <p class="ps-count ps-why" id="xs-map-why" aria-live="polite">One a line: /old-path -> /new-path 301 (or 302).</p>
 <div class="ps-row"><button type="button" class="ps-cancel" data-ps="cancel">Cancel</button><button type="button" class="ps-save" data-ps="save">Export</button></div></div>`;

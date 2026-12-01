@@ -29,6 +29,7 @@ import { nearPages, editDistance, wordsOf, missingSearchHtml } from '../app/src/
 import { missingModel } from '../app/src/page-missing.js';
 import { rowKeys, rowMatches, printSheetHtml } from '../app/src/shortcuts-os.js';
 import { filterSteps, agoText } from '../app/src/history-filter.js';
+import { feedEntries, feedXml, feedLink } from '../app/src/site-feed.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -333,6 +334,21 @@ for (const [what, ok] of [
     ["agoText(150000) is '2 min'", agoText(150000) === '2 min'],
     ["agoText(7200000) is '2 h'", agoText(7200000) === '2 h'],
   ]) { total++; if (!ok) errors.push(`Undo history filter: ${what}`); }
+}
+// Export Site's feed (site-feed.js, ours): an Atom feed of the shown pages, each at its full address with its last Save;
+// a page marked robots noindex left out; every page's head names the feed.
+{
+  const xml = feedXml('Site', 'https://a.test', [{ title: 'About', summary: 'Who we are', href: 'https://a.test/about', updated: '2026-12-01T10:00:00Z' }]);
+  const files = [{ name: 'about.html', text: '<head></head><p>Hi</p>' }, { name: 'hidden.html', text: '<head><meta name="robots" content="noindex"></head>' }];
+  const got = feedEntries(files, [{ title: 'About', description: 'Who we are' }, { title: 'Hidden' }], 'https://a.test');
+  for (const [what, ok] of [
+    ['feedXml holds the Atom namespace', xml.includes('<feed xmlns="http://www.w3.org/2005/Atom">')],
+    ['feedXml holds one <entry>', (xml.match(/<entry>/g) || []).length === 1],
+    ['the entry links its page', xml.includes('<link href="https://a.test/about"/>')],
+    ['the entry carries its updated time', xml.includes('<updated>2026-12-01T10:00:00Z</updated>')],
+    ['feedEntries leaves out a noindex page', got.length === 1 && got[0].href === 'https://a.test/about' && got[0].summary === 'Who we are'],
+    ["feedLink names application/atom+xml and the feed's address", feedLink('https://a.test').includes('application/atom+xml') && feedLink('https://a.test').includes('https://a.test/feed.xml')],
+  ]) { total++; if (!ok) errors.push(`Site feed: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
