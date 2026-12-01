@@ -9,6 +9,7 @@ import { markdownHtml, unwrapUnsafeLinks } from '../app/src/markdown.js';
 import { mdLinkIn, mdSetLink, mdChangeLink, mdPasteLink, mdPasteTable, mdCode, mdFence, mdTaskToggle } from '../app/src/markdown-edit.js';
 import { linkValue } from '../app/src/link-kinds.js';
 import { tidyTable, addTableRow } from '../app/src/md-table.js';
+import { mdShiftHeadings } from '../app/src/md-heading-shift.js';
 import { safeHref, socialKind, socialHtml, renderSection, standinHtml } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
 
@@ -184,6 +185,13 @@ for (const [name, got, want] of [
   // A task box pressed in the Preview: box k is the k-th task line outside fences, and a press flips it.
   ['task toggle', mdTaskToggle('- [ ] a\n```\n- [ ] b\n```\n- [x] c', 1), '- [ ] a\n```\n- [ ] b\n```\n- [ ] c'],
   ['task toggle back', mdTaskToggle('- [ ] a\n```\n- [ ] b\n```\n- [ ] c', 0), '- [x] a\n```\n- [ ] b\n```\n- [ ] c'],
+  // Cmd+Alt+= and Cmd+Alt+- (md-heading-shift.js, ours): every heading on the selected lines a level up or down, # and
+  // ###### staying put, a Setext heading turned into # form, a fence's lines untouched, the selection on the same lines.
+  ['headings up', mdShiftHeadings('### a\n#### b\nc', 0, 13, -1), { value: '## a\n### b\nc', start: 0, end: 11 }],
+  ['headings up stop at #', mdShiftHeadings('# a\n## b', 0, 9, -1).value, '# a\n# b'],
+  ['headings down stop at ######', mdShiftHeadings('###### a\n## b\nc', 0, 14, 1).value, '###### a\n### b\nc'],
+  ['headings in a fence stay', mdShiftHeadings('```\n## x\n```', 0, 12, 1).value, '```\n## x\n```'],
+  ['Setext heading down', mdShiftHeadings('Title\n=====\n\nSub\n---', 0, 22, 1).value, '## Title\n\n### Sub'],
 ]) {
   n++;
   if (JSON.stringify(got) !== JSON.stringify(want)) { bad++; console.error(`${name}: ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); }
