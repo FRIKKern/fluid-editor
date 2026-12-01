@@ -59,6 +59,7 @@ import { fileKindOf, fileLinks, fileWords } from '../app/src/file-links.js';
 import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
 import { barsOf, underStatus } from '../app/src/phone-bars.js';
 import { stateKey, restoreState } from '../app/src/page-state.js';
+import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -605,6 +606,17 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (opened() !== '2' || items[1].btn.attrs['aria-expanded'] !== 'true' || items[0].btn.attrs['aria-expanded'] !== 'false') errors.push(`restoreState of { open: ['block-a1:2'] }: want item 2 alone open, got '${opened()}'`);
   try { restoreState(page, { open: ['block-gone:1'] }); } catch (e) { errors.push(`restoreState naming block-gone threw ${e.message}`); }
   if (opened() !== '2') errors.push(`restoreState of { open: ['block-gone:1'] } changed the page: open now '${opened()}'`);
+}
+// Send another response (form-again.js, ours): its button, the plan for a three-step form at step 3 holding a typed
+// text field and a ticked checkbox, and none for a form that redirects after sending.
+{
+  if (!/<button[^>]*>Send another response<\/button>/.test(sendAnotherHtml())) errors.push(`sendAnotherHtml(): want a button reading 'Send another response', got ${sendAnotherHtml()}`);
+  const fake = (dataset) => ({ dataset, querySelectorAll: () => [{ type: 'text', tagName: 'INPUT', value: 'x' }, { type: 'checkbox', tagName: 'INPUT', checked: true, value: 'on' }, { type: 'text', tagName: 'INPUT', value: '' }] });
+  const plan = resetPlan(fake({ step: '2' }));
+  if (JSON.stringify(plan) !== '{"clear":2,"step":0}') errors.push(`resetPlan of a text field holding 'x', a ticked checkbox, at step 3 of 3: want { clear: 2, step: 0 }, got ${JSON.stringify(plan)}`);
+  const away = resetPlan(fake({ step: '2', redirect: '/thanks' }));
+  if (away !== null) errors.push(`resetPlan of a form with data-redirect: want null, got ${JSON.stringify(away)}`);
+  try { new Function(SEND_ANOTHER_SCRIPT); } catch (e) { errors.push(`SEND_ANOTHER_SCRIPT does not parse: ${e.message}`); }
 }
 if (errors.length) {
   console.error(errors.join('\n'));
