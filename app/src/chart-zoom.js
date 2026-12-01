@@ -181,6 +181,13 @@ export function bindChartZoom(doc) {
     plot.focus();
     reset(z);
   });
+  // Sort bars (chart-tools.js) moves the columns: a zoom is undone first, and the plot is read again from the new places.
+  doc.addEventListener('fe-chart-reorder', (e) => {
+    const z = state.get(e.target);
+    if (!z) return;
+    if (z.zoomed) reset(z);
+    state.delete(e.target);
+  });
   doc.addEventListener('keydown', (e) => {
     const plot = e.target.closest?.('.fe-chart-plot');
     if (!plot || e.target !== plot || e.altKey || e.ctrlKey || e.metaKey) return;

@@ -840,6 +840,38 @@ viewport(S, 1600, 1400);
     && l2.labels.length === 10 && l2.reset === 0
     && p0.d.length === 10 && JSON.stringify(p1.d) === JSON.stringify(p0.d) && p1.shown === 10 && p1.reset === 0, JSON.stringify({ l0, l1, steps, l2, p0, p1 }));
 }
+// A published Bar Chart's switches (chart-tools.js, ours): on groups A 3, B 9, C 6, D 2 (a second series T hidden from the
+// legend first), Sort bars makes the column labels read B, C, A, D, the first bar the keys reach is B's and the plot's name says
+// 'sorted, highest first'; a second press reads A, B, C, D again. Average draws one line, labelled 'Avg 5'; hiding S from the
+// legend takes it away.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'chart8', type: 'shape', standin: 'chart', label: 'Chart', chartType: 'Bar Chart', chartLegend: true, chartData: [['', 'S', 'T'], ['A', '3', '1'], ['B', '9', '1'], ['C', '6', '1'], ['D', '2', '1']], layout: { desktop: { area: [1, 2, 21, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 21, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const tl = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const blk = document.querySelector('#block-chart8'), p = blk && blk.querySelector('.fe-chart-plot'); if (!p) return JSON.stringify({ plot: false });
+    const tool = (t) => [...blk.querySelectorAll('button')].find((b) => b.textContent.trim() === t), lis = [...blk.querySelectorAll('.chart-block-legend li')];
+    const labels = () => [...p.querySelectorAll('svg text.fe-chart-text[text-anchor="middle"]')].sort((a, b) => +a.getAttribute('x') - +b.getAttribute('x')).map((t) => t.textContent).join(',');
+    const firstBar = () => { const m = [...p.querySelectorAll('svg .fe-chart-bar')].find((b) => getComputedStyle(b).display !== 'none'); return m ? m.dataset.tip ?? m.querySelector('title')?.textContent : null; };
+    const avg = () => [...p.querySelectorAll('svg .fe-chart-avg')].filter((g) => getComputedStyle(g).display !== 'none').map((g) => g.textContent.trim());
+    const sort = tool('Sort bars'), average = tool('Average');
+    if (!sort || !average || lis.length !== 2) return JSON.stringify({ sort: !!sort, average: !!average, lis: lis.length });
+    lis[1].click(); await sleep(100);
+    const a = { labels: labels(), pressed: sort.getAttribute('aria-pressed') };
+    sort.click(); await sleep(600);
+    const b = { labels: labels(), pressed: sort.getAttribute('aria-pressed'), first: firstBar(), name: p.getAttribute('aria-label') };
+    sort.click(); await sleep(600);
+    const c = { labels: labels(), pressed: sort.getAttribute('aria-pressed'), first: firstBar(), name: p.getAttribute('aria-label') };
+    const d0 = avg(); average.click(); await sleep(100);
+    const d = { before: d0, after: avg(), pressed: average.getAttribute('aria-pressed') };
+    lis[0].click(); await sleep(100);
+    return JSON.stringify({ a, b, c, d, e: avg() }); })()`);
+  add('Chart, published: Sort bars orders bars high to low; Average draws a mean line',
+    tl.a?.labels === 'A,B,C,D' && tl.a.pressed === 'false'
+    && tl.b.labels === 'B,C,A,D' && tl.b.pressed === 'true' && /^B\b/.test(tl.b.first || '') && /sorted, highest first/.test(tl.b.name || '')
+    && tl.c.labels === 'A,B,C,D' && tl.c.pressed === 'false' && /^A\b/.test(tl.c.first || '') && !/sorted/.test(tl.c.name || '')
+    && tl.d.before.length === 0 && JSON.stringify(tl.d.after) === JSON.stringify(['Avg 5']) && tl.d.pressed === 'true'
+    && Array.isArray(tl.e) && tl.e.length === 0, JSON.stringify(tl));
+}
 // A published Bar Chart below the fold draws itself once it comes into view (chart-motion.js, ours, inferred): before any
 // scroll its first bar is scaled down (scaleY under 1); scrolled into view, a second later it stands at full height (none or
 // scale 1). Under emulated reduced motion it is at full height before any scroll (headless Chrome only, required here).
