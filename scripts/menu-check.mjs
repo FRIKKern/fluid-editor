@@ -399,13 +399,15 @@ const am = evalJs(S, `(async () => {
   const menu = document.getElementById('add-block-menu');
   const key = (key) => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); return sleep(80); };
   const types = () => fe.model.sections[1].blocks.map((b) => b.type);
-  document.querySelector('button[data-sc="add-block"]').click(); await sleep(100);
+  // Add Block as a person reaches it: the Text let go and the pointer over its section (a selected block takes it off, U9).
+  const openAdd = async () => { fe.select(null); await sleep(60); d.querySelector('section[data-section-id="' + s.id + '"]').dispatchEvent(new f.contentWindow.PointerEvent('pointermove', { bubbles: true })); await sleep(60); document.querySelector('button[data-sc="add-block"]').click(); await sleep(100); };
+  await openAdd();
   const opened = !menu.hidden && document.activeElement?.matches('[data-am="search"]');
   const input = document.activeElement; input.value = 'butt'; input.dispatchEvent(new Event('input', { bubbles: true })); await sleep(80);
   const shown = [...menu.querySelectorAll('button[data-add]')].map((b) => b.dataset.add);
   await key('Enter');
   const added = { types: types(), closed: menu.hidden };
-  document.querySelector('button[data-sc="add-block"]').click(); await sleep(100);
+  await openAdd();
   const tiles = [...menu.querySelectorAll('button[data-add]')].map((b) => b.dataset.add);
   const at = () => document.activeElement?.closest?.('#add-block-menu button[data-add]')?.dataset.add || null;
   await key('ArrowDown'); const down = at();
