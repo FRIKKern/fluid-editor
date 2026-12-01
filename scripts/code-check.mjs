@@ -11,6 +11,7 @@ import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { lookJs } from './lib/sample-look.mjs';
 import { matchOf as jumpOf } from '../app/src/code-look.js';
+import { toggleComment } from '../app/src/code-keys.js';
 
 const FULL = process.argv.includes('--full');
 // Any other argument is refused before the browser is used: a misspelt --full would run the short way, write nothing and exit 0.
@@ -588,6 +589,20 @@ add('Undo takes the typing next', mdVal() === line('undo twice', MD7), JSON.stri
   add('One undo takes the indent back', back.html === 'a\nb' && (back.value ?? 'a\nb') === 'a\nb', JSON.stringify(back));
   await freshMd(); await setMd('a\nb'); selAll(); await key('Meta+]');
   add('Cmd+] in a Markdown block', mdVal() === '  a\n  b', JSON.stringify(mdVal()));
+}
+// Cmd+/ comments the selected lines in the mode's comment, and a second takes it off (code-keys.js, ours).
+{
+  const cc = fresh('code', `html: '',`);
+  await setText(CODE_FIELD, 'a\nb'); await pause(600);
+  const codeNow = () => evalJs(S, `(() => JSON.stringify({ value: document.querySelector('#block-panel ${CODE_FIELD}').value, html: fe.model.sections[1].blocks.find((x) => x.id === '${cc}').html }))()`);
+  evalJs(S, `(() => { const f = document.querySelector('#block-panel ${CODE_FIELD}'); f.focus(); f.select(); return 'true'; })()`); await key('Meta+/');
+  const on = codeNow();
+  add('Cmd+/ comments the selected lines in HTML', on.value === '<!-- a -->\n<!-- b -->' && on.html === '<!-- a -->\n<!-- b -->', JSON.stringify(on));
+  await key('Meta+/');
+  const off = codeNow();
+  add('A second Cmd+/ takes the comment off', off.value === 'a\nb' && off.html === 'a\nb', JSON.stringify(off));
+  const js = toggleComment('x', 0, 1, 'javascript');
+  add('toggleComment gives // in JavaScript', js.value === '// x', JSON.stringify(js));
 }
 // Alt+ArrowUp and Alt+ArrowDown move the caret's line one place (code-keys.js, ours); one undo takes it back.
 {

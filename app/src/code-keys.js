@@ -30,6 +30,52 @@ export function indentLines(v, s, e, out) {
   return { value: v.slice(0, from) + next.join('\n') + v.slice(to), start: move(s), end: move(e) };
 }
 
+// Cmd+/ (Ctrl+/ on other systems; ours, not read on the oracle): the lines the selection touches (as indentLines counts
+// them) take the mode's comment after their indent, or lose it when every one has it already. Blank lines are left as
+// they are unless all are blank. Plain Text has no comment: no change. The selection keeps covering the same lines.
+const COMMENT = { javascript: ['//', ''], css: ['/*', '*/'], html: ['<!--', '-->'], markdown: ['<!--', '-->'] };
+export function toggleComment(v, s, e, lang) {
+  const mark = COMMENT[lang];
+  if (!mark) return { value: v, start: s, end: e };
+  const [o, c] = mark;
+  const last = e > s && v[e - 1] === '\n' ? e - 1 : e;
+  const from = s ? v.lastIndexOf('\n', s - 1) + 1 : 0;
+  let to = v.indexOf('\n', last);
+  if (to < 0) to = v.length;
+  const lines = v.slice(from, to).split('\n');
+  const ind = lines.map((l) => /^\s*/.exec(l)[0].length);
+  const some = lines.some((l) => l.trim());
+  const used = lines.map((l) => !some || !!l.trim());
+  const has = (l, i) => l.startsWith(o, ind[i]) && (!c || l.trimEnd().endsWith(c)) && l.trimEnd().length >= ind[i] + o.length + c.length;
+  const off = lines.every((l, i) => !used[i] || has(l, i));
+  const cut = lines.map((l, i) => (off && used[i] ? o.length + (l[ind[i] + o.length] === ' ' ? 1 : 0) : 0));
+  const next = lines.map((l, i) => {
+    if (!used[i]) return l;
+    const head = l.slice(0, ind[i]);
+    if (!off) return head + o + ' ' + l.slice(ind[i]) + (c ? ' ' + c : '');
+    let body = l.trimEnd().slice(ind[i] + cut[i]);
+    if (c) { body = body.slice(0, body.length - c.length); if (body.endsWith(' ')) body = body.slice(0, -1); }
+    return head + body;
+  });
+  const move = (p) => {
+    if (p < from) return p;
+    let at = from, shift = 0;
+    for (const [i, l] of lines.entries()) {
+      if (p <= at + l.length) {
+        const col = p - at, n = next[i];
+        if (n === l) return at + shift + col;
+        if (col === l.length) return at + shift + n.length;
+        if (col <= ind[i]) return at + shift + col;
+        return at + shift + Math.min(n.length, off ? Math.max(ind[i], col - cut[i]) : col + o.length + 1);
+      }
+      shift += next[i].length - l.length;
+      at += l.length + 1;
+    }
+    return p + shift;
+  };
+  return { value: v.slice(0, from) + next.join('\n') + v.slice(to), start: move(s), end: move(e) };
+}
+
 // Alt+ArrowUp and Alt+ArrowDown (ours, not read on the oracle): the lines the selection touches (as indentLines counts
 // them) trade places with the line above or below, the selection moving with them; at the first or last line, no change.
 export function moveLines(v, s, e, up) {
@@ -63,8 +109,14 @@ export function write(f, r, dir) {
 }
 
 // On the document, before the view's own keys: the view stops every key at itself.
-document.addEventListener('keydown', (e) => {
+globalThis.document?.addEventListener('keydown', (e) => {
   const f = e.target.matches?.(FIELD) ? e.target : null;
+  if (f && (e.key === '/' || e.code === 'Slash') && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey) {
+    e.preventDefault(); e.stopPropagation();
+    const r = toggleComment(fullOf(f), realOf(f, f.selectionStart), realOf(f, f.selectionEnd), f.closest('.bp-code')?.dataset.lang);
+    if (r.value !== fullOf(f)) write(f, r, f.selectionDirection);
+    return;
+  }
   if (f && e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
     e.preventDefault(); e.stopPropagation();
     const r = moveLines(fullOf(f), realOf(f, f.selectionStart), realOf(f, f.selectionEnd), e.key === 'ArrowUp');
@@ -80,7 +132,7 @@ document.addEventListener('keydown', (e) => {
 
 // Cmd+Shift+\ (Ctrl elsewhere): the caret to the partner of the bracket or tag beside it, the pair the editor marks; a
 // fold over it opens and its line comes into sight. Nothing moves with no pair or with a selection. Ours, not read on the oracle.
-document.addEventListener('keydown', (e) => {
+globalThis.document?.addEventListener('keydown', (e) => {
   const f = e.target.matches?.(FIELD) ? e.target : null;
   if (!f || !(e.code === 'Backslash' || e.key === '\\' || e.key === '|') || !(e.metaKey || e.ctrlKey) || !e.shiftKey || e.altKey) return;
   e.preventDefault(); e.stopPropagation();
