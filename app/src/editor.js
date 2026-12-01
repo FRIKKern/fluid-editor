@@ -68,7 +68,7 @@ import { tileOf } from './standin-tiles.js';
 import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveIn } from './scrolling-panel.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { bindLightbox } from './lightbox.js'; import { bindLightboxZoom } from './lightbox-zoom.js'; import { downloadPicture } from './image-download.js';
-import { recentBlocks } from './recent-blocks.js';
+import { recentBlocks } from './recent-blocks.js'; import { isPickUnder, pickUnder } from './pick-under.js';
 import { bindPictureDrop } from './picture-drop.js'; import { heldAcross, clearAcross, landAcross } from './drag-across.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { guardLeave } from './leave-guard.js';
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { keepSectionInView, refocusChrome } from './section-moves.js';
@@ -1204,6 +1204,8 @@ function onDown(e) {
   const bid = blk.dataset.blockId;
   // Shift-click adds or removes a block from the selection, as on the oracle (X8).
   if (e.shiftKey && sel && sel.sid === sid) { shiftPick(sid, bid); return; }
+  // Cmd+click selects the next block underneath, by z; it only selects (pick-under.js).
+  if (isPickUnder(e)) { pressedAfterEscape = false; pressFresh = false; const s = S(sid); select({ sid, bid: pickUnder({ els: doc.elementsFromPoint(e.clientX, e.clientY), fe: feEl(sid), blocks: s.blocks, lay, sel, sid }) || bid }); return; }
   const wasSelected = !pressedAfterEscape && sel && sel.sid === sid && sel.bid === bid && !sel.more?.length;
   pressedAfterEscape = false;
   const keep = sel && sel.sid === sid && [sel.bid, ...(sel.more || [])].includes(bid) && sel.more?.length;

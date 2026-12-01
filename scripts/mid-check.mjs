@@ -1627,6 +1627,25 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
     got.back.split(',').map(Number)[2] !== 1 && `Alt+Shift+ArrowDown: c's z is not the lowest (${got.back})`, got.backSteps !== 1 && `to the back took ${got.backSteps} undo steps`,
   ].filter(Boolean) });
 }
+// Cmd+click where blocks overlap selects the next block underneath, by z, round to the top again (pick-under.js, ours, not
+// read on the oracle): a Text over a full-width Shape, nothing selected; a real press with Meta held on the Text picks it,
+// again the Shape, again the Text. It only selects: both areas stay and no undo step.
+{ const bl = (id, area, z, more) => ({ id, ...more, layout: { desktop: { area, z, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z, justify: 'flex-start', align: 'flex-start' } } });
+  const blocks = [bl('big', [1, 2, 10, 26], 1, { type: 'shape', fill: '#ccc', radius: '0', label: 'big' }), bl('t', [3, 4, 6, 12], 2, { type: 'text', html: '<p>Over the shape</p>' })];
+  evalJs(S, `(async () => { fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 }, blocks: ${JSON.stringify(blocks)} }] }); await new Promise((r) => setTimeout(r, 150)); document.getElementById('site-frame').contentWindow.scrollTo(0, 0); fe.select(null); return 1; })()`);
+  await pause(120);
+  const p = evalJs(S, `(() => { const f = document.getElementById('site-frame'), q = f.getBoundingClientRect(), r = f.contentDocument.querySelector('.fe-block[data-block-id="t"]').getBoundingClientRect(); return JSON.stringify([q.left + r.left + r.width / 2, q.top + r.top + r.height / 2]); })()`);
+  const picked = () => evalJs(S, `JSON.stringify([...document.getElementById('site-frame').contentDocument.querySelectorAll('.fe-block[data-is-selected="true"]')].map((b) => b.dataset.blockId).sort().join())`);
+  const metaPress = async () => { mouse(S, 'move', p[0], p[1], { mods: ['Meta'] }); await pause(30); mouse(S, 'down', p[0], p[1], { buttons: 1, mods: ['Meta'] }); await pause(30); mouse(S, 'up', p[0], p[1], { mods: ['Meta'] }); await pause(150); return picked(); };
+  const one = await metaPress(), two = await metaPress(), three = await metaPress();
+  const end = evalJs(S, `(() => { const out = { areas: fe.model.sections[0].blocks.map((b) => b.id + ' ' + b.layout.desktop.area.join('/')).join(', '), depth: fe.undoDepth, editing: !!document.getElementById('site-frame').contentDocument.querySelector('.fe-block.is-text-editing') }; fe.select(null); return JSON.stringify(out); })()`);
+  const areas = 'big 1/2/10/26, t 3/4/6/12';
+  groupCases.push({ name: 'Cmd+click picks the next block underneath, round to the top', diffs: [
+    one !== 't' && `first Cmd+click: selected ${one}, want t`, two !== 'big' && `second Cmd+click: selected ${two}, want big`,
+    three !== 't' && `third Cmd+click: selected ${three}, want t`, end.areas !== areas && `areas ${end.areas}, want ${areas}`,
+    end.depth !== 0 && `${end.depth} undo steps, want 0`, end.editing && 'a Cmd+click opened the text',
+  ].filter(Boolean) });
+}
 // The undo history keeps the newest 500 steps (step-labels.js UNDO_LIMIT): 510 one-cell arrow moves, 10 to the right
 // then 500 back and forth; 500 undos give the page of step 10, and a 501st does nothing (ours, not read on the oracle).
 { const got = evalJs(S, `(async () => {
