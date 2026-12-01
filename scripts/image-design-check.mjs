@@ -278,7 +278,7 @@ g = strip();
 add('Play: Escape closes it and no timer steps on', shut === null && g?.text === '1 of 3' && g.play === 'Play', JSON.stringify({ shut, g }));
 browser(S, 'press', 'Escape'); await pause(300);
 // A touch swipe left over the picture shows the next one and leaves the lightbox open; 20px does nothing.
-const swipe = (x0, x1) => act(`const p = d.querySelector('.cdk-image-lightbox-padder img'), r = p.getBoundingClientRect(), y = r.top + r.height / 2, o = { bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientY: y }; p.dispatchEvent(new W.PointerEvent('pointerdown', { ...o, clientX: x0 })); p.dispatchEvent(new W.PointerEvent('pointerup', { ...o, clientX: x1 }))`, 300);
+const swipe = (x0, x1) => act(`const p = d.querySelector('.cdk-image-lightbox-padder img'), r = p.getBoundingClientRect(), y = r.top + r.height / 2, o = { bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientY: y }; p.dispatchEvent(new W.PointerEvent('pointerdown', { ...o, clientX: ${x0} })); p.dispatchEvent(new W.PointerEvent('pointerup', { ...o, clientX: ${x1} }))`, 300);
 await act(`box.click()`, 400);
 lb = shown();
 await swipe(300, 150);
