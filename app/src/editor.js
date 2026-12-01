@@ -95,6 +95,7 @@ import { soundcloudPlayer } from './soundcloud-block.js';
 import { dialogOf, dialogHtml, DIALOG_DEFAULTS, chartOf, chartCsv, parseCsv, bindChartGridSort, bindChartPaletteList } from './dialogs.js';
 import { bindLayersFilter } from './layers-filter.js';
 import { bindLayersFold } from './layers-fold.js';
+import { hitKeys } from './addsec-search.js';
 import { bindLayersWalk } from './layers-walk.js';
 import { convert, convertTargets, convertMenuHtml } from './convert-block.js';
 import { addBlockMenuHtml, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml, keepLayersFocus, NO_PROPERTIES } from './menus.js';
@@ -10328,6 +10329,7 @@ function readOtherPages() {
 const rename = savedRename(addSectionPanel);
 savedTileKeys(addSectionPanel, rename);
 const search = savedSearch(addSectionPanel, () => renderAddSection());
+hitKeys(addSectionPanel); // Add a Section's search hits from the keyboard (addsec-search.js)
 // The last Remove in Saved, kept for its Undo note: { entry, index }. The note goes after 8 s, on the next Remove
 // (which takes its place) or when the panel closes.
 let unsaved = null, unsavedTimer = 0;
@@ -10444,12 +10446,14 @@ function closeAddSection(back = true) {
 }
 addSectionPanel.addEventListener('click', (e) => {
   if (e.target === addSectionPanel) { closeAddSection(); return; }
-  const a = e.target.closest('[data-as], [data-as-cat], [data-as-view], [data-as-saved], [data-as-page-section], [data-as-unsave], [data-as-undo], [data-as-rename], [data-as-file], [data-as-removed], [data-as-template], .as-item, .as-classic');
+  const a = e.target.closest('[data-as], [data-as-cat], [data-as-view], [data-as-saved], [data-as-page-section], [data-as-unsave], [data-as-undo], [data-as-rename], [data-as-file], [data-as-removed], [data-as-template], [data-as-clear], .as-item, .as-classic');
   if (!a) return;
   e.preventDefault();
   if (a.dataset.as === 'close') { closeAddSection(); return; }
   if (a.dataset.asView) { addSectionSize = a.dataset.asView; renderAddSection(a); return; }
-  if (a.dataset.asCat) { addSectionCat = a.dataset.asCat; renderAddSection(a); return; }
+  if (a.dataset.asCat) { addSectionCat = a.dataset.asCat; search.reset(); renderAddSection(a); return; }
+  // No sections match's Clear: the search box empty again, the focus in it.
+  if (a.dataset.asClear != null) { search.reset(); renderAddSection(); addSectionPanel.querySelector('[data-as-search]')?.focus({ preventScroll: true }); return; }
   if (a.dataset.asUnsave) {
     dropUnsaved();
     unsaved = removeSavedKeep(a.dataset.asUnsave);
