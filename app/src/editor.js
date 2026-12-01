@@ -14,7 +14,7 @@ import { renewIds, copySectionIds } from './block-ids.js';
 import { dropCopies, DRAG_COPY_LABEL } from './drag-copy.js'; import { bindMeasureGaps } from './measure-gaps.js'; import { heldGap, clearGap, newSectionAreas, dressLike, NEW_SECTION_LABEL } from './drop-new-section.js';
 import { dragAxis } from './drag-axis.js';
 import { duplicateGroup } from './group-dup.js';
-import { isBesideKey, besideArea } from './duplicate-beside.js';
+import { isBesideKey, besideArea } from './duplicate-beside.js'; import { bindTidy, tidy } from './tidy-section.js';
 import { keepsShape, ratioOf, shapeRows } from './resize-ratio.js';
 import { mirrorsPull, mirrorArea, mirrorSpan } from './resize-mirror.js';
 import { showSizeBadge, clearSizeBadge, flashSizeBadge, keyPlaceRegion } from './gesture-badge.js';
@@ -10881,6 +10881,10 @@ undoHistoryMenu({ side: 'redo', button: $('redo'), stack: redoStack, peek: stepP
   undoSteps: (n) => { for (let i = 0; i < n && redoStack.length; i++) redo(true); updateUi(); } });
 bindMarks({ frame, button: $('undo'), off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), has: () => undoStack.length > 0,
   page: () => JSON.stringify(model), live: () => [...undoStack, ...redoStack], kept: () => { keepSteps(); note('Marked this step'); } });
+// Alt+Shift+T tidies the selected block's section, or the one under the pointer, in one undo step (tidy-section.js).
+bindTidy({ frame, off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), sid: () => sel?.sid || (hoverBid && blockEl(hoverBid)?.closest('section')?.dataset.sectionId) || null,
+  run: (sid) => { const s = S(sid); if (!s) return null; if (s.locked) { sayHeld(); return null; } normalize(sid); const before = JSON.stringify(model), m = measure(feEl(sid));
+    const t = tidy(s.blocks, bp, (b) => contentRows(b, m), (b) => !!b.locked); s.blocks.forEach((b, i) => { lay(b).area = t.areas[i]; }); growRows(s); renderSectionDom(sid); commit(before, t.note); return t.note; } });
 function isDirty() { return JSON.stringify(model) !== savedJson || !!(editing && !editing.atMark && editing.ce.innerHTML !== B(editing.sid, editing.bid).html); } guardLeave(window, isDirty); // leave-guard.js
 // Save's path, for the button and for Autosave: true when the page is kept.
 // The page as it was when Save was pressed is what is kept, though the pictures are written first.
