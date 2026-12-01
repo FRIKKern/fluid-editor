@@ -97,6 +97,7 @@ export function bindChartZoom(doc) {
     Object.assign(z, { a: 0, b: z.cs.length - 1, f: (x) => x, zoomed: false });
     follow(z, () => true);
     button(z, false);
+    z.plot.dispatchEvent(new win.CustomEvent('fe-chart-zoom', { bubbles: true })); // chart-tools.js fits its trend lines again
   };
   // Columns a to b (in the drawn order) across the whole plot.
   const zoom = (z, a, b) => {
@@ -129,6 +130,7 @@ export function bindChartZoom(doc) {
     Object.assign(z, { a, b, f, zoomed: true });
     follow(z, shown);
     button(z, true);
+    z.plot.dispatchEvent(new win.CustomEvent('fe-chart-zoom', { bubbles: true }));
   };
   // The shown column nearest a point on the screen.
   const colAt = (z, clientX) => {

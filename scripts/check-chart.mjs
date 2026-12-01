@@ -294,5 +294,17 @@ if (isMainThread) {
   is(`pinch: panColumns([2, 6], -100, 50, 12) is [4, 8] (${JSON.stringify(panColumns([2, 6], -100, 50, 12))})`, JSON.stringify(panColumns([2, 6], -100, 50, 12)) === '[4,8]');
   is(`pinch: panColumns([8, 11], -200, 50, 12) stays [8, 11] (${JSON.stringify(panColumns([8, 11], -200, 50, 12))})`, JSON.stringify(panColumns([8, 11], -200, 50, 12)) === '[8,11]');
 
+  // trend: the Trend switch's least-squares line over the filled columns and its words (chart-trend.js); the tools' page
+  // script carries all three, as the exported page has no modules.
+  const { trendOf, trendLabel, drawTrend } = await import('../app/src/chart-trend.js');
+  const { CHART_TOOLS_SCRIPT } = await import('../app/src/chart-tools.js');
+  const t4 = trendOf([1, 2, 3, 4]), tGap = trendOf([10, null, 30]);
+  is(`trend: trendOf([1, 2, 3, 4]) is { slope: 1, start: 1 } (${JSON.stringify(t4)})`, JSON.stringify(t4) === '{"slope":1,"start":1}');
+  is(`trend: trendOf([10, null, 30]) rises 10 a column over the filled points (${JSON.stringify(tGap)})`, tGap?.slope === 10 && tGap?.start === 10);
+  is(`trend: trendOf([5]) is null (${JSON.stringify(trendOf([5]))})`, trendOf([5]) === null && trendOf([null, null]) === null);
+  is(`trend: trendLabel(12, String) is '+12 a column' (${trendLabel(12, String)})`, trendLabel(12, String) === '+12 a column');
+  is(`trend: trendLabel(-2.5, String) is '-2.5 a column' (${trendLabel(-2.5, String)})`, trendLabel(-2.5, String) === '-2.5 a column');
+  is('trend: the tools\' page script holds trendOf, trendLabel and drawTrend', [trendOf, trendLabel, drawTrend].every((f) => CHART_TOOLS_SCRIPT.includes(`function ${f.name}(`)) && CHART_TOOLS_SCRIPT.includes("['trend', 'Trend']"));
+
   parentPort.postMessage({ fails, total, lines });
 }
