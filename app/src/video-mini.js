@@ -4,7 +4,10 @@
 // Close. Scrolling back to the block puts the <video> back in its place without a break in play; Close pauses it and
 // puts it back; Back to video scrolls to the block. One video is docked at a time. Autoplaying and background videos
 // are left to video-view.js. Under reduced motion the dock appears without its slide. Ours, inferred: not read on
-// the oracle. The page and Export HTML run it from VIDEO_VIEW_SCRIPT, so it names nothing outside itself.
+// the oracle. The dock can be dragged to any corner, kept for the next video (video-mini-drag.js). The page and Export
+// HTML run it from VIDEO_VIEW_SCRIPT, which writes the drag module's functions in beside it as text.
+import { CORNERS, nearestCorner, cornerPlace, cornerStep, bindMiniDrag } from './video-mini-drag.js';
+
 export function watchVideoMini(document) {
   const win = document.defaultView;
   if (!win?.IntersectionObserver) return;
@@ -37,6 +40,7 @@ export function watchVideoMini(document) {
     dock.className = 'fe-video-dock'; dock.hidden = true;
     dock.setAttribute('role', 'region'); dock.setAttribute('aria-label', 'Video player');
     dock.innerHTML = '<div class="fe-video-dock-slot"></div><div class="fe-video-dock-bar"><button type="button" data-dock="play" aria-label="Pause">Pause</button><button type="button" data-dock="back">Back to video</button><button type="button" data-dock="close" aria-label="Close">\u00d7</button></div>';
+    bindMiniDrag(dock, (() => { try { return win.localStorage; } catch { return null; } })());
     dock.addEventListener('click', (e) => {
       const act = e.target.closest('[data-dock]')?.dataset.dock, v = docked; if (!act || !v) return;
       if (act === 'play') { if (v.paused) v.play()?.catch?.(() => {}); else v.pause(); }
@@ -69,4 +73,11 @@ export function watchVideoMini(document) {
   }, true);
   for (const t of ['play', 'pause', 'ended']) document.addEventListener(t, (e) => { if (e.target === docked) label(); }, true);
 }
-export const VIDEO_MINI_SCRIPT = `(${watchVideoMini})(document);`;
+export const VIDEO_MINI_SCRIPT = `(() => {
+const CORNERS = ${JSON.stringify(CORNERS)};
+${nearestCorner}
+${cornerPlace}
+${cornerStep}
+${bindMiniDrag}
+(${watchVideoMini})(document);
+})();`;

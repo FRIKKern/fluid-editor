@@ -32,6 +32,8 @@ import { swingAt, SWING_MS } from '../app/src/compare-hint.js';
 import { IMAGE_COMPARE_SCRIPT } from '../app/src/image-compare.js';
 import { resumeWorth, keptPlaces } from '../app/src/audio-resume.js';
 import { AUDIO_NEXT_SCRIPT } from '../app/src/audio-next.js';
+import { nearestCorner, cornerPlace, cornerStep, CORNERS } from '../app/src/video-mini-drag.js';
+import { VIDEO_MINI_SCRIPT } from '../app/src/video-mini.js';
 
 let fails = 0, total = 0;
 const is = (what, ok) => { total++; if (!ok) { fails++; console.log(`anim DIFF ${what}`); } };
@@ -253,6 +255,17 @@ is('keptPlaces drops a place older than 30 days', Object.keys(keptPlaces('{"p|a1
 is('keptPlaces keeps a place from yesterday', keptPlaces('{"p|a1":{"t":760,"at":0}}', 86400000)['p|a1']?.t === 760);
 is('keptPlaces reads broken text as none', Object.keys(keptPlaces('{', 0)).length === 0);
 is('AUDIO_NEXT_SCRIPT parses and holds bindAudioResume', (() => { try { new Function(AUDIO_NEXT_SCRIPT); return AUDIO_NEXT_SCRIPT.includes('bindAudioResume'); } catch { return false; } })());
+
+// The published video corner player drags to any corner (video-mini-drag.js): the nearest corner wins, 16 px margins
+// plus the room kept clear, Alt+arrow keys step corner to corner.
+is(`nearestCorner(100, 80, 1280, 800) is top-left (${nearestCorner(100, 80, 1280, 800)})`, nearestCorner(100, 80, 1280, 800) === 'top-left');
+is(`nearestCorner(1200, 700, 1280, 800) is bottom-right (${nearestCorner(1200, 700, 1280, 800)})`, nearestCorner(1200, 700, 1280, 800) === 'bottom-right');
+const keptClear = cornerPlace('bottom-right', { w: 320, h: 180 }, { w: 1280, h: 800 }, { bottom: 60 });
+is(`bottom right with 60 px kept clear is at 944, 544 (${JSON.stringify(keptClear)})`, keptClear.x === 944 && keptClear.y === 544);
+is(`Alt+ArrowUp from bottom-left is top-left (${cornerStep('bottom-left', 'ArrowUp')})`, cornerStep('bottom-left', 'ArrowUp') === 'top-left');
+is('Alt+ArrowRight from top-right stays top-right', cornerStep('top-right', 'ArrowRight') === 'top-right');
+is(`CORNERS are the four corners (${CORNERS})`, CORNERS.join() === 'top-left,top-right,bottom-left,bottom-right');
+is('VIDEO_MINI_SCRIPT parses and holds bindMiniDrag', (() => { try { new Function(VIDEO_MINI_SCRIPT); return VIDEO_MINI_SCRIPT.includes('bindMiniDrag') && VIDEO_VIEW_SCRIPT.includes(VIDEO_MINI_SCRIPT); } catch { return false; } })());
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);
