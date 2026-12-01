@@ -203,7 +203,7 @@ export function siteStylesHtml(styles, view = null, rows = [], opts = {}) {
     <h2 class="ss-title">${view}</h2>${viewHtml(view, { styles, font, colors, bg, ink, btnStyle, rows, opts })}`;
   }
   return `${close}
-    <h2 class="ss-title">Site Styles</h2>
+    <h2 class="ss-title">Site Styles</h2><button type="button" class="ss-compare" data-ss-compare aria-pressed="${!!opts.compareOn}"${opts.compare ? '' : ' disabled'} title="Hold to see the styles from when Site Styles opened">Compare</button><p class="ss-compare-note" role="status"${opts.compareOn ? '' : ' hidden'}>Showing original</p>
     <button type="button" class="ss-card ss-themes" aria-label="Toggle Themes style pack popover" aria-expanded="false" data-ss-pop="Themes"><span class="ss-name">Themes</span><span class="ss-theme" style="background:${bg}"><span class="ss-aa" style="${headFont};color:${ink}">Aa</span>${strip('ss-strip-theme')}<span class="ss-btn ss-btn-small" style="${btnStyle}">Button</span></span></button>
     <hr class="ss-sep">
     ${pack('Fonts', `<span class="ss-heading" style="${headFont};color:${ink}">Heading</span><span class="ss-para" style="${paraFont};color:${ink}">This is your paragraph.</span>`)}

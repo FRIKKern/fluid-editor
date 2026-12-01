@@ -8,6 +8,7 @@ import { sectionCss, renderSection, renderPage, renderFooter, renderHeader, head
 import { pageLang } from '../app/src/page-seo.js';
 import { demoModel } from '../app/src/demo.js';
 import { siteFiles, zipFiles, crc32 } from '../app/src/export-site.js';
+import { sitemapXml, robotsTxt, withCanonical, siteAddress } from '../app/src/export-sitemap.js';
 import { exportFiles } from '../app/src/export-pictures.js';
 import { missingModel } from '../app/src/page-missing.js';
 import { sitePages } from '../app/src/page-list.js';
@@ -31,6 +32,7 @@ import { pageIconHtml } from '../app/src/page-icon.js';
 import { pageMarkdown } from '../app/src/export-markdown.js';
 import { soundcloudPlayer } from '../app/src/soundcloud-block.js';
 import { vcard } from '../app/src/contact-card.js';
+import { infoBarHtml, openNow } from '../app/src/info-bar.js';
 
 const verbose = process.argv.includes('--verbose');
 const root = new URL('../fixtures/', import.meta.url);
@@ -430,11 +432,22 @@ if (!siteZipOk) process.exitCode = 1;
 // first section shown, not a hidden one, as on page.html.
 const { PAGE: contactPage } = await import('../app/src/pages/contact.js');
 const ownOut = siteFiles([{ header: demoModel().header, ...aboutPage }, { header: demoModel().header, ...contactPage }], siteCss, ['about', 'contact']);
-const currentHrefs = ownOut.map((f) => [...f.text.matchAll(/<a class="header-nav-item" href="([^"]*)" aria-current="page"/g)].map((m) => m[1]).join(' '));
+const currentHrefs = ownOut.filter((f) => f.name.endsWith('.html')).map((f) => [...f.text.matchAll(/<a class="header-nav-item" href="([^"]*)" aria-current="page"/g)].map((m) => m[1]).join(' '));
 const hiddenFirst = { sections: [{ theme: 'theme-dark', hidden: true, blocks: [] }, { theme: 'theme-light', blocks: [] }] };
 const ownLinkOk = JSON.stringify(currentHrefs) === JSON.stringify(['/about', '/contact']) && headerTheme(visibleSections(hiddenFirst)) === 'light';
 console.log(`Export Site marks each page's own header link and the header follows the first shown section: ${ownLinkOk ? 'yes' : `NO ${JSON.stringify(currentHrefs)} ${headerTheme(visibleSections(hiddenFirst))}`}`);
 if (!ownLinkOk) process.exitCode = 1;
+
+// Preview Export (export-preview.js): with each file named 'blob:x/<name>', about.html's header link to Contact and its
+// site.css link become those addresses; an off-site link and a #part stay as they are.
+const { linkFiles } = await import('../app/src/export-preview.js');
+const navMore = { ...demoModel().header, nav: [...demoModel().header.nav, { label: 'Away', href: 'https://example.com' }, { label: 'Two', href: '#s2' }] };
+const linkedOut = linkFiles(siteFiles([{ ...aboutPage, header: navMore }, { header: demoModel().header, ...contactPage }], siteCss, ['about', 'contact']), (n) => `blob:x/${n}`);
+const linkedAbout = linkedOut.find((f) => f.name === 'about.html')?.text || '';
+const linkedOk = /<a class="header-nav-item" href="blob:x\/contact\.html"/.test(linkedAbout) && !linkedAbout.includes('href="/contact"')
+  && linkedAbout.includes('href="blob:x/site.css"') && linkedAbout.includes('href="https://example.com"') && linkedAbout.includes('href="#s2"');
+console.log(`Preview Export points each page's links to the other files at their blob addresses: ${linkedOk ? 'yes' : `NO ${JSON.stringify([...linkedAbout.matchAll(/href="([^"]*)"/g)].map((m) => m[1]))}`}`);
+if (!linkedOk) process.exitCode = 1;
 
 // Export HTML with pictures (.zip): an Image's data: picture becomes images/<Alternate Filename> beside the page, which
 // points at it; Export HTML of the About page opened as about marks its own header link.
@@ -655,10 +668,14 @@ console.log(`Export Markdown writes the page's words, links, lists and pictures 
 if (!mdOk) process.exitCode = 1;
 
 // Cookie Banner (cookie-banner.js): with it on, the file holds the banner with Accept and Decline and a YouTube Embed's frame
-// waits with data-src and no src; with it off the frame has its src.
-const cbModel = (on) => ({ title: 'Cookies', cookieBanner: { on }, sections: [{ ...base, blocks: [{ id: 'cb1', layout, type: 'embed', embedUrl: 'https://www.youtube.com/watch?v=abc' }] }] });
+// waits with data-src and no src; with it off the frame has its src. The frame is read in the Embed block itself (other
+// page parts carry frames of their own); off, a published YouTube Embed draws its still and keeps its frame escaped in data-embed-player.
+const cbModel = (on) => ({ title: 'Cookies', cookieBanner: { on }, sections: [{ ...base, blocks: [{ id: 'cb1', layout, type: 'embed', embedUrl: 'https://www.youtube.com/watch?v=abcdefghijk' }] }] });
 const cbOn = exportHtml(cbModel(true), ''), cbOff = exportHtml(cbModel(false), '');
-const cbFrame = (h) => h.match(/<iframe\b[^>]*>/)?.[0] || '';
+const cbFrame = (h) => {
+  const m = h.slice(h.indexOf('id="block-cb1"')).match(/<iframe\b[^>]*>|data-embed-player="([^"]*)"/);
+  return !m ? '' : m[1] == null ? m[0] : m[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+};
 const cbOk = /<div class="fe-cookie-banner[^"]*" role="region"/.test(cbOn) && /data-cookie="accept">Accept</.test(cbOn) && /data-cookie="decline">Decline</.test(cbOn)
   && /data-src="[^"]*youtube/.test(cbFrame(cbOn)) && !/\ssrc=/.test(cbFrame(cbOn))
   && !cbOff.includes('fe-cookie-banner') && /\ssrc="[^"]*youtube/.test(cbFrame(cbOff)) && !cbFrame(cbOff).includes('data-src');
@@ -667,7 +684,7 @@ if (!cbOk) process.exitCode = 1;
 
 // A Map card's Save contact (contact-card.js): a vCard 3.0 with CRLF lines, the name escaped, the address in its slots.
 const vc = vcard({ name: 'Kafé; Ørken', street: '1 Main St', city: 'Oslo', postcode: '0150', country: 'Norway', phone: '+47 1234', email: 'a@b.co', url: 'https://ex.com/' });
-const vcOk = vc.startsWith('BEGIN:VCARD\r\nVERSION:3.0') && vc.includes('FN:Kafé\; Ørken') && vc.includes('ORG:Kafé\; Ørken') && vc.includes('ADR:;;1 Main St;Oslo;;0150;Norway')
+const vcOk = vc.startsWith('BEGIN:VCARD\r\nVERSION:3.0') && vc.includes('FN:Kafé\\; Ørken') && vc.includes('ORG:Kafé\\; Ørken') && vc.includes('ADR:;;1 Main St;Oslo;;0150;Norway')
   && vc.includes('TEL:+47 1234') && vc.includes('EMAIL:a@b.co') && vc.includes('URL:https://ex.com/') && vc.endsWith('END:VCARD\r\n')
   && vcard({ name: 'A, B\nC' }).includes('FN:A\\, B\\nC');
 console.log(`Save contact writes a vCard 3.0 with the place's name, address, phone and email: ${vcOk ? 'yes' : `NO ${JSON.stringify(vc)}`}`);
@@ -683,6 +700,30 @@ const abOk = (abOn.match(/class="fe-announcement"/g) || []).length === 1 && abOn
   && !abOff.includes('class="fe-announcement"') && abBar(abBad) !== '' && !/<script/i.test(abBar(abBad));
 console.log(`An Announcement Bar sits above the header with its link and a Close button: ${abOk ? 'yes' : `NO ${abBar(abOn)} | ${abBar(abBad)}`}`);
 if (!abOk) process.exitCode = 1;
+
+// Mobile Information Bar (info-bar.js): with it on, Call and Email links and an Hours button; off, nothing. Hours read
+// from the clock: Monday 9-17 is open at 10:00 and closed at 18:00.
+const ibWeek = ['Mon 9-17', '', '', '', '', '', ''];
+const ibOn = infoBarHtml({ on: true, phone: '+47 1234', email: 'a@b.co', hours: ibWeek });
+const ibOk = ibOn.includes('href="tel:+471234"') && ibOn.includes('href="mailto:a@b.co"') && /<button[^>]*data-info-hours[^>]*>Hours<\/button>/.test(ibOn)
+  && infoBarHtml({ on: false, phone: '+47 1234' }) === '' && openNow(ibWeek, new Date('2026-12-07T10:00')) === true && openNow(ibWeek, new Date('2026-12-07T18:00')) === false
+  && exportHtml({ title: 'Info', header: { title: 'Site', nav: [] }, infoBar: { on: true, phone: '1' }, sections: [{ ...base, blocks: [] }] }, '').includes('class="fe-info-bar');
+console.log(`A Mobile Information Bar holds Call, Email and Hours, and reads Open now from the clock: ${ibOk ? 'yes' : `NO ${ibOn}`}`);
+if (!ibOk) process.exitCode = 1;
+
+// Export Site with an address (export-sitemap.js): sitemap.xml names each page's full address (index.html the root) with
+// its lastmod, a noindex page left out; robots.txt names the sitemap; each page gets one canonical link; ftp is refused.
+const smXml = sitemapXml('https://ex.com', [{ name: 'index.html', time: '2026-12-01' }, { name: 'about.html', time: '2026-11-30' },
+  { name: '404.html', text: '<head><meta name="robots" content="noindex"></head>' }, { name: 'site.css', text: '' }]);
+const smPage = withCanonical('<html><head><title>A</title></head><body></body></html>', 'https://ex.com/about.html');
+const smOk = smXml.includes('<loc>https://ex.com/</loc><lastmod>2026-12-01</lastmod>') && smXml.includes('<loc>https://ex.com/about.html</loc>')
+  && !smXml.includes('404.html') && !smXml.includes('site.css') && (smXml.match(/<url>/g) || []).length === 2
+  && robotsTxt('https://ex.com').endsWith('Sitemap: https://ex.com/sitemap.xml') && robotsTxt('https://ex.com').includes('Allow: /')
+  && (smPage.match(/rel="canonical"/g) || []).length === 1 && smPage.includes('<link rel="canonical" href="https://ex.com/about.html">')
+  && smPage.includes('<meta property="og:url" content="https://ex.com/about.html">') && (withCanonical(smPage, 'https://ex.com/x.html').match(/rel="canonical"/g) || []).length === 1
+  && siteAddress('https://ex.com/') === 'https://ex.com' && siteAddress('') === '' && siteAddress('ftp://ex.com') === null && siteAddress('ex.com') === null;
+console.log(`Export Site with an address adds sitemap.xml, robots.txt and canonical links: ${smOk ? 'yes' : `NO ${smXml} | ${smPage}`}`);
+if (!smOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');

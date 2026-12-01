@@ -179,6 +179,15 @@ p { margin: 1rem 0; letter-spacing: var(--body-font-letter-spacing); }
 .sqs-block-button-container:not(.sqs-stretched) { height: auto; margin-block: auto; }
 .sqs-block-button-container:not(.sqs-stretched) > .sqs-block-button-element { display: block; flex: 0 1 auto; width: auto; height: auto; padding: 20.8px 56px; }
 .sqs-button-block-container-system_mobile { display: none; }
+/* A button's icon (button-icon.js): a line icon in the text colour at the text size, a third of it apart.
+   An Arrow after the words slides 3px while the button is hovered or focused, unless less motion is asked for. */
+.fe-btn-icon { width: 1em; height: 1em; flex: none; vertical-align: -0.125em; stroke: currentColor; }
+.fe-btn-icon--before { margin-inline-end: calc(1em / 3); }
+.fe-btn-icon--after { margin-inline-start: calc(1em / 3); }
+@media (prefers-reduced-motion: no-preference) {
+  .fe-btn-icon--arrow.fe-btn-icon--after { transition: transform .2s ease; }
+  .sqs-block-button-element:is(:hover, :focus-visible) > .fe-btn-icon--arrow.fe-btn-icon--after { transform: translateX(3px); }
+}
 @media screen and (max-width: 767px) and (orientation: portrait) {
   .sqs-button-block-container-system_mobile { display: flex; }
   .sqs-button-block-container-system_desktop:has(+ .sqs-button-block-container-system_mobile) { display: none; }
@@ -463,6 +472,11 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .cdk-image-lightbox.has-caption.has-gallery .cdk-image-lightbox-padder { bottom: 111px; }
 .cdk-image-lightbox.is-zoomed .fe-lightbox-caption { opacity: 0; }
 .cdk-image-lightbox[data-lightbox-theme="light"] :is(.fe-lightbox-cc, .fe-lightbox-caption) { color: #333; }
+/* Share (lightbox-link.js): left of Zoom, its place set there as the buttons beyond it move one left; 'Link copied' under it */
+.fe-lightbox-share { position: absolute; top: 19px; right: 112px; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--lightbox-icon, #ccc); cursor: pointer; }
+.fe-lightbox-share svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fe-lightbox-share-note { position: absolute; top: 51px; color: var(--lightbox-icon, #ccc); font: 12px/16px sans-serif; white-space: nowrap; }
+.cdk-image-lightbox[data-lightbox-theme="light"] :is(.fe-lightbox-share, .fe-lightbox-share-note) { color: #333; }
 /* A picture of the user's own: Fit shows it whole in a box of its own aspect, the rest cover (IMAGEMODES.json) */
 .fluid-image-container.has-picture { background: none; }
 .fluid-image-container { position: relative; }
@@ -710,6 +724,17 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-form .file-list-name { min-width: 0; overflow-wrap: anywhere; }
 .fe-form .file-list-remove { flex: none; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 .fe-form .file-list-more { opacity: .7; }
+/* A Rating (form-rating.js; ours): its radios are stars. Up to the picked one they fill in Field Border's colour, and a hover
+   fills up to the star under the pointer. The radio itself is clear over its star, so it keeps the press and the focus. */
+.fe-form .rating-stars { display: inline-flex; margin-top: 6px; color: hsla(var(--ff-edge), var(--ff-edge-a, 1)); }
+.fe-form .rating-star { position: relative; display: block; padding: 0 2px; cursor: pointer; }
+.fe-form .rating-star input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.fe-form .rating-star svg { display: block; fill: transparent; stroke: currentColor; transition: fill .1s cubic-bezier(.33, 1, .68, 1); }
+.fe-form .rating-stars:has(:checked) .rating-star svg { fill: currentColor; }
+.fe-form .rating-star:has(:checked) ~ .rating-star svg { fill: transparent; }
+.fe-form .rating-stars:hover .rating-star svg { fill: currentColor; }
+.fe-form .rating-star:hover ~ .rating-star svg { fill: transparent; }
+.fe-form .rating-star:has(:focus-visible) { outline: 2px solid var(--form-ring); outline-offset: 1px; border-radius: 4px; }
 .fe-form .form-button-wrapper { margin: 0; }
 .fe-form .form-button-wrapper--align-center { text-align: center; }
 .fe-form .form-button-wrapper--align-right { text-align: right; }

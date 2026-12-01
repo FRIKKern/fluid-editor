@@ -212,8 +212,8 @@ add('List: Add Field under the rows', near(list.add, [22, 297, 276, 44], 1), lis
 // The field tiles sit under our Sets row (form-field-sets.js), at the oracle's places below it.
 const tileRead = inPage(`await ff('add'); return JSON.stringify({ sets: box(P.querySelector('.bp-ff-sets'))[3], tiles: [...P.querySelectorAll('.bp-ff-tile')].map((e) => [e.textContent, ...box(e)]) });`);
 const tiles = tileRead.tiles;
-// The oracle's tiles, then our own Page Break (form-steps.js).
-const OUR_TILES = [...FF.addField.tiles, 'Page Break'];
+// The oracle's tiles, then our own Rating (form-rating.js) and Page Break (form-steps.js).
+const OUR_TILES = [...FF.addField.tiles, 'Rating', 'Page Break'];
 add('Add Field: the tiles in order', tiles.map((t) => t[0]).join() === OUR_TILES.join(), tiles.map((t) => t[0]).join());
 add('Add Field: 125 by 44, two columns', tiles.length === OUR_TILES.length && tiles.every((t, i) => near(t.slice(1), [i % 2 ? 168 : 27, 55 + tileRead.sets + 44 * Math.floor(i / 2), 125, 44], 1)), `${tiles.length} tiles ${JSON.stringify(tiles.slice(0, 3))}`);
 
@@ -1136,6 +1136,59 @@ add('Open Form button: aria-haspopup="dialog"', /<button [^>]*class="lightbox-ha
   add('half width: the Width row reads Full and Half, Half on', H.row === 'width:full,width:half*', H.row);
   add('half width: Full puts Phone under Email', !!H.full && H.saved === 'full' && H.full.tops[1] >= H.full.bottoms[0] - 1 && Math.abs(H.full.widths[1] - H.full.form) <= 1, JSON.stringify(H.full));
   add('half width: one undo puts it back beside', H.back === 'half' && halfOk(H.undone), JSON.stringify(H.undone));
+}
+// rating (ours; app/src/form-rating.js): a Form with a required Rating of 5 stars. In Preview the group has 5 radios
+// named '1 of 5 stars' to '5 of 5 stars'; a send with none picked is held with 'Rating is required.'; pressing the 4th
+// star fills 4 and the sent copy holds 'Rating: 4'; before that send, ArrowRight from the 4th picks 5. The canvas draws
+// all 5 empty.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const RT = (tail) => `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const d = document.getElementById('site-frame').contentDocument, W = d.defaultView, f = () => d.querySelector('#block-rt1 .fe-form'), radios = () => [...f().querySelectorAll('.form-rating input[type=radio]')], filled = () => [...f().querySelectorAll('.rating-star svg')].filter((s) => W.getComputedStyle(s).fill !== 'rgba(0, 0, 0, 0)' && W.getComputedStyle(s).fill !== 'none').length, out = {}; ${tail} return JSON.stringify(out); })()`;
+  const r1 = evalJs(S, RT(`const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; const at = { area: [1, 2, 13, 20], z: 1, justify: 'flex-start', align: 'flex-start' }; s.blocks = [{ id: 'rt1', type: 'form', button: 'Send', formName: 'Rating Form', fields: [{ kind: 'rating', label: 'Rating(required)', stars: 5 }], layout: { desktop: { ...at }, mobile: { ...at } } }]; fe.load(m); await sleep(400);
+    out.canvas = [radios().length, filled()];
+    document.getElementById('preview').click(); await sleep(400);
+    const g = f().querySelector('.form-rating'), lg = g.querySelector(':scope > legend').cloneNode(true); lg.querySelectorAll('.req').forEach((x) => x.remove());
+    out.group = [g.getAttribute('role'), lg.textContent.trim(), new Set(radios().map((r) => r.name)).size];
+    out.names = radios().map((r) => r.getAttribute('aria-label'));
+    f().querySelector('.form-submit').click(); await sleep(${FORM_SENDING_MS + 100});
+    out.empty = { lines: [...f().querySelectorAll('.form-error')].map((l) => l.textContent), sent: f().parentNode.classList.contains('is-submitted') };
+    radios()[3].click(); await sleep(250);
+    out.four = [radios().find((r) => r.checked)?.value, filled(), f().querySelectorAll('.form-error').length];
+    radios()[3].focus(); out.focus = d.activeElement === radios()[3];`));
+  browser(S, 'press', 'ArrowRight'); await pause(300);
+  const r2 = evalJs(S, RT(`out.right = radios().find((r) => r.checked)?.value; out.rightFilled = filled();
+    radios()[3].click(); await sleep(150);
+    let blob = null; const make = W.URL.createObjectURL; W.URL.createObjectURL = (b) => { blob = b; return make.call(W.URL, b); }; const stop = (e) => { if (e.target.matches?.('a[download]')) e.preventDefault(); }; d.addEventListener('click', stop, true);
+    f().querySelector('.form-submit').click(); await sleep(${FORM_SENDING_MS + 200});
+    out.sent = f().parentNode.classList.contains('is-submitted'); const dl = f().parentNode.querySelector('.form-copy-download'); if (dl) dl.click(); await sleep(100);
+    W.URL.createObjectURL = make; d.removeEventListener('click', stop, true);
+    out.copy = blob ? (await blob.text()).split('\\n').filter((l) => l.startsWith('Rating:')) : null;
+    f().parentNode.classList.remove('is-submitted'); document.getElementById('preview').click(); await sleep(300);`));
+  const A = r1 || {}, Bq = r2 || {};
+  add('rating: the canvas draws 5 stars, none filled', A.canvas?.join() === '5,0', JSON.stringify(A.canvas));
+  add('rating: one radio group named Rating, 1 to 5 of 5 stars', A.group?.join() === 'radiogroup,Rating,1' && A.names?.join() === [1, 2, 3, 4, 5].map((n) => `${n} of 5 stars`).join(), JSON.stringify([A.group, A.names]));
+  add('rating: a send with none picked says Rating is required.', A.empty?.lines.join() === 'Rating is required.' && !A.empty.sent, JSON.stringify(A.empty));
+  add('rating: the 4th star fills 4 and clears the line', A.four?.join() === '4,4,0' && A.focus, JSON.stringify([A.four, A.focus]));
+  add('rating: ArrowRight picks 5', Bq.right === '5' && Bq.rightFilled === 5, JSON.stringify([Bq.right, Bq.rightFilled]));
+  add('rating: the sent copy holds Rating: 4', Bq.sent && Bq.copy?.join() === 'Rating: 4', JSON.stringify([Bq.sent, Bq.copy]));
+}
+// Promotional Pop-up (ours; app/src/promo-popup.js): on page.html?saved with a stored pop-up { on, title 'Join us', action
+// email, trigger scroll 50 }, nothing shows at the top; scrolled to 60% a dialog named 'Join us' shows and holds the focus;
+// Escape closes it and the focus leaves it; after a reload the same scroll shows nothing; a sign-up with a@b.co shows Thank you!
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(async () => { localStorage.removeItem('fluid-editor:promo-shown:v1'); localStorage.removeItem('fluid-editor:promo:v1'); const m = JSON.parse(JSON.stringify(fe.model)); m.promoPopup = { on: true, title: 'Join us', action: 'email', trigger: { scroll: 50 } }; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  const PP = (tail) => `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const dlg = () => [...document.querySelectorAll('[role=dialog]')].find((d) => d.getClientRects().length > 0) || null; const named = (d) => { const by = d && d.getAttribute('aria-labelledby'); return by ? document.getElementById(by)?.textContent : d && d.getAttribute('aria-label'); }; const to = async (f) => { scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * f); await sleep(300); }; const out = { tall: document.documentElement.scrollHeight - innerHeight }; ${tail}; return JSON.stringify(out); })()`;
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const p1 = evalJs(S, PP(`await to(0); out.top = !!dlg(); await to(0.6); const d = dlg(); out.name = named(d); out.focus = !!d && d.contains(document.activeElement); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(300); out.closed = !dlg(); out.back = !!d && !d.contains(document.activeElement)`));
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const p2 = evalJs(S, PP(`await to(0.6); out.again = !!dlg(); localStorage.removeItem('fluid-editor:promo-shown:v1')`));
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const p3 = evalJs(S, PP(`await to(0.6); const d = dlg(), em = d && d.querySelector('input[type=email]'); if (!em) return JSON.stringify(out); em.value = 'a@b.co'; em.dispatchEvent(new Event('input', { bubbles: true })); d.querySelector('button[type=submit]').click(); await sleep(${FORM_SENDING_MS + 200}); const t = d.querySelector('.newsletter-form-submission-text'); out.thanks = t && t.getClientRects().length > 0 ? t.textContent.trim() : null`));
+  add('Promotional Pop-up: none at the top, Join us at 60% with the focus', !!p1 && p1.tall > 0 && !p1.top && p1.name === 'Join us' && p1.focus, JSON.stringify(p1));
+  add('Promotional Pop-up: Escape closes it and the focus leaves it', !!p1 && p1.closed && p1.back, JSON.stringify(p1));
+  add('Promotional Pop-up: not again after a reload', !!p2 && p2.tall > 0 && p2.again === false, JSON.stringify(p2));
+  add('Promotional Pop-up: a sign-up with a@b.co shows Thank you!', !!p3 && p3.thanks === 'Thank you!', JSON.stringify(p3));
 }
 writeFileSync(new URL('../parity/form-check.json', import.meta.url), `${JSON.stringify({ check: 'Add Block > Form', pass, total, results }, null, 1)}\n`);
 console.log(`Form: ${pass} of ${total} checks match`);

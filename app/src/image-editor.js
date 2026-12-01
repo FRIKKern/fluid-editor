@@ -34,14 +34,15 @@ const fill = (min, max, v) => { const at = (x) => ((x - min) / (max - min)) * 10
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // opener: the control that opened it, which takes the focus back on close while it is still on the page.
-export function openImageEditor({ src, onSave, onFail, opener = document.activeElement }) {
+// blockAspect: the width over height of the block it came from, for Crop's Fit to block; none leaves that off.
+export function openImageEditor({ src, onSave, onFail, opener = document.activeElement, blockAspect = null }) {
   const img = new Image();
   img.onerror = () => onFail?.();
-  img.onload = () => start(img, onSave, onFail, opener);
+  img.onload = () => start(img, onSave, onFail, opener, blockAspect > 0 && Number.isFinite(blockAspect) ? blockAspect : null);
   img.src = src;
 }
 
-function start(img, onSave, onFail, opener) {
+function start(img, onSave, onFail, opener, blockAspect) {
   const NW = img.naturalWidth, NH = img.naturalHeight, FIRST = startState(), LAST = recalled();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   let st = startState(), tab = 'adjust', past = [], future = [], before = null, queued = false, held = false, box = null, thumbKey = '', thumb = null;
@@ -185,6 +186,8 @@ function start(img, onSave, onFail, opener) {
       // The ratios are one Tab stop, held by the picked one; the arrows move along them (onKey).
       const stop = CROP_ROWS.some(([n]) => n === st.ratio) ? st.ratio : 'Original';
       return title + CROP_ROWS.map(([n, x, y, h]) => `<button type="button" class="ie-opt${RATIOS[n] ? ' has-icon' : ''}${st.ratio === n ? ' is-on' : ''}" style="left:${x}px;top:${y}px;height:${h}px" aria-pressed="${st.ratio === n}" tabindex="${n === stop ? 0 : -1}" data-ie-ratio="${n}">${RATIOS[n] ? icon(RATIOS[n]) : ''}<span>${n}</span></button>`).join('')
+        // Fit to block (ours): under the right column of ratios, so the read rows keep their places.
+        + `<button type="button" class="ie-opt has-icon" style="left:171px;top:374px;height:40px" data-ie="fit"${blockAspect ? '' : ' disabled'}>${blockAspect ? icon(blockAspect) : svg('<rect x="4" y="7" width="16" height="10"/>', 20)}<span>Fit to block</span></button>`
         + CROP_ACTS.map(([n, x, y, d, act]) => `<button type="button" class="ie-opt has-icon" style="left:${x}px;top:${y}px;height:44px" data-ie-act="${act}">${svg(d, 20)}<span>${n}</span></button>`).join('')
         + sizeHtml() + resetHtml();
     }
@@ -254,6 +257,8 @@ function start(img, onSave, onFail, opener) {
     const d = t.dataset;
     if (d.ieTab) { tab = d.ieTab; render(); return; }
     if (d.ieRatio) { step(toRatio(d.ieRatio), `Crop ${d.ieRatio}`); return; }
+    // Fit to block: the biggest frame of the block's shape, in the middle, then a Custom one to move and size.
+    if (d.ie === 'fit') { step((s) => { const [W, H] = turned(NW, NH, s.rot); s.ratio = 'Custom'; s.box = ratioBox(null, W, H, blockAspect); }, 'Fit to Block'); return; }
     if (d.ieAct) {
       const a = d.ieAct;
       step((s) => {

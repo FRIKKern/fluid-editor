@@ -3,10 +3,13 @@
 // Runs in the browser and in Node.
 import { embedPlayer } from './embed-players.js';
 import { cookieBannerHtml, cookieGated, gateFrames, COOKIE_BANNER_SCRIPT } from './cookie-banner.js';
+import { promoPopupHtml } from './promo-popup.js';
+import { infoBarHtml } from './info-bar.js';
 import { announcementHtml, ANNOUNCEMENT_SCRIPT } from './announcement-bar.js';
 import { soundcloudHtml } from './soundcloud-block.js';
 import { siteStylesHead } from './site-style-packs.js';
 import { shapeById } from './shapes.js';
+import { gradientCss, gradientSvg } from './shape-gradient.js';
 import { shadowCss } from './shadow-rows.js';
 import { markdownHtml, markdownParts, safeUrl, unwrapUnsafeLinks } from './markdown.js';
 import { GLYPHS, IN_PLACE, socialKind } from './social-networks.js';
@@ -26,6 +29,8 @@ import { LIGHTBOX_SCRIPT } from './lightbox.js';
 import { LIGHTBOX_GALLERY_SCRIPT } from './lightbox-gallery.js';
 import { VIDEO_VIEW_SCRIPT } from './video-view.js';
 import { VIDEO_SEEK_SCRIPT } from './video-seek.js';
+import { trimAttrs } from './video-trim.js';
+import { labelWithIcon } from './button-icon.js';
 import { VIDEO_RESUME_SCRIPT } from './video-resume.js';
 import { soloVideos } from './video-solo.js';
 import { videoKey } from './video-keys.js';
@@ -567,7 +572,7 @@ function videoPlayerHtml(b) {
   // Published and exported only: below the first section (Auto), or with Lazy Loading Enabled, the file waits; Full
   // controls fetch its metadata so the length shows. Disabled, the first section and the editor's canvas load it at once.
   const wait = !liveView && v.lazy !== 'eager' && (lazyPics || v.lazy === 'lazy');
-  return `<div class="${videoBoxClass(b)}" style="max-width:100%"><div class="embed-block-wrapper"><div class="sqs-native-video" data-config-settings="${escapeHtml(JSON.stringify(settings))}" data-config-loading="${v.lazy === 'eager' ? 'eager' : 'lazy'}"><div class="native-video-player video-player" style="aspect-ratio:${ratio};"><video src="${escapeHtml(v.src)}"${wait ? ` preload="${controls === 'full' ? 'metadata' : 'none'}"` : ''}${v.thumb && v.thumbSrc ? ` poster="${escapeHtml(v.thumbSrc)}"` : ''} playsinline${muted ? ' muted' : ''}${on('loop') ? ' loop' : ''}${on('autoPlay') ? ' autoplay' : ''}></video>${ui}</div></div></div></div>`;
+  return `<div class="${videoBoxClass(b)}" style="max-width:100%"><div class="embed-block-wrapper"><div class="sqs-native-video" data-config-settings="${escapeHtml(JSON.stringify(settings))}" data-config-loading="${v.lazy === 'eager' ? 'eager' : 'lazy'}"><div class="native-video-player video-player" style="aspect-ratio:${ratio};"><video src="${escapeHtml(v.src)}"${trimAttrs(v)}${wait ? ` preload="${controls === 'full' ? 'metadata' : 'none'}"` : ''}${v.thumb && v.thumbSrc ? ` poster="${escapeHtml(v.thumbSrc)}"` : ''} playsinline${muted ? ' muted' : ''}${on('loop') ? ' loop' : ''}${on('autoPlay') ? ' autoplay' : ''}></video>${ui}</div></div></div></div>`;
 }
 
 function blockInner(b, model) {
@@ -585,7 +590,7 @@ function blockInner(b, model) {
         // stops filling its block (parity/findings/S3.json fitButton).
         // No safe link: no href at all, so a press does not reload the page (as socialHtml).
         const href = safeHref(b.href), link = href ? ` href="${escapeHtml(href)}"${b.newTab ? ' target="_blank" rel="noopener noreferrer"' : ''}` : '';
-        const box = (sys, o = {}) => `<div class="sqs-block-button-container sqs-button-block-container-system_${sys} sqs-block-button-container--${o.align || 'center'}${o.fit ? '' : ' sqs-stretched'}" data-button-size="${size}" data-button-type="${type}"><a class="sqs-block-button-element--${size} sqs-button-element--${type} sqs-block-button-element"${link}>${escapeHtml(b.label)}</a></div>`;
+        const box = (sys, o = {}) => `<div class="sqs-block-button-container sqs-button-block-container-system_${sys} sqs-block-button-container--${o.align || 'center'}${o.fit ? '' : ' sqs-stretched'}" data-button-size="${size}" data-button-type="${type}"><a class="sqs-block-button-element--${size} sqs-button-element--${type} sqs-block-button-element"${link}>${labelWithIcon(b, escapeHtml(b.label))}</a></div>`;
         return `<div class="sqs-block button-block sqs-block-button" data-block-type="53" id="block-${b.id}"><div class="sqs-block-content">${box('desktop', { fit: b.fit, align: b.halign })}${b.btnMobile ? box('mobile', b.btnMobile) : ''}</div></div>`;
       }
     case 'shape': {
@@ -596,11 +601,13 @@ function blockInner(b, model) {
       // Stroke (SHAPESTYLES.json): black, 2, 6 or 15px unless set, dashes of 5 with a gap of the width
       // plus 15, the same px however the block stretches.
       const drawnIn = (bp) => {
-        const dg = designFor(b, bp), fill = shapeFill(b, bp) || 'var(--shape-theme-fill)', corner = cornerFor(b, bp), radius = corner.css || '0';
-        const style = `--shape-fill:${fill};--shape-radius:${radius};--shape-ink:${b.ink || 'inherit'}${stretched ? '' : `;--shape-ratio:${kind.w / kind.h}`}`;
+        // A gradient (shape-gradient.js) fills the outline from an SVG gradient, or a box from CSS; a phone's own colour stays solid.
+        const own = shapeFill(b, bp), grad = b.gradient && own === b.color ? b.gradient : null, gid = `fe-grad-${b.id}-${bp}`;
+        const dg = designFor(b, bp), fill = grad ? `url(#${gid})` : own || 'var(--shape-theme-fill)', corner = cornerFor(b, bp), radius = corner.css || '0';
+        const style = `--shape-fill:${grad ? gradientCss(grad) : fill};--shape-radius:${radius};--shape-ink:${b.ink || 'inherit'}${stretched ? '' : `;--shape-ratio:${kind.w / kind.h}`}`;
         const w = !dg.stroke ? 0 : dg.strokeSize === 'custom' ? dg.strokePx ?? 6 : STROKE_PX[dg.strokeSize || 'M'];
         const ink = w ? ` stroke="${dg.strokeColor || 'var(--shape-theme-stroke)'}" stroke-width="${w}" vector-effect="non-scaling-stroke"${rect ? ' stroke-linecap="square"' : ''}${dg.stroke === 'dashed' ? ` stroke-dasharray="5 ${w + 15}"` : ''}` : '';
-        const svg = (attrs, inner) => `<svg class="sqs-shape${rect ? ' sqs-shape-rectangle' : ''}${stretched ? '' : ' is-square'}" preserveAspectRatio="none"${attrs} style="${style};background:none;overflow:visible">${inner}</svg>`;
+        const svg = (attrs, inner) => `<svg class="sqs-shape${rect ? ' sqs-shape-rectangle' : ''}${stretched ? '' : ' is-square'}" preserveAspectRatio="none"${attrs} style="${style};background:none;overflow:visible">${grad ? gradientSvg(grad, gid) : ''}${inner}</svg>`;
         // A rectangle's stroke sits outside its box. With a corner it is a path, starting at the top's
         // middle, drawn at the box's size once that is known (CAP-T6CORNERS.json, watchShapeRects).
         const radii = corner.corners || [corner.first, corner.first, corner.first, corner.first];
@@ -1129,6 +1136,8 @@ export function bindVideoPlayer(document, live = () => true, calm = false, keys 
     for (const v of document.querySelectorAll('video[autoplay]')) { v.removeAttribute('autoplay'); v.autoplay = false; v.pause(); }
   }
   const vpOf = (e) => e.target.closest('.native-video-player');
+  // A video's part (video-trim.js): where it starts and how long it runs, so Seek and the time read the part alone.
+  const partOf = (v) => { const a = Number(v.dataset.trimStart) || 0, z = Number(v.dataset.trimEnd); return [a, Math.min(z > a ? z : Infinity, v.duration) - a]; };
   // vpClose(keep) closes every menu but the one inside the player keep.
   const vpClose = (keep) => { for (const m of document.querySelectorAll('.vp-menu')) { if (m.closest('.native-video-player') === keep) continue; m.hidden = true; m.querySelector('.vp-home').hidden = false; m.querySelector('.vp-speeds').hidden = true; m.closest('.native-video-player').querySelector('[data-vp="settings"]').setAttribute('aria-expanded', 'false'); } };
   // The rows of the list that shows, Settings or Speed. Opening or swapping a list focuses its first row.
@@ -1180,21 +1189,23 @@ export function bindVideoPlayer(document, live = () => true, calm = false, keys 
   document.addEventListener('input', (e) => {
     const p = live() && vpOf(e); if (!p) return;
     const v = p.querySelector('video'), act = e.target.dataset.vp;
-    if (act === 'seek' && Number.isFinite(v.duration)) v.currentTime = e.target.value / 100 * v.duration;
+    const [from, len] = partOf(v);
+    if (act === 'seek' && Number.isFinite(len)) v.currentTime = from + e.target.value / 100 * len;
     // Moving Volume above 0 unmutes the video (they start muted); 0 mutes it.
     if (act === 'volume') { v.volume = Number(e.target.value); v.muted = v.volume === 0; }
   });
   // Metadata sets the text too, so an unplayed video's slider reads '0:00 of 1:05', not a bare 0.
   const seekText = (e) => {
-    const p = e.target.closest?.('.native-video-player'), s = p?.querySelector('.vp-seek');
-    if (!s || !Number.isFinite(e.target.duration)) return;
-    s.value = e.target.currentTime / e.target.duration * 100;
+    const p = e.target.closest?.('.native-video-player'), s = p?.querySelector('.vp-seek'), [from, len] = s ? partOf(e.target) : [];
+    if (!s || !Number.isFinite(len)) return;
+    const now = Math.max(0, Math.min(len, e.target.currentTime - from));
+    s.value = len > 0 ? now / len * 100 : 0;
     // A screen reader reads the slider as a time, '0:12 of 1:05', not as a percent.
     const t = (x) => { x = Math.floor(x); const h = Math.floor(x / 3600), m = Math.floor(x / 60) % 60, sec = String(x % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`; };
-    s.setAttribute('aria-valuetext', `${t(e.target.currentTime)} of ${t(e.target.duration)}`);
+    s.setAttribute('aria-valuetext', `${t(now)} of ${t(len)}`);
     // Full controls show it too, '0:12 / 1:05', hidden from a screen reader, which has the slider's text.
     const shown = p.querySelector('.vp-time');
-    if (shown) shown.textContent = `${t(e.target.currentTime)} / ${t(e.target.duration)}`;
+    if (shown) shown.textContent = `${t(now)} / ${t(len)}`;
   };
   // A recorded clip learns its length late, so durationchange writes the time too.
   for (const k of ['timeupdate', 'loadedmetadata', 'durationchange']) document.addEventListener(k, seekText, true);
@@ -1379,6 +1390,8 @@ ${renderPage(model)}
 </main>
 ${renderFooter(model)}
 ${cookieBannerHtml(model)}
+${promoPopupHtml(model, true)}
+${infoBarHtml(model.infoBar, true)}
 <script>${HEADER_SCRIPT}
 ${MENU_SCRIPT}
 ${ACCORDION_SCRIPT}

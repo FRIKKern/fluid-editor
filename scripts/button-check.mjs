@@ -227,6 +227,22 @@ add('Link kind menu: ArrowDown skips File', km.down === 'email', JSON.stringify(
 add('Link kind menu: Enter picks Email, focus in To', km.picked.join() === 'email,to,true,true', JSON.stringify(km));
 add('Link kind menu: Escape closes the menu alone', km.reopen === 'email' && km.esc.join() === 'true,true,pill,a@b.co,false', JSON.stringify(km));
 
+// button icon: a Button 'Shop', Icon Arrow, Place After -> an svg after the words on the canvas, hidden from screen readers so the
+// name stays 'Shop', and the same svg on the published page; Place Before puts it first; Icon None takes it off.
+evalJs(S, `(async () => { ${sleep} fe.select(null); const next = JSON.parse(window.__start); const one = next.sections[1].blocks.find((x) => x.id === '${id}'); one.label = 'Shop'; delete one.href; delete one.btnIcon; delete one.btnIconAt; fe.load(next); await sleep(300); return 'true'; })()`); await pause(100);
+const iconRead = () => evalJs(S, `(async () => { const a = document.getElementById('site-frame').contentDocument.querySelector('.fe-block-${id} .sqs-block-button-element'); const kids = [...a.childNodes].filter((n) => n.nodeType === 1 || n.textContent.trim());
+  const svg = a.querySelector('svg'), name = a.getAttribute('aria-label') || kids.filter((n) => !(n.nodeType === 1 && n.getAttribute('aria-hidden') === 'true')).map((n) => n.textContent).join('').trim();
+  const { exportHtml } = await import('./src/render.js'); const pub = new DOMParser().parseFromString(exportHtml(fe.model, ''), 'text/html').querySelector('.fe-block-${id} .sqs-block-button-element svg');
+  return JSON.stringify({ order: kids.map((n) => (n.nodeType === 1 ? n.tagName.toLowerCase() : 'text')), hidden: svg?.getAttribute('aria-hidden') || null, name, pub: pub ? pub.outerHTML === svg?.outerHTML : false }); })()`);
+const iconPick = async (v) => { evalJs(S, `(() => { const s = document.querySelector('#block-panel select[data-btn-icon]'); s.value = ${JSON.stringify(v)}; s.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`); await pause(250); };
+await openDesign(); await iconPick('arrow'); await press('After'); x = iconRead();
+add('button icon: Arrow After on the canvas', x.order.join() === 'text,svg' && x.hidden === 'true' && x.name === 'Shop', JSON.stringify(x));
+add('button icon: the published page has the svg', x.pub === true, JSON.stringify(x));
+await press('Before'); x = iconRead();
+add('button icon: Place Before puts it first', x.order.join() === 'svg,text' && x.name === 'Shop', JSON.stringify(x));
+await iconPick(''); x = iconRead();
+add('button icon: None takes it off', x.order.join() === 'text' && x.hidden === null, JSON.stringify(x));
+
 console.log(`Button: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/button-check.json', import.meta.url), `${JSON.stringify({ check: 'button design tab as on the oracle', pass, total, results }, null, 2)}\n`);
 if (!total || pass !== total) process.exitCode = 1;

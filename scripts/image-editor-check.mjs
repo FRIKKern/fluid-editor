@@ -409,6 +409,24 @@ add('Zoom: Crop is at fit, and Adjust after it too', cropBox.hidden && cropBox.c
 await press(`E.querySelector('[data-ie="cancel"]')`, 300);
 add('and Cancel after a zoom leaves at once', R(`!E`) === true);
 
+// Fit to block (ours): a block drawn 600 by 400 px and a 1000 by 1000 picture. Fit to block in Crop sets the frame to
+// 3:2 in picture pixels, the full width, as a Custom one; Undo puts Original back. With no block behind it, it is off.
+const openSquare = (extra) => { evalJs(S, `(async () => { const c = document.createElement('canvas'); c.width = 1000; c.height = 1000; const g = c.getContext('2d'); g.fillStyle = '#30a060'; g.fillRect(0, 0, 1000, 1000); const { openImageEditor } = await import('./src/image-editor.js'); openImageEditor({ src: c.toDataURL('image/png'), onSave() {}${extra} }); await new Promise((res) => setTimeout(res, 700)); return 'true'; })()`); };
+openSquare(', blockAspect: 600 / 400'); await pause(300);
+await press(`E.querySelector('[data-ie-tab="crop"]')`, 400);
+await press(`E.querySelector('[data-ie="fit"]')`, 300);
+const fit = R(`(() => { const c = B(C), f = B(E.querySelector('.ie-box')), w = (f[2] / c[2]) * 1000, h = (f[3] / c[3]) * 1000; return { w, h, ratio: w / h, on: E.querySelector('.ie-opt.is-on')?.textContent.trim(), undo: E.querySelector('[data-ie="undo"]').getAttribute('aria-label') }; })()`);
+add('fit to block: the frame is 3:2, the full width', Math.abs(fit.ratio - 1.5) < 0.01 && Math.abs(fit.w - 1000) < 2 && fit.on === 'Custom' && fit.undo === 'Undo Fit to Block', JSON.stringify(fit));
+await press(`E.querySelector('[data-ie="undo"]')`, 300);
+const fitBack = R(`({ on: E.querySelector('.ie-opt.is-on')?.textContent.trim(), undo: !E.querySelector('[data-ie="undo"]').disabled })`);
+add('fit to block: Undo puts Original back', fitBack.on === 'Original' && !fitBack.undo, JSON.stringify(fitBack));
+await press(`E.querySelector('[data-ie="cancel"]')`, 300);
+openSquare(''); await pause(300);
+await press(`E.querySelector('[data-ie-tab="crop"]')`, 400);
+add('fit to block: off with no block behind it', R(`E.querySelector('[data-ie="fit"]').disabled`) === true);
+await press(`E.querySelector('[data-ie="cancel"]')`, 300);
+add('and Cancel leaves at once', R(`!E`) === true);
+
 writeFileSync(new URL('../parity/image-editor-check.json', import.meta.url), `${JSON.stringify({ check: 'Edit menu and image editor', pass, total, results }, null, 1)}\n`);
 console.log(`Image editor: ${pass} of ${total} checks match`);
 process.exit(total && pass === total ? 0 : 1);

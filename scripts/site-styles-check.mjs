@@ -614,6 +614,37 @@ add('Pack preview: hovering a palette tile draws its accent, model and undo unch
 add('Pack preview: moving off puts the old accent back', pv.r2.accent === pv.r0.accent && pv.r2.styles === pv.r0.styles, JSON.stringify(pv));
 add('Pack preview: a press stores the palette in one undo step, one undo restores the old', pv.r3.palette === pv.id && pv.r3.depth === pv.r0.depth + 1 && pv.r4.styles === pv.r0.styles && pv.r4.accent === pv.r0.accent, JSON.stringify(pv));
 
+// Compare held (ss-compare.js; ours): with a palette picked since Site Styles opened, holding Compare draws the first section
+// as it was at open with Showing original; letting go draws the pick; Space held does the same; the model and undo stay.
+goto(S, `${BASE}/index.html`); await pause(800);
+evalJs(S, `(() => { localStorage.clear(); return 'true'; })()`);
+goto(S, `${BASE}/index.html`); await pause(1500);
+browser(S, 'click', '#site-styles-toggle'); await pause(300);
+browser(S, 'click', '[data-ss-pop="Colors"]'); await pause(300);
+const cmp = evalJs(S, `(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const bg = () => { const f = document.querySelector('iframe'), s = f.contentDocument.querySelector('.page-section'); const e = s?.querySelector('.section-background') || s; return e ? f.contentWindow.getComputedStyle(e).backgroundColor : null; };
+  const btn = () => document.querySelector('#site-styles [data-ss-compare]');
+  const state = () => ({ bg: bg(), styles: JSON.stringify(fe.model.siteStyles ?? null), depth: fe.undoDepth, note: !document.querySelector('#site-styles .ss-compare-note')?.hidden, pressed: btn()?.getAttribute('aria-pressed'), off: !!btn()?.disabled });
+  const r0 = state();
+  for (const t of [...document.querySelectorAll('#ss-popover button[data-ss-pick="palette"]')]) { if (t.hasAttribute('data-unbuilt')) continue; t.click(); await sleep(250); if (bg() !== r0.bg) break; }
+  document.querySelector('[data-ss-pop="Colors"]')?.click(); await sleep(200);
+  const r1 = state();
+  btn().dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 })); await sleep(150);
+  const r2 = state();
+  btn().dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0 })); await sleep(150);
+  const r3 = state();
+  btn().focus(); btn().dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: ' ' })); await sleep(150);
+  const r4 = state();
+  document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' })); await sleep(150);
+  const r5 = state();
+  btn().dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: ' ' })); await sleep(100);
+  return JSON.stringify({ r0, r1, r2, r3, r4, r5 }); })()`);
+add('Compare held: off until a style changed, a palette pick changes the first section', cmp.r0.off === true && cmp.r1.off === false && cmp.r1.bg !== cmp.r0.bg, JSON.stringify(cmp));
+add('Compare held: holding draws the styles from open with Showing original', cmp.r2.bg === cmp.r0.bg && cmp.r2.note && cmp.r2.pressed === 'true', JSON.stringify(cmp));
+add('Compare held: letting go draws the pick again', cmp.r3.bg === cmp.r1.bg && !cmp.r3.note && cmp.r3.pressed === 'false', JSON.stringify(cmp));
+add('Compare held: Space held shows the original, Escape puts the pick back', cmp.r4.bg === cmp.r0.bg && cmp.r4.note && cmp.r5.bg === cmp.r1.bg && !cmp.r5.note, JSON.stringify(cmp));
+add('Compare held: the model and the undo stack stay as they were', [cmp.r2, cmp.r3, cmp.r4, cmp.r5].every((r) => r.styles === cmp.r1.styles && r.depth === cmp.r1.depth), JSON.stringify(cmp));
+
 // List keys (ss-list-keys.js; ours): Enter on Weight opens it with the focus on the current weight; ArrowDown then Enter stores
 // the next and gives the focus back to Weight; '7' in the open list goes to 700. A button type's Padding picks by ArrowRight.
 await openView('Fonts');
