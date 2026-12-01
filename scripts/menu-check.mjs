@@ -19,6 +19,8 @@ viewport(S, 1600, 1000);
 goto(S, `${BASE}/index.html`); await pause(1200);
 evalJs(S, `(() => { localStorage.clear(); return 'true'; })()`);
 goto(S, `${BASE}/index.html`); await pause(1600);
+// The page as loaded: the J08 rows below each cut it to its section 1, so the next one starts from this, not from what is left.
+evalJs(S, `(() => { window.__page = JSON.stringify(fe.model); return 'true'; })()`);
 
 // One section 1 holding the named tiles, added in order (the last on top), then the block menu on block n:
 // its rows with grey ones marked, and Arrange's rows after a hover if it opens.
@@ -204,7 +206,7 @@ add('J08: Escape closes Layers and leaves no ring or ghost, and no undo step', p
 const trash = evalJs(S, `(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const L = (a) => ({ desktop: { area: a, z: 1 }, mobile: { area: [a[0], 2, a[2], 10], z: 1 } });
-  const next = JSON.parse(JSON.stringify(fe.model)); next.sections = [next.sections[1]]; const s = next.sections[0]; s.rows = { desktop: 30, mobile: 30 };
+  const next = JSON.parse(window.__page); next.sections = [next.sections[1]]; const s = next.sections[0]; s.rows = { desktop: 30, mobile: 30 };
   s.blocks = [{ id: 'a', type: 'shape', layout: L([2, 2, 4, 6]) }, { id: 'b', type: 'shape', layout: L([2, 10, 4, 14]) }];
   fe.load(next); await sleep(200);
   const d = document.getElementById('site-frame').contentDocument;
@@ -237,7 +239,7 @@ const kid = evalJs(S, `(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const L = (a) => ({ desktop: { area: a, z: 1 }, mobile: { area: [a[0], 2, a[2], 10], z: 1 } });
   const text = (id, r) => ({ id, type: 'text', html: '<p>' + id + ' words</p>', layout: L([r, 16, r + 2, 24]) });
-  const next = JSON.parse(JSON.stringify(fe.model)); next.sections = [next.sections[1]]; const s = next.sections[0]; s.rows = { desktop: 30, mobile: 30 };
+  const next = JSON.parse(window.__page); next.sections = [next.sections[1]]; const s = next.sections[0]; s.rows = { desktop: 30, mobile: 30 };
   s.blocks = [{ id: 'st', type: 'stack', direction: 'column', gap: 20, children: [text('k1', 2), text('k2', 4), text('k3', 6)], layout: L([2, 16, 10, 24]) }];
   fe.load(next); await sleep(200);
   const d = document.getElementById('site-frame').contentDocument;
@@ -268,7 +270,7 @@ add('J08: that Put Back is one undo step: one undo takes k2 out again', kid.back
 const over = evalJs(S, `(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const L = (a) => ({ desktop: { area: a, z: 1 }, mobile: { area: [a[0], 2, a[2], 10], z: 1 } });
-  const next = JSON.parse(JSON.stringify(fe.model)); next.sections = [next.sections[1]]; const s = next.sections[0]; s.rows = { desktop: 30, mobile: 30 };
+  const next = JSON.parse(window.__page); next.sections = [next.sections[1]]; const s = next.sections[0]; s.rows = { desktop: 30, mobile: 30 };
   s.blocks = [{ id: 'a', type: 'shape', layout: L([2, 2, 4, 6]) }, { id: 'c', type: 'shape', layout: L([4, 3, 6, 9]) }];
   fe.load(next); await sleep(200);
   const d = document.getElementById('site-frame').contentDocument;
@@ -288,6 +290,7 @@ const over = evalJs(S, `(async () => {
   return JSON.stringify({ a: a && a.join('/'), c: c && c.join('/'), overlaps: !!a && others.some((o) => hit(a, o)) });
 })()`);
 add('J08: Put Back next to a moved block of another size on part of its cells lands below it, overlapping nothing', over.c === '3/3/5/9' && !!over.a && !over.overlaps && over.a.split('/')[1] === '2' && over.a.split('/')[3] === '6' && +over.a.split('/')[0] >= 5, JSON.stringify(over));
+evalJs(S, `(async () => { fe.select(null); fe.load(JSON.parse(window.__page)); await new Promise((r) => setTimeout(r, 200)); return 'true'; })()`); // the whole page again for the rows below
 
 // J08 (ours, not read on the oracle): F2 on a focused Layers row opens a box for the block's own name. 'Hero' and Enter name
 // Image a: its row and its canvas pill read 'Hero', one undo step. F2 then Escape keeps 'Hero'; one undo takes it away.
