@@ -63,6 +63,7 @@ import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
 import { keptDelay, leaveSave, delayListHtml, DEFAULT_DELAY } from '../app/src/autosave-delay.js';
+import { gridCols, gridMove, LIGHTBOX_GRID_SCRIPT } from '../app/src/lightbox-grid.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -665,6 +666,17 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave with dirty false: want false');
   const list = delayListHtml(60000), checked = [...list.matchAll(/aria-checked="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
   if (!/aria-checked="true"[^>]*>After 1 minute</.test(list) || !checked.includes('After 1 minute') || !list.includes('aria-checked="false" data-ms="30000">After 30 seconds')) errors.push(`delayListHtml(60000): want 'After 1 minute' alone of the waits aria-checked true, got ${list}`);
+}
+// The open lightbox's All pictures grid (lightbox-grid.js, ours): as many columns as fit at about 180 px, at least one;
+// the arrow keys move by row and column and stay where no tile lies, Home and End go to the ends.
+{
+  const cases = [[gridCols(1000, 180), 5, 'gridCols(1000, 180)'], [gridCols(300, 180), 1, 'gridCols(300, 180)'], [gridCols(100, 180), 1, 'gridCols(100, 180)'],
+    [gridMove(2, 'ArrowDown', 5, 12), 7, "gridMove(2, 'ArrowDown', 5, 12)"], [gridMove(9, 'ArrowDown', 5, 12), 9, "gridMove(9, 'ArrowDown', 5, 12)"],
+    [gridMove(7, 'ArrowUp', 5, 12), 2, "gridMove(7, 'ArrowUp', 5, 12)"], [gridMove(3, 'ArrowUp', 5, 12), 3, "gridMove(3, 'ArrowUp', 5, 12)"],
+    [gridMove(0, 'ArrowLeft', 5, 12), 0, "gridMove(0, 'ArrowLeft', 5, 12)"], [gridMove(11, 'ArrowRight', 5, 12), 11, "gridMove(11, 'ArrowRight', 5, 12)"],
+    [gridMove(4, 'ArrowRight', 5, 12), 5, "gridMove(4, 'ArrowRight', 5, 12)"], [gridMove(4, 'End', 5, 12), 11, "gridMove(4, 'End', 5, 12)"], [gridMove(8, 'Home', 5, 12), 0, "gridMove(8, 'Home', 5, 12)"]];
+  for (const [got, want, what] of cases) if (got !== want) errors.push(`${what}: want ${want}, got ${got}`);
+  try { new Function(LIGHTBOX_GRID_SCRIPT); } catch (e) { errors.push(`LIGHTBOX_GRID_SCRIPT does not parse: ${e.message}`); }
 }
 if (errors.length) {
   console.error(errors.join('\n'));

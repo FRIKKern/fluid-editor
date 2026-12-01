@@ -516,6 +516,17 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .cdk-image-lightbox.has-caption.has-gallery .cdk-image-lightbox-padder { bottom: 111px; }
 .cdk-image-lightbox.is-zoomed .fe-lightbox-caption { opacity: 0; }
 .cdk-image-lightbox[data-lightbox-theme="light"] :is(.fe-lightbox-cc, .fe-lightbox-caption) { color: #333; }
+/* All pictures (lightbox-grid.js): a button at the top left turns the open lightbox into a grid of every picture; the
+   picture's own buttons, strip and caption hide under it, the shown one's tile outlined */
+.fe-lightbox-all { position: absolute; top: 19px; left: 32px; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--lightbox-icon, #ccc); cursor: pointer; }
+.fe-lightbox-all svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.cdk-image-lightbox.is-grid > :not(.sqs-lightbox-overlay, .fe-lightbox-grid, .fe-lightbox-all, .sqs-lightbox-close) { visibility: hidden; }
+.fe-lightbox-grid { position: absolute; inset: 59px 32px 19px; overflow-y: auto; display: grid; gap: 8px; align-content: start; padding: 2px; }
+.fe-lightbox-tile { aspect-ratio: 1; padding: 0; border: 0; background: rgba(127, 127, 127, .2); opacity: .75; cursor: pointer; outline-offset: 0; }
+.fe-lightbox-tile img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+.fe-lightbox-tile:hover, .fe-lightbox-tile:focus-visible, .fe-lightbox-tile[aria-current="true"] { opacity: 1; }
+.fe-lightbox-tile[aria-current="true"] { outline: 2px solid var(--lightbox-icon, #ccc); }
+.cdk-image-lightbox[data-lightbox-theme="light"] :is(.fe-lightbox-all, .fe-lightbox-tile) { color: #333; --lightbox-icon: #333; }
 /* Share (lightbox-link.js): left of Zoom, its place set there as the buttons beyond it move one left; 'Link copied' under it */
 .fe-lightbox-share { position: absolute; top: 19px; right: 112px; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--lightbox-icon, #ccc); cursor: pointer; }
 .fe-lightbox-share svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
