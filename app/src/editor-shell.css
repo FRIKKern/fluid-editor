@@ -1066,6 +1066,12 @@ body.styles-open .bar { border-radius: 8px 8px 0 0; }
 .bp-code.ss-css-box { width: 276px; margin-top: 16px; }
 .ss-css-note { margin: 8px 0 0; width: 276px; font-size: 13px; line-height: 20px; color: #c4302b; }
 .ss-css-note:empty { display: none; }
+.ss-css-lint { width: 276px; margin-top: 8px; font-size: 13px; line-height: 20px; }
+.ss-css-lint:empty { display: none; }
+.ss-css-ok { margin: 0; color: #6b6b6b; }
+.ss-css-problems { margin: 0; padding: 0; list-style: none; }
+.ss-css-problem { display: block; width: 100%; padding: 2px 0; border: 0; background: none; font: inherit; color: #c4302b; text-align: left; cursor: pointer; }
+.ss-css-problem:hover { text-decoration: underline; }
 body.is-preview .site-styles { display: none !important; }
 /* The top bar in Site Styles: no Site Styles or Preview button; the device toggle ends 24px from the editor's right edge. */
 body.styles-open #site-styles-toggle, body.styles-open #preview, body.styles-open #reload-preview { display: none; }

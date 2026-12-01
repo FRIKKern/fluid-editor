@@ -7,6 +7,7 @@ import { designOf } from './lib/design-read.mjs';
 import { hslToRgb, contrast } from '../app/src/color-math.js';
 import { lockedShuffle } from '../app/src/palette-locks.js';
 import { wrapCss } from '../app/src/type-wrap.js';
+import { cssProblems } from '../app/src/css-lint.js';
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
@@ -29,6 +30,16 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (!['h1', 'h2', 'h3', 'h4'].every((t) => new RegExp(`(^|[\\s,])${t}[\\s,{][^}]*text-wrap: balance`).test(h)) || h.includes('pretty')) throw new Error(`wrapCss Balanced: ${JSON.stringify(h)}`);
   if (!/(^|\s)p\s*\{[^}]*text-wrap: pretty/.test(p) || p.includes('balance')) throw new Error(`wrapCss No lone last word: ${JSON.stringify(p)}`);
   if (wrapCss({}) !== '' || wrapCss({ type: { h: { wrap: 'Normal' }, p: { wrap: 'Normal' } } }) !== '') throw new Error('wrapCss writes rules for Normal');
+}
+
+// Custom CSS advice (css-lint.js): an unclosed brace and a missing colon with their lines; braces in strings,
+// comments and at-rules are not counted.
+{
+  const same = (got, want, what) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`cssProblems ${what}: ${JSON.stringify(got)}`); };
+  same(cssProblems('a { color: red;\n'), [{ line: 1, text: '{ is never closed' }], 'unclosed brace');
+  same(cssProblems('a { color red }'), [{ line: 1, text: 'color red needs a colon' }], 'missing colon');
+  same(cssProblems('a { content: "}" } /* { */'), [], 'braces in a string and a comment');
+  same(cssProblems('@media (max-width: 600px) { a { b: c } }'), [], '@media nesting');
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));

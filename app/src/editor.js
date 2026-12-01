@@ -79,7 +79,7 @@ import { bindReadingOrder } from './reading-order.js';
 import { blockKeyAction } from './block-keys.js'; import { nextInOrder, tabFrom } from './block-tab.js'; import { selectAllPick } from './select-all.js'; import { sameKind, selectKindLabel } from './select-kind.js';
 import { zKeyStep, zEndOrder, groupArrange, arrangeEnds } from './z-keys.js'; import { keepLabel, labelOf, nameSteps, pushStep, showStepsAs, undoHistoryMenu } from './step-labels.js'; import { stepWords } from './step-words.js'; import { holdSel, keepSel, passSel, selMoved } from './undo-select.js';
 import { CODE_STARTER, detectMode } from './code-detect.js';
-import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, foldKey, foldAll, unfoldAll, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
+import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, foldKey, foldAll, unfoldAll, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut, showRange } from './code-fold.js';
 import { mdWrap, mdLines as mdLinesEdit, mdHeading, mdState, mdEnter, mdBackspace, mdKey, mdHeadingKey, mdCode, mdFence, mdCodeKey, mdLinkIn, mdSetLink, mdPasteLink, mdPasteTable, mdAddDefinition, mdChangeLink, mdRemoveLink } from './markdown-edit.js';
 import { mdShiftHeadings, mdHeadingShiftKey } from './md-heading-shift.js';
 import { mdPasteRich } from './md-html-paste.js';
@@ -100,6 +100,7 @@ import { savedSections, writeSaved, removeSavedKeep, restoreSaved, savedRename, 
 import { openSaveName } from './save-section-name.js'; import { sameName, replaceSaved, nextName } from './saved-replace.js'; import { openPositionBox, areaFrom, fieldsOf } from './block-position.js'; import { sectionOfBlocks } from './group-save.js';
 import { SUB as SS_SUB, siteStylesHtml, stylePopoverHtml, stylePopoverPosition, packFontLinks, slideKey } from './site-styles.js';
 import { cssTooBig } from './custom-css.js';
+import { cssProblemsHtml } from './css-lint.js';
 import { bindSpacingGuide } from './ss-spacing-guide.js';
 import { bindAnimPreview } from './ss-anim-preview.js';
 import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js';
@@ -9723,11 +9724,13 @@ document.addEventListener('keydown', (e) => { if (dot && e.key === 'Escape') { e
 document.addEventListener('keydown', (e) => { if (!siteStyles.hidden && (ssSelect === 'tier-shape' || ssSelect?.startsWith('form-')) && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ssSelect = null; renderSsPanel(); } }, true);
 // Custom CSS (custom-css.js): the canvas follows the box a short pause after typing, without the panel being drawn again
 // under the caret; the whole edit is one undo step when the box lets go of the focus. Over 100 KB is refused with a note.
-let cssBefore = null, cssTimer = 0, cssLive = false;
+let cssBefore = null, cssTimer = 0, cssLive = false, lintTimer = 0;
 const applyCustomCss = () => { clearTimeout(cssTimer); cssLive = true; try { applySiteStyles(); } finally { cssLive = false; } };
 function typeCustomCss(box) {
   paintCode(box);
   const text = fullOf(box), noteEl = siteStyles.querySelector('.ss-css-note');
+  // The advice under the box follows a short pause after typing; it never stops the text being saved.
+  clearTimeout(lintTimer); lintTimer = setTimeout(() => { const el = siteStyles.querySelector('[data-ss-css-lint]'); if (el) el.outerHTML = cssProblemsHtml(text); }, 400);
   if (cssTooBig(text)) { if (noteEl) noteEl.textContent = 'Custom CSS is over 100 KB; it was not applied.'; return; }
   if (noteEl) noteEl.textContent = '';
   cssBefore ??= JSON.stringify(model);
@@ -9736,6 +9739,13 @@ function typeCustomCss(box) {
   model.siteStyles = st;
   clearTimeout(cssTimer); cssTimer = setTimeout(applyCustomCss, 300);
 }
+// A press on a problem puts the caret at the start of its line, opening a fold over it.
+siteStyles.addEventListener('click', (e) => {
+  const at = e.target.closest?.('[data-ss-css-line]'), box = at && siteStyles.querySelector('[data-ss-css]');
+  if (!box) return;
+  const full = fullOf(box), rows = full.split('\n').slice(0, Number(at.dataset.ssCssLine) - 1), x = Math.min(full.length, rows.reduce((n, r) => n + r.length + 1, 0));
+  box.focus(); showRange(box, x, x); paintCode(box);
+});
 siteStyles.addEventListener('focusout', (e) => {
   if (!e.target.matches?.('[data-ss-css]')) return;
   applyCustomCss();
