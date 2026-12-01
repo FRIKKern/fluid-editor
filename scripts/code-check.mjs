@@ -309,8 +309,10 @@ add('Closing gives the focus back to Expand', evalJs(S, `(() => JSON.stringify(d
 const undoneModal = evalJs(S, `(async () => { fe.undo(); await new Promise((r) => setTimeout(r, 300)); return JSON.stringify(fe.model.sections[1].blocks.find((x) => x.id === '${code3}').html); })()`);
 add('One undo takes it all back', undoneModal === '<p>Hello, World!</p>', undoneModal);
 const reselected = evalJs(S, `(async () => { fe.select(fe.model.sections[1].id, '${code3}'); await new Promise((r) => setTimeout(r, 150)); if (document.getElementById('block-panel').hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await new Promise((r) => setTimeout(r, 200)); return JSON.stringify(!!document.querySelector('#block-panel [data-code-expand]')); })()`);
+console.log('DIAG code before', JSON.stringify(evalJs(S, `(() => JSON.stringify({ modal: !document.getElementById('code-modal').hidden, panel: !document.getElementById('block-panel').hidden, expand: !!document.querySelector('#block-panel [data-code-expand]'), bid: document.getElementById('block-panel').dataset.bid }))()`)));
 open(); await pause(100);
 browser(S, 'press', 'Escape'); await pause(200);
+console.log('DIAG code', JSON.stringify(evalJs(S, `(() => JSON.stringify({ reselected: ${JSON.stringify(String(reselected))}, modal: !document.getElementById('code-modal').hidden, panel: !document.getElementById('block-panel').hidden, act: document.activeElement?.tagName + '.' + document.activeElement?.className, sel: !!document.querySelector('#block-toolbar:not([hidden])'), notes: [...document.querySelectorAll('[role=status], .fe-note, .removed-note')].map((n) => n.textContent.slice(0, 40)) }))()`)));
 const afterEsc = evalJs(S, `(() => JSON.stringify({ gone: document.getElementById('code-modal').hidden, panel: !document.getElementById('block-panel').hidden }))()`);
 add('Escape closes it, the panel stays', reselected && afterEsc.gone && afterEsc.panel, JSON.stringify(afterEsc));
 open(); await pause(100);

@@ -592,6 +592,7 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   add('Chart move: Alt+ArrowRight moves Population to column 2', JSON.stringify(right) === JSON.stringify([['Label', '', 'Population'], '0,2']), JSON.stringify(right));
   const pts = q(`document.activeElement?.blur(); const g = dl.querySelector('[data-dl-grip="3"]')?.getBoundingClientRect(), c = dl.querySelector('[data-dl-cell="1,0"]')?.getBoundingClientRect(); if (!g || !c) return 'null';
     return JSON.stringify([[g.left + g.width / 2, g.top + g.height / 2], [g.left + g.width / 2, c.top + 4]]);`);
+  console.log('DIAG dialog before', JSON.stringify(q(`return JSON.stringify({ cells: [...dl.querySelectorAll('[data-dl-cell$=",0"]')].map((c) => c.dataset.dlCell + '=' + c.value), first: [...dl.querySelectorAll('.dl-cell')].slice(0, 6).map((c) => (c.dataset.dlCell ?? 'none') + '=' + c.value + (c.disabled ? ':dis' : '')) });`)));
   if (pts) { drag(S, pts[0], pts[1]); await pause(400); }
   const dragged = pts && q(`return JSON.stringify([${labels}, dl.querySelectorAll('[data-dl-cell$=",0"]').length, !dl.querySelector('.dl-drop')]);`);
   add('Chart move: row 3 dragged by its grip above row 1 puts San Francisco first', JSON.stringify(dragged) === JSON.stringify([['San Francisco', 'New York', 'Las Vegas'], 4, true]), JSON.stringify(dragged));
