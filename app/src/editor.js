@@ -52,7 +52,7 @@ import { animatedBlocks } from './section-anims.js';
 import { sectionChromeHtml, EMPTY_PAGE_HTML, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
 const showActValue = (input, s) => { const v = input.type === 'text' && sectionActValue(s, input.dataset.act); if (typeof v === 'string') input.value = v; };
 import { sectionFolds } from './section-fold.js';
-import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutsPickTop, sectionLook, layoutTheme, layoutShown, restep, words as blockWords } from './section-layouts.js';
+import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutHeld, layoutsPickTop, sectionLook, layoutTheme, layoutShown, restep, words as blockWords } from './section-layouts.js';
 import { artSeg, artShuffled, clampArt } from './section-art-rows.js';
 import { linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
 import { SITE_PAGES, activeOption, anchorClash, moveActive, sectionAnchors, syncSuggest } from './link-suggest.js';
@@ -8377,7 +8377,7 @@ function renderLayouts() {
     t.remove();
     return out;
   };
-  layoutsPanel.innerHTML = layoutsPanelHtml(layoutsMix, layoutsPicked, look, S(layoutsSid) && layoutsMix.list.length ? layoutShown(S(layoutsSid), layoutsMix, layoutsLast) : null);
+  layoutsPanel.innerHTML = layoutsPanelHtml(layoutsMix, layoutsPicked, look, S(layoutsSid) && layoutsMix.list.length ? layoutShown(S(layoutsSid), layoutsMix, layoutsLast) : null, layoutHeld(S(layoutsSid)));
 }
 // Undo and Redo leave the panel open, even with every block gone: it then lists nothing (CAP-U10UNDOPAST.json).
 // The mark goes unless the section shows the last pick (CAP-U10WALK2.json). A section that shows no layout starts over.
@@ -8475,6 +8475,7 @@ layoutsPanel.addEventListener('click', (e) => {
   const t = e.target.closest('[data-layout]');
   const mix = t && S(layoutsSid) && openedMix();
   if (!mix) return;
+  if (layoutHeld(S(layoutsSid))) { unpreviewLayouts(); note(sayLocked(document, LOCK_NOTE)); return; } // a locked block stays (block-lock.js)
   unpreviewLayouts(); // the lines below are read off the section as it is
   const before = JSON.stringify(model), top = layoutsPanel.querySelector('.lo-list').scrollTop;
   layoutsPicked = layoutsLast = Number(t.dataset.layout);
@@ -8507,7 +8508,7 @@ function unpreviewLayouts() {
 }
 function previewLayout(n) {
   const s = layoutsSid && S(layoutsSid), mix = s && openedMix();
-  if (!mix || n == null || !mix.list[n] || mix.list[n].unbuilt || n === layoutShown(s, mix, layoutsLast)) { unpreviewLayouts(); return; }
+  if (!mix || n == null || !mix.list[n] || mix.list[n].unbuilt || layoutHeld(s) || n === layoutShown(s, mix, layoutsLast)) { unpreviewLayouts(); return; }
   if (layoutsPreview?.n === n && layoutsPreview.el === sectionEl(layoutsSid)) return;
   unpreviewLayouts();
   const lines = (b) => { const el = textOf(b); return el ? countLines(el) : 1; };
@@ -9978,6 +9979,7 @@ function lockBlocks(sid, ids) {
   renderSectionDom(sid);
   commit(before, label);
   if (!layersPanel.hidden) renderLayersPanel();
+  if (layoutsSid === sid) renderLayouts(); // its held note comes and goes with the lock
 }
 function renderLayersPanel() {
   const s = S(layersPanel.dataset.sid);
