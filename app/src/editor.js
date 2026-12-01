@@ -17,7 +17,7 @@ import { markClipboard, readClip, writeClip } from './block-clip.js';
 import { runPropsKey, sayProps } from './props-keys.js';
 import { removeSelection } from './block-cut.js';
 import { undoToast } from './undo-toast.js';
-import { isLockKey, anyLocked, toggleLocked, lockHeldKey, dragIds, sayLocked, LOCK_ICON } from './block-lock.js';
+import { isLockKey, anyLocked, toggleLocked, lockHeldKey, dragIds, sayLocked, LOCK_ICON, LOCK_NOTE } from './block-lock.js';
 import { openImageEditor } from './image-editor.js';
 import { copyEffect, effectClipMenuHtml, liveEffectTiles, pastedEffect } from './effect-panel.js';
 import { EFFECTS, IMAGE_EFFECT_SCRIPT, effectData, effectDefaults, isEffectDefault, paintEffectTiles, shuffleEffect } from './image-effects.js';
@@ -61,7 +61,7 @@ import { textBarHtml, textBarPosition } from './text-bar.js';
 import { toggleStates, syncToggles } from './text-toggles.js';
 import { addSectionPanelHtml, blankSection } from './add-section.js'; import { loadOtherPages } from './page-sections.js';
 import { savedSections, writeSaved, removeSavedKeep, restoreSaved, savedRename, savedSearch, savedTileKeys, mergeSaved, SAVED_FILE_MAX } from './saved-sections.js';
-import { openSaveName } from './save-section-name.js'; import { sectionOfBlocks } from './group-save.js';
+import { openSaveName } from './save-section-name.js'; import { openPositionBox, areaFrom, fieldsOf } from './block-position.js'; import { sectionOfBlocks } from './group-save.js';
 import { SUB as SS_SUB, siteStylesHtml, stylePopoverHtml, stylePopoverPosition, packFontLinks, slideKey } from './site-styles.js';
 import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js';
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
@@ -9202,6 +9202,35 @@ function saveBlocksAsSection(sid, ids, at) {
     updateUi();
   } });
 }
+// Position and Size from the block menu (block-position.js): the block, or the group's box, placed by typed cells in one
+// undo step; the section grows rows when needed. A Text's height may not go under its words.
+function openPosition(sid, ids) {
+  normalize(sid);
+  const now = () => ids.map((id) => B(sid, id));
+  const blocks = now(), group = blocks.length > 1;
+  if (blocks.some((b) => !b)) return;
+  const cur = () => (group ? boxOf(now().map((b) => lay(b).area)) : lay(now()[0]).area);
+  const fr = frame.getBoundingClientRect(), rs = ids.map((id) => blockEl(id)?.getBoundingClientRect()).filter(Boolean);
+  if (!rs.length) return;
+  const rect = { left: fr.left + Math.min(...rs.map((r) => r.left)), right: fr.left + Math.max(...rs.map((r) => r.right)), top: fr.top + Math.min(...rs.map((r) => r.top)) };
+  openPositionBox({ rect, fields: fieldsOf(cur()), group, locked: anyLocked(blocks) ? LOCK_NOTE : '', back: () => blockEl(ids[0]),
+    apply: (typed) => {
+      const bs = now();
+      if (bs.some((b) => !b) || anyLocked(bs)) return null;
+      const a = cur();
+      if (group) Object.assign(typed, { width: a[3] - a[1], height: a[2] - a[0] });
+      const minHeight = !group && bs[0].type === 'text' ? contentRows(bs[0], measure(feEl(sid))) : 1;
+      const r = areaFrom(typed, bp, { minHeight, group });
+      if (r.errors) return r.errors;
+      const before = JSON.stringify(model), dr = r.area[0] - a[0], dc = r.area[1] - a[1];
+      if (group) bs.forEach((b) => { const o = lay(b).area; lay(b).area = [o[0] + dr, o[1] + dc, o[2] + dr, o[3] + dc]; });
+      else lay(bs[0]).area = r.area;
+      growRows(S(sid));
+      renderSectionDom(sid);
+      commit(before, `Placed ${ids.length > 1 ? `${ids.length} blocks` : ids[0]} at ${r.area.join('/')}`);
+      return null;
+    } });
+}
 // The redraw replaces the pressed control, so focus goes back to its new copy (else to Close):
 // with focus on the body, the panel's own keydown never sees Escape.
 function renderAddSection(pressed) {
@@ -9607,6 +9636,7 @@ contextMenu.addEventListener('click', (e) => {
   if (openSubmenu(it)) return;
   const at = contextMenu.getBoundingClientRect();
   contextMenu.hidden = true; arrangeMenu.hidden = true; subClosed();
+  if (act === 'position') { openPosition(sel.sid, menuGroup?.sid === sel.sid && menuGroup.ids.includes(sel.bid) ? menuGroup.ids : [sel.bid, ...(sel.more || [])]); return; }
   if (act === 'save-blocks') { saveBlocksAsSection(sel.sid, menuGroup?.sid === sel.sid && menuGroup.ids.includes(sel.bid) ? menuGroup.ids : [sel.bid, ...(sel.more || [])], at); return; }
   if (it.hasAttribute('data-unbuilt')) { note(`${it.getAttribute('aria-label')}: not built yet`); updateUi(); return; }
   if (act === 'copy') { copyBlocks(); return; }

@@ -256,6 +256,42 @@ const bm = evalJs(S, `(async () => {
 })()`);
 add('J14: in the block menu End, d, d and Home focus Save Blocks as Section, Duplicate, Delete, Copy', bm.open === 'Copy' && bm.end === 'Save Blocks as Section' && bm.d1 === 'Duplicate' && bm.d2 === 'Delete' && bm.home === 'Copy' && bm.closed, JSON.stringify(bm));
 
+// J14 (ours, block-position.js): one 10-row section with a Shape s on 2/3/5/9. The block menu's Position and Size reads Row 2,
+// Column 3, Width 6, Height 3; Column 10 and Height 4 then Enter place s on 2/10/6/16. Width 30 marks the Width field and s
+// stays; one undo gives 2/3/5/9.
+const ps = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.blocks = []; s.rows = { desktop: 10, mobile: 10 }; fe.load(next); await sleep(200);
+  fe.addBlock(s.id, 'Shape'); await sleep(60);
+  const two = JSON.parse(JSON.stringify(fe.model)), b = two.sections[1].blocks[0]; b.id = 's'; b.layout.desktop.area = [2, 3, 5, 9]; two.sections[1].rows.desktop = 10; fe.load(two); await sleep(200);
+  for (const id of ['context-menu', 'arrange-menu']) document.getElementById(id).hidden = true;
+  const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow;
+  const area = () => fe.model.sections[1].blocks.find((o) => o.id === 's').layout.desktop.area.join('/');
+  const open = async () => {
+    const e = d.querySelector('.fe-block[data-block-id="s"]'); e.scrollIntoView({ block: 'center' }); await sleep(100); const q = e.getBoundingClientRect();
+    e.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: q.left + 5, clientY: q.top + 5, button: 2 })); await sleep(80);
+    const row = document.querySelector('#context-menu [data-cm="position"]'); if (!row) return null;
+    row.click(); await sleep(100);
+    return document.querySelector('[role="dialog"][aria-label="Position and Size"]');
+  };
+  const field = (box, k) => box.querySelector('input[data-pos="' + k + '"]');
+  const enter = async (box, k) => { field(box, k).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await sleep(150); };
+  const depth0 = fe.undoDepth;
+  let box = await open(); if (!box) return JSON.stringify({ row: false });
+  const read = ['row', 'column', 'width', 'height'].map((k) => field(box, k).value).join('/');
+  field(box, 'column').value = '10'; field(box, 'height').value = '4'; await enter(box, 'height');
+  const placed = { area: area(), closed: !box.isConnected, steps: fe.undoDepth - depth0 };
+  box = await open(); field(box, 'width').value = '30'; await enter(box, 'width');
+  const wide = { area: area(), marked: field(box, 'width').getAttribute('aria-invalid') === 'true', why: box.querySelector('#pos-err-width')?.textContent || '', open: box.isConnected, steps: fe.undoDepth - depth0 };
+  box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(80);
+  wide.closed = !box.isConnected;
+  fe.undo(); await sleep(200);
+  return JSON.stringify({ row: true, read, placed, wide, undone: area() });
+})()`);
+add('J14: the block menu\'s Position and Size reads Row 2, Column 3, Width 6, Height 3', ps.row && ps.read === '2/3/6/3', JSON.stringify(ps));
+add('J14: Column 10 and Height 4, Enter: the Shape on 2/10/6/16 in one undo step', ps.row && ps.placed?.area === '2/10/6/16' && ps.placed.closed && ps.placed.steps === 1, JSON.stringify(ps.placed));
+add('J14: Width 30 marks the Width field and the Shape stays; one undo gives 2/3/5/9', ps.row && ps.wide?.area === '2/10/6/16' && ps.wide.marked && ps.wide.why !== '' && ps.wide.open && ps.wide.steps === 1 && ps.wide.closed && ps.undone === '2/3/5/9', JSON.stringify({ wide: ps.wide, undone: ps.undone }));
+
 // The section menu (ours, not read on the oracle): one 12-row section with a Text t on 2/3/5/9, selected and copied with Cmd+C;
 // a right press on the empty cell at row 7, line 15 opens a menu of 6 items with Paste here on; it puts the copy at 7/15/10/21,
 // and one undo takes it back.

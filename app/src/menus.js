@@ -125,8 +125,9 @@ export function contextMenuHtml({ canPaste, phone = false, tile = '', alone = fa
     '<hr>',
     item('hide-desktop', 'Hide on desktop', `${K.cmd} ${K.shift} H`),
     item('hide-mobile', 'Hide on mobile', ''),
-    // Ours (group-save.js), not on the oracle's menu: data-ours lets the checks measure the oracle's rows alone.
+    // Ours (block-position.js, group-save.js), not on the oracle's menu: data-ours lets the checks measure the oracle's rows alone.
     '<hr data-ours>',
+    item('position', 'Position and Size', '', { ours: true }), // block-position.js
     item('save-blocks', 'Save Blocks as Section', '', { ours: true }),
   ].join('');
 }
