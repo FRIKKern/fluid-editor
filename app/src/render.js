@@ -30,6 +30,7 @@ import { MOTION_SCRIPT } from './animations.js';
 import { SITE_ANIM_SCRIPT, siteAnimStyle, siteAnimAttr } from './site-anim.js';
 import { ACCORDION_MOTION_SCRIPT } from './accordion-motion.js';
 import { newTabLinks } from './new-tab-links.js';
+import { newsletterFormTag, newsletterPostHtml } from './newsletter-post.js';
 
 export const COLS = { mobile: 8, desktop: 24 };
 // Column lines: 1 is the left edge of the left gutter track,
@@ -429,9 +430,8 @@ export const quoteOf = (b) => ({ quote: b.quote ?? QUOTE_TEXT.quote, source: b.s
 // Newsletter (CAP-T12NEWSLETTER.json): the panel's words as typed. An empty Title takes the heading away, an empty
 // Button Text shows Sign Up, and each line of Description or Disclaimer is a paragraph. Show Name Field adds First Name
 // and Last Name. The fields take nothing on the canvas. Published (liveView off) they take an email, and the names when
-// required; Sign Up runs the browser's own checks, then hides the fields and shows 'Thank you!' in a status line that
-// takes the focus, as a Form block's message does (formSubmitJs). Nothing is sent, as with forms; the oracle's own
-// thank-you is not read.
+// required; Sign Up runs the browser's own checks, then shows its Post-Submit as a Form's submit does (newsletter-post.js).
+// The oracle's own thank-you is not read.
 // A panel's rich text (CAP-T12READS-I.json) as the model keeps it: the box's own HTML, or older plain text, a paragraph a
 // line; an empty line is one line tall (CAP-T12READS-D.json).
 export const richHtml = (t) => (!t ? '' : /^\s*<(p|h[1-4]|pre)[\s>]/i.test(t) ? t : t.split('\n').map((l) => `<p>${escapeHtml(l) || '<br>'}</p>`).join(''));
@@ -443,12 +443,12 @@ function newsletterHtml(b) {
   const input = (type, label, req, purpose) => `<label class="newsletter-form-field-label title">${label}</label><input class="newsletter-form-field-element field-element" type="${type}" placeholder="${label}" aria-label="${label}"${purposeAttr(purpose)}${live ? (req ? ' required' : '') : ' tabindex="-1" readonly'}>`;
   const name = n.nlName ? `<fieldset class="form-item fields name required"><div class="field first-name">${input('text', 'First Name', n.nlReqFirst, FIELD_PURPOSE.name[0])}</div> <div class="field last-name">${input('text', 'Last Name', n.nlReqLast, FIELD_PURPOSE.name[1])}</div></fieldset> ` : '';
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
-  const form = live ? `<form class="newsletter-form" onsubmit="this.classList.add('is-submitted');this.querySelector('.newsletter-form-submission-text').focus();return false">` : '<form class="newsletter-form" novalidate onsubmit="return false">';
+  const form = live ? newsletterFormTag(b) : '<form class="newsletter-form" novalidate onsubmit="return false">';
   return `<div class="newsletter-form-wrapper newsletter-form-wrapper--layout${cap(n.nlLayout)} newsletter-form-wrapper--align${cap(n.nlAlign)}">${form}`
     + `<header class="newsletter-form-header">${n.nlTitle ? `<h2 class="newsletter-form-header-title">${escapeHtml(n.nlTitle)}</h2>` : ''}<div class="newsletter-form-header-description">${paras(n.nlDesc)}</div></header>`
     + `<div class="newsletter-form-body"><div class="newsletter-form-fields-wrapper form-fields">${name}<div class="newsletter-form-field-wrapper form-item field email required">${input('email', 'Email Address', true, FIELD_PURPOSE.email)}</div></div> `
     + `<div class="newsletter-form-button-wrapper submit-wrapper"><button class="newsletter-form-button" ${live ? 'type="submit"' : 'type="button" tabindex="-1"'}><span class="newsletter-form-button-label">${escapeHtml(n.nlButton || NEWSLETTER_TEXT.nlButton)}</span></button></div></div>`
-    + `${live ? '<div class="newsletter-form-submission-text" role="status" tabindex="-1">Thank you!</div>' : ''}`
+    + `${live ? newsletterPostHtml(b) : ''}`
     + `<div class="newsletter-form-footnote">${paras(n.nlDisc)}</div></form></div>`;
 }
 // The menu types whose content sets the height and follows the width (STANDINS.json). The words and

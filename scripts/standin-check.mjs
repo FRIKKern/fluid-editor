@@ -724,10 +724,34 @@ viewport(S, 1600, 1400);
   let tabbed = false;
   for (let k = 0; k < 40 && !tabbed; k++) { browser(S, 'press', 'Tab'); await pause(60); tabbed = nq(`return JSON.stringify(!!em && document.activeElement === em);`); }
   const empty = nq(`em.value = ''; f.querySelector('.newsletter-form-button').click(); await sleep(100); return JSON.stringify({ readonly: em.readOnly, fields: shown(em), status: shown(st), submitted: f.classList.contains('is-submitted') });`);
-  const done = nq(`em.value = 'a@b.co'; em.dispatchEvent(new Event('input', { bubbles: true })); f.querySelector('.newsletter-form-button').click(); await sleep(100); return JSON.stringify({ fields: shown(em), status: shown(st), text: st && st.textContent.trim(), role: st && st.getAttribute('role'), focus: !!st && document.activeElement === st });`);
+  const done = nq(`em.value = 'a@b.co'; em.dispatchEvent(new Event('input', { bubbles: true })); f.querySelector('.newsletter-form-button').click(); await sleep(700); return JSON.stringify({ fields: shown(em), status: shown(st), text: st && st.textContent.trim(), role: st && st.getAttribute('role'), focus: !!st && document.activeElement === st });`);
   add('Newsletter, published: Tab reaches the email; Sign Up checks it, then shows its thank-you with the focus; the canvas stays readonly',
     canvasRo === true && tabbed && empty.readonly === false && empty.fields && !empty.status && !empty.submitted
     && !done.fields && done.status && done.text === 'Thank you!' && done.role === 'status' && done.focus, JSON.stringify({ canvasRo, tabbed, empty, done }));
+}
+// A published Newsletter's Post-Submit (ours, inferred; newsletter-post.js): a message '<p>Welcome aboard</p>' aligned right
+// shows, 700 ms after Sign Up with a@b.co, in the status line, which has the focus; the email field focused by Tab draws a
+// ring. With a redirect to /about, Sign Up lands on page.html?page=about.
+{
+  const nlPost = async (post) => {
+    goto(S, `${BASE}/index.html`); await pause(1800);
+    evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'nl1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Newsletter', standin: 'newsletter', post: ${JSON.stringify(post)}, layout: { desktop: { area: [1, 2, 13, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+    goto(S, `${BASE}/page.html?saved`); await pause(1500);
+    return (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const f = document.querySelector('#block-nl1 .newsletter-form'), em = f && f.querySelector('input[type=email]'), st = f && f.querySelector('.newsletter-form-submission-text'); ${body} })()`);
+  };
+  const pq = await nlPost({ message: '<p>Welcome aboard</p>', align: 'right' });
+  pq(`document.activeElement && document.activeElement.blur(); window.focus(); return 'true';`);
+  let tabbed = false;
+  for (let k = 0; k < 40 && !tabbed; k++) { browser(S, 'press', 'Tab'); await pause(60); tabbed = pq(`return JSON.stringify(!!em && document.activeElement === em);`); }
+  const ring = pq(`const c = getComputedStyle(em); return JSON.stringify({ outline: c.outlineStyle, width: c.outlineWidth, shadow: c.boxShadow });`);
+  const msg = pq(`em.value = 'a@b.co'; f.querySelector('.newsletter-form-button').click(); await sleep(700); return JSON.stringify({ text: st && st.textContent.trim(), focus: !!st && document.activeElement === st, align: st && getComputedStyle(st).textAlign });`);
+  const rq = await nlPost({ redirect: true, href: '/about' });
+  rq(`em.value = 'a@b.co'; f.querySelector('.newsletter-form-button').click(); return 'true';`);
+  await pause(1500);
+  const landed = evalJs(S, `(() => JSON.stringify({ path: location.pathname, q: location.search }))()`);
+  add('Newsletter, published: Post-Submit message and alignment, or its redirect; the email shows a focus ring',
+    tabbed && ((ring.outline !== 'none' && ring.width !== '0px') || ring.shadow !== 'none') && msg.text === 'Welcome aboard' && msg.focus && msg.align === 'right'
+    && /page\.html$/.test(landed.path) && /^\?page=about(&|$)/.test(landed.q),JSON.stringify({ tabbed, ring, msg, landed }));
 }
 // A published Search Field (ours: the oracle's search opens a results page, out of scope): on page.html a word that is on the
 // page twice, typed and Enter, is marked twice, the status line reads '2 results' and the first mark is in view; Escape takes
