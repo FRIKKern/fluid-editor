@@ -5,6 +5,7 @@
 import { audioHtml } from './audio-block.js';
 import { imageShapeById } from './image-shapes.js';
 import { archiveHtml } from './archive-tile.js';
+import { pageLinkHtml } from './page-link.js';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const on = (v, key, def) => (v[key] ?? def) !== false;
 
@@ -93,9 +94,10 @@ function searchHtml(b, published) {
   return `<div class="search-block ${light ? 'color-light' : 'color-dark'}"${preview}>${input}</div>`;
 }
 
-const TILES = { Product: ['sqs-block-product product-block-tile', productHtml], Menu: ['sqs-block-menu menu-block-tile', menuHtml], Archive: ['sqs-block-archive archive-block-tile', archiveHtml], 'Search Field': ['sqs-block-search search-block-tile', searchHtml], Audio: ['sqs-block-audio audio-block-tile', audioHtml] };
-// A plain stand-in that draws its content: a Shape with the Add Block menu's name and no content type of its own.
-export const tileOf = (b) => (b.type === 'shape' && !b.standin && Object.hasOwn(TILES, b.label) ? b.label : null);
+const TILES = { Product: ['sqs-block-product product-block-tile', productHtml], Menu: ['sqs-block-menu menu-block-tile', menuHtml], Archive: ['sqs-block-archive archive-block-tile', archiveHtml], 'Search Field': ['sqs-block-search search-block-tile', searchHtml], Audio: ['sqs-block-audio audio-block-tile', audioHtml], 'Page Link': ['sqs-block-page-link page-link-block-tile', pageLinkHtml] };
+// A plain stand-in that draws its content: a Shape with the Add Block menu's name and no content type of its own. A Page Link
+// draws once its dialog has given it a page (page-link.js); till then it stays the grey stand-in.
+export const tileOf = (b) => (b.type === 'shape' && !b.standin && Object.hasOwn(TILES, b.label) && (b.label !== 'Page Link' || b.linkPage) ? b.label : null);
 // phone: the height the oracle's block draws on a phone, where it has one (render.js PHONE_HEIGHTS). published: page.html or
 // Export (render.js liveView off), where a Menu writes every menu.
 export const tileHtml = (b, phone, published) => { const [cls, draw] = TILES[b.label]; return `<div class="sqs-block fe-drawn-tile ${cls}" data-block-type="1337" id="block-${esc(b.id)}"${phone ? ` style="--phone-h:${Number(phone)}px"` : ''}><div class="sqs-block-content">${draw(b, published)}</div></div>`; };

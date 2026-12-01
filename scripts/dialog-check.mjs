@@ -225,6 +225,17 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   add('Tag Cloud Tags: one undo step back to 5', q(`const b = fe.model.sections[1].blocks.find((o) => o.id === '${id}'); return JSON.stringify(b ? b.tagCount ?? 5 : null);`) === 5);
 }
 {
+  // Content Link: a press on About makes it the block's page, its row ticked, and the block draws a card linking to the
+  // About page with its title (page-link.js); one undo step leaves no page and the grey stand-in.
+  const { id } = await fresh('Page Link');
+  pick('[data-dl-page="about"]');
+  const got = q(`const b = fe.model.sections[1].blocks.find((o) => o.id === '${id}'), a = d.querySelector('.fe-block[data-block-id="${id}"] a.page-link-card'), r = dl.querySelector('[data-dl-page="about"]'); return JSON.stringify([b?.linkPage, r?.getAttribute('aria-pressed'), !!r?.querySelector('.dl-page-tick'), a?.getAttribute('href'), a?.querySelector('.page-link-title')?.textContent]);`);
+  add('Page Link: About picked, ticked, the block a card linking to it', got.join() === 'about,true,true,/about,About', JSON.stringify(got));
+  undo();
+  const back = q(`const b = fe.model.sections[1].blocks.find((o) => o.id === '${id}'); return JSON.stringify([b ? b.linkPage ?? null : 'gone', !!d.querySelector('.fe-block[data-block-id="${id}"] .page-link-card')]);`);
+  add('Page Link: one undo step leaves no page', back.join() === ',false', JSON.stringify(back));
+}
+{
   await fresh('Bandsintown');
   // Still: disabled, or read only where the row takes the focus (Band Name, CAP-T12DIALOGFOCUS4.json).
   const off = q(`return JSON.stringify([...dl.querySelectorAll('.dl-row.is-out')].map((r) => { const c = r.querySelector('input,select,button'); return [!!(c?.disabled || c?.readOnly), getComputedStyle(r).opacity]; }));`);

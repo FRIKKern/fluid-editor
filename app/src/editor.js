@@ -2474,6 +2474,17 @@ function setDialogValue(k, v) {
   }
   commit(before, `${dialogOf(b).title} changed`);
 }
+// Content Link's pages: a press, Enter or Space makes the row's page the block's (page-link.js), one undo step; the focus stays on the row.
+function pickLinkPage(name) {
+  if (B(sel.sid, sel.bid).linkPage !== name) setDialogValue('linkPage', name);
+  dialogEl.querySelector(`[data-dl-page="${CSS.escape(name)}"]`)?.focus({ preventScroll: true });
+}
+dialogEl.addEventListener('keydown', (e) => {
+  const pg = (e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-dl-page]');
+  if (!pg || !sel) return;
+  e.preventDefault(); e.stopPropagation();
+  pickLinkPage(pg.dataset.dlPage);
+});
 dialogEl.addEventListener('click', (e) => {
   // A press outside the Are You Sure? box, on the dialog, lands on a layer over it and does what Cancel does: the box goes, the
   // text stays and Update takes the focus (CAP-T12CHARTASK.json: the Data tab read covered, a press at its spot closed the box
@@ -2483,6 +2494,8 @@ dialogEl.addEventListener('click', (e) => {
   if (tab) { dlgTab = tab.dataset.dlTab; dialogEl.scrollTop = 0; renderDialog(B(sel.sid, sel.bid)); return; }
   const box = e.target.closest('button[data-dl]');
   if (box && !box.disabled) setDialogValue(box.dataset.dl, box.getAttribute('aria-checked') !== 'true');
+  const pg = e.target.closest('[data-dl-page]');
+  if (pg && sel) { pickLinkPage(pg.dataset.dlPage); return; }
   // The + under the rows adds a row of 0s, the + after the series a series of 0s, and the focus goes to its name (CAP-T12CHARTCELLS2.json,
   // CAP-T12CHARTCELLS3.json). One undo step each.
   const add = e.target.closest('[data-dl-add]');

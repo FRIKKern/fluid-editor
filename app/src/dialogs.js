@@ -204,7 +204,8 @@ export const DIALOGS = {
       { k: 'text', y: 154, h: 22, html: START },
       { k: 'heading', y: 199, text: 'Index' },
       { k: 'heading', y: 243, text: 'Pages' },
-      { k: 'pages', y: 276, out: true },
+      // A press or Enter on a page makes it the block's (page-link.js), one undo step; its row is ticked.
+      { k: 'pages', y: 276, key: 'linkPage' },
     ],
   },
   RSS: {
@@ -270,7 +271,10 @@ function rowHtml(r, cw, b, pages) {
     case 'num': return `<div class="${cls}" ${at(r.y, 22)}><div class="dl-numval">${v}</div><span class="dl-track"></span><input type="range" aria-label="${v}" min="${r.min}" max="${r.max}" step="1" value="${v}"${dis}></div>`;
     case 'empty': return `<div class="${cls}" ${at(r.y, 70)}>${NONE}</div>`;
     case 'notice': return `<div class="${cls}" ${at(r.y, r.h)}>${r.html}</div>`;
-    case 'pages': return pages.map((p, n) => `<div class="${cls}" ${at(r.y + 49.5 * n, 44)}><span>${esc(p)}</span></div>`).join('');
+    case 'pages': return pages.map((p, n) => {
+      const name = p.toLowerCase(), on = v === name;
+      return `<div class="${cls}${on ? ' is-on' : ''}" ${at(r.y + 49.5 * n, 44)} role="button" tabindex="0" aria-pressed="${on}" data-dl-page="${esc(name)}"><span>${esc(p)}</span>${on ? `<span class="dl-page-tick">${PAL_TICK}</span>` : ''}</div>`;
+    }).join('');
     case 'layouts': return `<div class="${cls}" ${at(r.y, 110)}>${['Slideshow', 'Carousel', 'Grid', 'Stacked'].map((n) => `<button type="button" class="dl-layout${n === 'Grid' ? ' is-on' : ''}"${dis}><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">${LAYOUT_ICONS[n]}</svg><div class="dl-layout-name">${n}</div></button>`).join('')}</div>`;
     case 'grid': {
       const d = chartRows(v);

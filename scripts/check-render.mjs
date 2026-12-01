@@ -343,6 +343,15 @@ const capOk = capRight(capVideo, 'Our studio, 2024') && capRight(capEmbed, 'Map 
 console.log(`A Video or Embed Description draws as its caption: ${capOk ? 'yes' : 'NO'}`);
 if (!capOk) process.exitCode = 1;
 
+// A Page Link (Content Link) block set to About draws a card linking to /about, as the header's About does, with the
+// page's title and its first words; a page the site lacks draws Page not found, and one with no page stays the stand-in.
+const linkOf = (block) => renderSection({ ...base, blocks: [{ id: 'pl', layout, type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Page Link', ...block }] }, { sections: [] });
+const linkCard = linkOf({ linkPage: 'about' }).match(/<a class="page-link-card[^"]*" href="([^"]*)">([\s\S]*?)<\/a>/);
+const linkOk = !!linkCard && linkCard[1] === '/about' && /<span class="page-link-title">About<\/span>/.test(linkCard[2]) && /page-link-desc">[^<]+</.test(linkCard[2])
+  && linkOf({ linkPage: 'gone' }).includes('Page not found') && !linkOf({}).includes('page-link-card');
+console.log(`A Page Link set to About draws a card linking to it: ${linkOk ? 'yes' : `NO ${linkCard?.[0] ?? 'no card'}`}`);
+if (!linkOk) process.exitCode = 1;
+
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
   process.exitCode = 1;
