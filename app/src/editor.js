@@ -6260,7 +6260,7 @@ blockPanel.addEventListener('click', (e) => {
       onFail: () => { note('Could not read a frame'); updateUi(); },
     });
   }
-  else setVideo((v) => { for (const k of ['src', 'name', 'length', 'size', 'natural', 'aspect', 'autoPlay', 'loop', 'muted', 'controls', 'start', 'end', 'endScreen', 'endLabel', 'endHref']) delete v[k]; }, 'Video removed');
+  else setVideo((v) => { for (const k of ['src', 'name', 'length', 'size', 'natural', 'aspect', 'autoPlay', 'loop', 'muted', 'controls', 'start', 'end', 'startRate', 'endScreen', 'endLabel', 'endHref']) delete v[k]; }, 'Video removed');
 });
 blockPanel.addEventListener('change', async (e) => {
   if (!sel) return;
@@ -6268,7 +6268,7 @@ blockPanel.addEventListener('change', async (e) => {
   if (s) {
     e.stopImmediatePropagation();
     const k = s.dataset.video;
-    setVideo((v) => { if (k === 'thumb') { if (s.checked) v.thumb = true; else { delete v.thumb; delete v.thumbSrc; } } else v[k] = s.value; }, `Video ${k}`, k === 'aspect');
+    setVideo((v) => { if (k === 'thumb') { if (s.checked) v.thumb = true; else { delete v.thumb; delete v.thumbSrc; } } else if (k === 'startRate') { if (Number(s.value) === 1) delete v.startRate; else v.startRate = Number(s.value); } else v[k] = s.value; }, `Video ${k}`, k === 'aspect');
     return;
   }
   const tf = e.target.closest('input[data-video-thumb-file]');

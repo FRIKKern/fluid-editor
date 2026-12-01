@@ -906,6 +906,19 @@ const kv = keptVolume('{"v":0.4,"m":false}'), k0 = volumeToKeep(0, false);
 add('Kept volume reads { volume: 0.4, muted: false }', kv?.volume === 0.4 && kv.muted === false, JSON.stringify(kv));
 add('Kept volume: junk reads as none', keptVolume('junk') === null, JSON.stringify(keptVolume('junk')));
 add('Kept volume: 0 is kept as muted', k0.v === 0 && k0.m === true, JSON.stringify(k0));
+// Starting speed (plain Node, video-start-speed.js): the block's speed, the visitor's kept one winning, Normal not written.
+{
+  const { startRate, speedAttr, speedRowHtml, START_RATE_SCRIPT } = await import('../app/src/video-start-speed.js');
+  const rates = [startRate({ startRate: 1.5 }, null), startRate({ startRate: 1.5 }, 0.75), startRate({}, null), startRate({ startRate: 3 }, null)];
+  add('starting speed: 1.5, kept 0.75 wins, none 1, 3 is 1', rates.join() === '1.5,0.75,1,1', rates.join());
+  add('starting speed: data-start-rate for 1.5, none for Normal', speedAttr({ startRate: 1.5 }) === ' data-start-rate="1.5"' && speedAttr({ startRate: 1 }) === '', JSON.stringify([speedAttr({ startRate: 1.5 }), speedAttr({ startRate: 1 })]));
+  const row = speedRowHtml({ startRate: 1.5 });
+  add('starting speed: the row lists the player\'s speeds, 1.5x picked', /aria-label="Starting speed"/.test(row) && (row.match(/<option/g) || []).length === 7 && /value="1.5" selected>1.5x</.test(row), row);
+  let script = null; try { new Function(START_RATE_SCRIPT); script = 'ok'; } catch (e) { script = e.message; }
+  add('starting speed: its page script parses', script === 'ok', script);
+  const sped = renderSection({ ...vbase, blocks: [{ id: 'v', layout: vlayout, type: 'video', video: { src: 'clip.mp4', startRate: 1.5 } }] }, { sections: [] });
+  add('starting speed: the published <video> carries it', /<video [^>]*data-start-rate="1.5"/.test(sped), (sped.match(/<video [^>]*>/) || [''])[0]);
+}
 writeFileSync(new URL('../parity/video-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nVideo: ${pass}/${total}`);
 console.log(JSON.stringify(heights));
