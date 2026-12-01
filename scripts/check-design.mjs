@@ -38,6 +38,8 @@ import { audioHtml } from '../app/src/audio-block.js';
 import { bgVideoLink, linkedBgHtml } from '../app/src/section-bg-video-link.js';
 import { fixedOn, fixedStyle, fixedRowHtml, FIXED_CSS } from '../app/src/section-bg-fixed.js';
 import { bgFocalStyle } from '../app/src/section-bg-look.js';
+import { viewTransitionCss, sameSiteLink } from '../app/src/view-transitions.js';
+import { siteStylesHead } from '../app/src/site-style-packs.js';
 import { CALLOUTS, calloutOf, calloutCss, calloutHtml } from '../app/src/text-callout.js';
 import { MORE_CALLOUTS } from '../app/src/callout-more.js';
 import { contrastOf } from '../app/src/theme-rows.js';
@@ -352,6 +354,18 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (bgVideoLink('https://example.com/a.mp4') !== null) throw new Error('bgVideoLink takes a link that is not YouTube or Vimeo');
   const html = linkedBgHtml({ bgKind: 'Video', bgVideoLink: 'https://youtu.be/abc123', bgFallback: 'still.jpg' });
   if (!/<img[^>]*src="still\.jpg"/.test(html) || !/<iframe[^>]*title="Background video"/.test(html)) throw new Error(`linkedBgHtml with a fallback picture gives ${html}`);
+}
+
+// Moving between pages of the published site cross-fades with the header held still (view-transitions.js), and the
+// rules reach the head even with no style picked.
+{
+  const vt = viewTransitionCss();
+  for (const w of ['@view-transition', 'navigation: auto', 'view-transition-name: fe-header']) if (!vt.includes(w)) throw new Error(`viewTransitionCss() has no ${w}`);
+  if (!/@media \(prefers-reduced-motion: reduce\) \{[^@]*animation: none/.test(vt)) throw new Error('viewTransitionCss() has no prefers-reduced-motion block setting animation: none');
+  if (sameSiteLink('/about', 'https://a.test/') !== true) throw new Error("sameSiteLink('/about') from https://a.test/ is not a fade");
+  if (sameSiteLink('https://b.test/', 'https://a.test/') !== false) throw new Error('sameSiteLink fades a link to another site');
+  if (sameSiteLink('#team', 'https://a.test/') !== false) throw new Error('sameSiteLink fades a #section on the same page');
+  if (!siteStylesHead(undefined).includes('@view-transition')) throw new Error('siteStylesHead(undefined) has no @view-transition');
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
