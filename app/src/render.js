@@ -45,6 +45,7 @@ import { quoteStyleAttrs } from './quote-style.js';
 import { pieSlices } from './pie-slices.js';
 import { BG_VIDEO_SCRIPT } from './bg-video.js';
 import { slidesBgHtml, BG_SLIDES_SCRIPT } from './section-bg-slides.js';
+import { darkOn, DARK_MODE_SCRIPT } from './ss-dark-mode.js';
 import { IMAGE_EFFECT_PAUSE_SCRIPT } from './image-effect-pause.js';
 import { bgFocalStyle, bgOverlayHtml } from './section-bg-look.js';
 import { footerSectionsHtml } from './site-footer.js';
@@ -1446,7 +1447,8 @@ ${IMAGE_EFFECT_PAUSE_SCRIPT}${model.listen ? `
 ${LISTEN_SCRIPT}` : ''}${announcementHtml(model) ? `
 ${ANNOUNCEMENT_SCRIPT}` : ''}${cookieGated(model) ? `
 ${COOKIE_BANNER_SCRIPT}` : ''}${motionScript(model)}${siteAnimStyle(model.siteStyles) ? `
-${SITE_ANIM_SCRIPT}` : ''}</script>
+${SITE_ANIM_SCRIPT}` : ''}${darkOn(model.siteStyles) ? `
+${DARK_MODE_SCRIPT}` : ''}</script>
 </body>
 </html>
 `;

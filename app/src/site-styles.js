@@ -22,6 +22,7 @@ import { FORM_SHAPES, formValues, formRadius, FORM_KINDS } from './form-rows.js'
 import { animSampleHtml } from './ss-anim-preview.js';
 import { linksHtml } from './link-styles.js';
 import { focusRingHtml } from './ss-focus-ring.js';
+import { darkOn, darkModeHtml, darkPreviewHtml } from './ss-dark-mode.js';
 import { customCssHtml } from './custom-css.js';
 import { formEffectsHtml, formOptionsHtml, formOptionHtml, formFontsHtml, formFontHtml, formColorsHtml } from './form-panels.js';
 
@@ -35,7 +36,7 @@ const q = (s) => s.replace(/"/g, '&quot;');
 // The panel. view is null for the cards, or Fonts, Colors, Buttons, Forms or Miscellaneous; rows are
 // the section color themes for Colors: { name, bg, ink, used }.
 // The views a level down (parity/findings/CAP-SITESTYLEROWS.json): the view, its parent and its title.
-export const SUB = { ButtonTier: ['Buttons', 'Buttons'], FontPacks: ['Fonts', 'Font Packs'], Headings: ['Fonts', 'Headings'], Paragraphs: ['Fonts', 'Paragraphs'], FontButtons: ['Fonts', 'Buttons'], FontMisc: ['Fonts', 'Miscellaneous'], ImageBlocks: ['Miscellaneous', 'Image Blocks'], AssignStyles: ['Fonts', 'Assign Styles'], AssignRow: ['AssignStyles', ''], ButtonPacks: ['Buttons', 'Button Packs'], FormPacks: ['Forms', 'Form Packs'], FormSpacing: ['Forms', 'Form Spacing'], FormEffects: ['Forms', 'Effects'], FormOptions: ['Forms', 'Field Options'], FormOption: ['FormOptions', ''], FormFonts: ['Forms', 'Fonts'], FormFont: ['FormFonts', ''], FormColors: ['Forms', 'Colors'], EditPalette: ['Colors', 'Edit Palette'], ThemeRows: ['Colors', 'Edit Color Theme'], Animations: ['Miscellaneous', 'Animations'], Spacing: ['Miscellaneous', 'Spacing'], FocusRing: ['Miscellaneous', 'Focus Ring'], Links: [null, 'Links'], CustomCss: [null, 'Custom CSS'] };
+export const SUB = { DarkMode: ['Colors', 'Dark Mode'], ButtonTier: ['Buttons', 'Buttons'], FontPacks: ['Fonts', 'Font Packs'], Headings: ['Fonts', 'Headings'], Paragraphs: ['Fonts', 'Paragraphs'], FontButtons: ['Fonts', 'Buttons'], FontMisc: ['Fonts', 'Miscellaneous'], ImageBlocks: ['Miscellaneous', 'Image Blocks'], AssignStyles: ['Fonts', 'Assign Styles'], AssignRow: ['AssignStyles', ''], ButtonPacks: ['Buttons', 'Button Packs'], FormPacks: ['Forms', 'Form Packs'], FormSpacing: ['Forms', 'Form Spacing'], FormEffects: ['Forms', 'Effects'], FormOptions: ['Forms', 'Field Options'], FormOption: ['FormOptions', ''], FormFonts: ['Forms', 'Fonts'], FormFont: ['FormFonts', ''], FormColors: ['Forms', 'Colors'], EditPalette: ['Colors', 'Edit Palette'], ThemeRows: ['Colors', 'Edit Color Theme'], Animations: ['Miscellaneous', 'Animations'], Spacing: ['Miscellaneous', 'Spacing'], FocusRing: ['Miscellaneous', 'Focus Ring'], Links: [null, 'Links'], CustomCss: [null, 'Custom CSS'] };
 const CHEV_DOWN = '<path d="M6 9l6 6 6-6"/>';
 // What a font pack sets, shown in its rows: the readings in site-style-packs.js.
 function packValue(font, k, n) {
@@ -91,6 +92,7 @@ function subHtml(view, styles, font, opts) {
   if (view === 'AssignStyles') return assignStylesHtml(styles, parts);
   if (view === 'Links') return linksHtml(styles, parts);
   if (view === 'FocusRing') return focusRingHtml(styles, parts);
+  if (view === 'DarkMode') return darkModeHtml(styles, parts);
   if (view === 'CustomCss') return customCssHtml(styles);
   if (view === 'ImageBlocks') return imageBlocksHtml(styles, parts);
   if (view === 'AssignRow') return assignRowHtml(styles, opts, parts, fontRow);
@@ -247,6 +249,7 @@ function viewHtml(view, { styles, font, colors, bg, ink, btnStyle, rows, opts })
     const tr = (r) => themeChip(styles, r);
     return `<button type="button" class="ss-palette" data-ss-view="EditPalette" aria-label="Edit Palette"><span class="ss-strip ss-strip-palette">${colors.map((c) => `<span style="background:${c}"></span>`).join('')}</span></button>
     ${disRow('Edit Palette', '', 'EditPalette')}
+    ${disRow('Dark Mode', darkOn(styles) ? 'Follow visitor' : 'Off', 'DarkMode')}${darkOn(styles) ? darkPreviewHtml(!!opts?.darkPreview) : ''}
     <div class="ss-sub"><span>Section color themes</span><button type="button" class="ss-help" aria-label="Colors help" data-ss-help>${svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>', 20)}</button>${opts?.help ? '<div class="ss-tip" role="tooltip">Your palette is used to create 10 unique color themes that can be applied to your sections.</div>' : ''}</div>
     <div class="ss-group">Color themes on this page</div>${rows.filter((r) => r.used).map(tr).join('')}
     <div class="ss-group ss-group-2">Other color themes</div>${rows.filter((r) => !r.used).map(tr).join('')}`;

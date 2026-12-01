@@ -3,7 +3,8 @@
 // theme with the readings after one palette pick. Writes parity/site-styles-check.json.
 // Usage: npm run site-styles-check (FLUID_SURFACE=cdp:<port> FLUID_PORT=<port>).
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, browser, mouse } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, browser, mouse, cdp } from './lib/cmux.mjs';
+import { darkTheme, DARK_MAP } from '../app/src/ss-dark-mode.js';
 import { BASE } from './lib/base.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
@@ -918,6 +919,40 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   const press = evalJs(S, btnRead);
   mouse(S, 'up', at.x, at.y); await pause(200);
   add('focus ring: the same button pressed with the mouse has no outline', press?.on === true && press.s === 'none', JSON.stringify(press));
+  evalJs(S, `(() => { if (document.body.classList.contains('is-preview')) document.getElementById('preview').click(); return 'true'; })()`); await pause(300);
+}
+
+// dark mode (ss-dark-mode.js, ours): Colors > Dark Mode, Follow visitor. With dark emulated, a Lightest 1 section in Preview
+// has the background a Darkest 1 section has, and on the published page too; with light emulated, or with Dark Mode Off,
+// it keeps its own. Emulation needs a DevTools surface: on any other the case fails rather than passes empty.
+{
+  add("dark mode: darkTheme maps Lightest 1 to Darkest 1 and Light 1 to Dark 1", darkTheme('Lightest 1', DARK_MAP) === 'Darkest 1' && darkTheme('Light 1', DARK_MAP) === 'Dark 1' && darkTheme('Light 1', { 'Light 1': 'Darkest 2' }) === 'Darkest 2' && darkTheme('Bright 1', DARK_MAP) === 'Bright 1');
+  const cdpSurface = String(S).startsWith('cdp:');
+  await openView('Colors');
+  browser(S, 'click', '[data-ss-view="DarkMode"]'); await pause(300);
+  browser(S, 'click', '[data-ss-select="darkMode.on"]'); await pause(200);
+  browser(S, 'click', '[data-ss-set="darkMode.on"][data-v="Follow visitor"]'); await pause(300);
+  const dm = evalJs(S, `(() => JSON.stringify({ title: document.querySelector('#site-styles .ss-title')?.textContent ?? null, dark: fe.model.siteStyles?.darkMode ?? null, rows: document.querySelectorAll('#site-styles [data-ss-select^="darkMode.map."]').length }))()`);
+  add('dark mode: the Dark Mode view sets Follow visitor and lists the four light themes', dm.title === 'Dark Mode' && dm.dark?.on === 'Follow visitor' && dm.rows === 4, JSON.stringify(dm));
+  const load = (on) => evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); m.siteStyles = { ...(m.siteStyles || {}), darkMode: { on: '${on}' } };
+    m.sections[0].theme = 'white'; m.sections[1].theme = 'black'; fe.load(m); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); await new Promise((r) => setTimeout(r, 400));
+    if (!document.body.classList.contains('is-preview')) document.getElementById('preview').click(); await new Promise((r) => setTimeout(r, 400)); return 'true'; })()`);
+  const read = (inFrame) => `(async () => { await new Promise((r) => setTimeout(r, 400)); const d = ${inFrame ? "document.getElementById('site-frame').contentDocument" : 'document'};
+    const s = [...d.querySelectorAll('.page-section[data-section-id]')].filter((x) => !x.closest('#footer-sections')), bg = (e) => e && d.defaultView.getComputedStyle(e).getPropertyValue('--section-bg').trim() + ' ' + d.defaultView.getComputedStyle(e.querySelector('.section-background') || e).backgroundColor;
+    return JSON.stringify({ light: bg(s[0]), darkest: bg(s[1]), theme: s[0]?.getAttribute('data-section-theme') ?? null, sw: !!d.querySelector('.fe-dark-switch') }); })()`;
+  const media = (dark, js) => (cdpSurface ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' }], js })) : null);
+  load('Follow visitor');
+  const pd = media(true, read(true)), pl = media(false, read(true));
+  add('dark mode: in Preview with dark emulated, a Lightest 1 section has the background of a Darkest 1 section', !!pd && pd.light === pd.darkest && pd.theme === 'black', cdpSurface ? JSON.stringify(pd) : 'needs a cdp: surface to emulate dark');
+  add('dark mode: in Preview with light emulated, the Lightest 1 section keeps its own background', !!pl && pl.light !== pl.darkest && pl.theme === 'white', cdpSurface ? JSON.stringify(pl) : 'needs a cdp: surface');
+  evalJs(S, `(() => { if (document.body.classList.contains('is-preview')) document.getElementById('preview').click(); return 'true'; })()`); await pause(300);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const gd = media(true, read(false));
+  add('dark mode: the published page with dark emulated shows the Lightest 1 section in Darkest 1, with the footer switch', !!gd && gd.light === gd.darkest && gd.sw, cdpSurface ? JSON.stringify(gd) : 'needs a cdp: surface');
+  goto(S, `${BASE}/index.html`); await pause(1500);
+  load('Off');
+  const od = media(true, read(true));
+  add('dark mode: Off, with dark emulated the Lightest 1 section keeps its own background', !!od && od.light !== od.darkest && od.theme === 'white', cdpSurface ? JSON.stringify(od) : 'needs a cdp: surface');
   evalJs(S, `(() => { if (document.body.classList.contains('is-preview')) document.getElementById('preview').click(); return 'true'; })()`); await pause(300);
 }
 
