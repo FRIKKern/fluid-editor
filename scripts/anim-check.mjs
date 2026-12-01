@@ -488,7 +488,7 @@ add('Follow Range: its fields and note', fieldsNow().join() === F.poses.follow1.
 add('Follow Range: the block moved by its offset', q(`const b = d.querySelector('.fe-block[data-block-id="${id}"]'); return JSON.stringify(W.getComputedStyle(b).translate);`) === F.poses.follow1.Range[0][2], '');
 await clickSel(`panel.querySelector('.an-back')`);
 await pickTrigger('Loop'); await clickRadio('loop-2', 80); await clickSel(act('gear')); await clickTab('Timing');
-add('Loop: its rows', labels().join() === 'Type,Ease,Duration,Delay', labels());
+add('Loop: its rows, then our Pause on hover', labels().join() === 'Type,Ease,Duration,Delay,Pause on hover', labels());
 await clickSel(`panel.querySelector('.an-sel')`);
 add('Type: Ping Pong and Continuous', q(`return JSON.stringify([...pop.querySelectorAll('[data-an-opt]')].map((e) => e.textContent));`).join() === F.options.type.map((x) => x.split(' @')[0]).join(), '');
 await clickSel(`[...pop.querySelectorAll('[data-an-opt]')][1]`);
@@ -1275,6 +1275,35 @@ add('After a pick: the first block keeps its row', (await model()).length === 1)
     const mine = shape(oursPairs(await hoverRun(5200))), r1 = shape(theirPairs(R('CAP-T15STAGE6-FOLLOW').hover)), r2 = shape(theirPairs(R('CAP-T15STAGE7-FOLLOW6').hover));
     add(`Stage square on Follow: still ${r2.start} to ${r1.start} ms, to ${r2.peak} at ${r2.at} ms, down to ${r2.dip}, then at rest, as read`, !!mine && mine.start >= r2.start - 100 && mine.start <= r1.start + 100 && near(mine.peak, r1.peak, 0.02) && near(mine.peak, r2.peak, 0.02) && Math.abs(mine.at - r2.at) <= 100 && Math.abs(mine.at - r1.at) <= 100 && near(mine.dip, r2.dip, 0.02) && Math.abs(mine.dipAt - r2.dipAt) <= 100 && near(mine.last, 1, 0.003), JSON.stringify({ mine, r1, r2 })); }
   await settle();
+}
+
+// loop pause (ours, not read): a Loop row with Pause on hover holds in Preview while the pointer is on its block and goes
+// on when it leaves; the published page has one Pause motion button that holds every loop and then reads Play motion.
+{
+  viewport(S, 1600, 1000);
+  await fresh();
+  await clickSel(act('add')); await pickTrigger('Loop'); await clickRadio('loop-1', 300); await clickSel(act('gear')); await clickTab('Timing');
+  await clickSel(`panel.querySelector('input[data-afield="hoverPause"]').closest('label')`);
+  const on = model()[0]?.hoverPause === true;
+  add('loop pause: the Timing switch sets Pause on hover', on, JSON.stringify(model()));
+  q(`document.getElementById('preview').click(); await sleep(1000); return 'true';`);
+  const turn = () => q(`return JSON.stringify(W.getComputedStyle(d.querySelector('.fe-block[data-block-id="${id}"]')).transform);`);
+  const two = async () => { const a = turn(); await pause(400); return [a, turn()]; };
+  const at = q(`const f = fr.getBoundingClientRect(), r = d.querySelector('.fe-block[data-block-id="${id}"]').getBoundingClientRect(); return JSON.stringify([f.left + r.left + r.width / 2, f.top + r.top + r.height / 2, f.left + 8, f.top + 8]);`);
+  mouse(S, 'move', at[0], at[1]); await pause(300);
+  const held = await two();
+  add('loop pause: in Preview it holds while pointed at', on && held[0] !== 'none' && held[0] === held[1], JSON.stringify(held));
+  mouse(S, 'move', at[2], at[3]); await pause(300);
+  const going = await two();
+  add('loop pause: it goes on when the pointer leaves', on && going[0] !== going[1], JSON.stringify(going));
+  q(`document.getElementById('preview').click(); await sleep(300); localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true';`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const pg = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const e = document.querySelector('.fe-block[data-block-id="${id}"]'), t = () => getComputedStyle(e).transform, btns = () => [...document.querySelectorAll('button')].filter((b) => /^(Pause|Play) motion$/.test(b.textContent.trim())); ${body} })()`);
+  const b0 = pg(`e.scrollIntoView({ block: 'center', behavior: 'instant' }); await sleep(400); const b = btns(), r = b[0]?.getBoundingClientRect(); return JSON.stringify({ names: b.map((x) => x.textContent.trim()), at: r ? [r.left + r.width / 2, r.top + r.height / 2] : null });`);
+  add('loop pause: the published page has one Pause motion button', b0.names.length === 1 && b0.names[0] === 'Pause motion', JSON.stringify(b0));
+  if (b0.at) { mouse(S, 'move', b0.at[0], b0.at[1]); await pause(60); mouse(S, 'down', b0.at[0], b0.at[1], { buttons: 1 }); await pause(40); mouse(S, 'up', b0.at[0], b0.at[1]); await pause(300); }
+  const after = pg(`const a = t(); await sleep(500); const out = { a, b: t(), names: btns().map((x) => x.textContent.trim()), kept: sessionStorage.getItem('fe-motion-paused') }; sessionStorage.removeItem('fe-motion-paused'); return JSON.stringify(out);`);
+  add('loop pause: pressed, every loop holds and it reads Play motion', !!b0.at && after.a !== 'none' && after.a === after.b && after.names.join() === 'Play motion' && after.kept === '1', JSON.stringify(after));
 }
 
 writeFileSync(new URL('../parity/anim-check.json', import.meta.url), JSON.stringify({ pass, total, ...(known.length && { known }), results }, null, 2) + '\n');
