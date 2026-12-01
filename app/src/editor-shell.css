@@ -66,6 +66,13 @@ body.is-preview .stage.is-sideways .phone-width { left: calc(50% + var(--phone-s
 .fold-line { position: absolute; height: 0; border-top: 1px dashed #8a8a8a; }
 .fold-line span { position: absolute; right: 6px; bottom: 2px; padding: 1px 4px; background: rgba(255, 255, 255, 0.85); color: #6b6b6b; font: 500 10px/1.2 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 body.is-preview .fold-host { display: none; }
+/* Phone bars (phone-bars.js): see-through grey status and home bands, fixed over the canvas; an amber ring on a block under the status bar. */
+.pb-band { position: absolute; box-sizing: border-box; background: rgba(120, 120, 120, 0.35); }
+.pb-band[hidden] { display: none; }
+.pb-status { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 22px 4px; color: rgba(0, 0, 0, 0.7); font: 600 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.pb-home i { position: absolute; left: 50%; bottom: 9px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: rgba(0, 0, 0, 0.55); }
+.pb-ring { position: absolute; box-sizing: border-box; border: 2px solid #e0a100; }
+.pb-ring span { position: absolute; left: -2px; top: 100%; padding: 1px 4px; background: #e0a100; color: #1a1a1a; white-space: nowrap; font: 500 10px/1.2 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 /* Phone peek (phone-peek.js): a 375-wide phone frame scaled into a 200-wide column at the canvas's right edge. */
 .phone-peek { position: absolute; top: 12px; right: 12px; z-index: 13; width: 200px; height: calc(812px * var(--peek-scale)); overflow: hidden; background: #fff; border-radius: 6px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.12); cursor: pointer; }
 .phone-peek[hidden], body.is-preview .phone-peek { display: none; }

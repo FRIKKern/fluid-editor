@@ -53,6 +53,7 @@ import { HEADER_FIT_SCRIPT } from '../app/src/header-fit.js';
 import { kindOf, allowed, keptChoices } from '../app/src/cookie-choices.js';
 import { cookieBannerHtml, COOKIE_BANNER_SCRIPT } from '../app/src/cookie-banner.js';
 import { fileKindOf, fileLinks, fileWords } from '../app/src/file-links.js';
+import { barsOf, underStatus } from '../app/src/phone-bars.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -529,6 +530,16 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const image = '<a class="sqs-block-image-link" href="/menu.pdf"><img alt="Menu"></a>';
   if (fileLinks(image) !== image) errors.push('fileLinks changed an Image link');
   if (fileWords('Menu', 'PDF') !== 'Menu, PDF file') errors.push(`fileWords('Menu', 'PDF'): want 'Menu, PDF file', got '${fileWords('Menu', 'PDF')}'`);
+}
+// Phone bars over the Mobile canvas (phone-bars.js, ours): each width's status and home bar heights, an unknown width
+// taking the 390 bars, and which first-section blocks start under the status bar.
+{
+  for (const [w, want] of [[390, { top: 47, bottom: 34 }], [375, { top: 20, bottom: 0 }], [999, { top: 47, bottom: 34 }]]) {
+    if (JSON.stringify(barsOf(w)) !== JSON.stringify(want)) errors.push(`barsOf(${w}): want ${JSON.stringify(want)}, got ${JSON.stringify(barsOf(w))}`);
+  }
+  const at0 = underStatus([{ id: 'b1', top: 0 }], 390), at80 = underStatus([{ id: 'b2', top: 80 }], 390);
+  if (JSON.stringify(at0) !== '["b1"]') errors.push(`underStatus of a block at 0 px at 390: want ["b1"], got ${JSON.stringify(at0)}`);
+  if (JSON.stringify(at80) !== '[]') errors.push(`underStatus of a block at 80 px at 390: want [], got ${JSON.stringify(at80)}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));

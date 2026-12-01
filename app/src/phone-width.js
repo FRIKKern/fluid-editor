@@ -4,10 +4,13 @@
 // open the list; in it the arrows, Home and End move, Enter or Space picks, Escape or Tab closes.
 // The fold line (ours): a dashed 'First screen' line across the canvas at the height that phone shows before a scroll,
 // in the editor only (never in Preview or on the page). The list's 'Show first screen' switch turns it off for the session.
+// Under it, 'Show phone bars' draws a phone's status bar and home bar over the canvas (phone-bars.js), off until pressed.
+import { phoneBarsLayer } from './phone-bars.js';
 export const PHONE_WIDTHS = [360, 375, 390, 414, 428];
 export const FIRST_SCREEN = { 360: 640, 375: 667, 390: 844, 414: 896, 428: 926 };
 const KEY = 'fluid-editor:phone-width:v1';
 const FOLD_KEY = 'fluid-editor:fold-line:v1';
+const BARS_KEY = 'fluid-editor:phone-bars:v1';
 const DEFAULT = 428;
 
 // The list's options, shared with the Desktop view's width chip (desk-width.js).
@@ -23,6 +26,8 @@ export function bindPhoneWidth({ stage, redraw }) {
   let width = stored();
   let foldOn = true;
   try { foldOn = sessionStorage.getItem(FOLD_KEY) !== '0'; } catch {}
+  let barsOn = false;
+  try { barsOn = sessionStorage.getItem(BARS_KEY) === '1'; } catch {}
   let shown = false;
   const box = document.createElement('div');
   box.className = 'phone-width';
@@ -36,11 +41,12 @@ export function bindPhoneWidth({ stage, redraw }) {
   list.className = 'pw-list';
   list.hidden = true;
   list.innerHTML = widthOptions('Phone width', PHONE_WIDTHS, (w) => `${w} px`)
-    + '<button type="button" class="pw-fold" role="switch" tabindex="-1">Show first screen</button>';
+    + '<button type="button" class="pw-fold" role="switch" tabindex="-1">Show first screen</button>'
+    + '<button type="button" class="pw-bars" role="switch" tabindex="-1">Show phone bars</button>';
   box.append(chip, list);
   stage.append(box);
   const options = [...list.querySelectorAll('[role="option"]')];
-  const sw = list.querySelector('.pw-fold');
+  const sw = list.querySelector('.pw-fold'), barsSw = list.querySelector('.pw-bars');
   const fold = document.createElement('div');
   fold.className = 'fold-line';
   fold.setAttribute('aria-hidden', 'true');
@@ -51,8 +57,11 @@ export function bindPhoneWidth({ stage, redraw }) {
   foldHost.append(fold);
   const frame = stage.querySelector('#site-frame');
   // Over the canvas, under the section chrome and the toolbar; it moves with the canvas's scroll.
+  const bars = phoneBarsLayer({ stage, frame });
   const placeFold = () => {
     sw.setAttribute('aria-checked', String(foldOn));
+    barsSw.setAttribute('aria-checked', String(barsOn));
+    bars.place({ on: shown && barsOn, width, firstScreen: FIRST_SCREEN[width] });
     const win = frame?.contentWindow;
     if (!shown || !foldOn || !win || document.body.classList.contains('is-preview')) { foldHost.remove(); return; }
     const fr = frame.getBoundingClientRect(), st = stage.getBoundingClientRect();
@@ -106,11 +115,19 @@ export function bindPhoneWidth({ stage, redraw }) {
     try { sessionStorage.setItem(FOLD_KEY, foldOn ? '1' : '0'); } catch {}
     placeFold();
   });
+  barsSw.addEventListener('click', () => {
+    barsOn = !barsOn;
+    try { sessionStorage.setItem(BARS_KEY, barsOn ? '1' : '0'); } catch {}
+    placeFold();
+  });
   list.addEventListener('keydown', (e) => {
-    if (e.target === sw) {
+    if (e.target === sw || e.target === barsSw) {
       if (e.key === 'Enter' || e.key === ' ') return; // the switch's own click
-      if (e.key === 'ArrowUp' || e.key === 'End') { e.preventDefault(); e.stopPropagation(); options[options.length - 1].focus(); return; }
-      if (e.key === 'Home') { e.preventDefault(); e.stopPropagation(); options[0].focus(); return; }
+      const stop = () => { e.preventDefault(); e.stopPropagation(); };
+      if (e.key === 'ArrowDown' && e.target === sw) { stop(); barsSw.focus(); return; }
+      if (e.key === 'ArrowUp' && e.target === barsSw) { stop(); sw.focus(); return; }
+      if (e.key === 'ArrowUp' || e.key === 'End') { stop(); options[options.length - 1].focus(); return; }
+      if (e.key === 'Home') { stop(); options[0].focus(); return; }
     }
     if (e.key === 'ArrowDown' && document.activeElement === options[options.length - 1]) { e.preventDefault(); e.stopPropagation(); sw.focus(); return; }
     const at = options.indexOf(document.activeElement);
