@@ -3,7 +3,7 @@
 // the same frame sizes: section height, wrapper padding, grid height, gaps and theme colors.
 // Writes parity/section-check.json. Usage: npm run section-check (dev server on 5178).
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, requireSameEngine, cleanStart, browser, mouse } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, requireSameEngine, cleanStart, browser, mouse, reload } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 const FIND = (n) => JSON.parse(readFileSync(new URL('../parity/findings/' + n + '.json', import.meta.url)));
 
@@ -236,7 +236,7 @@ const emptyPage = [];
     buttons()[0]?.click(); await sleep(250);
     const P = document.getElementById('add-section-panel'), opened = !P.hidden;
     P.querySelector('[data-as="blank"]')?.click(); await sleep(300);
-    const secs = fe.model.sections.map((x) => x.rows.desktop), steps = fe.undoDepth - depth, drawn = D.querySelectorAll('section.page-section').length, gone = buttons().length === 0;
+    const secs = fe.model.sections.map((x) => x.rows.desktop), steps = fe.undoDepth - depth, drawn = D.querySelectorAll('main#page section.page-section').length, gone = buttons().length === 0;
     fe.undo(); await sleep(250);
     return JSON.stringify({ emptied, shown, opened, secs, steps, drawn, gone, back: fe.model.sections.length === 0 && buttons().length === 1 }); })()`);
   const ok = r.emptied && r.shown === 1 && r.opened && r.secs.length === 1 && r.secs[0] === 8 && r.steps === 1 && r.drawn === 1 && r.gone && r.back;
@@ -301,6 +301,82 @@ const layoutPreview = [];
   layoutPreview.push({ ok, ...r });
   console.log('Layout hover'.padEnd(12), ok ? 'match' : `DIFF want tile 2 hovered to draw the image where its pick puts it, no model change and no step, the pointer off the panel to draw it back, the pick one step; ours ${JSON.stringify(r)}`);
 }
+// A picture dropped on Edit Section's Background tab (ours, not read on the oracle: section-bg-drop.js). The demo's second
+// section, Background, Image: a 40x30 PNG dropped on the panel becomes its picture and the tab shows Replace, in one undo
+// step that takes it away; a text file dropped there leaves no picture and no step.
+const bgDrop = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const sec = () => fe.model.sections[1], P = document.getElementById('section-panel'), q = (x) => P.querySelector(x);
+    fe.select(sec().id, sec().blocks[0].id); await sleep(200);
+    document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(300);
+    q('[data-sact="tab"][data-v="Background"]').click(); await sleep(200);
+    q('[data-sact="bgKind"][data-v="Image"]')?.click(); await sleep(200);
+    const c = document.createElement('canvas'); c.width = 40; c.height = 30; c.getContext('2d').fillRect(0, 0, 40, 30);
+    const png = new File([await new Promise((ok) => c.toBlob(ok, 'image/png'))], 'drop.png', { type: 'image/png' });
+    const drop = async (file) => { const dt = new DataTransfer(); dt.items.add(file);
+      P.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
+      const ringed = !!q('.is-bg-drop');
+      P.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt })); await sleep(600); return ringed; };
+    const had = !!sec().bgImage, depth = fe.undoDepth;
+    const ringed = await drop(png);
+    const set = (sec().bgImage || '').slice(0, 11), replace = !!q('[data-sbg="add"]') && /Replace/.test(q('[data-sbg="add"]').textContent), steps = fe.undoDepth - depth;
+    fe.undo(); await sleep(300);
+    const undone = !sec().bgImage, depth2 = fe.undoDepth;
+    await drop(new File(['hello'], 'note.txt', { type: 'text/plain' }));
+    return JSON.stringify({ had, ringed, set, replace, steps, undone, textKept: !sec().bgImage, textSteps: fe.undoDepth - depth2 }); })()`);
+  const ok = !r.had && r.ringed && r.set === 'data:image/' && r.replace && r.steps === 1 && r.undone && r.textKept && r.textSteps === 0;
+  n++; if (!ok) bad++;
+  bgDrop.push({ ok, ...r });
+  console.log('Bg drop'.padEnd(12), ok ? 'match' : `DIFF want the pane outlined, the PNG dropped as the section's picture with Replace shown in one step, one undo to none, a text file refused with no step; ours ${JSON.stringify(r)}`);
+}
+// Back, Forward and a reload keep each published page's scroll place (ours, inferred: page.html takes over the browser's
+// restore, which ran before draw() filled <main>). The demo at 1500, its header's About link, Back: 1500 again; Forward:
+// About at its own 0; a reload of the demo at 900 opens at 900; a fresh #id address still lands on its element.
+const scrollPlace = [];
+{ viewport(S, 1600, 1000); goto(S, `${BASE}/page.html`); await pause(2200);
+  const at = (js = '') => evalJs(S, `(() => { ${js} return JSON.stringify({ page: new URLSearchParams(location.search).get('page'), y: Math.round(scrollY), hash: location.hash }); })()`);
+  const set = at(`scrollTo({ top: 1500, behavior: 'instant' });`); await pause(500);
+  const out = evalJs(S, `(() => { const a = document.querySelector('#header a[href*="page=about"]'); if (a) a.click(); return JSON.stringify({ link: !!a }); })()`); await pause(2200);
+  const about = at(); at(`history.back();`); await pause(1000);
+  const back = at(); at(`history.forward();`); await pause(1000);
+  const fwd = at();
+  goto(S, `${BASE}/page.html`); await pause(2200); at(`scrollTo({ top: 900, behavior: 'instant' });`); await pause(500);
+  reload(S); await pause(2200);
+  const reloaded = at();
+  const id = evalJs(S, `(() => JSON.stringify({ id: document.querySelectorAll('.page-section')[2]?.querySelector('[id^="block-"]')?.id || '' }))()`).id;
+  goto(S, `${BASE}/page.html?land#${id}`); await pause(2200);
+  const land = evalJs(S, `(() => { const y = scrollY, el = document.getElementById(${JSON.stringify(id)}); if (!el) return JSON.stringify({ y, want: -1 });
+    el.scrollIntoView({ block: 'start', behavior: 'instant' }); const want = scrollY; scrollTo({ top: y, behavior: 'instant' }); return JSON.stringify({ y: Math.round(y), want: Math.round(want) }); })()`);
+  const r = { set: set.y, link: out.link, about, back, fwd, reloaded: reloaded.y, id, land };
+  const ok = out.link && about.page === 'about' && back.page === null && Math.abs(back.y - 1500) <= 2 && fwd.page === 'about' && fwd.y === 0
+    && Math.abs(reloaded.y - 900) <= 2 && !!id && land.want > 0 && Math.abs(land.y - land.want) <= 2;
+  n++; if (!ok) bad++;
+  scrollPlace.push({ ok, ...r });
+  console.log('Scroll place'.padEnd(12), ok ? 'match' : `DIFF want the demo back at 1500 after About and Back, About at 0 on Forward, a reload at 900 kept, a #id landing on its block; ours ${JSON.stringify(r)}`);
+}
+// The saved published page's Edit page button (ours: page-edit-link.js). About opened as Exit opens it (&saved), scrolled so
+// its third section is at the top: the button shows, named for the editor, its href is the editor at that section; followed,
+// the editor's canvas has that section's top within 40 px of its top. About without &saved has no button.
+const editLink = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/page.html?page=about&saved`); await pause(2200);
+  const pub = evalJs(S, `(() => { const sec = document.querySelectorAll('#page section[data-section-id]')[2]; if (!sec) return JSON.stringify({ sid: null });
+    sec.scrollIntoView({ block: 'start', behavior: 'instant' }); return JSON.stringify({ sid: sec.dataset.sectionId }); })()`); await pause(500);
+  const btn = evalJs(S, `(() => { const a = document.querySelector('a.fe-edit-page'); if (!a) return JSON.stringify({ shown: false });
+    const r = a.getBoundingClientRect(); return JSON.stringify({ shown: r.width > 0 && r.height > 0, label: a.getAttribute('aria-label'), href: a.getAttribute('href'), abs: a.href, last: document.body.lastElementChild === a }); })()`);
+  let ed = { top: null };
+  if (btn.abs) { goto(S, btn.abs); await pause(2000);
+    ed = evalJs(S, `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, sec = d && d.querySelector('section[data-section-id=' + JSON.stringify(${JSON.stringify(pub.sid || '')}) + ']');
+      return JSON.stringify({ page: new URLSearchParams(location.search).get('page'), top: sec ? Math.round(sec.getBoundingClientRect().top) : null }); })()`); }
+  goto(S, `${BASE}/page.html?page=about`); await pause(2200);
+  const plain = evalJs(S, `(() => JSON.stringify({ button: !!document.querySelector('a.fe-edit-page') }))()`);
+  const r = { sid: pub.sid, ...btn, editor: ed, plainButton: plain.button };
+  const ok = !!pub.sid && btn.shown && btn.label === 'Edit this page in the editor' && btn.last && btn.href === `index.html?page=about&section=${pub.sid}`
+    && ed.page === 'about' && ed.top != null && Math.abs(ed.top) <= 40 && !plain.button;
+  n++; if (!ok) bad++;
+  editLink.push({ ok, ...r });
+  console.log('Edit link'.padEnd(12), ok ? 'match' : `DIFF want an Edit page button on About&saved at its third section, href index.html?page=about&section=<id>, the editor with that section within 40 px of the canvas top, none without saved; ours ${JSON.stringify(r)}`);
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);

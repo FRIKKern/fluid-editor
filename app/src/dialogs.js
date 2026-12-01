@@ -15,7 +15,7 @@ const LEARN = '<button type="button" class="dl-learn" tabindex="0">Learn more</b
 const START = 'Start by selecting one of your pages below:';
 const NONE = 'There are no collections.';
 
-// Row kinds: text (12px), help (11px grey), label, select, field, check, slider (a count over its track), num (a
+// Row kinds: text (12px), help (11px grey), label, select, palette (Chart's, our own list), field, check, slider (a count over its track), num (a
 // number left of its track), empty, notice, heading, pages, layouts, grid, area, button.
 // key: the block value a live row changes. out: ruled out by 0005, faded.
 const galleryDesign = (title) => {
@@ -93,6 +93,42 @@ export const pasteCells = (data, [r, k], text) => {
   return out;
 };
 
+// A header's Sort (ours, not read on the oracle): the data rows ordered by column col, the header row kept first. A series
+// sorts its values as numbers, the label column by letters in the page's language; an empty or non-number value goes last
+// either way. down turns the order over; equal values keep their order.
+const sortNum = (v) => (String(v).trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
+export const sortChartRows = (data, col, down, lang = globalThis.document?.documentElement?.lang || undefined) => {
+  if (data.length < 3) return data;
+  const by = new Intl.Collator(lang, { numeric: true, sensitivity: 'base' });
+  const key = (row) => (col ? sortNum(row[col] ?? '') : String(row[col] ?? '').trim() || null);
+  const rows = data.slice(1).map((row, i) => [row, key(row), i]);
+  rows.sort(([, a, i], [, b, j]) => (a === null || b === null ? (a === null) - (b === null) : (col ? a - b : by.compare(a, b)) * (down ? -1 : 1)) || i - j);
+  return [data[0], ...rows.map(([row]) => row)];
+};
+// A first press sorts up; a second press on the same column, with the data as that press left it, turns the order over.
+let lastSort = null;
+export const chartSortsDown = (data, col) => !!lastSort && lastSort.col === col && lastSort.csv === chartCsv(data) && !lastSort.down;
+// A Sort press is one undo step (write); the grid redraws with the focus back on that Sort. A Sort shows while its header
+// cell or the Sort itself is hovered or holds the focus.
+export function bindChartGridSort(dialogEl, read, write) {
+  dialogEl.addEventListener('click', (e) => {
+    const btn = e.target.closest?.('[data-dl-sort]'), data = btn && read();
+    if (!data) return;
+    const c = Number(btn.dataset.dlSort), down = chartSortsDown(data, c), next = sortChartRows(data, c, down);
+    lastSort = { col: c, down, csv: chartCsv(next) };
+    if (next.every((row, i) => row === data[i])) { dialogEl.querySelector(`[data-dl-sort="${c}"]`)?.setAttribute('aria-label', `Sort ${data[0][c] || `Column ${c + 1}`} ${down ? 'ascending' : 'descending'}`); return; }
+    write(next.map((row) => [...row]));
+    dialogEl.querySelector(`[data-dl-sort="${c}"]`)?.focus({ preventScroll: true });
+  });
+  const show = (cls) => (e) => {
+    for (const b of dialogEl.querySelectorAll(`.dl-sort.${cls}`)) b.classList.remove(cls);
+    const t = e.type === 'mouseout' || e.type === 'focusout' ? null : e.target.closest?.('[data-dl-cell^="0,"], [data-dl-sort]');
+    const c = t && (t.dataset.dlSort ?? t.dataset.dlCell.split(',')[1]);
+    if (c != null) dialogEl.querySelector(`[data-dl-sort="${c}"]`)?.classList.add(cls);
+  };
+  for (const [ev, cls] of [['mouseover', 'is-hover'], ['mouseout', 'is-hover'], ['focusin', 'is-focus'], ['focusout', 'is-focus']]) dialogEl.addEventListener(ev, show(cls));
+}
+
 export const DIALOGS = {
   Instagram: {
     title: 'Grid', w: 395, h: 498, dx: -4.4, top: 182, tabs: ['Account', 'Design'],
@@ -138,7 +174,7 @@ export const DIALOGS = {
         { k: 'field', y: 210, key: 'chartCaption', name: 'Caption' },
         { k: 'check', y: 276, key: 'chartLegend', text: 'Show Legend' },
         { k: 'label', y: 320, text: 'Color Palette' },
-        { k: 'select', y: 342, key: 'chartPalette', options: PALETTE_NAMES },
+        { k: 'palette', y: 342, key: 'chartPalette' },
       ],
       'Import / Export': [
         { k: 'heading', y: 100, text: 'Import or Export Chart Data' },
@@ -168,7 +204,8 @@ export const DIALOGS = {
       { k: 'text', y: 154, h: 22, html: START },
       { k: 'heading', y: 199, text: 'Index' },
       { k: 'heading', y: 243, text: 'Pages' },
-      { k: 'pages', y: 276, out: true },
+      // A press or Enter on a page makes it the block's (page-link.js), one undo step; its row is ticked.
+      { k: 'pages', y: 276, key: 'linkPage' },
     ],
   },
   RSS: {
@@ -201,6 +238,7 @@ export const DIALOGS = {
 export const dialogOf = (b) => (b?.type === 'shape' && b.label && DIALOGS[b.label]) || null;
 
 const CROSS = '<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 1l8 8M9 1l-8 8"/></svg>';
+const SORT = '<svg width="10" height="12" viewBox="0 0 10 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 4.5L5 1.5l3 3M2 7.5l3 3 3-3"/></svg>';
 const CHEVRON = '<svg class="dl-chev" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg>';
 const TICK = '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true"><path d="M6.5 11.3l3 3 6-6.6" stroke="#fff" stroke-width="1.5"/></svg>';
 const LAYOUT_ICONS = { Slideshow: '<rect x="2" y="2" width="28" height="16"/><rect x="2" y="22" width="7" height="6"/><rect x="12.5" y="22" width="7" height="6"/><rect x="23" y="22" width="7" height="6"/>', Carousel: '<rect x="8" y="4" width="16" height="22"/><path d="M2 4v22M30 4v22M5 4v22M27 4v22"/>', Grid: '<rect x="4" y="4" width="10" height="10"/><rect x="18" y="4" width="10" height="10"/><rect x="4" y="18" width="10" height="10"/><rect x="18" y="18" width="10" height="10"/>', Stacked: '<rect x="2" y="2" width="28" height="18"/><path d="M2 24h28M2 24v4M30 24v4"/>' };
@@ -222,6 +260,8 @@ function rowHtml(r, cw, b, pages) {
       const cur = v ?? r.options[0];
       return `<div class="${cls}" ${at(r.y, 44)}><span class="dl-sel-text">${esc(cur)}</span>${CHEVRON}<select aria-label="${esc(cur)}"${data}${dis}>${r.options.map((o) => `<option${o === cur ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
     }
+    // Closed it looks as a select does; a press, ArrowDown or ArrowUp opens paletteListHtml under it (bindChartPaletteList).
+    case 'palette': return `<div class="dl-row dl-select dl-palette" ${at(r.y, 44)}><span class="dl-sel-text">${esc(v)}</span>${CHEVRON}<button type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="dl-pal-list" aria-label="Color Palette: ${esc(v)}" data-dl-pal="${esc(v)}"></button></div>`;
     case 'field': return `<div class="${cls}" ${at(r.y, 44)}><input type="text"${data}${r.key ? ` value="${esc(v)}"` : ''} placeholder="${esc(r.placeholder || '')}" aria-label="${esc(r.name || r.placeholder || 'Field')}"${dis}>${r.code ? '<svg class="dl-code" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M7 6l-4 4 4 4M13 6l4 4-4 4M11 4.5l-2 11"/></svg>' : ''}</div>`;
     case 'check': return `<div class="${cls}" ${at(r.y, null)}><button type="button" role="checkbox" class="dl-box${v ? ' is-on' : ''}" aria-checked="${!!v}" aria-label="${esc(r.text)}"${data}${dis}>${v ? TICK : ''}</button><div class="dl-check-label">${esc(r.text)}</div>${r.help ? `<div class="dl-check-help" style="height:${r.helpH || 22}px">${esc(r.help)}</div>` : ''}</div>`;
     case 'slider': {
@@ -231,7 +271,10 @@ function rowHtml(r, cw, b, pages) {
     case 'num': return `<div class="${cls}" ${at(r.y, 22)}><div class="dl-numval">${v}</div><span class="dl-track"></span><input type="range" aria-label="${v}" min="${r.min}" max="${r.max}" step="1" value="${v}"${dis}></div>`;
     case 'empty': return `<div class="${cls}" ${at(r.y, 70)}>${NONE}</div>`;
     case 'notice': return `<div class="${cls}" ${at(r.y, r.h)}>${r.html}</div>`;
-    case 'pages': return pages.map((p, n) => `<div class="${cls}" ${at(r.y + 49.5 * n, 44)}><span>${esc(p)}</span></div>`).join('');
+    case 'pages': return pages.map((p, n) => {
+      const name = p.toLowerCase(), on = v === name;
+      return `<div class="${cls}${on ? ' is-on' : ''}" ${at(r.y + 49.5 * n, 44)} role="button" tabindex="0" aria-pressed="${on}" data-dl-page="${esc(name)}"><span>${esc(p)}</span>${on ? `<span class="dl-page-tick">${PAL_TICK}</span>` : ''}</div>`;
+    }).join('');
     case 'layouts': return `<div class="${cls}" ${at(r.y, 110)}>${['Slideshow', 'Carousel', 'Grid', 'Stacked'].map((n) => `<button type="button" class="dl-layout${n === 'Grid' ? ' is-on' : ''}"${dis}><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">${LAYOUT_ICONS[n]}</svg><div class="dl-layout-name">${n}</div></button>`).join('')}</div>`;
     case 'grid': {
       const d = chartRows(v);
@@ -258,10 +301,13 @@ function rowHtml(r, cw, b, pages) {
       const plus = (y, x, what) => `<button type="button" class="dl-plus" style="top:${y}px;left:${x}px" data-dl-add="${what}" aria-label="Add a ${what}"${dis}>${PLUS}+</button>`;
       // Each data row's grip and each series' header hold a Remove (chart-grid.js), never on the last row or series.
       const remove = (y, x, what, i, can) => (can && !off ? `<button type="button" class="dl-remove" style="top:${y + 11}px;left:${x}px" data-dl-remove="${what}:${i}" aria-label="${esc(`Remove ${what} ${what === 'row' ? row(i) : col(i)}`)}">${CROSS}</button>` : '');
+      // Each header holds a Sort (bindChartGridSort), left of a series' Remove; a grid of one row has none.
+      const sort = (y, x, c) => (d.length > 2 && !off ? `<button type="button" class="dl-sort" style="top:${y + 11}px;left:${x}px" data-dl-sort="${c}" aria-label="${esc(`Sort ${col(c)} ${chartSortsDown(d, c) ? 'descending' : 'ascending'}`)}">${SORT}</button>` : '');
       const rowsAt = [...d.slice(1).map((_, n) => 44 * (n + 1)), 44 * d.length + 2];
       const html = head.map((c, k) => cell(0, c, k >= 1 && k <= n ? d[0][k] ?? '' : '', ' is-head', k >= 1 && k <= n && `0,${k}`, 1, k + 1)).join('') + plus(0, plusAt, 'series')
-        + rowsAt.map((y, r) => body.map((c, k) => cell(y, c, k >= 1 && k <= n + 1 ? d[r + 1]?.[k - 1] ?? '' : '', r % 2 && d[r + 1] ? ' is-alt' : '', d[r + 1] && k >= 1 && k <= n + 1 && `${r + 1},${k - 1}`, r + 2, k + 1)).join('') + (d[r + 1] ? `<span class="dl-grip" style="top:${y}px"></span>${remove(y, 33, 'row', r + 1, d.length > 2)}` : plus(y, 55, 'row'))).join('')
-        + series.map(([x], k) => remove(0, x + 110 - 28, 'series', k + 1, n > 1)).join('');
+        + rowsAt.map((y, r) => body.map((c, k) => cell(y, c, k >= 1 && k <= n + 1 ? d[r + 1]?.[k - 1] ?? '' : '', r % 2 && d[r + 1] ? ' is-alt' : '', d[r + 1] && k >= 1 && k <= n + 1 && `${r + 1},${k - 1}`, r + 2, k + 1)).join('') + (d[r + 1] ? `<span class="dl-grip" style="top:${y}px"${off ? '' : ` data-dl-grip="${r + 1}"`}></span>${remove(y, 33, 'row', r + 1, d.length > 2)}` : plus(y, 55, 'row'))).join('')
+        + series.map(([x], k) => remove(0, x + 110 - 28, 'series', k + 1, n > 1)).join('')
+        + [[33 + 132, 0], ...series.map(([x], k) => [x + 110 - (n > 1 ? 28 : 0), k + 1])].map(([x, c]) => sort(0, x - 28, c)).join('');
       for (let again = true; again;) {
         const count = new Map();
         for (const c of cells) count.set(c.name, (count.get(c.name) || 0) + 1);
@@ -289,4 +335,83 @@ export function dialogHtml(b, tab, pages = []) {
   // and before it the panel stops 2 short of scrolling. Nothing shows there; the 79 is inferred from the scroll.
   const end = Math.max(...rows.map((r) => r.y + (r.k === 'pages' ? 49.5 * pages.length : r.k === 'grid' ? 44 * (chartRows(dialogValue(b, r.key)).length + 1) + 2 + 79 : r.h ?? 44)));
   return `<div class="dl-title" style="width:${cw}px">${esc(d.title)}</div>${tabs}${rows.map((r) => rowHtml(r, cw, b, pages)).join('')}<div class="dl-end" style="top:${end + 33}px"></div>`;
+}
+
+// Chart's Color Palette list (ours: the oracle's is a native menu of names only). Each option shows its name and its three
+// swatches, the stored one ticked. Pointing at an option, or moving to it with ArrowDown, ArrowUp, Home, End or a typed letter
+// (the next name starting with it, going round, as in the block menus), draws the chart on the canvas in it; the pointer
+// leaving the list, Escape, Tab or the focus going elsewhere puts the stored one back. A press or Enter picks it: pick(name),
+// one undo step. The focus stays on the row's button throughout.
+const PAL_TICK = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 6.5l2.5 2.5L10 3"/></svg>';
+export const paletteListHtml = (cur) => `<div class="dl-pal-list" id="dl-pal-list" role="listbox" aria-label="Color Palette">${PALETTE_NAMES.map((n, i) => `<div class="dl-pal-opt" id="dl-pal-${i}" role="option" aria-selected="${n === cur}" data-dl-pal-opt="${esc(n)}"><span class="dl-pal-tick">${n === cur ? PAL_TICK : ''}</span><span class="dl-pal-name">${esc(n)}</span><span class="dl-pal-sw">${CHART_PALETTES[n].map((c) => `<i style="background-color:${c}"></i>`).join('')}</span></div>`).join('')}</div>`;
+// Repaints a drawn chart from one palette to another without a redraw: each bar, line, point, slice and legend swatch keeps
+// the place it had in the palette it was drawn in.
+function paintChart(el, from, to) {
+  if (!el?.isConnected) return;
+  const one = (e, tag, get, set) => { let k = e.dataset[tag]; if (k == null) { k = from.indexOf(get()); if (k < 0) return; e.dataset[tag] = k; } set(to[k]); };
+  for (const e of el.querySelectorAll('.fe-chart svg [fill]')) one(e, 'palFill', () => e.getAttribute('fill'), (c) => e.setAttribute('fill', c));
+  for (const e of el.querySelectorAll('.fe-chart svg [stroke]')) one(e, 'palStroke', () => e.getAttribute('stroke'), (c) => e.setAttribute('stroke', c));
+  for (const e of el.querySelectorAll('.chart-block-legend li > span')) one(e, 'palBg', () => e.style.backgroundColor, (c) => { e.style.backgroundColor = c; });
+}
+// chart() gives the selected chart's element and stored palette name; close() is for the editor's own Escape.
+export function bindChartPaletteList(dialogEl, chart, pick) {
+  let open = null;
+  const live = () => { if (open && !open.list.isConnected) open = null; return open; };
+  const opts = () => [...open.list.querySelectorAll('[role="option"]')];
+  const preview = (name) => { const c = open?.chart; if (c) paintChart(c.el, CHART_PALETTES[c.palette], CHART_PALETTES[name ?? c.palette]); };
+  const show = (i, key = true) => {
+    const all = opts();
+    open.at = (i + all.length) % all.length;
+    all.forEach((o, k) => o.classList.toggle('is-active', k === open.at));
+    open.btn.setAttribute('aria-activedescendant', all[open.at].id);
+    if (key) all[open.at].scrollIntoView({ block: 'nearest' });
+    preview(all[open.at].dataset.dlPalOpt);
+  };
+  const close = () => {
+    if (!live()) return false;
+    preview(null);
+    const { btn, list } = open;
+    open = null;
+    list.remove(); btn.setAttribute('aria-expanded', 'false'); btn.removeAttribute('aria-activedescendant');
+    return true;
+  };
+  const start = (btn) => {
+    const c = chart();
+    if (!c) return;
+    btn.closest('.dl-row').insertAdjacentHTML('beforeend', paletteListHtml(c.palette));
+    open = { btn, list: btn.closest('.dl-row').querySelector('.dl-pal-list'), chart: c, at: 0 };
+    btn.setAttribute('aria-expanded', 'true');
+    show(Math.max(0, PALETTE_NAMES.indexOf(c.palette)));
+  };
+  const choose = (name) => {
+    const was = open.chart.palette;
+    close();
+    if (name !== was) pick(name);
+    dialogEl.querySelector('[data-dl-pal]')?.focus({ preventScroll: true });
+  };
+  dialogEl.addEventListener('mousedown', (e) => { if (e.target.closest?.('.dl-pal-list')) e.preventDefault(); });
+  dialogEl.addEventListener('click', (e) => {
+    const o = e.target.closest?.('[data-dl-pal-opt]');
+    if (o && live()) { choose(o.dataset.dlPalOpt); return; }
+    const btn = e.target.closest?.('[data-dl-pal]');
+    if (btn && !close()) start(btn);
+  });
+  dialogEl.addEventListener('mouseover', (e) => { const o = e.target.closest?.('[data-dl-pal-opt]'); if (o && live()) show(opts().indexOf(o), false); });
+  dialogEl.addEventListener('mouseout', (e) => { if (live() && e.target.closest?.('.dl-pal-list') && !open.list.contains(e.relatedTarget)) preview(null); });
+  dialogEl.addEventListener('focusout', (e) => { if (live() && e.target === open.btn) close(); });
+  const isLetter = (e) => e.key.length === 1 && /\S/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey;
+  dialogEl.addEventListener('keydown', (e) => {
+    const btn = e.target.closest?.('[data-dl-pal]');
+    if (!btn) return;
+    if (!live()) { if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; start(btn); }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') show(open.at + (e.key === 'ArrowDown' ? 1 : -1));
+    else if (e.key === 'Home' || e.key === 'End') show(e.key === 'Home' ? 0 : PALETTE_NAMES.length - 1);
+    else if (e.key === 'Enter' || e.key === ' ') choose(PALETTE_NAMES[open.at]);
+    else if (isLetter(e)) {
+      const c = e.key.toLowerCase(), n = PALETTE_NAMES.length;
+      for (let i = 1; i <= n; i++) if (PALETTE_NAMES[(open.at + i) % n].toLowerCase().startsWith(c)) { show(open.at + i); break; }
+    } else { if (e.key === 'Tab') close(); return; }
+    e.preventDefault(); e.stopPropagation();
+  });
+  return { close };
 }

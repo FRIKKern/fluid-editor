@@ -199,6 +199,29 @@ add('One undo leaves one row', model().length === 1, JSON.stringify(model()));
 await clickSel(`panel.querySelector('[data-anim="listacts"]')`);
 add('List actions: no Duplicate', q(`return JSON.stringify(!!pop.querySelector('[data-an-clip="copy"]') && !pop.querySelector('[data-an-clip="duplicate"]'));`));
 
+// Apply to section (ours, not read): Text A (row 1, col 1) with an On Appear row at Delay 0s, B (row 1, col 7) and C (row 4,
+// col 1); a Stagger of 0.15s gives B 0.15s and C 0.3s, A's pose and time otherwise, as one undo step named for it.
+{ const { staggerRows } = await import('../app/src/animations.js');
+  const blk = (id, area) => ({ id, layout: { desktop: { area } } });
+  add('staggerRows: by row, then column, a step more each', JSON.stringify(staggerRows([blk('c', [4, 1, 6, 6]), blk('b', [1, 7, 3, 12]), blk('d', [4, 7, 6, 12])], { trigger: 'appear', delay: '0.2s' }, 0.1).map((x) => [x.block.id, x.row.delay])) === JSON.stringify([['b', '0.3s'], ['c', '0.4s'], ['d', '0.5s']]));
+  await fresh();
+  await clickSel(act('add')); await pickTrigger('On Appear'); await clickRadio('appear-1', 80); await clickSel(`panel.querySelector('.an-back')`);
+  q(`const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1], a = s.blocks.find((b) => b.id === ${JSON.stringify(id)}); a.layout.desktop.area = [1, 1, 3, 6]; a.animations[0].delay = '0s'; const c = JSON.parse(JSON.stringify(a)); delete c.animations; const B = { ...JSON.parse(JSON.stringify(c)), id: 'stag-b' }, C = { ...JSON.parse(JSON.stringify(c)), id: 'stag-c' }; B.layout.desktop.area = [1, 7, 3, 12]; C.layout.desktop.area = [4, 1, 6, 6]; s.blocks.push(C, B); fe.load(next); await sleep(300); fe.select(s.id, ${JSON.stringify(id)}); await sleep(150); document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(220); panel.querySelector('[data-btab="Animation"]').click(); await sleep(180); return 'true';`);
+  const depth0 = q(`return JSON.stringify(fe.undoDepth);`);
+  await clickSel(`panel.querySelector('.an-item .an-ra')`);
+  add('Row actions: Apply to section fourth', q(`return JSON.stringify([...pop.querySelectorAll('button')][3]?.textContent === 'Apply to section');`));
+  await clickSel(`pop.querySelector('[data-an-clip="section"]')`);
+  add('Apply to section: asks for a Stagger, 0.1s to start', q(`const i = pop.querySelector('[data-an-stagger]'); return JSON.stringify(!pop.hidden && !!i && i.value === '0.1' && i.min === '0' && i.max === '2');`));
+  q(`pop.querySelector('[data-an-stagger]').value = '0.15'; return 'true';`);
+  await clickSel(`pop.querySelector('[data-an-clip="section-go"]')`, 300);
+  const st = q(`const s = fe.model.sections[1], r = (bid) => s.blocks.find((b) => b.id === bid).animations || []; return JSON.stringify({ a: r(${JSON.stringify(id)}), b: r('stag-b'), c: r('stag-c'), note: [...document.querySelectorAll('.undo-toast')].map((e) => e.hidden ? '' : e.textContent).join('|'), steps: fe.undoDepth });`);
+  const sameBut = (x, a) => x.length === 1 && JSON.stringify({ ...x[0], delay: '0s' }) === JSON.stringify(a[0]);
+  add('Apply to section: B at 0.15s, C at 0.3s, as A otherwise', st.a.length === 1 && sameBut(st.b, st.a) && sameBut(st.c, st.a) && st.b[0].delay === '0.15s' && st.c[0].delay === '0.3s', JSON.stringify(st));
+  add('Apply to section: one undo step, a note says 2 blocks animated', st.steps === depth0 + 1 && st.note.includes('2 blocks animated'), JSON.stringify([st.steps, depth0, st.note]));
+  add('Apply to section: the step is named Apply animation to section', q(`return JSON.stringify(document.querySelector('[aria-label="Undo"]')?.title === 'Undo Apply animation to section');`));
+  q(`fe.undo(); await sleep(250); return 'true';`);
+  add('Apply to section: one undo leaves only A animated', q(`return JSON.stringify(fe.model.sections[1].blocks.filter((b) => b.animations?.length).map((b) => b.id));`).join() === id, ''); }
+
 // The eye switches a row off and on, one undo step each: an off row keeps its values, shows faded, and is left out of the
 // published file's rows; on again, or undo, brings it back as it was.
 await fresh();

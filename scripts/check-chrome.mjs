@@ -6,6 +6,7 @@ import { toolbarHtml } from '../app/src/toolbar.js';
 import { addBlockMenuHtml, layersPanelHtml } from '../app/src/menus.js';
 import { mixTiles, layoutTheme } from '../app/src/section-layouts.js';
 import { addSectionPanelHtml, savedAddHtml } from '../app/src/add-section.js';
+import { otherPagesHtml } from '../app/src/page-sections.js';
 import { savedSections, writeSaved, renameSaved, endRename, mergeSaved, removeSavedKeep, restoreSaved, savedSearch } from '../app/src/saved-sections.js';
 import { fontListTop } from '../app/src/font-list.js';
 import { phoneButtonHtml, PHONE_MENU_HTML } from '../app/src/phone-overrides.js';
@@ -96,6 +97,20 @@ for (const bad of ['{}', '[{"id":"x","name":"No blocks","section":{}}]', 'not js
   if (!r.refused || r.added !== 0 || r.list.length !== merged.list.length) errors.push(`Saved Open file: ${bad} is not refused`);
 }
 if (!/data-as-file="download"(?! disabled)/.test(addSectionPanelHtml('Saved', merged.list)) || !addSectionPanelHtml('Saved', []).includes('data-as-file="download" disabled') || !addSectionPanelHtml('Saved', []).includes('data-as-file="open"')) errors.push('Add a Section: Saved has no Download and Open file buttons');
+// Other Pages: each other page a heading with a tile per section, drawn with the block map and named by its first words;
+// a page that could not be read says so; the nav lists Other Pages and the panel shows the list there.
+{
+  const sec = (id, html) => ({ id, rows: { desktop: 4 }, blocks: [{ id: `${id}b`, type: 'text', html, layout: { desktop: { area: [1, 2, 3, 12] } } }] });
+  const s1 = sec('p1', '<h2>Our story so far began</h2><p>here</p>'), s2 = sec('p2', '<p>Team</p>'), s3 = sec('p3', '<p>Welcome home</p>');
+  const html = otherPagesHtml([{ name: 'about', title: 'About', sections: [s1, s2] }, { name: 'home', title: 'Home', sections: [s3] }]);
+  const tiles = [...html.matchAll(/<button[^>]*class="[^"]*\bas-page-tile\b[^"]*"[^>]*>([\s\S]*?)<\/button>/g)];
+  if (!/>About<\/h3>/.test(html) || !/>Home<\/h3>/.test(html)) errors.push('Other Pages: no headings About and Home');
+  if (tiles.length !== 3 || !tiles.every((t) => t[1].includes('class="as-saved-map"'))) errors.push(`Other Pages: ${tiles.length} .as-page-tile buttons, want 3 each with an as-saved-map svg`);
+  if (!/aria-label="Add Our story so far began"/.test(tiles[0]?.[0] || '')) errors.push(`Other Pages: the first tile is not labelled Add plus its first words: ${(tiles[0]?.[0] || '').match(/aria-label="[^"]*"/)?.[0]}`);
+  if (!otherPagesHtml([{ name: 'x', title: 'X', sections: null }]).includes('This page could not be read')) errors.push("Other Pages: a page with sections null does not show 'This page could not be read'");
+  const panel = addSectionPanelHtml('Other Pages', [], 'medium', null, '', [{ name: 'about', title: 'About', sections: [s1] }]);
+  if (!panel.includes('data-as-cat="Other Pages"') || !panel.includes('as-page-tile')) errors.push('Other Pages: the panel has no Other Pages item or its tiles');
+}
 // Remove in Saved can be undone: with two saved, Remove on the first leaves one tile and a note 'Removed Hero';
 // Undo brings both back in their old order.
 {

@@ -27,6 +27,42 @@ export function mdWrap(v, s0, e0, mark) {
   return { value: `${v.slice(0, s)}${mark}${v.slice(s, e)}${mark}${v.slice(e)}`, start: s + n, end: e + n };
 }
 
+// Cmd+E (ours): the selection in backticks, or out of them when it sits right inside a code span, as Bold does with
+// stars. A selection holding ticks takes a longer run, and a space inside when it starts or ends on one, so it stays one span.
+const ticks = (v, at, step) => { let n = 0; for (let i = step < 0 ? at - 1 : at; v[i] === '`'; i += step) n++; return n; };
+export function mdCode(v, s0, e0) {
+  const [s, e] = s0 === e0 ? [s0, e0] : pastMarks(v, s0, e0);
+  const l = ticks(v, s, -1);
+  if (s < e && l && l === ticks(v, e, 1)) return { value: v.slice(0, s - l) + v.slice(s, e) + v.slice(e + l), start: s - l, end: e - l };
+  const ls = v[s - 1] === ' ' && v[e] === ' ' ? ticks(v, s - 1, -1) : 0; // the space a span starting or ending on a tick has
+  if (s < e && ls && ls === ticks(v, e + 1, 1)) return { value: v.slice(0, s - ls - 1) + v.slice(s, e) + v.slice(e + ls + 1), start: s - ls - 1, end: e - ls - 1 };
+  const t = v.slice(s, e), n = Math.max(0, ...(t.match(/`+/g) || []).map((r) => r.length)) + 1;
+  const mark = '`'.repeat(n), pad = /^`|`$/.test(t) ? ' ' : '', at = n + pad.length;
+  return { value: `${v.slice(0, s)}${mark}${pad}${t}${pad}${mark}${v.slice(e)}`, start: s + at, end: e + at };
+}
+// Cmd+Alt+C (ours): the lines the selection touches, or the caret's line, between fence lines; or the fence taken away
+// when they already sit between one, or the selection holds the fence lines too. Ticks inside make the fence longer.
+const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})/;
+export function mdFence(v, s, e) {
+  const last = e > s && v[e - 1] === '\n' ? e - 1 : e, from = lineStart(v, s), to = lineEnd(v, last);
+  const lines = v.split('\n'), first = v.slice(0, from).split('\n').length - 1, end = first + v.slice(from, to).split('\n').length - 1;
+  const closes = new Map();
+  for (let i = 0, open = -1, mark = ''; i < lines.length; i++) {
+    const m = FENCE_OPEN.exec(lines[i]);
+    if (open < 0) { if (m) { open = i; mark = m[1]; } } else if (m && m[1][0] === mark[0] && m[1].length >= mark.length && /^ {0,3}[`~]+[ \t]*$/.test(lines[i])) { closes.set(open, i); open = -1; }
+  }
+  const off = closes.get(first - 1) === end + 1 ? [first - 1, end + 1] : end > first && closes.get(first) === end ? [first, end] : null;
+  if (off) {
+    const keep = [...lines.slice(0, off[0]), ...lines.slice(off[0] + 1, off[1]), ...lines.slice(off[1] + 1)].join('\n');
+    const a = lines.slice(0, off[0]).join('\n').length + (off[0] ? 1 : 0), b = a + lines.slice(off[0] + 1, off[1]).join('\n').length;
+    const at = (x) => Math.min(b, Math.max(a, x - lines[off[0]].length - 1));
+    return { value: keep, start: at(s), end: at(e) };
+  }
+  const inner = v.slice(from, to), n = Math.max(2, ...(inner.match(/^ {0,3}`{3,}/gm) || []).map((r) => r.trim().length)) + 1;
+  const mark = '`'.repeat(n), add = n + 1;
+  return { value: `${v.slice(0, from)}${mark}\n${inner}\n${mark}${v.slice(to)}`, start: s + add, end: e + add };
+}
+
 // Rewrites each line the selection touches, and carries the selection along.
 function eachLine(v, s, e, change) {
   const from = lineStart(v, s), to = lineEnd(v, e);
@@ -119,6 +155,8 @@ export function mdEnter(v, s, e) {
 // Numbered List and Quote (ours). e.code, as the letters and the shifted digits move with the layout.
 const MD_KEYS = { KeyB: 'bold', KeyI: 'italic', KeyK: 'link' }, MD_SHIFT_KEYS = { Digit8: 'bullet', Digit7: 'number', Digit9: 'quote' };
 export const mdKey = (e) => ((e.metaKey !== e.ctrlKey) && !e.altKey && (e.shiftKey ? MD_SHIFT_KEYS : MD_KEYS)[e.code]) || null;
+// Cmd+E marks inline code and Cmd+Alt+C fences the lines (ours, with no bar button): 'code', 'fence' or null.
+export const mdCodeKey = (e) => (e.metaKey !== e.ctrlKey && !e.shiftKey && (e.altKey ? e.code === 'KeyC' && 'fence' : e.code === 'KeyE' && 'code')) || null;
 // Cmd+Alt+6 5 4 3 pick Heading 1 to 4 and Cmd+Alt+2 1 0 Paragraph, as in a Text block and on the Keyboard Shortcuts
 // sheet; the bar's Heading list stops at Heading 4 too.
 const MD_HEADING_KEYS = { Digit6: 1, Digit5: 2, Digit4: 3, Digit3: 4, Digit2: 0, Digit1: 0, Digit0: 0 };
@@ -221,10 +259,11 @@ export function mdPasteLink(v, s, e, plain) {
 }
 // Cells copied from a spreadsheet (two or more lines, tabs between cells) paste as a table (ours): the first line is the
 // header, every row padded to the widest line, a | in a cell escaped. It goes on its own lines, after a blank one when text
-// is above it, over any selection. One line, or no tab, is null: the paste goes in as text.
+// is above it, over any selection. One line, or a line with no tab (tab-indented code, a nested list), is null: the paste
+// goes in as text.
 export function mdPasteTable(v, s, e, plain) {
   const lines = (plain || '').replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n');
-  if (lines.length < 2 || !lines.some((l) => l.includes('\t'))) return null;
+  if (lines.length < 2 || !lines.every((l) => l.includes('\t'))) return null;
   const rows = lines.map((l) => l.split('\t').map((c) => c.trim().replace(/\|/g, '\\|'))), width = Math.max(...rows.map((r) => r.length));
   const line = (r) => `| ${[...r, ...Array(width - r.length).fill('')].join(' | ')} |`;
   const table = [line(rows[0]), line(Array(width).fill('---')), ...rows.slice(1).map(line)].join('\n') + '\n';

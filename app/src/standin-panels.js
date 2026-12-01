@@ -7,6 +7,8 @@
 import { escapeHtml as esc, richHtml, PLAN_PARTS, planHeight } from './render.js';
 import { IMAGE_SHAPE_TABS, imageShapesOf } from './image-shapes.js';
 import { MENU_TEXT } from './standin-tiles.js';
+import { AUDIO_ACCEPT } from './audio-block.js';
+import { MENU_PATTERNS, menuCount } from './menu-patterns.js';
 
 const pi = (p) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const CHEV = pi('<path d="M9 6l6 6-6 6"/>');
@@ -25,9 +27,10 @@ const navOut = (label, sub) => () => `<button type="button" class="bp-sp-nav" ar
 const card = (title, text) => () => `<button type="button" class="bp-sp-card" ${OUT}><span><b>${title}</b><em>${text}</em></span>${pi('<path d="M5 12h14M13 6l6 6-6 6"/>')}</button>`;
 const box = (text) => () => `<div class="bp-sp-box">${text}</div>`;
 const tile = () => () => `<div class="bp-sp-tile" ${OUT}></div>`;
-// Audio's rows: a two-way choice the panel's width, a faded upload box, side fields, a row that opens the Podcast view (VIEWS).
+// Audio's rows: a two-way choice the panel's width, the upload box, side fields, a row that opens the Podcast view (VIEWS).
 const pair = (key, opts, def) => (v) => seg(key, 'Audio Source', opts, def)(v).replace('class="bp-sp-seg"', 'class="bp-sp-seg is-wide"');
-const upload = (text) => () => `<button type="button" class="bp-sp-up" ${OUT}>${pi('<path d="M12 20V6M6 12l6-6 6 6M5 4h14"/>')}<span>${text}</span></button>`;
+// Upload File reads a sound file from this computer into the block (audio-block.js, editor.js); with one, the box names it.
+const upload = (text) => (v) => `<input type="file" accept="${AUDIO_ACCEPT}" hidden data-au-file><button type="button" class="bp-sp-up" data-au-act="add"${v.auName ? ` title="${esc(v.auName)}"` : ''}>${pi('<path d="M12 20V6M6 12l6-6 6 6M5 4h14"/>')}<span>${v.auName ? esc(v.auName) : text}</span></button>`;
 const side = (key, label) => (v) => `<div class="bp-sp-side"><span class="sp-label">${label}</span><input type="text" aria-label="${label}" data-sp-field="${key}" value="${esc(v[key] ?? '')}" autocomplete="off" spellcheck="false"></div>`;
 const view = (label) => () => `<button type="button" class="bp-sp-view" aria-label="Navigate to ${label}" data-sp-view="${label}"><span class="sp-label">${label}</span>${pi('<path d="M10 7l5 5-5 5"/>')}</button>`;
 const when = (test, row) => (v) => (test(v) ? row(v) : '');
@@ -59,6 +62,8 @@ const focal = () => () => `<button type="button" class="bp-sp-focal" disabled>${
 // Menu's rows: the menu's text in a code box that grows with it, a layout tile with its menu, help texts with code boxes.
 // The default text lives with the tile that draws it (standin-tiles.js).
 const code = (key, label, def) => (v) => `<div class="bp-sp-code"><textarea aria-label="${label}" data-sp-field="${key}" spellcheck="false">${esc(v[key] ?? def)}</textarea></div>`;
+// Under the text: a button per Formatting Help pattern and a line counting what the text reads (menu-patterns.js).
+const patterns = (key, def) => (v) => `<div class="bp-sp-mpats">${Object.entries(MENU_PATTERNS).map(([k, [l]]) => `<button type="button" class="bp-sp-mpat" data-mn-add="${k}">${l}</button>`).join('')}</div><p class="bp-sp-mcount" aria-live="polite">${menuCount(v[key] ?? def)}</p>`;
 const LAYOUT_ICON = '<path d="M5 7h3M5 12h3M5 17h3M11 7h8M11 12h8M11 17h8"/>';
 const layout = (key, opts, def, icon = LAYOUT_ICON) => (v) => `<label class="bp-sp-layout"><span class="bp-sp-ltile">${pi(icon)}</span><span class="bp-sp-lname">${esc(v[key] ?? def)}</span>${pi('<path d="M7 10l5 5 5-5"/>')}<select aria-label="Layout" data-sp-set="${key}">${opts.map((o) => `<option${(v[key] ?? def) === o ? ' selected' : ''}>${o}</option>`).join('')}</select></label>`;
 const hhead = (t) => () => `<h4 class="bp-sp-hhead">${t}</h4>`;
@@ -114,7 +119,8 @@ export const STANDIN_PANELS = {
     design: [tile(), note('Form style affects all forms on your site.', ' bp-sp-fnote')],
   },
   Audio: {
-    // Upload File would put a file on the site, Add File Link's field loads an outside file (both 0005): the choice keeps its value.
+    // Upload File reads a file from this computer into the block, nothing uploaded; Add File Link's field loads an outside file
+    // (0005): the choice keeps its value.
     // Podcast opens a view of its own (VIEWS below).
     content: [pair('auSource', [['embedded', 'Upload File'], ['external', 'Add File Link']], 'embedded'), upload('Upload File'), head('Elements'), side('auTitle', 'Title'), side('auArtist', 'Artist'), toggle('auDownload', 'Download Link'), rule(), head('Metadata'), view('Podcast')],
     // Classic hides the Color row (CAP-T12PRESS-D.json).
@@ -128,7 +134,7 @@ export const STANDIN_PANELS = {
   Menu: {
     // What the text, Layout and Currency Symbol draw: standin-tiles.js (CAP-T12PRESS-C.json).
     tabs: ['Content', 'Design', 'Formatting Help'],
-    content: [note('Add your menu items, descriptions, and prices.<br>When you follow the format patterns below, your<br>text will transform into different menu sections.', ' bp-sp-mnote'), code('mnText', 'Menu text', MENU_TEXT)],
+    content: [note('Add your menu items, descriptions, and prices.<br>When you follow the format patterns below, your<br>text will transform into different menu sections.', ' bp-sp-mnote'), code('mnText', 'Menu text', MENU_TEXT), patterns('mnText', MENU_TEXT)],
     design: [layout('mnLayout', ['Centered', 'Multi-Column'], 'Multi-Column'), select('mnCurrency', 'Currency Symbol', ['$ Dollar', '€ Euro', '£ Pound', '¥ Yen'], '$ Dollar')],
     help: [hpara(`Use the formatting shown below to create your<br>menu. ${link('Learn More.')}`), hhead('Menu Sections'), hpara('Sections define groups of items on your menu.<br>Section descriptions are optional.'), hcode('Section\n-------\nOptional section description'),
       hhead('Menu Items'), hpara('To add an item to your menu, type in the<br>following format. Separate multiple menu items<br>with 2 spaces. Options can be added to an item<br>by using the “+” format on a new line. Both<br>prices and descriptions are optional.'), hcode('Title of Menu Item\nDescription of food item.\n$10'), hcode('Another Menu Item\nA different description.\n$20\n+ Option\n+ Another Option'),

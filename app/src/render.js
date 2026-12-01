@@ -1,9 +1,11 @@
 // Model to HTML and CSS. The CSS text follows the per-section <style> that
 // Squarespace publishes for Fluid Engine sections, captured 2026-11-03.
 // Runs in the browser and in Node.
+import { embedPlayer } from './embed-players.js';
 import { siteStylesHead } from './site-style-packs.js';
 import { shapeById } from './shapes.js';
 import { markdownHtml, markdownParts, safeUrl, unwrapUnsafeLinks } from './markdown.js';
+import { GLYPHS, IN_PLACE, socialKind } from './social-networks.js';
 import { bindPhonePrefix, formFieldHtml, formLightboxHtml, formPostHtml, formRedirectAttr, formSubmitJs, formView, FIELD_PURPOSE, otherFieldIds, purposeAttr, phoneAlign, phoneStyle } from './form-fields.js';
 import { imageShapeById } from './image-shapes.js';
 import { effectData, IMAGE_EFFECT_SCRIPT } from './image-effects.js';
@@ -13,6 +15,7 @@ import { MARQUEE_SCRIPT } from './marquee.js';
 import { MAP_PAN_SCRIPT, placeMap } from './map-pan.js';
 import { mapNameAttrs, mapPinHtml } from './map-place.js';
 import { LIGHTBOX_SCRIPT } from './lightbox.js';
+import { LIGHTBOX_GALLERY_SCRIPT } from './lightbox-gallery.js';
 import { VIDEO_VIEW_SCRIPT } from './video-view.js';
 import { VIDEO_SEEK_SCRIPT } from './video-seek.js';
 import { soloVideos } from './video-solo.js';
@@ -20,15 +23,28 @@ import { videoKey } from './video-keys.js';
 import { CHART_LEGEND_SCRIPT } from './chart-legend.js';
 import { CHART_KEYS_SCRIPT } from './chart-keys.js';
 import { CHART_MOTION_SCRIPT } from './chart-motion.js';
+import { pieSlices } from './pie-slices.js';
 import { BG_VIDEO_SCRIPT } from './bg-video.js';
+import { bgFocalStyle, bgOverlayHtml } from './section-bg-look.js';
 import { CODE_COPY_SCRIPT } from './code-copy.js';
 import { MENU_TABS_SCRIPT } from './menu-tabs.js';
+import { HEADER_MENU_SCRIPT } from './header-menu.js';
 import { SEARCH_FIND_SCRIPT } from './search-find.js';
+import { SEARCH_PREVIEW_SCRIPT } from './search-preview.js';
+import { ARCHIVE_PICKER_SCRIPT } from './archive-tile.js';
+import { AUDIO_SCRIPT } from './audio-block.js';
 import { FORM_ERRORS_SCRIPT } from './form-errors.js';
+import { FORM_POPUP_LINK_SCRIPT } from './form-popup-link.js';
+import { bindFormDraft } from './form-draft.js';
 import { MOTION_SCRIPT } from './animations.js';
 import { SITE_ANIM_SCRIPT, siteAnimStyle, siteAnimAttr } from './site-anim.js';
 import { ACCORDION_MOTION_SCRIPT } from './accordion-motion.js';
 import { newTabLinks } from './new-tab-links.js';
+import { stillOf } from './embed-still.js';
+import { captionAttrs, captionHtml } from './block-caption.js';
+import { pageIconHtml } from './page-icon.js';
+import { visibleSections } from './section-hide.js';
+import { newsletterFormTag, newsletterPostHtml } from './newsletter-post.js';
 
 export const COLS = { mobile: 8, desktop: 24 };
 // Column lines: 1 is the left edge of the left gutter track,
@@ -183,7 +199,7 @@ export function embedVideo(url) {
   const yt = (id) => (/^[\w-]{6,}$/.test(id || '') ? `https://www.youtube-nocookie.com/embed/${id}` : null);
   if (host === 'youtu.be') return yt(path[0]);
   if (host === 'youtube.com' || host === 'youtube-nocookie.com') return path[0] === 'watch' || !path.length ? yt(u.searchParams.get('v')) : ['embed', 'shorts', 'live', 'v'].includes(path[0]) ? yt(path[1]) : null;
-  if (host === 'vimeo.com' || host === 'player.vimeo.com') { const id = path.find((x) => /^\d+$/.test(x)); return id ? `https://player.vimeo.com/video/${id}` : null; }
+  if ((host === 'vimeo.com' && path[0] !== 'showcase') || host === 'player.vimeo.com') { const id = path.find((x) => /^\d+$/.test(x)); return id ? `https://player.vimeo.com/video/${id}` : null; }
   return null;
 }
 
@@ -247,26 +263,8 @@ function accordionHtml(b) {
 export const DEFAULT_SOCIAL = [{ url: 'http://instagram.com/squarespace', aria: 'instagram-unauth' }, { url: 'http://facebook.com/squarespace', aria: 'facebook-unauth' }, { url: 'http://twitter.com/squarespace', aria: 'twitter-unauth' }];
 export const SOCIAL_SIZES = { XS: ['extra-small', 16, 10, 24, 6], S: ['small', 20, 12, 28, 8], M: ['medium', 24, 14, 32, 8], L: ['large', 28, 16, 36, 10], XL: ['extra-large', 32, 18, 48, 12] };
 export const SOCIAL_STYLES = { Knockout: 'knockout', Outline: 'border', Solid: 'solid' };
-const GLYPHS = {
-  instagram: 'M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7zm5 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm5.5-3.2a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4z',
-  facebook: 'M14 8V6.2c0-.8.4-1.2 1.2-1.2H17V2h-2.8C11.5 2 10 3.6 10 6v2H7.5v3H10v11h4V11h2.7l.5-3H14z',
-  twitter: 'M22 5.6c-.7.3-1.5.5-2.3.6.8-.5 1.5-1.3 1.8-2.2-.8.5-1.7.8-2.6 1A4 4 0 0 0 12 8.7c0 .3 0 .6.1.9A11.4 11.4 0 0 1 3.8 5.4a4 4 0 0 0 1.2 5.4c-.6 0-1.3-.2-1.8-.5v.1c0 1.9 1.4 3.5 3.2 3.9-.6.2-1.2.2-1.8.1.5 1.6 2 2.7 3.8 2.8A8 8 0 0 1 2 19.3 11.3 11.3 0 0 0 8.2 21c7.4 0 11.5-6.2 11.5-11.5v-.5c.8-.6 1.5-1.3 2-2z',
-  youtube: 'M21.6 7.2a2.6 2.6 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.6 2.6 0 0 0-1.8 1.8C2 8.8 2 12 2 12s0 3.2.4 4.8a2.6 2.6 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.6 2.6 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3L10 15z',
-  facebookRound: 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm1.6 6.6V7.4c0-.5.3-.8.8-.8H16V4.4h-2.2C11.9 4.4 10.8 5.6 10.8 7.4v1.2H9v2.4h1.8V20h2.8v-9H16l.4-2.4h-2.8z',
-  url: 'M8 7h3v2H8a3 3 0 0 0 0 6h3v2H8A5 5 0 0 1 8 7zm5 0h3a5 5 0 0 1 0 10h-3v-2h3a3 3 0 0 0 0-6h-3V7zM8 11h8v2H8z',
-};
 // A stored href the published page may write: a scheme safeUrl refuses, such as javascript:, becomes none.
 export const safeHref = (u) => (u && safeUrl(String(u)) ? String(u) : '');
-const NAMED = { instagram: 'Instagram', facebook: 'Facebook', twitter: 'Twitter', youtube: 'YouTube' };
-// What the list shows for a link: a site we know gets its icon and only the path as its name.
-// A scheme safeUrl refuses, such as javascript: or data:, is no link (URL not found).
-export function socialKind(url) {
-  if (!safeUrl(url)) return null;
-  let u = null;
-  try { u = new URL(url); } catch { return null; }
-  const net = /^https?:$/.test(u.protocol) ? Object.keys(NAMED).find((n) => u.hostname.replace(/^www\./, '') === `${n}.com`) : null;
-  return net ? { net, aria: NAMED[net], name: u.pathname } : { net: 'url', aria: 'URL', name: url };
-}
 // Several addresses pasted at once into Add Social Link: split on line breaks, commas and spaces, in order.
 // A piece with no address socialKind knows stays whole, so 'not a link' is left as one piece, not three.
 export function splitSocialLinks(text) {
@@ -279,6 +277,7 @@ export function splitSocialLinks(text) {
   }
   return { urls, left };
 }
+export { GLYPHS, NETWORKS, socialKind } from './social-networks.js';
 export const socialGlyph = (net, size = 20) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="${GLYPHS[net]}"/></svg>`;
 // On a phone a block follows the desktop until a row is pressed there, then keeps that row's value
 // (T11.json, phone). The classes stay the desktop's, so the phone's values go in variables and attributes.
@@ -301,7 +300,8 @@ export function socialHtml(b, model) {
     const twoArts = (style === 'knockout') !== (mStyle === 'knockout');
     const svgs = twoArts ? `<svg class="sqs-svg-icon--social si-desk" viewBox="0 0 64 64">${art(style)}</svg><svg class="sqs-svg-icon--social si-phone" viewBox="0 0 64 64">${art(mStyle, '-m')}</svg>` : `<svg class="sqs-svg-icon--social" viewBox="0 0 64 64">${art(style)}</svg>`;
     // A refused or empty address keeps its icon but links nowhere, rather than to the page itself.
-    const href = safeHref(l.url), to = href ? ` href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"` : '';
+    // Email and phone links open in place.
+    const href = safeHref(l.url), to = href ? ` href="${escapeHtml(href)}"${IN_PLACE.has(k.net) ? '' : ' target="_blank" rel="noopener noreferrer"'}` : '';
     return `<a class="sqs-svg-icon--wrapper ${k.net}-unauth"${to} aria-label="${escapeHtml(l.aria || k.aria)}"><div>${svgs}</div></a>`;
   }).join('');
   return `<div class="sqs-block socialaccountlinks-v2-block sqs-block-socialaccountlinks-v2" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-svg-icon--outer social-icon-alignment-${b.align || 'left'} social-icons-color-black social-icons-size-${word}${b.iconBorder ? ` social-icons-shape-${b.iconBorder}` : ''} social-icons-style-${style}"${phoneAttrs} style="${vars}"><nav class="sqs-svg-icon--list" aria-label="Social links">${links}</nav></div></div></div>`;
@@ -385,6 +385,7 @@ function chartHtml(b) {
   // ('New York, 2024: 150'). Flipped, a group is a series and its marks are the rows. The published page moves it to a
   // data-tip that its own label shows under the pointer and the arrow keys (chart-hover.js, chart-keys.js).
   const tip = (g, m) => { const [r, k] = c.flip ? [m, g] : [g, m]; return `<title>${escapeHtml(`${c.data[r + 1]?.[0] || ''}${ns > 1 ? `, ${names[k] || ''}` : ''}: ${all[r]?.[k] ?? 0}`)}</title>`; };
+  const slices = c.type === 'Pie Chart' ? pieSlices(rows.map(([, v]) => v)) : [];
   let marks = '';
   // A 0 is drawn as a 1px line on the baseline in its colour (CAP-T12CHARTCELLS3.json headplus shot: 54 wide, the second swatch),
   // along the baseline's middle (B + 0.5, as the baseline's box).
@@ -405,11 +406,10 @@ function chartHtml(b) {
     return `<path d="${d}" fill="none" stroke="${colour(k)}" stroke-width="2" class="fe-chart-line" data-series="${k}"/>${P.map(([cx, cy], n) => `<circle cx="${cx}" cy="${cy}" r="4" fill="${colour(k)}" stroke="rgba(255, 255, 255, 0.5)" stroke-width="1" class="fe-chart-point" data-series="${k}" data-col="${escapeHtml(groups[n][0] || '')}"${who} data-v="${groups[n][1][k]}">${tip(n, k)}</circle>`).join('')}`;
   }).join('');
   else {
-    // Only rows above 0 are slices: a negative value would sweep backwards. A lone slice is the whole disc, since an arc that
-    // ends where it starts draws nothing. A slice keeps its row's colour, as the legend does.
-    const pos = rows.filter(([, v]) => v > 0), sum = pos.reduce((a, [, v]) => a + v, 0) || 1;
-    let a = -Math.PI / 2;
-    marks = rows.map(([, v], n) => { if (!(v > 0)) return ''; const t = `<title>${escapeHtml(`${rows[n][0] || ''}: ${v}`)}</title>`; if (pos.length === 1) return `<circle cx="229.5" cy="114.5" r="100" fill="${pal[n % pal.length]}" data-series="${n}">${t}</circle>`; const a1 = a + (2 * Math.PI * v) / sum, big = a1 - a > Math.PI ? 1 : 0, p = (t) => `${229.5 + 100 * Math.cos(t)} ${114.5 + 100 * Math.sin(t)}`, d = `M229.5 114.5L${p(a)}A100 100 0 ${big} 1 ${p(a1)}Z`; a = a1; return `<path d="${d}" fill="${pal[n % pal.length]}" data-series="${n}">${t}</path>`; }).join('');
+    // The slices come from pieSlices (pie-slices.js), which the published legend redraws with. A lone slice is the whole disc,
+    // a circle. A slice keeps its row's colour, as the legend does, and its words name its share ('New York: 150 (27%)');
+    // it carries its label and value, so the legend can say the shares again among the slices left.
+    marks = rows.map(([l, v], n) => { const s = slices[n]; if (!s) return ''; const t = `<title>${escapeHtml(`${l || ''}: ${v} (${s.share}%)`)}</title>`, at = `fill="${pal[n % pal.length]}" class="fe-chart-slice" data-series="${n}" data-label="${escapeHtml(l || '')}" data-v="${v}"`; return slices.filter(Boolean).length === 1 ? `<circle cx="229.5" cy="114.5" r="100" ${at}>${t}</circle>` : `<path d="${s.d}" ${at}>${t}</path>`; }).join('');
   }
   // Flipped, the legend names the rows in their colours, and a one-series chart has none (CAP-T12CHARTSERIES.json, CAP-T12CHARTLEGEND2.json:
   // two and three series, the switch on; CAP-T12CHARTASK.json, CAP-T12CHARTLOOK.json: one series).
@@ -419,18 +419,22 @@ function chartHtml(b) {
   // The drawing is hidden from screen readers, so the plot box names it: the type, the title, and each row's label and values,
   // a value per series named by its series when there are more than one ('Bar Chart: New York 150, Las Vegas 250').
   // Tab reaches the plot; on the published page its arrow keys step through the marks (chart-keys.js).
-  const said = c.data.slice(1).map((r, n) => `${r[0] || ''} ${ns > 1 ? all[n].map((v, k) => `${names[k] || ''} ${v}`).join(' ') : all[n][0]}`.trim()).join(', ');
-  const name = `${c.type}${c.title ? `, ${c.title}` : ''}${said ? `: ${said}` : ''}`;
-  return `${c.title ? `<h2 class="fe-chart-title">${escapeHtml(c.title)}</h2>` : ''}<div class="fe-chart"><div class="fe-chart-plot" role="img" tabindex="0" aria-label="${escapeHtml(name)}">${isBar ? lines : ''}<svg viewBox="0 0 459 229" aria-hidden="true"${line ? ` data-span="${T} ${B}"` : ''}>${axis}${marks}</svg></div></div>${legend}${c.caption ? `<div class="chart-block-caption"><figcaption>${escapeHtml(c.caption)}</figcaption></div>` : ''}`;
+  // A Pie names each row's value and its share, as its slices do ('Pie Chart: New York 150 (27%), ...').
+  const said = c.data.slice(1).map((r, n) => (pie ? `${r[0] || ''} ${rows[n][1]}${slices[n] ? ` (${slices[n].share}%)` : ''}` : `${r[0] || ''} ${ns > 1 ? all[n].map((v, k) => `${names[k] || ''} ${v}`).join(' ') : all[n][0]}`).trim()).join(', ');
+  const kind = `${c.type}${c.title ? `, ${c.title}` : ''}`, name = `${kind}${said ? `: ${said}` : ''}`;
+  // Published (liveView off), the rows as typed wait in a template for the Show data button (chart-table.js): the header is the
+  // series' names, each row starts with its label, the title is its caption. The canvas and Preview keep the chart alone.
+  const width = c.data[0].length, cells = (r) => Array.from({ length: width }, (_, k) => escapeHtml(r[k] ?? ''));
+  const data = liveView ? '' : `<template class="fe-chart-data"><table class="fe-chart-table" id="chart-data-${escapeHtml(b.id)}">${c.title ? `<caption>${escapeHtml(c.title)}</caption>` : ''}<thead><tr>${cells(c.data[0]).map((t) => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${c.data.slice(1).map((r) => `<tr>${cells(r).map((t, k) => (k ? `<td>${t}</td>` : `<th scope="row">${t}</th>`)).join('')}</tr>`).join('')}</tbody></table></template>`;
+  return `${c.title ? `<h2 class="fe-chart-title">${escapeHtml(c.title)}</h2>` : ''}<div class="fe-chart"><div class="fe-chart-plot" role="img" tabindex="0" aria-label="${escapeHtml(name)}"${pie ? ` data-kind="${escapeHtml(kind)}"` : ''}>${isBar ? lines : ''}<svg viewBox="0 0 459 229" aria-hidden="true"${pie ? ' class="fe-chart-pie"' : ''}${line ? ` data-span="${T} ${B}"` : ''}>${axis}${marks}</svg></div></div>${legend}${c.caption ? `<div class="chart-block-caption"><figcaption>${escapeHtml(c.caption)}</figcaption></div>` : ''}${data}`;
 }
 export const QUOTE_TEXT = { quote: 'Whatever it is, the way you tell your story online can make all the difference.', source: 'Quote Source' };
 export const quoteOf = (b) => ({ quote: b.quote ?? QUOTE_TEXT.quote, source: b.source ?? QUOTE_TEXT.source });
 // Newsletter (CAP-T12NEWSLETTER.json): the panel's words as typed. An empty Title takes the heading away, an empty
 // Button Text shows Sign Up, and each line of Description or Disclaimer is a paragraph. Show Name Field adds First Name
 // and Last Name. The fields take nothing on the canvas. Published (liveView off) they take an email, and the names when
-// required; Sign Up runs the browser's own checks, then hides the fields and shows 'Thank you!' in a status line that
-// takes the focus, as a Form block's message does (formSubmitJs). Nothing is sent, as with forms; the oracle's own
-// thank-you is not read.
+// required; Sign Up runs the browser's own checks, then shows its Post-Submit as a Form's submit does (newsletter-post.js).
+// The oracle's own thank-you is not read.
 // A panel's rich text (CAP-T12READS-I.json) as the model keeps it: the box's own HTML, or older plain text, a paragraph a
 // line; an empty line is one line tall (CAP-T12READS-D.json).
 export const richHtml = (t) => (!t ? '' : /^\s*<(p|h[1-4]|pre)[\s>]/i.test(t) ? t : t.split('\n').map((l) => `<p>${escapeHtml(l) || '<br>'}</p>`).join(''));
@@ -442,12 +446,12 @@ function newsletterHtml(b) {
   const input = (type, label, req, purpose) => `<label class="newsletter-form-field-label title">${label}</label><input class="newsletter-form-field-element field-element" type="${type}" placeholder="${label}" aria-label="${label}"${purposeAttr(purpose)}${live ? (req ? ' required' : '') : ' tabindex="-1" readonly'}>`;
   const name = n.nlName ? `<fieldset class="form-item fields name required"><div class="field first-name">${input('text', 'First Name', n.nlReqFirst, FIELD_PURPOSE.name[0])}</div> <div class="field last-name">${input('text', 'Last Name', n.nlReqLast, FIELD_PURPOSE.name[1])}</div></fieldset> ` : '';
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
-  const form = live ? `<form class="newsletter-form" onsubmit="this.classList.add('is-submitted');this.querySelector('.newsletter-form-submission-text').focus();return false">` : '<form class="newsletter-form" novalidate onsubmit="return false">';
+  const form = live ? newsletterFormTag(b) : '<form class="newsletter-form" novalidate onsubmit="return false">';
   return `<div class="newsletter-form-wrapper newsletter-form-wrapper--layout${cap(n.nlLayout)} newsletter-form-wrapper--align${cap(n.nlAlign)}">${form}`
     + `<header class="newsletter-form-header">${n.nlTitle ? `<h2 class="newsletter-form-header-title">${escapeHtml(n.nlTitle)}</h2>` : ''}<div class="newsletter-form-header-description">${paras(n.nlDesc)}</div></header>`
     + `<div class="newsletter-form-body"><div class="newsletter-form-fields-wrapper form-fields">${name}<div class="newsletter-form-field-wrapper form-item field email required">${input('email', 'Email Address', true, FIELD_PURPOSE.email)}</div></div> `
     + `<div class="newsletter-form-button-wrapper submit-wrapper"><button class="newsletter-form-button" ${live ? 'type="submit"' : 'type="button" tabindex="-1"'}><span class="newsletter-form-button-label">${escapeHtml(n.nlButton || NEWSLETTER_TEXT.nlButton)}</span></button></div></div>`
-    + `${live ? '<div class="newsletter-form-submission-text" role="status" tabindex="-1">Thank you!</div>' : ''}`
+    + `${live ? newsletterPostHtml(b) : ''}`
     + `<div class="newsletter-form-footnote">${paras(n.nlDisc)}</div></form></div>`;
 }
 // The menu types whose content sets the height and follows the width (STANDINS.json). The words and
@@ -498,7 +502,7 @@ const STANDIN = {
   },
 };
 const STANDIN_BLOCK = { quote: 'sqs-block-quote quote-block', newsletter: 'sqs-block-newsletter newsletter-block',chart: 'sqs-block-chart chart-block', soundcloud: 'sqs-block-soundcloud soundcloud-block', flickr: 'sqs-block-flickr flickr-block', instagram: 'sqs-block-instagram instagram-block' };
-export const standinHtml = (b) => `<div class="sqs-block ${STANDIN_BLOCK[b.standin]}${b.standin === 'quote' && b.quotePad === 3 ? ' quote-pad-3' : ''}" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${(STANDIN[b.standin] || STANDIN.gallery)(b)}</div></div>`;
+export const standinHtml = (b) => `<div class="sqs-block ${STANDIN_BLOCK[b.standin]}${b.standin === 'quote' && b.quotePad === 3 ? ' quote-pad-3' : ''}${b.standin === 'quote' && b.design?.background ? ' sqs-background-enabled' : ''}" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${(STANDIN[b.standin] || STANDIN.gallery)(b)}</div></div>`;
 
 export const mapOf = (b) => ({ style: b.mapStyle ?? 2, labels: b.mapLabels !== false, terrain: !!b.mapTerrain, controls: !!b.mapControls, zoom: b.mapZoom ?? 12 });
 export const mapArt = (labels = true, terrain = false) => `<rect class="m-land" x="-400" y="-400" width="1200" height="1200"/>${terrain ? '<g class="m-hill"><ellipse cx="90" cy="110" rx="90" ry="60"/><ellipse cx="320" cy="310" rx="110" ry="70"/><ellipse cx="310" cy="70" rx="70" ry="45"/></g>' : ''}<path class="m-park" d="M250 150l60-14 22 58-58 20zM60 300l58-10 14 50-60 14z"/><path class="m-water" d="M-400 330C40 300 90 240 150 170S210 30 250-400H330C300 40 260 130 210 200S120 340-400 480z"/><g class="m-road"><path d="M-400 90L800 40M-400 250L800 210M-400 370L800 330M60-400L110 800M300-400L340 800"/><path class="m-thin" d="M-400 150L800 110M-400 310L800 270M-400 30L800-10M10-400L50 800M180-400L220 800M250-400L290 800M370-400L410 800"/></g>${labels ? '<g class="m-label"><text x="262" y="122">Harbor</text><text x="42" y="214">Old Town</text><text x="238" y="286">Riverside</text><text x="120" y="368">South Park</text></g>' : ''}`;
@@ -600,8 +604,9 @@ function blockInner(b, model) {
       const aspect = b.mode === 'fit' ? `--image-aspect:${Number(b.aspect) || 1.5};` : b.mode === 'shape' && b.shapeRatio ? `--image-aspect:${Number(b.shapeRatio)};` : '';
       const alt = escapeHtml(b.alt || '');
       // Focal point and Overlay (parity/findings/IMAGEDESIGN.json): off, the overlay keeps its color and blend at opacity 0.
+      // Without a color of its own it takes the theme's Image Block Overlay Color row (overlay-colors.js).
       const focal = b.focal ? ` style="object-position:${b.focal[0] * 100}% ${b.focal[1] * 100}%"` : '';
-      const overlay = b.overlay || b.overlayColor || b.overlayBlend ? `<div class="fluidImageOverlay" style="opacity:${b.overlay ? 1 : 0};background-color:${escapeHtml(b.overlayColor || 'rgba(0, 0, 0, 0.5)')};mix-blend-mode:${b.overlayBlend || 'normal'}"></div>` : '';
+      const overlay = b.overlay || b.overlayColor || b.overlayBlend ? `<div class="fluidImageOverlay" style="opacity:${b.overlay ? 1 : 0};background-color:${escapeHtml(b.overlayColor || 'var(--image-overlay, rgba(0, 0, 0, 0.5))')};mix-blend-mode:${b.overlayBlend || 'normal'}"></div>` : '';
       // The chosen shape clips the picture's box and stretches with it (IMAGESHAPES.json). Circle is the CSS default.
       const shape = b.mode === 'shape' && b.imageShape ? imageShapeById(b.imageShape) : null;
       const clip = shape ? `clip-path:url(#fe-image-clip-${b.id});` : '';
@@ -617,7 +622,7 @@ function blockInner(b, model) {
       // A link around a picture with no alt is named by where it goes.
       const pic = safeHref(b.href) && !b.lightbox ? `<a class="sqs-block-image-link" href="${escapeHtml(safeHref(b.href))}"${alt ? '' : ` aria-label="${escapeHtml(b.href)}"`}${b.newTab ? ' target="_blank" rel="noopener noreferrer"' : ''}>${inner}</a>` : inner;
       // The measured chain (parity/findings/BLOCKTYPES.json): an image holds the alignment wrapper.
-      return `<div class="sqs-block image-block sqs-block-image sqs-stretched${mode}" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="fluid-image-component-root image-block-outer-wrapper design-layout-fluid image-position-center"><div class="fluid-image-animation-wrapper sqs-image sqs-block-alignment-wrapper">${pic}</div></div></div></div>`;
+      return `<div class="sqs-block image-block sqs-block-image sqs-stretched${mode}" data-block-type="1337" id="block-${b.id}"${b.lightbox && b.lightboxTheme === 'light' ? ' data-lightbox-theme="light"' : ''}><div class="sqs-block-content"><div class="fluid-image-component-root image-block-outer-wrapper design-layout-fluid image-position-center"><div class="fluid-image-animation-wrapper sqs-image sqs-block-alignment-wrapper">${pic}</div></div></div></div>`;
     }
     case 'accordion':
       // A Background on marks the block, so its dividers and icon take the theme's "on Background" rows (theme-rows.js).
@@ -643,7 +648,7 @@ function blockInner(b, model) {
       // Attach link puts one link over the whole block, target _self (CAP-T12SCROLLLIST.json scroll10-a: a page pick, /about).
       // The link carries the words as its name, so the hidden words beside it leave the accessibility tree: read once.
       const motion = ` data-marquee-id="${escapeHtml(b.id)}" data-wave="${b.wave ?? 120}"${b.waveMobile != null ? ` data-wave-m="${b.waveMobile}"` : ''} data-spacing="${b.spacing ?? 0.5}" data-speed="${b.speed ?? 1}" data-direction="${b.direction || 'left'}"${b.pauseHover ? ' data-pause="true"' : ''}`;
-      return `<div class="sqs-block scrolling-block sqs-block-scrolling" id="block-${b.id}">${safeHref(b.href) ? `<a class="marquee-hitbox" href="${escapeHtml(safeHref(b.href))}" aria-label="${escapeHtml((b.items || [b.text || '']).join(' ').trim() || b.href)}" target="${b.newTab ? '_blank" rel="noopener noreferrer' : '_self'}"></a>` : ''}<div class="sqs-block-content"><div class="marquee${b.scrollStyle === 'paragraph' ? ' is-paragraph' : ''}${b.fadeEdges ? ' is-fade' : ''}" style="--marquee-font-size-value:${b.size || 5}${b.wave != null ? `;--marquee-wave:${b.wave}px` : ''}${b.waveMobile != null ? `;--marquee-wave-m:${b.waveMobile}px` : ''}"${motion}><div class="marquee-display"><span class="marquee-text"${safeHref(b.href) ? ' aria-hidden="true"' : ''}>${words}</span><svg class="marquee-svg" aria-hidden="true"></svg></div></div></div></div>`;
+      return `<div class="sqs-block scrolling-block sqs-block-scrolling${(liveView ? designFor(b, liveView) : b.design || {}).background ? ' sqs-background-enabled' : ''}" id="block-${b.id}">${safeHref(b.href) ? `<a class="marquee-hitbox" href="${escapeHtml(safeHref(b.href))}" aria-label="${escapeHtml((b.items || [b.text || '']).join(' ').trim() || b.href)}" target="${b.newTab ? '_blank" rel="noopener noreferrer' : '_self'}"></a>` : ''}<div class="sqs-block-content"><div class="marquee${b.scrollStyle === 'paragraph' ? ' is-paragraph' : ''}${b.fadeEdges ? ' is-fade' : ''}" style="--marquee-font-size-value:${b.size || 5}${b.wave != null ? `;--marquee-wave:${b.wave}px` : ''}${b.waveMobile != null ? `;--marquee-wave-m:${b.waveMobile}px` : ''}"${motion}><div class="marquee-display"><span class="marquee-text"${safeHref(b.href) ? ' aria-hidden="true"' : ''}>${words}</span><svg class="marquee-svg" aria-hidden="true"></svg></div></div></div></div>`;
     }
     case 'line': {
       // Line block (T11.json): a 17px content box in the middle of the block, a 1px rule in the middle of that.
@@ -655,23 +660,26 @@ function blockInner(b, model) {
     // class strings and block type 1337 of the corpus pages. An empty embed and an empty video
     // show a placeholder in the editor only. Our demo's code blocks show source text in <pre>.
     case 'embed': {
-      const player = b.embedAs !== 'code' && embedVideo(b.embedUrl);
+      const found = b.embedAs !== 'code' && embedPlayer(b.embedUrl), player = found && found.src, video = found && found.kind === 'video';
       if (player) {
         // A video link plays in its own player; with a Custom thumbnail the picture stands in front, a play
         // mark over it, and a press swaps the player in (bindVideoPlayer). Inferred: the oracle's was not read.
         // Below the published page's first section the player waits until it nears the view, as pictures do (lazyAttrs).
-        const frame = `<iframe src="${escapeHtml(player)}" title="Embedded video"${lazyPics ? ' loading="lazy"' : ''} allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
-        const inner = b.embedThumb && b.embedThumbSrc
-          ? `<button type="button" class="fe-embed-thumb" aria-label="Play" data-embed-player="${escapeHtml(frame.replace(player, `${player}${player.includes('?') ? '&' : '?'}autoplay=1`))}"><img src="${escapeHtml(b.embedThumbSrc)}" alt=""${lazyAttrs()}><span class="fe-embed-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></button>`
+        const frame = `<iframe src="${escapeHtml(player)}" title="${video ? 'Embedded video' : 'Embedded player'}"${lazyPics ? ' loading="lazy"' : ''} allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+        // Published with no Custom thumbnail, a YouTube video shows its own still the same way (embed-still.js);
+        // the editor's canvas and Preview keep the frame.
+        const pic = !video ? null : b.embedThumb && b.embedThumbSrc ? b.embedThumbSrc : !liveView && stillOf(player);
+        const inner = pic
+          ? `<button type="button" class="fe-embed-thumb" aria-label="${pic === b.embedThumbSrc ? 'Play' : 'Play video'}" data-embed-player="${escapeHtml(frame.replace(player, `${player}${player.includes('?') ? '&' : '?'}autoplay=1`))}"><img src="${escapeHtml(pic)}" alt=""${lazyAttrs()}><span class="fe-embed-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></button>`
           : frame;
-        return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-embed embed-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-embed-container"><div class="fe-embed-video">${inner}</div></div></div></div>`;
+        return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-embed embed-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-embed-container"><div class="fe-embed-video"${found.height ? ` style="aspect-ratio:auto;height:${found.height}px"` : ''}${captionAttrs(b)}>${inner}</div>${captionHtml(b)}</div></div></div>`;
       }
       const status = `<div class="sqs-blockStatus"${b.embedInvalid ? ' data-state="invalid"' : ''}><div class="sqs-blockStatus-box"><div class="sqs-blockStatus-box-title">Embed Block</div><div class="sqs-blockStatus-box-message">${b.embedInvalid ? 'Enter a valid embed URL or code.' : 'Add an embed URL or code.'}</div></div></div>`;
-      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-embed embed-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-embed-container">${b.html ? withoutScripts(b.html) : status}</div></div></div>`;
+      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-embed embed-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-embed-container">${!b.html ? status : captionAttrs(b) ? `<div${captionAttrs(b)}>${withoutScripts(b.html)}</div>${captionHtml(b)}` : withoutScripts(b.html)}</div></div></div>`;
     }
     case 'video':
       {
-      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-video video-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${b.html ? `<div>${b.html}</div>` : b.video?.src ? `<div>${videoPlayerHtml(b)}</div>` : `<div class="${videoBoxClass(b)}">${VIDEO_PLACEHOLDER}</div>`}</div></div>`;
+      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-video video-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${b.html ? `<div${captionAttrs(b)}>${b.html}</div>${captionHtml(b)}` : b.video?.src ? `<div${captionAttrs(b)}>${videoPlayerHtml(b)}</div>${captionHtml(b)}` : `<div class="${videoBoxClass(b)}">${VIDEO_PLACEHOLDER}</div>`}</div></div>`;
     }
     // A Markdown block (parity/findings/CAP-T10PRE.json, CAP-T10MD.json): its placeholder shows in the editor and in Preview (CAP-T10MD9.json); hidden on the published page, inferred.
     case 'markdown':
@@ -741,10 +749,10 @@ export function liveStyle(b, bp, rule = null) {
   // A Shape's blur is on its contents, a Text's on the block (CAP-T15BLUR.json).
   if (d.blur) (b.type === 'shape' ? inner : block).push(`${b.type !== 'shape' && d.blurKind !== 'element' ? 'backdrop-filter' : 'filter'}: blur(${d.blurPx ?? 15}px)`);
   // A Text's Background on is a class on its box, its white from site.css; a picked color is in the attribute (CAP-T15WHERE-A.json, -B).
-  if (d.background && (b.type !== 'text' || d.bgColor || d.bgClear)) inner.push(`background-color: ${d.bgClear ? 'transparent' : d.bgColor || 'rgb(255, 255, 255)'}`);
+  if (d.background && (b.type !== 'text' || d.bgColor || d.bgClear)) inner.push(`background-color: ${d.bgClear ? 'transparent' : d.bgColor || (b.type === 'social' ? 'var(--social-bg, rgb(255, 255, 255))' : 'rgb(255, 255, 255)')}`);
   // A Text's Stroke and Corner are on its box's attribute too (CAP-T15WHERE-A.json, text stroke, text corner 12); its padding is not.
   if (b.type === 'text' && (d.stroke || d.background)) {
-    if (d.stroke) inner.push(`border: ${d.strokeSize === 'custom' ? d.strokePx ?? 2 : STROKE_PX[d.strokeSize || 'S']}px ${d.stroke} ${d.strokeColor || 'rgb(0, 0, 0)'}`);
+    if (d.stroke) inner.push(`border: ${d.strokeSize === 'custom' ? d.strokePx ?? 2 : STROKE_PX[d.strokeSize || 'S']}px ${d.stroke} ${d.strokeColor || 'var(--text-stroke, rgb(0, 0, 0))'}`);
     inner.push(`border-radius: ${d.corners ? d.corners.map((v) => `${v}px`).join(' ') : `${d.corner || 0}px`}`);
   }
   return { block: block.join('; '), inner: inner.join('; ') };
@@ -780,7 +788,7 @@ function designRule(b, d, phone, live = false) {
       opacity: var(--opacity, 1);
       transform: var(--block-transform);
       transform-origin: var(--origin-x) var(--origin-y);${b.type === 'shape' || live ? '' : d.blur ? `\n      ${d.blurKind === 'element' ? 'filter' : 'backdrop-filter'}: blur(${d.blurPx ?? 15}px);${phone && off ? ` ${d.blurKind === 'element' ? 'backdrop-filter' : 'filter'}: none;` : ''}` : off ? '\n      backdrop-filter: none; filter: none;' : ''}
-    }${contentsBlur}${live ? '' : d.background ? `\n    .fe-block-${b.id}${b.type === 'stack' ? ' >' : ''} .sqs-block { background-color: ${d.bgClear ? 'transparent' : d.bgColor || (b.type === 'text' ? 'var(--text-bg, rgb(255, 255, 255))' : 'rgb(255, 255, 255)')}; }` : clear ? `\n    .fe-block-${b.id}${b.type === 'stack' ? ' >' : ''} .sqs-block { background-color: transparent; }` : ''}${ink}
+    }${contentsBlur}${live ? '' : d.background ? `\n    .fe-block-${b.id}${b.type === 'stack' ? ' >' : ''} .sqs-block { background-color: ${d.bgClear ? 'transparent' : d.bgColor || (b.type === 'text' ? 'var(--text-bg, rgb(255, 255, 255))' : b.type === 'social' ? 'var(--social-bg, rgb(255, 255, 255))' : 'rgb(255, 255, 255)')}; }` : clear ? `\n    .fe-block-${b.id}${b.type === 'stack' ? ' >' : ''} .sqs-block { background-color: transparent; }` : ''}${ink}
   `;
 }
 export function designCss(b, live = false, rule = null) {
@@ -859,7 +867,7 @@ function blendRule(b, g, phone, live = false) {
   const vPad = !vBoxed ? '0' : g.padFour ? `${g.padT ?? vY}% ${g.padR ?? vX}% ${g.padB ?? vY}% ${g.padL ?? vX}%` : `${vY}% ${vX}%`;
   const video = g.corner || g.corners || vBoxed || phone ? `${vAt} .sqs-block, ${vAt} .sqs-block-content { border-radius: ${radius}; } ${vAt} .intrinsic { border-radius: ${radius}; padding: ${vPad}; background-color: ${g.background && !g.bgClear ? g.bgColor || 'rgb(255, 255, 255)' : 'transparent'}; border: ${g.stroke ? `${g.strokePx ?? 6}px ${g.stroke} ${g.strokeColor || 'rgb(255, 255, 255)'}` : '0'}; }` : '';
   const tl = live && b.type === 'text'; // the frame draws a Text's stroke and corner from its box's attribute (liveStyle)
-  const stroke = b.type === 'video' ? video : b.type === 'shape' ? '' : (g.stroke ? tl ? '' : `${on} { border: ${w}px ${g.stroke} ${g.strokeColor || 'rgb(0, 0, 0)'}; border-radius: ${b.type === 'stack' ? `${g.corner || 0}px` : radius}; }` : phone && base.stroke && !tl ? `${on} { border: 0; }` : '')
+  const stroke = b.type === 'video' ? video : b.type === 'shape' ? '' : (g.stroke ? tl ? '' : `${on} { border: ${w}px ${g.stroke} ${g.strokeColor || (b.type === 'social' ? 'var(--social-stroke, rgb(0, 0, 0))' : 'rgb(0, 0, 0)')}; border-radius: ${b.type === 'stack' ? `${g.corner || 0}px` : radius}; }` : phone && base.stroke && !tl ? `${on} { border: 0; }` : '')
     + (boxed ? `${g.stroke || tl ? '' : ` ${on} { border-radius: ${radius}; }`} .fe-block-${b.id} { border-radius: ${radius}; } .fe-block-${b.id} ${inner} { padding: ${pad}; }`
       : phone && b.type !== 'shape' && b.type !== 'stack' && (base.stroke || base.background) ? ` .fe-block-${b.id} ${inner} { padding: 0; }${tl ? '' : ` ${on} { border-radius: 0; }`} .fe-block-${b.id} { border-radius: 0; }` : '');
   const drop = g.shadow ? `.fe-block-${b.id} .sqs-block { filter: drop-shadow(2px 2px 3px); }` : phone && base.shadow ? `.fe-block-${b.id} .sqs-block { filter: none; }` : '';
@@ -981,7 +989,8 @@ const bgMedia = (s) => {
     const filter = s.bgFilter && FILTERS[s.bgFilter] ? FILTERS[s.bgFilter](s.bgFilterStrength || 0) : '';
     return `<video class="section-background-image section-background-video" muted loop autoplay playsinline src="${escapeHtml(s.bgVideo)}"${filter ? ` style="filter: ${filter};"` : ''}${s.bgSpeed && s.bgSpeed !== 1 ? ` onloadedmetadata="this.playbackRate=${+s.bgSpeed}"` : ''}></video>${s.bgFallback ? `<img class="section-background-image section-background-fallback" alt="" src="${escapeHtml(s.bgFallback)}"${lazyAttrs()}>` : ''}`;
   }
-  return s.bgKind !== 'Video' && s.bgKind !== 'Art' && s.bgImage ? `<img class="section-background-image" alt="" src="${escapeHtml(s.bgImage)}"${lazyAttrs()}>` : '';
+  // The picture's focal point and overlay (section-bg-look.js).
+  return s.bgKind !== 'Video' && s.bgKind !== 'Art' && s.bgImage ? `<img class="section-background-image" alt="" src="${escapeHtml(s.bgImage)}"${bgFocalStyle(s)}${lazyAttrs()}>${bgOverlayHtml(s)}` : '';
 };
 
 // A published page (page.html, Export) fetches the pictures below its first section as the visitor scrolls; the first
@@ -1052,10 +1061,11 @@ export const HEADER_SCRIPT = `(() => {
 
 // On a published page the collapsed header's button shows and hides the menu (CAP-COVERAGE.json names it
 // 'Open Menu' and 'Close Menu'); Escape closes it too. The editor frame does not run this.
+// header-menu.js, appended, slides the menu open, holds the page still and closes it on a press outside.
 export const MENU_SCRIPT = `(() => {
   const header = document.getElementById('header'), b = header && header.querySelector('.header-burger');
   if (!b) return;
-  const set = (open) => { header.classList.toggle('is-menu-open', open); b.setAttribute('aria-expanded', String(open)); b.setAttribute('aria-label', open ? 'Close Menu' : 'Open Menu'); };
+  const set = (open) => { header.classList.toggle('is-menu-open', open); b.setAttribute('aria-expanded', String(open)); b.setAttribute('aria-label', open ? 'Close Menu' : 'Open Menu'); header.feMenuMoved?.(open); };
   const isOpen = () => header.classList.contains('is-menu-open');
   // While open, Tab goes round the menu's links and the button: the first link takes the focus on open,
   // and closing gives it back to the button (ours, J14).
@@ -1072,7 +1082,8 @@ export const MENU_SCRIPT = `(() => {
   addEventListener('resize', () => { if (!header.classList.contains('is-collapsed')) set(false); });
   // Following a menu link (an #anchor on this page too) folds the menu away.
   header.addEventListener('click', (e) => { if (e.target.closest('.header-nav a, .header-actions a')) set(false); });
-})();`;
+})();
+${HEADER_MENU_SCRIPT}`;
 
 // The player's own buttons and keys, on a published page and in preview. In edit mode a click there selects, and
 // `live` says no. The published page gets this function's own text.
@@ -1279,16 +1290,17 @@ export function pageDescription(model) {
   const cut = text.slice(0, 160), sp = cut.lastIndexOf(' ');
   return (sp > 0 ? cut.slice(0, sp) : cut.slice(0, 159)).replace(/[\s,;:]+$/, '');
 }
-// The head tags that carry it, with the title as og:title; an empty page gets no description tags.
-export function pageMetaHtml(model) {
+// The head tags that carry it, with the title as og:title; an empty page gets no description tags. Beside them the tab
+// icon and link-preview picture (page-icon.js); `base`, page.html's own address, makes a site-path picture absolute.
+export function pageMetaHtml(model, base) {
   const title = escapeHtml(model.title || 'Page'), d = escapeHtml(pageDescription(model));
-  return `<meta property="og:title" content="${title}">${d ? `\n<meta name="description" content="${d}">\n<meta property="og:description" content="${d}">` : ''}`;
+  return `<meta property="og:title" content="${title}">${d ? `\n<meta name="description" content="${d}">\n<meta property="og:description" content="${d}">` : ''}\n${pageIconHtml(model, base)}`;
 }
 
 export function exportHtml(model, siteCss) {
   const was = liveView;
   liveView = null;
-  try { return exportPage(model, siteCss); } finally { liveView = was; }
+  try { return exportPage(visibleSections(model), siteCss); } finally { liveView = was; }
 }
 // Every block the page shows: its sections' and the site footer's. Animation rows are looked up here, on page.html and in the file.
 export function pageBlocks(model) {
@@ -1335,6 +1347,7 @@ ${VIDEO_SCRIPT}
 ${VIDEO_VIEW_SCRIPT}
 ${VIDEO_SEEK_SCRIPT}
 ${LIGHTBOX_SCRIPT}
+${LIGHTBOX_GALLERY_SCRIPT}
 ${SHAPE_SCRIPT}
 ${MARQUEE_SCRIPT}
 ${MAP_SCRIPT}
@@ -1345,8 +1358,13 @@ ${BG_VIDEO_SCRIPT}
 ${CODE_COPY_SCRIPT}
 ${MENU_TABS_SCRIPT}
 ${SEARCH_FIND_SCRIPT}
+${SEARCH_PREVIEW_SCRIPT}
+${ARCHIVE_PICKER_SCRIPT}
+${AUDIO_SCRIPT}
 ${FORM_ERRORS_SCRIPT}
+${FORM_POPUP_LINK_SCRIPT}
 (${bindPhonePrefix})(document);
+(${bindFormDraft})(document);
 (() => { ${IMAGE_EFFECT_SCRIPT} })();${motionScript(model)}${siteAnimStyle(model.siteStyles) ? `
 ${SITE_ANIM_SCRIPT}` : ''}</script>
 </body>

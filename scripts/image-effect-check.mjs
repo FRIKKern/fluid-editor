@@ -50,6 +50,24 @@ await pause(500);
 // Every tile but None holds a still; an empty list draws nothing, so the count is part of the row.
 const stills = R(`[...P.querySelectorAll('canvas[data-fx-still]')].map((c) => c.getContext('2d').getImageData(60, 50, 1, 1).data[3])`);
 add('Tiles draw the picture', stills.length === F.list.order.length - 1 && stills.every((a) => a === 255), `${stills.length} stills ${JSON.stringify(stills)}`);
+// Pointing at a tile plays its effect live on it, one tile at a time; leaving stops it. Ours, not read on the oracle.
+const centre = (sel) => R(`(() => { const r = ${sel}.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+const hover = async (sel) => { const [x, y] = centre(sel); mouse(S, 'move', x, y); await pause(300); };
+const liveOn = () => R(`[...P.querySelectorAll('canvas[data-fx-live]')].map((c) => [c.dataset.fxLive, c.closest('[data-fx-tile]')?.dataset.fxTile])`);
+const liveMoves = () => evalJs(S, `(async () => { const c = document.querySelector('#block-panel canvas[data-fx-live]'); if (!c) return JSON.stringify(false); const g = c.getContext('webgl'), grab = () => { const p = new Uint8Array(c.width * c.height * 4); g.readPixels(0, 0, c.width, c.height, g.RGBA, g.UNSIGNED_BYTE, p); return p; }; const a = grab(); await new Promise((res) => setTimeout(res, 200)); const b = grab(); return JSON.stringify(a.some((v, i) => v !== b[i])); })()`);
+await hover(`P.querySelector('[data-fx-tile="liquid"]')`);
+let lv = liveOn();
+add('Hover: Liquid plays live on its tile', JSON.stringify(lv) === '[["liquid","liquid"]]' && liveMoves() === true, JSON.stringify(lv));
+await hover(`P.querySelector('[data-fx-tile="grain"]')`);
+lv = liveOn();
+add('Hover: Grain takes over from Liquid', JSON.stringify(lv) === '[["grain","grain"]]' && liveMoves() === true, JSON.stringify(lv));
+await hover(`P.querySelector('.bp-ishape-head span')`);
+add('Leaving the list stops it', liveOn().length === 0, JSON.stringify(liveOn()));
+evalJs(S, `(() => { window.__fxMatch = window.matchMedia; window.matchMedia = (q) => (/reduced-motion/.test(q) ? { matches: true } : window.__fxMatch(q)); return 'true'; })()`);
+await hover(`P.querySelector('[data-fx-tile="liquid"]')`);
+add('Reduced motion keeps the stills', liveOn().length === 0, JSON.stringify(liveOn()));
+evalJs(S, `(() => { window.matchMedia = window.__fxMatch; return 'true'; })()`);
+await hover(`P.querySelector('.bp-ishape-head span')`);
 
 // A pick: the canvas sits between the picture and the overlay, and None brings the picture back.
 await press(`P.querySelector('[data-fx-tile="liquid"]')`, 900);

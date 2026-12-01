@@ -179,6 +179,12 @@ export async function dragRows({ qs, press, add, pause, browser, mouse, S }) {
     add(what, ok, `${JSON.stringify({ ...(picked || read.value != null ? w : { ...w, sel: undefined, wave: undefined }), focus: read.focus == null ? undefined : w.focus })} (oracle ${JSON.stringify({ rows: o.rows, me: [me.desktop, me.phone], other: other ? [other.desktop, other.phone] : null, more: more.map((b) => [b.desktop, b.phone]), line: o.marquee[1], undo: o.undo, ...(picked ? { sel, wave } : {}), ...(read.value != null ? { wave: read.value } : {}), ...(read.focus != null ? { focus: read.focus } : {}) })})`);
   };
   const rangeX = (v) => qs(`const e = document.querySelector('#block-panel [data-scr-range="wave"]'); e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return JSON.stringify([r.left + r.width * ${Math.min(0.995, Math.max(0.005, v / 180))}, r.top + r.height / 2]);`);
+  // A row on an oracle state that holds the range (st: its value and focus): a state with no value or no focus is a red row,
+  // not one that passes on the areas alone (the mid, undoHeld and key rows; the held rows' heldRow below is the same test).
+  const stRow = (what, read, st, w) => {
+    if (st?.value == null || typeof st?.focus?.isRange !== 'boolean') add(what, false, `the oracle's state has no range value or focus (st ${JSON.stringify(st ?? null)}) to check ours' ${JSON.stringify(w ? { wave: w.wave, focus: w.focus } : null)} against`);
+    else same(what, { ...read, value: st.value, focus: st.focus.isRange }, false, w);
+  };
   for (const [P, p] of Object.entries(PLANS)) {
     ids = build(P);
     if (p.phone) qs(`fe.setBp('mobile'); await sleep(800); return 'true';`);
@@ -204,7 +210,7 @@ export async function dragRows({ qs, press, add, pause, browser, mouse, S }) {
         // The tap's point: the label's left third, or the stage beside the frame and the panel near the window's foot.
         const tp = p.where === 'label' ? qs(`const e = document.querySelector('#block-panel .bp-scr-wave .sp-label'), r = e.getBoundingClientRect(); return JSON.stringify([r.left + r.width * 0.3, r.top + r.height / 2]);`)
           : qs(`const p = document.getElementById('block-panel').getBoundingClientRect(), f = document.getElementById('site-frame').getBoundingClientRect(); const x = Math.max(p.right, f.right) + 20 < innerWidth ? Math.max(p.right, f.right) + 20 : p.left - 20; return JSON.stringify([x, innerHeight - 60]);`);
-        const row = async (n) => same(`Drag ${P}: ${k}>drag ${p.name} ${n}`, { layout: states[n].L, value: states[n].st.value, focus: states[n].st.focus.isRange }, false, await oursIn());
+        const row = async (n) => stRow(`Drag ${P}: ${k}>drag ${p.name} ${n}`, { layout: states[n].L }, states[n].st, await oursIn());
         const [n0, n1] = p.mid === 'tap' ? ['held before tap', 'tap +80'] : ['held before blur', 'blur +80'];
         await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: xs[0][0], y, button: 'none', buttons: 0 }); await sleep(200);
         await c.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: xs[0][0], y, button: 'left', buttons: 1, clickCount: 1 });
@@ -233,7 +239,7 @@ export async function dragRows({ qs, press, add, pause, browser, mouse, S }) {
         await c.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: xs[0][0], y, button: 'left', buttons: 1, clickCount: 1 });
         for (let i = 1; i < xs.length; i++) { await sleep(p.gap); await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: xs[i][0], y, button: 'left', buttons: 1 }); }
         await sleep(p.gap);
-        const row = async (n) => same(`Drag ${P}: ${k}>drag ${p.name} ${n}`, { layout: states[n].L, value: states[n].st.value, focus: states[n].st.focus.isRange }, false, await oursIn());
+        const row = async (n) => stRow(`Drag ${P}: ${k}>drag ${p.name} ${n}`, { layout: states[n].L }, states[n].st, await oursIn());
         await row('held');
         const Z = { key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, modifiers: 4 };
         await c.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...Z, commands: ['undo'] });
@@ -315,7 +321,7 @@ export async function dragRows({ qs, press, add, pause, browser, mouse, S }) {
     if (p.key) {
       browser(S, 'press', p.key); await pause(1200); k += `>${p.key} x1 1200`;
       const st = p.mid ? MIDS[mr(p)].keys[`${mr(p)} ${p.od} ${k}`].states.find(([t]) => t === `${p.key} 1`)[1] : null;
-      same(`Drag ${P}: ${k}`, st ? { ...read(P, k), value: st.value, focus: st.focus.isRange } : read(P, k));
+      if (p.mid) stRow(`Drag ${P}: ${k}`, read(P, k), st, ours()); else same(`Drag ${P}: ${k}`, read(P, k));
     }
     qs(`fe.select(null); await sleep(300); return 'true';`);
     k += '>go';

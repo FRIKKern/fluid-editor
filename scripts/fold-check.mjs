@@ -231,6 +231,19 @@ await foldAt(0, { codeText: 'if (x) {…} else {\n  w;\n}' }, 'JavaScript: if, e
 const nowChev = shown().chev;
 add('JavaScript: the else has no chevron then', nowChev.join() === 'Unfold line 1', nowChev.join());
 await press(PH);
+// Cmd+Alt+Shift+[ shuts every fold, Cmd+Alt+Shift+] opens them all, Cmd+Alt+Shift+1 shuts those inside the top level (code-fold.js foldAll, ours).
+{
+  const A = 'a {\n b {\n  c: 1;\n }\n}\nd {\n e: 2;\n}';
+  const full = () => evalJs(S, `(async () => { const { fullOf } = await import('/src/code-fold.js'); return JSON.stringify(fullOf(document.querySelector('${FIELD}'))); })()`);
+  await setCode(''); await setMode('css'); await setCode(A); await press(ROW, 1);
+  await key('Meta+Alt+Shift+['); let now = shown();
+  add('Cmd+Alt+Shift+[ shuts every fold', now.text === 'a {…}\nd {…}' && now.nums.join() === '1,6' && full() === A, JSON.stringify([now.text, now.nums, full()]));
+  await key('Meta+Alt+Shift+]'); now = shown();
+  add('Cmd+Alt+Shift+] opens them all', now.text === A && now.nums.length === 8 && !now.ph.length, JSON.stringify([now.text, now.nums]));
+  await key('Meta+Alt+Shift+1'); now = shown();
+  add('Cmd+Alt+Shift+1 shuts what the top level holds', now.text === 'a {\n b {…}\n}\nd {\n e: 2;\n}' && full() === A, JSON.stringify([now.text, full()]));
+  await key('Meta+Alt+Shift+]'); await setCode(''); await setMode('javascript');
+}
 await setCode(''); await setCode('a {\n}\nb'); await press(CHEV);
 await setMode('plain'); add('A fold outlasts changing Mode', shown().text === F7.reads['mode change with a fold'].codeText, shown().text);
 

@@ -17,10 +17,12 @@
 <script type="module">
 import { renderPage, renderHeader, headerTheme, renderFooter, pageBlocks, pageMetaHtml, HEADER_SCRIPT, MENU_SCRIPT, ACCORDION_SCRIPT, VIDEO_SCRIPT, SHAPE_SCRIPT, MAP_SCRIPT } from './src/render.js';
 import { demoModel } from './src/demo.js';
+import { visibleSections } from './src/section-hide.js';
 import { IMAGE_EFFECT_SCRIPT } from './src/image-effects.js';
 import { siteStylesHead } from './src/site-style-packs.js';
 import { MARQUEE_SCRIPT } from './src/marquee.js';
 import { LIGHTBOX_SCRIPT } from './src/lightbox.js';
+import { LIGHTBOX_GALLERY_SCRIPT } from './src/lightbox-gallery.js';
 import { VIDEO_VIEW_SCRIPT } from './src/video-view.js';
 import { VIDEO_SEEK_SCRIPT } from './src/video-seek.js';
 import { CHART_LEGEND_SCRIPT } from './src/chart-legend.js';
@@ -30,11 +32,18 @@ import { BG_VIDEO_SCRIPT } from './src/bg-video.js';
 import { CODE_COPY_SCRIPT } from './src/code-copy.js';
 import { MENU_TABS_SCRIPT } from './src/menu-tabs.js';
 import { SEARCH_FIND_SCRIPT } from './src/search-find.js';
+import { bindSearchPages } from './src/search-pages.js';
+import { SEARCH_PREVIEW_SCRIPT } from './src/search-preview.js';
+import { ARCHIVE_PICKER_SCRIPT } from './src/archive-tile.js';
+import { AUDIO_SCRIPT } from './src/audio-block.js';
 import { FORM_ERRORS_SCRIPT } from './src/form-errors.js';
+import { FORM_POPUP_LINK_SCRIPT } from './src/form-popup-link.js';
 import { playSiteAnim } from './src/site-anim.js';
 import { bindPhonePrefix } from './src/form-fields.js';
+import { bindFormDraft } from './src/form-draft.js';
 import { keyFor } from './src/model-key.js';
 import { rowOn, bindTriggers, startPageMotion } from './src/animations.js';
+import { bindEditLink } from './src/page-edit-link.js';
 // ?page=home renders another imported trial-site page (app/src/pages/home.js).
 const slug = new URLSearchParams(location.search).get('page');
 // ?saved renders the model the editor last saved in this browser (Exit opens it).
@@ -52,6 +61,8 @@ const pageModel = async (name) => {
   }
 };
 let model = saved || (slug ? await pageModel(slug) : demoModel());
+// The site's pages: the demo ('') and the files in app/src/pages.
+const PAGES = new Set(['home', 'services', 'about', 'contact']);
 // draw() puts the model on the page; a newer Save of this page draws it again (below). What it put in the head goes
 // first, and the header's own listeners are let go with an AbortController, so a redraw never binds them twice.
 let headNodes = [], headerOff = null;
@@ -59,16 +70,15 @@ const draw = () => {
   if (model.title) document.title = model.title;
   for (const n of headNodes) n.remove();
   const mark = document.head.lastChild;
-  document.head.insertAdjacentHTML('beforeend', pageMetaHtml(model));
+  document.head.insertAdjacentHTML('beforeend', pageMetaHtml(model, location.href));
   document.head.insertAdjacentHTML('beforeend', siteStylesHead(model.siteStyles));
   headNodes = []; for (let n = mark.nextSibling; n; n = n.nextSibling) headNodes.push(n);
   // A page without a header keeps the empty slot, so the next draw has a place to put one.
   (document.getElementById('header') || document.getElementById('header-slot')).outerHTML = renderHeader(model.header, headerTheme(model), slug || 'home') || '<div id="header-slot"></div>';
-  document.getElementById('page').innerHTML = renderPage(model);
+  document.getElementById('page').innerHTML = renderPage(visibleSections(model)); // a hidden section stays out (section-hide.js)
   document.getElementById('footer-sections')?.remove();
   document.getElementById('page').insertAdjacentHTML('afterend', renderFooter(model));
   // A link to / or /<slug> of an imported page opens that page here; /contact alone is a missing file.
-  const PAGES = new Set(['home', 'services', 'about', 'contact']); // the files in app/src/pages
   // A form's After Submit redirect is its data-redirect, which its submit reads, so it follows too.
   for (const [el, attr] of [...document.querySelectorAll('a[href^="/"]')].map((a) => [a, 'href']).concat([...document.querySelectorAll('form[data-redirect^="/"]')].map((f) => [f, 'data-redirect']))) {
     const v = el.getAttribute(attr);
@@ -99,6 +109,7 @@ new Function(VIDEO_SCRIPT)();
 new Function(VIDEO_VIEW_SCRIPT)(); // an autoplaying video rests while it is out of view
 new Function(VIDEO_SEEK_SCRIPT)(); // Seek shows what has loaded and the time under the pointer; a double-click goes full screen
 new Function(LIGHTBOX_SCRIPT)();
+new Function(LIGHTBOX_GALLERY_SCRIPT)(); // the open lightbox's thumbnail strip and Play
 new Function(SHAPE_SCRIPT)();
 new Function(IMAGE_EFFECT_SCRIPT)();
 new Function(MARQUEE_SCRIPT)();
@@ -110,9 +121,27 @@ new Function(BG_VIDEO_SCRIPT)(); // a section's background video gets a Pause bu
 new Function(CODE_COPY_SCRIPT)(); // code shown as source gets a Copy button
 new Function(MENU_TABS_SCRIPT)(); // a Menu block's names switch which menu it shows
 new Function(SEARCH_FIND_SCRIPT)(); // a Search Field finds and marks words on the page
+// It also lists the site's other pages that hold the words, each from its last Save here when opened with ?saved.
+{
+  const LABELS = { '': 'Demo', home: 'Home', services: 'Services', about: 'About', contact: 'Contact' };
+  const modelOf = async (name) => {
+    if (keep) { try { const m = JSON.parse(localStorage.getItem(keyFor(name))); if (m && Array.isArray(m.sections)) return m; } catch {} }
+    return name ? pageModel(name) : demoModel();
+  };
+  const hrefOf = (name, q) => `page.html?${name ? `page=${name}&` : ''}${keep ? 'saved&' : ''}find=${encodeURIComponent(q)}`;
+  bindSearchPages(document, { pages: ['', ...PAGES].filter((n) => n !== (slug || '')).map((name) => ({ name, label: LABELS[name] })), modelOf, hrefOf });
+  // Opened from that list (?find=words), the page marks the words and shows the first, as a search here would.
+  const words = new URLSearchParams(location.search).get('find')?.trim();
+  if (words) window.__searchFind?.mark(words);
+}
+new Function(SEARCH_PREVIEW_SCRIPT)(); // with Quick preview on, typing lists its matches under the box
+new Function(ARCHIVE_PICKER_SCRIPT)(); // a Drop down Archive shows the picked group's posts
+new Function(AUDIO_SCRIPT)(); // an Audio block's player plays, seeks and takes Space and the arrows
 new Function(FORM_ERRORS_SCRIPT)(); // a form held back on Send names what is missing under each field
+new Function(FORM_POPUP_LINK_SCRIPT)(); // a link to #form-<id> opens that form's popup; Back closes it
 playSiteAnim(document, model.siteStyles); // Site Styles Animations: blocks below the fold come in as they scroll into view
 bindPhonePrefix(document); // a phone field's +code follows its country
+const restoreDrafts = bindFormDraft(document); // what a visitor typed in a form stays through a reload until it is sent
 // Block animations play here as they do in Preview: Loop, On Appear, On Scroll, Follow, On Hover, On Press.
 const phone = matchMedia('(max-width: 767px)');
 const rowsOf = (id) => { const b = pageBlocks(model).find((x) => x.id === id); return b ? b.animations && b.animations.map((a) => rowOn(a, phone.matches ? 'mobile' : 'desktop')) : null; }; // footer blocks too
@@ -133,6 +162,7 @@ if (key) addEventListener('storage', (e) => {
   const x = scrollX, y = scrollY;
   model = next;
   draw();
+  restoreDrafts();
   // A new block video under reduced motion does not autoplay, as on the first draw (VIDEO_SCRIPT).
   if (calm.matches) for (const v of document.querySelectorAll('video[autoplay]')) { v.removeAttribute('autoplay'); v.autoplay = false; v.pause(); }
   startPageMotion(document, rowsOf, { calm: true });
@@ -146,6 +176,47 @@ if (key) addEventListener('storage', (e) => {
   const el = id && document.getElementById(id);
   if (el && !el.classList.contains('accordion-item__click-target')) el.scrollIntoView({ block: 'start', behavior: 'instant' });
 }
+// Back, Forward and a reload put the page at the place it was left. The browser's own restore ran on an empty <main>
+// (draw() waits for the page's model), so the place is kept in history.state on pagehide and on a scroll pause, and
+// put back here. A first visit has no kept place, so a #id address lands on its element (above).
+{
+  history.scrollRestoration = 'manual';
+  const plain = (s) => s === null || (typeof s === 'object' && !Array.isArray(s));
+  const keepPlace = () => { if (plain(history.state)) try { history.replaceState({ ...history.state, feScroll: [scrollX, scrollY] }, ''); } catch {} };
+  const goBackTo = (s) => { const at = s && s.feScroll; if (Array.isArray(at)) scrollTo({ left: +at[0] || 0, top: +at[1] || 0, behavior: 'instant' }); };
+  goBackTo(history.state);
+  let pause = 0;
+  addEventListener('scroll', () => { clearTimeout(pause); pause = setTimeout(keepPlace, 150); }, { passive: true });
+  addEventListener('pagehide', keepPlace);
+  // Back within the page (an #id link followed here) returns to its place too; a popup's or lightbox's own entry
+  // shares the address, so their Back leaves the scroll alone.
+  let here = location.href;
+  addEventListener('popstate', (e) => { if (location.href !== here) goBackTo(e.state); here = location.href; });
+  addEventListener('hashchange', () => { here = location.href; });
+  // A link to another site page, held under the pointer or focus for 100 ms, starts loading that page's model.
+  const loaded = new Set(slug ? [slug] : []);
+  let wait = 0;
+  const ahead = (e) => {
+    clearTimeout(wait);
+    const a = e.target.closest?.('a[href]');
+    if (!a) return;
+    let u; try { u = new URL(a.href); } catch { return; }
+    const name = u.pathname === location.pathname && u.searchParams.get('page');
+    if (!name || !/^[a-z0-9-]+$/.test(name) || loaded.has(name)) return;
+    wait = setTimeout(() => {
+      loaded.add(name);
+      const l = document.createElement('link');
+      l.rel = 'modulepreload'; l.href = `src/pages/${name}.js`;
+      document.head.append(l);
+    }, 100);
+  };
+  addEventListener('pointerover', ahead);
+  addEventListener('focusin', ahead);
+  addEventListener('pointerout', () => clearTimeout(wait));
+  addEventListener('focusout', () => clearTimeout(wait));
+}
+// Opened from the editor (?saved), an Edit page button goes back to it at the section in view (page-edit-link.js).
+if (keep) bindEditLink(document, slug);
 document.documentElement.dataset.rendered = 'true';
 </script>
 </body>

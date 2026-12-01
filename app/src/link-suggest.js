@@ -27,3 +27,20 @@ export function moveActive(input, list, dir) {
   setActive(input, list, all[next]);
   return all[next];
 }
+
+// This page's sections with an Anchor Link, for the 'This page' group above the site's pages: '#services', with the
+// section's first words beside it. Ours, not read on the oracle.
+const words = (s) => {
+  const text = s.blocks.map((b) => (b.html || b.label || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&[a-z#0-9]+;/gi, '')).join(' ');
+  const all = text.split(/\s+/).filter(Boolean);
+  return all.slice(0, 5).join(' ') + (all.length > 5 ? '…' : '');
+};
+export const sectionAnchors = (sections) => sections.filter((s) => s.anchor).map((s) => ({ label: `#${s.anchor}`, href: `#${s.anchor}`, note: words(s) }));
+// Two sections with one id break the link: an Anchor Link another section has is refused, and the panel says so.
+export function anchorClash(sections, sid, name, input) {
+  const taken = !!name && sections.some((s) => s.id !== sid && s.anchor === name);
+  const box = input.closest('.sp-anchor');
+  box?.parentElement.querySelector('.sp-anchor-msg')?.remove();
+  if (taken) box?.insertAdjacentHTML('afterend', `<p class="sp-anchor-msg" role="alert">${name} is used by another section</p>`);
+  return taken;
+}

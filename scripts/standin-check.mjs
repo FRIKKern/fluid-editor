@@ -4,6 +4,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, drag, mouse, wheel, screenshot, browser, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
+import { menuParse, MENU_TEXT, tileHtml } from '../app/src/standin-tiles.js';
+import { imageShapesOf } from '../app/src/image-shapes.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/STANDINS.json', import.meta.url)));
@@ -498,6 +500,11 @@ viewport(S, 1600, 1400);
   const ratioY = ratioAt();
   const fourOk = four.length === 4 && four.every((f, i) => f[0] === R[i].aria && f[1] === R[i].value && Math.abs(f[2] - R[i].box[0]) <= 1.5 && Math.abs(f[3] + f[5] / 2 - (R[i].box[1] + R[i].box[3] / 2)) <= 1.5 && Math.abs(f[4] - R[i].box[2]) <= 1.5);
   add('Product: Individual corner radii shows four fields as read, the rows below 51 lower', fourOk && Math.abs(ratioY - 347) <= 1.5, JSON.stringify({ four, ratioY }));
+  // The image takes the picked Shape: clipped by the 1:1 tab's path; a Rectangle takes its Corner radius; no pick, no clip.
+  const pdTile = (sp) => tileHtml({ id: 'pd', type: 'shape', label: 'Product', sp }), circleD = imageShapesOf('1:1').find((x) => x.id === 'circle').d;
+  const pdCircle = pdTile({ pdShape: 'circle', pdRatio: '1:1' }), pdRound = pdTile({ pdShape: 'rectangle', pdCorner: 'uniform', pdRadius: '24px' }), pdPlain = pdTile({});
+  const imgStyle = (h) => /class="product-image" style="([^"]*)"/.exec(h)?.[1] ?? '';
+  add('Product: the image takes its Shape and Corner', /clip-path:url\(#fe-product-clip-pd\)/.test(imgStyle(pdCircle)) && /aspect-ratio:1 \/ 1/.test(imgStyle(pdCircle)) && pdCircle.includes(`<clipPath id="fe-product-clip-pd" clipPathUnits="objectBoundingBox"><path d="${circleD}"/>`) && /border-radius:24px/.test(imgStyle(pdRound)) && !/clip-path|border-radius/.test(imgStyle(pdPlain)) && !pdPlain.includes('<clipPath'), JSON.stringify({ circle: imgStyle(pdCircle), round: imgStyle(pdRound), plain: imgStyle(pdPlain) }));
   // Menu: the text, Layout and Currency Symbol keep their values, one undo step each.
   placeAndEdit('Menu', 12, 28);
   await press('textarea[data-sp-field="mnText"]', 150); await key('Meta+a'); await key('S'); await key('o'); await key('Tab', 400);
@@ -505,6 +512,19 @@ viewport(S, 1600, 1400);
   for (const [k, v] of [['mnLayout', 'Centered'], ['mnCurrency', '€ Euro']]) qs(`const s = p.querySelector('select[data-sp-set="${k}"]'); s.value = ${JSON.stringify(v)}; s.dispatchEvent(new Event('change', { bubbles: true })); await sleep(200); return 'true';`);
   const mn = state(); await undoOnce(); const mnu = state();
   add("Menu: its text, Layout and Currency Symbol keep their values; one undo step each", mn.sp.mnText === 'So' && mn.sp.mnLayout === 'Centered' && mn.sp.mnCurrency === '€ Euro' && mnu.sp.mnCurrency === undefined && mnu.sp.mnLayout === 'Centered', JSON.stringify({ mn, mnu }));
+  // Menu's Add buttons under its text (ours): Add Item at the text's end writes the pattern after a blank line, selects
+  // its name, and the count line says one more item; one undo gives the default text; Add Section adds a section.
+  const mnAdd = async (kind) => { qs(`const t = p.querySelector('textarea[data-sp-field="mnText"]'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); return 'true';`); await press(`[data-mn-add="${kind}"]`); };
+  const mnNow = () => qs(`const t = p.querySelector('textarea[data-sp-field="mnText"]'); return JSON.stringify({ text: fe.model.sections[1].blocks[0].sp?.mnText, picked: t.value.slice(t.selectionStart, t.selectionEnd), focused: document.activeElement === t, count: p.querySelector('.bp-sp-mcount')?.textContent });`);
+  const items = (t) => menuParse(t).flatMap((m) => m.sections).reduce((n, s) => n + s.items.length, 0), sections = (t) => menuParse(t).flatMap((m) => m.sections);
+  placeAndEdit('Menu', 12, 28);
+  const mn0 = mnNow(); await mnAdd('item'); const mnI = mnNow();
+  qs('fe.undo(); await sleep(300); return "true";'); const mnU = mnNow();
+  await mnAdd('section'); const mnS = mnNow();
+  add('Menu: Add Item writes an item at the end, selected and counted; one undo; Add Section adds a section',
+    mn0.count === '2 pages, 3 sections, 8 items' && mnI.text === `${MENU_TEXT}\n\nNEW ITEM\nDescription\n$0` && mnI.picked === 'NEW ITEM' && mnI.focused && items(mnI.text) === items(MENU_TEXT) + 1 && mnI.count === '2 pages, 3 sections, 9 items'
+    && (mnU.text ?? MENU_TEXT) === MENU_TEXT && mnU.count === mn0.count
+    && sections(mnS.text).length === sections(MENU_TEXT).length + 1 && sections(mnS.text).at(-1).title === 'New Section' && mnS.picked === 'New Section' && mnS.count === '2 pages, 4 sections, 8 items', JSON.stringify({ mn0, mnI, mnU, mnS }));
   const pick = (k, v) => qs(`const s = p.querySelector('select[data-sp-set="${k}"]'); s.value = ${JSON.stringify(v)}; s.dispatchEvent(new Event('change', { bubbles: true })); await sleep(200); return 'true';`);
   // The views a row opens, against CAP-T12READS-G.json: every label at its read place (Back is the shared view head's),
   // each field keeping its value as one undo step, and Back returning to the tab.
@@ -647,6 +667,20 @@ viewport(S, 1600, 1400);
   add('Chart: a legend press hides its series; again shows it', lg.n === 2 && lg.a.role === 'button' && lg.a.pressed.join() === 'true,true' && all(lg.a.s0, false) && all(lg.a.s1, false)
     && lg.b.pressed === 'false' && all(lg.b.s0, false) && all(lg.b.s1, true) && lg.c.pressed === 'true' && all(lg.c.s0, false) && all(lg.c.s1, false), JSON.stringify(lg));
 }
+// A published default Pie Chart's legend (ours, inferred): a press on Las Vegas hides its slice and the two left close the
+// disc, New York's path ending at the bottom (229.5 214.5, half the disc) with the words 'New York: 150 (50%)'; a second
+// press brings three slices back, New York at 27% again.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'chart1', type: 'shape', standin: 'chart', label: 'Chart', chartType: 'Pie Chart', chartLegend: true, layout: { desktop: { area: [1, 2, 21, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 21, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const pl = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const lis = [...document.querySelectorAll('#block-chart1 .chart-block-legend li')], plot = document.querySelector('#block-chart1 .fe-chart-plot'), ny = () => plot.querySelector('svg [data-series="0"]'), words = (m) => m.dataset.tip ?? m.querySelector(':scope > title')?.textContent, end = () => ny().getAttribute('d').trim().split(/[\\s,A-Za-z]+/).filter(Boolean).slice(-2).map(Number), state = () => ({ shown: [...plot.querySelectorAll('svg [data-series]')].filter((m) => getComputedStyle(m).display !== 'none').length, end: end(), ny: words(ny()), name: plot.getAttribute('aria-label') }); const a = state(); lis[1].click(); await sleep(50); const b = state(); lis[1].click(); await sleep(50); const c = state(); return JSON.stringify({ n: lis.length, a, b, c }); })()`);
+  const near = (p, q) => Math.abs(p[0] - q[0]) <= 0.01 && Math.abs(p[1] - q[1]) <= 0.01;
+  add('Chart: a Pie legend press closes the disc and says the shares left; again brings the slice back',
+    pl.n === 3 && pl.a.shown === 3 && pl.a.ny === 'New York: 150 (27%)'
+    && pl.b.shown === 2 && near(pl.b.end, [229.5, 214.5]) && pl.b.ny === 'New York: 150 (50%)' && pl.b.name === 'Pie Chart: New York 150 (50%), San Francisco 150 (50%)'
+    && pl.c.shown === 3 && !near(pl.c.end, [229.5, 214.5]) && pl.c.ny === 'New York: 150 (27%)', JSON.stringify(pl));
+}
 // A published three-row Bar Chart from the keyboard (ours, inferred): with its plot focused, ArrowRight shows a label over the
 // first bar whose text is that bar's words (its data-tip, lifted off its <title>) and puts it in the live region; ArrowRight again the second's; End the last's.
 {
@@ -660,6 +694,22 @@ viewport(S, 1600, 1400);
   const same = (r, t) => !!t && r.tip === t && r.live === t;
   add('Chart, published: arrows and End read each bar', titles.focus && titles.tab === '0' && titles.t.length === 3 && titles.t[0] === 'One: 100'
     && same(r1, titles.t[0]) && same(r2, titles.t[1]) && same(rEnd, titles.t[2]), JSON.stringify({ titles, r1, r2, rEnd }));
+}
+// A published chart's Show data (chart-table.js, ours, inferred): on the three-row Bar Chart one button named Show data, folded
+// (aria-expanded false), no table shown; a press opens a table of the rows under the series' names and the button reads Hide
+// data; a second press folds it. On the editor canvas the chart has no such button.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const chart = `{ id: 'chart2', type: 'shape', standin: 'chart', label: 'Chart', chartData: [['', 'A'], ['One', '100'], ['Two', '150'], ['Three', '50']], layout: { desktop: { area: [1, 2, 21, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 21, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }`;
+  const canvas = evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [${chart}]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); fe.load(m); await new Promise((r) => setTimeout(r, 400)); const blk = document.getElementById('site-frame').contentDocument.querySelector('#block-chart2'); return JSON.stringify({ block: !!blk, buttons: blk ? [...blk.querySelectorAll('button')].filter((b) => /data/i.test(b.textContent)).length : -1, tables: blk ? blk.querySelectorAll('table').length : -1 }); })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const sd = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const blk = document.querySelector('#block-chart2'), btns = [...blk.querySelectorAll('button')].filter((b) => /data/i.test(b.textContent)), btn = btns[0], shown = (e) => !!e && !e.hidden && e.getClientRects().length > 0, table = () => btn && document.getElementById(btn.getAttribute('aria-controls')), read = () => { const t = table(); return { text: btn.textContent.trim(), expanded: btn.getAttribute('aria-expanded'), shown: shown(t), inBlock: !!t && blk.contains(t), head: t ? [...t.querySelectorAll('thead th')].map((c) => c.textContent) : null, rows: t ? [...t.querySelectorAll('tbody tr')].map((r) => [...r.cells].map((c) => c.textContent)) : null }; }; if (!btn) return JSON.stringify({ n: 0 }); const a = read(); btn.click(); await sleep(50); const b = read(); btn.click(); await sleep(50); const c = read(); return JSON.stringify({ n: btns.length, a, b, c }); })()`);
+  add('Chart, published: Show data opens a table of its rows; again folds it; the canvas has no such button',
+    canvas.block && canvas.buttons === 0 && canvas.tables === 0 && sd.n === 1
+    && sd.a.text === 'Show data' && sd.a.expanded === 'false' && !sd.a.shown
+    && sd.b.text === 'Hide data' && sd.b.expanded === 'true' && sd.b.shown && sd.b.inBlock && JSON.stringify(sd.b.head) === JSON.stringify(['', 'A'])
+    && JSON.stringify(sd.b.rows) === JSON.stringify([['One', '100'], ['Two', '150'], ['Three', '50']])
+    && sd.c.text === 'Show data' && sd.c.expanded === 'false' && !sd.c.shown, JSON.stringify({ canvas, sd }));
 }
 // A published chart under the pointer (chart-hover.js, ours, inferred): on the same three-row Bar Chart the pointer at the
 // second bar's centre shows 'Two: 150' and no mark keeps a <title>; on a two-series Line Chart the pointer at the second
@@ -712,6 +762,23 @@ viewport(S, 1600, 1400);
   add('Menu, published: DRINKS shows the wine in place of the meals', canvasMenus === 1 && mt.a.names.join() === 'MEALS,DRINKS' && mt.a.role === 'tab' && mt.a.sel.join() === 'true,false' && mt.a.items.includes('LE PAYSAN')
     && mt.sel.join() === 'false,true' && mt.on && mt.items.some((t) => t.startsWith('Sauvignon Blanc')) && !mt.items.includes('LE PAYSAN'), JSON.stringify({ canvasMenus, mt }));
 }
+// An Archive's Group by and Drop down (ours, archive-tile.js): Author draws the sample authors, not month names, and the same
+// total of posts as Month; Drop down draws one select with an option per group and no post list. On page.html picking the
+// second group shows its posts and only those.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const arDraw = (sp) => evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'ar1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Archive', sp: ${JSON.stringify(sp)}, layout: { desktop: { area: [1, 2, 22, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 22, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); const b = document.getElementById('site-frame').contentDocument.getElementById('block-ar1'); return JSON.stringify({ names: [...b.querySelectorAll('.archive-group-name-link')].map((e) => e.firstChild.textContent.trim()), posts: b.querySelectorAll('.archive-item').length, selects: b.querySelectorAll('select').length, options: [...b.querySelectorAll('select option')].map((o) => [o.value, o.textContent]), lists: b.querySelectorAll('.archive-group-list').length }); })()`);
+  const month = arDraw({}), author = arDraw({ arGroup: 'Author' }), drop = arDraw({ arGroup: 'Author', arLayout: 'Drop down' });
+  const months = /^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/;
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const pub = evalJs(S, `(async () => { const b = document.getElementById('block-ar1'), sel = b.querySelector('select'), seen = () => [...b.querySelectorAll('.archive-item-link')].filter((e) => e.getClientRects().length > 0).map((e) => e.textContent); const before = seen(); sel.value = sel.options[2].value; sel.dispatchEvent(new Event('change', { bubbles: true })); await new Promise((res) => setTimeout(res, 50)); return JSON.stringify({ before, picked: sel.options[2].textContent, after: seen() }); })()`);
+  const authors = ['Ada Lind', 'Jonas Berg', 'Mira Holt'];
+  add('Archive: Author groups by author; Drop down picks a group and shows its posts alone',
+    month.names.length > 1 && month.names.every((n) => months.test(n)) && month.posts > 0
+    && author.names.join() === authors.join() && author.posts === month.posts
+    && drop.selects === 1 && drop.lists === 0 && drop.options[0][1] === 'Select an author' && drop.options.filter(([v]) => v !== '').map(([, t]) => t).join() === authors.join()
+    && pub.before.length === 0 && pub.picked === 'Jonas Berg' && pub.after.join() === 'Cursus Amet,Elit Condimentum', JSON.stringify({ month, author, drop, pub }));
+}
 // A published Newsletter (ours, inferred): on page.html the email takes typing and Tab reaches it; Sign Up with it empty
 // leaves the form, the browser's own check refusing it; with a@b.co the fields go and 'Thank you!' shows in a status line
 // that has the focus. The editor canvas's field stays readonly.
@@ -724,10 +791,34 @@ viewport(S, 1600, 1400);
   let tabbed = false;
   for (let k = 0; k < 40 && !tabbed; k++) { browser(S, 'press', 'Tab'); await pause(60); tabbed = nq(`return JSON.stringify(!!em && document.activeElement === em);`); }
   const empty = nq(`em.value = ''; f.querySelector('.newsletter-form-button').click(); await sleep(100); return JSON.stringify({ readonly: em.readOnly, fields: shown(em), status: shown(st), submitted: f.classList.contains('is-submitted') });`);
-  const done = nq(`em.value = 'a@b.co'; em.dispatchEvent(new Event('input', { bubbles: true })); f.querySelector('.newsletter-form-button').click(); await sleep(100); return JSON.stringify({ fields: shown(em), status: shown(st), text: st && st.textContent.trim(), role: st && st.getAttribute('role'), focus: !!st && document.activeElement === st });`);
+  const done = nq(`em.value = 'a@b.co'; em.dispatchEvent(new Event('input', { bubbles: true })); f.querySelector('.newsletter-form-button').click(); await sleep(700); return JSON.stringify({ fields: shown(em), status: shown(st), text: st && st.textContent.trim(), role: st && st.getAttribute('role'), focus: !!st && document.activeElement === st });`);
   add('Newsletter, published: Tab reaches the email; Sign Up checks it, then shows its thank-you with the focus; the canvas stays readonly',
     canvasRo === true && tabbed && empty.readonly === false && empty.fields && !empty.status && !empty.submitted
     && !done.fields && done.status && done.text === 'Thank you!' && done.role === 'status' && done.focus, JSON.stringify({ canvasRo, tabbed, empty, done }));
+}
+// A published Newsletter's Post-Submit (ours, inferred; newsletter-post.js): a message '<p>Welcome aboard</p>' aligned right
+// shows, 700 ms after Sign Up with a@b.co, in the status line, which has the focus; the email field focused by Tab draws a
+// ring. With a redirect to /about, Sign Up lands on page.html?page=about.
+{
+  const nlPost = async (post) => {
+    goto(S, `${BASE}/index.html`); await pause(1800);
+    evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'nl1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Newsletter', standin: 'newsletter', post: ${JSON.stringify(post)}, layout: { desktop: { area: [1, 2, 13, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+    goto(S, `${BASE}/page.html?saved`); await pause(1500);
+    return (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const f = document.querySelector('#block-nl1 .newsletter-form'), em = f && f.querySelector('input[type=email]'), st = f && f.querySelector('.newsletter-form-submission-text'); ${body} })()`);
+  };
+  const pq = await nlPost({ message: '<p>Welcome aboard</p>', align: 'right' });
+  pq(`document.activeElement && document.activeElement.blur(); window.focus(); return 'true';`);
+  let tabbed = false;
+  for (let k = 0; k < 40 && !tabbed; k++) { browser(S, 'press', 'Tab'); await pause(60); tabbed = pq(`return JSON.stringify(!!em && document.activeElement === em);`); }
+  const ring = pq(`const c = getComputedStyle(em); return JSON.stringify({ outline: c.outlineStyle, width: c.outlineWidth, shadow: c.boxShadow });`);
+  const msg = pq(`em.value = 'a@b.co'; f.querySelector('.newsletter-form-button').click(); await sleep(700); return JSON.stringify({ text: st && st.textContent.trim(), focus: !!st && document.activeElement === st, align: st && getComputedStyle(st).textAlign });`);
+  const rq = await nlPost({ redirect: true, href: '/about' });
+  rq(`em.value = 'a@b.co'; f.querySelector('.newsletter-form-button').click(); return 'true';`);
+  await pause(1500);
+  const landed = evalJs(S, `(() => JSON.stringify({ path: location.pathname, q: location.search }))()`);
+  add('Newsletter, published: Post-Submit message and alignment, or its redirect; the email shows a focus ring',
+    tabbed && ((ring.outline !== 'none' && ring.width !== '0px') || ring.shadow !== 'none') && msg.text === 'Welcome aboard' && msg.focus && msg.align === 'right'
+    && /page\.html$/.test(landed.path) && /^\?page=about(&|$)/.test(landed.q),JSON.stringify({ tabbed, ring, msg, landed }));
 }
 // A published Search Field (ours: the oracle's search opens a results page, out of scope): on page.html a word that is on the
 // page twice, typed and Enter, is marked twice, the status line reads '2 results' and the first mark is in view; Escape takes
@@ -747,6 +838,26 @@ viewport(S, 1600, 1400);
   add("Search Field, published: a word on the page twice is marked twice, '2 results', the first in view; Escape clears",
     canvasRo === true && found.readonly === false && found.n === 2 && found.words.every((w) => w.toLowerCase() === 'zebrafish') && found.status === '2 results' && found.role === 'status' && found.live === 'polite' && found.inView
     && gone.n === 0 && gone.status === '' && gone.text, JSON.stringify({ canvasRo, found, gone }));
+}
+// A published Search Field also looks through the site's other pages (ours, search-pages.js): on the same zebrafish page
+// 'story' is not on the demo, so the status reads 'No results', and an 'Also on' list links About and Services, each with
+// page= and find=story in its address. The About link opens About with as many mark.fe-find as its count, the first in view.
+{
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const sq = (body) => evalJs(S, `(async () => { const b = document.getElementById('block-sf1'), i = b && b.querySelector('.search-input'), st = b && b.querySelector('.search-status'); ${body} })()`);
+  sq(`scrollTo(0, 0); i.focus(); return 'true';`);
+  browser(S, 'fill', '#block-sf1 .search-input', 'story'); await pause(80);
+  sq(`i.focus(); return 'true';`);
+  browser(S, 'press', 'Enter'); await pause(1200);
+  const also = sq(`const l = b.querySelector('.search-pages'), links = l ? [...l.querySelectorAll('a')].map((a) => ({ text: a.textContent, href: a.getAttribute('href'), n: +a.dataset.count })) : []; return JSON.stringify({ status: st && st.textContent, text: l ? l.textContent : null, links });`);
+  const link = (name) => also.links.find((a) => a.text.startsWith(name + ' ('));
+  const hrefOk = (a, page) => !!a && new URLSearchParams(a.href.split('?')[1] || '').get('page') === page && new URLSearchParams(a.href.split('?')[1] || '').get('find') === 'story';
+  const about = link('About');
+  if (about) { goto(S, `${BASE}/${about.href}`); await pause(1500); }
+  const opened = about ? evalJs(S, `(() => { const m = [...document.querySelectorAll('mark.fe-find')], r = m[0] && m[0].getBoundingClientRect(); return JSON.stringify({ page: new URLSearchParams(location.search).get('page'), n: m.length, words: m.map((e) => e.textContent.toLowerCase()), inView: !!r && r.bottom > 0 && r.top < innerHeight && r.height > 0 }); })()`) : null;
+  add("Search Field, published: 'Also on' lists the other pages holding the words; a link opens that page with them marked",
+    also.status === 'No results' && /^Also on: /.test(also.text || '') && hrefOk(about, 'about') && hrefOk(link('Services'), 'services')
+    && !!opened && opened.page === 'about' && opened.n === about.n && opened.n > 0 && opened.words.every((w) => w === 'story') && opened.inView, JSON.stringify({ also, opened }));
 }
 // A published Search Field steps through its matches (ours): on the same zebrafish page, Enter says '2 results' and marks
 // the first; Enter again says '2 of 2' on the second; Shift+Enter '1 of 2'; Next result '2 of 2', Previous result '1 of 2';
@@ -773,6 +884,54 @@ viewport(S, 1600, 1400);
     && second.status === '2 of 2' && second.cur.join() === '1' && back.status === '1 of 2' && back.cur.join() === '0'
     && next.status === '2 of 2' && next.cur.join() === '1' && prev.status === '1 of 2' && prev.cur.join() === '0'
     && gone.n === 0 && !gone.prev && !gone.next && gone.status === '', JSON.stringify({ first, second, back, next, prev, gone }));
+}
+// A published Search Field's Quick preview (ours, search-preview.js): on the same zebrafish page, 'zebr' typed shows within
+// 400 ms a listbox under the box of 2 options, each with a <b> reading 'zebr'; ArrowDown twice makes the second option
+// aria-selected and the box's aria-activedescendant; Enter marks the matches with the second is-current and in view. The same
+// page with Quick preview off (sfPreview false) shows no listbox while typing.
+{
+  const pq = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const b = document.getElementById('block-sf1'), i = b && b.querySelector('.search-input'), lb = () => document.querySelector('[role="listbox"]'), marks = () => [...document.querySelectorAll('mark.fe-find')]; ${body} })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  pq(`scrollTo(0, 0); i.focus(); return 'true';`);
+  browser(S, 'fill', '#block-sf1 .search-input', 'zebr'); await pause(400);
+  const listed = pq(`const l = lb(), ir = i.getBoundingClientRect(), lr = l && l.getBoundingClientRect(), opts = l ? [...l.querySelectorAll('[role="option"]')] : []; return JSON.stringify({ preview: b.querySelector('.search-block').dataset.preview, under: !!lr && lr.height > 0 && lr.top >= ir.bottom - 1 && Math.abs(lr.left - ir.left) < 2, controls: !!l && i.getAttribute('aria-controls') === l.id, expanded: i.getAttribute('aria-expanded'), n: opts.length, bold: opts.map((o) => o.querySelector('b')?.textContent) });`);
+  pq(`i.focus(); return 'true';`);
+  browser(S, 'press', 'ArrowDown'); await pause(80);
+  browser(S, 'press', 'ArrowDown'); await pause(80);
+  const moved = pq(`const opts = [...(lb()?.querySelectorAll('[role="option"]') || [])]; return JSON.stringify({ sel: opts.map((o) => o.getAttribute('aria-selected')), active: !!opts[1] && i.getAttribute('aria-activedescendant') === opts[1].id });`);
+  browser(S, 'press', 'Enter'); await pause(300);
+  const went = pq(`const m = marks(), r = m[1] && m[1].getBoundingClientRect(); return JSON.stringify({ n: m.length, cur: m.map((e, k) => e.classList.contains('is-current') ? k : -1).filter((k) => k >= 0), inView: !!r && r.bottom > 0 && r.top < innerHeight && r.height > 0, list: !!lb() });`);
+  browser(S, 'press', 'Escape'); await pause(150);
+  pq(`const m = JSON.parse(localStorage.getItem('fluid-editor:model:v2')); m.sections[1].blocks.find((x) => x.id === 'sf1').sp = { sfPreview: false }; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true';`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  pq(`scrollTo(0, 0); i.focus(); return 'true';`);
+  browser(S, 'fill', '#block-sf1 .search-input', 'zebr'); await pause(400);
+  const off = pq(`return JSON.stringify({ preview: b.querySelector('.search-block').dataset.preview, list: !!lb(), value: i.value });`);
+  add("Search Field, published: Quick preview lists 'zebr' twice under the box; ArrowDown twice and Enter go to the second; off, no list",
+    listed.preview === 'true' && listed.under && listed.controls && listed.expanded === 'true' && listed.n === 2 && listed.bold.every((t) => t === 'zebr')
+    && moved.sel.join() === 'false,true' && moved.active
+    && went.n === 2 && went.cur.join() === '1' && went.inView && !went.list
+    && off.preview === 'false' && !off.list && off.value === 'zebr', JSON.stringify({ listed, moved, went, off }));
+}
+// An Audio block's Upload File (ours; audio-block.js): a short .wav is read into the block, nothing uploaded. The canvas tile
+// holds an <audio> whose src starts data:audio, the Title Song and a Download link; one fe.undo() takes the file back out; a
+// 30 MB file shows the note and stores nothing; Style Classic adds the classic class; the published page's player has a Play
+// button named Play Song.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const aq = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const p = document.getElementById('block-panel'), d = document.getElementById('site-frame').contentDocument, au = () => fe.model.sections[1].blocks[0]; const give = async (file) => { const i = p.querySelector('input[data-au-file]'); const dt = new DataTransfer(); dt.items.add(file); i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); await sleep(2600); }; ${body} })()`);
+  const place = (sp) => `const m = JSON.parse(JSON.stringify(fe.model)), s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'au1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Audio', sp: ${JSON.stringify(sp)}, layout: { desktop: { area: [1, 2, 4, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 4, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await sleep(350); fe.select(m.sections[1].id, 'au1'); await sleep(200); document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(300);`;
+  // A quarter second of 8 kHz 8-bit silence.
+  const wav = `const n = 2000, buf = new ArrayBuffer(44 + n), dv = new DataView(buf), str = (o, t) => [...t].forEach((c, k) => dv.setUint8(o + k, c.charCodeAt(0))); str(0, 'RIFF'); dv.setUint32(4, 36 + n, true); str(8, 'WAVE'); str(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); str(36, 'data'); dv.setUint32(40, n, true); new Uint8Array(buf, 44).fill(128); const file = new File([buf], 'song.wav', { type: 'audio/wav' });`;
+  const added = aq(`${place({ auTitle: 'Song', auDownload: true })} const depth = fe.undoDepth; ${wav} await give(file); const t = d.querySelector('#block-au1'), a = t && t.querySelector('audio'), dl = t && t.querySelector('a.audio-download'); const got = { src: a ? a.getAttribute('src').slice(0, 10) : null, song: !!t && t.textContent.includes('Song'), download: dl ? dl.textContent : null, steps: fe.undoDepth - depth, name: au().sp.auName }; const keep = JSON.parse(JSON.stringify(fe.model)); fe.undo(); await sleep(300); got.undone = !au().sp.auSrc && !d.querySelector('#block-au1 audio'); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(keep)); return JSON.stringify(got);`);
+  const big = aq(`${place({ auTitle: 'Song' })} const depth = fe.undoDepth; await give(new File([new Uint8Array(30 * 1024 * 1024)], 'big.wav', { type: 'audio/wav' })); const e = p.querySelector('.bp-au-err'); return JSON.stringify({ note: e ? e.textContent : null, stored: !!au().sp.auSrc, steps: fe.undoDepth - depth });`);
+  const classic = aq(`${place({ auTitle: 'Song', auStyle: 'legacy' })} const t = d.querySelector('#block-au1 .audio-player'); return JSON.stringify({ classic: !!t && t.classList.contains('audio-classic'), minimal: !!t && t.classList.contains('audio-minimal') });`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const pub = evalJs(S, `(() => { const b = document.getElementById('block-au1'), play = b && b.querySelector('button.audio-play'), a = b && b.querySelector('audio'); return JSON.stringify({ play: play ? play.getAttribute('aria-label') : null, src: a ? a.getAttribute('src').slice(0, 10) : null }); })()`);
+  add('Audio: a .wav plays from the block with Song and Download; one undo; 30 MB refused; Classic; published Play Song',
+    added.src === 'data:audio' && added.song && added.download === 'Download' && added.steps === 1 && added.name === 'song.wav' && added.undone
+    && big.note === 'That sound file is over 20 MB' && !big.stored && big.steps === 0 && classic.classic && !classic.minimal
+    && pub.play === 'Play Song' && pub.src === 'data:audio', JSON.stringify({ added, big, classic, pub }));
 }
 writeFileSync(new URL('../parity/standin-check.json', import.meta.url), `${JSON.stringify({ check: 'content that follows the width', pass, total, results }, null, 1)}\n`);
 console.log(`Stand-ins: ${pass} of ${total} checks match`);

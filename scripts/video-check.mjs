@@ -143,6 +143,20 @@ const bigThumb = q(`const input = panel.querySelector('input[data-video-thumb-fi
 add('A 21 MB thumbnail is refused with its note', bigThumb?.note === 'That picture is over 20 MB' && !bigThumb.poster, JSON.stringify(bigThumb));
 add('A picked picture becomes the poster', q(`const c = document.createElement('canvas'); c.width = 16; c.height = 9; const blob = await new Promise((res) => c.toBlob(res)); const dt = new DataTransfer(); dt.items.add(new File([blob], 't.png', { type: 'image/png' })); const input = panel.querySelector('input[data-video-thumb-file]'); input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true })); for (let i = 0; i < 30 && !model().video.thumbSrc; i++) await sleep(100); await sleep(200); return JSON.stringify(!!block().querySelector('video').getAttribute('poster') && !!panel.querySelector('.bp-pic-img'));`));
 thumb(false);
+// Pick a frame (video-frame.js; ours, not read on the oracle): Back changes nothing; a frame scrubbed to 0:01 (the clip's
+// end when it is shorter) becomes the thumbnail as a JPEG at the clip's own size, and one undo takes it away.
+thumb(true);
+const openFrame = `panel.querySelector('[data-video-act="frame"]').click(); for (let i = 0; i < 40 && panel.querySelector('[data-frame-act="use"]')?.disabled !== false; i++) await sleep(100);`;
+const frameBack = q(`const was = JSON.stringify(model().video); ${openFrame} const opened = !!panel.querySelector('.bp-frame video'); panel.querySelector('[data-frame-act="back"]').click(); await sleep(200); return JSON.stringify({ opened, same: JSON.stringify(model().video) === was, gone: !panel.querySelector('.bp-frame') });`) || {};
+add('Pick a frame, then Back: nothing changes', frameBack.opened && frameBack.same && frameBack.gone, JSON.stringify(frameBack));
+const framePick = q(`${openFrame} const v = panel.querySelector('.bp-frame video'), s = panel.querySelector('.bp-frame-scrub'); s.value = '1'; s.dispatchEvent(new Event('input', { bubbles: true })); await sleep(400); const time = panel.querySelector('.bp-frame-time').textContent, clip = [v.videoWidth, v.videoHeight];
+  panel.querySelector('[data-frame-act="use"]').click(); for (let i = 0; i < 30 && !model().video.thumbSrc; i++) await sleep(100); await sleep(200);
+  const src = model().video.thumbSrc || ''; const img = new Image(); img.src = src; await img.decode().catch(() => {});
+  const out = { time, clip, jpeg: src.startsWith('data:image/jpeg'), size: [img.naturalWidth, img.naturalHeight], panelPic: !!panel.querySelector('.bp-pic-img'), poster: !!block().querySelector('video')?.getAttribute('poster') };
+  fe.undo(); await sleep(300); out.undone = !model().video?.thumbSrc; out.stillOn = model().video?.thumb === true; return JSON.stringify(out);`) || {};
+add('Use this frame: a JPEG at the clip\'s size', framePick.jpeg && framePick.clip?.[0] > 0 && framePick.size?.join() === framePick.clip.join() && framePick.panelPic && framePick.poster && /^0:0\d \/ 0:0\d$/.test(framePick.time), JSON.stringify(framePick));
+add('One undo takes the frame away', framePick.undone && framePick.stillOn, JSON.stringify(framePick));
+thumb(false);
 
 // Corner on the player, one undo step for a change.
 q(`document.querySelector('[data-btab="Design"]').click(); await sleep(150); const c = panel.querySelector('input[data-stack-field="corner"]'); c.value = 20; c.dispatchEvent(new Event('change', { bubbles: true })); await sleep(250); return 'true';`);
@@ -584,6 +598,29 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
   add('Embed, https://example.com: the switch stays off', other.disabled === true && !other.checked && other.tip && other.invalid && !other.thumb, JSON.stringify(other));
 }
 
+// Published, a YouTube embed with no Custom thumbnail shows its still and loads the player on a press (app/src/embed-still.js);
+// Vimeo keeps its frame, and the editor's Preview keeps the YouTube frame. Ours, inferred.
+{
+  const st = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); if (document.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await sleep(350); }
+    const was = JSON.parse(JSON.stringify(fe.model)), next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1];
+    const lay = (y) => ({ desktop: { area: [1, y, 13, y + 12], z: 50, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, y, 9, y + 8], z: 50, justify: 'flex-start', align: 'flex-start' } });
+    s.blocks = [{ id: 'still-yt', type: 'embed', layout: lay(2), embedUrl: 'https://youtu.be/dQw4w9WgXcQ' }, { id: 'still-vm', type: 'embed', layout: lay(16), embedUrl: 'https://vimeo.com/76979871' }]; s.rows = { desktop: 40, mobile: 40 };
+    localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(next));
+    const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; });
+    const d = fr.contentDocument; for (let i = 0; i < 30 && !d.querySelector('#block-still-vm'); i++) await sleep(100);
+    const yt = d.querySelector('#block-still-yt'), btn = yt?.querySelector('button[aria-label="Play video"]');
+    const out = { found: !!yt, frame: !!yt?.querySelector('iframe'), img: btn?.querySelector('img')?.getAttribute('src') || null, vimeo: d.querySelector('#block-still-vm iframe')?.getAttribute('src') || null };
+    btn?.click(); await sleep(200); out.played = yt?.querySelector('iframe')?.getAttribute('src') || null; out.left = !!yt?.querySelector('.fe-embed-thumb'); fr.remove();
+    fe.load(next); await sleep(400); document.getElementById('preview').click(); await sleep(350);
+    out.preview = document.getElementById('site-frame').contentDocument.querySelector('.fe-block-still-yt iframe')?.getAttribute('src') || null;
+    document.getElementById('preview').click(); await sleep(350); fe.load(was); await sleep(400);
+    return JSON.stringify(out); })()`);
+  add('Published YouTube embed: no player, a Play video button over its still', st.found && !st.frame && st.img === 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg', JSON.stringify(st));
+  add('Published YouTube embed: a press loads the player, autoplaying', /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/.test(st.played || '') && /autoplay=1/.test(st.played || '') && !st.left, JSON.stringify(st));
+  add('Published Vimeo embed: its frame at once', /player\.vimeo\.com\/video\/76979871/.test(st.vimeo || ''), JSON.stringify(st));
+  add('Preview: the YouTube embed holds its frame', /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/.test(st.preview || ''), JSON.stringify(st));
+}
+
 // A section's Video background gets a Pause button on the published page (app/src/bg-video.js; ours, not read on the oracle).
 {
   const bg = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); if (document.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await sleep(350); }
@@ -604,13 +641,13 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
   add('Background video: Play plays it again', bg.replayed === true && bg.third === 'Pause' && bg.unpressed === 'false', JSON.stringify(bg));
 }
 
-// Below the published page's first section a Video block and an Embed video link wait to load (preload none or metadata,
+// Below the published page's first section a Video block and an Embed video link (Vimeo: a YouTube one shows its still) wait to load (preload none or metadata,
 // loading=lazy); the same blocks in section 1, and every copy on the editor's canvas, load at once.
 {
   const lz = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); if (document.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await sleep(350); }
     const next = JSON.parse(JSON.stringify(fe.model)); while (next.sections.length < 3) next.sections.push({ ...JSON.parse(JSON.stringify(next.sections[1])), id: 'lz' + next.sections.length, blocks: [] });
     const layout = JSON.parse(JSON.stringify(next.sections.flatMap((s) => s.blocks).find((b) => b.layout)?.layout));
-    const vid = (id) => ({ id, type: 'video', layout, video: { src: 'clip.mp4', controls: 'full' } }), emb = (id) => ({ id, type: 'embed', layout, embedUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' });
+    const vid = (id) => ({ id, type: 'video', layout, video: { src: 'clip.mp4', controls: 'full' } }), emb = (id) => ({ id, type: 'embed', layout, embedUrl: 'https://vimeo.com/76979871' });
     next.sections[0].blocks.push(vid('lzv1'), emb('lze1')); next.sections[1].blocks.push(vid('lzv2')); next.sections[2].blocks.push(emb('lze3'));
     const read = (d) => ({ v1: d.querySelector('#block-lzv1 video')?.getAttribute('preload'), e1: d.querySelector('#block-lze1 iframe')?.getAttribute('loading'), v2: d.querySelector('#block-lzv2 video')?.getAttribute('preload'), e3: d.querySelector('#block-lze3 iframe')?.getAttribute('loading'), found: ['lzv1', 'lze1', 'lzv2', 'lze3'].every((i) => d.querySelector('#block-' + i + ' video, #block-' + i + ' iframe')) });
     localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(next));
@@ -624,6 +661,33 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
   add('Below the first section: the embed player waits', page.found && page.e3 === 'lazy', JSON.stringify(page));
   add('In the first section both load at once', page.found && page.v1 == null && page.e1 == null, JSON.stringify(page));
   add('The editor canvas loads every player at once', canvas.found && [canvas.v1, canvas.e1, canvas.v2, canvas.e3].every((x) => x == null), JSON.stringify(canvas));
+}
+
+// A waiting video without Autoplay or a thumbnail loads its metadata and first picture once scrolled near (app/src/video-view.js;
+// ours, inferred): Minimal controls in the third section, none and readyState 0 at load; centred, metadata and a picture.
+{
+  const nr = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); if (document.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await sleep(350); }
+    const c = document.createElement('canvas'); c.width = 320; c.height = 180; const g = c.getContext('2d'); const rec = new MediaRecorder(c.captureStream(20)); const parts = []; rec.ondataavailable = (e) => parts.push(e.data); rec.start(); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#a33' : '#3aa'; g.fillRect(0, 0, 320, 180); await sleep(60); } await new Promise((res) => { rec.onstop = res; rec.stop(); });
+    const src = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(new Blob(parts, { type: 'video/webm' })); });
+    const next = JSON.parse(JSON.stringify(fe.model)); while (next.sections.length < 3) next.sections.push({ ...JSON.parse(JSON.stringify(next.sections[1])), id: 'nr' + next.sections.length, blocks: [] });
+    const layout = JSON.parse(JSON.stringify(next.sections.flatMap((s) => s.blocks).find((b) => b.layout)?.layout));
+    const vid = (id) => ({ id, type: 'video', layout, video: { src, controls: 'minimal', autoPlay: false } });
+    next.sections[0].blocks.push(vid('nrv1')); next.sections[2].blocks.push(vid('nrv3'));
+    // Two tall sections above, so the third starts well past one screen below the view.
+    for (const s of next.sections.slice(0, 2)) s.rows = { desktop: 160, mobile: 160 };
+    localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(next));
+    const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; });
+    const d = fr.contentDocument; for (let i = 0; i < 30 && !d.querySelector('#block-nrv3 video'); i++) await sleep(100);
+    const v1 = d.querySelector('#block-nrv1 video'), v3 = d.querySelector('#block-nrv3 video'); if (!v1 || !v3) { fr.remove(); return JSON.stringify({ found: false }); }
+    await sleep(500);
+    const out = { found: true, top: v3.getBoundingClientRect().top, load: { preload: v3.getAttribute('preload'), ready: v3.readyState }, first0: v1.getAttribute('preload') };
+    v3.scrollIntoView({ block: 'center' }); await sleep(1000);
+    out.near = { preload: v3.getAttribute('preload'), ready: v3.readyState, poster: v3.hasAttribute('poster') }; out.first1 = v1.getAttribute('preload');
+    fr.remove(); return JSON.stringify(out); })()`);
+  const n = nr || {};
+  add('Scrolled near: at load the video waits', n.found && n.top > 1800 && n.load?.preload === 'none' && n.load.ready === 0, JSON.stringify(n));
+  add('Scrolled near: metadata and a first picture', n.found && n.near?.preload === 'metadata' && n.near.ready >= 1 && !n.near.poster, JSON.stringify(n));
+  add('Scrolled near: the first section\'s copy is unchanged', n.found && n.first0 == null && n.first1 == null, JSON.stringify(n));
 }
 
 // One soundtrack at a time on the published page (app/src/video-solo.js; ours, inferred): two Video blocks with Mute off

@@ -92,6 +92,25 @@ for (const [name, o] of Object.entries(F)) {
   results.push({ name: 'onto the page', ok });
   console.log('onto the page'.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
 }
+// One web address onto the page: a picture's address adds an Image showing it, a YouTube link a Video playing it,
+// any other address a Text holding it; each one undo step, the new block selected (text-paste.js linkBlock). Ours.
+for (const [url, type] of [['https://example.com/cat.jpg', 'image'], ['https://youtu.be/abc123', 'video'], ['https://example.com/about', 'text'], ['javascript:alert(1)//x.jpg', 'text']]) {
+  goto(S, `${BASE}/index.html`); await pause(2000);
+  const got = evalJs(S, `(() => { const s = fe.model.sections[2]; fe.select(s.id, s.blocks[0].id);
+    const ids0 = s.blocks.map((b) => b.id), d0 = fe.undoDepth;
+    const f = document.getElementById('site-frame'); const d = f.contentDocument, W = f.contentWindow;
+    const dt = new W.DataTransfer(); dt.setData('text/plain', ${JSON.stringify(url)});
+    d.body.dispatchEvent(new W.ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    const added = fe.model.sections[2].blocks.filter((b) => !ids0.includes(b.id)), b = added[0];
+    return JSON.stringify({ added: added.length, steps: fe.undoDepth - d0, type: b?.type, src: b?.src, empty: !!b?.empty, url: b?.videoUrl, html: b?.html || '',
+      selected: d.querySelector('.fe-block[data-is-selected="true"]')?.dataset.blockId === b?.id }); })()`);
+  const ok = got.added === 1 && got.steps === 1 && got.type === type && got.selected
+    && (type === 'image' ? got.src === url && !got.empty
+      : type === 'video' ? got.url === url && got.html.includes('youtube-nocookie.com/embed/abc123')
+      : url.startsWith('https') ? got.html.includes(url) : !got.html.includes('<a') && !got.src);
+  results.push({ name: `link onto the page ${url}`, ok });
+  console.log(`page ${type}`.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
+}
 // After a block Copy, text copied later in another app still pastes as a Text block: only a paste carrying the block
 // Copy's mark pastes the block clip (block-clip.js, text-paste.js). Ours, not read on the oracle.
 { goto(S, `${BASE}/index.html`); await pause(2000);
@@ -114,6 +133,29 @@ for (const [name, o] of Object.entries(F)) {
   const ok = got.clip && got.added === 1 && got.text && got.marked === 1 && got.same && got.total === 2;
   results.push({ name: 'text after a block copy', ok });
   console.log('after a copy'.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
+}
+// A block Copy also puts the blocks' words on the system clipboard beside the mark, so another app pastes them; a
+// paste of that data back on the page still pastes the block, not a new Text (block-clip.js). Ours, not read on the oracle.
+{ goto(S, `${BASE}/index.html`); await pause(2000);
+  const got = evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const t = m.sections[2].blocks.find((x) => x.type === 'text');
+    t.html = '<p>Hello there</p>'; t.copyProbe = 'kept'; fe.load(m);
+    const s = fe.model.sections[2]; const src = s.blocks.find((x) => x.id === t.id); fe.select(s.id, src.id);
+    await new Promise((r) => setTimeout(r, 80));
+    const f = document.getElementById('site-frame'); const d = f.contentDocument, W = f.contentWindow;
+    let seen = null; const rec = (e) => { const dt = e.clipboardData; seen = dt ? [...dt.types].map((k) => [k, dt.getData(k)]) : []; };
+    d.addEventListener('copy', rec);
+    d.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'c', code: 'KeyC', metaKey: true, bubbles: true, cancelable: true }));
+    d.removeEventListener('copy', rec);
+    const out = { seen: !!seen, plain: seen?.find(([k]) => k === 'text/plain')?.[1], mark: !!seen?.some(([k]) => k === 'application/x-fluid-editor-block') };
+    const ids0 = fe.model.sections[2].blocks.map((b) => b.id);
+    const dt = new W.DataTransfer(); for (const [k, v] of seen || []) dt.setData(k, v);
+    d.body.dispatchEvent(new W.ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    const added = fe.model.sections[2].blocks.filter((b) => !ids0.includes(b.id));
+    out.added = added.length; out.copy = added.length === 1 && added[0].copyProbe === 'kept' && added[0].html === src.html;
+    return JSON.stringify(out); })()`);
+  const ok = got.seen && got.plain === 'Hello there' && got.mark && got.added === 1 && got.copy;
+  results.push({ name: 'block copy words', ok });
+  console.log('copy words'.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
 }
 // Cmd+Shift+V in a Text being written pastes the plain words only; a plain Cmd+V after keeps the cleaned formatting
 // (paste.js plainPaste). Ours, not read on the oracle.

@@ -148,6 +148,29 @@ const sug = evalJs(S, `(async () => { ${sleep} fe.select(${JSON.stringify(sid)},
 add('Link suggests About for ab', sug.role.join() === 'combobox,listbox,true' && sug.options.join() === 'About' && sug.active === '/about', JSON.stringify(sug));
 add('ArrowDown, Enter links the About page', sug.value === '/about' && sug.model === '/about' && sug.a === '/about', JSON.stringify(sug));
 
+// The link editor lists this page's section anchors under 'This page' on '#', and an Anchor Link another section has is refused.
+evalJs(S, `(async () => { ${sleep} fe.select(null); const next = JSON.parse(window.__start); next.sections[1].anchor = 'services'; next.sections[2].anchor = 'contact-us'; const one = next.sections[1].blocks.find((x) => x.id === '${id}'); delete one.href; delete one.newTab; fe.load(next); await sleep(300); return 'true'; })()`); await pause(100);
+const anc = evalJs(S, `(async () => { ${sleep} fe.select(${JSON.stringify(sid)}, ${J}); await sleep(200); document.querySelector('#block-toolbar [data-tb="link"]').click(); await sleep(200);
+  const P = document.getElementById('link-popover'), inp = P.querySelector('.lk-input'), list = P.querySelector('.lk-pages'), out = {};
+  inp.value = '#'; inp.dispatchEvent(new Event('input', { bubbles: true })); await sleep(80);
+  const on = [...list.querySelectorAll('[role="option"]')].filter((o) => !o.hidden && !o.closest('[hidden]') && !list.hidden);
+  out.options = on.map((o) => o.querySelector('span').textContent);
+  out.groups = [...new Set(on.map((o) => o.closest('[role="group"]')?.getAttribute('aria-label')))];
+  inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true })); await sleep(60);
+  inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await sleep(200);
+  out.model = fe.model.sections[1].blocks.find((x) => x.id === ${J}).href || '';
+  out.a = document.getElementById('site-frame').contentDocument.querySelector('.fe-block-${id} a')?.getAttribute('href');
+  for (let n = 0; n < 2 && !P.hidden; n++) { inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(60); }
+  const s3 = fe.model.sections[2]; fe.select(s3.id, s3.blocks[0].id); await sleep(200);
+  document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(400);
+  const box = document.querySelector('#section-panel input[data-act="anchor"]');
+  box.value = 'services'; box.dispatchEvent(new Event('change', { bubbles: true })); await sleep(150);
+  out.kept = fe.model.sections[2].anchor; out.box = box.value; out.msg = document.querySelector('#section-panel .sp-anchor-msg')?.textContent || '';
+  return JSON.stringify(out); })()`);
+add('# lists the page anchors under This page', anc.options.join() === '#services,#contact-us' && anc.groups.join() === 'This page', JSON.stringify(anc));
+add('ArrowDown, Enter links #services', anc.model === '#services' && anc.a === '#services', JSON.stringify(anc));
+add('A used Anchor Link is refused', anc.kept === 'contact-us' && anc.box === 'contact-us' && anc.msg === 'services is used by another section', JSON.stringify(anc));
+
 console.log(`Button: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/button-check.json', import.meta.url), `${JSON.stringify({ check: 'button design tab as on the oracle', pass, total, results }, null, 2)}\n`);
 if (!total || pass !== total) process.exitCode = 1;

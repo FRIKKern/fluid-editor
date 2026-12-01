@@ -513,6 +513,59 @@ evalJs(S, `(() => { document.querySelector('#ss-font-list [data-ss-font-remove="
 const own4 = evalJs(S, `(() => ${ownRead})()`);
 add('Custom font: Remove takes it out in one step and the row falls back', !own4.fonts.length && own4.family === '' && own4.depth === own3.depth + 1 && !own4.face, JSON.stringify(own4));
 
+// Saved palettes (ours): Save current palette adds a Saved row holding the five as they stand; after a preset, a press on the
+// saved row puts those five back and one undo gives the preset's; Remove leaves no Saved row; a saved row outlives a reload.
+const openPalette = async () => { browser(S, 'click', '[data-ss-view="EditPalette"]'); await pause(300); browser(S, 'click', '[data-pal-tab="Presets"]'); await pause(200); };
+const palRead = `JSON.stringify({ five: Object.fromEntries([...document.querySelectorAll('.ss-swatch')].map((b) => [b.dataset.palSwatch, getComputedStyle(b).backgroundColor])), saved: [...document.querySelectorAll('[data-pal-saved]')].map((r) => [...r.querySelectorAll('.ss-strip span')].map((e) => getComputedStyle(e).backgroundColor).join(' ')), current: document.querySelectorAll('.ss-pal-saved.is-on').length, presets: document.querySelectorAll('.ss-pal-row').length, head: !!document.querySelector('.ss-pal-saved-h') })`;
+const fiveStr = (r) => ['white', 'lightAccent', 'accent', 'darkAccent', 'black'].map((k) => r.five[k]).join(' ');
+await openView('Colors'); await openPalette();
+const sp0 = evalJs(S, `(() => ${palRead})()`);
+evalJs(S, `(() => { document.querySelector('[data-pal-save]').click(); return 'true'; })()`); await pause(300);
+const sp1 = evalJs(S, `(() => ${palRead})()`);
+add('Saved palette: Save adds a Saved row with the five, marked current', !sp0.saved.length && sp1.saved.length === 1 && sp1.saved[0] === fiveStr(sp0) && sp1.current === 1 && sp1.presets === sp0.presets, JSON.stringify({ sp0, sp1 }));
+evalJs(S, `(() => { document.querySelector('#site-styles [aria-label="Palette with accent #209D50"]').click(); return 'true'; })()`); await pause(300);
+const sp2 = evalJs(S, `(() => ${palRead})()`);
+evalJs(S, `(() => { document.querySelector('[data-pal-saved="0"]').click(); return 'true'; })()`); await pause(300);
+const sp3 = evalJs(S, `(() => ${palRead})()`);
+add('Saved palette: its press after a preset puts the saved five back', fiveStr(sp2) !== fiveStr(sp0) && sp2.current === 0 && fiveStr(sp3) === fiveStr(sp0) && sp3.current === 1, JSON.stringify({ sp2, sp3 }));
+evalJs(S, `(() => { fe.undo(); return 'true'; })()`); await pause(300);
+const sp4 = evalJs(S, `(() => ${palRead})()`);
+add('Saved palette: one undo gives the preset\'s palette back', fiveStr(sp4) === fiveStr(sp2), JSON.stringify({ sp2, sp4 }));
+goto(S, `${BASE}/index.html`); await pause(1500);
+browser(S, 'click', '#site-styles-toggle'); await pause(300);
+browser(S, 'click', '[aria-label="Open Colors style disclosure"]'); await pause(300);
+await openPalette();
+const sp5 = evalJs(S, `(() => ${palRead})()`);
+add('Saved palette: a reload keeps the saved row', sp5.saved.length === 1 && sp5.saved[0] === sp1.saved[0], JSON.stringify(sp5));
+evalJs(S, `(() => { document.querySelector('[data-pal-saved-rm="0"]').click(); return 'true'; })()`); await pause(300);
+const sp6 = evalJs(S, `(() => ${palRead})()`);
+add('Saved palette: Remove leaves no Saved row', !sp6.saved.length && !sp6.head, JSON.stringify(sp6));
+
+// Pack preview (pack-preview.js; ours): 300 ms on the second palette tile draws its accent on the canvas with the model
+// unchanged and no undo step; moving off puts the old accent back; a press stores that palette and one undo restores the old.
+goto(S, `${BASE}/index.html`); await pause(800);
+evalJs(S, `(() => { localStorage.clear(); return 'true'; })()`);
+goto(S, `${BASE}/index.html`); await pause(1500);
+browser(S, 'click', '#site-styles-toggle'); await pause(300);
+browser(S, 'click', '[data-ss-pop="Colors"]'); await pause(300);
+const pv = evalJs(S, `(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const accent = () => getComputedStyle(document.querySelector('iframe').contentDocument.documentElement).getPropertyValue('--accent-hsl').trim();
+  const styles = () => JSON.stringify(fe.model.siteStyles ?? null);
+  const t = document.querySelectorAll('#ss-popover button[data-ss-pick="palette"]')[1], id = t.dataset.v;
+  const r0 = { accent: accent(), styles: styles(), depth: fe.undoDepth };
+  t.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); await sleep(300);
+  const r1 = { accent: accent(), styles: styles(), depth: fe.undoDepth };
+  t.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: document.body })); await sleep(100);
+  const r2 = { accent: accent(), styles: styles() };
+  document.querySelectorAll('#ss-popover button[data-ss-pick="palette"]')[1].click(); await sleep(300);
+  const r3 = { accent: accent(), palette: fe.model.siteStyles?.palette, depth: fe.undoDepth };
+  fe.undo(); await sleep(300);
+  const r4 = { accent: accent(), styles: styles() };
+  return JSON.stringify({ id, r0, r1, r2, r3, r4 }); })()`);
+add('Pack preview: hovering a palette tile draws its accent, model and undo unchanged', pv.r1.accent !== pv.r0.accent && pv.r1.accent === pv.r3.accent && pv.r1.styles === pv.r0.styles && pv.r1.depth === pv.r0.depth, JSON.stringify(pv));
+add('Pack preview: moving off puts the old accent back', pv.r2.accent === pv.r0.accent && pv.r2.styles === pv.r0.styles, JSON.stringify(pv));
+add('Pack preview: a press stores the palette in one undo step, one undo restores the old', pv.r3.palette === pv.id && pv.r3.depth === pv.r0.depth + 1 && pv.r4.styles === pv.r0.styles && pv.r4.accent === pv.r0.accent, JSON.stringify(pv));
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);

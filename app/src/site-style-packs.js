@@ -129,6 +129,17 @@ export const TYPE_DEFAULTS = { h: { lh: 1.3, ls: 0.01, style: 'Normal', weight: 
   button: { style: 'Normal', weight: 500, ls: 0.02, tt: 'None', size: 1 }, misc: { style: 'Normal', weight: 500, lh: 1, ls: 0.01, tt: 'None', size: 1 } };
 export const SPACE_DEFAULTS = { width: 1400, margin: 4 };
 const TT = { Uppercase: 'uppercase', Lowercase: 'lowercase', Capitalize: 'capitalize', None: 'none' };
+// Miscellaneous ('tags and prices'): a Menu's prices, a Product's price, an Archive's dates and counts. Only the rows set are written.
+// Size 1 is each part's read size (site.css: 16px, 17.68px, and the archive list's 16px and group name's 22.4px as 1em), its lines 1.4 of it.
+const MISC_PARTS = [['.menu-item-price-bottom', '16px'], ['.product-price', '17.68px'], ['.archive-item-date-after', '1em'], ['.archive-group-count', '1em']];
+function miscCss(m) {
+  if (!m) return '';
+  const rule = [m.family ? `font-family: ${fontFamilyCss(m.family)};` : '', m.weight ? `font-weight: ${m.weight};` : '', m.style ? `font-style: ${m.style.toLowerCase()};` : '',
+    m.ls != null ? `letter-spacing: ${m.ls}em;` : '', m.tt ? `text-transform: ${TT[m.tt]};` : '', m.lh != null ? `line-height: ${m.lh}em;` : m.size != null ? 'line-height: 1.4;' : ''].join(' ').trim();
+  let out = rule ? `${MISC_PARTS.map(([sel]) => sel).join(', ')} { ${rule} }\n` : '';
+  if (m.size != null) for (const [sel, px] of MISC_PARTS) out += `${sel} { font-size: calc(var(--meta-size-value, 1) * ${px}); }\n`;
+  return out;
+}
 function typeCss(styles) {
   const h = styles?.type?.h, p = styles?.type?.p, sp = styles?.space;
   let vars = '', out = '';
@@ -155,7 +166,7 @@ function typeCss(styles) {
     if (p.s2 != null) out += `.header-nav-item, .header-action { font-size: inherit; }\n`;
   }
   // A guess: what a value here draws is not read, since Site Styles is read only (CAP-U12FONTVIEWS.json). Each tier's row goes to that tier's buttons. Miscellaneous
-  // holds its values for tags and prices, which ours doesn't draw; a form font at Miscellaneous takes its size.
+  // goes to the prices, dates and counts ours draws (miscCss); a form font at Miscellaneous takes its size.
   for (const k of ['primary', 'secondary', 'tertiary']) {
     const t = styles?.type?.[k];
     if (!t) continue;
@@ -163,6 +174,7 @@ function typeCss(styles) {
     out += `.sqs-button-element--${k}.sqs-block-button-element { ${rule} }\n`;
   }
   const m = styles?.type?.misc;
+  out += miscCss(m);
   if (m?.lh != null) vars += ` --meta-font-line-height: ${m.lh}em;`;
   if (m?.ls != null) vars += ` --meta-font-letter-spacing: ${m.ls}em;`;
   if (m?.size != null) vars += ` --meta-size-value: ${m.size};`;

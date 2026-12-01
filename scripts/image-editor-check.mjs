@@ -277,6 +277,30 @@ add('Double-click Strength puts it back to 100 %, one undo step', strengthBack =
 await press(`E.querySelector('[data-ie-filter="Frieze"]')`, 400);
 add('A low tile comes into reach', R(`E.querySelector('.ie-tile.is-on').getAttribute('aria-label')`) === 'Frieze', 'scrolled');
 await press(`E.querySelector('[data-ie-filter="Original"]')`, 400);
+// The Filter list and the Crop ratios are one Tab stop each (ours): the arrows move along them and pick as they go,
+// a run of presses one undo step.
+const focused = () => R(`(() => { const a = document.activeElement; return a?.dataset.ieFilter || a?.dataset.ieRatio || a?.className || ''; })()`);
+R(`(E.querySelector('[data-ie-tab="filter"]').focus(), true)`);
+browser(S, 'press', 'Tab'); await pause(200);
+const tileStops = R(`[...E.querySelectorAll('.ie-tile')].filter((b) => b.tabIndex === 0).map((b) => b.dataset.ieFilter)`);
+add('Tab into the Filter list lands on Original, its only stop', focused() === 'Original' && JSON.stringify(tileStops) === '["Original"]', JSON.stringify([focused(), tileStops]));
+browser(S, 'press', 'ArrowDown'); await pause(250);
+browser(S, 'press', 'ArrowDown'); await pause(300);
+const faceted = pixel(0.25, 0.25);
+add('ArrowDown twice picks Facet and redraws', R(`E.querySelector('.ie-tile[aria-pressed="true"]').dataset.ieFilter`) === 'Facet' && focused() === 'Facet' && !near(faceted, plain, 1), JSON.stringify([faceted, plain, focused()]));
+browser(S, 'press', 'Tab'); await pause(200);
+add('One Tab leaves the list', R(`!document.activeElement.closest('.ie-list')`) === true, JSON.stringify(focused()));
+await press(`E.querySelector('[data-ie="undo"]')`, 300);
+add('One Undo gives Original', R(`E.querySelector('.ie-tile[aria-pressed="true"]').dataset.ieFilter`) === 'Original' && near(pixel(0.25, 0.25), plain, 1), JSON.stringify(pixel(0.25, 0.25)));
+await press(`E.querySelector('[data-ie-tab="crop"]')`, 400);
+const ratioStops = R(`[...E.querySelectorAll('[data-ie-ratio]')].filter((b) => b.tabIndex === 0).map((b) => b.dataset.ieRatio)`), size1 = R(`E.querySelector('.ie-size').textContent`);
+R(`(E.querySelector('[data-ie-ratio="1:1"]').focus(), true)`);
+browser(S, 'press', 'ArrowDown'); await pause(300);
+const size2 = R(`E.querySelector('.ie-size').textContent`);
+add('In Crop, ArrowDown from 1:1 picks 3:2 and the size follows', JSON.stringify(ratioStops) === '["1:1"]' && R(`E.querySelector('[data-ie-ratio][aria-pressed="true"]').dataset.ieRatio`) === '3:2' && focused() === '3:2' && size2 !== size1, JSON.stringify([ratioStops, size1, size2, focused()]));
+add('Flip and rotate stay their own stops', R(`[...E.querySelectorAll('[data-ie-act]')].every((b) => b.tabIndex === 0)`) === true);
+await press(`E.querySelector('[data-ie="undo"]')`, 300);
+await press(`E.querySelector('[data-ie-tab="filter"]')`, 400);
 
 // Cancel.
 await press(`E.querySelector('[data-ie="cancel"]')`, 300);
@@ -324,6 +348,30 @@ await press(`E.querySelector('[data-ie="undo"]')`, 300);
 add('Auto sets Contrast, one undo step named Auto', autoField === String(dullAuto.Contrast) && autoNames[0] === 'Undo Auto|Undo Auto' && JSON.stringify(autoAgain) === JSON.stringify(autoNames) && !state().undo && field('Contrast') === '0', JSON.stringify([autoField, autoNames, autoAgain, state()]));
 await press(`E.querySelector('[data-ie="cancel"]')`, 300);
 add('and Cancel without a change leaves at once', R(`!E`) === true);
+
+// Zoom on Adjust (ours): a 2000 by 1000 picture. + zooms past fit, 100% draws one picture pixel a device pixel,
+// a drag pans it, no undo step is added, and Crop is at fit again.
+evalJs(S, `(async () => { const c = document.createElement('canvas'); c.width = 2000; c.height = 1000; const g = c.getContext('2d'); g.fillStyle = '#c04030'; g.fillRect(0, 0, 1000, 1000); g.fillStyle = '#3040c0'; g.fillRect(1000, 0, 1000, 1000); const { openImageEditor } = await import('./src/image-editor.js'); openImageEditor({ src: c.toDataURL('image/png'), onSave() {} }); await new Promise((res) => setTimeout(res, 700)); return 'true'; })()`); await pause(300);
+const fitBox = R(`B(C)`);
+for (let i = 0; i < 3; i++) { browser(S, 'press', '+'); await pause(250); }
+const zIn = R(`({ w: B(C)[2], reads: parseInt(E.querySelector('.ie-zoom output').textContent, 10), fit: Number(E.querySelector('.ie-zoom').dataset.fit) })`);
+add('Zoom: + three times is past fit', zIn.w > fitBox[2] + 1 && zIn.reads > zIn.fit, JSON.stringify([fitBox, zIn]));
+await press(`E.querySelector('[data-ie="zoom-100"]')`, 400);
+const at100 = R(`({ w: B(C)[2], want: 2000 / Math.min(devicePixelRatio || 1, 2), reads: E.querySelector('.ie-zoom output').textContent })`);
+add('Zoom: 100% draws 2000 / devicePixelRatio css px', Math.abs(at100.w - at100.want) < 1.5 && at100.reads === '100%', JSON.stringify(at100));
+for (let i = 0; i < 4; i++) { browser(S, 'press', '+'); await pause(250); }
+const before = R(`B(C)`), [sx, sy, sw, sh] = [22, 89, 1600 - 364, 1000 - 123], mx = sx + sw / 2, my = sy + sh / 2;
+await drag(mx, my, mx - 200, my);
+const after = R(`B(C)`);
+add('Zoom: a drag left moves the picture left', after[0] < before[0] - 100, JSON.stringify([before, after]));
+add('Zoom: no undo step', state().undo === false, JSON.stringify(state()));
+await press(`E.querySelector('[data-ie-tab="crop"]')`, 400);
+const cropBox = R(`({ c: B(C), hidden: E.querySelector('.ie-zoom').hidden })`);
+await press(`E.querySelector('[data-ie-tab="adjust"]')`, 400);
+const backBox = R(`B(C)`);
+add('Zoom: Crop is at fit, and Adjust after it too', cropBox.hidden && cropBox.c[2] <= fitBox[2] + 1 && near(backBox, fitBox, 1.5), JSON.stringify([cropBox, backBox, fitBox]));
+await press(`E.querySelector('[data-ie="cancel"]')`, 300);
+add('and Cancel after a zoom leaves at once', R(`!E`) === true);
 
 writeFileSync(new URL('../parity/image-editor-check.json', import.meta.url), `${JSON.stringify({ check: 'Edit menu and image editor', pass, total, results }, null, 1)}\n`);
 console.log(`Image editor: ${pass} of ${total} checks match`);

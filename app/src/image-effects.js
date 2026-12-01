@@ -187,6 +187,8 @@ function effectGl(canvas, vert, frag) {
     destroy() { gl.getExtension('WEBGL_lose_context')?.loseContext(); },
   };
 }
+// The same drawing on one canvas of the editor's own (the panel's live tile).
+export const effectRun = (canvas) => effectGl(canvas, VERT, FRAG);
 
 // Finds every effect on a page as the page changes and stops one when its block goes.
 function effectPage(doc, makeGl) {

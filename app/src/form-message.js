@@ -6,6 +6,8 @@ import { messageBarHtml } from './text-bar.js';
 import { setToggles } from './text-toggles.js';
 import { cleanPaste, insertPaste } from './paste.js';
 import { safeUrl } from './markdown.js';
+import { typeMark, markUndo, typePlain } from './text-inlinemark.js';
+import { smartPunctOn } from './text-smartpunct.js';
 
 const KEEP = new Set(['P', 'H1', 'H2', 'H3', 'H4', 'PRE', 'CODE', 'STRONG', 'EM', 'U', 'A', 'BR', 'MARK']);
 const STYLE_KEYS = { Digit6: 'h1', Digit5: 'h2', Digit4: 'h3', Digit3: 'h4', Digit2: 'p.sqsrte-large', Digit1: 'p', Digit0: 'p.sqsrte-small', KeyM: 'pre' };
@@ -87,7 +89,7 @@ function cutBar(bar, kind) {
 export function messageBox({ panel, bar, stage, linkPop, openLink }) {
   const doc = panel.ownerDocument;
   const win = doc.defaultView;
-  let box = null, menu = null, under = null, lit = -1;
+  let box = null, menu = null, under = null, lit = -1, inline = null;
   const current = () => (box?.isConnected ? box : null);
   const fire = (type) => box.dispatchEvent(new Event(type, { bubbles: true }));
   const place = () => {
@@ -234,6 +236,19 @@ export function messageBox({ panel, bar, stage, linkPop, openLink }) {
         under = null;
       }
     }
+    // **words**, *words* or _words_ typed: Bold or Italic as in a Text block (text-inlinemark.js; the box keeps no Strike).
+    const last = inline;
+    inline = null;
+    if (e.inputType === 'insertText' && !e.isComposing) {
+      typePlain(box, win.getSelection(), last, e.data);
+      if (smartPunctOn()) inline = typeMark(doc, box, win.getSelection(), e.data, ['bold', 'italic']);
+    }
+  }, true);
+  // Backspace right after puts the typed marks back.
+  panel.addEventListener('beforeinput', (e) => {
+    if (e.target !== box || e.inputType !== 'deleteContentBackward' || !markUndo(box, win.getSelection(), inline)) return;
+    e.preventDefault();
+    fire('input');
   }, true);
   doc.addEventListener('selectionchange', () => {
     if (!current() || bar.hidden) return;

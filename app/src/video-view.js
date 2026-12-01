@@ -2,6 +2,9 @@
 // video) pauses once it is wholly out of view and plays again when it comes back, so a long page does not decode
 // videos nobody sees. A video the visitor paused stays paused; one without autoplay (started by hand) is left alone.
 // Under reduced motion VIDEO_SCRIPT has taken autoplay off, so nothing here starts it. Preview does not run this.
+// A video that waits to load (preload none or metadata, below the first section, without autoplay) loads its metadata
+// once it comes within one screen of the view, and shows its first picture: a seek a hair past 0 where the browser draws
+// none at metadata. A thumbnail (poster) is kept; the whole file still waits for Play.
 // Inferred, not read on the oracle. The page and Export HTML run it as VIDEO_VIEW_SCRIPT, so it names nothing outside itself.
 export function watchVideoView(document) {
   const win = document.defaultView;
@@ -24,7 +27,23 @@ export function watchVideoView(document) {
       if (v.paused && !held.has(v) && !v.ended) v.play()?.catch?.(() => {});
     }
   });
-  const scan = () => { for (const v of document.querySelectorAll('video[autoplay]')) if (!seen.has(v)) { seen.add(v); io.observe(v); } };
+  const near = new win.IntersectionObserver((all) => {
+    for (const { target: v, isIntersecting } of all) {
+      if (!isIntersecting) continue;
+      near.unobserve(v);
+      if (v.autoplay || !v.paused) continue;
+      if (!v.hasAttribute('poster')) {
+        const frame = () => { if (v.paused && v.currentTime === 0 && v.readyState < 2) v.currentTime = 0.001; };
+        if (v.readyState >= 1) frame(); else v.addEventListener('loadedmetadata', frame, { once: true });
+      }
+      if (v.preload !== 'metadata') v.preload = 'metadata';
+    }
+  }, { rootMargin: '100% 0px' });
+  const waiting = new WeakSet();
+  const scan = () => {
+    for (const v of document.querySelectorAll('video[autoplay]')) if (!seen.has(v)) { seen.add(v); io.observe(v); }
+    for (const v of document.querySelectorAll('video[preload="none"]:not([autoplay]), video[preload="metadata"]:not([autoplay])')) if (!waiting.has(v)) { waiting.add(v); near.observe(v); }
+  };
   scan();
   // page.html draws the page again (a Save in another tab): its new videos are watched too.
   new win.MutationObserver((recs) => { if (recs.some((r) => [...r.addedNodes].some((n) => n.nodeType === 1 && (n.matches('video') || n.querySelector('video'))))) scan(); }).observe(document.documentElement, { childList: true, subtree: true });

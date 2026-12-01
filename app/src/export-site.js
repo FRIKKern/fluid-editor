@@ -1,0 +1,96 @@
+// Export Site (the developer menu, under Export HTML; ours, not read on the oracle): every page of the site as one .zip
+// of .html files, each rendered as Export HTML renders it. The open page goes in as it is now; every other page from its
+// last Save in this browser (keyFor), else its import (app/src/pages): the rule the Pages menu marks Edited by.
+// The zip is stored (no compression), so it needs only a CRC-32 per file.
+import { exportHtml } from './render.js';
+import { demoModel } from './demo.js';
+import { keyFor } from './model-key.js';
+import { sitePages } from './page-list.js';
+import { fileName, saveFile } from './page-file.js';
+
+// Each page model's file: its title's name (as Export HTML names it) and the exported page. A name met twice gets -2, -3.
+export function siteFiles(models, siteCss) {
+  const seen = new Set();
+  return models.map((m) => {
+    const base = fileName(m.title, 'html').replace(/\.html$/, '');
+    let name = `${base}.html`;
+    for (let n = 2; seen.has(name); n++) name = `${base}-${n}.html`;
+    seen.add(name);
+    return { name, text: exportHtml(m, siteCss) };
+  });
+}
+
+// One page's model: the open one as given, else its last Save here, else its import (the demo for no name).
+async function pageModel(name, { current, open, store }) {
+  if ((name ?? null) === (current ?? null)) return open;
+  try { const raw = store.getItem(keyFor(name)); if (raw) return JSON.parse(raw); } catch {}
+  if (!name) return demoModel();
+  return { header: demoModel().header, ...structuredClone((await import(`./pages/${name}.js`)).PAGE) };
+}
+export const siteModels = (current, open, store = globalThis.localStorage) =>
+  Promise.all(sitePages().map(({ name }) => pageModel(name, { current, open, store })));
+
+const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+export function crc32(bytes) {
+  let c = 0xffffffff;
+  for (const b of bytes) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+// A stored zip of files [{ name, text }] (UTF-8 names and contents) as bytes.
+export function zipFiles(files, when = new Date()) {
+  const enc = new TextEncoder(), parts = [], central = [];
+  const time = (when.getHours() << 11) | (when.getMinutes() << 5) | (when.getSeconds() >> 1);
+  const date = ((Math.max(1980, when.getFullYear()) - 1980) << 9) | ((when.getMonth() + 1) << 5) | when.getDate();
+  let offset = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), data = typeof f.text === 'string' ? enc.encode(f.text) : f.text, crc = crc32(data);
+    const head = (sig, extra) => {
+      const b = new Uint8Array(extra + name.length), v = new DataView(b.buffer);
+      v.setUint32(0, sig, true);
+      return { b, v };
+    };
+    // Local header: version 20, flag 0x0800 (UTF-8 name), method 0 (stored).
+    const { b: local, v: lv } = head(0x04034b50, 30);
+    lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true); lv.setUint16(8, 0, true);
+    lv.setUint16(10, time, true); lv.setUint16(12, date, true);
+    lv.setUint32(14, crc, true); lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true);
+    lv.setUint16(26, name.length, true); lv.setUint16(28, 0, true);
+    local.set(name, 30);
+    const { b: cen, v: cv } = head(0x02014b50, 46);
+    cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(8, 0x0800, true); cv.setUint16(10, 0, true);
+    cv.setUint16(12, time, true); cv.setUint16(14, date, true);
+    cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+    cv.setUint16(28, name.length, true); cv.setUint32(42, offset, true);
+    cen.set(name, 46);
+    parts.push(local, data); central.push(cen);
+    offset += local.length + data.length;
+  }
+  const cenSize = central.reduce((s, b) => s + b.length, 0);
+  const end = new Uint8Array(22), ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true);
+  ev.setUint32(12, cenSize, true); ev.setUint32(16, offset, true);
+  const all = [...parts, ...central, end], out = new Uint8Array(offset + cenSize + 22);
+  let at = 0;
+  for (const b of all) { out.set(b, at); at += b.length; }
+  return out;
+}
+
+// read(): the open model, any open edit closed first. current: the open page's name (null for the demo).
+// told(text): the editor's own note of what happened.
+export function bindExportSite({ read, current, told }) {
+  document.getElementById('export-site').addEventListener('click', async () => {
+    const open = read(); // the words still in the edit go in the file
+    const css = await (await fetch('src/site.css')).text();
+    const files = siteFiles(await siteModels(current, open), css);
+    const name = saveFile(zipFiles(files), fileName(open.header?.title || 'site', 'zip'), 'application/zip');
+    const text = `Exported ${files.length} pages to ${name}`;
+    document.getElementById('page-file-note').textContent = text;
+    told(text);
+  });
+}

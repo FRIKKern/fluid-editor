@@ -1,0 +1,43 @@
+// The published page's tab icon and link-preview picture (ours, not read on the oracle).
+// Icon: the site title's first letter drawn white on the accent color every section theme reads (--accent-hsl), as an
+// inline SVG data icon, so no file is needed. Picture: the first Image block with an address picture, in page order
+// (sections, then the site footer; in a section by its desktop row, then column). A data: picture is too large for a
+// preview tag, so it is passed over; a site path counts only when a base address is given (page.html passes its own).
+import { resolveSiteStyles, VARS, BASE_VARS } from './site-style-packs.js';
+
+const xml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const attr = xml;
+
+export function pageIconHref(model) {
+  const title = String(model?.header?.title || model?.title || '').trim();
+  const letter = title ? [...title][0].toUpperCase() : '';
+  const vars = resolveSiteStyles(model?.siteStyles).vars || BASE_VARS;
+  const accent = vars[VARS.indexOf('accent')];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="hsl(${accent})"/>`
+    + (letter ? `<text x="32" y="45" font-family="Helvetica, Arial, sans-serif" font-size="40" font-weight="700" fill="#fff" text-anchor="middle">${xml(letter)}</text>` : '')
+    + '</svg>';
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+const at = (b) => { const a = b?.layout?.desktop?.area; return Array.isArray(a) ? [Number(a[0]) || 0, Number(a[1]) || 0] : [0, 0]; };
+export function pagePictureUrl(model, base) {
+  for (const sec of [...(model?.sections || []), ...(model?.footer || [])]) {
+    const blocks = (sec.blocks || []).filter((b) => b.type === 'image' && b.src && !b.layout?.desktop?.hidden);
+    blocks.sort((x, y) => at(x)[0] - at(y)[0] || at(x)[1] - at(y)[1]);
+    for (const b of blocks) {
+      const src = String(b.src).trim();
+      if (/^https?:\/\//i.test(src)) return src;
+      if (base && !/^[a-z][a-z0-9+.-]*:/i.test(src)) {
+        try { const u = new URL(src, base); if (/^https?:$/.test(u.protocol)) return u.href; } catch { /* not an address */ }
+      }
+    }
+  }
+  return '';
+}
+
+// The head tags: one icon link, and with a picture og:image and a large-picture card.
+export function pageIconHtml(model, base) {
+  const pic = pagePictureUrl(model, base);
+  return `<link rel="icon" href="${attr(pageIconHref(model))}">`
+    + (pic ? `\n<meta property="og:image" content="${attr(pic)}">\n<meta name="twitter:card" content="summary_large_image">` : '');
+}

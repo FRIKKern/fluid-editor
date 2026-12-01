@@ -2,6 +2,9 @@
 // written and no field focused, or Keyboard Shortcuts in the top bar's developer menu, opens a modal dialog listing the
 // editor's shortcuts by group. Escape or Close shuts it and gives the focus back where it was; Tab stays inside; no other
 // key reaches the editor behind it. Mod is Cmd on a Mac and Ctrl elsewhere, Alt is Option on a Mac.
+// It opens on a Search shortcuts box: typed words keep the rows whose name or keys hold them all ('dupl', 'cmd+/'),
+// ArrowUp and ArrowDown move the highlight, and Enter (or a press on a row) shuts the sheet, gives the focus back and
+// presses the row's keys there. A row of more than one key set, or 'hold' (a key held with the pointer), is not run.
 // A new shortcut is one row in SHORTCUTS.
 export const SHORTCUTS = [
   ['Blocks', 'Copy', 'Mod+C'],
@@ -17,23 +20,43 @@ export const SHORTCUTS = [
   ['Blocks', "Select the section's blocks", 'Mod+A'],
   ['Blocks', 'Stack', 'Shift+S'],
   ['Blocks', 'Hide on desktop', 'Mod+Shift+H'],
+  ['Blocks', 'Hide on mobile', 'Mod+Alt+H'],
+  ['Blocks', 'Copy Transforms', 'Mod+Alt+C'],
+  ['Blocks', 'Paste Transforms', 'Mod+Alt+V'],
+  ['Blocks', 'Lock or unlock', 'Mod+Shift+L'],
+  ['Blocks', 'Copy while dragging', 'Alt+drag', 'hold'],
+  ['Blocks', 'Keep a drag on one line', 'Shift+drag', 'hold'],
+  ['Blocks', 'Add to the selection', 'Shift+click', 'hold'],
+  ['Blocks', 'Add the focused block to the selection', 'Shift+Enter'],
+  ['Blocks', 'Let the block go', 'Escape'],
   ['Writing', 'Bold', 'Mod+B'],
   ['Writing', 'Italic', 'Mod+I'],
   ['Writing', 'Heading 1 to 4', 'Mod+Alt+6 5 4 3'],
   ['Writing', 'Paragraph 1 to 3', 'Mod+Alt+2 1 0'],
   ['Writing', 'Monospace', 'Mod+Alt+M'],
+  ['Writing', 'Bulleted list', 'Mod+Shift+8'],
+  ['Writing', 'Numbered list', 'Mod+Shift+7'],
+  ['Writing', 'Strikethrough', 'Mod+Shift+X'],
+  ['Writing', 'Paste as plain text', 'Mod+Shift+V'],
   ['Code', 'Find', 'Mod+F'],
   ['Code', 'Indent', 'Mod+]'],
   ['Code', 'Outdent', 'Mod+['],
+  ['Code', 'Comment or uncomment', 'Mod+/'],
+  ['Code', 'Move lines up or down', 'Alt+↑ ↓'],
+  ['Code', 'Next match', 'Mod+G'],
+  ['Code', 'Fold', 'Mod+Alt+['],
+  ['Code', 'Unfold', 'Mod+Alt+]'],
+  ['Code', 'To the matching bracket', 'Mod+Shift+\\'],
   ['Page', 'Undo', 'Mod+Z'],
   ['Page', 'Redo', 'Mod+Shift+Z'],
   ['Page', 'Save', 'Mod+S'],
   ['Page', 'Preview', 'Mod+Shift+P'],
+  ['Page', 'Show grid', "Mod+'"],
   ['Keyboard reach', 'Toolbar', 'Alt+F10'],
   ['Keyboard reach', 'Block actions menu', 'Shift+F10'],
   ['Keyboard reach', "Section's buttons", 'Alt+Shift+E'],
   ['Keyboard reach', 'This sheet', '?'],
-].map(([group, label, keys]) => ({ group, label, keys }));
+].map(([group, label, keys, hold]) => ({ group, label, keys, hold: hold === 'hold' }));
 
 const MAC = /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || '');
 // 'Mod+Shift+Z' as its keys on this system, one <kbd> each: ⌘ ⇧ Z on a Mac, Ctrl Shift Z elsewhere.
@@ -41,12 +64,28 @@ export const keysOf = (keys, mac = MAC) => {
   const names = mac ? { Mod: '⌘', Alt: '⌥', Shift: '⇧' } : { Mod: 'Ctrl', Alt: 'Alt', Shift: 'Shift' };
   return keys.split('+').map((k) => names[k] ?? k);
 };
+// The keydown a row presses, or null: one key set only, never a held one. Mod+Shift+D gives Cmd (Ctrl) Shift D on KeyD.
+const CODES = { '[': 'BracketLeft', ']': 'BracketRight', '/': 'Slash', "'": 'Quote', '\\': 'Backslash' };
+export function pressOf(row, mac = MAC) {
+  if (row.hold) return null;
+  const parts = row.keys.split('+'), key = parts.pop();
+  if (!parts.every((p) => p === 'Mod' || p === 'Shift' || p === 'Alt')) return null;
+  const code = /^[A-Z]$/.test(key) ? `Key${key}` : /^\d$/.test(key) ? `Digit${key}` : CODES[key] || (/^(F\d+|Delete|Escape|Enter)$/.test(key) ? key : null);
+  if (!code) return null;
+  const has = (p) => parts.includes(p), mod = has('Mod');
+  return { key: /^[A-Z]$/.test(key) && !has('Shift') ? key.toLowerCase() : key, code, metaKey: mod && mac, ctrlKey: mod && !mac, shiftKey: has('Shift'), altKey: has('Alt') };
+}
+// What a search looks in: the name and the keys as written, as Cmd, Ctrl, Option and the Mac's signs.
+const findIn = (r) => [r.label, r.keys, r.keys.replace(/Mod/g, 'Cmd').replace(/Alt/g, 'Option'), r.keys.replace(/Mod/g, 'Ctrl'), keysOf(r.keys, true).join('')].join(' ').toLowerCase();
+export const matches = (row, q) => { const hay = findIn(row); return q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w)); };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 export function sheetHtml(rows = SHORTCUTS) {
   const groups = [...new Set(rows.map((r) => r.group))];
   return `<div class="ks-head"><h2 class="ks-title" id="ks-title">Keyboard Shortcuts</h2><button type="button" class="ks-close" data-ks-close>Close</button></div>
-<div class="ks-body">${groups.map((g) => `<section class="ks-group" aria-label="${esc(g)}"><h3>${esc(g)}</h3><dl>${rows.filter((r) => r.group === g).map((r) => `<div class="ks-row"><dt>${esc(r.label)}</dt><dd>${keysOf(r.keys).map((k) => `<kbd>${esc(k)}</kbd>`).join('')}</dd></div>`).join('')}</dl></section>`).join('')}</div>`;
+<input type="search" class="ks-search" placeholder="Search shortcuts" aria-label="Search shortcuts" autocomplete="off" spellcheck="false" aria-controls="ks-list">
+<p class="ks-none" hidden>No shortcut matches.</p>
+<div class="ks-body" id="ks-list">${groups.map((g) => `<section class="ks-group" aria-label="${esc(g)}"><h3>${esc(g)}</h3><dl>${rows.map((r, i) => [r, i]).filter(([r]) => r.group === g).map(([r, i]) => `<div class="ks-row" id="ks-row-${i}" data-ks-row="${i}"${pressOf(r) ? '' : ' data-ks-shown-only'}><dt>${esc(r.label)}</dt><dd>${keysOf(r.keys).map((k) => `<kbd>${esc(k)}</kbd>`).join('')}</dd></div>`).join('')}</dl></section>`).join('')}</div>`;
 }
 
 const veil = document.createElement('div');
@@ -61,6 +100,32 @@ sheet.innerHTML = sheetHtml();
 document.body.append(veil, sheet);
 const frame = document.getElementById('site-frame');
 let back = null; // where the focus was: [outer, inner in the canvas]
+const search = sheet.querySelector('.ks-search'), none = sheet.querySelector('.ks-none');
+const rowEls = [...sheet.querySelectorAll('[data-ks-row]')];
+const shown = () => rowEls.filter((r) => !r.hidden);
+let lit = null; // the highlighted row
+function light(el) {
+  lit?.classList.remove('is-lit');
+  lit = el || null;
+  lit?.classList.add('is-lit');
+  if (lit) { search.setAttribute('aria-activedescendant', lit.id); lit.scrollIntoView({ block: 'nearest' }); } else search.removeAttribute('aria-activedescendant');
+}
+function filter() {
+  for (const el of rowEls) el.hidden = !matches(SHORTCUTS[+el.dataset.ksRow], search.value);
+  for (const g of sheet.querySelectorAll('.ks-group')) g.hidden = !g.querySelector('[data-ks-row]:not([hidden])');
+  none.hidden = shown().length > 0;
+  light(search.value.trim() ? shown()[0] : null);
+}
+search.addEventListener('input', (e) => { e.stopPropagation(); filter(); });
+// The row's keys, pressed where the focus went back to: the page's own listeners take them as from the keyboard.
+function runRow(el) {
+  const press = el && pressOf(SHORTCUTS[+el.dataset.ksRow]);
+  if (!press) return;
+  closeSheet();
+  const inner = document.activeElement === frame ? frame.contentDocument?.activeElement : null;
+  const at = inner || document.activeElement || document.body, KE = at.ownerDocument.defaultView.KeyboardEvent;
+  for (const type of ['keydown', 'keyup']) at.dispatchEvent(new KE(type, { ...press, bubbles: true, cancelable: true, composed: true }));
+}
 
 export const isSheetOpen = () => !sheet.hidden;
 export function openSheet() {
@@ -68,7 +133,9 @@ export function openSheet() {
   const outer = document.activeElement;
   back = [outer, outer === frame ? frame.contentDocument?.activeElement : null];
   veil.hidden = sheet.hidden = false;
-  sheet.querySelector('[data-ks-close]').focus();
+  search.value = '';
+  filter();
+  search.focus();
 }
 export function closeSheet() {
   if (sheet.hidden) return;
@@ -86,11 +153,21 @@ window.addEventListener('keydown', (e) => {
   e.stopImmediatePropagation();
   if (e.key === 'Escape') { e.preventDefault(); closeSheet(); return; }
   if (e.key === 'Tab') {
-    const all = [...sheet.querySelectorAll('button')], at = all.indexOf(document.activeElement);
+    const all = [...sheet.querySelectorAll('input, button')], at = all.indexOf(document.activeElement);
     if (at < 0 || (e.shiftKey ? at === 0 : at === all.length - 1)) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0].focus(); }
     return;
   }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-ks-close]')) return;
+  if (e.target === search) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const all = shown(), at = all.indexOf(lit);
+      light(all[at < 0 ? (e.key === 'ArrowDown' ? 0 : all.length - 1) : (at + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length]);
+      return;
+    }
+    if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat && !e.isComposing) runRow(lit); return; }
+    return; // the box takes the rest: letters, the caret keys, Cmd+A
+  }
   if (e.key !== 'Shift' && e.key !== 'Control' && e.key !== 'Alt' && e.key !== 'Meta') e.preventDefault();
 }, true);
 const onKey = (e) => { if (sheet.hidden && opens(e) && !document.querySelector('.exit-dialog:not([hidden])')) { e.preventDefault(); e.stopImmediatePropagation(); openSheet(); } };
@@ -103,7 +180,7 @@ function bindFrame() {
 }
 frame?.addEventListener('load', bindFrame);
 bindFrame();
-sheet.addEventListener('click', (e) => { if (e.target.closest('[data-ks-close]')) closeSheet(); });
+sheet.addEventListener('click', (e) => { if (e.target.closest('[data-ks-close]')) closeSheet(); else if (e.target.closest('[data-ks-row]')) runRow(e.target.closest('[data-ks-row]')); });
 veil.addEventListener('click', closeSheet);
 // The developer menu's Keyboard Shortcuts: the menu closes and the focus goes back to its button on close.
 document.getElementById('shortcuts-open')?.addEventListener('click', () => {

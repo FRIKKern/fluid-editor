@@ -1322,6 +1322,77 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   browser(S, 'press', 'Escape'); await pause(400);
   evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
+// Recent custom colours and the eyedropper (ours): two Hex colours typed in a Shape's colour popup show in its Recent row, newest
+// first, and in Text Color's Custom tab; a press there colours the word as one undo step. With EyeDropper stubbed to give #00FF00,
+// the popup's eyedropper paints the Shape.
+{
+  const rc = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const out = {}; const hadEye = window.EyeDropper;
+    window.EyeDropper = class { open() { return Promise.resolve({ sRGBHex: '#00ff00' }); } };
+    try {
+      document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300);
+      const panel = document.getElementById('block-panel'), pop = document.getElementById('shape-pop'), fr = document.getElementById('site-frame'), d = fr.contentDocument, W = fr.contentWindow;
+      fe.addBlock(s.id, 'Shape', true); await sleep(300); const shape = fe.model.sections[1].blocks.at(-1).id; fe.select(s.id, shape); await sleep(200);
+      document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); await sleep(300); panel.querySelector('[data-btab="Design"]')?.click(); await sleep(200);
+      panel.querySelector('[data-shape-act="color"]').click(); await sleep(250); pop.querySelector('[aria-label="Custom color"]').click(); await sleep(250);
+      const fmt = pop.querySelector('[data-color-format]'); fmt.value = 'hex'; fmt.dispatchEvent(new Event('change', { bubbles: true })); await sleep(200);
+      for (const h of ['#336699', '#CC0000']) { const f = pop.querySelector('[data-color-field="Hex"]'); f.value = h; f.dispatchEvent(new Event('change', { bubbles: true })); await sleep(250); }
+      const names = (root) => [...(root?.querySelectorAll('.cr-row [data-recent-color]') || [])].map((e) => e.getAttribute('aria-label'));
+      out.shapeRow = names(pop);
+      const fill = () => { const x = d.querySelector('.fe-block-' + shape + ' .sqs-shape'); if (!x) return null; const e = x.tagName === 'svg' ? x.querySelector('path, rect') : x, c = W.getComputedStyle(e); return x.tagName === 'svg' ? c.fill : c.backgroundColor; };
+      const eye = pop.querySelector('[data-recent-eye]'); out.eye = !!eye; eye?.click(); await sleep(400); out.fill = fill();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(200); fe.select(null); await sleep(200);
+      fe.addBlock(s.id, 'Text', true); await sleep(300); const text = fe.model.sections[1].blocks.at(-1).id; fe.select(null); await sleep(150);
+      fe.edit(s.id, text); await sleep(500);
+      const ce = d.querySelector('.fe-block[data-block-id="' + text + '"] .sqs-html-content'), t = d.createTreeWalker(ce, NodeFilter.SHOW_TEXT).nextNode();
+      const end = t.textContent.indexOf(' ') > 0 ? t.textContent.indexOf(' ') : t.textContent.length, r = d.createRange(); r.setStart(t, 0); r.setEnd(t, end); W.getSelection().removeAllRanges(); W.getSelection().addRange(r);
+      const bar = document.getElementById('text-bar'); bar.querySelector('[data-fmt="color-menu"]').click(); await sleep(150); bar.querySelector('[data-ctab="Custom"]').click(); await sleep(150);
+      out.textRow = names(bar);
+      const depth = fe.undoDepth; bar.querySelector('[data-recent-color="#336699"]')?.click(); await sleep(250);
+      out.span = [...ce.querySelectorAll('span')].map((e) => e.style.color).find(Boolean) || null;
+      fe.undo(); await sleep(300); out.depth = [depth, fe.undoDepth]; out.after = /336699|51, 102, 153/i.test(fe.model.sections[1].blocks.find((b) => b.id === text)?.html || '');
+    } finally { if (hadEye) window.EyeDropper = hadEye; else delete window.EyeDropper; localStorage.removeItem('fe.recentColors'); }
+    return JSON.stringify(out); })()`);
+  add('Recent: a Shape\'s popup lists #CC0000 then #336699', rc.shapeRow?.slice(0, 2).join() === '#CC0000,#336699', JSON.stringify(rc.shapeRow));
+  add('Recent: Text Color Custom shows the same row', rc.textRow?.slice(0, 2).join() === '#CC0000,#336699', JSON.stringify(rc.textRow));
+  add('Recent: a press colours the word, one undo takes it off', rc.span === 'rgb(51, 102, 153)' && rc.after === false, JSON.stringify([rc.span, rc.after, rc.depth]));
+  add('Eyedropper: the stubbed #00FF00 paints the Shape', rc.eye && rc.fill === 'rgb(0, 255, 0)', JSON.stringify([rc.eye, rc.fill]));
+  browser(S, 'press', 'Escape'); await pause(400);
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
+// The Scale link (ours, scale-link.js): on, a change to Scale X or Y sets both, one undo step; off, they move apart.
+// In the Animation editor's Scale too, with ArrowUp on Y.
+{
+  const lid = addOpen('Text');
+  const lb = `fe.model.sections[1].blocks.find((o) => o.id === ${JSON.stringify(lid)})`;
+  const scale = () => q(`const d = ${lb}.design || {}; return JSON.stringify([d.sx ?? 100, d.sy ?? 100]);`);
+  await click(`panel.querySelector('[data-btab="Design"]')`);
+  const link = (g) => q(`const e = panel.querySelector('[data-scale-link="${g}"]'); if (!e) return JSON.stringify(null); const was = e.getAttribute('aria-pressed'); e.click(); await sleep(260); const n = panel.querySelector('[data-scale-link="${g}"]'); return JSON.stringify([was, n.getAttribute('aria-pressed'), n.getAttribute('aria-label')]);`);
+  const l1 = link('design');
+  add('Scale link: off, then on, named Unlink', l1?.join() === 'false,true,Unlink Scale X and Y', JSON.stringify(l1));
+  type(`panel.querySelector('input[data-design="sx"]')`, '150');
+  const both = scale();
+  const undone = q(`fe.undo(); await sleep(300); const d = ${lb}.design || {}; return JSON.stringify([d.sx ?? 100, d.sy ?? 100]);`);
+  add('Scale link on: X 150 sets Y 150, one undo 100/100', both.join() === '150,150' && undone.join() === '100,100', JSON.stringify([both, undone]));
+  type(`panel.querySelector('input[data-design="sx"]')`, '150');
+  const l2 = link('design');
+  type(`panel.querySelector('input[data-design="sx"]')`, '80');
+  const apart = scale();
+  add('Scale link off: X 80, Y stays 150', l2?.join() === 'true,false,Link Scale X and Y' && apart.join() === '80,150', JSON.stringify([l2, apart]));
+  await click(`panel.querySelector('[data-btab="Animation"]')`);
+  await click(`panel.querySelector('[data-anim="add"]')`);
+  await click(`panel.querySelector('[data-anim-tile="hover-1"]')`);
+  await click(`panel.querySelector('[data-anim="gear"]')`);
+  await click(`[...panel.querySelectorAll('.an-tab')].find((e) => e.textContent === 'End')`);
+  const l3 = link('pose');
+  const yKey = q(`const y = panel.querySelector('input[data-afield$=":3Y"]'); y.focus(); await sleep(60); return JSON.stringify(y.dataset.afield);`);
+  const pose = () => q(`const k = ${JSON.stringify(yKey)}.split(':')[0], a = ${lb}.animations[0][k]; return JSON.stringify([a[2], a[3]]);`);
+  const p0 = pose();
+  browser(S, 'press', 'ArrowUp'); await pause(400);
+  const p1 = pose();
+  add('Animation Scale link: ArrowUp on Y moves X too', l3?.[1] === 'true' && p0[0] === p0[1] && p1[0] === p1[1] && parseFloat(p1[1]) === parseFloat(p0[1]) + 1, JSON.stringify([l3, p0, p1]));
+  browser(S, 'press', 'Escape'); await pause(300);
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nBlock design: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);

@@ -1408,7 +1408,7 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
   g = grid(3);
   add('Blank on phones: 2 rows of 24', g.rows.length === 2 && near(g.rows, [24, 24], 0.2) && g.gap === BS.phone.section.rowGap && near([g.h], [BS.phone.section.box[3]]), JSON.stringify(g));
   // Every section on phones, the section 0 bottom among them (ours 995 against 992 in an older reading).
-  const phoneH = evalJs(S, `(() => JSON.stringify([...document.getElementById('site-frame').contentDocument.querySelectorAll('.page-section')].map((e) => e.getBoundingClientRect().height)))()`);
+  const phoneH = evalJs(S, `(() => JSON.stringify([...document.getElementById('site-frame').contentDocument.querySelectorAll('main#page .page-section')].map((e) => e.getBoundingClientRect().height)))()`);
   add('Phone: all nine section heights', near(phoneH, BS.phone.sel.map((x) => x.box[3])), JSON.stringify(phoneH));
   // The hovered section on phones, relative to its top (CAP-PHONE.json).
   await hoverSec(2, PH.section.box[1]);

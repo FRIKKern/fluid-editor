@@ -5,7 +5,8 @@ import { FORM_COLOR_GROUPS, formColor } from './form-colors.js';
 
 export function formEffectsHtml(styles) {
   const v = formValues(styles);
-  const tile = (key, n, now, body) => `<button type="button" class="ss-fx${n === now ? ' is-on' : ''}" aria-label="${n}" aria-pressed="${n === now}" data-ss-set="forms.${key}" data-v="${n}">${body}<span class="ss-fx-n">${n}</span></button>`;
+  // ss-fxp-<name>: what the tile plays while pointed at or focused (editor-shell.css, beside the tiles' rules).
+  const tile = (key, n, now, body) => `<button type="button" class="ss-fx ss-fxp-${n.toLowerCase()}${n === now ? ' is-on' : ''}" aria-label="${n}" aria-pressed="${n === now}" data-ss-set="forms.${key}" data-v="${n}">${body}<span class="ss-fx-n">${n}</span></button>`;
   const hover = (n) => tile('hover', n, v.hover, '<span class="ss-fx-l">Label</span><i class="ss-fx-in"></i>');
   const MARK = { Label: 'Submitting', Spinner: '<i class="ss-fx-spin"></i>', Ellipsis: '<i class="ss-fx-dots"></i>', Bar: '<i class="ss-fx-bar"></i>', Circle: '<i class="ss-fx-dot"></i>' };
   const submit = (n) => tile('submit', n, v.submit, `<span class="ss-fx-box">${MARK[n]}</span>`);

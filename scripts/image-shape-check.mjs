@@ -1,7 +1,7 @@
 // T4: an image's Shape picker through real presses, against parity/findings/IMAGESHAPES.json.
 // Writes parity/image-shape-check.json. Usage: npm run image-shape-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, mouse } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, mouse, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 
@@ -143,6 +143,27 @@ add('After a pick: a new image opens on Fit', next.id !== bid && next.shape === 
 add('After a pick: the first image keeps its shape', R(`${M}.imageShape`) === 'gear', R(`${M}.imageShape`));
 await mode('shape'); await nav();
 add('No picture: the tiles draw no picture', R(`P.querySelectorAll('.bp-ishape-tile').length > 0 && !P.querySelector('.bp-ishape-tile image, .bp-ishape-tile clipPath')`) === true);
+// The keys (ours, shape-grid-keys.js): the grid is one Tab stop on the picked tile; ArrowRight then Enter picks the next,
+// one undo step; ArrowDown goes a row of three on; Tab leaves the grid in one press. The Shape style picker: ArrowRight, Space.
+const key = async (k, wait = 250) => { browser(S, 'press', k); await pause(wait); };
+const M2 = `fe.model.sections.find((s) => s.id === '${sid}').blocks.find((b) => b.id === '${next.id}')`;
+const focusPicked = () => act(`P.querySelector('.bp-ishape-tile.is-on').focus()`, 120);
+const ids = R(`[...P.querySelectorAll('.bp-ishape-tile')].map((e) => e.dataset.imageShape)`), at = ids.indexOf(R(`${M2}.imageShape ?? 'circle'`));
+const focused = () => R(`document.activeElement?.dataset?.imageShape ?? null`);
+add('Keys: the grid is one Tab stop, the picked tile', R(`[...P.querySelectorAll('.bp-ishape-tile')].filter((e) => e.tabIndex === 0).map((e) => e.classList.contains('is-on'))`).join() === 'true');
+await focusPicked(); await key('ArrowRight'); await key('Enter', 350);
+add('Keys: ArrowRight then Enter picks the next tile', at >= 0 && R(`${M2}.imageShape ?? 'circle'`) === ids[at + 1] && focused() === ids[at + 1], JSON.stringify([ids[at + 1], R(`${M2}.imageShape ?? null`), focused()]));
+evalJs(S, `(() => { fe.undo(); return 'true'; })()`); await pause(300);
+add('Keys: one undo gives the old shape back', R(`${M2}.imageShape ?? 'circle'`) === ids[at], R(`${M2}.imageShape ?? null`));
+await focusPicked(); await key('ArrowDown');
+add('Keys: ArrowDown moves three tiles on', focused() === ids[at + 3], JSON.stringify([ids[at + 3], focused()]));
+await key('Tab');
+add('Keys: Tab leaves the grid in one press', R(`!document.activeElement?.closest('.bp-ishape-grid')`) === true, R(`document.activeElement?.outerHTML.slice(0, 80) ?? null`));
+mouse(S, 'move', spot[0], spot[1]); await pause(350);
+const shp = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const s = fe.model.sections[1], had = new Set(s.blocks.map((x) => x.id)); document.querySelector('[data-sc="add-block"]').click(); await sleep(200); document.querySelector('button[data-add="Shape"]').click(); await sleep(400); const b = fe.model.sections[1].blocks.find((x) => !had.has(x.id)); if (!b) return JSON.stringify(null); fe.select(s.id, b.id); await sleep(150); const P = document.getElementById('block-panel'); if (P.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(200); P.querySelector('[data-btab="Design"]')?.click(); await sleep(150); P.querySelector('[data-shape-act="style"]').click(); await sleep(250); const pop = document.getElementById('shape-pop'), tiles = [...pop.querySelectorAll('.sh-tile')]; pop.querySelector('.sh-tile.is-on')?.focus(); return JSON.stringify({ id: b.id, ids: tiles.map((e) => e.dataset.shapePick), at: tiles.findIndex((e) => e.classList.contains('is-on')) }); })()`);
+await key('ArrowRight'); await key('Space', 350);
+const style = evalJs(S, `(() => JSON.stringify(fe.model.sections[1].blocks.find((b) => b.id === '${shp?.id}')?.shape ?? 'rectangle'))()`);
+add('Keys: Shape style ArrowRight then Space picks the next', !!shp && shp.at >= 0 && style === shp.ids[shp.at + 1], JSON.stringify([shp, style]));
 writeFileSync(new URL('../parity/image-shape-check.json', import.meta.url), `${JSON.stringify({ check: 'an image Shape picker', pass, total, results }, null, 1)}\n`);
 console.log(`Image shapes: ${pass} of ${total} checks match`);
 process.exit(total && pass === total ? 0 : 1);

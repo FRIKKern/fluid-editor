@@ -5,6 +5,7 @@ import { TRIGGERS, triggerName, PRESETS, TABS, OPTIONS, poseKey, hasPoseNote, ro
 import { escapeHtml as esc } from './render.js';
 import { easeGraphHtml } from './anim-ease.js';
 import { savedPresets } from './anim-presets.js';
+import { scaleLinkHtml } from './scale-link.js';
 
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONS = {
@@ -41,11 +42,17 @@ export function animListHtml(rows, phone, { order = rows.map((_, i) => i), own =
 }
 
 // The copy and paste menu of the list (mode 'list') or of one row (mode 'row'). Only a row has
-// Duplicate animation, which puts a copy of it right after it.
+// Duplicate animation, which puts a copy of it right after it, and Apply to section (ours), which asks for a Stagger first.
 export function animClipMenuHtml(mode, hasClip) {
   const one = mode === 'row' ? ' animation' : ' animations';
-  return `<button type="button" role="option" data-an-clip="copy">Copy${one}</button><button type="button" role="option" data-an-clip="paste"${hasClip ? '' : ' disabled'}>Paste${one}</button>${mode === 'row' ? '<button type="button" role="option" data-an-clip="duplicate">Duplicate animation</button>' : ''}`;
+  return `<button type="button" role="option" data-an-clip="copy">Copy${one}</button><button type="button" role="option" data-an-clip="paste"${hasClip ? '' : ' disabled'}>Paste${one}</button>${mode === 'row' ? '<button type="button" role="option" data-an-clip="duplicate">Duplicate animation</button><button type="button" role="option" data-an-clip="section">Apply to section</button>' : ''}`;
 }
+// Apply to section's small box: the Stagger between blocks, 0 to 2 s, 0.1 s to start with.
+export const STAGGER = { min: 0, max: 2, start: 0.1 };
+export function animStaggerHtml(v = STAGGER.start) {
+  return `<label class="an-stagger"><span>Stagger</span><input type="number" data-an-stagger min="${STAGGER.min}" max="${STAGGER.max}" step="0.05" value="${v}" aria-label="Stagger in seconds"><span>s</span></label><button type="button" data-an-clip="section-go">Apply</button>`;
+}
+export const staggerOf = (raw) => { const v = parseFloat(raw); return Number.isFinite(v) ? Math.min(STAGGER.max, Math.max(STAGGER.min, v)) : STAGGER.start; };
 
 // The picker. The Custom tile comes only with a row that left its preset; the Edit button shows
 // on the chosen tile.
@@ -87,10 +94,10 @@ const line = (label, control) => `<div class="an-f"><span class="an-l">${label}<
 const select = (key, value, glyph = '') => `<button type="button" class="an-sel" data-anim="sel" data-key="${key}" aria-haspopup="listbox">${glyph}<span>${esc(value)}</span>${CHEVRON}</button>`;
 
 const POSE_ROWS = [['Opacity', 0], ['Rotate', 1], ['Scale', 2, 3], ['Offset', 4, 5], ['Skew', 6, 7]];
-function poseHtml(a, key) {
+function poseHtml(a, key, linked = false) {
   const p = a[key] || REST;
   const one = (l, i, axis) => field(`${key}:${i}${axis || ''}`, p[i], p[i] !== REST[i], axis ? ' is-axis' : '', axis ? `${l} ${axis}` : l);
-  return POSE_ROWS.map(([l, i, j]) => `<div class="an-f an-p"><span class="an-l">${l}</span><span class="an-pv-row${j ? ' is-pair' : ''}">${j ? one(l, i, 'X') + one(l, j, 'Y') : one(l, i)}</span></div>`).join('')
+  return POSE_ROWS.map(([l, i, j]) => `<div class="an-f an-p"><span class="an-l">${l}</span><span class="an-pv-row${j ? ' is-pair' : ''}">${j ? one(l, i, 'X') + (i === 2 ? scaleLinkHtml('pose', linked) : '') + one(l, j, 'Y') : one(l, i)}</span></div>`).join('')
     + (hasPoseNote(a.trigger) ? '<p class="an-note">Values are relative to design settings</p>' : '');
 }
 function timingField(a, label, key) { return line(label, field(key, a[key], a[key] !== defaultOf(a, key), '', label)); }
@@ -146,7 +153,7 @@ if (typeof document !== 'undefined') {
 }
 // The foot has Save as preset beside Preview (ours, not read). It asks for a name in the foot: Enter or Save keeps the row
 // under that trigger (anim-presets.js), Escape or Cancel leaves it. naming is the name being typed, or null.
-export function animEditorHtml(a, tab, naming = null) {
+export function animEditorHtml(a, tab, naming = null, linked = false) {
   const tabs = TABS[a.trigger];
   const key = poseKey(tab);
   stageRow = a.trigger === 'scroll' ? a : null;
@@ -155,7 +162,7 @@ export function animEditorHtml(a, tab, naming = null) {
   return `<div class="an-view an-editor">${BACK}<div class="an-head">${triggerName(a.trigger)}</div>
     <div class="an-stage"><span class="an-sq"></span></div>
     <div class="an-tabs an-t${tabs.length}" role="tablist">${tabs.map((t) => `<button type="button" role="tab" class="an-tab${t === tab ? ' is-on' : ''}" aria-selected="${t === tab}" data-anim="tab" data-v="${t}">${t}</button>`).join('')}</div>
-    <div class="an-rows">${key ? poseHtml(a, key) : timingHtml(a)}</div>
+    <div class="an-rows">${key ? poseHtml(a, key, linked) : timingHtml(a)}</div>
     <div class="an-foot is-two${naming != null ? ' is-naming' : ''}">${foot}</div></div>`;
 }
 export function animOptionsHtml(key, cur) { return OPTIONS[key].map((o) => `<button type="button" role="option" class="${o === cur ? 'is-cur' : ''}" data-an-opt="${esc(o)}">${esc(o)}</button>`).join(''); }

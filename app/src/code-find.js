@@ -7,6 +7,7 @@
 import { codeLines as look, gutterWidth } from './code-look.js';
 import { FOLD_MARK, fullOf, realOf, showRange } from './code-fold.js';
 import { write } from './code-keys.js';
+import './code-goto.js'; // Go to line: its keys go first, so Ctrl+G on a Mac is not Find next
 
 export { gutterWidth };
 let bar = null, hits = [], at = 0;

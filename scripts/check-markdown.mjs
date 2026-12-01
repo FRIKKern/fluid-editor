@@ -6,7 +6,7 @@
 // Runs in npm run check.
 import { readFileSync } from 'node:fs';
 import { markdownHtml, unwrapUnsafeLinks } from '../app/src/markdown.js';
-import { mdLinkIn, mdSetLink, mdChangeLink, mdPasteLink, mdPasteTable } from '../app/src/markdown-edit.js';
+import { mdLinkIn, mdSetLink, mdChangeLink, mdPasteLink, mdPasteTable, mdCode, mdFence } from '../app/src/markdown-edit.js';
 import { linkValue } from '../app/src/link-kinds.js';
 import { safeHref, socialKind, socialHtml, renderSection, standinHtml } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
@@ -156,12 +156,29 @@ n++;
 if (!tableHtml.includes('<table') || (tableHtml.split('<tbody>')[1] || '').split('<tr').length - 1 !== 2) { bad++; console.error(`mdPasteTable read back: ${tableHtml}`); }
 n++;
 if (!mdPasteTable('x', 1, 1, 'a\tb\nc\td')?.value.startsWith('x\n\n| a | b |')) { bad++; console.error(`mdPasteTable after text: ${JSON.stringify(mdPasteTable('x', 1, 1, 'a\tb\nc\td'))}`); }
-const padded = mdPasteTable('', 0, 0, 'a\tb\tc\nd');
+const padded = mdPasteTable('', 0, 0, 'a\tb\tc\nd\te');
 n++;
-if (padded?.value !== '| a | b | c |\n| --- | --- | --- |\n| d |  |  |\n') { bad++; console.error(`mdPasteTable pads short rows: ${JSON.stringify(padded)}`); }
-for (const [name, clip] of [['one line', 'one\ttwo'], ['no tab', 'one\ntwo']]) {
+if (padded?.value !== '| a | b | c |\n| --- | --- | --- |\n| d | e |  |\n') { bad++; console.error(`mdPasteTable pads short rows: ${JSON.stringify(padded)}`); }
+for (const [name, clip] of [['one line', 'one\ttwo'], ['no tab', 'one\ntwo'], ['tab-indented code', 'if (a) {\n\treturn 1;\n}'], ['a nested list', '- a\n\t- b']]) {
   n++;
   if (mdPasteTable('', 0, 0, clip) !== null) { bad++; console.error(`mdPasteTable with ${name}: ${JSON.stringify(mdPasteTable('', 0, 0, clip))}`); }
 }
+// Cmd+E: a selection in backticks, out again right inside a span, a longer run around a tick, a pair round a caret.
+// Cmd+Alt+C: the touched lines between ``` lines, and back; the reader draws them as code.
+const fenced = mdFence('one\ntwo', 0, 7);
+for (const [name, got, want] of [
+  ['mdCode wraps', mdCode('a b c', 2, 3), { value: 'a `b` c', start: 3, end: 4 }],
+  ['mdCode unwraps', mdCode('a `b` c', 3, 4), { value: 'a b c', start: 2, end: 3 }],
+  ['mdCode around a tick', mdCode('x`y', 0, 3), { value: '``x`y``', start: 2, end: 5 }],
+  ['mdCode on a caret', mdCode('ab', 1, 1), { value: 'a``b', start: 2, end: 2 }],
+  ['mdFence', fenced, { value: '```\none\ntwo\n```', start: 4, end: 11 }],
+  ['mdFence back', mdFence(fenced.value, 4, 11), { value: 'one\ntwo', start: 0, end: 7 }],
+  ['mdFence on an empty line', mdFence('a\n\nb', 2, 2), { value: 'a\n```\n\n```\nb', start: 6, end: 6 }],
+]) {
+  n++;
+  if (JSON.stringify(got) !== JSON.stringify(want)) { bad++; console.error(`${name}: ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); }
+}
+n++;
+if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++; console.error(`mdFence read back: ${markdownHtml(fenced.value)}`); }
 if (bad) { console.error(`Markdown: ${bad} of ${n} wrong`); process.exit(1); }
 console.log(`Markdown: ${n} of ${n} match`);

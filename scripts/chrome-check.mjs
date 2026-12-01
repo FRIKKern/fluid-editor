@@ -5,7 +5,7 @@
 // Our icons are drawn by us (O2), so the check compares boxes and colors, not pixels.
 // Writes parity/chrome-check.json. Usage: npm run chrome-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, reload, waitFor, viewport, pause, ensureVisible, requireSameEngine, mouse, cleanStart, browser, cdp } from './lib/cmux.mjs';
+import { evalJs, goto, reload, waitFor, viewport, pause, ensureVisible, requireSameEngine, mouse, cleanStart, browser, cdp, wheel } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 
@@ -345,6 +345,33 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF draft offer: ${name}: ${JSON.stringify({ savedArea, moved, offered, restored, undone, again, discarded })}`); results.push({ name: `draft offer: ${name}`, same: !!ok }); }
 }
+// Undo outlives a reload of the tab (undo-keep.js; ours): two named steps on the demo (a real ArrowDown, Cmd+D), Save and a
+// reload give both back, named; one Cmd+Z takes the copy away. Save again and another tab's Save of a different model before
+// the reload: the page opens as that model, and the kept steps are dropped.
+{ goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const read = () => evalJs(S, `(() => JSON.stringify({ can: fe.canUndo, depth: fe.undoDepth, blocks: fe.model.sections[0].blocks.length, title: document.getElementById('undo').title }))()`);
+  const focusFirst = () => evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const s = fe.model.sections[0], id = s.blocks[0].id; fe.select(s.id, id); await sleep(200); const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="' + id + '"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
+  const start = read();
+  await focusFirst();
+  browser(S, 'press', 'ArrowDown'); await pause(300);
+  browser(S, 'press', 'Meta+d'); await pause(400); const made = read();
+  browser(S, 'click', '#save'); await pause(300);
+  reload(S); waitFor(S, '(() => !!window.fe)()', 20); await pause(800); const back = read();
+  evalJs(S, `(() => { document.getElementById('site-frame').focus(); return 1; })()`);
+  browser(S, 'press', 'Meta+z'); await pause(400); const undone = read();
+  browser(S, 'click', '#save'); await pause(300);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); m.sections[0].blocks[0].layout.desktop.area[1]++; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 1; })()`);
+  reload(S); waitFor(S, '(() => !!window.fe)()', 20); await pause(800); const other = read();
+  evalJs(S, `(() => { localStorage.clear(); sessionStorage.clear(); return '1'; })()`); // the next case opens a fresh editor
+  const steps = [
+    ['two named steps are made', start.depth === 0 && made.depth === 2 && made.blocks === start.blocks + 1],
+    ['after Save and a reload Undo is on with both steps, the top one named', back.can && back.depth === 2 && back.blocks === made.blocks && back.title !== 'Undo'],
+    ['one Cmd+Z takes the copy away', undone.depth === 1 && undone.blocks === start.blocks],
+    ['a page another tab saved since opens with no kept steps', other.depth === 0 && !other.can],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF undo after reload: ${name}: ${JSON.stringify({ start, made, back, undone, other })}`); results.push({ name: `undo after reload: ${name}`, same: !!ok }); }
+}
 // The editor reopens in the view it was left in (model-key.js; ours, the oracle keeps its view per session): a real press
 // on Mobile, then a reload, opens Mobile with the phone-wide frame; a stored 'x' opens Desktop.
 { goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
@@ -363,6 +390,63 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     ["a stored 'x' opens Desktop", odd.bp === 'desktop' && !odd.pressed && !odd.stage && odd.frame > 428],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF view on reload: ${name}: ${JSON.stringify({ before, kept, odd })}`); results.push({ name: `view on reload: ${name}`, same: !!ok }); }
+}
+// The Mobile view's width chip (phone-width.js; ours): it reads '428 px' over a 428-wide frame; picking 375 draws the frame
+// 375 wide and a phone block on columns 2 to 10 spans the frame's content (its width less 6vw each side), with the page and
+// the undo list untouched; Desktop hides the chip. No phone block on 2 to 10 fails the case.
+{ goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(() => { window.pwModel = JSON.stringify(fe.model); return '1'; })()`);
+  const read = () => evalJs(S, `(() => { const box = document.querySelector('.phone-width'), d = document.getElementById('site-frame').contentDocument;
+    const b = fe.model.sections.flatMap((s) => s.blocks).find((x) => { const a = x.layout?.mobile?.area; return a && a[1] === 2 && a[3] === 10 && !x.layout.mobile.hidden; });
+    const el = b && d.querySelector('.fe-block[data-block-id="' + b.id + '"]');
+    return JSON.stringify({ shown: !!box && !box.hidden && box.offsetWidth > 0, chip: box ? box.querySelector('.pw-chip').textContent : null,
+      frame: Math.round(document.getElementById('site-frame').getBoundingClientRect().width),
+      block: el ? Math.round(el.getBoundingClientRect().width) : null, content: Math.round(d.documentElement.clientWidth * 0.88),
+      same: JSON.stringify(fe.model) === window.pwModel, depth: fe.undoDepth }); })()`);
+  evalJs(S, `(() => { sessionStorage.removeItem('fluid-editor:phone-width:v1'); fe.setBp('mobile'); return '1'; })()`); await pause(500);
+  const phone = read();
+  browser(S, 'click', '.phone-width .pw-chip'); await pause(200);
+  browser(S, 'click', '.pw-list [data-w="375"]'); await pause(600);
+  const small = read();
+  evalJs(S, `(() => { fe.setBp('desktop'); return '1'; })()`); await pause(400);
+  const desk = read();
+  evalJs(S, `(() => { sessionStorage.removeItem('fluid-editor:phone-width:v1'); localStorage.removeItem('fluid-editor:view:v1'); return '1'; })()`);
+  const steps = [
+    ["on the phone the chip reads '428 px' over a 428-wide frame", phone.shown && phone.chip === '428 px' && phone.frame === 428],
+    ['picking 375 draws the frame 375 wide', small.chip === '375 px' && small.frame === 375],
+    ['a phone block on 2 to 10 is as wide as the frame content', small.block != null && Math.abs(small.block - small.content) <= 1],
+    ['the page is unchanged and there is no undo step', small.same && small.depth === 0],
+    ['Desktop hides the chip', !desk.shown && desk.frame > 428],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone width: ${name}: ${JSON.stringify({ phone, small, desk })}`); results.push({ name: `phone width: ${name}`, same: !!ok }); }
+}
+// Phone peek (phone-peek.js; ours): on in the developer menu, a block selected in the demo's second section draws that
+// section in the peek's frame, 375 wide inside; a real ArrowRight moves the block and the peek draws again with the block on
+// its phone area; the Mobile view hides the peek. A demo without a second section fails the case.
+{ goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(() => { sessionStorage.removeItem('fluid-editor:phone-peek:v1'); fe.setBp('desktop'); document.getElementById('phone-peek-toggle').click(); return '1'; })()`); await pause(600);
+  const read = () => evalJs(S, `(() => { const box = document.querySelector('.phone-peek'), f = box && box.querySelector('iframe'), d = f && f.contentDocument, s = fe.model.sections[1];
+    const b = s && s.blocks[0], el = b && d && d.querySelector('.fe-block[data-block-id="' + b.id + '"]'), cs = el && f.contentWindow.getComputedStyle(el);
+    return JSON.stringify({ shown: !!box && !box.hidden && box.offsetWidth > 0, column: box ? Math.round(box.getBoundingClientRect().width) : null, hidden: box?.getAttribute('aria-hidden'),
+      sid: s?.id, inFrame: !!(d && s && d.querySelector('section[data-section-id="' + s.id + '"]')), inner: f ? f.contentWindow.innerWidth : null, draws: Number(box?.dataset.draws || 0),
+      desk: b ? b.layout.desktop.area : null, phone: b ? b.layout.mobile.area : null, peek: cs ? [cs.gridRowStart, cs.gridColumnStart, cs.gridRowEnd, cs.gridColumnEnd].map(Number) : null }); })()`);
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const s = fe.model.sections[1], id = s.blocks[0].id; fe.select(s.id, id); await sleep(300);
+    const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="' + id + '"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
+  const picked = read();
+  browser(S, 'press', 'ArrowRight'); await pause(500);
+  const moved = read();
+  evalJs(S, `(() => { fe.setBp('mobile'); return '1'; })()`); await pause(500);
+  const phone = read();
+  evalJs(S, `(() => { fe.setBp('desktop'); sessionStorage.removeItem('fluid-editor:phone-peek:v1'); localStorage.clear(); return '1'; })()`);
+  const same = (a, b) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
+  const steps = [
+    ['on, the peek is a 200-wide column hidden from assistive tech', picked.shown && picked.column === 200 && picked.hidden === 'true'],
+    ["the selected block's section is in the peek, drawn 375 wide inside", !!picked.sid && picked.inFrame && picked.inner === 375],
+    ['the peek draws the block on its phone area', same(picked.peek, picked.phone)],
+    ['a real ArrowRight moves the block and the peek draws again on its phone area', !same(moved.desk, picked.desk) && moved.draws > picked.draws && same(moved.peek, moved.phone)],
+    ['the Mobile view hides the peek', !phone.shown],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone peek: ${name}: ${JSON.stringify({ picked, moved, phone })}`); results.push({ name: `phone peek: ${name}`, same: !!ok }); }
 }
 // The published phone menu (J14, ours): opening it puts the focus on its first link, Tab goes round its links and the
 // Close Menu button while open, and Escape gives the focus back to the button.
@@ -389,6 +473,36 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone menu: ${name}: ${JSON.stringify({ opened, back, round, fromLast, esc })}`); results.push({ name: `phone menu: ${name}`, same: !!ok }); }
 }
+// The phone menu as a panel (header-menu.js, ours): open, the root's overflow is hidden and a wheel leaves scrollY; a real
+// press at the bottom of the screen closes it, the focus on the button named Open Menu and the root's overflow as it was;
+// closed, the same wheel scrolls. One frame after a press the panel is still sliding, and under reduced motion it is full.
+{ viewport(S, 375, 812); goto(S, `${BASE}/page.html`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(800);
+  const at = () => evalJs(S, `(() => { const h = document.getElementById('header'), a = document.activeElement, r = document.documentElement;
+    return JSON.stringify({ open: h.classList.contains('is-menu-open'), burger: !!a?.matches('.header-burger'), label: a?.getAttribute('aria-label'), overflow: getComputedStyle(r).overflow, inline: r.style.overflow, y: Math.round(scrollY) }); })()`);
+  const before = at();
+  browser(S, 'click', '.header-burger'); await pause(400);
+  const opened = at();
+  wheel(S, 187, 600, 300); await pause(500);
+  const wheeled = at();
+  mouse(S, 'move', 187, 800); await pause(40); mouse(S, 'down', 187, 800, { buttons: 1 }); await pause(30); mouse(S, 'up', 187, 800); await pause(300);
+  const outside = at();
+  wheel(S, 187, 600, 300); await pause(500);
+  const free = at();
+  evalJs(S, `(() => { scrollTo({ top: 0, behavior: 'instant' }); return '1'; })()`); await pause(200);
+  const frame = `(async () => { const h = document.getElementById('header'), b = h.querySelector('.header-burger'); b.click(); await new Promise((res) => requestAnimationFrame(res));
+    const out = { reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, h: h.getBoundingClientRect().height, full: h.querySelector('.header-inner').getBoundingClientRect().height }; b.click(); return JSON.stringify(out); })()`;
+  const moving = JSON.parse(evalJs(S, frame));
+  const calm = String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-reduced-motion', value: 'reduce' }], js: frame })) : null;
+  const steps = [
+    ['open, the header has is-menu-open and the root is overflow hidden', !before.open && opened.open && opened.overflow === 'hidden' && before.overflow !== 'hidden'],
+    ['a wheel of 300 over the open menu leaves scrollY', wheeled.open && wheeled.y === opened.y],
+    ['a press outside closes it, the focus on Open Menu, the root as it was', !outside.open && outside.burger && outside.label === 'Open Menu' && outside.inline === before.inline && outside.overflow === before.overflow],
+    ['closed, the same wheel scrolls the page', !free.open && free.y > outside.y],
+    ['one frame after a press the panel is still sliding', !moving.reduced && moving.h < moving.full - 1],
+    ['under reduced motion the panel is at its full height one frame after the press (headless Chrome only)', !!calm?.reduced && Math.abs(calm.h - calm.full) < 1],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone menu panel: ${name}: ${JSON.stringify({ before, opened, wheeled, outside, free, moving, calm })}`); results.push({ name: `phone menu panel: ${name}`, same: !!ok }); }
+}
 // The page name renames the page (page-rename.js, ours): a press opens a box, Enter keeps 'Studio' as the title, Cmd+Z gives
 // the old name back, and Escape mid-rename keeps it. An empty name is refused.
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
@@ -414,6 +528,74 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     ['an empty name is refused', empty.name === old.name && empty.title === old.title && !empty.box],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page rename: ${name}: ${JSON.stringify({ old, opened, renamed, undone, escaped, empty })}`); results.push({ name: `page rename: ${name}`, same: !!ok }); }
+}
+// Page Settings (page-settings.js, ours): the Pages menu's last row opens a dialog named Page Settings; its Description's
+// placeholder is the description the page uses today; typing counts against 160 and shows in the search preview; Save keeps
+// the text as the model's description, and the saved page.html carries it as its meta description; one undo takes it away.
+// A second open with Escape keeps nothing.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const TEXT = 'A short page about Fluid Engine.';
+  const open = async () => { browser(S, 'click', '#pages-toggle'); await pause(200); browser(S, 'click', '#page-list [data-settings]'); await pause(300); };
+  const read = () => evalJs(S, `(async () => { const { pageDescription } = await import('./src/render.js'); const g = document.querySelector('[role=dialog][aria-labelledby]'), d = g?.querySelector('textarea');
+    const name = g ? document.getElementById(g.getAttribute('aria-labelledby'))?.textContent.trim() : null;
+    return JSON.stringify({ dialog: !!g, name, placeholder: d ? d.placeholder : null, auto: pageDescription({ ...fe.model, description: '' }), count: g?.querySelector('.ps-count')?.textContent ?? null,
+      preview: g?.querySelector('.ps-p-desc')?.textContent ?? null, description: fe.model.description ?? null, title: fe.model.title }); })()`);
+  await open();
+  const opened = read();
+  evalJs(S, `(() => { const d = document.querySelector('[role=dialog] textarea'); if (!d) return '0'; d.value = ${JSON.stringify(TEXT)}; d.dispatchEvent(new Event('input', { bubbles: true })); return '1'; })()`); await pause(100);
+  const typed = read();
+  browser(S, 'click', '.ps-save'); await pause(300);
+  const saved = read();
+  browser(S, 'click', '#save'); await pause(300);
+  const meta = evalJs(S, `(async () => { const f = document.createElement('iframe'); f.src = 'page.html?saved'; document.body.append(f);
+    for (let i = 0; i < 100 && !f.contentDocument?.querySelector('meta[name=description]'); i++) await new Promise((r) => setTimeout(r, 100));
+    const c = f.contentDocument?.querySelector('meta[name=description]')?.content ?? null; f.remove(); return JSON.stringify(c); })()`);
+  evalJs(S, `(() => { fe.undo(); return '1'; })()`); await pause(300);
+  const undone = read();
+  await open();
+  evalJs(S, `(() => { const d = document.querySelector('[role=dialog] textarea'); if (!d) return '0'; d.value = 'Not kept'; d.dispatchEvent(new Event('input', { bubbles: true })); return '1'; })()`);
+  browser(S, 'press', 'Escape'); await pause(300);
+  const escaped = read();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['Page Settings opens a dialog named Page Settings', opened.dialog && opened.name === 'Page Settings'],
+    ['its Description placeholder is the page\'s description today', !!opened.auto && opened.placeholder === opened.auto && opened.count === '0 / 160'],
+    ['typing counts 32 / 160 and shows in the search preview', typed.count === '32 / 160' && typed.preview === TEXT],
+    ['Save keeps the text as the page\'s description', !saved.dialog && saved.description === TEXT && saved.title === opened.title],
+    ['page.html?saved carries it as its meta description', meta === TEXT],
+    ['one undo takes it away', undone.description === null],
+    ['Escape keeps nothing', !escaped.dialog && escaped.description === null],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page settings: ${name}: ${JSON.stringify({ opened, typed, saved, meta, undone, escaped })}`); results.push({ name: `page settings: ${name}`, same: !!ok }); }
+}
+// Save Section asks for the name first (save-section-name.js, ours): on the demo's first section, hovered, a press opens a
+// dialog named Save Section, its box holding the section's first words; 'Hero band' and Enter keep the section under that
+// name; a second press and Escape save nothing and give the focus back to the button.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const hoverAndPress = () => evalJs(S, `(async () => { const f = document.getElementById('site-frame'); const d = f.contentDocument, W = f.contentWindow; const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+    const sec = d.querySelectorAll('section.page-section')[0]; W.scrollTo(0, 0); await sleep(200);
+    const q = sec.getBoundingClientRect(); sec.dispatchEvent(new W.PointerEvent('pointermove', { bubbles: true, clientX: q.left + 500, clientY: q.bottom - 40 })); await sleep(200);
+    const b = document.querySelector('#section-chrome [data-sc="save"]'); if (!b) return 0; b.click(); await sleep(200); return 1; })()`);
+  const read = () => evalJs(S, `(() => { const g = document.querySelector('[role=dialog][aria-label="Save Section"]'), i = g?.querySelector('input'), a = document.activeElement;
+    const sec = document.getElementById('site-frame').contentDocument.querySelectorAll('section.page-section')[0];
+    const words = (sec?.textContent || '').replace(/[ \\t\\n\\r\\f]+/g, ' ');
+    const list = JSON.parse(localStorage.getItem('fe-saved-sections') || '[]');
+    return JSON.stringify({ dialog: !!g, value: i ? i.value : null, selected: !!i && a === i && i.selectionStart === 0 && i.selectionEnd === i.value.length, fromSection: !!i && i.value.split(' ').every((w) => words.includes(w)),
+      count: list.length, last: list.length ? list[list.length - 1].name : null, focus: a?.dataset?.sc || a?.tagName }); })()`);
+  const before = read();
+  const pressed = hoverAndPress(); const opened = read();
+  evalJs(S, `(() => { const i = document.querySelector('[role=dialog][aria-label="Save Section"] input'); if (!i) return '0'; i.value = 'Hero band'; i.dispatchEvent(new Event('input', { bubbles: true })); return '1'; })()`);
+  browser(S, 'press', 'Enter'); await pause(300); const saved = read();
+  hoverAndPress(); const again = read();
+  browser(S, 'press', 'Escape'); await pause(300); const escaped = read();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['Save Section opens a dialog named Save Section', !!pressed && !before.dialog && opened.dialog],
+    ['its box holds the section\'s first five words, selected', !!opened.value && opened.value !== 'Blank section' && opened.value.split(' ').length <= 5 && opened.fromSection && opened.selected],
+    ['Hero band and Enter keep the section under that name', !saved.dialog && saved.count === before.count + 1 && saved.last === 'Hero band'],
+    ['Escape saves nothing and gives the focus back to Save Section', again.dialog && !escaped.dialog && escaped.count === saved.count && escaped.focus === 'save'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF save section name: ${name}: ${JSON.stringify({ before, opened, saved, again, escaped })}`); results.push({ name: `save section name: ${name}`, same: !!ok }); }
 }
 // The Pages menu (page-list.js, ours): the chevron lists the five pages, the demo first and current; a page stored in this
 // browser is tagged Edited; About opens ?page=about; with a change Save has not kept, a pick asks the Exit question and stays.
@@ -665,6 +847,36 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF undo history: ${name}: ${JSON.stringify({ start: start.depth, stepped: { ...stepped, json: 0 }, opened: { ...opened, json: 0 }, down: { ...down, json: 0 }, closed: { ...closed, json: 0 }, picked: { ...picked, json: picked.json === start.json }, redone: { ...redone, json: redone.json === stepped.json } })}`); results.push({ name: `undo history: ${name}`, same: !!ok }); }
 }
+// Earlier saves (save-versions.js, ours): a real ArrowDown, Save, another ArrowDown, Save; a right press on Save lists the two
+// saves newest first; the second row puts the first save's page back as one undo step with Save on; one Undo gives the
+// twice-moved block back.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const start = JSON.parse(evalJs(S, `(() => { const s = fe.model.sections[0], b = s.blocks[0]; fe.normalize(s.id); document.activeElement?.blur?.();
+    fe.select(s.id, b.id); return JSON.stringify({ sid: s.id, bid: b.id }); })()`));
+  const at = () => JSON.parse(evalJs(S, `(() => { const m = document.getElementById('save-versions'), b = fe.model.sections.find((x) => x.id === '${start.sid}').blocks.find((x) => x.id === '${start.bid}');
+    return JSON.stringify({ area: b ? b.layout.desktop.area.join('/') : null, depth: fe.undoDepth, save: !document.getElementById('save').disabled,
+      open: !!m && !m.hidden, rows: m ? [...m.querySelectorAll('[role=menuitem]')].map((r) => r.textContent.trim()) : [] }); })()`));
+  const save = () => evalJs(S, `(() => { document.getElementById('save').click(); return '1'; })()`);
+  browser(S, 'press', 'ArrowDown'); await pause(300); save(); await pause(300);
+  const first = at();
+  evalJs(S, `(() => { fe.select('${start.sid}', '${start.bid}'); return '1'; })()`); await pause(100);
+  browser(S, 'press', 'ArrowDown'); await pause(300); save(); await pause(300);
+  const second = at();
+  evalJs(S, `(() => { document.getElementById('save').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); return '1'; })()`); await pause(150);
+  const opened = at();
+  evalJs(S, `(() => { document.querySelectorAll('#save-versions [role=menuitem]')[1]?.click(); return '1'; })()`); await pause(600);
+  const picked = at();
+  evalJs(S, `(() => { fe.undo(); return '1'; })()`); await pause(300);
+  const undone = at();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['two saves of two different areas', !!first.area && !!second.area && first.area !== second.area && !second.save],
+    ['a right press on Save lists 2 rows, newest first', opened.open && opened.rows.length === 2 && opened.rows.every((r) => /^Today \d\d:\d\d, \d+ sections?$/.test(r))],
+    ['the second row brings the first save back as one step, Save on', !picked.open && picked.area === first.area && picked.depth === second.depth + 1 && picked.save],
+    ['one Undo gives the moved area back', undone.area === second.area && undone.depth === second.depth],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF save versions: ${name}: ${JSON.stringify({ start, first, second, opened, picked, undone })}`); results.push({ name: `save versions: ${name}`, same: !!ok }); }
+}
 // Undo and Redo bring a change made off screen back into view and flash the blocks it touched (undo-reveal.js, ours): a real
 // ArrowDown moves a block of the first section, the frame goes to the page's bottom, Cmd+Z scrolls the section back and the
 // block flashes; a Cmd+Shift+Z with the section already in view leaves the scroll where it was.
@@ -756,6 +968,135 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     ['Shift+Tab to the link pill shows a 2px solid ring', pillKey.on && pillKey.style === 'solid' && pillKey.width === '2px'],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF focus rings: ${name}: ${JSON.stringify({ focalKey, focalMouse, pillKey })}`); results.push({ name: `focus rings: ${name}`, same: !!ok }); }
+}
+// Saved tiles from the keyboard (saved-sections.js, ours): three saved sections A, B, C; on A's tile ArrowRight goes to B,
+// End to C; F2 opens C's rename box holding C, Escape gives the focus back to C's tile; Delete removes C with the Removed
+// note and the focus on B's tile.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const opened = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const entry = (k) => ({ id: 'saved' + k, name: k, section: { id: 'x' + k, theme: '', height: 'small', valign: 'top', gap: 11, rows: { desktop: 8, mobile: 2 }, blocks: [] } });
+    localStorage.setItem('fe-saved-sections', JSON.stringify(['A', 'B', 'C'].map(entry)));
+    const f = document.getElementById('site-frame'), sec = f.contentDocument.querySelectorAll('section.page-section')[0]; f.contentWindow.scrollTo(0, 0); await sleep(200);
+    const q = sec.getBoundingClientRect(); sec.dispatchEvent(new f.contentWindow.PointerEvent('pointermove', { bubbles: true, clientX: q.left + 500, clientY: q.bottom - 40 })); await sleep(200);
+    ([...document.querySelectorAll('#section-chrome [data-sc="add-section-below"]')].find((b) => b.getBoundingClientRect().width > 0) || document.querySelector('#section-chrome [data-sc="add-section-below"]'))?.click(); await sleep(250);
+    const P = document.getElementById('add-section-panel'); P.querySelector('[data-as-cat="Saved"]')?.click(); await sleep(250);
+    P.querySelector('[data-as-saved="savedA"]')?.focus(); await sleep(100); return JSON.stringify(!P.hidden); })()`);
+  const read = () => evalJs(S, `(() => { const P = document.getElementById('add-section-panel'), a = document.activeElement, box = P.querySelector('[data-as-rename-input]');
+    return JSON.stringify({ focus: a?.dataset?.asSaved || (a?.dataset?.asRenameInput != null ? 'box:' + a.dataset.asRenameInput : a?.tagName), box: box ? box.value : null,
+      tiles: P.querySelectorAll('.as-saved-tile').length, note: P.querySelector('.as-saved-undo span')?.textContent || null }); })()`);
+  const start = read();
+  browser(S, 'press', 'ArrowRight'); await pause(150); const right = read();
+  browser(S, 'press', 'End'); await pause(150); const end = read();
+  browser(S, 'press', 'F2'); await pause(200); const f2 = read();
+  browser(S, 'press', 'Escape'); await pause(200); const escaped = read();
+  browser(S, 'press', 'Delete'); await pause(300); const removed = read();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['Saved opens with the focus on A\'s tile', !!opened && start.focus === 'savedA' && start.tiles === 3],
+    ['ArrowRight puts the focus on B', right.focus === 'savedB'],
+    ['End puts the focus on C', end.focus === 'savedC'],
+    ['F2 opens C\'s rename box holding C, with the focus', f2.focus === 'box:savedC' && f2.box === 'C'],
+    ['Escape gives the focus back to C\'s tile', escaped.focus === 'savedC' && escaped.box === null],
+    ['Delete leaves two tiles, the Removed note and the focus on B', removed.tiles === 2 && removed.note === 'Removed C' && removed.focus === 'savedB'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF saved tile keys: ${name}: ${JSON.stringify({ start, right, end, f2, escaped, removed })}`); results.push({ name: `saved tile keys: ${name}`, same: !!ok }); }
+}
+// Show Grid (grid-toggle.js; ours): on the demo with nothing selected, a real Cmd+' draws every section's grid at rest, one
+// .fe-grid-row a row; a block moved by a real ArrowDown leaves it drawn; Cmd+' again takes it away. In Preview the key draws
+// nothing, and a grid that is on is gone there and back after it.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(() => { sessionStorage.removeItem('fe-show-grid'); fe.setBp('desktop'); fe.select(null); return 1; })()`); await pause(300);
+  const read = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument;
+    return JSON.stringify({ all: d.querySelectorAll('.fe-grid-row').length, sections: fe.model.sections.map((s) => { const e = d.querySelector('section[data-section-id="' + s.id + '"] .fluid-engine');
+      return { on: e?.dataset.gridIsVisible, rows: e ? e.querySelectorAll(':scope > .fe-grid-row').length : -1, want: s.rows.desktop }; }) }); })()`);
+  const drawn = (r) => r.sections.length > 0 && r.sections.every((x) => x.on === 'true' && x.rows === x.want);
+  const none = (r) => r.all === 0 && r.sections.every((x) => x.on !== 'true');
+  const preview = () => { evalJs(S, `(() => { document.getElementById('preview').click(); return 1; })()`); };
+  const fresh = read();
+  browser(S, 'press', 'Meta+Quote'); await pause(300); const shown = read();
+  const area0 = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const s = fe.model.sections[0], b = s.blocks.find((o) => o.layout?.desktop && !o.layout.desktop.hidden);
+    fe.select(s.id, b.id); await sleep(200); const f = document.getElementById('site-frame'), el = f.contentDocument.querySelector('.fe-block[data-block-id="' + b.id + '"]'); if (!el.hasAttribute('tabindex')) el.tabIndex = -1; f.focus(); el.focus(); await sleep(100);
+    return JSON.stringify({ id: b.id, area: b.layout.desktop.area.join('/') }); })()`);
+  browser(S, 'press', 'ArrowDown'); await pause(400); const moved = read();
+  const area1 = evalJs(S, `(() => JSON.stringify(fe.model.sections[0].blocks.find((o) => o.id === ${JSON.stringify(area0.id)}).layout.desktop.area.join('/')))()`);
+  browser(S, 'press', 'Meta+Quote'); await pause(300); const hidden = read();
+  evalJs(S, `(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); fe.select(null); return 1; })()`); await pause(200);
+  preview(); await pause(400); browser(S, 'press', 'Meta+Quote'); await pause(300); const inPreview = read();
+  preview(); await pause(400); const afterPreview = read();
+  browser(S, 'press', 'Meta+Quote'); await pause(300); preview(); await pause(400); const onInPreview = read();
+  preview(); await pause(400); const back = read();
+  browser(S, 'press', 'Meta+Quote'); await pause(300); evalJs(S, `(() => { sessionStorage.removeItem('fe-show-grid'); return 1; })()`);
+  const steps = [
+    ['a fresh page shows no grid', none(fresh)],
+    ["Cmd+' draws every section's grid, one row each of its rows", drawn(shown)],
+    ['a real ArrowDown moves the selected block and the grid stays drawn', area1 !== area0.area && drawn(moved)],
+    ["Cmd+' again leaves no grid row", none(hidden)],
+    ["in Preview Cmd+' draws nothing, and nothing after it", none(inPreview) && none(afterPreview)],
+    ['a grid that is on is gone in Preview and back after it', none(onInPreview) && drawn(back)],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF show grid: ${name}: ${JSON.stringify({ fresh, shown, area0, area1, moved, hidden, inPreview, afterPreview, onInPreview, back })}`); results.push({ name: `show grid: ${name}`, same: !!ok }); }
+}
+// The Removed note (undo-toast.js; ours): on the demo a real Backspace on a selected block shows a [role=status] .undo-toast
+// 'Removed 1 block' with an Undo button; a real press on Undo brings the block back and the note goes. Remove Section on the
+// first section shows 'Removed a section'; a real ArrowDown on a selected block after it hides the note.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(() => { fe.setBp('desktop'); fe.select(null); return 1; })()`); await pause(300);
+  const read = (sid) => evalJs(S, `(() => { const t = document.querySelector('#stage .undo-toast'), s = fe.model.sections.find((o) => o.id === ${JSON.stringify(sid || '')});
+    return JSON.stringify({ shown: !!t && !t.hidden, role: t?.getAttribute('role'), text: t?.querySelector('span')?.textContent || '', undo: t?.querySelector('button')?.textContent || '',
+      blocks: s ? s.blocks.length : -1, sections: fe.model.sections.length, first: fe.model.sections[0]?.id }); })()`);
+  // Selects a free block of section k in view and gives it the focus, as a press would.
+  const pick = (k) => evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const s = fe.model.sections[${k}], b = s.blocks.find((o) => !o.locked && !o.children && o.layout?.desktop && !o.layout.desktop.hidden);
+    const f = document.getElementById('site-frame'), el = f.contentDocument.querySelector('.fe-block[data-block-id="' + b.id + '"]'); el.scrollIntoView({ block: 'center' }); await sleep(200);
+    fe.select(s.id, b.id); await sleep(200); if (!el.hasAttribute('tabindex')) el.tabIndex = -1; f.focus(); el.focus(); await sleep(100);
+    return JSON.stringify({ sid: s.id, bid: b.id, area: b.layout.desktop.area.join('/') }); })()`);
+  const first = pick(0); const start = read(first.sid);
+  browser(S, 'press', 'Backspace'); await pause(400); const removed = read(first.sid);
+  const at = evalJs(S, `(() => { const q = document.querySelector('#stage .undo-toast button')?.getBoundingClientRect(); return JSON.stringify(q ? [q.left + q.width / 2, q.top + q.height / 2] : null); })()`);
+  if (at) { mouse(S, 'move', at[0], at[1]); await pause(40); mouse(S, 'down', at[0], at[1], { buttons: 1 }); await pause(30); mouse(S, 'up', at[0], at[1]); await pause(400); }
+  const undone = read(first.sid);
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.select(null); await sleep(100); const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow;
+    const sec = d.querySelectorAll('section.page-section')[0]; sec.scrollIntoView(); await sleep(250); const q = sec.getBoundingClientRect();
+    sec.dispatchEvent(new W.PointerEvent('pointermove', { bubbles: true, clientX: q.left + 500, clientY: q.top + Math.min(q.height, 400) / 2 })); await sleep(250);
+    document.querySelector('#section-chrome [data-sc="remove"]').click(); await sleep(300); return 1; })()`);
+  const sectionGone = read();
+  pick(0); browser(S, 'press', 'ArrowDown'); await pause(400); const moved = read();
+  const steps = [
+    ['a real Backspace shows a [role=status] .undo-toast reading Removed 1 block, with Undo', removed.shown && removed.role === 'status' && removed.text === 'Removed 1 block' && removed.undo === 'Undo' && removed.blocks === start.blocks - 1],
+    ['a real press on its Undo brings the block back and the note goes', !!at && undone.blocks === start.blocks && !undone.shown],
+    ['Remove Section on the first section shows Removed a section', sectionGone.sections === start.sections - 1 && sectionGone.first !== start.first && sectionGone.shown && sectionGone.text === 'Removed a section'],
+    ['a real ArrowDown on a block after it hides the note', !moved.shown],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF removed note: ${name}: ${JSON.stringify({ first, start, removed, at, undone, sectionGone, moved })}`); results.push({ name: `removed note: ${name}`, same: !!ok }); }
+}
+// The site footer on the canvas (footer-edit.js, ours): on the demo the frame holds #footer-sections after the last page
+// section, with an Edit Footer button; a press on it lets the footer's first block be selected, and a real ArrowDown moves it
+// one row in model.footer, the page's sections unchanged; one fe.undo() moves it back.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const read = () => JSON.parse(evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, f = fe.model.footer?.[0], b = f?.blocks[0];
+    const foot = d.getElementById('footer-sections'), last = [...d.querySelectorAll('main#page > .page-section')].at(-1);
+    return JSON.stringify({ foot: !!foot, after: !!foot && !!last && !!(last.compareDocumentPosition(foot) & Node.DOCUMENT_POSITION_FOLLOWING),
+      button: d.querySelector('[data-footer-edit]')?.textContent || '', sid: f?.id, bid: b?.id, area: b?.layout.desktop.area.join('/'), page: JSON.stringify(fe.model.sections), depth: fe.undoDepth }); })()`));
+  evalJs(S, `(() => { fe.setBp('desktop'); fe.select(null); return 1; })()`); await pause(200);
+  const start = read();
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const d = document.getElementById('site-frame').contentDocument;
+    d.querySelector('[data-footer-edit]').click(); await sleep(300); document.activeElement?.blur?.(); fe.normalize(${JSON.stringify(start.sid || '')});
+    fe.select(${JSON.stringify(start.sid || '')}, ${JSON.stringify(start.bid || '')}); await sleep(200); return 1; })()`);
+  const opened = read();
+  browser(S, 'press', 'ArrowDown'); await pause(400);
+  const moved = read();
+  evalJs(S, `(() => { fe.undo(); return 1; })()`); await pause(300);
+  const undone = read();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const down = (a) => a && a.split('/').map(Number);
+  const steps = [
+    ['the frame holds #footer-sections after the last page section', start.foot && start.after],
+    ['an Edit Footer button shows', start.button === 'Edit Footer'],
+    ['a press on it turns it to Done Editing Footer', opened.button === 'Done Editing Footer'],
+    ['a real ArrowDown moves the footer\'s first block one row, one undo step', !!start.area && JSON.stringify(down(moved.area)) === JSON.stringify(down(opened.area).map((v, k) => k % 2 ? v : v + 1)) && moved.depth === opened.depth + 1],
+    ['the page\'s sections are unchanged', moved.page === start.page],
+    ['one fe.undo() moves it back', undone.area === opened.area && undone.depth === opened.depth],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF site footer: ${name}: ${JSON.stringify({ start: { ...start, page: 0 }, opened: { ...opened, page: 0 }, moved: { ...moved, page: 0 }, undone: { ...undone, page: 0 } })}`); results.push({ name: `site footer: ${name}`, same: !!ok }); }
 }
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');

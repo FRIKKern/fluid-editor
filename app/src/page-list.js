@@ -3,6 +3,7 @@
 // marked aria-current="page"; a page with a model kept in this browser (keyFor) is tagged Edited. A pick hands the
 // page's editor address to go(), which leaves or first asks the Exit question. ArrowUp/ArrowDown go round, Home and End
 // take the ends, Enter or a press picks, Escape or a press away closes and Escape gives the focus back to the button.
+// Page Settings, the last row, is not a page: it opens the page's settings dialog (page-settings.js).
 import { keyFor } from './model-key.js';
 import { SITE_PAGES } from './link-suggest.js';
 
@@ -12,9 +13,9 @@ export const pageHref = (name) => (name ? `index.html?page=${name}` : 'index.htm
 export const isEdited = (name, store = globalThis.localStorage) => { try { return store.getItem(keyFor(name)) != null; } catch { return false; } };
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-export const pageListHtml = (current, edited = isEdited) => sitePages().map(({ name, title }) => `<li role="option" tabindex="-1" class="pl-page" data-page="${name ?? ''}"${(name ?? null) === (current ?? null) ? ' aria-current="page" aria-selected="true"' : ' aria-selected="false"'}><span class="pl-title">${esc(title)}</span>${edited(name) ? '<span class="pl-edited">Edited</span>' : ''}</li>`).join('');
+export const pageListHtml = (current, edited = isEdited) => sitePages().map(({ name, title }) => `<li role="option" tabindex="-1" class="pl-page" data-page="${name ?? ''}"${(name ?? null) === (current ?? null) ? ' aria-current="page" aria-selected="true"' : ' aria-selected="false"'}><span class="pl-title">${esc(title)}</span>${edited(name) ? '<span class="pl-edited">Edited</span>' : ''}</li>`).join('') + '<li role="button" tabindex="-1" class="pl-page pl-settings" data-settings>Page Settings</li>';
 
-export function bindPageList(button, list, { current, go }) {
+export function bindPageList(button, list, { current, go, settings }) {
   const options = () => [...list.querySelectorAll('.pl-page')];
   const close = (refocus) => {
     if (list.hidden) return;
@@ -27,6 +28,7 @@ export function bindPageList(button, list, { current, go }) {
     (list.querySelector('[aria-current="page"]') || options()[0])?.focus();
   };
   const pick = (opt) => {
+    if (opt.hasAttribute('data-settings')) { close(false); settings?.(); return; }
     const name = opt.dataset.page || null;
     close(false);
     if (name === (current ?? null)) { button.focus(); return; }

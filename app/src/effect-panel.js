@@ -1,5 +1,5 @@
 // The Image Effect panel (parity/findings/IMAGEEFFECT.json): six tiles, then one effect's settings.
-import { EFFECTS, EFFECT_ORDER, isEffectDefault } from './image-effects.js';
+import { EFFECTS, EFFECT_ORDER, effectData, effectDefaults, effectRun, isEffectDefault } from './image-effects.js';
 
 const pi = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
 const BACK = `<button type="button" class="bp-back bp-fx-back" data-fx-nav="back">${pi('<path d="M15 6l-6 6 6 6"/>')}Back</button>`;
@@ -78,3 +78,72 @@ function settingsHtml(e, open) {
 }
 
 export const effectPanelHtml = ({ fxView, effect, fxOpen }) => (fxView === 'settings' && effect ? settingsHtml(effect, fxOpen) : listHtml(effect?.kind));
+
+// A tile plays its effect live while pointed at or focused: the block's picture, the effect's defaults, and the pointer
+// over the tile for its Mouse or Scroll motion. One WebGL canvas moves between tiles and lies over the still; nothing is
+// stored. Without WebGL there are no stills, and reduced motion keeps them. Ours, not read on the oracle.
+const fx = { canvas: null, run: null, want: null, src: null, ready: false, tile: null, kind: null, e: null, raf: 0, ptr: [0.5, 0.5], at: null, t0: 0 };
+const bound = new WeakSet();
+const tileOf = (el) => el?.closest?.('.bp-fx-tile') || null;
+const stillOf = (el) => el?.querySelector('canvas[data-fx-still]') || null;
+const pointedAt = (tile) => { const r = tile.getBoundingClientRect(), [x, y] = fx.at || [-1, -1]; return x >= r.left && x < r.right && y >= r.top && y < r.bottom; };
+const held = (tile) => tile.isConnected && (tile.contains(document.activeElement) || pointedAt(tile));
+
+function stopLive() {
+  cancelAnimationFrame(fx.raf);
+  fx.raf = 0; fx.tile = null; fx.kind = null;
+  fx.canvas?.remove();
+}
+
+function frame() {
+  fx.raf = 0;
+  if (!fx.tile || !held(fx.tile)) { stopLive(); return; }
+  if (fx.ready) fx.run.draw(fx.e, fx.canvas.width, fx.canvas.height, { time: (performance.now() - fx.t0) / 1000, scroll: fx.ptr[1], ptr: fx.ptr });
+  fx.raf = requestAnimationFrame(frame);
+}
+
+function startLive(tile) {
+  if (tile === fx.tile) return;
+  stopLive();
+  const still = stillOf(tile);
+  if (!still || !fx.want || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!fx.canvas) { fx.canvas = document.createElement('canvas'); fx.run = effectRun(fx.canvas); fx.src = null; }
+  if (!fx.run) return;
+  if (fx.src !== fx.want) {
+    const src = fx.want, img = new Image();
+    fx.src = src; fx.ready = false;
+    img.onload = () => { if (fx.src === src && fx.run) fx.ready = fx.run.image(img); };
+    img.src = src;
+  }
+  const c = fx.canvas;
+  if (c.width !== still.width || c.height !== still.height) { c.width = still.width; c.height = still.height; }
+  c.style.cssText = `margin-top:-${still.height}px;pointer-events:none`;
+  c.dataset.fxLive = still.dataset.fxStill;
+  still.after(c);
+  Object.assign(fx, { tile, kind: still.dataset.fxStill, e: JSON.parse(effectData(effectDefaults(still.dataset.fxStill))), ptr: [0.5, 0.5], t0: performance.now() });
+  fx.raf = requestAnimationFrame(frame);
+}
+
+// Called after each panel render with the block's picture, or nothing when the list is not shown.
+export function liveEffectTiles(root, src) {
+  if (!bound.has(root)) {
+    bound.add(root);
+    root.addEventListener('pointerover', (ev) => { fx.at = [ev.clientX, ev.clientY]; const t = tileOf(ev.target); if (t) startLive(t); });
+    root.addEventListener('pointermove', (ev) => {
+      fx.at = [ev.clientX, ev.clientY];
+      if (!fx.tile?.contains(ev.target)) return;
+      const r = fx.tile.getBoundingClientRect();
+      fx.ptr = [(ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height];
+    });
+    root.addEventListener('pointerout', (ev) => { if (!tileOf(ev.relatedTarget)) fx.at = null; });
+    root.addEventListener('focusin', (ev) => { const t = tileOf(ev.target); if (t) startLive(t); });
+  }
+  fx.want = src || null;
+  if (!stillOf(root)) { stopLive(); fx.run?.destroy(); Object.assign(fx, { canvas: null, run: null, src: null, ready: false }); return; }
+  // A render replaced the tiles: carry on in the same effect's new tile while it is still pointed at or focused.
+  if (fx.tile && !fx.tile.isConnected) {
+    const kind = fx.kind, t = tileOf(root.querySelector(`canvas[data-fx-still="${kind}"]`));
+    stopLive();
+    if (t && held(t)) startLive(t);
+  }
+}

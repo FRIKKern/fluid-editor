@@ -3,7 +3,7 @@
 // Also holds a submit with a required field empty.
 // Writes parity/form-check.json. FLUID_SURFACE=cdp:<port> npm run form-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag, browser } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag, browser, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { formFieldHtml, formLightboxHtml, FORM_SENDING_MS } from '../app/src/form-fields.js';
@@ -803,6 +803,38 @@ for (const [pick, want] of [['Spinner', 'spinner'], ['Label', 'label']]) {
     && E.bad.lines.join('|') === 'Name is required.|Email must be an email, like name@example.com.' && E.bad.named && !E.bad.sent
     && !E.good.lines.length && !E.good.invalid && E.good.sent, JSON.stringify(fe1));
 }
+// What a visitor typed stays through a reload until it is sent (ours, inferred; app/src/form-draft.js): on page.html?saved
+// Name, Email and Message typed as 'Ada', 'a@b.co' and 'Hello there' are back after a reload; a File Upload picked before
+// it is empty after it; once Send shows the Thank you, a reload shows all three empty.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(async () => { sessionStorage.clear(); const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; const at = { area: [1, 2, 13, 30], z: 1, justify: 'flex-start', align: 'flex-start' }; s.blocks = [{ id: 'fd1', type: 'form', button: 'Send', formName: 'Draft Form', fields: [{ kind: 'text', label: 'Name' }, { kind: 'email', label: 'Email' }, { kind: 'textarea', label: 'Message' }, { kind: 'file', label: 'Files' }], layout: { desktop: { ...at }, mobile: { ...at } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  const vals = `(() => { const f = document.querySelector('#block-fd1 .fe-form'); if (!f) return JSON.stringify(null); return JSON.stringify({ words: [...f.querySelectorAll('input[type=text], input[type=email], textarea')].map((c) => c.value), files: f.querySelector('input[type=file]').files.length }); })()`;
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const typed = evalJs(S, `(async () => { const f = document.querySelector('#block-fd1 .fe-form'); if (!f) return JSON.stringify(null); const type = (c, v) => { c.value = v; c.dispatchEvent(new Event('input', { bubbles: true })); }; type(f.querySelector('input[type=text]'), 'Ada'); type(f.querySelector('input[type=email]'), 'a@b.co'); type(f.querySelector('textarea'), 'Hello there'); const i = f.querySelector('input[type=file]'), d = new DataTransfer(); d.items.add(new File(['x'], 'one.pdf')); i.files = d.files; i.dispatchEvent(new Event('change', { bubbles: true })); return JSON.stringify({ files: i.files.length, kept: Object.keys(sessionStorage).filter((k) => k.startsWith('fe-form-draft:')).map((k) => sessionStorage.getItem(k)).join() }); })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const back = evalJs(S, vals);
+  const sent = evalJs(S, `(async () => { const f = document.querySelector('#block-fd1 .fe-form'); if (!f) return JSON.stringify(null); f.querySelector('.form-submit').click(); await new Promise((res) => setTimeout(res, ${FORM_SENDING_MS + 150})); return JSON.stringify(f.parentNode.classList.contains('is-submitted')); })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const after = evalJs(S, vals);
+  add('Published form: typed words stay through a reload until sent',
+    !!typed && typed.files === 1 && !typed.kept.includes('one.pdf') && back?.words.join('|') === 'Ada|a@b.co|Hello there' && back.files === 0
+    && sent === true && after?.words.join('|') === '||', JSON.stringify({ typed, back, sent, after }));
+}
+// A link to #form-<id> opens that form's popup (ours, inferred; app/src/form-popup-link.js): on page.html?saved a Text
+// link to #form-fm1 shows Lightbox form fm1's popup with the focus on its first field and no # in the address; Back
+// closes it and stays on the page with the focus on the link; opened again, Escape closes it and goes back over its
+// entry, so history grows by one entry in all.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; const at = (area) => ({ area, z: 1, justify: 'flex-start', align: 'flex-start' }); s.blocks = [{ id: 'fm1', type: 'form', button: 'Send', formName: 'Popup Form', lightbox: true, fields: [{ kind: 'text', label: 'Name' }, { kind: 'email', label: 'Email' }], layout: { desktop: at([1, 2, 13, 20]), mobile: at([1, 2, 13, 20]) } }, { id: 'tl1', type: 'text', html: '<p><a href="#form-fm1">Get in touch</a></p>', layout: { desktop: at([14, 2, 17, 20]), mobile: at([14, 2, 17, 20]) } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const pl = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const a = document.querySelector('#page a[href$="#form-fm1"]'); if (!a) return JSON.stringify(null); const pop = () => document.querySelector('body > .form-lightbox.is-open'), at = () => location.pathname.split('/').pop() + location.search; const L0 = history.length; a.click(); await sleep(150); const n = pop(), f = document.activeElement; const out = { open: !!n, focus: !!n && n.contains(f) && f.tagName === 'INPUT', hash: location.hash, grew: history.length - L0 }; history.back(); await sleep(400); out.back = { open: !!pop(), url: at(), focus: document.activeElement === a }; a.click(); await sleep(150); out.again = !!pop(); out.grew2 = history.length - L0; document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(400); out.esc = { open: !!pop(), url: at(), grew: history.length - L0, ours: !!(history.state && history.state.feFormPopup) }; return JSON.stringify(out); })()`);
+  const Q = pl || {};
+  add('Link to #form-<id>: opens the popup, Back closes it',
+    !!pl && Q.open && Q.focus && Q.hash === '' && Q.grew === 1 && !Q.back.open && Q.back.url === 'page.html?saved' && Q.back.focus
+    && Q.again && Q.grew2 === 1 && !Q.esc.open && Q.esc.url === 'page.html?saved' && Q.esc.grew === 1 && !Q.esc.ours, JSON.stringify(pl));
+}
 // A field's kind changes from its view (ours, inferred; changeFieldKind in app/src/form-fields.js): a required Text with a
 // placeholder becomes Email, keeping both and publishing as a required email input; one undo gives the Text back; a
 // Dropdown with A, B, C and a follow-up becomes Radio with them all; a Name field has no Field Type list.
@@ -827,6 +859,28 @@ for (const [pick, want] of [['Spinner', 'spinner'], ['Label', 'label']]) {
   add('Field Type: one undo gives the Text back', C.undone?.kind === 'text' && C.undone.label === 'Reply to(required)' && C.undone.placeholder === 'you@example.com', JSON.stringify(C.undone));
   add('Field Type: Dropdown to Radio keeps options and follow-ups, no list on Name',
     ra.kind === 'radio' && ra.label === 'Radio' && ra.options?.join() === 'A,B,C' && ra.follow?.[0]?.[0]?.label === 'Why A' && !ra.placeholder && C.radioDrawn === 3 && C.nameList === false, JSON.stringify(ra));
+}
+// Site Styles > Forms > Effects tiles play their effect while pointed at or focused (ours, inferred; form-panels.js
+// ss-fxp-*): the Spinner tile's mark turns under the pointer and stops when it leaves; the focused Scale tile's field
+// grows; under reduced motion the pointed-at Spinner stays still.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const spin = `(() => { const m = document.querySelector('.ss-fx[aria-label="Spinner"] .ss-fx-spin'); return JSON.stringify(m ? getComputedStyle(m).animationName : null); })()`;
+  const at = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.getElementById('site-styles-toggle').click(); await sleep(300); document.querySelector('[data-ss-view="Forms"]').click(); await sleep(200); document.querySelector('[data-ss-view="FormEffects"]').click(); await sleep(200); const t = document.querySelector('.ss-fx[aria-label="Spinner"]'); if (!t) return JSON.stringify(null); const r = t.getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+  const fx = { at };
+  if (at) {
+    mouse(S, 'move', 700, 40); await pause(200);
+    fx.rest = evalJs(S, spin);
+    mouse(S, 'move', at[0], at[1]); await pause(250);
+    fx.over = evalJs(S, spin);
+    fx.calm = String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-reduced-motion', value: 'reduce' }], js: spin })) : 'not run';
+    mouse(S, 'move', 700, 40); await pause(250);
+    fx.left = evalJs(S, spin);
+    fx.scale = evalJs(S, `(async () => { const t = document.querySelector('.ss-fx[aria-label="Scale"]'); t.focus(); await new Promise((res) => setTimeout(res, 300)); const m = getComputedStyle(t.querySelector('.ss-fx-in')).transform.match(/^matrix\\(([^,]+)/); t.blur(); return JSON.stringify(m ? +m[1] : 1); })()`);
+  }
+  add('Forms Effects tiles: Spinner turns while pointed at, Scale grows on focus',
+    !!at && fx.rest === 'none' && fx.over === 'ss-fxp-spin' && fx.left === 'none' && fx.scale > 1, JSON.stringify(fx));
+  add('Forms Effects tiles: still under reduced motion', fx.calm === 'none', JSON.stringify(fx.calm));
 }
 // Published form controls are named by their labels (plain Node): every input, select and textarea of a Name, Email,
 // Text Area, Phone and Address field has a unique id that a label's for, or its own aria-labelledby, names.

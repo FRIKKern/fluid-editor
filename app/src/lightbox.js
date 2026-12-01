@@ -1,4 +1,5 @@
-// The image Lightbox (IMAGEDESIGN.json): a press on the picture opens it over a black 0.95 page;
+// The image Lightbox (IMAGEDESIGN.json): a press on the picture opens it over a black 0.95 page
+// (white with Light Overlay, or the section theme's Lightbox rows);
 // the close button or a press beside the picture ends it. Preview passes its guard; the published
 // page and Export HTML run it as LIGHTBOX_SCRIPT, so it names nothing outside itself.
 // It is a modal dialog: the Close button takes the focus, Escape ends it, and the focus goes back
@@ -16,6 +17,9 @@
 // Opening it on a page of its own (not in Preview's frame) adds one history entry with the address
 // unchanged, so Back closes it and keeps the visitor on the page; closing it any other way goes back
 // over that entry, so a later Back leaves the page as before.
+// A Zoom button sits left of Close; the zoom itself is lightbox-zoom.js. While the picture is zoomed (the
+// box's feZoomed()) the arrow keys and a swipe pan it there instead of stepping, and a step fits it again.
+import { LIGHTBOX_ZOOM_SCRIPT } from './lightbox-zoom.js';
 export function bindLightbox(d, live = () => true) {
   let from = null, pushed = false, going = 0, touch = null, swiped = 0;
   const w0 = d.defaultView;
@@ -43,6 +47,12 @@ export function bindLightbox(d, live = () => true) {
   const all = () => [...d.querySelectorAll('.image-lightbox .fluid-image-container')].filter((c) => c.querySelector('img'));
   const show = (big, el) => {
     const img = el.querySelector('img'), pic = big.querySelector('.cdk-image-lightbox-padder img');
+    big.feFit?.();
+    // Light Overlay (the block's data-lightbox-theme) shows it on white; the section theme's Lightbox rows
+    // (overlay-colors.js) reach it as the picture's --lightbox-bg and --lightbox-icon, since it sits outside the section.
+    big.dataset.lightboxTheme = el.closest('[data-lightbox-theme]')?.dataset.lightboxTheme || 'dark';
+    const cs = d.defaultView?.getComputedStyle(el);
+    for (const v of ['--lightbox-bg', '--lightbox-icon']) { const x = cs?.getPropertyValue(v).trim(); if (x) big.style.setProperty(v, x); else big.style.removeProperty(v); }
     pic.src = img.src; pic.alt = img.alt;
     big.setAttribute('aria-label', img.alt.trim() || 'Image');
     pic.style.setProperty('--lightbox-aspect', img.naturalWidth / img.naturalHeight || 1);
@@ -63,6 +73,7 @@ export function bindLightbox(d, live = () => true) {
     big.setAttribute('role', 'dialog'); big.setAttribute('aria-modal', 'true');
     big.innerHTML = '<div class="sqs-lightbox-overlay"></div><div class="cdk-image-lightbox-padder"><img alt=""></div>'
       + (all().length > 1 ? nav('prev', 'Previous', 'M15 5l-7 7 7 7') + nav('next', 'Next', 'M9 5l7 7-7 7') + '<div class="cdk-lightbox-count" aria-live="polite"></div>' : '')
+      + '<button type="button" class="cdk-lightbox-zoom" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 15l6 6M7 10h6"/><path class="cdk-zoom-plus" d="M10 7v6"/><circle cx="10" cy="10" r="6"/></svg></button>'
       + '<button type="button" class="sqs-lightbox-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     show(big, el);
     d.body.append(big);
@@ -75,7 +86,7 @@ export function bindLightbox(d, live = () => true) {
   d.addEventListener('keydown', (e) => {
     const box = d.querySelector('.cdk-image-lightbox');
     if (box && e.key === 'Escape') { e.preventDefault(); close(box); return; }
-    if (box && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); step(box, e.key === 'ArrowRight' ? 1 : -1); return; }
+    if (box && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !box.feZoomed?.()) { e.preventDefault(); step(box, e.key === 'ArrowRight' ? 1 : -1); return; }
     if (box && e.key === 'Tab') {
       e.preventDefault();
       const bs = [...box.querySelectorAll('button')], i = bs.indexOf(d.activeElement);
@@ -104,7 +115,7 @@ export function bindLightbox(d, live = () => true) {
   d.addEventListener('pointerup', (e) => {
     const t = touch, box = d.querySelector('.cdk-image-lightbox');
     touch = null;
-    if (!t || !box || e.pointerId !== t.id) return;
+    if (!t || !box || e.pointerId !== t.id || box.feZoomed?.()) return;
     const dx = e.clientX - t.x, dy = e.clientY - t.y;
     if (Math.abs(dx) < 50 || Math.abs(dx) <= Math.abs(dy)) return;
     swiped = Date.now();
@@ -117,4 +128,4 @@ export function bindLightbox(d, live = () => true) {
     if (box && pushed) close(box, true);
   });
 }
-export const LIGHTBOX_SCRIPT = `(${bindLightbox})(document);`;
+export const LIGHTBOX_SCRIPT = `(${bindLightbox})(document);\n${LIGHTBOX_ZOOM_SCRIPT}`;

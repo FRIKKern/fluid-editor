@@ -121,6 +121,8 @@ for (const [tile, d] of Object.entries(D.dialogs)) {
 // The rows in scope (0005): each changes the block, one undo step each, as CAP-ROWSFLICKR.json and CAP-ROWSINSTAGRAM.json read.
 const pick = (sel, v) => q(`const c = dl.querySelector('${sel}'); if (!c) return 'null'; if (c.tagName === 'SELECT' || c.type === 'range') { c.value = ${JSON.stringify(v)}; c.dispatchEvent(new Event('input', { bubbles: true })); c.dispatchEvent(new Event('change', { bubbles: true })); } else c.click(); await sleep(300); return JSON.stringify({ undo: document.getElementById('undo').disabled });`);
 const undo = () => q(`document.getElementById('undo').click(); await sleep(300); return 'true';`);
+// Chart's Color Palette is our own list: a press on the row opens it, a press on an option picks it.
+const palPick = (name) => q(`const b = dl.querySelector('[data-dl-pal]'); if (!b) return 'null'; b.click(); await sleep(100); const o = dl.querySelector('[data-dl-pal-opt="${name}"]'); if (!o) return 'null'; o.click(); await sleep(300); return 'true';`);
 const R = read('CAP-ROWSFLICKR.json').tabs.Design.rows, rowOf = (n) => R.find((r) => r.name === n).change;
 const areaOf = (ch) => ch.find((c) => c.startsWith('area')).match(/> (.*)$/)[1].replace(/ /g, '');
 const contentOf = (ch) => Number(ch.find((c) => c.startsWith('DIV.targeted')).split(',').at(-1));
@@ -223,6 +225,17 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   add('Tag Cloud Tags: one undo step back to 5', q(`const b = fe.model.sections[1].blocks.find((o) => o.id === '${id}'); return JSON.stringify(b ? b.tagCount ?? 5 : null);`) === 5);
 }
 {
+  // Content Link: a press on About makes it the block's page, its row ticked, and the block draws a card linking to the
+  // About page with its title (page-link.js); one undo step leaves no page and the grey stand-in.
+  const { id } = await fresh('Page Link');
+  pick('[data-dl-page="about"]');
+  const got = q(`const b = fe.model.sections[1].blocks.find((o) => o.id === '${id}'), a = d.querySelector('.fe-block[data-block-id="${id}"] a.page-link-card'), r = dl.querySelector('[data-dl-page="about"]'); return JSON.stringify([b?.linkPage, r?.getAttribute('aria-pressed'), !!r?.querySelector('.dl-page-tick'), a?.getAttribute('href'), a?.querySelector('.page-link-title')?.textContent]);`);
+  add('Page Link: About picked, ticked, the block a card linking to it', got.join() === 'about,true,true,/about,About', JSON.stringify(got));
+  undo();
+  const back = q(`const b = fe.model.sections[1].blocks.find((o) => o.id === '${id}'); return JSON.stringify([b ? b.linkPage ?? null : 'gone', !!d.querySelector('.fe-block[data-block-id="${id}"] .page-link-card')]);`);
+  add('Page Link: one undo step leaves no page', back.join() === ',false', JSON.stringify(back));
+}
+{
   await fresh('Bandsintown');
   // Still: disabled, or read only where the row takes the focus (Band Name, CAP-T12DIALOGFOCUS4.json).
   const off = q(`return JSON.stringify([...dl.querySelectorAll('.dl-row.is-out')].map((r) => { const c = r.querySelector('input,select,button'); return [!!(c?.disabled || c?.readOnly), getComputedStyle(r).opacity]; }));`);
@@ -280,8 +293,24 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   add('Chart Show Legend: 43.8 high under the picture, rows 11', s.area === areaOf(ch('Design', 2)) && Math.abs(s.content - contentIn(ch('Design', 2))) <= 1 && Math.abs(p.legend - 43.8) <= 0.3, `${s.area} ${s.content} ${p.legend}`);
   add('Chart legend: Population, a swatch 3 down in Grayscale 1', p.ul === 'bar-legend' && p.items.length === 1 && p.items[0][0] === 'Population' && p.items[0][1] === sw.css.backgroundColor && Math.abs(p.items[0][2] - (sw.box[1] - li.box[1])) <= 0.3, JSON.stringify(p.items));
   q(`dl.querySelector('[data-dl-tab="Design"]').click(); await sleep(150); return 'true';`);
-  const off = q(`return JSON.stringify([...dl.querySelectorAll('select[data-dl="chartPalette"] option')].filter((o) => o.disabled).length);`);
-  pick('select[data-dl="chartPalette"]', 'Primary');
+  // The Color Palette list (ours): 14 options, each its three swatches. ArrowDown to Primary draws the canvas chart in it while
+  // the block keeps Grayscale; Escape puts it back and leaves the dialog open; Enter stores Primary, and one undo gives Grayscale.
+  {
+    const bar = `(d.querySelector('.fe-block[data-block-id="${id}"] .fe-chart-bar')?.getAttribute('fill') ?? null)`, stored = `(fe.model.sections[1].blocks.find((o) => o.id === '${id}').chartPalette ?? 'Grayscale')`;
+    const key = (k) => `dl.querySelector('[data-dl-pal]')?.dispatchEvent(new KeyboardEvent('keydown', { key: '${k}', bubbles: true, cancelable: true })); await sleep(150);`;
+    const pl = q(`const btn = dl.querySelector('[data-dl-pal]'); if (!btn) return JSON.stringify({ none: true }); btn.focus(); btn.click(); await sleep(150);
+      const warm = dl.querySelector('[data-dl-pal-opt="Warm"]'), out = { n: dl.querySelectorAll('.dl-pal-list [role="option"]').length, warm: warm ? [...warm.querySelectorAll('.dl-pal-sw i')].map((i) => getComputedStyle(i).backgroundColor) : [] };
+      ${key('ArrowDown')} out.down = [${bar}, ${stored}, dl.querySelector('.dl-pal-opt.is-active')?.dataset.dlPalOpt ?? null];
+      ${key('Escape')} out.esc = [${bar}, !!dl.querySelector('.dl-pal-list'), !dl.hidden];
+      btn.click(); await sleep(150); ${key('ArrowDown')} ${key('Enter')} out.enter = [${stored}, ${bar}];
+      document.activeElement?.blur(); fe.undo(); await sleep(400); out.undo = [${stored}, ${bar}];
+      return JSON.stringify(out);`);
+    const want = { n: 14, warm: ['rgb(153, 0, 0)', 'rgb(226, 71, 45)', 'rgb(233, 148, 48)'], down: ['rgb(240, 82, 59)', 'Grayscale', 'Primary'], esc: ['rgb(121, 121, 121)', false, true], enter: ['Primary', 'rgb(240, 82, 59)'], undo: ['Grayscale', 'rgb(121, 121, 121)'] };
+    add('Chart Color Palette list: swatches, a preview, Escape, Enter, one undo', JSON.stringify(pl) === JSON.stringify(want), JSON.stringify(pl));
+    q(`dl.querySelector('[data-dl-tab="Design"]').click(); await sleep(150); return 'true';`);
+  }
+  const off = q(`const b = dl.querySelector('[data-dl-pal]'); if (!b) return 'null'; b.click(); await sleep(100); const n = [...dl.querySelectorAll('.dl-pal-list [role="option"]')].filter((o) => o.getAttribute('aria-disabled') === 'true').length; b.click(); await sleep(100); return JSON.stringify(n);`);
+  palPick('Primary');
   p = parts();
   add('Chart Color Palette Primary: swatch and bars, none of the 14 off', p.items[0]?.[1] === 'rgb(240, 82, 59)' && p.bars.length > 0 && p.bars.every((f) => f === 'rgb(240, 82, 59)') && off === 0, `${JSON.stringify(p.items)} ${p.bars.length} bars ${p.bars} ${off}`);
   q(`dl.querySelector('[data-dl-tab="Data"]').click(); await sleep(150); return 'true';`);
@@ -308,7 +337,7 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
     const want = [...PAL.palettes.map((x) => [x.name === 'default' ? 'Grayscale' : x.name, x.items.slice(0, 3).map((i) => i[1])]).filter(([n], k, a) => a.findIndex(([m]) => m === n) === k), ['Primary', ['rgb(240, 82, 59)', 'rgb(247, 180, 19)', 'rgb(36, 128, 196)']]];
     q(`dl.querySelector('[data-dl-tab="Design"]').click(); await sleep(150); return 'true';`);
     let ok = 0; const miss = [];
-    for (const [name, cols] of want) { pick('select[data-dl="chartPalette"]', name); const bars = parts().bars; if (JSON.stringify(bars) === JSON.stringify(cols)) ok++; else miss.push(`${name} ${bars}`); }
+    for (const [name, cols] of want) { palPick(name); const bars = parts().bars; if (JSON.stringify(bars) === JSON.stringify(cols)) ok++; else miss.push(`${name} ${bars}`); }
     add(`Chart Color Palette: the ${want.length} palettes' colours on the flipped bars`, ok === want.length && want.length === 14, `${ok} of ${want.length}; ${miss.slice(0, 3).join('; ')}`);
     q(`dl.querySelector('[data-dl-tab="Data"]').click(); await sleep(150); return 'true';`);
   }
@@ -475,6 +504,27 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   add('Chart Remove row: down to one row, which has no Remove', JSON.stringify(last) === JSON.stringify([[['Label', ''], ['San Francisco', '0']], 0]), JSON.stringify(last));
 }
 {
+  // A header's Sort (dialogs.js, ours): Population sorts up as numbers, a second press turns it over, Label sorts by letters;
+  // each press that moves rows is one undo step (Label here moves none, so the undo takes back the second Population press), and a grid of one row has no Sort. sortChartRows puts a non-number last.
+  const { sortChartRows } = await import('../app/src/dialogs.js');
+  const pure = sortChartRows([['L', 'A'], ['b', 'x'], ['a', '2']], 1, false).slice(1).map((r) => r[0]);
+  add('Chart Sort: sortChartRows puts a non-number last', JSON.stringify(pure) === JSON.stringify(['a', 'b']), JSON.stringify(pure));
+  const { id } = await fresh('Chart');
+  const B = `fe.model.sections[1].blocks.find((o) => o.id === '${id}')`;
+  const labels = `[1, 2, 3].map((i) => dl.querySelector('[data-dl-cell="' + i + ',0"]')?.value ?? null)`;
+  const press = (c) => q(`const x = dl.querySelector('[data-dl-sort="${c}"]'); if (!x) return 'null'; const name = x.getAttribute('aria-label'); x.click(); await sleep(300);
+    return JSON.stringify([name, ${labels}, dl.querySelector('[data-dl-sort="${c}"]')?.getAttribute('aria-label') ?? null]);`);
+  const up = press(1), down = press(1), label = press(0);
+  add('Chart Sort: Population sorts up, numbers as numbers', JSON.stringify(up) === JSON.stringify(['Sort Population ascending', ['New York', 'San Francisco', 'Las Vegas'], 'Sort Population descending']), JSON.stringify(up));
+  add('Chart Sort: a second press on Population turns the order over', JSON.stringify(down?.[1]) === JSON.stringify(['Las Vegas', 'New York', 'San Francisco']), JSON.stringify(down));
+  add('Chart Sort: Label sorts by letters', JSON.stringify(label?.slice(0, 2)) === JSON.stringify(['Sort Label ascending', ['Las Vegas', 'New York', 'San Francisco']]), JSON.stringify(label));
+  q(`document.activeElement?.blur(); fe.undo(); await sleep(400); return 'true';`);
+  const back = q(`return JSON.stringify(${labels}.concat(${B}.chartData?.[1]?.[0] ?? null));`);
+  add('Chart Sort: one undo gives the order before that press', JSON.stringify(back) === JSON.stringify(['New York', 'San Francisco', 'Las Vegas', 'New York']), JSON.stringify(back));
+  const one = q(`for (let k = 0; k < 2; k++) { dl.querySelector('[data-dl-remove="row:1"]')?.click(); await sleep(300); } return JSON.stringify([dl.querySelectorAll('[data-dl-cell$=",0"]:not([data-dl-cell="0,0"])').length, dl.querySelectorAll('[data-dl-sort]').length]);`);
+  add('Chart Sort: a grid of one row offers no Sort', JSON.stringify(one) === JSON.stringify([1, 0]), JSON.stringify(one));
+}
+{
   // The Data grid moves like a spreadsheet (chart-grid.js, ours): ArrowDown from New York's 150 goes to Las Vegas's, its text
   // selected; Enter goes down, and Enter on the last row adds a row of 0s and lands in its first value cell. ArrowRight goes
   // on from a caret at the end of the text and stays put from one in the middle.
@@ -500,6 +550,32 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   add('Chart grid keys: ArrowRight from the middle of the text moves the caret only', JSON.stringify(mid) === JSON.stringify(['1,0', 4]), JSON.stringify(mid));
 }
 {
+  // Rows and series move (chart-grid.js, ours): Alt+ArrowDown in New York's label moves it below Las Vegas, the focus with it;
+  // one undo puts it back. Alt+ArrowRight in Population's header, with a second series added, moves it to column 2. Row 3's
+  // grip dragged above row 1 puts San Francisco first. moveChartRow leaves the header row where it is.
+  const { moveChartRow } = await import('../app/src/chart-grid.js');
+  const pure = moveChartRow([['L'], ['a'], ['b']], 1, 0);
+  add('Chart move: moveChartRow never moves a row above the header', JSON.stringify(pure) === JSON.stringify([['L'], ['a'], ['b']]), JSON.stringify(pure));
+  const { id } = await fresh('Chart');
+  const B = `fe.model.sections[1].blocks.find((o) => o.id === '${id}')`;
+  const labels = `[1, 2, 3].map((i) => dl.querySelector('[data-dl-cell="' + i + ',0"]')?.value ?? null)`;
+  q(`const c = dl.querySelector('[data-dl-cell="1,0"]'); c.focus(); return 'true';`);
+  browser(S, 'press', 'Alt+ArrowDown'); await pause(400);
+  const down = q(`return JSON.stringify([${labels}, document.activeElement.dataset.dlCell ?? null]);`);
+  add('Chart move: Alt+ArrowDown moves New York below Las Vegas, the focus with it', JSON.stringify(down) === JSON.stringify([['Las Vegas', 'New York', 'San Francisco'], '2,0']), JSON.stringify(down));
+  const back = q(`document.activeElement?.blur(); fe.undo(); await sleep(400); return JSON.stringify(${labels});`);
+  add('Chart move: one undo puts New York back first', JSON.stringify(back) === JSON.stringify(['New York', 'Las Vegas', 'San Francisco']), JSON.stringify(back));
+  q(`dl.querySelector('[data-dl-add="series"]')?.click(); await sleep(300); const c = dl.querySelector('[data-dl-cell="0,1"]'); c.focus(); c.setSelectionRange(0, 0); return 'true';`);
+  browser(S, 'press', 'Alt+ArrowRight'); await pause(400);
+  const right = q(`return JSON.stringify([${B}.chartData?.[0] ?? null, document.activeElement.dataset.dlCell ?? null]);`);
+  add('Chart move: Alt+ArrowRight moves Population to column 2', JSON.stringify(right) === JSON.stringify([['Label', '', 'Population'], '0,2']), JSON.stringify(right));
+  const pts = q(`document.activeElement?.blur(); const g = dl.querySelector('[data-dl-grip="3"]')?.getBoundingClientRect(), c = dl.querySelector('[data-dl-cell="1,0"]')?.getBoundingClientRect(); if (!g || !c) return 'null';
+    return JSON.stringify([[g.left + g.width / 2, g.top + g.height / 2], [g.left + g.width / 2, c.top + 4]]);`);
+  if (pts) { drag(S, pts[0], pts[1]); await pause(400); }
+  const dragged = pts && q(`return JSON.stringify([${labels}, dl.querySelectorAll('[data-dl-cell$=",0"]').length, !dl.querySelector('.dl-drop')]);`);
+  add('Chart move: row 3 dragged by its grip above row 1 puts San Francisco first', JSON.stringify(dragged) === JSON.stringify([['San Francisco', 'New York', 'Las Vegas'], 4, true]), JSON.stringify(dragged));
+}
+{
   // The Keyboard Shortcuts sheet (shortcuts-sheet.js, ours): ? on the canvas opens a named modal dialog with the editor's
   // shortcuts and the focus; Escape shuts it and the focus goes back where it was. ? typed in a Text being written is a ?.
   goto(S, `${BASE}/index.html`); await pause(1600);
@@ -519,6 +595,51 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   browser(S, 'press', 'Shift+?'); await pause(300);
   const typed = t && q(`const ce = d.querySelector('.fe-block[data-block-id="${t?.[0]}"] [contenteditable="true"]'); return JSON.stringify([(ce?.textContent.match(/\?/g) || []).length, !!document.getElementById('shortcuts-sheet')?.hidden]);`);
   add('Shortcuts: ? typed in a Text being written types a ?, no sheet', !!t && JSON.stringify(typed) === JSON.stringify([t[1] + 1, true]), JSON.stringify([t, typed]));
+}
+{
+  // The sheet's search (shortcuts-sheet.js, ours): ? with a block selected opens it on the Search shortcuts box; 'dupl'
+  // leaves Duplicate alone, and Enter shuts the sheet and presses Mod+D on the page: one block more, one undo step more.
+  // Reopened, 'cmd+/' finds the Code row that comments lines.
+  goto(S, `${BASE}/index.html`); await pause(1600);
+  const spot = q(`const sec = d.querySelectorAll('.page-section')[0]; sec.scrollIntoView(); await sleep(200); const r = sec.getBoundingClientRect(), o = f.getBoundingClientRect(); return JSON.stringify([o.left + r.left + 40, o.top + r.top + 40]);`);
+  mouse(S, 'down', spot[0], spot[1], { buttons: 1 }); mouse(S, 'up', spot[0], spot[1]); await pause(300);
+  const pick = q(`const s = fe.model.sections.find((x) => x.blocks.length); if (!s) return JSON.stringify(null); fe.select(s.id, s.blocks[0].id); await sleep(300);
+    return JSON.stringify([s.id, s.blocks.length, fe.undoDepth]);`);
+  browser(S, 'press', 'Shift+?'); await pause(300);
+  const box = q(`const a = document.activeElement; return JSON.stringify([!document.getElementById('shortcuts-sheet').hidden, a?.getAttribute('aria-label') ?? null]);`);
+  add('Shortcuts search: ? opens the sheet on the Search shortcuts box', !!pick && JSON.stringify(box) === JSON.stringify([true, 'Search shortcuts']), JSON.stringify([pick, box]));
+  const shownRows = `[...document.querySelectorAll('#shortcuts-sheet [data-ks-row]')].filter((r) => r.getClientRects().length).map((r) => r.querySelector('dt').textContent)`;
+  browser(S, 'fill', '#shortcuts-sheet .ks-search', 'dupl'); await pause(300);
+  const one = q(`return JSON.stringify(${shownRows});`);
+  add("Shortcuts search: 'dupl' shows one row, Duplicate", JSON.stringify(one) === JSON.stringify(['Duplicate']), JSON.stringify(one));
+  browser(S, 'press', 'Enter'); await pause(600);
+  const ran = pick && q(`const s = fe.model.sections.find((x) => x.id === '${pick?.[0]}'); return JSON.stringify([!!document.getElementById('shortcuts-sheet').hidden, s?.blocks.length ?? null, fe.undoDepth]);`);
+  add('Shortcuts search: Enter shuts the sheet and duplicates the block, one undo step', !!pick && JSON.stringify(ran) === JSON.stringify([true, pick[1] + 1, pick[2] + 1]), JSON.stringify([pick, ran]));
+  browser(S, 'press', 'Shift+?'); await pause(300);
+  browser(S, 'fill', '#shortcuts-sheet .ks-search', 'cmd+/'); await pause(300);
+  const code = q(`return JSON.stringify(${shownRows});`);
+  add("Shortcuts search: 'cmd+/' shows the Code row that comments lines", JSON.stringify(code) === JSON.stringify(['Comment or uncomment']), JSON.stringify(code));
+  browser(S, 'press', 'Escape'); await pause(300);
+}
+{
+  // A double-click on a block with no words to write in opens its Edit panel (dblclick-edit.js, ours): an Image beside a
+  // Button, double-clicked with the real mouse, shows its panel with the focus inside; Escape hides it and the Image stays
+  // selected. A Text double-clicked is written in, as before.
+  goto(S, `${BASE}/index.html`); await pause(1600);
+  const ids = q(`const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections.find((x) => x.blocks.some((b) => b.type === 'button') && x.blocks.some((b) => b.type === 'text'));
+    if (!s) return JSON.stringify(null);
+    s.blocks.push({ id: 'dbl-img', type: 'image', alt: '', layout: { desktop: { area: [2, 16, 8, 24], z: 9 }, mobile: { area: [9, 2, 15, 10], z: 9 } } });
+    fe.load(m); await sleep(600); return JSON.stringify([s.id, s.blocks.find((b) => b.type === 'text').id]);`);
+  const dbl = (bid) => { evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument; d.querySelectorAll('#dbl-b').forEach((x) => x.removeAttribute('id')); const el = d.querySelector('.fe-block[data-block-id="${bid}"]'); el.scrollIntoView({ block: 'center' }); el.id = 'dbl-b'; return 1; })()`); browser(S, 'frame', '#site-frame'); browser(S, 'dblclick', '#dbl-b'); browser(S, 'frame', 'main'); };
+  if (ids) { dbl('dbl-img'); await pause(500); }
+  const shown = ids && q(`const p = document.getElementById('block-panel'); return JSON.stringify([!p.hidden, d.querySelector('.fe-block[data-is-selected="true"]')?.dataset.blockId ?? null, p.contains(document.activeElement)]);`);
+  add('Double-click: an Image opens its block panel, the focus inside it', JSON.stringify(shown) === JSON.stringify([true, 'dbl-img', true]), JSON.stringify(shown));
+  if (ids) { browser(S, 'press', 'Escape'); await pause(400); }
+  const esc = ids && q(`const p = document.getElementById('block-panel'); return JSON.stringify([p.hidden, d.querySelector('.fe-block[data-block-id="dbl-img"]')?.dataset.isSelected === 'true']);`);
+  add('Double-click: Escape hides the panel, the Image still selected', JSON.stringify(esc) === JSON.stringify([true, true]), JSON.stringify(esc));
+  if (ids) { dbl(ids[1]); await pause(500); }
+  const wrote = ids && q(`return JSON.stringify(!!d.querySelector('.fe-block[data-block-id="${ids?.[1]}"] [contenteditable="true"]'));`);
+  add('Double-click: a Text is written in, as before', wrote === true, JSON.stringify(wrote));
 }
 writeFileSync(new URL('../parity/dialog-check.json', import.meta.url), `${JSON.stringify({ pass, total, results }, null, 1)}\n`);
 console.log(`\n${pass} of ${total}`);

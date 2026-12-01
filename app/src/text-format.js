@@ -179,7 +179,7 @@ export function caretPlace(root, sel) {
   r.setStart(blocks[k], 0);
   return [k, r.toString().length];
 }
-function putCaret(root, sel, [k, letters]) {
+export function putCaret(root, sel, [k, letters]) {
   const block = textBlocks(root)[k];
   let left = letters;
   for (const { node } of leavesOf(block)) {

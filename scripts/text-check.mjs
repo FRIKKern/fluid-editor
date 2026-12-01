@@ -11,6 +11,8 @@ import { evalJs, goto, viewport, pause, ensureVisible, waitFor, cdp, browser, mo
 import { BASE } from './lib/base.mjs';
 import { replay } from './lib/text-replay.mjs';
 import { takesText } from './oracle/takes-text.mjs';
+import { smartPunct } from '../app/src/text-smartpunct.js';
+import { inlineMark } from '../app/src/text-inlinemark.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const FULL = process.argv.includes('--full');
@@ -103,6 +105,26 @@ for (const [k, v] of Object.entries(wantCustom)) {
   const ok = JSON.stringify(custom[k]) === JSON.stringify(v);
   results.push({ name: `Custom ${k}`, ok });
   if (!ok) console.log(`Custom ${k}`.padEnd(14), `DIFF oracle ${JSON.stringify(v)}, ours ${JSON.stringify(custom[k])}`);
+}
+// Ours: the Palette swatches follow the site's palette. With the demo palette Light is the read rgb; after Edit Palette
+// sets the light accent to #40BF40 (120,50%,50%) the Light swatch shows it and a press still gives the role's class.
+const swatchRun = (repaint) => { fresh(); return evalJs(S, `(async () => { const wait = (ms) => new Promise((k) => setTimeout(k, ms));
+  if (${repaint}) {
+    const hit = async (x) => { document.querySelector(x).click(); await wait(150); };
+    await hit('#site-styles-toggle'); await hit('[data-ss-view="Colors"]'); await hit('[data-ss-view="EditPalette"]'); await hit('[data-pal-swatch="lightAccent"]');
+    const h = document.querySelector('#site-styles input[data-cformat="Hex"]'); h.value = '#40BF40'; h.dispatchEvent(new Event('change', { bubbles: true })); await wait(150);
+    await hit('#site-styles-toggle');
+  }
+  ${openWord}
+  const q = (x) => bar.querySelector(x); q('[data-fmt="color-menu"]').click(); await sleep(100);
+  const sw = q('input[aria-label="Light"]'); const out = { light: sw ? sw.previousElementSibling.style.background : null };
+  sw?.click(); await sleep(100); out.className = ce.querySelector('span')?.className || null;
+  return JSON.stringify(out); })()`); };
+for (const [what, repaint, want] of [['demo palette', false, 'rgb(255, 207, 90)'], ['light accent 120,50%,50%', true, 'rgb(64, 191, 64)']]) {
+  const got = swatchRun(repaint), seen = { light: got?.light, className: got?.className }, wantAll = { light: want, className: 'sqsrte-text-color--lightAccent' };
+  const ok = JSON.stringify(seen) === JSON.stringify(wantAll);
+  results.push({ name: `Palette swatch: ${what} (ours)`, ok });
+  if (!ok) console.log(`Palette swatch ${what} DIFF want ${JSON.stringify(wantAll)}, ours ${JSON.stringify(seen)}`);
 }
 // J14, ours: the Custom handles take the keys. Hue Right three times from red, then the map Down once; the word takes each
 // color, stays selected, and Escape closes the popover and gives the text the focus.
@@ -456,6 +478,57 @@ for (const [typed, z, want] of [['- apples', false, 'ul > li > p'], ['1. one', f
   const word = typed.slice(typed.indexOf(' ') + 1), ok = z ? !got.wraps && got.p?.replace(/\u00a0/g, ' ') === typed : got.at === word && !got.html.includes(typed.split(' ')[0] + ' ');
   results.push({ name: `Auto list: '${typed}' typed${z ? ', then Cmd+Z, leaves the marks in a paragraph' : ` gives ${want} holding '${word}', the marks gone`} (ours)`, ok });
   if (!ok) console.log(`Auto list '${typed}'${z ? ' z' : ''} DIFF ${JSON.stringify(got)}`);
+  browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
+}
+
+// Smart punctuation (text-smartpunct.js; ours, not read on the oracle): the letters written for a typed one by what is before it.
+for (const [before, typed, want] of [['', '"', '“'], ['word', '"', '”'], ['don', "'", '’'], ['(', "'", '‘'], ['a -', '-', '–'], ['a –', '-', '—'], ['wait..', '.', '…'], ['a', '-', null]]) {
+  const got = smartPunct(before, typed);
+  results.push({ name: `Smart punctuation: ${JSON.stringify(typed)} after ${JSON.stringify(before)} writes ${JSON.stringify(want)} (ours)`, ok: got === want });
+  if (got !== want) console.log(`Smart punctuation ${JSON.stringify([before, typed])} DIFF ${JSON.stringify(got)}`);
+}
+// The same with real keys in a new Text: 'say "hi"' curls both quotes, Backspace right after puts the straight one back;
+// '--' in a Monospace block stays two hyphens.
+for (const [start, keys, back, want] of [['<p style="white-space:pre-wrap;"><br></p>', [...'say "hi"'], false, 'say “hi”'], ['<p style="white-space:pre-wrap;"><br></p>', [...'say "hi"'], true, 'say “hi"'],
+  ['<pre style="white-space:pre-wrap;">a</pre>', ['-', '-'], false, 'a--']]) {
+  fresh();
+  const id = evalJs(S, `(() => { const s = fe.model.sections[1], had = new Set(s.blocks.map((b) => b.id)); fe.addBlock(s.id, 'Text', true); const id = s.blocks.find((b) => !had.has(b.id)).id;
+    fe.edit(s.id, id); const c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="' + id + '"] .sqs-html-content');
+    c.innerHTML = ${JSON.stringify(start)}; c.focus(); const r = c.ownerDocument.createRange(); r.selectNodeContents(c.firstElementChild); r.collapse(false); c.ownerDocument.getSelection().removeAllRanges(); c.ownerDocument.getSelection().addRange(r); return JSON.stringify(id); })()`);
+  await pause(350);
+  cdp(S, { op: 'presses', keys: [...keys.map((k) => (k === ' ' ? 'Space' : k)), ...(back ? ['Backspace'] : [])] }); await pause(300);
+  const got = evalJs(S, `(() => { const c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="${id}"] .sqs-html-content');
+    return JSON.stringify({ html: c.innerHTML, text: c.textContent.replace(/\u00a0/g, ' ') }); })()`);
+  const ok = got.text === want;
+  results.push({ name: `Smart punctuation: ${JSON.stringify(keys.join(''))} typed${back ? ', then Backspace,' : ''} in ${start.startsWith('<pre') ? 'a Monospace block' : 'a Text'} gives ${JSON.stringify(want)} (ours)`, ok });
+  if (!ok) console.log(`Smart punctuation ${JSON.stringify(keys.join(''))}${back ? ' back' : ''} DIFF ${JSON.stringify(got)}`);
+  browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
+}
+
+// Inline marks while writing (text-inlinemark.js; ours, not read on the oracle): the mark a closed run asks for.
+for (const [before, want] of [['a **big**', 'bold'], ['*so*', 'italic'], ['(_so_', 'italic'], ['~~old~~', 'strike'], ['2*3*', null], ['snake_case_', null], ['** big**', null], ['**big **', null]]) {
+  const got = inlineMark(before)?.name ?? null;
+  results.push({ name: `Inline marks: ${JSON.stringify(before)} asks for ${want} (ours)`, ok: got === want });
+  if (got !== want) console.log(`Inline marks ${JSON.stringify(before)} DIFF ${got}`);
+}
+// The same with real keys in a new Text: the words take the mark and the typed marks go, the next letters plain; Backspace
+// right after gives the marks back; 2*3*4, snake_case_name and '**x**' in a Monospace block stay as typed.
+const STRUCK = '<span style="text-decoration: line-through;">old</span>';
+for (const [start, keys, back, want, tag] of [['<p style="white-space:pre-wrap;"><br></p>', 'a **big** day', false, 'a big day', '<strong>big</strong>'],
+  ['<p style="white-space:pre-wrap;"><br></p>', 'a **big**', true, 'a **big**', null], ['<p style="white-space:pre-wrap;"><br></p>', '*so*', false, 'so', '<em>so</em>'],
+  ['<p style="white-space:pre-wrap;"><br></p>', '~~old~~', false, 'old', STRUCK], ['<p style="white-space:pre-wrap;"><br></p>', '2*3*4', false, '2*3*4', null],
+  ['<p style="white-space:pre-wrap;"><br></p>', 'snake_case_name', false, 'snake_case_name', null], ['<pre style="white-space:pre-wrap;">a</pre>', ' **x**', false, 'a **x**', null]]) {
+  fresh();
+  const id = evalJs(S, `(() => { const s = fe.model.sections[1], had = new Set(s.blocks.map((b) => b.id)); fe.addBlock(s.id, 'Text', true); const id = s.blocks.find((b) => !had.has(b.id)).id;
+    fe.edit(s.id, id); const c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="' + id + '"] .sqs-html-content');
+    c.innerHTML = ${JSON.stringify(start)}; c.focus(); const r = c.ownerDocument.createRange(); r.selectNodeContents(c.firstElementChild); r.collapse(false); c.ownerDocument.getSelection().removeAllRanges(); c.ownerDocument.getSelection().addRange(r); return JSON.stringify(id); })()`);
+  await pause(350);
+  cdp(S, { op: 'presses', keys: [...[...keys].map((k) => (k === ' ' ? 'Space' : k)), ...(back ? ['Backspace'] : [])] }); await pause(300);
+  const got = evalJs(S, `(() => { const c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="${id}"] .sqs-html-content');
+    return JSON.stringify({ html: c.innerHTML, text: c.textContent.replace(/\u00a0/g, ' ') }); })()`);
+  const ok = got.text === want && (tag ? got.html.includes(tag) : !/<(strong|em)>|line-through/.test(got.html));
+  results.push({ name: `Inline marks: ${JSON.stringify(keys)} typed${back ? ', then Backspace,' : ''} in ${start.startsWith('<pre') ? 'a Monospace block' : 'a Text'} gives ${JSON.stringify(want)}${tag ? ` with ${tag}` : ', no mark'} (ours)`, ok });
+  if (!ok) console.log(`Inline marks ${JSON.stringify(keys)}${back ? ' back' : ''} DIFF ${JSON.stringify(got)}`);
   browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
 }
 
