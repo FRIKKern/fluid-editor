@@ -232,5 +232,23 @@ if (isMainThread) {
   is('range: rangeOf([2, 2], [1, 1]) equals rangeOf([1, 1], [2, 2])', JSON.stringify(rangeOf([2, 2], [1, 1])) === JSON.stringify(rangeOf([1, 1], [2, 2])));
   is(`range: clearRange of the corner [0,0] leaves the data as it was (${JSON.stringify(clearRange(grid, rangeOf([0, 0], [0, 0])))})`, JSON.stringify(clearRange(grid, rangeOf([0, 0], [0, 0]))) === gridWas);
 
+  // Fill in the data grid (chart-fill.js): a series goes on by its step, month names wrap, a label counts on; filled cells stay.
+  const { continueSeries, fillDown, fillRight } = await import('../app/src/chart-fill.js');
+  const series = (cells, n, want) => { const got = continueSeries(cells, n); is(`fill: continueSeries(${JSON.stringify(cells)}, ${n}) gives ${JSON.stringify(want)} (${JSON.stringify(got)})`, JSON.stringify(got) === JSON.stringify(want)); };
+  series(['10', '20'], 3, ['30', '40', '50']);
+  series(['7'], 2, ['7', '7']);
+  series(['Nov', 'Dec'], 2, ['Jan', 'Feb']);
+  series(['Q1', 'Q2'], 2, ['Q3', 'Q4']);
+  series(['Week 9'], 1, ['Week 10']);
+  series(['Saturday'], 2, ['Sunday', 'Monday']);
+  series(['1', '2', '4'], 2, ['4', '4']);
+  const fg = [['', 'S'], ['a', '10'], ['b', '20'], ['c', ''], ['d', '']], fgWas = JSON.stringify(fg), fd = fillDown(fg, 2, 1);
+  is(`fill: fillDown at [2,1] fills column 1 with 30, 40 and keeps column 0 (${JSON.stringify(fd)})`, JSON.stringify(fd.map((row) => row[1])) === JSON.stringify(['S', '10', '20', '30', '40']) && JSON.stringify(fd.map((row) => row[0])) === JSON.stringify(fg.map((row) => row[0])) && JSON.stringify(fg) === fgWas);
+  const kept = fillDown([['', 'S'], ['a', '10'], ['b', '20'], ['c', '99'], ['d', '']], 2, 1);
+  is(`fill: a filled cell below is never overwritten (${JSON.stringify(kept.map((row) => row[1]))})`, JSON.stringify(kept.map((row) => row[1])) === JSON.stringify(['S', '10', '20', '99', '40']));
+  const full = [['', 'S'], ['a', '1'], ['b', '2']];
+  is('fill: nothing empty below gives the data back as it was', fillDown(full, 2, 1) === full);
+  is(`fill: fillRight at [0,1] goes on along the header (${JSON.stringify(fillRight([['', 'Q1', '', ''], ['a', '1', '2', '3']], 0, 1)[0])})`, JSON.stringify(fillRight([['', 'Q1', '', ''], ['a', '1', '2', '3']], 0, 1)[0]) === JSON.stringify(['', 'Q1', 'Q2', 'Q3']));
+
   parentPort.postMessage({ fails, total, lines });
 }
