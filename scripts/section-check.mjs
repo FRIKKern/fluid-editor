@@ -531,6 +531,45 @@ const fold = [];
   fold.push({ ok, ...r });
   console.log('Fold'.padEnd(12), ok ? 'match' : `DIFF want Fold to draw the second section as a 44 px bar with its name and block count and no model change nor undo step, Alt+Fold on the first to fold all others, Preview at full heights, Unfold giving the height back; ours ${JSON.stringify(r)}`);
 }
+// A copied section gets a free Anchor Link (copySectionIds, block-ids.js, ours): 'a' anchored 'about' and 'b'; Duplicate
+// Section on a gives the copy 'about-2' and a keeps 'about'; again, 'about-3'; a saved with Save Section and added from
+// Add a Section > Saved comes in as 'about-4'. Saved, page.html?saved has one element with id 'about'.
+const anchorCopy = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); await pause(2500);
+  const L = (d, m) => ({ desktop: { area: d, z: 1, justify: 'center', align: 'center' }, mobile: { area: m, z: 1, justify: 'center', align: 'center' } });
+  const sec = (id, words, anchor) => ({ id, ...(anchor ? { anchor } : {}), theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 6, mobile: 6 },
+    blocks: [{ id: `${id}t`, type: 'text', html: `<p>${words}</p>`, layout: L([2, 2, 12, 5], [1, 2, 8, 5]) }] });
+  const page = { version: 1, title: 't', sections: [sec('a', 'About us', 'about'), sec('b', 'Second words')] };
+  const hov = `const D = document.getElementById('site-frame').contentDocument;
+    const hover = (sid) => { const el = D.querySelector('section[data-section-id="' + sid + '"]'); el.scrollIntoView({ block: 'center', behavior: 'instant' }); for (const t of ['pointerover', 'pointermove']) el.querySelector('.fluid-engine').dispatchEvent(new PointerEvent(t, { bubbles: true })); };`;
+  const dup = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); localStorage.removeItem('fe-saved-sections');
+    fe.setBp('desktop'); fe.load(${JSON.stringify(page)}); await sleep(400); ${hov}
+    const anchors = () => fe.model.sections.map((x) => x.anchor || '');
+    hover('a'); await sleep(200); document.querySelector('#section-chrome [data-sc="duplicate"]')?.click(); await sleep(300); const once = anchors();
+    hover('a'); await sleep(200); document.querySelector('#section-chrome [data-sc="duplicate"]')?.click(); await sleep(300); const twice = anchors();
+    hover('a'); await sleep(200); document.querySelector('#section-chrome [data-sc="save"]')?.click(); await sleep(200);
+    const i = document.querySelector('[role=dialog][aria-label="Save Section"] input'); if (i) { i.value = 'Anchored'; i.dispatchEvent(new Event('input', { bubbles: true })); }
+    return JSON.stringify({ once, twice, dialog: !!i }); })()`);
+  browser(S, 'press', 'Enter'); await pause(300);
+  const add = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); ${hov}
+    const ids = fe.model.sections.map((x) => x.id); hover('b'); await sleep(200);
+    document.querySelector('#section-chrome [data-sc="add-section-below"]')?.click(); await sleep(300);
+    const P = document.getElementById('add-section-panel'); P.querySelector('[data-as-cat="Saved"]')?.click(); await sleep(250);
+    const t = [...P.querySelectorAll('[data-as-saved]')].find((x) => (x.closest('.as-saved-tile') || x).textContent.includes('Anchored')); t?.click(); await sleep(400);
+    const added = fe.model.sections.find((x) => !ids.includes(x.id));
+    const save = document.getElementById('save'); save.click(); await sleep(300);
+    return JSON.stringify({ tile: !!t, added: added?.anchor ?? null, all: fe.model.sections.map((x) => x.anchor || ''), dirty: fe.isDirty() }); })()`);
+  await pause(1500);
+  goto(S, `${BASE}/page.html?saved`); await pause(2200);
+  const pub = evalJs(S, `(() => JSON.stringify({ about: document.querySelectorAll('[id="about"]').length, sections: document.querySelectorAll('section[data-section-id]').length }))()`);
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const r = { dup, add, pub };
+  const ok = dup.once.join() === 'about,about-2,' && dup.twice.join() === 'about,about-3,about-2,' && dup.dialog && add.tile && add.added === 'about-4' && !add.dirty
+    && pub.about === 1 && pub.sections === 5;
+  n++; if (!ok) bad++;
+  anchorCopy.push({ ok, ...r });
+  console.log('Anchor copy'.padEnd(12), ok ? 'match' : `DIFF want Duplicate Section to give the copy 'about-2' then 'about-3' with a keeping 'about', a saved copy added as 'about-4', and one id 'about' on the published page; ours ${JSON.stringify(r)}`);
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);

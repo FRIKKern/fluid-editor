@@ -9,7 +9,7 @@ import { SHADOW_LIMITS } from './shadow-rows.js';
 import { escapeHtml, embedVideo, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, bindVideoPlayer, watchShapeRects, rectPath, cornerFor, shapeFill, phoneOwn, FOLLOW_DESKTOP, setLiveView, ruleForget, quoteOf, newsletterOf, PHONE_HEIGHTS, phoneHeightAt, phoneHeightOf } from './render.js';
 import { embedPlayer } from './embed-players.js';
 import { imageShapeById } from './image-shapes.js';
-import { renewIds } from './block-ids.js';
+import { renewIds, copySectionIds } from './block-ids.js';
 import { dropCopies, DRAG_COPY_LABEL } from './drag-copy.js'; import { bindMeasureGaps } from './measure-gaps.js'; import { heldGap, clearGap, newSectionAreas, dressLike, NEW_SECTION_LABEL } from './drop-new-section.js';
 import { dragAxis } from './drag-axis.js';
 import { keepsShape, ratioOf, shapeRows } from './resize-ratio.js';
@@ -8433,8 +8433,7 @@ chrome.addEventListener('click', (e) => {
   if (act === 'up' && k > 0) [model.sections[k - 1], model.sections[k]] = [model.sections[k], model.sections[k - 1]];
   if (act === 'down' && k < model.sections.length - 1) [model.sections[k + 1], model.sections[k]] = [model.sections[k], model.sections[k + 1]];
   if (act === 'duplicate') {
-    const copy = { ...JSON.parse(JSON.stringify(model.sections[k])), id: newId() };
-    for (const b of copy.blocks) renewIds(b, `yui_copy_${newId()}`);
+    const copy = copySectionIds(JSON.parse(JSON.stringify(model.sections[k])), model.sections, newId);
     model.sections.splice(k + 1, 0, copy);
   }
   if (act === 'remove') {
@@ -9656,8 +9655,7 @@ addSectionPanel.addEventListener('click', (e) => {
   const saved = a.dataset.asSaved && savedSections().find((x) => x.id === a.dataset.asSaved);
   if (saved && addSectionAt) {
     const s = JSON.parse(JSON.stringify(saved.section));
-    s.id = newId();
-    for (const b of s.blocks) renewIds(b, `yui_copy_${newId()}`);
+    copySectionIds(s, model.sections, newId);
     insert(s, 'Added a saved section');
   }
   // Other Pages: a copy of that page's section, with new ids for it and its blocks.
@@ -9665,8 +9663,7 @@ addSectionPanel.addEventListener('click', (e) => {
   const src = from && from.sections?.[Number(a.dataset.asPageSection)];
   if (src && addSectionAt) {
     const s = JSON.parse(JSON.stringify(src));
-    s.id = newId();
-    for (const b of s.blocks) renewIds(b, `yui_copy_${newId()}`);
+    copySectionIds(s, model.sections, newId);
     insert(s, `Added a section from ${from.title}`);
   }
 });

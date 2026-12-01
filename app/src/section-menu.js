@@ -8,7 +8,7 @@ import { LAST_LINE } from './render.js';
 import { placeArea } from './picture-drop.js';
 import { sitePages } from './page-list.js';
 import { keyFor } from './model-key.js';
-import { renewIds } from './block-ids.js';
+import { copySectionIds } from './block-ids.js';
 
 const item = (act, label, keys = '', off = false) => `<button type="button" class="cm-item" role="menuitem" data-cm="${act}" aria-label="${label}"${off ? ' disabled' : ''}><span>${label}</span>${keys ? `<kbd>${keys}</kbd>` : ''}</button>`;
 const more = (act, label, off = false) => `<button type="button" class="cm-item" role="menuitem" data-cm="${act}" aria-label="${label}"${off ? ' disabled' : ''} aria-haspopup="menu" aria-expanded="false"><span>${label}</span><span class="cm-more">›</span></button>`;
@@ -45,9 +45,7 @@ export async function sendSection(section, name, { start, newId, store = globalT
     m = kept != null ? JSON.parse(kept) : await start(name);
   } catch { return false; }
   if (!Array.isArray(m?.sections)) return false;
-  const copy = { ...JSON.parse(JSON.stringify(section)), id: newId() };
-  for (const b of copy.blocks || []) renewIds(b, `yui_copy_${newId()}`);
-  m.sections.push(copy);
+  m.sections.push(copySectionIds(JSON.parse(JSON.stringify(section)), m.sections, newId));
   try { store.setItem(key, JSON.stringify(m)); return true; } catch { return false; }
 }
 
