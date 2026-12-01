@@ -107,6 +107,7 @@ import { bindPageCheck } from './page-check.js';
 import { revealChange } from './undo-reveal.js';
 import { holdPanelPaging } from './panel-keys.js';
 import { scaleLinked, designTwin, poseTwin, scaleStep } from './scale-link.js';
+import { bindRotateDial } from './rotate-dial.js';
 import { blockMenuKeys } from './menu-keys.js'; import { sectionMenuHtml, cellShift, bindSectionPages } from './section-menu.js';
 import { sectionChromeKeys, isChromeKey, pickSection } from './chrome-keys.js';
 import { bindQuickAdd, isQuickAddKey, quickAddSection } from './addsec-quick.js';
@@ -6289,6 +6290,36 @@ function onDesignChange(e) {
   if (typing) caretAtEnd(blockPanel.querySelector(`input[data-design="${k}"]`));
 }
 panel.addEventListener('change', onDesignChange, true);
+// The Rotate dial (rotate-dial.js) writes through the Rotate field: live on the block while held, and the field's change
+// on let go, so the drag is one undo step from before the press; a cancel puts the model back, no step.
+const rotateIn = () => blockPanel.querySelector('input[type="text"][data-design="rotate"]');
+const rotateStore = (before) => {
+  const input = rotateIn();
+  if (!input) return;
+  rangeDrag = before ? { before, fit: null } : null;
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+  blockPanel.querySelector('[data-rotate-dial]')?.focus(); // the change draws the panel again
+};
+bindRotateDial(blockPanel, {
+  hold() {
+    if (!sel) return null;
+    const sid = sel.sid, b = B(sid, sel.bid), bag = designBag(bp), before = JSON.stringify(model), start = designFor(b, bp).rotate;
+    let at = start;
+    return {
+      show(v) {
+        at = v;
+        b[bag] = { ...(b[bag] || {}), rotate: v };
+        renderSectionDom(sid);
+        const input = rotateIn(), mark = blockPanel.querySelector('[data-rotate-dial]');
+        if (input) input.value = designText('rotate', v);
+        if (mark) { mark.setAttribute('aria-valuenow', v); mark.setAttribute('aria-valuetext', `${v}°`); mark.firstElementChild.style.transform = `rotate(${v}deg)`; }
+      },
+      cancel() { model = JSON.parse(before); renderSectionDom(sid); renderBlockPanel(); blockPanel.querySelector('[data-rotate-dial]')?.focus(); },
+      done() { if (at === start) { this.cancel(); return; } rotateStore(before); },
+    };
+  },
+  set(v) { const input = rotateIn(); if (!input || !sel) return; input.value = designText('rotate', v); rotateStore(null); },
+}, () => [window, win].filter(Boolean));
 // The chain between Scale X and Y (scale-link.js): a press is one undo step, and switched on, Y takes X's value.
 // New blocks follow the last press once it has been switched on.
 blockPanel.addEventListener('click', (e) => {

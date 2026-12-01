@@ -25,6 +25,7 @@ import { codeFileHtml } from './code-file.js';
 import { altHintHtml } from './alt-hint.js';
 import { scrollingContentHtml, scrollingDesignHtml } from './scrolling-panel.js';
 import { STANDIN_PANELS, standinTabs, standinContentHtml, standinDesignHtml, standinHelpHtml, standinViewHtml } from './standin-panels.js';
+import { dialHtml } from './rotate-dial.js';
 
 const pi = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
 
@@ -672,7 +673,7 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
     for (let i = 0; i < DESIGN_FIELDS.length; i++) {
       const f = DESIGN_FIELDS[i];
       if (f[5] === 'X') { pairs.push(`<div class="bp-trow"><span class="sp-label">${f[1]}</span><span class="bp-pair">${box(f)}${f[0] === 'sx' ? scaleLinkHtml('design', !!d.scaleLinked) : ''}${box(DESIGN_FIELDS[i + 1])}</span></div>`); i++; }
-      else pairs.push(`<div class="bp-trow"><span class="sp-label">${f[1]}</span>${box(f)}</div>`);
+      else pairs.push(`<div class="bp-trow"><span class="sp-label">${f[1]}</span>${f[0] === 'rotate' ? dialHtml(Number(d.rotate) || 0) : ''}${box(f)}</div>`);
     }
     pairs.push(`<div class="bp-trow"><span class="sp-label">Anchor</span><button type="button" class="bp-anchor" data-shape-act="anchor" aria-label="Position" aria-haspopup="true">${anchorGlyph(d.ox, d.oy)}</button></div>`);
     if (content?.kind === 'social') body = socialDesignHtml(content, d, open, pairs.join(''));
