@@ -97,6 +97,7 @@ import { agoText } from '../app/src/history-filter.js';
 import { notesOf, setNote } from '../app/src/block-notes.js';
 import { notesText } from '../app/src/notes-done.js';
 import { tocLevels, tocTree } from '../app/src/md-contents.js';
+import { MORE_HINTS, hintIn } from '../app/src/key-hints-more.js';
 import { markdownHtml } from '../app/src/markdown.js';
 import { MD_TABLE_SORT_SCRIPT } from '../app/src/md-table-sort.js';
 
@@ -1049,6 +1050,26 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (markdownHtml('see [[contents]] here').includes('fe-toc')) errors.push('markdownHtml: [[contents]] inside a line must stay text');
   try { new Function(MD_TABLE_SORT_SCRIPT); } catch (e) { errors.push(`MD_TABLE_SORT_SCRIPT does not parse: ${e.message}`); }
   if (!MD_TABLE_SORT_SCRIPT.includes('bindToc')) errors.push('MD_TABLE_SORT_SCRIPT: want bindToc in its text');
+}
+// More key hints (key-hints-more.js): every MORE_HINTS row names a Keyboard Shortcuts sheet row, Bold reads ⌘B on a Mac
+// and Ctrl+B elsewhere, and no MORE_HINTS button is in key-hints.js's HINTS already. Both other modules need a page, so
+// their lists are read as text.
+{
+  const sheetSrc = readFileSync(new URL('../app/src/shortcuts-sheet.js', import.meta.url), 'utf8');
+  const q = String.raw`(?:'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)")`;
+  const rows = [...sheetSrc.matchAll(new RegExp(String.raw`^  \[${q}, ${q}, ${q}`, 'gm'))].map((m) => ({ label: m[3] ?? m[4], keys: (m[5] ?? m[6]).replace(/\\(.)/g, '$1') }));
+  const hintsSrc = readFileSync(new URL('../app/src/key-hints.js', import.meta.url), 'utf8');
+  const block = /export const HINTS = \[([\s\S]*?)\n\];/.exec(hintsSrc)?.[1] || '';
+  const hintSels = [...block.matchAll(/^  \['([^']+)'/gm)].map((m) => m[1]);
+  if (rows.length < 40 || hintSels.length < 5) errors.push(`key hints: read ${rows.length} sheet rows and ${hintSels.length} HINTS selectors, want 40+ and 5+`);
+  if (!MORE_HINTS.length || !block.includes('...MORE_HINTS')) errors.push('key hints: want MORE_HINTS rows, spread into HINTS');
+  for (const [sel, label] of MORE_HINTS) {
+    if (!rows.some((r) => r.label === label)) errors.push(`key hints: MORE_HINTS row ${JSON.stringify(label)} is no row in SHORTCUTS`);
+    if (sel.split(',').some((one) => hintSels.some((h) => h.split(',').map((x) => x.trim()).includes(one.trim())))) errors.push(`key hints: ${sel} is in HINTS already`);
+  }
+  for (const [mac, want] of [[true, '⌘B'], [false, 'Ctrl+B']]) if (hintIn(rows, 'Bold', undefined, mac) !== want) errors.push(`key hints: Bold on ${mac ? 'a Mac' : 'Windows'} want ${want}, got ${hintIn(rows, 'Bold', undefined, mac)}`);
+  if (hintIn(rows, 'Bulleted list', undefined, true) !== '⌘⇧8') errors.push(`key hints: Bulleted list on a Mac want ⌘⇧8, got ${hintIn(rows, 'Bulleted list', undefined, true)}`);
+  if (hintIn(rows, 'Delete', undefined, true) !== '⌫' || hintIn(rows, 'One step forward or backward', 1, false) !== 'Shift+↓') errors.push('key hints: want Delete as ⌫ on a Mac and the second of Shift+↑ ↓ as Shift+↓');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
