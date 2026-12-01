@@ -161,7 +161,9 @@ const anc = evalJs(S, `(async () => { ${sleep} fe.select(${JSON.stringify(sid)},
   out.model = fe.model.sections[1].blocks.find((x) => x.id === ${J}).href || '';
   out.a = document.getElementById('site-frame').contentDocument.querySelector('.fe-block-${id} a')?.getAttribute('href');
   for (let n = 0; n < 2 && !P.hidden; n++) { inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(60); }
-  const s3 = fe.model.sections[2]; fe.select(s3.id, s3.blocks[0].id); await sleep(200);
+  // Edit Section is on section 3's chrome with nothing selected and the pointer over it: a selected block takes it off (U9).
+  const s3 = fe.model.sections[2], f3 = document.getElementById('site-frame'); fe.select(null); await sleep(100);
+  f3.contentDocument.querySelector('section[data-section-id="' + s3.id + '"]').dispatchEvent(new f3.contentWindow.PointerEvent('pointermove', { bubbles: true })); await sleep(200);
   document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(400);
   const box = document.querySelector('#section-panel input[data-act="anchor"]');
   box.value = 'services'; box.dispatchEvent(new Event('change', { bubbles: true })); await sleep(150);
