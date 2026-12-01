@@ -21,6 +21,8 @@ import { TYPE_LAYOUTS, MIX_LAYOUTS, MIX_TILES } from '../app/src/section-layouts
 import { accordionContentHtml, blockPanelHtml, shapeColorHtml, linkPopoverHtml } from '../app/src/block-panel.js';
 import { textBarHtml, messageBarHtml } from '../app/src/text-bar.js';
 import { siteStylesHtml } from '../app/src/site-styles.js';
+import { customCssHtml } from '../app/src/custom-css.js';
+import { blockSelector, sectionSelector, ruleAt } from '../app/src/css-pick.js';
 import { DESIGN_DEFAULTS } from '../app/src/render.js';
 import { scrollingContentHtml } from '../app/src/scrolling-panel.js';
 import { fileName, isPageModel } from '../app/src/page-file.js';
@@ -909,6 +911,18 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const t of ['Booking', 'Newsletter', 'Job application', 'Order']) if (!html.includes(`<span>${t}</span>`)) errors.push(`setsHtml: want a ${t} tile`);
   const keys = [...html.matchAll(/data-ff="set:([\w-]+)"/g)].map((m) => m[1]);
   if (keys.length !== FIELD_SETS.length || new Set(keys).size !== keys.length) errors.push(`setsHtml: want each set key once, got ${keys.join()}`);
+}
+// Custom CSS's Pick a block (css-pick.js): a block's and a section's selector as the published page carries them; the
+// rule goes on lines of its own at the caret, the caret on its empty line; the view holds the button.
+{
+  if (blockSelector('a1b2') !== '#block-a1b2') errors.push(`blockSelector('a1b2'): want '#block-a1b2', got '${blockSelector('a1b2')}'`);
+  if (sectionSelector('s9') !== 'section[data-section-id="s9"]') errors.push(`sectionSelector('s9'): got '${sectionSelector('s9')}'`);
+  const r = ruleAt('p{}', 3, '#block-x'), want = 'p{}\n#block-x {\n  \n}';
+  if (r.value !== want || r.caret !== want.indexOf('{\n  \n') + 4) errors.push(`ruleAt('p{}', 3, '#block-x'): want ${JSON.stringify({ value: want, caret: want.indexOf('{\n  \n') + 4 })}, got ${JSON.stringify(r)}`);
+  const mid = ruleAt('a{}\nb{}', 3, '#block-y');
+  if (mid.value !== 'a{}\n#block-y {\n  \n}\nb{}' || mid.value.slice(0, mid.caret) !== 'a{}\n#block-y {\n  ') errors.push(`ruleAt between two rules: got ${JSON.stringify(mid)}`);
+  if (ruleAt('', 0, '#block-z').value !== '#block-z {\n  \n}') errors.push(`ruleAt in an empty box: got ${JSON.stringify(ruleAt('', 0, '#block-z'))}`);
+  if (!customCssHtml(DEMO.siteStyles).includes('Pick a block')) errors.push('customCssHtml of the demo styles: want a Pick a block button');
 }
 // A form's bar of steps (form-step-bar.js): one item per step, the current one marked and named, done ones pressable,
 // coming ones greyed with no button; the bar's name says where the visitor is; its script carries its helpers.
