@@ -973,6 +973,9 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   const read = () => evalJs(S, `(() => JSON.stringify({ search: location.search, name: document.querySelector('.page-name')?.textContent.trim(), sections: fe.model.sections.map((s) => s.blocks.length), rows: [...document.querySelectorAll('#page-list [role=option]')].map((o) => ({ title: o.querySelector('.pl-title')?.textContent, made: o.querySelector('.pl-made')?.textContent || '' })), stored: localStorage.getItem('fluid-editor:model:v2:studio') != null }))()`);
   browser(S, 'click', '#pages-toggle'); await pause(200);
   browser(S, 'click', '#page-list [data-new]'); await pause(200);
+  // Since #1243 New Page lists its starters first (page-starters.js); Blank is the page this case makes.
+  const starters = evalJs(S, `(() => JSON.stringify([...document.querySelectorAll('#page-list [data-starter]')].map((e) => e.dataset.starter)))()`);
+  browser(S, 'click', '#page-list [data-starter="blank"]'); await pause(200);
   const box = evalJs(S, `(() => JSON.stringify({ focus: document.activeElement?.className }))()`);
   browser(S, 'fill', '.pl-name', 'Studio'); await pause(150);
   browser(S, 'press', 'Enter'); await pause(1500); waitFor(S, '(() => !!window.fe && !!document.querySelector(".page-name") && location.search === "?page=studio")()', 20); await pause(800);
@@ -986,13 +989,13 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   browser(S, 'press', 'Escape'); await pause(150);
   evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
   const steps = [
-    ['New Page opens a name box with the focus in it', box.focus === 'pl-name'],
+    ['New Page lists the starters, Blank first, and Blank opens a name box with the focus in it', starters[0] === 'blank' && box.focus === 'pl-name'],
     ['Studio and Enter open the editor on ?page=studio named Studio', made.search === '?page=studio' && made.name === 'Studio'],
     ['the new page has one blank section', made.sections.length === 1 && made.sections[0] === 0],
     ['the list shows Studio tagged Made here', listed.rows.some((r) => r.title === 'Studio' && r.made === 'Made here')],
     ['Remove, confirmed, takes the row away and the stored page with it', !removed.rows.some((r) => r.title === 'Studio') && !removed.stored],
   ];
-  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF new page: ${name}: ${JSON.stringify({ box, made, listed, removed })}`); results.push({ name: `new page: ${name}`, same: !!ok }); }
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF new page: ${name}: ${JSON.stringify({ starters, box, made, listed, removed })}`); results.push({ name: `new page: ${name}`, same: !!ok }); }
 }
 // The page map (page-map.js, ours): on the demo one band per section; a press on the last band puts that section's top at
 // the canvas's top (or the canvas at its end when the page is too short for that); the selected block's section has the
