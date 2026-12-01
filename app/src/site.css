@@ -864,6 +864,15 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .chart-block-legend li span { display: inline-block; width: 15px; height: 15px; margin: 3px 5px 0 0; vertical-align: top; }
 .chart-block-caption { margin-top: 15px; }
 .chart-block-caption figcaption { padding-top: 9.6px; border-top: 1px solid rgba(0, 0, 0, .1); font-size: 16px; line-height: 28.8px; }
+/* A published chart's Show data button and its table (chart-table.js; ours, inferred): the theme's text colour and the body
+   font, a wide table scrolls sideways on a phone. */
+.fe-chart-data-toggle { display: block; margin: 12px auto 0; padding: 4px 12px; border: 1px solid currentColor; border-radius: 2px; background: none; color: inherit; font: inherit; font-size: 14px; line-height: 1.4; cursor: pointer; }
+.fe-chart-table-wrap { overflow-x: auto; }
+.fe-chart-table { margin: 12px auto 0; border-collapse: collapse; color: inherit; font-family: inherit; font-size: 16px; line-height: 1.4; }
+.fe-chart-table[hidden] { display: none; }
+.fe-chart-table caption { padding-bottom: 6px; font-weight: 600; }
+.fe-chart-table th, .fe-chart-table td { padding: 4px 12px; border-bottom: 1px solid rgba(0, 0, 0, .1); text-align: left; white-space: nowrap; }
+.fe-chart-table td { text-align: right; }
 .sqs-block-soundcloud .sqs-block-content { position: relative; padding-bottom: 67%; }
 /* On a phone a block draws its content's height, not its rows (CAP-68PULL.json). A stand-in holds the oracle's height there.
    Flickr's and Instagram's tiles go two to a row, 178.3 square: 6 rows at 376.7 wide make the oracle's 1190 (CAP-X6FLICKRPHONE.json, CAP-X6PHONEROWS.json). */
@@ -1027,6 +1036,7 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
   .fe-chart-plot .fe-chart-bar { transform: none !important; }
   .fe-chart-plot .fe-chart-line { clip-path: none !important; }
   .fe-chart-plot .fe-chart-point { opacity: 1 !important; }
+  .fe-chart-data-toggle { display: none; }
   .accordion-item__dropdown { display: block !important; height: auto !important; }
   .menu-block .menus > .menu[hidden] { display: block; }
   .menu-block .menus > .menu + .menu { margin-top: 80px; }

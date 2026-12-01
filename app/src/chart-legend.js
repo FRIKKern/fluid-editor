@@ -1,3 +1,4 @@
+import { CHART_TABLE_SCRIPT } from './chart-table.js';
 // A published chart's legend (ours, inferred: not read on the oracle). With more than one item, each item is a button
 // (aria-pressed): a press hides the marks of its series (render.js chartHtml gives each bar, zero line, line, point and
 // slice a data-series, the legend item's index) and greys the item; a second press shows them again. The value axis
@@ -41,4 +42,5 @@ export function bindChartLegends(doc) {
   // A redraw of the page (page.html draws a newer Save in place) brings new legends.
   new win.MutationObserver(upgrade).observe(doc.body, { childList: true, subtree: true });
 }
-export const CHART_LEGEND_SCRIPT = `(${bindChartLegends})(document);`;
+// The Show data button and its table come with it (chart-table.js).
+export const CHART_LEGEND_SCRIPT = `(${bindChartLegends})(document);\n${CHART_TABLE_SCRIPT}`;

@@ -661,6 +661,22 @@ viewport(S, 1600, 1400);
   add('Chart, published: arrows and End read each bar', titles.focus && titles.tab === '0' && titles.t.length === 3 && titles.t[0] === 'One: 100'
     && same(r1, titles.t[0]) && same(r2, titles.t[1]) && same(rEnd, titles.t[2]), JSON.stringify({ titles, r1, r2, rEnd }));
 }
+// A published chart's Show data (chart-table.js, ours, inferred): on the three-row Bar Chart one button named Show data, folded
+// (aria-expanded false), no table shown; a press opens a table of the rows under the series' names and the button reads Hide
+// data; a second press folds it. On the editor canvas the chart has no such button.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const chart = `{ id: 'chart2', type: 'shape', standin: 'chart', label: 'Chart', chartData: [['', 'A'], ['One', '100'], ['Two', '150'], ['Three', '50']], layout: { desktop: { area: [1, 2, 21, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 21, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }`;
+  const canvas = evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [${chart}]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); fe.load(m); await new Promise((r) => setTimeout(r, 400)); const blk = document.getElementById('site-frame').contentDocument.querySelector('#block-chart2'); return JSON.stringify({ block: !!blk, buttons: blk ? [...blk.querySelectorAll('button')].filter((b) => /data/i.test(b.textContent)).length : -1, tables: blk ? blk.querySelectorAll('table').length : -1 }); })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const sd = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const blk = document.querySelector('#block-chart2'), btns = [...blk.querySelectorAll('button')].filter((b) => /data/i.test(b.textContent)), btn = btns[0], shown = (e) => !!e && !e.hidden && e.getClientRects().length > 0, table = () => btn && document.getElementById(btn.getAttribute('aria-controls')), read = () => { const t = table(); return { text: btn.textContent.trim(), expanded: btn.getAttribute('aria-expanded'), shown: shown(t), inBlock: !!t && blk.contains(t), head: t ? [...t.querySelectorAll('thead th')].map((c) => c.textContent) : null, rows: t ? [...t.querySelectorAll('tbody tr')].map((r) => [...r.cells].map((c) => c.textContent)) : null }; }; if (!btn) return JSON.stringify({ n: 0 }); const a = read(); btn.click(); await sleep(50); const b = read(); btn.click(); await sleep(50); const c = read(); return JSON.stringify({ n: btns.length, a, b, c }); })()`);
+  add('Chart, published: Show data opens a table of its rows; again folds it; the canvas has no such button',
+    canvas.block && canvas.buttons === 0 && canvas.tables === 0 && sd.n === 1
+    && sd.a.text === 'Show data' && sd.a.expanded === 'false' && !sd.a.shown
+    && sd.b.text === 'Hide data' && sd.b.expanded === 'true' && sd.b.shown && sd.b.inBlock && JSON.stringify(sd.b.head) === JSON.stringify(['', 'A'])
+    && JSON.stringify(sd.b.rows) === JSON.stringify([['One', '100'], ['Two', '150'], ['Three', '50']])
+    && sd.c.text === 'Show data' && sd.c.expanded === 'false' && !sd.c.shown, JSON.stringify({ canvas, sd }));
+}
 // A published chart under the pointer (chart-hover.js, ours, inferred): on the same three-row Bar Chart the pointer at the
 // second bar's centre shows 'Two: 150' and no mark keeps a <title>; on a two-series Line Chart the pointer at the second
 // column's x, 20px above the axis, draws the guide at that column and reads 'Two: A 150, B 50'; out of the plot the label hides.
