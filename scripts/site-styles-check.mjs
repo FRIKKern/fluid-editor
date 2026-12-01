@@ -670,7 +670,6 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
 // width between them; they go with the focus and are never in the published page.
 {
   const { contentBox } = await import('../app/src/ss-spacing-guide.js');
-  const { renderPage } = await import('../app/src/render.js');
   await openView('Misc');
   browser(S, 'click', '[data-ss-view="Spacing"]'); await pause(300);
   const sgRead = `(() => { const d = document.querySelector('iframe').contentDocument, xs = [...d.querySelectorAll('.fe-space-guide')].map((e) => e.getBoundingClientRect().left);
@@ -679,11 +678,13 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   const sg1 = evalJs(S, sgRead), want = Math.round(contentBox(sg1.vw, 1000, 4).width);
   add('spacing guide: focused Page Width 1000 draws two lines its width apart', sg1.xs.length === 2 && Math.abs(Math.abs(sg1.xs[1] - sg1.xs[0]) - want) <= 1 && sg1.pe === 'none', JSON.stringify({ sg1, want }));
   add('spacing guide: the label reads the width', sg1.label === `${want}px`, JSON.stringify(sg1));
+  // The page as Export writes it, taken in the editor while the lines are on the canvas (they never enter the model).
+  const sgPub = evalJs(S, `(async () => { const { exportHtml } = await import('./src/render.js'); const html = exportHtml(fe.model, '');
+    return JSON.stringify({ drawn: document.querySelector('iframe').contentDocument.querySelectorAll('.fe-space-guide').length, len: html.length, guide: html.includes('fe-space-guide') }); })()`);
+  add('spacing guide: the published page holds no guide', sgPub.drawn === 2 && sgPub.len > 0 && !sgPub.guide, JSON.stringify(sgPub));
   evalJs(S, `(() => { document.querySelector('#site-styles input[type="range"][data-ss-set="space.width"]').blur(); return 'true'; })()`); await pause(200);
   const sg2 = evalJs(S, sgRead);
   add('spacing guide: blurring the slider takes the lines away', sg2.xs.length === 0 && sg2.label === null, JSON.stringify(sg2));
-  const html = renderPage(evalJs(S, `JSON.stringify(fe.model)`));
-  add('spacing guide: the published page holds no guide', typeof html === 'string' && html.length > 0 && !html.includes('fe-space-guide'), String(html.length));
 }
 
 // animation sample (ours): pointing at a style in Animations plays it on the view's sample card at the picked speed, and
