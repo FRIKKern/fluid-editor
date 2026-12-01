@@ -803,6 +803,20 @@ for (const [pick, want] of [['Spinner', 'spinner'], ['Label', 'label']]) {
     && E.bad.lines.join('|') === 'Name is required.|Email must be an email, like name@example.com.' && E.bad.named && !E.bad.sent
     && !E.good.lines.length && !E.good.invalid && E.good.sent, JSON.stringify(fe1));
 }
+// A link to #form-<id> opens that form's popup (ours, inferred; app/src/form-popup-link.js): on page.html?saved a Text
+// link to #form-fm1 shows Lightbox form fm1's popup with the focus on its first field and no # in the address; Back
+// closes it and stays on the page with the focus on the link; opened again, Escape closes it and goes back over its
+// entry, so history grows by one entry in all.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; const at = (area) => ({ area, z: 1, justify: 'flex-start', align: 'flex-start' }); s.blocks = [{ id: 'fm1', type: 'form', button: 'Send', formName: 'Popup Form', lightbox: true, fields: [{ kind: 'text', label: 'Name' }, { kind: 'email', label: 'Email' }], layout: { desktop: at([1, 2, 13, 20]), mobile: at([1, 2, 13, 20]) } }, { id: 'tl1', type: 'text', html: '<p><a href="#form-fm1">Get in touch</a></p>', layout: { desktop: at([14, 2, 17, 20]), mobile: at([14, 2, 17, 20]) } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const pl = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const a = document.querySelector('#page a[href$="#form-fm1"]'); if (!a) return JSON.stringify(null); const pop = () => document.querySelector('body > .form-lightbox.is-open'), at = () => location.pathname.split('/').pop() + location.search; const L0 = history.length; a.click(); await sleep(150); const n = pop(), f = document.activeElement; const out = { open: !!n, focus: !!n && n.contains(f) && f.tagName === 'INPUT', hash: location.hash, grew: history.length - L0 }; history.back(); await sleep(400); out.back = { open: !!pop(), url: at(), focus: document.activeElement === a }; a.click(); await sleep(150); out.again = !!pop(); out.grew2 = history.length - L0; document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(400); out.esc = { open: !!pop(), url: at(), grew: history.length - L0, ours: !!(history.state && history.state.feFormPopup) }; return JSON.stringify(out); })()`);
+  const Q = pl || {};
+  add('Link to #form-<id>: opens the popup, Back closes it',
+    !!pl && Q.open && Q.focus && Q.hash === '' && Q.grew === 1 && !Q.back.open && Q.back.url === 'page.html?saved' && Q.back.focus
+    && Q.again && Q.grew2 === 1 && !Q.esc.open && Q.esc.url === 'page.html?saved' && Q.esc.grew === 1 && !Q.esc.ours, JSON.stringify(pl));
+}
 // A field's kind changes from its view (ours, inferred; changeFieldKind in app/src/form-fields.js): a required Text with a
 // placeholder becomes Email, keeping both and publishing as a required email input; one undo gives the Text back; a
 // Dropdown with A, B, C and a follow-up becomes Radio with them all; a Name field has no Field Type list.

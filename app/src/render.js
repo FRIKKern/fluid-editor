@@ -25,6 +25,7 @@ import { CODE_COPY_SCRIPT } from './code-copy.js';
 import { MENU_TABS_SCRIPT } from './menu-tabs.js';
 import { SEARCH_FIND_SCRIPT } from './search-find.js';
 import { FORM_ERRORS_SCRIPT } from './form-errors.js';
+import { FORM_POPUP_LINK_SCRIPT } from './form-popup-link.js';
 import { MOTION_SCRIPT } from './animations.js';
 import { SITE_ANIM_SCRIPT, siteAnimStyle, siteAnimAttr } from './site-anim.js';
 import { ACCORDION_MOTION_SCRIPT } from './accordion-motion.js';
@@ -1346,6 +1347,7 @@ ${CODE_COPY_SCRIPT}
 ${MENU_TABS_SCRIPT}
 ${SEARCH_FIND_SCRIPT}
 ${FORM_ERRORS_SCRIPT}
+${FORM_POPUP_LINK_SCRIPT}
 (${bindPhonePrefix})(document);
 (() => { ${IMAGE_EFFECT_SCRIPT} })();${motionScript(model)}${siteAnimStyle(model.siteStyles) ? `
 ${SITE_ANIM_SCRIPT}` : ''}</script>
