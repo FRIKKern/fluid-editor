@@ -61,7 +61,7 @@ import { textBarHtml, textBarPosition } from './text-bar.js';
 import { toggleStates, syncToggles } from './text-toggles.js';
 import { addSectionPanelHtml, blankSection } from './add-section.js'; import { loadOtherPages } from './page-sections.js';
 import { savedSections, writeSaved, removeSavedKeep, restoreSaved, savedRename, savedSearch, savedTileKeys, mergeSaved, SAVED_FILE_MAX } from './saved-sections.js';
-import { openSaveName } from './save-section-name.js';
+import { openSaveName } from './save-section-name.js'; import { sectionOfBlocks } from './group-save.js';
 import { SUB as SS_SUB, siteStylesHtml, stylePopoverHtml, stylePopoverPosition, packFontLinks, slideKey } from './site-styles.js';
 import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js';
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
@@ -9185,6 +9185,19 @@ function saveSection(sid, typed) {
   note(writeSaved([...savedSections(), { id: newId(), name, section: JSON.parse(JSON.stringify(s)) }]) ? `Saved section: ${name}` : 'This browser has no room to save the section');
   updateUi();
 }
+// Save Blocks as Section (group-save.js): the menu's block, or the group it was pressed in, kept as a saved section
+// under the name typed in Save Section's box. The page does not change: no undo step.
+function saveBlocksAsSection(sid, ids, at) {
+  const s = sid && sectionOfBlocks(S(sid) || { blocks: [] }, ids, newId);
+  if (!s) return;
+  const opener = { isConnected: false, getBoundingClientRect: () => ({ left: at.left, bottom: at.top }) };
+  openSaveName({ opener, name: sectionName(s, blockWords), again: () => blockEl(ids[0]), save: (typed) => {
+    const name = typed?.trim() || sectionName(s, blockWords);
+    note(writeSaved([...savedSections(), { id: newId(), name, section: s }]) ? `Saved section: ${name}` : 'This browser has no room to save the section');
+    if (!addSectionPanel.hidden && addSectionCat === 'Saved') renderAddSection();
+    updateUi();
+  } });
+}
 // The redraw replaces the pressed control, so focus goes back to its new copy (else to Close):
 // with focus on the body, the panel's own keydown never sees Escape.
 function renderAddSection(pressed) {
@@ -9526,6 +9539,7 @@ layersPanel.addEventListener('pointerdown', (e) => {
   document.addEventListener('keydown', onEscape, true);
   doc.addEventListener('keydown', onEscape, true);
 });
+let menuGroup = null;
 function onContextMenu(e) {
   if (document.body.classList.contains('is-preview')) return;
   const blk = e.target.closest('.fe-block');
@@ -9535,6 +9549,8 @@ function onContextMenu(e) {
   delete contextMenu.dataset.sid; contextMenu.setAttribute('aria-label', 'Block actions');
   const sid = blk.closest('section').dataset.sectionId;
   // A right press on a group leaves that one block selected (CAP-COPYANIM.json).
+  // The group stays the menu's for Save Blocks as Section.
+  menuGroup = sel?.sid === sid && sel.more?.length && [sel.bid, ...sel.more].includes(blk.dataset.blockId) ? { sid, ids: [sel.bid, ...sel.more] } : null;
   if (sel?.bid !== blk.dataset.blockId || sel.more?.length) select({ sid, bid: blk.dataset.blockId });
   closeFloating();
   contextMenu.innerHTML = contextMenuHtml({ canPaste: !!readClip(), phone: bp === 'mobile', tile: tileName(B(sid, blk.dataset.blockId)), alone: S(sid).blocks.length < 2 });
@@ -9585,7 +9601,9 @@ contextMenu.addEventListener('click', (e) => {
   if (!it || it.disabled || !sel) return;
   const act = it.dataset.cm;
   if (openSubmenu(it)) return;
+  const at = contextMenu.getBoundingClientRect();
   contextMenu.hidden = true; arrangeMenu.hidden = true; subClosed();
+  if (act === 'save-blocks') { saveBlocksAsSection(sel.sid, menuGroup?.sid === sel.sid && menuGroup.ids.includes(sel.bid) ? menuGroup.ids : [sel.bid, ...(sel.more || [])], at); return; }
   if (it.hasAttribute('data-unbuilt')) { note(`${it.getAttribute('aria-label')}: not built yet`); updateUi(); return; }
   if (act === 'copy') { copyBlocks(); return; }
   const before = JSON.stringify(model);

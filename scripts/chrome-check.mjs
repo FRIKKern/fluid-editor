@@ -728,6 +728,49 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF save section name: ${name}: ${JSON.stringify({ before, opened, saved, again, escaped })}`); results.push({ name: `save section name: ${name}`, same: !!ok }); }
 }
+// Save Blocks as Section (group-save.js, ours): one section with Shapes a on 4/3/6/9 and b on 7/12/9/18 and a Text on
+// 2/2/3/8; a and b selected, the block menu's Save Blocks as Section, 'Pair' and Enter keep a saved section holding only
+// copies of a and b, moved up to 1/3/3/9 and 4/12/6/18 with new ids, stacked from row 1 on the phone. The page keeps its
+// 3 blocks and no undo step is made; Add a Section > Saved shows a Pair tile.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const L = (d, m) => ({ desktop: { area: d, z: 1, justify: 'center', align: 'center' }, mobile: { area: m, z: 1, justify: 'center', align: 'center' } });
+  const page = { version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 20, mobile: 20 }, blocks: [
+    { id: 'a', type: 'shape', label: 'a', fill: '#ccc', layout: L([4, 3, 6, 9], [3, 2, 6, 10]) },
+    { id: 'b', type: 'shape', label: 'b', fill: '#ccc', layout: L([7, 12, 9, 18], [7, 2, 9, 10]) },
+    { id: 't', type: 'text', html: '<p>words</p>', layout: L([2, 2, 3, 8], [1, 2, 2, 10]) }] }] };
+  const opened = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); localStorage.removeItem('fe-saved-sections');
+    fe.setBp('desktop'); fe.load(${JSON.stringify(page)}); await sleep(300);
+    const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, depth = fe.undoDepth; window.pairDepth = depth;
+    const at = (id) => { const e = d.querySelector('.fe-block[data-block-id="' + id + '"]'); e.scrollIntoView({ block: 'center' }); const q = e.getBoundingClientRect(); return { e, o: { bubbles: true, cancelable: true, clientX: q.left + q.width / 2, clientY: q.top + q.height / 2, pointerId: 1, isPrimary: true } }; };
+    fe.select('s', 'a'); await sleep(150);
+    const b = at('b'); b.e.dispatchEvent(new W.PointerEvent('pointerdown', { ...b.o, button: 0, buttons: 1, shiftKey: true })); d.documentElement.dispatchEvent(new W.PointerEvent('pointerup', { ...b.o, button: 0, buttons: 0, shiftKey: true })); await sleep(200);
+    const c = at('b'); c.e.dispatchEvent(new W.MouseEvent('contextmenu', { ...c.o, button: 2 })); await sleep(150);
+    const row = document.querySelector('#context-menu [data-cm="save-blocks"]'); if (!row) return JSON.stringify({ row: false });
+    row.click(); await sleep(200);
+    const i = document.querySelector('[role=dialog][aria-label="Save Section"] input');
+    return JSON.stringify({ row: true, dialog: !!i, focus: !!i && document.activeElement === i }); })()`);
+  evalJs(S, `(() => { const i = document.querySelector('[role=dialog][aria-label="Save Section"] input'); if (!i) return '0'; i.value = 'Pair'; i.dispatchEvent(new Event('input', { bubbles: true })); return '1'; })()`);
+  browser(S, 'press', 'Enter'); await pause(300);
+  const saved = evalJs(S, `(() => { const list = JSON.parse(localStorage.getItem('fe-saved-sections') || '[]'), x = list[list.length - 1], bl = x?.section?.blocks || [];
+    return JSON.stringify({ name: x?.name, n: bl.length, areas: bl.map((b) => b.layout.desktop.area.join('/')), phone: bl.map((b) => b.layout.mobile.area.join('/')), ids: bl.map((b) => b.id),
+      page: fe.model.sections[0].blocks.length, same: fe.undoDepth === window.pairDepth, dialog: !!document.querySelector('[role=dialog][aria-label="Save Section"]') }); })()`);
+  const tile = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.select(null); await sleep(100);
+    const f = document.getElementById('site-frame'), sec = f.contentDocument.querySelectorAll('section.page-section')[0]; f.contentWindow.scrollTo(0, 0); await sleep(200);
+    const q = sec.getBoundingClientRect(); sec.dispatchEvent(new f.contentWindow.PointerEvent('pointermove', { bubbles: true, clientX: q.left + 500, clientY: q.bottom - 40 })); await sleep(200);
+    ([...document.querySelectorAll('#section-chrome [data-sc="add-section-below"]')].find((b) => b.getBoundingClientRect().width > 0) || document.querySelector('#section-chrome [data-sc="add-section-below"]'))?.click(); await sleep(250);
+    const P = document.getElementById('add-section-panel'); P.querySelector('[data-as-cat="Saved"]')?.click(); await sleep(250);
+    return JSON.stringify([...P.querySelectorAll('.as-saved-tile')].map((t) => t.textContent)); })()`);
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['the block menu of a group has Save Blocks as Section, which opens the name box', !!opened?.row && opened.dialog && opened.focus],
+    ['Pair and Enter keep a saved section holding only the two blocks, moved up to 1/3/3/9 and 4/12/6/18', !saved.dialog && saved.name === 'Pair' && saved.n === 2 && saved.areas.join() === '1/3/3/9,4/12/6/18'],
+    ['on the phone they stack from row 1 in their order', saved.phone.join() === '1/2/4/10,4/2/6/10'],
+    ['the copies have new ids', saved.ids.length === 2 && !saved.ids.includes('a') && !saved.ids.includes('b') && saved.ids[0] !== saved.ids[1]],
+    ['the page keeps its 3 blocks and no undo step is made', saved.page === 3 && saved.same],
+    ['Add a Section > Saved shows a Pair tile', Array.isArray(tile) && tile.some((t) => t.includes('Pair'))],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF save blocks as section: ${name}: ${JSON.stringify({ opened, saved, tile })}`); results.push({ name: `save blocks as section: ${name}`, same: !!ok }); }
+}
 // The Pages menu (page-list.js, ours): the chevron lists the five pages, the demo first and current; a page stored in this
 // browser is tagged Edited; About opens ?page=about; with a change Save has not kept, a pick asks the Exit question and stays.
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);

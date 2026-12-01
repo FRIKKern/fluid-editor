@@ -31,7 +31,7 @@ const menuOn = (tiles, n) => evalJs(S, `(async () => {
   const e = d.querySelector('.fe-block[data-block-id="' + b.id + '"]'); e.scrollIntoView(); await sleep(60); const q = e.getBoundingClientRect();
   e.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: q.left + 5, clientY: q.top + 5, button: 2 })); await sleep(60);
   const rows = (m) => [...m.querySelectorAll('button[data-cm]')].map((x) => x.getAttribute('aria-label') + (x.disabled ? ' (grey)' : ''));
-  const cm = document.getElementById('context-menu'), menu = rows(cm), h = Math.round(cm.getBoundingClientRect().height * 10) / 10, arr = cm.querySelector('[data-cm="arrange"]');
+  const cm = document.getElementById('context-menu'), menu = rows(cm), h = Math.round((cm.getBoundingClientRect().height - [...cm.querySelectorAll('[data-ours]')].reduce((t, x) => t + x.offsetHeight + parseFloat(getComputedStyle(x).marginTop) + parseFloat(getComputedStyle(x).marginBottom), 0)) * 10) / 10, arr = cm.querySelector('[data-cm="arrange"]');
   arr.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); await sleep(60);
   const am = document.getElementById('arrange-menu'), arrange = !am.hidden && am.getAttribute('aria-label') === 'Arrange' ? rows(am) : null;
   const bg = () => getComputedStyle(arr).backgroundColor, lit = bg();
@@ -233,7 +233,7 @@ add('J14: v typed on a tile goes back to Search with v (Video shown); Backspace 
 add('J14: ArrowDown from Search, then ArrowRight, focuses the second tile', am.down === am.tiles[0] && am.right === am.tiles[1] && am.end === am.tiles.at(-1) && am.home === am.tiles[0] && am.after.length === 2, JSON.stringify({ down: am.down, right: am.right, end: am.end, home: am.home, tiles: am.tiles.slice(0, 2), after: am.after }));
 
 // J14 (ours, not read on the oracle): the block menu from the keyboard. Shift+F10 on a selected Text block opens it on Copy;
-// End focuses Hide on mobile, d Duplicate, d again Delete, and Home Copy.
+// End focuses Save Blocks as Section (the last row, ours), d Duplicate, d again Delete, and Home Copy.
 const bm = evalJs(S, `(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.blocks = []; s.rows = { desktop: 30, mobile: 30 }; fe.load(next); await sleep(200);
@@ -254,7 +254,7 @@ const bm = evalJs(S, `(async () => {
   await key('Escape');
   return JSON.stringify({ open, end, d1, d2, home, closed: document.getElementById('context-menu').hidden });
 })()`);
-add('J14: in the block menu End, d, d and Home focus Hide on mobile, Duplicate, Delete, Copy', bm.open === 'Copy' && bm.end === 'Hide on mobile' && bm.d1 === 'Duplicate' && bm.d2 === 'Delete' && bm.home === 'Copy' && bm.closed, JSON.stringify(bm));
+add('J14: in the block menu End, d, d and Home focus Save Blocks as Section, Duplicate, Delete, Copy', bm.open === 'Copy' && bm.end === 'Save Blocks as Section' && bm.d1 === 'Duplicate' && bm.d2 === 'Delete' && bm.home === 'Copy' && bm.closed, JSON.stringify(bm));
 
 // The section menu (ours, not read on the oracle): one 12-row section with a Text t on 2/3/5/9, selected and copied with Cmd+C;
 // a right press on the empty cell at row 7, line 15 opens a menu of 6 items with Paste here on; it puts the copy at 7/15/10/21,
