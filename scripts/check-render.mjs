@@ -17,6 +17,7 @@ import { textHighlightCss } from '../app/src/text-highlight.js';
 import { visibleSections } from '../app/src/section-hide.js';
 import { embedMedia } from '../app/src/export-media.js';
 import { embedPlayer } from '../app/src/embed-players.js';
+import { soundcloudPlayer } from '../app/src/soundcloud-block.js';
 
 const verbose = process.argv.includes('--verbose');
 const root = new URL('../fixtures/', import.meta.url);
@@ -412,6 +413,15 @@ const playersOk = spotifyPlayer?.src === spotifySrc && spotifyPlayer.height === 
   && spotifyPage.includes(`<iframe src="${spotifySrc}"`) && !spotifyPage.includes('sqs-blockStatus');
 console.log(`An Embed link from Spotify, Loom or a YouTube playlist plays in its own player: ${playersOk ? 'yes' : `NO ${JSON.stringify(spotifyPlayer)}`}`);
 if (!playersOk) process.exitCode = 1;
+
+// A SoundCloud block with a soundcloud.com address draws SoundCloud's own player, 166 high for a track and 450 for a
+// playlist; any other address keeps the block's status and no player.
+const scOf = (scUrl) => renderPage({ sections: [{ ...base, blocks: [{ id: 'sc', layout, type: 'shape', fill: '#d9d4ca', radius: '0', label: 'SoundCloud', standin: 'soundcloud', scUrl }] }] });
+const scTrack = scOf('https://soundcloud.com/artist/track-name'), scOther = scOf('https://example.com/x');
+const scOk = /<iframe class="fe-soundcloud" src="https:\/\/w\.soundcloud\.com\/player\/\?url=https%3A%2F%2Fsoundcloud\.com%2Fartist%2Ftrack-name[^"]*"[^>]* height="166"/.test(scTrack) && !scTrack.includes('fe-status')
+  && scOther.includes('fe-status') && !scOther.includes('<iframe') && soundcloudPlayer('https://soundcloud.com/artist/sets/list')?.height === 450;
+console.log(`A SoundCloud block with a SoundCloud address plays it in SoundCloud's player: ${scOk ? 'yes' : 'NO'}`);
+if (!scOk) process.exitCode = 1;
 
 // A Page Link (Content Link) block set to About draws a card linking to /about, as the header's About does, with the
 // page's title and its first words; a page the site lacks draws Page not found, and one with no page stays the stand-in.

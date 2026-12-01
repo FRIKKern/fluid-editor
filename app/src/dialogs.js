@@ -35,7 +35,7 @@ const galleryDesign = (title) => {
   ];
 };
 // focus: a row out under 0005 that still takes the focus after Edit on the oracle (CAP-T12DIALOGFOCUS4.json): Flickr's account
-// menu, SoundCloud's and Bandsintown's fields. Instagram's account menu does not. It stays faded and changes nothing.
+// menu and Bandsintown's field (SoundCloud's is live now). Instagram's account menu does not. It stays faded and changes nothing.
 const account = (top, focus = false) => [
   { k: 'label', y: top, text: 'Connected Account' },
   { k: 'select', y: top + 22, options: ['Choose an account', 'Add an account'], out: true, focus },
@@ -63,7 +63,7 @@ export const CHART_PALETTES = {
 const PALETTE_NAMES = Object.keys(CHART_PALETTES);
 
 // Each live key's value when the block has none. setDialogValue drops a key that is back at this value.
-export const DIALOG_DEFAULTS = { galAspect: '1:1 Square', galCrop: true, galTitle: false, galNewWindow: false, tagCount: 5, chartType: 'Bar Chart', chartFlip: false, chartTitle: '', chartCaption: '', chartLegend: false, chartPalette: 'Grayscale', chartData: CHART_CSV };
+export const DIALOG_DEFAULTS = { galAspect: '1:1 Square', galCrop: true, galTitle: false, galNewWindow: false, tagCount: 5, chartType: 'Bar Chart', chartFlip: false, chartTitle: '', chartCaption: '', chartLegend: false, chartPalette: 'Grayscale', chartData: CHART_CSV, scUrl: '' };
 export const dialogValue = (b, k) => b?.[k] ?? DIALOG_DEFAULTS[k];
 // Update with the Import/Export box emptied stores parseCsv('') = []; with no rows the grid and the tile read one empty cell.
 // An emptied box was not read on the oracle; one empty cell is our guess.
@@ -219,7 +219,8 @@ export const DIALOGS = {
   SoundCloud: {
     title: 'Edit SoundCloud Embed', w: 470, h: 191, dx: -5.4, top: 186,
     rows: [
-      { k: 'field', y: 67, placeholder: 'Enter a SoundCloud URL here', code: true, out: true, focus: true },
+      // A soundcloud.com address is stored and plays on the block (soundcloud-block.js); any other is refused, aria-invalid (editor.js).
+      { k: 'field', y: 67, key: 'scUrl', placeholder: 'Enter a SoundCloud URL here', code: true },
       { k: 'help', y: 111, h: 44, html: `Paste the URL of a SoundCloud track, playlist, or profile to embed a player on the page. ${LEARN}` },
     ],
   },

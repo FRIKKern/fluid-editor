@@ -910,6 +910,9 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-chart-table th, .fe-chart-table td { padding: 4px 12px; border-bottom: 1px solid rgba(0, 0, 0, .1); text-align: left; white-space: nowrap; }
 .fe-chart-table td { text-align: right; }
 .sqs-block-soundcloud .sqs-block-content { position: relative; padding-bottom: 67%; }
+/* With an address the block holds SoundCloud's player at its own height (soundcloud-block.js). */
+.sqs-block-soundcloud .sqs-block-content:has(> .fe-soundcloud) { padding-bottom: 0; }
+.fe-soundcloud { display: block; width: 100%; border: 0; }
 /* On a phone a block draws its content's height, not its rows (CAP-68PULL.json). A stand-in holds the oracle's height there.
    Flickr's and Instagram's tiles go two to a row, 178.3 square: 6 rows at 376.7 wide make the oracle's 1190 (CAP-X6FLICKRPHONE.json, CAP-X6PHONEROWS.json). */
 @media (max-width: 767px) {
