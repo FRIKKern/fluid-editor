@@ -87,7 +87,7 @@ import { textBarHtml, textBarPosition } from './text-bar.js';
 import { toggleStates, syncToggles } from './text-toggles.js';
 import { addSectionPanelHtml, blankSection } from './add-section.js'; import { sectionTrash } from './section-trash.js'; import { loadOtherPages } from './page-sections.js';
 import { savedSections, writeSaved, removeSavedKeep, restoreSaved, savedRename, savedSearch, savedTileKeys, mergeSaved, SAVED_FILE_MAX } from './saved-sections.js';
-import { openSaveName } from './save-section-name.js'; import { openPositionBox, areaFrom, fieldsOf } from './block-position.js'; import { sectionOfBlocks } from './group-save.js';
+import { openSaveName } from './save-section-name.js'; import { sameName, replaceSaved, keepBothName } from './saved-replace.js'; import { openPositionBox, areaFrom, fieldsOf } from './block-position.js'; import { sectionOfBlocks } from './group-save.js';
 import { SUB as SS_SUB, siteStylesHtml, stylePopoverHtml, stylePopoverPosition, packFontLinks, slideKey } from './site-styles.js';
 import { cssTooBig } from './custom-css.js';
 import { bindSpacingGuide } from './ss-spacing-guide.js';
@@ -8846,7 +8846,7 @@ chrome.addEventListener('click', (e) => {
   }
   if (act === 'add-section-above' || act === 'add-section-below') { if (e.altKey) quickAdd.add(sid, act.endsWith('below')); else openAddSection(sid, act.endsWith('below'), btn); return; } // Alt: a blank one at once (addsec-quick.js)
   // Save Section asks for the name first, the first words filled in (save-section-name.js).
-  if (act === 'save') { openSaveName({ opener: btn, name: sectionName(S(sid), blockWords), save: (name) => { if (S(sid)) saveSection(sid, name); }, again: () => chrome.querySelector('button[data-sc="save"]') }); return; }
+  if (act === 'save') { openSaveName({ opener: btn, name: sectionName(S(sid), blockWords), save: (name, how) => { if (S(sid)) saveSection(sid, name, how); }, again: () => chrome.querySelector('button[data-sc="save"]'), taken: (name) => !!sameName(savedSections(), name) }); return; }
   if (act === 'fold') { foldSection(sid, e.altKey); return; } // Alt: every other section (section-fold.js)
   if (act === 'layouts') { if (!btn.hasAttribute('data-unbuilt')) openLayouts(sid); else { note('View Layouts: not built for these blocks'); updateUi(); } return; }
   // The lock: one undo step; a locked section, or the one it would trade places with, is not moved or removed (section-lock.js).
@@ -10048,11 +10048,32 @@ const search = savedSearch(addSectionPanel, () => renderAddSection());
 // (which takes its place) or when the panel closes.
 let unsaved = null, unsavedTimer = 0;
 function dropUnsaved() { clearTimeout(unsavedTimer); unsaved = null; }
-function saveSection(sid, typed) {
+function saveSection(sid, typed, how) {
   const s = S(sid);
   const name = typed?.trim() || sectionName(s, blockWords); // a stack's blocks count too (section-outline.js)
-  note(writeSaved([...savedSections(), { id: newId(), name, section: JSON.parse(JSON.stringify(s)) }]) ? `Saved section: ${name}` : 'This browser has no room to save the section');
+  keepSaved(name, JSON.parse(JSON.stringify(s)), how);
   updateUi();
+}
+// A section kept in Saved under name (saved-replace.js). how 'replace': in the place of the entry of that name, with an
+// Undo note that puts the old one back; 'both': as 'name 2'; else added last.
+let replacedSaved = null; // the last Replace: { id of the new entry, kept: the old entry and its place }
+const replacedNote = undoToast({ host: stage, top: () => [0, replacedSaved], undo: () => {
+  const r = replacedSaved; replacedSaved = null;
+  if (r && removeSavedKeep(r.id) && restoreSaved(r.kept)) note(`Put back saved section: ${r.kept.entry.name}`);
+  if (!addSectionPanel.hidden && addSectionCat === 'Saved') renderAddSection();
+  updateUi();
+} });
+window.addEventListener('keydown', replacedNote.key, true);
+function keepSaved(typed, section, how) {
+  const list = savedSections(), old = how === 'replace' && sameName(list, typed);
+  const name = how === 'both' ? keepBothName(list, typed) : typed, entry = { id: newId(), name, section };
+  const r = old ? replaceSaved(list, old.id, entry) : { list: [...list, entry], kept: null };
+  if (!writeSaved(r.list)) { note('This browser has no room to save the section'); return; }
+  if (!r.kept) { note(`Saved section: ${name}`); return; }
+  replacedSaved = { id: entry.id, kept: r.kept };
+  note(`Updated saved section: ${name}`);
+  removedNote.hide();
+  replacedNote.show(`Updated saved section: ${name}`);
 }
 // Save Blocks as Section (group-save.js): the menu's block, or the group it was pressed in, kept as a saved section
 // under the name typed in Save Section's box. The page does not change: no undo step.
@@ -10060,9 +10081,8 @@ function saveBlocksAsSection(sid, ids, at) {
   const s = sid && sectionOfBlocks(S(sid) || { blocks: [] }, ids, newId);
   if (!s) return;
   const opener = { isConnected: false, getBoundingClientRect: () => ({ left: at.left, bottom: at.top }) };
-  openSaveName({ opener, name: sectionName(s, blockWords), again: () => blockEl(ids[0]), save: (typed) => {
-    const name = typed?.trim() || sectionName(s, blockWords);
-    note(writeSaved([...savedSections(), { id: newId(), name, section: s }]) ? `Saved section: ${name}` : 'This browser has no room to save the section');
+  openSaveName({ opener, name: sectionName(s, blockWords), again: () => blockEl(ids[0]), taken: (name) => !!sameName(savedSections(), name), save: (typed, how) => {
+    keepSaved(typed?.trim() || sectionName(s, blockWords), s, how);
     if (!addSectionPanel.hidden && addSectionCat === 'Saved') renderAddSection();
     updateUi();
   } });

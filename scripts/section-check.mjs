@@ -622,6 +622,37 @@ const anchorCopy = [];
   anchorCopy.push({ ok, ...r });
   console.log('Anchor copy'.padEnd(12), ok ? 'match' : `DIFF want Duplicate Section to give the copy 'about-2' then 'about-3' with a keeping 'about', a saved copy added as 'about-4', and one id 'about' on the published page; ours ${JSON.stringify(r)}`);
 }
+// Save Section under a saved name (saved-replace.js, ours): with Saved empty, the demo's first section saved as 'Hero';
+// the second saved as 'Hero' asks Replace or Keep Both, and Replace leaves one 'Hero' holding the second's blocks, with
+// the note's Undo; the third as 'Hero' with Keep Both gives 'Hero' and 'Hero 2'.
+const savedReplace = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); localStorage.removeItem('fe-saved-sections');
+    const D = document.getElementById('site-frame').contentDocument, secs = fe.model.sections.slice(0, 3);
+    const list = () => JSON.parse(localStorage.getItem('fe-saved-sections') || '[]');
+    const box = () => document.querySelector('[role=dialog][aria-label="Save Section"]');
+    const save = async (i, name) => { const el = D.querySelector('section[data-section-id="' + secs[i].id + '"]'); el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      for (const t of ['pointerover', 'pointermove']) el.querySelector('.fluid-engine').dispatchEvent(new PointerEvent(t, { bubbles: true })); await sleep(200);
+      document.querySelector('#section-chrome [data-sc="save"]')?.click(); await sleep(200);
+      const f = box()?.querySelector('input'); if (!f) return false; f.value = name;
+      f.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await sleep(200); return true; };
+    const first = await save(0, 'Hero'), one = list().map((x) => x.name);
+    const second = await save(1, 'Hero'), ask = box(), buttons = ask ? [...ask.querySelectorAll('button')].map((b) => b.textContent) : [], text = ask?.textContent || '';
+    ask?.querySelector('[data-save-name="replace"]')?.click(); await sleep(200);
+    const replaced = list().map((x) => ({ name: x.name, from: x.section?.id, blocks: x.section?.blocks?.length })), t = [...document.querySelectorAll('#stage .undo-toast')].find((x) => !x.hidden);
+    const toast = t && !t.hidden ? t.textContent : '';
+    t?.querySelector('button')?.click(); await sleep(200); const undone = list().map((x) => ({ name: x.name, from: x.section?.id, blocks: x.section?.blocks?.length }));
+    await save(1, 'Hero'); box()?.querySelector('[data-save-name="replace"]')?.click(); await sleep(200);
+    const third = await save(2, 'Hero'); box()?.querySelector('[data-save-name="both"]')?.click(); await sleep(200);
+    const both = list().map((x) => x.name); localStorage.removeItem('fe-saved-sections');
+    return JSON.stringify({ first, second, third, one, buttons, text, replaced, toast, undone, both, counts: secs.map((x) => x.blocks.length), ids: secs.map((x) => x.id) }); })()`);
+  const ok = r.first && r.second && r.third && r.one.join() === 'Hero' && r.buttons.join() === 'Keep Both,Replace' && r.text.includes('A saved section is called Hero')
+    && r.replaced.length === 1 && r.replaced[0].name === 'Hero' && r.replaced[0].blocks === r.counts[1] && r.replaced[0].from === r.ids[1] && r.toast.includes('Updated saved section: Hero')
+    && r.undone.length === 1 && r.undone[0].blocks === r.counts[0] && r.undone[0].from === r.ids[0] && r.both.join() === 'Hero,Hero 2';
+  n++; if (!ok) bad++;
+  savedReplace.push({ ok, ...r });
+  console.log('Save replace'.padEnd(12), ok ? 'match' : `DIFF want a second Save Section as 'Hero' to offer Keep Both and Replace, Replace to leave one 'Hero' with the second section's blocks and an Undo note that puts the first back, and Keep Both to add 'Hero 2'; ours ${JSON.stringify(r)}`);
+}
 // Hide on Mobile (ours, not read on the oracle: section-view-hide.js). Sections 'a' and 'b'; in Mobile view Edit Section on b,
 // Hide on Mobile on: b.hideMobile, b's canvas section tagged in Mobile view and not in Desktop, one undo step that clears it.
 // On again and saved: page.html?saved shows a only at 375 px wide and both at 1280 px.
@@ -1036,5 +1067,5 @@ const sectionClip = [];
   evalJs(S, `fe.select(null)`);
 }
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, sectionClip }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, savedReplace, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, sectionClip }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);
