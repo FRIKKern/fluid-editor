@@ -4,8 +4,10 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { designCss } from '../app/src/render.js';
 import { designOf } from './lib/design-read.mjs';
-import { hslToRgb, contrast } from '../app/src/color-math.js';
+import { hslToRgb, contrast, hexToRgb } from '../app/src/color-math.js';
 import { lockedShuffle } from '../app/src/palette-locks.js';
+import { colorFromText } from '../app/src/color-names.js';
+import { paletteFromText } from '../app/src/site-palette.js';
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
@@ -20,6 +22,17 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   const acc = lockedShuffle(v, seeded(9), ['accent']);
   if (!acc || acc.accent !== v.accent || acc.white === v.white) throw new Error(`lockedShuffle with Accent locked is not keepAccent: ${JSON.stringify(acc)}`);
   if (lockedShuffle(v, Math.random, ['white', 'lightAccent', 'accent', 'darkAccent', 'black']) !== null) throw new Error('lockedShuffle with all five locked does not give null');
+}
+
+// CSS colour names in a Hex box: a name reads as its hex, case and spaces ignored; transparent holds no colour, and the
+// oracle's hexToRgb still takes hex alone. A pasted list of names fills the palette as a hex list does.
+{
+  const eq = (a, b) => String(a) === String(b);
+  if (!eq(colorFromText('navy'), [0, 0, 128])) throw new Error(`colorFromText('navy') is ${colorFromText('navy')}`);
+  if (!eq(colorFromText('Dark Slate Grey'), [47, 79, 79])) throw new Error(`colorFromText('Dark Slate Grey') is ${colorFromText('Dark Slate Grey')}`);
+  if (colorFromText('transparent') !== null || hexToRgb('navy') !== null) throw new Error('transparent reads as a colour, or hexToRgb takes a name');
+  const p = paletteFromText('white, tomato, navy');
+  if (!p || ['white', 'accent', 'black'].some((k) => !p[k]) || p.accent !== '9.13,100%,63.92%') throw new Error(`paletteFromText of three names: ${JSON.stringify(p)}`);
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
