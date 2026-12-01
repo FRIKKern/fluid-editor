@@ -27,6 +27,8 @@ import { shouldDock, dockHtml, AUDIO_DOCK_SCRIPT } from '../app/src/audio-dock.j
 import { frameLooksBlank, nextTry, POSTER_TIMES, VIDEO_POSTER_SCRIPT } from '../app/src/video-poster.js';
 import { VIDEO_VIEW_SCRIPT } from '../app/src/video-view.js';
 import { hideOnScroll, bindInfoHide } from '../app/src/info-bar-hide.js';
+import { nearestCorner, cornerPlace, cornerStep, CORNERS } from '../app/src/video-mini-drag.js';
+import { VIDEO_MINI_SCRIPT } from '../app/src/video-mini.js';
 
 let fails = 0, total = 0;
 const is = (what, ok) => { total++; if (!ok) { fails++; console.log(`anim DIFF ${what}`); } };
@@ -220,6 +222,15 @@ is('the poster script parses and the page runs it with the video view script', (
 for (const [args, want] of [[[100, 180, false, false], true], [[180, 150, false, false], false], [[100, 110, false, false], null],
   [[900, 1000, true, false], false], [[100, 300, false, true], false], [[60, 10, false, false], false]]) is(`hideOnScroll(${args}) is ${want}`, hideOnScroll(...args) === want);
 is('the info bar hide watcher parses as text', (() => { try { new Function(`const hideOnScroll = ${hideOnScroll}, w = ${bindInfoHide};`); return true; } catch { return false; } })());
+
+// The published video's corner player drags to the nearest corner and keeps clear of the bars (video-mini-drag.js).
+is(`nearestCorner(100, 80, 1280, 800) is top-left (${nearestCorner(100, 80, 1280, 800)})`, nearestCorner(100, 80, 1280, 800) === 'top-left');
+is(`nearestCorner(1200, 700, 1280, 800) is bottom-right (${nearestCorner(1200, 700, 1280, 800)})`, nearestCorner(1200, 700, 1280, 800) === 'bottom-right');
+const miniAt = cornerPlace('bottom-right', { w: 320, h: 180 }, { w: 1280, h: 800 }, { bottom: 60 });
+is(`a 320×180 player bottom right in 1280×800 with 60 px kept clear sits at 944, 544 (${JSON.stringify(miniAt)})`, miniAt.x === 944 && miniAt.y === 544);
+is(`Alt+ArrowUp from bottom-left is top-left (${cornerStep('bottom-left', 'ArrowUp')})`, cornerStep('bottom-left', 'ArrowUp') === 'top-left');
+is('every corner is one of the four', CORNERS.length === 4 && CORNERS.every((c) => nearestCorner(...{ 'top-left': [1, 1], 'top-right': [99, 1], 'bottom-left': [1, 99], 'bottom-right': [99, 99] }[c], 100, 100) === c));
+is('the corner player script parses with its drag in it and the page runs it', (() => { try { new Function(VIDEO_MINI_SCRIPT); return VIDEO_MINI_SCRIPT.includes('cornerPlace') && VIDEO_VIEW_SCRIPT.includes(VIDEO_MINI_SCRIPT); } catch { return false; } })());
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);
