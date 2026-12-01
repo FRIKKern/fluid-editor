@@ -1,7 +1,7 @@
 // T12: five menu types whose content sets the rows and follows the width, against
 // parity/findings/STANDINS.json. Writes parity/standin-check.json. FLUID_SURFACE=cdp:<port> npm run standin-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, drag, mouse, screenshot, browser, cdp } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, drag, mouse, wheel, screenshot, browser, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 
@@ -597,6 +597,26 @@ viewport(S, 1600, 1400);
     c0.tab === 0 && near(v1.e - v0.e, -60, 1) && near(v1.f, v0.f, 0.5) && onPin(v0) && onPin(v1)
     && near(v2.a / v1.a, Math.SQRT2, 1e-6) && near(v2.at[0], v1.at[0], 0.5) && near(v2.at[1], v1.at[1], 0.5) && onPin(v2)
     && v3.focus && near(v3.f - v2.f, 40, 1) && near(v3.e, v2.e, 0.5) && onPin(v3), JSON.stringify({ c0, v0, v1, v2, v3 }));
+}
+// A published Map zooms about a point (ours, inferred; map-zoom.js): with it focused, + is one step (scale √2) and the saved
+// zoom stays 12; a Ctrl wheel of -100 at 100px right of the centre is one more (scale 2) and the map point under that pointer
+// stays within 1px; 0 goes back to scale 1 about 200 200; a plain wheel over it scrolls the page, not the map, and shows the note.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'map1', type: 'map', mapControls: true, mapZoom: 12, layout: { desktop: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const mq = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const pm = document.querySelector('#block-map1 .page-map'), g = pm.querySelector('.fe-map > g'), scale = () => parseFloat(g.getAttribute('transform').split('scale(')[1]), mapAt = (x, y) => { const i = g.getScreenCTM().inverse(); return [i.a * x + i.c * y + i.e, i.b * x + i.d * y + i.f]; }, onScreen = (p) => { const m = g.getScreenCTM(); return [m.a * p[0] + m.c * p[1] + m.e, m.b * p[0] + m.d * p[1] + m.f]; }, saved = () => JSON.parse(localStorage.getItem('fluid-editor:model:v2')).sections[1].blocks.find((b) => b.id === 'map1').mapZoom, mid = () => { const r = pm.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }; ${body} })()`);
+  const z0 = mq(`pm.scrollIntoView({ block: 'center' }); await sleep(200); pm.focus(); return JSON.stringify({ c: mid(), s: scale(), focus: document.activeElement === pm });`);
+  browser(S, 'press', '+'); await pause(100);
+  const z1 = mq(`return JSON.stringify({ s: scale(), saved: saved() });`);
+  const z2 = mq(`const p = [${z0.c[0] + 100}, ${z0.c[1]}], was = mapAt(...p), ev = new WheelEvent('wheel', { deltaY: -100, ctrlKey: true, clientX: p[0], clientY: p[1], bubbles: true, cancelable: true }); pm.dispatchEvent(ev); await sleep(50); const now = onScreen(was); return JSON.stringify({ s: scale(), kept: ev.defaultPrevented, moved: Math.hypot(now[0] - p[0], now[1] - p[1]) });`);
+  browser(S, 'press', '0'); await pause(100);
+  const z3 = mq(`return JSON.stringify({ s: scale(), at: mapAt(...mid()), saved: saved(), y: scrollY });`);
+  wheel(S, z0.c[0], z0.c[1], z3.y > 0 ? -100 : 100); await pause(400);
+  const z4 = mq(`return JSON.stringify({ s: scale(), y: scrollY, note: !!pm.querySelector('.fe-map-note.is-shown') });`);
+  add('Map, published: + zooms a step; Ctrl+wheel zooms about the pointer; 0 goes back; a plain wheel scrolls the page',
+    z0.focus && z0.s === 1 && Math.abs(z1.s - Math.SQRT2) < 1e-9 && z1.saved === 12 && z2.kept && Math.abs(z2.s - 2) < 1e-9 && z2.moved < 1
+    && z3.s === 1 && near(z3.at, [200, 200], 0.5) && z3.saved === 12 && z4.s === 1 && z4.y !== z3.y && z4.note, JSON.stringify({ z0, z1, z2, z3, z4 }));
 }
 // A published two-series Bar Chart's legend (ours, inferred): a press on the second item hides that series' bars and greys the
 // item (aria-pressed false), the first series' bars still show; a second press shows them again.

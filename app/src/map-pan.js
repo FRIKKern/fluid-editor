@@ -7,6 +7,8 @@
 //   <g transform="translate(200 200) scale(s) translate(-cx -cy)">     s = 2 ** ((at - 12) / 2), at = the shown zoom step
 //   a screen px is 400 / max(box width, box height) map units at s = 1 (the drawing is viewBox 0 0 400 400, slice)
 
+import { MAP_ZOOM_SCRIPT } from './map-zoom.js';
+
 // The drawing and the pin from the pan and the shown zoom step; bindMapZoom calls it too. It names nothing outside itself.
 export function placeMap(pm, last) {
   const saved = Number(JSON.parse(pm.dataset.context || '{}').location?.mapZoom ?? 12);
@@ -39,7 +41,7 @@ export function bindMapPan(doc, last, place) {
     if (!held || e.pointerId !== held.id) return;
     const dx = e.clientX - held.x, dy = e.clientY - held.y;
     held.x = e.clientX; held.y = e.clientY;
-    if (dx || dy) move(held.pm, dx, dy);
+    if ((dx || dy) && !held.pm.dataset.mapPinch) move(held.pm, dx, dy); // two fingers zoom (map-zoom.js), not pan
   });
   const end = (e) => { if (held && e.pointerId === held.id) held = null; };
   doc.addEventListener('pointerup', end);
@@ -53,4 +55,4 @@ export function bindMapPan(doc, last, place) {
   });
   win.addEventListener('resize', () => { for (const pm of doc.querySelectorAll('.page-map[data-map-cx]')) place(pm, last); }); // the pin's px follow the box
 }
-export const MAP_PAN_SCRIPT = (last) => `(${bindMapPan})(document, ${last}, ${placeMap});`;
+export const MAP_PAN_SCRIPT = (last) => `(${bindMapPan})(document, ${last}, ${placeMap});\n${MAP_ZOOM_SCRIPT(last)}`;
