@@ -119,10 +119,12 @@ export function mdEnter(v, s, e) {
 // Numbered List and Quote (ours). e.code, as the letters and the shifted digits move with the layout.
 const MD_KEYS = { KeyB: 'bold', KeyI: 'italic', KeyK: 'link' }, MD_SHIFT_KEYS = { Digit8: 'bullet', Digit7: 'number', Digit9: 'quote' };
 export const mdKey = (e) => ((e.metaKey !== e.ctrlKey) && !e.altKey && (e.shiftKey ? MD_SHIFT_KEYS : MD_KEYS)[e.code]) || null;
-// Cmd+Alt+1 to 6 pick Heading 1 to 6 and Cmd+Alt+0 Paragraph, as the bar's Heading list does (ours).
+// Cmd+Alt+6 5 4 3 pick Heading 1 to 4 and Cmd+Alt+2 1 0 Paragraph, as in a Text block and on the Keyboard Shortcuts
+// sheet; the bar's Heading list stops at Heading 4 too.
+const MD_HEADING_KEYS = { Digit6: 1, Digit5: 2, Digit4: 3, Digit3: 4, Digit2: 0, Digit1: 0, Digit0: 0 };
 export function mdHeadingKey(e) {
-  const m = e.metaKey !== e.ctrlKey && e.altKey && !e.shiftKey && /^Digit([0-6])$/.exec(e.code);
-  return m ? Number(m[1]) : null;
+  const ok = e.metaKey !== e.ctrlKey && e.altKey && !e.shiftKey;
+  return ok && e.code in MD_HEADING_KEYS ? MD_HEADING_KEYS[e.code] : null;
 }
 // Backspace right after an empty item's mark takes the whole mark.
 export function mdBackspace(v, s, e) {

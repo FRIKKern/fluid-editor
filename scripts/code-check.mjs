@@ -464,16 +464,24 @@ await setMd('word'); selAll(); await key('Meta+b');
 add('Cmd+B wraps a selection', mdSel().join() === '**word**,word', JSON.stringify(mdSel()));
 await key('Meta+b'); add('Cmd+B again takes it off', mdSel().join() === 'word,word', JSON.stringify(mdSel()));
 await key('Meta+i'); add('Cmd+I wraps it as Italic does', mdSel().join() === '*word*,word', JSON.stringify(mdSel()));
-// Cmd+Shift+8, 7 and 9 press Bulleted List, Numbered List and Quote; Cmd+Alt+1 to 6 pick a heading, 0 Paragraph (ours).
+// Cmd+Shift+8, 7 and 9 press Bulleted List, Numbered List and Quote (ours); Cmd+Alt digits pick what the Keyboard
+// Shortcuts sheet lists for a Text block: 6 5 4 3 Heading 1 to 4, 2 1 0 Paragraph.
 const bulletOn = () => evalJs(S, `(() => JSON.stringify(document.querySelector('${mdBtn('Bulleted List')}').getAttribute('aria-checked')))()`);
 await setMd('a\nb'); selAll(); await key('Meta+Shift+8');
 add('Cmd+Shift+8 bullets the lines as Bulleted List does', mdVal() === '* a\n* b' && bulletOn() === 'true', JSON.stringify([mdVal(), bulletOn()]));
 await key('Meta+Shift+8'); add('Cmd+Shift+8 again takes them off', mdVal() === 'a\nb', JSON.stringify(mdVal()));
 await key('Meta+Shift+7'); add('Cmd+Shift+7 numbers them', mdVal() === '1. a\n1. b', JSON.stringify(mdVal()));
 await setMd('a\nb'); selAll(); await key('Meta+Shift+9'); add('Cmd+Shift+9 quotes them', mdVal() === '> a\n> b', JSON.stringify(mdVal()));
-await setMd('a\nb'); caret(0); await key('Meta+Alt+2'); add('Cmd+Alt+2 makes the line Heading 2', mdVal() === '## a\nb', JSON.stringify(mdVal()));
-await key('Meta+Alt+6'); add('Cmd+Alt+6 makes it Heading 6', mdVal() === '###### a\nb', JSON.stringify(mdVal()));
-await key('Meta+Alt+0'); add('Cmd+Alt+0 back to Paragraph', mdVal() === 'a\nb', JSON.stringify(mdVal()));
+const sheetSrc = readFileSync(new URL('../app/src/shortcuts-sheet.js', import.meta.url), 'utf8');
+const sheetDigits = (/'Heading 1 to 4', 'Mod\+Alt\+([\d ]+)'/.exec(sheetSrc)?.[1] || '').split(' ');
+add('The sheet lists Heading 1 to 4 as Mod+Alt+6 5 4 3', sheetDigits.join() === '6,5,4,3', JSON.stringify(sheetDigits));
+await setMd('a\nb'); caret(0);
+for (const [i, d] of sheetDigits.entries()) {
+  await key(`Meta+Alt+${d}`);
+  add(`Cmd+Alt+${d} makes the line Heading ${i + 1}, as the sheet's row says`, mdVal() === `${'#'.repeat(i + 1)} a\nb`, JSON.stringify(mdVal()));
+}
+await key('Meta+Alt+1'); add('Cmd+Alt+1 back to Paragraph', mdVal() === 'a\nb', JSON.stringify(mdVal()));
+await key('Meta+Alt+6'); await key('Meta+Alt+0'); add('Cmd+Alt+0 back to Paragraph', mdVal() === 'a\nb', JSON.stringify(mdVal()));
 // A paste of one web address over words links them (ours): a real paste event on the panel's field.
 const pasteMd = (text) => evalJs(S, `(() => { const f = document.querySelector('#block-panel ${MD_FIELD}'), d = new DataTransfer(); d.setData('text/plain', ${JSON.stringify(text)}); f.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); return JSON.stringify([f.value, f.selectionStart, f.selectionEnd]); })()`);
 await setMd('see docs'); evalJs(S, `(() => { const f = document.querySelector('#block-panel ${MD_FIELD}'); f.focus(); f.setSelectionRange(4, 8); return 'true'; })()`);
