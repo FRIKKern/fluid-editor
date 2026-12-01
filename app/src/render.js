@@ -46,6 +46,7 @@ import { quoteStyleAttrs } from './quote-style.js';
 import { pieSlices } from './pie-slices.js';
 import { BG_VIDEO_SCRIPT } from './bg-video.js';
 import { slidesBgHtml, BG_SLIDES_SCRIPT } from './section-bg-slides.js';
+import { kenBurnsCss, BG_KENBURNS_SCRIPT } from './section-bg-kenburns.js';
 import { IMAGE_EFFECT_PAUSE_SCRIPT } from './image-effect-pause.js';
 import { bgFocalStyle, bgOverlayHtml } from './section-bg-look.js';
 import { footerSectionsHtml } from './site-footer.js';
@@ -225,7 +226,7 @@ function blockLayoutCss(b) {
 }
 
 export function sectionCss(s) {
-  return sectionGridCss(s) + '\n' + s.blocks.map(blockCss).join('');
+  return sectionGridCss(s) + '\n' + s.blocks.map(blockCss).join('') + kenBurnsCss(s); // Slow Zoom (section-bg-kenburns.js)
 }
 
 // The player address of a YouTube or Vimeo link, or null for any other link: the Embed block's
@@ -1436,6 +1437,7 @@ ${CHART_MOTION_SCRIPT}
 ${QUOTE_APPEAR_SCRIPT}
 ${BG_VIDEO_SCRIPT}
 ${BG_SLIDES_SCRIPT}
+${BG_KENBURNS_SCRIPT}
 ${CODE_COPY_SCRIPT}
 ${PAGE_A11Y_SCRIPT}
 ${MD_TABLE_SORT_SCRIPT}

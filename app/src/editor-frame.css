@@ -218,6 +218,7 @@ body.is-preview .blank-hint { display: none; }
 .page-section[data-fe-view-hidden]::after { content: attr(data-fe-view-hidden); position: absolute; top: 6px; left: 6px; z-index: 5; padding: 2px 8px; border-radius: 3px; background: rgba(0, 0, 0, 0.7); color: #fff; font: 500 11px/16px system-ui, sans-serif; pointer-events: none; }
 /* Fold (section-fold.js, ours): outside Preview a folded section is a 44 px bar; its own parts are not drawn, so it takes no drops. */
 .fe-fold-bar { display: none; }
+body:not(.is-preview) .page-section > .section-background > .section-background-image { animation: none !important; } /* Slow Zoom rests while editing; Preview plays it (section-bg-kenburns.js) */
 body:not(.is-preview) .page-section[data-fe-folded] { height: 44px !important; min-height: 0 !important; padding: 0 !important; overflow: hidden; }
 body:not(.is-preview) .page-section[data-fe-folded] > :not(.fe-fold-bar) { display: none !important; }
 body:not(.is-preview) .page-section[data-fe-folded]::after { display: none; }

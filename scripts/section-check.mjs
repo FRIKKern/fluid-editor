@@ -928,6 +928,65 @@ const bgSlides = [];
   bgSlides.push({ ok: !diffs.length, diffs, ...r });
   console.log('Slideshow bg'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
 }
+// Slow Zoom (ours: section-bg-kenburns.js). A section with an Image background, its focal point at 30% 70%: Background > Slow
+// Zoom on, Out then In, Time 30 then 20, each one undo step; the canvas img does not move; the published img runs a keyframes
+// that reaches scale(1.1) over 20 s from the focal point, and reduced motion sets its animation to none; Preview plays it.
+const slowZoom = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const cv = document.createElement('canvas'); cv.width = 64; cv.height = 48; const g = cv.getContext('2d'); g.fillStyle = '#c84'; g.fillRect(0, 0, 64, 48);
+    const shape = { id: 'b0', type: 'shape', label: 'b0', fill: '#ccc', layout: { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center' } } };
+    fe.load({ version: 1, title: 't', sections: [{ id: 's0', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, bgImage: cv.toDataURL(), bgFocal: [0.3, 0.7], blocks: [shape] }] }); await sleep(300);
+    const P = document.getElementById('section-panel'), q = (x) => P.querySelector(x), d = document.getElementById('site-frame').contentDocument;
+    fe.select('s0', 'b0'); await sleep(150); document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100);
+    document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(200);
+    q('[data-sact="tab"][data-v="Background"]').click(); await sleep(150);
+    const out = { steps: [] }, step = async (what, act) => { const depth = fe.undoDepth; await act(); await sleep(250); out.steps.push([what, fe.undoDepth - depth]); };
+    const type = (k, v) => { const tx = q('input[type="text"][data-kb-act="' + k + '"]'); tx.value = v; tx.dispatchEvent(new Event('change', { bubbles: true })); };
+    out.switchRow = !!q('input[data-kb-act="on"]');
+    await step('on', () => { const sw = q('input[data-kb-act="on"]'); sw.checked = true; sw.dispatchEvent(new Event('change', { bubbles: true })); });
+    await step('out', () => q('[data-kb-dir="out"]').click());
+    await step('in', () => q('[data-kb-dir="in"]').click());
+    await step('time 30', () => type('time', '30'));
+    await step('time 20', () => type('time', '20'));
+    out.zoom = fe.model.sections[0].bgZoom;
+    const cimg = () => d.querySelector('section[data-section-id="s0"] .section-background > img.section-background-image');
+    out.canvas = cimg() ? getComputedStyle(cimg()).animationName : 'no img';
+    const html = (await import('./src/render.js')).renderPage(fe.model);
+    const pub = new DOMParser().parseFromString(html, 'text/html');
+    const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:0;top:0;width:400px;height:300px;z-index:99999;border:0'; document.body.append(f); await sleep(100);
+    const w = f.contentWindow, fd = w.document;
+    fd.head.innerHTML = '<style>.page-section { position: relative; height: 300px; } .section-background { position: absolute; inset: 0; } .section-background-image { display: block; width: 100%; height: 100%; object-fit: cover; }</style>';
+    fd.body.innerHTML = pub.querySelector('section[data-section-id="s0"]').outerHTML; await sleep(200);
+    const img = fd.querySelector('.section-background > img.section-background-image'), cs = w.getComputedStyle(img), box = img.getBoundingClientRect();
+    out.name = cs.animationName; out.duration = cs.animationDuration; out.origin = cs.transformOrigin;
+    out.want = Math.round(box.width * 0.3 * 10) / 10 + 'px ' + Math.round(box.height * 0.7 * 10) / 10 + 'px';
+    const rules = [...fd.styleSheets].flatMap((sh) => [...sh.cssRules]);
+    const kf = rules.find((x) => x.type === 7 && x.name === out.name);
+    out.frames = kf ? [...kf.cssRules].map((x) => x.style.transform) : null;
+    const calm = rules.find((x) => x.type === 4 && /prefers-reduced-motion/.test(x.conditionText || x.media?.mediaText || ''));
+    out.calm = calm ? [...calm.cssRules].filter((x) => img.matches(x.selectorText)).map((x) => x.style.animationName) : null;
+    f.remove();
+    document.getElementById('preview').click(); await sleep(400); out.preview = cimg() ? getComputedStyle(cimg()).animationName : 'no img';
+    document.getElementById('preview').click(); await sleep(400); out.afterPreview = cimg() ? getComputedStyle(cimg()).animationName : 'no img';
+    return JSON.stringify(out); })()`);
+  const px2 = (v) => String(v || '').split(' ').map(parseFloat);
+  const near = px2(r.origin).length === 2 && px2(r.origin).every((v, k) => Math.abs(v - px2(r.want)[k]) <= 1);
+  const diffs = [!r.switchRow && 'no Slow Zoom switch under the Image background',
+    (r.steps.length !== 5 || r.steps.some(([, k]) => k !== 1)) && `each change one undo step, ours ${JSON.stringify(r.steps)}`,
+    JSON.stringify(r.zoom) !== JSON.stringify({ dir: 'in', amount: 10, time: 20 }) && `Slow Zoom stored ${JSON.stringify(r.zoom)}, want In 10% 20 s`,
+    r.canvas !== 'none' && `the canvas img's animation is ${r.canvas}, want none`,
+    (!r.name || r.name === 'none') && 'the published img has no animation',
+    r.duration !== '20s' && `the published animation runs ${r.duration}, want 20s`,
+    !(r.frames && r.frames.includes('scale(1.1)')) && `the keyframes are ${JSON.stringify(r.frames)}, want one at scale(1.1)`,
+    !near && `transform-origin ${r.origin}, want the focal point ${r.want}`,
+    !(r.calm && r.calm.length && r.calm.every((v) => v === 'none')) && `reduced motion gave ${JSON.stringify(r.calm)}, want animation none`,
+    (!r.preview || r.preview === 'none') && 'Preview did not play the zoom',
+    r.afterPreview !== 'none' && `after Preview the canvas img's animation is ${r.afterPreview}`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  slowZoom.push({ ok: !diffs.length, diffs, ...r });
+  console.log('Slow zoom'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+}
 // Cmd+C, Cmd+X and Cmd+V on a section's chrome (ours, not read on the oracle: section-clip.js). The demo cut to sections A, B,
 // C; A's chrome reached by Alt+Shift+E with nothing selected, a real Meta+c; C's chrome and Meta+v: 4 sections, the last a
 // copy of A with other ids and the same block count, one undo step; B's chrome and Meta+x: 3 sections without B, the Removed
@@ -968,5 +1027,5 @@ const sectionClip = [];
   evalJs(S, `fe.select(null)`);
 }
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, bgSlides, sectionClip }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, bgSlides, slowZoom, sectionClip }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);
