@@ -42,7 +42,7 @@ import { SITE_PAGES, activeOption, anchorClash, moveActive, sectionAnchors, sync
 import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop } from './phone-order.js';
 import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with the find bar's marks
 import { tabArrows } from './tab-keys.js';
-import { strokeArrows, cornerFieldTab, backgroundKeys, bgKeysFresh } from './stroke-keys.js';
+import { strokeArrows, choiceArrows, cornerFieldTab, backgroundKeys, bgKeysFresh } from './stroke-keys.js';
 import { blockKeyAction } from './block-keys.js'; import { selectAllPick } from './select-all.js';
 import { zKeyStep, zEndOrder } from './z-keys.js'; import { keepLabel, labelOf, nameSteps, pushStep, undoHistoryMenu } from './step-labels.js';
 import { CODE_STARTER, detectMode } from './code-detect.js';
@@ -3001,6 +3001,8 @@ blockPanel.addEventListener('click', (e) => {
 tabArrows(blockPanel, '[data-btab]');
 // The Stroke, Thickness, Padding and Corner choices are one Tab stop each, moved by the arrow keys: stroke-keys.js.
 strokeArrows(blockPanel);
+// Every other choice group in the panel the same way (ours, not read): stroke-keys.js.
+choiceArrows(blockPanel);
 // Tab from the Corner field after typing keeps to the stop drawn before the value lands: stroke-keys.js.
 cornerFieldTab(blockPanel);
 // Space and Enter on the Background switch: stroke-keys.js.

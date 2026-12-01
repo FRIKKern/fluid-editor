@@ -1355,6 +1355,35 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   browser(S, 'press', 'Escape'); await pause(300);
   evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
+// Every choice group in the block panel is one Tab stop moved by the arrow keys, as the Stroke one is (stroke-keys.js
+// choiceArrows; ours, not read on the oracle). A Social Links block set to Left, its Design tab: real Tabs from the Design tab
+// reach Border's picked choice once, then Alignment's picked Left, its stops 0,-1,-1; ArrowRight picks Center (the block's align)
+// with the focus on it and the block's area the same; one more Tab leaves the group. On an Embed block, ArrowRight on Link picks
+// Code Snippet. The Stroke rows above hold the Stroke group.
+{
+  const now = () => evalJs(S, `(() => { const a = document.activeElement, p = document.getElementById('block-panel'), g = a?.closest?.('[role=radiogroup]'); const al = p.querySelector('[role=radiogroup][aria-label="Alignment"]'); const b = fe.model.sections[1].blocks.at(-1); return JSON.stringify({ panel: !p.hidden && p.contains(a), group: g?.getAttribute('aria-label') ?? null, name: a?.getAttribute('aria-label') ?? null, stops: al ? [...al.querySelectorAll('[role=radio]')].map((x) => x.getAttribute('tabindex')).join() : null, align: b?.align ?? null, as: b?.embedAs ?? 'link', area: b?.layout.desktop.area.join('/') ?? null }); })()`);
+  const open = (kind, tab, set) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); let next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, ${JSON.stringify(kind)}, true); await sleep(400); next = JSON.parse(JSON.stringify(fe.model)); Object.assign(next.sections[1].blocks.at(-1), ${JSON.stringify(set)}); fe.load(next); await sleep(300); const b = fe.model.sections[1].blocks.at(-1); fe.select(s.id, b.id); await sleep(300); document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(400); const p = document.getElementById('block-panel'); p.querySelector('[data-btab="${tab}"]').click(); await sleep(300); p.querySelector('[data-btab="${tab}"]').focus(); return JSON.stringify(!p.hidden); })()`);
+  const shown = open('Social Links', 'Design', { align: 'left' });
+  const path = [];
+  for (let t = 1; t <= 10; t++) { browser(S, 'press', 'Tab'); await pause(250); const q = now(); path.push([q.group, q.name]); if (q.group === 'Alignment') break; }
+  const at = now();
+  add('Choice groups: Tab reaches Alignment on the picked Left', shown && at.panel && at.group === 'Alignment' && at.name === 'Left' && at.stops === '0,-1,-1' && path.filter(([g]) => g === 'Border').length === 1, JSON.stringify([path, at]));
+  browser(S, 'press', 'ArrowRight'); await pause(600);
+  const moved = now();
+  add('Choice groups: ArrowRight picks Center, the block stays', moved.align === 'center' && moved.group === 'Alignment' && moved.name === 'Center' && moved.stops === '-1,0,-1' && moved.area === at.area, JSON.stringify([moved, at.area]));
+  browser(S, 'press', 'Tab'); await pause(300);
+  const left = now();
+  add('Choice groups: one Tab leaves the group', left.panel && left.group !== 'Alignment', JSON.stringify(left));
+  browser(S, 'press', 'Escape'); await pause(400);
+  open('Embed', 'Content', {});
+  evalJs(S, `(() => { const r = document.querySelector('#block-panel [role=radiogroup][aria-label="Embed as"] [aria-checked="true"]'); r?.focus(); return JSON.stringify(!!r); })()`);
+  const e0 = now();
+  browser(S, 'press', 'ArrowRight'); await pause(600);
+  const e1 = now();
+  add('Choice groups: ArrowRight on Embed as Link picks Code Snippet', e0.group === 'Embed as' && e0.as === 'link' && e1.as === 'code' && e1.group === 'Embed as' && e1.area === e0.area, JSON.stringify([e0, e1]));
+  browser(S, 'press', 'Escape'); await pause(400);
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nBlock design: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);
