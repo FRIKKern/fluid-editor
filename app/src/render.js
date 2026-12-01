@@ -25,6 +25,7 @@ import { compareHtml } from './image-compare.js';
 import { ASPECTS, galleryOf, chartOf, CHART_PALETTES } from './dialogs.js';
 import { fullNumber, shortNumber } from './chart-numbers.js';
 import { valueMarks } from './chart-values.js';
+import { axisTitleBox, axisTitlesOf, axisTitlesSaid, axisTitlesSvg } from './chart-axis-titles.js';
 import { tileOf, tileHtml } from './standin-tiles.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { MAP_PAN_SCRIPT, placeMap } from './map-pan.js';
@@ -391,7 +392,8 @@ function chartHtml(b) {
   const groups = c.flip ? names.map((nm, k) => [nm, all.map((r) => r[k])]) : rows.map(([l], n) => [l, all[n]]), per = Math.max(1, groups[0]?.[1].length ?? 1);
   // A Line Chart's plot is its own box, wider and taller than a Bar's, its points on the band lines: the first on the axis, the
   // last on the right edge (CAP-T12LINECHART.json line1 and line3 shots, by pixel: 352 by 184 from 48.5, 16.5 in the picture).
-  const line = c.type === 'Line Chart', [L, R, T, B] = line ? [48.5, 400.5, 16.5, 200.5] : [80, 450.5, 16, 184];
+  // X Axis Title and Y Axis Title take their room off the plot's bottom and left (chart-axis-titles.js); empty, the box is as here.
+  const line = c.type === 'Line Chart', [L, R, T, B] = axisTitleBox(c, line ? [48.5, 400.5, 16.5, 200.5] : [80, 450.5, 16, 184]);
   // A Line Chart's value axis (CAP-T12YSCALE.json, the rule in CAP-T12YSCALE-REFIT2-PREDICTED.json, frozen at 5 of 9; its line
   // part predicted 6 of 6 unseen lines): start and end on multiples of u, the power of 10 under the values' range, and the most
   // even split into at most 7 steps of 1, 2, 4, 5 or 8 times a power of 10 that both ends sit on, the end moving up by u until
@@ -420,7 +422,7 @@ function chartHtml(b) {
   const lines = c.type === 'Pie Chart' ? '' : hl(ex(L - 5), ex(R), yl(base), 'axis') + vl(cx(L), up, B + past, 'axis')
       + ticks.filter((t) => t > base).map((t) => hl(ex(L), ex(R), yl(t), 'grid') + hl(ex(L - 5), ex(L), yl(t), 'axis')).join('')
       + edges.map((x) => vl(cx(x), up, B, 'grid') + vl(cx(x), B, B + past, 'axis')).join('');
-  const axis = c.type === 'Pie Chart' ? '' : (isBar ? '' : lines) + ticks.map((t) => `<text x="${L - 10}" y="${y(t) + 5}" text-anchor="end" class="fe-chart-text">${shortNumber(t)}</text>`).join('') + groups.map(([l], n) => `<text x="${line ? px(n) : L + band * (n + 0.5)}" y="${B + (line ? 19 : 24)}" text-anchor="middle" class="fe-chart-text">${escapeHtml(l)}</text>`).join('');
+  const axis = c.type === 'Pie Chart' ? '' : (isBar ? '' : lines) + ticks.map((t) => `<text x="${L - 10}" y="${y(t) + 5}" text-anchor="end" class="fe-chart-text">${shortNumber(t)}</text>`).join('') + groups.map(([l], n) => `<text x="${line ? px(n) : L + band * (n + 0.5)}" y="${B + (line ? 19 : 24)}" text-anchor="middle" class="fe-chart-text">${escapeHtml(l)}</text>`).join('') + axisTitlesSvg(c, [L, R, T, B], B + (line ? 19 : 24), escapeHtml);
   const colour = (k) => pal[k % pal.length];
   // Each bar, point and slice carries a <title>: its row's label, its series' name when there are more than one, and its value
   // ('New York, 2024: 150'). Flipped, a group is a series and its marks are the rows. The published page moves it to a
@@ -466,13 +468,17 @@ function chartHtml(b) {
   // Tab reaches the plot; on the published page its arrow keys step through the marks (chart-keys.js).
   // A Pie names each row's value and its share, as its slices do ('Pie Chart: New York 150 (27%), ...').
   const said = c.data.slice(1).map((r, n) => (pie ? `${r[0] || ''} ${fullNumber(rows[n][1])}${slices[n] ? ` (${slices[n].share}%)` : ''}` : `${r[0] || ''} ${ns > 1 ? all[n].map((v, k) => `${names[k] || ''} ${fullNumber(v)}`).join(' ') : fullNumber(all[n][0])}`).trim()).join(', ');
-  const kind = `${c.type}${c.title ? `, ${c.title}` : ''}`, name = `${kind}${said ? `: ${said}` : ''}`;
+  const kind = `${c.type}${c.title ? `, ${c.title}` : ''}`, name = `${kind}${axisTitlesSaid(c)}${said ? `: ${said}` : ''}`;
   // Published (liveView off), the rows as typed wait in a template for the Show data button (chart-table.js): the header is the
   // series' names, each row starts with its label, the title is its caption. The canvas and Preview keep the chart alone.
   // data-rows holds the rows as typed, for the table's Download CSV and Copy table.
   // A value cell that is a plain number is written in full with separators (1,500,000); any other cell stays as typed.
   const width = c.data[0].length, cells = (r, head) => Array.from({ length: width }, (_, k) => escapeHtml(!head && k && /^\s*-?\d+(\.\d+)?\s*$/.test(r[k] ?? '') ? fullNumber(Number(r[k])) : r[k] ?? ''));
-  const data = liveView ? '' : `<template class="fe-chart-data" data-rows="${escapeHtml(JSON.stringify(c.data))}"><table class="fe-chart-table" id="chart-data-${escapeHtml(b.id)}">${c.title ? `<caption>${escapeHtml(c.title)}</caption>` : ''}<thead><tr>${cells(c.data[0], true).map((t) => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${c.data.slice(1).map((r) => `<tr>${cells(r).map((t, k) => (k ? `<td>${t}</td>` : `<th scope="row">${t}</th>`)).join('')}</tr>`).join('')}</tbody></table></template>`;
+  // The axis titles head the table: the X title names the labels' column in its corner, the Y title spans the values' columns
+  // in a row over the series' names. Without titles the head is as typed.
+  const axt = axisTitlesOf(c), head = cells(c.data[0], true), yHead = axt.y && width > 1 ? `<tr><td></td><th scope="colgroup" colspan="${width - 1}">${escapeHtml(axt.y)}</th></tr>` : '';
+  if (axt.x) head[0] = escapeHtml(axt.x);
+  const data = liveView ? '' : `<template class="fe-chart-data" data-rows="${escapeHtml(JSON.stringify(c.data))}"><table class="fe-chart-table" id="chart-data-${escapeHtml(b.id)}">${c.title ? `<caption>${escapeHtml(c.title)}</caption>` : ''}<thead>${yHead}<tr>${head.map((t) => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${c.data.slice(1).map((r) => `<tr>${cells(r).map((t, k) => (k ? `<td>${t}</td>` : `<th scope="row">${t}</th>`)).join('')}</tr>`).join('')}</tbody></table></template>`;
   return `${c.title ? `<h2 class="fe-chart-title">${escapeHtml(c.title)}</h2>` : ''}<div class="fe-chart"><div class="fe-chart-plot" role="img" tabindex="0" aria-label="${escapeHtml(name)}"${pie ? ` data-kind="${escapeHtml(kind)}"` : ''}>${isBar ? lines : ''}<svg viewBox="0 0 459 229" aria-hidden="true"${pie ? ` class="fe-chart-pie"${c.hole ? ` data-hole="${c.hole}"` : ''}` : ''}${line ? ` data-span="${T} ${B}"` : ''}>${axis}${marks}</svg></div></div>${legend}${c.caption ? `<div class="chart-block-caption"><figcaption>${escapeHtml(c.caption)}</figcaption></div>` : ''}${data}`;
 }
 export const QUOTE_TEXT = { quote: 'Whatever it is, the way you tell your story online can make all the difference.', source: 'Quote Source' };
