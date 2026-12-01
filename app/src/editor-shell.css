@@ -154,6 +154,9 @@ body.show-inspector:not(.is-replay) .panel { display: block; }
 .tb-text { font: 12px/22px "Helvetica Neue", Helvetica, Arial, sans-serif; }
 .tb-write { font: 500 14px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 .tb-sep { width: 1px; height: 20px; background: #e7e7e7; flex: none; }
+/* The size chip (ours, toolbar-size.js): past the bar's right edge, so the bar keeps the oracle's width. */
+.tb-size { position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%); height: 28px; padding: 0 10px; display: inline-flex; align-items: center; white-space: nowrap; border-radius: 14px; background: #fff; color: #0e0e0e; font: 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; box-shadow: 0 0 0 1px #fff, 0 6px 24px 1px rgba(0, 0, 0, .12), 0 0 1px 1px rgba(0, 0, 0, .08); }
+.tb-size:hover { background: #f2f2f2; }
 
 /* Section chrome (U9, U10), measured on the oracle (parity/findings/SECTIONBAR.json, app/src/section-chrome.js). */
 .section-chrome { position: absolute; inset: 0; pointer-events: none; z-index: 8; overflow: hidden; }

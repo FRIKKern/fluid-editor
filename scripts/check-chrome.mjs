@@ -2,7 +2,8 @@
 // and open states, Layers icons as their Add Block tiles, View Layouts tiles tall enough, Saved and theme-dark edge cases.
 import { readFileSync } from 'node:fs';
 import { sectionChromeHtml } from '../app/src/section-chrome.js';
-import { toolbarHtml } from '../app/src/toolbar.js';
+import { toolbarHtml, toolbarItems, groupToolbarHtml } from '../app/src/toolbar.js';
+import { sizeOfArea, sizeChipHtml } from '../app/src/toolbar-size.js';
 import { addBlockMenuHtml, layersPanelHtml } from '../app/src/menus.js';
 import { mixTiles, layoutTheme } from '../app/src/section-layouts.js';
 import { addSectionPanelHtml, savedAddHtml } from '../app/src/add-section.js';
@@ -47,6 +48,15 @@ const tb = toolbarHtml(['up', 'align'], { first: true }, { open: true });
 const tbBtn = (act) => (tb.match(new RegExp(`<button[^>]*data-tb="${act}"[^>]*>`)) || [''])[0];
 if (!tbBtn('up').includes('aria-disabled="true"')) errors.push('toolbar: an off Move Up lacks aria-disabled="true"');
 if (!tbBtn('align').includes('aria-expanded="true"')) errors.push('toolbar: Align with its menu open lacks aria-expanded="true"');
+// The size chip (toolbar-size.js, ours): the block's cells, its words for a screen reader, one chip on the bar, none unasked.
+if (JSON.stringify(sizeOfArea([2, 3, 6, 11], 'desktop')) !== '{"w":8,"h":4}') errors.push(`size chip: sizeOfArea([2, 3, 6, 11]) is ${JSON.stringify(sizeOfArea([2, 3, 6, 11], 'desktop'))}, want 8 by 4`);
+const chip = sizeChipHtml({ w: 8, h: 4 });
+if (!chip.includes('8 × 4') || !chip.includes('aria-label="Size, 8 columns by 4 rows"')) errors.push(`size chip: ${chip}`);
+const chipCount = (html) => (html.match(/data-tb="size"/g) || []).length;
+const zNone = { overlaps: false };
+if (chipCount(toolbarHtml(toolbarItems('image', 'desktop', zNone), zNone, { size: { w: 8, h: 4 } })) !== 1) errors.push('size chip: an Image bar with a size lacks its one chip');
+if (chipCount(toolbarHtml(toolbarItems('image', 'desktop', zNone), zNone, {})) !== 0) errors.push('size chip: a bar with no size (a stack child) shows a chip');
+if (chipCount(groupToolbarHtml(false, undefined, false, 2, { w: 12, h: 6 })) !== 1) errors.push('size chip: the group bar lacks its chip');
 // The phone overrides menu: a named list of li rows only, each row focusable, its button saying whether it is open.
 if (!/<ul[^>]*id="phone-menu"[^>]*aria-label="[^"]+"/.test(readFileSync(new URL('../app/index.html', import.meta.url), 'utf8'))) errors.push('phone overrides menu has no name');
 if (/<(?!\/?li\b)[a-z]/.test(PHONE_MENU_HTML)) errors.push('phone overrides menu: a child of its ul is not an li');

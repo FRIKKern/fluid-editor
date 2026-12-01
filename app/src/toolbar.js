@@ -21,6 +21,7 @@
 //              Separators as on desktop, measured on the shape and on text.
 //   tips       under each usable button, 11px below it (TOOLBARS.json tips), with its keys in chips
 // The icons are ours (O2: no Squarespace assets).
+import { sizeChipHtml } from './toolbar-size.js';
 
 const ICON = {
   edit: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
@@ -122,7 +123,7 @@ export function toolbarHtml(items, z, align = {}) {
     // Pin, Link and a Button's style button open a popover or menu: align.popover names the open one.
     const aria = (off ? ' aria-disabled="true"' : '') + (k in BAR_MENUS ? ` aria-expanded="${!!open}"` : k === 'pin' || k === 'link' || k === 'primary' ? ` aria-expanded="${align.popover === k}"` : '');
     return `<button type="button" class="tb-btn ${b.cls || ''}${off ? ' is-off' : ''}${open ? ' tb-open' : ''}" data-tb="${k}" aria-label="${name}"${aria} data-tip="${hNow ? name : b.tip || b.label}"${b.keys ? ` data-tip-keys="${b.keys}"` : ''}>${html}</button>`;
-  }).join('') + (align.open ? alignMenuHtml(align.menu === 'stackopts' ? align.stackDir : align.menu === 'halign' ? align.hAlign : align.current, align.menu) : '');
+  }).join('') + sizeChipHtml(align.size) + (align.open ? alignMenuHtml(align.menu === 'stackopts' ? align.stackDir : align.menu === 'halign' ? align.hAlign : align.current, align.menu) : '');
 }
 
 // Where the toolbar goes, in the stage's coordinates.
@@ -151,7 +152,7 @@ export const GROUP_SWAP = ['swap', 'Swap Places'];
 export const GROUP_MATCHES = [['w', 'Match Width'], ['h', 'Match Height']];
 // Ours after Match (section-center.js): the group's box moves to the middle of the canvas width.
 export const GROUP_CENTER = ['center-section', 'Center in Section'];
-export function groupToolbarHtml(alignOpen, z = { shows: true, above: true, below: true }, phone = false, count = 2) {
+export function groupToolbarHtml(alignOpen, z = { shows: true, above: true, below: true }, phone = false, count = 2, size = null) {
   const b = (act, label, icon, extra = '') => `<button type="button" class="tb-btn" data-tb="${act}" aria-label="${label}" title="${label}"${extra}>${icon}</button>`;
   const g = (k) => svg(GICON[k]);
   const zb = (act, label, icon, on) => b(act, label, svg(icon), on ? '' : ' aria-disabled="true"').replace('class="tb-btn"', `class="tb-btn${on ? '' : ' is-off'}"`);
@@ -167,5 +168,6 @@ export function groupToolbarHtml(alignOpen, z = { shows: true, above: true, belo
     '<span class="tb-sep" aria-hidden="true"></span>',
     ...(phone ? [] : [b('gduplicate', 'Duplicate', svg(ICON.duplicate))]),
     b('gremove', 'Remove', svg(ICON.remove)).replace('class="tb-btn"', 'class="tb-btn tb-remove"'),
+    sizeChipHtml(size),
   ].join('') + (alignOpen ? `<div class="tb-pop" role="menu">${GROUP_ALIGNS.map(([k, l]) => `<button type="button" role="menuitem" data-tb="align:${k}" aria-label="${l}">${l}</button>`).join('')}${GROUP_DISTRIBUTES.map(([k, l]) => `<button type="button" role="menuitem" class="${count >= 3 ? '' : 'is-off'}" data-tb="distribute:${k}" aria-label="${l}"${count >= 3 ? '' : ' aria-disabled="true"'}>${l}</button>`).join('')}<button type="button" role="menuitem" class="${count === 2 ? '' : 'is-off'}" data-tb="${GROUP_SWAP[0]}" aria-label="${GROUP_SWAP[1]}"${count === 2 ? '' : ' aria-disabled="true"'}>${GROUP_SWAP[1]}</button>${GROUP_MATCHES.map(([k, l]) => `<button type="button" role="menuitem" data-tb="match:${k}" aria-label="${l}">${l}</button>`).join('')}<button type="button" role="menuitem" data-tb="${GROUP_CENTER[0]}" aria-label="${GROUP_CENTER[1]}">${GROUP_CENTER[1]}</button></div>` : '');
 }
