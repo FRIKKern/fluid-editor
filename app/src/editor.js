@@ -95,6 +95,7 @@ import { rowHandleKeys, markRowHandle } from './row-keys.js';
 import { blockToolbarKeys, isBarKey } from './bar-keys.js';
 import { bindShapeGridKeys } from './shape-grid-keys.js'; import { textBarKeys } from './text-bar-keys.js'; import { textMenuKeys } from './text-menu-keys.js'; import { textListKey } from './text-list-keys.js';
 import { addBlockMenuKeys } from './add-block-keys.js';
+import { ffTileKeys } from './ff-tile-keys.js';
 import { layoutsPanelKeys } from './layouts-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, openPhoneMenu } from './phone-overrides.js';
 import { newField, changeFieldKind, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, optionMenuHtml, optionMenuAct, OPTION_MENU_LABELS, pasteOptions, formView, setFormView, bindPhonePrefix } from './form-fields.js';
@@ -3769,7 +3770,13 @@ function showFormPost(b) {
   if (on) for (const w of doc.querySelectorAll('.form-wrapper.is-post-view')) if (w !== on) w.classList.remove('is-post-view');
 }
 const setPost = (k, v, label) => setForm((b) => { b.post = { ...b.post, [k]: v }; }, label);
-function showFf(view) { ffView = view; renderBlockPanel(); blockPanel.scrollTop = 0; }
+// Add Field and Add Follow-Up open with the focus on their first tile (ff-tile-keys.js).
+function showFf(view) { ffView = view; renderBlockPanel(); blockPanel.scrollTop = 0; if (/^ff-(add|fuadd)/.test(view || '')) blockPanel.querySelector('.bp-ff-tile')?.focus({ preventScroll: true }); }
+// A tile added from the keyboard puts the focus on the new field's Label: Add Field opens the field it added.
+ffTileKeys(blockPanel, (t) => {
+  if (t.dataset.ff.startsWith('tile:')) showFf(`ff-edit:${B(sel.sid, sel.bid).fields.length - 1}`);
+  blockPanel.querySelector('[data-ff-field="label"]')?.focus({ preventScroll: true });
+});
 blockPanel.addEventListener('click', (e) => {
   const a = e.target.closest('[data-ff]');
   if (!a || !sel || e.target.closest('.bp-ff-grip, .bp-ffo-grip')) return;
@@ -3783,6 +3790,8 @@ blockPanel.addEventListener('click', (e) => {
     closeLinkPopover();
     const [v, fn] = (ffView || '').split(':');
     showFf(v === 'ff-fu' || v === 'ff-fuadd' ? ffReturn : v === 'ff-opt' ? `ff-edit:${fn}` : ffView === 'ff-list' || ffView === 'ff-post' ? null : 'ff-list');
+    // Back from the tiles puts the focus on the button that opened them.
+    if (v === 'ff-add' || v === 'ff-fuadd') blockPanel.querySelector(v === 'ff-add' ? '[data-ff="add"]' : '[data-ff^="fu-add:"]')?.focus({ preventScroll: true });
   }
   else if (act === 'opt') showFf(`ff-opt:${n}:${o}`);
   else if (act === 'fu') { ffReturn = `ff-opt:${n}:${o}`; showFf(`ff-fu:${n}:${o}:${arg3}`); }

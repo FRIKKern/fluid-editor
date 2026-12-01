@@ -235,6 +235,14 @@ const made = inPage(`const out = []; for (const t of ${JSON.stringify([...ADDS, 
 add('A tile adds its field at the end and goes back to the list', made.at(-1) === 'Hidden' && made.includes('X Username') && !made.some((x) => /required|not back/.test(x)), made.join());
 [...ADDS, 'Hidden'].forEach((t, i) => { editorRows(t, 4 + i); });
 
+// Add Field from the keyboard (ff-tile-keys.js; ours): the focus opens on the first tile, a letter goes to its kind,
+// Enter adds it and opens it on its Label, Escape goes back to the list on Add Field.
+const keyed = inPage(`const k = async (key) => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); await sleep(120); }; const on = () => document.activeElement; const out = {}; await ff('add'); out.first = on().textContent; out.stops = [...P.querySelectorAll('.bp-ff-tile')].filter((t) => t.tabIndex === 0).length; await k('ArrowDown'); out.down = on().textContent; await k('End'); out.end = on().textContent; await k('Home'); await k('f'); out.f = on().textContent; await k('Enter'); out.kind = b().fields.at(-1).kind; out.label = on().matches('[data-ff-field="label"]'); P.querySelector('[data-ff^="del:"]').click(); await sleep(150); await ff('add'); await k('Escape'); out.esc = on().matches('[data-ff="add"]'); return JSON.stringify(out);`);
+add('Add Field keys: the focus opens on Name', keyed.first === 'Name' && keyed.stops === 1, JSON.stringify(keyed));
+add('Add Field keys: ArrowDown a row, End the last', keyed.down === FF.addField.tiles[2] && keyed.end === FF.addField.tiles.at(-1), JSON.stringify(keyed));
+add('Add Field keys: f then Enter adds File Upload', keyed.f === 'File Upload' && keyed.kind === 'file' && keyed.label, JSON.stringify(keyed));
+add('Add Field keys: Escape back on Add Field', keyed.esc, JSON.stringify(keyed));
+
 // Scrolled, Back stays on top and still takes a press.
 const stay = inPage(`P.scrollTop = 300; await sleep(60); const r = P.querySelector('[data-ff="back"]').getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); const out = { scrolled: P.scrollTop, y: box(P.querySelector('[data-ff="back"]'))[1], on: !!hit.closest('[data-ff="back"]') }; P.scrollTop = 0; return JSON.stringify(out);`);
 add('The list scrolls, Back stays on top', stay.scrolled > 0 && Math.abs(stay.y - 5) <= 1 && stay.on, JSON.stringify(stay));
