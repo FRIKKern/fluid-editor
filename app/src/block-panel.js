@@ -10,6 +10,7 @@ import { SHAPES, shapeById } from './shapes.js';
 import { IMAGE_SHAPE_TABS, imageShapesOf } from './image-shapes.js';
 import { lensRowsHtml } from './image-magnify.js';
 import { hotPinsHtml, hotRowsHtml } from './image-hotspots.js';
+import { compareRowsHtml } from './image-compare.js';
 import { richHtml, ACCORDION_STYLES, escapeHtml as esc, DESIGN_DEFAULTS, BLEND_MODES, STROKE_PX, MAP_STYLES, MAP_ZOOMS, mapArt, mapVars, socialGlyph, socialKind, socialLinkLabel, SOCIAL_SIZES, SOCIAL_STYLES } from './render.js';
 import { linkKind, linkSummary, parseMail, parsePhone } from './link-kinds.js';
 import { copyBodyHtml } from './link-copy.js';
@@ -110,7 +111,7 @@ function imageContentHtml(c) {
     + text('filename', 'Alternate Filename', c.filename)
     + text('alt', 'Image alt text', c.alt)
     + altHintHtml(c)
-    + (c.src ? hotRowsHtml(c) : ''); // ours (image-hotspots.js)
+    + (c.src ? hotRowsHtml(c) + compareRowsHtml(c) : ''); // ours (image-hotspots.js, image-compare.js)
 }
 
 // Content tab of a video (MEDIAEMPTY.json, VIDEOPLAYER.json). The file comes from this computer,

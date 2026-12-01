@@ -22,6 +22,7 @@
 import { LIGHTBOX_ZOOM_SCRIPT } from './lightbox-zoom.js';
 import { IMAGE_MAGNIFY_SCRIPT } from './image-magnify.js'; // an Image's Zoom Lens rides along
 import { IMAGE_HOTSPOTS_SCRIPT } from './image-hotspots.js'; // and its hotspots
+import { IMAGE_COMPARE_SCRIPT } from './image-compare.js'; // and its Compare slider
 import { LIGHTBOX_MORPH_SCRIPT } from './lightbox-morph.js'; // it grows out of the picture and shrinks back
 import { VIDEO_LINK_SCRIPT } from './video-link.js'; // a link to a YouTube or Vimeo video plays it over the page
 export function bindLightbox(d, live = () => true) {
@@ -134,4 +135,4 @@ export function bindLightbox(d, live = () => true) {
     if (box && pushed) close(box, true);
   });
 }
-export const LIGHTBOX_SCRIPT = `(${bindLightbox})(document);\n${LIGHTBOX_ZOOM_SCRIPT}\n${IMAGE_MAGNIFY_SCRIPT}\n${IMAGE_HOTSPOTS_SCRIPT}\n${LIGHTBOX_MORPH_SCRIPT}\n${VIDEO_LINK_SCRIPT}`;
+export const LIGHTBOX_SCRIPT = `(${bindLightbox})(document);\n${LIGHTBOX_ZOOM_SCRIPT}\n${IMAGE_MAGNIFY_SCRIPT}\n${IMAGE_HOTSPOTS_SCRIPT}\n${IMAGE_COMPARE_SCRIPT}\n${LIGHTBOX_MORPH_SCRIPT}\n${VIDEO_LINK_SCRIPT}`;

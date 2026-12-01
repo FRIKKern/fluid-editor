@@ -781,6 +781,8 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .bp-hot-remove { margin-left: auto; padding: 0; border: 0; background: none; color: #6f6f6f; font: inherit; cursor: pointer; }
 .bp-hot-text { height: 56px; padding-top: 8px; resize: vertical; }
 .bp-hot-add { margin-top: 12px; }
+/* Compare (image-compare.js): the After picture's thumbnail over its Add button. */
+.bp-compare-pic img { display: block; max-width: 276px; max-height: 90px; margin: 6px 0 0; border-radius: 3px; }
 /* Focal spots (focal-presets.js): a 3 by 3 grid under the picture's actions; the pressed spot is filled. */
 .bp-focal-spots { display: grid; grid-template-columns: repeat(3, 18px); gap: 4px; margin: 6px 11px 0; }
 .bp-focal-spot { width: 18px; height: 18px; padding: 0; border: 1px solid #c8c8c8; border-radius: 3px; background: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }

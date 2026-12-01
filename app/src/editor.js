@@ -103,6 +103,7 @@ import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickSc
 import { fixFor } from './palette-contrast.js';
 import { bindImageHotspots } from './image-hotspots.js';
 import { addRecentColor } from './color-recent.js';
+import { bindImageCompare } from './image-compare.js';
 import { palettesFromPixels } from './palette-from-image.js';
 import { rowValue, copyThemeRows } from './theme-rows.js';
 import { PRESETS as PALETTE_PRESETS } from './theme-rows-data.js';
@@ -2672,7 +2673,7 @@ function renderBlockPanel() {
   if (b.type !== 'accordion' || (accView?.startsWith('acc-item:') && !b.items[Number(accView.slice(9))])) accView = null; // undo can take the item away
   if (scrView && (scrView.bid !== b.id || b.type !== 'scrolling' || scrView.n >= (b.items || [0]).length)) scrView = null; // undo can take the item away
   if (scrMore !== b.id) scrMore = null;
-  const content = b.type === 'button' ? { label: b.label, href: b.href, pages: siteLinkGroups() } : b.type === 'image' ? { src: b.src, href: b.href, pages: siteLinkGroups(), alt: b.alt, filename: b.filename, empty: !!b.empty, focal: b.focal, aspect: b.aspect, lightbox: !!b.lightbox, hotspots: b.hotspots }
+  const content = b.type === 'button' ? { label: b.label, href: b.href, pages: siteLinkGroups() } : b.type === 'image' ? { src: b.src, href: b.href, pages: siteLinkGroups(), alt: b.alt, filename: b.filename, empty: !!b.empty, focal: b.focal, aspect: b.aspect, lightbox: !!b.lightbox, hotspots: b.hotspots, compare: !!b.compare, compareSrc: b.compareSrc, compareAlt: b.compareAlt, beforeLabel: b.beforeLabel, afterLabel: b.afterLabel, compareDir: b.compareDir }
     : b.type === 'video' && !b.html ? { kind: 'video', description: b.description, video: b.video }
     : b.type === 'markdown' ? { kind: 'markdown', text: b.text || '' }
     : b.type === 'code' && b.html != null ? { kind: 'code', html: b.html, mode: b.codeMode || 'html', showSource: !!b.showSource }
@@ -2696,7 +2697,7 @@ function renderBlockPanel() {
   const mdField = b.type === 'markdown' && blockPanel.querySelector('textarea[data-content="markdown"]');
   if (mdField && mdField === document.activeElement && fullOf(mdField) !== (b.text || '')) { dropFolds(mdField); mdField.value = b.text || ''; mdLines(mdField); paintMdBar(mdField); } // undo with the field still in focus
   if (codeCommit) return; // the field's own text changed nothing else here, and a redraw would take a press on Mode from under it
-  if (blockPanel.contains(document.activeElement) && document.activeElement.matches('[data-content],[data-hot],[data-afield],[data-ff-field],[data-ff-opt],[data-ff-post],[data-form-lbtext],.bp-rt')) return; // keep a field being typed in
+  if (blockPanel.contains(document.activeElement) && document.activeElement.matches('[data-content],[data-hot],[data-compare],[data-afield],[data-ff-field],[data-ff-opt],[data-ff-post],[data-form-lbtext],.bp-rt')) return; // keep a field being typed in
   const shape = b.type === 'shape' && b.standin !== 'quote' && b.standin !== 'newsletter' && !standinPanelOf(b) ? { radius: cornerFor(b, bp).first, stretch: b.stretch !== false, shape: b.shape, corners: shownCorners(b), color: shapeFill(b, bp) || themeInk(b, 'fill'), paint: gradOn(b) ? gradientCss(b.gradient) : null, strokeInk: themeInk(b, 'stroke') } : null;
   const image = b.type === 'image' ? { mode: b.mode || 'fill', shapeId: b.imageShape || 'circle', src: b.empty ? '' : b.src || '', focal: b.focal, aspect: b.aspect, corner: cornerFor(b, bp).first, corners: shownCorners(b), empty: !!b.empty, stretch: !!b.stretch, overlay: !!b.overlay, overlayColor: shapeColorOf(b, 'overlay'), blendName: BLEND_MODES.find((m) => blendValue(m) === (b.overlayBlend || 'normal')), lightbox: !!b.lightbox, lens: !!b.lens, lensStrength: Number(b.lensStrength) || 2, lensSize: b.lensSize || 'M', themeName: b.lightboxTheme === 'light' ? 'Light Overlay' : 'Dark Overlay', fxView, fxOpen, effect: b.effect } : null;
   const stack = b.type === 'stack' ? { ...stackAxes(b, bp), gap: b.gap ?? 20, gapOpen: stackGapOpen, pad: b.padding, four: !!b.padFour } : null;
@@ -3750,6 +3751,41 @@ blockPanel.addEventListener('keydown', (e) => {
   setHot((hs) => { if (!hs[i]) return; hs[i].x = hotPart((hs[i].x ?? 0.5) + step[0]); hs[i].y = hotPart((hs[i].y ?? 0.5) + step[1]); }, 'Hotspot moved');
   blockPanel.querySelector(`[data-hot-pin="${i}"]`)?.focus();
 });
+// Compare (image-compare.js): the switch, the After picture (20 MB at most), its alt text, the labels and Direction, one
+// undo step each. A label left at its word is kept as no value; an empty one hides it.
+blockPanel.addEventListener('click', (e) => {
+  const add = e.target.closest('[data-compare-add]'), dir = e.target.closest('[data-compare-dir]');
+  if (!sel || (!add && !dir)) return;
+  if (add) { blockPanel.querySelector('[data-compare-file]').click(); return; }
+  const v = dir.dataset.compareDir;
+  setButton((b) => { if (v === 'vertical') b.compareDir = v; else delete b.compareDir; }, `Compare direction ${v}`);
+  renderBlockPanel();
+  blockPanel.querySelector(`[data-compare-dir="${v}"]`)?.focus();
+});
+blockPanel.addEventListener('change', async (e) => {
+  const t = e.target;
+  if (!sel || !t.matches?.('[data-compare-on], [data-compare], [data-compare-file]')) return;
+  e.stopImmediatePropagation();
+  if (t.matches('[data-compare-on]')) {
+    setButton((b) => { if (t.checked) b.compare = true; else delete b.compare; }, `Compare ${t.checked ? 'on' : 'off'}`);
+    renderBlockPanel();
+    blockPanel.querySelector('[data-compare-on]')?.focus();
+    return;
+  }
+  if (t.matches('[data-compare]')) {
+    const k = t.dataset.compare, v = t.value, word = { beforeLabel: 'Before', afterLabel: 'After', compareAlt: '' }[k];
+    t.blur();
+    setButton((b) => { if (v === word) delete b[k]; else b[k] = v; }, `Compare ${k} changed`);
+    return;
+  }
+  const file = t.files[0];
+  if (!file) return;
+  if (file.size > 20 * 1024 * 1024) { t.value = ''; note('That picture is over 20 MB'); updateUi(); return; }
+  const pic = await readPicture(file).catch(() => null);
+  if (!pic) { t.value = ''; note('That file is not a picture'); updateUi(); return; }
+  setButton((b) => { b.compareSrc = pic.src; }, 'After picture added');
+  renderBlockPanel();
+}, true);
 // Shape Corner radius and Stretch (parity/findings/SHAPEDESIGN.json), one undo step each.
 // Corner is per layout (CAP-L6CORNER.json): four equal corners read as Uniform when the view comes back.
 let cornerFour = null; // the block and view that just pressed Individual
@@ -6109,7 +6145,7 @@ blockPanel.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') keptField(e);
   if (e.key !== 'Escape' && e.target.matches('input, textarea, select, [contenteditable]') && !pageUndoIn(e)) e.stopPropagation();
 });
-blockPanel.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input[data-content], input[data-hot]')) e.target.dispatchEvent(new Event('change', { bubbles: true })); });
+blockPanel.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input[data-content], input[data-hot], input[data-compare]')) e.target.dispatchEvent(new Event('change', { bubbles: true })); });
 
 const linkPop = $('link-popover');
 // A run of typing in an Email or Phone field on a button is one undo step, up to CC, BCC or the
@@ -11179,6 +11215,7 @@ function boot() {
   bindLightboxZoom(doc, () => doc.body.classList.contains('is-preview'));
   bindImageMagnify(doc, () => doc.body.classList.contains('is-preview')); // the canvas shows no lens
   bindImageHotspots(doc, () => doc.body.classList.contains('is-preview')); // the canvas draws the points, Preview opens them
+  bindImageCompare(doc, () => doc.body.classList.contains('is-preview')); // the canvas holds the handle at the middle
   bindLightboxMorph(doc, () => doc.body.classList.contains('is-preview'));
   bindLightboxGallery(doc);
   bindLightboxCaption(doc);
