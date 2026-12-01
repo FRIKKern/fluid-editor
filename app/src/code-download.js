@@ -17,12 +17,13 @@ export function extOfMode(mode) {
   return ENDS[String(mode || '').toLowerCase()] || 'txt';
 }
 
-// The file a code's download is named: { lang, file } from the fence's info string (or the Code block's Mode).
-export function codeFileName({ lang, file } = {}) {
+// The file a code's download is named: { lang, file } from the fence's info string (or the Code block's Mode). ends is
+// extOfMode, handed in on the page: there this function runs as source (CODE_DOWNLOAD_SCRIPT), with no module scope.
+export function codeFileName({ lang, file } = {}, ends = extOfMode) {
   const NAME = /^[\w-][\w.-]*\.[A-Za-z0-9]+$/;
   if (NAME.test(String(file || ''))) return file;
   if (NAME.test(String(lang || '')) && !/^c\+\+$/i.test(lang)) return lang;
-  return `code.${extOfMode(lang)}`;
+  return `code.${ends(lang)}`;
 }
 
 export function bindCodeDownload(doc, extOfMode, codeFileName) {
@@ -47,7 +48,7 @@ export function bindCodeDownload(doc, extOfMode, codeFileName) {
       // A Code block's Mode rides on the block (render.js); a fence's language on its <code> (markdown.js).
       const lang = (pre.classList.contains('source-code') && pre.closest('[data-code-mode]')?.dataset.codeMode)
         || /(?:^|\s)language-(\S+)/.exec(code?.className || '')?.[1] || '';
-      const name = codeFileName({ lang, file: code?.dataset.file });
+      const name = codeFileName({ lang, file: code?.dataset.file }, extOfMode);
       const tools = doc.createElement('span');
       tools.className = 'code-tools';
       const btn = doc.createElement('button');
