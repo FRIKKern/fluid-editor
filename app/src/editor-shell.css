@@ -1387,6 +1387,9 @@ body.is-preview #reload-preview { display: inline-flex; }
 .an-rows { margin: 4px 22px 8px; flex: none; }
 .an-f { display: flex; align-items: center; justify-content: space-between; height: 44px; margin-top: 7px; }
 .an-l { white-space: nowrap; }
+/* With less motion (anim-reduced.js, ours): its Timing row under the read ones, and the list's mark when it leaves the trigger's rule. */
+.an-less-rows { margin: 0 22px 8px; flex: none; }
+.an-less { display: inline-block; width: 6px; height: 6px; margin-left: 5px; border-radius: 50%; background: #6f6f6f; vertical-align: middle; }
 .an-box { width: 135px; height: 44px; }
 .an-p .an-pv-row { display: block; width: 182px; }
 .an-p .an-pv-row .an-box { width: 182px; }

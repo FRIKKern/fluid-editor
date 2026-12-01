@@ -3,6 +3,7 @@
 // as measured on a 320 by 500 panel. Icons are our own (O2).
 import { TRIGGERS, triggerName, PRESETS, TABS, OPTIONS, poseKey, hasPoseNote, rowDetail, defaultOf, easeGlyph, REST, commas, scrubStage, restStage, timedSpan, scrubTimed, playTimedFrom } from './animations.js';
 import { escapeHtml as esc } from './render.js';
+import { reducedPlan } from './anim-reduced.js';
 import { easeGraphHtml } from './anim-ease.js';
 import { savedPresets } from './anim-presets.js';
 import { scaleLinkHtml } from './scale-link.js';
@@ -37,9 +38,14 @@ export function animListHtml(rows, phone, { order = rows.map((_, i) => i), own =
   return `<div class="an-view an-list${phone ? ' is-phone' : ''}">${head}${order.map((i) => {
     const a = rows[i];
     const detail = rowDetail(a), timed = a.trigger !== 'scroll' && a.trigger !== 'follow';
-    return `<div class="an-item${a.off ? ' is-off' : ''}"><span class="an-ico${own[i] ? ' is-own' : ''}" aria-hidden="true">${svg(ICONS[a.trigger])}</span><button type="button" class="an-icon an-eye" data-anim="eye" data-i="${i}" aria-label="${a.off ? 'Turn animation on' : 'Turn animation off'}" aria-pressed="${!!a.off}">${svg(a.off ? EYE_OFF : EYE)}</button><button type="button" class="an-open" data-anim="open" data-i="${i}"><span class="an-name">${triggerName(a.trigger)}</span><span class="an-sub">${timed && parseFloat(a.delay) ? `${PAUSE}${esc(a.delay)}<i class="an-gap"></i>` : ''}${timed ? CLOCK : ''}${esc(detail)}</span></button><button type="button" class="an-icon an-rm" data-anim="remove" data-i="${i}" aria-label="Remove animation">${svg('<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>')}</button>${phone ? '' : `<button type="button" class="an-icon an-ra" data-anim="rowacts" data-i="${i}" aria-label="Animation actions">${svg('<circle cx="5" cy="12" r=".8" fill="currentColor"/><circle cx="12" cy="12" r=".8" fill="currentColor"/><circle cx="19" cy="12" r=".8" fill="currentColor"/>')}</button>`}<button type="button" class="an-icon an-pv" data-anim="play" data-i="${i}" aria-label="Preview animation"${a.trigger === 'follow' ? ' data-unbuilt disabled' : a.off ? ' disabled' : ''}><svg width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path d="M1 1l8 5-8 5z" fill="currentColor"/></svg></button></div>`;
+    return `<div class="an-item${a.off ? ' is-off' : ''}"><span class="an-ico${own[i] ? ' is-own' : ''}" aria-hidden="true">${svg(ICONS[a.trigger])}</span><button type="button" class="an-icon an-eye" data-anim="eye" data-i="${i}" aria-label="${a.off ? 'Turn animation on' : 'Turn animation off'}" aria-pressed="${!!a.off}">${svg(a.off ? EYE_OFF : EYE)}</button><button type="button" class="an-open" data-anim="open" data-i="${i}"><span class="an-name">${triggerName(a.trigger)}${lessMark(a)}</span><span class="an-sub">${timed && parseFloat(a.delay) ? `${PAUSE}${esc(a.delay)}<i class="an-gap"></i>` : ''}${timed ? CLOCK : ''}${esc(detail)}</span></button><button type="button" class="an-icon an-rm" data-anim="remove" data-i="${i}" aria-label="Remove animation">${svg('<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>')}</button>${phone ? '' : `<button type="button" class="an-icon an-ra" data-anim="rowacts" data-i="${i}" aria-label="Animation actions">${svg('<circle cx="5" cy="12" r=".8" fill="currentColor"/><circle cx="12" cy="12" r=".8" fill="currentColor"/><circle cx="19" cy="12" r=".8" fill="currentColor"/>')}</button>`}<button type="button" class="an-icon an-pv" data-anim="play" data-i="${i}" aria-label="Preview animation"${a.trigger === 'follow' ? ' data-unbuilt disabled' : a.off ? ' disabled' : ''}><svg width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path d="M1 1l8 5-8 5z" fill="currentColor"/></svg></button></div>`;
   }).join('')}</div>`;
 }
+
+// With less motion (anim-reduced.js): its row ends every Timing tab, outside the rows read on the oracle; a list row whose choice is not its trigger's own
+// rule shows a small mark after its name.
+const LESS = { still: 'Nothing', fade: 'Fade', full: 'Play anyway' };
+const lessMark = (a) => (reducedPlan(a) === reducedPlan({ trigger: a.trigger }) ? '' : `<i class="an-less" title="With less motion: ${LESS[reducedPlan(a)]}" aria-label="With less motion: ${LESS[reducedPlan(a)]}"></i>`);
 
 // The copy and paste menu of the list (mode 'list') or of one row (mode 'row'). Only a row has
 // Duplicate animation, which puts a copy of it right after it, and Apply to section (ours), which asks for a Stagger first.
@@ -208,7 +214,7 @@ export function animEditorHtml(a, tab, naming = null, linked = false, text = fal
   return `<div class="an-view an-editor">${BACK}<div class="an-head">${triggerName(a.trigger)}</div>
     <div class="an-stage"><span class="an-sq"></span></div>${scrubHtml(a)}
     <div class="an-tabs an-t${tabs.length}" role="tablist">${tabs.map((t) => `<button type="button" role="tab" class="an-tab${t === tab ? ' is-on' : ''}" aria-selected="${t === tab}" data-anim="tab" data-v="${t}">${t}</button>`).join('')}</div>
-    <div class="an-rows">${key && a.trigger === 'follow' && a.motion === 'Tilt' ? tiltHtml(a) : key ? poseHtml(a, key, linked) : timingHtml(a, text)}</div>
+    <div class="an-rows">${key && a.trigger === 'follow' && a.motion === 'Tilt' ? tiltHtml(a) : key ? poseHtml(a, key, linked) : timingHtml(a, text)}</div>${key ? '' : `<div class="an-less-rows">${line('With less motion', select('reduced', LESS[reducedPlan(a)]))}</div>`}
     <div class="an-foot is-two${naming != null ? ' is-naming' : ''}">${foot}</div></div>`;
 }
 export function animOptionsHtml(key, cur) { return OPTIONS[key].map((o) => `<button type="button" role="option" class="${o === cur ? 'is-cur' : ''}" data-an-opt="${esc(o)}">${esc(o)}</button>`).join(''); }

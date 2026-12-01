@@ -1,7 +1,7 @@
 // T15: the Animation tab through real clicks on a new Text block, against
 // parity/findings/ANIMFLOW.json. Writes parity/anim-check.json. FLUID_SURFACE=cdp:<port> npm run anim-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, mouse, browser } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, mouse, browser, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { KEY } from '../app/src/model-key.js';
 
@@ -1334,6 +1334,28 @@ add('After a pick: the first block keeps its row', (await model()).length === 1)
   mouse(S, 'move', pat[0] - 40, pat[1]); await pause(100); mouse(S, 'move', pat[0], pat[1]); await pause(1500);
   const pub = evalJs(S, `(() => JSON.stringify(document.querySelector('.fe-block[data-block-id="${id}"]').style.transform))()`);
   add('tilt: the published page turns it near 10deg about Y too', near(turnY(pub), 10, 0.6), pub);
+}
+
+// less motion (anim-reduced.js, ours): each row says what a visitor who asks for less motion gets. An On Appear row
+// set to Fade, in Preview with reduced motion emulated, fades in: opacity from 0 to 1, no transform on the way.
+{
+  const { reducedPlan } = await import('../app/src/anim-reduced.js');
+  add('less motion: an On Appear row rests by default, Fade fades', reducedPlan({ trigger: 'appear' }) === 'still' && reducedPlan({ trigger: 'appear', reduced: 'fade' }) === 'fade', JSON.stringify([reducedPlan({ trigger: 'appear' }), reducedPlan({ trigger: 'appear', reduced: 'fade' })]));
+  viewport(S, 1600, 1000);
+  await fresh();
+  await clickSel(act('add')); await pickTrigger('On Appear'); await clickRadio('appear-1', 300); await clickSel(act('gear')); await clickTab('Timing');
+  await clickSel(`panel.querySelector('.an-sel[data-key="reduced"]')`); await clickSel(`[...pop.querySelectorAll('[data-an-opt]')].find((e) => e.textContent === 'Fade')`);
+  add('less motion: Timing keeps With less motion Fade, and the preset', model()[0]?.reduced === 'Fade' && model()[0]?.preset === 'appear-1', JSON.stringify(model()[0]));
+  for (let n = 0; n < 3 && !q(`return JSON.stringify(!!panel.querySelector('.an-list'));`); n++) await clickSel(`panel.querySelector('.an-back')`);
+  add('less motion: the list row shows its mark', q(`return JSON.stringify(!!panel.querySelector('.an-item .an-less'));`));
+  const js = `(async () => { ${lib} const e = d.querySelector('.fe-block[data-block-id="${id}"]'); e.scrollIntoView({ block: 'center', behavior: 'instant' }); await sleep(150); const seen = [];
+    const read = () => { const c = W.getComputedStyle(e); seen.push([Number(c.opacity), c.transform, c.translate]); };
+    document.getElementById('preview').click(); read(); const t0 = performance.now();
+    while (performance.now() - t0 < 1500) { await new Promise((res) => requestAnimationFrame(res)); read(); }
+    const reduced = W.matchMedia('(prefers-reduced-motion: reduce)').matches; document.getElementById('preview').click(); await sleep(300); return JSON.stringify({ reduced, seen }); })()`;
+  const got = String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-reduced-motion', value: 'reduce' }], js })) : null;
+  const flat = (x) => ['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(x[1]) && ['none', '0px', '0px 0px'].includes(x[2]);
+  add('less motion: Fade in Preview, reduced motion emulated: opacity 0 to 1, transform none', !!got && got.reduced && got.seen[0][0] < 0.05 && got.seen.at(-1)[0] > 0.99 && got.seen.every(flat), got ? JSON.stringify([got.reduced, got.seen[0], got.seen.at(-1), got.seen.find((x) => !flat(x))]) : 'needs a cdp surface to emulate reduced motion');
 }
 
 writeFileSync(new URL('../parity/anim-check.json', import.meta.url), JSON.stringify({ pass, total, ...(known.length && { known }), results }, null, 2) + '\n');
