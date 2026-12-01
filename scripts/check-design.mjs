@@ -15,6 +15,7 @@ import { cssProblems } from '../app/src/css-lint.js';
 import { checkoutOf, checkoutHref, buyRowHtml } from '../app/src/product-buy.js';
 import { listMarkerCss, setListMarker } from '../app/src/list-markers.js';
 import { simulate, hardPairs } from '../app/src/palette-cvd.js';
+import { pixelateInto } from '../app/src/image-redact.js';
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
@@ -117,6 +118,17 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   const d = hardPairs(v, 'deuteranopia');
   if (!d.some(([a, b]) => a === 'accent' && b === 'darkAccent')) throw new Error(`hardPairs deuteranopia gives ${JSON.stringify(d)}`);
   if (hardPairs(v, 'typical').length) throw new Error(`hardPairs typical gives ${JSON.stringify(hardPairs(v, 'typical'))}`);
+}
+
+// Markup's Blur box (image-redact.js): a 4 by 4 picture, left half black and right half white. One 4 px square over it all
+// is the rounded average grey; a box from (2, 2) running off the picture leaves (0, 0) as it was; a zero width box changes nothing.
+{
+  const pic = () => { const px = new Uint8ClampedArray(64); for (let i = 0; i < 16; i++) px.set((i % 4) < 2 ? [0, 0, 0, 255] : [255, 255, 255, 255], i * 4); return px; };
+  const all = pixelateInto(pic(), 4, 4, [0, 0, 4, 4], 4);
+  for (let i = 0; i < 16; i++) if (String([...all.slice(i * 4, i * 4 + 3)]) !== '128,128,128') throw new Error(`pixelateInto whole picture gives pixel ${i} ${[...all.slice(i * 4, i * 4 + 4)]}`);
+  const part = pixelateInto(pic(), 4, 4, [2, 2, 10, 10], 2);
+  if (String([...part.slice(0, 4)]) !== '0,0,0,255') throw new Error(`pixelateInto [2, 2, 10, 10] changes pixel (0, 0): ${[...part.slice(0, 4)]}`);
+  if (String(pixelateInto(pic(), 4, 4, [1, 1, 0, 3], 2)) !== String(pic())) throw new Error('pixelateInto a zero width box changes the picture');
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
