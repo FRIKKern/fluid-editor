@@ -6,7 +6,8 @@
 // Runs in npm run check.
 import { readFileSync } from 'node:fs';
 import { markdownHtml, unwrapUnsafeLinks } from '../app/src/markdown.js';
-import { mdLinkIn, mdSetLink, mdChangeLink, mdPasteLink, mdPasteTable, mdCode, mdFence, mdTaskToggle } from '../app/src/markdown-edit.js';
+import { mdLinkIn, mdSetLink, mdChangeLink, mdPasteLink, mdPasteTable, mdCode, mdFence, mdTaskToggle, mdEnter, mdBackspace } from '../app/src/markdown-edit.js';
+import { mdRenumber } from '../app/src/md-renumber.js';
 import { linkValue } from '../app/src/link-kinds.js';
 import { tidyTable, addTableRow } from '../app/src/md-table.js';
 import { mdShiftHeadings } from '../app/src/md-heading-shift.js';
@@ -193,6 +194,15 @@ for (const [name, got, want] of [
   ['headings down stop at ######', mdShiftHeadings('###### a\n## b\nc', 0, 14, 1).value, '###### a\n### b\nc'],
   ['headings in a fence stay', mdShiftHeadings('```\n## x\n```', 0, 12, 1).value, '```\n## x\n```'],
   ['Setext heading down', mdShiftHeadings('Title\n=====\n\nSub\n---', 0, 22, 1).value, '## Title\n\n### Sub'],
+  // A numbered list counts on again after an edit (md-renumber.js, ours): Enter mid-list, Backspace on an empty item, a moved
+  // line; from its first number; a nested list on its own; a list after a paragraph left alone; a fence's lines untouched.
+  ['renumber after Enter', ((r) => mdRenumber(r.value, r.start, r.end))(mdEnter('1. a\n2. b\n3. c', 4, 4)), { value: '1. a\n2. \n3. b\n4. c', start: 8, end: 8 }],
+  ['renumber after Backspace', ((r) => mdRenumber(r.value, r.start, r.end))(mdBackspace('1. a\n2. \n3. b\n4. c', 8, 8)), { value: '1. a\n\n2. b\n3. c', start: 5, end: 5 }],
+  ['renumber from the first number', mdRenumber('5. x\n9. y\n\npara\n\n1. z', 0, 0), { value: '5. x\n6. y\n\npara\n\n1. z', start: 0, end: 0 }],
+  ['renumber a moved line', mdRenumber('1. a\n3. b\n2. c', 5, 5).value, '1. a\n2. b\n3. c'],
+  ['renumber nested lists on their own', mdRenumber('1. a\n   1. x\n   1. y\n1. b', 12, 12), { value: '1. a\n   1. x\n   2. y\n2. b', start: 12, end: 12 }],
+  ['renumber past 9 carries the caret', mdRenumber('8. a\n8. b\n8. c', 14, 14), { value: '8. a\n9. b\n10. c', start: 15, end: 15 }],
+  ['renumber leaves a fence', mdRenumber('```\n1. a\n3. b\n```', 6, 6), { value: '```\n1. a\n3. b\n```', start: 6, end: 6 }],
 ]) {
   n++;
   if (JSON.stringify(got) !== JSON.stringify(want)) { bad++; console.error(`${name}: ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); }

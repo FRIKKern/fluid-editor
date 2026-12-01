@@ -528,7 +528,7 @@ const bulletOn = () => evalJs(S, `(() => JSON.stringify(document.querySelector('
 await setMd('a\nb'); selAll(); await key('Meta+Shift+8');
 add('Cmd+Shift+8 bullets the lines as Bulleted List does', mdVal() === '* a\n* b' && bulletOn() === 'true', JSON.stringify([mdVal(), bulletOn()]));
 await key('Meta+Shift+8'); add('Cmd+Shift+8 again takes them off', mdVal() === 'a\nb', JSON.stringify(mdVal()));
-await key('Meta+Shift+7'); add('Cmd+Shift+7 numbers them', mdVal() === '1. a\n1. b', JSON.stringify(mdVal()));
+await key('Meta+Shift+7'); add('Cmd+Shift+7 numbers them, counting', mdVal() === '1. a\n2. b', JSON.stringify(mdVal()));
 await setMd('a\nb'); selAll(); await key('Meta+Shift+9'); add('Cmd+Shift+9 quotes them', mdVal() === '> a\n> b', JSON.stringify(mdVal()));
 const sheetSrc = readFileSync(new URL('../app/src/shortcuts-sheet.js', import.meta.url), 'utf8');
 const sheetDigits = (/'Heading 1 to 4', 'Mod\+Alt\+([\d ]+)'/.exec(sheetSrc)?.[1] || '').split(' ');
@@ -548,7 +548,7 @@ add('A pasted address links the selection', pastedLink.join() === 'see [docs](ht
 await pressOn('Bold', 'one\ntwo', 'Bold over two lines', line('bold over two lines', MD7));
 await pressOn('Bulleted List', 'one\ntwo', 'Bullets on two lines', '* one\n* two');
 await pressAt(mdBtn('Bulleted List')); add('Bullets again', mdVal() === 'one\ntwo', JSON.stringify(mdVal()));
-await pressOn('Numbered List', 'one\ntwo', 'Numbers on two lines', '1. one\n1. two');
+await pressOn('Numbered List', 'one\ntwo', 'Numbers on two lines', '1. one\n2. two');
 await pressOn('Quote', 'one\ntwo', 'Quote on two lines', '> one\n> two');
 await pressOn('Quote', 'word', 'Quote', '> word'); await pressAt(mdBtn('Quote')); add('Quote twice', mdVal() === line('quote twice', MD6), JSON.stringify(mdVal()));
 await pressOn('Numbered List', 'word', 'Number', '1. word'); await pressAt(mdBtn('Numbered List')); add('Number twice', mdVal() === line('number twice', MD6), JSON.stringify(mdVal()));
