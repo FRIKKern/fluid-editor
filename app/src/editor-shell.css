@@ -2226,6 +2226,14 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .ss-bhp-grow:is(:hover, :focus) .ss-bh-btn { transform: scale(1.08); }
 .ss-bhp-fill-from-left .ss-bh-btn { background: linear-gradient(#0e0e0e, #0e0e0e) no-repeat left center / 0% 100%, #fff; color: #0e0e0e; }
 .ss-bhp-fill-from-left:is(:hover, :focus) .ss-bh-btn { background-size: 100% 100%; color: #fff; }
+.ss-bhp-underline-slide .ss-bh-btn::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: 4px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: left center; transition: transform .25s ease; }
+.ss-bhp-underline-slide:is(:hover, :focus) .ss-bh-btn::after { transform: scaleX(1); }
+.ss-bhp-shine .ss-bh-btn { background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, .45) 50%, transparent 65%) no-repeat 130% 0 / 250% 100%, #0e0e0e; }
+.ss-bhp-shine:is(:hover, :focus) .ss-bh-btn { background-position: -30% 0, 0 0; transition: background-position .6s ease; }
+.ss-bhp-outline-fill .ss-bh-btn { background: #fff; color: #0e0e0e; }
+.ss-bhp-outline-fill:is(:hover, :focus) .ss-bh-btn { background: #0e0e0e; color: #fff; }
+.ss-bhp-glow:is(:hover, :focus) .ss-bh-btn { box-shadow: 0 0 10px 2px rgba(14, 14, 14, .45); }
+.ss-bhp-nudge:is(:hover, :focus) .ss-bh-btn { transform: translateX(3px); }
 /* Image Hover tiles (image-hover-fx.js): each plays its effect on a sample picture while pointed at or focused. */
 .ss-ih-grid { grid-template-columns: 135px 135px; margin: 20px 0 0; }
 .ss-ih { height: 91px; }
@@ -2236,7 +2244,7 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .ss-ihp-lift:is(:hover, :focus) .ss-ih-box { transform: translateY(-3px); box-shadow: 0 6px 12px rgba(0, 0, 0, .2); }
 .ss-ihp-colour-from-grey:is(:hover, :focus) .ss-ih-pic { filter: grayscale(0); }
 .ss-ihp-brighten:is(:hover, :focus) .ss-ih-pic { filter: brightness(1.12); }
-@media (prefers-reduced-motion: reduce) { .ss-bh:is(:hover, :focus) .ss-bh-btn { transform: none; box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { .ss-bh:is(:hover, :focus) .ss-bh-btn { transform: none; box-shadow: none; } .ss-bh .ss-bh-btn::after { transition: none; } .ss-bhp-shine .ss-bh-btn { background: #0e0e0e; } }
 .ss-fo-kind { height: 45px; margin-top: -1px; }
 .ss-fo .ss-slide { padding-top: 11px; }
 .ss-fo-l { margin: 23px 0 1px; font-size: 11px; line-height: 14px; font-weight: 500; letter-spacing: .05em; text-transform: uppercase; color: #666; }
