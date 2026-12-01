@@ -31,6 +31,7 @@ import { phoneIssues } from '../app/src/page-check-phone.js';
 import { linkIssues, anchorsOf } from '../app/src/check-links.js';
 import { weightIssues } from '../app/src/check-weight.js';
 import { keptTrash, keepTrash } from '../app/src/trash-keep.js';
+import { sentenceAt, startSaid } from '../app/src/listen-from.js';
 import { DEMO } from '../app/src/demo-data.js';
 import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
 import { pageSettingsHtml } from '../app/src/page-settings.js';
@@ -824,6 +825,16 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (JSON.stringify(read) !== '[]') errors.push(`keptTrash of a store that throws: want [], got ${JSON.stringify(read)}`);
   const broken = { getItem: () => '{not json' };
   if (JSON.stringify(keptTrash('about', broken)) !== '[]') errors.push(`keptTrash of a store holding broken JSON: want [], got ${JSON.stringify(keptTrash('about', broken))}`);
+}
+// Listen from here (listen-from.js, ours): the sentence holding an offset in a node, a node it does not know reads from the
+// top, and the line screen readers hear.
+{
+  const list = [{ node: 'p1', from: 0, to: 20 }, { node: 'p1', from: 21, to: 40 }, { node: 'p2', from: 0, to: 10 }];
+  for (const [node, offset, want] of [['p1', 25, 1], ['p2', 3, 2], ['p9', 0, 0]]) {
+    const got = sentenceAt(list, node, offset);
+    if (got !== want) errors.push(`sentenceAt(list, '${node}', ${offset}): want ${want}, got ${got}`);
+  }
+  if (startSaid('Opening hours') !== 'Reading from: Opening hours') errors.push(`startSaid('Opening hours'): want 'Reading from: Opening hours', got '${startSaid('Opening hours')}'`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));

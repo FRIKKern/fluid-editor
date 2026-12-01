@@ -6,6 +6,7 @@
 // scrolled into view. A bar holds Pause/Resume, Previous and Next sentence, Speed (0.75x to 2x) and Stop; Space pauses
 // while the bar has focus and Escape stops. A browser without speech synthesis shows no button. The walk over the
 // page's text follows search-find.js. listenPage is written out whole into Export HTML, so it uses nothing from outside.
+import { sentenceAt, startSaid, bindListenFrom } from './listen-from.js';
 export function listenPage(doc, on = true) {
   const win = doc.defaultView;
   // A redraw starts over: what was being read stops, and the old button and bar go.
@@ -175,4 +176,5 @@ img.fe-listen-img{outline:4px solid #ffe58a;outline-offset:2px}
   });
   win.__feListen = { stop };
 }
-export const LISTEN_SCRIPT = `(${listenPage})(document);`;
+export const LISTEN_SCRIPT = `(${listenPage})(document);
+(${bindListenFrom})(document, ${sentenceAt}, ${startSaid});`; // and Listen from a selection or a paragraph (listen-from.js)
