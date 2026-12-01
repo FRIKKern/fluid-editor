@@ -20,6 +20,7 @@ import { showSizeBadge, clearSizeBadge, flashSizeBadge, keyPlaceRegion } from '.
 import { markClipboard, readClip, writeClip } from './block-clip.js';
 import { clipHistory, earlierMenuHtml, hasEarlier } from './clip-history.js';
 import { runPropsKey, sayProps } from './props-keys.js';
+import { copyDesign, pasteDesign, takesDesign, designNote, isDesignPasteKey } from './design-clip.js';
 import { removeSelection } from './block-cut.js'; import { blockTrash } from './block-trash.js';
 import { undoToast } from './undo-toast.js';
 import { isPlaceKey, PLACE_STEP } from './paste-place.js';
@@ -2275,6 +2276,8 @@ function onKey(e) {
     commit(before, 'Hid on desktop with Cmd+Shift+H');
     return;
   }
+  // Cmd+Alt+Shift+V: Paste Properties > Design on every block of the selection (design-clip.js).
+  if (sel && designClip && isDesignPasteKey(e) && bp !== 'mobile' && !gesture && !inField && !e.target.closest?.('[contenteditable="true"]') && !document.body.classList.contains('is-preview')) { e.preventDefault(); pasteDesignOn(sel.sid, [sel.bid, ...(sel.more || [])], 'with Cmd+Alt+Shift+V'); return; }
   // Cmd+Alt+C, Cmd+Alt+V and Cmd+Alt+H: Copy and Paste Properties > Transforms and Hide on mobile, as the block menu's rows (props-keys.js).
   if (sel && !gesture && !inField && !e.target.closest?.('[contenteditable="true"]') && !document.body.classList.contains('is-preview') && runPropsKey(e, { sel, hasProps: () => bp !== 'mobile' && !NO_PROPERTIES.has(tileName(B(sel.sid, sel.bid))), hasClip: () => !!transformClip, copy: copyTransforms, paste: pasteTransforms, hide: (sid, ids) => hideBlocks(sid, ids, 'mobile'), model: () => JSON.stringify(model), render: renderSectionDom, commit, say: (t) => { note(t); sayProps(t); } })) return;
   // Alt+J joins two or more selected Texts into the first picked (text-split.js).
@@ -4551,7 +4554,7 @@ shapePop.addEventListener('click', (e) => {
     const step = staggerOf(shapePop.querySelector('[data-an-stagger]')?.value);
     closeShapePop();
     if (ac.dataset.anClip === 'section-go') { animToSection(u.i, step); return; }
-    if (ac.dataset.anClip === 'copy') { const rows = animRows(); animClip = JSON.parse(JSON.stringify(u.mode === 'row' ? [rows[u.i]] : rows)); transformClip = null; renderBlockPanel(); return; }
+    if (ac.dataset.anClip === 'copy') { const rows = animRows(); animClip = JSON.parse(JSON.stringify(u.mode === 'row' ? [rows[u.i]] : rows)); transformClip = null; designClip = null; renderBlockPanel(); return; }
     if (ac.dataset.anClip === 'duplicate') { animEdit('Duplicate animation', (l) => { if (l[u.i]) l.splice(u.i + 1, 0, JSON.parse(JSON.stringify(l[u.i]))); }); return; }
     // Paste on the list adds the copied rows; on a row it takes that row's place.
     const clip = JSON.parse(JSON.stringify(animClip));
@@ -7588,6 +7591,7 @@ function duplicateBlock(sid, bid, suffix = '') {
 // The clip outlasts leaving the page and coming back, as on the oracle (CAP-U11RELOAD.json): ours keeps it in the browser.
 // The oracle's read held its clip in the capture tool, not the real clipboard: that a real clipboard keeps it is inferred.
 let transformClip = null;
+let designClip = null; // Copy Properties > Design (design-clip.js), kept in this editor session
 function selBlocks() { return sel ? [sel.bid, ...(sel.more || [])].map((id) => B(sel.sid, id)) : []; }
 const removeSel = (cut) => anyLocked(selBlocks()) ? note(sayLocked()) : removeSelection(sel, { snapshot: () => JSON.stringify(model), removeOne, unselect: () => { sel = null; }, render: renderSectionDom, commit, removed: (t) => removedNote.show(t) }, cut);
 let pasteWait = null; // Cmd+V's fallback, until its paste event comes
@@ -7650,7 +7654,7 @@ const TRANSFORM_KEYS = [...DESIGN_FIELDS.map(([k]) => k), 'ox', 'oy']; // Anchor
 // Copy Properties, Transforms: the values of the Design tab's Transforms group. The oracle has one
 // clip: copying transforms drops copied animations and the other way round (CAP-COPYANIM.json).
 function copyTransforms() {
-  animClip = null;
+  animClip = null; designClip = null;
   const d = B(sel.sid, sel.bid).design || {};
   transformClip = Object.fromEntries(TRANSFORM_KEYS.filter((k) => k in d).map((k) => [k, d[k]]));
 }
@@ -7662,6 +7666,12 @@ function pasteTransforms(sid, ids) {
     Object.assign(d, transformClip);
     if (Object.keys(d).length) b.design = d; else delete b.design;
   }
+}
+// Paste Properties > Design on these blocks, one undo step, nothing refitted; the note says how many took it.
+function pasteDesignOn(sid, ids, how) {
+  const before = JSON.stringify(model), took = ids.filter((id) => pasteDesign(B(sid, id), designClip)).length;
+  if (took) { renderSectionDom(sid); commit(before, `Paste Design ${how}`); }
+  const t = designNote(took, ids.length); note(t); sayProps(t);
 }
 
 // Align Group, as on the oracle (traces T0018, T0019): blocks line up on the group's
@@ -10435,8 +10445,8 @@ function openSubmenu(it) {
   if (!earlier && !sel) return false;
   const html = earlier ? earlierMenuHtml(clipHistory(), blockWords)
     : act === 'arrange' ? arrangeMenuHtml(arrangeEnds(S(sel.sid).blocks, menuIds(), (o) => lay(o).z))
-      : act === 'copy-props' ? copyPropsMenuHtml({ hasAnimations: animRows().length > 0 })
-        : act === 'paste-props' ? pastePropsMenuHtml({ canTransforms: !!transformClip, canAnimations: !!animClip })
+      : act === 'copy-props' ? copyPropsMenuHtml({ hasAnimations: animRows().length > 0, hasDesign: takesDesign(B(sel.sid, sel.bid)) })
+        : act === 'paste-props' ? pastePropsMenuHtml({ canTransforms: !!transformClip, canAnimations: !!animClip, canDesign: !!designClip })
           : act === 'convert' ? convertMenuHtml(convertTargets(B(sel.sid, sel.bid))) || null : null;
   if (!html) return false;
   arrangeMenu.classList.toggle('cm-props', !earlier && act !== 'arrange');
@@ -10476,7 +10486,10 @@ arrangeMenu.addEventListener('click', (e) => {
   if (it.hasAttribute('data-unbuilt')) { note(`${it.getAttribute('aria-label')}: not built yet`); updateUi(); return; }
   if (act.startsWith('convert-')) { convertSel(act.slice(8)); return; }
   if (act === 'pcopy-transforms') { copyTransforms(); return; }
-  if (act === 'pcopy-animations') { animClip = JSON.parse(JSON.stringify(animRows())); transformClip = null; return; }
+  if (act === 'pcopy-animations') { animClip = JSON.parse(JSON.stringify(animRows())); transformClip = null; designClip = null; return; }
+  // One clip, as the others: copying Design drops copied Transforms and Animations (design-clip.js).
+  if (act === 'pcopy-design') { designClip = copyDesign(B(sel.sid, sel.bid)); transformClip = null; animClip = null; return; }
+  if (act === 'ppaste-design') { pasteDesignOn(sel.sid, [sel.bid], 'from the block menu'); return; }
   // Paste goes to the block the menu opened on, not to the rest of a group.
   if (act === 'ppaste-animations' || act === 'preplace-animations') {
     const clip = JSON.parse(JSON.stringify(animClip));

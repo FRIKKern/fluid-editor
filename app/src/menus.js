@@ -100,12 +100,13 @@ export function arrangeMenuHtml({ top = false, bottom = false } = {}) {
 // Copy Properties and Paste Properties, read on the oracle (parity/findings/CAP-COPYANIM.json).
 // Copy's Animations is grey on a block with no animations. Paste's rows are grey until their kind
 // is on the one clip: Animations adds after the block's rows, Replace Animations takes their place.
-const propRow = (act, label, on = true) => `<button type="button" class="cm-item" role="menuitem" data-cm="${act}" aria-label="${label}"${on ? '' : ' disabled'}><span>${label}</span></button>`;
-export function copyPropsMenuHtml({ hasAnimations }) {
-  return [propRow('pcopy-transforms', 'Transforms'), propRow('pcopy-animations', 'Animations', hasAnimations)].join('');
+// Design is ours (design-clip.js), last and marked data-ours, so the checks measure the oracle's rows alone.
+const propRow = (act, label, on = true, ours = false) => `<button type="button" class="cm-item" role="menuitem" data-cm="${act}" aria-label="${label}"${on ? '' : ' disabled'}${ours ? ' data-ours' : ''}><span>${label}</span></button>`;
+export function copyPropsMenuHtml({ hasAnimations, hasDesign = false }) {
+  return [propRow('pcopy-transforms', 'Transforms'), propRow('pcopy-animations', 'Animations', hasAnimations), propRow('pcopy-design', 'Design', hasDesign, true)].join('');
 }
-export function pastePropsMenuHtml({ canTransforms, canAnimations }) {
-  return [propRow('ppaste-transforms', 'Transforms', canTransforms), propRow('ppaste-animations', 'Animations', canAnimations), propRow('preplace-animations', 'Replace Animations', canAnimations)].join('');
+export function pastePropsMenuHtml({ canTransforms, canAnimations, canDesign = false }) {
+  return [propRow('ppaste-transforms', 'Transforms', canTransforms), propRow('ppaste-animations', 'Animations', canAnimations), propRow('preplace-animations', 'Replace Animations', canAnimations), propRow('ppaste-design', 'Design', canDesign, true)].join('');
 }
 
 // On a phone the oracle's menu has no Copy Properties or Paste Properties (parity/findings/LINKBOX.json), and on

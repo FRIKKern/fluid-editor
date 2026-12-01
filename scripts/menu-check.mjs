@@ -564,6 +564,46 @@ const pk = evalJs(S, `(async () => {
 })()`);
 add('Properties keys: Cmd+Alt+C on a, Cmd+Alt+V on b turns b 30 in one step, Cmd+Alt+H hides b on mobile', pk.rotate === 30 && pk.steps === 1 && pk.hidden, JSON.stringify(pk));
 
+// Copy Properties > Design (ours, design-clip.js): Shape a red with a 2px solid stroke and 12px corners, plain Shapes b and c.
+// The block menu on a, Copy Properties > Design; on b, Paste Properties > Design: b takes them in one undo step. With b and c
+// selected Cmd+Alt+Shift+V gives c them too, in one step; one undo each puts them back.
+const dz = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const L = (a) => ({ desktop: { area: a, z: 1 }, mobile: { area: [a[0], 2, a[2], 10], z: 1 } });
+  const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.rows = { desktop: 30, mobile: 30 };
+  s.blocks = [{ id: 'a', type: 'shape', color: 'rgb(255, 0, 0)', radius: '12px', design: { stroke: 'solid', strokeSize: 'custom', strokePx: 2 }, layout: L([2, 2, 4, 6]) },
+    { id: 'b', type: 'shape', layout: L([2, 10, 4, 14]) }, { id: 'c', type: 'shape', layout: L([6, 2, 8, 6]) }];
+  fe.load(next); await sleep(200);
+  for (const id of ['context-menu', 'arrange-menu']) document.getElementById(id).hidden = true;
+  const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, cm = document.getElementById('context-menu'), am = document.getElementById('arrange-menu');
+  d.querySelector('section[data-section-id="' + s.id + '"]').scrollIntoView({ block: 'center' }); await sleep(100);
+  const block = (id) => d.querySelector('.fe-block[data-block-id="' + id + '"]');
+  const look = (id) => { const b = fe.model.sections[1].blocks.find((o) => o.id === id); return [b.color ?? null, b.radius ?? null, b.design?.stroke ?? null, b.design?.strokePx ?? null].join(' '); };
+  const row = async (id, menu, label) => {
+    const r = block(id).getBoundingClientRect();
+    block(id).dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 5, clientY: r.top + 5, button: 2 })); await sleep(80);
+    cm.querySelector('[aria-label="' + menu + '"]').dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); await sleep(60);
+    const it = am.querySelector('[data-cm][aria-label="' + label + '"]'), on = !!it && !it.disabled;
+    it?.click(); await sleep(150);
+    return on;
+  };
+  const want = look('a'), out = { want, copyOn: await row('a', 'Copy Properties', 'Design') };
+  let depth = fe.undoDepth;
+  out.pasteOn = await row('b', 'Paste Properties', 'Design');
+  Object.assign(out, { b: look('b'), bSteps: fe.undoDepth - depth });
+  fe.select(s.id, 'b'); await sleep(60);
+  const r = block('c').getBoundingClientRect(), c = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, shiftKey: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+  block('c').dispatchEvent(new W.PointerEvent('pointerdown', { ...c, buttons: 1 })); d.dispatchEvent(new W.PointerEvent('pointerup', { ...c, buttons: 0 })); await sleep(100);
+  depth = fe.undoDepth;
+  block('b').dispatchEvent(new W.KeyboardEvent('keydown', { key: 'V', code: 'KeyV', metaKey: true, altKey: true, shiftKey: true, bubbles: true, cancelable: true })); await sleep(150);
+  Object.assign(out, { c: look('c'), cSteps: fe.undoDepth - depth });
+  fe.undo(); await sleep(150); out.cUndone = look('c');
+  fe.undo(); await sleep(150); out.bUndone = look('b');
+  return JSON.stringify(out);
+})()`);
+add('Copy Properties > Design on a, Paste Properties > Design on b: b takes a\'s background, stroke and corners in one step', dz.copyOn && dz.pasteOn && dz.want === 'rgb(255, 0, 0) 12px solid 2' && dz.b === dz.want && dz.bSteps === 1, JSON.stringify(dz));
+add('Design: Cmd+Alt+Shift+V on b and c gives c them too in one step; one undo each puts c and b back', dz.c === dz.want && dz.cSteps === 1 && dz.cUndone === '   ' && dz.bUndone === '   ', JSON.stringify(dz));
+
 // Copy to Page and Move to Page (ours, section-menu.js): on the fresh demo a right press on an empty spot of the first section,
 // Copy to Page > About adds a copy with new ids at the end of About's kept model and leaves the demo as it was; then Move to
 // Page > Contact takes the section off the demo, and one undo brings it back.
