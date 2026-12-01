@@ -42,6 +42,7 @@ import { foldAt, moreLabel } from '../app/src/accordion-more.js';
 import { ACCORDION_ALL_SCRIPT } from '../app/src/accordion-all.js';
 import { chipCounts, chipRows, chipsHtml } from '../app/src/layers-chips.js';
 import { mdWordCount, readingMinutes, countText } from '../app/src/md-count.js';
+import { stepSize, keptView, viewStyle } from '../app/src/code-view-prefs.js';
 import { sectionOf, moveSection } from '../app/src/md-outline-move.js';
 import { dateRowsHtml, dateLimits, dateError, writeDateBound } from '../app/src/form-date-range.js';
 import { formFieldHtml } from '../app/src/form-fields.js';
@@ -549,6 +550,16 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const image = '<a class="sqs-block-image-link" href="/menu.pdf"><img alt="Menu"></a>';
   if (fileLinks(image) !== image) errors.push('fileLinks changed an Image link');
   if (fileWords('Menu', 'PDF') !== 'Menu, PDF file') errors.push(`fileWords('Menu', 'PDF'): want 'Menu, PDF file', got '${fileWords('Menu', 'PDF')}'`);
+}
+// The Code Editor view's Wrap and text size (code-view-prefs.js, ours): the size steps along its list and stops at the
+// ends, what this browser kept is read back, a store that throws gives the view as it was, and the style wraps at 16px.
+{
+  for (const [size, by, want] of [[13, 1, 14], [20, 1, 20], [11, -1, 11], [16, -1, 14]]) if (stepSize(size, by) !== want) errors.push(`stepSize(${size}, ${by}): want ${want}, got ${stepSize(size, by)}`);
+  const kept = keptView({ getItem: () => '{"wrap":true,"size":16}' }), none = keptView({ getItem: () => { throw new Error('no storage'); } });
+  if (kept.wrap !== true || kept.size !== 16) errors.push(`keptView of a store holding wrap and 16: want { wrap: true, size: 16 }, got ${JSON.stringify(kept)}`);
+  if (none.wrap !== false || none.size !== 14) errors.push(`keptView of a store that throws: want { wrap: false, size: 14 }, got ${JSON.stringify(none)}`);
+  const style = viewStyle({ wrap: true, size: 16 });
+  if (!style.includes('pre-wrap') || !style.includes('16px')) errors.push(`viewStyle({ wrap: true, size: 16 }): want pre-wrap and 16px, got ${style}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));

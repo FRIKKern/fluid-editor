@@ -6,6 +6,7 @@
 import { fullOf, realOf, showRange } from './code-fold.js';
 import { paintSwatch, swatchHtml } from './code-colors.js';
 import { countText } from './md-count.js';
+import { viewPrefsHtml } from './code-view-prefs.js'; // Wrap and text size, beside the swatch
 
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || '');
 
@@ -22,7 +23,7 @@ export function offsetOf(text, line, col = 1) {
   return at + Math.min(Math.max(1, col), lines[n].length + 1) - 1;
 }
 // words: a Markdown text's view, whose line also counts its words beside the caret's place (md-count.js).
-export const codeStatusHtml = (mode, words = false) => `<button type="button" class="code-status" data-code-goto title="Go to line (${MAC ? '⌃G' : 'Alt+G'})"><span class="code-status-at">Ln 1, Col 1</span>${words ? '<span class="code-status-words"></span>' : ''}<span class="code-status-mode">${mode}</span></button>${swatchHtml()}`;
+export const codeStatusHtml = (mode, words = false) => `<button type="button" class="code-status" data-code-goto title="Go to line (${MAC ? '⌃G' : 'Alt+G'})"><span class="code-status-at">Ln 1, Col 1</span>${words ? '<span class="code-status-words"></span>' : ''}<span class="code-status-mode">${mode}</span></button>${swatchHtml()}${viewPrefsHtml()}`;
 
 const fieldOf = (modal) => modal.querySelector('.bp-code textarea');
 function paint(modal) {
