@@ -881,6 +881,37 @@ for (const name of ['Text', 'Image']) {
 id = picked;
 add('After a pick: the first block keeps its row', (await model()).length === 1);
 
+// Saved presets (ours, not read): an On Hover row saved as 'Soft' shows as a Saved tile in the Hover picker, makes the same
+// row on another block after a reload, and Remove on its tile leaves no Saved group.
+{
+  const setField = (k, v) => q(`const e = panel.querySelector('[data-afield="${k}"]'); e.focus(); e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event('change', { bubbles: true })); await sleep(180); return 'true';`);
+  const saved = () => q(`return JSON.stringify({ head: !!panel.querySelector('.an-shead'), names: [...panel.querySelectorAll('.an-tile[data-saved] .an-tname')].map((e) => e.textContent) });`);
+  await fresh('Text');
+  await clickSel(act('add')); await clickRadio('hover-1', 200); await clickSel(act('gear'));
+  await clickTab('Timing'); await setField('duration', '1.2');
+  await clickTab('End'); await setField('end:0', '40');
+  const mine = (await model())[0];
+  add('Save as preset: on the foot beside Preview', q(`const b = [...panel.querySelectorAll('.an-foot .an-footbtn')].map((e) => e.textContent); return JSON.stringify(b[0] === 'Preview' && b[1] === 'Save as preset');`));
+  await clickSel(act('saveas'));
+  add('Save as preset: asks for a name, On Hover 1 by default', q(`return JSON.stringify(panel.querySelector('[data-anim-name]')?.value === 'On Hover 1');`), q(`return JSON.stringify(panel.querySelector('[data-anim-name]')?.value ?? null);`));
+  q(`const n = panel.querySelector('[data-anim-name]'); n.value = 'Soft'; n.dispatchEvent(new Event('input', { bubbles: true })); return 'true';`);
+  await clickSel(act('savename'));
+  await clickSel(act('back'));
+  const s1 = await saved();
+  add('Save as preset: the Hover picker shows a Saved tile named Soft', s1.head && JSON.stringify(s1.names) === '["Soft"]', JSON.stringify(s1));
+  // Another block, after a reload: the tile is still there, and a press makes the same row, one undo step.
+  await fresh('Text');
+  await clickSel(act('add'));
+  const s2 = await saved();
+  add('Save as preset: a reload keeps it', s2.head && JSON.stringify(s2.names) === '["Soft"]', JSON.stringify(s2));
+  await clickSel(`panel.querySelector('.an-tile[data-saved]')`, 300);
+  const got = (await model())[0];
+  add('Save as preset: a press on another block makes a Hover row, 1.2s, the same pose', got?.trigger === 'hover' && got.duration === '1.2s' && mine.duration === '1.2s' && String(mine.end[0]).startsWith('40') && JSON.stringify(got.end) === JSON.stringify(mine.end) && !got.off, JSON.stringify({ got, mine }));
+  await clickSel(`panel.querySelector('.an-tile[data-saved] [data-anim="unsave"]')`);
+  const s3 = await saved();
+  add('Save as preset: Remove on the tile leaves no Saved group', !s3.head && !s3.names.length && q(`return JSON.stringify(!localStorage.getItem('fe-anim-presets') || localStorage.getItem('fe-anim-presets') === '{}');`), JSON.stringify(s3));
+}
+
 
 // U11, T15: Copy Properties and Paste Properties on the block menu (parity/findings/CAP-COPYANIM.json).
 {

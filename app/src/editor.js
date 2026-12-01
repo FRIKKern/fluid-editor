@@ -57,6 +57,7 @@ import { PRESETS as PALETTE_PRESETS } from './theme-rows-data.js';
 import { demoModel } from './demo.js';
 import { rowOn, ownOf, animPhoneOrder, TABS, REST, newAnimation, poseKey, typed, scrubbed, commas, defaultOf, playPreview, holdPose, releasePose, playTile, playStage, bindTriggers, startPageMotion, stopPageMotion, PRESETS, customStart } from './animations.js';
 import { animListHtml, animPickerHtml, animEditorHtml, animOptionsHtml, animClipMenuHtml, barAt, POSE_RANGE } from './anim-panel.js';
+import { savedPresets, fromSaved } from './anim-presets.js';
 import { messageBox, cleanMessage } from './form-message.js';
 import { standinPanelOf, PLAN_PARTS, planHeight } from './standin-panels.js';
 import { tileOf } from './standin-tiles.js';
@@ -2298,7 +2299,7 @@ function renderBlockPanel() {
   // The phone's Transforms head has no More actions (CAP-COVERAGE.json, difference 77).
   if (bp === 'mobile') for (const m of blockPanel.querySelectorAll('.bp-more')) m.remove();
   if (blockPanel.dataset.bid !== b.id || (anim.i != null && !b.animations?.[anim.i]) || (anim.view === 'editor' && anim.i == null)) anim = { ...ANIM_LIST }; // another block, or undo took the row away
-  if (designTab === 'Animation' && anim.view !== 'list') blockPanel.innerHTML = anim.view === 'picker' ? animPickerHtml(anim.trigger, animRowsOf(b)[anim.i], anim.menu) : animEditorHtml(animRowsOf(b)[anim.i], anim.tab);
+  if (designTab === 'Animation' && anim.view !== 'list') blockPanel.innerHTML = anim.view === 'picker' ? animPickerHtml(anim.trigger, animRowsOf(b)[anim.i], anim.menu) : animEditorHtml(animRowsOf(b)[anim.i], anim.tab, anim.naming);
   if (fxView) paintEffectTiles(blockPanel, b.src);
   if (b.type === 'markdown') paintMdBar(blockPanel.querySelector('textarea[data-content="markdown"]'));
   blockPanel.style.width = (b.type === 'code' || b.type === 'markdown') && designTab === 'Content' ? `${CODE_PANEL_WIDTH}px` : '';
@@ -2514,7 +2515,13 @@ function syncAnimView(b) {
   if (key && el && !animPlaying) { holdPose(el, a[key]); animPosed = el; }
   const play = animPlay;
   animPlay = null;
-  if (play === 'tiles' && b) blockPanel.querySelectorAll('.an-tile[data-anim-tile]').forEach((t) => { const p = PRESETS[anim.trigger].find((x) => x.id === t.dataset.animTile); if (p) playTile(t.querySelector('.an-sq'), newAnimation(anim.trigger, p.id)); });
+  if (play === 'tiles' && b) blockPanel.querySelectorAll('.an-tile[data-anim-tile]').forEach((t) => { const a = tileRow(t.dataset.animTile); if (a) playTile(t.querySelector('.an-sq'), a); });
+}
+// The row a picker tile makes: one of the trigger's six, or one saved (anim-presets.js).
+function tileRow(id) {
+  if (PRESETS[anim.trigger].some((x) => x.id === id)) return newAnimation(anim.trigger, id);
+  const s = savedPresets.find(anim.trigger, id);
+  return s ? fromSaved(anim.trigger, s) : null;
 }
 function animRowsOf(b) { return (b.animations || []).map((a) => rowOn(a, bp)); }
 function animRows() { return animRowsOf(B(sel.sid, sel.bid)); }
@@ -2558,7 +2565,12 @@ function stageOnOpen() {
 function animAction(el) {
   if (el.dataset.anim !== 'play') animStopPreview();
   const act = el.dataset.anim, i = el.dataset.i == null ? null : Number(el.dataset.i), rows = animRows();
-  if (act === 'add') { anim = { ...ANIM_LIST, view: 'picker' }; animPlay = 'tiles'; }
+  if (act !== 'saveas') anim.naming = null;
+  if (act === 'saveas') { anim.naming = savedPresets.nextName(rows[anim.i].trigger); renderBlockPanel(); const n = blockPanel.querySelector('[data-anim-name]'); n?.focus(); n?.select(); return; }
+  if (act === 'savename') { const a = rows[anim.i], n = blockPanel.querySelector('[data-anim-name]')?.value.trim(); if (a) savedPresets.add(a.trigger, n || savedPresets.nextName(a.trigger), a); }
+  else if (act === 'cancelname') anim.naming = null;
+  else if (act === 'unsave') { savedPresets.remove(anim.trigger, el.dataset.v); animPlay = 'tiles'; }
+  else if (act === 'add') { anim = { ...ANIM_LIST, view: 'picker' }; animPlay = 'tiles'; }
   else if (act === 'back') {
     if (anim.view === 'editor') { anim = { ...anim, view: 'picker', tab: anim.tab }; animPlay = 'tiles'; }
     else anim = { ...ANIM_LIST, tab: anim.tab };
@@ -2587,10 +2599,10 @@ function animAction(el) {
 }
 // A tile: a new row, or this row takes the preset. It plays at once and the tile stays chosen.
 function animPick(id) {
-  if (id === 'custom') return;
-  const a = newAnimation(anim.trigger, id), at = anim.i ?? animRows().length;
+  const a = id === 'custom' ? null : tileRow(id), at = anim.i ?? animRows().length;
+  if (!a) return;
   anim = { ...anim, i: at, menu: false };
-  animEdit(`Animation ${id}`, (l) => { animPlace(l, at, a); });
+  animEdit(`Animation ${savedPresets.find(anim.trigger, id)?.name ?? id}`, (l) => { animPlace(l, at, a); });
   animPreview(a);
 }
 // A pick: a new row, or on this row. On a phone it stays the phone's alone, and desktop keeps its row.
@@ -2629,6 +2641,18 @@ blockPanel.addEventListener('change', (e) => {
   input.blur();
   if (v == null || v === cur) { renderBlockPanel(); return; }
   animSet(key, v);
+});
+// The preset name in the editor's foot: Enter saves, Escape leaves it and the panel stays. Delete on a focused Saved tile removes it.
+blockPanel.addEventListener('input', (e) => { if (e.target.matches('[data-anim-name]')) anim.naming = e.target.value; });
+blockPanel.addEventListener('keydown', (e) => {
+  if (!sel) return;
+  const named = e.target.matches('[data-anim-name]') && { Enter: 'savename', Escape: 'cancelname' }[e.key];
+  const gone = e.key === 'Delete' && e.target.closest('.an-tile[data-saved]');
+  if (!named && !gone) return;
+  e.preventDefault(); e.stopPropagation();
+  if (named) { animAction({ dataset: { anim: named } }); return; }
+  animAction({ dataset: { anim: 'unsave', v: gone.dataset.animTile } });
+  blockPanel.querySelector('.an-tile[data-saved] input, .an-tile input')?.focus();
 });
 // Enter takes the value and keeps the focus, and with it Reset (CAP-L6RESET.json). The blur fires the change, which draws the panel again.
 blockPanel.addEventListener('keydown', (e) => {
@@ -2725,8 +2749,8 @@ blockPanel.addEventListener('mouseover', (e) => {
   if (st && !st.contains(e.relatedTarget) && sel) { const a = animRows()[anim.i]; if (a) playStage(st.querySelector('.an-sq'), a); return; } // once each time the mouse comes onto it (CAP-T15STAGE3.json, CAP-T15STAGE6-*.json)
   const t = e.target.closest?.('.an-tile[data-anim-tile]');
   if (!t || t.contains(e.relatedTarget)) return;
-  const p = PRESETS[anim.trigger].find((x) => x.id === t.dataset.animTile);
-  if (p) playTile(t.querySelector('.an-sq'), newAnimation(anim.trigger, p.id));
+  const a = tileRow(t.dataset.animTile);
+  if (a) playTile(t.querySelector('.an-sq'), a);
 });
 // A Loop's square stays at its End until the mouse leaves the stage (inferred: the read after leaving found it at rest).
 blockPanel.addEventListener('mouseout', (e) => {

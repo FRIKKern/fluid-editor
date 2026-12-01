@@ -4,6 +4,7 @@
 import { TRIGGERS, triggerName, PRESETS, TABS, OPTIONS, poseKey, hasPoseNote, rowDetail, defaultOf, easeGlyph, REST, commas, scrubStage, restStage } from './animations.js';
 import { escapeHtml as esc } from './render.js';
 import { easeGraphHtml } from './anim-ease.js';
+import { savedPresets } from './anim-presets.js';
 
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONS = {
@@ -55,8 +56,17 @@ export function animPickerHtml(trigger, row, menu) {
   return `<div class="an-view an-picker">${BACK}<div class="an-head">Trigger</div>
     <button type="button" class="an-combo" role="combobox" aria-haspopup="listbox" aria-expanded="${!!menu}" data-anim="menu"><span class="an-combo-ico" aria-hidden="true">${svg(ICONS[trigger], 18)}</span><span>${triggerName(trigger)}</span>${CHEVRON}</button>
     ${menu ? `<div class="an-menu" role="listbox">${TRIGGERS.map(([t, n]) => `<button type="button" role="option" class="an-mopt${t === trigger ? ' is-on' : ''}" data-anim="trigger" data-v="${t}" aria-selected="${t === trigger}">${svg(ICONS[t])}<span>${n}</span></button>`).join('')}</div>` : ''}
-    <div class="an-tiles">${on === 'custom' ? tile('custom', 'Custom', true) : ''}${PRESETS[trigger].map((p) => tile(p.id, p.name)).join('')}</div>
+    <div class="an-tiles">${on === 'custom' ? tile('custom', 'Custom', true) : ''}${PRESETS[trigger].map((p) => tile(p.id, p.name)).join('')}</div>${savedHtml(trigger)}
     <div class="an-foot"><button type="button" class="an-footbtn" data-anim="blank">Start blank</button></div></div>`;
+}
+
+// The Saved group (ours, not read): the presets saved for this trigger (anim-presets.js), each a tile that plays on hover and
+// makes a row on a press, as the six do, with a small Remove; Delete on the focused tile removes it too.
+const DEL = svg('<path d="M7 7l10 10M17 7L7 17"/>', 14);
+function savedHtml(trigger) {
+  const saved = savedPresets.list(trigger);
+  if (!saved.length) return '';
+  return `<div class="an-shead">Saved</div><div class="an-tiles an-saved">${saved.map((p) => `<label class="an-tile is-saved" data-anim-tile="${esc(p.id)}" data-saved><input type="radio" name="an-tile" value="${esc(p.id)}" aria-label="${esc(p.name)}"><span class="an-sq"></span><span class="an-tname">${esc(p.name)}</span><button type="button" class="an-tdel" data-anim="unsave" data-v="${esc(p.id)}" aria-label="Remove ${esc(p.name)}" title="Remove">${DEL}</button></label>`).join('')}</div>`;
 }
 
 // Edge hit regions take a drag (top, bottom, left 11, right 44); a click on them does nothing.
@@ -134,16 +144,18 @@ if (typeof document !== 'undefined') {
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.an-editor .an-stage .an-sq').forEach(restStage); }, true);
 }
-export function animEditorHtml(a, tab) {
+// The foot has Save as preset beside Preview (ours, not read). It asks for a name in the foot: Enter or Save keeps the row
+// under that trigger (anim-presets.js), Escape or Cancel leaves it. naming is the name being typed, or null.
+export function animEditorHtml(a, tab, naming = null) {
   const tabs = TABS[a.trigger];
   const key = poseKey(tab);
   stageRow = a.trigger === 'scroll' ? a : null;
-  const foot = a.trigger === 'scroll' ? '<button type="button" class="an-footbtn" data-anim="play">Scroll to preview</button>'
-    : '<button type="button" class="an-footbtn" data-anim="play">Preview</button>';
+  const foot = naming != null ? `<input type="text" class="an-pname" data-anim-name aria-label="Preset name" value="${esc(naming)}" autocomplete="off" spellcheck="false"><button type="button" class="an-footbtn" data-anim="savename">Save</button><button type="button" class="an-footbtn" data-anim="cancelname">Cancel</button>`
+    : `<button type="button" class="an-footbtn" data-anim="play">${a.trigger === 'scroll' ? 'Scroll to preview' : 'Preview'}</button><button type="button" class="an-footbtn" data-anim="saveas">Save as preset</button>`;
   return `<div class="an-view an-editor">${BACK}<div class="an-head">${triggerName(a.trigger)}</div>
     <div class="an-stage"><span class="an-sq"></span></div>
     <div class="an-tabs an-t${tabs.length}" role="tablist">${tabs.map((t) => `<button type="button" role="tab" class="an-tab${t === tab ? ' is-on' : ''}" aria-selected="${t === tab}" data-anim="tab" data-v="${t}">${t}</button>`).join('')}</div>
     <div class="an-rows">${key ? poseHtml(a, key) : timingHtml(a)}</div>
-    <div class="an-foot">${foot}</div></div>`;
+    <div class="an-foot is-two${naming != null ? ' is-naming' : ''}">${foot}</div></div>`;
 }
 export function animOptionsHtml(key, cur) { return OPTIONS[key].map((o) => `<button type="button" role="option" class="${o === cur ? 'is-cur' : ''}" data-an-opt="${esc(o)}">${esc(o)}</button>`).join(''); }
