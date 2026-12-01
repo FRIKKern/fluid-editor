@@ -1172,6 +1172,15 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .menu-filter .menu-filter-clear { border-style: dashed; }
 .menu-filter button[hidden] { display: none; }
 .menu-filter-count { opacity: 0.7; }
+/* Names that do not fit (ours; menu-swipe.js): one line scrolling sideways, no bar, a soft fade at a cut edge; the polite
+   line naming the menu shown is read, not seen. Names that fit sit as before. */
+.menu-selects { position: relative; overflow-x: auto; overflow-y: hidden; white-space: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.menu-selects::-webkit-scrollbar { display: none; }
+.menu-selects.fade-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+.menu-selects.fade-left { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent); }
+.menu-selects.fade-left.fade-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
+.menu-selects-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.menu-block > .menus { touch-action: pan-y pinch-zoom; }
 /* Price Leaders (ours; menu-leaders.js): a priced item's name, leader and price in one row, the price on the name's last
    baseline; the leader fills the gap 9 above the row's foot (the title's baseline), in the item's text colour at 40 per
    cent, its right edge at the price's left. Both layouts and the phone draw it so. */

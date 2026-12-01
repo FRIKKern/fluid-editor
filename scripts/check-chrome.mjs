@@ -70,6 +70,8 @@ import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
 import { keptDelay, leaveSave, delayListHtml, DEFAULT_DELAY } from '../app/src/autosave-delay.js';
+import { swipeStep, edgeFades, namesSaid } from '../app/src/menu-swipe.js';
+import { MENU_TABS_SCRIPT } from '../app/src/menu-tabs.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -771,6 +773,14 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const out = updateLinks(model, 'about-us', 'our-story'), blocks = out.sections[0].blocks;
   if (blocks[0].href !== '/our-story') errors.push(`updateLinks of a Button to /about-us: want /our-story, got ${blocks[0].href}`);
   if (blocks[1].html !== '<p><a href="/our-story#team">Team</a> <a href="/about-usx">Other</a></p>') errors.push(`updateLinks of a Text link to /about-us#team: want /our-story#team (and /about-usx kept), got ${blocks[1].html}`);
+}
+// A Menu's names on a phone (menu-swipe.js, ours): a swipe 60 px or more and mostly sideways steps the menu, left for
+// the next; a cut right edge fades; the polite line names the menu and its place; the tabs' script still parses.
+{
+  for (const [dx, dy, want] of [[-80, 10, 1], [70, -20, -1], [-40, 5, 0], [-80, 90, 0]]) if (swipeStep(dx, dy) !== want) errors.push(`swipeStep(${dx}, ${dy}): want ${want}, got ${swipeStep(dx, dy)}`);
+  if (JSON.stringify(edgeFades(0, 300, 600)) !== '{"left":false,"right":true}') errors.push(`edgeFades(0, 300, 600): want { left: false, right: true }, got ${JSON.stringify(edgeFades(0, 300, 600))}`);
+  if (namesSaid('Dinner', 2, 5) !== 'Dinner, 3 of 5') errors.push(`namesSaid('Dinner', 2, 5): want 'Dinner, 3 of 5', got ${namesSaid('Dinner', 2, 5)}`);
+  try { new Function(MENU_TABS_SCRIPT); } catch (e) { errors.push(`MENU_TABS_SCRIPT does not parse: ${e.message}`); }
 }
 if (errors.length) {
   console.error(errors.join('\n'));
