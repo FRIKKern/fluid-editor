@@ -48,6 +48,7 @@ import { exportProblems } from '../app/src/export-check.js';
 import { guardEmails, restoreEmail } from '../app/src/email-guard.js';
 import { promoPopupHtml } from '../app/src/promo-popup.js';
 import { promoCodeOf } from '../app/src/promo-code.js';
+import { readingStats, statsLine } from '../app/src/page-stats.js';
 
 const verbose = process.argv.includes('--verbose');
 const root = new URL('../fixtures/', import.meta.url);
@@ -964,6 +965,28 @@ const pcRows = [
 const pcOk = pcRows.every(([got, want]) => got === want);
 console.log(`A Promotional Pop-up's code shows with Copy code, after sign-up only inside the thank-you: ${pcOk ? 'yes' : `NO ${JSON.stringify(pcRows.filter(([g, w]) => g !== w))}`}`);
 if (!pcOk) process.exitCode = 1;
+
+// Reading time (page-stats.js): the page's words, pictures and links from the blocks shown on desktop, at 230 words a
+// minute; with model.readingTime the published page has 'n min read' once, after its first heading, and without it none.
+const rtDemo = demoModel(), rtLay = rtDemo.sections[0].blocks[0].layout, rtHidden = { ...structuredClone(rtLay), desktop: { ...structuredClone(rtLay.desktop), hidden: true } };
+rtDemo.sections = [{ ...rtDemo.sections[0], blocks: [
+  { id: 'rt1', type: 'text', layout: rtLay, html: `<h1>Reading time test</h1><p>${Array(457).fill('word').join(' ')}</p>` },
+  { id: 'rt2', type: 'button', layout: rtLay, label: 'Go', href: '/a' },
+  { id: 'rt3', type: 'image', layout: rtLay, src: 'https://example.com/a.jpg' },
+  { id: 'rt4', type: 'image', layout: rtLay },
+  { id: 'rt5', type: 'text', layout: rtHidden, html: `<p>${Array(100).fill('more').join(' ')}</p>` },
+] }];
+const rtOn = renderPage({ ...rtDemo, readingTime: true }), rtOff = renderPage(rtDemo);
+const rtRows = [
+  [JSON.stringify(readingStats(rtDemo)), JSON.stringify({ words: 461, minutes: 3, pictures: 1, links: 1 })],
+  [statsLine({ words: 1240, minutes: 6, pictures: 8, links: 1 }), '1,240 words, 6 min read, 8 pictures, 1 link'],
+  [rtOn.split('3 min read').length - 1, 1],
+  [rtOn.includes('</h1><p class="sqsrte-small fe-read-time">3 min read</p>'), true],
+  [/min read/.test(rtOff), false],
+];
+const rtOk = rtRows.every(([got, want]) => got === want);
+console.log(`Reading time counts the shown words, pictures and links, and puts 'n min read' under the first heading when on: ${rtOk ? 'yes' : `NO ${JSON.stringify(rtRows.filter(([g, w]) => g !== w))}`}`);
+if (!rtOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');

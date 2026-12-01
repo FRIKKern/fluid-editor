@@ -107,6 +107,7 @@ import { fillTokens, tokenCtx, TOKEN_SCRIPT } from './text-tokens.js';
 import { calloutHtml } from './text-callout.js';
 import { listMarkerCss } from './list-markers.js';
 import { LISTEN_SCRIPT } from './page-listen.js';
+import { withReadingLine } from './page-stats.js';
 import { lineHtml } from './line-style.js';
 
 export const COLS = { mobile: 8, desktop: 24 };
@@ -1346,8 +1347,10 @@ function bindMapZoom(doc, last, place) {
 }
 export const MAP_SCRIPT = `(${bindMapZoom})(document, ${MAP_ZOOMS.length - 1}, ${placeMap});\n${MAP_PAN_SCRIPT(MAP_ZOOMS.length - 1)}`;
 
+// Reading time on (model.readingTime, page-stats.js): 'n min read' under the first heading, never on the editor's canvas.
 export function renderPage(model) {
-  return model.sections.map((s, i) => renderSection(s, model, i)).join('\n');
+  const html = model.sections.map((s, i) => renderSection(s, model, i)).join('\n');
+  return model.readingTime && !liveView ? withReadingLine(html, model) : html;
 }
 
 // The site footer: Fluid Engine sections of their own (P7). A published page (`pager` { current, pages, hrefOf }, page-pager.js)
