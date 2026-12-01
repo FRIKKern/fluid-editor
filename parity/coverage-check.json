@@ -5,7 +5,7 @@
  "counts": {
   "unread": 5,
   "namedNotOurs": 58,
-  "oursOnly": 286,
+  "oursOnly": 304,
   "proseOnlyOracle": 7,
   "proseOnlyOurs": 17,
   "tabs": 2,
@@ -1662,6 +1662,20 @@
   },
   {
    "where": "Line > Design",
+   "name": "Start",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
+   "where": "Line > Design",
+   "name": "End",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
+   "where": "Line > Design",
    "name": "Label",
    "kinds": [
     "field"
@@ -1717,6 +1731,20 @@
   {
    "where": "Line phone > Design",
    "name": "Ends",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
+   "where": "Line phone > Design",
+   "name": "Start",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
+   "where": "Line phone > Design",
+   "name": "End",
    "kinds": [
     "choice"
    ]
@@ -2069,6 +2097,53 @@
   },
   {
    "where": "Menu > Content",
+   "name": "Marks",
+   "kinds": []
+  },
+  {
+   "where": "Menu > Content",
+   "name": "Vegetarian",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu > Content",
+   "name": "Vegan",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu > Content",
+   "name": "Gluten free",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu > Content",
+   "name": "Dairy free",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu > Content",
+   "name": "Contains nuts",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu > Content",
+   "name": "Spicy",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu > Content",
    "name": "2 pages, 3 sections, 8 items",
    "kinds": []
   },
@@ -2103,6 +2178,53 @@
   {
    "where": "Menu phone > Content",
    "name": "Add Item",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu phone > Content",
+   "name": "Marks",
+   "kinds": []
+  },
+  {
+   "where": "Menu phone > Content",
+   "name": "Vegetarian",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu phone > Content",
+   "name": "Vegan",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu phone > Content",
+   "name": "Gluten free",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu phone > Content",
+   "name": "Dairy free",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu phone > Content",
+   "name": "Contains nuts",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu phone > Content",
+   "name": "Spicy",
    "kinds": [
     "button"
    ]
