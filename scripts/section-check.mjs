@@ -612,6 +612,54 @@ const sectionLock = [];
   console.log('Section lock'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
   evalJs(S, `fe.select(null)`);
 }
+// A section dragged by its grip (ours, section-drag.js). On the demo, sections A, B, C, D: A's grip dragged with a real mouse
+// to below C, the canvas scrolling by itself when the gap is out of view, lands A there (B, C, A, D) with the blue line shown,
+// in one undo step; a drag to below B then Escape before the let go leaves A, B, C, D with no step; the grip of B focused,
+// ArrowDown gives A, C, B, D.
+const sectionDrag = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const ids = evalJs(S, `(async () => { const d = await import('./src/demo.js'); fe.setBp('desktop'); fe.load(d.demoModel()); await new Promise((r) => setTimeout(r, 400)); return JSON.stringify(fe.model.sections.slice(0, 4).map((x) => x.id)); })()`);
+  const [A, B, C, D] = ids;
+  const hov = `const f = document.getElementById('site-frame'), Dc = f.contentDocument, sleep = (x) => new Promise((res) => setTimeout(res, x));
+    const hover = async (sid) => { fe.select(null); await sleep(60); f.contentWindow.scrollTo({ top: 0, behavior: 'instant' }); const el = Dc.querySelector('section[data-section-id="' + sid + '"]'); el.scrollIntoView({ block: 'start', behavior: 'instant' }); for (const t of ['pointerover', 'pointermove']) (el.querySelector('.fluid-engine') || el).dispatchEvent(new PointerEvent(t, { bubbles: true })); await sleep(250); };`;
+  const order = () => evalJs(S, `(() => JSON.stringify({ order: fe.model.sections.slice(0, 4).map((x) => x.id).join(), depth: fe.undoDepth }))()`);
+  const grip = (sid) => evalJs(S, `(async () => { ${hov} await hover(${JSON.stringify(sid)}); const g = document.querySelector('#section-chrome .sc-grip'); if (!g) return 'null'; const r = g.getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+  // The gap over section `over`, in the window: [y, the canvas's top, its bottom].
+  const gap = (over) => evalJs(S, `(() => { const f = document.getElementById('site-frame'), q = f.getBoundingClientRect(), r = f.contentDocument.querySelector('section[data-section-id="${over}"]').getBoundingClientRect(); return JSON.stringify([q.top + r.top - 4, q.top, q.bottom]); })()`);
+  const lineShown = () => evalJs(S, `(() => { const l = document.querySelector('.sc-drop-line'); return JSON.stringify(!!l && !l.hidden); })()`);
+  const drag = async (sid, over, finish) => {
+    const g = await grip(sid);
+    if (!g) return { grip: false };
+    let x = g[0], y = g[1], scrolled = 0;
+    mouse(S, 'move', x, y); await pause(60); mouse(S, 'down', x, y, { buttons: 1 }); await pause(60);
+    x -= 300; y += 12; mouse(S, 'move', x, y, { buttons: 1 }); await pause(80);
+    for (let i = 0; i < 80; i++) {
+      const [gy, top, bottom] = await gap(over);
+      if (gy > top + 80 && gy < bottom - 80) { mouse(S, 'move', x, (y + gy) / 2, { buttons: 1 }); await pause(60); y = gy; mouse(S, 'move', x, y, { buttons: 1 }); await pause(120); break; }
+      y = bottom - 20; mouse(S, 'move', x, y, { buttons: 1 }); await pause(400); scrolled++;
+    }
+    const line = await lineShown();
+    if (finish === 'escape') { browser(S, 'press', 'Escape'); await pause(150); }
+    mouse(S, 'up', x, y); await pause(400);
+    return { grip: true, line, scrolled };
+  };
+  const start = await order();
+  const down = await drag(A, D, 'drop'); const dropped = await order();
+  evalJs(S, 'fe.undo()'); await pause(300); const undone = await order();
+  const esc = await drag(A, C, 'escape'); const kept = await order();
+  evalJs(S, `(async () => { ${hov} await hover(${JSON.stringify(B)}); document.querySelector('#section-chrome .sc-grip')?.focus(); return 1; })()`); await pause(100);
+  browser(S, 'press', 'ArrowDown'); await pause(400); const keyed = await order();
+  const diffs = [ids.length < 4 && `the demo has ${ids.length} sections`, !down.grip && 'no grip on A',
+    dropped.order !== [B, C, A, D].join() && `the drag below C gave ${dropped.order}`, dropped.depth - start.depth !== 1 && `the drag took ${dropped.depth - start.depth} undo steps`,
+    !down.line && 'no drop line during the drag',
+    undone.order !== [A, B, C, D].join() && `undo gave ${undone.order}`,
+    (kept.order !== [A, B, C, D].join() || kept.depth !== undone.depth) && `the drag with Escape gave ${JSON.stringify(kept)}`, !esc.line && 'no drop line before Escape',
+    keyed.order !== [A, C, B, D].join() && `ArrowDown on B's grip gave ${keyed.order}`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  sectionDrag.push({ ok: !diffs.length, diffs, ids, down, esc });
+  console.log('Section drag'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+  evalJs(S, `fe.select(null)`);
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, sectionLock }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, sectionLock, sectionDrag }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);

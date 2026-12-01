@@ -109,6 +109,7 @@ import { bindPictureDrop } from './picture-drop.js'; import { bindLinkDrop } fro
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { bindHandleFit, fitArea } from './handle-fit.js';
 import { keepSectionInView, refocusChrome } from './section-moves.js';
+import { bindSectionDrag } from './section-drag.js';
 import { blockFind, isFindKey } from './find-blocks.js';
 import { bindPageCheck } from './page-check.js';
 import { revealChange } from './undo-reveal.js';
@@ -8583,6 +8584,27 @@ sectionOutline = bindSectionOutline($('sections-toggle'), $('section-outline'), 
     renderSectionDom(sid);
     commit(before, `Section ${sid} hidden set to ${!!s.hidden}`);
   },
+});
+// The card's grip drags its section to another place on the page, one undo step; focused, its arrows press Move Up and Move
+// Down and the focus comes back to the grip (section-drag.js). A locked section stays (section-lock.js).
+bindSectionDrag({
+  chrome, stage, frame, sid: chromeSid,
+  order: () => model.sections.map((s) => s.id),
+  el: sectionEl,
+  held: (sid) => { if (!S(sid)?.locked) return false; sayHeld(); return true; },
+  move: (from, to) => {
+    if (editing) finishTextEdit();
+    const before = JSON.stringify(model);
+    const [s] = model.sections.splice(from, 1);
+    model.sections.splice(to, 0, s);
+    renderAll();
+    renderSectionPanel();
+    commit(before, `Moved section ${s.id}`);
+    hoverSid = s.id;
+    placeChrome();
+    if (keepSectionInView(sectionEl(s.id), frame.contentWindow)) placeChrome();
+  },
+  key: (act) => { chrome.querySelector(`button[data-sc="${act}"]`)?.click(); chrome.querySelector('.sc-grip')?.focus({ preventScroll: true }); },
 });
 // Enter in Search adds the first tile, and the arrows move across the tiles (add-block-keys.js).
 addBlockMenuKeys(addMenu);
