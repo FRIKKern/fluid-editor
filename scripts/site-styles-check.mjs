@@ -160,6 +160,25 @@ browser(S, 'press', 'Meta+z'); await pause(300);
 const hue2 = evalJs(S, hueRead);
 add('Hue slider: one Cmd+Z puts the color back', hue2.now === hue0.now && hue2.swatch === hue0.swatch && hue2.accent === hue0.accent, `before ${JSON.stringify(hue0)}, after the undo ${JSON.stringify(hue2)}`);
 
+// Edit Color Theme's search box and Changed switch (ours): typed words keep the rows whose name holds them,
+// Changed keeps the rows this theme changed, and clearing both brings every row back.
+await openView('Colors');
+evalJs(S, `(() => { document.querySelector('#site-styles .ss-tr[data-ss-theme]').click(); return 'true'; })()`); await pause(300);
+const rowNames = `(() => JSON.stringify([...document.querySelectorAll('#site-styles .ss-theme-row')].map((e) => e.textContent.trim())))()`;
+const allRows = evalJs(S, rowNames);
+browser(S, 'fill', '#site-styles .ss-rf-q', 'button'); await pause(300);
+const buttonRows = evalJs(S, rowNames);
+add('Theme rows search: every row shown holds the typed words', allRows.length === 313 && buttonRows.length > 0 && buttonRows.length < 313 && buttonRows.every((t) => t.toLowerCase().includes('button')), `${buttonRows.length} of ${allRows.length}: ${buttonRows.filter((t) => !t.toLowerCase().includes('button')).slice(0, 3)}`);
+const undoBefore = evalJs(S, `(() => JSON.stringify(document.getElementById('undo').disabled))()`);
+evalJs(S, `(() => { document.querySelector('#site-styles .ss-theme-row').click(); return 'true'; })()`); await pause(250);
+evalJs(S, `(() => { document.querySelector('#ss-dot-pop input[data-dot-role]:not(:checked)').click(); return 'true'; })()`); await pause(250);
+browser(S, 'fill', '#site-styles .ss-rf-q', ''); await pause(300);
+evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-row-changed]').click(); return 'true'; })()`); await pause(300);
+const changedRows = evalJs(S, rowNames);
+add('Theme rows Changed: exactly the one changed row shows', undoBefore === true && changedRows.length === 1 && changedRows[0] === buttonRows[0], JSON.stringify(changedRows));
+evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-row-changed]').click(); return 'true'; })()`); await pause(300);
+add('Theme rows: clearing both shows every row again', evalJs(S, rowNames).length === 313);
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);
