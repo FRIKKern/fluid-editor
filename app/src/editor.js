@@ -15,7 +15,7 @@ import { dropCopies, DRAG_COPY_LABEL } from './drag-copy.js'; import { bindMeasu
 import { dragAxis } from './drag-axis.js';
 import { showSpacing, clearSpacing } from './drag-spacing.js';
 import { duplicateGroup } from './group-dup.js';
-import { isBesideKey, besideArea } from './duplicate-beside.js'; import { bindTidy, tidy } from './tidy-section.js';
+import { isBesideKey, besideArea, boxOf } from './duplicate-beside.js'; import { bindTidy, tidy } from './tidy-section.js';
 import { keepsShape, ratioOf, shapeRows } from './resize-ratio.js';
 import { mirrorsPull, mirrorArea, mirrorSpan } from './resize-mirror.js';
 import { shapeGroupBox } from './group-ratio.js';
