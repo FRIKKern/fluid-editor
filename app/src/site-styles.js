@@ -25,6 +25,7 @@ import { linksHtml } from './link-styles.js';
 import { focusRingHtml } from './ss-focus-ring.js';
 import { customCssHtml } from './custom-css.js';
 import { typeSheetHtml } from './ss-type-sheet.js';
+import { darkModeHtml, darkModeValue } from './ss-dark-mode.js';
 import { formEffectsHtml, formOptionsHtml, formOptionHtml, formFontsHtml, formFontHtml, formColorsHtml } from './form-panels.js';
 
 const svg = (d, s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -38,6 +39,7 @@ const q = (s) => s.replace(/"/g, '&quot;');
 // the section color themes for Colors: { name, bg, ink, used }.
 // The views a level down (parity/findings/CAP-SITESTYLEROWS.json): the view, its parent and its title.
 export const SUB = { ButtonTier: ['Buttons', 'Buttons'], FontPacks: ['Fonts', 'Font Packs'], Headings: ['Fonts', 'Headings'], Paragraphs: ['Fonts', 'Paragraphs'], FontButtons: ['Fonts', 'Buttons'], FontMisc: ['Fonts', 'Miscellaneous'], ImageBlocks: ['Miscellaneous', 'Image Blocks'], ImageHover: ['Miscellaneous', 'Image Hover'], AssignStyles: ['Fonts', 'Assign Styles'], TypeSheet: ['Fonts', 'Type Sheet'], AssignRow: ['AssignStyles', ''], ButtonPacks: ['Buttons', 'Button Packs'], FormPacks: ['Forms', 'Form Packs'], FormSpacing: ['Forms', 'Form Spacing'], FormEffects: ['Forms', 'Effects'], FormOptions: ['Forms', 'Field Options'], FormOption: ['FormOptions', ''], FormFonts: ['Forms', 'Fonts'], FormFont: ['FormFonts', ''], FormColors: ['Forms', 'Colors'], EditPalette: ['Colors', 'Edit Palette'], ThemeRows: ['Colors', 'Edit Color Theme'], Animations: ['Miscellaneous', 'Animations'], Spacing: ['Miscellaneous', 'Spacing'], FocusRing: ['Miscellaneous', 'Focus Ring'], Links: [null, 'Links'], CustomCss: [null, 'Custom CSS'] };
+SUB.DarkMode = ['Colors', 'Dark Mode']; // Colors > Dark Mode (ss-dark-mode.js, ours)
 const CHEV_DOWN = '<path d="M6 9l6 6 6-6"/>';
 // What a font pack sets, shown in its rows: the readings in site-style-packs.js.
 function packValue(font, k, n) {
@@ -97,6 +99,7 @@ function subHtml(view, styles, font, opts) {
   if (view === 'TypeSheet') return typeSheetHtml(styles, opts.sheet);
   if (view === 'ImageBlocks') return imageBlocksHtml(styles, parts);
   if (view === 'ImageHover') return imageHoverHtml(styles);
+  if (view === 'DarkMode') return darkModeHtml(styles, parts);
   if (view === 'AssignRow') return assignRowHtml(styles, opts, parts, fontRow);
   if (view === 'FormColors') return formColorsHtml(styles, opts, resolveSiteStyles(styles).vars || BASE_VARS, VARS, parts);
   if (view === 'FormSpacing') { const f = formValues(styles); return `<div class="ss-spacing">${[['label', 'Space Below Label'], ['desc', 'Space Below Description'], ['cap', 'Space Below Caption'], ['fields', 'Space Between Fields'], ['cols', 'Space Between Columns']].map(([k, l]) => slide(`forms.${k}`, l, f[k], 1, 40, 1, 'px')).join('')}</div>`; }
@@ -253,7 +256,8 @@ function viewHtml(view, { styles, font, colors, bg, ink, btnStyle, rows, opts })
     ${disRow('Edit Palette', '', 'EditPalette')}
     <div class="ss-sub"><span>Section color themes</span><button type="button" class="ss-help" aria-label="Colors help" data-ss-help>${svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>', 20)}</button>${opts?.help ? '<div class="ss-tip" role="tooltip">Your palette is used to create 10 unique color themes that can be applied to your sections.</div>' : ''}</div>
     <div class="ss-group">Color themes on this page</div>${rows.filter((r) => r.used).map(tr).join('')}
-    <div class="ss-group ss-group-2">Other color themes</div>${rows.filter((r) => !r.used).map(tr).join('')}`;
+    <div class="ss-group ss-group-2">Other color themes</div>${rows.filter((r) => !r.used).map(tr).join('')}
+    ${disRow('Dark Mode', darkModeValue(styles), 'DarkMode')}<button type="button" class="ss-reset ss-dark-preview" data-ss-dark-preview aria-pressed="${!!opts?.darkPreview}">${opts?.darkPreview ? 'Dark preview: on' : 'Dark preview'}</button>`;
   }
   if (view === 'Buttons') {
     const pack = resolveSiteStyles(styles).button;

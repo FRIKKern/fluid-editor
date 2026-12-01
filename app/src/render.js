@@ -53,6 +53,7 @@ import { BG_VIDEO_SCRIPT } from './bg-video.js';
 import { slidesBgHtml, BG_SLIDES_SCRIPT } from './section-bg-slides.js';
 import { kenBurnsCss, zoomOn, BG_ZOOM_SCRIPT } from './section-bg-kenburns.js';
 import { IMAGE_EFFECT_PAUSE_SCRIPT } from './image-effect-pause.js';
+import { darkModeScript } from './ss-dark-mode.js';
 import { bgFocalStyle, bgOverlayHtml } from './section-bg-look.js';
 import { footerSectionsHtml } from './site-footer.js';
 import { CODE_COPY_SCRIPT } from './code-copy.js';
@@ -1466,7 +1467,7 @@ ${FORM_POPUP_LINK_SCRIPT}
 ${SCALED_TEXT_SCRIPT}
 (${bindPhonePrefix})(document);
 (${bindFormDraft})(document);
-(${bindResumePlace})(document);
+(${bindResumePlace})(document);${darkModeScript(model.siteStyles)}
 (() => { ${IMAGE_EFFECT_SCRIPT} })();
 ${IMAGE_EFFECT_PAUSE_SCRIPT}${model.listen ? `
 ${LISTEN_SCRIPT}` : ''}${announcementHtml(model) ? `

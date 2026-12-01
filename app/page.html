@@ -65,6 +65,7 @@ import { listenPage } from './src/page-listen.js';
 import { rowOn, bindTriggers, startPageMotion } from './src/animations.js';
 import { bindEditLink } from './src/page-edit-link.js';
 import { bindResumePlace } from './src/resume-place.js';
+import { bindDarkMode, darkKeys } from './src/ss-dark-mode.js';
 import { SCALED_TEXT_SCRIPT } from './src/scaled-text.js';
 // ?page=home renders another imported trial-site page (app/src/pages/home.js).
 const slug = new URLSearchParams(location.search).get('page');
@@ -133,6 +134,7 @@ const draw = () => {
   new Function('addEventListener', HEADER_SCRIPT)(add);
   new Function('addEventListener', MENU_SCRIPT)(add);
   new Function('addEventListener', SCALED_TEXT_SCRIPT)(add); // a Scaled Text line fills its block at this width, and again on resize
+  bindDarkMode(document, darkKeys(model.siteStyles), { toggle: true }); // Dark Mode: Follow visitor gives each section its dark theme (ss-dark-mode.js)
 };
 draw();
 // These bind on the document once and find the blocks as they come.
