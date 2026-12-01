@@ -6,6 +6,7 @@ import { designCss } from '../app/src/render.js';
 import { designOf } from './lib/design-read.mjs';
 import { hslToRgb, contrast } from '../app/src/color-math.js';
 import { lockedShuffle } from '../app/src/palette-locks.js';
+import { shadowCss } from '../app/src/button-shadow.js';
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
@@ -20,6 +21,15 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   const acc = lockedShuffle(v, seeded(9), ['accent']);
   if (!acc || acc.accent !== v.accent || acc.white === v.white) throw new Error(`lockedShuffle with Accent locked is not keepAccent: ${JSON.stringify(acc)}`);
   if (lockedShuffle(v, Math.random, ['white', 'lightAccent', 'accent', 'darkAccent', 'black']) !== null) throw new Error('lockedShuffle with all five locked does not give null');
+}
+
+// A button type's Shadow (button-shadow.js): Soft is a blur, None writes nothing, Hard is a solid offset with no blur.
+{
+  const soft = shadowCss(['.b'], 'Soft', '0,0%,0%'), hard = shadowCss(['.b'], 'Hard', '210,50%,40%');
+  if (!soft.includes('.b') || !/box-shadow: -?[\d.]+px -?[\d.]+px [1-9][\d.]*px/.test(soft)) throw new Error(`shadowCss Soft has no blur: ${soft}`);
+  if (shadowCss(['.b'], 'None', '0,0%,0%') !== '') throw new Error('shadowCss None is not empty');
+  if (!/box-shadow: -?[\d.]+px -?[\d.]+px 0px /.test(hard) || !hard.includes('210,50%,40%')) throw new Error(`shadowCss Hard is not a solid offset in its fill: ${hard}`);
+  if (!shadowCss(['.b'], 'Soft', '0,0%,0%', true).includes(':hover')) throw new Error('shadowCss under Lift does not grow on hover');
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));

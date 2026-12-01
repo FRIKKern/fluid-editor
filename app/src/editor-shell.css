@@ -2143,7 +2143,7 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 /* A button type's Hover effect tiles (button-hover.js): a small button that plays its effect while the tile is pointed at or focused. */
 .ss-bh-h { margin-top: 20px; }
 .ss-bh-grid { grid-template-columns: 135px 135px; margin-bottom: 16px; }
-.ss-bh { height: 64px; }
+.ss-bh, .ss-bs { height: 64px; }
 .ss-bh-btn { position: absolute; left: 34px; top: 13px; width: 66px; height: 20px; border: 1px solid #0e0e0e; border-radius: 10px; box-sizing: border-box; background: #0e0e0e; color: #fff; font-size: 8px; font-weight: 600; line-height: 18px; letter-spacing: .05em; text-transform: uppercase; transition: background-color .2s ease, background-size .3s ease, color .2s ease, transform .2s ease, box-shadow .2s ease; }
 .ss-bhp-darken .ss-bh-btn { background-color: #6f6f6f; border-color: #6f6f6f; }
 .ss-bhp-darken:is(:hover, :focus) .ss-bh-btn { background-color: #3d3d3d; }
@@ -2151,6 +2151,10 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .ss-bhp-grow:is(:hover, :focus) .ss-bh-btn { transform: scale(1.08); }
 .ss-bhp-fill-from-left .ss-bh-btn { background: linear-gradient(#0e0e0e, #0e0e0e) no-repeat left center / 0% 100%, #fff; color: #0e0e0e; }
 .ss-bhp-fill-from-left:is(:hover, :focus) .ss-bh-btn { background-size: 100% 100%; color: #fff; }
+/* A button type's Shadow tiles (button-shadow.js): each small button wears its shadow. */
+.ss-bsp-soft .ss-bh-btn { box-shadow: 0 2px 5px rgba(0, 0, 0, .2); }
+.ss-bsp-lifted .ss-bh-btn { box-shadow: 0 5px 10px rgba(0, 0, 0, .3); }
+.ss-bsp-hard .ss-bh-btn { box-shadow: 3px 3px 0 #6f6f6f; }
 /* Image Hover tiles (image-hover-fx.js): each plays its effect on a sample picture while pointed at or focused. */
 .ss-ih-grid { grid-template-columns: 135px 135px; margin: 20px 0 0; }
 .ss-ih { height: 91px; }
