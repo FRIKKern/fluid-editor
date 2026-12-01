@@ -1,7 +1,8 @@
 // A form's Page Break fields split it into steps (ours, inferred: not read on the oracle, decision 0005).
 // The canvas draws every field: a break is a dashed line with its title, and one at the start, at the end or next to
 // another draws nothing (site.css). The published page, Preview and a Lightbox copy show one step at a time, with
-// 'Step 2 of 3', Back and Next under it and Send only on the last. Next checks the step's own fields with the form's
+// 'Step 2 of 3', Back and Next under it and Send only on the last: a step 'Check your answers' (form-check-step.js)
+// after the owner's. Next checks the step's own fields with the form's
 // error lines (form-errors.js, its hold of a send, here per step) and moves on only when they pass; the focus goes to
 // the new step's first field. Enter or Ctrl+Enter on an earlier step is a Next.
 import { escapeHtml as e } from './render.js';
@@ -59,6 +60,13 @@ export function bindFormSteps(doc) {
         if (g.head) s.append(g.head);
         s.append(...g.items);
       });
+      // The last step lists every answer with a Change link (form-check-step.js fills it as it shows).
+      const c = doc.createElement('div');
+      c.className = 'form-step form-check-step';
+      c.tabIndex = -1;
+      c.setAttribute('role', 'group');
+      c.setAttribute('aria-label', 'Check your answers');
+      f.insertBefore(c, send(f));
       const nav = doc.createElement('div'), look = (send(f)?.querySelector('.form-submit')?.className || '').replace('form-submit', '').trim();
       nav.className = 'form-step-nav';
       nav.innerHTML = `<p class="form-step-count" aria-live="polite"></p><div class="form-step-buttons"><button type="button" class="form-step-back ${look}">Back</button><button type="button" class="form-step-next ${look}">Next</button></div>`;
@@ -74,8 +82,11 @@ export function bindFormSteps(doc) {
     f.querySelector('.form-step-back').hidden = i === 0;
     f.querySelector('.form-step-next').hidden = last;
     if (send(f)) send(f).hidden = !last;
+    const checking = steps[i].classList.contains('form-check-step');
+    if (checking) win.__feCheckStep?.(f, steps[i]);
     if (!focus) return;
-    const c = [...steps[i].querySelectorAll('input, select, textarea, button')].find((x) => !x.disabled && x.getClientRects().length);
+    // On the check step the focus goes to its title, so it is read out on arrival.
+    const c = checking ? steps[i].querySelector('.form-check-title') : [...steps[i].querySelectorAll('input, select, textarea, button')].find((x) => !x.disabled && x.getClientRects().length);
     (c || steps[i]).focus();
   };
   // The form's error lines for one step's fields; the first held back, or null.
@@ -83,7 +94,10 @@ export function bindFormSteps(doc) {
   const move = (f, d) => {
     const i = +f.dataset.step || 0, steps = stepsIn(f);
     if (d > 0) { const bad = check(steps[i]); if (bad) { bad.focus(); return; } }
-    show(f, Math.max(0, Math.min(steps.length - 1, i + d)), true);
+    // After a Change on the check step, Next goes straight back to it; Back drops that.
+    const changed = d > 0 && f.dataset.feChange != null;
+    delete f.dataset.feChange;
+    show(f, changed ? steps.length - 1 : Math.max(0, Math.min(steps.length - 1, i + d)), true);
   };
   // The browser history's Back and Forward (form-step-history.js) show steps through these.
   win.__feFormSteps = { stepsIn, show, check };

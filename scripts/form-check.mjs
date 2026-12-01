@@ -9,6 +9,7 @@ import { near } from './lib/near.mjs';
 import { formFieldHtml, formLightboxHtml, FORM_SENDING_MS } from '../app/src/form-fields.js';
 import { standinHtml } from '../app/src/render.js';
 import { stepsOf } from '../app/src/form-steps.js';
+import { checkStepHtml } from '../app/src/form-check-step.js';
 import { wordsFor } from '../app/src/form-words.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
@@ -1080,8 +1081,8 @@ add('Survey: its title names the questions, no label for an absent id', !!group 
 // The Open Form button says it opens a dialog.
 add('Open Form button: aria-haspopup="dialog"', /<button [^>]*class="lightbox-handle[^"]*"[^>]*aria-haspopup="dialog"/.test(formLightboxHtml({ lightbox: true }, '<form></form>')));
 // page break (ours, inferred; app/src/form-steps.js): a Form with Name, Email(required), Page Break 'More' and Text Area
-// shows in Preview only Name and Email with 'Step 1 of 2', Next and no Send; Next with Email empty shows its line and
-// stays; filled, Next shows the Text Area and Send; Back shows Name again with its typed value kept. stepsOf agrees.
+// shows in Preview only Name and Email with 'Step 1 of 3', Next and no Send; Next with Email empty shows its line and
+// stays; filled, Next shows the Text Area and Next, Send waiting for Check your answers; Back shows Name again with its typed value kept. stepsOf agrees.
 {
   goto(S, `${BASE}/index.html`); await pause(1800);
   const PB = [{ kind: 'name', label: 'Name', parts: ['First Name', 'Last Name'] }, { kind: 'email', label: 'Email(required)' }, { kind: 'break', label: 'More' }, { kind: 'textarea', label: 'Text Area' }];
@@ -1104,13 +1105,40 @@ add('Open Form button: aria-haspopup="dialog"', /<button [^>]*class="lightbox-ha
   const Q = pb || {}, st = stepsOf(PB);
   add('page break: the canvas draws every field and the break\'s title', !!pb && Q.canvas.line === 'More' && Q.canvas.fields === 4, JSON.stringify(Q.canvas));
   add('page break: Preview shows step 1 with Next and no Send',
-    !!Q.first && Q.first.name && Q.first.email && !Q.first.area && !Q.first.send && Q.first.next && !Q.first.back && Q.first.count === 'Step 1 of 2', JSON.stringify(Q.first));
+    !!Q.first && Q.first.name && Q.first.email && !Q.first.area && !Q.first.send && Q.first.next && !Q.first.back && Q.first.count === 'Step 1 of 3', JSON.stringify(Q.first));
   add('page break: Next with Email empty shows its line and stays',
     !!Q.held && Q.held.email && !Q.held.area && Q.held.lines.join() === 'Email is required.' && Q.heldFocus === 'email', JSON.stringify(Q.held));
-  add('page break: filled, Next shows the Text Area and Send',
-    !!Q.second && !Q.second.name && Q.second.area && Q.second.send && !Q.second.next && Q.second.back && Q.second.count === 'Step 2 of 2' && Q.focus === 'TEXTAREA', JSON.stringify(Q.second));
+  add('page break: filled, Next shows the Text Area and Next, no Send yet',
+    !!Q.second && !Q.second.name && Q.second.area && !Q.second.send && Q.second.next && Q.second.back && Q.second.count === 'Step 2 of 3' && Q.focus === 'TEXTAREA', JSON.stringify(Q.second));
   add('page break: Back shows Name again with its value kept', !!Q.back && Q.back.name && !Q.back.area && Q.kept === 'Ada', JSON.stringify(Q.back));
   add('page break: stepsOf gives 2 steps', st.length === 2 && st[0].fields.length === 2 && st[1].title === 'More' && st[1].fields[0].kind === 'textarea', JSON.stringify(st));
+}
+// Check your answers (ours; app/src/form-check-step.js): on page.html?saved a form of Name, Page Break 'More' and Phone,
+// with Name 'Ada' and two Nexts, shows 'Step 3 of 3' titled Check your answers, focused, with Name: Ada and a Change, the
+// empty Phone as Not answered, and Send; Change shows step 1 with the Name box focused, and Next comes straight back.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const CK = [{ kind: 'text', label: 'Name' }, { kind: 'break', label: 'More' }, { kind: 'text', label: 'Phone' }];
+  evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; const at = { area: [1, 2, 13, 30], z: 1, justify: 'flex-start', align: 'flex-start' }; s.blocks = [{ id: 'ck1', type: 'form', button: 'Send', formName: 'Check Form', fields: ${JSON.stringify(CK)}, layout: { desktop: { ...at }, mobile: { ...at } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const ck = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const f = document.querySelector('#block-ck1 .fe-form'); if (!f) return JSON.stringify(null);
+    const now = () => f.querySelector(':scope > .form-step:not([hidden])'), seen = (q) => !!f.querySelector(q) && f.querySelector(q).getClientRects().length > 0, out = {};
+    const name = f.querySelector('.form-step input[type=text]'); name.value = 'Ada'; name.dispatchEvent(new Event('input', { bubbles: true }));
+    f.querySelector('.form-step-next').click(); await sleep(150); f.querySelector('.form-step-next').click(); await sleep(150);
+    const s = now(); out.check = { title: s?.querySelector('h3')?.textContent, label: s?.getAttribute('aria-label'), count: f.querySelector('.form-step-count').textContent, send: seen('.form-submit'), next: seen('.form-step-next'), focus: document.activeElement?.textContent,
+      rows: [...(s?.querySelectorAll('.form-check-row') || [])].map((r) => [r.querySelector('dt').textContent, r.querySelector('.form-check-value').textContent, r.querySelector('.form-check-change')?.textContent]) };
+    s.querySelector('.form-check-change').click(); await sleep(150);
+    out.change = { count: f.querySelector('.form-step-count').textContent, focus: document.activeElement === name, value: name.value };
+    f.querySelector('.form-step-next').click(); await sleep(150);
+    out.back = { count: f.querySelector('.form-step-count').textContent, checking: !!now()?.classList.contains('form-check-step') };
+    return JSON.stringify(out); })()`);
+  const K = ck || {};
+  add('Check your answers: the last step lists Name: Ada with Change, then Send', !!K.check && K.check.title === 'Check your answers' && K.check.label === 'Check your answers' && K.check.count === 'Step 3 of 3' && K.check.send && !K.check.next && K.check.focus === 'Check your answers'
+    && JSON.stringify(K.check.rows) === JSON.stringify([['Name', 'Ada', 'Change'], ['Phone', 'Not answered', 'Change']]), JSON.stringify(K.check));
+  add('Check your answers: Change shows step 1 with the Name box focused', !!K.change && K.change.count === 'Step 1 of 3' && K.change.focus && K.change.value === 'Ada', JSON.stringify(K.change));
+  add('Check your answers: after a Change, Next goes straight back', !!K.back && K.back.count === 'Step 3 of 3' && K.back.checking, JSON.stringify(K.back));
+  const html = checkStepHtml([{ step: 'You', rows: [['Name', 'Ada'], ['Phone', '']] }], String);
+  add('Check your answers: checkStepHtml writes an empty answer as Not answered', html.includes('Not answered') && html.includes('>Ada<') && html.includes('>You<') && (html.match(/>Change</g) || []).length === 2, html);
 }
 // half width (ours; app/src/form-width.js): a Form with Email and Phone, both Half. On the canvas and in Preview at 1200 px
 // their tops are equal and each is half the form less Space Between Columns; on the phone each is the full width.
