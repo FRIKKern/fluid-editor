@@ -4695,9 +4695,11 @@ function scrollRows(b, a, need, live, stay = false, s = S(sel.sid)) {
     // block that stays. Blocks that stay at 2/2/4/6 and 4/6/6/10 (either added first), a follower at 6/2/8/10: the foot's 4
     // would take it into the first, so it goes up by 2, to 4/2/6/10, right over the second; one at 7/2/8/10 goes up by 3, to
     // 4/2/5/10; two followers, 7/2/9/10 over a block at 5/2/6/10 and 6/14/8/22 under one at 2/14/4/22, go up by 2, to 5/2/7/10
-    // and 4/14/6/22 (CAP-T12HANDPASS.json XH, XK, XI and XJ, R1 and R2 alike). Not read: a block that stays in other
-    // columns, a drag's, a Cmd+Z's or a Text Size fall with such a block (all take the same rule).
-    if (stay) {
+    // and 4/14/6/22 (CAP-T12HANDPASS.json XH, XK, XI and XJ, R1 and R2 alike). A block that stays in other columns (or with
+    // only a column line shared) holds none; a drag, a Cmd+Z and a Text Size fall take the rule as a press does; so does the
+    // phone view's fall: 1/2/9/10 at 180, 90 takes the foot up by 3 and a follower at 9/2/11/10 up by 2, to 7/2/9/10, under a
+    // block that stays at 5/2/7/10 (CAP-T12HANDHOLD.json XL to XR, R1 and R2 alike). Not read: a phone drag or Cmd+Z.
+    if (stay || (bp === 'mobile' && dy < 0)) {
       const fall = up;
       for (const o of below) {
         const q = o.layout[bp].area;
