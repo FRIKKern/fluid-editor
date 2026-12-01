@@ -22,7 +22,7 @@ import { markClipboard, readClip, writeClip } from './block-clip.js';
 import { clipHistory, earlierMenuHtml, hasEarlier } from './clip-history.js';
 import { runPropsKey, sayProps } from './props-keys.js';
 import { copyDesign, pasteDesign, takesDesign, designNote, isDesignPasteKey } from './design-clip.js';
-import { removeSelection } from './block-cut.js'; import { blockTrash } from './block-trash.js';
+import { removeSelection } from './block-cut.js'; import { blockTrash, placeBack } from './block-trash.js';
 import { undoToast } from './undo-toast.js';
 import { isPlaceKey, PLACE_STEP } from './paste-place.js';
 import { isLockKey, anyLocked, toggleLocked, lockHeldKey, blocksStack, dragIds, sayLocked, phoneMoveHeld, LOCK_ICON, LOCK_NOTE } from './block-lock.js';
@@ -10258,11 +10258,14 @@ function renderLayersPanel() {
 // The Filter blocks box under the title narrows the rows (layers-filter.js); its words last until Layers opens again.
 const layersFilter = bindLayersFilter(layersPanel);
 // Layers' Removed (n) row: Put Back brings a block removed in this visit back at its old cells, or the first free rows below
-// them, as Paste steps; it is selected, and the step is one undo step (block-trash.js; ours, not read on the oracle).
-const trash = blockTrash(layersPanel, { redraw: () => renderLayersPanel(), putBack: (sid, id, b) => {
+// them, as Paste steps (a stack's child into its stack at its old place, or on the stack's cells when the stack is gone);
+// it is selected, and the step is one undo step (block-trash.js; ours, not read on the oracle).
+const trash = blockTrash(layersPanel, { redraw: () => renderLayersPanel(), putBack: (sid, id, b, where) => {
   const s = S(sid);
   if (!s) return;
-  const before = JSON.stringify(model), a = b.layout.desktop.area;
+  const before = JSON.stringify(model);
+  if (placeBack(s, b, where)) { sel = { sid, bid: id }; renderSectionDom(sid); commit(before, 'Put back a block'); renderLayersPanel(); return; }
+  const a = b.layout.desktop.area;
   // Any block on part of its cells counts, not only one on exactly the same cells.
   const taken = (r) => s.blocks.some((o) => overlaps(o.layout.desktop.area, r));
   for (let k = 0; k < 50 && taken(a); k++) { a[0]++; a[2]++; }

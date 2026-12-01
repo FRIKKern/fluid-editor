@@ -231,6 +231,38 @@ add('J08: Layers shows Removed (1) after a block is deleted and another moved', 
 add('J08: Put Back returns the block to its old cells, selected; the other stays moved', trash.back.a === '2/2/4/6' && trash.back.sel === 'a' && trash.back.b === '2/11/4/15' && !trash.back.row, JSON.stringify(trash.back));
 add('J08: Put Back is one undo step: one undo takes the block away again', trash.back.depth === trash.depth + 1 && trash.undone.a === null && trash.undone.b === '2/11/4/15', JSON.stringify({ depth: trash.depth, back: trash.back.depth, undone: trash.undone }));
 
+// J08 (ours): a stack's child deleted from its focused Layers row joins Removed; Put Back returns it into its stack at its
+// old place, selected, as one undo step. Column stack st holds Texts k1, k2, k3; k2's row and Delete; Removed (1); Put Back.
+const kid = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const L = (a) => ({ desktop: { area: a, z: 1 }, mobile: { area: [a[0], 2, a[2], 10], z: 1 } });
+  const text = (id, r) => ({ id, type: 'text', html: '<p>' + id + ' words</p>', layout: L([r, 16, r + 2, 24]) });
+  const next = JSON.parse(JSON.stringify(fe.model)); next.sections = [next.sections[1]]; const s = next.sections[0]; s.rows = { desktop: 30, mobile: 30 };
+  s.blocks = [{ id: 'st', type: 'stack', direction: 'column', gap: 20, children: [text('k1', 2), text('k2', 4), text('k3', 6)], layout: L([2, 16, 10, 24]) }];
+  fe.load(next); await sleep(200);
+  const d = document.getElementById('site-frame').contentDocument;
+  const kids = () => fe.model.sections[0].blocks.find((b) => b.id === 'st')?.children.map((c) => c.id).join(',') || null;
+  d.querySelector('section[data-section-id="' + s.id + '"]').scrollIntoView({ block: 'center' }); await sleep(100);
+  fe.select(s.id, 'st'); await sleep(60);
+  document.querySelector('button[data-sc="layers"]').click(); await sleep(150);
+  const panel = document.getElementById('layers-panel');
+  const toggle = () => panel.querySelector('[data-trash-toggle]');
+  const row = panel.querySelector('li[data-layer="k2"]'); row?.focus();
+  row?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })); await sleep(150);
+  const gone = { kids: kids(), row: toggle()?.textContent || null };
+  toggle()?.click(); await sleep(100);
+  const depth = fe.undoDepth;
+  panel.querySelector('[data-put-back="k2"]')?.click(); await sleep(150);
+  const back = { kids: kids(), sel: fe.sel?.bid || null, depth: fe.undoDepth };
+  fe.undo(); await sleep(150);
+  const undone = kids();
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  return JSON.stringify({ gone, depth, back, undone });
+})()`);
+add('J08: a Text deleted from a stack in Layers shows in Removed (1)', kid.gone.kids === 'k1,k3' && kid.gone.row === 'Removed (1)', JSON.stringify(kid.gone));
+add('J08: Put Back returns the stack\'s child into its stack at its old place, selected', kid.back.kids === 'k1,k2,k3' && kid.back.sel === 'k2', JSON.stringify(kid.back));
+add('J08: that Put Back is one undo step: one undo takes k2 out again', kid.back.depth === kid.depth + 1 && kid.undone === 'k1,k3', JSON.stringify({ depth: kid.depth, back: kid.back.depth, undone: kid.undone }));
+
 // Put Back lands on free rows: Shape a (2/2/4/6) deleted, then Shape c of another size (4/3/6/9) moved one row up onto
 // part of a's old cells; Put Back brings a back below, on its old columns, overlapping no block.
 const over = evalJs(S, `(async () => {
