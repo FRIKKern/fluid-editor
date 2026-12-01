@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { sectionCss, renderSection, renderPage, renderHeader, headerTheme, exportHtml, setLiveView, socialKind, socialHtml } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
 import { siteFiles, zipFiles, crc32 } from '../app/src/export-site.js';
+import { exportFiles } from '../app/src/export-pictures.js';
 import { missingModel } from '../app/src/page-missing.js';
 import { sitePages } from '../app/src/page-list.js';
 import { KEY, keyFor } from '../app/src/model-key.js';
@@ -394,6 +395,17 @@ const hiddenFirst = { sections: [{ theme: 'theme-dark', hidden: true, blocks: []
 const ownLinkOk = JSON.stringify(currentHrefs) === JSON.stringify(['/about', '/contact']) && headerTheme(visibleSections(hiddenFirst)) === 'light';
 console.log(`Export Site marks each page's own header link and the header follows the first shown section: ${ownLinkOk ? 'yes' : `NO ${JSON.stringify(currentHrefs)} ${headerTheme(visibleSections(hiddenFirst))}`}`);
 if (!ownLinkOk) process.exitCode = 1;
+
+// Export HTML with pictures (.zip): an Image's data: picture becomes images/<Alternate Filename> beside the page, which
+// points at it; Export HTML of the About page opened as about marks its own header link.
+const picFiles = exportFiles({ sections: [{ ...base, blocks: [{ id: 'xp1', layout, type: 'image', src: 'data:image/webp;base64,AAAA', filename: 'team photo' }] }] }, '');
+const aboutOwn = exportHtml({ header: demoModel().header, ...aboutPage }, '', 'about');
+const picZipOk = JSON.stringify(picFiles.map((f) => f.name)) === JSON.stringify(['page.html', 'images/team-photo.webp'])
+  && /<img src="images\/team-photo\.webp"/.test(picFiles[0].text) && !picFiles[0].text.includes('data:image/webp')
+  && picFiles[1].text instanceof Uint8Array && picFiles[1].text.length === 3 && picFiles[1].text.every((b) => b === 0)
+  && /<a class="header-nav-item" href="\/about" aria-current="page"/.test(aboutOwn);
+console.log(`Export HTML with pictures puts each picture in images/ by its Alternate Filename and marks the page's own link: ${picZipOk ? 'yes' : `NO ${JSON.stringify(picFiles.map((f) => f.name))}`}`);
+if (!picZipOk) process.exitCode = 1;
 
 // Page Not Found: an address naming no page draws one section whose Text holds the heading and a link to each site page,
 // titled Page Not Found with robots noindex; Export Site adds it as 404.html.
