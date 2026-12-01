@@ -2581,6 +2581,24 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF preview export: ${name}: ${JSON.stringify(v)}`); results.push({ name: `preview export: ${name}`, same: !!ok }); }
 }
+// Print Site (print-site.js, ours): with the print frame's window.print stubbed, a press notes 'Printing 5 pages' and calls
+// print once, from a hidden frame holding the five pages as .fe-print-page sections.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(() => { window.__printed = 0; const d = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow');
+    Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', { configurable: true, get() { const w = d.get.call(this);
+      if (w && this.classList.contains('fe-print-frame')) w.print = () => { window.__printed++; window.__printPages = this.contentDocument.querySelectorAll('.fe-print-page').length; };
+      return w; } });
+    fe.select(null); document.getElementById('dev-toggle').click(); return 1; })()`); await pause(200);
+  browser(S, 'click', '#print-site');
+  try { waitFor(S, '(() => window.__printed > 0)()', 30); } catch {} await pause(1000);
+  const r = evalJs(S, `(() => JSON.stringify({ printed: window.__printed, pages: window.__printPages ?? null, note: document.getElementById('page-file-note').textContent, frames: document.querySelectorAll('iframe.fe-print-frame').length }))()`);
+  const v = typeof r === 'string' ? JSON.parse(r) : r;
+  const steps = [
+    ["the note reads 'Printing 5 pages'", v.note === 'Printing 5 pages'],
+    ['print is called once, from one hidden frame holding five pages', v.printed === 1 && v.pages === 5 && v.frames === 1],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF print site: ${name}: ${JSON.stringify(v)}`); results.push({ name: `print site: ${name}`, same: !!ok }); }
+}
 // Cmd+drag on an empty part of a section draws a box for a new block (draw-add.js, ours): on one 10-row section with no blocks, a
 // real Meta-held drag from the cell on row 2, column 3 to the one on row 5, column 10 shows a box reading '8 × 4' and on the let
 // go opens Add Block; Shape picked lands on 2/3/6/11 in one undo step. A plain drag over the same cells adds nothing, opens nothing.
