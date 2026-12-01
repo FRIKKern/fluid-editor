@@ -1132,6 +1132,37 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF site footer: ${name}: ${JSON.stringify({ start: { ...start, page: 0 }, opened: { ...opened, page: 0 }, moved: { ...moved, page: 0 }, undone: { ...undone, page: 0 } })}`); results.push({ name: `site footer: ${name}`, same: !!ok }); }
 }
+// Links in Preview (preview-links.js, ours): the demo's first Button links to '#services', the third section's anchor. In
+// Preview a real press on it glides the canvas so that section's top meets the frame's top; a real press on the header's
+// /about link shows a note with Open and Stay and leaves the address alone. Outside Preview the same press moves nothing.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const set = evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); m.sections[2].anchor = 'services';
+    const b = m.sections.flatMap((s) => s.blocks).find((o) => o.type === 'button'); if (b) b.href = '#services';
+    fe.load(m); fe.setBp('desktop'); fe.select(null); return JSON.stringify({ bid: b?.id || null, sid: m.sections[2].id, search: location.search }); })()`);
+  // Scrolls the frame so the element is in view, then gives its middle in the window's terms.
+  const spot = (q) => evalJs(S, `(async () => { const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow; const el = ${q};
+    if (!el) return 'null'; W.scrollTo(0, 0); el.scrollIntoView({ block: 'center', behavior: 'instant' }); await new Promise((res) => setTimeout(res, 300));
+    const r = el.getBoundingClientRect(), fr = f.getBoundingClientRect(); return JSON.stringify([fr.left + r.left + r.width / 2, fr.top + r.top + r.height / 2]); })()`);
+  const button = `d.querySelector('.fe-block[data-block-id="${set.bid}"] a')`;
+  const press = async (at) => { if (!at) return; mouse(S, 'move', at[0], at[1]); await pause(40); mouse(S, 'down', at[0], at[1], { buttons: 1 }); await pause(30); mouse(S, 'up', at[0], at[1]); };
+  const read = () => evalJs(S, `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, n = document.querySelector('#stage .preview-link-note');
+    const top = d.querySelector('section[data-section-id="${set.sid}"]')?.getBoundingClientRect().top;
+    return JSON.stringify({ top: top == null ? null : Math.round(top * 10) / 10, scroll: f.contentWindow.scrollY, note: n ? n.textContent : null,
+      buttons: n ? [...n.querySelectorAll('button')].map((x) => x.textContent) : [], search: location.search, preview: document.body.classList.contains('is-preview') }); })()`);
+  evalJs(S, `(() => { document.getElementById('preview').click(); return 1; })()`); await pause(400);
+  await press(spot(button)); await pause(600); const glided = read();
+  await press(spot(`d.querySelector('#header a[href="/about"]') || d.querySelector('a[href="/about"]')`)); await pause(300); const asked = read();
+  evalJs(S, `(() => { document.querySelector('#stage .preview-link-note [data-stay]')?.click(); document.getElementById('preview').click(); return 1; })()`); await pause(400);
+  const at = spot(button), before = read(); await press(at); await pause(600); const editing = read();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['in Preview a real press on a #services Button puts the third section\'s top within 2 px of the frame\'s top', !!set.bid && glided.preview && glided.top != null && Math.abs(glided.top) <= 2],
+    ['a real press on the header\'s /about link shows a note with Open and Stay', asked.note?.startsWith('Open About in the editor?') && JSON.stringify(asked.buttons) === '["Open","Stay"]'],
+    ['and leaves location.search unchanged', asked.search === set.search],
+    ['outside Preview the same press moves nothing', !!at && !editing.preview && editing.scroll === before.scroll && editing.top === before.top && editing.note === null],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF preview links: ${name}: ${JSON.stringify({ set, glided, asked, before, editing })}`); results.push({ name: `preview links: ${name}`, same: !!ok }); }
+}
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);
