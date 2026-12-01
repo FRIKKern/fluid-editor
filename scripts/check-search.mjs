@@ -21,6 +21,7 @@ import { isoDuration, videoSchema } from '../app/src/video-schema.js';
 import { embedPlayer } from '../app/src/embed-players.js';
 import { pageSchemaHtml } from '../app/src/page-schema.js';
 import { hotListItems, hotListHtml, HOT_LIST_CSS } from '../app/src/hotspots-list.js';
+import { PRINT_HIDE, printHideCss, printLinkCss, printHref, printHrefs } from '../app/src/print-clean.js';
 import { noteState, notesShown, notesCount, notesText, setNoteDone } from '../app/src/notes-done.js';
 import { sectionMatches, markHtml, nextByLetter } from '../app/src/outline-filter.js';
 import { demoModel } from '../app/src/demo.js';
@@ -276,6 +277,24 @@ for (const [what, ok] of [
     ['a linked picture writes none', hotListHtml({ type: 'image', id: 'i3', src: 'a.jpg', href: '/x', hotspots: hs }, safe) === ''],
     ["site.css's print block holds HOT_LIST_CSS", /@media print \{\n[^]*?\n\}/.exec(readFileSync(new URL('../app/src/site.css', import.meta.url), 'utf8'))?.[0].includes(HOT_LIST_CSS)],
   ]) { total++; if (!ok) errors.push(`Hotspot list: ${what}`); }
+}
+// A printed page leaves out screen controls and writes an outside link's address after its words (print-clean.js, ours):
+// site.css's print block holds both rules as written; the address loses http(s):// and a trailing slash; a section, a
+// page of this site, mailto:, tel:, event: and copy: print nothing; only text links and Buttons are marked.
+{
+  const print = /@media print \{\n[^]*?\n\}/.exec(readFileSync(new URL('../app/src/site.css', import.meta.url), 'utf8'))?.[0] || '';
+  const marked = printHrefs('<p><a href="https://bakery.example/menu.pdf">Menu</a> <a class="sqs-block-button-element" href="http://bakery.example/">Go</a> <a class="image-link" href="https://x.example">P</a> <a href="/about">About</a></p>');
+  for (const [what, ok] of [
+    ["site.css's print block holds printHideCss() and printLinkCss()", print.includes(printHideCss()) && print.includes(printLinkCss())],
+    ["PRINT_HIDE holds '.fe-audio-dock' and '.fe-cookie-ui', not '.accordion-all'", PRINT_HIDE.includes('.fe-audio-dock') && PRINT_HIDE.includes('.fe-cookie-ui') && !PRINT_HIDE.includes('.accordion-all')],
+    ["printLinkCss() writes attr(data-print-href) after the link", printLinkCss().includes('a[data-print-href]::after') && printLinkCss().includes('attr(data-print-href)')],
+    ["'https://bakery.example/menu.pdf' prints 'bakery.example/menu.pdf'", printHref('https://bakery.example/menu.pdf') === 'bakery.example/menu.pdf'],
+    ["'http://bakery.example/' and '//bakery.example/' print 'bakery.example'", printHref('http://bakery.example/') === 'bakery.example' && printHref('//bakery.example/') === 'bakery.example'],
+    ["a file on this site prints its path", printHref('/files/menu.pdf') === '/files/menu.pdf'],
+    ['#, /about, mailto:, tel:, event: and copy: print nothing', ['#contact', '/about', 'mailto:a@bakery.example', 'tel:+4712345678', 'event:x', 'copy:x'].every((h) => printHref(h) === '')],
+    ['a text link and a Button are marked, an image link and a page link are not', marked.includes('<a href="https://bakery.example/menu.pdf" data-print-href="bakery.example/menu.pdf">') && marked.includes('data-print-href="bakery.example">Go') && (marked.match(/data-print-href/g) || []).length === 2],
+    ['marking twice adds nothing', printHrefs(marked) === marked],
+  ]) { total++; if (!ok) errors.push(`Print clean: ${what}`); }
 }
 // Done notes (notes-done.js, ours): Show done off leaves the done note out of the Notes list, on keeps both; the heading
 // counts them; Copy as text holds the open ones; a tick is one change, and a block with no note cannot be ticked.
