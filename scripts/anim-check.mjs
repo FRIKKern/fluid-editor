@@ -1362,6 +1362,7 @@ add('After a pick: the first block keeps its row', (await model()).length === 1)
     const reduced = W.matchMedia('(prefers-reduced-motion: reduce)').matches; document.getElementById('preview').click(); await sleep(300); return JSON.stringify({ reduced, seen }); })()`;
   const got = String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-reduced-motion', value: 'reduce' }], js })) : null;
   const flat = (x) => ['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(x[1]) && ['none', '0px', '0px 0px'].includes(x[2]);
+  console.log('DIAG84', JSON.stringify({ n: got?.seen?.length, first: got?.seen?.slice(0, 6), mid: got?.seen?.filter((_, i) => i % 15 === 0), last: got?.seen?.at(-1), model: model()[0], anims: q(`const e = d.querySelector('.fe-block[data-block-id="${id}"]'); return JSON.stringify({ an: e.getAnimations?.().map((a) => [a.playState, a.effect?.getKeyframes?.().map((k) => k.opacity)]), style: e.getAttribute('style'), cls: e.className, siteAnim: fe.model.siteStyles?.anim ?? null });`) }));
   add('less motion: Fade in Preview, reduced motion emulated: opacity 0 to 1, transform none', !!got && got.reduced && got.seen[0][0] < 0.05 && got.seen.at(-1)[0] > 0.99 && got.seen.every(flat), got ? JSON.stringify([got.reduced, got.seen[0], got.seen.at(-1), got.seen.find((x) => !flat(x))]) : 'needs a cdp surface to emulate reduced motion');
 }
 
