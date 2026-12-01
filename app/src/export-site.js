@@ -25,6 +25,7 @@ import { folderFiles, bindFolders } from './export-folders.js';
 import { bindOneFile } from './export-onefile.js';
 import { withRedirects } from './url-mappings.js';
 import { withFeed } from './site-feed.js';
+import { withMarkdownCopies } from './export-llms.js';
 
 // Each page model's file: its title's name (as Export HTML names it) and the exported page. A name met twice gets -2, -3.
 // slugs[i] is page i's name ('home' for the demo): its header link to itself is marked aria-current. The site CSS and
@@ -111,11 +112,12 @@ export function zipFiles(files, when = new Date()) {
   return out;
 }
 
-// The zip's note: 'Exported site.zip, 6 pages, 212 KB', and how much smaller one shared site.css and site.js make it.
-export function zipNote(name, pages, size, saved) {
+// The zip's note: 'Exported site.zip, 6 pages, 6 Markdown copies, 212 KB', and how much smaller one shared site.css and
+// site.js make it.
+export function zipNote(name, pages, size, saved, copies = 0) {
   const kb = (n) => `${Math.max(1, Math.round(n / 1024)).toLocaleString('en-US')} KB`;
   const was = size + Math.max(0, saved);
-  return `Exported ${name}, ${pages} page${pages === 1 ? '' : 's'}, ${kb(size)}${saved > 0 ? ` (${kb(was)} with the site CSS and scripts in every page)` : ''}`;
+  return `Exported ${name}, ${pages} page${pages === 1 ? '' : 's'}, ${copies ? `${copies} Markdown cop${copies === 1 ? 'y' : 'ies'}, ` : ''}${kb(size)}${saved > 0 ? ` (${kb(was)} with the site CSS and scripts in every page)` : ''}`;
 }
 
 // Every page's file as Export Site writes it, the open model as given: { files, saved, shrunk, sum } (pages first, then
@@ -151,7 +153,8 @@ export async function siteExport(open, current) {
 
 // read(): the open model, any open edit closed first. current: the open page's name (null for the demo).
 // told(text): the editor's own note of what happened. The press first asks for the site's address (export-sitemap.js):
-// Cancel writes nothing; with an address the zip also holds sitemap.xml, robots.txt and feed.xml (site-feed.js) and each
+// Cancel writes nothing. Each page also goes in as Markdown beside its .html, with llms.txt listing them (export-llms.js);
+// with an address the zip also holds sitemap.xml, robots.txt and feed.xml (site-feed.js) and each
 // page names its address and the feed.
 // With Folders ticked (export-folders.js) each page goes in a folder of its own, its links made relative. The One file
 // button beside it saves the whole site as one .html instead (export-onefile.js). check(names, button), when given, looks
@@ -169,12 +172,12 @@ export function bindExportSite({ read, current, told, check }) {
     if (asked === null) return;
     const { address, mappings } = asked;
     const { files: flat, saved, shrunk, sum, models } = await siteExport(open, current);
-    const pages = withRedirects(folders() ? folderFiles(flat) : flat, mappings);
+    const pages = withMarkdownCopies(withRedirects(folders() ? folderFiles(flat) : flat, mappings), models, address); // each page's .md and llms.txt (export-llms.js)
     const ids = sitePages().map(({ name }) => name);
     const files = address ? withFeed(withSitemap(pages, address, ids), models, address, open.header?.title || 'Site', ids) : pages;
     const zip = zipFiles(files);
     const name = saveFile(zip, fileName(open.header?.title || 'site', 'zip'), 'application/zip');
-    const text = `${zipNote(name, flat.filter((f) => f.name.endsWith('.html')).length, zip.length, saved)}${shrinkNote(shrunk)}${fontsNote(sum)}`;
+    const text = `${zipNote(name, flat.filter((f) => f.name.endsWith('.html')).length, zip.length, saved, files.filter((f) => f.name.endsWith('.md')).length)}${shrinkNote(shrunk)}${fontsNote(sum)}`;
     document.getElementById('page-file-note').textContent = text;
     told(text);
   });

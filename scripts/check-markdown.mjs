@@ -19,6 +19,7 @@ import { demoModel } from '../app/src/demo.js';
 import { xIntent } from '../app/src/quote-share.js';
 import { chartMarkdown, menuMarkdown, frontMatter } from '../app/src/md-export-blocks.js';
 import { pageMarkdown } from '../app/src/export-markdown.js';
+import { markdownCopies, llmsTxt, withMarkdownCopies } from '../app/src/export-llms.js';
 import { codeFileName, extOfMode } from '../app/src/code-download.js';
 import { lineRange, CODE_LINES_SCRIPT } from '../app/src/code-lines.js';
 import { QUOTE_LINK_SCRIPT } from '../app/src/quote-link.js';
@@ -410,6 +411,28 @@ if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++
     ['labelCells: no table, unchanged', labelCells('<p>no table</p>') === '<p>no table</p>', labelCells('<p>no table</p>')],
     ['the Markdown block labels its cells', block.includes('<td data-label="A">1</td>'), block],
     ['the cards draw below 768 px on screen only', TABLE_CARDS_CSS.startsWith('@media screen and (max-width:767px){'), TABLE_CARDS_CSS],
+  ]) {
+    n++;
+    if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
+}
+// Export Site Markdown copies (export-llms.js): each page's .md beside its .html, llms.txt listing the shown pages.
+{
+  const home = { title: 'Home', description: 'Fresh bread daily', header: { title: 'Bakery' }, sections: [] };
+  const about = { title: 'About', sections: [] }, hidden = { title: 'Secret', noindex: true, sections: [] };
+  const txt = llmsTxt([home, about], ['index.html', 'about.html']), full = llmsTxt([home, about], ['index.html', 'about.html'], 'https://bakery.example');
+  const left = llmsTxt([home, about, hidden], ['index.html', 'about.html', 'secret.html']);
+  const copies = markdownCopies([about], ['about.html']);
+  const zip = withMarkdownCopies([{ name: 'index.html', text: '<head></head>' }, { name: 'about/index.html', text: '<head></head>' }, { name: 'site.css', text: '' }], [home, about]);
+  for (const [name, ok, seen] of [
+    ['Export Site Markdown copies: llms.txt starts with the site title', txt.startsWith('# '), txt],
+    ['Export Site Markdown copies: the home description as a quote', txt.includes('> Fresh bread daily'), txt],
+    ['Export Site Markdown copies: a line per page', txt.includes('- [About](about.md)'), txt],
+    ['Export Site Markdown copies: full addresses with a base', full.includes('(https://bakery.example/about.md)'), full],
+    ['Export Site Markdown copies: a noindex page left out', !left.includes('Secret'), left],
+    ['Export Site Markdown copies: a page .md as Export Markdown writes it', copies.length === 1 && copies[0].name === 'about.md' && copies[0].text.startsWith('---\ntitle: About'), copies],
+    ['Export Site Markdown copies: folders keep index.md beside index.html', zip.some((f) => f.name === 'about/index.md') && zip.some((f) => f.name === 'llms.txt'), zip.map((f) => f.name)],
+    ['Export Site Markdown copies: each page head names its copy', zip[1].text.includes('<link rel="alternate" type="text/markdown" href="index.md">'), zip[1].text],
   ]) {
     n++;
     if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
