@@ -2505,6 +2505,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     fe.setBp('desktop'); fe.select(null); await sleep(200);
     const sid = fe.addSection(); await sleep(400);
     const sec = () => d.querySelector('section[data-section-id="' + sid + '"]'), hints = () => sec()?.querySelectorAll('.blank-hint').length ?? -1;
+    const first = hints(); // before Text is picked into it
     const others = [...d.querySelectorAll('section[data-section-id]')].filter((x) => x.dataset.sectionId !== sid && x.querySelector('.blank-hint')).length;
     const buttons = sec()?.querySelector('.blank-hint')?.querySelectorAll('button').length ?? 0;
     sec()?.scrollIntoView({ block: 'center', behavior: 'instant' }); await sleep(300);
@@ -2518,7 +2519,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     document.getElementById('preview').click(); await sleep(500);
     const shown = [...d.querySelectorAll('.blank-hint')].filter((x) => x.getClientRects().length && getComputedStyle(x).display !== 'none').length;
     document.getElementById('preview').click(); await sleep(300);
-    const out = { first: hints(), others, buttons, opened, picked, sid2: !!sid2, shown };
+    const out = { first, others, buttons, opened, picked, sid2: !!sid2, shown };
     fe.select(null); localStorage.clear(); sessionStorage.clear(); return JSON.stringify(out); })()`);
   const v = typeof r === 'string' ? JSON.parse(r) : r;
   const steps = [
@@ -3020,10 +3021,10 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', { configurable: true, get() { const w = d.get.call(this);
       if (w && this.classList.contains('fe-print-frame')) w.print = () => { window.__printed++; window.__printPages = this.contentDocument.querySelectorAll('.fe-print-page').length; };
       return w; } });
-    fe.select(null); document.getElementById('dev-toggle').click(); return 1; })()`); await pause(200);
+    fe.select(null); document.body.classList.add('dev-tools'); document.getElementById('dev-toggle').click(); return 1; })()`); await pause(200);
   browser(S, 'click', '#print-site');
   try { waitFor(S, '(() => window.__printed > 0)()', 30); } catch {} await pause(1000);
-  const r = evalJs(S, `(() => JSON.stringify({ printed: window.__printed, pages: window.__printPages ?? null, note: document.getElementById('page-file-note').textContent, frames: document.querySelectorAll('iframe.fe-print-frame').length }))()`);
+  const r = evalJs(S, `(() => { const out = JSON.stringify({ printed: window.__printed, pages: window.__printPages ?? null, note: document.getElementById('page-file-note').textContent, frames: document.querySelectorAll('iframe.fe-print-frame').length }); document.body.classList.remove('dev-tools'); return out; })()`);
   const v = typeof r === 'string' ? JSON.parse(r) : r;
   const steps = [
     ["the note reads 'Printing 5 pages'", v.note === 'Printing 5 pages'],
@@ -3148,7 +3149,8 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     document.querySelector('#layers-panel li[data-layer="k2"]')?.click(); await sleep(250);
     document.getElementById('layers-panel').hidden = true; await sleep(100); // picked there; closed so its box covers no cell
     const k2 = box('k2'), m = fe.measure('z'), y = m.r.top + m.rows.slice(0, 8).reduce((t, h) => t + h + m.rg, 0) + m.rows[8] / 2, x = (m.colStart[2] + m.colEnd[2]) / 2;
-    return JSON.stringify({ from: [o.left + k2.left + k2.width / 2, o.top + k2.top + k2.height / 2], to: [o.left + x, o.top + y] });`);
+    // a quarter in from k2's left: picked, its south resize handle (34px, at the middle of its foot) covers its centre
+    return JSON.stringify({ from: [o.left + k2.left + k2.width / 4, o.top + k2.top + k2.height / 2], to: [o.left + x, o.top + y] });`);
   moves(S, path(p2), { gapMs: 30, held: true }); await pause(500);
   const out = read();
   evalJs(S, `(() => { fe.select(null); localStorage.clear(); return '1'; })()`);
