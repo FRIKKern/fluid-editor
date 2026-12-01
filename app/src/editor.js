@@ -76,6 +76,7 @@ import { addSectionPanelHtml, blankSection } from './add-section.js'; import { s
 import { savedSections, writeSaved, removeSavedKeep, restoreSaved, savedRename, savedSearch, savedTileKeys, mergeSaved, SAVED_FILE_MAX } from './saved-sections.js';
 import { openSaveName } from './save-section-name.js'; import { openPositionBox, areaFrom, fieldsOf } from './block-position.js'; import { sectionOfBlocks } from './group-save.js';
 import { SUB as SS_SUB, siteStylesHtml, stylePopoverHtml, stylePopoverPosition, packFontLinks, slideKey } from './site-styles.js';
+import { cssTooBig } from './custom-css.js';
 import { bindSpacingGuide } from './ss-spacing-guide.js';
 import { bindAnimPreview } from './ss-anim-preview.js';
 import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js';
@@ -8665,6 +8666,8 @@ function renderSsPanel() {
   ssRoving(siteStyles); ssFocusBack(siteStyles, keep); // the row or choice that held the focus keeps it (ss-list-keys.js)
   placeTierFont();
   placeThemeChips();
+  const cssBox = siteStyles.querySelector('[data-ss-css]');
+  if (cssBox) paintCode(cssBox); // Custom CSS: coloured as a CSS Code block is
   const tip = siteStyles.querySelector('.ss-tip');
   if (tip) tip.style.top = `${siteStyles.querySelector('.ss-help').getBoundingClientRect().top - 16}px`;
   if (stylePopKind) siteStyles.querySelector(`[data-ss-pop="${stylePopKind}"]`)?.setAttribute('aria-expanded', 'true');
@@ -9100,7 +9103,29 @@ dotPop.addEventListener('change', (e) => {
 document.addEventListener('pointerdown', (e) => { if (dot && !dotPop.contains(e.target) && !e.target.closest?.('[data-ss-row],[data-ss-fc-theme]')) closeDotPop(); }, true);
 document.addEventListener('keydown', (e) => { if (dot && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeDotPop(); } }, true);
 document.addEventListener('keydown', (e) => { if ((ssSelect === 'tier-shape' || ssSelect?.startsWith('form-')) && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ssSelect = null; renderSsPanel(); } }, true);
+// Custom CSS (custom-css.js): the canvas follows the box a short pause after typing, without the panel being drawn again
+// under the caret; the whole edit is one undo step when the box lets go of the focus. Over 100 KB is refused with a note.
+let cssBefore = null, cssTimer = 0, cssLive = false;
+const applyCustomCss = () => { clearTimeout(cssTimer); cssLive = true; try { applySiteStyles(); } finally { cssLive = false; } };
+function typeCustomCss(box) {
+  paintCode(box);
+  const text = fullOf(box), noteEl = siteStyles.querySelector('.ss-css-note');
+  if (cssTooBig(text)) { if (noteEl) noteEl.textContent = 'Custom CSS is over 100 KB; it was not applied.'; return; }
+  if (noteEl) noteEl.textContent = '';
+  cssBefore ??= JSON.stringify(model);
+  const st = { ...(model.siteStyles || {}), css: text };
+  if (!text) delete st.css;
+  model.siteStyles = st;
+  clearTimeout(cssTimer); cssTimer = setTimeout(applyCustomCss, 300);
+}
+siteStyles.addEventListener('focusout', (e) => {
+  if (!e.target.matches?.('[data-ss-css]')) return;
+  applyCustomCss();
+  const before = cssBefore; cssBefore = null;
+  if (before) commit(before, 'Site Styles: Custom CSS');
+});
 siteStyles.addEventListener('input', (e) => {
+  if (e.target.matches('[data-ss-css]')) { typeCustomCss(e.target); return; }
   // Edit Color Theme's row search: the panel redraws with the rows that match and the box keeps the caret.
   if (e.target.matches('.ss-rf-q')) {
     const at = e.target.selectionStart;
@@ -9385,7 +9410,7 @@ stylePop.addEventListener('focusout', (e) => { if (!previewTile(e.relatedTarget)
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') stylePreview.end(); }, true);
 // A change to the styles, undo included, redraws the panel and an open popover.
 onStylesApplied = () => {
-  if (siteStyles.hidden) return;
+  if (siteStyles.hidden || cssLive) return;
   renderSsPanel();
   renderDotPop();
   if (stylePopKind) renderStylePopover();

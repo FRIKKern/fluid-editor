@@ -753,6 +753,33 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   add('link styles: one Cmd+Z per change', ls3.thick === ls1.thick && ls3.line === 'none' && ls4.line === 'underline' && ls4.depth === ls0.depth, JSON.stringify({ ls3, ls4 }));
 }
 
+// Custom CSS (custom-css.js, ours): the view's box holds the site's own CSS, written after the site's styles. Typed and let go,
+// a canvas h1 takes it, one undo step, and one Cmd+Z takes it back; the published page has it; '</style' cannot end its element.
+{
+  const { exportHtml } = await import('../app/src/render.js');
+  goto(S, `${BASE}/index.html`); await pause(800);
+  evalJs(S, `(() => { localStorage.clear(); return 'true'; })()`);
+  goto(S, `${BASE}/index.html`); await pause(1500);
+  browser(S, 'click', '#site-styles-toggle'); await pause(300);
+  browser(S, 'click', '.ss-css-row'); await pause(300);
+  const ccRead = `(() => { const f = document.querySelector('iframe'), h1 = f.contentDocument.querySelector('h1');
+    return JSON.stringify({ ls: h1 ? f.contentWindow.getComputedStyle(h1).letterSpacing : null, depth: fe.undoDepth, css: fe.model.siteStyles?.css ?? null, title: document.querySelector('#site-styles .ss-title')?.textContent, painted: !!document.querySelector('#site-styles .bp-code[data-lang="css"] .bp-code-hl span') }); })()`;
+  const cc0 = evalJs(S, ccRead);
+  evalJs(S, `(async () => { const t = document.querySelector('#site-styles textarea[data-ss-css]'); t.focus(); t.value = 'h1 { letter-spacing: 7px; }'; t.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((r) => setTimeout(r, 500)); t.blur(); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+  const cc1 = evalJs(S, ccRead);
+  add('custom css: the view opens from Site Styles, coloured as CSS', cc0.title === 'Custom CSS' && cc1.painted, JSON.stringify({ cc0, cc1 }));
+  add('custom css: a typed rule reaches the canvas, one undo step', cc0.ls !== '7px' && cc1.ls === '7px' && cc1.depth === cc0.depth + 1 && cc1.css === 'h1 { letter-spacing: 7px; }', JSON.stringify({ cc0, cc1 }));
+  const ccHtml = exportHtml(evalJs(S, `JSON.stringify(fe.model)`), '');
+  add('custom css: the published page holds the rule after the site styles', typeof ccHtml === 'string' && /data-fe-custom-css>h1 \{ letter-spacing: 7px; \}<\/style>/.test(ccHtml), String(ccHtml?.length));
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const cc2 = evalJs(S, ccRead);
+  add('custom css: one Cmd+Z takes it back', cc2.ls === cc0.ls && cc2.css === null && cc2.depth === cc0.depth, JSON.stringify(cc2));
+  const shut = (css) => { const head = siteStylesHead({ css }), own = head.slice(head.indexOf('data-fe-custom-css>')), ends = [...own.matchAll(/<\/style/gi)]; return head.includes('data-fe-custom-css>') && ends.length === 1 && own.endsWith('</style>') && ends[0].index === own.length - 8; };
+  add("custom css: '</style' in any case cannot end the style element", shut('</style><b>x') && shut('h1{}</STYLE ><b>x') && shut('a{}</Style'), siteStylesHead({ css: '</style><b>x' }));
+  const big = 'a{}'.repeat(40000);
+  add('custom css: a box over 100 KB writes nothing', !siteStylesHead({ css: big }).includes('data-fe-custom-css'), String(big.length));
+}
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);
