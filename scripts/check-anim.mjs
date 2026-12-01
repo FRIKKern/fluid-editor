@@ -32,6 +32,8 @@ import { swingAt, SWING_MS } from '../app/src/compare-hint.js';
 import { IMAGE_COMPARE_SCRIPT } from '../app/src/image-compare.js';
 import { resumeWorth, keptPlaces } from '../app/src/audio-resume.js';
 import { AUDIO_NEXT_SCRIPT } from '../app/src/audio-next.js';
+import { audioTimeAt } from '../app/src/audio-time-link.js';
+import { AUDIO_SCRIPT } from '../app/src/audio-block.js';
 
 let fails = 0, total = 0;
 const is = (what, ok) => { total++; if (!ok) { fails++; console.log(`anim DIFF ${what}`); } };
@@ -253,6 +255,16 @@ is('keptPlaces drops a place older than 30 days', Object.keys(keptPlaces('{"p|a1
 is('keptPlaces keeps a place from yesterday', keptPlaces('{"p|a1":{"t":760,"at":0}}', 86400000)['p|a1']?.t === 760);
 is('keptPlaces reads broken text as none', Object.keys(keptPlaces('{', 0)).length === 0);
 is('AUDIO_NEXT_SCRIPT parses and holds bindAudioResume', (() => { try { new Function(AUDIO_NEXT_SCRIPT); return AUDIO_NEXT_SCRIPT.includes('bindAudioResume'); } catch { return false; } })());
+
+// A published Audio's link at its time (audio-time-link.js): #block-<id>&t=83 (or 1m23s) names that block at 83 s; a
+// block not on the page names nothing; the page's audio script carries it.
+const atA = audioTimeAt('#block-a1&t=83', ['block-a1']);
+is(`#block-a1&t=83 is block-a1 at 83 s (${JSON.stringify(atA)})`, atA?.id === 'block-a1' && atA?.t === 83 && Object.keys(atA).length === 2);
+is('#block-a1&t=1m23s is 83 s', audioTimeAt('#block-a1&t=1m23s', ['block-a1'])?.t === 83);
+is('#block-a1&t=1:23 is 83 s', audioTimeAt('#block-a1&t=1:23', ['block-a1'])?.t === 83);
+is('#block-zz&t=5 names no block on the page', audioTimeAt('#block-zz&t=5', ['block-a1']) === null);
+is('#block-a1 with no time is null', audioTimeAt('#block-a1', ['block-a1']) === null);
+is('AUDIO_SCRIPT parses and holds bindAudioTimeLinks', (() => { try { new Function(AUDIO_SCRIPT); return AUDIO_SCRIPT.includes('bindAudioTimeLinks'); } catch { return false; } })());
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);

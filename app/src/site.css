@@ -1317,10 +1317,11 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
 .audio-speeds { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 5; display: flex; flex-direction: column; min-width: 76px; padding: 4px 0; border-radius: 4px; background: rgb(255, 255, 255); color: rgb(17, 17, 17); box-shadow: 0 2px 10px rgba(0, 0, 0, .2); }
 .audio-speeds[hidden] { display: none; }
 .audio-player.color-light .audio-speeds { background: rgb(44, 44, 44); color: rgb(247, 247, 247); }
-.audio-rate { padding: 5px 12px; border: 0; background: none; color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.audio-rate, .audio-link { padding: 5px 12px; border: 0; background: none; color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
 .audio-rate[aria-checked="true"] { font-weight: 600; }
 .audio-rate[aria-checked="true"]::before { content: '\2713\00a0'; }
-.audio-rate:hover, .audio-rate:focus-visible { background: rgba(127, 127, 127, .18); }
+.audio-link { white-space: nowrap; }
+.audio-rate:hover, .audio-rate:focus-visible, .audio-link:hover, .audio-link:focus-visible { background: rgba(127, 127, 127, .18); }
 /* An Audio block's transcript (ours, audio-transcript.js): a Transcript button under the player; its text opens over what
    follows, scrolling past 320px. The line being heard is marked. */
 .sqs-block-content:has(> .audio-transcript) { overflow: visible; }

@@ -5,12 +5,14 @@
 // published page and in Export HTML (AUDIO_SCRIPT); the editor's canvas draws it and keeps it still. After the time, a
 // Speed button ('1x') opens the video player's Speed list (video-keys.js RATES); the pick is kept in this browser and the
 // next Audio played starts at it. Two or more on a page play one after another (audio-next.js). A transcript opens under
-// the player (audio-transcript.js). An uploaded file's seek bar draws its waveform (audio-wave.js).
+// the player (audio-transcript.js). An uploaded file's seek bar draws its waveform (audio-wave.js). On the page the Speed
+// menu ends with Copy link at the current time, and #block-<id>&t=83 opens the sound there (audio-time-link.js).
 import { MEDIA_SESSION_SCRIPT } from './media-session.js';
 import { RATES } from './video-keys.js';
 import { AUDIO_NEXT_SCRIPT } from './audio-next.js';
 import { transcriptHtml, TRANSCRIPT_SCRIPT } from './audio-transcript.js';
 import { waveHtml, readPeaks } from './audio-wave.js';
+import { AUDIO_TIME_LINK_SCRIPT } from './audio-time-link.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const AUDIO_MAX = 20 * 1024 * 1024;
@@ -134,7 +136,7 @@ export function bindAudioPlayers(doc, off = () => false, rates = RATES) {
     const k = e.key, tag = e.target.tagName;
     // In the open Speed menu: Up and Down go round its rows, Home and End to the ends, Escape back to the button.
     if (p.menu && !p.menu.hidden && e.target.closest('.audio-speeds')) {
-      const rows = items(p), at = rows.indexOf(e.target);
+      const rows = [...p.menu.querySelectorAll('[role^="menuitem"]')], at = rows.indexOf(e.target); // the speeds, and Copy link on the page
       if (k === 'Escape') { shut(p, true); e.stopImmediatePropagation(); }
       else if (k === 'ArrowDown' || k === 'ArrowUp') rows[(at + (k === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length].focus();
       else if (k === 'Home' || k === 'End') rows[k === 'Home' ? 0 : rows.length - 1].focus();
@@ -158,4 +160,4 @@ export function bindAudioPlayers(doc, off = () => false, rates = RATES) {
   });
   for (const a of doc.querySelectorAll('.audio-player audio')) if (a.readyState > 0) draw(partsOf(a));
 }
-export const AUDIO_SCRIPT = `(${bindAudioPlayers})(document, undefined, ${JSON.stringify(RATES)});\n${MEDIA_SESSION_SCRIPT}\n${AUDIO_NEXT_SCRIPT}\n${TRANSCRIPT_SCRIPT}`;
+export const AUDIO_SCRIPT = `(${bindAudioPlayers})(document, undefined, ${JSON.stringify(RATES)});\n${MEDIA_SESSION_SCRIPT}\n${AUDIO_NEXT_SCRIPT}\n${TRANSCRIPT_SCRIPT}\n${AUDIO_TIME_LINK_SCRIPT}`;
