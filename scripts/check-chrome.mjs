@@ -10,6 +10,8 @@ import { addSectionPanelHtml, savedAddHtml } from '../app/src/add-section.js';
 import { templateSection, hasTemplates } from '../app/src/section-templates.js';
 import { SHOWCASE_TEMPLATES } from '../app/src/section-showcase.js';
 import { starterModel, starterListHtml } from '../app/src/page-starters.js';
+import { renamePage, linksTo, updateLinks } from '../app/src/page-rename.js';
+import { makePage } from '../app/src/page-list.js';
 import { otherPagesHtml, firstWords } from '../app/src/page-sections.js';
 import { savedSections, writeSaved, renameSaved, endRename, mergeSaved, removeSavedKeep, restoreSaved, savedSearch } from '../app/src/saved-sections.js';
 import { fontListTop } from '../app/src/font-list.js';
@@ -588,6 +590,29 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (opened() !== '2' || items[1].btn.attrs['aria-expanded'] !== 'true' || items[0].btn.attrs['aria-expanded'] !== 'false') errors.push(`restoreState of { open: ['block-a1:2'] }: want item 2 alone open, got '${opened()}'`);
   try { restoreState(page, { open: ['block-gone:1'] }); } catch (e) { errors.push(`restoreState naming block-gone threw ${e.message}`); }
   if (opened() !== '2') errors.push(`restoreState of { open: ['block-gone:1'] } changed the page: open now '${opened()}'`);
+}
+// A page made in the Pages menu renamed from its row (page-rename.js, ours): 'about-us' renamed 'Our Story' is 'our-story',
+// its model and earlier saves move with it and no 'about-us' key is left; an empty name is refused; links to /about-us and
+// /about-us#team on another page are counted, and point at /our-story after updateLinks.
+{
+  const mem = { m: new Map(), getItem(k) { return this.m.get(k) ?? null; }, setItem(k, v) { this.m.set(k, String(v)); }, removeItem(k) { this.m.delete(k); } };
+  const made = makePage('About Us', { version: 1, sections: [{ id: 's1', blocks: [{ id: 'b1', note: 'Check the team photo' }] }] }, mem);
+  const key = (n) => `fluid-editor:model:v2:${n}`;
+  mem.setItem(`${key('about-us')}:saves`, JSON.stringify([{ at: 1, model: { sections: [] } }]));
+  if (made?.name !== 'about-us') errors.push(`makePage('About Us'): want about-us, got ${JSON.stringify(made)}`);
+  const to = renamePage('about-us', 'Our Story', mem), moved = JSON.parse(mem.getItem(key('our-story')) || 'null');
+  if (to !== 'our-story') errors.push(`renamePage('about-us', 'Our Story'): want 'our-story', got ${JSON.stringify(to)}`);
+  if (moved?.title !== 'Our Story' || moved?.sections?.[0]?.blocks?.[0]?.note !== 'Check the team photo') errors.push(`renamePage: the model under our-story is not the page, retitled Our Story: ${JSON.stringify(moved)}`);
+  if (JSON.parse(mem.getItem(`${key('our-story')}:saves`) || '[]').length !== 1) errors.push('renamePage: the earlier saves did not move to our-story');
+  const left = [...mem.m.keys()].filter((k) => k.includes('about-us'));
+  if (left.length) errors.push(`renamePage: keys still name about-us: ${left.join(', ')}`);
+  if (renamePage('our-story', '   ', mem) !== null || mem.getItem(key('our-story')) == null) errors.push('renamePage to an empty name: not refused, or the page moved');
+  if (renamePage('about', 'Elsewhere', mem) !== null) errors.push("renamePage of the site's own About: not refused");
+  const page = { sections: [{ id: 's2', blocks: [{ id: 'b2', type: 'button', href: '/about-us' }, { id: 'b3', type: 'text', html: '<p>Meet <a href="/about-us#team">the team</a>, not <a href="/about-us-2">them</a></p>' }] }] };
+  const found = linksTo('about-us', [{ name: null, title: 'Home', model: page }, { name: 'contact', title: 'Contact', model: { sections: [] } }]);
+  if (JSON.stringify(found) !== '[{"name":null,"title":"Home","count":2}]') errors.push(`linksTo('about-us'): want Home with 2, got ${JSON.stringify(found)}`);
+  const fixed = updateLinks(page, 'about-us', 'our-story'), blocks = fixed.sections[0].blocks;
+  if (blocks[0].href !== '/our-story' || !blocks[1].html.includes('href="/our-story#team"') || !blocks[1].html.includes('href="/about-us-2"')) errors.push(`updateLinks to our-story: want /our-story and /our-story#team (and /about-us-2 kept), got ${JSON.stringify(blocks)}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
