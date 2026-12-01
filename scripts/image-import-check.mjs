@@ -63,6 +63,27 @@ add('Selected, one undo step', dropped.selected && dropped.steps === 1 && droppe
 add('Replace with a 21 MB picture is refused with its note', dropped.replaceBox && dropped.replaceNote === 'That picture is over 20 MB' && dropped.replaceKept, JSON.stringify([dropped.replaceBox, dropped.replaceNote, dropped.replaceKept]));
 add('A file over 20 MB adds nothing', dropped.bigAdded === 0 && dropped.bigSteps === 0, JSON.stringify(dropped));
 
+// Ours, not on the oracle: a picture on the clipboard pasted with a block selected adds an Image block holding it in
+// that section, selected, one undo step; a .txt file pastes nothing (app/src/picture-drop.js pastePicture).
+const pasted = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow;
+  const s = fe.model.sections[0], n0 = s.blocks.length, ids = s.blocks.map((o) => o.id); fe.select(s.id, s.blocks[0].id); await sleep(200); d.activeElement?.blur?.(); document.activeElement?.blur?.();
+  const c = document.createElement('canvas'); c.width = 40; c.height = 30; const g = c.getContext('2d'); g.fillStyle = '#a00'; g.fillRect(0, 0, 40, 30);
+  const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
+  const paste = async (file) => { const dt = new W.DataTransfer(); dt.items.add(file); const ev = new W.ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }); d.body.dispatchEvent(ev); await sleep(700); return ev.defaultPrevented; };
+  const depth = fe.undoDepth, out = {};
+  out.taken = await paste(new W.File([blob], 'image.png', { type: 'image/png' }));
+  const sec = () => fe.model.sections.find((o) => o.id === s.id), b = sec().blocks.find((o) => o.type === 'image' && !ids.includes(o.id));
+  out.added = sec().blocks.length - n0; out.type = b?.type; out.src = (b?.src || '').slice(0, 5); out.aspect = b?.aspect; out.steps = fe.undoDepth - depth;
+  out.selected = d.querySelector('.fe-block[data-block-id="' + b?.id + '"]')?.dataset.isSelected === 'true';
+  fe.undo(); await sleep(250); out.undone = sec().blocks.length === n0;
+  const d2 = fe.undoDepth; await paste(new W.File(['some words'], 'notes.txt', { type: 'text/plain' }));
+  out.txtAdded = sec().blocks.length - n0; out.txtSteps = fe.undoDepth - d2;
+  return JSON.stringify(out); })()`);
+add('A pasted picture adds one Image block', pasted.taken === true && pasted.added === 1 && pasted.type === 'image' && /^(data:|blob:)/.test(pasted.src), JSON.stringify(pasted));
+add('It keeps the picture\'s 4:3 aspect', Math.abs(pasted.aspect - 4 / 3) < 0.01, JSON.stringify(pasted.aspect));
+add('Selected, one undo step', pasted.selected && pasted.steps === 1 && pasted.undone, JSON.stringify(pasted));
+add('A pasted .txt file adds nothing', pasted.txtAdded === 0 && pasted.txtSteps === 0, JSON.stringify(pasted));
+
 // Every saved image on the oracle, drawn from the imported page at the same frame width.
 viewport(S, 1242, 923);
 for (const [page, { images }] of Object.entries(F.pages)) {

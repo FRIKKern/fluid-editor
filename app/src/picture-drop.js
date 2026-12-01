@@ -54,3 +54,17 @@ export function bindPictureDrop(doc, ed) {
     });
   });
 }
+
+// A picture pasted from the clipboard (a screenshot, Copy Image) with pasted text's rules (text-paste.js): the file is
+// refused as a dropped one is, else Add Block's Image holds it, placed by place(block, section). ed as bindPictureDrop's.
+export async function pastePicture(ed, sid, file, place) {
+  const no = pictureRefusal(file);
+  if (no) { ed.refuse(no); return; }
+  const pic = await ed.read(file);
+  if (!pic) { ed.refuse('That file is not a picture'); return; }
+  ed.add(sid, (b, s) => {
+    Object.assign(b, { src: pic.src, aspect: pic.aspect, filename: file.name });
+    delete b.empty;
+    place(b, s);
+  });
+}

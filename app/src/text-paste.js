@@ -2,8 +2,10 @@
 // a new Text block: in the selected block's section, else the one under the pointer, at the first free place 6 columns
 // wide from the section's top, holding the text cleaned as a paste into a text is (paste.js). Ours, not read on the
 // oracle (its clipboard did not reach the page in the probe, U11). A paste carrying a block Copy's mark, or no words
-// with a block copied, pastes the block clip instead (block-clip.js).
+// with a block copied, pastes the block clip instead (block-clip.js). A picture file on the clipboard goes first, as an
+// Image block at the first free place its size fits (picture-drop.js pastePicture).
 import { pastesClip } from './block-clip.js';
+import { pastePicture } from './picture-drop.js';
 import { cleanPaste } from './paste.js';
 import { LAST_LINE } from './render.js';
 
@@ -23,7 +25,8 @@ export function freeArea(blocks, w = W, h = H) {
 
 // ed: { off() no paste onto the page now (text being written, a gesture, Preview), to() the section id or null,
 // section(sid), add(sid, fill) Add Block's new Text, selected, given to fill(block), drawn, one undo step,
-// clip(sid) paste the block clip there, one undo step, came() a paste event came, so Cmd+V's own fallback stands down }.
+// clip(sid) paste the block clip there, one undo step, came() a paste event came, so Cmd+V's own fallback stands down,
+// picture: picture-drop.js's ed, for a pasted picture file }.
 export function bindTextPaste(doc, ed) {
   doc.addEventListener('paste', (e) => {
     ed.came();
@@ -32,6 +35,16 @@ export function bindTextPaste(doc, ed) {
     if (!s) return;
     if (pastesClip(dt)) { e.preventDefault(); ed.clip(sid); return; }
     if (!dt) return;
+    const file = dt.files?.[0];
+    if (file) {
+      e.preventDefault();
+      pastePicture(ed.picture, sid, file, (b, sec) => {
+        const [r0, c0, r1, c1] = b.layout.desktop.area, area = freeArea(sec.blocks.filter((o) => o !== b), c1 - c0, r1 - r0);
+        b.layout.desktop.area = area;
+        sec.rows.desktop = Math.max(sec.rows.desktop, area[2] - 1);
+      });
+      return;
+    }
     const html = cleanPaste(doc, dt.getData('text/html'), dt.getData('text/plain')).map((n) => n.outerHTML).join('');
     if (!html) return;
     e.preventDefault();
