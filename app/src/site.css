@@ -1188,6 +1188,14 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .menu-filter .menu-filter-clear { border-style: dashed; }
 .menu-filter button[hidden] { display: none; }
 .menu-filter-count { opacity: 0.7; }
+/* Menu names on one line (ours; menu-swipe.js, published only): the line scrolls sideways when the names do not fit, its
+   bar hidden, a soft fade at an edge that cuts a name; the polite line saying the shown menu is read, not seen. */
+.menu-selects.menu-scroll { overflow-x: auto; overflow-y: hidden; white-space: nowrap; scrollbar-width: none; overscroll-behavior-x: contain; }
+.menu-selects.menu-scroll::-webkit-scrollbar { display: none; }
+.menu-selects.fade-left { -webkit-mask-image: linear-gradient(to right, transparent, #000 32px); mask-image: linear-gradient(to right, transparent, #000 32px); }
+.menu-selects.fade-right { -webkit-mask-image: linear-gradient(to left, transparent, #000 32px); mask-image: linear-gradient(to left, transparent, #000 32px); }
+.menu-selects.fade-left.fade-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
+.menu-swipe-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Price Leaders (ours; menu-leaders.js): a priced item's name, leader and price in one row, the price on the name's last
    baseline; the leader fills the gap 9 above the row's foot (the title's baseline), in the item's text colour at 40 per
    cent, its right edge at the price's left. Both layouts and the phone draw it so. */
