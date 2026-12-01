@@ -66,6 +66,7 @@ import { TABLE_COPY_SCRIPT } from './table-copy.js';
 import { PAGE_A11Y_SCRIPT } from './page-a11y.js';
 import { MENU_TABS_SCRIPT } from './menu-tabs.js';
 import { HEADER_MENU_SCRIPT } from './header-menu.js';
+import { headerFixedAttr, headerFixedCss, HEADER_FIXED_SCRIPT } from './header-fixed.js';
 import { HEADER_FIT_SCRIPT } from './header-fit.js';
 import { SCALED_TEXT_SCRIPT } from './scaled-text.js';
 import { SEARCH_FIND_SCRIPT } from './search-find.js';
@@ -1113,7 +1114,7 @@ export function renderHeader(h, theme = '', current = '') {
   if (!h) return '';
   const nav = (h.nav || []).map((n) => `<a class="header-nav-item" href="${escapeHtml(safeHref(n.href) || '#')}"${current && navPage(n.href) === current ? ' aria-current="page"' : ''}>${escapeHtml(n.label)}</a>`).join('');
   const actions = (h.actions || []).map((n) => `<a class="header-action" href="${escapeHtml(safeHref(n.href) || '#')}">${escapeHtml(n.label)}</a>`).join('');
-  return `<header class="site-header" id="header" data-section-theme="${escapeHtml(theme)}" data-collapse-below="${h.collapseBelow || 817}"><div class="header-inner"><a class="header-title" href="/">${escapeHtml(h.title)}</a><nav class="header-nav" id="header-nav" aria-label="Main">${nav}</nav><div class="header-actions">${actions}</div><button class="header-burger" type="button" aria-label="Open Menu" aria-controls="header-nav"><span></span><span></span></button></div></header>`;
+  return `<header class="site-header" id="header" data-section-theme="${escapeHtml(theme)}" data-collapse-below="${h.collapseBelow || 817}"${headerFixedAttr(h)}>${headerFixedCss(h.fixed) && `<style>${headerFixedCss(h.fixed)}</style>`}<div class="header-inner"><a class="header-title" href="/">${escapeHtml(h.title)}</a><nav class="header-nav" id="header-nav" aria-label="Main">${nav}</nav><div class="header-actions">${actions}</div><button class="header-burger" type="button" aria-label="Open Menu" aria-controls="header-nav"><span></span><span></span></button></div></header>`;
 }
 
 export const HEADER_SCRIPT = `(() => {
@@ -1441,6 +1442,7 @@ ${infoBarHtml(model.infoBar, true)}
 <script>${NATIVE_CONTROLS_OFF_SCRIPT}</script>
 <script>${HEADER_SCRIPT}
 ${MENU_SCRIPT}
+${HEADER_FIXED_SCRIPT}
 ${ACCORDION_SCRIPT}
 ${VIDEO_SCRIPT}
 ${VIDEO_VIEW_SCRIPT}

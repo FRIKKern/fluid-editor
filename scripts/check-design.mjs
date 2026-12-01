@@ -7,6 +7,7 @@ import { designOf } from './lib/design-read.mjs';
 import { hslToRgb, contrast } from '../app/src/color-math.js';
 import { lockedShuffle } from '../app/src/palette-locks.js';
 import { wrapCss } from '../app/src/type-wrap.js';
+import { headerFixedCss, scrollBackState } from '../app/src/header-fixed.js';
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
@@ -29,6 +30,19 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (!['h1', 'h2', 'h3', 'h4'].every((t) => new RegExp(`(^|[\\s,])${t}[\\s,{][^}]*text-wrap: balance`).test(h)) || h.includes('pretty')) throw new Error(`wrapCss Balanced: ${JSON.stringify(h)}`);
   if (!/(^|\s)p\s*\{[^}]*text-wrap: pretty/.test(p) || p.includes('balance')) throw new Error(`wrapCss No lone last word: ${JSON.stringify(p)}`);
   if (wrapCss({}) !== '' || wrapCss({ type: { h: { wrap: 'Normal' }, p: { wrap: 'Normal' } } }) !== '') throw new Error('wrapCss writes rules for Normal');
+}
+
+// Fixed header (header-fixed.js): Basic sticks the header to the top, Off writes nothing; Scroll Back hides it on a
+// scroll down, shows it on a scroll up, and always within the header's height of the top.
+{
+  const basic = headerFixedCss('basic');
+  if (!basic.includes('position: sticky') || !basic.includes('top: 0')) throw new Error(`headerFixedCss('basic'): ${JSON.stringify(basic)}`);
+  if (headerFixedCss('off') !== '') throw new Error(`headerFixedCss('off') writes rules: ${JSON.stringify(headerFixedCss('off'))}`);
+  const cases = [[{ y: 400, shown: true }, 520, 80, false], [{ y: 520, shown: false }, 500, 80, true], [{ y: 60, shown: false }, 70, 80, true]];
+  for (const [was, y, h, shown] of cases) {
+    const got = scrollBackState(was, y, h);
+    if (got?.shown !== shown) throw new Error(`scrollBackState(${JSON.stringify(was)}, ${y}, ${h}) gives ${JSON.stringify(got)}, want shown: ${shown}`);
+  }
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
