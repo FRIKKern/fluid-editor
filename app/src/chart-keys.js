@@ -1,4 +1,5 @@
 import { bindChartHover } from './chart-hover.js';
+import { CHART_ZOOM_KEY_ROWS } from './chart-zoom.js';
 // A published chart's marks from the keyboard (ours, inferred: not read on the oracle). Tab reaches the plot (render.js gives
 // .fe-chart-plot tabindex 0); ArrowRight and ArrowLeft step through its bars, points or slices in drawn order, Home and End go
 // to the ends. The focused mark is outlined and a small label over it shows its words ('New York, 2024: 150'), the
@@ -38,6 +39,7 @@ export function bindChartKeys(doc, parts) {
   doc.addEventListener('keydown', (e) => {
     const plot = e.target.closest?.('.fe-chart-plot');
     if (!plot || e.target !== plot || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.shiftKey && e.key.startsWith('Arrow') && !plot.querySelector('svg.fe-chart-pie')) return; // the zoom's (chart-zoom.js)
     const ms = marks(plot);
     if (!ms.length) return;
     const was = at.get(plot), i = ms.indexOf(was);
@@ -66,6 +68,6 @@ export function bindChartKeys(doc, parts) {
   });
 }
 // bindChartKeys's keys in words, for the page's ? sheet (page-keys.js).
-export const CHART_KEY_ROWS = [['Left and Right', 'Previous or next mark, with its words'], ['Home and End', 'First or last mark']];
+export const CHART_KEY_ROWS = [['Left and Right', 'Previous or next mark, with its words'], ['Home and End', 'First or last mark'], ...CHART_ZOOM_KEY_ROWS];
 export const CHART_KEYS_SCRIPT = `(${bindChartKeys})(document, ${chartTipParts});
 (${bindChartHover})(document, ${chartTipParts});`;
