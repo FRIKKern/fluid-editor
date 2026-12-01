@@ -1,7 +1,8 @@
 // The Chart block in plain Node: a Line Chart's value axis ends (rows 30 and 120, 3 and 12 once
 // looped forever), a Pie's legend names its slices in their colours with Flip off and on, an
 // emptied Import/Export box still renders, and a cell holding a comma or a quote survives
-// Import/Export (parseCsv of chartCsv), a donut Pie draws ring bands, Show Values writes each mark's value, Value prefix and
+// Import/Export (parseCsv of chartCsv), a donut Pie draws ring bands, Show Values writes each mark's value (or only the
+// picked ones: Values Last, Highest and lowest, Highest), Value prefix and
 // suffix go on every number a visitor reads, and a Line Chart's
 // Line, Points and Fill rows draw steps, a monotone curve, hidden points and a shaded area, and X and Y Axis Titles sit along
 // their axes, and Axis Start and Axis End set the value axis. The renders run in a worker, so an axis that never ends
@@ -151,6 +152,24 @@ if (isMainThread) {
   is(`show values: a Pie of 150 and 400 writes 27% and 73% (${pieValueTexts.join(', ')})`, pieValueTexts.join(',') === '27%,73%');
   const lineValueTexts = valueTexts(render({ chartType: 'Line Chart', chartValues: true, chartData: [['Label', 'A'], ['a', '1500'], ['b', '250']] }));
   is(`show values: a Line Chart writes 1.5K and 250 (${lineValueTexts.join(', ')})`, lineValueTexts.join(',') === '1.5K,250');
+
+  // values pick (chart-values-which.js): Values All, Last, Highest and lowest or Highest keeps only those marks' labels, ties
+  // all; a Pie lists All and Highest, and a Last stored on it writes every share.
+  const { pickedMarks } = await import('../app/src/chart-values-which.js');
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  is(`values pick: pickedMarks([5, 9, 2, 9], 'last') is [3] (${pickedMarks([5, 9, 2, 9], 'last')})`, same(pickedMarks([5, 9, 2, 9], 'last'), [3]));
+  is(`values pick: pickedMarks([5, 9, 2, 9], 'extremes') is [1, 2, 3] (${pickedMarks([5, 9, 2, 9], 'extremes')})`, same(pickedMarks([5, 9, 2, 9], 'extremes'), [1, 2, 3]));
+  is(`values pick: pickedMarks([5, 9, 2, 9], 'highest') is [1, 3] (${pickedMarks([5, 9, 2, 9], 'highest')})`, same(pickedMarks([5, 9, 2, 9], 'highest'), [1, 3]));
+  is(`values pick: pickedMarks([5, 9, 2], 'all') is [0, 1, 2] (${pickedMarks([5, 9, 2], 'all')})`, same(pickedMarks([5, 9, 2], 'all'), [0, 1, 2]));
+  is(`values pick: pickedMarks([], 'last') is [] (${pickedMarks([], 'last')})`, same(pickedMarks([], 'last'), []));
+  const twoLines = [['Label', 'A', 'B'], ['a', '1500', '10'], ['b', '250', '30'], ['c', '400', '20']];
+  const lastTexts = valueTexts(render({ chartType: 'Line Chart', chartValues: true, chartValuesWhich: 'Last', chartData: twoLines }));
+  is(`values pick: a Line Chart with Values Last writes each series' last, 400 and 20 (${lastTexts.join(', ')})`, lastTexts.join(',') === '400,20');
+  const extHtml = render({ chartType: 'Bar Chart', chartValues: true, chartValuesWhich: 'Highest and lowest', chartData: twoLines });
+  is(`values pick: a Bar Chart with Highest and lowest writes 1.5K, 10, 250, 30 (${valueTexts(extHtml).join(', ')})`, valueTexts(extHtml).join(',') === '1.5K,10,250,30');
+  const pieHigh = valueTexts(render({ chartType: 'Pie Chart', chartValues: true, chartValuesWhich: 'Highest', chartData: [['', 'v'], ['A', '150'], ['B', '400']] }));
+  const pieLast = valueTexts(render({ chartType: 'Pie Chart', chartValues: true, chartValuesWhich: 'Last', chartData: [['', 'v'], ['A', '150'], ['B', '400']] }));
+  is(`values pick: a Pie with Highest writes 73% alone, with Last both shares (${pieHigh.join(', ')}; ${pieLast.join(', ')})`, pieHigh.join(',') === '73%' && pieLast.join(',') === '27%,73%');
 
   // value unit (chart-units.js): Value prefix $ goes on every axis tick, the marks' words, the plot's name and the table's
   // value cells, while data-rows (Download CSV, Copy table) keeps the bare numbers; a suffix % follows Show Values and the

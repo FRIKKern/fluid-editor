@@ -6,6 +6,7 @@ import { canTranspose } from './chart-transpose.js';
 import { LINE_KINDS } from './chart-line-style.js';
 import { axisRangeRows } from './chart-y-range.js';
 import { unitOf, unitRows } from './chart-units.js';
+import { VALUE_PICKS, PIE_PICKS, valuePickOf } from './chart-values-which.js';
 // The + in the Chart's grid: a 12px cross, 1.6 thick, its middle 17.2 across and 21.1 down its 35.6 by 44 box (CAP-T12CHARTCELLS3.json headplus shot, by pixel).
 const PLUS = '<svg class="dl-plus-x" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 0v12M0 6h12"/></svg>';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -67,14 +68,14 @@ export const CHART_PALETTES = {
 const PALETTE_NAMES = Object.keys(CHART_PALETTES);
 
 // Each live key's value when the block has none. setDialogValue drops a key that is back at this value.
-export const DIALOG_DEFAULTS = { galAspect: '1:1 Square', galCrop: true, galTitle: false, galNewWindow: false, tagCount: 5, chartType: 'Bar Chart', chartFlip: false, chartTitle: '', chartCaption: '', chartXTitle: '', chartYTitle: '', chartAxisStart: '', chartAxisEnd: '', chartLegend: false, chartValues: false, chartPalette: 'Grayscale', chartDonut: false, chartHole: 50, chartLine: 'Straight', chartPoints: true, chartFill: false, chartPrefix: '', chartSuffix: '', chartData: CHART_CSV, scUrl: '' };
+export const DIALOG_DEFAULTS = { galAspect: '1:1 Square', galCrop: true, galTitle: false, galNewWindow: false, tagCount: 5, chartType: 'Bar Chart', chartFlip: false, chartTitle: '', chartCaption: '', chartXTitle: '', chartYTitle: '', chartAxisStart: '', chartAxisEnd: '', chartLegend: false, chartValues: false, chartValuesWhich: 'All', chartPalette: 'Grayscale', chartDonut: false, chartHole: 50, chartLine: 'Straight', chartPoints: true, chartFill: false, chartPrefix: '', chartSuffix: '', chartData: CHART_CSV, scUrl: '' };
 export const dialogValue = (b, k) => b?.[k] ?? DIALOG_DEFAULTS[k];
 // Update with the Import/Export box emptied stores parseCsv('') = []; with no rows the grid and the tile read one empty cell.
 // An emptied box was not read on the oracle; one empty cell is our guess.
 const chartRows = (data) => (data.length ? data : [['']]);
 // A Pie Chart drawn as a donut (ours, not on the oracle): its hole as a part of the disc, 0.3 to 0.8; 0 is the whole disc.
 const holeOf = (b) => (dialogValue(b, 'chartType') === 'Pie Chart' && dialogValue(b, 'chartDonut') ? Math.min(80, Math.max(30, Number(dialogValue(b, 'chartHole')) || 50)) / 100 : 0);
-export const chartOf = (b) => ({ type: dialogValue(b, 'chartType'), flip: dialogValue(b, 'chartFlip'), title: dialogValue(b, 'chartTitle'), caption: dialogValue(b, 'chartCaption'), xTitle: dialogValue(b, 'chartXTitle'), yTitle: dialogValue(b, 'chartYTitle'), yStart: dialogValue(b, 'chartAxisStart'), yEnd: dialogValue(b, 'chartAxisEnd'), legend: dialogValue(b, 'chartLegend'), values: dialogValue(b, 'chartValues'), palette: dialogValue(b, 'chartPalette'), line: dialogValue(b, 'chartLine'), points: dialogValue(b, 'chartPoints'), fill: dialogValue(b, 'chartFill'), hole: holeOf(b), prefix: unitOf(dialogValue(b, 'chartPrefix')), suffix: unitOf(dialogValue(b, 'chartSuffix')), data: chartRows(dialogValue(b, 'chartData')) });
+export const chartOf = (b) => ({ type: dialogValue(b, 'chartType'), flip: dialogValue(b, 'chartFlip'), title: dialogValue(b, 'chartTitle'), caption: dialogValue(b, 'chartCaption'), xTitle: dialogValue(b, 'chartXTitle'), yTitle: dialogValue(b, 'chartYTitle'), yStart: dialogValue(b, 'chartAxisStart'), yEnd: dialogValue(b, 'chartAxisEnd'), legend: dialogValue(b, 'chartLegend'), values: dialogValue(b, 'chartValues'), which: valuePickOf(dialogValue(b, 'chartValuesWhich'), dialogValue(b, 'chartType')), palette: dialogValue(b, 'chartPalette'), line: dialogValue(b, 'chartLine'), points: dialogValue(b, 'chartPoints'), fill: dialogValue(b, 'chartFill'), hole: holeOf(b), prefix: unitOf(dialogValue(b, 'chartPrefix')), suffix: unitOf(dialogValue(b, 'chartSuffix')), data: chartRows(dialogValue(b, 'chartData')) });
 // Plain CSV quoting: a cell holding a comma, a quote or edge spaces is written in quotes with its quotes doubled, so Update reads it back whole.
 export const csvCell = (c) => (/[",]|^\s|\s$/.test(c) ? `"${c.replaceAll('"', '""')}"` : c);
 export const chartCsv = (data) => data.map((r) => r.map(csvCell).join(',')).join('\n');
@@ -184,6 +185,11 @@ export const DIALOGS = {
         // Not on the oracle: Show Values writes each mark's value on the chart (chart-values.js). Under the oracle's rows,
         // so Color Palette keeps its place (CAP Chart Design read rows: 320 and 342).
         { k: 'check', y: 408, key: 'chartValues', text: 'Show Values' },
+        // Not on the oracle: with Show Values on, which marks get their value (chart-values-which.js); a Pie lists All and Highest.
+        // The rows under it move down its 88 (dialogHtml).
+        { k: 'label', y: 452, text: 'Values', values: true },
+        { k: 'select', y: 474, key: 'chartValuesWhich', options: VALUE_PICKS.map(([n]) => n), values: true, axes: true },
+        { k: 'select', y: 474, key: 'chartValuesWhich', options: PIE_PICKS, values: true, pie: true },
         // Not on the oracle: a Bar or Line Chart's axis titles, drawn along its axes (chart-axis-titles.js); a Pie has no axes.
         { k: 'label', y: 452, text: 'X Axis Title', axes: true },
         { k: 'field', y: 474, key: 'chartXTitle', name: 'X Axis Title', axes: true },
@@ -282,7 +288,7 @@ function rowHtml(r, cw, b, pages) {
     case 'label': return `<div class="${cls}" ${at(r.y, 22)}>${esc(r.text)}${r.swap ? `<button type="button" class="dl-swap" data-dl-swap aria-label="Swap Rows and Series"${off || !canTranspose(chartRows(dialogValue(b, r.swap))) ? ' disabled' : ''}>Swap Rows and Series</button>` : ''}</div>`;
     case 'heading': return `<div class="${cls}" ${at(r.y, 22)}>${esc(r.text)}</div>`;
     case 'select': {
-      const cur = v ?? r.options[0];
+      const cur = r.options.includes(v) ? v : r.options[0]; // a stored choice this list lacks (a Pie's Values Last) reads as its first
       return `<div class="${cls}" ${at(r.y, 44)}><span class="dl-sel-text">${esc(cur)}</span>${CHEVRON}<select aria-label="${esc(cur)}"${data}${dis}>${r.options.map((o) => `<option${o === cur ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
     }
     // Closed it looks as a select does; a press, ArrowDown or ArrowUp opens paletteListHtml under it (bindChartPaletteList).
@@ -355,13 +361,15 @@ export function dialogHtml(b, tab, pages = []) {
   const d = dialogOf(b);
   const cw = d.w - 66;
   // A row for Pie Charts only shows on one, a donut's row only with Donut on, a Line Chart's rows only on one, and the axis
-  // titles' rows on any chart but a Pie.
-  const rows = (d.tabs ? d.rows[tab] : d.rows).flatMap((r) => (r.k === 'axisrange' ? axisRangeRows(chartOf(b)) : r.k === 'units' ? unitRows(chartOf(b), dialogValue(b, 'chartDonut')) : [r])).filter((r) => (!r.pie || dialogValue(b, 'chartType') === 'Pie Chart') && (!r.donut || dialogValue(b, 'chartDonut')) && (!r.line || dialogValue(b, 'chartType') === 'Line Chart') && (!r.axes || dialogValue(b, 'chartType') !== 'Pie Chart'));
+  // titles' rows on any chart but a Pie; Show Values' Values rows only with it on.
+  const rows = (d.tabs ? d.rows[tab] : d.rows).flatMap((r) => (r.k === 'axisrange' ? axisRangeRows(chartOf(b)) : r.k === 'units' ? unitRows(chartOf(b), dialogValue(b, 'chartDonut')) : [r])).filter((r) => (!r.pie || dialogValue(b, 'chartType') === 'Pie Chart') && (!r.donut || dialogValue(b, 'chartDonut')) && (!r.line || dialogValue(b, 'chartType') === 'Line Chart') && (!r.axes || dialogValue(b, 'chartType') !== 'Pie Chart') && (!r.values || dialogValue(b, 'chartValues')));
+  // Show Values' Values rows (452 to 518) push the Design rows under them down 88 while they show.
+  const moved = rows.some((r) => r.values) ? rows.map((r) => (!r.values && r.y >= 452 ? { ...r, y: r.y + 88 } : r)) : rows;
   const tabs = d.tabs ? `<div class="dl-tabs" role="tablist">${d.tabs.map((t) => `<button type="button" role="tab" class="dl-tab${t === tab ? ' is-on' : ''}" aria-selected="${t === tab}" data-dl-tab="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : '<div class="dl-rule"></div>';
   // Under Chart's grid the panel runs on 79 more than the 34 every dialog ends with: the row + then scrolls it 42 to its end (CAP-T12CHARTCELLS2.json),
   // and before it the panel stops 2 short of scrolling. Nothing shows there; the 79 is inferred from the scroll.
-  const end = Math.max(...rows.map((r) => r.y + (r.k === 'pages' ? 49.5 * pages.length : r.k === 'grid' ? 44 * (chartRows(dialogValue(b, r.key)).length + 1) + 2 + 79 : r.h ?? 44)));
-  return `<div class="dl-title" style="width:${cw}px">${esc(d.title)}</div>${tabs}${rows.map((r) => rowHtml(r, cw, b, pages)).join('')}<div class="dl-end" style="top:${end + 33}px"></div>`;
+  const end = Math.max(...moved.map((r) => r.y + (r.k === 'pages' ? 49.5 * pages.length : r.k === 'grid' ? 44 * (chartRows(dialogValue(b, r.key)).length + 1) + 2 + 79 : r.h ?? 44)));
+  return `<div class="dl-title" style="width:${cw}px">${esc(d.title)}</div>${tabs}${moved.map((r) => rowHtml(r, cw, b, pages)).join('')}<div class="dl-end" style="top:${end + 33}px"></div>`;
 }
 
 // Chart's Color Palette list (ours: the oracle's is a native menu of names only). Each option shows its name and its three
