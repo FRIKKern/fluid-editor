@@ -1321,6 +1321,40 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   browser(S, 'press', 'Escape'); await pause(400);
   evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
+// The Scale link (ours, scale-link.js): on, a change to Scale X or Y sets both, one undo step; off, they move apart.
+// In the Animation editor's Scale too, with ArrowUp on Y.
+{
+  const lid = addOpen('Text');
+  const lb = `fe.model.sections[1].blocks.find((o) => o.id === ${JSON.stringify(lid)})`;
+  const scale = () => q(`const d = ${lb}.design || {}; return JSON.stringify([d.sx ?? 100, d.sy ?? 100]);`);
+  await click(`panel.querySelector('[data-btab="Design"]')`);
+  const link = (g) => q(`const e = panel.querySelector('[data-scale-link="${g}"]'); if (!e) return JSON.stringify(null); const was = e.getAttribute('aria-pressed'); e.click(); await sleep(260); const n = panel.querySelector('[data-scale-link="${g}"]'); return JSON.stringify([was, n.getAttribute('aria-pressed'), n.getAttribute('aria-label')]);`);
+  const l1 = link('design');
+  add('Scale link: off, then on, named Unlink', l1?.join() === 'false,true,Unlink Scale X and Y', JSON.stringify(l1));
+  type(`panel.querySelector('input[data-design="sx"]')`, '150');
+  const both = scale();
+  const undone = q(`fe.undo(); await sleep(300); const d = ${lb}.design || {}; return JSON.stringify([d.sx ?? 100, d.sy ?? 100]);`);
+  add('Scale link on: X 150 sets Y 150, one undo 100/100', both.join() === '150,150' && undone.join() === '100,100', JSON.stringify([both, undone]));
+  type(`panel.querySelector('input[data-design="sx"]')`, '150');
+  const l2 = link('design');
+  type(`panel.querySelector('input[data-design="sx"]')`, '80');
+  const apart = scale();
+  add('Scale link off: X 80, Y stays 150', l2?.join() === 'true,false,Link Scale X and Y' && apart.join() === '80,150', JSON.stringify([l2, apart]));
+  await click(`panel.querySelector('[data-btab="Animation"]')`);
+  await click(`panel.querySelector('[data-anim="add"]')`);
+  await click(`panel.querySelector('[data-anim-tile="hover-1"]')`);
+  await click(`panel.querySelector('[data-anim="gear"]')`);
+  await click(`[...panel.querySelectorAll('.an-tab')].find((e) => e.textContent === 'End')`);
+  const l3 = link('pose');
+  const yKey = q(`const y = panel.querySelector('input[data-afield$=":3Y"]'); y.focus(); await sleep(60); return JSON.stringify(y.dataset.afield);`);
+  const pose = () => q(`const k = ${JSON.stringify(yKey)}.split(':')[0], a = ${lb}.animations[0][k]; return JSON.stringify([a[2], a[3]]);`);
+  const p0 = pose();
+  browser(S, 'press', 'ArrowUp'); await pause(400);
+  const p1 = pose();
+  add('Animation Scale link: ArrowUp on Y moves X too', l3?.[1] === 'true' && p0[0] === p0[1] && p1[0] === p1[1] && parseFloat(p1[1]) === parseFloat(p0[1]) + 1, JSON.stringify([l3, p0, p1]));
+  browser(S, 'press', 'Escape'); await pause(300);
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nBlock design: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);

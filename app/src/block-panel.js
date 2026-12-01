@@ -12,6 +12,7 @@ import { richHtml, ACCORDION_STYLES, escapeHtml as esc, DESIGN_DEFAULTS, BLEND_M
 import { linkKind, linkSummary, parseMail, parsePhone } from './link-kinds.js';
 import { SUGGEST_ID } from './link-suggest.js';
 import { HITS, resetBtn, ARROWS, barHtml, POSE_RANGE } from './anim-panel.js';
+import { scaleLinkHtml } from './scale-link.js';
 import { effectPanelHtml } from './effect-panel.js';
 import { formFieldsPanelHtml } from './form-fields.js';
 import { lookBox } from './code-look.js';
@@ -667,7 +668,7 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
     const pairs = [];
     for (let i = 0; i < DESIGN_FIELDS.length; i++) {
       const f = DESIGN_FIELDS[i];
-      if (f[5] === 'X') { pairs.push(`<div class="bp-trow"><span class="sp-label">${f[1]}</span><span class="bp-pair">${box(f)}${box(DESIGN_FIELDS[i + 1])}</span></div>`); i++; }
+      if (f[5] === 'X') { pairs.push(`<div class="bp-trow"><span class="sp-label">${f[1]}</span><span class="bp-pair">${box(f)}${f[0] === 'sx' ? scaleLinkHtml('design', !!d.scaleLinked) : ''}${box(DESIGN_FIELDS[i + 1])}</span></div>`); i++; }
       else pairs.push(`<div class="bp-trow"><span class="sp-label">${f[1]}</span>${box(f)}</div>`);
     }
     pairs.push(`<div class="bp-trow"><span class="sp-label">Anchor</span><button type="button" class="bp-anchor" data-shape-act="anchor" aria-label="Position" aria-haspopup="true">${anchorGlyph(d.ox, d.oy)}</button></div>`);

@@ -87,6 +87,7 @@ import { keepSectionInView, refocusChrome } from './section-moves.js';
 import { blockFind, isFindKey } from './find-blocks.js';
 import { revealChange } from './undo-reveal.js';
 import { holdPanelPaging } from './panel-keys.js';
+import { scaleLinked, designTwin, poseTwin, scaleStep } from './scale-link.js';
 import { blockMenuKeys } from './menu-keys.js'; import { sectionMenuHtml, cellShift } from './section-menu.js';
 import { sectionChromeKeys, isChromeKey, pickSection } from './chrome-keys.js';
 import { rowHandleKeys, markRowHandle } from './row-keys.js';
@@ -2419,12 +2420,12 @@ function renderBlockPanel() {
   const button = buttonView ? { style: b.buttonStyle || 'primary', fit: !!buttonView.fit, align: buttonView.align || 'center' } : null;
   const lookWas = blockPanel.dataset.bid === b.id && !blockPanel.hidden ? blockPanel.querySelector('.bp-code.is-look textarea') : null;
   const lookKeep = lookWas && { value: fullOf(lookWas), folds: foldsOf(lookWas), start: lookWas.selectionStart, end: lookWas.selectionEnd, dir: lookWas.selectionDirection, top: lookWas.scrollTop };
-  const dShown = designFor(b, bp); if (blockPanel.hidden || !dShown.stroke || !thickOn(b)) thickCustom = null;
+  const dShown = { ...designFor(b, bp), scaleLinked: scaleLinked(b, 'design') }; if (blockPanel.hidden || !dShown.stroke || !thickOn(b)) thickCustom = null;
   blockPanel.innerHTML = blockPanelHtml(thickCustom ? { ...dShown, strokeSize: 'custom', strokePx: dShown.strokeSize === 'custom' ? dShown.strokePx : STROKE_PX[dShown.strokeSize || (b.type === 'shape' ? 'M' : 'S')], strokeFrom: thickCustom.from } : dShown, designTab, content, (b.type === 'form' || b.standin === 'newsletter') && designTab === 'Content' && ffView ? ffView : b.type === 'social' && designTab === 'Content' && socView ? socView : b.type === 'accordion' && accView ? accView : spView ? `sp-view:${spView.label}` : imageView ? `image-shape:${imageView}` : fxView ? 'image-fx' : designTab === 'Content' && embedData ? 'embed-data' : designTab === 'Animation' ? animListHtml(animRowsOf(b), bp === 'mobile', bp === 'mobile' ? { order: animPhoneOrder(b.animations || []), own: (b.animations || []).map((a) => !!a.phone) } : {}) : (blendOpen ? 'blend' : bstyleOpen ? 'bstyle' : null), shape, image, stack, button, kid);
   // The phone's Transforms head has no More actions (CAP-COVERAGE.json, difference 77).
   if (bp === 'mobile') for (const m of blockPanel.querySelectorAll('.bp-more')) m.remove();
   if (blockPanel.dataset.bid !== b.id || (anim.i != null && !b.animations?.[anim.i]) || (anim.view === 'editor' && anim.i == null)) anim = { ...ANIM_LIST }; // another block, or undo took the row away
-  if (designTab === 'Animation' && anim.view !== 'list') blockPanel.innerHTML = anim.view === 'picker' ? animPickerHtml(anim.trigger, animRowsOf(b)[anim.i], anim.menu) : animEditorHtml(animRowsOf(b)[anim.i], anim.tab, anim.naming);
+  if (designTab === 'Animation' && anim.view !== 'list') blockPanel.innerHTML = anim.view === 'picker' ? animPickerHtml(anim.trigger, animRowsOf(b)[anim.i], anim.menu) : animEditorHtml(animRowsOf(b)[anim.i], anim.tab, anim.naming, scaleLinked(b, 'pose'));
   if (fxView) paintEffectTiles(blockPanel, b.src); liveEffectTiles(blockPanel, fxView && b.src); // the tiles' stills, and one playing live while pointed at
   if (b.type === 'markdown') paintMdBar(blockPanel.querySelector('textarea[data-content="markdown"]'));
   blockPanel.style.width = (b.type === 'code' || b.type === 'markdown') && designTab === 'Content' ? `${CODE_PANEL_WIDTH}px` : '';
@@ -2794,7 +2795,9 @@ blockPanel.addEventListener('change', (e) => {
   const v = typed(input.value, cur);
   input.blur();
   if (v == null || v === cur) { renderBlockPanel(); return; }
-  animSet(key, v);
+  const twin = scaleLinked(B(sel.sid, sel.bid), 'pose') && poseTwin(key); // a linked Scale pair: both, one step (scale-link.js)
+  if (twin) animEdit(`Animation ${key}`, (l) => { animPut(l, anim.i, key, v); animPut(l, anim.i, twin, v); });
+  else animSet(key, v);
 });
 // The preset name in the editor's foot: Enter saves, Escape leaves it and the panel stays. Delete on a focused Saved tile removes it.
 blockPanel.addEventListener('input', (e) => { if (e.target.matches('[data-anim-name]')) anim.naming = e.target.value; });
@@ -2858,6 +2861,8 @@ blockPanel.addEventListener('pointerdown', (e) => {
       }
       input.value = commas(v);
       animPut(b.animations, anim.i, key, v);
+      const twin = scaleLinked(b, 'pose') && poseTwin(key), tIn = twin && blockPanel.querySelector(`input[data-afield="${twin}"]`);
+      if (twin) { animPut(b.animations, anim.i, twin, v); if (tIn) tIn.value = commas(v); }
       syncAnimView(b);
       shown(v, pose && POSE_RANGE[pose[1]], pose ? v !== REST[pose[1]] : v !== defaultOf(animRows()[anim.i], key));
     } else {
@@ -2867,7 +2872,9 @@ blockPanel.addEventListener('pointerdown', (e) => {
       const f = DESIGN_FIELDS.find((x) => x[0] === dk), s0 = parseFloat(start.replace(/,/g, '')), [lo, hi] = designRange(dk) || [f[3], f[4]];
       const v = Math.min(hi, Math.max(lo, Math.round((Math.min(hi, Math.max(lo, s0)) + dx * 0.4) * 10) / 10)), bag = designBag(bp);
       input.value = designText(dk, v);
-      b[bag] = { ...(b[bag] || {}), [dk]: v };
+      const twin = scaleLinked(b, 'design') && designTwin(dk), tIn = twin && blockPanel.querySelector(`input[type="text"][data-design="${twin}"]`);
+      b[bag] = { ...(b[bag] || {}), [dk]: v, ...(twin ? { [twin]: v } : {}) };
+      if (tIn) tIn.value = designText(twin, v);
       renderSectionDom(sel.sid);
       shown(v, designRange(dk), v !== DESIGN_DEFAULTS[dk]);
     }
@@ -6082,8 +6089,8 @@ function onDesignChange(e) {
   rangeDrag = null;
   const b = B(sel.sid, sel.bid);
   const k = input.dataset.design;
-  const bag = designBag(bp);
-  designChange(b, [k], () => {
+  const bag = designBag(bp), twin = scaleLinked(b, 'design') && designTwin(k); // a linked Scale pair takes both (scale-link.js)
+  designChange(b, twin ? [k, twin] : [k], () => {
     const d = { ...(b[bag] || {}) };
     // A number typed after the shown unit joins it, as on Animation's fields: 0px then 5 is 5px.
     const val = parseFloat(input.value.replace(/,/g, '').replace(/^(-?[\d.]*)(?:%|px|°|s)(?=[\d.])/, '$1'));
@@ -6101,6 +6108,7 @@ function onDesignChange(e) {
       const c = Math.min(f[4], Math.max(f[3], val));
       if (c === (DESIGN_DEFAULTS[k] ?? 0)) delete d[k]; else d[k] = c;
     }
+    if (twin) { if (k in d) d[twin] = d[k]; else delete d[twin]; }
     if (Object.keys(d).length) b[bag] = d; else delete b[bag];
   }, fit);
   const typing = document.activeElement === input; // Enter keeps the focus, and with it Reset (CAP-L6RESET.json)
@@ -6109,6 +6117,37 @@ function onDesignChange(e) {
   if (typing) caretAtEnd(blockPanel.querySelector(`input[data-design="${k}"]`));
 }
 panel.addEventListener('change', onDesignChange, true);
+// The chain between Scale X and Y (scale-link.js): a press is one undo step, and switched on, Y takes X's value.
+// New blocks follow the last press once it has been switched on.
+blockPanel.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-scale-link]');
+  if (!t || !sel) return;
+  e.preventDefault();
+  const b = B(sel.sid, sel.bid), g = t.dataset.scaleLink, on = !scaleLinked(b, g), before = JSON.stringify(model);
+  b.scaleLock = { ...(b.scaleLock || {}), [g]: on };
+  model.scaleLockNew = on;
+  if (on && g === 'design') {
+    const d = designFor(b, bp), bag = designBag(bp);
+    if (d.sy !== d.sx) designChange(b, ['sx', 'sy'], () => { const n = { ...(b[bag] || {}) }; if (bag !== 'designMobile' && d.sx === DESIGN_DEFAULTS.sy) delete n.sy; else n.sy = d.sx; if (Object.keys(n).length) b[bag] = n; else delete b[bag]; });
+  }
+  if (on && g === 'pose' && anim.i != null) {
+    const key = poseKey(anim.tab), p = key && animRows()[anim.i]?.[key];
+    if (p && p[3] !== p[2]) { b.animations = [...b.animations]; animPut(b.animations, anim.i, `${key}:3Y`, p[2]); renderSectionDom(sel.sid); }
+  }
+  commit(before, on ? 'Link Scale X and Y' : 'Unlink Scale X and Y');
+  renderBlockPanel();
+  blockPanel.querySelector(`[data-scale-link="${g}"]`)?.focus();
+});
+// ArrowUp and ArrowDown step a Scale box by 1, Shift by 10, each key one undo step; a linked pair moves together.
+blockPanel.addEventListener('keydown', (e) => {
+  if ((e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || e.altKey || e.metaKey || e.ctrlKey || !sel) return;
+  const f = e.target, k = f.matches?.('input[type="text"][data-design]') ? f.dataset.design : f.matches?.('input[data-afield]') ? f.dataset.afield : null;
+  if (!k || !(designTwin(k) || poseTwin(k))) return;
+  e.preventDefault();
+  f.value = String(scaleStep(f.value, e.key, e.shiftKey));
+  f.dispatchEvent(new Event('change', { bubbles: true }));
+  if (f.dataset.afield) caretAtEnd(blockPanel.querySelector(`input[data-afield="${k}"]`)); // the change blurs it and draws the panel again
+});
 // The ? by Video Storage: a tip over a dark overlay; Escape or a press on the overlay closes it, and the block doesn't change (CAP-T7TIP.json, CAP-T7TIP2.json). The words are ours.
 function openVideoTip(btn) {
   const P = blockPanel.getBoundingClientRect(), q = btn.getBoundingClientRect();
@@ -6955,6 +6994,7 @@ function addBlock(sid, name) {
     desktop: { area: [row, 2, row + h, 2 + w], z: zTop('desktop'), justify: at, align: at },
     mobile: { area: [mobileEnd, 2, mobileEnd + phoneH, 10], z: zTop('mobile'), justify: at, align: at },
   } };
+  if (model.scaleLockNew) block.scaleLock = { design: true, pose: true }; // once the Scale link was switched on (scale-link.js)
   if (s.phoneFollows) followNewBlock(s, block);
   else for (const b of stack.slice(slot)) {
     const a = b.layout.mobile.area;
