@@ -268,9 +268,11 @@ try {
     const steps = cmd.steps || 12;
     await mouseEvent('mouseMoved', a, { mods: cmd.mods });
     await mouseEvent('mousePressed', a, { button: 'left', buttons: 1, clickCount: 1, mods: cmd.mods });
-    for (let k = 1; k <= steps; k++) { await mouseEvent('mouseMoved', { x: a.x + (b.x - a.x) * k / steps, y: a.y + (b.y - a.y) * k / steps }, { button: 'left', buttons: 1, mods: cmd.mods }); await sleep(25); }
+    // lateMods: keys pressed from the move lateFrom on, held to the let go (a Shift pressed after the drag began).
+    const at = (k) => [...(cmd.mods || []), ...(cmd.lateMods && k >= (cmd.lateFrom ?? 1) ? cmd.lateMods : [])];
+    for (let k = 1; k <= steps; k++) { await mouseEvent('mouseMoved', { x: a.x + (b.x - a.x) * k / steps, y: a.y + (b.y - a.y) * k / steps }, { button: 'left', buttons: 1, mods: at(k) }); await sleep(25); }
     await sleep(cmd.holdMs ?? 150);
-    await mouseEvent('mouseReleased', b, { button: 'left', clickCount: 1, mods: cmd.mods });
+    await mouseEvent('mouseReleased', b, { button: 'left', clickCount: 1, mods: at(steps) });
   }
 } catch (e) { console.error(String(e.message || e)); ws.close(); process.exit(1); }
 ws.close();

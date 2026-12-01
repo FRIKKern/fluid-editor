@@ -209,6 +209,21 @@ viewport(S, 1600, 1000); await pause(300);
   total++; if (!diffs.length) pass++; else console.log(`DIFF Alt-drag copy: ${diffs.join('; ')}`);
   results.push({ kind: 'Alt-drag copy', leg: 'drop', ok: !diffs.length });
 }
+// Ours, not read on the oracle (drag-axis.js): a real mouse drag 5 columns right and 2 rows down with Shift pressed after the
+// first 20px keeps the block's start row and moves its start column; the same drag without Shift changes both.
+for (const shift of [true, false]) {
+  const spot = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, phoneFollows: false, blocks: [{ id: 't', type: 'text', html: '<p>x</p>', layout: { desktop: { area: [2, 3, 5, 9], z: 1 }, mobile: { area: [1, 2, 4, 10], z: 1 } } }] }] });
+    await sleep(400); fe.select(null); const f = document.getElementById('site-frame'), o = f.getBoundingClientRect(), q = f.contentDocument.querySelector('.fe-block[data-block-id="t"]').getBoundingClientRect(), m = fe.measure('s');
+    return JSON.stringify({ x: o.left + q.left + q.width / 2, y: o.top + q.top + q.height - 4, col: m.colStart[2] - m.colStart[1], row: m.pitch }); })()`);
+  // 12 steps of about 23px sideways: the first arms the drag, Shift comes with the second, past 20px.
+  drag(S, [spot.x, spot.y], [spot.x + 5 * spot.col, spot.y + 2 * spot.row], shift ? { lateMods: ['Shift'], lateFrom: 2 } : {}); await pause(400);
+  const area = evalJs(S, `fe.model.sections[0].blocks.find((b) => b.id === 't').layout.desktop.area.join('/')`);
+  const [r0, c0] = String(area).split('/').map(Number);
+  const diffs = [c0 === 3 && 'start column did not move', shift ? r0 !== 2 && `start row ${r0}, want 2 kept` : r0 === 2 && 'start row did not move without Shift'].filter(Boolean);
+  total++; if (!diffs.length) pass++; else console.log(`DIFF ${shift ? 'Shift' : 'plain'} drag: ${area}: ${diffs.join('; ')}`);
+  results.push({ kind: shift ? 'Shift drag keeps the row' : 'plain drag moves both', leg: 'drop', ok: !diffs.length });
+}
 viewport(S, 1600, 1000);
 console.log(`Snap points: ${pass} of ${total} walks match`);
 writeFileSync(new URL('../parity/snap-check.json', import.meta.url), JSON.stringify({ check: 'where a held drag or resize takes the next line', tolerance: 1, pass, total, results }, null, 2) + '\n');

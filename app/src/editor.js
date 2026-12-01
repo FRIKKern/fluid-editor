@@ -5,6 +5,7 @@ import { escapeHtml, embedVideo, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, b
 import { imageShapeById } from './image-shapes.js';
 import { renewIds } from './block-ids.js';
 import { dropCopies, DRAG_COPY_LABEL } from './drag-copy.js';
+import { dragAxis } from './drag-axis.js';
 import { markClipboard, readClip, writeClip } from './block-clip.js';
 import { removeSelection } from './block-cut.js';
 import { openImageEditor } from './image-editor.js';
@@ -1187,6 +1188,7 @@ function onDown(e) {
   gesture = {
     type: 'pending', sid, bid: blk.dataset.blockId, pointerId: e.pointerId, t0: e.timeStamp, wasSelected, pick,
     alt: e.altKey, // Alt held at the press drags out a copy (drag-copy.js)
+    shiftFree: !e.shiftKey, // Shift held at the press is no axis lock until it has been let go (drag-axis.js)
     onWords: wasSelected && B(sid, bid)?.type === 'text' && onWords(blk, e.clientX, e.clientY),
     // After one Escape a drag from the text opens the editor again and moves nothing; a click there opens nothing
     // (CAP-TEXTPRESS a10, CAP-TEXTPRESS3 r1 and r2; CAP-ESC2.json). The press redrew the section, so look the block up again.
@@ -1213,7 +1215,8 @@ function onMove(e) {
     if (gesture.resizeDir) startResize(e, gesture.resizeDir);
     else beginMove(e);
   }
-  gesture.lastEvent = { clientX: e.clientX, clientY: e.clientY };
+  if (!e.shiftKey) gesture.shiftFree = true;
+  gesture.lastEvent = { clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey };
   if (gesture.type === 'move') updateMove(e);
   else if (gesture.type === 'resize') updateResize(e);
   else if (gesture.type === 'gresize') updateGroupResize(e);
@@ -1536,10 +1539,12 @@ function updateMove(e) {
   const [r0, c0, r1, c1] = g.orig;
   const w = c1 - c0;
   const h = r1 - r0;
-  const left = e.clientX - g.grabX;
-  const y = e.clientY - g.grabY;
   const baseLeft = m.colStart[c0 - 1];
   const baseTop = top + (r0 - 1) * m.pitch;
+  // Shift pressed during the drag keeps the block on its rows or its columns, by where the pointer went most (drag-axis.js).
+  const axis = dragAxis(e.clientX - g.x0, e.clientY - g.y0 + win.scrollY - (g.scroll0 ?? win.scrollY), e.shiftKey && g.shiftFree);
+  const left = axis === 'cols' ? baseLeft : e.clientX - g.grabX;
+  const y = axis === 'rows' ? baseTop : e.clientY - g.grabY;
   const solo = !g.more.length;
   const blockWidth = m.colEnd[c1 - 2] - baseLeft;
   const colPitch = m.colStart[2] - m.colStart[1];
@@ -9046,6 +9051,10 @@ function boot() {
   bindTriggers(doc, rowsOfBlock);
   doc.addEventListener('pointerdown', onDown);
   doc.addEventListener('pointermove', onMove);
+  // Shift pressed or let go with the pointer still takes or frees the axis at once (drag-axis.js).
+  const shiftLock = (e) => { if (e.key === 'Shift' && gesture?.type === 'move' && !gesture.alt && gesture.lastEvent) { if (e.type === 'keyup') gesture.shiftFree = true; updateMove({ ...gesture.lastEvent, shiftKey: e.type === 'keydown' }); } };
+  doc.addEventListener('keydown', shiftLock);
+  doc.addEventListener('keyup', shiftLock);
   doc.addEventListener('pointerup', onUp);
   doc.addEventListener('pointercancel', onCancel);
   doc.addEventListener('touchmove', onTouchMove, { passive: false });
