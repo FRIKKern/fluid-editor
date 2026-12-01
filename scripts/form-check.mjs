@@ -796,6 +796,19 @@ for (const [pick, want] of [['Spinner', 'spinner'], ['Label', 'label']]) {
   const mark = want === 'label' ? d.word === 'Submitting' : d.after === '""' && d.border === '2px' && d.right === 'rgba(0, 0, 0, 0)' && d.anim === 'fe-send-spin';
   add(`Published submit, ${pick}: the mark while it sends, then the message`, !!sb && d.cls && !d.done && mark && sb.sent && !sb.sending && sb.word === 'Send' && sb.shown === 'flex', JSON.stringify(sb));
 }
+// A form shown as a popup carries its Form Name as the popup's title (ours, inferred; form-fields.js formLightboxHtml): on
+// page.html?saved, Open Form on a Lightbox form named 'Book a table' opens a dialog whose heading reads it, named by that
+// heading (aria-labelledby); a form with no Form Name on a page titled About shows 'About Form'.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); m.title = 'About'; const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; const at = (a) => ({ desktop: { area: a, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: a, z: 1, justify: 'flex-start', align: 'flex-start' } }); s.blocks = [{ id: 'lt1', type: 'form', button: 'Send', formName: 'Book a table', lightbox: true, fields: [{ kind: 'email', label: 'Email' }], layout: at([1, 2, 5, 12]) }, { id: 'lt2', type: 'form', button: 'Send', lightbox: true, fields: [{ kind: 'email', label: 'Email' }], layout: at([6, 2, 10, 12]) }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const lt = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const open = async (id) => { const h = document.querySelector('#block-' + id + ' .lightbox-handle'); if (!h) return null; h.click(); await sleep(150); const box = document.querySelector('body > .form-lightbox.is-open .form-lightbox-box'); if (!box) return null; const t = box.querySelector('h2.form-lightbox-title'), by = box.getAttribute('aria-labelledby'), named = by && document.getElementById(by); const out = { heading: t && t.textContent, by: !!t && by === t.id, name: named ? named.textContent : null, label: box.getAttribute('aria-label'), shown: !!t && t.getClientRects().length > 0 }; box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(100); return out; }; return JSON.stringify({ named: await open('lt1'), page: await open('lt2') }); })()`);
+  const N = lt?.named || {}, Q = lt?.page || {};
+  add('Published Lightbox: the popup is titled and named by its Form Name, else the page\'s Form',
+    !!lt && N.heading === 'Book a table' && N.by && N.name === 'Book a table' && N.label === null && N.shown
+    && Q.heading === 'About Form' && Q.by && Q.name === 'About Form' && Q.shown, JSON.stringify(lt));
+}
 // A published form names what is missing or wrong under each field (ours, inferred; app/src/form-errors.js): with Name and
 // Email required, Send with both empty writes 'Name is required.' and 'Email is required.' in their places, each control
 // aria-invalid and described by its line, the focus on the first Name input, and nothing sent; 'abc' in Email reads the

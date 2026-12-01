@@ -625,6 +625,8 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .form-lightbox-shade { position: absolute; inset: 0; background: rgba(0, 0, 0, .8); }
 .form-lightbox-box { position: relative; box-sizing: border-box; width: min(640px, 100vw); max-height: 100vh; overflow: auto; padding: 48px; background: var(--lb-bg); color: var(--lb-ink); }
 .form-lightbox-box .form-submit { background: var(--lb-ink); color: var(--lb-bg); }
+/* The popup's title, under the close button: a form Title's size and line (label.title), in the box's ink. */
+.form-lightbox-title { margin: 0 0 24px; font: inherit; font-size: 16px; line-height: 22.4px; letter-spacing: inherit; text-transform: inherit; color: inherit; }
 .form-lightbox-close { position: absolute; top: 12px; right: 12px; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
 .form-lightbox-close svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; }
 /* Follow-up questions (FORMFIELDS.json, followUp): 32 in from the form's left, under their field. */

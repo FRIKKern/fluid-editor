@@ -62,10 +62,10 @@ const f1 = (n) => Number(n).toFixed(1);
 const areaText = (a) => a.join('/');
 
 // A form with Lightbox on in one view only draws both, and each view hides the one it doesn't show.
-const formBody = (b, form) => {
+const formBody = (b, form, title) => {
   const d = formView(b).lightbox, m = formView(b, 'mobile').lightbox;
-  if (d === m) return d ? formLightboxHtml(b, form) : form;
-  return `<div class="form-views form-views--${d ? 'desktop' : 'phone'}-lightbox">${formLightboxHtml(b, otherFieldIds(form))}${form}</div>`;
+  if (d === m) return d ? formLightboxHtml(b, form, title) : form;
+  return `<div class="form-views form-views--${d ? 'desktop' : 'phone'}-lightbox">${formLightboxHtml(b, otherFieldIds(form), title)}${form}</div>`;
 };
 export function escapeHtml(s) {
   return String(s)
@@ -643,7 +643,7 @@ function blockInner(b, model) {
       let fx = b.highlight;
       const ctl = (html) => { if (!fx) return html; const k = fx; fx = null; return `<span class="form-fx-box">${html}<span class="form-input-effects"><span class="form-fx form-fx--${k}"></span></span></span>`; };
       const form = `<div class="form-wrapper">${formPostHtml(b)}<form class="fe-form"${formRedirectAttr(b)} onsubmit="${formSubmitJs(b).replace(/"/g, '&quot;')}">${(b.fields || []).map((f) => formFieldHtml(f, ctl)).join('')}<div class="form-button-wrapper form-button-wrapper--align-${formView(b).buttonAlign}${phoneAlign('form-button-wrapper', b)}"><button class="form-submit sqs-button-element--${formView(b).buttonStyle}${phoneStyle(b)}" type="submit">${e(b.button || 'Send')}</button></div></form></div>`;
-      return `<div class="sqs-block form-block sqs-block-form" id="block-${b.id}"><div class="sqs-block-content">${formBody(b, form)}</div></div>`;
+      return `<div class="sqs-block form-block sqs-block-form" id="block-${b.id}"><div class="sqs-block-content">${formBody(b, form, model?.title)}</div></div>`;
     }
     case 'scrolling': {
       // Scrolling text (T12): the oracle draws the line along a wave path; its height is

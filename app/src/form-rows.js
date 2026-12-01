@@ -115,6 +115,8 @@ export const fontSize = (name, rem) => {
   return `min(calc((${n} - 1) * 1.2vw + 1rem), max(calc((${n} - 1) * 0.012 * var(--maxPageWidth) + 1rem), calc(${n} * 1rem)))`;
 };
 const FONT_PART = { Title: 'legend:not(.question), label.title', Description: '.description', Caption: '.caption-row', Input: 'input[type=text], input[type=email], input[type=date], input[type=time], textarea', Placeholder: 'input::placeholder, textarea::placeholder', 'Select Dropdown': 'select', Option: '.form-checkbox .option, .form-signup', 'Survey Title': '.form-survey legend.question' };
+// A Lightbox popup's title (form-fields.js formLightboxHtml) takes the Title row too.
+const fontSel = (row, part) => [...part.split(', ').map((p) => `.fe-form ${p}`), ...(row === 'Title' ? ['.form-lightbox-title'] : [])].join(', ');
 // A form font's Style row: a list that stores (the list is read, CAP-STYLEROWS.json). What a pick draws is a guess, not read since Site Styles is read only: Heading and
 // Miscellaneous take that style's own rows, Paragraph is what a form has already, and Custom draws nothing.
 export const FORM_FONT_STYLES = ['Paragraph', 'Heading', 'Miscellaneous', 'Custom'];
@@ -125,7 +127,7 @@ function fontStyleCss(styles, headFamily) {
     const part = FONT_PART[row], t = name === 'Heading' ? styles?.type?.h : name === 'Miscellaneous' ? styles?.type?.misc : null;
     if (!part || (name !== 'Heading' && !t)) continue;
     const rule = [name === 'Heading' && headFamily ? `font-family: ${headFamily}, sans-serif;` : '', t?.weight ? `font-weight: ${t.weight};` : '', t?.style ? `font-style: ${t.style.toLowerCase()};` : '', t?.ls != null ? `letter-spacing: ${t.ls}${name === 'Heading' ? 'rem' : 'em'};` : '', t?.tt ? `text-transform: ${t.tt.toLowerCase()};` : ''].join(' ').trim();
-    if (rule) css += `${part.split(', ').map((p) => `.fe-form ${p}`).join(', ')} { ${rule} }\n`;
+    if (rule) css += `${fontSel(row, part)} { ${rule} }\n`;
   }
   return css;
 }
@@ -135,7 +137,7 @@ function fontCss(styles, v) {
     const part = FONT_PART[row];
     if (!part) continue;
     const size = fontSize(name, formFontRem(styles, row));
-    css += `${part.split(', ').map((p) => `.fe-form ${p}`).join(', ')} { font-size: ${size}; line-height: 1.4; }\n`;
+    css += `${fontSel(row, part)} { font-size: ${size}; line-height: 1.4; }\n`;
     // A pill follows the text: 10 plus two thirds of a line, read at Paragraph 1 and 2.
     if (row === 'Input' && v.shape === 'Pill') css += '.fe-form input[type=text], .fe-form input[type=email], .fe-form input[type=date], .fe-form input[type=time], .fe-form textarea { border-radius: calc(10px + .924em); }\n';
   }
