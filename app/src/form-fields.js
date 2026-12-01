@@ -174,13 +174,16 @@ const inkOn = (css) => {
   return 0.299 * r + 0.587 * g + 0.114 * b > 140 ? '#000' : '#fff';
 };
 const LB_OPEN = "if(document.querySelector('.fluid-engine.is-editing')&&!document.body.classList.contains('is-preview'))return;var n=this.parentNode.nextElementSibling.cloneNode(true);n.querySelectorAll('[id^=fe-field-]').forEach(function(x){x.id+='-lb'});n.querySelectorAll('[for^=fe-field-]').forEach(function(x){x.htmlFor+='-lb'});['aria-labelledby','aria-describedby'].forEach(function(a){n.querySelectorAll('['+a+'^=fe-field-]').forEach(function(x){x.setAttribute(a,x.getAttribute(a)+'-lb')})});n.classList.add('is-open');document.body.append(n);"
+  // The page under it does not scroll while it is open: the same lock as the image lightbox (lightbox.js).
+  + "var r=document.documentElement;if(r.feScroll)r.feScroll.n++;else{var b=innerWidth-r.clientWidth,k=r.feScroll={n:1,o:r.style.overflow,p:r.style.paddingRight,x:scrollX,y:scrollY};r.style.overflow='hidden';if(b>0)r.style.paddingRight=parseFloat(getComputedStyle(r).paddingRight)+b+'px';"
+  + "r.feUnlock=function(a){if(r.feScroll!==k||--k.n>0&&!a)return;r.style.overflow=k.o;r.style.paddingRight=k.p;delete r.feScroll;delete r.feUnlock;scrollTo(k.x,k.y)}}"
   // A dialog: the focus goes to its first field, Tab wraps inside it, Escape closes it, and closing
   // puts the focus back on the button that opened it.
   + "n.h=this;var L=function(){return [].filter.call(n.querySelectorAll('a[href],button,input,select,textarea,[tabindex]'),function(x){return !x.disabled&&x.tabIndex>=0&&x.getClientRects().length})};"
   + "var f=L(),g=f.filter(function(x){return !x.classList.contains('form-lightbox-close')})[0]||f[0];g&&g.focus();"
-  + "n.onkeydown=function(e){if(e.key==='Escape'){e.preventDefault();n.remove();n.h.focus();return}if(e.key!=='Tab')return;var t=L(),a=t[0],z=t[t.length-1],c=document.activeElement;"
+  + "n.onkeydown=function(e){if(e.key==='Escape'){e.preventDefault();n.remove();var u=document.documentElement.feUnlock;u&&u();n.h.focus();return}if(e.key!=='Tab')return;var t=L(),a=t[0],z=t[t.length-1],c=document.activeElement;"
   + "if(!a)return e.preventDefault();if(e.shiftKey?c===a||!n.contains(c):c===z){e.preventDefault();(e.shiftKey?z:a).focus()}}";
-const LB_CLOSE = "var l=this.closest('.form-lightbox');l.remove();l.h&&l.h.focus()";
+const LB_CLOSE = "var l=this.closest('.form-lightbox');l.remove();var u=document.documentElement.feUnlock;u&&u();l.h&&l.h.focus()";
 // Lightbox, its Button Text and Background Color, Button Alignment and Button Style are per view: the
 // phone follows desktop on each one until the phone changes that one, and then keeps it (FORMFIELDS.json,
 // phone). The form's own Button Text is one value for both views.

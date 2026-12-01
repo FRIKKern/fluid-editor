@@ -4,10 +4,28 @@
 // It is a modal dialog: the Close button takes the focus, Escape ends it, and the focus goes back
 // to the picture that opened it. Tab reaches the picture and Enter or Space opens it too. While it is
 // open, Tab and Shift+Tab stay on Close; the dialog is named by the picture's alt, else 'Image'.
+// While it is open the page under it does not scroll: the root takes overflow hidden and the
+// scrollbar's width as padding; the last popup to close puts back the old styles and scroll. The
+// form popup (form-fields.js) takes the same lock through the root's feScroll and feUnlock.
 export function bindLightbox(d, live = () => true) {
   let from = null;
+  const lock = () => {
+    const r = d.documentElement, w = d.defaultView;
+    if (r.feScroll) { r.feScroll.n++; return; }
+    const bar = w.innerWidth - r.clientWidth;
+    const k = r.feScroll = { n: 1, o: r.style.overflow, p: r.style.paddingRight, x: w.scrollX, y: w.scrollY };
+    r.style.overflow = 'hidden';
+    if (bar > 0) r.style.paddingRight = (parseFloat(w.getComputedStyle(r).paddingRight) + bar) + 'px';
+    r.feUnlock = (all) => {
+      if (r.feScroll !== k || (--k.n > 0 && !all)) return;
+      r.style.overflow = k.o; r.style.paddingRight = k.p;
+      delete r.feScroll; delete r.feUnlock;
+      w.scrollTo(k.x, k.y);
+    };
+  };
   const close = (box) => {
     box.remove();
+    d.documentElement.feUnlock?.();
     if (from?.isConnected) { if (!from.hasAttribute('tabindex')) from.tabIndex = -1; from.focus(); }
     from = null;
   };
@@ -23,6 +41,7 @@ export function bindLightbox(d, live = () => true) {
     big.setAttribute('aria-label', img.alt.trim() || 'Image');
     pic.style.setProperty('--lightbox-aspect', img.naturalWidth / img.naturalHeight || 1);
     d.body.append(big);
+    lock();
     from = el;
     big.querySelector('.sqs-lightbox-close').focus();
     return true;
