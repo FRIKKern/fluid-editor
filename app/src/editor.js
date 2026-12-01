@@ -77,6 +77,7 @@ import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with t
 import { tabArrows } from './tab-keys.js';
 import { phoneCopies } from './export-srcset.js';
 import { stepPreview } from './step-preview.js';
+import { withPlace } from './step-where.js';
 import { bindKeyLift } from './key-lift.js'; import { bindBlockNav } from './block-nav.js';
 import { strokeArrows, choiceArrows, cornerFieldTab, backgroundKeys, bgKeysFresh, thickKeys } from './stroke-keys.js';
 import { bindReadingOrder } from './reading-order.js';
@@ -11133,7 +11134,7 @@ document.addEventListener('click', (e) => {
 }, true);
 $('undo').addEventListener('click', (e) => { const skip = !!undoClosedLink && e.detail > 0 && undoClosedLink === undoStepNow(); undoClosedLink = null; if (skip) { updateUi(); return; } undo(true); });
 $('redo').addEventListener('click', () => redo());
-showStepsAs((label) => stepWords(label, model)); // Undo, Redo and their lists name a step in plain words (step-words.js)
+showStepsAs((label) => withPlace(stepWords(label, model), label, model, doc)); // Undo, Redo and their lists name a step in plain words (step-words.js), and its section when it is not in view (step-where.js)
 // A model drawn in the canvas for a moment, the model and the selection put back before anything else runs; renderAll() draws
 // the page again (the earlier-saves menu and the Undo and Redo history rows pointed at: save-versions.js, step-preview.js).
 const drawModel = (m) => { const keep = model, kept = sel; model = structuredClone(m); try { doc.getElementById('page').innerHTML = renderPage(model) || EMPTY_PAGE_HTML; fitHeader(); for (const s of model.sections) decorate(s.id); } finally { model = keep; sel = kept; } };

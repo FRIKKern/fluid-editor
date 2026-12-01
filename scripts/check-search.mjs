@@ -43,6 +43,7 @@ import { htmlMarkdown } from '../app/src/export-markdown.js';
 import { quotesFor, QUOTE_SETS } from '../app/src/smart-quotes.js';
 import { smartEdit } from '../app/src/text-smartpunct.js';
 import { findTimes, toLocal, relDay } from '../app/src/local-times.js';
+import { stepSections, placeWords } from '../app/src/step-where.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -496,6 +497,20 @@ for (const [what, ok] of [
     ["relDay('2026-12-02', 2026-12-03 noon, 'en') is 'yesterday'", relDay('2026-12-02', now, 'en') === 'yesterday'],
     ["relDay('2026-12-03', 2026-12-03 noon, 'en') is 'today'", relDay('2026-12-03', now, 'en') === 'today'],
   ]) { total++; if (!ok) errors.push(`Local times: ${what}`); }
+}
+// Undo, Redo and their history menus name the section a step happened in when it is not the one in view (step-where.js,
+// ours): by its own name, else its first words; 'in 2 sections' for a step on two; nothing for the one in view or none.
+{
+  const model = demoModel(), [a, b] = model.sections, t = b.blocks[0].id;
+  b.name = 'About';
+  for (const [what, ok] of [
+    ["stepSections('Moved t to 2/3/5/9', demo) gives the section holding block t", JSON.stringify(stepSections(`Moved ${t} to 2/3/5/9`, model)) === JSON.stringify([b.id])],
+    ["stepSections('Duplicated a block', demo) gives none", stepSections('Duplicated a block', model).length === 0],
+    ["placeWords([sidB], demo, sidA) is ' in About'", placeWords([b.id], model, a.id) === ' in About'],
+    ["placeWords([sidA], demo, sidA) is ''", placeWords([a.id], model, a.id) === ''],
+    ["placeWords([sidA, sidB], demo, null) is ' in 2 sections'", placeWords([a.id, b.id], model, null) === ' in 2 sections'],
+    ["placeWords([], demo, null) is ''", placeWords([], model, null) === ''],
+  ]) { total++; if (!ok) errors.push(`Step places: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
