@@ -1,6 +1,6 @@
 {
-  "pass": 313,
-  "total": 313,
+  "pass": 314,
+  "total": 314,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -1252,6 +1252,10 @@
     },
     {
       "what": "Text panel: the rows above Blend Mode at the oracle's tops and heights",
+      "ok": true
+    },
+    {
+      "what": "Text panel, Background and Stroke on: the rows to Blur at the oracle's tops and heights",
       "ok": true
     }
   ]
