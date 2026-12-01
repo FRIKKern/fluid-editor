@@ -120,7 +120,7 @@ const gd = evalJs(S, `(async () => {
     fe.select(s.id, 'a'); await sleep(60);
     const r = block('b').getBoundingClientRect(), c = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, shiftKey: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
     block('b').dispatchEvent(new W.PointerEvent('pointerdown', { ...c, buttons: 1 })); d.dispatchEvent(new W.PointerEvent('pointerup', { ...c, buttons: 0 })); await sleep(100);
-    return [fe.sel?.bid, ...(fe.sel?.more || [])].join();
+    return fe.selIds.join();
   };
   const grouped = await group(), depth = fe.undoDepth;
   const q = block('a').getBoundingClientRect();
@@ -360,7 +360,8 @@ add('J08: Enter on hello picks the first Text', filtered.picked === 'h', JSON.st
 
 // J08 (ours, not read on the oracle): Layers' Next section arrow shows the second section's blocks in the open panel, the
 // title counts 'Section 2 of N' and the focus is on its first row; PageUp brings the first section's rows back, where
-// Previous section is off. The selection is left alone.
+// Previous section is off. The walk does not pick, but its scroll takes the 30-row first section wholly out of the canvas,
+// and a scroll lets a block out of view go (U9): nothing is selected on the second section.
 const walked = evalJs(S, `(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const L = (a, z) => ({ desktop: { area: a, z }, mobile: { area: [a[0], 2, a[2], 10], z } });
@@ -383,7 +384,7 @@ const walked = evalJs(S, `(async () => {
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   return JSON.stringify({ s0: s0.id, s1: s1.id, n, first, second, back });
 })()`);
-add('J08: Layers Next section shows the second section\'s rows, Section 2 of N, focus on its first row', walked.first?.sid === walked.s0 && walked.second?.sid === walked.s1 && walked.second.rows === 'w2,w3' && walked.second.title === `Layers · Section 2 of ${walked.n}` && walked.second.focus === 'w2' && walked.second.sel === 'w1', JSON.stringify({ first: walked.first, second: walked.second }));
+add('J08: Layers Next section shows the second section\'s rows, Section 2 of N, focus on its first row', walked.first?.sid === walked.s0 && walked.second?.sid === walked.s1 && walked.second.rows === 'w2,w3' && walked.second.title === `Layers · Section 2 of ${walked.n}` && walked.second.focus === 'w2' && walked.first.sel === 'w1' && walked.second.sel === null, JSON.stringify({ first: walked.first, second: walked.second }));
 add('J08: PageUp in Layers brings the first section\'s rows back; Previous section is off there', walked.back?.sid === walked.s0 && walked.back.rows === 'w1' && walked.back.prevOff === 'true' && walked.back.focus === 'w1', JSON.stringify(walked.back));
 
 // J14 (ours, not read on the oracle): Add Block from the keyboard. 'butt' typed in Search, then Enter, adds a Button and
@@ -614,7 +615,7 @@ add('J14: Position and Size, Half then Centre read Column 8, Width 12; Enter put
 add('J14: Position and Size, Full reads Column 2, Width 24; on the phone Third is off and Half on', pp.box && pp.full === '2/24' && pp.phone?.box && pp.phone.thirdOff && pp.phone.halfOn, JSON.stringify({ full: pp.full, phone: pp.phone }));
 
 // The section menu (ours, not read on the oracle): one 12-row section with a Text t on 2/3/5/9, selected and copied with Cmd+C;
-// a right press on the empty cell at row 7, line 15 opens a menu of 11 items with Paste here on; it puts the copy at 7/15/10/21,
+// a right press on the empty cell at row 7, line 15 opens the section menu with Paste here first and on; it puts the copy at 7/15/10/21,
 // and one undo takes it back.
 const sm = evalJs(S, `(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -641,7 +642,7 @@ const sm = evalJs(S, `(async () => {
   out.undone = fe.model.sections[1].blocks.length;
   return JSON.stringify(out);
 })()`);
-add('Section menu: a right press on an empty cell, Paste here at 7/15, undone', !sm.onBlock && sm.items.length === 11 && sm.pasteOn && sm.count === 2 && sm.area === '7/15/10/21' && sm.closed && sm.undone === 1, JSON.stringify(sm));
+add('Section menu: a right press on an empty cell, Paste here at 7/15, undone', !sm.onBlock && sm.items[0] === 'Paste here' && sm.pasteOn && sm.count === 2 && sm.area === '7/15/10/21' && sm.closed && sm.undone === 1, JSON.stringify(sm));
 
 // The Properties keys (ours, not on the oracle: its menu shows no keys for these rows, CAP-COPYANIM.json): two Shapes a and b,
 // a with a Rotate of 30. Cmd+Alt+C on a, Cmd+Alt+V on b: b turns 30 in one undo step; Cmd+Alt+H hides b on mobile.

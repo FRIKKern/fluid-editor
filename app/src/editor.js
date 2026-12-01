@@ -7988,8 +7988,9 @@ function duplicateBlock(sid, bid, suffix = '') {
 // The oracle's read held its clip in the capture tool, not the real clipboard: that a real clipboard keeps it is inferred.
 let transformClip = null;
 let designClip = null; // Copy Properties > Design (design-clip.js), kept in this editor session
-function selBlocks() { return sel ? [sel.bid, ...(sel.more || [])].map((id) => B(sel.sid, id)) : []; }
-const removeSel = (cut) => anyLocked(selBlocks()) ? note(sayLocked()) : removeSelection(sel, { snapshot: () => JSON.stringify(model), removeOne, unselect: () => { sel = null; }, render: renderSectionDom, commit, removed: (t) => removedNote.show(t) }, cut);
+function selBlocks(pick = sel) { return pick ? [pick.bid, ...(pick.more || [])].map((id) => B(pick.sid, id)) : []; }
+// pick: the blocks to remove, the selection unless told (the block menu's group, menuIds()).
+const removeSel = (cut, pick = sel) => anyLocked(selBlocks(pick)) ? note(sayLocked()) : removeSelection(pick, { snapshot: () => JSON.stringify(model), removeOne, unselect: () => { sel = null; }, render: renderSectionDom, commit, removed: (t) => removedNote.show(t) }, cut);
 let pasteWait = null; // Cmd+V's fallback, until its paste event comes
 let placeNext = false; // the paste event that came was Cmd+Shift+V's: the block clip pastes in place
 function copyBlocks(d = document) {
@@ -11007,7 +11008,9 @@ contextMenu.addEventListener('click', (e) => {
   if (act === 'paste-place') { if (!readClip()) return; pasteBlocks(sid, null, true); renderSectionDom(sid); commit(before, PLACE_STEP); return; }
   if (act === 'paste') pasteBlocks(sid);
   if (act === 'duplicate') duplicateSel(sid, menuIds());
-  if (act === 'delete') { removeSel(); return; } // the Delete key's path (block-cut.js): lock check, the note with its Undo
+  // The Delete key's path (block-cut.js): lock check, the note with its Undo. A right press on a group leaves one block
+  // selected, so the menu's group is removed, as Arrange moves it.
+  if (act === 'delete') { const ids = menuIds(); removeSel(false, { sid, bid: ids[0], more: ids.slice(1) }); return; }
   if (act === 'stack') stackBlocks();
   if (act.startsWith('z-')) arrangeIds(sid, menuIds(), act.slice(2));
   if (act === 'center-section') { if (anyLocked(menuIds().map((id) => B(sid, id)))) { note(sayLocked()); return; } centerInSection(sid, menuIds()); }
