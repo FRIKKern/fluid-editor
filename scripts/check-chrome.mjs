@@ -30,6 +30,7 @@ import { sectionLinkOf, headingOf, COPY_LINK_ROW } from '../app/src/section-link
 import { revertBlock, revertable } from '../app/src/block-revert.js';
 import { diffSections } from '../app/src/changes-view.js';
 import { contextMenuHtml } from '../app/src/menus.js';
+import { foldedRows } from '../app/src/layers-fold.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -332,6 +333,15 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const d = diffSections(saved, now, 'desktop');
   if (!revertable(d, 's', 't1') || !revertable(d, 's', 'b9') || revertable(diffSections(saved, all, 'desktop'), 's', 't1')) errors.push('revertable: Revert Block is offered for a ringed block alone');
   if (!contextMenuHtml({ canPaste: false, revert: true }).includes('data-cm="revert-block"') || contextMenuHtml({ canPaste: false }).includes('revert-block')) errors.push('the block menu has Revert Block only for a ringed block');
+}
+// A folded stack's rows in Layers (ours, layers-fold.js): its blocks hide, unless the Filter words match one of them.
+{
+  const rows = [{ id: 's', label: 'Stack' }, { id: 'a', kidOf: 's', label: 'a' }, { id: 'b', kidOf: 's', label: 'b' }, { id: 'c', label: 'c' }];
+  const ids = (set) => [...set].sort().join(' ');
+  if (ids(foldedRows(rows, new Set(['s']), [])) !== 'c s') errors.push(`foldedRows with s folded: want c s, got ${ids(foldedRows(rows, new Set(['s']), []))}`);
+  if (ids(foldedRows(rows, new Set(['s']), ['b'])) !== 'b s') errors.push(`foldedRows with s folded and the word b: want b s, got ${ids(foldedRows(rows, new Set(['s']), ['b']))}`);
+  if (ids(foldedRows(rows, new Set(), [])) !== 'a b c s') errors.push('foldedRows with nothing folded does not show every row');
+  if (ids(foldedRows(rows.map((r) => (r.id === 'a' ? { ...r, on: true } : r)), new Set(['s']), [])) !== 'a b c s') errors.push('foldedRows: a selected child does not open its folded stack');
 }
 if (errors.length) {
   console.error(errors.join('\n'));

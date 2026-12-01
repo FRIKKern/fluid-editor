@@ -90,6 +90,7 @@ import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, blockPanelPosition, 
 import { soundcloudPlayer } from './soundcloud-block.js';
 import { dialogOf, dialogHtml, DIALOG_DEFAULTS, chartOf, chartCsv, parseCsv, bindChartGridSort, bindChartPaletteList } from './dialogs.js';
 import { bindLayersFilter } from './layers-filter.js';
+import { bindLayersFold } from './layers-fold.js';
 import { bindLayersWalk } from './layers-walk.js';
 import { convert, convertTargets, convertMenuHtml } from './convert-block.js';
 import { addBlockMenuHtml, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml, keepLayersFocus, NO_PROPERTIES } from './menus.js';
@@ -8982,6 +8983,7 @@ chrome.addEventListener('click', (e) => {
     closeFloating();
     layersPanel.dataset.sid = sid;
     layersFilter.reset();
+    layersFold.reset();
     renderLayersPanel();
     layersPanel.style.left = `${pill.left - st.left}px`; layersPanel.style.top = `${pill.bottom - st.top + 11}px`;
     layersPanel.hidden = false;
@@ -10449,7 +10451,9 @@ function renderLayersPanel() {
   layersWalk.draw(() => keepLayersFocus(layersPanel, () => layersFilter.draw(() => { layersPanel.innerHTML = layersPanelHtml(rows, bp === 'mobile') + trash.footHtml(s.id, model); }, rows)));
 }
 // The Filter blocks box under the title narrows the rows (layers-filter.js); its words last until Layers opens again.
-const layersFilter = bindLayersFilter(layersPanel);
+// A stack's row folds its blocks away and opens them again (layers-fold.js); the folds last until Layers opens again.
+const layersFold = bindLayersFold(layersPanel, { redraw: () => renderLayersPanel() });
+const layersFilter = bindLayersFilter(layersPanel, layersFold);
 // Layers' Removed (n) row: Put Back brings a block removed in this visit back at its old cells, or the first free rows below
 // them, as Paste steps (a stack's child into its stack at its old place, or on the stack's cells when the stack is gone);
 // it is selected, and the step is one undo step (block-trash.js; ours, not read on the oracle).

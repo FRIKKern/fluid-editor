@@ -1555,6 +1555,13 @@ body.is-preview #reload-preview { display: inline-flex; }
 .st-gap-toggle.is-open { background: #fff; border-radius: 3px; }
 .lp-kid .lp-icon { margin-left: 22px; }
 .lp-list > .lp-kid { margin-top: -3px; }
+/* A stack's fold arrow sits in the row's left padding, its icon where it was (layers-fold.js). */
+.lp-fold { flex: none; width: 14px; height: 22px; margin: 0 -11px 0 -14px; padding: 0; border: 0; border-radius: 3px; background: none; color: #0e0e0e; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.lp-fold svg { transform: rotate(90deg); transition: transform .12s; }
+.lp-row.is-folded .lp-fold svg { transform: none; }
+.lp-fold:hover { background: #fff; }
+.lp-count { flex: none; color: #767676; font-size: 12px; white-space: nowrap; }
+.lp-count[hidden] { display: none; }
 /* A button's Design tab (parity/findings/BUTTONDESIGN.json): a 276 by 87 current style, a list of
    55 tall options opening 16px below its top, Fit and Fill 36px with 6px between. */
 .bp-bs-title { margin: 16px 0 19px; font-weight: 500; }
