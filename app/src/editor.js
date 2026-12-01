@@ -125,7 +125,7 @@ import { demoModel } from './demo.js';
 import { rowOn, ownOf, animPhoneOrder, TABS, REST, newAnimation, poseKey, typed, scrubbed, commas, defaultOf, playPreview, splitStep, holdPose, releasePose, playTile, playStage, bindTriggers, startPageMotion, stopPageMotion, PRESETS, customStart, staggerRows } from './animations.js';
 import { animListHtml, animPickerHtml, animEditorHtml, animOptionsHtml, animClipMenuHtml, animStaggerHtml, staggerOf, barAt, POSE_RANGE } from './anim-panel.js';
 import { savedPresets, fromSaved } from './anim-presets.js';
-import { tiltMax } from './anim-tilt.js';
+import { tiltMax } from './anim-tilt.js'; import { readEase } from './ease-paste.js'; import { noteEase } from './anim-ease.js';
 import { repeatTyped } from './anim-loop-count.js'; import { slowedRow } from './anim-slowmo.js';
 import { messageBox, cleanMessage } from './form-message.js';
 import { showPostHtml } from './form-post-html.js';
@@ -3184,7 +3184,7 @@ blockPanel.addEventListener('change', (e) => {
   if (!input || !sel || anim.i == null) return;
   const a = animRows()[anim.i], key = input.dataset.afield;
   if (key === 'snap' || key === 'stay' || key === 'hoverPause') { animSet(key, input.checked); return; }
-  if (key === 'custom') { const c = input.value.split(',').map(Number); if (c.length === 4 && c.every(Number.isFinite)) animSet(key, c.join(', ')); else { input.blur(); renderBlockPanel(); } return; }
+  if (key === 'custom') { const r = readEase(input.value); if (r) animSet(key, r.c.join(', ')); else noteEase(input, null); return; } // a text it cannot read leaves the stored curve (ease-paste.js)
   const cur = key.includes(':') ? a[key.split(':')[0]][parseInt(key.split(':')[1], 10)] : a[key] ?? defaultOf(a, key);
   let v = key === 'repeat' ? repeatTyped(input.value) : typed(input.value, cur); // a Loop's Repeat (anim-loop-count.js)
   if (key === 'stagger' && v != null) v = `${splitStep({ stagger: v })}s`; // held to 0.01..0.5 s

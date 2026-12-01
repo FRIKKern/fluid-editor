@@ -11,6 +11,7 @@ import { staggerDelays, staggerRowHtml } from '../app/src/site-anim-stagger.js';
 import { SITE_ANIM_SCRIPT, siteAnimAttr } from '../app/src/site-anim.js';
 import { scheduleOf, shownAt, scheduleAttrs, SCHEDULE_SCRIPT } from '../app/src/block-schedule.js';
 import { parseCount, countText, countTargets, countUpRows, COUNT_UP_SCRIPT } from '../app/src/count-up.js';
+import { readEase, easeCss } from '../app/src/ease-paste.js';
 
 let fails = 0, total = 0;
 const is = (what, ok) => { total++; if (!ok) { fails++; console.log(`anim DIFF ${what}`); } };
@@ -87,6 +88,14 @@ is('a block until 31 Mar is hidden on 1 Apr', shownAt(untilMar, Date.UTC(2026, 3
 is(`an until before from is named (${scheduleOf({ schedule: { from: '2026-04-01', until: '2026-03-01' } })?.error})`, scheduleOf({ schedule: { from: '2026-04-01', until: '2026-03-01' } })?.error === 'Show until is before Show from');
 is('a block with no schedule has no attributes', scheduleAttrs({ id: 'x' }) === '' && scheduleAttrs(untilMar) === ` data-show-until="${Date.UTC(2026, 2, 31)}"`);
 is('the schedule script parses as source', (() => { try { new Function(SCHEDULE_SCRIPT); return true; } catch { return false; } })());
+
+// The Custom ease box's paste (ease-paste.js): cubic-bezier() with or without spaces, a CSS name, held to the graph, or null.
+for (const [text, want] of [['cubic-bezier(.42,0,.58,1)', { c: [0.42, 0, 0.58, 1] }], ['ease-in-out', { c: [0.42, 0, 0.58, 1] }], ['linear', { c: [0, 0, 1, 1] }],
+  ['cubic-bezier(0.68, -0.6, 0.32, 1.6)', { c: [0.68, -0.6, 0.32, 1.6] }], ['0.25, 0.1, 0.25, 1', { c: [0.25, 0.1, 0.25, 1] }],
+  ['cubic-bezier(1.5, 0, 0.5, 3)', { c: [1, 0, 0.5, 2], held: true }], ['bouncy', null], ['cubic-bezier(0, 0, 1)', null], ['0, , 1, 1', null]]) {
+  is(`readEase('${text}') is ${JSON.stringify(want)} (${JSON.stringify(readEase(text))})`, JSON.stringify(readEase(text)) === JSON.stringify(want));
+}
+is(`easeCss of 0.42, 0, 0.58, 1 (${easeCss([0.42, 0, 0.58, 1])})`, easeCss([0.42, 0, 0.58, 1]) === 'cubic-bezier(0.42, 0, 0.58, 1)');
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);
