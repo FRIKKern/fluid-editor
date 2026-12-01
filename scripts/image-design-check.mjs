@@ -209,6 +209,31 @@ add('While editing a press does not open it', R(`!d.querySelector('.cdk-image-li
 const others = evalJs(S, `(() => JSON.stringify(fe.model.sections.flatMap((s) => s.blocks).filter((b) => b.type === 'image' && b.id !== '${bid}' && (b.overlay || b.overlayColor || b.overlayBlend || b.lightbox || b.focal || b.stretch)).length))()`);
 add('No other image changed', others === 0, String(others));
 
+// Two Lightbox pictures: the arrow keys show the next and previous in page order, wrapping round,
+// the dialog takes the shown picture's alt, and Escape gives the focus to the picture last shown.
+const bid2 = `${bid}lb2`;
+evalJs(S, `(async () => { const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections.find((x) => x.id === '${sid}'); const a = s.blocks.find((b) => b.id === '${bid}'); a.alt = 'First room'; const c = document.createElement('canvas'); c.width = 40; c.height = 30; const g = c.getContext('2d'); g.fillStyle = '#d62'; g.fillRect(0, 0, 40, 30); s.blocks.push({ ...JSON.parse(JSON.stringify(a)), id: '${bid2}', alt: 'Second room', src: c.toDataURL('image/png') }); fe.load(next); return 'true'; })()`);
+await pause(500);
+await act(`document.getElementById('preview').click()`, 500);
+const LB = `const lb = d.querySelector('.cdk-image-lightbox'), two = d.getElementById('block-${bid2}').querySelector('.fluid-image-container');`;
+const shown = () => R(`(() => { ${LB} if (!lb) return null; return { src: lb.querySelector('.cdk-image-lightbox-padder img').src, name: lb.getAttribute('aria-label'), second: lb.querySelector('.cdk-image-lightbox-padder img').src === two.querySelector('img').src, first: lb.querySelector('.cdk-image-lightbox-padder img').src === box.querySelector('img').src, buttons: [...lb.querySelectorAll('button')].map((b) => b.getAttribute('aria-label')) }; })()`);
+await act(`box.click()`, 400);
+await act(`W.focus(); d.querySelector('.cdk-image-lightbox .sqs-lightbox-close')?.focus()`, 60);
+let lb = shown();
+add('Two pictures: Previous and Next beside Close', JSON.stringify(lb?.buttons) === '["Previous","Next","Close"]' && lb.first && lb.name === 'First room', JSON.stringify(lb));
+browser(S, 'press', 'ArrowRight'); await pause(300);
+lb = shown();
+add('Arrow Right shows the second picture', lb?.second && lb.name === 'Second room', JSON.stringify(lb));
+browser(S, 'press', 'ArrowRight'); await pause(300);
+lb = shown();
+add('Arrow Right on the last wraps to the first', lb?.first && lb.name === 'First room', JSON.stringify(lb));
+browser(S, 'press', 'ArrowLeft'); await pause(300);
+lb = shown();
+add('Arrow Left wraps back to the second', lb?.second && lb.name === 'Second room', JSON.stringify(lb));
+browser(S, 'press', 'Escape'); await pause(300);
+add('Escape gives the focus to the picture last shown', R(`(() => { ${LB} return !lb && d.activeElement === two; })()`) === true, R(`d.activeElement?.outerHTML.slice(0, 120)`));
+await act(`document.getElementById('preview').click()`, 400);
+
 writeFileSync(new URL('../parity/image-design-check.json', import.meta.url), `${JSON.stringify({ check: 'image Focal point, Corner, Overlay, Lightbox, Stretch', pass, total, results }, null, 1)}\n`);
 console.log(`Image design: ${pass} of ${total} checks match`);
 process.exit(total && pass === total ? 0 : 1);

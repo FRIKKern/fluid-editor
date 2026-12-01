@@ -379,8 +379,11 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .sqs-lightbox-overlay { position: absolute; inset: 0; background: #000; opacity: 0.95; }
 .cdk-image-lightbox-padder { position: absolute; inset: 19px 32px; display: grid; place-items: center; container-type: size; }
 .cdk-image-lightbox-padder img { display: block; width: min(100cqw, calc(100cqh * var(--lightbox-aspect, 1))); aspect-ratio: var(--lightbox-aspect, 1); }
-.sqs-lightbox-close { position: absolute; top: 19px; right: 32px; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: #ccc; cursor: pointer; }
-.sqs-lightbox-close svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; }
+.sqs-lightbox-close, .cdk-lightbox-nav { position: absolute; top: 19px; right: 32px; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: #ccc; cursor: pointer; }
+.sqs-lightbox-close svg, .cdk-lightbox-nav svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; }
+/* Previous and Next sit left of Close when the page has more than one Lightbox picture */
+.cdk-lightbox-next { right: 72px; }
+.cdk-lightbox-prev { right: 112px; }
 /* A picture of the user's own: Fit shows it whole in a box of its own aspect, the rest cover (IMAGEMODES.json) */
 .fluid-image-container.has-picture { background: none; }
 .fluid-image-container { position: relative; }
