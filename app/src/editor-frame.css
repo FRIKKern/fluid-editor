@@ -124,7 +124,9 @@ body:not(.is-preview) .fluid-engine.is-editing .vp-play, body:not(.is-preview) .
 .fluid-engine .sqs-block-video:has(.sqs-block-video-placeholder--empty), .fluid-engine .sqs-block-video:has(.sqs-block-video-placeholder--empty) .sqs-block-content { height: auto; }
 
 /* Preview mode: no editor outlines, handles or grab cursors in the canvas. */
-body.is-preview .fluid-engine.is-editing .fe-block { cursor: default; }
+/* Preview plays the page's rows (startPageMotion), which write a block's opacity at once and then each frame: the 0.1s edit-mode
+   fade above would trail them, so a less-motion Fade would start at full opacity and dip instead of rising from 0. */
+body.is-preview .fluid-engine.is-editing .fe-block { cursor: default; transition: none; }
 body.is-preview .fe-indicator, body.is-preview .fe-grid-row, body.is-preview .fe-label { display: none; }
 body.is-preview .fe-note-tab, body.is-preview .fe-note-box { display: none; } /* Notes (block-notes.js) */
 
