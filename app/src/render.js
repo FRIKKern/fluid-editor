@@ -69,6 +69,7 @@ import { parseCopy } from './link-copy.js';
 import { MD_TABLE_SORT_SCRIPT } from './md-table-sort.js';
 import { TABLE_COPY_SCRIPT } from './table-copy.js';
 import { PAGE_A11Y_SCRIPT } from './page-a11y.js';
+import { labelCells } from './table-cards.js';
 import { MENU_TABS_SCRIPT } from './menu-tabs.js';
 import { HEADER_MENU_SCRIPT } from './header-menu.js';
 import { headerFixedAttr, headerFixedCss, HEADER_FIXED_SCRIPT } from './header-fixed.js';
@@ -747,7 +748,7 @@ function blockInner(b, model) {
     }
     // A Markdown block (parity/findings/CAP-T10PRE.json, CAP-T10MD.json): its placeholder shows in the editor and in Preview (CAP-T10MD9.json); hidden on the published page, inferred.
     case 'markdown':
-      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-markdown markdown-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${markdownHtml(b.text || '') || '<div class="sqs-blockStatus sqs-html-content">\n      <p>Double-click to edit...</p>\n    </div>'}</div></div>`;
+      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-markdown markdown-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${labelCells(markdownHtml(b.text || '')) || '<div class="sqs-blockStatus sqs-html-content">\n      <p>Double-click to edit...</p>\n    </div>'}</div></div>`;
     case 'code': {
       if (b.html != null) return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-code code-block" data-block-type="1337" data-code-mode="${escapeHtml(b.codeMode || 'html')}" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-code-container">${codeOutput(b)}</div></div></div>`;
       const src = b.codeOf ? sectionGridCss(model.sections.find((s) => s.id === b.codeOf)).trim() : b.code;

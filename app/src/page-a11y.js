@@ -1,3 +1,5 @@
+import { TABLE_CARDS_SCRIPT } from './table-cards.js';
+
 // Published-page access fixes for what a visitor typed into a block (page.html, exportPage). Ours, not read on the oracle.
 // An Embed or Code block's <iframe> with no title gets one from its address's site ('Embedded content from codepen.io'),
 // so a screen reader says more than 'frame'. A Code or Markdown block's pre, or a Markdown table, wider than its block
@@ -42,7 +44,12 @@ export function bindPageA11y(doc) {
         w.append(t);
         wrap = w;
       }
-      mark(wrap, wrap.scrollWidth > wrap.clientWidth + 1, 'Table');
+      // A wide labelled Markdown table turns its rows into cards on a phone (table-cards.js): measured without them.
+      const cards = 'fe-table-cards';
+      wrap.classList.remove(cards);
+      const wide = wrap.scrollWidth > wrap.clientWidth + 1;
+      mark(wrap, wide, 'Table');
+      if (wide && t.closest('.sqs-block-markdown') && t.querySelector('td[data-label]')) wrap.classList.add(cards);
     }
   };
   let queued = false;
@@ -53,4 +60,4 @@ export function bindPageA11y(doc) {
   // A redraw of the page (page.html draws a newer Save in place) brings new blocks.
   new win.MutationObserver(later).observe(doc.body, { childList: true, subtree: true });
 }
-export const PAGE_A11Y_SCRIPT = `(${bindPageA11y})(document);`;
+export const PAGE_A11Y_SCRIPT = `(${bindPageA11y})(document);${TABLE_CARDS_SCRIPT}`;

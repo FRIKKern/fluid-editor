@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { markdownHtml, unwrapUnsafeLinks } from '../app/src/markdown.js';
 import { mdLinkIn, mdSetLink, mdChangeLink, mdPasteLink, mdPasteTable, mdCode, mdFence, mdTaskToggle } from '../app/src/markdown-edit.js';
 import { linkValue } from '../app/src/link-kinds.js';
+import { labelCells } from '../app/src/table-cards.js';
 import { tidyTable, addTableRow } from '../app/src/md-table.js';
 import { mdShiftHeadings } from '../app/src/md-heading-shift.js';
 import { htmlToMarkdown, mdPasteRich } from '../app/src/md-html-paste.js';
@@ -326,6 +327,19 @@ if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++
     ['mdBrokenAnchors: a Setext heading is found; a bare # is the top', !setext.length, setext],
     ['mdAnchorCount: 1 and 2', mdAnchorCount(1) === '1 broken link' && mdAnchorCount(2) === '2 broken links', [mdAnchorCount(1), mdAnchorCount(2)]],
     ['mdAnchorRowsHtml: line, escaped words, target', rows.includes('data-md-anchor-line="3"') && rows.includes('Line 3') && rows.includes('b&lt;i&gt;') && rows.includes('#team'), rows],
+  ]) {
+    n++;
+    if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
+}
+// A phone's table cards (table-cards.js): each body cell carries its column's header words as data-label.
+{
+  const cards = labelCells(markdownHtml('| Name | Price |\n| --- | --- |\n| Tea | 3 |'));
+  const amp = labelCells('<table><thead><tr><th><b>A&amp;B</b></th><th></th></tr></thead><tbody><tr><td>x</td><td>y</td></tr></tbody></table>');
+  for (const [name, ok, seen] of [
+    ['labelCells: each cell names its header', cards.includes('<td data-label="Name">Tea</td>') && cards.includes('<td data-label="Price">3</td>'), cards],
+    ['labelCells: tags dropped, entities kept; an empty header writes no label', amp.includes('<td data-label="A&amp;B">x</td>') && amp.includes('<td>y</td>'), amp],
+    ['labelCells: no table, unchanged', labelCells('<p>no table</p>') === '<p>no table</p>', labelCells('<p>no table</p>')],
   ]) {
     n++;
     if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
