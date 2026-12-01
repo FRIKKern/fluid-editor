@@ -205,6 +205,8 @@ export function messageBox({ panel, bar, stage, linkPop, openLink }) {
     const kind = box.dataset.rt;
     if (e.altKey && STYLE_KEYS[e.code]) { e.preventDefault(); if (!kind) press('style', STYLE_KEYS[e.code]); }
     else if (!e.altKey && !e.shiftKey && MARK_KEYS[e.code]) { e.preventDefault(); if (!(kind === 'notes' && e.code === 'KeyU')) press(MARK_KEYS[e.code]); }
+    // Cmd+K opens the Link menu, as a press on the bar's Link does: on the selected words, or as the faded Link at a caret.
+    else if (!e.altKey && !e.shiftKey && e.code === 'KeyK') { e.preventDefault(); menu = null; lit = -1; press('link'); }
   });
   panel.addEventListener('paste', (e) => {
     if (!current() || !box.contains(e.target)) return;
