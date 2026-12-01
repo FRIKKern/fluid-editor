@@ -31,7 +31,14 @@ button { font: inherit; color: inherit; }
 .stage.is-mobile #site-frame { width: var(--phone-width); border-radius: 0; box-shadow: 0 0 25px rgba(0, 0, 0, 0.11); position: relative; z-index: 1; }
 /* The width chip: just right of the canvas's top, above the section card (22 down). */
 .phone-width { position: absolute; top: 1px; left: calc(50% + var(--phone-width) / 2 + 22px); z-index: 14; font: 500 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; }
-.phone-width[hidden], .pw-list[hidden], body.is-preview .phone-width { display: none; }
+.phone-width[hidden], .pw-list[hidden], body.is-preview .pw-order { display: none; }
+/* Preview keeps the chip; its Rotate (preview-device.js) draws the phone sideways, at its height as its width. */
+.pd-rotate { height: 20px; margin-left: 6px; padding: 0 8px; border: 1px solid #e2e2e2; border-radius: 10px; background: #fff; color: #0e0e0e; font: inherit; cursor: pointer; }
+.pd-rotate:hover { background: #f6f6f6; }
+.pd-rotate[hidden], body:not(.is-preview) .pd-rotate { display: none; }
+.pd-rotate[aria-pressed="true"] { border-color: #0e0e0e; background: #0e0e0e; color: #fff; }
+body.is-preview .stage.is-mobile.is-sideways #site-frame { width: var(--phone-side); }
+body.is-preview .stage.is-sideways .phone-width { left: calc(50% + var(--phone-side) / 2 + 22px); }
 .pw-chip { height: 20px; padding: 0 8px; border: 1px solid #e2e2e2; border-radius: 10px; background: #fff; color: #0e0e0e; font: inherit; cursor: pointer; }
 .pw-chip:hover { background: #f6f6f6; }
 .pw-list { position: absolute; top: 24px; left: 0; display: flex; flex-direction: column; min-width: 80px; padding: 4px 0; background: #fff; border-radius: 6px; box-shadow: rgba(0, 0, 0, 0.12) 0 16px 64px 0, rgba(0, 0, 0, 0.08) 0 0 1px 0; }
