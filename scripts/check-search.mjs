@@ -36,6 +36,7 @@ import { markdownHtml } from '../app/src/markdown.js';
 import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
 import { pairsFor } from '../app/src/font-pairs.js';
 import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.js';
+import { isHtmlFile, htmlFileBody } from '../app/src/html-drop.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -416,6 +417,17 @@ for (const [what, ok] of [
     ["readingLine of a 700-word page in 'no' is '4 min lesing'", readingLine(page(700), 'no') === '4 min lesing'],
     ["readingLine of a 700-word page with 12 pictures is '4 min read · 12 pictures', with 3 no count", readingLine(page(700, 12)) === '4 min read · 12 pictures' && readingLine(page(700, 3)) === '4 min read'],
   ]) { total++; if (!ok) errors.push(`Content Link reading line: ${what}`); }
+}
+// A dropped .html or .htm page (html-drop.js, ours): its <main> is kept, with its headings and bold; its <title>, scripts,
+// menus and event attributes are not. Outside a browser the kept part is checked before the paste cleanup.
+{
+  const body = htmlFileBody(null, '<html><head><title>T</title><script>x()</script></head><body><nav>Menu</nav><main><h2>Hi</h2><p onclick="x()">One <b>two</b></p></main></body></html>');
+  for (const [what, ok] of [
+    ["htmlFileBody of a page holds its main's h2 and 'two' bold", /<h2>Hi<\/h2>/.test(body) && /<(?:b|strong)>two<\/(?:b|strong)>/.test(body)],
+    ["htmlFileBody of a page holds no 'Menu', '<script', 'onclick' or title 'T'", !body.includes('Menu') && !body.includes('<script') && !body.includes('onclick') && !body.includes('T')],
+    ["htmlFileBody of a page with only a script is ''", htmlFileBody(null, '<html><body><script>x()</script></body></html>') === ''],
+    ["isHtmlFile({ name: 'page.HTM' }) is true and isHtmlFile({ name: 'a.txt' }) false", isHtmlFile({ name: 'page.HTM' }) === true && isHtmlFile({ name: 'a.txt' }) === false],
+  ]) { total++; if (!ok) errors.push(`HTML file drop: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
