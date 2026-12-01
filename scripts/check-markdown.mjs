@@ -316,10 +316,10 @@ if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++
   for (const [name, ok, seen] of [
     ['fence keeps its file name', html.includes('<code class="language-js" data-file="app.js">'), html],
     ['fence with a language only has no file', !markdownHtml('```js\nx\n```').includes('data-file'), markdownHtml('```js\nx\n```')],
-    ['codeFileName: the file name', codeFileName({ lang: 'js', file: 'app.js' }) === 'app.js', codeFileName({ lang: 'js', file: 'app.js' })],
-    ['codeFileName: python', codeFileName({ lang: 'python' }) === 'code.py', codeFileName({ lang: 'python' })],
-    ['codeFileName: no language', codeFileName({ lang: '' }) === 'code.txt', codeFileName({ lang: '' })],
-    ['codeFileName: a Code block in JavaScript', codeFileName({ lang: 'javascript' }) === 'code.js', codeFileName({ lang: 'javascript' })],
+    ['codeFileName: the file name', codeFileName({ lang: 'js', file: 'app.js' }, extOfMode) === 'app.js', codeFileName({ lang: 'js', file: 'app.js' }, extOfMode)],
+    ['codeFileName: python', codeFileName({ lang: 'python' }, extOfMode) === 'code.py', codeFileName({ lang: 'python' }, extOfMode)],
+    ['codeFileName: no language', codeFileName({ lang: '' }, extOfMode) === 'code.txt', codeFileName({ lang: '' }, extOfMode)],
+    ['codeFileName: a Code block in JavaScript', codeFileName({ lang: 'javascript' }, extOfMode) === 'code.js', codeFileName({ lang: 'javascript' }, extOfMode)],
     ['extOfMode css', extOfMode('css') === 'css', extOfMode('css')],
   ]) {
     n++;

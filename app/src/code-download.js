@@ -18,8 +18,9 @@ export function extOfMode(mode) {
 }
 
 // The file a code's download is named: { lang, file } from the fence's info string (or the Code block's Mode). ends is
-// extOfMode, handed in on the page: there this function runs as source (CODE_DOWNLOAD_SCRIPT), with no module scope.
-export function codeFileName({ lang, file } = {}, ends = extOfMode) {
+// extOfMode, always handed in: on the page this function runs as source (CODE_DOWNLOAD_SCRIPT), with no module scope, so
+// it names nothing of its module, not even as a default (check-names reads it there).
+export function codeFileName({ lang, file } = {}, ends) {
   const NAME = /^[\w-][\w.-]*\.[A-Za-z0-9]+$/;
   if (NAME.test(String(file || ''))) return file;
   if (NAME.test(String(lang || '')) && !/^c\+\+$/i.test(lang)) return lang;
