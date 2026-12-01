@@ -6,10 +6,11 @@
 // Runs in npm run check.
 import { readFileSync } from 'node:fs';
 import { markdownHtml, unwrapUnsafeLinks } from '../app/src/markdown.js';
-import { mdLinkIn, mdSetLink, mdChangeLink, mdPasteLink, mdPasteTable, mdCode, mdFence, mdTaskToggle } from '../app/src/markdown-edit.js';
+import { mdLinkIn, mdSetLink, mdChangeLink, mdPasteLink, mdPasteTable, mdCode, mdFence, mdTaskToggle, mdEnter, mdBackspace, mdLines } from '../app/src/markdown-edit.js';
 import { linkValue } from '../app/src/link-kinds.js';
 import { tidyTable, addTableRow } from '../app/src/md-table.js';
 import { mdShiftHeadings } from '../app/src/md-heading-shift.js';
+import { mdRenumber } from '../app/src/md-renumber.js';
 import { htmlToMarkdown, mdPasteRich } from '../app/src/md-html-paste.js';
 import { expandAbbr, abbrEdit } from '../app/src/code-abbr.js';
 import { safeHref, socialKind, socialHtml, renderSection, standinHtml } from '../app/src/render.js';
@@ -326,6 +327,27 @@ if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++
     ['mdBrokenAnchors: a Setext heading is found; a bare # is the top', !setext.length, setext],
     ['mdAnchorCount: 1 and 2', mdAnchorCount(1) === '1 broken link' && mdAnchorCount(2) === '2 broken links', [mdAnchorCount(1), mdAnchorCount(2)]],
     ['mdAnchorRowsHtml: line, escaped words, target', rows.includes('data-md-anchor-line="3"') && rows.includes('Line 3') && rows.includes('b&lt;i&gt;') && rows.includes('#team'), rows],
+  ]) {
+    n++;
+    if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
+}
+// A numbered list counts again from its first number after an edit (md-renumber.js).
+{
+  const r = (x) => x && x.value;
+  const enter = mdEnter('1. a\n2. b\n3. c', 4, 4), again = mdRenumber(enter.value, enter.start, enter.end);
+  const twice = mdRenumber('5. x\n9. y\n\npara\n\n1. z', 0, 0), fenced = '```\n1. a\n1. b\n```', inFence = mdRenumber(fenced, 6, 6);
+  const back = mdBackspace('1. a\n2. \n3. b\n4. c', 8, 8), nested = mdRenumber('1. a\n   4. x\n   4. y\n1. b', 12, 12);
+  const lines = mdLines('a\nb\nc', 0, 5, 'number'), caret = mdRenumber('1. a\n1. bc', 9, 9), paren = mdRenumber('1) a\n1. b', 0, 0);
+  for (const [name, ok, seen] of [
+    ['mdRenumber: Enter mid list numbers the items below', again.value === '1. a\n2. \n3. b\n4. c' && again.start === 8 && r(enter) === again.value, again],
+    ['mdRenumber: a list from 5 stays from 5; a paragraph ends it', twice.value === '5. x\n6. y\n\npara\n\n1. z', twice.value],
+    ['mdRenumber: a list in a fence is left alone', inFence.value === fenced, inFence.value],
+    ['mdRenumber: Backspace on an empty item numbers the rest on', r(back) === '1. a\n\n2. b\n3. c', r(back)],
+    ['mdRenumber: a nested list counts on its own', nested.value === '1. a\n   4. x\n   5. y\n2. b', nested.value],
+    ['mdRenumber: Numbered List counts 1 2 3', r(lines) === '1. a\n2. b\n3. c', r(lines)],
+    ['mdRenumber: the caret stays on its words', caret.value === '1. a\n2. bc' && caret.start === 9, caret],
+    ['mdRenumber: a ) list is another list', paren.value === '1) a\n1. b', paren.value],
   ]) {
     n++;
     if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
