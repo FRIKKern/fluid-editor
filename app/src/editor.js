@@ -6,6 +6,7 @@ import { soloVideos } from './video-solo.js';
 import { holdFree, freeHeld } from './drag-free.js';
 import { openFrameView } from './video-frame.js';
 import { bindTrimRows } from './video-trim.js';
+import { bindChapterRows } from './video-chapter-rows.js';
 import { SHADOW_LIMITS } from './shadow-rows.js';
 import { escapeHtml, embedVideo, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, bindVideoPlayer, watchShapeRects, rectPath, cornerFor, shapeFill, phoneOwn, FOLLOW_DESKTOP, setLiveView, ruleForget, quoteOf, newsletterOf, PHONE_HEIGHTS, phoneHeightAt, phoneHeightOf } from './render.js';
 import { embedPlayer } from './embed-players.js';
@@ -6277,6 +6278,8 @@ blockPanel.addEventListener('change', async (e) => {
 }, true);
 // Start at and End at (video-trim.js): one undo step each; a new clip starts whole.
 bindTrimRows(blockPanel, () => sel && B(sel.sid, sel.bid)?.video, (change, label) => setVideo(change, label));
+// The Chapters rows under Description (video-chapter-rows.js): each change rewrites the Description, one undo step.
+bindChapterRows(blockPanel, () => (sel && B(sel.sid, sel.bid)?.description) || '', (next) => { const b = sel && B(sel.sid, sel.bid); if (b?.type !== 'video') return; const before = JSON.stringify(model); if (next) b.description = next; else delete b.description; renderSectionDom(sel.sid); commit(before, 'Video chapters changed'); renderBlockPanel(); }, () => sel && blockEl(sel.bid)?.querySelector('video'));
 // A clip stored before its length was read shows it once the preview's metadata loads; nothing is stored.
 blockPanel.addEventListener('loadedmetadata', (e) => {
   const meta = e.target.closest?.('.bp-vid')?.querySelector('[data-video-len-pending]');

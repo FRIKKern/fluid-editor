@@ -906,6 +906,20 @@ const kv = keptVolume('{"v":0.4,"m":false}'), k0 = volumeToKeep(0, false);
 add('Kept volume reads { volume: 0.4, muted: false }', kv?.volume === 0.4 && kv.muted === false, JSON.stringify(kv));
 add('Kept volume: junk reads as none', keptVolume('junk') === null, JSON.stringify(keptVolume('junk')));
 add('Kept volume: 0 is kept as muted', k0.v === 0 && k0.m === true, JSON.stringify(k0));
+// chapter rows: a Video's Chapters rows under Description (video-chapter-rows.js; ours), pure.
+{
+  const cr = await import('../app/src/video-chapter-rows.js');
+  const crText = 'Intro\n0:00 Start\n1:30 Chorus', crList = cr.chaptersFromText(crText);
+  add('chapter rows: read from the Description', JSON.stringify(crList) === JSON.stringify([{ line: 1, t: 0, name: 'Start' }, { line: 2, t: 90, name: 'Chorus' }]), JSON.stringify(crList));
+  const crSet = cr.setChapter(crText, 1, 95, 'Chorus');
+  add('chapter rows: an edit rewrites its line', crSet.endsWith('1:35 Chorus') && crSet.startsWith('Intro\n0:00 Start\n'), JSON.stringify(crSet));
+  const crAdd = cr.addChapter('0:00 Start', 60, 'Verse');
+  add('chapter rows: Add chapter writes the next line', crAdd === '0:00 Start\n1:00 Verse', JSON.stringify(crAdd));
+  add('chapter rows: Remove takes its line', cr.removeChapter(crAdd, 1) === '0:00 Start', JSON.stringify(cr.removeChapter(crAdd, 1)));
+  add('chapter rows: sorted by time', cr.sortChapters('1:00 B\n0:10 A') === '0:10 A\n1:00 B', JSON.stringify(cr.sortChapters('1:00 B\n0:10 A')));
+  const crPast = cr.chapterRowsHtml('2:00 End', 60), crIn = cr.chapterRowsHtml('0:30 End', 60);
+  add('chapter rows: a time past the end is marked', /bp-vchap is-past/.test(crPast) && !/is-past/.test(crIn) && /data-chapter-add/.test(crIn), crPast);
+}
 writeFileSync(new URL('../parity/video-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nVideo: ${pass}/${total}`);
 console.log(JSON.stringify(heights));
