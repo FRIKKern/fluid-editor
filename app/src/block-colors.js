@@ -14,9 +14,9 @@ const words = (kind, on = '') => [[`${on}${on ? ' ' : ''}.marquee${kind} .marque
 const HEADING = ':not(.is-paragraph)', PARAGRAPH = '.is-paragraph';
 // [group, row] -> a variable name for the theme's sections, or a list of [part, property].
 const TABLE = [
-  ['Quote Block', 'Text', [['.sqs-quote-block-contents blockquote', 'color']]],
+  ['Quote Block', 'Text', [['.sqs-quote-block-contents blockquote', 'color'], ['.sqs-quote-block-contents .fe-quote-share', 'color']]],
   ['Quote Block', 'Source', [['.sqs-quote-block-contents .source', 'color']]],
-  ['Quote Block', 'Text Color on Background', [[`${QUOTE} .sqs-quote-block-contents blockquote`, 'color']]],
+  ['Quote Block', 'Text Color on Background', [[`${QUOTE} .sqs-quote-block-contents blockquote`, 'color'], [`${QUOTE} .sqs-quote-block-contents .fe-quote-share`, 'color']]],
   ['Quote Block', 'Source Color on Background', [[`${QUOTE} .sqs-quote-block-contents .source`, 'color']]],
   ['Line Block', 'Line Color', [['.sqs-block-horizontalrule hr', 'background'], ['.sqs-block-horizontalrule .fe-line', 'color']]],
   ['Shape Block', 'Background Color', '--shape-theme-fill'],

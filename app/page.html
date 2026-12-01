@@ -47,6 +47,7 @@ import { PAGE_A11Y_SCRIPT } from './src/page-a11y.js';
 import { MENU_TABS_SCRIPT } from './src/menu-tabs.js';
 import { SEARCH_FIND_SCRIPT } from './src/search-find.js';
 import { QUOTE_LINK_SCRIPT } from './src/quote-link.js';
+import { QUOTE_SHARE_SCRIPT } from './src/quote-share.js';
 import { bindSearchPages } from './src/search-pages.js';
 import { bindLinkPeek } from './src/link-peek.js';
 import { SEARCH_PREVIEW_SCRIPT } from './src/search-preview.js';
@@ -179,6 +180,7 @@ new Function(SEARCH_FIND_SCRIPT)(); // a Search Field finds and marks words on t
   if (words) window.__searchFind?.mark(words);
 }
 new Function(QUOTE_LINK_SCRIPT)(); // selected words offer Copy link to highlight; a #:~:text= address is marked where the browser does not
+new Function(QUOTE_SHARE_SCRIPT)(); // a Quote with Share Quote on points its X, LinkedIn and Copy link at this page
 new Function(SEARCH_PREVIEW_SCRIPT)(); // with Quick preview on, typing lists its matches under the box
 new Function(ARCHIVE_PICKER_SCRIPT)(); // a Drop down Archive shows the picked group's posts
 new Function(AUDIO_SCRIPT)(); // an Audio block's player plays, seeks and takes Space and the arrows

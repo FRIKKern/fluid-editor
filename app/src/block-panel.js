@@ -617,7 +617,9 @@ function formDesignHtml(c, open) {
 }
 // Quote's Content tab (CAP-T12QUOTE.json): a caption and a field that grows by 22px lines, with a rule 10px under it.
 const quoteContentHtml = (c) => [['quote', 'Quote', 'Add a quote'], ['source', 'Source', 'Add a quote source']]
-  .map(([k, l, ph]) => `<div class="bp-qf"><label class="bp-soccap" for="bp-q-${k}">${l}</label><textarea id="bp-q-${k}" class="bp-qta" rows="1" aria-label="${l}" placeholder="${ph}" data-content="${k}" spellcheck="false">${esc(c[k])}</textarea></div>`).join('');
+  .map(([k, l, ph]) => `<div class="bp-qf"><label class="bp-soccap" for="bp-q-${k}">${l}</label><textarea id="bp-q-${k}" class="bp-qta" rows="1" aria-label="${l}" placeholder="${ph}" data-content="${k}" spellcheck="false">${esc(c[k])}</textarea></div>`).join('')
+  // Share Quote (quote-share.js, ours): X, LinkedIn and Copy link under the source.
+  + `<div class="sp-row bp-sp-row"><span class="sp-label">Share Quote</span><label class="sp-switch"><input type="checkbox" aria-label="Share Quote" data-quote-share${c.quoteShare ? ' checked' : ''}><span aria-hidden="true"></span></label></div>`;
 // Newsletter's tabs (CAP-T12NEWSLETTER.json). Title, Description, Disclaimer, Button Text and Show Name Field change the
 // block; Form Name is kept. Description and Disclaimer are rich text boxes on the short bar (nlArea, below).
 // The Form Name tip, Require First and Last Name and Post-Submit as CAP-T12NLPOST.json read them. Learn More and the
