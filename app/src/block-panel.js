@@ -14,6 +14,7 @@ import { compareRowsHtml } from './image-compare.js';
 import { richHtml, ACCORDION_STYLES, escapeHtml as esc, DESIGN_DEFAULTS, BLEND_MODES, STROKE_PX, MAP_STYLES, MAP_ZOOMS, mapArt, mapVars, socialGlyph, socialKind, socialLinkLabel, SOCIAL_SIZES, SOCIAL_STYLES } from './render.js';
 import { linkKind, linkSummary, parseMail, parsePhone } from './link-kinds.js';
 import { copyBodyHtml } from './link-copy.js';
+import { eventBodyHtml } from './calendar-link.js';
 import { SUGGEST_ID } from './link-suggest.js';
 import { HITS, resetBtn, ARROWS, barHtml, POSE_RANGE } from './anim-panel.js';
 import { scaleLinkHtml } from './scale-link.js';
@@ -288,7 +289,7 @@ function imageShapeHtml(cur, tab, pic = {}) {
 const row2 = (label, control) => `<div class="sp-row"><span class="sp-label">${label}</span><span class="sp-ctl">${control}</span></div>`;
 
 // The link editor popover (BUTTONEDIT.json, the gap review's button-link state). A pill names the
-// kind of link and opens its menu: URL, File, Email, Phone, Learn more (parity/findings/LINKMENU.json), and our Copy text (link-copy.js).
+// kind of link and opens its menu: URL, File, Email, Phone, Learn more (parity/findings/LINKMENU.json), and our Copy text (link-copy.js) and Event (calendar-link.js).
 // File stays off: file links need an upload (decision 0005). URL has the field Enter link, search,
 // or add files, Open link in new tab and Clear selected page; the site pages lie over the box while
 // the field is in use, as name and path, grouped by navigation (parity/findings/LINKBOX.json), so a
@@ -301,10 +302,11 @@ const LINK_ICONS = {
   phone: svgIcon('<path d="M4 3l3 .5L8.500 7l-2 1.500c.8 2 2.500 3.700 4.500 4.500l1.500-2 3.500 1.500.5 3c-.3 1-1.200 1.500-2 1.500C8.500 17 3 11.500 2.500 5c0-.8.5-1.700 1.500-2z"/>'),
   page: svgIcon('<path d="M8 4h5v12H7V6.5zM8 4v2.5H5.5"/>'),
   copy: svgIcon('<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M13 4.5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h.5"/>'),
+  event: svgIcon('<rect x="3" y="4.5" width="14" height="12.5" rx="1"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4"/>'),
   info: '<svg class="lk-icon" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><circle cx="7" cy="7" r="6"/><path d="M7 6v4M7 4v1"/></svg>',
 };
 const PAGE_ROW_ICON = '<svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 5.5 6.5 1H14v16H2z"/></svg>';
-const LINK_KINDS = [['url', 'URL'], ['file', 'File'], ['email', 'Email'], ['phone', 'Phone'], ['copy', 'Copy text']];
+const LINK_KINDS = [['url', 'URL'], ['file', 'File'], ['email', 'Email'], ['phone', 'Phone'], ['copy', 'Copy text'], ['event', 'Event']];
 const CHEVRON = '<svg class="lk-chevron" width="12" height="8" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg>';
 const CHECK = '<svg class="lk-check" width="14" height="12" viewBox="0 0 14 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 6.5l4 4 8-9"/></svg>';
 function linkHeadHtml(kind) {
@@ -345,7 +347,7 @@ function phoneBodyHtml(href) {
     + `<div class="lk-seg" role="radiogroup" aria-label="Phone link type">${radio('call', 'Call')}${radio('text', 'Text')}</div>`;
 }
 export function linkPopoverHtml(href, groups, newTab = false, kind = linkKind(href)) {
-  const body = kind === 'email' ? emailBodyHtml(href) : kind === 'phone' ? phoneBodyHtml(href) : kind === 'copy' ? copyBodyHtml(href) : urlBodyHtml(href, groups, newTab);
+  const body = kind === 'email' ? emailBodyHtml(href) : kind === 'phone' ? phoneBodyHtml(href) : kind === 'copy' ? copyBodyHtml(href) : kind === 'event' ? eventBodyHtml(href) : urlBodyHtml(href, groups, newTab);
   return linkHeadHtml(kind) + body;
 }
 

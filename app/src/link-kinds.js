@@ -1,15 +1,17 @@
 import { safeUrl } from './markdown.js';
 import { copySummary } from './link-copy.js';
+import { eventSummary } from './calendar-link.js';
 
 export { copyHref } from './link-copy.js';
 
-// What a link is, read from its href (parity/findings/LINKMENU.json). URL, Email, Phone and Copy text (link-copy.js) share
-// one href on the block; the form in the link editor is rebuilt from it on reopening.
+// What a link is, read from its href (parity/findings/LINKMENU.json). URL, Email, Phone, Copy text (link-copy.js) and Event
+// (calendar-link.js) share one href on the block; the form in the link editor is rebuilt from it on reopening.
 export function linkKind(href) {
   const v = href || '';
   if (/^mailto:/i.test(v)) return 'email';
   if (/^(tel|sms):/i.test(v)) return 'phone';
   if (/^copy:/i.test(v)) return 'copy';
+  if (/^event:/i.test(v)) return 'event'; // Add to calendar (calendar-link.js)
   return 'url';
 }
 
@@ -47,6 +49,7 @@ export const parsePhone = (href) => ({ number: (href || '').replace(/^(tel|sms):
 export function linkSummary(href, groups = []) {
   const kind = linkKind(href);
   if (kind === 'copy') return copySummary(href);
+  if (kind === 'event') return eventSummary(href);
   if (kind === 'email') {
     const m = parseMail(href);
     const more = [m.cc, m.bcc].flatMap((v) => v.split(',')).filter((v) => v.trim()).length;

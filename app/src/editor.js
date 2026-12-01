@@ -69,6 +69,7 @@ import { artSeg, artShuffled, clampArt } from './section-art-rows.js';
 import { copyHref, linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
 import { SITE_PAGES, activeOption, anchorClash, moveActive, sectionAnchors, syncSuggest } from './link-suggest.js';
 import { onLinkMenuKey } from './link-menu-keys.js';
+import { eventFormHref, syncEventForm } from './calendar-link.js';
 import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop } from './phone-order.js';
 import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with the find bar's marks
 import { tabArrows } from './tab-keys.js';
@@ -6473,6 +6474,7 @@ function linkFormHref() {
   const v = (f) => linkPop.querySelector(`[data-f="${f}"]`).value;
   if (linkPop.dataset.kind === 'email') return mailHref({ to: v('to'), cc: v('cc'), bcc: v('bcc'), subject: v('subject'), body: v('body') });
   if (linkPop.dataset.kind === 'copy') return copyHref(v('copy'), v('after'));
+  if (linkPop.dataset.kind === 'event') return eventFormHref(linkPop);
   return phoneHref(v('phone'), linkPop.querySelector('.lk-radio[aria-checked="true"]').dataset.mode);
 }
 // On a button the link follows the form; on text it waits for the close.
@@ -6513,6 +6515,7 @@ linkPop.addEventListener('input', (e) => {
   if (!f) return;
   if (f.dataset.f === 'phone') f.value = phoneDigits(f.value);
   else { const x = f.parentElement.querySelector('.lk-clear'); if (x) x.hidden = !f.value; }
+  if (linkPop.dataset.kind === 'event') syncEventForm(linkPop, f);
   writeLinkForm();
 });
 // Tab goes round the box: Edit, Copy, Remove Link, the row (CAP-E7REOPEN2.json). Its keys stay out of the page's.
@@ -6585,7 +6588,7 @@ linkPop.addEventListener('click', (e) => {
     return;
   }
   // A press on the box's row opens the link in a new tab (CAP-E7BOX2.json, read from the browser's tabs). Inferred for an email or a number; a Copy text has no page.
-  if (e.target.closest('.lk-box-row')) { const b = B(sel.sid, sel.bid); if (b?.href && linkKind(b.href) !== 'copy') window.open(b.href, '_blank', 'noopener'); return; }
+  if (e.target.closest('.lk-box-row')) { const b = B(sel.sid, sel.bid); if (b?.href && !['copy', 'event'].includes(linkKind(b.href))) window.open(b.href, '_blank', 'noopener'); return; }
   const mdAct = e.target.closest('[data-md-link]');
   if (mdAct) {
     const t = linkTarget, act = mdAct.dataset.mdLink;

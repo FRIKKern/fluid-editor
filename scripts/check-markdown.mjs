@@ -7,7 +7,8 @@
 import { readFileSync } from 'node:fs';
 import { markdownHtml, unwrapUnsafeLinks } from '../app/src/markdown.js';
 import { mdLinkIn, mdSetLink, mdChangeLink, mdPasteLink, mdPasteTable, mdCode, mdFence, mdTaskToggle } from '../app/src/markdown-edit.js';
-import { linkValue } from '../app/src/link-kinds.js';
+import { linkKind, linkValue } from '../app/src/link-kinds.js';
+import { eventHref, parseEvent, icsText, googleCalendarUrl } from '../app/src/calendar-link.js';
 import { tidyTable, addTableRow } from '../app/src/md-table.js';
 import { mdShiftHeadings } from '../app/src/md-heading-shift.js';
 import { htmlToMarkdown, mdPasteRich } from '../app/src/md-html-paste.js';
@@ -256,6 +257,23 @@ if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++
     ['expandAbbr void tag', expandAbbr('img') === '<img src="" alt="">', expandAbbr('img')],
     ['expandAbbr not an abbreviation', expandAbbr('ul>>li') === null && expandAbbr('li*51') === null && expandAbbr('p+') === null, null],
     ['abbreviation on an indented line, caret in the first li', ab.value === '<div>\n  <ul>\n    <li></li>\n    <li></li>\n  </ul>' && ab.start === 21 && ab.end === 21, ab],
+  ]) {
+    n++;
+    if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
+}
+{
+  // An Add to calendar link (calendar-link.js): its href reads back, and its file holds the event in UTC.
+  const e = { title: 'Opening night', start: '2026-03-12T19:00:00Z', end: '2026-03-12T21:00:00Z', location: 'Main St, 8' };
+  const href = eventHref(e), back = parseEvent(href), ics = icsText(e, Date.UTC(2026, 0, 1), 'https://example.com/events');
+  const whole = icsText({ title: 'Fair', start: '2026-05-01', end: '2026-05-02', location: '' }, Date.UTC(2026, 0, 1));
+  for (const [name, ok, seen] of [
+    ['event ics holds the event', ['BEGIN:VEVENT', 'DTSTART:20260312T190000Z', 'DTEND:20260312T210000Z', 'SUMMARY:Opening night', 'LOCATION:Main St\\, 8', 'DTSTAMP:20260101T000000Z', 'URL:https://example.com/events', 'END:VCALENDAR'].every((l) => ics.includes(`${l}\r\n`)), ics],
+    ['event ics UID is stable', /^UID:\S+@fluid-editor$/m.test(ics.replace(/\r/g, '')) && ics.match(/UID:.*/)[0] === icsText(e, Date.UTC(2027, 0, 1), 'https://example.com/events').match(/UID:.*/)[0], ics],
+    ['event ics all day', whole.includes('DTSTART;VALUE=DATE:20260501\r\n') && whole.includes('DTEND;VALUE=DATE:20260503\r\n'), whole],
+    ['event href reads back', Object.keys(e).every((k) => back[k] === e[k]), back],
+    ['event href is an event link the guards take', linkKind(href) === 'event' && safeHref(href) === href && eventHref({ title: '', start: e.start }) === '', href],
+    ['event Google Calendar link', googleCalendarUrl(e) === 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=Opening%20night&dates=20260312T190000Z/20260312T210000Z&location=Main%20St%2C%208', googleCalendarUrl(e)],
   ]) {
     n++;
     if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }

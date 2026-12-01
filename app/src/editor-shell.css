@@ -892,6 +892,8 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .lk-box:checked { background: #3f9e72; }
 .lk-box:checked::after { left: 16px; }
 .link-popover[data-kind="email"] { padding-bottom: 0; }
+.lk-err { margin-top: 4px; font-size: 12px; color: #c62828; }
+.lk-allday { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; }
 .lk-mail { max-height: 439px; overflow: auto; margin: 11px -22px 0; padding: 0 22px 23px; box-sizing: border-box; }
 .lk-g[hidden], .lk-adds[hidden] { display: none; }
 .lk-flabel { display: flex; align-items: flex-end; box-sizing: border-box; height: 38px; margin-top: 1px; padding-bottom: 5px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #6f6f6f; }
