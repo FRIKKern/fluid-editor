@@ -1129,6 +1129,48 @@ const sectionClip = [];
   console.log('Section clip'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
   evalJs(S, `fe.select(null)`);
 }
+// Save Section under a name already in Saved (saved-replace.js, ours, not read on the oracle): sections a, b and c with 1,
+// 2 and 3 blocks; a saved as 'Hero'; b's Save Section, 'Hero' and Enter: the box says 'A saved section is called Hero' with
+// Replace and Keep Both; Replace: one entry 'Hero' holding b's 2 blocks in a's place, the note 'Updated saved section:
+// Hero', whose Undo puts a's back; c as 'Hero' with Keep Both: entries 'Hero' and 'Hero 2'.
+const savedReplace = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); await pause(2500);
+  const L = (d, m) => ({ desktop: { area: d, z: 1, justify: 'center', align: 'center' }, mobile: { area: m, z: 1, justify: 'center', align: 'center' } });
+  const sec = (id, k) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 8, mobile: 8 },
+    blocks: Array.from({ length: k }, (_, j) => ({ id: `${id}${j}`, type: 'text', html: `<p>Words ${id} ${j}</p>`, layout: L([2, 2 + j * 3, 4, 4 + j * 3], [1 + j * 2, 2, 3 + j * 2, 10]) })) });
+  const page = { version: 1, title: 't', sections: [sec('a', 1), sec('b', 2), sec('c', 3)] };
+  const hov = `const D = document.getElementById('site-frame').contentDocument;
+    const hover = (sid) => { const el = D.querySelector('section[data-section-id="' + sid + '"]'); el.scrollIntoView({ block: 'center', behavior: 'instant' }); for (const t of ['pointerover', 'pointermove']) el.querySelector('.fluid-engine').dispatchEvent(new PointerEvent(t, { bubbles: true })); };`;
+  const open = (sid) => evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); ${hov}
+    hover(${JSON.stringify(sid)}); await sleep(200); document.querySelector('#section-chrome [data-sc="save"]')?.click(); await sleep(200);
+    const i = document.querySelector('[role=dialog][aria-label="Save Section"] input'); if (i) { i.value = 'Hero'; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); }
+    return JSON.stringify(!!i); })()`);
+  const look = () => evalJs(S, `(() => { const g = document.querySelector('[role=dialog][aria-label="Save Section"]'), t = document.querySelector('#stage .undo-toast:not([hidden])');
+    const list = JSON.parse(localStorage.getItem('fe-saved-sections') || '[]');
+    return JSON.stringify({ dialog: !!g, ask: g?.querySelector('.save-name-ask')?.textContent ?? null, buttons: g ? [...g.querySelectorAll('button')].map((b) => b.textContent) : [],
+      saved: list.map((x) => [x.name, x.section.blocks.length]), note: t ? t.querySelector('span').textContent : '' }); })()`);
+  evalJs(S, `(async () => { localStorage.removeItem('fe-saved-sections'); fe.setBp('desktop'); fe.load(${JSON.stringify(page)}); await new Promise((r) => setTimeout(r, 400)); return '1'; })()`);
+  const o1 = open('a'); browser(S, 'press', 'Enter'); await pause(300); const first = look();
+  const o2 = open('b'); browser(S, 'press', 'Enter'); await pause(300); const asked = look();
+  evalJs(S, `(() => { document.querySelector('[role=dialog][aria-label="Save Section"] [data-save-name="replace"]')?.click(); return '1'; })()`); await pause(300); const replaced = look();
+  evalJs(S, `(() => { document.querySelector('#stage .undo-toast:not([hidden]) button')?.click(); return '1'; })()`); await pause(300); const undone = look();
+  const o3 = open('c'); browser(S, 'press', 'Enter'); await pause(300); const asked3 = look();
+  evalJs(S, `(() => { document.querySelector('[role=dialog][aria-label="Save Section"] [data-save-name="keep"]')?.click(); return '1'; })()`); await pause(300); const both = look();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const diffs = [!(o1 && o2 && o3) && 'Save Section opened no name box',
+    !same(first.saved, [['Hero', 1]]) && `a as 'Hero' saved ${JSON.stringify(first.saved)}`,
+    !(asked.dialog && asked.ask === 'A saved section is called Hero' && same(asked.buttons, ['Keep Both', 'Replace'])) && `'Hero' again showed ${JSON.stringify(asked)}`,
+    !same(asked.saved, first.saved) && 'asking saved something',
+    !(!replaced.dialog && same(replaced.saved, [['Hero', 2]])) && `Replace left ${JSON.stringify(replaced)}`,
+    replaced.note !== 'Updated saved section: Hero' && `the note read '${replaced.note}'`,
+    !same(undone.saved, [['Hero', 1]]) && `the note's Undo left ${JSON.stringify(undone.saved)}`,
+    !(asked3.dialog && asked3.ask === 'A saved section is called Hero') && `c as 'Hero' showed ${JSON.stringify(asked3)}`,
+    !(!both.dialog && same(both.saved, [['Hero', 1], ['Hero 2', 3]])) && `Keep Both left ${JSON.stringify(both)}`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  savedReplace.push({ ok: !diffs.length, diffs, first, asked, replaced, undone, both });
+  console.log('Saved again'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, sectionNames, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, bgZoom, sectionClip }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, sectionNames, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, bgZoom, sectionClip, savedReplace }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);
