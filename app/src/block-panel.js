@@ -36,6 +36,7 @@ import { columnsRows } from './text-columns.js';
 import { dropCapRows } from './drop-cap.js';
 import { readMoreRows } from './text-readmore.js';
 import { calloutRows } from './text-callout.js';
+import { countUpRows } from './count-up.js';
 import { quoteStyleRowHtml } from './quote-style.js';
 import { trimRowsHtml } from './video-trim.js';
 import { iconRowsHtml } from './button-icon.js';
@@ -769,7 +770,7 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
     // A Quote's Style (ours) goes last, under its Effects, so the rows the oracle draws keep their places (QUOTE.json).
     else body = (content?.kind === 'scrolling' ? scrollingDesignHtml(content) : '') + `<div class="bp-look-rows">${appearanceRows(d)}${blendRow(d.blend || 'normal', open === 'blend', true)}${blurRows(d)}</div>`
       + `<div class="bp-thead"><span>Transforms</span>${MORE}</div>`
-      + pairs.join('') + (content?.kind === 'quote' ? effectsRows(content.appear) + quoteStyleRowHtml(content.quoteStyle) : '') + (d.textCols ? columnsRows(d) + dropCapRows(d) + readMoreRows(d) + calloutRows(d) : '');
+      + pairs.join('') + (content?.kind === 'quote' ? effectsRows(content.appear) + quoteStyleRowHtml(content.quoteStyle) : '') + (d.textCols ? columnsRows(d) + dropCapRows(d) + readMoreRows(d) + calloutRows(d) + countUpRows(d) : '');
   } else {
     // The Animation tab's list (anim-panel.js); its picker and editor replace the whole panel.
     body = open;
