@@ -269,6 +269,25 @@ const linkBefore = linkRead({});
 const linkAfter = linkRead({ 'Light 1': { [ROW_NAMES.indexOf('Heading Links')]: { role: 'accent', a: 1 } } });
 add('Theme rows: Heading Links colours a heading\'s link', linkBefore.h2a !== linkAfter.accent && linkAfter.h2a === linkAfter.accent && linkAfter.h2 === linkBefore.h2 && linkAfter.pa === linkBefore.pa, `before ${JSON.stringify(linkBefore)}, after ${JSON.stringify(linkAfter)}`);
 
+// Edit Color Theme's Secondary Button Background row (ours): Light 1's row set to the Accent circle colours a secondary
+// Button in a Light 1 section; a primary Button keeps the Primary rows; Cmd+Z puts it back.
+await openView('Colors');
+const tierRead = () => evalJs(S, `(() => { const f = document.querySelector('iframe'), d = f.contentDocument, W = f.contentWindow, s = d.createElement('section');
+  s.className = 'page-section'; s.dataset.sectionTheme = 'light'; s.style.cssText = 'position:absolute;left:-9999px';
+  const b = (t) => '<div class="sqs-block-button-container"><a class="sqs-button-element--' + t + ' sqs-block-button-element">Go</a></div>';
+  s.innerHTML = b('primary') + b('secondary') + '<i style="color: hsla(var(--accent-hsl), 1)">x</i>';
+  d.querySelector('#page').append(s); const c = (q) => W.getComputedStyle(s.querySelector(q));
+  const r = { primary: c('.sqs-button-element--primary').backgroundColor, secondary: c('.sqs-button-element--secondary').backgroundColor, accent: c('i').color }; s.remove(); return JSON.stringify(r); })()`);
+const tier0 = tierRead();
+evalJs(S, `(() => { document.querySelector('#site-styles .ss-tr[data-ss-theme="Light 1"]').click(); return 'true'; })()`); await pause(300);
+evalJs(S, `(() => { document.querySelector('#site-styles .ss-theme-row[data-ss-row="${ROW_NAMES.indexOf('Secondary Button Background')}"]').click(); return 'true'; })()`); await pause(250);
+evalJs(S, `(() => { document.querySelector('#ss-dot-pop input[data-dot-role="accent"]').click(); return 'true'; })()`); await pause(300);
+const tier1 = tierRead();
+add('Theme rows: Secondary Button Background colours secondary buttons', tier0.secondary !== tier1.accent && tier1.secondary === tier1.accent && tier1.primary === tier0.primary, `before ${JSON.stringify(tier0)}, after ${JSON.stringify(tier1)}`);
+browser(S, 'press', 'Meta+z'); await pause(300);
+const tier2 = tierRead();
+add('Theme rows: Cmd+Z puts the secondary button back', tier2.secondary === tier0.secondary && tier2.primary === tier0.primary, `before ${JSON.stringify(tier0)}, undone ${JSON.stringify(tier2)}`);
+
 // The Colors view's changed marks (ours): two rows of Dark 1 changed in Edit Color Theme put '2 changed' on Dark 1's
 // chip back in Colors, Light 1's chip has no mark, and Reset Color Theme on Dark 1 takes the mark away.
 await openView('Colors');

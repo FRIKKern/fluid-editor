@@ -23,7 +23,8 @@ export const roleOfCircle = (c) => ROLE_VAR[c];
 
 // The rows we can draw. Each is the first row of that name: the later ones belong to named blocks.
 const at = (name) => ROW_NAMES.indexOf(name);
-const VARS = { [at('Section Background')]: '--section-bg', [at('Primary Button Background')]: '--button-bg', [at('Primary Button Text')]: '--button-ink' };
+// Secondary and Tertiary have their own pair; a type whose row is not set takes the Primary pair (site.css).
+const VARS = { [at('Section Background')]: '--section-bg', [at('Primary Button Background')]: '--button-bg', [at('Primary Button Text')]: '--button-ink', [at('Secondary Button Background')]: '--button-bg-secondary', [at('Secondary Button Text')]: '--button-ink-secondary', [at('Tertiary Button Background')]: '--button-bg-tertiary', [at('Tertiary Button Text')]: '--button-ink-tertiary' };
 const PARTS = { [at('Heading 1')]: 'h1', [at('Heading 2')]: 'h2', [at('Heading 3')]: 'h3', [at('Heading 4')]: 'h4', [at('Paragraph 1')]: '.sqsrte-large', [at('Paragraph 2')]: 'p:not(.sqsrte-large):not(.sqsrte-small)', [at('Paragraph 3')]: '.sqsrte-small', [at('Text Links')]: 'p a', [at('Heading Links')]: 'h1 a, h2 a, h3 a, h4 a' };
 // The Accordion block's dividers and icon (site.css falls back to the text color); the "on Background" twins
 // hold for a block whose Background is on.

@@ -202,7 +202,7 @@ export function siteStylesCss(styles) {
   }
   css += typeCss(styles) + assignCss(styles);
   if (button) {
-    css += `.sqs-block-button-element { border-radius: ${button.radius}; border: ${button.border}px solid var(--button-bg, #000); padding: ${button.pad}; }\n`;
+    css += `.sqs-block-button-element { border-radius: ${button.radius}; border: ${button.border}px solid var(--tier-bg, var(--button-bg, #000)); padding: ${button.pad}; }\n`;
   }
   return css + tierCss(styles, button) + formCss(styles, font ? family(font.h) : null) + themeRowsCss(styles);
 }

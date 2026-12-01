@@ -715,7 +715,12 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .page-section[data-section-theme="bright"] { --form-ring: hsla(var(--darkAccent-hsl), 1); }
 .page-section[data-section-theme="bright-inverse"] { --form-ring: hsla(var(--lightAccent-hsl), 1); }
 .page-section h1, .page-section h2, .page-section h3, .page-section h4 { color: var(--heading-color); }
-.page-section .sqs-block-button-element, .page-section .form-submit { background: var(--button-bg); color: var(--button-ink); }
+/* A Button block's type picks its pair: Secondary and Tertiary take their own theme rows, else the Primary pair. */
+.page-section .sqs-block-button-element { --tier-bg: var(--button-bg); --tier-ink: var(--button-ink); }
+.page-section .sqs-button-element--secondary.sqs-block-button-element { --tier-bg: var(--button-bg-secondary, var(--button-bg)); --tier-ink: var(--button-ink-secondary, var(--button-ink)); }
+.page-section .sqs-button-element--tertiary.sqs-block-button-element { --tier-bg: var(--button-bg-tertiary, var(--button-bg)); --tier-ink: var(--button-ink-tertiary, var(--button-ink)); }
+.page-section .sqs-block-button-element { background: var(--tier-bg); color: var(--tier-ink); }
+.page-section .form-submit { background: var(--button-bg); color: var(--button-ink); }
 
 /* An embedded video link fills the block's width at 16:9; its Custom thumbnail covers it with a play mark. */
 .fe-embed-video { position: relative; width: 100%; aspect-ratio: 16 / 9; }
