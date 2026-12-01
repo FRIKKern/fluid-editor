@@ -5,7 +5,7 @@
  "counts": {
   "unread": 5,
   "namedNotOurs": 60,
-  "oursOnly": 170,
+  "oursOnly": 172,
   "proseOnlyOracle": 7,
   "proseOnlyOurs": 16,
   "tabs": 0,
@@ -2352,6 +2352,20 @@
    "name": "AaDarkest 2",
    "kinds": [
     "button"
+   ]
+  },
+  {
+   "where": "Newsletter > Storage",
+   "name": "Mailing list form address",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Newsletter phone > Storage",
+   "name": "Mailing list form address",
+   "kinds": [
+    "field"
    ]
   }
  ],

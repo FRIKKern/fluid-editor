@@ -89,6 +89,7 @@ import { pageIconHtml } from './page-icon.js';
 import { visibleSections } from './section-hide.js';
 import { viewHideClass } from './section-view-hide.js';
 import { newsletterFormTag, newsletterPostHtml } from './newsletter-post.js';
+import { listNames } from './newsletter-send-to.js';
 import { columnsCss } from './text-columns.js';
 import { dropCapCss } from './drop-cap.js';
 import { readMoreHtml, READ_MORE_SCRIPT } from './text-readmore.js';
@@ -501,17 +502,17 @@ export const quoteOf = (b) => ({ quote: b.quote ?? QUOTE_TEXT.quote, source: b.s
 // line; an empty line is one line tall (CAP-T12READS-D.json).
 export const richHtml = (t) => (!t ? '' : /^\s*<(p|h[1-4]|pre)[\s>]/i.test(t) ? t : t.split('\n').map((l) => `<p>${escapeHtml(l) || '<br>'}</p>`).join(''));
 export const NEWSLETTER_TEXT = { nlFormName: 'Newsletter Form', nlTitle: 'Subscribe', nlDesc: 'Sign up with your email address to receive news and updates.', nlDisc: 'We respect your privacy.', nlButton: 'Sign Up' };
-export const newsletterOf = (b) => ({ ...Object.fromEntries(Object.entries(NEWSLETTER_TEXT).map(([k, v]) => [k, b[k] ?? v])), nlName: !!b.nlName, nlReqFirst: !!b.nlReqFirst, nlReqLast: !!b.nlReqLast, nlLayout: b.nlLayout || 'float', nlAlign: b.nlAlign || 'center' });
+export const newsletterOf = (b) => ({ ...Object.fromEntries(Object.entries(NEWSLETTER_TEXT).map(([k, v]) => [k, b[k] ?? v])), nlName: !!b.nlName, nlReqFirst: !!b.nlReqFirst, nlReqLast: !!b.nlReqLast, nlLayout: b.nlLayout || 'float', nlAlign: b.nlAlign || 'center', nlListUrl: b.nlListUrl || '' });
 function newsletterHtml(b) {
   const n = newsletterOf(b), paras = (t) => unwrapUnsafeLinks(richHtml(t));
-  const live = !liveView;
-  const input = (type, label, req, purpose) => `<label class="newsletter-form-field-label title">${label}</label><input class="newsletter-form-field-element field-element" type="${type}" placeholder="${label}" aria-label="${label}"${purposeAttr(purpose)}${live ? (req ? ' required' : '') : ' tabindex="-1" readonly'}>`;
-  const name = n.nlName ? `<fieldset class="form-item fields name required"><div class="field first-name">${input('text', 'First Name', n.nlReqFirst, FIELD_PURPOSE.name[0])}</div> <div class="field last-name">${input('text', 'Last Name', n.nlReqLast, FIELD_PURPOSE.name[1])}</div></fieldset> ` : '';
+  const live = !liveView, to = live ? listNames(b) : {}; // the names a mailing list service reads, when Storage names one
+  const input = (type, label, req, purpose, as) => `<label class="newsletter-form-field-label title">${label}</label><input class="newsletter-form-field-element field-element" type="${type}"${as ? ` name="${escapeHtml(as)}"` : ''} placeholder="${label}" aria-label="${label}"${purposeAttr(purpose)}${live ? (req ? ' required' : '') : ' tabindex="-1" readonly'}>`;
+  const name = n.nlName ? `<fieldset class="form-item fields name required"><div class="field first-name">${input('text', 'First Name', n.nlReqFirst, FIELD_PURPOSE.name[0], to.first)}</div> <div class="field last-name">${input('text', 'Last Name', n.nlReqLast, FIELD_PURPOSE.name[1], to.last)}</div></fieldset> ` : '';
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
   const form = live ? newsletterFormTag(b) : '<form class="newsletter-form" novalidate onsubmit="return false">';
   return `<div class="newsletter-form-wrapper newsletter-form-wrapper--layout${cap(n.nlLayout)} newsletter-form-wrapper--align${cap(n.nlAlign)}">${form}`
     + `<header class="newsletter-form-header">${n.nlTitle ? `<h2 class="newsletter-form-header-title">${escapeHtml(n.nlTitle)}</h2>` : ''}<div class="newsletter-form-header-description">${paras(n.nlDesc)}</div></header>`
-    + `<div class="newsletter-form-body"><div class="newsletter-form-fields-wrapper form-fields">${name}<div class="newsletter-form-field-wrapper form-item field email required">${input('email', 'Email Address', true, FIELD_PURPOSE.email)}</div></div> `
+    + `<div class="newsletter-form-body"><div class="newsletter-form-fields-wrapper form-fields">${name}<div class="newsletter-form-field-wrapper form-item field email required">${input('email', 'Email Address', true, FIELD_PURPOSE.email, to.email)}</div></div> `
     + `<div class="newsletter-form-button-wrapper submit-wrapper"><button class="newsletter-form-button" ${live ? 'type="submit"' : 'type="button" tabindex="-1"'}><span class="newsletter-form-button-label">${escapeHtml(n.nlButton || NEWSLETTER_TEXT.nlButton)}</span></button></div></div>`
     + `${live ? newsletterPostHtml(b) : ''}`
     + `<div class="newsletter-form-footnote">${paras(n.nlDisc)}</div></form></div>`;

@@ -40,6 +40,7 @@ import { quoteStyleRowHtml } from './quote-style.js';
 import { trimRowsHtml } from './video-trim.js';
 import { iconRowsHtml } from './button-icon.js';
 import { posterFieldsHtml } from './image-layout-poster.js';
+import { listFieldHtml } from './newsletter-send-to.js';
 
 const pi = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
 
@@ -621,7 +622,7 @@ const quoteContentHtml = (c) => [['quote', 'Quote', 'Add a quote'], ['source', '
 // Newsletter's tabs (CAP-T12NEWSLETTER.json). Title, Description, Disclaimer, Button Text and Show Name Field change the
 // block; Form Name is kept. Description and Disclaimer are rich text boxes on the short bar (nlArea, below).
 // The Form Name tip, Require First and Last Name and Post-Submit as CAP-T12NLPOST.json read them. Learn More and the
-// Storage rows are out of scope (0005): a link out, and form storage.
+// Storage rows are out of scope (0005): a link out, and form storage. Ours adds a mailing list form address (newsletter-send-to.js).
 const nlCap = (k, label) => `<label class="bp-nl-cap" for="bp-nl-${k}">${label}</label>`;
 const nlLine = (k, label, ph, v) => `<div class="bp-nl-f">${nlCap(k, label)}<input id="bp-nl-${k}" class="bp-nl-in" type="text" aria-label="${label}" placeholder="${ph}" data-content="${k}" value="${esc(v)}" autocomplete="off" spellcheck="false"></div>`;
 // Description and Disclaimer are rich text on a short bar (CAP-T12READS-I.json, form-message.js).
@@ -681,7 +682,7 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
   } else if (tab === 'Content' && content) {
     body = image ? imageContentHtml(content) : content.kind === 'social' ? socialContentHtml(content, open) : content.kind === 'form' ? formContentHtml(content) : content.kind === 'map' ? mapContentHtml(content) : content.kind === 'quote' ? quoteContentHtml(content) : content.kind === 'newsletter' ? newsletterContentHtml(content) : content.kind === 'markdown' ? markdownContentHtml(content) : content.kind === 'code' ? codeContentHtml(content) : content.kind === 'embed' ? embedContentHtml(content, open) : content.kind === 'accordion' ? accordionContentHtml(content, open) : content.kind === 'scrolling' ? scrollingContentHtml(content) : content.kind === 'video' ? videoContentHtml(content) : buttonContentHtml(content);
   } else if (tab === 'Storage') {
-    body = newsletterStorageHtml();
+    body = newsletterStorageHtml() + listFieldHtml(content?.nlListUrl);
   } else if (tab === 'Design' && content?.kind === 'newsletter') {
     body = newsletterDesignHtml(content) + appearanceRows(d) + blendRow(d.blend || 'normal', open === 'blend') + blurRows(d); // no transforms
   } else if (tab === 'Design' && content?.kind === 'accordion') {
