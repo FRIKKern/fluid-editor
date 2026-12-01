@@ -344,7 +344,10 @@ export function bindTriggers(doc, rowsOf, live = () => doc.body.classList.contai
   on('focusin', (s) => { s.over = true; });
   on('focusout', (s) => { s.over = false; s.down = false; });
   on('pointerdown', (s) => { s.down = true; s.over = true; });
-  on('pointerup', (s) => { s.down = false; });
+  // A finger has no hover: lifting it (or the browser taking it back) leaves, as pointerout does for a mouse,
+  // which a touch browser only sends once something else is tapped.
+  on('pointerup', (s, e) => { s.down = false; if (e.pointerType === 'touch') s.over = false; });
+  on('pointercancel', (s, e) => { if (e.pointerType !== 'touch') return false; s.down = false; s.over = false; });
   // Enter or Space held on a focused block presses it as the mouse does; a held key's repeats don't
   // restart it, and the key still does its own job (no preventDefault).
   const pressKey = (e) => e.key === 'Enter' || e.key === ' ';

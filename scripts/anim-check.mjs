@@ -496,6 +496,22 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
   add('Published: Enter held on a focused button plays On Press', keyed.focused && keyed.peak > 1.2 && keyed.held > 1.2, JSON.stringify(keyed));
   add('Published: keyup Enter goes back to rest', keyed.after === 'none', JSON.stringify(keyed));
 }
+// On Hover on the published page from a touch screen: a tap plays it and lifting the finger lets go; a mouse that
+// presses and lets go without leaving keeps it.
+{
+  const { newAnimation } = await import('../app/src/animations.js');
+  await fresh();
+  const row = { ...newAnimation('hover', 'hover-1'), end: ['100%', '0°', '130%', '130%', '0px', '0px', '0°', '0°'] }, ms = parseFloat(row.duration) * 1000;
+  q(`const b = fe.model.sections[1].blocks.find((x) => x.id === ${JSON.stringify(id)}); b.animations = [${JSON.stringify(row)}]; localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true';`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const tap = (kind) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const el = document.querySelector('.fe-block[data-block-id="${id}"]'); if (!el) return JSON.stringify({ none: true }); const sc = () => { const m = /matrix\\(([\\d.e-]+), ([\\d.e-]+)/.exec(getComputedStyle(el).transform); return m ? Math.hypot(+m[1], +m[2]) : 1; }; const fire = (type) => el.dispatchEvent(new PointerEvent(type, { pointerType: '${kind}', pointerId: 1, isPrimary: true, bubbles: true, cancelable: true })); fire('pointerover'); fire('pointerdown'); let peak = 0; const t0 = performance.now(); while (performance.now() - t0 < ${ms}) { peak = Math.max(peak, sc()); await sleep(16); } fire('pointerup'); await sleep(${ms + 200}); return JSON.stringify({ peak, after: getComputedStyle(el).transform, scale: sc() }); })()`);
+  const touch = tap('touch');
+  add('Published: a tap plays On Hover', touch.peak > 1.2, JSON.stringify(touch));
+  add('Published: lifting the finger goes back to rest', touch.after === 'none', JSON.stringify(touch));
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const click = tap('mouse');
+  add('Published: a mouse click without leaving keeps On Hover', near(click.scale, 1.3, 0.02), JSON.stringify(click));
+}
 
 // Loop, On Appear and On Scroll on the page (CAP-T15TRIGGERS.json). First the rules against every
 // read, with the oracle's box and frame, then the same rows in preview mode on ours.
