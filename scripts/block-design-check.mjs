@@ -1405,6 +1405,21 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   browser(S, 'press', 'Escape'); await pause(400);
   evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
+// Section animations (section-anims.js; ours, not read on the oracle): a section with two Text blocks, the first given an
+// On Appear row and a switched-off On Hover row. Edit Section's Design tab ends with an Animations group of one row, '2
+// animations' with one icon faded; a press closes Edit Section, picks that block and opens its panel on the Animation tab.
+{
+  const sleepJs = 'const sleep = (ms) => new Promise((res) => setTimeout(res, ms));';
+  const made = evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); let next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); fe.addBlock(s.id, 'Text', true); await sleep(400); fe.select(null); next = JSON.parse(JSON.stringify(fe.model)); const b = next.sections[1].blocks[0]; b.animations = [{ trigger: 'appear', name: 'Pop', start: ['100%', '0°', '0%', '0%', '0px', '0px', '0°', '0°'], ease: 'Spring', bounce: '0.1', duration: '0.7s', delay: '0s', when: 'Block', edge: 'Middle', screen: '0%' }, { trigger: 'hover', name: 'Grow', end: ['100%', '0°', '110%', '110%', '0px', '0px', '0°', '0°'], ease: 'Spring', bounce: '0.3', duration: '0.5s', delay: '0s', off: true }]; fe.load(next); await sleep(300); return JSON.stringify({ sid: s.id, bid: b.id, n: fe.model.sections[1].blocks.length }); })()`);
+  const h = evalJs(S, `(() => { const f = document.getElementById('site-frame'), r = f.contentDocument.querySelectorAll('.page-section')[1].getBoundingClientRect(), o = f.getBoundingClientRect(); return JSON.stringify([o.left + r.left + 300, o.top + r.top + 60]); })()`);
+  mouse(S, 'move', h[0], h[1]); await pause(400);
+  const group = evalJs(S, `(async () => { ${sleepJs} document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(400); const p = document.getElementById('section-panel'); const t = p.querySelector('[data-sact="tab"][data-v="Design"]'); if (t && !t.classList.contains('is-on')) { t.click(); await sleep(300); } const rows = [...p.querySelectorAll('.sa-row')]; return JSON.stringify({ open: !p.hidden, rows: rows.length, bid: rows[0]?.dataset.sanim ?? null, count: rows[0]?.querySelector('.sa-count')?.textContent ?? null, icons: rows[0]?.querySelectorAll('.sa-ico').length ?? 0, faded: rows[0]?.querySelectorAll('.sa-ico.is-off').length ?? 0 }); })()`);
+  add('Section animations: one row, 2 animations, one faded', made.n === 2 && group.open && group.rows === 1 && group.bid === made.bid && group.count === '2 animations' && group.icons === 2 && group.faded === 1, JSON.stringify([made, group]));
+  const after = evalJs(S, `(async () => { ${sleepJs} document.querySelector('#section-panel .sa-row').click(); await sleep(500); const p = document.getElementById('block-panel'), t = p.querySelector('[data-btab="Animation"]'); return JSON.stringify({ section: !document.getElementById('section-panel').hidden, sel: fe.sel?.bid ?? null, panel: !p.hidden, tab: t?.getAttribute('aria-selected') ?? null }); })()`);
+  add('Section animations: a press opens the block on Animation', !after.section && after.sel === made.bid && after.panel && after.tab === 'true', JSON.stringify([after, made.bid]));
+  browser(S, 'press', 'Escape'); await pause(400);
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nBlock design: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);

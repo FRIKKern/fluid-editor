@@ -8,7 +8,7 @@ import { savedPresets } from './anim-presets.js';
 import { scaleLinkHtml } from './scale-link.js';
 
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const ICONS = {
+export const ICONS = {
   hover: '<circle cx="11" cy="11" r="7" stroke-dasharray="1.5 2.6"/><path d="M12 12l7 3-3 1-1 3z" fill="currentColor"/>',
   press: '<circle cx="11" cy="11" r="7"/><circle cx="11" cy="11" r="3.2"/><path d="M13 13l7 3-3 1-1 3z" fill="currentColor"/>',
   loop: '<path d="M19 12a7 7 0 1 1-2.2-5.1"/><path d="M19 3v4h-4"/>',
