@@ -17,9 +17,11 @@ export function widthOptions(label, widths, name) {
   return `<div class="pw-options" role="listbox" aria-label="${label}">${widths.map((w) => `<button type="button" role="option" tabindex="-1" data-w="${w}">${name(w)}</button>`).join('')}</div>`;
 }
 
-function stored() {
-  try { const w = Number(sessionStorage.getItem(KEY)); return PHONE_WIDTHS.includes(w) ? w : DEFAULT; } catch { return DEFAULT; }
+function stored(none = DEFAULT) {
+  try { const w = Number(sessionStorage.getItem(KEY)); return PHONE_WIDTHS.includes(w) ? w : none; } catch { return none; }
 }
+// The width picked on the chip this session, else the given one (Check Page's tap rows, phone-tap.js, read it at 375).
+export const pickedPhoneWidth = (none) => stored(none);
 
 export function bindPhoneWidth({ stage, redraw }) {
   let width = stored();
