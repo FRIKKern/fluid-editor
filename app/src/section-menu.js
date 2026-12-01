@@ -4,7 +4,8 @@
 // double-click does (dblclick-add.js); Select All Blocks picks the section's shown blocks, as Cmd+A does (select-all.js);
 // Edit Section opens the section's panel; Insert Row Here, Remove Row Here and Remove Empty Rows open or close rows at the
 // pressed row (row-insert.js); Copy to Page and Move to Page open a submenu of the site's other pages (the Pages
-// menu's list, without this one) and send the section to the end of the one picked. In Mobile view the menu has the row
+// menu's list, without this one) and send the section to the end of the one picked; Split Section Here and Merge with Next
+// Section break the section in two at the pressed row or join the next one to it (section-split.js). In Mobile view the menu has the row
 // items alone, and they change the phone layout. Ours, not read on the oracle.
 import { LAST_LINE } from './render.js';
 import { placeArea } from './picture-drop.js';
@@ -25,7 +26,7 @@ const rowItems = ({ blocker = null, empties = 0 }) => [
   item('sm-rows-empty', 'Remove Empty Rows', '', !empties),
 ];
 
-export function sectionMenuHtml({ canPaste, canEarlier = false, phone = false, rows = {} }) {
+export function sectionMenuHtml({ canPaste, canEarlier = false, phone = false, rows = {}, split = false, merge = false }) {
   if (phone) return rowItems(rows).join('');
   return [
     item('sm-paste', 'Paste here', '', !canPaste),
@@ -37,6 +38,8 @@ export function sectionMenuHtml({ canPaste, canEarlier = false, phone = false, r
     item('sm-edit', 'Edit Section'),
     '<hr>',
     ...rowItems(rows),
+    item('sm-split', 'Split Section Here', '', !split),
+    item('sm-merge', 'Merge with Next Section', '', !merge),
     '<hr>',
     more('sm-copy-to', TO_PAGE['sm-copy-to']),
     more('sm-move-to', TO_PAGE['sm-move-to']),

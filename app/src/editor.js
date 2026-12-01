@@ -120,7 +120,7 @@ import { scaleLinked, designTwin, poseTwin, scaleStep } from './scale-link.js';
 import { bindRotateDial } from './rotate-dial.js';
 import { gradientCss, gradAngle, newGradient, dialAngle } from './shape-gradient.js';
 import { colGapOf } from './text-columns.js';
-import { blockMenuKeys } from './menu-keys.js'; import { sectionMenuHtml, cellShift, bindSectionPages } from './section-menu.js';
+import { blockMenuKeys } from './menu-keys.js'; import { sectionMenuHtml, cellShift, bindSectionPages } from './section-menu.js'; import { canSplit, splitAt, mergeNext } from './section-split.js';
 import { insertRows, removeRow, removeEmptyRows, emptyRows, rowBlocker, bindRowCount } from './row-insert.js';
 import { sectionChromeKeys, isChromeKey, pickSection } from './chrome-keys.js';
 import { bindQuickAdd, isQuickAddKey, quickAddSection } from './addsec-quick.js';
@@ -10174,7 +10174,8 @@ function openSectionMenu(e) {
   closeFloating();
   const s = S(spot.sid), blocker = rowBlocker(s.blocks, spot.cell[0], bp);
   const rows = { blocker: blocker && tileName(blocker), empties: emptyRows(s.blocks, s.rows[bp], bp).length };
-  contextMenu.innerHTML = sectionMenuHtml({ canPaste: !!readClip(), canEarlier: hasEarlier(clipHistory(), readClip()), phone: bp !== 'desktop', rows });
+  const k = model.sections.indexOf(s), merge = k >= 0 && k < model.sections.length - 1; // not the last section, nor the footer's
+  contextMenu.innerHTML = sectionMenuHtml({ canPaste: !!readClip(), canEarlier: hasEarlier(clipHistory(), readClip()), phone: bp !== 'desktop', rows, split: canSplit(s, spot.cell[0]), merge });
   Object.assign(contextMenu.dataset, { sid: spot.sid, cell: spot.cell.join(), x: e.clientX, y: e.clientY, typed: '' });
   contextMenu.setAttribute('aria-label', 'Section actions');
   contextMenu.hidden = false;
@@ -10202,6 +10203,27 @@ function sectionMenuAct(act) {
     if (all) select(all);
   } else if (act === 'sm-edit') openEditSection(sid);
   else if (act.startsWith('sm-row') || act === 'sm-rows-empty') rowsAct(sid, act, cell[0], +(contextMenu.querySelector('[data-cm="sm-row-in"]')?.dataset.n || 1));
+  else if (act === 'sm-split' || act === 'sm-merge') splitAct(sid, act, cell[0]);
+}
+// Split Section Here and Merge with Next Section (section-split.js), one undo step each. A footer section splits within the
+// footer; Merge is for the page's sections alone. A locked section, or the next one Merge would take, is held.
+function splitAct(sid, act, row) {
+  const list = isFooterSection(model, sid) ? model.footer : model.sections, k = list.findIndex((x) => x.id === sid), next = list[k + 1];
+  if (act === 'sm-merge' && (list !== model.sections || !next)) return;
+  if (list[k].locked || (act === 'sm-merge' && next.locked)) { sayHeld(); updateUi(); return; }
+  const before = JSON.stringify(model);
+  if (act === 'sm-split') {
+    const two = splitAt(list[k], row, newId);
+    if (!two) return;
+    list.splice(k, 1, ...two);
+  } else list.splice(k, 2, mergeNext(list[k], next));
+  const gone = [sid, act === 'sm-merge' && next.id];
+  if (gone.includes(sel?.sid)) sel = null;
+  if (gone.includes(editSid)) editSid = null;
+  hoverSid = null;
+  renderAll();
+  renderSectionPanel();
+  commit(before, act === 'sm-split' ? `Split section ${sid} at row ${row}` : `Merged section ${next.id} into ${sid}`);
 }
 // Insert Row Here, Remove Row Here and Remove Empty Rows (row-insert.js) on this view's layout, one undo step each.
 function rowsAct(sid, act, row, n) {
