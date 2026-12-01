@@ -244,8 +244,8 @@ function viewHtml(view, { styles, font, colors, bg, ink, btnStyle, rows, opts })
     return `<div class="ss-preview ss-preview-fonts"><span class="ss-pv-h" style="${headFont};color:${ink}">Heading</span><span class="ss-pv-p" style="${paraFont};color:${ink}">This is your paragraph.</span><span class="ss-pv-n">${h === p ? h : `${h} · ${p}`}</span></div>
     ${disRow('All Font Packs', '', 'FontPacks')}
     <div class="ss-base"><span>Base Size</span><input class="ss-base-in" type="text" inputmode="numeric" aria-label="Base Size" value="${base}"><span class="ss-base-px">px</span><button type="button" class="ss-step ss-dec" data-ss-base="-1" aria-label="Decrement">${svg('<path d="M5 12h14"/>', 18)}</button><button type="button" class="ss-step ss-inc" data-ss-base="1" aria-label="Increment">${svg('<path d="M12 5v14M5 12h14"/>', 18)}</button></div>
-    ${disRow('Headings', h, 'Headings')}${disRow('Paragraphs', p, 'Paragraphs')}${disRow('Buttons', '', 'FontButtons')}${disRow('Miscellaneous', p, 'FontMisc')}${disRow('Assign Styles', '', 'AssignStyles')}${disRow('Type Sheet', '', 'TypeSheet')}
-    ${reset('Reset Font Pack', 'data-ss-reset="font"', 'ss-reset-fonts')}`;
+    ${disRow('Headings', h, 'Headings')}${disRow('Paragraphs', p, 'Paragraphs')}${disRow('Buttons', '', 'FontButtons')}${disRow('Miscellaneous', p, 'FontMisc')}${disRow('Assign Styles', '', 'AssignStyles')}
+    ${reset('Reset Font Pack', 'data-ss-reset="font"', 'ss-reset-fonts')}${disRow('Type Sheet', '', 'TypeSheet')}`; // Type Sheet (ours) under the oracle's rows, so Reset keeps its place
   }
   if (view === 'Colors') {
     const tr = (r) => themeChip(styles, r);
