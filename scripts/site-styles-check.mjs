@@ -245,6 +245,22 @@ browser(S, 'fill', '#ss-font-list input', 'a'); await pause(300);
 const recent1 = evalJs(S, recentRead);
 add('Font list: searching hides Recently Used', !recent1.head, JSON.stringify(recent1));
 
+// The font list's keys (ours): 'geor' in Headings' search box, then ArrowDown and Enter, picks Georgia, keeps the list open
+// with the focus on Georgia's row, and ArrowUp from that first row puts the focus back in the search box.
+await openView('Fonts');
+browser(S, 'click', '[data-ss-view="Headings"]'); await pause(300);
+browser(S, 'click', '[data-ss-fontrow="h"]'); await pause(300);
+browser(S, 'fill', '#ss-font-list input', 'geor'); await pause(300);
+evalJs(S, `(() => { document.querySelector('#ss-font-list input').focus(); return 'true'; })()`);
+const keyRead = `(() => { const a = document.activeElement, L = document.getElementById('ss-font-list'); return JSON.stringify({ open: !L.hidden, family: fe.model.siteStyles?.type?.h?.family || '', focus: a?.getAttribute('aria-label') || '', row: !!a?.matches('.ss-fl-row'), pressed: a?.getAttribute('aria-pressed'), stops: [...L.querySelectorAll('.ss-fl-row')].filter((r) => r.tabIndex === 0).length }); })()`;
+browser(S, 'press', 'ArrowDown'); await pause(150);
+browser(S, 'press', 'Enter'); await pause(300);
+const keys0 = evalJs(S, keyRead);
+add('Font list keys: ArrowDown then Enter picks Georgia, list stays open', keys0.family.startsWith('Georgia') && keys0.open && keys0.row && keys0.focus === 'Georgia' && keys0.pressed === 'true' && keys0.stops === 1, JSON.stringify(keys0));
+browser(S, 'press', 'ArrowUp'); await pause(150);
+const keys1 = evalJs(S, keyRead);
+add('Font list keys: ArrowUp from the first row goes to the search box', keys1.focus === 'Search all fonts' && keys1.open, JSON.stringify(keys1));
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);

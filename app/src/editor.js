@@ -40,7 +40,7 @@ import { SUB as SS_SUB, siteStylesHtml, stylePopoverHtml, stylePopoverPosition, 
 import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js';
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
 import { formColor } from './form-colors.js';
-import { fontListHtml, fontRowsHtml, fontListTop, recentFonts, watchFontRows } from './font-list.js';
+import { fontListHtml, fontListKey, fontRowFocus, fontRowsHtml, fontListTop, recentFonts, watchFontRows } from './font-list.js';
 import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS } from './site-style-packs.js';
 import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, rgbToHslParts } from './color-math.js';
 import { dotPopHtml, dotPopTop, fromColor, DOT_POP_HEIGHT } from './site-palette.js';
@@ -7735,6 +7735,7 @@ function fontRowsNow() {
   fontPop.watch?.disconnect();
   host.innerHTML = fontRowsHtml(model.siteStyles, fontPop.key, fontPop.query);
   host.scrollTop = top;
+  fontRowFocus(host);
   fontPop.watch = watchFontRows(host);
 }
 // The tiles of a Font Packs tab draw in their own fonts: those load when the tab first opens, a name at a time, so the panel still works offline.
@@ -7759,16 +7760,23 @@ function openFontList(btn) {
   fontList.innerHTML = fontListHtml(model.siteStyles, fontPop.key);
   fontList.style.top = `${fontListTop(btn.getBoundingClientRect().bottom, innerHeight)}px`;
   fontList.hidden = false;
+  fontRowFocus(fontList.querySelector('.ss-fl-scroll'));
   fontPop.watch = watchFontRows(fontList.querySelector('.ss-fl-scroll'));
 }
 fontList.addEventListener('click', (e) => {
   const pick = e.target.closest('[data-ss-font]');
   if (!pick) return;
-  const key = fontPop.key, f = pick.dataset.ssFont;
+  const key = fontPop.key, f = pick.dataset.ssFont, rows = () => [...fontList.querySelectorAll('.ss-fl-row')];
+  // A pick from a focused row keeps the focus on that font's row nearest where it was, through the redraw.
+  const at = document.activeElement === pick ? rows().indexOf(pick) : -1;
   recentFonts.add(f);
   setSiteStyleKeys(`${key} font ${f}`, (st) => { st.type = { ...(st.type || {}), [key]: { ...(st.type?.[key] || {}), family: f } }; return st; });
   fontRowsNow();
+  if (at < 0) return;
+  const near = rows().map((r, i) => [r, Math.abs(i - at)]).filter(([r]) => r.dataset.ssFont === f).sort((a, b) => a[1] - b[1])[0];
+  if (near) fontRowFocus(fontList.querySelector('.ss-fl-scroll'), near[0]);
 });
+fontList.addEventListener('keydown', (e) => { if (fontPop && fontListKey(e, fontList)) e.stopPropagation(); });
 fontList.addEventListener('input', (e) => { if (e.target.matches('input')) { fontPop.query = e.target.value; fontRowsNow(); fontList.querySelector('.ss-fl-scroll').scrollTop = 0; } });
 document.addEventListener('pointerdown', (e) => { if (fontPop && !fontList.contains(e.target) && !e.target.closest?.('[data-ss-fontrow]')) closeFontList(); }, true);
 document.addEventListener('keydown', (e) => { if (fontPop && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeFontList(); } }, true);
