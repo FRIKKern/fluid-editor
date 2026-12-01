@@ -8,6 +8,7 @@ import { postHtmlSlot, POST_HTML_RUN_JS } from './form-post-html.js';
 import { setsHtml } from './form-field-sets.js';
 import { NUMBER_BOUNDS, numberRowsHtml, numberInputAttrs, writeNumberBound } from './form-number.js';
 import { LIMIT_KEY, limitAttr, limitCountHtml, limitRowHtml, writeLimit } from './form-limit.js';
+import { breakHtml, breakViewHtml } from './form-steps.js';
 
 const REQ = '(required)';
 export const isRequired = (l = '') => l.endsWith(REQ);
@@ -38,6 +39,8 @@ export const FIELD_TILES = [
   ['Hidden', 'hidden', () => ({ label: 'Hidden' })],
   ['X', 'x', () => ({ label: 'X Username' })],
   ['File Upload', 'file', () => ({ label: 'File Upload', maxFiles: 1 })],
+  // Ours (form-steps.js): the oracle's Add Field has none.
+  ['Page Break', 'break', () => ({ label: 'Page Break' })],
 ];
 // What each kind asks for, as the browser's autocomplete purpose (WCAG 1.3.5), so it offers the visitor's saved
 // details. Name by part; Phone alone, then its number beside a country picker; Address in drawn order. Ours.
@@ -203,6 +206,7 @@ function oneFieldHtml(f, ctl) {
     case 'time': return `<div class="form-item form-time">${title}${pick('time')}<p class="caption-text">in Central European Time</p></div>`;
     case 'file': return `<div class="form-item">${title}<div class="file-upload"><label><input type="file" id="${id}"${db}${fileAttrs(f)} data-max="${f.maxFiles || 1}" onchange="${FILE_PICK_JS}"${rq}><span class="file-upload-in"><span class="file-upload-ic">${UPLOAD}</span><span>Add a File</span></span></label></div><ul class="file-list" aria-live="polite" onclick="${FILE_REMOVE_JS}" hidden></ul></div>`;
     case 'hidden': return '';
+    case 'break': return breakHtml(f);
     default: return `<div class="form-item">${title}${ctl(`<input${f.kind === 'number' ? numberInputAttrs(f) : ` type="${f.kind === 'email' ? 'email' : 'text'}"`} id="${id}"${db}${ph(f)}${limitAttr(f)}${ac()}${rq}>`)}${limitCountHtml(f)}${f.signup ? `<div class="form-signup"><label><input type="checkbox"><span>${e(f.signup)}</span></label></div>` : ''}</div>`;
   }
 }
@@ -312,6 +316,7 @@ const ICONS = {
   hidden: '<path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 20L20 4"/>',
   x: '<path d="M4 4l16 16M20 4L4 20" /><path d="M4 4h4l12 16h-4z"/>',
   file: '<path d="M12 21V8M7 13l5-5 5 5M4 4h16"/>',
+  break: '<path d="M5 3v5h14V3M5 21v-5h14v5M2 12h3M8 12h3M13 12h3M19 12h3"/>',
 };
 const BACK = '<path d="M15 6l-6 6 6 6"/>', ARROW = '<path d="M9 6l6 6-6 6"/>';
 const TRASH = '<path d="M5 7h14M9 7V4.5h6V7M6.5 7v13h11V7M10 10.5v6M14 10.5v6"/>';
@@ -331,7 +336,7 @@ function listHtml(fields) {
   }).join('');
   return `${head('Edit Form Fields')}<div class="bp-ff bp-ff-list">${rows}<button type="button" class="bp-soc-add bp-ff-add" data-ff="add">Add Field</button></div>`;
 }
-const addHtml = (title = 'Add Field', act = 'tile') => `${head(title)}${act === 'tile' ? setsHtml() : ''}<div class="bp-ff bp-ff-tiles${act === 'fu-tile' ? ' is-follow' : ''}">${FIELD_TILES.map(([t, k], i) => `<button type="button" class="bp-ff-tile" tabindex="${i ? -1 : 0}" data-ff="${act}:${t}">${ic(ICONS[k])}<span>${act === 'fu-tile' && t === 'X' ? 'X Username' : t}</span></button>`).join('')}</div>`;
+const addHtml = (title = 'Add Field', act = 'tile') => `${head(title)}${act === 'tile' ? setsHtml() : ''}<div class="bp-ff bp-ff-tiles${act === 'fu-tile' ? ' is-follow' : ''}">${FIELD_TILES.filter(([, k]) => act !== 'fu-tile' || k !== 'break').map(([t, k], i) => `<button type="button" class="bp-ff-tile" tabindex="${i ? -1 : 0}" data-ff="${act}:${t}">${ic(ICONS[k])}<span>${act === 'fu-tile' && t === 'X' ? 'X Username' : t}</span></button>`).join('')}</div>`;
 
 const swi = (set, on, label, off = false) => `<div class="sp-row bp-ff-sw${off ? ' is-off' : ''}"><span class="sp-label">${label}</span><label class="sp-switch"><input type="checkbox" aria-label="${label}" data-ff-set="${set}"${on ? ' checked' : ''}${off ? ' disabled' : ''}><span aria-hidden="true"></span></label></div>`;
 const cap = (t) => `<div class="bp-soccap bp-ff-cap">${t}</div>`;
@@ -386,6 +391,7 @@ function editorHtml(f, n) {
   const description = `${cap('Description')}<textarea class="bp-socf bp-ff-area" rows="1" aria-label="Description" data-ff-field="description" placeholder="Add description">${e(f.description || '')}</textarea>`;
   const placeholder = line('Placeholder', 'placeholder', 'Add placeholder text', f.placeholder);
   let rows;
+  if (k === 'break') return breakViewHtml(f, line, actions(n));
   if (k === 'name') {
     const one = (i, t) => {
       const shown = !f.hide?.[i], otherOff = !!f.hide?.[1 - i];

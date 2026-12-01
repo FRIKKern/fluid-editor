@@ -709,6 +709,16 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-form .form-button-wrapper--align-center { text-align: center; }
 .fe-form .form-button-wrapper--align-right { text-align: right; }
 .fe-form .form-button-wrapper--align-stretch .form-submit { width: 100%; }
+/* Page Break (form-steps.js): on the canvas a dashed line with its title; one at the start, the end or before another
+   draws nothing. A published form shows one step at a time, its title on top, then Step n of N, Back and Next. */
+.fe-form > .form-break { margin: 32px 0; padding: 12px 0 0; border-top: 1px dashed currentColor; }
+.fe-form > .form-break:not(:not(.form-break) ~ .form-break), .fe-form > .form-break:has(+ .form-break), .fe-form > .form-break:has(+ .form-button-wrapper) { display: none; }
+.fe-form .form-break-title { margin: 0; font-size: 16px; line-height: 22.4px; }
+.fe-form .form-step > .form-break { margin: 0 0 20px; }
+.fe-form.has-steps [hidden] { display: none !important; }
+.fe-form .form-step:focus { outline: none; }
+.fe-form .form-step-count { margin: 0 0 12px; font-size: 14px; line-height: 1.4; opacity: .7; }
+.fe-form .form-step-buttons { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 12px; }
 /* Per view (parity/findings/FORMFIELDS.json, phone). */
 .lb-word--phone, .form-views--desktop-lightbox > .form-wrapper, .form-views--phone-lightbox > .lightbox-handle-wrapper { display: none; }
 @media screen and (max-width: 767px) and (orientation: portrait) {

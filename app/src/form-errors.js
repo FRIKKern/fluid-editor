@@ -1,5 +1,6 @@
 import { EMAIL_HINT_SCRIPT } from './email-hint.js';
 import { FORM_LIMIT_SCRIPT } from './form-limit.js';
+import { FORM_STEPS_SCRIPT } from './form-steps.js';
 
 // A published Form or Newsletter names what is missing or wrong under each field (ours, inferred: not read on the oracle).
 // Each form is noValidate, so the browser's bubble never shows; a capture submit listener reads each control's validity
@@ -64,13 +65,20 @@ export function bindFormErrors(doc) {
     }
     return bad[0];
   };
+  // Every field in box gets its line, or loses it; the first control held back, or null. A form's steps (form-steps.js)
+  // check one step at a time with it.
+  const check = (box) => {
+    const items = [];
+    for (const c of box.querySelectorAll('input, select, textarea')) { if (!c.form?.matches?.(FORMS)) continue; const i = itemOf(c); if (!items.includes(i)) items.push(i); }
+    let first = null;
+    for (const i of items) { const c = show(i); first ||= c; }
+    return first;
+  };
+  win.__feCheckFields = check;
   doc.addEventListener('submit', (e) => {
     const f = e.target;
     if (!f.matches?.(FORMS)) return;
-    const items = [];
-    for (const c of f.querySelectorAll('input, select, textarea')) { const i = itemOf(c); if (!items.includes(i)) items.push(i); }
-    let first = null;
-    for (const i of items) { const c = show(i); first ||= c; }
+    const first = check(f);
     if (!first) return;
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -87,6 +95,6 @@ export function bindFormErrors(doc) {
   doc.addEventListener('input', follow);
   doc.addEventListener('change', follow);
 }
-// The mistyped-domain suggestion (email-hint.js) and the Character Limit counters (form-limit.js) ride along, so every
-// page that runs this runs them too.
-export const FORM_ERRORS_SCRIPT = `(${bindFormErrors})(document);${EMAIL_HINT_SCRIPT}${FORM_LIMIT_SCRIPT}`;
+// The mistyped-domain suggestion (email-hint.js), the Character Limit counters (form-limit.js) and a form's steps
+// (form-steps.js) ride along, so every page that runs this runs them too.
+export const FORM_ERRORS_SCRIPT = `(${bindFormErrors})(document);${EMAIL_HINT_SCRIPT}${FORM_LIMIT_SCRIPT}${FORM_STEPS_SCRIPT}`;

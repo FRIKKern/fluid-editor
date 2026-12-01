@@ -8,6 +8,7 @@ import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { formFieldHtml, formLightboxHtml, FORM_SENDING_MS } from '../app/src/form-fields.js';
 import { standinHtml } from '../app/src/render.js';
+import { stepsOf } from '../app/src/form-steps.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/FORMADD.json', import.meta.url)));
@@ -210,8 +211,10 @@ add('List: Add Field under the rows', near(list.add, [22, 297, 276, 44], 1), lis
 // The field tiles sit under our Sets row (form-field-sets.js), at the oracle's places below it.
 const tileRead = inPage(`await ff('add'); return JSON.stringify({ sets: box(P.querySelector('.bp-ff-sets'))[3], tiles: [...P.querySelectorAll('.bp-ff-tile')].map((e) => [e.textContent, ...box(e)]) });`);
 const tiles = tileRead.tiles;
-add('Add Field: the tiles in order', tiles.map((t) => t[0]).join() === FF.addField.tiles.join(), tiles.map((t) => t[0]).join());
-add('Add Field: 125 by 44, two columns', tiles.length === FF.addField.tiles.length && tiles.every((t, i) => near(t.slice(1), [i % 2 ? 168 : 27, 55 + tileRead.sets + 44 * Math.floor(i / 2), 125, 44], 1)), `${tiles.length} tiles ${JSON.stringify(tiles.slice(0, 3))}`);
+// The oracle's tiles, then our own Page Break (form-steps.js).
+const OUR_TILES = [...FF.addField.tiles, 'Page Break'];
+add('Add Field: the tiles in order', tiles.map((t) => t[0]).join() === OUR_TILES.join(), tiles.map((t) => t[0]).join());
+add('Add Field: 125 by 44, two columns', tiles.length === OUR_TILES.length && tiles.every((t, i) => near(t.slice(1), [i % 2 ? 168 : 27, 55 + tileRead.sets + 44 * Math.floor(i / 2), 125, 44], 1)), `${tiles.length} tiles ${JSON.stringify(tiles.slice(0, 3))}`);
 
 // Each kind in its editor, against what the oracle's panel showed.
 const LONG = /^(Contacts|SMS Subscribers|SMS subscription|Select a plan|View plans|Learn More|To fill|If no value|Variable)/;
@@ -241,7 +244,7 @@ add('A tile adds its field at the end and goes back to the list', made.at(-1) ==
 // Enter adds it and opens it on its Label, Escape goes back to the list on Add Field.
 const keyed = inPage(`const k = async (key) => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); await sleep(120); }; const on = () => document.activeElement; const out = {}; await ff('add'); out.first = on().textContent; out.stops = [...P.querySelectorAll('.bp-ff-tile')].filter((t) => t.tabIndex === 0).length; await k('ArrowDown'); out.down = on().textContent; await k('End'); out.end = on().textContent; await k('Home'); await k('f'); out.f = on().textContent; await k('Enter'); out.kind = b().fields.at(-1).kind; out.label = on().matches('[data-ff-field="label"]'); P.querySelector('[data-ff^="del:"]').click(); await sleep(150); await ff('add'); await k('Escape'); out.esc = on().matches('[data-ff="add"]'); return JSON.stringify(out);`);
 add('Add Field keys: the focus opens on Name', keyed.first === 'Name' && keyed.stops === 1, JSON.stringify(keyed));
-add('Add Field keys: ArrowDown a row, End the last', keyed.down === FF.addField.tiles[2] && keyed.end === FF.addField.tiles.at(-1), JSON.stringify(keyed));
+add('Add Field keys: ArrowDown a row, End the last', keyed.down === FF.addField.tiles[2] && keyed.end === OUR_TILES.at(-1), JSON.stringify(keyed));
 add('Add Field keys: f then Enter adds File Upload', keyed.f === 'File Upload' && keyed.kind === 'file' && keyed.label, JSON.stringify(keyed));
 add('Add Field keys: Escape back on Add Field', keyed.esc, JSON.stringify(keyed));
 
@@ -1040,6 +1043,39 @@ const surveyIds = new Set([...survey.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]
 add('Survey: its title names the questions, no label for an absent id', !!group && surveyIds.has(group) && [...survey.matchAll(/ for="([^"]+)"/g)].every((m) => surveyIds.has(m[1])), survey.slice(0, 200));
 // The Open Form button says it opens a dialog.
 add('Open Form button: aria-haspopup="dialog"', /<button [^>]*class="lightbox-handle[^"]*"[^>]*aria-haspopup="dialog"/.test(formLightboxHtml({ lightbox: true }, '<form></form>')));
+// page break (ours, inferred; app/src/form-steps.js): a Form with Name, Email(required), Page Break 'More' and Text Area
+// shows in Preview only Name and Email with 'Step 1 of 2', Next and no Send; Next with Email empty shows its line and
+// stays; filled, Next shows the Text Area and Send; Back shows Name again with its typed value kept. stepsOf agrees.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const PB = [{ kind: 'name', label: 'Name', parts: ['First Name', 'Last Name'] }, { kind: 'email', label: 'Email(required)' }, { kind: 'break', label: 'More' }, { kind: 'textarea', label: 'Text Area' }];
+  const pb = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; const at = { area: [1, 2, 13, 30], z: 1, justify: 'flex-start', align: 'flex-start' }; s.blocks = [{ id: 'pb1', type: 'form', button: 'Send', formName: 'Steps Form', fields: ${JSON.stringify(PB)}, layout: { desktop: { ...at }, mobile: { ...at } } }]; fe.load(m); await sleep(400);
+    const d = document.getElementById('site-frame').contentDocument, out = {};
+    const C = () => d.querySelector('#block-pb1 .fe-form');
+    out.canvas = { line: C()?.querySelector('.form-break')?.textContent, fields: [...(C()?.querySelectorAll('input, textarea') || [])].filter((x) => x.getClientRects().length).length };
+    document.getElementById('preview').click(); await sleep(400);
+    const f = C(); if (!f) return JSON.stringify(out);
+    const seen = (q) => !!f.querySelector(q) && f.querySelector(q).getClientRects().length > 0;
+    const state = () => ({ name: seen('input[autocomplete=given-name]'), email: seen('input[type=email]'), area: seen('textarea'), send: seen('.form-submit'), next: seen('.form-step-next'), back: seen('.form-step-back'), count: f.querySelector('.form-step-count')?.textContent, lines: [...f.querySelectorAll('.form-error')].filter((l) => l.getClientRects().length).map((l) => l.textContent) });
+    const press = async (q) => { f.querySelector(q).click(); await sleep(150); };
+    out.first = state();
+    d.querySelector('#block-pb1 input[autocomplete=given-name]').value = 'Ada';
+    await press('.form-step-next'); out.held = state(); out.heldFocus = d.activeElement?.type;
+    const em = f.querySelector('input[type=email]'); em.value = 'ada@example.com'; em.dispatchEvent(new Event('input', { bubbles: true }));
+    await press('.form-step-next'); out.second = state(); out.focus = d.activeElement?.tagName;
+    await press('.form-step-back'); out.back = state(); out.kept = f.querySelector('input[autocomplete=given-name]').value;
+    document.getElementById('preview').click(); await sleep(300); return JSON.stringify(out); })()`);
+  const Q = pb || {}, st = stepsOf(PB);
+  add('page break: the canvas draws every field and the break\'s title', !!pb && Q.canvas.line === 'More' && Q.canvas.fields === 4, JSON.stringify(Q.canvas));
+  add('page break: Preview shows step 1 with Next and no Send',
+    !!Q.first && Q.first.name && Q.first.email && !Q.first.area && !Q.first.send && Q.first.next && !Q.first.back && Q.first.count === 'Step 1 of 2', JSON.stringify(Q.first));
+  add('page break: Next with Email empty shows its line and stays',
+    !!Q.held && Q.held.email && !Q.held.area && Q.held.lines.join() === 'Email is required.' && Q.heldFocus === 'email', JSON.stringify(Q.held));
+  add('page break: filled, Next shows the Text Area and Send',
+    !!Q.second && !Q.second.name && Q.second.area && Q.second.send && !Q.second.next && Q.second.back && Q.second.count === 'Step 2 of 2' && Q.focus === 'TEXTAREA', JSON.stringify(Q.second));
+  add('page break: Back shows Name again with its value kept', !!Q.back && Q.back.name && !Q.back.area && Q.kept === 'Ada', JSON.stringify(Q.back));
+  add('page break: stepsOf gives 2 steps', st.length === 2 && st[0].fields.length === 2 && st[1].title === 'More' && st[1].fields[0].kind === 'textarea', JSON.stringify(st));
+}
 writeFileSync(new URL('../parity/form-check.json', import.meta.url), `${JSON.stringify({ check: 'Add Block > Form', pass, total, results }, null, 1)}\n`);
 console.log(`Form: ${pass} of ${total} checks match`);
 process.exit(pass === total && total > 0 ? 0 : 1);
