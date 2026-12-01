@@ -33,6 +33,7 @@ import { diffSections, boxPressable } from '../app/src/changes-view.js';
 import { contextMenuHtml } from '../app/src/menus.js';
 import { foldedRows } from '../app/src/layers-fold.js';
 import { mdWordCount, readingMinutes, countText } from '../app/src/md-count.js';
+import { sectionOf, moveSection } from '../app/src/md-outline-move.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -373,6 +374,14 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const [t, n] of md) if (mdWordCount(t) !== n) errors.push(`mdWordCount(${JSON.stringify(t)}): want ${n}, got ${mdWordCount(t)}`);
   if (readingMinutes(231) !== 2 || readingMinutes(1) !== 1) errors.push(`readingMinutes: want 2 for 231 and 1 for 1, got ${readingMinutes(231)} and ${readingMinutes(1)}`);
   for (const [args, want] of [[['a b c d', 0, 3], '2 of 4 words'], [['a b c d', 2, 2], '4 words, 1 min read'], [[''], '0 words']]) if (countText(...args) !== want) errors.push(`countText(${JSON.stringify(args)}): want ${want}, got ${countText(...args)}`);
+}
+// The Outline's moves in the Code Editor view (ours, md-outline-move.js): a heading carries its part, subheadings too.
+{
+  const t = '# A\na\n## A1\nx\n# B\nb\n', s = sectionOf(t, 0);
+  if (s?.from !== 0 || s?.to !== 3) errors.push(`sectionOf(t, 0): want the lines 0 to 3, got ${JSON.stringify(s)}`);
+  if (moveSection(t, 4, 0) !== '# B\nb\n# A\na\n## A1\nx\n') errors.push(`moveSection(t, 4, 0): got ${JSON.stringify(moveSection(t, 4, 0))}`);
+  if (moveSection(t, 0, 2) !== t) errors.push('moveSection(t, 0, 2): a drop inside its own part changes the text');
+  if (sectionOf('```\n# no\n```\n# Y\n', 1) !== null) errors.push('sectionOf: a line in a code fence heads a part');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
