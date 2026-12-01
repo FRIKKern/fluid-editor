@@ -31,6 +31,8 @@ import { pageSettingsHtml } from '../app/src/page-settings.js';
 import { sectionLinkOf, headingOf, COPY_LINK_ROW } from '../app/src/section-link-copy.js';
 import { fsMode, fsLabel } from '../app/src/map-fullscreen.js';
 import { previewModel, previewHtml } from '../app/src/promo-preview.js';
+import { qualifies, countVisit } from '../app/src/promo-visits.js';
+import { PROMO_SCRIPT, promoOf } from '../app/src/promo-popup.js';
 import { MAP_ZOOM_SCRIPT } from '../app/src/map-zoom.js';
 import { revertBlock, revertable } from '../app/src/block-revert.js';
 import { diffSections, boxPressable } from '../app/src/changes-view.js';
@@ -480,6 +482,21 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const want of ['Sale', 'role="dialog"', 'data-preview']) if (!html.includes(want)) errors.push(`previewHtml of 'Sale' with an email sign-up has no ${want}`);
   if (/ hidden data-after=|<script|onsubmit=/.test(html)) errors.push('previewHtml: the preview is hidden, or its sign-up can send');
   if (!/<button[^>]*class="fe-promo-close"[^>]*aria-label="Close"/.test(previewHtml({ title: '' }, 'mobile'))) errors.push('previewHtml of an empty title has no Close button');
+}
+// Who a Promotional Pop-up waits for (promo-visits.js): a return visit, N pages viewed, not those signed up; 30 minutes apart is a new visit.
+{
+  for (const [t, v, want] of [[{ returning: true }, { sessions: 1, pages: 4 }, false], [{ returning: true }, { sessions: 2, pages: 4 }, true], [{ pages: 3 }, { sessions: 1, pages: 2 }, false], [{ pages: 3 }, { sessions: 1, pages: 3 }, true], [{ notSigned: true }, { sessions: 1, pages: 1, signed: true }, false], [{ notSigned: true }, { sessions: 1, pages: 1 }, true]]) {
+    if (qualifies(t, v) !== want) errors.push(`qualifies(${JSON.stringify(t)}, ${JSON.stringify(v)}): want ${want}`);
+  }
+  const kept = new Map(), store = { getItem: (k) => kept.get(k) ?? null, setItem: (k, x) => kept.set(k, String(x)), key: (i) => [...kept.keys()][i] ?? null, get length() { return kept.size; } };
+  const t0 = Date.UTC(2026, 0, 1), one = countVisit(store, t0), two = countVisit(store, t0 + 40 * 6e4);
+  if (one.sessions !== 1 || two.sessions !== 2 || two.pages !== 2) errors.push(`countVisit 40 minutes apart: want sessions 1 then 2 and pages 2, got ${JSON.stringify([one, two])}`);
+  if (countVisit(store, t0 + 45 * 6e4).sessions !== 2) errors.push('countVisit 5 minutes after a page: want the same visit');
+  store.setItem('fe-newsletter-signed:promo-popup', '{}');
+  if (!countVisit(store, t0 + 50 * 6e4).signed) errors.push('countVisit after a sign-up: want signed');
+  for (const f of ['visitsOf', 'qualifies', 'countVisit']) if (!PROMO_SCRIPT.includes(`function ${f}`)) errors.push(`PROMO_SCRIPT does not write function ${f} ahead of bindPromoPopup`);
+  const kept3 = promoOf({ promoPopup: { trigger: { seconds: 2, pages: 3, notSigned: true } } }).trigger;
+  if (JSON.stringify(kept3) !== '{"seconds":2,"pages":3,"notSigned":true}') errors.push(`promoOf keeps the visit terms: got ${JSON.stringify(kept3)}`);
 }
 // The size badge's words (badge-pixels.js, ours): the grid size, then the ring's box in whole pixels, then for a move its place.
 {
