@@ -2,6 +2,7 @@
 // and open states, Layers icons as their Add Block tiles, View Layouts tiles tall enough, Saved and theme-dark edge cases.
 import { readFileSync } from 'node:fs';
 import { sectionChromeHtml } from '../app/src/section-chrome.js';
+import { MORE_HINTS, WRITING_HINTS, hintIn } from '../app/src/key-hints-more.js';
 import { toolbarHtml, toolbarItems, groupToolbarHtml } from '../app/src/toolbar.js';
 import { sizeOfArea, sizeChipHtml } from '../app/src/toolbar-size.js';
 import { addBlockMenuHtml, layersPanelHtml } from '../app/src/menus.js';
@@ -824,6 +825,28 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (JSON.stringify(read) !== '[]') errors.push(`keptTrash of a store that throws: want [], got ${JSON.stringify(read)}`);
   const broken = { getItem: () => '{not json' };
   if (JSON.stringify(keptTrash('about', broken)) !== '[]') errors.push(`keptTrash of a store holding broken JSON: want [], got ${JSON.stringify(keptTrash('about', broken))}`);
+}
+// More key hints (key-hints-more.js, ours): every MORE_HINTS row names a row of the Keyboard Shortcuts sheet, Bold reads
+// ⌘B on a Mac and Ctrl+B elsewhere, and no MORE_HINTS button is one HINTS already labels. SHORTCUTS and HINTS are read
+// from their sources (shortcuts-sheet.js and key-hints.js need a page to load).
+{
+  const str = String.raw`(?:'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)")`;
+  const sheet = readFileSync(new URL('../app/src/shortcuts-sheet.js', import.meta.url), 'utf8');
+  const rows = [...sheet.matchAll(new RegExp(String.raw`^  \[${str}, ${str}, ${str}`, 'gm'))].map((m) => ({ label: m[3] ?? m[4], keys: (m[5] ?? m[6]).replace(/\\(.)/g, '$1') }));
+  const hintOf = (label, pick, mac) => hintIn(rows, label, pick, mac);
+  const hintsSrc = readFileSync(new URL('../app/src/key-hints.js', import.meta.url), 'utf8').split('export const HINTS = [')[1]?.split('\n];')[0] || '';
+  const old = [...hintsSrc.matchAll(new RegExp(String.raw`^  \[${str}, `, 'gm'))].map((m) => m[1] ?? m[2]);
+  for (const [what, ok] of [
+    ['SHORTCUTS and HINTS read from their sources', rows.length > 40 && old.length >= 9 && hintsSrc.includes('...MORE_HINTS')],
+    ["every MORE_HINTS row's name is a row in SHORTCUTS", MORE_HINTS.length > 0 && MORE_HINTS.every(([, label]) => rows.some((r) => r.label === label))],
+    ['every WRITING_HINTS row is in MORE_HINTS', WRITING_HINTS.every((h) => MORE_HINTS.includes(h))],
+    ["hintOf('Bold', undefined, true) is '⌘B'", hintOf('Bold', undefined, true) === '⌘B'],
+    ["hintOf('Bold', undefined, false) is 'Ctrl+B'", hintOf('Bold', undefined, false) === 'Ctrl+B'],
+    ["hintOf('Bulleted list', undefined, true) is '⌘⇧8'", hintOf('Bulleted list', undefined, true) === '⌘⇧8'],
+    ["hintOf('One step forward or backward', 1, false) is 'Shift+↓'", hintOf('One step forward or backward', 1, false) === 'Shift+↓'],
+    ["hintOf('Delete', undefined, true) is '⌫'", hintOf('Delete', undefined, true) === '⌫'],
+    ['no selector in MORE_HINTS is in HINTS already', MORE_HINTS.every(([sel]) => !old.includes(sel))],
+  ]) if (!ok) errors.push(`More key hints: ${what}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
