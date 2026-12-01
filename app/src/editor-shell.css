@@ -1507,6 +1507,8 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .ie-canvas { position: absolute; display: block; }
 .ie-frame { position: absolute; touch-action: none; }
 .ie-frame[hidden] { display: none; }
+.ie-frame:focus { outline: none; }
+.ie-frame:focus-visible .ie-box { outline: 2px solid #3e6ae1; outline-offset: 2px; }
 .ie-dim { position: absolute; background: rgba(255, 255, 255, 0.9); }
 .ie-box { position: absolute; cursor: move; }
 .ie-box u { position: absolute; display: none; background: rgba(0, 0, 0, 0.5); }

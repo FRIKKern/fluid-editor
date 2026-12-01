@@ -2,7 +2,7 @@
 // presses, against parity/findings/IMAGEEDITOR.json. Writes parity/image-editor-check.json.
 // Usage: npm run image-editor-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, mouse } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, mouse, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { filterPixel, startState, toneOf, saturationFactor, ratioBox } from '../app/src/image-edit.js';
@@ -133,6 +133,19 @@ add('Inside moves the frame, kept in the picture', near([f1[0] - f0[0], f1[1] - 
 await drag(f1[0] + f1[2] - 3, f1[1] + f1[3] - 3, f1[0] + f1[2] - 103, f1[1] + f1[3] - 53);
 const f2 = frameBox();
 add('A corner resizes on Custom', near([f2[0], f2[1], f2[2], f2[3]], [f1[0], f1[1], f1[2] - 100, f1[3] - 50], 1.5), JSON.stringify(f2));
+// The frame from the keyboard (J14): it is a Tab stop, Shift+Arrow moves it a tenth of the picture, Alt+Arrow
+// grows it from its bottom edge, each one step of the editor's undo.
+const kf = R(`(() => { const f = E.querySelector('.ie-frame'); f.focus(); return { tab: f.tabIndex, on: document.activeElement === f }; })()`);
+add('The crop frame takes the Tab focus', kf.tab === 0 && kf.on, JSON.stringify(kf));
+browser(S, 'press', 'Shift+ArrowRight'); await pause(250);
+const k1 = frameBox();
+add('Shift+ArrowRight moves the frame a tenth', near([k1[0] - f2[0], k1[1] - f2[1], k1[2] - f2[2], k1[3] - f2[3]], [59.8, 0, 0, 0], 1.5), JSON.stringify(k1));
+browser(S, 'press', 'Alt+ArrowDown'); await pause(250);
+const k2 = frameBox();
+add('Alt+ArrowDown grows it downward', near([k2[0] - k1[0], k2[1] - k1[1], k2[2] - k1[2], k2[3] - k1[3]], [0, 0, 0, 8.01], 1.5), JSON.stringify(k2));
+browser(S, 'press', 'Meta+z'); await pause(250);
+browser(S, 'press', 'Meta+z'); await pause(250);
+add('Cmd+Z twice puts the frame back', near(frameBox(), f2, 1) && R(`document.activeElement === E.querySelector('.ie-frame') && !E.querySelector('.ie-frame').classList.contains('is-drag')`) === true, JSON.stringify(frameBox()));
 await press(`E.querySelector('[data-ie="reset"]')`, 300);
 add('Reset brings it all back', near(frameBox(), F.picture.cropBox, 2.5) && R(`E.querySelector('.ie-opt.is-on').textContent.trim()`) === 'Original', JSON.stringify(frameBox()));
 await press(`E.querySelector('[data-ie-act="flipX"]')`, 300);
