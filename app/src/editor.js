@@ -51,6 +51,7 @@ import { dropCell, placeArea } from './picture-drop.js';
 import { isViewHideAct, markViewHidden } from './section-view-hide.js';
 import { swapAreas } from './group-swap.js';
 import { copySectionStyle, pasteSectionStyle } from './section-style-copy.js';
+import { bindSectionMulti } from './section-multi.js';
 import { markHiddenSection } from './section-hide.js'; import { bindShowGrid, boldNumbers, gridShown, isGridKey, numberPressed, paintNumbers } from './grid-toggle.js'; import { pressGuide } from './grid-guides.js'; import { bindGapDrag } from './gap-drag.js'; import { bindShowHidden, isHiddenKey } from './hidden-show.js'; import { bindChanges } from './changes-view.js';
 import { overlayColorOf, writeOverlayColor, writeOverlayOpacity, wireBgFocal } from './section-bg-look.js';
 import { newSectionGradient, roleCss, stopRole, defaultStop, wireBgGradient } from './section-bg-gradient.js';
@@ -263,6 +264,7 @@ async function persist(json) {
 // A page section, else a section of the site footer (footer-edit.js).
 const S = (sid) => model.sections.find((s) => s.id === sid) || model.footer?.find((s) => s.id === sid);
 let sectionOutline = null; // the top bar's Sections list (section-outline.js), drawn again on each update
+let sectionMulti = null; // sections picked together with Shift (section-multi.js)
 let pageMap = null; // the strip at the canvas's right edge (page-map.js), drawn again on each update, scroll and reflow
 let pageCheck = null; // Check Page (page-check.js), drawn again on each update
 // A block in the section, or a child of a stack there (picked from Layers, S3).
@@ -1087,6 +1089,7 @@ function select(next) {
   // A Scrolling item's Text left by a press on the canvas: its step is taken before the selection moves (scrolling-panel.js).
   if (document.activeElement?.matches?.('#block-panel [data-scr-text]')) document.activeElement.blur();
   if (unsettled && (next?.sid !== unsettled.sid || next?.bid !== unsettled.bid)) settleTextRows();
+  if (next) sectionMulti?.clear(); // a press on a block lets picked sections go (section-multi.js)
   sel = next;
   selMoved(sel, () => JSON.stringify(model)); // the selection a next step was made from (undo-select.js)
   if (!boxUp) leftRings = null;
@@ -8263,7 +8266,8 @@ function onSectionClick(e) {
   if (act === 'bgWidth') s.bgWidth = v;
   // Restack from Desktop: one step, and the section's own phone places stand, so the commit doesn't take it as a hand move.
   if (act === 'restack') { if (bp !== 'mobile' || s.phoneFollows !== false) return; restackFromDesktop(s); renderSectionDom(s.id); commit(before, 'Restacked the phone layout from desktop', false, before, s.id); return; }
-  if (act === 'pasteStyle' && copiedStyle) { pasteSectionStyle(s, copiedStyle); customGap = false; panelFlat = null; heightShown = null; }
+  // With sections picked together, every picked one takes it in the same step (section-multi.js).
+  if (act === 'pasteStyle' && copiedStyle) { for (const x of sectionMulti?.pasteTargets(s) || [s]) { pasteSectionStyle(x, copiedStyle); if (x !== s) renderSectionDom(x.id); } customGap = false; panelFlat = null; heightShown = null; }
   if (act === 'theme') s.theme = v;
   if (act === 'dividerStroke') { if (v === 'solid') delete s.dividerStroke; else s.dividerStroke = v; }
   if (act === 'dividerThickness') { secMore = { ...secMore, dividerThickness: false }; if (v === 'M') delete s.dividerThickness; else s.dividerThickness = v; }
@@ -8649,6 +8653,7 @@ function hideChrome(fade) {
 function placeChrome() {
   phonePeek?.draw(); // the section being edited, at phone width, after each step, hover and selection (phone-peek.js)
   followCopies();
+  sectionMulti?.draw(); // picked sections' outlines and chips (section-multi.js)
   // Keys opened alone end once a block is selected or their section is gone; opened on a block, once it is let go.
   { const ks = chromeKeys.sid(); if (ks && (chromeKeys.alone() ? !!sel || !S(ks) : ks !== sel?.sid)) chromeKeys.forget(); }
   const sid = chromeSid();
@@ -8681,6 +8686,7 @@ function placeChrome() {
   if (chrome.dataset.key !== key && !newSection) { if (blockSelected) addSectionAway(); chrome.classList.toggle('is-add-in', chrome.dataset.key?.split('|')[4] === 'true' && !blockSelected); }
   if (chrome.dataset.key !== key) { if (!newSection) chrome.classList.remove('is-outline-in'); chrome.innerHTML = sectionChromeHtml({ first: k === 0, last: k === model.sections.length - 1, phone, blockSelected, layouts: hasLayouts, open: chromeOpen(sid), footer, locked: !!S(sid)?.locked }); chrome.dataset.key = key; }
   markChromeOpen();
+  sectionMulti?.draw(); // the card's count chip
   changes.chrome(chrome.querySelector('[data-sc-part="card"]'), footer ? null : sid); // '3 changes' and Revert Section (changes-view.js)
   { const s = S(sid); if (s) markRowHandle(chrome, s.rows[bp], rowNeed(s)); }
   if (appears) { chrome.classList.remove('is-in'); void chrome.offsetWidth; chrome.classList.add('is-in'); }
@@ -8970,6 +8976,7 @@ chrome.addEventListener('click', (e) => {
   if (layoutsPress) { layoutsPress = false; return; }
   const btn = e.target.closest('button[data-sc]');
   const sid = chromeSid();
+  if (e.shiftKey && e.target.closest('[data-sc-part="card"]') ? sectionMulti?.toggle(sid) : btn && sectionMulti?.act(btn.dataset.sc, sid)) return; // several sections (section-multi.js)
   if (!btn || !sid || btn.classList.contains('is-off')) return;
   const act = btn.dataset.sc;
   if (isFooterSection(model, sid) && !FOOTER_ACTS.has(act)) return; // the footer is one for the whole site (footer-edit.js)
@@ -9099,8 +9106,23 @@ bindSectionRename($('section-outline'), { rename: (sid, name) => {
   commit(before, `Renamed section ${sid}`);
 } });
 pageMap = bindPageMap(stage, frame, { sections: () => model.sections, selectedSid: () => sel?.sid ?? null, name: (s) => sectionName(s, blockWords), sectionEl: (sid) => doc && sectionEl(sid) });
+sectionMulti = bindSectionMulti({
+  model: () => model,
+  can: (sid) => model.sections.some((s) => s.id === sid) && !isFooterSection(model, sid),
+  change: (label, fn) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); fn(model); if (JSON.stringify(model) === before) return; renderAll(); renderSectionPanel(); commit(before, label); placeChrome(); },
+  copy: (s, all) => copySectionIds(JSON.parse(JSON.stringify(s)), all, newId),
+  gone: (s) => { sectionsRemoved.keep(s, sectionName(s, blockWords)); if (sel?.sid === s.id) sel = null; if (editSid === s.id) editSid = null; hoverSid = null; },
+  held: () => sayHeld(),
+  removed: (n) => removedNote.show(`Removed ${n} sections`),
+  sectionEl: (sid) => doc && sectionEl(sid),
+  card: () => (chrome.hidden ? null : chrome.querySelector('[data-sc-part="card"]')),
+  redraw: () => { placeChrome(); sectionOutline?.refresh(); },
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') sectionMulti.clear(); });
 sectionOutline = bindSectionOutline($('sections-toggle'), $('section-outline'), {
   sections: () => model.sections,
+  picked: () => sectionMulti.ids(), // Shift+press on a row picks its section (section-multi.js)
+  pick: (sid) => sectionMulti.toggle(sid),
   words: blockWords,
   thumbs: bindSectionThumbs({ model: () => model, view: () => bp }).fill, // each row's picture (section-thumbs.js)
   move: (from, to) => {

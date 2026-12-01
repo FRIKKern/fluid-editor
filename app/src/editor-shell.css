@@ -648,6 +648,8 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .tx-keys kbd { font: 10px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; padding: 2px 4px; border-radius: 3px; background: #f2f2f2; color: #6f6f6f; }
 
 .sc-card.is-phone { height: auto; }
+.sc-picked { position: absolute; right: calc(100% + 8px); bottom: 0; padding: 2px 8px; border-radius: 10px; background: #027aff; color: #fff; font: 500 11px/16px system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
+.so-row.is-picked { box-shadow: inset 3px 0 0 #4894ff; background: #eef5ff; }
 /* Changes (changes-view.js): the section's count and Revert Section, hung under the card so the card keeps its measured box. */
 .sc-changes { position: absolute; top: calc(100% + 6px); left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px; background: #fff; border: 1px solid #e7e7e7; border-radius: 6px; box-shadow: rgba(0, 0, 0, 0.12) 0 6px 24px 0; font: 500 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; box-sizing: border-box; }
 .sc-revert { height: 28px; padding: 0 8px; border: 1px solid #d4d4d4; border-radius: 3px; background: #fff; color: #0e0e0e; font: inherit; cursor: pointer; }
