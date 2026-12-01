@@ -6,7 +6,7 @@ import { SEARCH_RECENT_SCRIPT } from './search-recent.js';
 // before, both wrapping round, and the status reads '2 of 3'. Escape, or emptying the box, takes the marks and the buttons
 // away. Quick preview's dropdown (search-preview.js) reads the matches through win.__searchFind. The editor canvas keeps the box inert (standin-tiles.js searchHtml): only the published page (page.html,
 // exportPage) runs this. Text one press away is read too: a closed accordion item's description and a Menu block's other
-// menus. Stepping to a match there opens that item (one at a time, as a press on its title) or picks that menu's tab;
+// menus, and an Audio block's closed transcript. Stepping to a match there opens that item (one at a time, as a press on its title) or picks that menu's tab;
 // clearing the marks puts every item and tab back as the visitor left them. Other hidden text (a closed popup, a part a
 // phone layout hides) is not read.
 export function bindSearchFind(doc) {
@@ -49,6 +49,8 @@ export function bindSearchFind(doc) {
       save: (block) => { const k = [...block.querySelectorAll('.menus > .menu')].findIndex((m) => !m.hidden); return () => pickMenu(block, k); },
       open: (c) => pickMenu(c.closest('.menu-block'), [...c.parentElement.children].indexOf(c)),
     },
+    // An Audio block's closed transcript (audio-transcript.js): open as a press on its Transcript button.
+    { at: '.audio-transcript > .audio-tr-text', closed: (c) => c.hidden, anchor: (c) => c.previousElementSibling, group: (c) => c, save: (c) => { const was = c.hidden; return () => { c.hidden = was; c.previousElementSibling?.setAttribute('aria-expanded', String(!was)); }; }, open: (c) => { c.hidden = false; c.previousElementSibling?.setAttribute('aria-expanded', 'true'); } },
   ];
   // An undrawn element is read when the first hidden thing above it is a shut container of the table whose anchor is drawn.
   const revealable = (el, root) => {

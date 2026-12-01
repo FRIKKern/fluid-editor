@@ -4,10 +4,12 @@
 // link. Minimal (the default) is one bar, Classic a taller card; Color Dark or Light. The player plays in Preview, on the
 // published page and in Export HTML (AUDIO_SCRIPT); the editor's canvas draws it and keeps it still. After the time, a
 // Speed button ('1x') opens the video player's Speed list (video-keys.js RATES); the pick is kept in this browser and the
-// next Audio played starts at it. Two or more on a page play one after another (audio-next.js).
+// next Audio played starts at it. Two or more on a page play one after another (audio-next.js). A transcript opens under
+// the player (audio-transcript.js).
 import { MEDIA_SESSION_SCRIPT } from './media-session.js';
 import { RATES } from './video-keys.js';
 import { AUDIO_NEXT_SCRIPT } from './audio-next.js';
+import { transcriptHtml, TRANSCRIPT_SCRIPT } from './audio-transcript.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const AUDIO_MAX = 20 * 1024 * 1024;
@@ -44,7 +46,7 @@ export function audioHtml(b) {
   const speed = `<span class="audio-speed-wrap"><button type="button" class="audio-speed" aria-haspopup="menu" aria-expanded="false" aria-label="Speed 1x"${src ? '' : ' disabled'}>1x</button><span class="audio-speeds" role="menu" aria-label="Speed" hidden>${rows}</span></span>`;
   const bar = `<div class="audio-bar">${seek}${time}${speed}</div>`;
   const body = classic ? `${meta}<div class="audio-row">${play}${bar}</div>${download}` : `${play}${meta}${bar}${download}`;
-  return `<div class="audio-player ${classic ? 'audio-classic' : 'audio-minimal'} ${light ? 'color-light' : 'color-dark'}" role="group" tabindex="0" aria-label="${esc(title ? `Audio: ${title}` : 'Audio')}" data-title="${esc(title)}">${audio}${body}</div>`;
+  return `<div class="audio-player ${classic ? 'audio-classic' : 'audio-minimal'} ${light ? 'color-light' : 'color-dark'}" role="group" tabindex="0" aria-label="${esc(title ? `Audio: ${title}` : 'Audio')}" data-title="${esc(title)}">${audio}${body}</div>${transcriptHtml(v, b.id ? `audio-tr-${b.id}` : '')}`;
 }
 
 // Play/Pause, the seek bar and the keys: Space plays or pauses, Left and Right go 5 seconds, Home and End to the ends, Up and
@@ -149,4 +151,4 @@ export function bindAudioPlayers(doc, off = () => false, rates = RATES) {
   });
   for (const a of doc.querySelectorAll('.audio-player audio')) if (a.readyState > 0) draw(partsOf(a));
 }
-export const AUDIO_SCRIPT = `(${bindAudioPlayers})(document, undefined, ${JSON.stringify(RATES)});\n${MEDIA_SESSION_SCRIPT}\n${AUDIO_NEXT_SCRIPT}`;
+export const AUDIO_SCRIPT = `(${bindAudioPlayers})(document, undefined, ${JSON.stringify(RATES)});\n${MEDIA_SESSION_SCRIPT}\n${AUDIO_NEXT_SCRIPT}\n${TRANSCRIPT_SCRIPT}`;

@@ -2753,6 +2753,8 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .bp-sp-lf.is-sum > .sp-label { height: 36px; line-height: 36px; }
 .bp-sp-lf.is-sum .bp-sp-lfbox { height: 110px; margin-top: 0; padding: 11px; }
 .bp-sp-lf.is-sum textarea { height: 88px; }
+.bp-sp-lf.is-transcript .bp-sp-lfbox { height: 140px; padding: 11px; }
+.bp-sp-lf.is-transcript textarea { height: 118px; }
 .bp-sp-lf.is-notes { margin-top: 11px; }
 .bp-sp-lf.is-notes > .sp-label { height: 22px; line-height: 22px; }
 .bp-sp-lf.is-notes .bp-sp-lfbox { height: 200px; margin-top: 10px; padding: 15px 11px; background: #f7f7f7; }

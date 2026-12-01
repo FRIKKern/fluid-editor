@@ -9,6 +9,7 @@ import { IMAGE_SHAPE_TABS, imageShapesOf } from './image-shapes.js';
 import { MENU_TEXT } from './standin-tiles.js';
 import { checkoutOf } from './product-buy.js';
 import { AUDIO_ACCEPT } from './audio-block.js';
+import { TRANSCRIPT_MAX } from './audio-transcript.js';
 import { MENU_PATTERNS, menuCount } from './menu-patterns.js';
 import { leaderRows } from './menu-leaders.js';
 
@@ -123,8 +124,9 @@ export const STANDIN_PANELS = {
   Audio: {
     // Upload File reads a file from this computer into the block, nothing uploaded; Add File Link's field loads an outside file
     // (0005): the choice keeps its value.
-    // Podcast opens a view of its own (VIEWS below).
-    content: [pair('auSource', [['embedded', 'Upload File'], ['external', 'Add File Link']], 'embedded'), upload('Upload File'), head('Elements'), side('auTitle', 'Title'), side('auArtist', 'Artist'), toggle('auDownload', 'Download Link'), rule(), head('Metadata'), view('Podcast')],
+    // Podcast opens a view of its own (VIEWS below). Transcript (ours, last: the rows above
+    // stay at the read's places) draws under the published player (audio-transcript.js).
+    content: [pair('auSource', [['embedded', 'Upload File'], ['external', 'Add File Link']], 'embedded'), upload('Upload File'), head('Elements'), side('auTitle', 'Title'), side('auArtist', 'Artist'), toggle('auDownload', 'Download Link'), rule(), head('Metadata'), view('Podcast'), rule(), (v) => lta('auTranscript', 'Transcript', 'is-transcript', 'Paste the words; 1:30 at a line\'s start seeks there')(v).replace('<textarea', `<textarea maxlength="${TRANSCRIPT_MAX}"`)],
     // Classic hides the Color row (CAP-T12PRESS-D.json).
     design: [head('Appearance'), seg('auStyle', 'Style', [['legacy', 'Classic'], ['minimal', 'Minimal']], 'minimal'), when((v) => (v.auStyle ?? 'minimal') !== 'legacy', seg('auColor', 'Color', [['dark', 'Dark'], ['light', 'Light']], 'dark')), rule()], transforms: true,
   },

@@ -5,7 +5,7 @@
  "counts": {
   "unread": 5,
   "namedNotOurs": 60,
-  "oursOnly": 174,
+  "oursOnly": 176,
   "proseOnlyOracle": 7,
   "proseOnlyOurs": 16,
   "tabs": 0,
@@ -1683,6 +1683,13 @@
    ]
   },
   {
+   "where": "Audio > Content",
+   "name": "Transcript",
+   "kinds": [
+    "area"
+   ]
+  },
+  {
    "where": "Audio > Design",
    "name": "More actions",
    "kinds": [
@@ -1708,6 +1715,13 @@
    "name": "Needs an outside account (0005)",
    "kinds": [
     "button"
+   ]
+  },
+  {
+   "where": "Audio phone > Content",
+   "name": "Transcript",
+   "kinds": [
+    "area"
    ]
   },
   {
