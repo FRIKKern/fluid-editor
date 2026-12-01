@@ -2422,6 +2422,8 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .md-outline-row { display: block; width: 100%; padding: 0 12px; border: 0; background: none; color: #0e0e0e; font: 400 13px/30px Poppins, sans-serif; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .md-outline-row:hover, .md-outline-row:focus-visible { background: #f2f2f2; outline: none; }
 .md-outline-row.is-current { font-weight: 600; }
+.md-outline-row.is-dragging { opacity: .4; }
+.md-outline-drop { position: absolute; left: 8px; right: 8px; height: 2px; margin-top: -1px; background: #0e0e0e; pointer-events: none; }
 .md-outline-none { margin: 0; padding: 0 12px; color: #6b6b6b; font: 400 13px/30px Poppins, sans-serif; }
 .code-modal-box.is-preview .bp-code { width: calc(50% - 8px); }
 /* Open file and Download (ours, code-file.js): at the head's right, left of Preview on a Markdown block; the question and the note under them. */
