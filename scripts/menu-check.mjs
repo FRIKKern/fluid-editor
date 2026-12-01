@@ -126,6 +126,39 @@ add('J08: a focused Layers row rings its block on the canvas', point.open && JSO
 add('J08: a hidden block\'s focused row shows a dashed ghost on its area', JSON.stringify(point.onB) === '{"rings":[],"ghosts":["6 / 3 / 9 / 9"]}', JSON.stringify(point.onB));
 add('J08: Escape closes Layers and leaves no ring or ghost, and no undo step', point.closed && JSON.stringify(point.after) === '{"rings":[],"ghosts":[]}' && point.depth === 0, JSON.stringify({ closed: point.closed, after: point.after, depth: point.depth }));
 
+// J08 (ours, not read on the oracle): Layers' Removed list. Shape a deleted, then b moved one column: Layers shows
+// 'Removed (1)'; opened, a's Put Back brings a back on its old cells, selected, b stays moved and the Removed row goes.
+// It is one undo step: one fe.undo() takes a away again.
+const trash = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const L = (a) => ({ desktop: { area: a, z: 1 }, mobile: { area: [a[0], 2, a[2], 10], z: 1 } });
+  const next = JSON.parse(JSON.stringify(fe.model)); next.sections = [next.sections[1]]; const s = next.sections[0]; s.rows = { desktop: 30, mobile: 30 };
+  s.blocks = [{ id: 'a', type: 'shape', layout: L([2, 2, 4, 6]) }, { id: 'b', type: 'shape', layout: L([2, 10, 4, 14]) }];
+  fe.load(next); await sleep(200);
+  const d = document.getElementById('site-frame').contentDocument;
+  const key = (key) => { d.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, bubbles: true, cancelable: true })); return sleep(100); };
+  const area = (id) => fe.model.sections[0].blocks.find((b) => b.id === id)?.layout.desktop.area.join('/') || null;
+  d.querySelector('section[data-section-id="' + s.id + '"]').scrollIntoView({ block: 'center' }); await sleep(100);
+  fe.select(s.id, 'a'); await sleep(60); await key('Backspace');
+  fe.select(s.id, 'b'); await sleep(60); await key('ArrowRight');
+  document.querySelector('button[data-sc="layers"]').click(); await sleep(150);
+  const panel = document.getElementById('layers-panel');
+  const toggle = () => panel.querySelector('[data-trash-toggle]');
+  const shut = { hidden: panel.hidden, row: toggle()?.textContent || null, a: area('a') };
+  toggle()?.click(); await sleep(100);
+  const opened = [...panel.querySelectorAll('.lp-trash-row .lp-name')].map((e) => e.textContent);
+  const depth = fe.undoDepth;
+  panel.querySelector('[data-put-back="a"]')?.click(); await sleep(150);
+  const back = { a: area('a'), b: area('b'), sel: fe.sel?.bid || null, row: !!toggle(), depth: fe.undoDepth };
+  fe.undo(); await sleep(150);
+  const undone = { a: area('a'), b: area('b') };
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  return JSON.stringify({ shut, opened, depth, back, undone });
+})()`);
+add('J08: Layers shows Removed (1) after a block is deleted and another moved', !trash.shut.hidden && trash.shut.row === 'Removed (1)' && trash.shut.a === null && JSON.stringify(trash.opened) === '["Shape"]', JSON.stringify({ shut: trash.shut, opened: trash.opened }));
+add('J08: Put Back returns the block to its old cells, selected; the other stays moved', trash.back.a === '2/2/4/6' && trash.back.sel === 'a' && trash.back.b === '2/11/4/15' && !trash.back.row, JSON.stringify(trash.back));
+add('J08: Put Back is one undo step: one undo takes the block away again', trash.back.depth === trash.depth + 1 && trash.undone.a === null && trash.undone.b === '2/11/4/15', JSON.stringify({ depth: trash.depth, back: trash.back.depth, undone: trash.undone }));
+
 // J08 (ours, not read on the oracle): F2 on a focused Layers row opens a box for the block's own name. 'Hero' and Enter name
 // Image a: its row and its canvas pill read 'Hero', one undo step. F2 then Escape keeps 'Hero'; one undo takes it away.
 const named = evalJs(S, `(async () => {

@@ -16,7 +16,7 @@ import { showSizeBadge, clearSizeBadge, flashSizeBadge, keyPlaceRegion } from '.
 import { markClipboard, readClip, writeClip } from './block-clip.js';
 import { clipHistory, earlierMenuHtml, hasEarlier } from './clip-history.js';
 import { runPropsKey, sayProps } from './props-keys.js';
-import { removeSelection } from './block-cut.js';
+import { removeSelection } from './block-cut.js'; import { blockTrash } from './block-trash.js';
 import { undoToast } from './undo-toast.js';
 import { isLockKey, anyLocked, toggleLocked, lockHeldKey, dragIds, sayLocked, LOCK_ICON, LOCK_NOTE } from './block-lock.js';
 import { openImageEditor } from './image-editor.js';
@@ -216,6 +216,7 @@ function commit(before, label, force = false, base = before, placed = null) {
   if (!force && JSON.stringify(model) === before) return;
   pushStep(undoStack, before, label); stepsMade++;
   redoStack.length = 0;
+  trash.note(before, model, layerLabel); // blocks the step took off the page, for Layers' Removed list (block-trash.js)
   followPhoneRows(base, placed, foot, alone);
   keepDraft(keyFor(page), JSON.stringify(model), savedJson); // a closed tab offers it back (draft-keep.js)
   keepSteps();
@@ -9416,10 +9417,10 @@ addMenu.addEventListener('input', (e) => {
 // first 48 characters, gap review 2026-11-04).
 // A block's tile name, as the add menu and Layers name it: a stand-in's label, else its type.
 const tileName = (b) => { const n = b.label && b.type === 'shape' ? b.label : b.type; return n[0].toUpperCase() + n.slice(1); };
+const layerLabel = (b) => b.layerName || (b.type === 'text' ? blockWords(b) || 'Text' : tileName(b));
 function layerRows(s) {
   const picked = sel?.sid === s.id ? [sel.bid, ...(sel.more || [])] : [];
-  const row = (b, kidOf) => ({ id: b.id, kidOf, type: tileName(b), on: picked.includes(b.id), hidden: !!lay(b).hidden, locked: !!b.locked, own: hasOverrides(b),
-    label: b.layerName || (b.type === 'text' ? blockWords(b) || 'Text' : tileName(b)) });
+  const row = (b, kidOf) => ({ id: b.id, kidOf, type: tileName(b), on: picked.includes(b.id), hidden: !!lay(b).hidden, locked: !!b.locked, own: hasOverrides(b), label: layerLabel(b) });
   // A stack's children follow it, one step in (S3.json children).
   return [...s.blocks].sort((a, b) => lay(b).z - lay(a).z).flatMap((b) => [row(b), ...(b.children || []).map((c) => row(c, b.id))]);
 }
@@ -9435,10 +9436,29 @@ function renderLayersPanel() {
   const s = S(layersPanel.dataset.sid);
   if (!s) { layersPanel.hidden = true; return; }
   const rows = layerRows(s);
-  layersWalk.draw(() => keepLayersFocus(layersPanel, () => layersFilter.draw(() => { layersPanel.innerHTML = layersPanelHtml(rows, bp === 'mobile'); }, rows)));
+  layersWalk.draw(() => keepLayersFocus(layersPanel, () => layersFilter.draw(() => { layersPanel.innerHTML = layersPanelHtml(rows, bp === 'mobile') + trash.footHtml(s.id, model); }, rows)));
 }
 // The Filter blocks box under the title narrows the rows (layers-filter.js); its words last until Layers opens again.
 const layersFilter = bindLayersFilter(layersPanel);
+// Layers' Removed (n) row: Put Back brings a block removed in this visit back at its old cells, or the first free rows below
+// them, as Paste steps; it is selected, and the step is one undo step (block-trash.js; ours, not read on the oracle).
+const trash = blockTrash(layersPanel, { redraw: () => renderLayersPanel(), putBack: (sid, id, b) => {
+  const s = S(sid);
+  if (!s) return;
+  const before = JSON.stringify(model), a = b.layout.desktop.area;
+  const taken = (r) => s.blocks.some((o) => o.layout.desktop.area.join() === r.join());
+  for (let k = 0; k < 50 && taken(a); k++) { a[0]++; a[2]++; }
+  for (const bpName of ['desktop', 'mobile']) {
+    if (!b.layout[bpName]) continue;
+    b.layout[bpName].z = Math.max(0, ...s.blocks.map((o) => o.layout[bpName]?.z ?? 0)) + 1;
+    s.rows[bpName] = Math.max(s.rows[bpName], b.layout[bpName].area[2] - 1);
+  }
+  s.blocks.push(b);
+  sel = { sid, bid: id };
+  renderSectionDom(sid);
+  commit(before, 'Put back a block');
+  renderLayersPanel();
+} });
 // Previous and Next section arrows walk the page's sections in the open panel (layers-walk.js).
 const layersWalk = bindLayersWalk(layersPanel, { sids: () => model.sections.map((x) => x.id), sectionEl, frame: () => frame, stage: () => stage, open: (sid) => { layersPanel.dataset.sid = sid; layersFilter.reset(); renderLayersPanel(); markChromeOpen(); } });
 layersPanel.addEventListener('click', (e) => {
@@ -10229,6 +10249,7 @@ function boot() {
       model = JSON.parse(JSON.stringify(next));
       ruleForget(); // a loaded page's rules hold its values (render.js ruleValues)
       tabOfType.clear(); // as a fresh browser: no tab remembered
+      trash.clear(); // a loaded page has no Removed list
       undoStack.length = 0;
       redoStack.length = 0;
       keepSteps(); // an empty history keeps nothing (undo-keep.js)
