@@ -14,7 +14,7 @@ import { LINK_ENDINGS } from './link-endings.js';
 import { cleanPaste, insertPaste } from './paste.js'; import { bindTextPaste } from './text-paste.js';
 import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js';
 import { copySectionStyle, pasteSectionStyle } from './section-style-copy.js';
-import { sectionChromeHtml, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
+import { sectionChromeHtml, EMPTY_PAGE_HTML, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
 const showActValue = (input, s) => { const v = input.type === 'text' && sectionActValue(s, input.dataset.act); if (typeof v === 'string') input.value = v; };
 import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutsPickTop, sectionLook, layoutTheme, layoutShown, restep, words as blockWords } from './section-layouts.js';
 import { artSeg, artShuffled, clampArt } from './section-art-rows.js';
@@ -404,7 +404,7 @@ function renderAll() {
   applySiteStyles();
   renderHeaderOnce();
   const page = doc.getElementById('page'), had = blockHadFocus(page);
-  page.innerHTML = renderPage(model);
+  page.innerHTML = renderPage(model) || EMPTY_PAGE_HTML; // a page with no sections keeps an Add Section button (section-chrome.js)
   fitHeader();
   for (const s of model.sections) decorate(s.id);
   drawSelection();
@@ -8854,7 +8854,7 @@ function boot() {
   doc.addEventListener('dblclick', onDblClick);
   doc.addEventListener('keydown', onKey); doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('is-preview')) setPreview(false); }); // a press on the previewed page moves keys here
   doc.addEventListener('click', (e) => {
-    if (e.target.closest('a')) e.preventDefault();
+    if (e.target.closest('a')) e.preventDefault(); else if (e.target.closest('[data-empty-add]')) openAddSection(null, true, e.target.closest('[data-empty-add]')); // appended: no section to place it by
   });
   renderAll(); setBp(viewToReopen(page)); // a reload reopens the view the page was left in, as a press on it (model-key.js)
   // Expose state for automated checks (cmux / Playwright).

@@ -40,6 +40,10 @@ const ICON = {
   trash: '<path d="M4 6h16"/><path d="M9 6V4h6v2"/><path d="M6 6l1 14h10l1-14"/>',
 };
 
+// A page with no sections left (ours, not read on the oracle: its demo page was never emptied) draws this in place of
+// them, so the page can get a first section back: Add Section, centred on the canvas, opens Add a Section (editor-frame.css).
+export const EMPTY_PAGE_HTML = '<div class="fe-empty-page"><button type="button" class="fe-empty-add" data-empty-add aria-label="Add Section">Add Section</button></div>';
+
 // mode 'phone': no Add Block and no View Layouts (the oracle's phone view). blockSelected: only
 // the outline and Layers stay, as on the oracle while a block of the section is selected.
 export function sectionChromeHtml({ first, last, phone = false, blockSelected = false, layouts = false, open = null }) {

@@ -135,3 +135,7 @@ body.is-preview .fe-indicator, body.is-preview .fe-grid-row, body.is-preview .fe
 .stack-child-container { position: relative; }
 .fe-indicator.is-kid { position: absolute; inset: 0; }
 .sqs-block-stack { position: relative; }
+/* A page with no sections: one Add Section button in the middle of the canvas (section-chrome.js EMPTY_PAGE_HTML), as the section edges' own. */
+.fe-empty-page { min-height: 70vh; display: grid; place-items: center; }
+.fe-empty-add { width: 111.1px; height: 36px; border: 1px solid rgb(72, 148, 255); border-radius: 6px; background: rgb(2, 122, 255); color: #fff; font: 500 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; }
+body.is-preview .fe-empty-page { visibility: hidden; }

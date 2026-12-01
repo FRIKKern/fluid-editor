@@ -166,6 +166,30 @@ const rowFit = [];
   rowFit.push({ ok, ...r });
   console.log('Row Fit'.padEnd(12), ok ? 'match' : `DIFF want Fit to 6 rows (box, grid), greyed, phone 24, one step, undo to 24; ours ${JSON.stringify(r)}`);
 }
+// Add Section on an empty page (ours, not read on the oracle: section-chrome.js EMPTY_PAGE_HTML). Both sections removed by their
+// own Remove: the canvas shows one button named Add Section; it opens Add a Section, and Add Blank gives one section of 8 rows in
+// one undo step. Undo empties the page again and the button is back.
+const emptyPage = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = (id) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center' } } });
+    const sec = (k) => ({ id: 's' + k, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 24, mobile: 24 }, blocks: [shape('b' + k)] });
+    fe.load({ version: 1, title: 't', sections: [0, 1].map(sec) }); await sleep(300);
+    const D = document.getElementById('site-frame').contentDocument, buttons = () => [...D.querySelectorAll('#page button')].filter((b) => b.getAttribute('aria-label') === 'Add Section' && b.textContent.trim() === 'Add Section');
+    for (const k of [0, 1]) { const el = D.querySelector('section[data-section-id="s' + k + '"] .fluid-engine'); for (const t of ['pointerover', 'pointermove']) el.dispatchEvent(new PointerEvent(t, { bubbles: true })); await sleep(150);
+      document.querySelector('#section-chrome [data-sc="remove"]')?.click(); await sleep(250); }
+    const emptied = fe.model.sections.length === 0, shown = buttons().length, depth = fe.undoDepth;
+    buttons()[0]?.click(); await sleep(250);
+    const P = document.getElementById('add-section-panel'), opened = !P.hidden;
+    P.querySelector('[data-as="blank"]')?.click(); await sleep(300);
+    const secs = fe.model.sections.map((x) => x.rows.desktop), steps = fe.undoDepth - depth, drawn = D.querySelectorAll('section.page-section').length, gone = buttons().length === 0;
+    fe.undo(); await sleep(250);
+    return JSON.stringify({ emptied, shown, opened, secs, steps, drawn, gone, back: fe.model.sections.length === 0 && buttons().length === 1 }); })()`);
+  const ok = r.emptied && r.shown === 1 && r.opened && r.secs.length === 1 && r.secs[0] === 8 && r.steps === 1 && r.drawn === 1 && r.gone && r.back;
+  n++; if (!ok) bad++;
+  emptyPage.push({ ok, ...r });
+  console.log('Empty page'.padEnd(12), ok ? 'match' : `DIFF want both removed, one Add Section button, Add a Section open, Add Blank gives one 8-row section in one step, undo brings the button back; ours ${JSON.stringify(r)}`);
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, emptyPage }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);
