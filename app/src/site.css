@@ -548,8 +548,9 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fluid-image-container[style*="background-color"], .section-background-image[style*="background-color"] { transition: background-color .4s ease; }
 @media (prefers-reduced-motion: reduce) { .fluid-image-container[style*="background-color"], .section-background-image[style*="background-color"] { transition: none; } }
 .fluid-image-container { position: relative; }
-/* Out of flow: a picture never adds rows, in any mode (parity/findings/BLOCKTYPES.json). */
-.fluid-image-container img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
+/* Out of flow: a picture never adds rows, in any mode (parity/findings/BLOCKTYPES.json). A Markdown or Text block's own
+   picture keeps its flow when it opens the lightbox (lightbox-inline.js). */
+.fluid-image-container:not(.fe-inline-pic) img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
 .image-mode-fit .fluid-image-container img { object-fit: contain; }
 .sqs-block-image-link { display: contents; }
 /* Hotspots (image-hotspots.js): numbered points over the picture, each opening a card beside it inside the block */

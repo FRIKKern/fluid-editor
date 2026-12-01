@@ -44,6 +44,7 @@ import { sectionLinkOf, headingOf, COPY_LINK_ROW } from '../app/src/section-link
 import { fsMode, fsLabel } from '../app/src/map-fullscreen.js';
 import { canFull, fullLabel, escapeStep } from '../app/src/lightbox-full.js';
 import { gridCols, gridMove, LIGHTBOX_GRID_SCRIPT } from '../app/src/lightbox-grid.js';
+import { lightboxable, inlineName, INLINE_LIGHTBOX_SCRIPT } from '../app/src/lightbox-inline.js';
 import { swipeStep, edgeFades, namesSaid } from '../app/src/menu-swipe.js';
 import { MENU_TABS_SCRIPT } from '../app/src/menu-tabs.js';
 import { LIGHTBOX_GALLERY_SCRIPT } from '../app/src/lightbox-gallery.js';
@@ -628,6 +629,18 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const [doc, want] of [[{ fullscreenEnabled: true }, 'native'], [{ fullscreenEnabled: false }, 'overlay'], [{}, 'overlay']]) if (fsMode(doc) !== want) errors.push(`fsMode(${JSON.stringify(doc)}): want ${want}, got ${fsMode(doc)}`);
   if (fsLabel(false) !== 'Full screen' || fsLabel(true) !== 'Exit full screen') errors.push(`fsLabel: want 'Full screen' and 'Exit full screen', got '${fsLabel(false)}' and '${fsLabel(true)}'`);
   if (!MAP_ZOOM_SCRIPT(22).includes('bindMapFullscreen')) errors.push('MAP_ZOOM_SCRIPT does not run bindMapFullscreen');
+}
+// Pictures in a published Markdown or Text block open in the lightbox (lightbox-inline.js, ours): 160 px across or more,
+// not in a link, not decorative; the wrapper is named 'Open image: <alt>'. It rides in LIGHTBOX_SCRIPT and in Preview.
+{
+  const cat = { alt: 'Cat', inLink: false, decorative: false };
+  for (const [img, w, want] of [[cat, 400, true], [cat, 120, false], [{ ...cat, inLink: true }, 400, false], [{ ...cat, alt: '', decorative: true }, 400, false]]) {
+    if (lightboxable(img, { width: w }) !== want) errors.push(`lightboxable(${JSON.stringify(img)}, { width: ${w} }): want ${want}`);
+  }
+  if (inlineName('Cat') !== 'Open image: Cat') errors.push(`inlineName('Cat'): want 'Open image: Cat', got '${inlineName('Cat')}'`);
+  if (inlineName('') !== 'Open image') errors.push(`inlineName(''): want 'Open image', got '${inlineName('')}'`);
+  if (!LIGHTBOX_SCRIPT.includes(INLINE_LIGHTBOX_SCRIPT) || !INLINE_LIGHTBOX_SCRIPT.includes('markInlinePictures')) errors.push('LIGHTBOX_SCRIPT does not run markInlinePictures');
+  try { new Function(INLINE_LIGHTBOX_SCRIPT); } catch (e) { errors.push(`INLINE_LIGHTBOX_SCRIPT does not parse: ${e.message}`); }
 }
 // The open lightbox's Full screen (lightbox-full.js): only where the browser can, its two names, Escape's two steps.
 {
