@@ -270,5 +270,20 @@ if (isMainThread) {
   const changeLabel = labelWithChanges('Two', [{ name: 'A', prev: 120, now: 150 }, { name: 'B', prev: 0, now: 50, since: 'One' }, { name: 'C', prev: null, now: 7 }], (n) => `$${fullNumber(n)}`);
   is(`change: labelWithChanges writes the unit, a change from 0 alone and nothing for a blank (${changeLabel})`, changeLabel === 'Two: A $150 (+$30, +25%), B $50 (+$50 since One), C $7');
 
+  // csv drop: a .csv of labels and numbers dropped on a section is a Bar Chart with that data, other rows a Markdown table
+  // (csv-drop.js); no rows is neither.
+  const { tableKind, chartFromRows, markdownTable, tableFill } = await import('../app/src/csv-drop.js');
+  const sales = [['City', 'Sales'], ['Oslo', '1,200'], ['Rome', '$900']], staff = [['Name', 'Role'], ['Ana', 'Chef']];
+  const dropped = chartFromRows(sales, 'Sales.csv');
+  is(`csv drop: tableKind of labels and numbers is chart (${tableKind(sales)})`, tableKind(sales) === 'chart');
+  is(`csv drop: chartFromRows reads 1,200 and $900 as numbers (${JSON.stringify(dropped)})`, JSON.stringify(dropped.data) === JSON.stringify([['City', 'Sales'], ['Oslo', '1200'], ['Rome', '900']]) && dropped.type === 'Bar Chart' && dropped.title === 'Sales');
+  is(`csv drop: tableKind of words is table (${tableKind(staff)})`, tableKind(staff) === 'table');
+  is(`csv drop: markdownTable starts with its header (${JSON.stringify(markdownTable(staff))})`, markdownTable(staff).startsWith('| Name | Role |'));
+  is(`csv drop: tableKind([]) is null (${tableKind([])})`, tableKind([]) === null);
+  const chartFill = tableFill({ name: 'Sales.csv', type: 'text/csv' }, 'City,Sales\nOslo,"1,200"\nRome,$900\n').fill, chartBlock = {};
+  chartFill?.(chartBlock);
+  is(`csv drop: a dropped .csv fills a Chart block with its data (${chartFill?.kind} ${JSON.stringify(chartBlock)})`, chartFill?.kind === 'Chart' && JSON.stringify(chartBlock.chartData) === JSON.stringify(dropped.data) && chartBlock.chartTitle === 'Sales');
+  is('csv drop: a file over 200 rows is refused', /over 200 rows/.test(tableFill({ name: 'Big.csv' }, Array.from({ length: 202 }, (_, n) => `r${n},${n}`).join('\n')).why || ''));
+
   parentPort.postMessage({ fails, total, lines });
 }
