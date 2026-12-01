@@ -458,7 +458,8 @@ evalJs(S, `(() => { localStorage.removeItem('fe.imageSaveSize'); return 'true'; 
 // markup (ours): on a white 2400 by 1800 picture whose palette's Accent is red, the Box tool dragged from (100, 100) to
 // (200, 150) of the canvas at width 4 is one mark, one undo step named Box; Undo takes it off, and after Redo, Save draws
 // it into the saved picture: the middle of its top edge is red. Save size and Format start fresh (Original, as it came):
-// the save size rows above leave Medium kept in this browser (image-save-size.js), which would save it 1600 wide.
+// the save size rows above leave Medium kept in this browser (image-save-size.js). Original keeps the long side to 1600
+// (image-edit.js savedSize, since 88d8af12), so the saved picture is 1600 by 1200 and the Box is read at its scale.
 evalJs(S, `(async () => { localStorage.removeItem('fe.imageSaveSize'); localStorage.removeItem('fe.imageFormat'); const c = document.createElement('canvas'); c.width = 2400; c.height = 1800; const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 2400, 1800); const { openImageEditor } = await import('./src/image-editor.js'); window.__markupSaved = null; openImageEditor({ src: c.toDataURL('image/png'), vars: ['0,0%,100%', '0,0%,0%', '0,100%,50%', '0,0%,90%', '0,0%,20%'], onSave({ src }) { window.__markupSaved = src; } }); await new Promise((res) => setTimeout(res, 700)); return 'true'; })()`); await pause(300);
 await press(`E.querySelector('[data-ie-tab="markup"]')`, 400);
 await press(`E.querySelector('[data-ie-tool="box"]')`, 250);
@@ -474,8 +475,8 @@ const unboxed = marked();
 add('markup: editor Undo leaves no mark', unboxed.marks === '0' && near(unboxed.edge, [255, 255, 255], 3), JSON.stringify(unboxed));
 await press(`E.querySelector('[data-ie="redo"]')`, 300);
 await press(`E.querySelector('[data-ie="save"]')`, 900);
-const markSaved = evalJs(S, `(async () => { const src = window.__markupSaved; if (!src) return JSON.stringify(null); const i = new Image(); i.src = src; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const k = 2400 / ${mc[2]}, d = g.getImageData(Math.floor(150 * k), Math.floor(100 * k), 1, 1).data; return JSON.stringify({ w: c.width, px: [d[0], d[1], d[2]] }); })()`);
-add('markup: Save draws the Box, red at its top edge', R(`!E`) === true && markSaved?.w === 2400 && markSaved.px[0] > 200 && markSaved.px[1] < 60 && markSaved.px[2] < 60, JSON.stringify(markSaved));
+const markSaved = evalJs(S, `(async () => { const src = window.__markupSaved; if (!src) return JSON.stringify(null); const i = new Image(); i.src = src; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const k = c.width / ${mc[2]}, d = g.getImageData(Math.floor(150 * k), Math.floor(100 * k), 1, 1).data; return JSON.stringify({ w: c.width, px: [d[0], d[1], d[2]] }); })()`);
+add('markup: Save draws the Box, red at its top edge', R(`!E`) === true && markSaved?.w === 1600 && markSaved.px[0] > 200 && markSaved.px[1] < 60 && markSaved.px[2] < 60, JSON.stringify(markSaved));
 
 // A short window (1280 by 800): Adjust's panel scrolls, so its last slider and Reset come in view below the bar.
 viewport(S, 1280, 800); await pause(400);
