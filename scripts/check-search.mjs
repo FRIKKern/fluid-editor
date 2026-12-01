@@ -44,6 +44,8 @@ import { htmlMarkdown } from '../app/src/export-markdown.js';
 import { quotesFor, QUOTE_SETS } from '../app/src/smart-quotes.js';
 import { smartEdit } from '../app/src/text-smartpunct.js';
 import { findTimes, toLocal, relDay } from '../app/src/local-times.js';
+import { templateHits } from '../app/src/addsec-search.js';
+import { addSectionPanelHtml } from '../app/src/add-section.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -512,6 +514,24 @@ for (const [what, ok] of [
     ["relDay('2026-12-02', 2026-12-03 noon, 'en') is 'yesterday'", relDay('2026-12-02', now, 'en') === 'yesterday'],
     ["relDay('2026-12-03', 2026-12-03 noon, 'en') is 'today'", relDay('2026-12-03', now, 'en') === 'today'],
   ]) { total++; if (!ok) errors.push(`Local times: ${what}`); }
+}
+// Add a Section's search (addsec-search.js, ours): typed words find templates by name, category or words across every
+// category, case and accents ignored, and saved sections by name under Saved; the panel draws the hits in place of the tiles.
+{
+  const keys = (q, saved = []) => templateHits(q, saved).map((h) => h.key ?? `saved:${h.entry.name}`);
+  const panel = addSectionPanelHtml('Intro', [], 'medium', null, 'faq'), none = addSectionPanelHtml('Intro', [], 'medium', null, 'zzz');
+  for (const [what, ok] of [
+    ["templateHits('faq', []) is the three FAQs keys in their order", keys('faq').join() === 'faqs-accordion,faqs-side,faqs-button'],
+    ["templateHits('MAP', []) holds 'contact-map'", keys('MAP').includes('contact-map')],
+    ["templateHits('Máp', []) holds 'contact-map' (accents ignored)", keys('Máp').includes('contact-map')],
+    ["templateHits('team three', []) is ['team-three']", keys('team three').join() === 'team-three'],
+    ["templateHits('zzz', []) is []", templateHits('zzz', []).length === 0],
+    ["templateHits('', []) is []", templateHits('', []).length === 0 && templateHits('   ', []).length === 0],
+    ["templateHits('menu', [Menu card]) lists that saved entry under Saved, after the templates", (() => { const h = templateHits('menu', [{ name: 'Menu card', section: { blocks: [] } }]); return h.at(-1)?.cat === 'Saved' && h.at(-1).entry.name === 'Menu card' && h.filter((x) => x.cat === 'Saved').length === 1 && h.some((x) => x.cat === 'Menus'); })()],
+    ["the panel with 'faq' draws the box holding faq and the three FAQs tiles under FAQs, no Intro tile", panel.includes('class="as-find" data-as-search') && panel.includes('value="faq"') && (panel.match(/data-as-template="faqs-/g) || []).length === 3 && !panel.includes('data-as-template="intro-') && panel.includes('as-hits-cat">FAQs<')],
+    ["the panel with 'zzz' says No sections match with a Clear button", none.includes('No sections match') && none.includes('data-as-clear')],
+    ['the panel with no words draws the box and the category tiles', /data-as-search[^>]*value=""/.test(addSectionPanelHtml('Intro')) && addSectionPanelHtml('Intro').includes('data-as-template="intro-') && !addSectionPanelHtml('Intro').includes('as-hits')],
+  ]) { total++; if (!ok) errors.push(`Add a Section search: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);

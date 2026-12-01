@@ -266,7 +266,7 @@ if (!/data-as-file="download"(?! disabled)/.test(addSectionPanelHtml('Saved', me
 {
   const five = ['Hero A', 'Hero B', 'Team', 'Contact', 'FAQ'].map((name, i) => ({ id: `q${i}`, name, section: { blocks: [] } }));
   const shown = (q) => [...addSectionPanelHtml('Saved', five, 'medium', null, q).matchAll(/<strong>([^<]*)<\/strong>/g)].map((m) => m[1]);
-  if (!addSectionPanelHtml('Saved', five).includes('data-as-search') || addSectionPanelHtml('Saved', five.slice(0, 4)).includes('data-as-search')) errors.push('Saved search: no box with five saved, or a box with four');
+  if (!addSectionPanelHtml('Saved', five).includes('data-as-search') || addSectionPanelHtml('Saved', five.slice(0, 4)).includes('class="as-saved-search"') || addSectionPanelHtml('Saved', five).includes('class="as-find"')) errors.push('Saved search: no box with five saved, or a box with four, or the list\'s search box beside Saved\'s');
   if (shown('hero').join(', ') !== 'Hero A, Hero B') errors.push(`Saved search: 'hero' shows ${shown('hero').join(', ')}, want Hero A, Hero B`);
   if (shown('  HERO   b ').join(', ') !== 'Hero B') errors.push(`Saved search: '  HERO   b ' shows ${shown('  HERO   b ').join(', ')}, want Hero B`);
   const none = addSectionPanelHtml('Saved', five, 'medium', null, 'zzz');
