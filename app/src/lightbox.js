@@ -7,7 +7,9 @@
 // With more than one Lightbox picture on the page, Previous and Next sit beside Close, and the arrow
 // keys do the same: they show the page's other Lightbox pictures in page order, wrapping round, and
 // closing gives the focus to the picture last shown. A counter under Close reads the place, '2 of 5',
-// as a polite live region, so a screen reader hears each step.
+// as a polite live region, so a screen reader hears each step. On a touch screen a swipe of 50px
+// or more, mostly sideways, steps too: left shows the next, right the previous; it is not a press
+// beside the picture, so it does not close the lightbox.
 // While it is open the page under it does not scroll: the root takes overflow hidden and the
 // scrollbar's width as padding; the last popup to close puts back the old styles and scroll. The
 // form popup (form-fields.js) takes the same lock through the root's feScroll and feUnlock.
@@ -15,7 +17,7 @@
 // unchanged, so Back closes it and keeps the visitor on the page; closing it any other way goes back
 // over that entry, so a later Back leaves the page as before.
 export function bindLightbox(d, live = () => true) {
-  let from = null, pushed = false, going = 0;
+  let from = null, pushed = false, going = 0, touch = null, swiped = 0;
   const w0 = d.defaultView;
   const lock = () => {
     const r = d.documentElement, w = d.defaultView;
@@ -89,8 +91,24 @@ export function bindLightbox(d, live = () => true) {
     const box = d.querySelector('.cdk-image-lightbox');
     const go = box && e.target.closest('.cdk-lightbox-nav');
     if (go) { step(box, go.classList.contains('cdk-lightbox-next') ? 1 : -1); return; }
+    if (box && Date.now() - swiped < 500) { swiped = 0; return; }
     if (box) { if (!e.target.closest('.cdk-image-lightbox-padder img')) close(box); return; }
     open(e.target.closest('.image-lightbox .fluid-image-container'));
+  });
+  d.addEventListener('pointerdown', (e) => {
+    touch = null; swiped = 0;
+    if (e.pointerType !== 'touch' || !live() || !e.target.closest?.('.cdk-image-lightbox') || e.target.closest('button')) return;
+    touch = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  });
+  d.addEventListener('pointercancel', () => { touch = null; });
+  d.addEventListener('pointerup', (e) => {
+    const t = touch, box = d.querySelector('.cdk-image-lightbox');
+    touch = null;
+    if (!t || !box || e.pointerId !== t.id) return;
+    const dx = e.clientX - t.x, dy = e.clientY - t.y;
+    if (Math.abs(dx) < 50 || Math.abs(dx) <= Math.abs(dy)) return;
+    swiped = Date.now();
+    step(box, dx < 0 ? 1 : -1);
   });
   // Our own back() fires a popstate too: that one is not the visitor's Back.
   w0?.addEventListener('popstate', () => {

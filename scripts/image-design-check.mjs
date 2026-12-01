@@ -253,6 +253,17 @@ browser(S, 'press', 'ArrowRight'); await pause(300);
 n = count();
 add('Arrow Right again wraps to 1 of 3', n?.text === '1 of 3', JSON.stringify(n));
 browser(S, 'press', 'Escape'); await pause(300);
+// A touch swipe left over the picture shows the next one and leaves the lightbox open; 20px does nothing.
+const swipe = (x0, x1) => act(`const p = d.querySelector('.cdk-image-lightbox-padder img'), r = p.getBoundingClientRect(), y = r.top + r.height / 2, o = { bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientY: y }; p.dispatchEvent(new W.PointerEvent('pointerdown', { ...o, clientX: x0 })); p.dispatchEvent(new W.PointerEvent('pointerup', { ...o, clientX: x1 }))`, 300);
+await act(`box.click()`, 400);
+lb = shown();
+await swipe(300, 150);
+const swiped = shown(), sw = count();
+add('Touch swipe left shows the second picture', lb?.first && swiped?.second && sw?.text === '2 of 3', JSON.stringify({ lb, swiped, sw }));
+await swipe(300, 280);
+const still = shown();
+add('A 20px swipe changes nothing', still?.second && still.src === swiped?.src, JSON.stringify(still));
+browser(S, 'press', 'Escape'); await pause(300);
 await act(`document.getElementById('preview').click()`, 400);
 
 // The saved page: Back with a lightbox open closes it and keeps the visitor on the page; Escape
