@@ -1341,6 +1341,26 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
     if (!three.off) diffs.push('three: Swap Places on, want off');
     if (three.depth !== 0) diffs.push(`three: ${three.depth} undo steps, want none`);
     groupCases.push({ name: 'Swap Places trades two blocks\' top lefts, sizes kept, one undo step; off on three', diffs }); }
+  // Center in Section (section-center.js, ours, not read on the oracle): the group's box, or one block, moves so its middle sits
+  // on line 14, rows and sizes kept, one undo step; a 5-wide block lands half a column left of the middle.
+  { const at = (id, area) => { const b = shape(id, 2, 1); b.layout.desktop.area = area; return b; };
+    const run = (blocks, ids, how) => evalJs(S, `(async () => { const sleep = (x) => new Promise((r) => setTimeout(r, x)); fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 24 }, blocks: ${JSON.stringify(blocks)} }] }); await sleep(120); fe.select('s', ${JSON.stringify(ids[0])}); await sleep(50);
+      const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow; for (const id of ${JSON.stringify(ids.slice(1))}) { const r = d.querySelector('.fe-block[data-block-id="' + id + '"]').getBoundingClientRect(), o = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, shiftKey: true, clientX: r.left + 10, clientY: r.top + 10 }; d.elementFromPoint(r.left + 10, r.top + 10).dispatchEvent(new W.PointerEvent('pointerdown', o)); d.dispatchEvent(new W.PointerEvent('pointerup', o)); await sleep(80); }
+      const areas = () => fe.model.sections[0].blocks.map((b) => b.id + ' ' + b.layout.desktop.area.join('/')).join(', ');
+      let item;
+      if (${JSON.stringify(how)} === 'group') { document.querySelector('#block-toolbar [data-tb="align-menu"]').click(); await sleep(80); item = document.querySelector('#block-toolbar [data-tb="center-section"]'); }
+      else { const e = d.querySelector('.fe-block[data-block-id="${ids[0]}"]'), q = e.getBoundingClientRect(); e.querySelector('*').dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: q.left + 5, clientY: q.top + 5, button: 2 })); await sleep(60); item = document.querySelector('#context-menu [data-cm="center-section"]'); }
+      item?.click(); await sleep(120);
+      const after = areas(), depth = fe.undoDepth; fe.undo(); await sleep(80); const back = areas(); fe.select(null); return JSON.stringify({ row: !!item, after, depth, back }); })()`);
+    const diffs = [];
+    for (const [blocks, ids, how, want] of [[[['a', [2, 2, 4, 6]], ['b', [5, 4, 7, 10]]], ['a', 'b'], 'group', 'a 2/10/4/14, b 5/12/7/18'], [[['a', [2, 3, 5, 9]]], ['a'], 'menu', 'a 2/11/5/17'], [[['a', [2, 2, 4, 7]]], ['a'], 'menu', 'a 2/11/4/16']]) {
+      const start = blocks.map(([id, a]) => `${id} ${a.join('/')}`).join(', '), got = run(blocks.map(([id, a]) => at(id, a)), ids, how);
+      if (!got.row) diffs.push(`${start}: no Center in Section row (${how})`);
+      if (got.after !== want) diffs.push(`${start}: areas ${got.after}, want ${want}`);
+      if (got.depth !== 1) diffs.push(`${start}: ${got.depth} undo steps, want 1`);
+      if (got.back !== start) diffs.push(`${start}: undo gives ${got.back}`);
+    }
+    groupCases.push({ name: 'Center in Section puts a group\'s box or one block on the middle line, one undo step', diffs }); }
   // Shift-click on a Layers row adds its block to the selection, and a second one takes it out (X8 with Z3, ours, not read on
   // the oracle): row 1 clicked, row 2 Shift-clicked, both blocks picked, both rows on, the group toolbar shown; again, row 1 alone.
   { const blocks = [shape('l', 2, 1), shape('m', 8, 1), shape('r', 14, 1)];

@@ -130,6 +130,7 @@ export function contextMenuHtml({ canPaste, canEarlier = false, phone = false, t
     // Ours (block-position.js, group-save.js), not on the oracle's menu: data-ours lets the checks measure the oracle's rows alone.
     '<hr data-ours>',
     ...(kindRow ? [item('select-kind', kindRow, '', { ours: true, off: kindOff })] : []), // select-kind.js
+    item('center-section', 'Center in Section', '', { ours: true }), // section-center.js
     item('position', 'Position and Size', '', { ours: true }), // block-position.js
     item('save-blocks', 'Save Blocks as Section', '', { ours: true }),
   ].join('');

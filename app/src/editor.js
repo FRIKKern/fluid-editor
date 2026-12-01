@@ -37,6 +37,7 @@ import { LINK_ENDINGS } from './link-endings.js';
 import { cleanPaste, insertPaste, linkPaste, notePlainPaste, plainPaste } from './paste.js'; import { bindTextPaste } from './text-paste.js';
 import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js';
 import { distributeAreas, matchAreas } from './group-distribute.js';
+import { centerAreas } from './section-center.js';
 import { swapAreas } from './group-swap.js';
 import { copySectionStyle, pasteSectionStyle } from './section-style-copy.js';
 import { markHiddenSection } from './section-hide.js'; import { bindShowGrid, boldNumbers, gridShown, isGridKey, paintNumbers } from './grid-toggle.js'; import { bindShowHidden, isHiddenKey } from './hidden-show.js';
@@ -857,7 +858,7 @@ toolbar.addEventListener('click', (e) => {
     groupAlignOpen = false;
     const before = JSON.stringify(model);
     const ids = [bid, ...sel.more];
-    if ((/^(gremove|align:|distribute:|match:|swap$)/.test(act) || blocksStack(act)) && anyLocked(ids.map((id) => B(sid, id)))) { note(sayLocked()); return; }
+    if ((/^(gremove|align:|distribute:|match:|swap$|center-section$)/.test(act) || blocksStack(act)) && anyLocked(ids.map((id) => B(sid, id)))) { note(sayLocked()); return; }
     if (act === 'gremove') { removeSel(); return; } // the Delete key's path: removeOne, the note with its Undo, 'Removed 2 blocks'
     if (act === 'stack') stackBlocks();
     if (act === 'z+' || act === 'z-') groupZSwap(sid, ids, act === 'z+');
@@ -865,6 +866,7 @@ toolbar.addEventListener('click', (e) => {
     if (act.startsWith('distribute:')) distributeGroup(act.slice(11));
     if (act.startsWith('match:')) matchGroup(act.slice(6));
     if (act === 'swap') swapGroup();
+    if (act === 'center-section') centerInSection(sid, ids);
     if (act === 'gduplicate') ids.forEach((id, n) => duplicateBlock(sid, id, `-${n}`));
     renderSectionDom(sid);
     commit(before, act === 'swap' ? `Swapped ${ids.length} blocks` : `${btn.getAttribute('aria-label')} on ${ids.length} blocks`);
@@ -7532,6 +7534,12 @@ function swapGroup() {
   growRows(S(sel.sid));
 }
 
+// Center in Section (section-center.js): the block, or the group's box, moves so its middle sits on the canvas's middle line.
+function centerInSection(sid, ids) {
+  const L = ids.map((id) => lay(B(sid, id)));
+  centerAreas(L.map((l) => l.area), LAST_LINE[bp]).forEach((a, k) => { L[k].area = a; });
+}
+
 // Match Width and Match Height (group-distribute.js): the first-picked block's columns or rows for all, start edges kept;
 // a Text or Quote never goes under the rows its content needs, and the note names the ones that kept their own.
 function matchGroup(k) {
@@ -9973,6 +9981,7 @@ contextMenu.addEventListener('click', (e) => {
   if (act === 'delete') { removeSel(); return; } // the Delete key's path (block-cut.js): lock check, the note with its Undo
   if (act === 'stack') stackBlocks();
   if (act.startsWith('z-')) arrangeIds(sid, menuIds(), act.slice(2));
+  if (act === 'center-section') { if (anyLocked(menuIds().map((id) => B(sid, id)))) { note(sayLocked()); return; } centerInSection(sid, menuIds()); }
   if (act === 'hide-desktop' || act === 'hide-mobile') hideBlocks(sid, [sel.bid, ...(sel.more || [])], act === 'hide-desktop' ? 'desktop' : 'mobile');
   renderSectionDom(sid);
   commit(before, `${it.getAttribute('aria-label')} from the block menu`);
