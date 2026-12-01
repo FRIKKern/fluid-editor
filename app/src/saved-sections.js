@@ -8,6 +8,21 @@ const box = (store) => store || globalThis.localStorage;
 export function savedSections(store) { try { return JSON.parse(box(store).getItem(SAVED_KEY)) || []; } catch { return []; } }
 export function writeSaved(list, store) { try { box(store).setItem(SAVED_KEY, JSON.stringify(list)); return true; } catch { return false; } }
 export const removeSaved = (id, store) => writeSaved(savedSections(store).filter((x) => x?.id !== id), store);
+// Remove that can be taken back: the entry and where it stood, for Undo's restoreSaved. Null when nothing went.
+export function removeSavedKeep(id, store) {
+  const list = savedSections(store), index = list.findIndex((x) => x?.id === id);
+  if (index < 0) return null;
+  const [entry] = list.splice(index, 1);
+  return writeSaved(list, store) ? { entry, index } : null;
+}
+// Undo of a Remove: the entry goes back where it stood (or last, if the list got shorter); not twice.
+export function restoreSaved(kept, store) {
+  if (!kept?.entry) return false;
+  const list = savedSections(store);
+  if (list.some((x) => x?.id === kept.entry.id)) return false;
+  list.splice(Math.min(kept.index, list.length), 0, kept.entry);
+  return writeSaved(list, store);
+}
 // A file of saved sections (Download in Saved) added to this browser's list. The file must hold a list whose every
 // entry has section.blocks, else it is refused whole. Each new entry gets a new id and keeps its name; one whose id is
 // already here (as an id, or as the id it came with) is skipped, so opening the same file twice adds nothing.

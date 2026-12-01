@@ -6,7 +6,7 @@ import { toolbarHtml } from '../app/src/toolbar.js';
 import { addBlockMenuHtml, layersPanelHtml } from '../app/src/menus.js';
 import { mixTiles, layoutTheme } from '../app/src/section-layouts.js';
 import { addSectionPanelHtml, savedAddHtml } from '../app/src/add-section.js';
-import { savedSections, writeSaved, renameSaved, endRename, mergeSaved } from '../app/src/saved-sections.js';
+import { savedSections, writeSaved, renameSaved, endRename, mergeSaved, removeSavedKeep, restoreSaved } from '../app/src/saved-sections.js';
 import { fontListTop } from '../app/src/font-list.js';
 import { phoneButtonHtml, PHONE_MENU_HTML } from '../app/src/phone-overrides.js';
 import { LAYOUTS } from '../app/src/section-layouts-data.js';
@@ -95,6 +95,19 @@ for (const bad of ['{}', '[{"id":"x","name":"No blocks","section":{}}]', 'not js
   if (!r.refused || r.added !== 0 || r.list.length !== merged.list.length) errors.push(`Saved Open file: ${bad} is not refused`);
 }
 if (!/data-as-file="download"(?! disabled)/.test(addSectionPanelHtml('Saved', merged.list)) || !addSectionPanelHtml('Saved', []).includes('data-as-file="download" disabled') || !addSectionPanelHtml('Saved', []).includes('data-as-file="open"')) errors.push('Add a Section: Saved has no Download and Open file buttons');
+// Remove in Saved can be undone: with two saved, Remove on the first leaves one tile and a note 'Removed Hero';
+// Undo brings both back in their old order.
+{
+  const two = { ...store, m: new Map() };
+  writeSaved([{ id: 'u1', name: 'Hero', section: { blocks: [{ id: 'b' }] } }, { id: 'u2', name: 'Footer', section: { blocks: [] } }], two);
+  const kept = removeSavedKeep('u1', two), html = addSectionPanelHtml('Saved', savedSections(two), 'medium', kept?.entry.name);
+  const tilesNow = (html.match(/class="as-saved-tile"/g) || []).length;
+  if (tilesNow !== 1 || !html.includes('Removed Hero') || !html.includes('data-as-undo')) errors.push(`Saved Remove: after Remove on the first of two, ${tilesNow} tiles and ${html.includes('Removed Hero') ? 'a' : 'no'} note 'Removed Hero' with Undo`);
+  restoreSaved(kept, two);
+  const order = savedSections(two).map((x) => x.id).join(' ');
+  if (order !== 'u1 u2') errors.push(`Saved Remove: after Undo the list is ${order}, want u1 u2`);
+  if (restoreSaved(kept, two) || savedSections(two).length !== 2) errors.push('Saved Remove: a second Undo adds the entry twice');
+}
 // A section's theme may come as its class name: theme-dark turns as dark does, to bright.
 if (layoutTheme('theme-dark') !== 'bright' || layoutTheme('dark') !== 'bright') errors.push(`View Layouts theme: theme-dark gives ${layoutTheme('theme-dark')}, dark gives ${layoutTheme('dark')}, want bright`);
 // In a short window the font list keeps 8 from the top, so its search box stays on screen.

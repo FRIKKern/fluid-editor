@@ -36,7 +36,7 @@ import { addBlockMenuHtml, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, co
 import { textBarHtml, textBarPosition } from './text-bar.js';
 import { toggleStates, syncToggles } from './text-toggles.js';
 import { addSectionPanelHtml, blankSection } from './add-section.js';
-import { savedSections, writeSaved, removeSaved, savedRename, mergeSaved, SAVED_FILE_MAX } from './saved-sections.js';
+import { savedSections, writeSaved, removeSavedKeep, restoreSaved, savedRename, mergeSaved, SAVED_FILE_MAX } from './saved-sections.js';
 import { SUB as SS_SUB, siteStylesHtml, stylePopoverHtml, stylePopoverPosition, packFontLinks, slideKey } from './site-styles.js';
 import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js';
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
@@ -8296,6 +8296,10 @@ let addSectionAt = null, addSectionOpener = null;
 let addSectionCat = 'Intro';
 let addSectionSize = 'medium';
 const rename = savedRename(addSectionPanel);
+// The last Remove in Saved, kept for its Undo note: { entry, index }. The note goes after 8 s, on the next Remove
+// (which takes its place) or when the panel closes.
+let unsaved = null, unsavedTimer = 0;
+function dropUnsaved() { clearTimeout(unsavedTimer); unsaved = null; }
 function saveSection(sid) {
   const s = S(sid);
   // A stack's blocks count too; entities read as text; a no-break space stays.
@@ -8312,8 +8316,9 @@ function renderAddSection(pressed) {
   const had = addSectionPanel.contains(document.activeElement) ? document.activeElement : pressed;
   const key = had?.dataset.asCat != null ? `[data-as-cat="${CSS.escape(had.dataset.asCat)}"]`
     : had?.dataset.asView != null ? `[data-as-view="${CSS.escape(had.dataset.asView)}"]`
+    : had?.dataset.asUnsave != null ? '[data-as-undo]'
     : had?.dataset.asFile != null ? `[data-as-file="${CSS.escape(had.dataset.asFile)}"]:not(:disabled)` : null;
-  addSectionPanel.innerHTML = addSectionPanelHtml(addSectionCat, savedSections(), addSectionSize);
+  addSectionPanel.innerHTML = addSectionPanelHtml(addSectionCat, savedSections(), addSectionSize, unsaved ? unsaved.entry?.name || 'Blank section' : null);
   addSectionPanel.querySelector('.as-nav').scrollTop = top;
   if (had) (addSectionPanel.querySelector(key) || addSectionPanel.querySelector('.as-close')).focus({ preventScroll: true });
 }
@@ -8323,6 +8328,7 @@ function openAddSection(sid, below, opener) {
   addSectionOpener = opener || null;
   addSectionCat = 'Intro';
   addSectionSize = 'medium';
+  dropUnsaved();
   addSectionPanel.innerHTML = '';
   renderAddSection();
   addSectionPanel.hidden = false;
@@ -8330,7 +8336,7 @@ function openAddSection(sid, below, opener) {
 }
 // A close that adds nothing gives the focus back to the Add Section button that opened it.
 function closeAddSection(back = true) {
-  addSectionPanel.hidden = true; addSectionAt = null; rename.id = null;
+  addSectionPanel.hidden = true; addSectionAt = null; rename.id = null; dropUnsaved();
   const o = addSectionOpener; addSectionOpener = null;
   // The section's buttons may have been redrawn meanwhile: then its new copy takes the focus.
   const to = o?.isConnected ? o : o && chrome.querySelector(`button[data-sc="${o.dataset.sc}"]`);
@@ -8338,13 +8344,32 @@ function closeAddSection(back = true) {
 }
 addSectionPanel.addEventListener('click', (e) => {
   if (e.target === addSectionPanel) { closeAddSection(); return; }
-  const a = e.target.closest('[data-as], [data-as-cat], [data-as-view], [data-as-saved], [data-as-unsave], [data-as-rename], [data-as-file], .as-item, .as-classic');
+  const a = e.target.closest('[data-as], [data-as-cat], [data-as-view], [data-as-saved], [data-as-unsave], [data-as-undo], [data-as-rename], [data-as-file], .as-item, .as-classic');
   if (!a) return;
   e.preventDefault();
   if (a.dataset.as === 'close') { closeAddSection(); return; }
   if (a.dataset.asView) { addSectionSize = a.dataset.asView; renderAddSection(a); return; }
   if (a.dataset.asCat) { addSectionCat = a.dataset.asCat; renderAddSection(a); return; }
-  if (a.dataset.asUnsave) { removeSaved(a.dataset.asUnsave); renderAddSection(a); return; }
+  if (a.dataset.asUnsave) {
+    dropUnsaved();
+    unsaved = removeSavedKeep(a.dataset.asUnsave);
+    if (unsaved) unsavedTimer = setTimeout(() => {
+      unsaved = null;
+      const n = addSectionPanel.querySelector('.as-saved-undo');
+      if (n?.contains(document.activeElement)) addSectionPanel.querySelector('.as-close').focus({ preventScroll: true });
+      n?.remove();
+    }, 8000);
+    renderAddSection(a); return;
+  }
+  // Undo puts the entry back in its place; the focus goes to its tile's add button.
+  if (a.dataset.asUndo != null) {
+    const kept = unsaved;
+    dropUnsaved();
+    if (kept) restoreSaved(kept);
+    renderAddSection(a);
+    if (kept) addSectionPanel.querySelector(`[data-as-saved="${CSS.escape(kept.entry.id)}"]`)?.focus({ preventScroll: true });
+    return;
+  }
   if (a.dataset.asRename) { rename.start(a.dataset.asRename); return; }
   if (a.dataset.asFile === 'download') { downloadSaved(); return; }
   if (a.dataset.asFile === 'open') { const f = addSectionPanel.querySelector('[data-as-file-input]'); f.value = ''; f.click(); return; }
