@@ -3006,7 +3006,7 @@ blockPanel.addEventListener('change', (e) => {
   const input = e.target.closest('[data-afield]');
   if (!input || !sel || anim.i == null) return;
   const a = animRows()[anim.i], key = input.dataset.afield;
-  if (key === 'snap' || key === 'stay') { animSet(key, input.checked); return; }
+  if (key === 'snap' || key === 'stay' || key === 'hoverPause') { animSet(key, input.checked); return; }
   if (key === 'custom') { const c = input.value.split(',').map(Number); if (c.length === 4 && c.every(Number.isFinite)) animSet(key, c.join(', ')); else { input.blur(); renderBlockPanel(); } return; }
   const cur = key.includes(':') ? a[key.split(':')[0]][parseInt(key.split(':')[1], 10)] : a[key] ?? defaultOf(a, key);
   let v = typed(input.value, cur);
