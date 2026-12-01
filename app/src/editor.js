@@ -9566,7 +9566,8 @@ function clearRow(i) {
 }
 function renderDotPop() {
   if (!dot) return;
-  const changed = rowChanged(dot.row);
+  // Reset row is the small popover's only: the Custom color view keeps the oracle's 430 (CAP-THEMEROWS.json custom).
+  const changed = !dot.custom && rowChanged(dot.row);
   dotPop.innerHTML = dotPopHtml(rowNow(dot.row), dot, palette(), changed);
   dotPop.classList.toggle('is-custom', dot.custom);
   dotPop.classList.toggle('has-reset', changed);
