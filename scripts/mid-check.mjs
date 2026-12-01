@@ -255,6 +255,20 @@ const layerCase = (name, steps, remove) => {
   groupCases.push({ name: 'layers row look', diffs: [JSON.stringify(r.row) !== '[11,218,44]' && `row ${r.row}`, r.bg !== 'rgb(249, 249, 249)' && r.bg, r.radius !== '6px' && r.radius, JSON.stringify(r.icon) !== '[17,11,22,22]' && `icon ${r.icon}`, r.name !== 50 && `name ${r.name}`, r.font !== '14px' && r.font, !r.fill && 'shape icon not filled'].filter(Boolean) }); }
 layerCase('drags', LY.steps);
 layerCase('with a hole', LY.hole.steps, LY.hole.removed);
+// J14: Delete on a focused Layers row removes its block in one undo step, and the focus stays in the list (ours, not read).
+{ const r = evalJs(S, `(async () => { ${FRAME} const ids = s.blocks.map((b) => b.id);
+    d.querySelector('.fe-block[data-block-id="' + ids[0] + '"]').scrollIntoView({ block: 'center' }); await sleep(150); fe.select(s.id, ids[0]); await sleep(30);
+    document.querySelector('button[data-sc="layers"]').click(); await sleep(50);
+    const panel = document.getElementById('layers-panel'), rows = () => [...panel.querySelectorAll('li[data-layer]')].map((e) => e.dataset.layer);
+    const was = rows(), gone = was[1], depth = fe.undoDepth;
+    panel.querySelectorAll('li[data-layer]')[1].focus();
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })); await sleep(50);
+    const out = { gone: !fe.model.sections[${F.section}].blocks.some((b) => b.id === gone), rows: rows(), focus: document.activeElement.dataset?.layer || null, want: was[2] || null, left: was.length - 1, steps: fe.undoDepth - depth };
+    fe.undo(); await sleep(50);
+    out.back = fe.model.sections[${F.section}].blocks.some((b) => b.id === gone);
+    while (fe.canUndo) fe.undo();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return JSON.stringify(out); })()`);
+  groupCases.push({ name: 'Delete on a Layers row', diffs: [!r.gone && 'block not removed', r.rows.length !== r.left && `rows ${r.rows}`, r.focus !== r.want && `focus on ${r.focus}, not the new row 2 (${r.want})`, r.steps !== 1 && `${r.steps} undo steps`, !r.back && 'Undo did not bring it back'].filter(Boolean) }); }
 // X2, G5: where a held block sits (HOLD.json). Every sweep is one hold in a section of its own.
 const H = JSON.parse(readFileSync(new URL('../parity/findings/HOLD.json', import.meta.url)));
 const area = (x) => x.split(' / ').map(Number);

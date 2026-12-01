@@ -8249,6 +8249,20 @@ layersPanel.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); li.click(); return; }
   if (e.metaKey || e.ctrlKey || e.shiftKey) return;
   const all = [...layersPanel.querySelectorAll('li[data-layer]')];
+  // Delete or Backspace removes the row's block, a child from its stack, as the canvas Delete does: one undo step, and the
+  // focus goes to the row now in its place, else the last row, else the section's Layers button (J14; ours, not read).
+  if (!e.altKey && (e.key === 'Delete' || e.key === 'Backspace')) {
+    e.preventDefault(); e.stopPropagation();
+    const sid = layersPanel.dataset.sid, at = all.indexOf(li), before = JSON.stringify(model);
+    removeOne(sid, li.dataset.layer);
+    if (sel?.sid === sid && [sel.bid, ...(sel.more || [])].some((id) => !B(sid, id))) sel = null;
+    renderSectionDom(sid);
+    commit(before, 'Removed 1 block');
+    renderLayersPanel();
+    const rows = [...layersPanel.querySelectorAll('li[data-layer]')];
+    (rows[Math.min(at, rows.length - 1)] || chrome.querySelector('button[data-sc="layers"]'))?.focus();
+    return;
+  }
   if (!e.altKey) {
     const at = all.indexOf(li), to = { ArrowUp: at - 1, ArrowDown: at + 1, Home: 0, End: all.length - 1 }[e.key];
     if (to == null) return;
