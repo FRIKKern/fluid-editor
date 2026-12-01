@@ -354,7 +354,10 @@ for (const file of ['CAP-E4ENDS2', 'CAP-E4ENDS3']) {
     browser(S, 'press', 'Meta+z'); await pause(300); browser(S, 'press', 'Meta+z'); await pause(300);
     if (top) { evalJs(S, `(() => { document.getElementById('site-frame').contentWindow.scrollTo(0, 0); return 1; })()`); await pause(300); }
     const z2 = barNow();
+    const lay = (w) => console.log('DIAG y2', w, evalJs(S, `(() => { const f = document.getElementById('site-frame'), W = f.contentWindow, d = f.contentDocument; return JSON.stringify({ sh: d.documentElement.scrollHeight, ih: W.innerHeight, y: W.scrollY, kids: [...d.body.children].map((e) => (e.id || e.tagName + '.' + String(e.className).slice(0, 30)) + ':' + Math.round(e.getBoundingClientRect().height)).filter((x) => !x.endsWith(':0')), secs: [...d.querySelectorAll('.page-section')].map((e) => Math.round(e.getBoundingClientRect().height)), rows: fe.model.sections.map((x) => x.rows.desktop), undo: fe.undoDepth }); })()`));
+    lay('z2');
     browser(S, 'press', 'Meta+z'); await pause(400); const z3 = barNow();
+    lay('z3');
     if (mode === 'press') {
       const at = evalJs(S, `(() => { const f = document.getElementById('site-frame'), W = f.contentWindow; W.scrollTo(0, 0); const s = fe.model.sections[0], b = f.contentDocument.querySelector('.fe-block[data-block-id="' + s.blocks.at(-1).id + '"]'), q = b.getBoundingClientRect(), fr = f.getBoundingClientRect(); const e = f.contentDocument.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return JSON.stringify({ x: fr.left + q.left + q.width / 2, y: fr.top + q.top + q.height / 2, cursor: e && W.getComputedStyle(e).cursor }); })()`); await pause(300);
       const back = barNow();
