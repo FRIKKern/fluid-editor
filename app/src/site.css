@@ -723,6 +723,8 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .vp-bar { position: absolute; left: 10px; right: 10px; bottom: 8px; display: flex; align-items: center; gap: 8px; color: #fff; }
 .vp-seek { flex: 1; min-width: 0; height: 14px; margin: 0; accent-color: #fff; }
 .vp-volume { width: 70px; height: 14px; margin: 0; accent-color: #fff; }
+/* Full controls: the played time and the length beside Seek, 0:12 / 1:05. Ours, not read on the oracle. */
+.vp-time { flex: none; font: 12px/1 sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* The controls hide while it plays, unless the pointer is over it (CAP-T7SETTINGS.json). Pause stays
    in the tab order and shows on keyboard focus; the bar stays while one of its controls has focus. */
 .is-playing .vp-play:not(:focus-visible) { opacity: 0; pointer-events: none; }

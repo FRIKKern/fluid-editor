@@ -196,11 +196,15 @@ mouse(S, 'move', 2, 2); await pause(200);
 const run = inPlayer(`d.activeElement?.blur(); v.muted = true; await v.play(); await sleep(250); const c = getComputedStyle(p.querySelector('.vp-bar')).opacity, big = getComputedStyle(p.querySelector('.vp-play')).opacity, cls = p.classList.contains('is-playing'); const seek = p.querySelector('.vp-seek'); seek.focus(); await sleep(50); const kept = getComputedStyle(p.querySelector('.vp-bar')).opacity, tab = getComputedStyle(p.querySelector('.vp-play')).display !== 'none'; seek.blur(); v.pause(); await sleep(150); const c2 = getComputedStyle(p.querySelector('.vp-bar')).opacity, big2 = getComputedStyle(p.querySelector('.vp-play')).opacity; v.muted = false; return JSON.stringify({ c, big, cls, c2, big2, kept, tab });`);
 add('Playing hides them, paused shows them', run.cls && run.c === '0' && run.big === '0' && run.c2 === '1' && run.big2 === '1', JSON.stringify(run));
 add('Playing keeps Pause in the tab order, the bar while focused', run.tab && run.kept === '1', JSON.stringify(run));
+// Full controls show the played time and the length beside Seek, '0:00 / 0:01', hidden from a screen reader (ours).
+const clock = inPlayer(`v.pause(); const fmt = (x) => { x = Math.floor(x); const h = Math.floor(x / 3600), mm = Math.floor(x / 60) % 60, ss = String(x % 60).padStart(2, '0'); return h ? h + ':' + String(mm).padStart(2, '0') + ':' + ss : mm + ':' + ss; }; const el = p.querySelector('.vp-time'); if (!el) return JSON.stringify(null); if (!Number.isFinite(v.duration)) { v.currentTime = 1e9; for (let i = 0; i < 20 && !Number.isFinite(v.duration); i++) await sleep(50); } v.currentTime = 0; await sleep(250); const start = el.textContent, len = fmt(v.duration); const seek = p.querySelector('.vp-seek'); seek.value = 50; seek.dispatchEvent(new Event('input', { bubbles: true })); await sleep(250); return JSON.stringify({ start, len, after: el.textContent, now: fmt(v.currentTime) + ' / ' + len, moved: v.currentTime > 0, hidden: el.getAttribute('aria-hidden'), beside: el.previousElementSibling === seek });`);
+add('Full controls show 0:00 / the length', clock && clock.start === '0:00 / ' + clock.len && clock.hidden === 'true' && clock.beside, JSON.stringify(clock));
+add('A seek to 50 moves the shown time', clock?.moved && clock.after === clock.now, JSON.stringify(clock));
 q(`document.getElementById('preview').click(); await sleep(350); return 'true';`);
 add('Back in edit mode a press selects: no menu, no play', inPlayer(`p.querySelector('[data-vp="settings"]').click(); await sleep(120); return JSON.stringify(m.hidden && v.paused);`));
 await openPanel();
 await setSelect('controls', 'minimal');
-add('Minimal controls have no Settings menu', q(`return JSON.stringify(!block().querySelector('.vp-menu'));`));
+add('Minimal controls have no Settings menu or time', q(`return JSON.stringify(!block().querySelector('.vp-menu') && !block().querySelector('.vp-time'));`));
 
 // T7, 24. The ? by Video Storage (CAP-T7TIP.json, CAP-T7TIP2.json). The words are ours.
 await openPanel();
