@@ -2,6 +2,7 @@
 // read on the oracle. While held there, that section shows its hover outline and a target ring at the cell under the
 // held block's top left, kept inside the columns as a dropped picture is (picture-drop.js); its rows grow to hold it.
 // An Alt drag (a copy) and the Mobile view keep today's rule: the block stays in its own section.
+// Alt+Shift+PageUp and Alt+Shift+PageDown move the selection into the section above or below the same way (keyAreas).
 import { LAST_LINE } from './render.js';
 import { dropCell, placeArea } from './picture-drop.js';
 import { closeUp, followNewBlock } from './phone-order.js';
@@ -60,8 +61,11 @@ export function clearAcross(doc, g) {
 // at the end of its phone stack (or where followNewBlock puts them, while it follows the desktop). False when a held
 // block is not one of the section's own (a stack's child), and nothing changes. The commit closes up a phone stack that
 // follows the desktop (editor.js phoneFollowsMove); a saved section's is closed up here.
-export function landAcross(g, from, to) {
-  const blocks = [g.bid, ...g.more.map((o) => o.id)].map((id) => from.blocks.find((b) => b.id === id));
+export const landAcross = (g, from, to) => moveAcross([g.bid, ...g.more.map((o) => o.id)], g.across.areas, from, to);
+
+// The transfer both ways share: the blocks `ids` leave `from` and land in `to`, each on its desktop area in `areas` (id to area).
+export function moveAcross(ids, areas, from, to) {
+  const blocks = ids.map((id) => from.blocks.find((b) => b.id === id));
   if (blocks.some((b) => !b)) return false;
   const gone = blocks.map((b) => b.layout.mobile.area);
   from.blocks.splice(0, from.blocks.length, ...from.blocks.filter((b) => !blocks.includes(b)));
@@ -70,7 +74,7 @@ export function landAcross(g, from, to) {
   let zd = top('desktop'), zm = top('mobile'), end = Math.max(1, ...to.blocks.map((b) => b.layout.mobile.area[2]));
   for (const b of [...blocks].sort((p, q) => (p.layout.desktop.z || 0) - (q.layout.desktop.z || 0))) {
     const d = b.layout.desktop, p = b.layout.mobile, h = p.area[2] - p.area[0];
-    d.area = [...g.across.areas.get(b.id)];
+    d.area = [...areas.get(b.id)];
     d.z = ++zd;
     p.z = ++zm;
     p.area = [end, p.area[1], end + h, p.area[3]];
@@ -81,4 +85,20 @@ export function landAcross(g, from, to) {
   to.rows.desktop = Math.max(to.rows.desktop, ...to.blocks.map((b) => b.layout.desktop.area[2] - 1));
   to.rows.mobile = Math.max(to.rows.mobile, ...to.blocks.map((b) => b.layout.mobile.area[2] - 1));
   return true;
+}
+
+// Alt+Shift+PageUp and Alt+Shift+PageDown: -1 the section above, 1 the one below, else 0.
+export const acrossKey = (e) => (e.altKey && e.shiftKey && !e.metaKey && !e.ctrlKey ? { PageUp: -1, PageDown: 1 }[e.key] || 0 : 0);
+
+// Where the blocks `ids` of `from` land in `to` by the key: the same columns, the group's top on `to`'s first free row (below
+// its blocks), kept inside the columns as the let go's ring is. Null when one is not the section's own (a stack's child).
+export function keyAreas(ids, from, to) {
+  const held = ids.map((id) => from.blocks.find((b) => b.id === id));
+  if (held.some((b) => !b)) return null;
+  const as = held.map((b) => b.layout.desktop.area);
+  const box = [0, 1, 2, 3].map((k) => (k < 2 ? Math.min : Math.max)(...as.map((a) => a[k])));
+  const free = Math.max(1, ...to.blocks.map((b) => b.layout.desktop.area[2]));
+  const at = placeArea([free, box[1]], box, LAST_LINE.desktop, Infinity);
+  const dr = at[0] - box[0], dc = at[1] - box[1];
+  return new Map(ids.map((id, k) => [id, [as[k][0] + dr, as[k][1] + dc, as[k][2] + dr, as[k][3] + dc]]));
 }

@@ -2,7 +2,11 @@
 // page carries every menu, the others hidden (standin-tiles.js menuHtml, published), and here each name becomes a tab: a
 // press, or Enter or Space on it, shows that menu in place of the one shown and marks the name is-on and aria-selected; the
 // arrow keys, Home and End move between the names and show theirs. The editor canvas keeps the first menu and plain
-// labels: only the published page (page.html, exportPage) runs this.
+// labels: the published page (page.html, exportPage) runs this, and Preview (preview-scripts.js).
+// On the published page the shown menu's name goes in the address, #block-<block>-<name> (the name's id, menuHtml), with
+// replaceState as an opened accordion item does (render.js ACCORDION_SCRIPT): Back stays clean. Opening the page at that
+// address, or a later hashchange to it, shows that menu and brings the block into view; an unknown name leaves the first
+// menu. A frame, Preview among them, leaves the address alone.
 export function bindMenuTabs(doc) {
   const win = doc.defaultView;
   if (win.__menuTabs) return;
@@ -23,7 +27,8 @@ export function bindMenuTabs(doc) {
       });
     }
   };
-  const show = (tab, focus) => {
+  const top = win.top === win;
+  const show = (tab, focus, write) => {
     const { tabs, menus } = parts(tab.closest('.menu-block')), k = tabs.indexOf(tab);
     tabs.forEach((t, i) => {
       t.classList.toggle('is-on', i === k);
@@ -32,19 +37,34 @@ export function bindMenuTabs(doc) {
       menus[i].hidden = i !== k;
     });
     if (focus) tab.focus();
+    if (write && top && tab.id) win.history.replaceState(win.history.state, '', '#' + encodeURIComponent(tab.id));
+  };
+  // True once the address names a tab on the page (shown then), or names none: a later redraw does not scroll again.
+  const fromHash = () => {
+    if (!top) return true;
+    let id = '';
+    try { id = decodeURIComponent(win.location.hash.slice(1)); } catch { return true; }
+    const t = id && doc.getElementById(id);
+    if (!t || !t.matches('.menu-block .menu-select-labels')) return !id || !!t;
+    if (t.getAttribute('role') !== 'tab') return true;
+    show(t, false, false);
+    t.closest('.sqs-block, .menu-block').scrollIntoView({ block: 'start' });
+    return true;
   };
   const tabOf = (e) => { const t = e.target.closest?.('.menu-block [role="tab"].menu-select-labels'); return t && doc.contains(t) ? t : null; };
-  doc.addEventListener('click', (e) => { const t = tabOf(e); if (t) show(t, false); });
+  doc.addEventListener('click', (e) => { const t = tabOf(e); if (t) show(t, false, true); });
   doc.addEventListener('keydown', (e) => {
     const t = tabOf(e);
     if (!t) return;
     const { tabs } = parts(t.closest('.menu-block')), k = tabs.indexOf(t), n = tabs.length;
     const to = { ArrowRight: k + 1, ArrowDown: k + 1, ArrowLeft: k - 1, ArrowUp: k - 1, Home: 0, End: n - 1 }[e.key];
-    if (to !== undefined) { e.preventDefault(); show(tabs[(to + n) % n], true); return; }
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(t, false); }
+    if (to !== undefined) { e.preventDefault(); show(tabs[(to + n) % n], true, true); return; }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(t, false, true); }
   });
   upgrade();
-  // A redraw of the page (page.html draws a newer Save in place) brings new blocks.
-  new win.MutationObserver(upgrade).observe(doc.body, { childList: true, subtree: true });
+  let pending = !fromHash();
+  // A redraw of the page (page.html draws a newer Save in place) brings new blocks, perhaps the one the address names.
+  new win.MutationObserver(() => { upgrade(); if (pending) pending = !fromHash(); }).observe(doc.body, { childList: true, subtree: true });
+  win.addEventListener('hashchange', fromHash);
 }
 export const MENU_TABS_SCRIPT = `(${bindMenuTabs})(document);`;

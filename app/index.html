@@ -22,6 +22,10 @@
     <button id="exit" class="tb-exit">Exit</button>
     <button id="undo" class="tb-icon" aria-label="Undo" disabled><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
     <button id="redo" class="tb-icon" aria-label="Redo" disabled><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+    <!-- Ours: Autosave (auto-save.js), after Redo so the oracle's controls keep their places; data-dev, so the inventory skips it. -->
+    <button id="autosave" class="tb-autosave" type="button" role="switch" aria-checked="false" data-dev><span class="tb-autosave-mark" aria-hidden="true"></span>Autosave</button>
+    <!-- Ours: Show Hidden Blocks (hidden-show.js), after Autosave for the same reason. -->
+    <button id="hidden-toggle" class="tb-icon tb-hidden-toggle" type="button" role="switch" aria-checked="false" aria-label="Show Hidden Blocks" data-tip="Show Hidden Blocks" data-tip-keys="⌘ ⇧ ." data-dev><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 4l16 16"/></svg></button>
   </div>
   <div class="bar-center">
     <button type="button" class="page-name" aria-label="Page name, press to rename">How Fluid Engine works</button>

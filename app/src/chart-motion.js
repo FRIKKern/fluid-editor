@@ -4,8 +4,8 @@
 // of it is in view it becomes fe-chart-in, and the bars rise to their values, the line draws from left to right and the
 // Pie's slices are uncovered clockwise from twelve o'clock, over about 0.6 s; after that it stays drawn. A visitor
 // who asks for reduced motion gets the finished chart: nothing is marked, and site.css drops the wait state under that
-// query too. Only the published page (page.html, exportPage) runs this, so the editor canvas and Preview show the
-// finished chart; a plot drawn after this ran (a redraw on page.html) is never marked and shows finished as well.
+// query too. The published page (page.html, exportPage) runs this, and the first Preview (preview-scripts.js); the editor
+// canvas shows the finished chart, and a plot drawn after this ran (a redraw) is never marked and shows finished as well.
 export function bindChartMotion(doc) {
   const win = doc.defaultView;
   if (win.__chartMotion || !win.IntersectionObserver) return;

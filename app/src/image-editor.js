@@ -3,6 +3,8 @@
 // asks first if anything changed. Its numbers live in image-edit.js and image-filters.js.
 import { ADJUST, RATIOS, SWAP_RATIO, applyColor, autoAdjust, boxForSize, coverScale, dragBox, filterPixel, ratioBox, savedSize, startState, turnBox, turned } from './image-edit.js';
 import { FILTER_ORDER } from './image-filters.js';
+import { drawHistogram, histogramHtml } from './image-histogram.js';
+import { keep as keepEdits, recalled } from './image-recall.js';
 
 const svg = (d, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const TABS = [
@@ -40,7 +42,7 @@ export function openImageEditor({ src, onSave, onFail, opener = document.activeE
 }
 
 function start(img, onSave, onFail, opener) {
-  const NW = img.naturalWidth, NH = img.naturalHeight, FIRST = startState();
+  const NW = img.naturalWidth, NH = img.naturalHeight, FIRST = startState(), LAST = recalled();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   let st = startState(), tab = 'adjust', past = [], future = [], before = null, queued = false, held = false, box = null, thumbKey = '', thumb = null;
   // The view on Adjust and Filter: z is picture pixels per screen pixel (1 is 100%, 0 is fit), x and y the pan in
@@ -53,6 +55,7 @@ function start(img, onSave, onFail, opener) {
   root.innerHTML = `<div class="ie-bar"><button type="button" class="ie-save" data-ie="save">Save</button><button type="button" class="ie-cancel" data-ie="cancel">Cancel</button>`
     + `<button type="button" class="ie-hist" aria-label="Undo" title="Undo" data-ie="undo" disabled>${svg('<path d="M8 7L4 11l4 4M4 11h11a5 5 0 0 1 0 10h-3"/>')}</button><button type="button" class="ie-hist" aria-label="Redo" title="Redo" data-ie="redo" disabled>${svg('<path d="M16 7l4 4-4 4M20 11H9a5 5 0 0 0 0 10h3"/>')}</button>`
     + `<button type="button" class="ie-hist ie-compare" aria-label="Compare" aria-pressed="false" data-ie="compare">${svg('<rect x="4" y="5" width="16" height="14" rx="1"/><path d="M12 3v18"/><path d="M12 5h8v14h-8z" fill="currentColor" stroke="none"/>')}</button>`
+    + (LAST ? '<button type="button" class="ie-recall" data-ie="recall">Apply last edits</button>' : '')
     + `<div class="ie-tabs" role="tablist">${TABS.map(([k, l, d]) => `<button type="button" role="tab" class="ie-tab" id="ie-tab-${k}" aria-label="${l}" aria-controls="ie-panel" data-ie-tab="${k}">${svg(d)}<span class="ie-tip">${l}</span></button>`).join('')}</div></div>`
     + '<div class="ie-panel" id="ie-panel" role="tabpanel"></div><canvas class="ie-canvas"></canvas><div class="ie-frame" hidden></div><div class="ie-under"></div>'
     + '<div class="ie-zoom" role="group" aria-label="Zoom"><output aria-live="polite"></output><button type="button" data-ie="zoom-fit">Fit</button><button type="button" data-ie="zoom-100">100%</button></div>';
@@ -123,6 +126,7 @@ function start(img, onSave, onFail, opener) {
     const d = g.getImageData(0, 0, outW, outH);
     applyColor(d.data, outW, outH, st, box.pictureWidth);
     g.putImageData(d, 0, 0);
+    drawHistogram(panel.querySelector('.ie-histo'), d.data); // on Adjust only; held Compare gives the first picture's
     placeFrame();
   }
   const soon = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; paint(); }); };
@@ -175,7 +179,7 @@ function start(img, onSave, onFail, opener) {
   const resetHtml = () => `<button type="button" class="ie-reset" style="top:${RESET_TOP[tab]}px" data-ie="reset"${resetOn() ? '' : ' disabled'}>Reset</button>`;
   function panelHtml() {
     const title = `<div class="ie-title">${TABS.find(([k]) => k === tab)[1]}</div>`;
-    if (tab === 'adjust') return title + '<button type="button" class="ie-auto" data-ie="auto">Auto</button>' + ADJUST.map(([n, min, max], i) => `<div class="ie-row" style="top:${141 + 77 * i}px"><span>${n}</span><input type="text" aria-label="${n}" data-ie-field="${n}" data-min="${min}" data-max="${max}" value="${st.adjust[n]}"><span class="ie-icon">${svg(ICON[n])}</span><input type="range" class="ie-range" aria-label="${n}" data-ie-range="${n}" min="${min}" max="${max}" step="1" value="${st.adjust[n]}" style="${fill(min, max, st.adjust[n])}"></div>`).join('') + resetHtml();
+    if (tab === 'adjust') return title + '<button type="button" class="ie-auto" data-ie="auto">Auto</button>' + ADJUST.map(([n, min, max], i) => `<div class="ie-row" style="top:${141 + 77 * i}px"><span>${n}</span><input type="text" aria-label="${n}" data-ie-field="${n}" data-min="${min}" data-max="${max}" value="${st.adjust[n]}"><span class="ie-icon">${svg(ICON[n])}</span><input type="range" class="ie-range" aria-label="${n}" data-ie-range="${n}" min="${min}" max="${max}" step="1" value="${st.adjust[n]}" style="${fill(min, max, st.adjust[n])}"></div>`).join('') + resetHtml() + histogramHtml(RESET_TOP.adjust + 48);
     if (tab === 'crop') {
       const icon = (r) => { const big = 16, w = r >= 1 ? big : big * r, h = r >= 1 ? big / r : big; return `<svg class="ie-ratio" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><rect x="${10 - w / 2}" y="${10 - h / 2}" width="${w}" height="${h}"/></svg>`; };
       // The ratios are one Tab stop, held by the picked one; the arrows move along them (onKey).
@@ -276,6 +280,8 @@ function start(img, onSave, onFail, opener) {
       return;
     }
     if (d.ie === 'reset') { step((s) => { if (tab === 'adjust') s.adjust = { ...FIRST.adjust }; else Object.assign(s, { ratio: 'Original', box: [0, 0, 1, 1], rot: 0, flipX: false, flipY: false, straighten: 0 }); }, 'Reset'); return; }
+    // Apply last edits: the Adjust, Filter and Strength the last Save used, one undo step; crop, turn and flip stay.
+    if (d.ie === 'recall') { step((s) => { s.adjust = { ...LAST.adjust }; s.filter = LAST.filter; s.strength = LAST.strength; }, 'Apply Last Edits'); return; }
     if (d.ie === 'undo') { const e = past.pop(); future.push({ s: st, n: e.n }); st = e.s; render(); return; }
     if (d.ie === 'redo') { const e = future.pop(); past.push({ s: st, n: e.n }); st = e.s; render(); return; }
     if (d.ie === 'cancel') {
@@ -298,6 +304,7 @@ function start(img, onSave, onFail, opener) {
         applyColor(px.data, outW, outH, st, outW / st.box[2]);
         g.putImageData(px, 0, 0);
         const out = c.toDataURL('image/webp', 0.85);
+        keepEdits(st);
         close();
         onSave({ src: out, aspect });
       } catch { close(); onFail?.(); }
@@ -331,7 +338,7 @@ function start(img, onSave, onFail, opener) {
   // Straighten to 0, Strength to 100. The two presses before it may have nudged the slider: those steps fold into this one.
   let pressed = null;
   const knob = (t) => !!t.dataset && (!!t.dataset.ieRange || 'ieStraight' in t.dataset || 'ieStrength' in t.dataset);
-  root.addEventListener('mousedown', (e) => { if (e.detail === 1 && knob(e.target)) pressed = { n: past.length, st: JSON.parse(JSON.stringify(st)) }; });
+  root.addEventListener('mousedown', (e) => { if (e.detail === 1 && knob(e.target)) pressed = { n: past.length, st: JSON.parse(JSON.stringify(st)), t: e.target, at: performance.now() }; });
   root.addEventListener('dblclick', (e) => {
     const t = e.target, d = t.dataset || {}, row = t.closest('.ie-row');
     let sel, back, n;
@@ -340,7 +347,9 @@ function start(img, onSave, onFail, opener) {
     else if ('ieStrength' in d) { sel = '[data-ie-strength]'; back = (s) => { s.strength = 100; }; n = 'Strength'; }
     else return;
     e.preventDefault();
-    if (pressed && knob(t) && past.length >= pressed.n) { past.length = pressed.n; st = pressed.st; }
+    // Only the first press of this double-click is taken back: a single press long before left pressed set, and taking
+    // that back undid every change since (Brightness and Contrast both to 0).
+    if (pressed && knob(t) && pressed.t === t && performance.now() - pressed.at < 1000 && past.length >= pressed.n) { past.length = pressed.n; st = pressed.st; }
     pressed = null; before = null;
     const at = past.length;
     step(back, n);

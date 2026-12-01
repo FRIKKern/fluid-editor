@@ -2,7 +2,7 @@
 // real presses, against parity/findings/IMAGEDESIGN.json. Writes parity/image-design-check.json.
 // Usage: npm run image-design-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, mouse, browser, wheel, drag } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, mouse, browser, wheel, drag, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { KEY } from '../app/src/model-key.js';
@@ -72,6 +72,14 @@ await act(`P.querySelector('.bp-focal').focus()`, 60);
 browser(S, 'press', 'ArrowRight'); await pause(300);
 add('Arrow Right moves it by 0.1', near(focalNow(), [beforeKey[0] + 0.1, beforeKey[1]], 0.001), JSON.stringify([beforeKey, focalNow()]));
 add('The block stayed selected', R(`!!P.querySelector('.bp-focal')`) === true);
+// Focal spots (ours, focal-presets.js): Middle first, then a press on Bottom right puts the point there, one undo step.
+const spotPressed = (name) => R(`P.querySelector('[data-focal-spot][aria-label="${name}"]')?.getAttribute('aria-pressed')`);
+await press(`P.querySelector('[data-focal-spot][aria-label="Middle"]')`);
+const spotFrom = focalNow();
+await press(`P.querySelector('[data-focal-spot][aria-label="Bottom right"]')`);
+add('focal spots: Bottom right', near(focalNow(), [1, 1], 0) && pos() === '100% 100%' && spotPressed('Bottom right') === 'true', JSON.stringify([focalNow(), pos(), spotPressed('Bottom right')]));
+browser(S, 'press', 'Meta+z'); await pause(350);
+add('focal spots: one Cmd+Z goes back', near(spotFrom, [0.5, 0.5], 0) && near(focalNow(), [0.5, 0.5], 0) && spotPressed('Middle') === 'true', JSON.stringify([spotFrom, focalNow(), spotPressed('Middle')]));
 
 // The rows of the Design tab, top by top.
 const labels = () => R(`[...P.querySelectorAll('.bp-modes button, .sp-label, .bp-thead > span, .bp-range-head .sp-label')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => { const r = e.getBoundingClientRect(); return [e.textContent.trim(), r.top - P0.top + r.height / 2]; })`);
@@ -222,7 +230,7 @@ const shown = () => R(`(() => { ${LB} if (!lb) return null; return { src: lb.que
 await act(`box.click()`, 400);
 await act(`W.focus(); d.querySelector('.cdk-image-lightbox .sqs-lightbox-close')?.focus()`, 60);
 let lb = shown();
-add('Two pictures: Previous, Next, Zoom and Play by Close, then the strip', JSON.stringify(lb?.buttons) === '["Previous","Next","Zoom in","Play","Close","First room","Second room"]' && lb.first && lb.name === 'First room', JSON.stringify(lb));
+add('Two pictures: Previous, Next, Captions, Zoom and Play by Close, then the strip', JSON.stringify(lb?.buttons) === '["Previous","Next","Captions","Zoom in","Play","Close","First room","Second room"]' && lb.first && lb.name === 'First room', JSON.stringify(lb));
 browser(S, 'press', 'ArrowRight'); await pause(300);
 lb = shown();
 add('Arrow Right shows the second picture', lb?.second && lb.name === 'Second room', JSON.stringify(lb));
@@ -278,7 +286,7 @@ g = strip();
 add('Play: Escape closes it and no timer steps on', shut === null && g?.text === '1 of 3' && g.play === 'Play', JSON.stringify({ shut, g }));
 browser(S, 'press', 'Escape'); await pause(300);
 // A touch swipe left over the picture shows the next one and leaves the lightbox open; 20px does nothing.
-const swipe = (x0, x1) => act(`const p = d.querySelector('.cdk-image-lightbox-padder img'), r = p.getBoundingClientRect(), y = r.top + r.height / 2, o = { bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientY: y }; p.dispatchEvent(new W.PointerEvent('pointerdown', { ...o, clientX: x0 })); p.dispatchEvent(new W.PointerEvent('pointerup', { ...o, clientX: x1 }))`, 300);
+const swipe = (x0, x1) => act(`const p = d.querySelector('.cdk-image-lightbox-padder img'), r = p.getBoundingClientRect(), y = r.top + r.height / 2, o = { bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientY: y }; p.dispatchEvent(new W.PointerEvent('pointerdown', { ...o, clientX: ${x0} })); p.dispatchEvent(new W.PointerEvent('pointerup', { ...o, clientX: ${x1} }))`, 300);
 await act(`box.click()`, 400);
 lb = shown();
 await swipe(300, 150);
@@ -324,6 +332,43 @@ add('Page: 0 fits it again', z0?.s === 1 && z0.x === 0 && z0.y === 0 && z0.zoom 
 browser(S, 'press', 'ArrowRight'); await pause(300);
 const zn = zoomNow();
 add('Page: fitted, Arrow Right steps to 2 of', /^2 of \d+$/.test(zn?.count || ''), JSON.stringify(zn));
+browser(S, 'press', 'Escape'); await pause(600);
+
+// The morph (lightbox-morph.js): a 200px picture at the page's top-left grows into the lightbox, so 100ms after the
+// press its lightbox picture is transformed and smaller than at rest, and by 400ms it is at rest; with less motion
+// asked for it is at rest at once. Escape still leaves the focus on the picture.
+const MORPH = (calmNow) => `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); ${calmNow === 'stub' ? `const mm = matchMedia; matchMedia = (q) => (/reduced-motion: reduce/.test(q) ? { matches: true, media: q } : mm.call(window, q));` : ''} scrollTo(0, 0); const c = document.querySelector('.image-lightbox .fluid-image-container'); c.style.cssText += ';position: fixed; left: 0; top: 0; width: 200px; height: 200px; z-index: 1;'; await sleep(100); c.click(); const p = document.querySelector('.cdk-image-lightbox-padder img'), at = () => [getComputedStyle(p).transform, p.getBoundingClientRect().width, p.getBoundingClientRect().height]; await sleep(0); const now = at(); await sleep(100); const t1 = at(); await sleep(300); const t4 = at(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(400); const out = { now, t1, t4, gone: !document.querySelector('.cdk-image-lightbox'), focus: document.activeElement === c }; ${calmNow === 'stub' ? 'matchMedia = mm;' : ''} c.style.position = c.style.left = c.style.top = c.style.width = c.style.height = c.style.zIndex = ''; return JSON.stringify(out); })()`;
+const mo = evalJs(S, MORPH());
+add('Page: at 100ms the picture is still growing', mo?.t1[0] !== 'none' && mo.t1[1] < mo.t4[1] && mo.t1[2] < mo.t4[2], JSON.stringify(mo));
+add('Page: at 400ms the picture is at rest', mo?.t4[0] === 'none', JSON.stringify(mo));
+add('Page: Escape after the morph leaves focus on the picture', mo?.gone && mo.focus, JSON.stringify(mo));
+const calmMo = String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-reduced-motion', value: 'reduce' }], js: MORPH() })) : evalJs(S, MORPH('stub'));
+add('Page: less motion opens it at rest at once', calmMo?.now[0] === 'none' && calmMo.gone && calmMo.focus, JSON.stringify(calmMo));
+
+// The caption (lightbox-caption.js): two Lightbox pictures with alts 'Harbour at dawn' and ''. The first shows its alt under
+// it, the second none; CC hides it (aria-pressed false), and after a reload the open lightbox keeps it hidden.
+evalJs(S, `(() => { const m = JSON.parse(localStorage.getItem(${JSON.stringify(KEY)})), s = m.sections.find((x) => x.id === '${sid}'); s.blocks = s.blocks.filter((b) => b.id !== '${bid}lb3'); s.blocks.find((b) => b.id === '${bid}').alt = 'Harbour at dawn'; s.blocks.find((b) => b.id === '${bid2}').alt = ''; localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(m)); localStorage.removeItem('fe-lightbox-captions'); return 'true'; })()`);
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+const capNow = () => H(`(() => { const a = document.querySelector('.cdk-image-lightbox'); if (!a) return null; const c = a.querySelector('.fe-lightbox-caption'), r = c?.getBoundingClientRect(), p = a.querySelector('.cdk-image-lightbox-padder img').getBoundingClientRect(); return { text: c && !c.hidden && r.height > 0 ? c.textContent : '', under: !!c && (c.hidden || r.top >= p.bottom - 1), hidden: c?.getAttribute('aria-hidden'), cc: a.querySelector('.fe-lightbox-cc')?.getAttribute('aria-pressed'), count: a.querySelector('.cdk-lightbox-count')?.textContent }; })()`);
+evalJs(S, `(() => { document.querySelector('.image-lightbox .fluid-image-container').click(); return 'true'; })()`); await pause(500);
+let cap = capNow();
+add('Page: the caption reads the alt, under it', cap?.text === 'Harbour at dawn' && cap.under && cap.hidden === 'true' && cap.cc === 'true' && cap.count === '1 of 2', JSON.stringify(cap));
+browser(S, 'press', 'ArrowRight'); await pause(300);
+cap = capNow();
+add('Page: a picture without alt has no caption', cap?.text === '' && cap.count === '2 of 2', JSON.stringify(cap));
+browser(S, 'press', 'ArrowLeft'); await pause(300);
+const capBack = capNow();
+evalJs(S, `(() => { document.querySelector('.cdk-image-lightbox .fe-lightbox-cc').click(); return 'true'; })()`); await pause(300);
+cap = capNow();
+add('Page: CC hides the caption', capBack?.text === 'Harbour at dawn' && cap?.text === '' && cap.cc === 'false' && cap.count === '1 of 2', JSON.stringify({ capBack, cap }));
+browser(S, 'press', 'Escape'); await pause(600);
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+evalJs(S, `(() => { document.querySelector('.image-lightbox .fluid-image-container').click(); return 'true'; })()`); await pause(500);
+cap = capNow();
+add('Page: after a reload captions stay hidden', cap?.text === '' && cap.cc === 'false' && cap.count === '1 of 2', JSON.stringify(cap));
+evalJs(S, `(() => { document.querySelector('.cdk-image-lightbox .fe-lightbox-cc').click(); return 'true'; })()`); await pause(300);
+cap = capNow();
+add('Page: CC shows it again', cap?.text === 'Harbour at dawn' && cap.cc === 'true', JSON.stringify(cap));
 browser(S, 'press', 'Escape'); await pause(600);
 
 writeFileSync(new URL('../parity/image-design-check.json', import.meta.url), `${JSON.stringify({ check: 'image Focal point, Corner, Overlay, Lightbox, Stretch', pass, total, results }, null, 1)}\n`);

@@ -553,8 +553,12 @@ const onBtns = () => evalJs(S, `(() => JSON.stringify([...document.querySelector
 for (const [text, at, want] of [['* a', 3, 'Bulleted List'], ['1. a', 4, 'Numbered List'], ['> a', 3, 'Quote'], ['**bold**', 4, ''], ['*ital*', 3, '']]) { await setMd(text); caret(at); await pause(120); add(`On ${text}: ${want || 'nothing'} shows`, onBtns() === want, onBtns()); }
 await setMd('## h'); caret(4); await pause(120);
 add('On a heading its name shows', evalJs(S, `(() => JSON.stringify(document.querySelector('#block-panel .bp-md-heading span').textContent))()`) === 'Heading 2');
-// No shortcuts (CAP-T10MD5.json).
-for (const k of ['Meta+b', 'Meta+i', 'Meta+k']) { await setMd('word'); selAll(); await key(k); add(`${k} does nothing`, mdVal() === line(k) && evalJs(S, `(() => JSON.stringify(document.getElementById('link-popover').hidden))()`) === true, JSON.stringify(mdVal())); }
+// The oracle's field has no shortcuts: Cmd+B, I and K change nothing there (CAP-T10MD5.json). Ours press Bold, Italic and
+// Link, a departure from the oracle kept on purpose (02e3c18d); Cmd+B and I are read with the bar above, Cmd+K here.
+await setMd('word'); selAll(); await key('Meta+k');
+const kLink = evalJs(S, `(() => JSON.stringify({ open: !document.getElementById('link-popover').hidden, text: document.querySelector('#block-panel ${MD_FIELD}').value }))()`);
+add('Cmd+K opens the link box as Link does', kLink.open && kLink.text === 'word', JSON.stringify(kLink));
+await pressAt('#block-panel .sp-tab'); await pause(150);
 }
 const MD8 = read('CAP-T10MD8');
 const page = (href) => `#link-popover .lk-page[data-href="${href}"]`;
@@ -784,8 +788,9 @@ add('Undo takes the typing next', mdVal() === line('undo twice', MD7), JSON.stri
   add('Pairs: none in Markdown', [codePair('', 0, 0, '(', 'markdown'), codePair('a', 0, 1, '"', 'markdown'), codePair('<p', 2, 2, '>', 'markdown'), codeUnpair('()', 1, 1, 'markdown')].every((r) => r === null));
 }
 if (FULL) { // a double-click, and the Code Editor view by real keys
-// Double-click, and the Code Editor view (CAP-T10MD3.json).
-evalJs(S, `(async () => { fe.select(null); await new Promise((r) => setTimeout(r, 200)); const d = document.getElementById('site-frame').contentDocument; d.querySelector('.fe-block[data-block-id="${mu}"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`); await pause(350);
+// Double-click, and the Code Editor view (CAP-T10MD3.json). A Markdown block of its own: the Code block rows above load a fresh page.
+const mv = await freshMd();
+evalJs(S, `(async () => { fe.select(null); await new Promise((r) => setTimeout(r, 200)); const d = document.getElementById('site-frame').contentDocument; d.querySelector('.fe-block[data-block-id="${mv}"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`); await pause(350);
 add('A double-click opens the panel', evalJs(S, `(() => JSON.stringify(!document.getElementById('block-panel').hidden && !!document.querySelector('#block-panel ${MD_FIELD}')))()`) === true);
 await setMd('word');
 await pressAt('#block-panel .bp-code-expand'); // straight from typing, so the press mustn't lose its button
@@ -798,7 +803,7 @@ add('The view: the editor in its place', Math.abs(view.ed[0] + 31.4 - vr[0]) <= 
 evalJs(S, `(() => { const f = document.querySelector('#code-modal ${MD_FIELD}'); f.focus(); f.select(); return 'true'; })()`);
 await pressAt('#code-modal .bp-md-bar [aria-label="Bold"]');
 add('The view: Bold writes there', mdVal('#code-modal') === '**word**', mdVal('#code-modal'));
-add('The view: the block waits', norm(mdBlock(mu)) === '<p>word</p>', mdBlock(mu));
+add('The view: the block waits', norm(mdBlock(mv)) === '<p>word</p>', mdBlock(mv));
 evalJs(S, `(() => { const f = document.querySelector('#code-modal ${MD_FIELD}'); f.focus(); f.setSelectionRange(0, 8); return 'true'; })()`);
 await pressAt('#code-modal .bp-md-bar [aria-label="Link"]');
 const viewPill = mdBox('#link-popover .lk-pill'), wantPill = MD8.reads['view link'].controls.find((c) => c.label === 'URL').box;
@@ -806,7 +811,7 @@ add('The view: Link in its place', Math.abs(viewPill[0] - wantPill[0]) <= 1.5 &&
 await pressAt(page('/about')); await key('Enter');
 add('The view: Link writes there', mdVal('#code-modal') === '[**word**](/about)', mdVal('#code-modal'));
 await pressAt('.code-modal-close'); await pause(200);
-add('Close writes the block', mdVal() === '[**word**](/about)' && mdBlock(mu).includes('<strong>word</strong>'), mdBlock(mu));
+add('Close writes the block', mdVal() === '[**word**](/about)' && mdBlock(mv).includes('<strong>word</strong>'), mdBlock(mv));
 await pressBar('Undo'); await pause(250);
 add('One undo takes the view back', mdVal() === 'word', JSON.stringify(mdVal()));
 await setMd('word'); selAll(); await pressAt(mdBtn('Link'));
@@ -841,7 +846,8 @@ await key('Escape'); await pause(150);
   const at = evalJs(S, 'location.href');
   const links = evalJs(S, `(() => JSON.stringify([...document.querySelectorAll('#code-modal .code-modal-preview a')].map((a) => [a.getAttribute('href'), a.target, a.rel])))()`);
   add('Preview: a web link opens in a new tab', JSON.stringify(links?.[0]) === JSON.stringify(['https://example.com', '_blank', 'noopener noreferrer']) && links?.[1]?.[1] === '', JSON.stringify(links));
-  await pressAt('#code-modal .code-modal-preview a[href="https://example.com"]'); await pause(250);
+  // The web link is not pressed: the tab it opens would take the CDP session's later reads (scripts/lib/cdp-run.mjs reads
+  // the first page); its target and rel above are what keep the editor. A site link is pressed for real.
   await pressAt('#code-modal .code-modal-preview a[href="/about"]'); await pause(250);
   const stay = evalJs(S, `(() => JSON.stringify({ href: location.href, open: !!document.querySelector('#code-modal .code-modal-preview') }))()`);
   add('Preview: pressing its links keeps the editor and the view', stay?.href === at && stay?.open, JSON.stringify([stay, at]));
@@ -875,6 +881,20 @@ await key('Escape'); await pause(150);
   await pressAt('#code-modal .code-modal-preview p'); await pause(150);
   const open = at();
   add('Preview: pressing a block under a fold opens it', folded === 1 && open?.folds === 0 && open.x === 7 && open.focus, JSON.stringify({ folded, open }));
+  await pressAt('.code-modal-close'); await pause(250);
+}
+// md outline: the Outline in the Markdown view lists the headings, none from inside a fence, each at its level; a press on
+// one puts the caret at the start of its line and leaves the text as it was (ours, not read on the oracle).
+{
+  const OUT = '# One\ntext\n## Two\n```\n# not\n```\nThree\n-----';
+  await freshMd(); await setMd(OUT);
+  await pressAt('#block-panel .bp-code-expand'); await pause(200);
+  await pressAt('#code-modal [data-md-outline]'); await pause(150);
+  const rows = evalJs(S, `(() => JSON.stringify([...document.querySelectorAll('#code-modal .md-outline [data-md-outline-line]')].map((r) => [r.textContent, Number(r.dataset.level)])))()`);
+  add('md outline: 3 rows One, Two, Three at levels 1, 2, 2', JSON.stringify(rows) === JSON.stringify([['One', 1], ['Two', 2], ['Three', 2]]), JSON.stringify(rows));
+  await pressAt('#code-modal .md-outline [data-md-outline-line]:nth-child(3)'); await pause(150);
+  const went = evalJs(S, `(() => JSON.stringify({ at: document.querySelector('#code-modal .code-status-at')?.textContent, text: document.querySelector('#code-modal ${MD_FIELD}').value, shut: !!document.querySelector('#code-modal .md-outline')?.hidden, focus: document.activeElement === document.querySelector('#code-modal ${MD_FIELD}') }))()`);
+  add('md outline: pressing Three puts the caret at Ln 7, Col 1, the text unchanged', went?.at === 'Ln 7, Col 1' && went.text === OUT && went.shut && went.focus, JSON.stringify(went));
   await pressAt('.code-modal-close'); await pause(250);
 }
 // The editors' look, against CAP-T10LOOK: every coloured span of the same text, the number column, the band, the selection.

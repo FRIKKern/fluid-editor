@@ -1,3 +1,6 @@
+import { EMAIL_HINT_SCRIPT } from './email-hint.js';
+import { FORM_LIMIT_SCRIPT } from './form-limit.js';
+
 // A published Form or Newsletter names what is missing or wrong under each field (ours, inferred: not read on the oracle).
 // Each form is noValidate, so the browser's bubble never shows; a capture submit listener reads each control's validity
 // and, while one is held back, stops the send before the form's own onsubmit runs (formSubmitJs, newsletterHtml) and
@@ -30,6 +33,10 @@ export function bindFormErrors(doc) {
     const c = bad[0], name = nameOf(item, c);
     if (c.validity.valueMissing) return [bad, `${name} is required.`];
     if (c.validity.typeMismatch && c.type === 'email') return [bad, `${name} must be an email, like name@example.com.`];
+    // A Number's Minimum, Maximum and Step (form-number.js).
+    if (c.validity.rangeUnderflow) return [bad, `${name} must be ${c.min} or more.`];
+    if (c.validity.rangeOverflow) return [bad, `${name} must be ${c.max} or less.`];
+    if (c.validity.stepMismatch) return [bad, `${name} must be a whole step of ${c.step}.`];
     return [bad, `${name} is not valid.`];
   };
   const clear = (item) => {
@@ -80,4 +87,6 @@ export function bindFormErrors(doc) {
   doc.addEventListener('input', follow);
   doc.addEventListener('change', follow);
 }
-export const FORM_ERRORS_SCRIPT = `(${bindFormErrors})(document);`;
+// The mistyped-domain suggestion (email-hint.js) and the Character Limit counters (form-limit.js) ride along, so every
+// page that runs this runs them too.
+export const FORM_ERRORS_SCRIPT = `(${bindFormErrors})(document);${EMAIL_HINT_SCRIPT}${FORM_LIMIT_SCRIPT}`;

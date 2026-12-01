@@ -92,6 +92,31 @@ for (const [name, o] of Object.entries(F)) {
   results.push({ name: 'onto the page', ok });
   console.log('onto the page'.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
 }
+// Markdown text from another app onto the page, nothing copied in the editor: '# ' lines, '- ' lists and the rest become
+// a Text with real headings and lists; text with no marks stays one paragraph per line; one undo step each (paste-md.js).
+for (const [plain, want] of [['# Our story\n\nWe began in 2019.\n\n- Fresh\n- Local', 'md'], ['Hello\nworld', 'plain']]) {
+  goto(S, `${BASE}/index.html`); await pause(1500);
+  evalJs(S, `(() => { localStorage.removeItem('fe-block-clip'); return 'true'; })()`);
+  goto(S, `${BASE}/index.html`); await pause(2000);
+  const got = evalJs(S, `(() => { const s = fe.model.sections[0]; fe.select(s.id, s.blocks[0].id);
+    const ids0 = s.blocks.map((b) => b.id), d0 = fe.undoDepth;
+    const f = document.getElementById('site-frame'); const d = f.contentDocument, W = f.contentWindow;
+    const dt = new W.DataTransfer(); dt.setData('text/plain', ${JSON.stringify(plain)});
+    d.body.dispatchEvent(new W.ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    const added = fe.model.sections[0].blocks.filter((b) => !ids0.includes(b.id)), b = added[0];
+    const box = d.createElement('div'); box.innerHTML = b?.html || '';
+    const out = { added: added.length, type: b?.type, steps: fe.undoDepth - d0, html: b?.html || '',
+      h1: [...box.querySelectorAll('h1')].map((h) => h.textContent), p: [...box.querySelectorAll(':scope > p')].map((x) => x.textContent),
+      lists: box.querySelectorAll('ul').length, items: [...box.querySelectorAll('ul > li')].map((x) => x.textContent) };
+    fe.undo(); out.undone = !fe.model.sections[0].blocks.some((x) => !ids0.includes(x.id));
+    return JSON.stringify(out); })()`);
+  const shape = want === 'md'
+    ? JSON.stringify(got.h1) === '["Our story"]' && JSON.stringify(got.p) === '["We began in 2019."]' && got.lists === 1 && JSON.stringify(got.items) === '["Fresh","Local"]'
+    : JSON.stringify(got.p) === '["Hello","world"]' && !got.h1.length && !got.lists;
+  const ok = got.added === 1 && got.type === 'text' && got.steps === 1 && got.undone && shape;
+  results.push({ name: `markdown onto the page ${want}`, ok });
+  console.log(`page md ${want}`.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
+}
 // One web address onto the page: a picture's address adds an Image showing it, a YouTube link a Video playing it,
 // any other address a Text holding it; each one undo step, the new block selected (text-paste.js linkBlock). Ours.
 for (const [url, type] of [['https://example.com/cat.jpg', 'image'], ['https://youtu.be/abc123', 'video'], ['https://example.com/about', 'text'], ['javascript:alert(1)//x.jpg', 'text']]) {
@@ -156,6 +181,76 @@ for (const [url, type] of [['https://example.com/cat.jpg', 'image'], ['https://y
   const ok = got.seen && got.plain === 'Hello there' && got.mark && got.added === 1 && got.copy;
   results.push({ name: 'block copy words', ok });
   console.log('copy words'.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
+}
+// Paste Earlier Copy (clip-history.js): copy a Text, then a Shape; the block menu's Paste Earlier Copy names both, newest
+// first; its Text row pastes the Text as Paste does, one undo step, and Cmd+V then pastes a Text too. Ours, not read on the oracle.
+{ goto(S, `${BASE}/index.html`); await pause(2000);
+  const got = evalJs(S, `(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    localStorage.removeItem('fe-block-clip'); localStorage.removeItem('fe-clip-history');
+    const L = (a) => ({ desktop: { area: a, z: 1, justify: 'center', align: 'center' }, mobile: { area: [a[0], 2, a[2], 10], z: 1, justify: 'center', align: 'center' } });
+    const next = JSON.parse(JSON.stringify(fe.model));
+    next.sections = [{ ...next.sections[1], id: 'pe', rows: { desktop: 20, mobile: 20 }, blocks: [
+      { id: 't', type: 'text', html: '<p>Our story</p>', layout: L([2, 2, 4, 8]) },
+      { id: 's', type: 'shape', fill: '#d9d4ca', radius: '0', layout: L([2, 12, 4, 16]) }] }];
+    fe.load(next); await sleep(400);
+    const f = document.getElementById('site-frame'); const d = f.contentDocument, W = f.contentWindow;
+    const key = (k) => d.dispatchEvent(new W.KeyboardEvent('keydown', { key: k, code: 'Key' + k.toUpperCase(), metaKey: true, bubbles: true, cancelable: true }));
+    fe.select('pe', 't'); await sleep(80); key('c');
+    fe.select('pe', 's'); await sleep(80); key('c');
+    const e = d.querySelector('.fe-block[data-block-id="s"]'); e.scrollIntoView({ block: 'center' }); await sleep(80); const r = e.getBoundingClientRect();
+    e.firstElementChild.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 10, clientY: r.top + 10, button: 2, view: W })); await sleep(120);
+    const row = document.querySelector('#context-menu [data-cm="paste-earlier"]');
+    const out = { row: !!row, on: !!row && !row.disabled };
+    row?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); await sleep(80);
+    const sub = document.getElementById('arrange-menu'), rows = sub.hidden ? [] : [...sub.querySelectorAll('[data-cm="pe-pick"]')];
+    out.rows = rows.map((x) => x.getAttribute('aria-label'));
+    const n0 = fe.model.sections[0].blocks.length, d0 = fe.undoDepth;
+    rows[1]?.click(); await sleep(120);
+    const blocks = fe.model.sections[0].blocks, added = blocks[blocks.length - 1];
+    out.count = blocks.length; out.steps = fe.undoDepth - d0;
+    out.text = blocks.length === n0 + 1 && added.type === 'text' && added.html.includes('Our story');
+    out.closed = document.getElementById('context-menu').hidden && sub.hidden;
+    fe.undo(); await sleep(80); out.undone = fe.model.sections[0].blocks.length === n0;
+    fe.select('pe', 's'); await sleep(80); const d1 = fe.undoDepth; key('v'); await sleep(200);
+    const now = fe.model.sections[0].blocks, last = now[now.length - 1];
+    out.cmdV = now.length === n0 + 1 && last.type === 'text' && last.html.includes('Our story'); out.vSteps = fe.undoDepth - d1;
+    fe.undo(); await sleep(80); out.vUndone = fe.model.sections[0].blocks.length === n0;
+    return JSON.stringify(out); })()`);
+  const ok = got.row && got.on && got.rows.length === 2 && got.rows[1] === 'Text: Our story' && got.count === 3 && got.steps === 1 && got.text && got.closed && got.undone && got.cmdV && got.vSteps === 1 && got.vUndone;
+  results.push({ name: 'paste earlier copy', ok });
+  console.log('earlier copy'.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
+}
+// Paste in Place (paste-place.js): a Text on 2/3/5/9 copied, Cmd+Shift+V with a Shape of another section selected puts the
+// copy on 2/3/5/9 there, on top; with the Text selected, on 2/3/5/9 over it, where Cmd+V steps to 3/4/6/10. One undo step
+// each. Ours, not read on the oracle.
+{ goto(S, `${BASE}/index.html`); await pause(2000);
+  const got = evalJs(S, `(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    localStorage.removeItem('fe-block-clip'); localStorage.removeItem('fe-clip-history');
+    const L = (a, z = 1) => ({ desktop: { area: a, z, justify: 'center', align: 'center' }, mobile: { area: [a[0], 2, a[2], 10], z, justify: 'center', align: 'center' } });
+    const next = JSON.parse(JSON.stringify(fe.model));
+    next.sections = [{ ...next.sections[1], id: 's1', rows: { desktop: 12, mobile: 12 }, blocks: [{ id: 't', type: 'text', html: '<p>In place</p>', layout: L([2, 3, 5, 9]) }] },
+      { ...next.sections[1], id: 's2', rows: { desktop: 12, mobile: 12 }, blocks: [{ id: 'sh', type: 'shape', fill: '#d9d4ca', radius: '0', layout: L([2, 2, 4, 6], 3) }] }];
+    fe.load(next); await sleep(400);
+    const f = document.getElementById('site-frame'); const d = f.contentDocument, W = f.contentWindow;
+    const key = (shift) => d.dispatchEvent(new W.KeyboardEvent('keydown', { key: shift ? 'V' : 'v', code: 'KeyV', metaKey: true, shiftKey: shift, bubbles: true, cancelable: true }));
+    fe.select('s1', 't'); await sleep(80); d.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'c', code: 'KeyC', metaKey: true, bubbles: true, cancelable: true }));
+    const sec = (id) => fe.model.sections.find((x) => x.id === id), area = (b) => b.layout.desktop.area.join('/');
+    const top = (s, b) => s.blocks.every((o) => o === b || o.layout.desktop.z < b.layout.desktop.z);
+    const out = {};
+    const paste = async (sid, shift) => {
+      const d0 = fe.undoDepth, n0 = sec(sid).blocks.length; key(shift); await sleep(200);
+      const s = sec(sid), b = s.blocks[s.blocks.length - 1];
+      const r = { count: s.blocks.length - n0, area: area(b), top: top(s, b), steps: fe.undoDepth - d0, text: b.type === 'text' };
+      fe.undo(); await sleep(80); r.undone = sec(sid).blocks.length === n0; return r;
+    };
+    fe.select('s2', 'sh'); await sleep(80); out.other = await paste('s2', true); out.otherTotal = sec('s2').blocks.length;
+    fe.select('s1', 't'); await sleep(80); out.same = await paste('s1', true);
+    fe.select('s1', 't'); await sleep(80); out.cmdV = await paste('s1', false);
+    return JSON.stringify(out); })()`);
+  const one = (r, at) => r && r.count === 1 && r.area === at && r.top && r.steps === 1 && r.text && r.undone;
+  const ok = one(got.other, '2/3/5/9') && got.otherTotal === 1 && one(got.same, '2/3/5/9') && one(got.cmdV, '3/4/6/10');
+  results.push({ name: 'paste in place', ok });
+  console.log('in place'.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
 }
 // Cmd+Shift+V in a Text being written pastes the plain words only; a plain Cmd+V after keeps the cleaned formatting
 // (paste.js plainPaste). Ours, not read on the oracle.

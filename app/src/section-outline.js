@@ -4,6 +4,9 @@
 // moves the section to that place in one undo step (move(from, to)), as Move Up and Move Down do one place at a time.
 // ArrowUp/ArrowDown, Home and End move between rows; Escape or a pointercancel during a row drag put the order back;
 // Escape closes the panel and gives the focus to the button. refresh() draws it again after an undo or redo.
+// A section hidden on the published page (section-hide.js) is tagged Hidden, its name faded; each row's eye (shown on
+// hover and focus, kept while hidden; ArrowRight reaches it, ArrowLeft goes back) switches that flag as Edit Section's
+// switch does, one undo step (toggleHidden(sid)), the focus staying on the eye.
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // A stack's blocks count too; entities read as text; a no-break space stays (Save Section's name).
@@ -13,24 +16,31 @@ export function sectionName(s, words) {
   return text ? text.split(' ').slice(0, 5).join(' ') : 'Blank section';
 }
 export const blockCount = (s) => s.blocks.length;
+const EYE = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M1.5 10S4.5 4.5 10 4.5 18.5 10 18.5 10 15.5 15.5 10 15.5 1.5 10 1.5 10Z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
+const EYE_OFF = EYE.replace('</svg>', '<path d="M3 3l14 14" stroke="currentColor" stroke-width="1.4"/></svg>');
 export const outlineHtml = (sections, words) => sections.map((s, i) => {
-  const name = sectionName(s, words), n = blockCount(s);
-  return `<li class="so-row" tabindex="-1" data-sid="${esc(s.id)}" aria-label="${esc(name)}, ${n} ${n === 1 ? 'block' : 'blocks'}, ${i + 1} of ${sections.length}"><span class="so-name">${esc(name)}</span><span class="so-count">${n}</span></li>`;
+  const name = sectionName(s, words), n = blockCount(s), hid = !!s.hidden;
+  const label = `${name}, ${n} ${n === 1 ? 'block' : 'blocks'}${hid ? ', hidden on the published page' : ''}, ${i + 1} of ${sections.length}`;
+  const eye = `<button type="button" class="so-eye" tabindex="-1" aria-pressed="${hid}" aria-label="${hid ? 'Show' : 'Hide'} ${esc(name)} on the published page">${hid ? EYE_OFF : EYE}</button>`;
+  return `<li class="so-row${hid ? ' is-hidden' : ''}" tabindex="-1" data-sid="${esc(s.id)}" aria-label="${esc(label)}"><span class="so-name">${esc(name)}</span>${hid ? '<span class="so-tag">Hidden</span>' : ''}<span class="so-count">${n}</span>${eye}</li>`;
 }).join('');
 
-export function bindSectionOutline(button, list, { sections, words, move, show }) {
+export function bindSectionOutline(button, list, { sections, words, move, show, toggleHidden }) {
   const rows = () => [...list.querySelectorAll('.so-row')];
   const rowOf = (sid) => rows().find((r) => r.dataset.sid === sid) || null;
   let drag = null, dragged = false;
-  const draw = (focusSid) => {
+  const draw = (focusSid, onEye = false) => {
     list.innerHTML = outlineHtml(sections(), words);
-    if (focusSid !== undefined) (rowOf(focusSid) || rows()[0] || button).focus({ preventScroll: true });
+    const row = focusSid !== undefined ? rowOf(focusSid) : null;
+    if (focusSid !== undefined) ((onEye && row?.querySelector('.so-eye')) || row || rows()[0] || button).focus({ preventScroll: true });
   };
   const refresh = () => {
     if (list.hidden || drag) return;
-    const had = list.contains(document.activeElement) ? document.activeElement.dataset.sid : undefined;
-    draw(had);
+    const a = document.activeElement, inList = list.contains(a);
+    draw(inList ? a.closest('.so-row')?.dataset.sid : undefined, inList && a.classList.contains('so-eye'));
   };
+  // The eye: one undo step through the editor, which draws the list again (refresh); the focus stays on this eye.
+  const flip = (sid) => { toggleHidden(sid); draw(sid, true); };
   const close = (refocus) => {
     if (list.hidden) return;
     list.hidden = true; button.setAttribute('aria-expanded', 'false');
@@ -51,15 +61,23 @@ export function bindSectionOutline(button, list, { sections, words, move, show }
   button.addEventListener('click', () => (list.hidden ? open() : close(true)));
   list.addEventListener('click', (e) => {
     const row = e.target.closest('.so-row');
+    if (row && !dragged && e.target.closest('.so-eye')) { flip(row.dataset.sid); return; }
     if (!row || dragged) { dragged = false; return; }
     row.focus({ preventScroll: true });
     show(row.dataset.sid);
   });
   list.addEventListener('keydown', (e) => {
     if (drag) return;
-    const all = rows(), at = all.indexOf(document.activeElement);
+    const eye = document.activeElement?.closest?.('.so-eye');
+    const all = rows(), at = all.indexOf(eye ? eye.closest('.so-row') : document.activeElement);
     const row = all[at];
     let to = null;
+    if (row && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.altKey) {
+      e.preventDefault(); e.stopPropagation();
+      (e.key === 'ArrowRight' ? row.querySelector('.so-eye') : row).focus({ preventScroll: true });
+      return;
+    }
+    if (eye && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); flip(row.dataset.sid); return; }
     if (e.altKey && row && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); e.stopPropagation(); moveTo(row.dataset.sid, at + (e.key === 'ArrowUp' ? -1 : 1)); return; }
     if (e.key === 'ArrowDown') to = Math.min(all.length - 1, at + 1);
     else if (e.key === 'ArrowUp') to = at < 0 ? all.length - 1 : Math.max(0, at - 1);
@@ -75,7 +93,7 @@ export function bindSectionOutline(button, list, { sections, words, move, show }
   // The drag: past 6px the row follows the pointer among the others; the let go moves its section there.
   list.addEventListener('pointerdown', (e) => {
     const row = e.target.closest('.so-row');
-    if (!row || e.button !== 0) return;
+    if (!row || e.button !== 0 || e.target.closest('.so-eye')) return;
     dragged = false;
     const y0 = e.clientY, sid = row.dataset.sid;
     const order = rows().map((r) => r.dataset.sid);

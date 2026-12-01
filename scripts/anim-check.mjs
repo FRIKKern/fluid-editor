@@ -400,6 +400,26 @@ await clickSel(act('gear'), 60);
 const rest1 = q(sqNow), again = wheel(150);
 add('On Scroll stage: after Back it is at rest and starts from 0', backOn && rest1 === '||' && again === w1, JSON.stringify([backOn, rest1, again]));
 
+// stage scrub: a timed row's stage has a scrub bar under it (ours, not read), from the start of the Delay to the end of the
+// Duration. Half way the square is between rest and End and the time reads 0.5s; End puts it at its End (Grow's scale
+// squared); Escape at rest. Nothing is written.
+await fresh();
+await clickSel(act('add')); await clickRadio('hover-1', 120); await clickSel(act('gear'), 60);
+await clickTab('Timing');
+q(`const e = panel.querySelector('[data-afield="duration"]'); e.focus(); e.value = '1s'; e.dispatchEvent(new Event('change', { bubbles: true })); await sleep(150); e.blur(); return 'true';`);
+await pause(2400); // the opening play is over
+{ const stored0 = JSON.stringify(model()), rest2 = q(sqNow);
+const scrubAt = (v) => q(`const b = panel.querySelector('.an-editor [data-an-scrub]'); if (!b) return JSON.stringify(null); b.value = '${v}'; b.dispatchEvent(new Event('input', { bubbles: true })); await sleep(50); return JSON.stringify({ max: b.max, at: panel.querySelector('[data-an-scrub-at]').textContent });`);
+const half = scrubAt(0.5), halfPose = q(sqNow);
+q(`panel.querySelector('.an-editor [data-an-scrub]').focus(); return 'true';`);
+browser(S, 'press', 'End'); await pause(150);
+const endAt = q(`return JSON.stringify(panel.querySelector('[data-an-scrub-at]').textContent);`), endPose = q(sqNow);
+add('stage scrub: half way reads 0.5s, between rest and End', !!half && half.max === '1' && half.at === '0.5s' && rest2 === '||' && halfPose !== '||' && halfPose !== endPose, JSON.stringify([half, rest2, halfPose, endPose]));
+add('stage scrub: End puts the square at its End pose', endAt === '1s' && /scale\(1\.21, 1\.21\)/.test(endPose) && /rotate\(0deg\)/.test(endPose), JSON.stringify([endAt, endPose]));
+q(`panel.querySelector('.an-editor [data-an-scrub]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(50); return 'true';`);
+const escPose = q(sqNow), escAt = q(`return JSON.stringify(panel.querySelector('[data-an-scrub-at]')?.textContent ?? null);`);
+add('stage scrub: Escape puts it at rest, and nothing is stored', escPose === '||' && escAt === '0s' && JSON.stringify(model()) === stored0, JSON.stringify([escPose, escAt, JSON.stringify(model()) === stored0])); }
+
 // The other triggers' Timing rows.
 await fresh();
 q(`panel.querySelector('[data-btab="Animation"]').click(); await sleep(200); return 'true';`);
@@ -960,7 +980,7 @@ add('After a pick: the first block keeps its row', (await model()).length === 1)
 
   load(); await pause(200);
   await menu('b');
-  const mm = q(`const m = document.getElementById('context-menu'), r = m.getBoundingClientRect(), f = m.querySelector('button').getBoundingClientRect(), c = getComputedStyle(m); return JSON.stringify({ w: r.width, h: r.height, top: f.top - r.top, radius: c.borderRadius, shadow: c.boxShadow, font: getComputedStyle(m.querySelector('button')).fontSize });`);
+  const mm = q(`const m = document.getElementById('context-menu'), r = m.getBoundingClientRect(), f = m.querySelector('button').getBoundingClientRect(), c = getComputedStyle(m); const ours = [...m.querySelectorAll('[data-ours]')].reduce((t, x) => t + x.offsetHeight + parseFloat(getComputedStyle(x).marginTop) + parseFloat(getComputedStyle(x).marginBottom), 0); return JSON.stringify({ w: r.width, h: r.height - ours, top: f.top - r.top, radius: c.borderRadius, shadow: c.boxShadow, font: getComputedStyle(m.querySelector('button')).fontSize });`);
   add('The block menu: box', near(mm.w, bs.menu[2], 0.5) && near(mm.h, bs.menu[3]) && near(mm.top, bs.menuFirstRowTop), JSON.stringify(mm));
   add('The block menu: corner and type', mm.radius === bs.menuRadius && mm.font === bs.fontSize, JSON.stringify(mm));
   add('The block menu: shadow', mm.shadow.includes('0px 2px 8px 0px') && mm.shadow.includes('0px 0px 1px 0px'), mm.shadow);

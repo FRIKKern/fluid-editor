@@ -203,7 +203,7 @@ function effectPage(doc, makeGl) {
   doc.addEventListener('touchmove', touch, { passive: true });
   const add = (box) => {
     const canvas = box.querySelector('canvas'), img = box.parentElement.querySelector(':scope > img');
-    const run = img && makeGl(canvas), state = { run, img, canvas, ready: false };
+    const run = img && makeGl(canvas), state = { run, img, canvas, ready: false, time: 0 };
     live.set(box, state);
     if (!run) return; // no WebGL: the plain image stays up
     const ready = () => { if (run.image(img)) { state.ready = true; box.classList.add('is-on'); } };
@@ -215,8 +215,13 @@ function effectPage(doc, makeGl) {
     // moving, as marquee.js does. Inferred, not read on the oracle.
     const editing = !!W.frameElement && !doc.body.classList.contains('is-preview');
     const still = !editing && W.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const time = still ? 0 : (W.performance.now() - start) / 1000, dpr = Math.min(W.devicePixelRatio || 1, 2);
+    const now = (W.performance.now() - start) / 1000, dpr = Math.min(W.devicePixelRatio || 1, 2);
     for (const [box, s] of live) {
+      // Each box keeps its own clock. Its Pause button (image-effect-pause.js) sets data-paused: "true" holds the frame,
+      // "false" runs on even under reduced motion; with no flag, reduced motion holds the first frame.
+      const hold = box.dataset.paused, dt = now - (s.last ?? now);
+      s.last = now;
+      s.time = hold === 'true' ? s.time : hold === 'false' || !still ? s.time + dt : 0;
       if (!s.ready) continue;
       const q = box.getBoundingClientRect();
       if (!q.width || !q.height || q.bottom < 0 || q.top > W.innerHeight) continue;
@@ -226,7 +231,7 @@ function effectPage(doc, makeGl) {
       const scroll = Math.min(1, Math.max(0, 1 - q.bottom / (W.innerHeight + q.height)));
       const ptr = e.i === 'Mouse' ? pointer : [0.5, scroll];
       const focal = (s.img.style.objectPosition || '50% 50%').split(' ').map((v) => parseFloat(v) / 100);
-      s.run.draw(e, q.width, q.height, { time, scroll: ptr[1], ptr, focal });
+      s.run.draw(e, q.width, q.height, { time: s.time, scroll: ptr[1], ptr, focal });
     }
     W.requestAnimationFrame(frame);
   };

@@ -17,6 +17,7 @@
 <script type="module">
 import { renderPage, renderHeader, headerTheme, renderFooter, pageBlocks, pageMetaHtml, HEADER_SCRIPT, MENU_SCRIPT, ACCORDION_SCRIPT, VIDEO_SCRIPT, SHAPE_SCRIPT, MAP_SCRIPT } from './src/render.js';
 import { demoModel } from './src/demo.js';
+import { missingModel } from './src/page-missing.js';
 import { visibleSections } from './src/section-hide.js';
 import { IMAGE_EFFECT_SCRIPT } from './src/image-effects.js';
 import { siteStylesHead } from './src/site-style-packs.js';
@@ -25,14 +26,21 @@ import { LIGHTBOX_SCRIPT } from './src/lightbox.js';
 import { LIGHTBOX_GALLERY_SCRIPT } from './src/lightbox-gallery.js';
 import { VIDEO_VIEW_SCRIPT } from './src/video-view.js';
 import { VIDEO_SEEK_SCRIPT } from './src/video-seek.js';
+import { VIDEO_RESUME_SCRIPT } from './src/video-resume.js';
 import { CHART_LEGEND_SCRIPT } from './src/chart-legend.js';
 import { CHART_KEYS_SCRIPT } from './src/chart-keys.js';
 import { CHART_MOTION_SCRIPT } from './src/chart-motion.js';
+import { QUOTE_APPEAR_SCRIPT } from './src/quote-appear.js';
 import { BG_VIDEO_SCRIPT } from './src/bg-video.js';
+import { IMAGE_EFFECT_PAUSE_SCRIPT } from './src/image-effect-pause.js';
 import { CODE_COPY_SCRIPT } from './src/code-copy.js';
+import { MD_TABLE_SORT_SCRIPT } from './src/md-table-sort.js';
+import { PAGE_A11Y_SCRIPT } from './src/page-a11y.js';
 import { MENU_TABS_SCRIPT } from './src/menu-tabs.js';
 import { SEARCH_FIND_SCRIPT } from './src/search-find.js';
+import { QUOTE_LINK_SCRIPT } from './src/quote-link.js';
 import { bindSearchPages } from './src/search-pages.js';
+import { bindLinkPeek } from './src/link-peek.js';
 import { SEARCH_PREVIEW_SCRIPT } from './src/search-preview.js';
 import { ARCHIVE_PICKER_SCRIPT } from './src/archive-tile.js';
 import { AUDIO_SCRIPT } from './src/audio-block.js';
@@ -42,25 +50,28 @@ import { playSiteAnim } from './src/site-anim.js';
 import { bindPhonePrefix } from './src/form-fields.js';
 import { bindFormDraft } from './src/form-draft.js';
 import { keyFor } from './src/model-key.js';
+import { withSiteFooter, FOOTER_KEY } from './src/site-footer.js';
 import { rowOn, bindTriggers, startPageMotion } from './src/animations.js';
 import { bindEditLink } from './src/page-edit-link.js';
+import { SCALED_TEXT_SCRIPT } from './src/scaled-text.js';
 // ?page=home renders another imported trial-site page (app/src/pages/home.js).
 const slug = new URLSearchParams(location.search).get('page');
 // ?saved renders the model the editor last saved in this browser (Exit opens it).
 // Each page has its own save (keyFor), so ?page=about&saved shows the About page's.
 const keep = new URLSearchParams(location.search).has('saved');
 const saved = (() => { if (!keep || !keyFor(slug)) return null; try { return JSON.parse(localStorage.getItem(keyFor(slug))); } catch { return null; } })();
-// Only a bare page name is imported; an unknown or odd slug renders the demo with one warning.
+// Only a bare page name is imported; an unknown or odd slug renders Page Not Found (page-missing.js).
 const pageModel = async (name) => {
   try {
     if (!/^[a-z0-9-]+$/.test(name)) throw new Error('not a page name');
     return { header: demoModel().header, ...(await import(`./src/pages/${name}.js`)).PAGE };
   } catch {
-    console.warn(`page.html: no page "${name}", showing the demo`);
-    return demoModel();
+    return missingModel(name);
   }
 };
-let model = saved || (slug ? await pageModel(slug) : demoModel());
+// Opened with ?saved, the page draws the site footer as last saved on any page (site-footer.js).
+const siteFooter = (m) => (keep ? withSiteFooter(m) : m);
+let model = siteFooter(saved || (slug ? await pageModel(slug) : demoModel()));
 // The site's pages: the demo ('') and the files in app/src/pages.
 const PAGES = new Set(['home', 'services', 'about', 'contact']);
 // draw() puts the model on the page; a newer Save of this page draws it again (below). What it put in the head goes
@@ -74,7 +85,7 @@ const draw = () => {
   document.head.insertAdjacentHTML('beforeend', siteStylesHead(model.siteStyles));
   headNodes = []; for (let n = mark.nextSibling; n; n = n.nextSibling) headNodes.push(n);
   // A page without a header keeps the empty slot, so the next draw has a place to put one.
-  (document.getElementById('header') || document.getElementById('header-slot')).outerHTML = renderHeader(model.header, headerTheme(model), slug || 'home') || '<div id="header-slot"></div>';
+  (document.getElementById('header') || document.getElementById('header-slot')).outerHTML = renderHeader(model.header, headerTheme(visibleSections(model)), slug || 'home') || '<div id="header-slot"></div>';
   document.getElementById('page').innerHTML = renderPage(visibleSections(model)); // a hidden section stays out (section-hide.js)
   document.getElementById('footer-sections')?.remove();
   document.getElementById('page').insertAdjacentHTML('afterend', renderFooter(model));
@@ -101,6 +112,7 @@ const draw = () => {
   const add = (type, fn, o) => addEventListener(type, fn, { ...(typeof o === 'object' ? o : { capture: !!o }), signal });
   new Function('addEventListener', HEADER_SCRIPT)(add);
   new Function('addEventListener', MENU_SCRIPT)(add);
+  new Function('addEventListener', SCALED_TEXT_SCRIPT)(add); // a Scaled Text line fills its block at this width, and again on resize
 };
 draw();
 // These bind on the document once and find the blocks as they come.
@@ -108,6 +120,7 @@ new Function(ACCORDION_SCRIPT)();
 new Function(VIDEO_SCRIPT)();
 new Function(VIDEO_VIEW_SCRIPT)(); // an autoplaying video rests while it is out of view
 new Function(VIDEO_SEEK_SCRIPT)(); // Seek shows what has loaded and the time under the pointer; a double-click goes full screen
+new Function(VIDEO_RESUME_SCRIPT)(); // a video left part way offers Resume and Start over on the next visit
 new Function(LIGHTBOX_SCRIPT)();
 new Function(LIGHTBOX_GALLERY_SCRIPT)(); // the open lightbox's thumbnail strip and Play
 new Function(SHAPE_SCRIPT)();
@@ -117,23 +130,29 @@ new Function(MAP_SCRIPT)();
 new Function(CHART_LEGEND_SCRIPT)(); // a multi-series chart's legend items hide and show their series
 new Function(CHART_KEYS_SCRIPT)(); // the arrow keys step through a chart's marks, each read out
 new Function(CHART_MOTION_SCRIPT)(); // a Bar or Line Chart draws itself the first time it comes into view
+new Function(QUOTE_APPEAR_SCRIPT)(); // a Quote with an Appear effect plays it the first time it comes into view
 new Function(BG_VIDEO_SCRIPT)(); // a section's background video gets a Pause button
+new Function(IMAGE_EFFECT_PAUSE_SCRIPT)(); // an Image Effect that moves on its own gets a Pause button
 new Function(CODE_COPY_SCRIPT)(); // code shown as source gets a Copy button
+new Function(PAGE_A11Y_SCRIPT)(); // untitled embedded frames get a title; code and tables wider than their block take the keyboard
+new Function(MD_TABLE_SORT_SCRIPT)(); // a Markdown table's headers sort its rows
 new Function(MENU_TABS_SCRIPT)(); // a Menu block's names switch which menu it shows
 new Function(SEARCH_FIND_SCRIPT)(); // a Search Field finds and marks words on the page
 // It also lists the site's other pages that hold the words, each from its last Save here when opened with ?saved.
 {
   const LABELS = { '': 'Demo', home: 'Home', services: 'Services', about: 'About', contact: 'Contact' };
   const modelOf = async (name) => {
-    if (keep) { try { const m = JSON.parse(localStorage.getItem(keyFor(name))); if (m && Array.isArray(m.sections)) return m; } catch {} }
-    return name ? pageModel(name) : demoModel();
+    if (keep) { try { const m = JSON.parse(localStorage.getItem(keyFor(name))); if (m && Array.isArray(m.sections)) return siteFooter(m); } catch {} }
+    return siteFooter(name ? await pageModel(name) : demoModel());
   };
   const hrefOf = (name, q) => `page.html?${name ? `page=${name}&` : ''}${keep ? 'saved&' : ''}find=${encodeURIComponent(q)}`;
   bindSearchPages(document, { pages: ['', ...PAGES].filter((n) => n !== (slug || '')).map((name) => ({ name, label: LABELS[name] })), modelOf, hrefOf });
+  bindLinkPeek(document, { pages: ['', ...PAGES], here: slug || '', modelOf, labels: LABELS }); // a link to another page shows its card
   // Opened from that list (?find=words), the page marks the words and shows the first, as a search here would.
   const words = new URLSearchParams(location.search).get('find')?.trim();
   if (words) window.__searchFind?.mark(words);
 }
+new Function(QUOTE_LINK_SCRIPT)(); // selected words offer Copy link to highlight; a #:~:text= address is marked where the browser does not
 new Function(SEARCH_PREVIEW_SCRIPT)(); // with Quick preview on, typing lists its matches under the box
 new Function(ARCHIVE_PICKER_SCRIPT)(); // a Drop down Archive shows the picked group's posts
 new Function(AUDIO_SCRIPT)(); // an Audio block's player plays, seeks and takes Space and the arrows
@@ -152,15 +171,16 @@ startPageMotion(document, rowsOf, { calm: true }); // honours prefers-reduced-mo
 // Crossing 767 px plays that view's rows: the motion starts over (stopping the old one first).
 phone.addEventListener('change', () => startPageMotion(document, rowsOf, { calm: true }));
 // Opened with ?saved, the editor's next Save of this page (in another tab of this browser) is drawn here without a
-// reload, at the same scroll place. A save of another page, or a stored value that is not a page, changes nothing.
+// reload, at the same scroll place. A save of another page changes only the footer it saved; a stored value that is not a
+// page changes nothing.
 const key = keep && keyFor(slug);
 if (key) addEventListener('storage', (e) => {
-  if (e.key !== key || e.storageArea !== localStorage) return;
-  let next = null;
-  try { next = JSON.parse(e.newValue); } catch {}
+  if ((e.key !== key && e.key !== FOOTER_KEY) || e.storageArea !== localStorage) return;
+  let next = e.key === key ? null : model; // a footer saved on another page redraws this one with it
+  if (e.key === key) try { next = JSON.parse(e.newValue); } catch {}
   if (!next || typeof next !== 'object' || !Array.isArray(next.sections)) return;
   const x = scrollX, y = scrollY;
-  model = next;
+  model = siteFooter(next);
   draw();
   restoreDrafts();
   // A new block video under reduced motion does not autoplay, as on the first draw (VIDEO_SCRIPT).

@@ -61,7 +61,8 @@ export function savedMatches(name, query) {
 
 // removed: the name of the saved section just removed; Saved then opens with a note and its Undo button.
 // query: the text in Saved's search box. otherPages: Other Pages' list (loadOtherPages), null while it is read.
-export function addSectionPanelHtml(current = 'Intro', saved = [], size = 'medium', removed = null, query = '', otherPages = null) {
+// gone: the sections removed in this visit, newest first (section-trash.js); listed under Removed while there are any.
+export function addSectionPanelHtml(current = 'Intro', saved = [], size = 'medium', removed = null, query = '', otherPages = null, gone = []) {
   // Stored entries come from browser storage as is; one without a section (an old format, a hand edit) is skipped.
   const all = saved.filter((x) => Array.isArray(x?.section?.blocks)), searching = all.length >= SAVED_SEARCH_FROM;
   const list = searching ? all.filter((x) => savedMatches(x.name, query)) : all;
@@ -77,16 +78,19 @@ export function addSectionPanelHtml(current = 'Intro', saved = [], size = 'mediu
     <nav class="as-nav">
       <a href="#" class="as-item as-blank" data-as="blank">${svg(PLUS)}Add Blank</a>
       <a href="#" class="as-item as-saved${current === 'Saved' ? ' is-on' : ''}" data-as-cat="Saved" aria-current="${current === 'Saved'}">${svg(HEART)}Saved</a>
-      ${item('Other Pages')}
+      ${item('Other Pages')}${gone.length ? item('Removed') : ''}
       ${groups}
       <a href="#" class="as-classic" data-unbuilt role="button">Made with Classic Editor</a>
       <span class="as-terms">AI Terms apply</span>
     </nav>
-    ${current === 'Other Pages' ? otherPagesHtml(otherPages) : current === 'Saved'
+    ${current === 'Other Pages' ? otherPagesHtml(otherPages) : current === 'Removed' && gone.length ? removedHtml(gone) : current === 'Saved'
     ? `<div class="as-templates">${removed != null ? `<div class="as-saved-undo" role="status"><span>Removed ${esc(removed)}</span><button type="button" class="as-saved-file-btn" data-as-undo>Undo</button></div>` : ''}${search}${list.length ? `<div class="as-saved-list">${list.map((x) => `<div class="as-saved-tile">${savedAddHtml(x)}<button type="button" class="as-saved-rename" data-as-rename="${esc(x.id)}" aria-label="Rename ${esc(x.name)}">${svg(PEN)}</button><button type="button" class="as-saved-remove" data-as-unsave="${esc(x.id)}" aria-label="Remove ${esc(x.name)} from Saved">${svg(X)}</button></div>`).join('')}</div>` : all.length ? '<p class="as-note" role="status">No saved sections match</p>' : '<p class="as-note">No saved sections yet. Save Section on a section keeps it here.</p>'}<div class="as-saved-file"><button type="button" class="as-saved-file-btn" data-as-file="download"${all.length ? '' : ' disabled'}>Download</button><button type="button" class="as-saved-file-btn" data-as-file="open">Open file</button><input type="file" accept=".json,application/json" data-as-file-input hidden></div></div>`
     : `<div class="as-templates" data-unbuilt title="Section templates are not built"><p class="as-note">Section templates are not built yet. Add Blank adds an empty section.</p><div class="as-grid is-${size}">${tiles}</div></div>`}
   </div>`;
 }
+
+// Removed's tiles: a press puts that section back where Add Section was pressed.
+const removedHtml = (gone) => `<div class="as-templates"><div class="as-saved-list">${gone.map((x) => `<div class="as-saved-tile"><button type="button" class="as-saved-add" data-as-removed="${esc(x.id)}" aria-label="Put back ${esc(x.name)}">${savedMapSvg(x.section)}<strong>${esc(x.name)}</strong><span>${x.count} block${x.count === 1 ? '' : 's'}</span></button></div>`).join('')}</div></div>`;
 
 // A blank section as the oracle's Add Blank made it (ADDSECTION.json, CAP-BLANKSECTION.json): no theme,
 // medium height, 8 rows, 2 on phones, no blocks. The gap was not measured: the one most demo sections use.

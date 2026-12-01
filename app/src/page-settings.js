@@ -4,49 +4,74 @@
 // description the page uses when none is set (pageDescription). Save keeps both as one undo step; Cancel, Escape or a
 // press on the shade keeps nothing. An empty Description goes back to the automatic one. Tab stays inside the dialog,
 // and closing gives the focus back to the Pages button.
+// Social Image, under Description: a strip of tiles, Automatic (the first picture), None, and one per shown Image block
+// with a picture (pagePictures). The tile in use is outlined and is the strip's one Tab stop; the arrow keys, Home and End
+// move along it and pick, as Enter or a press does. Save keeps the pick as model.socialImage (a block id, 'none', or unset).
 export const DESCRIPTION_MAX = 160;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const counterText = (text) => `${text.length} / ${DESCRIPTION_MAX}`;
 
-export const pageSettingsHtml = ({ title, description, auto, address }) => `<div class="ps-shade" data-ps="cancel"></div>
+const tile = (pick, on, inner, label) => `<button type="button" class="ps-tile" role="radio" data-pick="${esc(pick)}" aria-label="${esc(label)}" aria-checked="${on}" tabindex="${on ? 0 : -1}">${inner}</button>`;
+export const socialTilesHtml = (pictures = [], social = '') => [
+  tile('', social === '', '<span>Automatic</span>', 'Automatic'),
+  tile('none', social === 'none', '<span>None</span>', 'None'),
+  ...pictures.map((b, i) => tile(b.id, social === b.id, `<img src="${esc(b.src)}" alt="">`, b.alt || `Image ${i + 1}`)),
+].join('');
+
+export const pageSettingsHtml = ({ title, description, auto, address, pictures, social }) => `<div class="ps-shade" data-ps="cancel"></div>
 <div class="ps-dialog" role="dialog" aria-modal="true" aria-labelledby="ps-head">
 <h2 class="ps-head" id="ps-head">Page Settings</h2>
 <label class="ps-label">Title<input type="text" class="ps-title" value="${esc(title)}" spellcheck="false" autocomplete="off"></label>
 <label class="ps-label">Description<textarea class="ps-desc" rows="3" maxlength="${DESCRIPTION_MAX}" placeholder="${esc(auto)}">${esc(description)}</textarea></label>
 <div class="ps-count" aria-live="polite">${counterText(description)}</div>
+<div class="ps-label"><span id="ps-social-head">Social Image</span><div class="ps-social" role="radiogroup" aria-labelledby="ps-social-head">${socialTilesHtml(pictures, social)}</div></div>
 <div class="ps-preview" aria-label="Search preview"><div class="ps-p-title"></div><div class="ps-p-url">${esc(address)}</div><div class="ps-p-desc"></div></div>
 <div class="ps-row"><button type="button" class="ps-cancel" data-ps="cancel">Cancel</button><button type="button" class="ps-save" data-ps="save">Save</button></div>
 </div>`;
 
-// read(): { title, description, auto, address } for the page now; save({ title, description }): keeps them as one step.
+// read(): { title, description, auto, address, pictures, social } for the page now; save({ title, description, socialImage }):
+// keeps them as one step. A social pick naming a block no longer in pictures shows as Automatic.
 export function openPageSettings({ read, save, back }) {
   if (document.querySelector('.page-settings')) return;
-  const now = read();
+  const now = read(), pictures = now.pictures || [];
+  const social = now.social === 'none' || pictures.some((b) => b.id === now.social) ? now.social : '';
   const host = document.createElement('div');
   host.className = 'page-settings';
-  host.innerHTML = pageSettingsHtml({ ...now, description: now.description || '' });
+  host.innerHTML = pageSettingsHtml({ ...now, description: now.description || '', pictures, social });
   document.body.append(host);
   const title = host.querySelector('.ps-title'), desc = host.querySelector('.ps-desc');
+  const tiles = [...host.querySelectorAll('.ps-tile')];
+  let picked = social;
+  const pick = (t) => {
+    picked = t.dataset.pick;
+    for (const x of tiles) { const on = x === t; x.setAttribute('aria-checked', String(on)); x.tabIndex = on ? 0 : -1; }
+    t.focus();
+  };
   const preview = () => {
     host.querySelector('.ps-p-title').textContent = title.value.trim() || now.title;
     host.querySelector('.ps-p-desc').textContent = desc.value.replace(/\s+/g, ' ').trim() || now.auto;
     host.querySelector('.ps-count').textContent = counterText(desc.value);
   };
   const close = (keep) => {
-    const next = { title: title.value.trim() || now.title, description: desc.value.replace(/\s+/g, ' ').trim() };
+    const next = { title: title.value.trim() || now.title, description: desc.value.replace(/\s+/g, ' ').trim(), socialImage: picked };
     host.remove();
     back?.focus?.();
-    if (keep && (next.title !== now.title || next.description !== (now.description || ''))) save(next);
+    if (keep && (next.title !== now.title || next.description !== (now.description || '') || picked !== social)) save(next);
   };
   host.addEventListener('input', preview);
-  host.addEventListener('click', (e) => { const b = e.target.closest('[data-ps]'); if (b) close(b.dataset.ps === 'save'); });
+  host.addEventListener('click', (e) => { const t = e.target.closest('.ps-tile'); if (t) { pick(t); return; } const b = e.target.closest('[data-ps]'); if (b) close(b.dataset.ps === 'save'); });
   // The dialog's keys are its own: Cmd+Z undoes typing, Backspace never removes a block, Escape closes only the dialog.
   host.addEventListener('keydown', (e) => {
     e.stopPropagation();
     if (e.key === 'Escape') { e.preventDefault(); close(false); return; }
     if (e.key === 'Enter' && e.target === title) { e.preventDefault(); close(true); return; }
+    const ti = tiles.indexOf(e.target);
+    if (ti >= 0) {
+      const to = { ArrowRight: ti + 1, ArrowDown: ti + 1, ArrowLeft: ti - 1, ArrowUp: ti - 1, Home: 0, End: tiles.length - 1, Enter: ti, ' ': ti }[e.key];
+      if (to !== undefined) { e.preventDefault(); pick(tiles[Math.max(0, Math.min(tiles.length - 1, to))]); return; }
+    }
     if (e.key !== 'Tab') return;
-    const all = [...host.querySelectorAll('input, textarea, button')], at = all.indexOf(document.activeElement);
+    const all = [...host.querySelectorAll('input, textarea, button:not([tabindex="-1"])')], at = all.indexOf(document.activeElement);
     const to = e.shiftKey ? (at <= 0 ? all.length - 1 : at - 1) : (at + 1) % all.length;
     e.preventDefault(); all[to].focus();
   });

@@ -252,7 +252,7 @@ add('Keys: M flips muted', keys?.m0 === true && keys.m1 === false && keys.mBack 
 add('Keys: ArrowRight seeks about 5 s, ArrowLeft back', keys && keys.t1 > keys.t0 && near(keys.t1 - keys.t0, keys.want, 0.3) && near(keys.t2, 0, 0.3), JSON.stringify(keys));
 // More keys (video-keys.js; ours, J14), Mute off: 5 goes to half the clip, Home to 0, End to its end; ArrowDown and
 // ArrowUp move the volume 5%, the Volume slider reading '95%'; > and < step the speed along the Settings list.
-const keys2 = inPlayer(`v.pause(); v.muted = false; v.volume = 1; v.playbackRate = 1; await sleep(100); if (!Number.isFinite(v.duration)) { v.currentTime = 1e9; for (let i = 0; i < 40 && !Number.isFinite(v.duration); i++) await sleep(50); } v.currentTime = 0; await sleep(150); const b = p.querySelector('[data-vp="play"]'); b.focus(); const key = async (k, shiftKey = false) => { b.dispatchEvent(new KeyboardEvent('keydown', { key: k, shiftKey, bubbles: true, cancelable: true })); await sleep(200); }; const d = v.duration; await key('5'); const half = v.currentTime; await key('Home'); const home = v.currentTime; await key('End'); const end = v.currentTime; v.pause(); await key('ArrowDown'); const down = { vol: v.volume, text: p.querySelector('.vp-volume').getAttribute('aria-valuetext') }; await key('ArrowUp'); const up = v.volume; const checked = () => m.querySelector('[data-vp-rate][aria-checked="true"]')?.textContent; await key('>', true); const faster = { r: v.playbackRate, on: checked(), now: m.querySelector('.vp-now').textContent }; await key('<', true); const back = { r: v.playbackRate, on: checked(), now: m.querySelector('.vp-now').textContent }; v.pause(); v.muted = true; v.currentTime = 0; return JSON.stringify({ d, half, home, end, down, up, faster, back });`);
+const keys2 = inPlayer(`v.pause(); v.muted = false; v.volume = 1; v.playbackRate = 1; await sleep(100); if (!Number.isFinite(v.duration)) { v.currentTime = 1e9; for (let i = 0; i < 40 && !Number.isFinite(v.duration); i++) await sleep(50); } v.currentTime = 0; await sleep(150); const b = p.querySelector('[data-vp="play"]'); b.focus(); const key = async (k, shiftKey = false) => { b.dispatchEvent(new KeyboardEvent('keydown', { key: k, shiftKey, bubbles: true, cancelable: true })); await sleep(200); }; const dur = v.duration; await key('5'); const half = v.currentTime; await key('Home'); const home = v.currentTime; await key('End'); const end = v.currentTime; v.pause(); await key('ArrowDown'); const down = { vol: v.volume, text: p.querySelector('.vp-volume').getAttribute('aria-valuetext') }; await key('ArrowUp'); const up = v.volume; const checked = () => m.querySelector('[data-vp-rate][aria-checked="true"]')?.textContent; await key('>', true); const faster = { r: v.playbackRate, on: checked(), now: m.querySelector('.vp-now').textContent }; await key('<', true); const back = { r: v.playbackRate, on: checked(), now: m.querySelector('.vp-now').textContent }; v.pause(); v.muted = true; v.currentTime = 0; return JSON.stringify({ d: dur, half, home, end, down, up, faster, back });`);
 add('Keys: 5 goes to half the clip, Home to 0, End to its end', keys2 && near(keys2.half, keys2.d / 2, 0.1) && near(keys2.home, 0, 0.05) && near(keys2.end, keys2.d, 0.05), JSON.stringify(keys2));
 add('Keys: ArrowDown 95%, the slider says so; ArrowUp back to 100%', keys2?.down.vol === 0.95 && keys2.down.text === '95%' && keys2.up === 1, JSON.stringify(keys2));
 add('Keys: > 1.25x, < Normal, the list marked to match', keys2?.faster.r === 1.25 && keys2.faster.on === '1.25x' && keys2.faster.now === '1.25x' && keys2.back.r === 1 && keys2.back.on === 'Normal' && keys2.back.now === 'Normal', JSON.stringify(keys2));
@@ -718,6 +718,102 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
   add('Solo: the first video plays with sound', s.aFirst === true && s.bFirst === true, JSON.stringify(s));
   add('Solo: the second\'s Play pauses the first', s.aPaused === true && s.bPlaying === true, JSON.stringify(s));
   add('Solo: a muted autoplay loop keeps playing', s.cFirst === true && s.cPlaying === true, JSON.stringify(s));
+}
+
+// A published video left part way offers to resume on the next visit (app/src/video-resume.js; ours, inferred): a Full
+// controls clip over 25 s played to 12 s and paused, the page reloaded: 'Resume from 0:12' and 'Start over'; Resume
+// seeks there and plays; once it has ended a reload offers nothing.
+{
+  const rs = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); if (document.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await sleep(350); }
+    const c = document.createElement('canvas'); c.width = 160; c.height = 90; const g = c.getContext('2d'); const rec = new MediaRecorder(c.captureStream(10), { videoBitsPerSecond: 100000 }); const parts = []; rec.ondataavailable = (e) => parts.push(e.data); rec.start(); for (let i = 0; i < 270; i++) { g.fillStyle = i % 2 ? '#a3a' : '#3aa'; g.fillRect(0, 0, 160, 90); await sleep(100); } await new Promise((res) => { rec.onstop = res; rec.stop(); });
+    const src = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(new Blob(parts, { type: 'video/webm' })); });
+    for (const k of Object.keys(localStorage)) if (k.startsWith('fe-video-place:')) localStorage.removeItem(k);
+    const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[0], layout = JSON.parse(JSON.stringify(next.sections.flatMap((x) => x.blocks).find((b) => b.layout)?.layout));
+    s.blocks = [{ id: 'resumev', type: 'video', layout, video: { src, controls: 'full', autoPlay: false, loop: false, muted: true } }]; s.rows = { desktop: 40, mobile: 40 };
+    localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(next));
+    const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; });
+    const video = async () => { let v = null; for (let i = 0; i < 40 && !(v = fr.contentDocument.querySelector('#block-resumev video')); i++) await sleep(100); if (v) for (let i = 0; i < 30 && v.readyState < 1; i++) await sleep(100); return v; };
+    const reload = async () => { await new Promise((res) => { fr.onload = res; fr.contentWindow.location.reload(); }); const v = await video(); await sleep(400); return v; };
+    const named = (t) => [...fr.contentDocument.querySelectorAll('#block-resumev button')].find((b) => b.textContent.trim() === t) || null;
+    const known = async (v) => { if (!Number.isFinite(v.duration)) { v.currentTime = 1e9; for (let i = 0; i < 60 && !Number.isFinite(v.duration); i++) await sleep(50); } return v.duration; };
+    let v = await video(); if (!v) { fr.remove(); return JSON.stringify(null); }
+    v.muted = true; const out = { d: await known(v) };
+    v.currentTime = 11.8; for (let i = 0; i < 40 && v.seeking; i++) await sleep(50);
+    await v.play().catch(() => {}); for (let i = 0; i < 150 && v.currentTime < 12; i++) await sleep(20); v.pause(); out.left = v.currentTime; await sleep(300);
+    v = await reload(); const d = fr.contentDocument, go = named('Resume from 0:12'), over = named('Start over');
+    out.resume = !!go; out.over = !!over; out.focus = d.activeElement === go || d.activeElement === over; out.polite = d.querySelector('#block-resumev [aria-live="polite"]')?.textContent || null;
+    if (go) { go.click(); for (let i = 0; i < 100 && (v.paused || v.seeking); i++) await sleep(30); out.at = v.currentTime; out.playing = !v.paused; }
+    v.muted = true; v.currentTime = 1e9; for (let i = 0; i < 100 && !v.ended; i++) await sleep(50); out.ended = v.ended; await sleep(300);
+    await reload(); out.after = [...fr.contentDocument.querySelectorAll('#block-resumev button')].some((b) => /^Resume from/.test(b.textContent.trim()));
+    fr.remove(); return JSON.stringify(out); })()`);
+  const r = rs || {};
+  add('Resume: a clip over 25 s, left at 12 s', r.d > 25 && r.left >= 12 && r.left < 13, JSON.stringify(r));
+  add('Resume: the reload offers Resume from 0:12 and Start over', r.resume === true && r.over === true && r.focus === false && !!r.polite, JSON.stringify(r));
+  add('Resume: a press seeks to 0:12 and plays', r.playing === true && Math.abs(r.at - 12) <= 0.5, JSON.stringify(r));
+  add('Resume: once it has ended a reload offers nothing', r.ended === true && r.after === false, JSON.stringify(r));
+}
+
+// A video the visitor started keeps playing in a corner player when scrolled away (app/src/video-mini.js; ours,
+// inferred): a Video block started by its Play button, the page scrolled 3000 px past: it plays on inside .fe-video-dock
+// at the window's bottom right; Close pauses it and puts it back; scrolled back while playing it returns playing. An
+// autoplaying video beside it gets no dock.
+{
+  const mn = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); if (document.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await sleep(350); }
+    const c = document.createElement('canvas'); c.width = 320; c.height = 180; const g = c.getContext('2d'); const rec = new MediaRecorder(c.captureStream(20)); const parts = []; rec.ondataavailable = (e) => parts.push(e.data); rec.start(); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#33a' : '#aa3'; g.fillRect(0, 0, 320, 180); await sleep(60); } await new Promise((res) => { rec.onstop = res; rec.stop(); });
+    const src = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(new Blob(parts, { type: 'video/webm' })); });
+    const next = JSON.parse(JSON.stringify(fe.model)); while (next.sections.length < 6) next.sections.push({ ...JSON.parse(JSON.stringify(next.sections[1] || next.sections[0])), id: 'mn' + next.sections.length, blocks: [] });
+    const base = next.sections.flatMap((x) => x.blocks).find((b) => b.layout)?.layout;
+    const vid = (id, col, video) => { const layout = JSON.parse(JSON.stringify(base)); layout.desktop = { ...layout.desktop, area: [col, 2, col + 7, 10] }; return { id, type: 'video', layout, video: { src, controls: 'minimal', loop: true, muted: true, ...video } }; };
+    next.sections[0].blocks = [vid('minia', 2, { autoPlay: false }), vid('minib', 12, { autoPlay: true })]; next.sections[0].rows = { desktop: 40, mobile: 40 };
+    for (const s of next.sections.slice(1)) s.rows = { desktop: 160, mobile: 160 };
+    localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(next));
+    const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; });
+    const d = fr.contentDocument, w = fr.contentWindow; for (let i = 0; i < 40 && d.querySelectorAll('.sqs-block-video video').length < 2; i++) await sleep(100);
+    const a = d.querySelector('#block-minia video'), b = d.querySelector('#block-minib video'); if (!a || !b) { fr.remove(); return JSON.stringify(null); }
+    for (let i = 0; i < 30 && (a.readyState < 2 || b.paused); i++) await sleep(100);
+    const at = () => { const k = d.querySelector('.fe-video-dock'); if (!k || k.hidden) return null; const r = k.getBoundingClientRect(); return { right: d.documentElement.clientWidth - r.right, bottom: d.documentElement.clientHeight - r.bottom, width: r.width, holds: a.closest('.fe-video-dock') === k, b: !!b.closest('.fe-video-dock') }; };
+    const play = async () => { a.closest('.native-video-player').querySelector('[data-vp="play"]').click(); for (let i = 0; i < 20 && a.paused; i++) await sleep(50); };
+    const out = {};
+    await play(); out.started = !a.paused;
+    w.scrollTo(0, 3000); await sleep(800);
+    out.away = { paused: a.paused, dock: at(), bDocked: !!b.closest('.fe-video-dock'), docks: d.querySelectorAll('.fe-video-dock video').length };
+    d.querySelector('.fe-video-dock [data-dock="close"]')?.click(); await sleep(300);
+    out.closed = { paused: a.paused, home: !!a.closest('#block-minia .native-video-player'), dock: at() };
+    w.scrollTo(0, 0); await sleep(500); await play(); w.scrollTo(0, 3000); await sleep(800); out.again = !!at()?.holds;
+    w.scrollTo(0, 0); await sleep(800);
+    out.back = { paused: a.paused, home: !!a.closest('#block-minia .native-video-player'), dock: at() };
+    fr.remove(); return JSON.stringify(out); })()`);
+  const m = mn || {}, k = m.away?.dock;
+  add('Corner player: started by Play, scrolled 3000 px, plays on', m.started === true && m.away?.paused === false && k?.holds === true, JSON.stringify(m));
+  add('Corner player: 320 wide at the bottom right', !!k && near(k.width, 320, 1) && near(k.right, 16, 2) && near(k.bottom, 16, 2), JSON.stringify(k));
+  add('Corner player: an autoplaying video gets no dock', m.away?.bDocked === false && m.away?.docks === 1, JSON.stringify(m.away));
+  add('Corner player: Close pauses it and puts it back', m.closed?.paused === true && m.closed.home === true && !m.closed.dock, JSON.stringify(m.closed));
+  add('Corner player: scrolled back it returns playing', m.again === true && m.back?.paused === false && m.back.home === true && !m.back.dock, JSON.stringify(m));
+}
+
+// Times in a published Video's Description jump the video there (app/src/video-chapters.js; ours): a 100 s clip whose
+// Description is '0:00 Intro', '1:30 Chorus', 'see (2:05)': a press on '1:30' seeks to 90 s and plays; 2:05, past the
+// end, is plain text once the length is known; the two named lines draw chapter ticks on Seek.
+{
+  const ch = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); if (document.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await sleep(350); }
+    const n = 8000 * 100, wav = new DataView(new ArrayBuffer(44 + n)), put = (o, t) => [...t].forEach((c, i) => wav.setUint8(o + i, c.charCodeAt(0)));
+    put(0, 'RIFF'); wav.setUint32(4, 36 + n, true); put(8, 'WAVEfmt '); wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true); wav.setUint32(24, 8000, true); wav.setUint32(28, 8000, true); wav.setUint16(32, 1, true); wav.setUint16(34, 8, true); put(36, 'data'); wav.setUint32(40, n, true); for (let i = 0; i < n; i++) wav.setUint8(44 + i, 128);
+    const src = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(new Blob([wav.buffer], { type: 'audio/wav' })); });
+    for (const k of Object.keys(localStorage)) if (k.startsWith('fe-video-place:')) localStorage.removeItem(k);
+    const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[0], layout = JSON.parse(JSON.stringify(next.sections.flatMap((x) => x.blocks).find((b) => b.layout)?.layout));
+    s.blocks = [{ id: 'chapv', type: 'video', layout, description: '0:00 Intro\\n1:30 Chorus\\nsee (2:05)', video: { src, controls: 'full', autoPlay: false, loop: false, muted: true } }]; s.rows = { desktop: 40, mobile: 40 };
+    localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(next));
+    const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; });
+    const d = fr.contentDocument; let v = null; for (let i = 0; i < 40 && !(v = d.querySelector('#block-chapv video')); i++) await sleep(100); if (!v) { fr.remove(); return JSON.stringify(null); }
+    for (let i = 0; i < 40 && !(v.duration > 0); i++) await sleep(100); await sleep(100);
+    const out = { d: v.duration, buttons: [...d.querySelectorAll('#block-chapv .fe-chapter')].map((b) => b.textContent), ticks: !!d.querySelector('#block-chapv .vp-seek')?.style.getPropertyValue('--vp-ticks') };
+    const go = [...d.querySelectorAll('#block-chapv .fe-chapter')].find((b) => b.textContent === '1:30');
+    if (go) { go.click(); for (let i = 0; i < 100 && (v.paused || v.seeking); i++) await sleep(30); out.at = v.currentTime; out.paused = v.paused; }
+    fr.remove(); return JSON.stringify(out); })()`);
+  const c = ch || {};
+  add('Chapters: a 100 s clip, 0:00 and 1:30 are buttons, 2:05 text', near(c.d, 100, 1) && JSON.stringify(c.buttons) === '["0:00","1:30"]', JSON.stringify(c));
+  add('Chapters: pressing 1:30 seeks to 90 s and plays', c.paused === false && c.at >= 90 && c.at < 91, JSON.stringify(c));
+  add('Chapters: two named lines draw ticks on Seek', c.ticks === true, JSON.stringify(c));
 }
 
 // Stored settings keep the panel's Mute (plain Node): Mute off with Autoplay on is stored off, though the player plays muted;

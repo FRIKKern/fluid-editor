@@ -293,3 +293,18 @@ export function mdRemoveLink(v, link) {
   }
   return { value, start: at, end: at };
 }
+
+// A press on task box k in the Preview (ours): the k-th "- [ ] " line outside fences ticks, or a ticked one unticks.
+// Item k of the drawing is item k of the source, as the Preview's press-to-source mapping reads it.
+const TASK = /^((?:\s*>)*\s*(?:[-+*]|\d{1,9}[.)]) +)\[([ xX])\] /;
+export function mdTaskToggle(text, k) {
+  const lines = String(text).split('\n'), kinds = markdownLineKinds(lines.map((l) => l.replace(/\r$/, '')));
+  let seen = -1;
+  for (let n = 0; n < lines.length; n++) {
+    const m = kinds[n] !== 'code' && TASK.exec(lines[n]);
+    if (!m || ++seen !== k) continue;
+    lines[n] = `${m[1]}[${m[2] === ' ' ? 'x' : ' '}] ${lines[n].slice(m[0].length)}`;
+    return lines.join('\n');
+  }
+  return String(text);
+}

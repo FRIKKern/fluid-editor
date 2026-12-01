@@ -1,5 +1,5 @@
 // Edit Palette and the color popover of Edit Color Theme's rows (U12, parity/findings/CAP-THEMEROWS.json).
-import { hslToRgb, rgbToHex, rgbToHsv, hexOf, hexToRgb, rgbToHsl, rgbToHslParts, mapAria, hueAria } from './color-math.js';
+import { contrast, hslToRgb, rgbToHex, rgbToHsv, hexOf, hexToRgb, rgbToHsl, rgbToHslParts, mapAria, hueAria } from './color-math.js';
 import { PRESETS } from './theme-rows-data.js';
 import { CIRCLE_ROLES, roleOfCircle } from './theme-rows.js';
 
@@ -13,6 +13,22 @@ export const fromColor = (accent, i) => turned(accent, FROM_COLOR[i][1]);
 // Swap Light and Dark (ours): the light and dark ends of the palette trade places; Accent stays. Its button sits
 // under the tab body, so the swatches, map and tabs keep the oracle's places (CAP rows in marks-check).
 export const swapEnds = (v) => ({ white: v.black, lightAccent: v.darkAccent, darkAccent: v.lightAccent, black: v.white });
+// Shuffle (ours): a new palette round an accent of random hue and lively saturation; Light near white and Dark near black
+// take its hue, and the two accents are turned from it as a From Color row turns them. A roll is taken only when Dark on
+// Light reads 7:1 and Accent on Light 3:1, else it rolls again. keepAccent keeps the Accent and rolls the rest; a kept
+// Accent under 3:1 even on white waives its test. rand gives 0 to 1 (Math.random, or a seeded one); null if no roll reads.
+export function shufflePalette(v, rand, keepAccent = false) {
+  const n = (lo, hi) => lo + Math.floor(rand() * (hi - lo + 1));
+  const testAccent = !keepAccent || contrast(v.accent, '0,0%,100%') >= 3;
+  for (let i = 0; i < 200; i++) {
+    const h = keepAccent ? ((Math.round(parseFloat(v.accent)) % 360) + 360) % 360 : n(0, 359);
+    const accent = keepAccent ? v.accent : `${h},${n(55, 90)}%,${n(35, 55)}%`;
+    const white = `${h},${n(10, 40)}%,${n(95, 98)}%`, black = `${h},${n(10, 40)}%,${n(5, 12)}%`;
+    const t = fromColor(accent, n(0, FROM_COLOR.length - 1));
+    if (contrast(black, white) >= 7 && (!testAccent || contrast(accent, white) >= 3)) return { white, lightAccent: t.lightAccent, accent, darkAccent: t.darkAccent, black };
+  }
+  return null;
+}
 // Paste a palette (ours): text holding two to five colours (#264653, 2a9d8f, rgb(233, 196, 106), or a palette link whose
 // path is hex codes joined by dashes) sets the palette. Sorted by lightness, the lightest is Light and the darkest Dark;
 // of five, the most saturated of the middle three is Accent (the middle one on a tie), the lighter of the other two
@@ -107,7 +123,7 @@ export function paletteHtml(v, pal, five) {
     body = `<label class="ss-drop${img ? ' has-img' : ''}" data-pal-drop>${img ? `<img class="ss-drop-img" alt="" src="${img.src}">` : DROP}<input type="file" accept="image/*" hidden data-pal-image aria-label="Image for a palette"></label>${(img?.rows || []).map((p, i) => `<div class="ss-from-l">Image palette ${i + 1}</div><button type="button" class="ss-pal-row" data-pal-img="${i}" aria-label="Image palette ${i + 1}">${strip(SWATCHES.map(([, k]) => `hsl(${p[k]})`))}</button>`).join('')}`;
   }
   return `<div class="ss-swatches">${SWATCHES.map(([n, k]) => `<button type="button" class="ss-swatch${pal.swatch === k ? ' is-on' : ''}" role="checkbox" aria-checked="${pal.swatch === k}" data-pal-swatch="${k}" aria-label="${n} ${hexOf(v[k])}" style="background:${five[k]}"></button>`).join('')}</div>
-    ${mapHtml(rgb, hue)}${hueHtml(hue)}${formatRow(rgb, pal.format, pal.list)}<div class="ss-tabs" role="tablist" aria-label="Palette source">${tabs}</div>${body}${pal.tab === 'Presets' && savedPalettes.usable() ? '<button type="button" class="ss-swap" data-pal-save>Save current palette</button>' : ''}<button type="button" class="ss-swap" data-pal-swap>Swap Light and Dark</button>`;
+    ${mapHtml(rgb, hue)}${hueHtml(hue)}${formatRow(rgb, pal.format, pal.list)}<div class="ss-tabs" role="tablist" aria-label="Palette source">${tabs}</div>${body}${pal.tab === 'Presets' && savedPalettes.usable() ? '<button type="button" class="ss-swap" data-pal-save>Save current palette</button>' : ''}<button type="button" class="ss-swap" data-pal-swap>Swap Light and Dark</button><button type="button" class="ss-swap" data-pal-shuffle title="Shift+press keeps the Accent">Shuffle</button>`;
 }
 
 // The small popover: the five palette circles, Custom color and the opacity track. Custom color adds the map, hue,

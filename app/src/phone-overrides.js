@@ -43,7 +43,7 @@ export function pushOverrides(b) {
 
 // The rows the phone set. Read: Rotate, Offset, Anchor, Stroke, Thickness, Color, Stroke Color, Lightbox, Layout.
 // The others follow from those (CAP-L6MENU.json, inferred).
-const LABELS = { opacity: 'Opacity', rotate: 'Rotate', sx: 'Scale', sy: 'Scale', tx: 'Offset', ty: 'Offset', kx: 'Skew', ky: 'Skew', ox: 'Anchor', oy: 'Anchor', corner: 'Corner', corners: 'Corner', stroke: 'Stroke', strokeSize: 'Thickness', strokePx: 'Thickness', strokeColor: 'Stroke Color', color: 'Color', bgColor: 'Color', blend: 'Blend Mode', shadow: 'Drop Shadow', blur: 'Blur', background: 'Background' };
+const LABELS = { opacity: 'Opacity', rotate: 'Rotate', sx: 'Scale', sy: 'Scale', tx: 'Offset', ty: 'Offset', kx: 'Skew', ky: 'Skew', ox: 'Anchor', oy: 'Anchor', corner: 'Corner', corners: 'Corner', stroke: 'Stroke', strokeSize: 'Thickness', strokePx: 'Thickness', strokeColor: 'Stroke Color', color: 'Color', bgColor: 'Color', blend: 'Blend Mode', shadow: 'Drop Shadow', shadowX: 'Drop Shadow', shadowY: 'Drop Shadow', shadowBlur: 'Drop Shadow', shadowColor: 'Drop Shadow', blur: 'Blur', background: 'Background' };
 const FORM_LABELS = { lightbox: 'Lightbox', lightboxText: 'Button Text', lightboxBg: 'Background Color', buttonAlign: 'Button Alignment', buttonStyle: 'Button Style' };
 export function phoneLabels(b) {
   const out = new Set(Object.keys(b.designMobile || {}).map((k) => LABELS[k]));

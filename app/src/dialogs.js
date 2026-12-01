@@ -2,6 +2,7 @@
 // Each dialog has the box, title, tabs and rows as read, in px from its top left. Rows that 0005 rules out
 // (an account, a lookup or a collection) are drawn faded and do nothing. The words are the oracle's labels;
 // no picture, font or script of theirs is here.
+import { canTranspose } from './chart-transpose.js';
 // The + in the Chart's grid: a 12px cross, 1.6 thick, its middle 17.2 across and 21.1 down its 35.6 by 44 box (CAP-T12CHARTCELLS3.json headplus shot, by pixel).
 const PLUS = '<svg class="dl-plus-x" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 0v12M0 6h12"/></svg>';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -35,7 +36,7 @@ const galleryDesign = (title) => {
   ];
 };
 // focus: a row out under 0005 that still takes the focus after Edit on the oracle (CAP-T12DIALOGFOCUS4.json): Flickr's account
-// menu, SoundCloud's and Bandsintown's fields. Instagram's account menu does not. It stays faded and changes nothing.
+// menu and Bandsintown's field (SoundCloud's is live now). Instagram's account menu does not. It stays faded and changes nothing.
 const account = (top, focus = false) => [
   { k: 'label', y: top, text: 'Connected Account' },
   { k: 'select', y: top + 22, options: ['Choose an account', 'Add an account'], out: true, focus },
@@ -63,14 +64,16 @@ export const CHART_PALETTES = {
 const PALETTE_NAMES = Object.keys(CHART_PALETTES);
 
 // Each live key's value when the block has none. setDialogValue drops a key that is back at this value.
-export const DIALOG_DEFAULTS = { galAspect: '1:1 Square', galCrop: true, galTitle: false, galNewWindow: false, tagCount: 5, chartType: 'Bar Chart', chartFlip: false, chartTitle: '', chartCaption: '', chartLegend: false, chartPalette: 'Grayscale', chartData: CHART_CSV };
+export const DIALOG_DEFAULTS = { galAspect: '1:1 Square', galCrop: true, galTitle: false, galNewWindow: false, tagCount: 5, chartType: 'Bar Chart', chartFlip: false, chartTitle: '', chartCaption: '', chartLegend: false, chartValues: false, chartPalette: 'Grayscale', chartDonut: false, chartHole: 50, chartData: CHART_CSV, scUrl: '' };
 export const dialogValue = (b, k) => b?.[k] ?? DIALOG_DEFAULTS[k];
 // Update with the Import/Export box emptied stores parseCsv('') = []; with no rows the grid and the tile read one empty cell.
 // An emptied box was not read on the oracle; one empty cell is our guess.
 const chartRows = (data) => (data.length ? data : [['']]);
-export const chartOf = (b) => ({ type: dialogValue(b, 'chartType'), flip: dialogValue(b, 'chartFlip'), title: dialogValue(b, 'chartTitle'), caption: dialogValue(b, 'chartCaption'), legend: dialogValue(b, 'chartLegend'), palette: dialogValue(b, 'chartPalette'), data: chartRows(dialogValue(b, 'chartData')) });
+// A Pie Chart drawn as a donut (ours, not on the oracle): its hole as a part of the disc, 0.3 to 0.8; 0 is the whole disc.
+const holeOf = (b) => (dialogValue(b, 'chartType') === 'Pie Chart' && dialogValue(b, 'chartDonut') ? Math.min(80, Math.max(30, Number(dialogValue(b, 'chartHole')) || 50)) / 100 : 0);
+export const chartOf = (b) => ({ type: dialogValue(b, 'chartType'), flip: dialogValue(b, 'chartFlip'), title: dialogValue(b, 'chartTitle'), caption: dialogValue(b, 'chartCaption'), legend: dialogValue(b, 'chartLegend'), values: dialogValue(b, 'chartValues'), palette: dialogValue(b, 'chartPalette'), hole: holeOf(b), data: chartRows(dialogValue(b, 'chartData')) });
 // Plain CSV quoting: a cell holding a comma, a quote or edge spaces is written in quotes with its quotes doubled, so Update reads it back whole.
-const csvCell = (c) => (/[",]|^\s|\s$/.test(c) ? `"${c.replaceAll('"', '""')}"` : c);
+export const csvCell = (c) => (/[",]|^\s|\s$/.test(c) ? `"${c.replaceAll('"', '""')}"` : c);
 export const chartCsv = (data) => data.map((r) => r.map(csvCell).join(',')).join('\n');
 const CSV_CELL = /\s*(?:"((?:[^"]|"")*)"\s*|([^,]*))(,|$)/y;
 const csvLine = (l) => {
@@ -164,7 +167,7 @@ export const DIALOGS = {
         { k: 'label', y: 166, text: 'Chart Type' },
         { k: 'select', y: 188, key: 'chartType', options: ['Bar Chart', 'Line Chart', 'Pie Chart'] },
         { k: 'check', y: 254, key: 'chartFlip', text: 'Flip X And Y Axes' },
-        { k: 'label', y: 298, text: 'Chart Data' },
+        { k: 'label', y: 298, text: 'Chart Data', swap: 'chartData' }, // swap: Swap Rows and Series at its right end (chart-transpose.js)
         { k: 'grid', y: 320, key: 'chartData' },
       ],
       Design: [
@@ -173,8 +176,13 @@ export const DIALOGS = {
         { k: 'label', y: 188, text: 'Caption' },
         { k: 'field', y: 210, key: 'chartCaption', name: 'Caption' },
         { k: 'check', y: 276, key: 'chartLegend', text: 'Show Legend' },
-        { k: 'label', y: 320, text: 'Color Palette' },
-        { k: 'palette', y: 342, key: 'chartPalette' },
+        // Not on the oracle: Show Values writes each mark's value on the chart (chart-values.js).
+        { k: 'check', y: 320, key: 'chartValues', text: 'Show Values' },
+        { k: 'label', y: 364, text: 'Color Palette' },
+        { k: 'palette', y: 386, key: 'chartPalette' },
+        // Not on the oracle: a Pie Chart's Donut switch and, with it on, its hole's size (pie-slices.js).
+        { k: 'check', y: 452, key: 'chartDonut', text: 'Donut', pie: true },
+        { k: 'slider', y: 496, key: 'chartHole', min: 30, max: 80, unit: 'Hole', suffix: '%', pie: true, donut: true },
       ],
       'Import / Export': [
         { k: 'heading', y: 100, text: 'Import or Export Chart Data' },
@@ -219,7 +227,8 @@ export const DIALOGS = {
   SoundCloud: {
     title: 'Edit SoundCloud Embed', w: 470, h: 191, dx: -5.4, top: 186,
     rows: [
-      { k: 'field', y: 67, placeholder: 'Enter a SoundCloud URL here', code: true, out: true, focus: true },
+      // A soundcloud.com address is stored and plays on the block (soundcloud-block.js); any other is refused, aria-invalid (editor.js).
+      { k: 'field', y: 67, key: 'scUrl', placeholder: 'Enter a SoundCloud URL here', code: true },
       { k: 'help', y: 111, h: 44, html: `Paste the URL of a SoundCloud track, playlist, or profile to embed a player on the page. ${LEARN}` },
     ],
   },
@@ -254,7 +263,7 @@ function rowHtml(r, cw, b, pages) {
   switch (r.k) {
     case 'text': return `<div class="${cls}" ${at(r.y, r.h)}>${r.html}</div>`;
     case 'help': return `<div class="${cls}" ${at(r.y, r.h ?? 22, r.x ?? 33, r.x ? cw + 33 - r.x : cw)}>${r.html ?? esc(r.text)}</div>`;
-    case 'label': return `<div class="${cls}" ${at(r.y, 22)}>${esc(r.text)}</div>`;
+    case 'label': return `<div class="${cls}" ${at(r.y, 22)}>${esc(r.text)}${r.swap ? `<button type="button" class="dl-swap" data-dl-swap aria-label="Swap Rows and Series"${off || !canTranspose(chartRows(dialogValue(b, r.swap))) ? ' disabled' : ''}>Swap Rows and Series</button>` : ''}</div>`;
     case 'heading': return `<div class="${cls}" ${at(r.y, 22)}>${esc(r.text)}</div>`;
     case 'select': {
       const cur = v ?? r.options[0];
@@ -266,7 +275,7 @@ function rowHtml(r, cw, b, pages) {
     case 'check': return `<div class="${cls}" ${at(r.y, null)}><button type="button" role="checkbox" class="dl-box${v ? ' is-on' : ''}" aria-checked="${!!v}" aria-label="${esc(r.text)}"${data}${dis}>${v ? TICK : ''}</button><div class="dl-check-label">${esc(r.text)}</div>${r.help ? `<div class="dl-check-help" style="height:${r.helpH || 22}px">${esc(r.help)}</div>` : ''}</div>`;
     case 'slider': {
       const n = v ?? r.min;
-      return `<div class="${cls}" ${at(r.y, 44)}><div class="dl-count">${n} ${r.unit}</div><span class="dl-track"></span><input type="range" aria-label="${r.unit}"${data} min="${r.min}" max="${r.max}" step="1" value="${n}"${dis}></div>`;
+      return `<div class="${cls}" ${at(r.y, 44)}><div class="dl-count">${r.suffix ? `${r.unit} ${n}${r.suffix}` : `${n} ${r.unit}`}</div><span class="dl-track"></span><input type="range" aria-label="${r.unit}"${r.suffix ? ` data-suffix="${r.suffix}"` : ''}${data} min="${r.min}" max="${r.max}" step="1" value="${n}"${dis}></div>`;
     }
     case 'num': return `<div class="${cls}" ${at(r.y, 22)}><div class="dl-numval">${v}</div><span class="dl-track"></span><input type="range" aria-label="${v}" min="${r.min}" max="${r.max}" step="1" value="${v}"${dis}></div>`;
     case 'empty': return `<div class="${cls}" ${at(r.y, 70)}>${NONE}</div>`;
@@ -329,7 +338,8 @@ function rowHtml(r, cw, b, pages) {
 export function dialogHtml(b, tab, pages = []) {
   const d = dialogOf(b);
   const cw = d.w - 66;
-  const rows = d.tabs ? d.rows[tab] : d.rows;
+  // A row for Pie Charts only shows on one, and a donut's row only with Donut on.
+  const rows = (d.tabs ? d.rows[tab] : d.rows).filter((r) => (!r.pie || dialogValue(b, 'chartType') === 'Pie Chart') && (!r.donut || dialogValue(b, 'chartDonut')));
   const tabs = d.tabs ? `<div class="dl-tabs" role="tablist">${d.tabs.map((t) => `<button type="button" role="tab" class="dl-tab${t === tab ? ' is-on' : ''}" aria-selected="${t === tab}" data-dl-tab="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : '<div class="dl-rule"></div>';
   // Under Chart's grid the panel runs on 79 more than the 34 every dialog ends with: the row + then scrolls it 42 to its end (CAP-T12CHARTCELLS2.json),
   // and before it the panel stops 2 short of scrolling. Nothing shows there; the 79 is inferred from the scroll.
