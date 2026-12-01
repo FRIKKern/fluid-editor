@@ -247,13 +247,15 @@ export const formRedirectAttr = (b) => { const href = redirectOf(postOf(b)); ret
 // --form-submit-button-style (form-rows.js), Ellipsis when none, drawn by site.css; Label swaps the words.
 // A second press while it sends does nothing. Once sent it fires fe-form-sent, which clears the kept copy (form-draft.js),
 // and the Post-Submit HTML is put in place and run (form-post-html.js).
+// Storage's Send to sends the answers first, and waits on the answer (form-send-to.js).
+import { formSendJs } from './form-send-to.js';
 export const FORM_SENDING_MS = 600;
 export function formSubmitJs(b) {
   const p = postOf(b);
   const go = `${redirectOf(p) ? `if(top===self){${p.newTab ? `window.open(f.dataset.redirect,'_blank')` : `location.href=f.dataset.redirect`};return}` : ''}w.classList.add('is-submitted');${POST_HTML_RUN_JS};var t=w.querySelector('.form-submission-text');if(t)t.focus()`;
   return `var f=this,w=f.parentNode,s=f.querySelector('.form-submit');if(s.classList.contains('is-sending'))return false;`
     + `var k=getComputedStyle(document.body).getPropertyValue('--form-submit-button-style').trim()||'ellipsis',x=s.textContent;s.dataset.sending=k;s.classList.add('is-sending');if(k==='label')s.textContent=window.__feWords?window.__feWords().sending:'Submitting';`
-    + `setTimeout(function(){s.classList.remove('is-sending');delete s.dataset.sending;s.textContent=x;f.dispatchEvent(new CustomEvent('fe-form-sent',{bubbles:true}));${go}},${FORM_SENDING_MS});return false`;
+    + `${formSendJs(b, `function(){s.classList.remove('is-sending');delete s.dataset.sending;s.textContent=x;f.dispatchEvent(new CustomEvent('fe-form-sent',{bubbles:true}));${go}}`, FORM_SENDING_MS)};return false`;
 }
 
 // A form's Lightbox (FORMFIELDS.json, lightbox). The button and its rows are read. What the button
