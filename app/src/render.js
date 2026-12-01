@@ -1124,7 +1124,23 @@ document.addEventListener('keydown', (e) => {
   const to = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : (i + step + n) % n;
   e.preventDefault();
   all[to].focus();
-});`;
+});
+// A link ending in a title's id, page.html#button-<block>-2, opens that item and shows it, on load and on a later hashchange.
+{
+  const openFromHash = () => {
+    let id = '';
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+    const b = id && document.getElementById(id);
+    if (!b || !b.classList.contains('accordion-item__click-target') || (window.frameElement && !document.body.classList.contains('is-preview'))) return;
+    const li = b.closest('.accordion-item'), ul = li.parentElement;
+    if (ul.dataset.shouldAllowMultipleOpenItems !== 'true') for (const o of ul.querySelectorAll('[data-is-open]')) if (o !== li) { o.removeAttribute('data-is-open'); o.querySelector('.accordion-item__click-target').setAttribute('aria-expanded', 'false'); }
+    li.setAttribute('data-is-open', 'true');
+    b.setAttribute('aria-expanded', 'true');
+    b.scrollIntoView({ block: 'start' });
+  };
+  openFromHash();
+  window.addEventListener('hashchange', openFromHash);
+}`;
 
 // A published Map's Zoom in and Zoom out (ours, not read on the oracle): a press moves one step along MAP_ZOOMS and rescales the
 // drawn map about its centre as mapHtml does. The saved zoom stays as it is; a button at its end of the ladder is greyed.

@@ -132,6 +132,12 @@ evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); localStorage
 goto(S, `${BASE}/page.html?saved`); await pause(1500);
 const pub = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const lis = [...document.querySelectorAll('.accordion-item')], t = (i) => lis[i].querySelector('button'), shown = () => lis.map((l) => getComputedStyle(l.querySelector('.accordion-item__dropdown')).display === 'block'); t(0).click(); await sleep(50); const a = shown(); t(1).click(); await sleep(50); const b = shown(); t(1).click(); await sleep(50); return JSON.stringify({ a, b, c: shown(), n: lis.length }); })()`);
 add('Published titles toggle', pub.n === 3 && pub.a.join() === 'true,false,false' && pub.b.join() === 'false,true,false' && pub.c.join() === 'false,false,false', JSON.stringify(pub));
+// A link ending in a title's id opens that item: on load, and on a later hashchange.
+const accId = evalJs(S, `(() => JSON.stringify(document.querySelector('.accordion-item__click-target').id.replace(/-1$/, '')))()`);
+goto(S, `${BASE}/page.html?saved&from=link#${accId}-2`); await pause(1500);
+const linked = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const lis = [...document.querySelectorAll('.accordion-item')], state = () => lis.map((l) => [l.getAttribute('data-is-open') ?? 'no', l.querySelector('button').getAttribute('aria-expanded')].join('/')); const a = state(); lis[0].querySelector('button').click(); await sleep(50); location.hash = '#${accId}-3'; await sleep(150); return JSON.stringify({ a, b: state() }); })()`);
+add('A link to a title opens its item', linked.a.join() === 'no/false,true/true,no/false', JSON.stringify(linked.a));
+add('A later hash opens that item alone', linked.b.join() === 'no/false,no/false,true/true', JSON.stringify(linked.b));
 
 // Panel edits and the rows, both views, with what is below (CAP-ACCPHONE*.json), and the toolbar (CAP-ACCBAR.json).
 goto(S, `${BASE}/index.html`); await pause(1500);
