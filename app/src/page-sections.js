@@ -9,8 +9,10 @@ import { words } from './section-layouts.js';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
-// The section's first five words, a stack's blocks counted too; 'Blank section' when it holds no words.
+// The section's own name (section-name.js), else its first five words, a stack's blocks counted too; 'Blank section' when
+// it holds no words.
 export function firstWords(s) {
+  if (s?.name) return s.name;
   const text = (s?.blocks || []).flatMap((b) => [b, ...(b?.children || [])]).map((b) => { try { return words(b); } catch { return ''; } })
     .join(' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
     .replace(/\s+/g, ' ').trim();
