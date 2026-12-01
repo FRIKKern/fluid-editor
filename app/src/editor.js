@@ -1976,6 +1976,24 @@ function onKey(e) {
   if (ARROWS[e.key] && sel && !gesture && !mod && !e.altKey && !e.shiftKey && designOpen === sel.bid && !blockPanel.hidden && (e.target === blockPanel || !blockPanel.contains(e.target)) && B(sel.sid, sel.bid)?.type === 'scrolling') { e.preventDefault(); return; }
   // A child picked from Layers lives in its stack: arrow keys do nothing (S3.json fromLayers.arrowKeys).
   if (ARROWS[e.key] && sel && !gesture && parentStack(sel.sid, sel.bid)) { e.preventDefault(); return; }
+  if (ARROWS[e.key] && sel && !gesture && mod && e.shiftKey) {
+    // Cmd+Shift+Arrow moves the block's start edges, as the top and left handles do: Up and Down the start row, Left and
+    // Right the start column; the end edges stay. Not read on the oracle (KEYS.json read Cmd+Arrow only).
+    e.preventDefault();
+    normalize(sel.sid);
+    const before = JSON.stringify(model);
+    const b = B(sel.sid, sel.bid);
+    const [dr, dc] = ARROWS[e.key];
+    const a = lay(b).area;
+    const next = [Math.max(1, Math.min(a[2] - 1, a[0] + dr)), Math.max(1, Math.min(a[3] - 1, a[1] + dc)), a[2], a[3]];
+    // A Text never goes shorter than its content: its top may rise, and fall only while the content still fits.
+    if (b.type === 'text' && dr > 0) next[0] = Math.min(next[0], Math.max(a[0], a[2] - contentRows(b, measure(feEl(sel.sid)))));
+    lay(b).area = next;
+    growRows(S(sel.sid));
+    renderSectionDom(sel.sid);
+    commit(before, `Keyboard resized ${sel.bid} to ${next.join('/')}`);
+    return;
+  }
   if (ARROWS[e.key] && sel && !gesture && mod) {
     // Cmd+Arrow moves the block's end edges: Left and Right the end column, Up and Down the end row.
     e.preventDefault();
