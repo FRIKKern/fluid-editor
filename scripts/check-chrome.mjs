@@ -60,6 +60,7 @@ import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
 import { barsOf, underStatus } from '../app/src/phone-bars.js';
 import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
+import { stepBar, stepState, stepsSaid, STEP_BAR_SCRIPT } from '../app/src/form-step-bar.js';
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
@@ -633,6 +634,21 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (!card.includes('Copy address') || !card.includes('Write email') || !/role="dialog"[^>]*aria-label="hi@a.test"/.test(card)) errors.push(`contactCardHtml of hi@a.test: want a dialog named hi@a.test with Copy address and Write email, got ${card}`);
   if (!contactCardHtml(tel || { kind: 'phone', value: '+4712345678' }).includes('Copy number')) errors.push('contactCardHtml of a phone: want Copy number');
   try { new Function(CONTACT_LINKS_SCRIPT); } catch (e) { errors.push(`CONTACT_LINKS_SCRIPT does not parse: ${e.message}`); }
+}
+// A form's bar of steps (form-step-bar.js, ours): three steps at the second hold three items, the second current and
+// named 'Step 2', the first done and pressable, the third greyed with no button; the bar's name says where it is.
+{
+  const bar = stepBar([{ title: 'You' }, { title: '' }, { title: 'Done' }], 1), items = bar.match(/<li [^]*?<\/li>/g) || [];
+  if (items.length !== 3) errors.push(`stepBar of 3 steps: want 3 items, got ${items.length}: ${bar}`);
+  if (!/aria-current="step"/.test(items[1] || '') || !/form-step-title">Step 2</.test(items[1] || '')) errors.push(`stepBar at 1: want the second item current and named 'Step 2', got ${items[1]}`);
+  if (!/is-done/.test(items[0] || '') || !/<button [^>]*data-step-go="0"/.test(items[0] || '')) errors.push(`stepBar at 1: want the first item done with a button, got ${items[0]}`);
+  if (!/is-next/.test(items[2] || '') || /<button/.test(items[2] || '')) errors.push(`stepBar at 1: want the third item greyed with no button, got ${items[2]}`);
+  if ((bar.match(/aria-current=/g) || []).length !== 1) errors.push('stepBar at 1: want exactly one aria-current');
+  if (stepState(0, 1) !== 'done' || stepState(1, 1) !== 'current' || stepState(2, 1) !== 'next') errors.push(`stepState(0|1|2, 1): want done, current, next, got ${[0, 1, 2].map((i) => stepState(i, 1))}`);
+  if (stepsSaid(1, 3, 'Details') !== 'Step 2 of 3: Details') errors.push(`stepsSaid(1, 3, 'Details'): want 'Step 2 of 3: Details', got '${stepsSaid(1, 3, 'Details')}'`);
+  if (!/aria-label="Step 2 of 3"/.test(bar)) errors.push(`stepBar at 1 on an untitled step: want the bar named 'Step 2 of 3', got ${bar.slice(0, 120)}`);
+  if (!stepBar([{ title: '<b>' }, { title: 'x' }], 0).includes('&lt;b&gt;')) errors.push('stepBar: want a title escaped');
+  try { new Function(STEP_BAR_SCRIPT); } catch (e) { errors.push(`STEP_BAR_SCRIPT does not parse: ${e.message}`); }
 }
 if (errors.length) {
   console.error(errors.join('\n'));

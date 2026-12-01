@@ -1,10 +1,11 @@
 // A form's Page Break fields split it into steps (ours, inferred: not read on the oracle, decision 0005).
 // The canvas draws every field: a break is a dashed line with its title, and one at the start, at the end or next to
 // another draws nothing (site.css). The published page, Preview and a Lightbox copy show one step at a time, with
-// 'Step 2 of 3', Back and Next under it and Send only on the last. Next checks the step's own fields with the form's
+// 'Step 2 of 3' (for screen readers; the bar of steps above shows it, form-step-bar.js), Back and Next under it and Send only on the last. Next checks the step's own fields with the form's
 // error lines (form-errors.js, its hold of a send, here per step) and moves on only when they pass; the focus goes to
 // the new step's first field. Enter or Ctrl+Enter on an earlier step is a Next.
 import { escapeHtml as e } from './render.js';
+import { STEP_BAR_SCRIPT } from './form-step-bar.js';
 
 const titleOf = (f) => (f.label || '').replace(/\(required\)$/, '');
 
@@ -107,4 +108,4 @@ export function bindFormSteps(doc) {
   // The page is drawn again on a newer Save, and a Lightbox form is cloned into the body: those are set up as they come.
   new win.MutationObserver(setup).observe(doc.documentElement, { childList: true, subtree: true });
 }
-export const FORM_STEPS_SCRIPT = `(${bindFormSteps})(document);`;
+export const FORM_STEPS_SCRIPT = `(${bindFormSteps})(document);${STEP_BAR_SCRIPT}`;
