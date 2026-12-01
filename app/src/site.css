@@ -222,6 +222,9 @@ svg.sqs-shape:not(.is-square) { position: absolute; inset: 0; }
   background: rgba(255, 255, 255, .9); color: #000; font: 12px/1.4 system-ui, sans-serif; cursor: pointer;
 }
 .code-copy-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+/* Code or a Markdown table wider than its block scrolls sideways and takes the keyboard on the published page (app/src/page-a11y.js). Ours. */
+.sqs-block-code .sqs-code-container pre.fe-scrollbox, .sqs-block-code pre.fe-scrollbox, .sqs-block-markdown pre.fe-scrollbox, .fe-table-scroll.fe-scrollbox { overflow-x: auto; }
+.fe-scrollbox:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 
 /* Stacks (S3), values from the oracle (parity/findings/S3.json) */
 .sqs-block-stack { box-sizing: border-box; }

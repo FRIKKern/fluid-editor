@@ -742,6 +742,40 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF live save: ${name}: ${JSON.stringify({ before, after, other, bad })}`); results.push({ name: `live save: ${name}`, same: !!ok }); }
 }
+// Published-page access (app/src/page-a11y.js, ours): an Embed block's untitled <iframe> takes a title from its address's site,
+// and a Code block's source wider than its 4-column block becomes a named region the Tab key reaches and ArrowRight scrolls;
+// a short one takes nothing. The editor's canvas never runs this.
+{ const KEY = 'fluid-editor:model:v2';
+  const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
+  const sec = (i, blocks) => ({ id: `pa${i}`, theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks });
+  const page = { version: 1, title: 'Reach', header: { title: 'Reach', nav: [], actions: [] }, sections: [
+    sec(0, [{ id: 'pal', type: 'code', html: `const line = '${'x'.repeat(300)}';`, codeMode: 'plain', showSource: true, layout: at([3, 2, 7, 5]) },
+      { id: 'pas', type: 'code', html: 'x = 1', codeMode: 'plain', showSource: true, layout: at([3, 7, 7, 9]) }]),
+    sec(1, [{ id: 'pae', type: 'embed', embedAs: 'code', html: '<iframe src="https://codepen.io/x"></iframe>', layout: at([3, 2, 11, 10]) }])] };
+  viewport(S, 1280, 800);
+  evalJs(S, `(() => { localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(page))}); return '1'; })()`);
+  goto(S, `${BASE}/page.html?saved`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(500);
+  const r = evalJs(S, `(() => { const f = document.querySelector('#block-pae iframe'), l = document.querySelector('#block-pal pre'), s = document.querySelector('#block-pas pre');
+    return JSON.stringify({ title: f?.getAttribute('title') ?? null, tab: l?.getAttribute('tabindex') ?? null, role: l?.getAttribute('role') ?? null, name: l?.getAttribute('aria-label') ?? null,
+      wide: !!l && l.scrollWidth > l.clientWidth, short: s ? s.getAttribute('tabindex') : 'missing', shortRole: s ? s.getAttribute('role') : 'missing' }); })()`);
+  // Tab from the top of the page until the long code is focused (at most 30 presses).
+  evalJs(S, `(() => { document.activeElement?.blur(); scrollTo({ top: 0, behavior: 'instant' }); return '1'; })()`);
+  const onIt = () => evalJs(S, `(() => document.activeElement === document.querySelector('#block-pal pre') ? 'yes' : 'no')()`) === 'yes';
+  let reached = false;
+  for (let i = 0; i < 30 && !reached; i++) { browser(S, 'press', 'Tab'); await pause(60); reached = onIt(); }
+  const x0 = evalJs(S, `(() => String(document.querySelector('#block-pal pre')?.scrollLeft ?? -1))()`);
+  if (reached) { for (let i = 0; i < 5; i++) { browser(S, 'press', 'ArrowRight'); await pause(60); } await pause(300); }
+  const x1 = evalJs(S, `(() => String(document.querySelector('#block-pal pre')?.scrollLeft ?? -1))()`);
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ["the embed's untitled iframe is titled from its site", r.title === 'Embedded content from codepen.io'],
+    ['the long code is wider than its block and is a named region with tabindex 0', r.wide && r.tab === '0' && r.role === 'region' && !!r.name],
+    ['Tab reaches the long code', reached],
+    ['ArrowRight scrolls it sideways', reached && Number(x0) === 0 && Number(x1) > 0],
+    ['the short code takes no tabindex or role', r.short === null && r.shortRole === null],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page a11y: ${name}: ${JSON.stringify({ r, reached, x0, x1 })}`); results.push({ name: `page a11y: ${name}`, same: !!ok }); }
+}
 // Print (site.css @media print, ours): under print media the published page drops the phone menu button, the skip link and
 // a Video block's play button and control bar, and still shows its first heading. Only a headless Chrome can emulate print.
 { const KEY = 'fluid-editor:model:v2';

@@ -31,6 +31,7 @@ import { pieSlices } from './pie-slices.js';
 import { BG_VIDEO_SCRIPT } from './bg-video.js';
 import { bgFocalStyle, bgOverlayHtml } from './section-bg-look.js';
 import { CODE_COPY_SCRIPT } from './code-copy.js';
+import { PAGE_A11Y_SCRIPT } from './page-a11y.js';
 import { MENU_TABS_SCRIPT } from './menu-tabs.js';
 import { HEADER_MENU_SCRIPT } from './header-menu.js';
 import { SEARCH_FIND_SCRIPT } from './search-find.js';
@@ -1364,6 +1365,7 @@ ${CHART_MOTION_SCRIPT}
 ${QUOTE_APPEAR_SCRIPT}
 ${BG_VIDEO_SCRIPT}
 ${CODE_COPY_SCRIPT}
+${PAGE_A11Y_SCRIPT}
 ${MENU_TABS_SCRIPT}
 ${SEARCH_FIND_SCRIPT}
 ${SEARCH_PREVIEW_SCRIPT}
