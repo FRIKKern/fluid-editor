@@ -109,6 +109,9 @@ p { margin: 1rem 0; letter-spacing: var(--body-font-letter-spacing); }
 /* A slideshow background (section-bg-slides.js): the pictures stacked; reduced motion keeps the first. */
 .section-background-slides, .section-background-slide { position: absolute; inset: 0; }
 @media (prefers-reduced-motion: reduce) { .section-background-slide:not(:first-child) { display: none; } }
+/* A fixed picture (section-bg-fixed.js FIXED_CSS): its box clips it; phones, tablets, less motion and print scroll it. */
+.section-background:has(> [data-fixed]) { clip-path: inset(0); }
+@media print, (hover: none), (max-width: 767px), (prefers-reduced-motion: reduce) { .section-background-image[data-fixed] { position: static !important; } }
 /* A tint over the section's picture so text on it reads (section-bg-look.js). */
 .section-background-overlay { position: absolute; inset: 0; pointer-events: none; }
 /* A pattern of dots, lines, grid or stripes over all of the background (section-bg-pattern.js). */

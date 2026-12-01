@@ -13,6 +13,8 @@ import { cssProblems } from '../app/src/css-lint.js';
 import { checkoutOf, checkoutHref, buyRowHtml } from '../app/src/product-buy.js';
 import { listMarkerCss, setListMarker } from '../app/src/list-markers.js';
 import { simulate, hardPairs } from '../app/src/palette-cvd.js';
+import { fixedOn, fixedStyle } from '../app/src/section-bg-fixed.js';
+import { bgFocalStyle } from '../app/src/section-bg-look.js';
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
@@ -104,6 +106,18 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   const d = hardPairs(v, 'deuteranopia');
   if (!d.some(([a, b]) => a === 'accent' && b === 'darkAccent')) throw new Error(`hardPairs deuteranopia gives ${JSON.stringify(d)}`);
   if (hardPairs(v, 'typical').length) throw new Error(`hardPairs typical gives ${JSON.stringify(hardPairs(v, 'typical'))}`);
+}
+
+// Background > Image > Fixed (section-bg-fixed.js): on for a picture with the switch; Slow Zoom turns it off; a Video
+// background never. The fixed picture keeps its focal point, and only it is marked data-fixed.
+{
+  if (!fixedOn({ bgImage: 'a.jpg', bgFixed: true })) throw new Error('fixedOn of a fixed picture is false');
+  if (fixedOn({ bgImage: 'a.jpg', bgFixed: true, bgZoom: true })) throw new Error('fixedOn with Slow Zoom is true');
+  if (fixedOn({ bgKind: 'Video', bgFixed: true })) throw new Error('fixedOn of a Video background is true');
+  const s = { bgImage: 'a.jpg', bgFixed: true, bgFocal: [0.2, 0.8] }, st = fixedStyle(s);
+  if (!st.includes('position: fixed') || !st.includes('object-position: 20% 80%')) throw new Error(`fixedStyle gives ${st}`);
+  if (!bgFocalStyle(s).includes('data-fixed')) throw new Error(`bgFocalStyle of a fixed picture gives ${bgFocalStyle(s)}`);
+  if (bgFocalStyle({ bgImage: 'a.jpg', bgFocal: [0.2, 0.8] }).includes('data-fixed')) throw new Error('bgFocalStyle without Fixed marks data-fixed');
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));

@@ -58,6 +58,7 @@ import { newSectionGradient, roleCss, stopRole, defaultStop, wireBgGradient } fr
 import { wireBgSlides } from './section-bg-slides.js';
 import { bindDarkMode, darkKeys } from './ss-dark-mode.js';
 import { wireBgKenBurns } from './section-bg-kenburns.js';
+import { wireBgFixed } from './section-bg-fixed.js';
 import { patternColorOf, writePatternColor, wireBgPattern } from './section-bg-pattern.js';
 import { footerEditing, FOOTER_ACTS, isFooterSection, sectionEditable, drawFooter, bindFooterEdit } from './footer-edit.js';
 import { bindFooterSections, footerSectionAct } from './footer-sections.js';
@@ -8540,6 +8541,7 @@ for (const host of [panel, sectionPanel]) {
     save: (before, what = 'focal point set') => { const sid = secSid(); renderSectionDom(sid); if (JSON.stringify(model) !== before) commit(before, `Section ${sid} background ${what}`); renderPanel(); if (editSid) renderSectionPanel(); },
   };
   wireBgFocal(host, bgCtx);
+  wireBgFixed(host, bgCtx); // Background > Image > Fixed (section-bg-fixed.js)
   wireBgGradient(host, bgCtx); // Background > Gradient's bar, Angle and type (section-bg-gradient.js)
   wireBgPattern(host, bgCtx); // Background > Pattern's kind, Size and Opacity (section-bg-pattern.js)
   wireBgKenBurns(host, bgCtx); // Background > Image > Slow Zoom (section-bg-kenburns.js)
