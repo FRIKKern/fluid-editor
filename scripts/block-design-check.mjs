@@ -31,7 +31,7 @@ const act = (name) => click(`panel.querySelector('[data-shape-act="${name}"]')`)
 const onoff = (key) => click(`panel.querySelector('input[data-design="${key}"]')`);
 const type = (sel, v) => { q(`const e = ${sel}; e.value = '${v}'; e.dispatchEvent(new Event('change', { bubbles: true })); await sleep(260); return 'true';`); };
 const labels = () => q(`return JSON.stringify([...panel.querySelectorAll('.sp-label, .bp-subhead, .bp-thead > span:first-child')].map((e) => e.textContent.trim()));`);
-const rowsOk = (want) => { const got = labels().filter((x) => !['Opacity', 'Rotate', 'Scale', 'Offset', 'Skew', 'Anchor', 'Columns'].includes(x)); return [want.join() === got.join(), got.join()]; };
+const rowsOk = (want) => { const got = labels().filter((x) => !['Opacity', 'Rotate', 'Scale', 'Offset', 'Skew', 'Anchor', 'Columns', 'Drop Cap', 'Lines', 'Font'].includes(x)); return [want.join() === got.join(), got.join()]; };
 
 openDesign();
 let r = read();
@@ -1441,6 +1441,29 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   look('desktop');
   const pub = evalJs(S, `(async () => { ${sleepJs} const { exportHtml } = await import('./src/render.js'); const read = async (w) => { const x = document.createElement('iframe'); x.style.cssText = 'position:fixed;left:0;top:0;width:' + w + 'px;height:900px'; const done = new Promise((res) => { x.onload = res; }); x.srcdoc = exportHtml(fe.model, ''); document.body.append(x); await done; await sleep(300); const e = x.contentDocument.querySelector('.fe-block-${tc.id} .sqs-html-content'), n = e ? x.contentWindow.getComputedStyle(e).columnCount : null; x.remove(); return n; }; return JSON.stringify([await read(1200), await read(400)]); })()`);
   add('Text columns: published at 1200 px has 2, under 640 one', pub[0] === '2' && (pub[1] === '1' || pub[1] === 'auto'), JSON.stringify(pub));
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
+// Drop cap (drop-cap.js; ours, not read on the oracle): a Text 'Once upon a time…' (one paragraph), Drop Cap on and Lines 3
+// on the Design tab, each one undo step -> the first p's ::first-letter computed font-size at least 2.5 times the paragraph's;
+// the published page HTML holds the rule; a block starting with an h2 -> no rule applies to its h2 or its p.
+{
+  const sleepJs = 'const sleep = (ms) => new Promise((res) => setTimeout(res, ms));';
+  const dc = evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); fe.setBp('desktop'); await sleep(400); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 30, mobile: 30 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); const m = JSON.parse(JSON.stringify(fe.model)), b = m.sections[1].blocks.at(-1); b.html = '<p>Once upon a time… there was a block of text long enough to wrap over a few lines of the page.</p>'; fe.load(m); await sleep(400); return JSON.stringify({ sid: s.id, id: b.id }); })()`);
+  const press = (sel) => evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.select('${dc.sid}', '${dc.id}'); await sleep(150); const panel = document.getElementById('block-panel'); if (panel.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(200); panel.querySelector('[data-btab="Design"]')?.click(); await sleep(150); const e = panel.querySelector('${sel}'); if (!e) return JSON.stringify(false); const was = fe.undoDepth; e.click(); await sleep(350); return JSON.stringify(fe.undoDepth - was); })()`);
+  const size = () => evalJs(S, `(() => { const W = document.getElementById('site-frame').contentWindow, c = W.document.querySelector('.fe-block-${dc.id} .sqs-html-content'), p = c?.querySelector(':scope > p'), h = c?.querySelector(':scope > h2'); if (!p) return JSON.stringify(null); const fs = (e, pe) => parseFloat(W.getComputedStyle(e, pe).fontSize); return JSON.stringify({ p: fs(p), cap: fs(p, '::first-letter'), h: h ? fs(h) : null, hcap: h ? fs(h, '::first-letter') : null }); })()`);
+  const off = size();
+  const on = press('input[data-design="dropCap"]');
+  const three = press('[data-dset="dropLines"][data-v="4"]') === 1 && press('[data-dset="dropLines"][data-v=""]');
+  const design = evalJs(S, `(() => JSON.stringify(fe.model.sections[1].blocks.find((o) => o.id === '${dc.id}').design || null))()`);
+  const big = size();
+  add('Drop cap: off, the first letter is the paragraph size', off && off.cap === off.p, JSON.stringify(off));
+  add('Drop cap: on and Lines 3, each one undo step', on === 1 && three === 1 && design?.dropCap === true && design.dropLines == null, JSON.stringify([on, three, design]));
+  add('Drop cap: the first letter at least 2.5x the paragraph', big && big.cap >= 2.5 * big.p, JSON.stringify(big));
+  const pub = evalJs(S, `(async () => { const { exportHtml } = await import('./src/render.js'); const html = exportHtml(fe.model, ''); return JSON.stringify(html.includes('.fe-block-${dc.id} .sqs-html-content > p:first-child::first-letter') && /initial-letter: 3/.test(html)); })()`);
+  add('Drop cap: the published page HTML holds the rule', pub === true, JSON.stringify(pub));
+  evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.select(null); await sleep(200); const m = JSON.parse(JSON.stringify(fe.model)), b = m.sections[1].blocks.find((o) => o.id === '${dc.id}'); b.html = '<h2>Chapter one</h2><p>Once upon a time…</p>'; fe.load(m); await sleep(400); return 'true'; })()`);
+  const head = size();
+  add('Drop cap: a block starting with an h2 draws none', head && head.h && head.hcap === head.h && head.cap === head.p, JSON.stringify(head));
   evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
 // Blend preview (blend-preview.js; ours, not read on the oracle): a Shape over a picture on a new section, a real press on Edit,

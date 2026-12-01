@@ -27,6 +27,7 @@ import { scrollingContentHtml, scrollingDesignHtml } from './scrolling-panel.js'
 import { STANDIN_PANELS, standinTabs, standinContentHtml, standinDesignHtml, standinHelpHtml, standinViewHtml } from './standin-panels.js';
 import { dialHtml } from './rotate-dial.js';
 import { columnsRows } from './text-columns.js';
+import { dropCapRows } from './drop-cap.js';
 
 const pi = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
 
@@ -742,7 +743,7 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
       + pairs.join('');
     else body = (content?.kind === 'scrolling' ? scrollingDesignHtml(content) : '') + `<div class="bp-look-rows">${appearanceRows(d)}${blendRow(d.blend || 'normal', open === 'blend', true)}${blurRows(d)}</div>`
       + `<div class="bp-thead"><span>Transforms</span>${MORE}</div>`
-      + pairs.join('') + (content?.kind === 'quote' ? effectsRows(content.appear) : '') + (d.textCols ? columnsRows(d) : '');
+      + pairs.join('') + (content?.kind === 'quote' ? effectsRows(content.appear) : '') + (d.textCols ? columnsRows(d) + dropCapRows(d) : '');
   } else {
     // The Animation tab's list (anim-panel.js); its picker and editor replace the whole panel.
     body = open;
