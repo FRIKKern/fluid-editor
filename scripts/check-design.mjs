@@ -53,6 +53,7 @@ import { stopsOf, addStop, moveStop, removeStop, stopsCss } from '../app/src/sha
 import { gradientCss, gradientSvg } from '../app/src/shape-gradient.js';
 import { colsAt, fillCss } from '../app/src/text-columns-more.js';
 import { columnsCss, columnsRows } from '../app/src/text-columns.js';
+import { SOCIAL_SIZES, socialBox, socialNote } from '../app/src/crop-social.js';
 
 // Export tries pictures as WebP (export-webp.js): the smaller data: address wins either way round; a canvas that hands back
 // PNG for 'image/webp' cannot write it; the note names the count and the bytes, and shrinkNote carries it.
@@ -463,6 +464,17 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (!css.includes('column-count: 4') || !css.includes('column-fill: balance') || !/max-width: 899px\) \{[^}]*\{ column-count: 2; \}/.test(css)) throw new Error(`columnsCss of 4 columns gives ${css}`);
   if (!columnsCss({ type: 'text', id: 't4', design: { cols: '4', colBalance: false } }, 'desktop').includes('column-fill: auto')) throw new Error('Balance off does not fill auto');
   if (!columnsRows({ cols: '4' }).includes('data-v="4"') || !columnsRows({ cols: '4' }).includes('data-design="colBalance" aria-label="Balance" checked')) throw new Error('the Design rows lack 4 or Balance');
+}
+
+// Edit image's Social sizes (crop-social.js): the frame keeps the size's shape in pixels, and the note names a crop too small.
+{
+  const post = SOCIAL_SIZES.find((s) => s.name === 'Instagram post'), x = SOCIAL_SIZES.find((s) => s.name === 'X header');
+  const a = socialBox(post, 4000, 3000), ra = (a[2] * 4000) / (a[3] * 3000);
+  if (Math.abs(ra - 0.8) > 0.01) throw new Error(`socialBox of Instagram post on 4000 x 3000 is ${ra} wide over high`);
+  const b = socialBox(x, 1500, 1500), rb = (b[2] * 1500) / (b[3] * 1500);
+  if (Math.abs(rb - 3) > 0.01) throw new Error(`socialBox of X header on 1500 x 1500 is ${rb} wide over high`);
+  if (!socialNote(post, [820, 1025]).includes('will be saved at 820 x 1025')) throw new Error(`socialNote for a small crop gives ${socialNote(post, [820, 1025])}`);
+  if (socialNote(post, [2000, 2500]) !== '') throw new Error('socialNote names a crop that holds the size');
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));

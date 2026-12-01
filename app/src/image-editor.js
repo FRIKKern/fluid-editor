@@ -10,6 +10,7 @@ import { encode, keepPick, outSize, savedPick, sizeListHtml, weightText } from '
 import { fileEnding, formatListHtml, formatNote, hasQuality, keepFormat, keptFormat, webpWorks } from './image-format.js';
 import { MARKUP_ICON, TOOLS, constrain, drawMarks, inksOf, markupPanelHtml, shapeOf, textSize } from './image-markup.js';
 import { pickScreenColor } from './site-palette.js';
+import { openSocial, socialBox, socialFits, socialMove, socialNote, socialOf, socialOut } from './crop-social.js';
 
 const svg = (d, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 // Markup (ours) comes first, so the oracle's three tabs keep their places at the bar's right end.
@@ -45,15 +46,15 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // opener: the control that opened it, which takes the focus back on close while it is still on the page.
 // blockAspect: the width over height of the block it came from, for Crop's Fit to block; none leaves that off.
-// vars: the site's ten palette values, whose five are Markup's colours.
-export function openImageEditor({ src, onSave, onFail, opener = document.activeElement, blockAspect = null, vars = null }) {
+// vars: the site's ten palette values, whose five are Markup's colours. focal: the block's focal point, for Social sizes.
+export function openImageEditor({ src, onSave, onFail, opener = document.activeElement, blockAspect = null, vars = null, focal = null }) {
   const img = new Image();
   img.onerror = () => onFail?.();
-  img.onload = () => start(img, onSave, onFail, opener, blockAspect > 0 && Number.isFinite(blockAspect) ? blockAspect : null, inksOf(vars));
+  img.onload = () => start(img, onSave, onFail, opener, blockAspect > 0 && Number.isFinite(blockAspect) ? blockAspect : null, inksOf(vars), Array.isArray(focal) ? focal : [0.5, 0.5]);
   img.src = src;
 }
 
-function start(img, onSave, onFail, opener, blockAspect, inks) {
+function start(img, onSave, onFail, opener, blockAspect, inks, focal) {
   const NW = img.naturalWidth, NH = img.naturalHeight, FIRST = startState(), LAST = recalled();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   let st = startState(), tab = 'adjust', past = [], future = [], before = null, queued = false, held = false, box = null, thumbKey = '', thumb = null;
@@ -62,6 +63,7 @@ function start(img, onSave, onFail, opener, blockAspect, inks) {
   let view = { z: 0, x: 0, y: 0 };
   let pick = savedPick(), fmt = keptFormat(), weighing = 0;
   let closePresets = () => false; // the Presets menu's, while it is open
+  let closeSocial = () => false; // the Social sizes list's, while it is open
   const canWebp = webpWorks();
   const mk = { tool: 'pen', c: inks[2], w: 4 }; // Markup's tool, colour and width: what is shown, never in st
   const root = document.createElement('div');
@@ -167,7 +169,7 @@ function start(img, onSave, onFail, opener, blockAspect, inks) {
   // The picture Save writes, at the Save size and Format, and a short pause after each change the line under the list
   // weighs it: trial draws it at most about a million pixels, its file scaled back up by the pixels left out.
   function output(trial = false) {
-    const [W, H] = turned(NW, NH, st.rot), [fullW, fullH] = outSize(pick, [st.box[2] * W, st.box[3] * H], savedSize(NW, NH, st));
+    const [W, H] = turned(NW, NH, st.rot), so = social(), [fullW, fullH] = so ? socialOut(so, cropPx()) : outSize(pick, cropPx(), savedSize(NW, NH, st));
     const k = trial ? Math.min(1, Math.sqrt(1e6 / (fullW * fullH))) : 1, outW = Math.max(1, Math.round(fullW * k)), outH = Math.max(1, Math.round(fullH * k));
     const c = document.createElement('canvas'), g = draw(c, outW, outH, true), px = g.getImageData(0, 0, outW, outH);
     applyColor(px.data, outW, outH, st, outW / st.box[2]);
@@ -201,8 +203,13 @@ function start(img, onSave, onFail, opener, blockAspect, inks) {
     const size = panel.querySelector('.ie-size');
     if (size && st.ratio === 'Custom') for (const i of size.querySelectorAll('[data-ie-px]')) i.value = pxOf(i.dataset.iePx);
     else if (size) size.textContent = sizeText();
+    const note = panel.querySelector('.ie-social-note');
+    if (note) { const so = social(); note.textContent = so ? socialNote(so, cropPx()) : ''; }
   }
-  const sizeText = () => { const [w, h] = savedSize(NW, NH, st); return `${w} x ${h} px`; };
+  // Social sizes: the picked one while the frame keeps its shape; its pixels are the saved size, whatever Save size says.
+  const cropPx = () => { const [W, H] = turned(NW, NH, st.rot); return [st.box[2] * W, st.box[3] * H]; };
+  const social = () => { const so = socialOf(st.ratio); return so && socialFits(so, cropPx()) ? so : null; };
+  const sizeText = () => { const so = social(), [w, h] = so ? socialOut(so, cropPx()) : savedSize(NW, NH, st); return `${w} x ${h} px`; };
   // On Custom the size line is two boxes, W and H in pixels of the picture as it stands.
   const pxOf = (k) => { const [W, H] = turned(NW, NH, st.rot); return String(Math.round(k === 'w' ? st.box[2] * W : st.box[3] * H)); };
   const sizeHtml = () => (st.ratio === 'Custom'
@@ -239,8 +246,9 @@ function start(img, onSave, onFail, opener, blockAspect, inks) {
       return title + CROP_ROWS.map(([n, x, y, h]) => `<button type="button" class="ie-opt${RATIOS[n] ? ' has-icon' : ''}${st.ratio === n ? ' is-on' : ''}" style="left:${x}px;top:${y}px;height:${h}px" aria-pressed="${st.ratio === n}" tabindex="${n === stop ? 0 : -1}" data-ie-ratio="${n}">${RATIOS[n] ? icon(RATIOS[n]) : ''}<span>${n}</span></button>`).join('')
         // Fit to block (ours): under the right column of ratios, so the read rows keep their places.
         + `<button type="button" class="ie-opt has-icon" style="left:171px;top:374px;height:40px" data-ie="fit"${blockAspect ? '' : ' disabled'}>${blockAspect ? icon(blockAspect) : svg('<rect x="4" y="7" width="16" height="10"/>', 20)}<span>Fit to block</span></button>`
+        + `<button type="button" class="ie-opt${socialOf(st.ratio) ? ' is-on' : ''}" style="left:171px;top:414px;height:36px" data-ie="social" aria-haspopup="menu" aria-expanded="false">${socialOf(st.ratio) ? st.ratio : 'Social sizes'}</button>`
         + CROP_ACTS.map(([n, x, y, d, act]) => `<button type="button" class="ie-opt has-icon" style="left:${x}px;top:${y}px;height:44px" data-ie-act="${act}">${svg(d, 20)}<span>${n}</span></button>`).join('')
-        + sizeHtml() + resetHtml();
+        + sizeHtml() + '<div class="ie-social-note" aria-live="polite"></div>' + resetHtml();
     }
     return `${title}<div class="ie-list">${FILTER_ORDER.map((n) => { const on = (st.filter || 'Original') === n, orig = n === 'Original', ours = MORE_ORDER.includes(n); return `<button type="button" class="ie-tile${on ? ' is-on' : ''}" aria-label="${n}" aria-pressed="${on}"${ours ? ` title="${n} · Ours: not read on the oracle"` : ''} tabindex="${on ? 0 : -1}" data-ie-filter="${n}"><canvas width="130" height="130" data-ie-thumb="${n}"></canvas>${orig ? '<em class="ie-orig"></em>' : `<em class="ie-chip">${n}</em>`}</button>`; }).join('')}</div>`;
   }
@@ -256,7 +264,7 @@ function start(img, onSave, onFail, opener, blockAspect, inks) {
     for (const t of root.querySelectorAll('[data-ie-tab]')) { const on = t.dataset.ieTab === tab; t.classList.toggle('is-on', on); t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; }
     panel.setAttribute('aria-labelledby', `ie-tab-${tab}`);
     hist();
-    closePresets();
+    closePresets(); closeSocial();
     panel.innerHTML = panelHtml();
     under.innerHTML = underHtml();
     if (tab === 'filter') { paintThumbs(); panel.querySelector('.ie-list').scrollTop = top; }
@@ -315,6 +323,18 @@ function start(img, onSave, onFail, opener, blockAspect, inks) {
     if (d.ieRatio) { step(toRatio(d.ieRatio), `Crop ${d.ieRatio}`); return; }
     // Fit to block: the biggest frame of the block's shape, in the middle, then a Custom one to move and size.
     if (d.ie === 'fit') { step((s) => { const [W, H] = turned(NW, NH, s.rot); s.ratio = 'Custom'; s.box = ratioBox(null, W, H, blockAspect); }, 'Fit to Block'); return; }
+    // Social sizes: a press opens or closes the list; a pick sets the frame to its shape round the focal point, one undo step.
+    if (d.ie === 'social') {
+      if (closeSocial()) return;
+      closeSocial = openSocial({ button: t, pick: (n) => {
+        step((s) => {
+          const [W, H] = turned(NW, NH, s.rot), flip = (v, on) => (on ? 1 - v : v);
+          s.ratio = n; s.box = socialBox(socialOf(n), W, H, s.rot ? [0.5, 0.5] : [flip(focal[0], s.flipX), flip(focal[1], s.flipY)]);
+        }, `Crop ${n}`);
+        panel.querySelector('[data-ie="social"]')?.focus({ preventScroll: true });
+      } });
+      return;
+    }
     if (d.ieAct) {
       const a = d.ieAct;
       step((s) => {
@@ -558,6 +578,8 @@ function start(img, onSave, onFail, opener, blockAspect, inks) {
     // Enter or Escape in a Text mark's box ends it, which keeps the words.
     if (e.target === words?.el && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); e.target.blur(); return; }
     const mod = e.metaKey || e.ctrlKey;
+    if (e.key === 'Escape' && closeSocial()) { e.preventDefault(); panel.querySelector('[data-ie="social"]')?.focus({ preventScroll: true }); return; }
+    if (e.target.dataset?.ieSocial && ['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) { e.preventDefault(); socialMove(e.target, e.key); return; }
     if (e.key === 'Escape' && closePresets()) { e.preventDefault(); panel.querySelector('[data-ie="presets"]')?.focus({ preventScroll: true }); return; }
     if (e.key === 'Escape') { e.preventDefault(); pressOn(root.querySelector('.ie-scrim') ? 'resume' : 'cancel'); return; }
     const scrim = root.querySelector('.ie-scrim');
