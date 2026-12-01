@@ -546,6 +546,44 @@ add('J14: the block menu\'s Position and Size reads Row 2, Column 3, Width 6, He
 add('J14: Column 10 and Height 4, Enter: the Shape on 2/10/6/16 in one undo step', ps.row && ps.placed?.area === '2/10/6/16' && ps.placed.closed && ps.placed.steps === 1, JSON.stringify(ps.placed));
 add('J14: Width 30 marks the Width field and the Shape stays; one undo gives 2/3/5/9', ps.row && ps.wide?.area === '2/10/6/16' && ps.wide.marked && ps.wide.why !== '' && ps.wide.open && ps.wide.steps === 1 && ps.wide.closed && ps.undone === '2/3/5/9', JSON.stringify({ wide: ps.wide, undone: ps.undone }));
 
+// J14 (ours, block-position.js): the same Shape s on 2/3/5/9. In Position and Size, Half then Centre read Column 8, Width 12;
+// Enter puts s on 2/8/5/20. Open again, Full reads Column 2, Width 24. On the phone, Third is off.
+const pp = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  fe.setBp('desktop'); await sleep(300);
+  const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.blocks = []; s.rows = { desktop: 10, mobile: 10 }; fe.load(next); await sleep(200);
+  fe.addBlock(s.id, 'Shape'); await sleep(60);
+  const two = JSON.parse(JSON.stringify(fe.model)), b = two.sections[1].blocks[0]; b.id = 's'; b.layout.desktop.area = [2, 3, 5, 9]; two.sections[1].rows.desktop = 10; fe.load(two); await sleep(200);
+  for (const id of ['context-menu', 'arrange-menu']) document.getElementById(id).hidden = true;
+  const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow;
+  const area = () => fe.model.sections[1].blocks.find((o) => o.id === 's').layout.desktop.area.join('/');
+  const open = async () => {
+    const e = d.querySelector('.fe-block[data-block-id="s"]'); if (!e) return null; e.scrollIntoView({ block: 'center' }); await sleep(100); const q = e.getBoundingClientRect();
+    e.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: q.left + 5, clientY: q.top + 5, button: 2 })); await sleep(80);
+    const row = document.querySelector('#context-menu [data-cm="position"]'); if (!row) return null;
+    row.click(); await sleep(100);
+    return document.querySelector('[role="dialog"][aria-label="Position and Size"]');
+  };
+  const field = (box, k) => box.querySelector('input[data-pos="' + k + '"]');
+  const press = async (box, k) => { const p = box.querySelector('[data-pos-preset="' + k + '"]'); if (!p) return false; p.click(); await sleep(50); return true; };
+  const cw = (box) => field(box, 'column').value + '/' + field(box, 'width').value;
+  let box = await open(); if (!box) return JSON.stringify({ box: false });
+  const pressed = (await press(box, 'half')) && (await press(box, 'centre'));
+  const centred = cw(box);
+  field(box, 'width').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await sleep(150);
+  const placed = area(), closed = !box.isConnected;
+  box = await open(); const full = box && (await press(box, 'full')) ? cw(box) : null;
+  if (box) { box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(80); }
+  fe.setBp('mobile'); await sleep(400);
+  box = await open(); const third = box?.querySelector('[data-pos-preset="third"]'), halfM = box?.querySelector('[data-pos-preset="half"]');
+  const phone = { box: !!box, thirdOff: !!third && third.disabled, halfOn: !!halfM && !halfM.disabled };
+  if (box) { box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(80); }
+  fe.setBp('desktop'); await sleep(300);
+  return JSON.stringify({ box: true, pressed, centred, placed, closed, full, phone });
+})()`);
+add('J14: Position and Size, Half then Centre read Column 8, Width 12; Enter puts the Shape on 2/8/5/20', pp.box && pp.pressed && pp.centred === '8/12' && pp.placed === '2/8/5/20' && pp.closed, JSON.stringify(pp));
+add('J14: Position and Size, Full reads Column 2, Width 24; on the phone Third is off and Half on', pp.box && pp.full === '2/24' && pp.phone?.box && pp.phone.thirdOff && pp.phone.halfOn, JSON.stringify({ full: pp.full, phone: pp.phone }));
+
 // The section menu (ours, not read on the oracle): one 12-row section with a Text t on 2/3/5/9, selected and copied with Cmd+C;
 // a right press on the empty cell at row 7, line 15 opens a menu of 11 items with Paste here on; it puts the copy at 7/15/10/21,
 // and one undo takes it back.
