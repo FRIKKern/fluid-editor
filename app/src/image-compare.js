@@ -10,6 +10,8 @@
 //     img.fe-compare-after                 clipped at --at
 //     span.fe-compare-label.is-before / .is-after
 //     div.fe-compare-handle  role slider, aria-valuenow 0..100
+import { bindCompareHint, swingAt, SWING_MS } from './compare-hint.js';
+
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // Where x cuts the box { left, width }, as a whole part of 100. Runs as text on the page, so it names nothing outside itself.
@@ -77,4 +79,4 @@ export function bindImageCompare(d, live = () => true, at = splitAt) {
     set(h.parentElement, to);
   });
 }
-export const IMAGE_COMPARE_SCRIPT = `(${bindImageCompare})(document, undefined, ${splitAt});`;
+export const IMAGE_COMPARE_SCRIPT = `(${bindImageCompare})(document, undefined, ${splitAt});\n(${bindCompareHint})(document, undefined, ${SWING_MS}, ${swingAt});`; // and its swing once in view (compare-hint.js)

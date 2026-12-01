@@ -27,6 +27,8 @@ import { shouldDock, dockHtml, AUDIO_DOCK_SCRIPT } from '../app/src/audio-dock.j
 import { frameLooksBlank, nextTry, POSTER_TIMES, VIDEO_POSTER_SCRIPT } from '../app/src/video-poster.js';
 import { VIDEO_VIEW_SCRIPT } from '../app/src/video-view.js';
 import { hideOnScroll, bindInfoHide } from '../app/src/info-bar-hide.js';
+import { swingAt, SWING_MS } from '../app/src/compare-hint.js';
+import { IMAGE_COMPARE_SCRIPT } from '../app/src/image-compare.js';
 
 let fails = 0, total = 0;
 const is = (what, ok) => { total++; if (!ok) { fails++; console.log(`anim DIFF ${what}`); } };
@@ -220,6 +222,15 @@ is('the poster script parses and the page runs it with the video view script', (
 for (const [args, want] of [[[100, 180, false, false], true], [[180, 150, false, false], false], [[100, 110, false, false], null],
   [[900, 1000, true, false], false], [[100, 300, false, true], false], [[60, 10, false, false], false]]) is(`hideOnScroll(${args}) is ${want}`, hideOnScroll(...args) === want);
 is('the info bar hide watcher parses as text', (() => { try { new Function(`const hideOnScroll = ${hideOnScroll}, w = ${bindInfoHide};`); return true; } catch { return false; } })());
+
+// A published Compare slider swings once in view (compare-hint.js): out toward After, back toward Before, home to the middle.
+is(`swingAt(0) is 50 (${swingAt(0)})`, Math.abs(swingAt(0) - 50) < 1e-9);
+is(`swingAt(1) is 50 (${swingAt(1)})`, Math.abs(swingAt(1) - 50) < 1e-9);
+is(`swingAt(0.25) is between 60 and 70 (${swingAt(0.25)})`, swingAt(0.25) > 60 && swingAt(0.25) < 70);
+is(`swingAt(0.75) is between 30 and 40 (${swingAt(0.75)})`, swingAt(0.75) > 30 && swingAt(0.75) < 40);
+for (let i = 0; i <= 20; i++) { const t = i * 0.05, v = swingAt(t); is(`swingAt(${t.toFixed(2)}) stays within 30 and 70 (${v})`, v >= 30 && v <= 70); }
+is(`the swing runs 1200 ms (${SWING_MS})`, SWING_MS === 1200);
+is('the page Compare script holds the hint and parses', (() => { try { new Function(IMAGE_COMPARE_SCRIPT); return IMAGE_COMPARE_SCRIPT.includes('bindCompareHint'); } catch { return false; } })());
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);
