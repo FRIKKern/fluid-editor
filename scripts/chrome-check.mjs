@@ -387,6 +387,39 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF print: ${name}: ${JSON.stringify({ before, r })}`); results.push({ name: `print: ${name}`, same: !!ok }); }
 }
+// The Undo history (step-labels.js, ours): three named steps (a keyboard move, Cmd+D, Cmd+Shift+H); a right press on Undo
+// lists them newest first, the keys move and Escape gives the focus back; the third row undoes all three, and three Redos
+// walk forward to the hidden block again.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const start = JSON.parse(evalJs(S, `(() => { const s = fe.model.sections.find((x) => x.blocks.some((b) => b.type === 'text')), b = s.blocks.find((x) => x.type === 'text');
+    fe.normalize(s.id); fe.select(s.id, b.id); return JSON.stringify({ json: JSON.stringify(fe.model), depth: fe.undoDepth, bid: b.id }); })()`));
+  evalJs(S, `(async () => { const key = (o) => { document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...o })); return new Promise((r) => setTimeout(r, 200)); };
+    await key({ key: 'ArrowDown', code: 'ArrowDown' }); await key({ key: 'd', code: 'KeyD', metaKey: true }); await key({ key: 'H', code: 'KeyH', metaKey: true, shiftKey: true }); return '1'; })()`);
+  const read = () => JSON.parse(evalJs(S, `(() => { const m = document.getElementById('undo-history');
+    return JSON.stringify({ open: !!m && !m.hidden, rows: m ? [...m.querySelectorAll('[role=menuitem]')].map((r) => r.textContent.trim()) : [], at: m ? [...m.querySelectorAll('[role=menuitem]')].indexOf(document.activeElement) : -1,
+      onUndo: document.activeElement?.id === 'undo', depth: fe.undoDepth, json: JSON.stringify(fe.model) }); })()`));
+  const press = (key) => evalJs(S, `(() => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: '${key}', bubbles: true, cancelable: true })); return '1'; })()`);
+  const right = () => evalJs(S, `(() => { document.getElementById('undo').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); return '1'; })()`);
+  const stepped = read();
+  right(); await pause(150); const opened = read();
+  press('ArrowDown'); await pause(50); const down = read();
+  press('Escape'); await pause(100); const closed = read();
+  right(); await pause(150);
+  evalJs(S, `(() => { document.querySelectorAll('#undo-history [role=menuitem]')[2].click(); return '1'; })()`); await pause(600);
+  const picked = read();
+  for (let i = 0; i < 3; i++) { evalJs(S, `(() => { document.getElementById('redo').click(); return '1'; })()`); await pause(300); }
+  const redone = read();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['three named steps were taken', stepped.depth === start.depth + 3 && stepped.json !== start.json],
+    ['a right press lists the three newest first', opened.open && opened.rows.length === Math.min(15, stepped.depth) && opened.rows[0] === 'Hid on desktop with Cmd+Shift+H' && opened.rows[1] === 'Duplicated a block' && opened.rows[2].startsWith(`Keyboard moved ${start.bid} to `) && opened.at === 0],
+    ['ArrowDown moves to the next row', down.open && down.at === 1],
+    ['Escape closes and gives the focus to Undo', !closed.open && closed.onUndo && closed.depth === stepped.depth],
+    ['the third row undoes back to before the move', !picked.open && picked.depth === stepped.depth - 3 && picked.json === start.json],
+    ['three Redos bring the hidden block back', redone.depth === stepped.depth && redone.json === stepped.json],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF undo history: ${name}: ${JSON.stringify({ start: start.depth, stepped: { ...stepped, json: 0 }, opened: { ...opened, json: 0 }, down: { ...down, json: 0 }, closed: { ...closed, json: 0 }, picked: { ...picked, json: picked.json === start.json }, redone: { ...redone, json: redone.json === stepped.json } })}`); results.push({ name: `undo history: ${name}`, same: !!ok }); }
+}
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);

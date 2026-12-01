@@ -28,3 +28,55 @@ export function nameSteps(undoBtn, redoBtn, undoStack, redoStack, typing) {
   undoBtn.title = undoName ? `Undo ${undoName}` : 'Undo';
   redoBtn.title = redoName ? `Redo ${redoName}` : 'Redo';
 }
+
+// The Undo history menu (ours): a right press on Undo, or Shift+F10 or the menu key on it, lists up to the last HISTORY_ROWS
+// undo steps by name, newest first, an unnamed one as 'Edit'. Picking row k undoes k steps, each onto the redo stack as
+// one Undo would, so Redo walks forward again. ArrowUp and ArrowDown go round the rows, Enter picks, Escape closes and
+// gives the focus back to Undo; a press elsewhere closes it. off(): no menu (Preview, a text edit open); empty history: none.
+export const HISTORY_ROWS = 15;
+export function stepNames(stack, n = HISTORY_ROWS) {
+  const out = [];
+  for (let i = stack.length - 1; i >= 0 && out.length < n; i--) {
+    const kept = names.undo[i];
+    out.push((kept && kept.entry === stack[i] && kept.label) || 'Edit');
+  }
+  return out;
+}
+const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+export function undoHistoryMenu({ button, stack, off, undoSteps }) {
+  const menu = document.createElement('div');
+  Object.assign(menu, { className: 'cm-menu', id: 'undo-history', hidden: true });
+  menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Undo history');
+  menu.style.cssText = 'position:fixed;width:auto;min-width:174px;max-width:320px;z-index:30';
+  document.body.append(menu);
+  const rows = () => [...menu.querySelectorAll('[role="menuitem"]')];
+  const close = (back) => { if (menu.hidden) return; menu.hidden = true; if (back) button.focus(); };
+  const open = () => {
+    if (off() || button.disabled || !stack.length) return;
+    menu.innerHTML = stepNames(stack).map((name, k) => `<button type="button" class="cm-item" role="menuitem" tabindex="-1" data-steps="${k + 1}" title="${esc(name)}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</span></button>`).join('');
+    const r = button.getBoundingClientRect();
+    menu.style.left = `${Math.round(r.left)}px`; menu.style.top = `${Math.round(r.bottom + 4)}px`;
+    menu.hidden = false;
+    rows()[0].focus();
+  };
+  const pick = (row) => { const n = Number(row.dataset.steps); close(true); undoSteps(n); };
+  button.addEventListener('contextmenu', (e) => { e.preventDefault(); open(); });
+  button.addEventListener('keydown', (e) => {
+    if (e.key !== 'ContextMenu' && !(e.key === 'F10' && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey)) return;
+    e.preventDefault(); e.stopPropagation(); open();
+  });
+  menu.addEventListener('mousedown', (e) => e.preventDefault()); // the focus stays on the row, so the menu stays open
+  menu.addEventListener('click', (e) => { const row = e.target.closest('[role="menuitem"]'); if (row) pick(row); });
+  menu.addEventListener('keydown', (e) => {
+    const list = rows(), at = list.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') list[(at + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length]?.focus();
+    else if (e.key === 'Home' || e.key === 'End') (e.key === 'Home' ? list[0] : list.at(-1))?.focus();
+    else if (e.key === 'Enter' || e.key === ' ') { if (list[at]) pick(list[at]); }
+    else if (e.key === 'Escape') close(true);
+    else if (e.key === 'Tab') close(true);
+    else return;
+    e.preventDefault(); e.stopPropagation();
+  });
+  menu.addEventListener('focusout', (e) => { if (!menu.contains(e.relatedTarget)) close(false); });
+  return { menu, close: () => close(false) };
+}
