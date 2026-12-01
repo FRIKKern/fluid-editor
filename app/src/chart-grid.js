@@ -2,6 +2,7 @@
 // from that cell rightward and downward, growing rows and series as needed (pasteCells), as one undo step. Text with no
 // tab and no line break pastes into the cell as typing does.
 import { pasteCells } from './dialogs.js';
+import { seriesStats, statsHtml, shareOf } from './chart-stats.js';
 
 // read() gives the open Chart's data or null; write(data) stores it as one step and redraws the dialog.
 export function bindChartGridPaste(dialogEl, read, write) {
@@ -149,4 +150,30 @@ export function bindChartGridMove(dialogEl, read, write) {
   });
   window.addEventListener('pointercancel', end);
   dialogEl.addEventListener('click', (e) => { if (swallow) { swallow = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+}
+
+// The totals line under the grid (chart-stats.js): read from the cells as typed, so it follows each keystroke before the
+// change is stored, and drawn again whenever the dialog is. Hidden under 2 data rows. pie() tells whether the open Chart is
+// a Pie, whose series' value cells then give their share of the total on hover.
+export function bindChartGridStats(dialogEl, pie) {
+  const draw = () => {
+    const grid = dialogEl.querySelector('.dl-grid');
+    if (!grid) return;
+    grid.querySelector('.dl-stats')?.remove();
+    const base = Number(grid.dataset.dlHeight ||= parseFloat(grid.style.height) || 0), data = [];
+    const cells = [...grid.querySelectorAll('[data-dl-cell]')];
+    for (const c of cells) { const [r, k] = c.dataset.dlCell.split(',').map(Number); (data[r] ||= [])[k] = c.value; }
+    grid.style.height = `${base}px`;
+    if (!data[0] || data.length < 3) return;
+    const stats = seriesStats(data), isPie = pie();
+    for (const c of cells) {
+      const [r, k] = c.dataset.dlCell.split(',').map(Number), share = isPie && r >= 1 && k === 1 ? shareOf(c.value, stats[0]?.total) : '';
+      if (share) c.title = share; else c.removeAttribute('title');
+    }
+    grid.insertAdjacentHTML('beforeend', statsHtml(stats, base));
+    grid.style.height = `${base + 74}px`;
+  };
+  dialogEl.addEventListener('input', (e) => { if (e.target.closest?.('[data-dl-cell]')) draw(); });
+  new MutationObserver(draw).observe(dialogEl, { childList: true }); // the dialog drawn again
+  draw();
 }
