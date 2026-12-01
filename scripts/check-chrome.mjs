@@ -55,6 +55,8 @@ import { kindOf, allowed, keptChoices } from '../app/src/cookie-choices.js';
 import { cookieBannerHtml, bindCookieBanner, COOKIE_BANNER_SCRIPT } from '../app/src/cookie-banner.js';
 import { fileKindOf, fileLinks, fileWords } from '../app/src/file-links.js';
 import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
+import { gridCols, gridMove, LIGHTBOX_GRID_SCRIPT } from '../app/src/lightbox-grid.js';
+import { LIGHTBOX_GALLERY_SCRIPT } from '../app/src/lightbox-gallery.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -550,6 +552,17 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const image = '<a class="sqs-block-image-link" href="/menu.pdf"><img alt="Menu"></a>';
   if (fileLinks(image) !== image) errors.push('fileLinks changed an Image link');
   if (fileWords('Menu', 'PDF') !== 'Menu, PDF file') errors.push(`fileWords('Menu', 'PDF'): want 'Menu, PDF file', got '${fileWords('Menu', 'PDF')}'`);
+}
+// The open lightbox's All pictures grid (lightbox-grid.js, ours): its columns at about 180 px, the arrows by row and
+// column staying put where no tile is, Home and End; the published gallery script carries the grid and its helpers.
+{
+  for (const [width, want] of [[1000, 5], [300, 1], [100, 1]]) if (gridCols(width, 180) !== want) errors.push(`gridCols(${width}, 180): want ${want}, got ${gridCols(width, 180)}`);
+  for (const [i, key, want] of [[2, 'ArrowDown', 7], [9, 'ArrowDown', 9], [0, 'ArrowLeft', 0], [4, 'End', 11], [7, 'ArrowUp', 2], [11, 'ArrowRight', 11], [6, 'Home', 0]]) {
+    if (gridMove(i, key, 5, 12) !== want) errors.push(`gridMove(${i}, '${key}', 5, 12): want ${want}, got ${gridMove(i, key, 5, 12)}`);
+  }
+  for (const name of ['function gridCols', 'function gridMove', 'function bindLightboxGrid']) if (!LIGHTBOX_GRID_SCRIPT.includes(name)) errors.push(`LIGHTBOX_GRID_SCRIPT does not write ${name}`);
+  if (!LIGHTBOX_GALLERY_SCRIPT.includes(LIGHTBOX_GRID_SCRIPT)) errors.push('LIGHTBOX_GALLERY_SCRIPT does not carry the grid');
+  try { new Function(LIGHTBOX_GRID_SCRIPT); } catch (e) { errors.push(`LIGHTBOX_GRID_SCRIPT does not parse: ${e.message}`); }
 }
 // The Code Editor view's Wrap and text size (code-view-prefs.js, ours): the size steps along its list and stops at the
 // ends, what this browser kept is read back, a store that throws gives the view as it was, and the style wraps at 16px.

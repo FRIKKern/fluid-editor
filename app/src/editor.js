@@ -157,6 +157,7 @@ import { bindRotateDial } from './rotate-dial.js';
 import { gradientCss, gradAngle, newGradient, dialAngle } from './shape-gradient.js';
 import { readMoreValue } from './text-readmore.js';
 import { countSecsValue } from './count-up.js';
+import { bindLightboxGrid } from './lightbox-grid.js';
 import { calloutTitleValue } from './text-callout.js';
 import { dupArea, pasteAreas, bindPasteGhost } from './paste-ghost.js';
 import { colGapOf } from './text-columns.js';
@@ -11505,6 +11506,7 @@ function boot() {
   bindImageCompare(doc, () => doc.body.classList.contains('is-preview')); // the canvas holds the handle at the middle
   bindLightboxMorph(doc, () => doc.body.classList.contains('is-preview'));
   bindLightboxGallery(doc);
+  bindLightboxGrid(doc); // All pictures, with five or more
   bindLightboxCaption(doc);
   bindPhonePrefix(doc);
   // Edit Footer and Done Editing Footer: the selection and the hovered section let go, the canvas drawn again (footer-edit.js).

@@ -8,6 +8,7 @@
 // sees no motion until they press Play. Bound once on the document, it names nothing outside itself (it runs as a string).
 import { LIGHTBOX_CAPTION_SCRIPT } from './lightbox-caption.js'; // the caption and CC ride along
 import { LIGHTBOX_LINK_SCRIPT } from './lightbox-link.js'; // and the picture's own address and Share
+import { LIGHTBOX_GRID_SCRIPT } from './lightbox-grid.js'; // and All pictures, with five or more
 export function bindLightboxGallery(d) {
   const EVERY = 4000, PLAY = 'M8 5l11 7-11 7z', PAUSE = 'M9 5v14M15 5v14';
   let timer = 0, want = -1;
@@ -81,4 +82,4 @@ export function bindLightboxGallery(d) {
   }).observe(d.body, { childList: true });
   if (d.body) watch(); else d.addEventListener('DOMContentLoaded', watch, { once: true });
 }
-export const LIGHTBOX_GALLERY_SCRIPT = `(${bindLightboxGallery})(document);\n${LIGHTBOX_CAPTION_SCRIPT}\n${LIGHTBOX_LINK_SCRIPT}`;
+export const LIGHTBOX_GALLERY_SCRIPT = `(${bindLightboxGallery})(document);\n${LIGHTBOX_CAPTION_SCRIPT}\n${LIGHTBOX_LINK_SCRIPT}\n${LIGHTBOX_GRID_SCRIPT}`;
