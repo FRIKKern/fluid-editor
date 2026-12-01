@@ -29,6 +29,7 @@ import { ASPECTS, galleryOf, chartOf, CHART_PALETTES } from './dialogs.js';
 import { fullNumber, shortNumber } from './chart-numbers.js';
 import { valueMarks } from './chart-values.js';
 import { axisTitleBox, axisTitlesOf, axisTitlesSaid, axisTitlesSvg } from './chart-axis-titles.js';
+import { axisRange, hasAxisRange } from './chart-y-range.js';
 import { tileOf, tileHtml } from './standin-tiles.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { MAP_PAN_SCRIPT, placeMap } from './map-pan.js';
@@ -375,26 +376,6 @@ export const mapVars = (style) => ['land', 'water', 'park', 'hill', 'road', 'ink
 // under the picture and the caption 15 under that. The picture is our own drawing of the data, in the palette's colours
 // (the oracle draws on a canvas, so its marks aren't read; a flipped chart's bars take the palette in row order, read with
 // three series in CAP-T12CHARTSERIES.json flip3).
-const NICE_STEPS = [1, 2, 4, 5, 8];
-function lineAxis(vals) {
-  const lo = Math.min(...vals), hi = Math.max(...vals);
-  // Equal values: from 0 up past them, or, when they are below 0, from a step below them up to 0 (inferred).
-  if (!(hi > lo)) {
-    const t = hi < 0 ? -hi : Math.max(1, hi), s = 10 ** Math.floor(Math.log10(t)), past = +((Math.floor(t / s) + 1) * s).toPrecision(12);
-    return hi < 0 ? [-past, 0, s] : [0, past, s];
-  }
-  const u = 10 ** Math.floor(Math.log10(hi - lo)), on = (v, s) => Math.abs(v / s - Math.round(v / s)) < 1e-6;
-  const nice = (s) => { const e = 10 ** Math.floor(Math.log10(s) + 1e-9); return NICE_STEPS.includes(+(s / e).toFixed(6)); };
-  const from = Math.floor(lo / u) * u;
-  const top = Math.ceil(hi / u) * u;
-  for (let to = top; to <= top + 20 * u + u / 2; to += u) for (let n = 7; n >= 1; n--) { const s = (to - from) / n; if (nice(s) && on(from, s) && on(to, s)) return [from, to, s]; }
-  // No nice step sits on both ends (30 to 120, 3 to 12): the start moves down to a multiple of the smallest nice step that
-  // spans the values in at most 7 steps.
-  for (let e = u / 10; ; e *= 10) for (const k of NICE_STEPS) {
-    const s = k * e, f = Math.floor(lo / s + 1e-9) * s, t = Math.ceil(hi / s - 1e-9) * s;
-    if (Math.round((t - f) / s) <= 7) return [+f.toPrecision(12), +t.toPrecision(12), +s.toPrecision(12)];
-  }
-}
 function chartHtml(b) {
   // A series added from the + (CAP-T12CHARTCELLS3.json) is drawn beside the first: bars side by side in each label's band, a
   // line each, a legend item each, in the palette's order (the oracle's canvas marks aren't read; inferred from its picture).
@@ -413,9 +394,10 @@ function chartHtml(b) {
   // part predicted 6 of 6 unseen lines): start and end on multiples of u, the power of 10 under the values' range, and the most
   // even split into at most 7 steps of 1, 2, 4, 5 or 8 times a power of 10 that both ends sit on, the end moving up by u until
   // one works. Bars keep ours: the frozen rule missed D, H and I and the older bar3 there.
-  const [base, end, by] = line ? lineAxis(all.flat()) : [0, top, step];
+  // Axis Start and Axis End (chart-y-range.js) set either chart's axis; empty, a Bar Chart keeps ours from 0.
+  const [base, end, by] = line || hasAxisRange(c) ? axisRange(all.flat(), c.yStart, c.yEnd) : [0, top, step], floor = Math.max(0, base);
   const y = (v) => B - ((B - T) * (v - base)) / (end - base), band = (R - L) / Math.max(1, groups.length), px = (n) => (groups.length > 1 ? L + ((R - L) * n) / (groups.length - 1) : (L + R) / 2);
-  const ticks = Array.from({ length: Math.round((end - base) / by) + 1 }, (_, n) => +(base + n * by).toPrecision(12));
+  const ticks = Array.from({ length: Math.floor((end - base) / by + 1e-6) + 1 }, (_, n) => +(base + n * by).toPrecision(12));
   // A Bar Chart's lines (CAP-T12CHARTCELLS3.json headplus shot, CAP-T12CHARTCELLS.json P1 shot, by pixel): a faint grid at each
   // value and each band's edge, from 3 above the top value down to the baseline; the axis, the baseline and 5px ticks past them
   // twice as dark. The right edge's line is under the dialog in both shots (inferred).
@@ -448,9 +430,10 @@ function chartHtml(b) {
   // A 0 is drawn as a 1px line on the baseline in its colour (CAP-T12CHARTCELLS3.json headplus shot: 54 wide, the second swatch),
   // along the baseline's middle (B + 0.5, as the baseline's box).
   // Two series' bars stand 2.5 apart in the band (the same shot, by pixel; one read).
-  // The value axis starts at 0, so a negative value is drawn at the baseline as a 0 (inferred), never as a negative height.
+  // Bars stand on 0, or on the axis's start when Axis Start is above 0; a value under that is drawn there as a 0 (inferred),
+  // never as a negative height.
   const barAt = (n, k) => { const w = (band * 0.89 - 2.5 * (per - 1)) / per; return [L + band * n + band * 0.055 + k * (w + 2.5), w]; };
-  const bar = (n, k, raw) => { const v = Math.max(0, raw), [x, w] = barAt(n, k); return `<rect x="${x}" y="${y(v)}" width="${w}" height="${B - y(v)}" fill="${colour(k)}" class="fe-chart-bar" data-series="${k}">${tip(n, k)}</rect>${v ? '' : `<path d="M${x} ${B + 0.5}H${x + w}" stroke="${colour(k)}" stroke-width="1" vector-effect="non-scaling-stroke" class="fe-chart-zero" data-series="${k}"/>`}`; };
+  const bar = (n, k, raw) => { const v = Math.max(floor, raw), [x, w] = barAt(n, k); return `<rect x="${x}" y="${y(v)}" width="${w}" height="${y(floor) - y(v)}" fill="${colour(k)}" class="fe-chart-bar" data-series="${k}">${tip(n, k)}</rect>${v > floor ? '' : `<path d="M${x} ${y(floor) + 0.5}H${x + w}" stroke="${colour(k)}" stroke-width="1" vector-effect="non-scaling-stroke" class="fe-chart-zero" data-series="${k}"/>`}`; };
   if (c.type === 'Bar Chart') marks = groups.map(([, vs], n) => vs.map((v, k) => bar(n, k, v)).join('')).join('');
   // The line is a smooth curve through every point: at a point between two others it runs along the chord from the one before to
   // the one after, its handles a fifth of that chord long; at the ends it leaves straight (curve type inferred: fitted on the
@@ -472,7 +455,7 @@ function chartHtml(b) {
     marks = rows.map(([l, v], n) => { const s = slices[n]; if (!s) return ''; const t = `<title>${escapeHtml(`${l || ''}: ${fullNumber(v)} (${s.share}%)`)}</title>`, at = `fill="${pal[n % pal.length]}" class="fe-chart-slice" data-series="${n}" data-label="${escapeHtml(l || '')}" data-v="${v}" data-w="${fullNumber(v)}"`; return slices.filter(Boolean).length === 1 && !c.hole ? `<circle cx="229.5" cy="114.5" r="100" ${at}>${t}</circle>` : `<path d="${s.d}" ${at}>${t}</path>`; }).join('');
   }
   // Show Values writes each mark's value on the chart (chart-values.js); off, the chart is drawn as before.
-  marks += valueMarks(c, { T, y, groups, barAt, px, rows: rows.map(([, v]) => v) });
+  marks += valueMarks(c, { T, y, floor, groups, barAt, px, rows: rows.map(([, v]) => v) });
   // Flipped, the legend names the rows in their colours, and a one-series chart has none (CAP-T12CHARTSERIES.json, CAP-T12CHARTLEGEND2.json:
   // two and three series, the switch on; CAP-T12CHARTASK.json, CAP-T12CHARTLOOK.json: one series).
   // A Pie's slices are its rows, so its legend names the rows whatever Flip is set to (inferred: one item per slice in its colour).

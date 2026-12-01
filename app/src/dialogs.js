@@ -4,6 +4,7 @@
 // no picture, font or script of theirs is here.
 import { canTranspose } from './chart-transpose.js';
 import { LINE_KINDS } from './chart-line-style.js';
+import { axisRangeRows } from './chart-y-range.js';
 // The + in the Chart's grid: a 12px cross, 1.6 thick, its middle 17.2 across and 21.1 down its 35.6 by 44 box (CAP-T12CHARTCELLS3.json headplus shot, by pixel).
 const PLUS = '<svg class="dl-plus-x" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 0v12M0 6h12"/></svg>';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -65,14 +66,14 @@ export const CHART_PALETTES = {
 const PALETTE_NAMES = Object.keys(CHART_PALETTES);
 
 // Each live key's value when the block has none. setDialogValue drops a key that is back at this value.
-export const DIALOG_DEFAULTS = { galAspect: '1:1 Square', galCrop: true, galTitle: false, galNewWindow: false, tagCount: 5, chartType: 'Bar Chart', chartFlip: false, chartTitle: '', chartCaption: '', chartXTitle: '', chartYTitle: '', chartLegend: false, chartValues: false, chartPalette: 'Grayscale', chartDonut: false, chartHole: 50, chartLine: 'Straight', chartPoints: true, chartFill: false, chartData: CHART_CSV, scUrl: '' };
+export const DIALOG_DEFAULTS = { galAspect: '1:1 Square', galCrop: true, galTitle: false, galNewWindow: false, tagCount: 5, chartType: 'Bar Chart', chartFlip: false, chartTitle: '', chartCaption: '', chartXTitle: '', chartYTitle: '', chartAxisStart: '', chartAxisEnd: '', chartLegend: false, chartValues: false, chartPalette: 'Grayscale', chartDonut: false, chartHole: 50, chartLine: 'Straight', chartPoints: true, chartFill: false, chartData: CHART_CSV, scUrl: '' };
 export const dialogValue = (b, k) => b?.[k] ?? DIALOG_DEFAULTS[k];
 // Update with the Import/Export box emptied stores parseCsv('') = []; with no rows the grid and the tile read one empty cell.
 // An emptied box was not read on the oracle; one empty cell is our guess.
 const chartRows = (data) => (data.length ? data : [['']]);
 // A Pie Chart drawn as a donut (ours, not on the oracle): its hole as a part of the disc, 0.3 to 0.8; 0 is the whole disc.
 const holeOf = (b) => (dialogValue(b, 'chartType') === 'Pie Chart' && dialogValue(b, 'chartDonut') ? Math.min(80, Math.max(30, Number(dialogValue(b, 'chartHole')) || 50)) / 100 : 0);
-export const chartOf = (b) => ({ type: dialogValue(b, 'chartType'), flip: dialogValue(b, 'chartFlip'), title: dialogValue(b, 'chartTitle'), caption: dialogValue(b, 'chartCaption'), xTitle: dialogValue(b, 'chartXTitle'), yTitle: dialogValue(b, 'chartYTitle'), legend: dialogValue(b, 'chartLegend'), values: dialogValue(b, 'chartValues'), palette: dialogValue(b, 'chartPalette'), line: dialogValue(b, 'chartLine'), points: dialogValue(b, 'chartPoints'), fill: dialogValue(b, 'chartFill'), hole: holeOf(b), data: chartRows(dialogValue(b, 'chartData')) });
+export const chartOf = (b) => ({ type: dialogValue(b, 'chartType'), flip: dialogValue(b, 'chartFlip'), title: dialogValue(b, 'chartTitle'), caption: dialogValue(b, 'chartCaption'), xTitle: dialogValue(b, 'chartXTitle'), yTitle: dialogValue(b, 'chartYTitle'), yStart: dialogValue(b, 'chartAxisStart'), yEnd: dialogValue(b, 'chartAxisEnd'), legend: dialogValue(b, 'chartLegend'), values: dialogValue(b, 'chartValues'), palette: dialogValue(b, 'chartPalette'), line: dialogValue(b, 'chartLine'), points: dialogValue(b, 'chartPoints'), fill: dialogValue(b, 'chartFill'), hole: holeOf(b), data: chartRows(dialogValue(b, 'chartData')) });
 // Plain CSV quoting: a cell holding a comma, a quote or edge spaces is written in quotes with its quotes doubled, so Update reads it back whole.
 export const csvCell = (c) => (/[",]|^\s|\s$/.test(c) ? `"${c.replaceAll('"', '""')}"` : c);
 export const chartCsv = (data) => data.map((r) => r.map(csvCell).join(',')).join('\n');
@@ -195,6 +196,7 @@ export const DIALOGS = {
         { k: 'select', y: 650, key: 'chartLine', options: LINE_KINDS, line: true },
         { k: 'check', y: 716, key: 'chartPoints', text: 'Points', line: true },
         { k: 'check', y: 760, key: 'chartFill', text: 'Fill', line: true },
+        { k: 'axisrange' }, // Not on the oracle: Axis Start and Axis End, and a note when one moved (chart-y-range.js).
       ],
       'Import / Export': [
         { k: 'heading', y: 100, text: 'Import or Export Chart Data' },
@@ -352,7 +354,7 @@ export function dialogHtml(b, tab, pages = []) {
   const cw = d.w - 66;
   // A row for Pie Charts only shows on one, a donut's row only with Donut on, a Line Chart's rows only on one, and the axis
   // titles' rows on any chart but a Pie.
-  const rows = (d.tabs ? d.rows[tab] : d.rows).filter((r) => (!r.pie || dialogValue(b, 'chartType') === 'Pie Chart') && (!r.donut || dialogValue(b, 'chartDonut')) && (!r.line || dialogValue(b, 'chartType') === 'Line Chart') && (!r.axes || dialogValue(b, 'chartType') !== 'Pie Chart'));
+  const rows = (d.tabs ? d.rows[tab] : d.rows).flatMap((r) => (r.k === 'axisrange' ? axisRangeRows(chartOf(b)) : [r])).filter((r) => (!r.pie || dialogValue(b, 'chartType') === 'Pie Chart') && (!r.donut || dialogValue(b, 'chartDonut')) && (!r.line || dialogValue(b, 'chartType') === 'Line Chart') && (!r.axes || dialogValue(b, 'chartType') !== 'Pie Chart'));
   const tabs = d.tabs ? `<div class="dl-tabs" role="tablist">${d.tabs.map((t) => `<button type="button" role="tab" class="dl-tab${t === tab ? ' is-on' : ''}" aria-selected="${t === tab}" data-dl-tab="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : '<div class="dl-rule"></div>';
   // Under Chart's grid the panel runs on 79 more than the 34 every dialog ends with: the row + then scrolls it 42 to its end (CAP-T12CHARTCELLS2.json),
   // and before it the panel stops 2 short of scrolling. Nothing shows there; the 79 is inferred from the scroll.
