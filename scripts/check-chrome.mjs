@@ -81,6 +81,10 @@ import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
 import { keptDelay, leaveSave, delayListHtml, DEFAULT_DELAY } from '../app/src/autosave-delay.js';
 import { callHref, contactButtonsHtml } from '../app/src/map-call.js';
+import { addReply, editReply, replyCount, repliesHtml } from '../app/src/note-replies.js';
+import { agoText } from '../app/src/history-filter.js';
+import { notesOf, setNote } from '../app/src/block-notes.js';
+import { notesText } from '../app/src/notes-done.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -902,6 +906,20 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (stepsSaid(1, 3, 'Details') !== 'Step 2 of 3: Details') errors.push(`stepsSaid(1, 3, 'Details'): want 'Step 2 of 3: Details', got '${stepsSaid(1, 3, 'Details')}'`);
   if (!stepBar([{ title: '<b>' }, { title: 'B' }], 0).includes('&lt;b&gt;')) errors.push('stepBar: want titles escaped');
   for (const n of ['stepState', 'stepsSaid', 'stepBar', 'bindStepBar']) if (!STEP_BAR_SCRIPT.includes(`function ${n}(`)) errors.push(`STEP_BAR_SCRIPT: want function ${n} in its text`);
+}
+// Note replies (note-replies.js): a reply is one step, empty words add none, emptying one removes it; the box shows each
+// reply's words and how long ago; Copy as text puts a reply on its own indented line; Resolve takes the replies too.
+{
+  const b = { note: 'Check price' };
+  if (addReply(b, 'Done, 12', 1000) !== 'Replied to note' || replyCount(b) !== 1) errors.push(`note replies: addReply want 'Replied to note' and 1 reply, got ${JSON.stringify(b)}`);
+  if (addReply(b, '   ', 2000) !== null || replyCount(b) !== 1) errors.push('note replies: addReply of blank words: want null and still 1 reply');
+  const rows = notesOf({ sections: [{ id: 's1', blocks: [{ id: 'b1', ...b }] }] }), text = notesText(rows, () => 'About, Text');
+  if (text !== 'About, Text: Check price\n  Done, 12') errors.push(`note replies: notesText want the reply on its own indented line, got ${JSON.stringify(text)}`);
+  if (editReply(b, 0, '') !== 'Removed reply' || replyCount(b) !== 0 || 'noteReplies' in b) errors.push(`note replies: editReply(b, 0, '') want 'Removed reply' and none left, got ${JSON.stringify(b)}`);
+  const html = repliesHtml({ note: 'x', noteReplies: [{ text: 'ok', at: 0 }] }, 7200000, agoText);
+  if (!html.includes('>ok<') || !html.includes('>2 h<')) errors.push(`note replies: repliesHtml want 'ok' and '2 h', got ${html}`);
+  const r = { note: 'y', noteReplies: [{ text: 'z', at: 0 }] };
+  if (setNote(r, '') !== 'Resolved note' || 'noteReplies' in r) errors.push(`note replies: Resolve want the replies gone too, got ${JSON.stringify(r)}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
