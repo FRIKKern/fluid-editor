@@ -732,12 +732,14 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone menu panel: ${name}: ${JSON.stringify({ before, opened, wheeled, outside, free, moving, calm })}`); results.push({ name: `phone menu panel: ${name}`, same: !!ok }); }
 }
 // The published header collapses when its row does not fit (header-fit.js, ours): the demo header stays open at 1000 and
-// collapses at 816 (the read floor, 817); a saved page whose header has eight nav links collapses at 1000 with the menu
-// button shown and no nav link past the window's right edge, and opens again at 1900.
+// collapses at 816 (the read floor, 817); a saved page whose header has eight nav links stays open at 1000 with the
+// links that do not fit, the last one among them, under More (header-more.js) and no nav link past the window's right
+// edge, shows all eight with no More at 1900, and collapses at 816 with every link back in the nav.
 { const KEY = 'fluid-editor:model:v2';
   const read = () => evalJs(S, `(() => { const h = document.getElementById('header'), b = h.querySelector('.header-burger');
     return JSON.stringify({ collapsed: h.classList.contains('is-collapsed'), burger: getComputedStyle(b).display !== 'none', w: innerWidth,
-      right: Math.max(0, ...[...h.querySelectorAll('.header-nav a')].map((a) => a.getBoundingClientRect().right)), links: h.querySelectorAll('.header-nav a').length }); })()`);
+      right: Math.max(0, ...[...h.querySelectorAll('.header-nav a')].map((a) => a.getBoundingClientRect().right)), links: h.querySelectorAll('.header-nav a').length,
+      more: [...h.querySelectorAll('.header-more-menu a')].map((a) => a.textContent), moreShown: !!h.querySelector('.header-more:not([hidden])') && getComputedStyle(h.querySelector('.header-more')).display !== 'none' }); })()`);
   const open = async (url, w) => { viewport(S, w, 900); goto(S, url); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(800); return read(); };
   const demoWide = await open(`${BASE}/page.html`, 1000);
   const demoFloor = await open(`${BASE}/page.html`, 816);
@@ -749,14 +751,17 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   const eightNarrow = await open(`${BASE}/page.html?saved`, 1000);
   viewport(S, 1900, 900); await pause(800);
   const eightWide = read();
+  viewport(S, 816, 900); await pause(800);
+  const eightFloor = read();
   evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
   const steps = [
     ['the demo header at 1000 wide is not collapsed', !demoWide.collapsed],
     ['the demo header at 816 wide is collapsed (the read floor)', demoFloor.collapsed && demoFloor.burger],
-    ['eight nav links at 1000 wide: collapsed, the menu button shown, no nav link past the right edge', eightNarrow.links === 8 && eightNarrow.collapsed && eightNarrow.burger && eightNarrow.right <= eightNarrow.w],
-    ['widened to 1900 it is not collapsed', eightWide.links === 8 && !eightWide.collapsed && !eightWide.burger && eightWide.right <= eightWide.w],
+    ['eight nav links at 1000 wide: not collapsed, More shown holding the last links, no nav link past the right edge', eightNarrow.links === 8 && !eightNarrow.collapsed && !eightNarrow.burger && eightNarrow.moreShown && eightNarrow.more.length > 0 && eightNarrow.more.length < 8 && eightNarrow.more.at(-1) === 'Press and Media Kit' && eightNarrow.right <= eightNarrow.w],
+    ['widened to 1900 it is not collapsed and More is gone', eightWide.links === 8 && !eightWide.collapsed && !eightWide.burger && !eightWide.moreShown && eightWide.more.length === 0 && eightWide.right <= eightWide.w],
+    ['narrowed to 816 it is collapsed with every link back in the nav', eightFloor.links === 8 && eightFloor.collapsed && eightFloor.burger && eightFloor.more.length === 0],
   ];
-  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF header fit: ${name}: ${JSON.stringify({ demoWide, demoFloor, eightNarrow, eightWide })}`); results.push({ name: `header fit: ${name}`, same: !!ok }); }
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF header fit: ${name}: ${JSON.stringify({ demoWide, demoFloor, eightNarrow, eightWide, eightFloor })}`); results.push({ name: `header fit: ${name}`, same: !!ok }); }
 }
 // The page name renames the page (page-rename.js, ours): a press opens a box, Enter keeps 'Studio' as the title, Cmd+Z gives
 // the old name back, and Escape mid-rename keeps it. An empty name is refused.
