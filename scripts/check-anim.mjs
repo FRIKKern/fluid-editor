@@ -23,6 +23,8 @@ import { VIDEO_SEEK_SCRIPT } from '../app/src/video-seek.js';
 import { playOrder } from '../app/src/anim-playall.js';
 import { frameTime, frameKey, frameSize } from '../app/src/video-scrub.js';
 import { shouldDock, dockHtml, AUDIO_DOCK_SCRIPT } from '../app/src/audio-dock.js';
+import { frameLooksBlank, nextTry, POSTER_TIMES, VIDEO_POSTER_SCRIPT } from '../app/src/video-poster.js';
+import { VIDEO_VIEW_SCRIPT } from '../app/src/video-view.js';
 
 let fails = 0, total = 0;
 const is = (what, ok) => { total++; if (!ok) { fails++; console.log(`anim DIFF ${what}`); } };
@@ -191,6 +193,18 @@ is('a paused Audio above the window does not dock', shouldDock({ top: -300, bott
 const dockBar = dockHtml({ title: 'Ep 1', artist: '' });
 is('the audio bar holds Back to audio and a button named Pause', dockBar.includes('Back to audio') && /<button[^>]*aria-label="Pause"/.test(dockBar) && dockBar.includes('Ep 1'));
 is('the audio dock script parses', (() => { try { new Function(AUDIO_DOCK_SCRIPT); return true; } catch { return false; } })());
+
+// A video opening on black shows a clear frame from its first seconds (video-poster.js): black, white and flat frames
+// are blank, half black and half white is a picture; the tries stay inside the clip and inside the Start at–End at part.
+is('an all-zero frame (black, alpha 0) is blank', frameLooksBlank(new Uint8ClampedArray(64).fill(0)) === true);
+const halves = new Uint8ClampedArray(64);
+for (let i = 0; i < 16; i++) halves.set(i % 4 < 2 ? [0, 0, 0, 255] : [255, 255, 255, 255], i * 4);
+is('a 4×4 frame half black, half white is not blank', frameLooksBlank(halves) === false);
+is('a frame all (250, 250, 250, 255) is blank', frameLooksBlank(new Uint8ClampedArray(64).map((_, i) => (i % 4 === 3 ? 255 : 250))) === true);
+endIs('nextTry inside a 3 s clip', nextTry([1, 2, 4, 8], 0, 0, 3), [1, 2]);
+endIs('nextTry inside the part 5–9 s of 60 s', nextTry([1, 2, 4, 8], 5, 9, 60), [6, 7]);
+is(`the poster tries 1, 2, 4 and 8 s (${POSTER_TIMES})`, POSTER_TIMES.join() === '1,2,4,8');
+is('the poster script parses and the page runs it with the video view script', (() => { try { new Function(VIDEO_POSTER_SCRIPT); return VIDEO_VIEW_SCRIPT.includes(VIDEO_POSTER_SCRIPT); } catch { return false; } })());
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);
