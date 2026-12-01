@@ -131,6 +131,7 @@ import { bindSectionDrag } from './section-drag.js';
 import { blockFind, isFindKey } from './find-blocks.js';
 import { bindPageCheck } from './page-check.js';
 import { revealChange } from './undo-reveal.js';
+import { addOnly, onlyIn, ONLY_LABEL } from './phone-only.js';
 import { holdPanelPaging } from './panel-keys.js';
 import { scaleLinked, designTwin, poseTwin, scaleStep } from './scale-link.js';
 import { bindRotateDial } from './rotate-dial.js';
@@ -659,6 +660,8 @@ function drawLabels(sid) {
     g.append(tag);
     // An image with no alt text: a dot on its pill, so a page's missing ones can be found (alt-hint.js).
     if (b.type === 'image' && needsAlt(b)) { const dot = doc.createElement('span'); dot.className = 'fe-label-noalt'; dot.title = 'No alt text'; g.append(dot); }
+    // A block shown on this layout alone says so after its name: Phone only or Desktop only (phone-only.js).
+    if (onlyIn(b, bp)) { const only = doc.createElement('span'); only.className = 'fe-label-only'; only.textContent = ONLY_LABEL[bp]; g.append(only); }
     fe.append(g);
   }
   phoneNums.draw([sid]); // Phone order (phone-numbers.js): each shown block's place in the phone's order, Mobile view only
@@ -8870,7 +8873,7 @@ chrome.addEventListener('click', (e) => {
   const pill = chrome.querySelector('[data-sc-part="layers"]').getBoundingClientRect(), st = stage.getBoundingClientRect();
   if (act === 'add-block') {
     closeFloating();
-    addMenu.innerHTML = addBlockMenuHtml(ADD_TYPES, '', recentBlocks.list());
+    addMenu.innerHTML = addMenuHtml();
     addMenu.style.left = `${pill.left - st.left + 5}px`; addMenu.style.top = `${pill.top - st.top + 1}px`;
     addMenu.dataset.sid = sid; delete addMenu.dataset.cell; delete addMenu.dataset.box; addMenu.hidden = false;
     addMenu.querySelector('input')?.focus();
@@ -9032,10 +9035,14 @@ bindSectionDrag({
 });
 // Enter in Search adds the first tile, and the arrows move across the tiles (add-block-keys.js).
 addBlockMenuKeys(addMenu);
+// The menu with this view's Phone only or Desktop only switch under Search (phone-only.js).
+function addMenuHtml(q = '') { return addBlockMenuHtml(ADD_TYPES, q, recentBlocks.list(), addOnly.html(bp)); }
 addMenu.addEventListener('click', (e) => {
+  const only = e.target.closest('[data-am="only"]');
+  if (only) { e.preventDefault(); only.setAttribute('aria-checked', String(addOnly.toggle(bp))); return; }
   if (e.target.closest('[data-am="clear"]')) {
     e.preventDefault();
-    addMenu.innerHTML = addBlockMenuHtml(ADD_TYPES, '', recentBlocks.list());
+    addMenu.innerHTML = addMenuHtml();
     addMenu.querySelector('input').focus();
     return;
   }
@@ -9047,8 +9054,11 @@ function addPicked(type, sid, cell, box) {
   const before = JSON.stringify(model), s = S(sid);
   // A box drawn on the phone: the phone stack stays as it was, the new block on the box (draw-add.js).
   const phone = box && bp === 'mobile' ? { rows: s.rows.mobile, areas: s.blocks.map((o) => [o, o.layout.mobile.area]) } : null;
+  // Phone only or Desktop only on (phone-only.js): the other layout's blocks and rows stay as they were, the new block hidden there.
+  const hide = addOnly.hides(bp), other = hide ? { rows: s.rows[hide], areas: s.blocks.map((o) => [o, o.layout[hide].area]) } : null;
   addBlock(sid, type); recentBlocks.add(type);
   if (phone) { s.rows.mobile = phone.rows; for (const [o, a] of phone.areas) o.layout.mobile.area = a; }
+  if (other) { s.rows[hide] = other.rows; for (const [o, a] of other.areas) o.layout[hide].area = a; B(sid, sel.bid).layout[hide].hidden = true; }
   // Opened by a Cmd+drag box: the block fills it in this view, a Text's rows grown to its words (draw-add.js).
   if (box) { lay(B(sid, sel.bid)).area = box; landedPast = false; growRows(s); if (bp === 'desktop' && s.phoneFollows) followDesktopEdit(s); }
   // Opened by a double-click on an empty spot, or dropped there: the block at that cell on desktop (dblclick-add.js).
@@ -9100,7 +9110,7 @@ function drawAdd(e, fe) {
 }
 function showAddAt(spot, x, y) {
   closeFloating();
-  addMenu.innerHTML = addBlockMenuHtml(ADD_TYPES, '', recentBlocks.list());
+  addMenu.innerHTML = addMenuHtml();
   addMenu.dataset.sid = spot.sid; addMenu.dataset.cell = spot.cell.join(); addMenu.hidden = false;
   if (spot.box) addMenu.dataset.box = spot.box.join(); else delete addMenu.dataset.box;
   atPointer(addMenu, x, y);
@@ -10278,7 +10288,7 @@ function closeFloating() { if (vAlignOpen) { vAlignOpen = null; placeToolbar(); 
 addMenu.addEventListener('input', (e) => {
   if (!e.target.matches('[data-am="search"]')) return;
   const q = e.target.value;
-  addMenu.innerHTML = addBlockMenuHtml(ADD_TYPES, q, recentBlocks.list());
+  addMenu.innerHTML = addMenuHtml(q);
   const input = addMenu.querySelector('input'); input.focus(); input.setSelectionRange(q.length, q.length);
 });
 // A text block is named by its text, cut by CSS (the oracle row label holds at least the
@@ -10288,7 +10298,7 @@ const tileName = (b) => { const n = b.label && b.type === 'shape' ? b.label : b.
 const layerLabel = (b) => b.layerName || (b.type === 'text' ? blockWords(b) || 'Text' : tileName(b));
 function layerRows(s) {
   const picked = sel?.sid === s.id ? [sel.bid, ...(sel.more || [])] : [];
-  const row = (b, kidOf) => ({ id: b.id, kidOf, type: tileName(b), on: picked.includes(b.id), hidden: !!lay(b).hidden, locked: !!b.locked, own: hasOverrides(b), label: layerLabel(b) });
+  const row = (b, kidOf) => ({ id: b.id, kidOf, type: tileName(b), on: picked.includes(b.id), hidden: !!lay(b).hidden, locked: !!b.locked, own: hasOverrides(b), label: layerLabel(b), only: onlyIn(b, bp) ? ONLY_LABEL[bp] : '' });
   // A stack's children follow it, one step in (S3.json children).
   return [...s.blocks].sort((a, b) => lay(b).z - lay(a).z).flatMap((b) => [row(b), ...(b.children || []).map((c) => row(c, b.id))]);
 }

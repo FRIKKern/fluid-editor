@@ -2828,6 +2828,48 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF stack drag: ${name}: ${JSON.stringify({ p1, p2, line, start, joined, undone, out })}`); results.push({ name: `stack drag: ${name}`, same: !!ok }); }
 }
+// Phone only in Add Block (phone-only.js; ours): in Mobile view the switch under Search adds the block hidden on desktop,
+// one undo step; the switch keeps its state for the session, and off the next block shows on both layouts.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const json = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
+  const q = (js) => json(evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const f = document.getElementById('site-frame'), d = f.contentDocument, M = document.getElementById('add-block-menu'); ${js} })()`));
+  const open = async () => {
+    const p = q(`fe.select(null); const sec = d.querySelectorAll('.page-section')[0]; sec.scrollIntoView(); await sleep(200); const r = sec.getBoundingClientRect(), o = f.getBoundingClientRect(); return JSON.stringify([o.left + r.left + 60, o.top + r.top + 60]);`);
+    mouse(S, 'move', p[0], p[1]); await pause(400);
+    return q(`document.querySelector('[data-sc="add-block"]').click(); await sleep(250); const sw = M.querySelector('[data-am="only"]'); return JSON.stringify({ sid: M.hidden ? null : M.dataset.sid, label: sw?.textContent || null, on: sw?.getAttribute('aria-checked') || null });`);
+  };
+  const pick = (sid, flip) => q(`const s = fe.model.sections.find((x) => x.id === '${sid}'), had = new Set(s.blocks.map((b) => b.id)), depth = fe.undoDepth;
+    ${flip ? "M.querySelector('[data-am=\"only\"]').click(); await sleep(100);" : ''} const on = M.querySelector('[data-am="only"]').getAttribute('aria-checked');
+    M.querySelector('button[data-add="Text"]').click(); await sleep(400);
+    const b = s.blocks.find((x) => !had.has(x.id)); if (!b) return JSON.stringify({ on, id: null });
+    const pill = d.querySelector('.fe-label[data-for="' + b.id + '"] .fe-label-only')?.textContent || null;
+    document.querySelector('button[data-sc="layers"]')?.click(); await sleep(200);
+    const row = document.querySelector('#layers-panel li[data-layer="' + b.id + '"] .lp-only')?.textContent || null; document.getElementById('layers-panel').hidden = true;
+    return JSON.stringify({ on, id: b.id, desk: !!b.layout.desktop.hidden, phone: !!b.layout.mobile.hidden, steps: fe.undoDepth - depth, pill, row });`);
+  const drawn = (id) => q(`await sleep(400); const el = d.querySelector('.fe-block[data-block-id="${id}"]'); return JSON.stringify(!!el && el.getClientRects().length > 0 && getComputedStyle(el).display !== 'none');`);
+  q(`sessionStorage.removeItem('fe-add-only:v1'); fe.setBp('mobile'); await sleep(500); return '1';`);
+  const m1 = await open();
+  const one = m1.sid ? pick(m1.sid, true) : {};
+  const onPhone = one.id ? await drawn(one.id) : null;
+  q(`fe.setBp('desktop'); return '1';`);
+  const onDesk = one.id ? await drawn(one.id) : null;
+  const undone = q(`const depth = fe.undoDepth; fe.undo(); await sleep(300); return JSON.stringify({ gone: !fe.model.sections.some((s) => s.blocks.some((b) => b.id === '${one.id}')), steps: depth - fe.undoDepth });`);
+  q(`fe.setBp('mobile'); await sleep(500); return '1';`);
+  const m2 = await open();
+  const two = m2.sid ? pick(m2.sid, true) : {};
+  q(`fe.select(null); fe.setBp('desktop'); sessionStorage.removeItem('fe-add-only:v1'); localStorage.clear(); return '1';`); await pause(300);
+  const steps = [
+    ["Add Block in Mobile view has a 'Phone only' switch, off", m1.label === 'Phone only' && m1.on === 'false'],
+    ['switched on, Text is added: hidden on desktop, shown on the phone', one.on === 'true' && one.desk === true && one.phone === false && onPhone === true],
+    ['that is one undo step', one.steps === 1],
+    ["its hover pill and its Layers row say 'Phone only'", one.pill === 'Phone only' && one.row === 'Phone only'],
+    ['in Desktop view it is not drawn', onDesk === false],
+    ['one fe.undo() removes it', undone.gone === true && undone.steps === 1],
+    ['the switch is still on when Add Block opens again', m2.on === 'true'],
+    ['switched off, the next block shows on both layouts', two.on === 'false' && two.desk === false && two.phone === false && !two.pill],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone only: ${name}: ${JSON.stringify({ m1, one, onPhone, onDesk, undone, m2, two })}`); results.push({ name: `phone only: ${name}`, same: !!ok }); }
+}
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);

@@ -126,6 +126,7 @@ body.is-preview .fe-note-tab, body.is-preview .fe-note-box { display: none; } /*
 .fe-label { position: absolute; top: -22px; left: 0; z-index: 1000000; display: flex; height: 16px; border-radius: 3px; overflow: hidden; opacity: 0; pointer-events: auto; }
 .fe-label.is-on { opacity: 1; }
 /* Ours (alt-hint.js): an image with no alt text gets a dot on its pill; it sits over the tag, so the pill keeps its size. */
+.fe-label-only { z-index: 1001; display: block; height: 16px; padding: 0 6px; background: rgb(0, 86, 186); color: #fff; pointer-events: none; white-space: nowrap; font: 500 9.75px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.75px; text-transform: uppercase; }
 .fe-label-noalt { position: absolute; top: 2px; right: 2px; width: 5px; height: 5px; border-radius: 50%; background: rgb(255, 196, 0); pointer-events: none; z-index: 1002; }
 .fe-label-tag {
   z-index: 1001; display: block; height: 16px; padding: 0 8px; background: rgb(2, 122, 255); color: #fff; pointer-events: none; white-space: nowrap;
