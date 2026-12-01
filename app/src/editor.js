@@ -6913,8 +6913,9 @@ function selBlocks() { return sel ? [sel.bid, ...(sel.more || [])].map((id) => B
 const removeSel = (cut) => anyLocked(selBlocks()) ? note(sayLocked()) : removeSelection(sel, { snapshot: () => JSON.stringify(model), removeOne, unselect: () => { sel = null; }, render: renderSectionDom, commit }, cut);
 let pasteWait = null; // Cmd+V's fallback, until its paste event comes
 function copyBlocks(d = document) {
-  writeClip([sel.bid, ...(sel.more || [])].map((id) => JSON.parse(JSON.stringify(B(sel.sid, id)))));
-  markClipboard(d);
+  const clip = [sel.bid, ...(sel.more || [])].map((id) => JSON.parse(JSON.stringify(B(sel.sid, id))));
+  writeClip(clip);
+  markClipboard(d, clip);
 }
 function pasteClipTo(sid) {
   const before = JSON.stringify(model);
