@@ -263,6 +263,21 @@ add('Swap Light and Dark: one Cmd+Z puts all five back', JSON.stringify(swap2.fi
   browser(S, 'press', 'Meta+z'); await pause(300);
 }
 
+// Palette harmony (ours, palette-harmony.js): Triad keeps the Accent and puts its hue turned 120 and 240 degrees on the two
+// accents; Light and Dark stay at 7:1 or more; the wheel has a dot for each of the five, the Accent's larger; an unknown
+// harmony is null.
+{
+  const { harmonyPalette, wheelDots } = await import('../app/src/palette-harmony.js');
+  const { contrast } = await import('../app/src/color-math.js');
+  const base = { white: '0,0%,100%', lightAccent: '0,0%,90%', accent: '210,60%,40%', darkAccent: '0,0%,20%', black: '0,0%,0%' };
+  const t = harmonyPalette(base, 'Triad'), hue = (c) => parseFloat(c);
+  add('palette harmony: Triad keeps the Accent and puts hues 330 and 90 on the accents', t?.accent === '210,60%,40%' && hue(t.lightAccent) === 330 && hue(t.darkAccent) === 90, JSON.stringify(t));
+  add('palette harmony: Dark on Light reads 7:1 or more', !!t && contrast(t.black, t.white) >= 7, JSON.stringify(t));
+  const dots = wheelDots(base), acc = dots.find((d) => d.key === 'accent');
+  add('palette harmony: the wheel has five dots, the Accent\'s larger', dots.length === 5 && !!acc && dots.every((d) => d === acc || acc.r > d.r), JSON.stringify(dots));
+  add('palette harmony: an unknown harmony is null', harmonyPalette(base, 'Nope') === null, JSON.stringify(harmonyPalette(base, 'Nope')));
+}
+
 // Paste a palette (ours): five colours make the palette by lightness and saturation; one colour is no palette. Pasted into
 // Edit Palette's Hex box, the five swatches take them as one undo step.
 {

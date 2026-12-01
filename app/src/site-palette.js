@@ -7,6 +7,7 @@ import { contrastHtml } from './palette-contrast.js';
 import { seeAs } from './palette-cvd.js';
 import { ALL_LOCKED, allLocked, locksHtml } from './palette-locks.js';
 import { paletteCopyHtml } from './palette-copy.js';
+import { HARMONIES, harmonyPalette, wheelHtml } from './palette-harmony.js';
 
 const svg = (d) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const CHEV_DOWN = '<path d="M6 9l6 6 6-6"/>';
@@ -124,7 +125,9 @@ export function paletteHtml(v, pal, five) {
   // with none saved the presets keep the oracle's places.
   if (pal.tab === 'Presets') body = savedHtml(v) + PRESETS.map((p, i) => `<button type="button" class="ss-pal-row" data-pal-preset="${i}" aria-label="Palette with accent ${p[2]}">${strip(p)}</button>`).join('');
   else if (pal.tab === 'Contrast') body = contrastHtml(v, pal.pair, pal.see);
-  else if (pal.tab === 'From Color') body = FROM_COLOR.map(([name], i) => { const t = fromColor(v.accent, i); return `<div class="ss-from-l">${name}</div><button type="button" class="ss-pal-row" data-pal-from="${i}" aria-label="${name}">${strip([v.white, t.lightAccent, v.accent, t.darkAccent, v.black].map((c) => `hsl(${c})`))}</button>`; }).join('');
+  else if (pal.tab === 'From Color') body = FROM_COLOR.map(([name], i) => { const t = fromColor(v.accent, i); return `<div class="ss-from-l">${name}</div><button type="button" class="ss-pal-row" data-pal-from="${i}" aria-label="${name}">${strip([v.white, t.lightAccent, v.accent, t.darkAccent, v.black].map((c) => `hsl(${c})`))}</button>`; }).join('')
+    // Harmonies (ours, palette-harmony.js): past the oracle's four rows, so theirs keep their places; the wheel heads them.
+    + `<div class="ss-harm">${wheelHtml(v)}${Object.keys(HARMONIES).map((name) => `<div class="ss-harm-l">${name}</div><button type="button" class="ss-pal-row" data-pal-harm="${name}" aria-label="${name}">${strip(SWATCHES.map(([, k]) => `hsl(${(harmonyPalette(v, name) || v)[k]})`))}</button>`).join('')}</div>`;
   else {
     // From Image (ours): a press picks a file and a drop takes one; the palette rows follow the picture, as From Color's do.
     const img = pal.image;
