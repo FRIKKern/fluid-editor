@@ -86,6 +86,8 @@ import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
 import { keptDelay, leaveSave, delayListHtml, DEFAULT_DELAY } from '../app/src/autosave-delay.js';
 import { callHref, contactButtonsHtml } from '../app/src/map-call.js';
+import { hoursNote, profileLines, foldLine, weekHours, CONTACT_EXTRAS_TEXT } from '../app/src/contact-extras.js';
+import { vcard } from '../app/src/contact-card.js';
 import { addReply, editReply, replyCount, repliesHtml } from '../app/src/note-replies.js';
 import { agoText } from '../app/src/history-filter.js';
 import { notesOf, setNote } from '../app/src/block-notes.js';
@@ -841,6 +843,23 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (!card.includes('Copy address') || !card.includes('Write email') || !/role="dialog"[^>]*aria-label="hi@a.test"/.test(card)) errors.push(`contactCardHtml of hi@a.test: want a dialog named hi@a.test with Copy address and Write email, got ${card}`);
   if (!contactCardHtml(tel || { kind: 'phone', value: '+4712345678' }).includes('Copy number')) errors.push('contactCardHtml of a phone: want Copy number');
   try { new Function(CONTACT_LINKS_SCRIPT); } catch (e) { errors.push(`CONTACT_LINKS_SCRIPT does not parse: ${e.message}`); }
+}
+// Save contact's hours, profiles and folding (contact-extras.js, ours): the hours as one note, a known network as
+// X-SOCIALPROFILE and any other site as URL, a 100-octet line in two, the second starting with a space.
+{
+  const week = [{ days: 'Mon-Fri', open: '09:00', close: '17:00' }, { days: 'Sat', open: '10:00', close: '14:00' }];
+  if (hoursNote(week) !== 'Mon-Fri 9-17, Sat 10-14') errors.push(`hoursNote(Mon-Fri 09:00-17:00, Sat 10:00-14:00): want 'Mon-Fri 9-17, Sat 10-14', got ${JSON.stringify(hoursNote(week))}`);
+  const site = weekHours(['9am-5pm', '9am-5pm', '9am-5pm', '9am-5pm', '9am-5pm', '10am-2pm', 'Closed']);
+  if (hoursNote(site) !== 'Mon-Fri 9-17, Sat 10-14') errors.push(`hoursNote(weekHours of the site's 9am-5pm weekdays, Sat 10am-2pm): want 'Mon-Fri 9-17, Sat 10-14', got ${JSON.stringify(site)}`);
+  const pl = profileLines([{ url: 'https://x.com/site' }, { url: 'https://a.test/' }, { url: 'mailto:a@b.co' }]);
+  if (JSON.stringify(pl) !== '["X-SOCIALPROFILE;TYPE=x:https://x.com/site","URL:https://a.test/"]') errors.push(`profileLines(x.com, a.test, mailto:): want the X profile and a URL line, got ${JSON.stringify(pl)}`);
+  const fl = foldLine('a'.repeat(100));
+  if (fl.length !== 2 || fl[0].length !== 75 || fl[1] !== ` ${'a'.repeat(25)}`) errors.push(`foldLine of a 100-octet line: want 75 octets, then a space and 25, got ${JSON.stringify(fl)}`);
+  const vc = vcard({ name: 'Kafe', hours: week, profiles: [{ url: 'https://x.com/site' }], map: 'https://www.google.com/maps/dir/?api=1&destination=Kafe' });
+  if (!vc.includes('NOTE:Mon-Fri 9-17') || !vc.includes('\r\nX-SOCIALPROFILE;TYPE=x:https://x.com/site\r\n') || !vc.includes('URL;TYPE=map:https://www.google.com/maps/dir/')) errors.push(`vcard with hours, an X profile and a map link: want NOTE, X-SOCIALPROFILE and URL;TYPE=map lines, got ${JSON.stringify(vc)}`);
+  if (vc.split('\r\n').some((l) => new TextEncoder().encode(l).length > 75)) errors.push(`vcard: want every line at most 75 octets, got ${JSON.stringify(vc)}`);
+  if (vcard({ name: 'Kafe' }).includes('NOTE:') || vcard({ name: 'Kafe' }).includes('X-SOCIALPROFILE')) errors.push('vcard without hours or profiles: want no NOTE or X-SOCIALPROFILE line');
+  try { new Function(CONTACT_EXTRAS_TEXT); } catch (e) { errors.push(`CONTACT_EXTRAS_TEXT does not parse: ${e.message}`); }
 }
 // Call and Email on a published Map's card (map-call.js, ours): the tel: drops the spaces and keeps the plus, the Call link
 // is named by the number as written, neither gives nothing, and the canvas's links stay out of the tab order.
