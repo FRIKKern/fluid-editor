@@ -116,6 +116,7 @@ import { customFontFaces, fontFileName, fontFileRefusal, fontListHtml, fontListK
 import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS, TYPE_DEFAULTS } from './site-style-packs.js'; import { scaled, scaleRatio } from './type-scale.js'; import { playSiteAnim, siteAnimStyle } from './site-anim.js'; import { bindAnimMarks } from './anim-badges.js'; import { packPreview, pickedStyles } from './pack-preview.js'; import { styleCompare } from './ss-compare.js'; import { styleChanges, changesHtml } from './ss-changes.js'; import { blendPreview } from './blend-preview.js';
 import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, rgbToHslParts } from './color-math.js';
 import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickScreenColor, savedPalettes, swapEnds } from './site-palette.js';
+import { harmonyPalette } from './palette-harmony.js';
 import { lockedShuffle, toggleLock } from './palette-locks.js';
 import { fixFor } from './palette-contrast.js';
 import { colorFromText, namedColor, namedHex } from './color-names.js';
@@ -9495,6 +9496,8 @@ siteStyles.addEventListener('click', (e) => {
   if (saved) { const p = savedPalettes.list()[Number(saved.dataset.palSaved)]; if (p) setPalette(p, 'saved palette'); return; }
   const from = e.target.closest('[data-pal-from]');
   if (from) { setPalette(fromColor(palette().accent, Number(from.dataset.palFrom)), from.getAttribute('aria-label')); return; }
+  const harm = e.target.closest('[data-pal-harm]');
+  if (harm) { const p = harmonyPalette(palette(), harm.dataset.palHarm); if (p) setPalette(p, harm.dataset.palHarm); return; }
   if (e.target.closest('[data-pal-swap]')) { setPalette(swapEnds(palette()), 'Swap Light and Dark'); return; }
   // Shuffle (ours): a new readable palette each press, one undo step; Shift+press keeps the Accent.
   // A padlock keeps its colour through Shuffle (palette-locks.js); a lock is panel state, so it adds no undo step.
