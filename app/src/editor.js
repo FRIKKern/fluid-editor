@@ -72,7 +72,7 @@ import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveI
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { bindLightbox } from './lightbox.js'; import { bindLightboxZoom } from './lightbox-zoom.js'; import { downloadPicture } from './image-download.js';
 import { recentBlocks } from './recent-blocks.js'; import { isPickUnder, pickUnder } from './pick-under.js';
-import { bindPictureDrop } from './picture-drop.js'; import { heldAcross, clearAcross, landAcross } from './drag-across.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { guardLeave } from './leave-guard.js';
+import { bindPictureDrop } from './picture-drop.js'; import { bindSectionBgDrop } from './section-bg-drop.js'; import { heldAcross, clearAcross, landAcross } from './drag-across.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { guardLeave } from './leave-guard.js';
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { keepSectionInView, refocusChrome } from './section-moves.js';
 import { blockFind, isFindKey } from './find-blocks.js';
@@ -7335,15 +7335,7 @@ for (const host of [panel, sectionPanel]) {
   host.addEventListener('change', async (e) => {
     const fv = e.target.closest('input[data-sbg-video]');
     const fb = e.target.closest('input[data-sbg-fallback]');
-    if (fv && fv.files[0] && secSid()) {
-      const src = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(fv.files[0]); });
-      const secs = src && await new Promise((ok) => { const v = document.createElement('video'); v.onloadedmetadata = () => ok(v.duration); v.onerror = () => ok(null); v.src = src; });
-      if (!secs) { note('That file is not a video'); updateUi(); return; }
-      if (secs > 60) { note('That video is over 1 minute'); updateUi(); return; }
-      const before = JSON.stringify(model), s = S(secSid());
-      s.bgVideo = src; renderSectionDom(s.id); commit(before, 'Section background video set');
-      return;
-    }
+    if (fv && fv.files[0] && secSid()) { await setSectionBgVideo(fv.files[0], 'Section background video set'); return; }
     if (fb && fb.files[0] && secSid()) {
       if (fb.files[0].size > 20 * 1024 * 1024) { note('That picture is over 20 MB'); updateUi(); return; }
       const pic = await readPicture(fb.files[0]).catch(() => null);
@@ -7354,18 +7346,30 @@ for (const host of [panel, sectionPanel]) {
     }
     const f = e.target.closest('input[data-sbg-file]');
     if (!f || !secSid()) return;
-    const file = f.files[0];
-    if (!file) return;
-    if (file.size > 20 * 1024 * 1024) { note('That picture is over 20 MB'); updateUi(); return; }
-    const pic = await readPicture(file).catch(() => null);
-    if (!pic) { note('That file is not a picture'); updateUi(); return; }
-    const before = JSON.stringify(model);
-    const s = S(secSid());
-    s.bgImage = pic.src;
-    renderSectionDom(s.id);
-    commit(before, 'Section background image added');
+    if (f.files[0]) await setSectionBgImage(f.files[0], 'Section background image added');
   });
 }
+// Add an Image, Add a Video and a file dropped on the Background tab (section-bg-drop.js): one undo step each.
+async function setSectionBgImage(file, step) {
+  if (file.size > 20 * 1024 * 1024) { note('That picture is over 20 MB'); updateUi(); return; }
+  const pic = await readPicture(file).catch(() => null);
+  if (!pic) { note('That file is not a picture'); updateUi(); return; }
+  const s = S(secSid());
+  if (!s) return;
+  const before = JSON.stringify(model);
+  s.bgImage = pic.src; renderSectionDom(s.id); commit(before, step);
+}
+async function setSectionBgVideo(file, step) {
+  const src = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(file); });
+  const secs = src && await new Promise((ok) => { const v = document.createElement('video'); v.onloadedmetadata = () => ok(v.duration); v.onerror = () => ok(null); v.src = src; });
+  if (!secs) { note('That file is not a video'); updateUi(); return; }
+  if (secs > 60) { note('That video is over 1 minute'); updateUi(); return; }
+  const s = S(secSid());
+  if (!s) return;
+  const before = JSON.stringify(model);
+  s.bgVideo = src; renderSectionDom(s.id); commit(before, step);
+}
+bindSectionBgDrop(sectionPanel, { image: (f) => setSectionBgImage(f, 'Background image dropped'), video: (f) => setSectionBgVideo(f, 'Background video dropped'), refuse: (t) => { note(t); updateUi(); } });
 function chromeSid() { return editSid || sel?.sid || (chromeKeys.alone() && chromeKeys.sid()) || hoverSid; }
 // Which of the section's panels is open: Layers, Add Block, Edit Section's or View Layouts'.
 function chromeOpen(sid) {

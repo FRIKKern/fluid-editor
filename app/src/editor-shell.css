@@ -403,6 +403,7 @@ button.ss-palette { display: block; border: 0; text-align: left; cursor: pointer
 .ss-theme-reset { display: block; width: 276px; height: 36px; padding: 0; border: 0; background: none; font: 500 12px/36px inherit; letter-spacing: .5px; text-transform: uppercase; color: inherit; cursor: pointer; }
 .sp-bgadd { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 276px; height: 120px; margin-top: 12px; border: 0; border-radius: 3px; background: #f6f6f6; color: #0e0e0e; font: 14px/18px "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; }
 .sp-bgadd:hover { background: #ececec; }
+.sp-bgadd.is-bg-drop, .bp-pic.is-bg-drop { outline: 2px dashed #0e0e0e; outline-offset: 2px; } /* a file dragged over the Background tab (section-bg-drop.js) */
 .sp-bgadd strong { font-weight: 500; }
 .sp-bgadd span { font-size: 12px; line-height: 16px; color: #6f6f6f; }
 .sp-theme-editor { display: block; padding-top: 14px; font-size: 14px; line-height: 20px; color: #0e0e0e; }

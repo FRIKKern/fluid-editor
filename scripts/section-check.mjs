@@ -301,6 +301,35 @@ const layoutPreview = [];
   layoutPreview.push({ ok, ...r });
   console.log('Layout hover'.padEnd(12), ok ? 'match' : `DIFF want tile 2 hovered to draw the image where its pick puts it, no model change and no step, the pointer off the panel to draw it back, the pick one step; ours ${JSON.stringify(r)}`);
 }
+// A picture dropped on Edit Section's Background tab (ours, not read on the oracle: section-bg-drop.js). The demo's second
+// section, Background, Image: a 40x30 PNG dropped on the panel becomes its picture and the tab shows Replace, in one undo
+// step that takes it away; a text file dropped there leaves no picture and no step.
+const bgDrop = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const sec = () => fe.model.sections[1], P = document.getElementById('section-panel'), q = (x) => P.querySelector(x);
+    fe.select(sec().id, sec().blocks[0].id); await sleep(200);
+    document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(300);
+    q('[data-sact="tab"][data-v="Background"]').click(); await sleep(200);
+    q('[data-sact="bgKind"][data-v="Image"]')?.click(); await sleep(200);
+    const c = document.createElement('canvas'); c.width = 40; c.height = 30; c.getContext('2d').fillRect(0, 0, 40, 30);
+    const png = new File([await new Promise((ok) => c.toBlob(ok, 'image/png'))], 'drop.png', { type: 'image/png' });
+    const drop = async (file) => { const dt = new DataTransfer(); dt.items.add(file);
+      P.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
+      const ringed = !!q('.is-bg-drop');
+      P.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt })); await sleep(600); return ringed; };
+    const had = !!sec().bgImage, depth = fe.undoDepth;
+    const ringed = await drop(png);
+    const set = (sec().bgImage || '').slice(0, 11), replace = !!q('[data-sbg="add"]') && /Replace/.test(q('[data-sbg="add"]').textContent), steps = fe.undoDepth - depth;
+    fe.undo(); await sleep(300);
+    const undone = !sec().bgImage, depth2 = fe.undoDepth;
+    await drop(new File(['hello'], 'note.txt', { type: 'text/plain' }));
+    return JSON.stringify({ had, ringed, set, replace, steps, undone, textKept: !sec().bgImage, textSteps: fe.undoDepth - depth2 }); })()`);
+  const ok = !r.had && r.ringed && r.set === 'data:image/' && r.replace && r.steps === 1 && r.undone && r.textKept && r.textSteps === 0;
+  n++; if (!ok) bad++;
+  bgDrop.push({ ok, ...r });
+  console.log('Bg drop'.padEnd(12), ok ? 'match' : `DIFF want the pane outlined, the PNG dropped as the section's picture with Replace shown in one step, one undo to none, a text file refused with no step; ours ${JSON.stringify(r)}`);
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);
