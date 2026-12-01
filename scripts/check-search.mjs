@@ -43,6 +43,8 @@ import { htmlMarkdown } from '../app/src/export-markdown.js';
 import { quotesFor, QUOTE_SETS } from '../app/src/smart-quotes.js';
 import { smartEdit } from '../app/src/text-smartpunct.js';
 import { findTimes, toLocal, relDay } from '../app/src/local-times.js';
+import { findable, revealFor, FIND_REVEAL_SCRIPT } from '../app/src/find-reveal.js';
+import { ACCORDION_MOTION_SCRIPT } from '../app/src/accordion-motion.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -496,6 +498,20 @@ for (const [what, ok] of [
     ["relDay('2026-12-02', 2026-12-03 noon, 'en') is 'yesterday'", relDay('2026-12-02', now, 'en') === 'yesterday'],
     ["relDay('2026-12-03', 2026-12-03 noon, 'en') is 'today'", relDay('2026-12-03', now, 'en') === 'today'],
   ]) { total++; if (!ok) errors.push(`Local times: ${what}`); }
+}
+// The browser's own Find on the published page (find-reveal.js, ours): a match in a closed part opens it as a press does.
+{
+  for (const [what, ok] of [
+    ["revealFor({ kind: 'accordion', open: false }) is 'press'", revealFor({ kind: 'accordion', open: false }) === 'press'],
+    ["revealFor({ kind: 'accordion', open: true }) is null", revealFor({ kind: 'accordion', open: true }) === null],
+    ["revealFor({ kind: 'readmore', open: false }) is 'unfold'", revealFor({ kind: 'readmore', open: false }) === 'unfold'],
+    ["revealFor({ kind: 'menu', shown: false }) is 'tab'", revealFor({ kind: 'menu', shown: false }) === 'tab'],
+    ["revealFor({ kind: 'menu', shown: true }) is null", revealFor({ kind: 'menu', shown: true }) === null],
+    ["findable({ hidden: true, kind: 'accordion' }) gives 'until-found'", findable({ hidden: true, kind: 'accordion' }) === 'until-found'],
+    ["findable({ hidden: true, kind: 'menu' }) gives 'until-found'", findable({ hidden: true, kind: 'menu' }) === 'until-found'],
+    ["findable({ hidden: false, kind: 'accordion' }) gives null", findable({ hidden: false, kind: 'accordion' }) === null],
+    ['ACCORDION_MOTION_SCRIPT carries FIND_REVEAL_SCRIPT', ACCORDION_MOTION_SCRIPT.includes(FIND_REVEAL_SCRIPT)],
+  ]) { total++; if (!ok) errors.push(`Find reveal: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
