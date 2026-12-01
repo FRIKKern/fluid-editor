@@ -5,9 +5,9 @@
 //   boxOf beside its own);
 // - an import of a file that is not there, or of a name the module does not export (a package name or URL is not
 //   followed: a stand-in module exports what the app asks it for, and a note says so);
-// - a binding read before its module ran: each page's modules run once, in the page's order, in a sandbox where
-//   every global the source names is an inert stand-in (54bd391a: promo-popup.js read THANKS from form-fields.js
-//   at load while an import cycle still held form-fields.js back).
+// - a binding read before its module ran: each page's modules, and the app modules each scripts/ file imports, run
+//   once in that order in a sandbox where every global the source names is an inert stand-in (54bd391a: form-check.mjs
+//   imported form-fields.js first, and the cycle through render.js ran promo-popup.js, which read THANKS, before it).
 // Any other throw in the sandbox may come from a stand-in rather than the page, so it is listed as a note and
 // never fails; each page's line says how many of its modules ran. Import cycles are counted (-v lists them); a cycle is legal until it reads early.
 // node:vm modules need --experimental-vm-modules, so the script runs itself again with it.
@@ -170,32 +170,6 @@ const located = (e) => {
   const at = `${e?.stack}`.match(/(file:\/\/[^\s)]+?):(\d+):\d+/);
   return at ? `${rel(fileURLToPath(at[1].replace(/#.*/, '')))}${at[1].includes('#') ? at[1].replace(/.*#/, '#') : ''}:${at[2]}` : '';
 };
-const ran = [];
-for (const { page, entries } of pages) {
-  const globals = {};
-  for (const n of names) Object.defineProperty(globals, n, { value: stand, writable: true, configurable: true, enumerable: true });
-  const context = vm.createContext(globals, { name: rel(page) });
-  const mine = new Map();
-  const get = (f) => { if (!mine.has(f)) mine.set(f, parse(f, context)); return mine.get(f); };
-  running = rel(page);
-  const seen = new Set();
-  for (const f of entries) {
-    const m = get(f);
-    try {
-      if (m.status === 'unlinked') await m.link((spec, ref) => get(edges.get(fileOf.get(ref)).find((e) => e.spec === spec).file));
-      await within(m.evaluate({ timeout: 2000 }), 10000, `${rel(f)} on ${rel(page)}`);
-    } catch (e) {
-      const said = `${located(e)}: ${e?.message ?? e}`;
-      if (seen.has(said)) continue;
-      seen.add(said);
-      if (e?.name === 'ReferenceError' && /before initialization/.test(e.message)) errors.push(`${said} while ${rel(page)} loads (an import cycle ran this module before the one it reads)`);
-      else notes.push(`${rel(page)} ${said} (thrown in the sandbox, where a stand-in global may be the cause; the modules after it did not run)`);
-    }
-  }
-  const done = [...mine.values()].filter((m) => m.status === 'evaluated').length;
-  ran.push(`${rel(page)} ran ${done} of ${mine.size}`);
-}
-
 // Import cycles, counted (Tarjan's strongly connected components).
 const cycles = [];
 {
@@ -215,8 +189,79 @@ const cycles = [];
   };
   for (const f of edges.keys()) if (!idx.has(f)) visit(f);
 }
+
+// The plain-Node scripts load app modules too, each in its own process, and 54bd391a broke there first: form-check.mjs
+// imported form-fields.js before render.js, so the cycle ran promo-popup.js ahead of form-fields.js. Which module of
+// each cycle is entered first decides whether a cycle reads early, so a script runs only when that differs from every
+// page and every script before it.
+const sccOf = new Map();
+cycles.forEach((c, n) => { for (const f of c) sccOf.set(f, n); });
+const orderOf = (entries) => {
+  const seen = new Set(), first = new Map();
+  const visit = (f) => {
+    if (seen.has(f)) return;
+    seen.add(f);
+    if (sccOf.has(f) && !first.has(sccOf.get(f))) first.set(sccOf.get(f), f);
+    for (const { file } of edges.get(f) ?? []) visit(file);
+  };
+  entries.forEach(visit);
+  return [...first].map(([n, f]) => `${n}:${f}`).sort().join('|');
+};
+const orders = new Set(pages.map((p) => orderOf(p.entries)));
+const scriptRuns = [];
+let scriptsSeen = 0;
+const scriptsDir = path.join(root, 'scripts');
+const scriptFiles = [];
+const walkScripts = (d) => {
+  for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+    const p = path.join(d, e.name);
+    if (e.isDirectory()) walkScripts(p); else if (/\.m?js$/.test(e.name)) scriptFiles.push(p);
+  }
+};
+if (fs.existsSync(scriptsDir)) walkScripts(scriptsDir);
+for (const script of scriptFiles) {
+  const entries = [];
+  for (const [, spec] of fs.readFileSync(script, 'utf8').matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["']((?:\.\.\/)+app\/src\/[^"']+\.m?js)["']/g)) {
+    const f = path.resolve(path.dirname(script), spec);
+    if (modOf.has(f) && !entries.includes(f)) entries.push(f);
+  }
+  if (!entries.length) continue;
+  scriptsSeen++;
+  const order = orderOf(entries);
+  if (orders.has(order)) continue;
+  orders.add(order);
+  scriptRuns.push({ page: script, entries });
+}
+
+const ran = [];
+for (const { page, entries } of [...pages, ...scriptRuns]) {
+  const globals = {};
+  for (const n of names) Object.defineProperty(globals, n, { value: stand, writable: true, configurable: true, enumerable: true });
+  const context = vm.createContext(globals, { name: rel(page) });
+  const mine = new Map();
+  const get = (f) => { if (!mine.has(f)) mine.set(f, parse(f, context)); return mine.get(f); };
+  running = rel(page);
+  const seen = new Set();
+  for (const f of entries) {
+    const m = get(f);
+    try {
+      if (m.status === 'unlinked') await m.link((spec, ref) => get(edges.get(fileOf.get(ref)).find((e) => e.spec === spec).file));
+      await within(m.evaluate({ timeout: 2000 }), 10000, `${rel(f)} on ${rel(page)}`);
+    } catch (e) {
+      const said = `${located(e)}: ${e?.message ?? e}`;
+      if (seen.has(said)) continue;
+      seen.add(said);
+      if (e?.name === 'ReferenceError' && /before initialization/.test(e.message)) errors.push(`${said} while ${rel(page)} loads its modules (an import cycle ran this module before the one it reads)`);
+      else notes.push(`${rel(page)} ${said} (thrown in the sandbox, where a stand-in global may be the cause; the modules after it did not run)`);
+    }
+  }
+  const done = [...mine.values()].filter((m) => m.status === 'evaluated').length;
+  if (pages.some((p) => p.page === page)) ran.push(`${rel(page)} ran ${done} of ${mine.size}`);
+  else if (done < mine.size) notes.push(`${rel(page)}'s app modules ran ${done} of ${mine.size}`);
+}
+
 if (verbose) for (const c of cycles) console.log(`app-modules cycle ${c.map(rel).sort().join(' ')}`);
 
 const imports = [...edges.values()].reduce((n, to) => n + to.length, 0);
-console.log(`check-app-modules: ${files.length} modules under app/src parse, ${imports} imports link; ${ran.join(', ')}${errors.length ? '' : ' with no binding read early'}; ${cycles.length} import cycle${cycles.length === 1 ? '' : 's'} (largest ${Math.max(0, ...cycles.map((c) => c.length))} modules); ${Math.round(performance.now() - started)} ms`);
+console.log(`check-app-modules: ${files.length} modules under app/src parse, ${imports} imports link; ${ran.join(', ')}, and the app modules of ${scriptsSeen} scripts/ files (${scriptRuns.length} in a cycle order of their own)${errors.length ? '' : ' with no binding read early'}; ${cycles.length} import cycle${cycles.length === 1 ? '' : 's'} (largest ${Math.max(0, ...cycles.map((c) => c.length))} modules); ${Math.round(performance.now() - started)} ms`);
 finish();
