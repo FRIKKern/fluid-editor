@@ -64,6 +64,8 @@ import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
 import { keptDelay, leaveSave, delayListHtml, DEFAULT_DELAY } from '../app/src/autosave-delay.js';
+import { blockSelector, sectionSelector, ruleAt } from '../app/src/css-pick.js';
+import { customCssHtml } from '../app/src/custom-css.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -683,6 +685,16 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave with dirty false: want false');
   const list = delayListHtml(60000), checked = [...list.matchAll(/aria-checked="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
   if (!/aria-checked="true"[^>]*>After 1 minute</.test(list) || !checked.includes('After 1 minute') || !list.includes('aria-checked="false" data-ms="30000">After 30 seconds')) errors.push(`delayListHtml(60000): want 'After 1 minute' alone of the waits aria-checked true, got ${list}`);
+}
+// Custom CSS's Pick a block (css-pick.js, ours): the selectors the published page carries, and the empty rule written at
+// the caret on lines of its own with the caret on its empty line.
+{
+  if (blockSelector('a1b2') !== '#block-a1b2') errors.push(`blockSelector('a1b2'): want '#block-a1b2', got ${blockSelector('a1b2')}`);
+  if (sectionSelector('s9') !== 'section[data-section-id="s9"]') errors.push(`sectionSelector('s9'): want 'section[data-section-id="s9"]', got ${sectionSelector('s9')}`);
+  const r = ruleAt('p{}', 3, '#block-x'), lines = r.value.slice(0, r.caret).split('\n');
+  if (r.value !== 'p{}\n#block-x {\n  \n}' || r.caret !== 17 || lines.at(-1) !== '  ' || r.value.split('\n')[lines.length - 1].trim() !== '') errors.push(`ruleAt('p{}', 3, '#block-x'): want { value: 'p{}\\n#block-x {\\n  \\n}', caret: 17 }, got ${JSON.stringify(r)}`);
+  const view = customCssHtml(DEMO.siteStyles);
+  if (!view.includes('Pick a block') || !view.includes('data-css-pick')) errors.push(`customCssHtml of the demo styles: want a Pick a block button, got ${view.slice(0, 300)}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
