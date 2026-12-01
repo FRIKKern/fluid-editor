@@ -415,6 +415,44 @@ const bm = evalJs(S, `(async () => {
 })()`);
 add('J14: in the block menu End, d, d and Home focus Save Blocks as Section, Duplicate, Delete, Copy', bm.open === 'Copy' && bm.end === 'Save Blocks as Section' && bm.d1 === 'Duplicate' && bm.d2 === 'Delete' && bm.home === 'Copy' && bm.closed, JSON.stringify(bm));
 
+// J14 (ours, convert-block.js): a Text t on 2/2/5/10 holding a link 'Read more' to /about. Right press on t, Convert to >
+// Button: one block, a Button labelled Read more linking /about on 2/2/5/10, selected, one undo step 'Converted to Button'.
+// Convert to > Text on it: a Text whose words are Read more. One fe.undo() takes each back: the Button, then t.
+const cv = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const L = (a) => ({ desktop: { area: a, z: 1 }, mobile: { area: [a[0], 2, a[2], 10], z: 1 } });
+  const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.rows = { desktop: 30, mobile: 30 };
+  s.blocks = [{ id: 't', type: 'text', html: '<p><a href="/about">Read more</a></p>', layout: L([2, 2, 5, 10]) }];
+  fe.load(next); await sleep(200);
+  const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow;
+  const cm = document.getElementById('context-menu'), am = document.getElementById('arrange-menu');
+  const blocks = () => fe.model.sections[1].blocks;
+  const to = async (kind) => {
+    const e = d.querySelector('.fe-block[data-block-id="' + blocks()[0].id + '"]'); e.scrollIntoView({ block: 'center' }); await sleep(100);
+    const q = e.getBoundingClientRect();
+    e.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: q.left + 5, clientY: q.top + 5, button: 2 })); await sleep(80);
+    const row = cm.querySelector('[data-cm="convert"]');
+    if (!row) return false;
+    row.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); await sleep(60);
+    const pick = !am.hidden && am.getAttribute('aria-label') === 'Convert to' ? am.querySelector('[data-cm="convert-' + kind + '"]') : null;
+    if (!pick) { cm.hidden = true; am.hidden = true; return false; }
+    pick.click(); await sleep(150);
+    return true;
+  };
+  const depth0 = fe.undoDepth;
+  const okB = await to('Button');
+  const b = blocks().map((x) => ({ type: x.type, label: x.label, href: x.href, area: x.layout.desktop.area.join('/'), sel: fe.sel?.bid === x.id }));
+  const depthB = fe.undoDepth;
+  const okT = await to('Text');
+  const words = blocks().map((x) => ({ type: x.type, words: x.type === 'text' ? new DOMParser().parseFromString(x.html, 'text/html').body.textContent.trim() : null, area: x.layout.desktop.area.join('/'), sel: fe.sel?.bid === x.id }));
+  const depthT = fe.undoDepth;
+  fe.undo(); await sleep(150); const back1 = blocks().map((x) => x.type).join();
+  fe.undo(); await sleep(150); const back2 = blocks().map((x) => x.id + ':' + x.type).join();
+  return JSON.stringify({ okB, b, okT, words, depths: [depth0, depthB, depthT], back1, back2 });
+})()`);
+add('J14: Convert to > Button turns Text t into a Button labelled Read more to /about on its area, selected, one undo step', cv.okB && cv.b.length === 1 && cv.b[0].type === 'button' && cv.b[0].label === 'Read more' && cv.b[0].href === '/about' && cv.b[0].area === '2/2/5/10' && cv.b[0].sel && cv.depths[1] === cv.depths[0] + 1, JSON.stringify({ okB: cv.okB, b: cv.b, depths: cv.depths }));
+add('J14: Convert to > Text turns the Button back into a Text reading Read more; one fe.undo() takes back each', cv.okT && cv.words.length === 1 && cv.words[0].type === 'text' && cv.words[0].words === 'Read more' && cv.words[0].area === '2/2/5/10' && cv.words[0].sel && cv.depths[2] === cv.depths[1] + 1 && cv.back1 === 'button' && cv.back2 === 't:text', JSON.stringify({ okT: cv.okT, words: cv.words, depths: cv.depths, back1: cv.back1, back2: cv.back2 }));
+
 // J14 (ours, select-kind.js): one section with Texts t1 on 2/2/4/8 and t2 on 6/2/8/8, an Image on 2/12/8/20 and a Text t3
 // hidden on desktop. The block menu on t1 has Select All Text Blocks; pressed, t1 leads a group with t2 and the group
 // toolbar shows (t3 and the Image stay out). On the Image, alone of its kind, Select All Images is grey.

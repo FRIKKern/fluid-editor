@@ -73,6 +73,7 @@ import { soundcloudPlayer } from './soundcloud-block.js';
 import { dialogOf, dialogHtml, DIALOG_DEFAULTS, chartOf, chartCsv, parseCsv, bindChartGridSort, bindChartPaletteList } from './dialogs.js';
 import { bindLayersFilter } from './layers-filter.js';
 import { bindLayersWalk } from './layers-walk.js';
+import { convert, convertTargets, convertMenuHtml } from './convert-block.js';
 import { addBlockMenuHtml, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml, keepLayersFocus, NO_PROPERTIES } from './menus.js';
 import { textBarHtml, textBarPosition } from './text-bar.js';
 import { toggleStates, syncToggles } from './text-toggles.js';
@@ -10175,7 +10176,7 @@ function onContextMenu(e) {
   if (sel?.bid !== blk.dataset.blockId || sel.more?.length) select({ sid, bid: blk.dataset.blockId });
   closeFloating();
   const kin = sameKind(S(sid), blk.dataset.blockId, bp, tileName);
-  contextMenu.innerHTML = contextMenuHtml({ canPaste: !!readClip(), canEarlier: hasEarlier(clipHistory(), readClip()), phone: bp === 'mobile', tile: tileName(B(sid, blk.dataset.blockId)), alone: S(sid).blocks.length < 2, kindRow: selectKindLabel(tileName(B(sid, blk.dataset.blockId))), kindOff: kin.length < 2 });
+  contextMenu.innerHTML = contextMenuHtml({ canPaste: !!readClip(), canEarlier: hasEarlier(clipHistory(), readClip()), phone: bp === 'mobile', tile: tileName(B(sid, blk.dataset.blockId)), alone: S(sid).blocks.length < 2, kindRow: selectKindLabel(tileName(B(sid, blk.dataset.blockId))), kindOff: kin.length < 2, convert: convertTargets(B(sid, blk.dataset.blockId)).length > 0 });
   contextMenu.hidden = false;
   atPointer(contextMenu, e.clientX, e.clientY);
 
@@ -10370,7 +10371,8 @@ function openSubmenu(it) {
   const html = earlier ? earlierMenuHtml(clipHistory(), blockWords)
     : act === 'arrange' ? arrangeMenuHtml(arrangeEnds(S(sel.sid).blocks, menuIds(), (o) => lay(o).z))
       : act === 'copy-props' ? copyPropsMenuHtml({ hasAnimations: animRows().length > 0 })
-        : act === 'paste-props' ? pastePropsMenuHtml({ canTransforms: !!transformClip, canAnimations: !!animClip }) : null;
+        : act === 'paste-props' ? pastePropsMenuHtml({ canTransforms: !!transformClip, canAnimations: !!animClip })
+          : act === 'convert' ? convertMenuHtml(convertTargets(B(sel.sid, sel.bid))) || null : null;
   if (!html) return false;
   arrangeMenu.classList.toggle('cm-props', !earlier && act !== 'arrange');
   arrangeMenu.classList.toggle('cm-earlier', earlier);
@@ -10407,6 +10409,7 @@ arrangeMenu.addEventListener('click', (e) => {
   arrangeMenu.hidden = true; contextMenu.hidden = true; subClosed();
   const act = it.dataset.cm;
   if (it.hasAttribute('data-unbuilt')) { note(`${it.getAttribute('aria-label')}: not built yet`); updateUi(); return; }
+  if (act.startsWith('convert-')) { convertSel(act.slice(8)); return; }
   if (act === 'pcopy-transforms') { copyTransforms(); return; }
   if (act === 'pcopy-animations') { animClip = JSON.parse(JSON.stringify(animRows())); transformClip = null; return; }
   // Paste goes to the block the menu opened on, not to the rest of a group.
@@ -10421,6 +10424,19 @@ arrangeMenu.addEventListener('click', (e) => {
   renderSectionDom(sel.sid);
   commit(before, `${it.getAttribute('aria-label')} from the block menu`);
 });
+// Convert to (convert-block.js): the block the menu opened on becomes a block of kind `to` in its place, selected, one undo step.
+function convertSel(to) {
+  const sid = sel.sid, b = B(sid, sel.bid), s = S(sid);
+  if (!b || !convertTargets(b).includes(to)) return;
+  if (anyLocked([b])) { note(sayLocked()); updateUi(); return; }
+  const before = JSON.stringify(model), id = `${to.toLowerCase()}-${Date.now().toString(36)}`;
+  const list = parentStack(sid, b.id)?.children || s.blocks;
+  list.splice(list.indexOf(b), 1, convert(b, to, id));
+  for (const v of ['desktop', 'mobile']) s.rows[v] = Math.max(s.rows[v], ...s.blocks.map((o) => o.layout[v].area[2] - 1));
+  sel = { sid, bid: id };
+  renderSectionDom(sid);
+  commit(before, `Converted to ${to}`);
+}
 // The block menu's keys: the rule is in menu-keys.js.
 // Cmd+right press where blocks overlap: a list of every block under the pointer to pick from (pick-under.js, ours).
 const pickList = bindPickList({ menu: contextMenu, ring: setHover, place: atPointer, close: closeFloating, pick: (sid, bid) => { if (B(sid, bid)) select({ sid, bid }); },
