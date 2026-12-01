@@ -35,6 +35,7 @@ import { alertKind } from '../app/src/md-alerts.js';
 import { markdownHtml } from '../app/src/markdown.js';
 import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
 import { pairsFor } from '../app/src/font-pairs.js';
+import { embedPlayer } from '../app/src/embed-players.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -402,6 +403,24 @@ for (const [what, ok] of [
     ["fontListHtml(demo styles, 'p', 'lor') finds only fonts holding 'lor', Lora among them, with no samples", found.length > 0 && found.includes('Lora') && found.every((f) => f.toLowerCase().includes('lor')) && !fontListHtml(styles, 'p', 'lor').includes('ss-fl-pair')],
     ["fontListHtml(demo styles, 'p') draws one sample per Pairs with font, and the samples add no rows", (all.match(/class="ss-fl-pair /g) || []).length === paired.length && rowsOf(all).length === rowsOf(all.replace(/<span class="ss-fl-pair [^]*?<\/span><\/span>/g, '')).length],
   ]) { total++; if (!ok) errors.push(`Pairs with samples: ${what}`); }
+}
+// The Embed block's link table, six more services (embed-more.js, ours): a share link becomes the service's own frame,
+// with a title naming it; an address the table does not know stays null.
+{
+  const cal = embedPlayer('https://calendly.com/anna/30min'), tf = embedPlayer('https://form.typeform.com/to/AbC12');
+  const gf = embedPlayer('https://docs.google.com/forms/d/e/XYZ/viewform'), fig = embedPlayer('https://www.figma.com/design/KEY/Name');
+  const at = embedPlayer('https://airtable.com/shrAbC123'), miro = embedPlayer('https://miro.com/app/board/uXjVO1aB=/');
+  for (const [what, ok] of [
+    ["embedPlayer('https://calendly.com/anna/30min') gives kind 'calendly' and height 700", cal?.kind === 'calendly' && cal.height === 700 && /^https:\/\/calendly\.com\/anna\/30min\?/.test(cal.src)],
+    ["embedPlayer('https://form.typeform.com/to/AbC12') gives a src holding 'typeform.com/to/AbC12'", tf?.kind === 'typeform' && tf.src.includes('typeform.com/to/AbC12') && tf.height === 500],
+    ["embedPlayer('https://docs.google.com/forms/d/e/XYZ/viewform') gives a src holding 'embedded=true'", gf?.kind === 'googleform' && gf.src.includes('embedded=true') && gf.height === 800],
+    ["embedPlayer('https://www.figma.com/design/KEY/Name') gives a src holding 'figma.com/embed', 16:9", fig?.kind === 'figma' && fig.src.includes('figma.com/embed') && fig.height === null],
+    ["embedPlayer('https://airtable.com/shrAbC123') gives airtable.com/embed/shrAbC123, 533 px", at?.src === 'https://airtable.com/embed/shrAbC123' && at.height === 533],
+    ["embedPlayer('https://miro.com/app/board/uXjVO1aB=/') gives Miro's live embed", miro?.src === 'https://miro.com/app/live-embed/uXjVO1aB=/' && miro.kind === 'miro'],
+    ['each of the six gives a title naming its service', [cal, tf, gf, fig, at, miro].every((p, i) => p?.title?.includes(['Calendly', 'Typeform', 'Google Form', 'Figma', 'Airtable', 'Miro'][i]))],
+    ["embedPlayer('https://example.com/x') is null", embedPlayer('https://example.com/x') === null],
+    ["embedPlayer('https://docs.google.com/document/d/X/edit') is null", embedPlayer('https://docs.google.com/document/d/X/edit') === null],
+  ]) { total++; if (!ok) errors.push(`Embed links: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
