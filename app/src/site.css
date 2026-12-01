@@ -104,6 +104,9 @@ p { margin: 1rem 0; letter-spacing: var(--body-font-letter-spacing); }
 .section-background-image { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* A phone focal point (section-bg-look.js) crops the picture under 768 pixels; without one the phone follows desktop. */
 @media (max-width: 767px) { .section-background-image[style*="--bg-pos-m"] { object-position: var(--bg-pos-m) !important; } }
+/* A Fixed picture (section-bg-fixed.js) holds still in the window, clipped to its section's box; phones, tablets, reduced motion and print scroll it as before. */
+.section-background:has(> [data-fixed]) { clip-path: inset(0); }
+@media print, (hover: none), (max-width: 767px), (prefers-reduced-motion: reduce) { .section-background-image[data-fixed] { position: static !important; } }
 .section-background-art { width: 100%; height: 100%; }
 .section-background-gradient { width: 100%; height: 100%; }
 /* A slideshow background (section-bg-slides.js): the pictures stacked; reduced motion keeps the first. */

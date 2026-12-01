@@ -18,6 +18,8 @@ import { simulate, hardPairs } from '../app/src/palette-cvd.js';
 import { pixelateInto } from '../app/src/image-redact.js';
 import { layoutOf, modal, layoutCss } from '../app/src/promo-layouts.js';
 import { promoPopupHtml } from '../app/src/promo-popup.js';
+import { fixedOn, fixedStyle } from '../app/src/section-bg-fixed.js';
+import { bgFocalStyle } from '../app/src/section-bg-look.js';
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
@@ -144,6 +146,15 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (!bar.includes('role="region"') || bar.includes('aria-modal') || bar.includes('class="fe-promo-shade"') || !bar.includes('class="fe-promo fe-promo-bar"')) throw new Error('a Bar pop-up is not a region without aria-modal and shade');
   const card = promoPopupHtml({ promoPopup: { on: true, title: 'Sale' } });
   if (!card.includes('role="dialog" aria-modal="true"') || !card.includes('class="fe-promo-shade"') || !card.includes('class="fe-promo fe-promo-card"')) throw new Error('a Card pop-up is no longer a modal dialog');
+}
+
+// A Fixed section picture (section-bg-fixed.js): on for an Image with a picture, off under Slow Zoom or another kind; it
+// is fixed with its focal point, and the published img carries data-fixed only when the switch is on.
+{
+  if (!fixedOn({ bgImage: 'a.jpg', bgFixed: true }) || fixedOn({ bgImage: 'a.jpg', bgFixed: true, bgZoom: true }) || fixedOn({ bgKind: 'Video', bgFixed: true })) throw new Error('fixedOn: on for a fixed picture, off with Slow Zoom or a Video');
+  const s = { bgImage: 'a.jpg', bgFixed: true, bgFocal: [0.2, 0.8] }, css = fixedStyle(s);
+  if (!css.includes('position: fixed') || !css.includes('object-position: 20% 80%')) throw new Error(`fixedStyle gives ${css}`);
+  if (!bgFocalStyle(s).includes('data-fixed') || bgFocalStyle({ bgImage: 'a.jpg', bgFocal: [0.2, 0.8] }).includes('data-fixed')) throw new Error(`bgFocalStyle gives ${bgFocalStyle(s)}`);
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));

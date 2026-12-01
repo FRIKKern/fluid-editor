@@ -10,6 +10,7 @@ import { gradientRowsHtml } from './section-bg-gradient.js';
 import { patternRowsHtml } from './section-bg-pattern.js';
 import { slidesRowsHtml } from './section-bg-slides.js';
 import { kenBurnsRowsHtml } from './section-bg-kenburns.js';
+import { fixedRowHtml } from './section-bg-fixed.js';
 import { ART, DIVIDER_FLIPS, DIVIDER_SHAPES, DIVIDER_SHAPE_NAMES, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artCss, artDefaults } from './render.js';
 
 // Section chrome (U9, U10), measured on the oracle at a 1600 by 1000 window
@@ -287,7 +288,7 @@ export function sectionPanelHtml(s, o) {
     let pane = '';
     if (kindNow === 'Image') {
       const image = s.bgImage
-        ? `<div class="bp-pic">${bgLookPadHtml(s, o.bp === 'mobile')}<div class="bp-pic-actions"><button type="button" data-sbg="add">Replace</button><button type="button" class="bp-link-remove" data-sbg="remove">Remove</button></div></div>${bgLookRowsHtml(s)}${kenBurnsRowsHtml(s)}`
+        ? `<div class="bp-pic">${bgLookPadHtml(s, o.bp === 'mobile')}<div class="bp-pic-actions"><button type="button" data-sbg="add">Replace</button><button type="button" class="bp-link-remove" data-sbg="remove">Remove</button></div></div>${bgLookRowsHtml(s)}${fixedRowHtml(s)}${kenBurnsRowsHtml(s)}`
         : card('add', 'Add an Image', '20 MB max');
       pane = `${image}<input type="file" accept="image/*" hidden data-sbg-file>${widthRow}`;
     } else if (kindNow === 'Video') {
