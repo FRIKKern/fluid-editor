@@ -18,6 +18,7 @@ import { SUGGEST_ID } from './link-suggest.js';
 import { HITS, resetBtn, ARROWS, barHtml, POSE_RANGE } from './anim-panel.js';
 import { scaleLinkHtml } from './scale-link.js';
 import { shadowRowsHtml } from './shadow-rows.js';
+import { posterContentHtml } from './image-layout-poster.js';
 import { effectPanelHtml } from './effect-panel.js';
 import { focalSpotsHtml } from './focal-presets.js';
 import { formFieldsPanelHtml } from './form-fields.js';
@@ -111,6 +112,7 @@ function imageContentHtml(c) {
     + text('filename', 'Alternate Filename', c.filename)
     + text('alt', 'Image alt text', c.alt)
     + altHintHtml(c)
+    + (c.imageLayout === 'poster' ? posterContentHtml(c, text) : '') // ours (image-layout-poster.js)
     + (c.src ? hotRowsHtml(c) + compareRowsHtml(c) : ''); // ours (image-hotspots.js, image-compare.js)
 }
 
@@ -750,7 +752,9 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
         + '</div>'
         + `<div class="bp-thead"><span>Transforms</span>${MORE}</div>`
         + pairs.join('')
-        + (image.empty ? '' : sw('Zoom Lens', 'lens', image.lens) + (image.lens ? lensRowsHtml(image) : '')); // ours, under the oracle's rows (image-magnify.js)
+        + (image.empty ? '' : sw('Zoom Lens', 'lens', image.lens) + (image.lens ? lensRowsHtml(image) : '')) // ours, under the oracle's rows (image-magnify.js)
+        // Layout (ours, under the oracle's rows too, image-layout-poster.js): Inline is the picture alone, Poster puts the Content tab's words over it.
+        + `<div class="sp-row"><span class="sp-label">Layout</span><select class="bp-vselect" aria-label="Layout" data-image-layout>${[['inline', 'Inline'], ['poster', 'Poster']].map(([v, l]) => `<option value="${v}"${(image.imageLayout || 'inline') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>`;
     }
     else if (stack) body = stackLayoutHtml(stack) + '<div class="bp-thead st-appearance"><span>Appearance</span></div>' + stackFillRow(d)
       + strokeRows(d, true) + stackCornerRow(d)
