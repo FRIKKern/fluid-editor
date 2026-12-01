@@ -486,6 +486,33 @@ const sf4 = evalJs(S, `(async () => { const click = HTMLAnchorElement.prototype.
 const saved = (() => { try { return JSON.parse(sf4.text); } catch { return null; } })();
 add('Styles file: Save gives <page name>-styles.json holding the site styles', /-styles\.json$/.test(sf4.name || '') && saved?.kind === 'fluid-site-styles' && saved?.version === 1 && JSON.stringify(saved.siteStyles) === sf4.styles, JSON.stringify(sf4));
 
+// Custom fonts (ours): a font file from the list's Upload is kept in siteStyles.fonts as { name, src }, drawn from an @font-face rule with no
+// font service link asked for it, listed under Custom before In Use. A 3 MB file is refused with a note and adds nothing; a small
+// .woff2 adds one undo step, its row picks it, and Remove takes it out and puts the row back on the pack's font.
+const { siteStylesHead } = await import('../app/src/site-style-packs.js');
+const { fontRowsHtml } = await import('../app/src/font-list.js');
+const ownStyles = { fonts: [{ name: 'My Sans', src: 'data:font/woff2;base64,AAAA' }], type: { h: { family: 'My Sans' } } };
+const ownHead = siteStylesHead(ownStyles);
+add('Custom font: the head holds its @font-face and no font service link for it', ownHead.includes('@font-face { font-family: "My Sans"; src: url("data:font/woff2;base64,AAAA")') && !/fonts\.googleapis\.com[^"]*My\+Sans/.test(ownHead), ownHead);
+const ownRows = fontRowsHtml(ownStyles, 'h'), ownHeads = [...ownRows.matchAll(/class="ss-fl-h">([^<]+)</g)].map((m) => m[1]);
+add('Custom font: the list shows My Sans under Custom, before In Use', ownHeads[0] === 'Custom' && ownHeads[1] === 'In Use' && ownRows.indexOf('data-ss-font="My Sans"') > ownRows.indexOf('>Custom<') && ownRows.indexOf('data-ss-font="My Sans"') < ownRows.indexOf('>In Use<'), JSON.stringify(ownHeads));
+await openView('Fonts');
+browser(S, 'click', '[data-ss-view="Headings"]'); await pause(300);
+browser(S, 'click', '[data-ss-fontrow="h"]'); await pause(300);
+const giveFont = (size, name) => `const input = document.querySelector('#ss-font-list .ss-fl-file'), dt = new DataTransfer(); dt.items.add(new File([new Uint8Array(${size})], '${name}', { type: 'font/woff2' })); input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true })); await new Promise((r) => setTimeout(r, 600));`;
+const ownRead = `JSON.stringify({ fonts: (fe.model.siteStyles?.fonts || []).map((f) => f.name), family: fe.model.siteStyles?.type?.h?.family || '', depth: fe.undoDepth, note: document.querySelector('#ss-font-list .ss-fl-refuse')?.textContent || '', heads: [...document.querySelectorAll('#ss-font-list .ss-fl-h')].map((e) => e.textContent).slice(0, 2), face: [...document.querySelector('iframe').contentDocument.querySelectorAll('style')].some((e) => e.textContent.includes('font-family: "My Sans Bold"')) })`;
+const own0 = evalJs(S, `(() => ${ownRead})()`);
+const own1 = evalJs(S, `(async () => { ${giveFont(3 * 1024 * 1024, 'Big Sans.woff2')} return ${ownRead}; })()`);
+add('Custom font: a 3 MB file is refused with a note and adds nothing', own1.note === 'Big Sans.woff2 is larger than 2 MB' && !own1.fonts.length && own1.depth === own0.depth, JSON.stringify({ own0, own1 }));
+const own2 = evalJs(S, `(async () => { ${giveFont(64, 'My Sans Bold.woff2')} return ${ownRead}; })()`);
+add('Custom font: a .woff2 is added as My Sans Bold, one undo step, under Custom', JSON.stringify(own2.fonts) === '["My Sans Bold"]' && own2.depth === own0.depth + 1 && own2.note === '' && own2.heads[0] === 'Custom' && own2.heads[1] === 'In Use', JSON.stringify(own2));
+evalJs(S, `(() => { document.querySelector('#ss-font-list [data-ss-font="My Sans Bold"]').click(); return 'true'; })()`); await pause(300);
+const own3 = evalJs(S, `(() => ${ownRead})()`);
+add('Custom font: its row picks it and the page draws it from @font-face', own3.family === 'My Sans Bold' && own3.face, JSON.stringify(own3));
+evalJs(S, `(() => { document.querySelector('#ss-font-list [data-ss-font-remove="My Sans Bold"]').click(); return 'true'; })()`); await pause(300);
+const own4 = evalJs(S, `(() => ${ownRead})()`);
+add('Custom font: Remove takes it out in one step and the row falls back', !own4.fonts.length && own4.family === '' && own4.depth === own3.depth + 1 && !own4.face, JSON.stringify(own4));
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);

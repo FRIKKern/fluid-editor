@@ -47,7 +47,7 @@ import { SUB as SS_SUB, siteStylesHtml, stylePopoverHtml, stylePopoverPosition, 
 import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js';
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
 import { formColor } from './form-colors.js';
-import { fontListHtml, fontListKey, fontRowFocus, fontRowsHtml, fontListTop, recentFonts, watchFontRows } from './font-list.js';
+import { customFontFaces, fontFileName, fontFileRefusal, fontListHtml, fontListKey, fontRowFocus, fontRowsHtml, fontListTop, recentFonts, watchFontRows } from './font-list.js';
 import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS } from './site-style-packs.js'; import { playSiteAnim } from './site-anim.js';
 import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, rgbToHslParts } from './color-math.js';
 import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickScreenColor, swapEnds } from './site-palette.js';
@@ -7755,6 +7755,7 @@ function pageButtonTiers() {
   return out;
 }
 function renderSsPanel() {
+  customFontFaces(document, model.siteStyles);
   let rows = [];
   if (ssView === 'Colors') rows = themeRows();
   let opts = { select: ssSelect, help: ssHelp, pal, fontRow: fontPop?.key };
@@ -8045,7 +8046,36 @@ function openFontList(btn) {
   fontRowFocus(fontList.querySelector('.ss-fl-scroll'));
   fontPop.watch = watchFontRows(fontList.querySelector('.ss-fl-scroll'));
 }
+// Upload (ours): a font file becomes a custom font the rows can pick, one undo step; Remove takes it out, one undo step, and the
+// rows that used it go back to the pack's font.
+const fontRefuse = (text) => { const n = fontList.querySelector('.ss-fl-refuse'); if (n) n.textContent = text; };
+fontList.addEventListener('change', (e) => {
+  const input = e.target.closest('.ss-fl-file'), file = input?.files?.[0];
+  if (!file || !fontPop) return;
+  input.value = '';
+  const no = fontFileRefusal(file.name, file.size);
+  fontRefuse(no);
+  if (no) return;
+  const name = fontFileName(file.name), read = new FileReader();
+  read.onload = () => {
+    if (!fontPop) return;
+    setSiteStyleKeys(`upload font ${name}`, (st) => ({ ...st, fonts: [...(st.fonts || []).filter((f) => f?.name !== name), { name, src: String(read.result) }] }));
+    fontRowsNow();
+  };
+  read.onerror = () => fontRefuse(`${file.name} could not be read`);
+  read.readAsDataURL(file);
+});
 fontList.addEventListener('click', (e) => {
+  if (e.target.closest('.ss-fl-up')) { fontList.querySelector('.ss-fl-file')?.click(); return; }
+  const gone = e.target.closest('[data-ss-font-remove]')?.dataset.ssFontRemove;
+  if (gone) {
+    setSiteStyleKeys(`remove font ${gone}`, (st) => {
+      const type = Object.fromEntries(Object.entries(st.type || {}).map(([k, t]) => { if (t?.family !== gone) return [k, t]; const { family, ...rest } = t; return [k, rest]; }));
+      return { ...st, fonts: (st.fonts || []).filter((f) => f?.name !== gone), ...(st.type ? { type } : {}) };
+    });
+    fontRowsNow();
+    return;
+  }
   const pick = e.target.closest('[data-ss-font]');
   if (!pick) return;
   const key = fontPop.key, f = pick.dataset.ssFont, rows = () => [...fontList.querySelectorAll('.ss-fl-row')];

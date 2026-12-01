@@ -113,7 +113,14 @@ export const fontName = (f) => f.split(',')[0].replace(/"/g, '').trim();
 export const fontFamilyCss = (f) => (isFontStack(f) ? f : `"${fontName(f)}", sans-serif`);
 const ALL_WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900].flatMap((w) => [w, `${w}i`]).join(',');
 export const fontListLink = (f) => `<link rel="stylesheet" data-fe-site-styles href="https://fonts.googleapis.com/css?family=${fontName(f).replace(/ /g, '+')}:${ALL_WEIGHTS}&display=swap">`;
-export const pickedFonts = (styles) => [...new Set(Object.values(styles?.type || {}).map((t) => t?.family).filter(Boolean))];
+// Custom fonts (ours): siteStyles.fonts holds { name, src }, the file as a data URL. The page draws one from an @font-face rule, so it asks the font service for nothing.
+// An entry whose name or src could end its CSS string or the style element (a hand-made model file) is left out.
+const customFonts = (styles) => (Array.isArray(styles?.fonts) ? styles.fonts : [])
+  .filter((f) => typeof f?.name === 'string' && f.name && !/[",\\<>]/.test(f.name) && typeof f.src === 'string' && /^data:[^"<>\\)\s]*$/.test(f.src));
+export const customFontNames = (styles) => customFonts(styles).map((f) => f.name);
+export const customFontCss = (styles) => customFonts(styles)
+  .map((f) => `@font-face { font-family: "${f.name}"; src: url("${f.src}"); font-display: swap; }\n`).join('');
+export const pickedFonts = (styles) => { const own = customFontNames(styles); return [...new Set(Object.values(styles?.type || {}).map((t) => t?.family).filter((f) => f && !own.includes(f)))]; };
 
 // Headings, Paragraphs and Spacing rows (parity/findings/CAP-SITESTYLEROWS.json): each is one of the
 // page's own values. Line Height in em, Letter Spacing in rem for headings and em for paragraphs, sizes as the value in the size formula.
@@ -214,5 +221,5 @@ export function siteStylesHead(styles) {
   const css = siteStylesCss(styles);
   if (!css) return '';
   const picked = pickedFonts(styles).filter((f) => !isFontStack(f)).map(fontListLink).join('');
-  return `${font ? fontLink(font.h, font.hw) + fontLink(font.p, font.pw) : ''}${picked}<style data-fe-site-styles>${css}</style>`;
+  return `${font ? fontLink(font.h, font.hw) + fontLink(font.p, font.pw) : ''}${picked}<style data-fe-site-styles>${customFontCss(styles)}${css}</style>`;
 }

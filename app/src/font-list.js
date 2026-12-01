@@ -2,7 +2,7 @@
 // Site Styles is read only. Inferred: a press stores the name and the list stays open, as Shape's does; Search filters by the words; In Use holds what the
 // rows use. The oracle draws each name as a picture of its own font; ours draws it as text in that font, loaded when its row comes into view.
 import { FONT_GROUPS, OTHER_FONTS } from './font-names.js';
-import { fontFamilyCss, fontName, isFontStack, pickedFonts, resolveSiteStyles } from './site-style-packs.js';
+import { customFontCss, customFontNames, fontFamilyCss, fontName, isFontStack, pickedFonts, resolveSiteStyles } from './site-style-packs.js';
 
 const GLOBE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3.6 6 3.6 9s-.6 6-3.6 9c-3-3-3.6-6-3.6-9S9 6 12 3z"/></svg>';
 const UPLOAD = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 4h14M12 21V8M6.5 13.5L12 8l5.5 5.5"/></svg>';
@@ -17,9 +17,24 @@ export function fontInRow(styles, key) {
   const pack = resolveSiteStyles(styles).font;
   return styles?.type?.[key]?.family || (key === 'h' ? pack?.h : pack?.p) || 'Poppins';
 }
-const inUse = (styles) => [...new Set([...pickedFonts(styles), ...['h', 'p'].map((k) => fontInRow(styles, k))])];
+const inUse = (styles) => { const own = customFontNames(styles); return [...new Set([...pickedFonts(styles), ...['h', 'p'].map((k) => fontInRow(styles, k))])].filter((f) => !own.includes(f)); };
 
-const row = (f, now) => `<button type="button" class="ss-fl-row${f === now ? ' is-on' : ''}" data-ss-font="${f.replace(/"/g, '&quot;')}" aria-label="${fontName(f)}" aria-pressed="${f === now}" tabindex="-1"${isFontStack(f) ? ` style="font-family:${fontFamilyCss(f).replace(/"/g, '&quot;')}"` : ''}><span>${fontName(f)}</span>${f === now ? CHECK : ''}</button>`;
+// Custom fonts (ours, not read on the oracle): a file picked from Upload becomes { name, src } in siteStyles.fonts, its name taken
+// from the file's. 2 MB at most, of the four kinds a page can draw; anything else is refused with a note and adds nothing.
+export const FONT_FILE_MAX = 2 * 1024 * 1024;
+export const FONT_FILE_KINDS = ['woff2', 'woff', 'ttf', 'otf'];
+// A comma would make the name a stack, quotes and backslashes would end its CSS string: those go.
+export const fontFileName = (file) => file.replace(/\.[^.]*$/, '').replace(/[",\\<>]/g, '').replace(/\s+/g, ' ').trim() || 'Custom Font';
+export function fontFileRefusal(name, size) {
+  const kind = /\.([^.]+)$/.exec(name)?.[1]?.toLowerCase();
+  if (!FONT_FILE_KINDS.includes(kind)) return `${name} is not a font file: use .woff2, .woff, .ttf or .otf`;
+  if (size > FONT_FILE_MAX) return `${name} is larger than 2 MB`;
+  return '';
+}
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const customRow = (f, now) => `<div class="ss-fl-custom">${row(f, now, true)}<button type="button" class="ss-fl-rm" data-ss-font-remove="${esc(f)}" aria-label="Remove ${esc(f)}">Remove</button></div>`;
+
+const row = (f, now, own) => `<button type="button" class="ss-fl-row${f === now ? ' is-on' : ''}" data-ss-font="${f.replace(/"/g, '&quot;')}"${own ? ' data-ss-custom' : ''} aria-label="${fontName(f)}" aria-pressed="${f === now}" tabindex="-1"${isFontStack(f) ? ` style="font-family:${fontFamilyCss(f).replace(/"/g, '&quot;')}"` : ''}><span>${fontName(f)}</span>${f === now ? CHECK : ''}</button>`;
 const group = (head, names, now) => (names.length ? `<h3 class="ss-fl-h">${head}</h3>${names.map((f) => row(f, now)).join('')}` : '');
 
 // Recently Used (ours, not read on the oracle): the last five fonts picked from any font list in this browser, newest first.
@@ -36,13 +51,14 @@ export const recentFonts = {
 
 export function fontRowsHtml(styles, key, query = '') {
   const now = fontInRow(styles, key), q = query.trim().toLowerCase(), hit = (f) => !q || fontName(f).toLowerCase().includes(q);
-  const used = inUse(styles), recent = recentFonts.list().filter((f) => !used.includes(f));
-  const use = q ? '' : `${group('In Use', used, now)}<p class="ss-fl-note">Fewer fonts, faster site. <span data-unbuilt>Learn More</span></p>${group('Recently Used', recent, now)}`;
+  const own = customFontNames(styles), used = inUse(styles), recent = recentFonts.list().filter((f) => !used.includes(f) && !own.includes(f));
+  const mine = own.filter(hit), custom = mine.length ? `<h3 class="ss-fl-h">Custom</h3>${mine.map((f) => customRow(f, now)).join('')}` : '';
+  const use = custom + (q ? '' : `${group('In Use', used, now)}<p class="ss-fl-note">Fewer fonts, faster site. <span data-unbuilt>Learn More</span></p>${group('Recently Used', recent, now)}`);
   return use + FONT_GROUPS.map(([h, names]) => group(h, names.filter(hit), now)).join('') + group('Other', OTHER_FONTS.filter(hit), now);
 }
 
 export function fontListHtml(styles, key, query = '') {
-  return `<div class="ss-fl-top"><label class="ss-fl-search"><input type="text" aria-label="Search all fonts" placeholder="Search all fonts" value="${query.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}"><button type="button" class="ss-fl-i" aria-label="Filter by language or script" data-unbuilt>${GLOBE}</button></label><button type="button" class="ss-fl-i ss-fl-up" aria-label="Upload and manage custom fonts" data-unbuilt>${UPLOAD}</button></div>
+  return `<div class="ss-fl-top"><label class="ss-fl-search"><input type="text" aria-label="Search all fonts" placeholder="Search all fonts" value="${query.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}"><button type="button" class="ss-fl-i" aria-label="Filter by language or script" data-unbuilt>${GLOBE}</button></label><button type="button" class="ss-fl-i ss-fl-up" aria-label="Upload and manage custom fonts">${UPLOAD}</button><input type="file" class="ss-fl-file" accept=".woff2,.woff,.ttf,.otf" hidden><p class="ss-fl-refuse" role="status"></p></div>
   <div class="ss-fl-scroll">${fontRowsHtml(styles, key, query)}</div>`;
 }
 // The keys in the list (ours, not read on the oracle). The rows are one Tab stop: the picked font's row holds it, else the
@@ -66,6 +82,11 @@ export function fontListKey(e, list) {
 }
 // A name's own font, for its row only: just the letters it needs, when its row comes into view.
 const asked = new Set();
+// A custom font's rows draw from its own file: the editor's head holds the faces of the site's custom fonts.
+export function customFontFaces(doc, styles) {
+  const css = customFontCss(styles), at = doc.head.querySelector('style[data-fe-custom-fonts]');
+  if (at) { if (at.textContent !== css) at.textContent = css; } else if (css) doc.head.insertAdjacentHTML('beforeend', `<style data-fe-custom-fonts>${css}</style>`);
+}
 export function watchFontRows(host) {
   const seen = new IntersectionObserver((entries) => {
     for (const { isIntersecting, target } of entries) {
@@ -74,7 +95,7 @@ export function watchFontRows(host) {
       const f = target.dataset.ssFont;
       if (isFontStack(f)) continue;
       target.style.fontFamily = fontFamilyCss(f);
-      if (asked.has(f)) continue;
+      if (asked.has(f) || target.hasAttribute('data-ss-custom')) continue;
       asked.add(f);
       const n = fontName(f);
       document.head.insertAdjacentHTML('beforeend', `<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=${n.replace(/ /g, '+')}&text=${encodeURIComponent(n)}&display=swap">`);

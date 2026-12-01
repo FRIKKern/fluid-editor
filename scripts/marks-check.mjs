@@ -3677,7 +3677,7 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
   add('Font list: the box', same(box('#ss-font-list'), R.opensUnder[0][1]), JSON.stringify(box('#ss-font-list')));
   add('Font list: opening changes nothing', js(`return JSON.stringify(document.getElementById('undo').disabled);`) === true);
   add('Font list: search lands', same(box('#ss-font-list input'), R.search.input) && same(box('[aria-label="Filter by language or script"]'), R.search.filter) && same(box('[aria-label="Upload and manage custom fonts"]'), R.search.upload), JSON.stringify([box('#ss-font-list input'), box('[aria-label="Filter by language or script"]'), box('[aria-label="Upload and manage custom fonts"]')]));
-  add('Font list: the filter and Upload are faded', js(`return JSON.stringify(document.querySelector('[aria-label="Filter by language or script"]').hasAttribute('data-unbuilt') && document.querySelector('[aria-label="Upload and manage custom fonts"]').hasAttribute('data-unbuilt'));`) === true);
+  add('Font list: the filter is faded, Upload is built', js(`return JSON.stringify(document.querySelector('[aria-label="Filter by language or script"]').hasAttribute('data-unbuilt') && !document.querySelector('[aria-label="Upload and manage custom fonts"]').hasAttribute('data-unbuilt'));`) === true);
   add('Font list: the scroller', same(box('.ss-fl-scroll'), R.scroller.box), JSON.stringify(box('.ss-fl-scroll')));
   const h = heads(), at = Object.fromEntries(h);
   add('Font list: heads in order', h.map((x) => x[0]).join() === 'In Use,Sans Serif,Serif,Mono,Other', h.map((x) => x[0]).join());
