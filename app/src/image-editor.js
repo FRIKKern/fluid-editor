@@ -239,21 +239,25 @@ function start(img, onSave, onFail, opener) {
     if (i.dataset.ieField) { const n = parseFloat(i.value), name = i.dataset.ieField; const v = Number.isNaN(n) ? st.adjust[name] : Math.max(Number(i.dataset.min), Math.min(Number(i.dataset.max), Math.round(n))); step((s) => { s.adjust[name] = v; }); i.value = st.adjust[name]; return; }
     if (i.type === 'range' && before) { const old = before; before = null; if (!same(old, st)) { past.push(old); future = []; } render(); }
   });
-  // A double-click on an Adjust slider or its name puts that one back to 0, one undo step. The two
-  // presses before it may have nudged the slider: those steps fold into this one.
+  // A double-click on a slider puts it back where it starts, one undo step: an Adjust slider or its name and
+  // Straighten to 0, Strength to 100. The two presses before it may have nudged the slider: those steps fold into this one.
   let pressed = null;
-  root.addEventListener('mousedown', (e) => { if (e.detail === 1 && e.target.dataset?.ieRange) pressed = { n: past.length, st: JSON.parse(JSON.stringify(st)) }; });
+  const knob = (t) => !!t.dataset && (!!t.dataset.ieRange || 'ieStraight' in t.dataset || 'ieStrength' in t.dataset);
+  root.addEventListener('mousedown', (e) => { if (e.detail === 1 && knob(e.target)) pressed = { n: past.length, st: JSON.parse(JSON.stringify(st)) }; });
   root.addEventListener('dblclick', (e) => {
-    const row = e.target.closest('.ie-row');
-    if (!row || !(e.target.dataset.ieRange || e.target === row.firstElementChild)) return;
-    const name = row.querySelector('[data-ie-range]').dataset.ieRange;
+    const t = e.target, d = t.dataset || {}, row = t.closest('.ie-row');
+    let sel, back;
+    if (row && (d.ieRange || t === row.firstElementChild)) { const name = row.querySelector('[data-ie-range]').dataset.ieRange; sel = `[data-ie-range="${name}"]`; back = (s) => { s.adjust[name] = 0; }; }
+    else if ('ieStraight' in d) { sel = '[data-ie-straight]'; back = (s) => { s.straighten = 0; }; }
+    else if ('ieStrength' in d) { sel = '[data-ie-strength]'; back = (s) => { s.strength = 100; }; }
+    else return;
     e.preventDefault();
-    if (pressed && e.target.dataset.ieRange && past.length >= pressed.n) { past.length = pressed.n; st = pressed.st; }
+    if (pressed && knob(t) && past.length >= pressed.n) { past.length = pressed.n; st = pressed.st; }
     pressed = null; before = null;
     const n = past.length;
-    step((s) => { s.adjust[name] = 0; });
+    step(back);
     if (past.length === n) render();
-    panel.querySelector(`[data-ie-range="${name}"]`)?.focus();
+    root.querySelector(sel)?.focus();
   });
   // The frame: a corner or an edge resizes, inside moves it, and the thirds show while it goes.
   frame.addEventListener('pointerdown', (e) => {
