@@ -14,7 +14,7 @@ import { fontInRow } from './font-list.js';
 import { assignName, assignStylesHtml, assignRowHtml } from './assign-styles.js';
 import { imageBlocksHtml } from './image-block-styles.js';
 import { paletteHtml } from './site-palette.js';
-import { ROW_GROUPS, rowValue, rowCss } from './theme-rows.js';
+import { ROW_GROUPS, rowValue, rowCss, contrastOf, CONTRAST_ROWS, SECTION_BG } from './theme-rows.js';
 import { TIERS, TIER_NAMES, SHAPES, tierValues, sameTier, tierSample } from './button-tiers.js';
 import { FORM_SHAPES, formValues, formRadius, FORM_KINDS } from './form-rows.js';
 import { formEffectsHtml, formOptionsHtml, formOptionHtml, formFontsHtml, formFontHtml, formColorsHtml } from './form-panels.js';
@@ -125,10 +125,14 @@ function subHtml(view, styles, font, opts) {
     const dot = (val) => (val.rgb ? `rgba(${val.rgb.join(',')},${val.a ?? 1})` : `hsla(${v[val.role]},${val.a ?? 1})`);
     // The search box and the Changed switch (ours): only the rows whose name holds the words, or that this theme changed.
     const q = (opts.rowQuery || '').trim().toLowerCase(), own = styles?.themeRows?.[r.name] || {};
-    const shown = (name, i) => (!q || name.toLowerCase().includes(q)) && (!opts.rowChanged || !!own[i]);
+    // The contrast marks (ours): a text row under its AA line against the Section Background (a button's text against its
+    // own background) carries its ratio; Low contrast keeps only those rows.
+    const val = (i) => rowValue(styles, picked, r.name, i), low = {};
+    for (const [i, back, line] of CONTRAST_ROWS) { const c = back === null ? contrastOf(val(i), val(SECTION_BG), v) : contrastOf(val(i), val(back), v, val(SECTION_BG)); if (c < line) low[i] = c.toFixed(1); }
+    const shown = (name, i) => (!q || name.toLowerCase().includes(q)) && (!opts.rowChanged || !!own[i]) && (!opts.rowLow || !!low[i]);
     let n = 0;
-    const rows = ROW_GROUPS.map(([t, names]) => { const start = n; n += names.length; const hits = names.map((name, k) => [name, start + k]).filter(([name, i]) => shown(name, i)); return hits.length ? `<h3 class="ss-group ss-theme-h">${t}</h3>${hits.map(([name, i]) => `<button type="button" class="ss-dis ss-theme-row" data-ss-row="${i}" aria-label="${name}"><span class="ss-dis-l">${name}</span><i class="ss-dot" style="background:${dot(rowValue(styles, picked, r.name, i))}"></i></button>`).join('')}` : ''; }).join('') || '<p class="ss-rf-none">No matching rows</p>';
-    const filter = `<div class="ss-rf"><input type="text" class="ss-rf-q" aria-label="Search rows" placeholder="Search rows" value="${(opts.rowQuery || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}"><span class="ss-rf-l">Changed</span><button type="button" role="switch" class="ss-toggle${opts.rowChanged ? ' is-on' : ''}" aria-label="Changed" aria-checked="${!!opts.rowChanged}" data-ss-row-changed><i></i></button></div>`;
+    const rows = ROW_GROUPS.map(([t, names]) => { const start = n; n += names.length; const hits = names.map((name, k) => [name, start + k]).filter(([name, i]) => shown(name, i)); return hits.length ? `<h3 class="ss-group ss-theme-h">${t}</h3>${hits.map(([name, i]) => `<button type="button" class="ss-dis ss-theme-row" data-ss-row="${i}" aria-label="${name}${low[i] ? `, low contrast ${low[i]} to 1` : ''}"${low[i] ? ` data-contrast="${low[i]}:1"` : ''}><span class="ss-dis-l">${name}</span><i class="ss-dot" style="background:${dot(val(i))}"></i></button>`).join('')}` : ''; }).join('') || '<p class="ss-rf-none">No matching rows</p>';
+    const filter = `<div class="ss-rf"><input type="text" class="ss-rf-q" aria-label="Search rows" placeholder="Search rows" value="${(opts.rowQuery || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}"><span class="ss-rf-l">Changed</span><button type="button" role="switch" class="ss-toggle${opts.rowChanged ? ' is-on' : ''}" aria-label="Changed" aria-checked="${!!opts.rowChanged}" data-ss-row-changed><i></i></button><span class="ss-rf-l">Low contrast</span><button type="button" role="switch" class="ss-toggle${opts.rowLow ? ' is-on' : ''}" aria-label="Low contrast" aria-checked="${!!opts.rowLow}" data-ss-row-low><i></i></button></div>`;
     const tr = (t) => themeChip(styles, t, t.name === r.name ? ' is-now' : '');
     const list = opts.themeList ? `<div class="ss-tr-list"><div class="ss-group">Color themes on this page</div>${opts.themeRows.filter((t) => t.used).map(tr).join('')}<div class="ss-group ss-group-2">Other color themes</div>${opts.themeRows.filter((t) => !t.used).map(tr).join('')}</div>` : '';
     return `<p class="ss-theme-help ss-theme-help-rows">Changes you make will affect all sections that use this color theme.</p>${filter}<button type="button" class="ss-tr ss-tr-now" data-ss-theme-list aria-expanded="${!!opts.themeList}" style="background:${r.bg};color:${r.ink}"><span class="ss-tr-aa">Aa</span><span class="ss-tr-n">${r.name}</span>${svg(CHEV_DOWN)}</button>${list}

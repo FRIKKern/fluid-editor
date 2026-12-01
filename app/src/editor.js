@@ -7633,7 +7633,7 @@ const contextMenu = $('context-menu');
 // button again close it.
 const siteStyles = $('site-styles');
 let ssView = null;
-let ssSelect = null, ssHelp = false, ssTheme = null, ssThemeList = false, ssTier = 'primary', ssFormKind = 'check', ssFormFont = 'Title', ssFormTheme = null, ssAssign = 0, ssPackTab = 'Sans-serif', ssTierFont = false, ssRowQuery = '', ssRowChanged = false, ssPackQuery = '';
+let ssSelect = null, ssHelp = false, ssTheme = null, ssThemeList = false, ssTier = 'primary', ssFormKind = 'check', ssFormFont = 'Title', ssFormTheme = null, ssAssign = 0, ssPackTab = 'Sans-serif', ssTierFont = false, ssRowQuery = '', ssRowChanged = false, ssRowLow = false, ssPackQuery = '';
 const pal = { swatch: 'accent', tab: 'Presets', format: 'Hex', list: false }; // Edit Palette's own view state
 let fontPop = null; // the open font list: { key, query, watch }
 let dot = null; // the open color popover: { row, custom, format, list }, and form: the theme when it is a Forms > Colors row
@@ -7656,7 +7656,7 @@ function renderSsPanel() {
   if (ssView === 'ThemeRows') {
     themeColors = themeColors || readThemeColors();
     const hit = THEMES.find(([name]) => name === ssTheme);
-    opts = { ...opts, theme: { name: ssTheme, ...(hit ? themeColors[hit[1]] : {}) }, themeList: ssThemeList, themeRows: ssThemeList ? themeRows() : [], rowQuery: ssRowQuery, rowChanged: ssRowChanged };
+    opts = { ...opts, theme: { name: ssTheme, ...(hit ? themeColors[hit[1]] : {}) }, themeList: ssThemeList, themeRows: ssThemeList ? themeRows() : [], rowQuery: ssRowQuery, rowChanged: ssRowChanged, rowLow: ssRowLow };
   }
   if (ssView === 'FormOption') opts = { ...opts, formKind: ssFormKind };
   if (ssView === 'FormFont') opts = { ...opts, formFont: ssFormFont };
@@ -7692,7 +7692,7 @@ function placeThemeChips() {
 $('theme-chips').addEventListener('click', (e) => {
   const c = e.target.closest('[data-chip-theme]');
   if (!c) return;
-  closeStylePopover(); ssTheme = c.dataset.chipTheme; ssView = 'ThemeRows'; ssSelect = null; ssRowQuery = ''; ssRowChanged = false; renderSsPanel(); siteStyles.scrollTop = 0;
+  closeStylePopover(); ssTheme = c.dataset.chipTheme; ssView = 'ThemeRows'; ssSelect = null; ssRowQuery = ''; ssRowChanged = false; ssRowLow = false; renderSsPanel(); siteStyles.scrollTop = 0;
 });
 function setSiteStyles(on) {
   if (on) {
@@ -7732,8 +7732,9 @@ siteStyles.addEventListener('click', (e) => {
   if (e.target.closest('[data-ss-help]')) { ssHelp = !ssHelp; renderSsPanel(); return; }
   if (e.target.closest('[data-ss-theme-list]')) { ssThemeList = !ssThemeList; renderSsPanel(); return; }
   if (e.target.closest('[data-ss-row-changed]')) { ssRowChanged = !ssRowChanged; renderSsPanel(); return; }
+  if (e.target.closest('[data-ss-row-low]')) { ssRowLow = !ssRowLow; renderSsPanel(); return; }
   const row = e.target.closest('[data-ss-theme]');
-  if (row) { closeStylePopover(); ssTheme = row.dataset.ssTheme; ssView = 'ThemeRows'; ssSelect = null; ssThemeList = false; ssRowQuery = ''; ssRowChanged = false; renderSsPanel(); siteStyles.scrollTop = 0; return; }
+  if (row) { closeStylePopover(); ssTheme = row.dataset.ssTheme; ssView = 'ThemeRows'; ssSelect = null; ssThemeList = false; ssRowQuery = ''; ssRowChanged = false; ssRowLow = false; renderSsPanel(); siteStyles.scrollTop = 0; return; }
   const rowBtn = e.target.closest('[data-ss-row]');
   if (rowBtn) { openDotPop(Number(rowBtn.dataset.ssRow), rowBtn); return; }
   if (e.target.closest('[data-ss-theme-reset]')) { showStyleConfirm('theme'); return; }

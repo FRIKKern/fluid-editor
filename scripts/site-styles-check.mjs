@@ -423,6 +423,20 @@ browser(S, 'fill', '#site-styles .ss-pf-q', ''); await pause(300);
 const packs3 = evalJs(S, packRead);
 add('Font pack search: clearing it shows the tabs on the one last open', packs3.tabs.join() === 'Sans-serif,Serif,Mixed' && packs3.on === 'Serif' && packs3.tiles.length > 0 && packs3.tiles.every((t) => t[1] === '') && !packs3.none, JSON.stringify(packs3));
 
+// Edit Color Theme's contrast marks (ours, WCAG AA): Light 1's Section Background at rgb 255,255,255 and Paragraph 2 at
+// 200,200,200 mark Paragraph 2 with 1.7:1 and leave Heading 1 unmarked; Low contrast shows Paragraph 2 and not Heading 1.
+await openView('Colors');
+const P2 = ROW_NAMES.indexOf('Paragraph 2'), SB = ROW_NAMES.indexOf('Section Background');
+evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); m.siteStyles = { ...(m.siteStyles || {}), themeRows: { 'Light 1': { ${SB}: { rgb: [255, 255, 255], a: 1 }, ${P2}: { rgb: [200, 200, 200], a: 1 } } } }; fe.load(m); return 'true'; })()`); await pause(400);
+evalJs(S, `(() => { document.querySelector('#site-styles .ss-tr[data-ss-theme="Light 1"]').click(); return 'true'; })()`); await pause(300);
+const lowRead = `(() => { const e = (i) => document.querySelector('#site-styles .ss-theme-row[data-ss-row="' + i + '"]'); const m = (i) => e(i) ? [e(i).dataset.contrast || '', e(i).getAttribute('aria-label')] : null;
+  return JSON.stringify({ p2: m(${P2}), h1: m(${H1}), mark: e(${P2}) ? getComputedStyle(e(${P2}), '::after').content : '' }); })()`;
+const low0 = evalJs(S, lowRead);
+add('Contrast: Paragraph 2 marked 1.7:1, Heading 1 none', !!low0.p2 && low0.p2[0] === '1.7:1' && low0.p2[1] === 'Paragraph 2, low contrast 1.7 to 1' && low0.mark === '"1.7:1"' && !!low0.h1 && low0.h1[0] === '' && low0.h1[1] === 'Heading 1', JSON.stringify(low0));
+evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-row-low]').click(); return 'true'; })()`); await pause(300);
+const low1 = evalJs(S, `(() => JSON.stringify([...document.querySelectorAll('#site-styles .ss-theme-row')].map((e) => Number(e.dataset.ssRow))))()`);
+add('Contrast: Low contrast shows Paragraph 2, not Heading 1', low1.includes(P2) && !low1.includes(H1), JSON.stringify(low1));
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);

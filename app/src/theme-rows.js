@@ -3,6 +3,7 @@
 // styles.themeRows[theme][index] as { role, a } or { rgb, a }. Rows whose block or part we draw reach the
 // page; the others hold their color for the blocks we don't have yet.
 import { ROW_GROUPS, ROLES, ALPHAS, ROLES_PICKED, ALPHAS_PICKED } from './theme-rows-data.js';
+import { hslToRgb } from './color-math.js';
 
 export { ROW_GROUPS };
 export const ROW_NAMES = ROW_GROUPS.flatMap(([, rows]) => rows);
@@ -20,6 +21,21 @@ export function rowValue(styles, picked, theme, i) {
 // As a color for the page: a role stays tied to the palette.
 export const rowCss = (v) => (v.rgb ? `rgba(${v.rgb.join(', ')}, ${v.a ?? 1})` : `hsla(var(--${v.role}-hsl), ${v.a ?? 1})`);
 export const roleOfCircle = (c) => ROLE_VAR[c];
+
+// Contrast (ours, the WCAG formula): text row a over row b, each blended by its opacity over what it sits on
+// (b over the row `under`, else white). vars maps a role to its 'h,s%,l%'. Gives the ratio, 1 to 21.
+const rgbOf = (v, vars) => (v.rgb ? v.rgb : hslToRgb(vars[v.role] || '0,0%,0%'));
+const over = (v, vars, base) => { const c = rgbOf(v, vars), a = v.a ?? 1; return c.map((x, i) => x * a + base[i] * (1 - a)); };
+const lum = (c) => c.map((x) => { const s = x / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }).reduce((t, x, i) => t + x * [0.2126, 0.7152, 0.0722][i], 0);
+export function contrastOf(a, b, vars, under = null) {
+  const back = over(b, vars, under ? over(under, vars, [255, 255, 255]) : [255, 255, 255]);
+  const la = lum(over(a, vars, back)), lb = lum(back);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+// The text rows a contrast mark is shown on: [row, background row or the section's, the AA line]. Large text takes 3.
+export const CONTRAST_ROWS = [['Site Title', 3], ['Navigation Links', 4.5], ['Heading 1', 3], ['Heading 2', 3], ['Heading 3', 3], ['Heading 4', 4.5], ['Paragraph 1', 4.5], ['Paragraph 2', 4.5], ['Paragraph 3', 4.5], ['Heading Links', 4.5], ['Text Links', 4.5], ['Primary Button Text', 4.5, 'Primary Button Background'], ['Secondary Button Text', 4.5, 'Secondary Button Background'], ['Tertiary Button Text', 4.5, 'Tertiary Button Background']]
+  .map(([name, line, back]) => [ROW_NAMES.indexOf(name), back ? ROW_NAMES.indexOf(back) : null, line]);
+export const SECTION_BG = ROW_NAMES.indexOf('Section Background');
 
 // The rows we can draw. Each is the first row of that name: the later ones belong to named blocks.
 const at = (name) => ROW_NAMES.indexOf(name);
