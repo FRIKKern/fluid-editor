@@ -871,6 +871,54 @@ const gradientBg = [];
   gradientBg.push({ ok: !diffs.length, diffs, ...r });
   console.log('Gradient bg'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
 }
+// Background pattern (ours: section-bg-pattern.js). Background > Pattern Dots: the canvas draws a layer of a radial gradient
+// in 16px tiles; Size 24 gives 24px tiles; Color Accent is kept as the palette colour; Grid draws two linear gradients;
+// None takes the layer away; each change one undo step; the published HTML holds the layer; Edit Palette's Accent at
+// #40BF40 turns the pattern's colour.
+const patternBg = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = { id: 'b0', type: 'shape', label: 'b0', fill: '#ccc', layout: { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center' } } };
+    fe.load({ version: 1, title: 't', sections: [{ id: 's0', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [shape] }] }); await sleep(300);
+    const P = document.getElementById('section-panel'), q = (x) => P.querySelector(x), d = document.getElementById('site-frame').contentDocument;
+    fe.select('s0', 'b0'); await sleep(150); document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100);
+    document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(200);
+    q('[data-sact="tab"][data-v="Background"]').click(); await sleep(150);
+    const out = { steps: [] }, step = async (what, act) => { const depth = fe.undoDepth; await act(); await sleep(250); out.steps.push([what, fe.undoDepth - depth]); };
+    const layer = () => { const e = d.querySelector('section[data-section-id="s0"] .section-background > .section-background-pattern'); return e ? { image: getComputedStyle(e).backgroundImage, size: getComputedStyle(e).backgroundSize } : null; };
+    const ink = (role) => { const e = d.createElement('i'); e.style.color = 'hsla(var(--' + role + '-hsl), 1)'; d.body.append(e); const c = getComputedStyle(e).color; e.remove(); return c; };
+    const type = (k, v) => { const x = q('input[type="text"][data-spat="' + k + '"]'); x.value = v; x.dispatchEvent(new Event('change', { bubbles: true })); };
+    await step('dots', () => q('[data-spat-kind="dots"]').click()); out.dots = layer();
+    await step('size 24', () => type('size', '24')); out.size24 = layer()?.size;
+    await step('opacity 50', () => type('opacity', '50')); out.opacity = fe.model.sections[0].bgPattern?.opacity;
+    await step('color Accent', async () => { q('[data-sp-color="pattern"]').click(); await sleep(150); document.querySelectorAll('#shape-pop [data-color-pick]')[2].click(); });
+    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); await sleep(100);
+    out.color = fe.model.sections[0].bgPattern?.color;
+    await step('grid', () => q('[data-spat-kind="grid"]').click()); out.grid = layer(); out.wantInk = ink('accent');
+    out.published = (await import('./src/render.js')).renderPage(fe.model).includes('class="section-background-pattern" data-pattern="grid" style="background-image: linear-gradient(hsla(var(--accent-hsl), 1)');
+    await step('none', () => q('[data-spat-kind="none"]').click()); out.none = layer(); out.noneModel = 'bgPattern' in fe.model.sections[0];
+    fe.undo(); await sleep(250); out.back = layer();
+    const hit = async (x) => { document.querySelector(x).click(); await sleep(150); };
+    await hit('#site-styles-toggle'); await hit('[data-ss-view="Colors"]'); await hit('[data-ss-view="EditPalette"]'); await hit('[data-pal-swatch="accent"]');
+    const h = document.querySelector('#site-styles input[data-cformat="Hex"]'); h.value = '#40BF40'; h.dispatchEvent(new Event('change', { bubbles: true })); await sleep(250);
+    out.palette = layer()?.image; out.accent = ink('accent');
+    const depth = fe.undoDepth; fe.undo(); await sleep(250); out.undoOne = depth - fe.undoDepth; out.undone = layer()?.image;
+    return JSON.stringify(out); })()`);
+  const lines = (x) => (String(x).match(/linear-gradient\(/g) || []).length;
+  const diffs = [r.steps.some(([, k]) => k !== 1) && `each change one undo step, ours ${JSON.stringify(r.steps)}`,
+    (!/radial-gradient\(/.test(r.dots?.image) || r.dots?.size !== '16px 16px') && `Dots drew ${JSON.stringify(r.dots)}, want a radial gradient in 16px 16px tiles`,
+    r.size24 !== '24px 24px' && `Size 24 gave tiles of ${r.size24}`, r.opacity !== 0.5 && `Opacity 50 stored ${r.opacity}`,
+    r.color !== 'hsla(var(--accent-hsl), 1)' && `Color Accent stored ${r.color}, want the palette colour`,
+    (lines(r.grid?.image) !== 2 || !r.grid.image.includes(r.wantInk)) && `Grid drew ${JSON.stringify(r.grid)}, want two linear gradients in ${r.wantInk}`,
+    !r.published && 'the published HTML has no pattern layer',
+    (r.none || r.noneModel) && `None left ${JSON.stringify(r.none)} (in the model: ${r.noneModel})`,
+    lines(r.back?.image) !== 2 && `one undo after None gave ${JSON.stringify(r.back)}`,
+    (r.accent !== 'rgb(64, 191, 64)' || !String(r.palette).includes(r.accent)) && `after Edit Palette's Accent #40BF40 (${r.accent}) the pattern drew ${r.palette}`,
+    (r.undoOne !== 1 || !String(r.undone).includes(r.wantInk)) && `one Cmd+Z after Edit Palette gave ${r.undone}`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  patternBg.push({ ok: !diffs.length, diffs, ...r });
+  console.log('Pattern bg'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+}
 // Background slideshow (ours: section-bg-slides.js). Background > Slideshow, three pictures added from this computer, Time 3 s:
 // the published section holds 3 slide layers; in Preview after 3.5 s the second slide shows (opacity 1); with reduced motion
 // only the first shows; the canvas shows the first and no timer runs; Remove takes one picture; each change one undo step.
@@ -968,5 +1016,5 @@ const sectionClip = [];
   evalJs(S, `fe.select(null)`);
 }
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, bgSlides, sectionClip }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, sectionClip }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);
