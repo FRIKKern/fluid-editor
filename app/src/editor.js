@@ -134,6 +134,7 @@ import { messageBox, cleanMessage } from './form-message.js';
 import { showPostHtml } from './form-post-html.js';
 import { standinPanelOf, PLAN_PARTS, planHeight } from './standin-panels.js';
 import { tileOf } from './standin-tiles.js';
+import { bindLightboxGrid } from './lightbox-grid.js';
 import { bindImageMagnify } from './image-magnify.js';
 import { readAudioFile, bindAudioPlayers } from './audio-block.js';
 import { bindTranscripts } from './audio-transcript.js';
@@ -11505,6 +11506,7 @@ function boot() {
   bindImageCompare(doc, () => doc.body.classList.contains('is-preview')); // the canvas holds the handle at the middle
   bindLightboxMorph(doc, () => doc.body.classList.contains('is-preview'));
   bindLightboxGallery(doc);
+  bindLightboxGrid(doc); // All pictures, with five or more
   bindLightboxCaption(doc);
   bindPhonePrefix(doc);
   // Edit Footer and Done Editing Footer: the selection and the hovered section let go, the canvas drawn again (footer-edit.js).
