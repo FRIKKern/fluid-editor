@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, mouse, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+import { FILTER_ORDER } from '../app/src/image-filters.js';
 import { near } from './lib/near.mjs';
 import { autoAdjust, filterPixel, startState, toneOf, saturationFactor, ratioBox, boxForSize, savedSize, dragBox } from '../app/src/image-edit.js';
 
@@ -337,6 +338,29 @@ await press(`E.querySelector('[data-ie="save"]')`, 700);
 const natural = evalJs(S, `(async () => { const i = new Image(); i.src = ${M}.src; await i.decode(); return JSON.stringify(\`\${i.naturalWidth} x \${i.naturalHeight} px\`); })()`);
 add('Save gives a picture of that size', natural === sizeLine, String(natural));
 evalJs(S, `(() => { document.getElementById('undo').click(); return 'true'; })()`); await pause(400);
+
+// Apply last edits (ours): Save keeps the Adjust and Filter it used; the next Edit image puts them back in one undo step, crop untouched.
+const lastFilter = FILTER_ORDER.find((n) => n !== 'Original');
+await openEditor();
+await set('#image-editor input[type=range][aria-label="Brightness"]', 40);
+await press(`E.querySelector('[data-ie-tab="filter"]')`, 400);
+await press(`E.querySelector('[data-ie-filter="${lastFilter}"]')`, 300);
+await press(`E.querySelector('[data-ie="save"]')`, 700);
+evalJs(S, `(() => { document.getElementById('undo').click(); return 'true'; })()`); await pause(400);
+await openEditor();
+const recallShown = R(`E.querySelector('[data-ie="recall"]')?.textContent`);
+await press(`E.querySelector('[data-ie="recall"]')`, 400);
+const recallBright = field('Brightness');
+await press(`E.querySelector('[data-ie-tab="filter"]')`, 400);
+const recallTile = R(`E.querySelector('[data-ie-filter="${lastFilter}"]').getAttribute('aria-pressed')`);
+await press(`E.querySelector('[data-ie-tab="crop"]')`, 300);
+const recallRatio = R(`E.querySelector('[data-ie-ratio][aria-pressed="true"]')?.dataset.ieRatio`);
+await press(`E.querySelector('[data-ie-tab="adjust"]')`, 300);
+await press(`E.querySelector('[data-ie="undo"]')`, 300);
+const recallUndone = field('Brightness');
+add('Apply last edits: Brightness, Filter, one undo step', recallShown === 'Apply last edits' && recallBright === '40' && recallTile === 'true' && recallRatio === 'Original' && recallUndone === '0' && !state().undo, JSON.stringify([recallShown, recallBright, recallTile, recallRatio, recallUndone, state()]));
+await press(`E.querySelector('[data-ie="cancel"]')`, 300);
+add('and Cancel after its Undo leaves at once', R(`!E`) === true);
 
 // Auto in the editor, on the grey 60 to 120 picture: one undo step named Auto; a second press adds none.
 evalJs(S, `(async () => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); for (let x = 0; x < 64; x++) { const v = 60 + Math.round((x * 60) / 63); g.fillStyle = \`rgb(\${v},\${v},\${v})\`; g.fillRect(x, 0, 1, 64); } const { openImageEditor } = await import('./src/image-editor.js'); openImageEditor({ src: c.toDataURL('image/png'), onSave() {} }); await new Promise((res) => setTimeout(res, 500)); return 'true'; })()`); await pause(300);

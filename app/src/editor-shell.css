@@ -1726,6 +1726,8 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .ie-hist[data-ie="redo"] { left: 214px; }
 .ie-compare { left: 258px; }
 .ie-compare[aria-pressed="true"] { background: #f0f0f0; }
+.ie-recall { position: absolute; left: 304px; top: 9px; height: 37px; padding: 0 10px; border: 0; border-radius: 3px; background: none; color: inherit; font: inherit; white-space: nowrap; }
+.ie-recall:hover, .ie-recall:focus-visible { background: #f0f0f0; }
 .ie-hist:disabled { color: #c4c4c4 !important; cursor: default !important; }
 .ie-tabs { position: absolute; right: 9px; top: 0; display: flex; }
 .ie-tab { position: relative; display: grid; place-items: center; width: 44px; height: 55px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; }

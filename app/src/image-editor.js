@@ -3,6 +3,7 @@
 // asks first if anything changed. Its numbers live in image-edit.js and image-filters.js.
 import { ADJUST, RATIOS, SWAP_RATIO, applyColor, autoAdjust, boxForSize, coverScale, dragBox, filterPixel, ratioBox, savedSize, startState, turnBox, turned } from './image-edit.js';
 import { FILTER_ORDER } from './image-filters.js';
+import { keep as keepEdits, recalled } from './image-recall.js';
 
 const svg = (d, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const TABS = [
@@ -40,7 +41,7 @@ export function openImageEditor({ src, onSave, onFail, opener = document.activeE
 }
 
 function start(img, onSave, onFail, opener) {
-  const NW = img.naturalWidth, NH = img.naturalHeight, FIRST = startState();
+  const NW = img.naturalWidth, NH = img.naturalHeight, FIRST = startState(), LAST = recalled();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   let st = startState(), tab = 'adjust', past = [], future = [], before = null, queued = false, held = false, box = null, thumbKey = '', thumb = null;
   // The view on Adjust and Filter: z is picture pixels per screen pixel (1 is 100%, 0 is fit), x and y the pan in
@@ -53,6 +54,7 @@ function start(img, onSave, onFail, opener) {
   root.innerHTML = `<div class="ie-bar"><button type="button" class="ie-save" data-ie="save">Save</button><button type="button" class="ie-cancel" data-ie="cancel">Cancel</button>`
     + `<button type="button" class="ie-hist" aria-label="Undo" title="Undo" data-ie="undo" disabled>${svg('<path d="M8 7L4 11l4 4M4 11h11a5 5 0 0 1 0 10h-3"/>')}</button><button type="button" class="ie-hist" aria-label="Redo" title="Redo" data-ie="redo" disabled>${svg('<path d="M16 7l4 4-4 4M20 11H9a5 5 0 0 0 0 10h3"/>')}</button>`
     + `<button type="button" class="ie-hist ie-compare" aria-label="Compare" aria-pressed="false" data-ie="compare">${svg('<rect x="4" y="5" width="16" height="14" rx="1"/><path d="M12 3v18"/><path d="M12 5h8v14h-8z" fill="currentColor" stroke="none"/>')}</button>`
+    + (LAST ? '<button type="button" class="ie-recall" data-ie="recall">Apply last edits</button>' : '')
     + `<div class="ie-tabs" role="tablist">${TABS.map(([k, l, d]) => `<button type="button" role="tab" class="ie-tab" id="ie-tab-${k}" aria-label="${l}" aria-controls="ie-panel" data-ie-tab="${k}">${svg(d)}<span class="ie-tip">${l}</span></button>`).join('')}</div></div>`
     + '<div class="ie-panel" id="ie-panel" role="tabpanel"></div><canvas class="ie-canvas"></canvas><div class="ie-frame" hidden></div><div class="ie-under"></div>'
     + '<div class="ie-zoom" role="group" aria-label="Zoom"><output aria-live="polite"></output><button type="button" data-ie="zoom-fit">Fit</button><button type="button" data-ie="zoom-100">100%</button></div>';
@@ -276,6 +278,8 @@ function start(img, onSave, onFail, opener) {
       return;
     }
     if (d.ie === 'reset') { step((s) => { if (tab === 'adjust') s.adjust = { ...FIRST.adjust }; else Object.assign(s, { ratio: 'Original', box: [0, 0, 1, 1], rot: 0, flipX: false, flipY: false, straighten: 0 }); }, 'Reset'); return; }
+    // Apply last edits: the Adjust, Filter and Strength the last Save used, one undo step; crop, turn and flip stay.
+    if (d.ie === 'recall') { step((s) => { s.adjust = { ...LAST.adjust }; s.filter = LAST.filter; s.strength = LAST.strength; }, 'Apply Last Edits'); return; }
     if (d.ie === 'undo') { const e = past.pop(); future.push({ s: st, n: e.n }); st = e.s; render(); return; }
     if (d.ie === 'redo') { const e = future.pop(); past.push({ s: st, n: e.n }); st = e.s; render(); return; }
     if (d.ie === 'cancel') {
@@ -298,6 +302,7 @@ function start(img, onSave, onFail, opener) {
         applyColor(px.data, outW, outH, st, outW / st.box[2]);
         g.putImageData(px, 0, 0);
         const out = c.toDataURL('image/webp', 0.85);
+        keepEdits(st);
         close();
         onSave({ src: out, aspect });
       } catch { close(); onFail?.(); }
