@@ -21,6 +21,7 @@ import { themeRowsCss, ROW_GROUPS } from '../app/src/theme-rows.js';
 import { siteStylesCss } from '../app/src/site-style-packs.js';
 import { tierCss } from '../app/src/button-tiers.js';
 import { formCss } from '../app/src/form-rows.js';
+import { zoneName } from '../app/src/form-timezone.js';
 import { assignCss } from '../app/src/assign-styles.js';
 import { ASSIGN_GROUPS } from '../app/src/assign-names.js';
 import { textHighlightCss } from '../app/src/text-highlight.js';
@@ -455,6 +456,15 @@ const reduced = [...siteCss.matchAll(/@media \(prefers-reduced-motion: reduce\) 
 const stillRing = /\.form-fx--wave::before[^{]*\.form-fx--double::after\s*\{[^}]*animation:\s*none/.test(reduced) && /\.form-fx--glow::before\s*\{[^}]*animation:\s*none/.test(reduced) && /\.form-fx--wave, [^{]*\.form-fx--double\s*\{[^}]*background:\s*currentColor/.test(reduced);
 console.log(`First Input Highlight is a still ring under reduced motion: ${stillRing ? 'yes' : 'NO'}`);
 if (!stillRing) process.exitCode = 1;
+
+// A form's Time field names the site's time zone (form-timezone.js): its long generic name from Intl, and a site with no
+// zone keeps the trial site's 'in Central European Time'.
+const zoneNames = [['Europe/Berlin', 'Central European Time'], ['America/Los_Angeles', 'Pacific Time'], ['Asia/Tokyo', 'Japan Standard Time']].map(([z, want]) => [z, want, zoneName(z, 'en')]);
+const tzModel = (siteStyles) => ({ siteStyles, sections: [{ ...base, blocks: [{ id: 'tz', layout, type: 'form', button: 'Send', fields: [{ kind: 'time', label: 'Time' }] }] }] });
+const tzTokyo = renderPage(tzModel({ timeZone: 'Asia/Tokyo' })), tzNone = renderPage(tzModel({}));
+const tzOk = zoneNames.every(([, want, got]) => got === want) && tzTokyo.includes('in Japan Standard Time') && !tzTokyo.includes('in Central European Time') && tzNone.includes('in Central European Time');
+console.log(`A form's Time field names the site's time zone, else Central European Time: ${tzOk ? 'yes' : `NO ${JSON.stringify([zoneNames, tzTokyo.match(/<p class="caption-text">[^<]*/g), tzNone.match(/<p class="caption-text">[^<]*/g)])}`}`);
+if (!tzOk) process.exitCode = 1;
 
 // Export Site: one .html per page, named by its title, in a stored zip with each file's CRC-32.
 const { PAGE: aboutPage } = await import('../app/src/pages/about.js');

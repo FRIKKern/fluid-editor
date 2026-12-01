@@ -12,10 +12,12 @@
 // SEO Title, under Title (page-seo-title.js): empty, the Title — the site's name; Save keeps it as model.seoTitle.
 // Listen button (a switch; page-listen.js) puts a Listen button on the published page; Save keeps it as model.listen.
 // Reading time (a switch beside it; page-stats.js) puts 'n min read' under the published page's first heading; Save keeps it
-// as model.readingTime. Under the search preview, the page's words, reading time, pictures and links (read's stats).
+// as model.readingTime. Time zone, under Language (form-timezone.js): the site's zone, named under forms' Time fields; Save
+// keeps it as timeZone in the same step. Under the search preview, the page's words, reading time, pictures and links (read's stats).
 import { LANGUAGES } from './page-seo.js';
 import { seoTitleOf, seoTitleRowHtml, seoTitleCounter, searchTitleLine } from './page-seo-title.js';
 import { statsLine } from './page-stats.js';
+import { zoneRowHtml, bindZoneRow } from './form-timezone.js';
 export const DESCRIPTION_MAX = 160;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const counterText = (text) => `${text.length} / ${DESCRIPTION_MAX}`;
@@ -29,7 +31,7 @@ export const socialTilesHtml = (pictures = [], social = '') => [
 
 export const languageOptionsHtml = (lang = 'en') => LANGUAGES.map(([code, name]) => `<option value="${code}"${code === lang ? ' selected' : ''}>${name}</option>`).join('');
 
-export const pageSettingsHtml = ({ title, seoTitle = '', site = '', description, auto, address, pictures, social, hideFromSearch = false, lang = 'en', listen = false, readingTime = false, stats = null }) => `<div class="ps-shade" data-ps="cancel"></div>
+export const pageSettingsHtml = ({ title, seoTitle = '', site = '', description, auto, address, pictures, social, hideFromSearch = false, lang = 'en', listen = false, readingTime = false, timeZone = '', stats = null }) => `<div class="ps-shade" data-ps="cancel"></div>
 <div class="ps-dialog" role="dialog" aria-modal="true" aria-labelledby="ps-head">
 <h2 class="ps-head" id="ps-head">Page Settings</h2>
 <label class="ps-label">Title<input type="text" class="ps-title" value="${esc(title)}" spellcheck="false" autocomplete="off"></label>
@@ -39,6 +41,7 @@ ${seoTitleRowHtml({ seoTitle, auto: seoTitleOf({ title, site }) })}
 <div class="ps-label"><span id="ps-social-head">Social Image</span><div class="ps-social" role="radiogroup" aria-labelledby="ps-social-head">${socialTilesHtml(pictures, social)}</div></div>
 <label class="ps-switch"><input type="checkbox" class="ps-hide" role="switch"${hideFromSearch ? ' checked' : ''}>Hide from Search Engines</label>
 <label class="ps-label">Language<select class="ps-lang">${languageOptionsHtml(lang)}</select></label>
+${zoneRowHtml(timeZone)}
 <label class="ps-switch"><input type="checkbox" class="ps-listen" role="switch"${listen ? ' checked' : ''}>Listen button</label>
 <label class="ps-switch"><input type="checkbox" class="ps-reading" role="switch"${readingTime ? ' checked' : ''}>Reading time</label>
 <div class="ps-hidden-note"${hideFromSearch ? '' : ' hidden'}>Hidden from search engines</div>
@@ -47,8 +50,8 @@ ${stats ? `<div class="ps-stats">${esc(statsLine(stats))}</div>` : ''}
 <div class="ps-row"><button type="button" class="ps-cancel" data-ps="cancel">Cancel</button><button type="button" class="ps-save" data-ps="save">Save</button></div>
 </div>`;
 
-// read(): { title, seoTitle, site, description, auto, address, pictures, social, hideFromSearch, lang, listen, readingTime, stats }
-// for the page now; save({ title, seoTitle, description, socialImage, hideFromSearch, lang, listen, readingTime }):
+// read(): { title, seoTitle, site, description, auto, address, pictures, social, hideFromSearch, lang, listen, readingTime, timeZone,
+// stats } for the page now; save({ title, seoTitle, description, socialImage, hideFromSearch, lang, listen, readingTime, timeZone }):
 // keeps them as one step. A social pick naming a block no longer in pictures shows as Automatic.
 export function openPageSettings({ read, save, back }) {
   if (document.querySelector('.page-settings')) return;
@@ -59,8 +62,8 @@ export function openPageSettings({ read, save, back }) {
   host.innerHTML = pageSettingsHtml({ ...now, seoTitle: now.seoTitle || '', description: now.description || '', pictures, social });
   document.body.append(host);
   const title = host.querySelector('.ps-title'), seo = host.querySelector('.ps-seo-title'), desc = host.querySelector('.ps-desc');
-  const hide = host.querySelector('.ps-hide'), lang = host.querySelector('.ps-lang'), listen = host.querySelector('.ps-listen'), reading = host.querySelector('.ps-reading');
-  const wasHidden = !!now.hideFromSearch, wasLang = lang.value, wasListen = !!now.listen, wasReading = !!now.readingTime;
+  const hide = host.querySelector('.ps-hide'), lang = host.querySelector('.ps-lang'), listen = host.querySelector('.ps-listen'), reading = host.querySelector('.ps-reading'), zone = host.querySelector('.ps-tz');
+  const wasHidden = !!now.hideFromSearch, wasLang = lang.value, wasListen = !!now.listen, wasReading = !!now.readingTime, wasZone = zone.value;
   const tiles = [...host.querySelectorAll('.ps-tile')];
   let picked = social;
   const pick = (t) => {
@@ -78,11 +81,12 @@ export function openPageSettings({ read, save, back }) {
     host.querySelector('.ps-hidden-note').hidden = !hide.checked;
   };
   const close = (keep) => {
-    const next = { title: title.value.trim() || now.title, seoTitle: seo.value.replace(/\s+/g, ' ').trim(), description: desc.value.replace(/\s+/g, ' ').trim(), socialImage: picked, hideFromSearch: hide.checked, lang: lang.value, listen: listen.checked, readingTime: reading.checked };
+    const next = { title: title.value.trim() || now.title, seoTitle: seo.value.replace(/\s+/g, ' ').trim(), description: desc.value.replace(/\s+/g, ' ').trim(), socialImage: picked, hideFromSearch: hide.checked, lang: lang.value, listen: listen.checked, readingTime: reading.checked, timeZone: zone.value };
     host.remove();
     back?.focus?.();
-    if (keep && (next.title !== now.title || next.seoTitle !== (now.seoTitle || '') || next.description !== (now.description || '') || picked !== social || hide.checked !== wasHidden || lang.value !== wasLang || listen.checked !== wasListen || reading.checked !== wasReading)) save(next);
+    if (keep && (next.title !== now.title || next.seoTitle !== (now.seoTitle || '') || next.description !== (now.description || '') || picked !== social || hide.checked !== wasHidden || lang.value !== wasLang || listen.checked !== wasListen || reading.checked !== wasReading || zone.value !== wasZone)) save(next);
   };
+  bindZoneRow(host);
   host.addEventListener('input', preview);
   host.addEventListener('change', preview);
   host.addEventListener('click', (e) => { const t = e.target.closest('.ps-tile'); if (t) { pick(t); return; } const b = e.target.closest('[data-ps]'); if (b) close(b.dataset.ps === 'save'); });
