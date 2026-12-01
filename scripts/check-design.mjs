@@ -22,7 +22,9 @@ import { pixelateInto } from '../app/src/image-redact.js';
 import { formatFor, fileEnding } from '../app/src/image-format.js';
 import { warmPixel } from '../app/src/image-warmth.js';
 import { presetOf, savePreset, applyPreset, readPresets } from '../app/src/image-presets.js';
-import { applyColor, startState } from '../app/src/image-edit.js';
+import { applyColor, startState, filterPixel } from '../app/src/image-edit.js';
+import { FILTER_ORDER } from '../app/src/image-filters.js';
+import { MORE_FILTERS } from '../app/src/image-filters-more.js';
 import { layoutOf, modal, layoutCss } from '../app/src/promo-layouts.js';
 import { promoPopupHtml } from '../app/src/promo-popup.js';
 import { labelLineHtml } from '../app/src/line-label.js';
@@ -243,6 +245,19 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   st.adjust.Warmth = 100;
   applyColor(px, 1, 1, st, 1);
   if (!(px[0] > 128 && px[1] === 128 && px[2] < 128)) throw new Error(`applyColor Warmth 100 on grey: ${[...px]}`);
+}
+
+// Edit image's six more filters (image-filters-more.js): three curves of 33 points each, never falling, within 0 to 255;
+// Noir is black and white, Faded lifts black, Golden Hour warms grey; the tiles follow Frieze with no name twice.
+{
+  for (const [n, f] of Object.entries(MORE_FILTERS)) {
+    if (f.curves?.length !== 3 || f.curves.some((t) => t.length !== 33 || t.some((v, i) => !Number.isInteger(v) || v < 0 || v > 255 || (i && v < t[i - 1])))) throw new Error(`MORE_FILTERS ${n} curves are not three rising 33-point curves within 0 to 255`);
+  }
+  const noir = filterPixel('Noir', 200, 40, 40), faded = filterPixel('Faded', 0, 0, 0), gold = filterPixel('Golden Hour', 128, 128, 128);
+  if (!(noir[0] === noir[1] && noir[1] === noir[2])) throw new Error(`filterPixel Noir on red gives ${noir}`);
+  if (!faded.every((v) => v > 20)) throw new Error(`filterPixel Faded on black gives ${faded}`);
+  if (!(gold[0] > gold[2])) throw new Error(`filterPixel Golden Hour on grey gives ${gold}`);
+  if (!(FILTER_ORDER.indexOf('Matte') > FILTER_ORDER.indexOf('Frieze') && FILTER_ORDER.indexOf('Frieze') > 0) || new Set(FILTER_ORDER).size !== FILTER_ORDER.length) throw new Error(`FILTER_ORDER gives ${FILTER_ORDER}`);
 }
 
 // Edit image's Format (image-format.js): Automatic is a JPEG at 0.88, or a PNG when a pixel is see-through; WebP where the
