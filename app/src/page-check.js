@@ -15,6 +15,7 @@ import { wordIssues } from './page-check-words.js';
 import { pickedWidth } from './phone-width.js';
 import { anchorsOf, linkIssues, pageNames } from './check-links.js';
 import { blockWeight, emptySection, storedSize } from './check-weight.js';
+import { applyHeadingFixes, fixAllPlan } from './page-check-fix.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const kind = (b) => (b.type ? b.type[0].toUpperCase() + b.type.slice(1) : 'Block');
@@ -82,10 +83,11 @@ export function pageIssues(model, words, { doc, win, blockEl, pages = pageNames(
         else if (!String(a.getAttribute('href') || '').trim()) row('Link with no address');
         else { const w = linkIssues(a.getAttribute('href'), links); if (w) row(w); }
       }
-      for (const el of parsed.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
-        const n = Number(el.tagName[1]);
-        if (n === 1 && ++h1 === 2) row('More than one H1');
-        if (level && n > level + 1) row(`Skipped heading level (H${level} then H${n})`);
+      for (const [i, el] of [...parsed.querySelectorAll('h1, h2, h3, h4, h5, h6')].entries()) {
+        const n = Number(el.tagName[1]), own = b.type === 'text' && b.textHtml == null; // a Text's own heading gets a Fix (page-check-fix.js)
+        const headRow = (what) => { row(what); if (own) out.at(-1).heading = i; };
+        if (n === 1 && ++h1 === 2) headRow('More than one H1');
+        if (level && n > level + 1) headRow(`Skipped heading level (H${level} then H${n})`);
         level = n;
       }
       const el = win && blockEl?.(b.id);
@@ -98,7 +100,8 @@ export function pageIssues(model, words, { doc, win, blockEl, pages = pageNames(
 
 export const isCheckKey = (e) => (e.metaKey || e.ctrlKey) && e.altKey && !e.shiftKey && e.code === 'KeyK';
 
-// menu: #dev-pop; frame: the canvas iframe; ed: { model(), words, blockEl(bid), busy(), fix(row), fillAlt() }.
+// menu: #dev-pop; frame: the canvas iframe; ed: { model(), words, blockEl(bid), busy(), fix(row), fillAlt(), step(label, edit) }.
+// step makes one undo step of edit(model), which gives the ids of the sections it changed (a heading Fix).
 export function bindPageCheck(menu, frame, ed) {
   const toggle = document.getElementById('dev-toggle');
   const item = document.createElement('button');
@@ -119,7 +122,8 @@ export function bindPageCheck(menu, frame, ed) {
     panel.querySelector('.page-check-count').textContent = rows.length ? `${rows.length} ${rows.length === 1 ? 'issue' : 'issues'}` : 'No issues found';
     const phone = rows.findIndex((r) => r.view === 'mobile'), wordsAt = rows.findIndex((r) => r.group === 'words');
     const altAt = ed.fillAlt ? rows.findIndex((r) => r.what === 'Picture without alt text') : -1; // Fill all opens the Alt Text list (alt-list.js)
-    list.innerHTML = rows.map((r, i) => `${i === altAt ? '<li class="page-check-group" role="presentation"><button type="button" class="page-check-fill" data-fill-alt>Fill all</button></li>' : ''}${i === wordsAt ? '<li class="page-check-group" role="presentation"><h3>Words</h3></li>' : ''}${i === phone ? '<li class="page-check-group" role="presentation"><h3>Phones</h3></li>' : ''}<li><button type="button" class="page-check-row" data-row="${i}"><span class="page-check-what">${esc(r.what)}</span><span class="page-check-where">${r.bid ? `${esc(r.block)} in ` : ''}${esc(r.where)}</span></button></li>`).join('');
+    const fixable = new Set(ed.step ? rows.flatMap((r, i) => (fixAllPlan([r]).length ? [i] : [])) : []), fixAt = Math.min(...fixable); // heading rows with a Fix
+    list.innerHTML = rows.map((r, i) => `${i === altAt ? '<li class="page-check-group" role="presentation"><button type="button" class="page-check-fill" data-fill-alt>Fill all</button></li>' : ''}${i === wordsAt ? '<li class="page-check-group" role="presentation"><h3>Words</h3></li>' : ''}${i === phone ? '<li class="page-check-group" role="presentation"><h3>Phones</h3></li>' : ''}${i === fixAt ? '<li class="page-check-group" role="presentation"><button type="button" class="page-check-fill" data-fix-all>Fix all</button></li>' : ''}<li${fixable.has(i) ? ' class="page-check-has-fix"' : ''}><button type="button" class="page-check-row" data-row="${i}"><span class="page-check-what">${esc(r.what)}</span><span class="page-check-where">${r.bid ? `${esc(r.block)} in ` : ''}${esc(r.where)}</span></button>${fixable.has(i) ? `<button type="button" class="page-check-fix" data-fix="${i}" aria-label="Fix: ${esc(r.what)}">Fix</button>` : ''}</li>`).join('');
   }
   function open() {
     if (!menu.hidden) { menu.hidden = true; toggle?.setAttribute('aria-expanded', 'false'); }
@@ -135,7 +139,16 @@ export function bindPageCheck(menu, frame, ed) {
   }
   item.addEventListener('click', open);
   panel.querySelector('.page-check-close').addEventListener('click', close);
-  list.addEventListener('click', (e) => { if (e.target.closest('[data-fill-alt]')) { close(); ed.fillAlt(); return; } const b = e.target.closest('[data-row]'); const r = b && rows[Number(b.dataset.row)]; if (r?.bid) ed.fix(r); else if (r) frame?.contentDocument?.querySelector(`section[data-section-id="${r.sid}"]`)?.scrollIntoView({ block: 'start' }); });
+  // Fix, or Fix all, is one undo step; the focus goes to the row now where the pressed one was, as the list is drawn again.
+  const fixHeadings = (picked, at) => {
+    const plan = fixAllPlan(picked);
+    if (!plan.length || ed.busy()) return;
+    ed.step('Fixed heading level', (m) => applyHeadingFixes(m, plan));
+    refresh();
+    const left = list.querySelectorAll('.page-check-row');
+    (left[Math.min(at, left.length - 1)] || panel.querySelector('.page-check-close')).focus();
+  };
+  list.addEventListener('click', (e) => { if (e.target.closest('[data-fix-all]')) { fixHeadings(rows, 0); return; } const f = e.target.closest('[data-fix]'); if (f) { fixHeadings([rows[Number(f.dataset.fix)]], Number(f.dataset.fix)); return; } if (e.target.closest('[data-fill-alt]')) { close(); ed.fillAlt(); return; } const b = e.target.closest('[data-row]'); const r = b && rows[Number(b.dataset.row)]; if (r?.bid) ed.fix(r); else if (r) frame?.contentDocument?.querySelector(`section[data-section-id="${r.sid}"]`)?.scrollIntoView({ block: 'start' }); });
   panel.addEventListener('keydown', (e) => {
     e.stopPropagation(); // the panel's keys are its own
     if (e.key === 'Escape') { e.preventDefault(); close(); return; }
