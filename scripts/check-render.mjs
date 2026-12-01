@@ -132,6 +132,13 @@ const metaOk = metaOf(exportHtml(demoModel(), '')) === demoCut
 console.log(`Exported page carries a meta description: ${metaOk ? 'yes' : `NO ${JSON.stringify(metaOf(exportHtml(demoModel(), '')))}`}`);
 if (!metaOk) process.exitCode = 1;
 
+// The exported page opens with a Skip to content link before the header; it lands on main#page, which takes focus.
+const skipHtml = exportHtml(demoModel(), '');
+const skipAt = skipHtml.search(/<a class="skip-link" href="#page">Skip to content<\/a>/);
+const skipOk = skipAt > skipHtml.indexOf('<body>') && skipAt < skipHtml.search(/<header\b/) && /<main id="page" tabindex="-1">/.test(skipHtml);
+console.log(`Exported page has a Skip to content link: ${skipOk ? 'yes' : 'NO'}`);
+if (!skipOk) process.exitCode = 1;
+
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
   process.exitCode = 1;

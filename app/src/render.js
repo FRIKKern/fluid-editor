@@ -1256,8 +1256,9 @@ ${pageMetaHtml(model)}
 ${siteStylesHead(model.siteStyles)}
 </head>
 <body>
+<a class="skip-link" href="#page">Skip to content</a>
 ${renderHeader(model.header, headerTheme(model), model.slug || '')}
-<main id="page">
+<main id="page" tabindex="-1">
 ${renderPage(model)}
 </main>
 ${renderFooter(model)}

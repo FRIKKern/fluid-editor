@@ -903,3 +903,9 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .page-section[data-section-theme="bright-inverse"] { --text-bg: hsla(var(--accent-hsl), 1); --text-on-bg: hsla(var(--safeInverseAccent-hsl), 1); }
 .page-section[data-section-theme="bright"] { --text-bg: hsla(var(--safeInverseAccent-hsl), 1); --text-on-bg: hsla(var(--accent-hsl), 1); }
 .sqs-block-html.sqs-background-enabled { background-color: var(--text-bg, rgb(255, 255, 255)); --section-ink: var(--text-on-bg); --heading-color: var(--text-on-bg); color: var(--text-on-bg); }
+
+/* Skip to content: the published page's first Tab stop. Off-screen until focused, so no block box moves;
+   Enter follows #page, which takes the focus (tabindex="-1") past the header's links. */
+.skip-link { position: absolute; left: -9999px; top: 0; z-index: 10000; padding: 10px 16px; background: #fff; color: #000; font: 500 16px/1.4 Poppins, sans-serif; text-decoration: none; }
+.skip-link:focus { left: 8px; top: 8px; outline: 2px solid currentColor; outline-offset: 2px; }
+#page:focus { outline: none; }
