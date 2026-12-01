@@ -1278,6 +1278,25 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF reduced motion: ${name}: ${JSON.stringify({ before, r })}`); results.push({ name: `reduced motion: ${name}`, same: !!ok }); }
 }
+// Mobile Information Bar (info-bar.js, ours): on page.html?saved at 390 wide the bar is fixed along the bottom with Call and
+// Email; at 1280 wide it is not shown.
+{ const KEY = 'fluid-editor:model:v2';
+  const page = { version: 1, title: 'Info', header: { title: 'Info', nav: [], actions: [] }, infoBar: { on: true, phone: '+47 1234', email: 'a@b.co', hours: ['Mon 9-17', '', '', '', '', '', ''] },
+    sections: [{ id: 'ib0', theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [] }] };
+  const read = async (w) => { viewport(S, w, 844);
+    evalJs(S, `(() => { localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(page))}); return '1'; })()`);
+    goto(S, `${BASE}/page.html?saved`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(500);
+    return evalJs(S, `(() => { const b = document.querySelector('.fe-info-bar'); if (!b) return JSON.stringify(null); const r = b.getBoundingClientRect();
+      return JSON.stringify({ display: getComputedStyle(b).display, position: getComputedStyle(b).position, bottom: r.bottom, h: innerHeight, links: [...b.querySelectorAll('a')].map((a) => a.getAttribute('href')) }); })()`); };
+  const phone = await read(390), desk = await read(1280);
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['at 390 wide the bar shows, fixed along the bottom', !!phone && phone.display === 'flex' && phone.position === 'fixed' && Math.abs(phone.bottom - phone.h) <= 1],
+    ['it holds Call and Email links', !!phone && phone.links.includes('tel:+471234') && phone.links.includes('mailto:a@b.co')],
+    ['at 1280 wide it does not show', !!desk && desk.display === 'none'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF info bar: ${name}: ${JSON.stringify({ phone, desk })}`); results.push({ name: `info bar: ${name}`, same: !!ok }); }
+}
 // In-page links glide (site.css, ours, inferred): the published page's root scrolls smoothly, a visitor asking for less
 // motion gets the jump, and the editor's frame keeps the jump (editor-frame.css). Headless Chrome only for the emulation.
 { viewport(S, 1280, 800);

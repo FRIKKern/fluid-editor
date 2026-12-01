@@ -31,6 +31,7 @@ import { pageIconHtml } from '../app/src/page-icon.js';
 import { pageMarkdown } from '../app/src/export-markdown.js';
 import { soundcloudPlayer } from '../app/src/soundcloud-block.js';
 import { vcard } from '../app/src/contact-card.js';
+import { infoBarHtml, openNow } from '../app/src/info-bar.js';
 
 const verbose = process.argv.includes('--verbose');
 const root = new URL('../fixtures/', import.meta.url);
@@ -683,6 +684,16 @@ const abOk = (abOn.match(/class="fe-announcement"/g) || []).length === 1 && abOn
   && !abOff.includes('class="fe-announcement"') && abBar(abBad) !== '' && !/<script/i.test(abBar(abBad));
 console.log(`An Announcement Bar sits above the header with its link and a Close button: ${abOk ? 'yes' : `NO ${abBar(abOn)} | ${abBar(abBad)}`}`);
 if (!abOk) process.exitCode = 1;
+
+// Mobile Information Bar (info-bar.js): with it on, Call and Email links and an Hours button; off, nothing. Hours read
+// from the clock: Monday 9-17 is open at 10:00 and closed at 18:00.
+const ibWeek = ['Mon 9-17', '', '', '', '', '', ''];
+const ibOn = infoBarHtml({ on: true, phone: '+47 1234', email: 'a@b.co', hours: ibWeek });
+const ibOk = ibOn.includes('href="tel:+471234"') && ibOn.includes('href="mailto:a@b.co"') && /<button[^>]*data-info-hours[^>]*>Hours<\/button>/.test(ibOn)
+  && infoBarHtml({ on: false, phone: '+47 1234' }) === '' && openNow(ibWeek, new Date('2026-12-07T10:00')) === true && openNow(ibWeek, new Date('2026-12-07T18:00')) === false
+  && exportHtml({ title: 'Info', header: { title: 'Site', nav: [] }, infoBar: { on: true, phone: '1' }, sections: [{ ...base, blocks: [] }] }, '').includes('class="fe-info-bar');
+console.log(`A Mobile Information Bar holds Call, Email and Hours, and reads Open now from the clock: ${ibOk ? 'yes' : `NO ${ibOn}`}`);
+if (!ibOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
