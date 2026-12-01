@@ -2322,6 +2322,7 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .c-str2 { color: #ee4400; }
 .c-com { color: #994400; }
 .c-num { color: #116644; }
+.c-col { text-decoration: underline 1px; text-underline-offset: 3px; }
 .c-kw { color: #770088; }
 .c-atom { color: #221199; }
 .c-cls { color: #116677; }
