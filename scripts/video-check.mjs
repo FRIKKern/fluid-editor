@@ -579,6 +579,28 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
   add('Background video: Play plays it again', bg.replayed === true && bg.third === 'Pause' && bg.unpressed === 'false', JSON.stringify(bg));
 }
 
+// Below the published page's first section a Video block and an Embed video link wait to load (preload none or metadata,
+// loading=lazy); the same blocks in section 1, and every copy on the editor's canvas, load at once.
+{
+  const lz = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); if (document.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await sleep(350); }
+    const next = JSON.parse(JSON.stringify(fe.model)); while (next.sections.length < 3) next.sections.push({ ...JSON.parse(JSON.stringify(next.sections[1])), id: 'lz' + next.sections.length, blocks: [] });
+    const layout = JSON.parse(JSON.stringify(next.sections.flatMap((s) => s.blocks).find((b) => b.layout)?.layout));
+    const vid = (id) => ({ id, type: 'video', layout, video: { src: 'clip.mp4', controls: 'full' } }), emb = (id) => ({ id, type: 'embed', layout, embedUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' });
+    next.sections[0].blocks.push(vid('lzv1'), emb('lze1')); next.sections[1].blocks.push(vid('lzv2')); next.sections[2].blocks.push(emb('lze3'));
+    const read = (d) => ({ v1: d.querySelector('#block-lzv1 video')?.getAttribute('preload'), e1: d.querySelector('#block-lze1 iframe')?.getAttribute('loading'), v2: d.querySelector('#block-lzv2 video')?.getAttribute('preload'), e3: d.querySelector('#block-lze3 iframe')?.getAttribute('loading'), found: ['lzv1', 'lze1', 'lzv2', 'lze3'].every((i) => d.querySelector('#block-' + i + ' video, #block-' + i + ' iframe')) });
+    localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(next));
+    const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; });
+    for (let i = 0; i < 30 && !fr.contentDocument.querySelector('#block-lze3'); i++) await sleep(100);
+    const page = read(fr.contentDocument); fr.remove();
+    fe.load(next); await sleep(400); const canvas = read(document.getElementById('site-frame').contentDocument);
+    return JSON.stringify({ page, canvas }); })()`);
+  const { page = {}, canvas = {} } = lz || {};
+  add('Below the first section: the video waits', page.found && ['none', 'metadata'].includes(page.v2), JSON.stringify(page));
+  add('Below the first section: the embed player waits', page.found && page.e3 === 'lazy', JSON.stringify(page));
+  add('In the first section both load at once', page.found && page.v1 == null && page.e1 == null, JSON.stringify(page));
+  add('The editor canvas loads every player at once', canvas.found && [canvas.v1, canvas.e1, canvas.v2, canvas.e3].every((x) => x == null), JSON.stringify(canvas));
+}
+
 // Stored settings keep the panel's Mute (plain Node): Mute off with Autoplay on is stored off, though the player plays muted;
 // with Autoplay off too, the player's button is named Mute.
 const vbase = demoModel().sections[0], vlayout = vbase.blocks[0].layout;
