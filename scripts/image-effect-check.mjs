@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, mouse } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
+import { effectDefaults } from '../app/src/image-effects.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/IMAGEEFFECT.json', import.meta.url)));
@@ -152,6 +153,16 @@ await press(`document.querySelector('#shape-pop [data-fx-opt="None"]')`, 300);
 add('None hides Intensity and Speed', effect().interaction === 'None' && R(`!P.querySelector('input[type=range][aria-label="Speed"]')`) === true, JSON.stringify(effect().interaction));
 await undo();
 add('Interaction is one undo step', effect().interaction === 'Mouse', JSON.stringify(effect().interaction));
+
+// Reset Settings: Shuffle, then Reset puts the defaults back in one undo step and greys the button.
+await press(`P.querySelector('.bp-fx-shuffle')`, 400);
+const shuffled = effect();
+await press(`P.querySelector('.bp-fx-reset')`, 400);
+const sortJ = (o) => JSON.stringify(Object.keys(o).sort().map((k) => [k, o[k]]));
+add('Reset Settings brings back the defaults', sortJ(effect()) === sortJ(effectDefaults('circles')), JSON.stringify(effect()));
+add('Reset Settings is greyed at the defaults', R(`P.querySelector('.bp-fx-reset')?.disabled`) === true);
+await undo();
+add('Reset Settings is one undo step', sortJ(effect()) === sortJ(shuffled) && R(`P.querySelector('.bp-fx-reset')?.disabled`) === false, JSON.stringify(effect()));
 
 // Back, Back leaves for Design; the overlay stays above the effect.
 await press(`P.querySelector('[data-fx-nav="back"]')`, 300);

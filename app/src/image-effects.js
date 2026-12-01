@@ -79,6 +79,11 @@ export const EFFECT_ORDER = ['liquid', 'grain', 'parallax', 'circles', 'lines'];
 // Choosing a tile starts it over from these (read after Lines and back, and after None and back).
 
 export const effectDefaults = (kind) => ({ kind, ...EFFECTS[kind].defaults });
+// True while an effect holds exactly its kind's defaults (Reset Settings is greyed then).
+export function isEffectDefault(effect) {
+  const d = effectDefaults(effect.kind), keys = Object.keys(d);
+  return keys.length === Object.keys(effect).length && keys.every((k) => effect[k] === d[k]);
+}
 
 // A new set of values; Motion, Speed and Ring size stay as they are (read 24 times per effect).
 export function shuffleEffect(effect, random = Math.random) {

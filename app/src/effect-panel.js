@@ -1,5 +1,5 @@
 // The Image Effect panel (parity/findings/IMAGEEFFECT.json): six tiles, then one effect's settings.
-import { EFFECTS, EFFECT_ORDER } from './image-effects.js';
+import { EFFECTS, EFFECT_ORDER, isEffectDefault } from './image-effects.js';
 
 const pi = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
 const BACK = `<button type="button" class="bp-back bp-fx-back" data-fx-nav="back">${pi('<path d="M15 6l-6 6 6 6"/>')}Back</button>`;
@@ -65,7 +65,9 @@ function settingsHtml(e, open) {
         + (on ? `<div class="bp-fx-rows">${rows.map((r) => rowHtml(r, e)).join('')}</div>` : '');
     }).join('')
     : `<div class="bp-fx-rows">${def.rows.map((r) => rowHtml(r, e)).join('')}</div>`;
-  return `<div class="bp-ishape-head">${BACK}</div><div class="bp-fx-body">${body}<button type="button" class="bp-fx-shuffle" data-fx-shuffle>Shuffle Settings</button></div>`;
+  return `<div class="bp-ishape-head">${BACK}</div><div class="bp-fx-body">${body}<button type="button" class="bp-fx-shuffle" data-fx-shuffle>Shuffle Settings</button>`
+    // Ours, not read on the oracle: back to the effect's defaults, greyed while it holds them.
+    + `<button type="button" class="bp-fx-reset" data-fx-reset${isEffectDefault(e) ? ' disabled' : ''}>Reset Settings</button></div>`;
 }
 
 export const effectPanelHtml = ({ fxView, effect, fxOpen }) => (fxView === 'settings' && effect ? settingsHtml(effect, fxOpen) : listHtml(effect?.kind));
