@@ -2639,3 +2639,13 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .page-check-row { display: flex; flex-direction: column; width: 100%; padding: 8px 16px; border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .page-check-row:hover, .page-check-row:focus-visible { background: #f2f2f2; outline: none; }
 .page-check-where { font-size: 12px; color: #666; }
+/* The page map (page-map.js, ours): bands for the sections at the canvas's right edge, a box over the part in view. */
+.page-map { position: absolute; width: 10px; z-index: 3; }
+.page-map[hidden], body.is-preview .page-map { display: none; }
+.pm-bands { position: absolute; inset: 0; }
+.pm-band { position: absolute; left: 0; right: 0; min-height: 2px; box-sizing: border-box; border-bottom: 1px solid #fff; border-radius: 2px; background: #d4d4d4; cursor: pointer; }
+.pm-band:hover { background: #a8a8a8; }
+.pm-band.is-selected { background: #3e6ae1; }
+.pm-band.is-hidden { opacity: 0.35; }
+.pm-view { position: absolute; left: -3px; right: -3px; min-height: 6px; box-sizing: border-box; border: 1.5px solid rgba(14, 14, 14, 0.55); border-radius: 3px; background: rgba(14, 14, 14, 0.06); cursor: grab; touch-action: none; }
+.pm-view:active { cursor: grabbing; }

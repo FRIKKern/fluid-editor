@@ -901,6 +901,34 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF new page: ${name}: ${JSON.stringify({ box, made, listed, removed })}`); results.push({ name: `new page: ${name}`, same: !!ok }); }
 }
+// The page map (page-map.js, ours): on the demo one band per section; a press on the last band puts that section's top at
+// the canvas's top (or the canvas at its end when the page is too short for that); the selected block's section has the
+// selected band; fe.addSection() adds a band; Preview hides the strip.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop'); fe.select(null); await sleep(300);
+    const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow; W.scrollTo(0, 0); await sleep(150);
+    const strip = document.getElementById('page-map'), list = () => [...document.querySelectorAll('#page-map .pm-band')];
+    const n = fe.model.sections.length, ids = fe.model.sections.map((s) => s.id), first = list().length, named = list().every((b) => !!b.title), hidden = strip?.getAttribute('aria-hidden');
+    list().at(-1)?.click(); await sleep(250);
+    const top = d.querySelector('section[data-section-id="' + ids.at(-1) + '"]').getBoundingClientRect().top, max = d.documentElement.scrollHeight - W.innerHeight;
+    const pressed = { top, scrollY: W.scrollY, max };
+    const second = fe.model.sections[1], bid = second?.blocks[0]?.id; if (bid) fe.select(second.id, bid); await sleep(200);
+    const picked = list().map((b) => b.classList.contains('is-selected'));
+    fe.select(null); fe.addSection(); await sleep(400); const added = list().length, more = fe.model.sections.length;
+    document.getElementById('preview').click(); await sleep(400); const inPreview = getComputedStyle(strip).display;
+    document.getElementById('preview').click(); await sleep(300); const back = getComputedStyle(strip).display;
+    return JSON.stringify({ n, first, named, hidden, pressed, bid: !!bid, picked, added, more, inPreview, back }); })()`);
+  evalJs(S, `(() => { fe.select(null); localStorage.clear(); sessionStorage.clear(); return '1'; })()`);
+  const v = typeof r === 'string' ? JSON.parse(r) : r, p = v.pressed || {};
+  const steps = [
+    ['the demo has two or more sections and the strip one band for each, each named, aria-hidden', v.n >= 2 && v.first === v.n && v.named && v.hidden === 'true'],
+    ["a press on the last band puts that section's top within 2 px of the canvas top", p.scrollY > 0 && (Math.abs(p.top) <= 2 || Math.abs(p.scrollY - p.max) <= 2)],
+    ['a block selected in the second section: the second band alone is selected', v.bid && v.picked.length === v.n && v.picked.filter(Boolean).length === 1 && v.picked[1]],
+    ['fe.addSection(): one band more', v.more === v.n + 1 && v.added === v.n + 1],
+    ['Preview hides the strip; leaving Preview shows it again', v.inPreview === 'none' && v.back !== 'none'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page map: ${name}: ${JSON.stringify(v)}`); results.push({ name: `page map: ${name}`, same: !!ok }); }
+}
 // The Sections list (section-outline.js, ours): three sections named by their words; Alt+ArrowUp twice takes the last one
 // to the top with the focus on its row; one undo is one step back, and the list follows it.
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
