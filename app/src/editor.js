@@ -76,7 +76,7 @@ import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveI
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { bindLightbox } from './lightbox.js'; import { bindLightboxZoom } from './lightbox-zoom.js'; import { bindLightboxGallery } from './lightbox-gallery.js'; import { downloadPicture } from './image-download.js';
 import { recentBlocks } from './recent-blocks.js'; import { isPickUnder, pickUnder } from './pick-under.js';
-import { bindPictureDrop } from './picture-drop.js'; import { bindSectionBgDrop } from './section-bg-drop.js'; import { heldAcross, clearAcross, landAcross } from './drag-across.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { bindAddBlockDrag } from './add-block-drag.js'; import { guardLeave } from './leave-guard.js';
+import { bindPictureDrop } from './picture-drop.js'; import { bindSectionBgDrop } from './section-bg-drop.js'; import { heldAcross, clearAcross, landAcross } from './drag-across.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { dblClickAct, editTab, firstControl } from './dblclick-edit.js'; import { bindAddBlockDrag } from './add-block-drag.js'; import { guardLeave } from './leave-guard.js';
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { keepSectionInView, refocusChrome } from './section-moves.js';
 import { blockFind, isFindKey } from './find-blocks.js';
@@ -750,6 +750,19 @@ function placeToolbar() {
   toolbar.style.top = `${p.top}px`;
   toolbar.hidden = false;
 }
+// The Edit panel of block b, opened by the toolbar's Edit or a double-click (dblclick-edit.js); first: the focus on its
+// first control, not the panel. A button's Edit panel opens on Content (parity/findings/BUTTONEDIT.json).
+let dblPanel = null; // the block whose panel a double-click opened: Escape closes it and keeps the block
+function openEdit(b, first = false) {
+  dblPanel = first ? b.id : null;
+  if (dialogOf(b)) { designOpen = b.id; dlgTab = dialogOf(b).tabs?.[0] || null; updateUi(); return; } // T12's older dialogs (dialogs.js)
+  bgKeysFresh(); // the Background switch's first Space or Enter does nothing (stroke-keys.js)
+  // Edit opens on the tab this block type's panel last showed, kept for the session; none yet: the type's first (CAP-T15EDITTAB.json).
+  // It opens with the focus on the panel, a dialog labelled 'Block Editor Form' (CAP-T12TABEND.json 'opened', a Scrolling and a Text
+  // block, R1 and R2 alike). Not read: Edit pressed by a key, another block kind, a ring on the panel (ours draws none).
+  kidSizeOpen = null; designOpen = b.id; designTab = editTab(b, tabOfType, standinPanelOf); updateUi();
+  if (!blockPanel.hidden) (first ? firstControl(blockPanel) : blockPanel).focus({ preventScroll: true });
+}
 toolbar.addEventListener('mousedown', (e) => e.preventDefault());
 toolbar.addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-tb]');
@@ -776,13 +789,7 @@ toolbar.addEventListener('click', (e) => {
   }
   const b = B(sid, bid);
   if (act === 'write') { startTextEdit(sid, bid); placeToolbar(); return; }
-  // A button's Edit panel opens on Content (parity/findings/BUTTONEDIT.json).
-  if (act === 'edit' && dialogOf(b)) { designOpen = bid; dlgTab = dialogOf(b).tabs?.[0] || null; updateUi(); return; } // T12's older dialogs (dialogs.js)
-  if (act === 'edit') bgKeysFresh(); // the Background switch's first Space or Enter does nothing (stroke-keys.js)
-  // Edit opens on the tab this block type's panel last showed, kept for the session; none yet: the type's first (CAP-T15EDITTAB.json).
-  // It opens with the focus on the panel, a dialog labelled 'Block Editor Form' (CAP-T12TABEND.json 'opened', a Scrolling and a Text
-  // block, R1 and R2 alike). Not read: Edit pressed by a key, another block kind, a ring on the panel (ours draws none).
-  if (act === 'edit') { kidSizeOpen = null; designOpen = bid; designTab = tabOfType.get(b.standin || b.type) || (b.type === 'form' || b.type === 'button' || b.type === 'embed' || b.type === 'accordion' || b.type === 'image' || b.type === 'social' || b.type === 'map' || (b.type === 'video' && !b.html) || (b.type === 'code' && b.html != null) || b.type === 'markdown' || b.type === 'scrolling' || b.standin === 'newsletter' || standinPanelOf(b) ? 'Content' : 'Design'); updateUi(); if (!blockPanel.hidden) blockPanel.focus({ preventScroll: true }); return; }
+  if (act === 'edit') { openEdit(b); return; } // the double-click's path too (dblclick-edit.js)
   // The toolbar link button opens the same link editor, centred under the button and 7px
   // below it (measured 2026-11-04 on the oracle demo button).
   if (act === 'link' && (b.type === 'button' || b.type === 'stack' || b.type === 'image')) {
@@ -2100,6 +2107,8 @@ function onKey(e) {
       // A typed accordion field keeps its text: Escape commits it first (CAP-T12READS-H.json).
       const f = document.activeElement;
       if (blockPanel.contains(f) && f.matches('[data-content="accTitle"], [data-content="accDescription"]')) f.blur();
+      // A panel a double-click opened closes and the block stays selected (dblclick-edit.js).
+      if (dblPanel && sel && dblPanel === sel.bid && designOpen === sel.bid && !blockPanel.hidden && !sel.more?.length) { dblPanel = null; accordionEscape(); designOpen = null; updateUi(); return; }
       accordionEscape(); select(null);
     }
     return;
@@ -2198,7 +2207,9 @@ function onDblClick(e) {
   if (!blk || editing) return;
   const sid = blk.closest('section').dataset.sectionId, b = B(sid, blk.dataset.blockId);
   // A double-click on a Markdown block opens its panel (CAP-T10MD3.json).
-  if (b?.type === 'markdown') { select({ sid, bid: b.id }); designOpen = b.id; designTab = 'Content'; updateUi(); return; }
+  if (b && dblClickAct(b) === 'markdown') { select({ sid, bid: b.id }); designOpen = b.id; designTab = 'Content'; updateUi(); return; }
+  // Any other block with no words to write in opens its Edit panel, as the toolbar's Edit does (dblclick-edit.js).
+  if (b && dblClickAct(b) === 'edit') { if (!document.body.classList.contains('is-preview')) { select({ sid, bid: b.id }); openEdit(b, true); } return; }
   startTextEdit(sid, blk.dataset.blockId);
 }
 

@@ -585,6 +585,26 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   const typed = t && q(`const ce = d.querySelector('.fe-block[data-block-id="${t?.[0]}"] [contenteditable="true"]'); return JSON.stringify([(ce?.textContent.match(/\?/g) || []).length, !!document.getElementById('shortcuts-sheet')?.hidden]);`);
   add('Shortcuts: ? typed in a Text being written types a ?, no sheet', !!t && JSON.stringify(typed) === JSON.stringify([t[1] + 1, true]), JSON.stringify([t, typed]));
 }
+{
+  // A double-click on a block with no words to write in opens its Edit panel (dblclick-edit.js, ours): an Image beside a
+  // Button, double-clicked with the real mouse, shows its panel with the focus inside; Escape hides it and the Image stays
+  // selected. A Text double-clicked is written in, as before.
+  goto(S, `${BASE}/index.html`); await pause(1600);
+  const ids = q(`const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections.find((x) => x.blocks.some((b) => b.type === 'button') && x.blocks.some((b) => b.type === 'text'));
+    if (!s) return JSON.stringify(null);
+    s.blocks.push({ id: 'dbl-img', type: 'image', alt: '', layout: { desktop: { area: [2, 16, 8, 24], z: 9 }, mobile: { area: [9, 2, 15, 10], z: 9 } } });
+    fe.load(m); await sleep(600); return JSON.stringify([s.id, s.blocks.find((b) => b.type === 'text').id]);`);
+  const dbl = (bid) => { evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument; d.querySelectorAll('#dbl-b').forEach((x) => x.removeAttribute('id')); const el = d.querySelector('.fe-block[data-block-id="${bid}"]'); el.scrollIntoView({ block: 'center' }); el.id = 'dbl-b'; return 1; })()`); browser(S, 'frame', '#site-frame'); browser(S, 'dblclick', '#dbl-b'); browser(S, 'frame', 'main'); };
+  if (ids) { dbl('dbl-img'); await pause(500); }
+  const shown = ids && q(`const p = document.getElementById('block-panel'); return JSON.stringify([!p.hidden, d.querySelector('.fe-block[data-is-selected="true"]')?.dataset.blockId ?? null, p.contains(document.activeElement)]);`);
+  add('Double-click: an Image opens its block panel, the focus inside it', JSON.stringify(shown) === JSON.stringify([true, 'dbl-img', true]), JSON.stringify(shown));
+  if (ids) { browser(S, 'press', 'Escape'); await pause(400); }
+  const esc = ids && q(`const p = document.getElementById('block-panel'); return JSON.stringify([p.hidden, d.querySelector('.fe-block[data-block-id="dbl-img"]')?.dataset.isSelected === 'true']);`);
+  add('Double-click: Escape hides the panel, the Image still selected', JSON.stringify(esc) === JSON.stringify([true, true]), JSON.stringify(esc));
+  if (ids) { dbl(ids[1]); await pause(500); }
+  const wrote = ids && q(`return JSON.stringify(!!d.querySelector('.fe-block[data-block-id="${ids?.[1]}"] [contenteditable="true"]'));`);
+  add('Double-click: a Text is written in, as before', wrote === true, JSON.stringify(wrote));
+}
 writeFileSync(new URL('../parity/dialog-check.json', import.meta.url), `${JSON.stringify({ pass, total, results }, null, 1)}\n`);
 console.log(`\n${pass} of ${total}`);
 process.exit(total && pass === total ? 0 : 1);
