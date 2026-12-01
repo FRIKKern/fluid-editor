@@ -475,6 +475,27 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   add('Chart Remove row: down to one row, which has no Remove', JSON.stringify(last) === JSON.stringify([[['Label', ''], ['San Francisco', '0']], 0]), JSON.stringify(last));
 }
 {
+  // A header's Sort (dialogs.js, ours): Population sorts up as numbers, a second press turns it over, Label sorts by letters;
+  // each press that moves rows is one undo step (Label here moves none, so the undo takes back the second Population press), and a grid of one row has no Sort. sortChartRows puts a non-number last.
+  const { sortChartRows } = await import('../app/src/dialogs.js');
+  const pure = sortChartRows([['L', 'A'], ['b', 'x'], ['a', '2']], 1, false).slice(1).map((r) => r[0]);
+  add('Chart Sort: sortChartRows puts a non-number last', JSON.stringify(pure) === JSON.stringify(['a', 'b']), JSON.stringify(pure));
+  const { id } = await fresh('Chart');
+  const B = `fe.model.sections[1].blocks.find((o) => o.id === '${id}')`;
+  const labels = `[1, 2, 3].map((i) => dl.querySelector('[data-dl-cell="' + i + ',0"]')?.value ?? null)`;
+  const press = (c) => q(`const x = dl.querySelector('[data-dl-sort="${c}"]'); if (!x) return 'null'; const name = x.getAttribute('aria-label'); x.click(); await sleep(300);
+    return JSON.stringify([name, ${labels}, dl.querySelector('[data-dl-sort="${c}"]')?.getAttribute('aria-label') ?? null]);`);
+  const up = press(1), down = press(1), label = press(0);
+  add('Chart Sort: Population sorts up, numbers as numbers', JSON.stringify(up) === JSON.stringify(['Sort Population ascending', ['New York', 'San Francisco', 'Las Vegas'], 'Sort Population descending']), JSON.stringify(up));
+  add('Chart Sort: a second press on Population turns the order over', JSON.stringify(down?.[1]) === JSON.stringify(['Las Vegas', 'New York', 'San Francisco']), JSON.stringify(down));
+  add('Chart Sort: Label sorts by letters', JSON.stringify(label?.slice(0, 2)) === JSON.stringify(['Sort Label ascending', ['Las Vegas', 'New York', 'San Francisco']]), JSON.stringify(label));
+  q(`document.activeElement?.blur(); fe.undo(); await sleep(400); return 'true';`);
+  const back = q(`return JSON.stringify(${labels}.concat(${B}.chartData?.[1]?.[0] ?? null));`);
+  add('Chart Sort: one undo gives the order before that press', JSON.stringify(back) === JSON.stringify(['New York', 'San Francisco', 'Las Vegas', 'New York']), JSON.stringify(back));
+  const one = q(`for (let k = 0; k < 2; k++) { dl.querySelector('[data-dl-remove="row:1"]')?.click(); await sleep(300); } return JSON.stringify([dl.querySelectorAll('[data-dl-cell$=",0"]:not([data-dl-cell="0,0"])').length, dl.querySelectorAll('[data-dl-sort]').length]);`);
+  add('Chart Sort: a grid of one row offers no Sort', JSON.stringify(one) === JSON.stringify([1, 0]), JSON.stringify(one));
+}
+{
   // The Data grid moves like a spreadsheet (chart-grid.js, ours): ArrowDown from New York's 150 goes to Las Vegas's, its text
   // selected; Enter goes down, and Enter on the last row adds a row of 0s and lands in its first value cell. ArrowRight goes
   // on from a caret at the end of the text and stays put from one in the middle.
