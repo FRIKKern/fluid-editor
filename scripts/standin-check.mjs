@@ -587,6 +587,23 @@ viewport(S, 1600, 1400);
   add('Chart: a legend press hides its series; again shows it', lg.n === 2 && lg.a.role === 'button' && lg.a.pressed.join() === 'true,true' && all(lg.a.s0, false) && all(lg.a.s1, false)
     && lg.b.pressed === 'false' && all(lg.b.s0, false) && all(lg.b.s1, true) && lg.c.pressed === 'true' && all(lg.c.s0, false) && all(lg.c.s1, false), JSON.stringify(lg));
 }
+// A published Newsletter (ours, inferred): on page.html the email takes typing and Tab reaches it; Sign Up with it empty
+// leaves the form, the browser's own check refusing it; with a@b.co the fields go and 'Thank you!' shows in a status line
+// that has the focus. The editor canvas's field stays readonly.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const canvasRo = evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'nl1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Newsletter', standin: 'newsletter', layout: { desktop: { area: [1, 2, 13, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); const i = document.getElementById('site-frame').contentDocument.querySelector('.newsletter-form input[type=email]'); return JSON.stringify(i ? i.readOnly : null); })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const nq = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const f = document.querySelector('.newsletter-form'), em = f && f.querySelector('input[type=email]'), st = f && f.querySelector('.newsletter-form-submission-text'), shown = (e) => !!e && e.getClientRects().length > 0; ${body} })()`);
+  nq(`document.activeElement && document.activeElement.blur(); window.focus(); return 'true';`);
+  let tabbed = false;
+  for (let k = 0; k < 40 && !tabbed; k++) { browser(S, 'press', 'Tab'); await pause(60); tabbed = nq(`return JSON.stringify(!!em && document.activeElement === em);`); }
+  const empty = nq(`em.value = ''; f.querySelector('.newsletter-form-button').click(); await sleep(100); return JSON.stringify({ readonly: em.readOnly, fields: shown(em), status: shown(st), submitted: f.classList.contains('is-submitted') });`);
+  const done = nq(`em.value = 'a@b.co'; em.dispatchEvent(new Event('input', { bubbles: true })); f.querySelector('.newsletter-form-button').click(); await sleep(100); return JSON.stringify({ fields: shown(em), status: shown(st), text: st && st.textContent.trim(), role: st && st.getAttribute('role'), focus: !!st && document.activeElement === st });`);
+  add('Newsletter, published: Tab reaches the email; Sign Up checks it, then shows its thank-you with the focus; the canvas stays readonly',
+    canvasRo === true && tabbed && empty.readonly === false && empty.fields && !empty.status && !empty.submitted
+    && !done.fields && done.status && done.text === 'Thank you!' && done.role === 'status' && done.focus, JSON.stringify({ canvasRo, tabbed, empty, done }));
+}
 writeFileSync(new URL('../parity/standin-check.json', import.meta.url), `${JSON.stringify({ check: 'content that follows the width', pass, total, results }, null, 1)}\n`);
 console.log(`Stand-ins: ${pass} of ${total} checks match`);
 process.exit(total && pass === total ? 0 : 1);

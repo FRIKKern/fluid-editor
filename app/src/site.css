@@ -894,6 +894,10 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .newsletter-form-footnote { line-height: 1.4; }
 .newsletter-form-footnote p { margin: 16px 0 0; white-space: pre-wrap; }
 .newsletter-form-wrapper--layoutStack .newsletter-form-body { display: flex; flex-direction: column; align-items: center; }
+/* Published, after Sign Up: the fields go and the thank-you shows in their place (render.js, newsletterHtml). */
+.newsletter-form-submission-text { display: none; margin-top: 16px; padding: 8px 0 16px; outline: none; }
+.newsletter-form.is-submitted .newsletter-form-body { display: none; }
+.newsletter-form.is-submitted .newsletter-form-submission-text { display: block; }
 .newsletter-form-wrapper--layoutStack.newsletter-form-wrapper--alignLeft .newsletter-form-body { align-items: flex-start; }
 .newsletter-form-wrapper--layoutStack.newsletter-form-wrapper--alignRight .newsletter-form-body { align-items: flex-end; }
 .newsletter-form-wrapper--layoutStack .newsletter-form-fields-wrapper { display: block; }
