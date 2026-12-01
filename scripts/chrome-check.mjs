@@ -2570,6 +2570,30 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF preview return: ${name}: ${JSON.stringify({ picked, opened, inBlock, backBlock, sectionOpen, inSection, backSection })}`); results.push({ name: `preview return: ${name}`, same: !!ok }); }
 }
+// Leaving Preview after a switch to Mobile in it leaves out a block hidden on mobile (preview-return.js; ours): Text t hidden on
+// mobile, selected with its Edit panel, comes back unselected with no panel and the note 'Hidden on mobile'; Shape s comes back.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const bp = document.getElementById('block-panel');
+    const L = (area) => ({ area, z: 1, justify: 'flex-start', align: 'flex-start' });
+    fe.setBp('desktop'); fe.select(null);
+    fe.load({ version: 1, title: 't', sections: [{ id: 'x', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [
+      { id: 't', type: 'text', html: '<p>hid</p>', layout: { desktop: L([2, 2, 5, 8]), mobile: { ...L([2, 2, 5, 10]), hidden: true } } },
+      { id: 's', type: 'shape', label: 's', fill: '#ccc', layout: { desktop: L([6, 2, 9, 8]), mobile: L([6, 2, 9, 10]) } }] }] }); await sleep(300);
+    const round = async (bid) => { fe.setBp('desktop'); await sleep(300); fe.select('x', bid); await sleep(250); document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(300);
+      const open = { sel: fe.sel?.bid ?? null, panel: !bp.hidden };
+      document.getElementById('preview').click(); await sleep(500); document.getElementById('bp-mobile').click(); await sleep(500);
+      document.getElementById('preview').click(); await sleep(500);
+      return { open, bp: fe.bp, sel: fe.sel?.bid ?? null, panel: !bp.hidden, note: (document.querySelector('#panel pre.log')?.textContent || '').split('\\n')[0] }; };
+    const t = await round('t'), s = await round('s');
+    fe.setBp('desktop'); fe.select(null); localStorage.clear();
+    return JSON.stringify({ t, s }); })()`);
+  const steps = [
+    ['Text t is selected with its Edit panel open before Preview', !!r && r.t.open.sel === 't' && r.t.open.panel],
+    ["leaving Preview in Mobile selects nothing, no panel, note 'Hidden on mobile'", !!r && r.t.bp === 'mobile' && r.t.sel === null && !r.t.panel && r.t.note === 'Hidden on mobile'],
+    ['Shape s, shown on mobile, is selected again after Preview', !!r && r.s.open.sel === 's' && r.s.bp === 'mobile' && r.s.sel === 's'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF preview return hidden: ${name}: ${JSON.stringify(r)}`); results.push({ name: `preview return hidden: ${name}`, same: !!ok }); }
+}
 // Switching the view keeps the place (view-switch.js, ours): on the demo a block in the fourth section, selected; a press on
 // Mobile keeps it selected with its top within the canvas within 40 px of before, and so does Alt+Shift+M back to Desktop.
 // A block hidden on mobile, selected, lets go on Alt+Shift+M with the note 'Hidden on mobile'.
