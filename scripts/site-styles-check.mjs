@@ -760,6 +760,28 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   add('spacing guide: blurring the slider takes the lines away', sg2.xs.length === 0 && sg2.label === null, JSON.stringify(sg2));
 }
 
+// spacing presets (ours, ss-spacing-presets.js): Narrow, Standard and Wide set Page Width and Site Margin together; the
+// tile matching the values is pressed. In the page, Wide sets 2400 px and 2 vw in one undo step and one Cmd+Z puts them back.
+{
+  const { presetValues, presetOf, presetTilesHtml } = await import('../app/src/ss-spacing-presets.js');
+  add('spacing presets: Narrow is 1000 px and 6 vw', JSON.stringify(presetValues('Narrow')) === JSON.stringify({ width: 1000, margin: 6 }), JSON.stringify(presetValues('Narrow')));
+  add('spacing presets: 1000 px and 6 vw is Narrow', presetOf({ width: 1000, margin: 6 }) === 'Narrow', String(presetOf({ width: 1000, margin: 6 })));
+  add('spacing presets: the defaults are Standard', presetOf({}) === 'Standard', String(presetOf({})));
+  add('spacing presets: a hand-set width is no preset', presetOf({ width: 1234, margin: 6 }) === null, String(presetOf({ width: 1234, margin: 6 })));
+  const spTiles = presetTilesHtml({ width: 2400, margin: 2 });
+  add('spacing presets: 2400 px and 2 vw press the Wide tile', /data-ss-preset="Wide" aria-pressed="true"/.test(spTiles) && (spTiles.match(/aria-pressed="true"/g) || []).length === 1, spTiles);
+  await openView('Misc');
+  browser(S, 'click', '[data-ss-view="Spacing"]'); await pause(300);
+  const spRead = `(() => JSON.stringify({ space: fe.model.siteStyles?.space ?? null, depth: fe.undoDepth, on: [...document.querySelectorAll('#site-styles [data-ss-preset][aria-pressed="true"]')].map((b) => b.dataset.ssPreset) }))()`;
+  const sp0 = evalJs(S, spRead);
+  evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-preset="Wide"]').click(); return 'true'; })()`); await pause(300);
+  const sp1 = evalJs(S, spRead);
+  add('spacing presets: Wide sets 2400 px and 2 vw in one undo step and is pressed', sp1.space?.width === 2400 && sp1.space?.margin === 2 && sp1.depth === sp0.depth + 1 && JSON.stringify(sp1.on) === '["Wide"]', JSON.stringify({ sp0, sp1 }));
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const sp2 = evalJs(S, spRead);
+  add('spacing presets: one Cmd+Z puts the width and margin back', JSON.stringify(sp2.space) === JSON.stringify(sp0.space) && sp2.depth === sp0.depth, JSON.stringify({ sp0, sp2 }));
+}
+
 // animation sample (ours): pointing at a style in Animations plays it on the view's sample card at the picked speed, and
 // back to still after the style's time; Slow plays longer than Fast; pointing writes nothing to the site's styles.
 {

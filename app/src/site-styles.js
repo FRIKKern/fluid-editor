@@ -31,6 +31,7 @@ import { typeSheetHtml } from './ss-type-sheet.js';
 import { darkModeHtml, darkModeValue } from './ss-dark-mode.js';
 import { formEffectsHtml, formOptionsHtml, formOptionHtml, formFontsHtml, formFontHtml, formColorsHtml } from './form-panels.js';
 import { styleSearchHtml } from './ss-search.js';
+import { presetTilesHtml } from './ss-spacing-presets.js';
 
 const svg = (d, s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const CHEV = '<path d="M9 6l6 6-6 6"/>';
@@ -131,7 +132,7 @@ function subHtml(view, styles, font, opts) {
   }
   if (view === 'Spacing') {
     const sp = styles?.space || {};
-    return `<div class="ss-spacing">${slide('space.width', 'Page Width (Max)', sp.width ?? SPACE_DEFAULTS.width, 800, 3000, 1, 'px')}${slide('space.margin', 'Site Margin', sp.margin ?? SPACE_DEFAULTS.margin, 0, 12, 1, 'vw')}</div>`;
+    return `<div class="ss-spacing">${slide('space.width', 'Page Width (Max)', sp.width ?? SPACE_DEFAULTS.width, 800, 3000, 1, 'px')}${slide('space.margin', 'Site Margin', sp.margin ?? SPACE_DEFAULTS.margin, 0, 12, 1, 'vw')}</div>${presetTilesHtml(sp)}`; // the presets (ours) under the oracle's sliders
   }
   if (view === 'Animations') {
     const a = styles?.anim || {}, now = a.style || 'None';

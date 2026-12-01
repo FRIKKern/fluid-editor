@@ -111,6 +111,7 @@ import { SUB as SS_SUB, siteStylesHtml, stylePopoverHtml, stylePopoverPosition, 
 import { cssTooBig } from './custom-css.js'; import { wireCssLint } from './css-lint.js';
 import { bindCssPick } from './css-pick.js';
 import { bindSpacingGuide } from './ss-spacing-guide.js';
+import { presetValues } from './ss-spacing-presets.js';
 import { bindAnimPreview } from './ss-anim-preview.js';
 import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js';
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
@@ -9564,6 +9565,9 @@ siteStyles.addEventListener('click', (e) => {
     return;
   }
   if (sel0) { ssSelect = ssSelect === sel0.dataset.ssSelect ? null : sel0.dataset.ssSelect; renderSsPanel(); return; }
+  // Spacing presets (ss-spacing-presets.js): Page Width and Site Margin together, one undo step; the tile keeps the focus.
+  const spName = e.target.closest('[data-ss-preset]')?.dataset.ssPreset, spPair = spName && presetValues(spName);
+  if (spPair) { setSiteStyleKeys(`Spacing ${spName}`, (st) => ({ ...st, space: { ...(st.space || {}), ...spPair } })); siteStyles.querySelector(`[data-ss-preset="${spName}"]`)?.focus(); return; }
   const set0 = e.target.closest('button[data-ss-set]');
   // Headings' Scale (type-scale.js): Heading 3, 2 and 1 from Heading 4 by the ratio, one undo step; None changes nothing.
   if (set0?.dataset.ssSet === 'type.h.scale') { ssSelect = null; const r = scaleRatio(set0.dataset.v), h = model.siteStyles?.type?.h || {}; if (r) setSiteStyleKeys(`Scale ${set0.dataset.v}`, (st) => ({ ...st, type: { ...(st.type || {}), h: { ...h, ...scaled(h.s4 ?? TYPE_DEFAULTS.h.s4, r) } } })); else renderSsPanel(); return; }
