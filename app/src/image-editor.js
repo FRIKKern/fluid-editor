@@ -43,6 +43,9 @@ function start(img, onSave, onFail, opener) {
   const NW = img.naturalWidth, NH = img.naturalHeight, FIRST = startState();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   let st = startState(), tab = 'adjust', past = [], future = [], before = null, queued = false, held = false, box = null, thumbKey = '', thumb = null;
+  // The view on Adjust and Filter: z is picture pixels per screen pixel (1 is 100%, 0 is fit), x and y the pan in
+  // css px from the middle. Only what is shown; never in st, the undo or the save.
+  let view = { z: 0, x: 0, y: 0 };
   const root = document.createElement('div');
   root.id = 'image-editor';
   root.tabIndex = -1;
@@ -51,9 +54,10 @@ function start(img, onSave, onFail, opener) {
     + `<button type="button" class="ie-hist" aria-label="Undo" title="Undo" data-ie="undo" disabled>${svg('<path d="M8 7L4 11l4 4M4 11h11a5 5 0 0 1 0 10h-3"/>')}</button><button type="button" class="ie-hist" aria-label="Redo" title="Redo" data-ie="redo" disabled>${svg('<path d="M16 7l4 4-4 4M20 11H9a5 5 0 0 0 0 10h3"/>')}</button>`
     + `<button type="button" class="ie-hist ie-compare" aria-label="Compare" aria-pressed="false" data-ie="compare">${svg('<rect x="4" y="5" width="16" height="14" rx="1"/><path d="M12 3v18"/><path d="M12 5h8v14h-8z" fill="currentColor" stroke="none"/>')}</button>`
     + `<div class="ie-tabs" role="tablist">${TABS.map(([k, l, d]) => `<button type="button" role="tab" class="ie-tab" id="ie-tab-${k}" aria-label="${l}" aria-controls="ie-panel" data-ie-tab="${k}">${svg(d)}<span class="ie-tip">${l}</span></button>`).join('')}</div></div>`
-    + '<div class="ie-panel" id="ie-panel" role="tabpanel"></div><canvas class="ie-canvas"></canvas><div class="ie-frame" hidden></div><div class="ie-under"></div>';
+    + '<div class="ie-panel" id="ie-panel" role="tabpanel"></div><canvas class="ie-canvas"></canvas><div class="ie-frame" hidden></div><div class="ie-under"></div>'
+    + '<div class="ie-zoom" role="group" aria-label="Zoom"><output aria-live="polite"></output><button type="button" data-ie="zoom-fit">Fit</button><button type="button" data-ie="zoom-100">100%</button></div>';
   document.body.append(root);
-  const canvas = root.querySelector('.ie-canvas'), frame = root.querySelector('.ie-frame'), under = root.querySelector('.ie-under'), panel = root.querySelector('.ie-panel');
+  const canvas = root.querySelector('.ie-canvas'), frame = root.querySelector('.ie-frame'), under = root.querySelector('.ie-under'), panel = root.querySelector('.ie-panel'), zoomBox = root.querySelector('.ie-zoom');
   frame.tabIndex = 0; frame.setAttribute('role', 'group'); frame.setAttribute('aria-label', 'Crop frame');
 
   // Draw the picture as it stands, or only its crop, at a given size in pixels.
@@ -73,9 +77,38 @@ function start(img, onSave, onFail, opener) {
   }
   function placed() {
     const maxW = innerWidth - 364, maxH = innerHeight - (tab === 'adjust' ? 123 : 199), [W, H] = turned(NW, NH, st.rot);
-    const b = tab === 'crop' ? [0, 0, 1, 1] : st.box, w = b[2] * W, h = b[3] * H, k = Math.min(maxW / w, maxH / h);
-    const dw = Math.round(w * k), dh = Math.round(h * k);
-    return { left: Math.round(22 + maxW / 2 - dw / 2), top: Math.round(89 + (maxH - dh) / 2), w: dw, h: dh, pictureWidth: (dw / b[2]) * dpr };
+    const b = tab === 'crop' ? [0, 0, 1, 1] : st.box, w = b[2] * W, h = b[3] * H, fit = Math.min(maxW / w, maxH / h) * dpr;
+    const z = tab === 'crop' || !view.z ? fit : Math.max(fit, view.z), k = z / dpr, dw = Math.round(w * k), dh = Math.round(h * k);
+    // Zoomed in, the picture covers the stage: the pan stops at its edges.
+    const px = dw > maxW ? Math.max(-(dw - maxW) / 2, Math.min((dw - maxW) / 2, view.x)) : 0, py = dh > maxH ? Math.max(-(dh - maxH) / 2, Math.min((dh - maxH) / 2, view.y)) : 0;
+    // Drawn at the zoomed size up to the picture's own pixels, and at most 16 million of them.
+    const most = Math.min(Math.max(fit, 1), Math.sqrt(16e6 / (w * h))), back = Math.min(z, most) / z;
+    return { left: Math.round(22 + maxW / 2 - dw / 2 + px), top: Math.round(89 + (maxH - dh) / 2 + py), w: dw, h: dh, z, fit, px, py, back, stage: [22, 89, maxW, maxH], pictureWidth: ((dw * dpr * back) / b[2]) };
+  }
+  // The canvas where it stands; zoomed in, clipped to the stage.
+  function placeCanvas() {
+    const { left, top, w, h, stage: [sx, sy, sw, sh] } = box, zoomed = box.z > box.fit;
+    const clip = zoomed ? `;clip-path:inset(${Math.max(0, sy - top)}px ${Math.max(0, left + w - sx - sw)}px ${Math.max(0, top + h - sy - sh)}px ${Math.max(0, sx - left)}px);cursor:grab` : '';
+    canvas.style.cssText = `left:${left}px;top:${top}px;width:${w}px;height:${h}px${clip}`;
+    if (zoomed) canvas.tabIndex = 0; else canvas.removeAttribute('tabindex');
+    zoomBox.hidden = tab === 'crop';
+    zoomBox.dataset.fit = String(Math.round(box.fit * 100));
+    zoomBox.querySelector('output').textContent = `${Math.round(box.z * 100)}%`;
+    zoomBox.querySelector('[data-ie="zoom-fit"]').setAttribute('aria-pressed', String(!zoomed));
+  }
+  // Zoom to z about a point on the screen: the picture's point under it stays there.
+  function zoomTo(z, cx, cy) {
+    if (tab === 'crop' || !box) return;
+    const b = box, to = Math.max(b.fit, Math.min(Math.max(8, b.fit), z)), r = to / b.z, [sx, sy, sw, sh] = b.stage;
+    view = to <= b.fit + 1e-6 ? { z: 0, x: 0, y: 0 } : { z: to, x: cx - (cx - (b.left + b.w / 2)) * r - (sx + sw / 2), y: cy - (cy - (b.top + b.h / 2)) * r - (sy + sh / 2) };
+    paint();
+  }
+  const zoomMid = (z) => { const [sx, sy, sw, sh] = box.stage; zoomTo(z, sx + sw / 2, sy + sh / 2); };
+  function pan(dx, dy) {
+    if (!view.z || tab === 'crop') return;
+    view.x = box.px + dx; view.y = box.py + dy;
+    box = placed(); view.x = box.px; view.y = box.py;
+    placeCanvas();
   }
   // While Compare is held the canvas shows the picture as it came in; st itself never changes.
   function paint() {
@@ -85,8 +118,8 @@ function start(img, onSave, onFail, opener) {
   }
   function paintNow() {
     box = placed();
-    const outW = Math.round(box.w * dpr), outH = Math.round(box.h * dpr), g = draw(canvas, outW, outH, tab !== 'crop');
-    canvas.style.cssText = `left:${box.left}px;top:${box.top}px;width:${box.w}px;height:${box.h}px`;
+    const outW = Math.max(1, Math.round(box.w * dpr * box.back)), outH = Math.max(1, Math.round(box.h * dpr * box.back)), g = draw(canvas, outW, outH, tab !== 'crop');
+    placeCanvas();
     const d = g.getImageData(0, 0, outW, outH);
     applyColor(d.data, outW, outH, st, box.pictureWidth);
     g.putImageData(d, 0, 0);
@@ -158,6 +191,7 @@ function start(img, onSave, onFail, opener) {
     return '';
   }
   function render() {
+    if (tab === 'crop') view = { z: 0, x: 0, y: 0 }; // Crop always frames the whole picture
     const list = panel.querySelector('.ie-list'), top = list?.scrollTop || 0;
     for (const t of root.querySelectorAll('[data-ie-tab]')) { const on = t.dataset.ieTab === tab; t.classList.toggle('is-on', on); t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; }
     panel.setAttribute('aria-labelledby', `ie-tab-${tab}`);
@@ -212,6 +246,8 @@ function start(img, onSave, onFail, opener) {
     }
     if (d.ieFilter) { const n = d.ieFilter; step((s) => { s.filter = n === 'Original' ? null : n; s.strength = 100; }, `Filter ${n}`); return; }
     // Auto reads the picture as it came in, crop and straighten applied, and sets Brightness and Contrast from it.
+    if (d.ie === 'zoom-fit') { zoomTo(0, 0, 0); return; }
+    if (d.ie === 'zoom-100') { zoomMid(1); return; }
     if (d.ie === 'auto') {
       const [W, H] = turned(NW, NH, st.rot), w = st.box[2] * W, h = st.box[3] * H, k = Math.min(1, 256 / Math.max(w, h));
       const c = document.createElement('canvas'), ow = Math.max(1, Math.round(w * k)), oh = Math.max(1, Math.round(h * k));
@@ -338,6 +374,25 @@ function start(img, onSave, onFail, opener) {
       s.box = [x, y, w, h];
     }, 'Crop Frame');
   }
+  // Zoomed in, the picture drags with the pointer; Ctrl+wheel or a pinch zooms about the pointer, a plain wheel pans.
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button || !view.z || tab === 'crop') return;
+    e.preventDefault();
+    canvas.focus({ preventScroll: true });
+    let x0 = e.clientX, y0 = e.clientY;
+    const move = (m) => { pan(m.clientX - x0, m.clientY - y0); x0 = m.clientX; y0 = m.clientY; };
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  });
+  root.addEventListener('wheel', (e) => {
+    if (tab === 'crop' || root.querySelector('.ie-scrim') || (e.target !== canvas && e.target !== root)) return;
+    if (e.ctrlKey) { e.preventDefault(); e.stopPropagation(); zoomTo(box.z * Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY); return; }
+    if (view.z && e.target === canvas) { e.preventDefault(); e.stopPropagation(); pan(-e.deltaX, -e.deltaY); }
+  }, { passive: false });
+  let pinch = 0; // Safari's pinch
+  root.addEventListener('gesturestart', (e) => { if (tab === 'crop' || !box) return; e.preventDefault(); pinch = box.z; });
+  root.addEventListener('gesturechange', (e) => { if (!pinch) return; e.preventDefault(); zoomTo(pinch * e.scale, e.clientX, e.clientY); });
+  root.addEventListener('gestureend', () => { pinch = 0; });
   frame.addEventListener('keyup', () => frame.classList.remove('is-drag'));
   frame.addEventListener('blur', () => frame.classList.remove('is-drag'));
   // Keys stay in the editor: the page under it never sees them. Escape is Cancel (or Resume while it asks),
@@ -379,6 +434,13 @@ function start(img, onSave, onFail, opener) {
       step((s) => { s.adjust[field] = v; }, field);
       refocus();
       return;
+    }
+    // + and - zoom about the middle, 0 goes back to fit; the arrows pan while the canvas has the focus.
+    if (!scrim && !mod && !e.altKey && tab !== 'crop' && !e.target.matches?.('input[type="text"]')) {
+      const by = { '+': 1.25, '=': 1.25, '-': 0.8, _: 0.8 }[e.key];
+      if (by) { e.preventDefault(); zoomMid(box.z * by); return; }
+      if (e.key === '0') { e.preventDefault(); zoomTo(0, 0, 0); return; }
+      if (e.target === canvas && ARROW[e.key] && view.z) { e.preventDefault(); const [ax, ay] = ARROW[e.key], n = e.shiftKey ? 200 : 40; pan(-ax * n, -ay * n); return; }
     }
     // Cmd+Z in a value box with nothing typed in it steps the editor's undo; a box being typed in keeps its own.
     if (mod && !e.altKey && e.code === 'KeyZ' && (!e.target.matches?.('input[type="text"]') || (field && e.target.value === String(st.adjust[field])) || (e.target.dataset?.iePx && e.target.value === pxOf(e.target.dataset.iePx)))) { e.preventDefault(); if (!root.querySelector('.ie-scrim')) pressOn(e.shiftKey ? 'redo' : 'undo'); if (field) refocus(); return; }
