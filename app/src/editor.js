@@ -8962,7 +8962,7 @@ function replacePage(next, label) {
   sel = null; renderAll(); commit(before, label);
 }
 $('reset').addEventListener('click', () => replacePage(startModel(), page ? 'Reset to the imported page' : 'Reset to the demo page'));
-bindPageFile({ read: () => { if (editing) finishTextEdit(); return model; }, replace: (next) => replacePage(next, 'Opened a page file'), told: (t) => { note(t); updateUi(); } });
+const watchPageDrop = bindPageFile({ read: () => { if (editing) finishTextEdit(); return model; }, replace: (next) => replacePage(next, 'Opened a page file'), told: (t) => { note(t); updateUi(); } });
 $('export').addEventListener('click', async () => {
   if (editing) finishTextEdit(); // The words still in the edit go in the file
   const css = await (await fetch('src/site.css')).text();
@@ -9081,6 +9081,7 @@ function boot() {
     // A picture dropped on an Image block: Replace's change, the block selected (picture-drop.js).
     replace: (sid, bid, fill) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); fill(B(sid, bid)); setHover(null); select({ sid, bid }); renderSectionDom(sid); commit(before, 'Image replaced'); renderBlockPanel(); } };
   bindPictureDrop(doc, pictureEd);
+  watchPageDrop(doc); // a page file dropped on the canvas opens it (page-file.js)
   bindVideoPlayer(doc, () => doc.body.classList.contains('is-preview'));
   bindTextPaste(doc, { off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), to: () => sel?.sid || hoverSid, section: S, came: () => { pasteWait = null; }, clip: pasteClipTo, picture: pictureEd, add: (sid, fill) => { const before = JSON.stringify(model); addBlock(sid, 'Text'); landedPast = false; fill(B(sid, sel.bid)); renderSectionDom(sid); commit(before, 'Pasted text'); } }); // text from another app (text-paste.js)
   new win.Function(IMAGE_EFFECT_SCRIPT)();

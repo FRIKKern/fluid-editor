@@ -254,6 +254,30 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page file: ${name}: ${JSON.stringify({ down: { name: down.name, same: down.text === down.model }, opened, undone, refused })}`); results.push({ name: `page file: ${name}`, same: !!ok }); }
 }
+// A .json page file dragged over the canvas shows the full-window drop layer; dropped, it opens as Open Page File does:
+// the new title in the top bar, one undo step, and one Cmd+Z puts the old page back; a dropped {} changes nothing.
+{ const drop = (body) => `const f = document.getElementById('site-frame'), sec = f.contentDocument.querySelector('section.page-section'), dt = new DataTransfer();
+    dt.items.add(new File([${body}], 'page-file-test.json', { type: 'application/json' }));
+    const at = { bubbles: true, cancelable: true, dataTransfer: dt, clientX: 40, clientY: 40 };
+    sec.dispatchEvent(new DragEvent('dragover', at)); const layer = !document.querySelector('.page-drop-layer').hidden;
+    const taken = !sec.dispatchEvent(new DragEvent('drop', at)); await new Promise((r) => setTimeout(r, 400));`;
+  const read = `document.querySelector('.page-name')?.textContent.trim()`;
+  const dropped = evalJs(S, `(async () => { fe.setBp('desktop'); fe.load(${JSON.stringify({ version: 1, title: 'Before Drop', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [] }] })}); await new Promise((r) => setTimeout(r, 250));
+    const blocks = fe.model.sections.map((s) => s.blocks.length).join(), next = JSON.parse(JSON.stringify(fe.model)); next.title = 'Dropped Page';
+    ${drop('JSON.stringify(next)')} document.activeElement?.blur?.();
+    return JSON.stringify({ layer, taken, title: ${read}, depth: fe.undoDepth, blocks: fe.model.sections.map((s) => s.blocks.length).join() === blocks, unsaved: !document.getElementById('save').disabled }); })()`);
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const undone = evalJs(S, `(() => JSON.stringify({ title: ${read}, model: fe.model.title, depth: fe.undoDepth }))()`);
+  const refused = evalJs(S, `(async () => { const was = JSON.stringify(fe.model), depth = fe.undoDepth; ${drop("'{}'")}
+    return JSON.stringify({ taken, same: JSON.stringify(fe.model) === was && fe.undoDepth === depth, note: document.getElementById('page-file-note').textContent }); })()`);
+  const steps = [
+    ['a page file over the canvas shows the drop layer', dropped.layer],
+    ['the drop opens it: the new title in the top bar, one unsaved undo step, no Image added', dropped.taken && dropped.title === 'Dropped Page' && dropped.depth === 1 && dropped.unsaved && dropped.blocks],
+    ['one Cmd+Z puts the old page back', undone.title === 'Before Drop' && undone.model === 'Before Drop' && undone.depth === 0],
+    ['a dropped {} is refused and the page and undo depth stay', refused.taken && refused.same && /not a page file/.test(refused.note)],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page file drop: ${name}: ${JSON.stringify({ dropped, undone, refused })}`); results.push({ name: `page file drop: ${name}`, same: !!ok }); }
+}
 // The top bar's Undo and Redo name the step they would take, in title; aria-label stays Undo and Redo (step-labels.js;
 // ours, the oracle's title is not read). A real ArrowDown moves the selected block, Cmd+Z undoes it.
 { const read = () => evalJs(S, `(() => { const u = document.getElementById('undo'), r = document.getElementById('redo');

@@ -1,6 +1,7 @@
 // A picture file dropped from the computer on a section adds an Image block at the cell under the drop.
 // Ours, not read on the oracle. The size and type are refused as Add an Image's Replace refuses them.
 import { LAST_LINE } from './render.js';
+import { isPageDrop } from './page-file.js';
 
 const PICTURE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 export const MAX_PICTURE = 20 * 1024 * 1024;
@@ -29,7 +30,8 @@ export const pictureRefusal = (file) => (file.size > MAX_PICTURE ? 'That picture
 // hover(sid, bid) outlines the Image block a picture would replace, else the section (bid null).
 // On the phone the new block keeps the place the phone stack gives it, as Add Block's does.
 export function bindPictureDrop(doc, ed) {
-  const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+  // A page file (.json) is page-file.js's to open, not a picture.
+  const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files') && !isPageDrop(e);
   const sidOf = (e) => e.target.closest?.('section.page-section[data-section-id]')?.dataset.sectionId || null;
   // The Image block under the drop: the target's, else the topmost block at the point (a ring drawn over it).
   const BLOCK = '.fe-block[data-block-id]';
