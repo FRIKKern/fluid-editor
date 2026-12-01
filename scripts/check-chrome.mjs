@@ -60,6 +60,7 @@ import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
 import { barsOf, underStatus } from '../app/src/phone-bars.js';
 import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
+import { stepBar, stepState, stepsSaid, STEP_BAR_SCRIPT } from '../app/src/form-step-bar.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -617,6 +618,23 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const away = resetPlan(fake({ step: '2', redirect: '/thanks' }));
   if (away !== null) errors.push(`resetPlan of a form with data-redirect: want null, got ${JSON.stringify(away)}`);
   try { new Function(SEND_ANOTHER_SCRIPT); } catch (e) { errors.push(`SEND_ANOTHER_SCRIPT does not parse: ${e.message}`); }
+}
+// A stepped form's bar (form-step-bar.js, ours): three steps at the second, the first titled 'You', the second untitled,
+// the third 'Done'; each step's state and what the bar's name says.
+{
+  const bar = stepBar([{ title: 'You' }, { title: '' }, { title: 'Done' }], 1), li = bar.match(/<li[^>]*>.*?<\/li>/g) || [];
+  if (li.length !== 3) errors.push(`stepBar of three steps at 1: want 3 items, got ${li.length}: ${bar}`);
+  else {
+    if (!/class="[^"]*is-done/.test(li[0]) || !/<button[^>]*data-go="0"/.test(li[0])) errors.push(`stepBar: the first step is not marked done with a button: ${li[0]}`);
+    if (!li[1].includes('aria-current="step"') || !/class="form-step-title">Step 2</.test(li[1]) || li[1].includes('<button')) errors.push(`stepBar: the second step is not current and named 'Step 2': ${li[1]}`);
+    if (!/class="[^"]*is-next/.test(li[2]) || li[2].includes('<button') || !li[2].includes('>Done<')) errors.push(`stepBar: the third step is not greyed 'Done' without a button: ${li[2]}`);
+    if (li.filter((x) => x.includes('aria-current')).length !== 1) errors.push('stepBar: want exactly one aria-current item');
+  }
+  if (!bar.includes('aria-label="Step 2 of 3"')) errors.push(`stepBar: the bar's name is not 'Step 2 of 3': ${bar}`);
+  if (stepState(0, 1) !== 'done') errors.push(`stepState(0, 1): want 'done', got '${stepState(0, 1)}'`);
+  if (stepState(2, 1) !== 'next') errors.push(`stepState(2, 1): want 'next', got '${stepState(2, 1)}'`);
+  if (stepsSaid(1, 3, 'Details') !== 'Step 2 of 3: Details') errors.push(`stepsSaid(1, 3, 'Details'): want 'Step 2 of 3: Details', got '${stepsSaid(1, 3, 'Details')}'`);
+  try { new Function(STEP_BAR_SCRIPT); } catch (e) { errors.push(`STEP_BAR_SCRIPT does not parse: ${e.message}`); }
 }
 if (errors.length) {
   console.error(errors.join('\n'));

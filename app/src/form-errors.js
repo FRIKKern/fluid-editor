@@ -1,6 +1,7 @@
 import { EMAIL_HINT_SCRIPT } from './email-hint.js';
 import { FORM_LIMIT_SCRIPT } from './form-limit.js';
 import { FORM_STEPS_SCRIPT } from './form-steps.js';
+import { STEP_BAR_SCRIPT } from './form-step-bar.js';
 import { FORM_DATE_SCRIPT } from './form-date-range.js';
 import { wordsFor } from './form-words.js';
 import { PHONE_CHECK_SCRIPT } from './phone-check.js';
@@ -116,5 +117,5 @@ export function bindFormErrors(doc, wordsFor) {
   doc.addEventListener('change', follow);
 }
 // The mistyped-domain suggestion (email-hint.js), the Character Limit counters (form-limit.js), a form's steps
-// (form-steps.js), a Date's bounds (form-date-range.js) and a Phone number's length (phone-check.js) ride along, so every page that runs this runs them too.
-export const FORM_ERRORS_SCRIPT = `(${bindFormErrors})(document, ${wordsFor});${EMAIL_HINT_SCRIPT}${FORM_LIMIT_SCRIPT}${FORM_STEPS_SCRIPT}${FORM_DATE_SCRIPT}${PHONE_CHECK_SCRIPT}`;
+// (form-steps.js, with its bar from form-step-bar.js), a Date's bounds (form-date-range.js) and a Phone number's length (phone-check.js) ride along, so every page that runs this runs them too.
+export const FORM_ERRORS_SCRIPT = `(${bindFormErrors})(document, ${wordsFor});${EMAIL_HINT_SCRIPT}${FORM_LIMIT_SCRIPT}${FORM_STEPS_SCRIPT}${STEP_BAR_SCRIPT}${FORM_DATE_SCRIPT}${PHONE_CHECK_SCRIPT}`;
