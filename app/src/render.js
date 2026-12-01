@@ -89,6 +89,7 @@ import { dropCapCss } from './drop-cap.js';
 import { readMoreHtml, READ_MORE_SCRIPT } from './text-readmore.js';
 import { calloutHtml } from './text-callout.js';
 import { LISTEN_SCRIPT } from './page-listen.js';
+import { withReadingTime } from './page-stats.js';
 import { lineHtml } from './line-style.js';
 
 export const COLS = { mobile: 8, desktop: 24 };
@@ -1342,7 +1343,8 @@ function bindMapZoom(doc, last, place) {
 export const MAP_SCRIPT = `(${bindMapZoom})(document, ${MAP_ZOOMS.length - 1}, ${placeMap});\n${MAP_PAN_SCRIPT(MAP_ZOOMS.length - 1)}`;
 
 export function renderPage(model) {
-  return model.sections.map((s, i) => renderSection(s, model, i)).join('\n');
+  const html = model.sections.map((s, i) => renderSection(s, model, i)).join('\n');
+  return liveView ? html : withReadingTime(html, model); // 'n min read' under the first heading, published only (page-stats.js)
 }
 
 // The site footer: Fluid Engine sections of their own (P7).
