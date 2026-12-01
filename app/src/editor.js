@@ -18,6 +18,7 @@ import { clipHistory, earlierMenuHtml, hasEarlier } from './clip-history.js';
 import { runPropsKey, sayProps } from './props-keys.js';
 import { removeSelection } from './block-cut.js'; import { blockTrash } from './block-trash.js';
 import { undoToast } from './undo-toast.js';
+import { isPlaceKey, PLACE_STEP } from './paste-place.js';
 import { isLockKey, anyLocked, toggleLocked, lockHeldKey, dragIds, sayLocked, LOCK_ICON, LOCK_NOTE } from './block-lock.js';
 import { openImageEditor } from './image-editor.js';
 import { copyEffect, effectClipMenuHtml, liveEffectTiles, pastedEffect } from './effect-panel.js';
@@ -2164,6 +2165,8 @@ function onKey(e) {
   if (sel && !gesture && !inField && !e.target.closest?.('[contenteditable="true"]') && !document.body.classList.contains('is-preview') && runPropsKey(e, { sel, hasProps: () => bp !== 'mobile' && !NO_PROPERTIES.has(tileName(B(sel.sid, sel.bid))), hasClip: () => !!transformClip, copy: copyTransforms, paste: pasteTransforms, hide: (sid, ids) => hideBlocks(sid, ids, 'mobile'), model: () => JSON.stringify(model), render: renderSectionDom, commit, say: (t) => { note(t); sayProps(t); } })) return;
   // Cmd+Shift+L locks the selection, or unlocks it (block-lock.js).
   if (sel && !gesture && !inField && isLockKey(e) && !document.body.classList.contains('is-preview')) { e.preventDefault(); lockBlocks(sel.sid, [sel.bid, ...(sel.more || [])]); return; }
+  // Cmd+Shift+V pastes the block clip in place (paste-place.js); like Cmd+V it lets the paste event decide first.
+  if (isPlaceKey(e) && !gesture && !document.body.classList.contains('is-preview') && !e.target.closest?.('input, textarea, select, [contenteditable="true"]') && readClip() && (sel?.sid || hoverSid)) { const to = sel?.sid || hoverSid, wait = pasteWait = { place: true }; setTimeout(() => { if (pasteWait === wait) { pasteWait = null; pasteClipTo(to, true); } }, 0); return; }
   // Cmd+C and Cmd+V copy and paste blocks (the oracle's right-click menu shows the shortcuts). Not in Preview: the
   // pointer may still be over a section there, and a paste would add a block to the previewed page.
   if (mod && !e.shiftKey && !e.altKey && !gesture && !document.body.classList.contains('is-preview') && (e.code === 'KeyC' || e.code === 'KeyV' || e.code === 'KeyX') && !e.target.closest?.('input, textarea, select, [contenteditable="true"]')) {
@@ -7206,16 +7209,17 @@ let transformClip = null;
 function selBlocks() { return sel ? [sel.bid, ...(sel.more || [])].map((id) => B(sel.sid, id)) : []; }
 const removeSel = (cut) => anyLocked(selBlocks()) ? note(sayLocked()) : removeSelection(sel, { snapshot: () => JSON.stringify(model), removeOne, unselect: () => { sel = null; }, render: renderSectionDom, commit, removed: (t) => removedNote.show(t) }, cut);
 let pasteWait = null; // Cmd+V's fallback, until its paste event comes
+let placeNext = false; // the paste event that came was Cmd+Shift+V's: the block clip pastes in place
 function copyBlocks(d = document) {
   const clip = [sel.bid, ...(sel.more || [])].map((id) => JSON.parse(JSON.stringify(B(sel.sid, id))));
   writeClip(clip);
   markClipboard(d, clip);
 }
-function pasteClipTo(sid) {
+function pasteClipTo(sid, place = false) {
   const before = JSON.stringify(model);
-  pasteBlocks(sid);
+  pasteBlocks(sid, null, place);
   renderSectionDom(sid);
-  commit(before, 'Pasted a block');
+  commit(before, place ? PLACE_STEP : 'Pasted a block');
 }
 // Paste Earlier Copy's pick (clip-history.js): copy n of the last copies becomes the current one and pastes as Paste does
 // on the menu it came from: the block menu steps down while cells are taken, the section menu puts it at the pointer's cell.
@@ -7230,7 +7234,8 @@ function pasteEarlier(n) {
   renderSectionDom(sid);
   commit(before, 'Pasted an earlier copy');
 }
-function pasteBlocks(sid, cell = null) {
+// place: Paste in Place, the clip's own areas on top of the section's blocks, no step (paste-place.js).
+function pasteBlocks(sid, cell = null, place = false) {
   const s = S(sid), clip = readClip();
   // A group moves together, one row and one column a step, while any of its areas is taken,
   // so its blocks keep their places relative to each other; the right edge stops the columns.
@@ -7238,7 +7243,7 @@ function pasteBlocks(sid, cell = null) {
   const at = (a, dr, dc) => [a[0] + dr, a[1] + dc, a[2] + dr, a[3] + dc];
   const right = Math.max(...clip.map((src) => src.layout.desktop.area[3]));
   let [dr, dc] = cell ? cellShift(clip, cell, s.rows.desktop) : [0, 0]; // Paste here: the group's top left at the cell (section-menu.js)
-  for (let k = 0; !cell && k < 50 && clip.some((src) => taken(at(src.layout.desktop.area, dr, dc))); k++) {
+  for (let k = 0; !cell && !place && k < 50 && clip.some((src) => taken(at(src.layout.desktop.area, dr, dc))); k++) {
     dr++;
     dc = Math.min(dc + 1, LAST_LINE.desktop - right);
   }
@@ -7251,7 +7256,7 @@ function pasteBlocks(sid, cell = null) {
     copy.layout.mobile.area = [top, m[1], top + m[2] - m[0], m[3]];
     for (const bpName of ['desktop', 'mobile']) {
       // A section built here, on desktop: its source's z + 1, as a copy does (CAP-A2ROUND2 c, 3 reads).
-      copy.layout[bpName].z = s.phoneFollows != null && bp !== 'mobile' ? src.layout[bpName].z + 1 : Math.max(0, ...s.blocks.map((b) => b.layout[bpName].z)) + 1;
+      copy.layout[bpName].z = !place && s.phoneFollows != null && bp !== 'mobile' ? src.layout[bpName].z + 1 : Math.max(0, ...s.blocks.map((b) => b.layout[bpName].z)) + 1;
       s.rows[bpName] = Math.max(s.rows[bpName], copy.layout[bpName].area[2] - 1);
     }
     s.blocks.push(copy);
@@ -9704,6 +9709,12 @@ function sectionMenuAct(act) {
     pasteBlocks(sid, cell);
     renderSectionDom(sid);
     commit(before, 'Pasted a block here');
+  } else if (act === 'sm-place') {
+    if (!readClip()) return;
+    const before = JSON.stringify(model);
+    pasteBlocks(sid, null, true);
+    renderSectionDom(sid);
+    commit(before, PLACE_STEP);
   } else if (act === 'sm-add') showAddAt({ sid, cell }, +x, +y);
   else if (act === 'sm-all') {
     const all = selectAllPick({ metaKey: true, code: 'KeyA' }, { sel: sel?.sid === sid ? sel : null, hoverSid: sid, section: S, view: bp, busy: false });
@@ -9729,6 +9740,7 @@ contextMenu.addEventListener('click', (e) => {
   if (act === 'copy') { copyBlocks(); return; }
   const before = JSON.stringify(model);
   const sid = sel.sid;
+  if (act === 'paste-place') { if (!readClip()) return; pasteBlocks(sid, null, true); renderSectionDom(sid); commit(before, PLACE_STEP); return; }
   if (act === 'paste') pasteBlocks(sid);
   if (act === 'duplicate') duplicateBlock(sid, sel.bid);
   if (act === 'delete' && anyLocked(selBlocks())) { note(sayLocked()); return; }
@@ -10202,7 +10214,7 @@ function boot() {
   bindVideoPlayer(doc, () => doc.body.classList.contains('is-preview'));
   bindAudioPlayers(doc, () => !doc.body.classList.contains('is-preview')); // an Audio block plays in Preview only (audio-block.js)
   soloVideos(doc, () => doc.body.classList.contains('is-preview')); // one video with sound at a time, in Preview only
-  bindTextPaste(doc, { off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), to: () => sel?.sid || hoverSid, section: S, came: () => { pasteWait = null; }, clip: pasteClipTo, picture: pictureEd, add: (sid, fill, name = 'Text') => { const before = JSON.stringify(model); addBlock(sid, name); landedPast = false; fill(B(sid, sel.bid)); renderSectionDom(sid); commit(before, name === 'Text' ? 'Pasted text' : `Pasted a link as ${name === 'Image' ? 'an Image' : 'a Video'}`); } }); // text from another app (text-paste.js)
+  bindTextPaste(doc, { off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), to: () => sel?.sid || hoverSid, section: S, came: () => { placeNext = !!pasteWait?.place; pasteWait = null; }, clip: (sid) => { const p = placeNext; placeNext = false; pasteClipTo(sid, p); }, picture: pictureEd, add: (sid, fill, name = 'Text') => { const before = JSON.stringify(model); addBlock(sid, name); landedPast = false; fill(B(sid, sel.bid)); renderSectionDom(sid); commit(before, name === 'Text' ? 'Pasted text' : `Pasted a link as ${name === 'Image' ? 'an Image' : 'a Video'}`); } }); // text from another app (text-paste.js)
   new win.Function(IMAGE_EFFECT_SCRIPT)();
   new win.Function(MARQUEE_SCRIPT + ACCORDION_SCRIPT + MAP_SCRIPT)(); // the Scrolling block's moving text (marquee.js), Preview's accordion titles and map zoom
   previewScripts = bindPreviewScripts(win, () => document.body.classList.contains('is-preview')); // the published page's other scripts, live in Preview only (preview-scripts.js)

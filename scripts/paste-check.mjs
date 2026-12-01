@@ -220,6 +220,38 @@ for (const [url, type] of [['https://example.com/cat.jpg', 'image'], ['https://y
   results.push({ name: 'paste earlier copy', ok });
   console.log('earlier copy'.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
 }
+// Paste in Place (paste-place.js): a Text on 2/3/5/9 copied, Cmd+Shift+V with a Shape of another section selected puts the
+// copy on 2/3/5/9 there, on top; with the Text selected, on 2/3/5/9 over it, where Cmd+V steps to 3/4/6/10. One undo step
+// each. Ours, not read on the oracle.
+{ goto(S, `${BASE}/index.html`); await pause(2000);
+  const got = evalJs(S, `(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    localStorage.removeItem('fe-block-clip'); localStorage.removeItem('fe-clip-history');
+    const L = (a, z = 1) => ({ desktop: { area: a, z, justify: 'center', align: 'center' }, mobile: { area: [a[0], 2, a[2], 10], z, justify: 'center', align: 'center' } });
+    const next = JSON.parse(JSON.stringify(fe.model));
+    next.sections = [{ ...next.sections[1], id: 's1', rows: { desktop: 12, mobile: 12 }, blocks: [{ id: 't', type: 'text', html: '<p>In place</p>', layout: L([2, 3, 5, 9]) }] },
+      { ...next.sections[1], id: 's2', rows: { desktop: 12, mobile: 12 }, blocks: [{ id: 'sh', type: 'shape', fill: '#d9d4ca', radius: '0', layout: L([2, 2, 4, 6], 3) }] }];
+    fe.load(next); await sleep(400);
+    const f = document.getElementById('site-frame'); const d = f.contentDocument, W = f.contentWindow;
+    const key = (shift) => d.dispatchEvent(new W.KeyboardEvent('keydown', { key: shift ? 'V' : 'v', code: 'KeyV', metaKey: true, shiftKey: shift, bubbles: true, cancelable: true }));
+    fe.select('s1', 't'); await sleep(80); d.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'c', code: 'KeyC', metaKey: true, bubbles: true, cancelable: true }));
+    const sec = (id) => fe.model.sections.find((x) => x.id === id), area = (b) => b.layout.desktop.area.join('/');
+    const top = (s, b) => s.blocks.every((o) => o === b || o.layout.desktop.z < b.layout.desktop.z);
+    const out = {};
+    const paste = async (sid, shift) => {
+      const d0 = fe.undoDepth, n0 = sec(sid).blocks.length; key(shift); await sleep(200);
+      const s = sec(sid), b = s.blocks[s.blocks.length - 1];
+      const r = { count: s.blocks.length - n0, area: area(b), top: top(s, b), steps: fe.undoDepth - d0, text: b.type === 'text' };
+      fe.undo(); await sleep(80); r.undone = sec(sid).blocks.length === n0; return r;
+    };
+    fe.select('s2', 'sh'); await sleep(80); out.other = await paste('s2', true); out.otherTotal = sec('s2').blocks.length;
+    fe.select('s1', 't'); await sleep(80); out.same = await paste('s1', true);
+    fe.select('s1', 't'); await sleep(80); out.cmdV = await paste('s1', false);
+    return JSON.stringify(out); })()`);
+  const one = (r, at) => r && r.count === 1 && r.area === at && r.top && r.steps === 1 && r.text && r.undone;
+  const ok = one(got.other, '2/3/5/9') && got.otherTotal === 1 && one(got.same, '2/3/5/9') && one(got.cmdV, '3/4/6/10');
+  results.push({ name: 'paste in place', ok });
+  console.log('in place'.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
+}
 // Cmd+Shift+V in a Text being written pastes the plain words only; a plain Cmd+V after keeps the cleaned formatting
 // (paste.js plainPaste). Ours, not read on the oracle.
 for (const shift of [true, false]) {

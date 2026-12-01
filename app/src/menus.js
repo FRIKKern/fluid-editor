@@ -116,6 +116,7 @@ export function contextMenuHtml({ canPaste, canEarlier = false, phone = false, t
   return [
     item('copy', 'Copy', `${K.cmd} C`),
     item('paste', 'Paste', `${K.cmd} V`, { off: !canPaste }),
+    item('paste-place', 'Paste in Place', `${K.cmd} ${K.shift} V`, { off: !canPaste, ours: true }), // ours (paste-place.js)
     item('paste-earlier', 'Paste Earlier Copy', '', { more: true, off: !canEarlier, ours: true }), // ours (clip-history.js)
     item('duplicate', 'Duplicate', `${K.cmd} D`),
     item('delete', 'Delete', K.back),

@@ -18,6 +18,7 @@ const TO_PAGE = { 'sm-copy-to': 'Copy to Page', 'sm-move-to': 'Move to Page' };
 export function sectionMenuHtml({ canPaste, canEarlier = false }) {
   return [
     item('sm-paste', 'Paste here', '', !canPaste),
+    item('sm-place', 'Paste in Place', '⌘ ⇧ V', !canPaste), // the clip's own cells (paste-place.js)
     more('sm-earlier', 'Paste Earlier Copy', !canEarlier), // its pick pastes at the cell as Paste here does (clip-history.js)
     item('sm-add', 'Add Block here'),
     '<hr>',
