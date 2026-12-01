@@ -1,6 +1,6 @@
 {
-  "pass": 324,
-  "total": 324,
+  "pass": 327,
+  "total": 327,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -1296,6 +1296,18 @@
     },
     {
       "what": "Text panel, Background and Stroke on: the rows to Blur at the oracle's tops and heights",
+      "ok": true
+    },
+    {
+      "what": "Text panel, Background on alone: the rows to Blur at the oracle's tops and heights",
+      "ok": true
+    },
+    {
+      "what": "Text panel, a Solid stroke alone: the rows to Blur at the oracle's tops and heights",
+      "ok": true
+    },
+    {
+      "what": "Text panel, Individual corner radii: the four fields and the rows to Blur at the oracle's tops and heights",
       "ok": true
     }
   ]
