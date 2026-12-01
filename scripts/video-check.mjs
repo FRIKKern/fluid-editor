@@ -6,6 +6,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { KEY } from '../app/src/model-key.js';
+import { renderSection } from '../app/src/render.js';
+import { demoModel } from '../app/src/demo.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/VIDEOPLAYER.json', import.meta.url)));
@@ -136,6 +138,9 @@ add('The player does not change', size().player.join() === before.join(), size()
 add('Off takes it away', thumb(false) === false);
 // Ours only: the oracle's picture needs an upload (0005). A picture picked here becomes the poster.
 thumb(true);
+// A thumbnail over 20 MB is refused, as its box says: the note says so and the video takes no poster.
+const bigThumb = q(`const input = panel.querySelector('input[data-video-thumb-file]'); if (!input) return JSON.stringify(null); const dt = new DataTransfer(); dt.items.add(new File([new Uint8Array(21 * 1024 * 1024)], 'big.png', { type: 'image/png' })); input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true })); await sleep(500); return JSON.stringify({ note: (document.querySelector('#panel pre.log')?.textContent || '').split('\\n')[0], poster: model().video?.thumbSrc || null });`);
+add('A 21 MB thumbnail is refused with its note', bigThumb?.note === 'That picture is over 20 MB' && !bigThumb.poster, JSON.stringify(bigThumb));
 add('A picked picture becomes the poster', q(`const c = document.createElement('canvas'); c.width = 16; c.height = 9; const blob = await new Promise((res) => c.toBlob(res)); const dt = new DataTransfer(); dt.items.add(new File([blob], 't.png', { type: 'image/png' })); const input = panel.querySelector('input[data-video-thumb-file]'); input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true })); for (let i = 0; i < 30 && !model().video.thumbSrc; i++) await sleep(100); await sleep(200); return JSON.stringify(!!block().querySelector('video').getAttribute('poster') && !!panel.querySelector('.bp-pic-img'));`));
 thumb(false);
 
@@ -190,7 +195,7 @@ add('The speeds, Normal on', list.labels.join() === '0.5x,0.75x,Normal,1.25x,1.5
 const picked = inPlayer(`await press('[data-vp-rate="1.5"]'); const r = v.playbackRate, t = m.querySelector('.vp-home .vp-row').innerText.split(/\\s+/).join(' '), shownHome = !m.querySelector('.vp-home').hidden; await press('[data-vp-rate="1"]'); return JSON.stringify({ r, t, shownHome, back: v.playbackRate });`);
 add('A pick sets the speed and goes home (inferred)', picked.r === 1.5 && picked.t === 'Speed 1.5x' && picked.shownHome && picked.back === 1, JSON.stringify(picked));
 const esc = inPlayer(`d.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(120); return JSON.stringify({ open: !m.hidden, exp: set.getAttribute('aria-expanded'), preview: document.body.classList.contains('is-preview') });`);
-add('Escape closes the menu', !esc.open && esc.exp === 'false', JSON.stringify(esc));
+add('Escape closes the menu, Preview stays on', !esc.open && esc.exp === 'false' && esc.preview === true, JSON.stringify(esc));
 mouse(S, 'move', 2, 2); await pause(200);
 // Escape gives the focus back to Settings (b5ba193d), and a focus-visible control keeps the bar up; the mouse watcher here has none.
 const run = inPlayer(`d.activeElement?.blur(); v.muted = true; await v.play(); await sleep(250); const c = getComputedStyle(p.querySelector('.vp-bar')).opacity, big = getComputedStyle(p.querySelector('.vp-play')).opacity, cls = p.classList.contains('is-playing'); const seek = p.querySelector('.vp-seek'); seek.focus(); await sleep(50); const kept = getComputedStyle(p.querySelector('.vp-bar')).opacity, tab = getComputedStyle(p.querySelector('.vp-play')).display !== 'none'; seek.blur(); v.pause(); await sleep(150); const c2 = getComputedStyle(p.querySelector('.vp-bar')).opacity, big2 = getComputedStyle(p.querySelector('.vp-play')).opacity; v.muted = false; return JSON.stringify({ c, big, cls, c2, big2, kept, tab });`);
@@ -226,6 +231,9 @@ add('The tip sits on the button, 320 by 66', near(tipOpen.left, 10) && tipOpen.w
 add('The tip has no Learn more, and our words', !/learn more/i.test(tipOpen.words) && tipOpen.words.length > 0, tipOpen.words);
 const tipEsc = tip(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(150); return JSON.stringify({ tip: !!o() || !!x(), panel: !panel.hidden, focus: document.activeElement === panel.querySelector('[aria-label="Open storage dialog"]'), sel: !!block().closest('.fe-block') });`);
 add('Escape closes it; the panel and the focus stay', !tipEsc.tip && tipEsc.panel && tipEsc.focus, JSON.stringify(tipEsc));
+// The ? says whether its tip is open, and the tip is a dialog named Video Storage.
+const tipName = tip(`const was = t.getAttribute('aria-expanded'); t.click(); await sleep(150); const open = t.getAttribute('aria-expanded'), name = x()?.getAttribute('aria-label'); o()?.click(); await sleep(150); return JSON.stringify({ was, open, name, after: panel.querySelector('[aria-label="Open storage dialog"]').getAttribute('aria-expanded') });`);
+add('Video Storage tip: the ? says closed, open, closed', tipName.was === 'false' && tipName.open === 'true' && tipName.name === 'Video Storage' && tipName.after === 'false', JSON.stringify(tipName));
 const tipOver = tip(`const was = JSON.stringify(fe.model); t.click(); await sleep(100); o().click(); await sleep(100); return JSON.stringify({ tip: !!o() || !!x(), panel: !panel.hidden, same: was === JSON.stringify(fe.model) });`);
 add('A press on the overlay closes it (inferred); nothing changes', !tipOver.tip && tipOver.panel && tipOver.same, JSON.stringify(tipOver));
 
@@ -545,6 +553,13 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
   add('Embed, https://example.com: the switch stays off', other.disabled === true && !other.checked && other.tip && other.invalid && !other.thumb, JSON.stringify(other));
 }
 
+// Stored settings keep the panel's Mute (plain Node): Mute off with Autoplay on is stored off, though the player plays muted;
+// with Autoplay off too, the player's button is named Mute.
+const vbase = demoModel().sections[0], vlayout = vbase.blocks[0].layout;
+const played = (video) => { const h = renderSection({ ...vbase, blocks: [{ id: 'v', layout: vlayout, type: 'video', video: { src: 'clip.mp4', controls: 'full', ...video } }] }, { sections: [] }); const raw = (h.match(/data-config-settings="([^"]*)"/) || [])[1]; return { settings: raw ? JSON.parse(raw.replace(/&quot;/g, '"').replace(/&amp;/g, '&')) : null, mute: (h.match(/data-vp="mute" aria-label="([^"]*)"/) || [])[1] }; };
+const autoOn = played({ autoPlay: true, muted: false }), autoOff = played({ autoPlay: false, muted: false });
+add('Mute off is stored off with Autoplay on', autoOn.settings?.muted === false && autoOn.settings.autoPlay === true, JSON.stringify(autoOn));
+add('Mute off and Autoplay off: the button is named Mute', autoOff.mute === 'Mute' && autoOff.settings?.muted === false, JSON.stringify(autoOff));
 writeFileSync(new URL('../parity/video-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nVideo: ${pass}/${total}`);
 console.log(JSON.stringify(heights));

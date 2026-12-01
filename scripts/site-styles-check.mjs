@@ -180,6 +180,20 @@ browser(S, 'press', 'Meta+z'); await pause(300);
 const img2 = evalJs(S, swatchRead);
 add('From Image: one Cmd+Z puts the old palette back', img2.five === img0.five && img2.accent === img0.accent, `before ${JSON.stringify(img0)}, after the undo ${JSON.stringify(img2)}`);
 
+// Edit Palette's number boxes: an emptied Red changes nothing and the box shows the old number again; a typed Hue of -90
+// reads as 0. Every step taken here is undone after.
+const typed = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)), P = document.getElementById('site-styles'), d0 = fe.undoDepth;
+  const format = async (f) => { P.querySelector('[data-cformat-open]').click(); await sleep(150); P.querySelector('[data-cformat-pick="' + f + '"]').click(); await sleep(200); };
+  const box = (n) => P.querySelector('input[data-cformat][aria-label="' + n + '"]'), swatch = () => getComputedStyle(P.querySelector('.ss-swatch.is-on')).backgroundColor;
+  const type = async (pairs, at) => { for (const [n, v] of pairs) box(n).value = v; box(at).dispatchEvent(new Event('change', { bubbles: true })); await sleep(300); };
+  await format('RGB'); await type([['Red', '77']], 'Red'); const r1 = box('Red').value, s1 = swatch();
+  await type([['Red', '']], 'Red'); const r2 = box('Red').value, s2 = swatch();
+  await format('HSL'); await type([['Hue', '-90'], ['Saturation', '50'], ['Lightness', '50']], 'Hue'); const h = box('Hue').value;
+  while (fe.undoDepth > d0) { fe.undo(); await sleep(100); }
+  await format('Hex'); return JSON.stringify({ r1, r2, same: s1 === s2, h }); })()`);
+add('Edit Palette: an emptied Red keeps the color and shows the old number', typed.r2 === typed.r1 && typed.r1 !== '' && typed.same, JSON.stringify(typed));
+add('Edit Palette: a typed Hue of -90 reads as 0', Number(typed.h) === 0, JSON.stringify(typed));
+
 // Edit Color Theme's search box and Changed switch (ours): typed words keep the rows whose name holds them,
 // Changed keeps the rows this theme changed, and clearing both brings every row back.
 await openView('Colors');

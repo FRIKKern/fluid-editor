@@ -139,6 +139,17 @@ const skipOk = skipAt > skipHtml.indexOf('<body>') && skipAt < skipHtml.search(/
 console.log(`Exported page has a Skip to content link: ${skipOk ? 'yes' : 'NO'}`);
 if (!skipOk) process.exitCode = 1;
 
+// A form's First Input Highlight rests under reduced motion: wave, double and glow draw a still ring, their animations off.
+const siteCss = readFileSync(new URL('../app/src/site.css', import.meta.url), 'utf8');
+const reduced = [...siteCss.matchAll(/@media \(prefers-reduced-motion: reduce\) \{/g)].map((m) => {
+  let depth = 1, i = m.index + m[0].length;
+  for (; i < siteCss.length && depth; i++) depth += siteCss[i] === '{' ? 1 : siteCss[i] === '}' ? -1 : 0;
+  return siteCss.slice(m.index, i);
+}).join('\n');
+const stillRing = /\.form-fx--wave::before[^{]*\.form-fx--double::after\s*\{[^}]*animation:\s*none/.test(reduced) && /\.form-fx--glow::before\s*\{[^}]*animation:\s*none/.test(reduced) && /\.form-fx--wave, [^{]*\.form-fx--double\s*\{[^}]*background:\s*currentColor/.test(reduced);
+console.log(`First Input Highlight is a still ring under reduced motion: ${stillRing ? 'yes' : 'NO'}`);
+if (!stillRing) process.exitCode = 1;
+
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
   process.exitCode = 1;

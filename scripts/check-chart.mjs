@@ -38,6 +38,10 @@ if (isMainThread) {
     is(`Line Chart ${lo}/${hi} ticks are even (${steps.join(', ')})`, steps.length > 0 && steps.every((s) => s > 0 && s === steps[0]));
   }
 
+  // A Line Chart whose values are all -5 draws inside its plot: every point between 16.5 and 200.5.
+  const negCy = [...render({ chartType: 'Line Chart', chartData: [['Label', 'A'], ['a', '-5'], ['b', '-5']] }).matchAll(/<circle [^>]*cy="([^"]*)"/g)].map((m) => Number(m[1]));
+  is(`Line Chart with rows -5 and -5 draws inside its plot (cy ${negCy.join(', ')})`, negCy.length === 2 && negCy.every((y) => y >= 16.5 && y <= 200.5));
+
   // A Bar Chart's value axis: upright it ticks every 100 for values up to 300; flipped, every 50, as the flip2 shot
   // (CAP-T12CHARTLEGEND2.json: Population 150, 250, 150 and Bb 200, 100, 300), each label 5 under its place on the plot (184 to 16).
   const flip2 = [['', 'Population', 'Bb'], ['New York', '150', '200'], ['Las Vegas', '250', '100'], ['San Francisco', '150', '300']];

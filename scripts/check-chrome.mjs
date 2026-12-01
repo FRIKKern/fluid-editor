@@ -11,7 +11,10 @@ import { fontListTop } from '../app/src/font-list.js';
 import { phoneButtonHtml, PHONE_MENU_HTML } from '../app/src/phone-overrides.js';
 import { LAYOUTS } from '../app/src/section-layouts-data.js';
 import { TYPE_LAYOUTS, MIX_LAYOUTS, MIX_TILES } from '../app/src/section-layouts-types.js';
-import { accordionContentHtml } from '../app/src/block-panel.js';
+import { accordionContentHtml, blockPanelHtml, shapeColorHtml, linkPopoverHtml } from '../app/src/block-panel.js';
+import { textBarHtml, messageBarHtml } from '../app/src/text-bar.js';
+import { siteStylesHtml } from '../app/src/site-styles.js';
+import { DESIGN_DEFAULTS } from '../app/src/render.js';
 import { scrollingContentHtml } from '../app/src/scrolling-panel.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
@@ -88,6 +91,41 @@ const accNames = rowNames(accordionContentHtml({ items: [{ title: '' }, { title:
 if (accNames !== 'Item 1 | Delete Item 1 | Two | Delete Two') errors.push(`Accordion rows with an empty item named: ${accNames}`);
 const scrNames = rowNames(scrollingContentHtml({ items: ['  ', 'Dream it'] }));
 if (scrNames !== 'Item 1 | Delete Item 1 | Dream it | Delete Dream it') errors.push(`Scrolling rows with an empty item named: ${scrNames}`);
+// The block panel's shared popup takes the role of what it holds: each fill of #shape-pop sets its role and name first,
+// an image's Edit is a menu named Edit, an Image Effect option list a listbox named by its row (editor.js, DOM only).
+const ed = readFileSync(new URL('../app/src/editor.js', import.meta.url), 'utf8').split('\n');
+const fills = ed.map((l, n) => [l, n]).filter(([l]) => /shapePop\.innerHTML = (?!'')/.test(l));
+const unroled = fills.filter(([, n]) => !ed.slice(Math.max(0, n - 3), n + 1).some((l) => /popRole\('(menu|listbox|dialog)', /.test(l)));
+if (fills.length < 10 || unroled.length) errors.push(`shape popup: ${unroled.length} of ${fills.length} fills set no role and name (line ${unroled.map(([, n]) => n + 1).join(', ')})`);
+const roleBefore = (re) => { const n = ed.findIndex((l) => re.test(l)); return n < 0 ? '' : ed.slice(Math.max(0, n - 3), n + 1).join('\n'); };
+if (!/popRole\('menu', 'Edit'\)/.test(roleBefore(/shapePop\.innerHTML = .*role="menuitem"/))) errors.push('shape popup: an image\'s Edit is not role=menu named Edit');
+if (!/popRole\('listbox', row\[1\]\)/.test(roleBefore(/data-fx-opt=/))) errors.push('shape popup: an Image Effect option list is not a listbox named by its row');
+// Every role=slider in a rendered color popup carries its value and range: shape color Custom, text color Custom.
+const sliders = [
+  shapeColorHtml({ swatches: ['#000000'], rgb: [200, 40, 40], a: 1, hsl: [0, 67, 47], custom: { format: 'rgb', h: 0, s: 0.8, v: 0.78, hex: '#C82828' }, opacity: true }),
+  textBarHtml('normal', 'color', null, { hex: '#C82828', h: 0, s: 0.8, v: 0.78 }),
+].flatMap((h) => h.match(/<[a-z]+ [^>]*role="slider"[^>]*>/g) || []);
+const bareSliders = sliders.filter((t) => !/aria-valuenow="[^"]+"/.test(t) || !/aria-valuemin="[^"]+"/.test(t) || !/aria-valuemax="[^"]+"/.test(t));
+if (sliders.length < 4 || bareSliders.length) errors.push(`color sliders: ${bareSliders.length} of ${sliders.length} lack aria-valuenow, -valuemin or -valuemax: ${bareSliders.join(' ')}`);
+// No rendered block panel or Site Styles view holds an unnamed radiogroup; a Social Links Design tab's Alignment choices sit
+// in one named Alignment. Animations with Fade: Medium is aria-pressed="true", Slow and Fast "false".
+const unnamedGroups = (h) => (h.match(/<[a-z]+ [^>]*role="radiogroup"[^>]*>/g) || []).filter((t) => !/aria-label(ledby)?="[^"]+"/.test(t));
+const tryHtml = (name, f) => { try { return f(); } catch (e) { errors.push(`${name} throws: ${e.message}`); return ''; } };
+const social = tryHtml('Social Links Design tab', () => blockPanelHtml({ ...DESIGN_DEFAULTS }, 'Design', { kind: 'social', iconBorder: 'circle', iconStyle: 'border', align: 'center', iconSize: 'M' }));
+if (!/role="radiogroup" aria-label="Alignment">(?:(?!<\/div>).)*data-soc-set="align"/.test(social)) errors.push('Social Links Design: the Alignment choices sit in no radiogroup named Alignment');
+const grouped = { social, phoneLink: linkPopoverHtml('tel:123', [], false, 'phone'), colorTabs: shapeColorHtml({ swatches: ['#000000'], rgb: [0, 0, 0], a: 1, hsl: [0, 0, 0], tabs: true }),
+  forms: tryHtml('Site Styles Forms', () => siteStylesHtml(null, 'Forms', [], { select: 'form-shape' })), tier: tryHtml('Site Styles Button', () => siteStylesHtml(null, 'ButtonTier', [], { select: 'tier-shape' })) };
+for (const [name, h] of Object.entries(grouped)) if (!/role="radiogroup"/.test(h) || unnamedGroups(h).length) errors.push(`${name}: ${unnamedGroups(h).length} unnamed radiogroups, ${/role="radiogroup"/.test(h) ? '' : 'none drawn'}`);
+const speeds = [...tryHtml('Site Styles Animations', () => siteStylesHtml({ anim: { style: 'Fade' } }, 'Animations')).matchAll(/class="ss-speed[^"]*" aria-pressed="(\w+)" data-ss-set="anim\.speed" data-v="(\w+)"/g)].map((m) => `${m[2]} ${m[1]}`).join(', ');
+if (speeds !== 'Slow false, Medium true, Fast false') errors.push(`Animations with Fade: speeds read ${speeds || 'no aria-pressed'}`);
+// A text bar's aria-expanded buttons say they open a popup, and an open one names its popup's role.
+for (const [name, bar] of [['text bar', (o) => textBarHtml('normal', o)], ['message bar', (o) => messageBarHtml('normal', o)]]) {
+  for (const open of name === 'text bar' ? ['style', 'color', 'align'] : ['style']) {
+    const h = bar(open), btns = h.match(/<button [^>]*aria-expanded="[^"]*"[^>]*>/g) || [];
+    const pop = (h.match(/class="tx-pop[^"]*" role="(\w+)"/) || [])[1], on = btns.find((b) => b.includes('aria-expanded="true"')) || '';
+    if (!btns.length || btns.some((b) => !/aria-haspopup="\w+"/.test(b)) || !pop || !on.includes(`aria-haspopup="${pop}"`)) errors.push(`${name} with ${open} open: aria-expanded buttons without aria-haspopup, or the open one not naming its ${pop || 'missing'} popup`);
+  }
+}
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
