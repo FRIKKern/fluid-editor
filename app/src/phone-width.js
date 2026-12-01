@@ -4,6 +4,8 @@
 // open the list; in it the arrows, Home and End move, Enter or Space picks, Escape or Tab closes.
 // The fold line (ours): a dashed 'First screen' line across the canvas at the height that phone shows before a scroll,
 // in the editor only (never in Preview or on the page). The list's 'Show first screen' switch turns it off for the session.
+// Under it, 'Show phone bars' draws a phone's status and home bars over the canvas (phone-bars.js).
+import { barsKept, keepBars, drawBars } from './phone-bars.js';
 export const PHONE_WIDTHS = [360, 375, 390, 414, 428];
 export const FIRST_SCREEN = { 360: 640, 375: 667, 390: 844, 414: 896, 428: 926 };
 const KEY = 'fluid-editor:phone-width:v1';
@@ -36,11 +38,16 @@ export function bindPhoneWidth({ stage, redraw }) {
   list.className = 'pw-list';
   list.hidden = true;
   list.innerHTML = widthOptions('Phone width', PHONE_WIDTHS, (w) => `${w} px`)
-    + '<button type="button" class="pw-fold" role="switch" tabindex="-1">Show first screen</button>';
+    + '<button type="button" class="pw-fold" role="switch" tabindex="-1">Show first screen</button>'
+    + '<button type="button" class="pw-fold pw-bars" role="switch" tabindex="-1">Show phone bars</button>';
   box.append(chip, list);
   stage.append(box);
   const options = [...list.querySelectorAll('[role="option"]')];
-  const sw = list.querySelector('.pw-fold');
+  const sw = list.querySelector('.pw-fold'), barsSw = list.querySelector('.pw-bars'), sws = [sw, barsSw];
+  let barsOn = barsKept();
+  const barsHost = document.createElement('div');
+  barsHost.className = 'bars-host';
+  barsHost.setAttribute('aria-hidden', 'true');
   const fold = document.createElement('div');
   fold.className = 'fold-line';
   fold.setAttribute('aria-hidden', 'true');
@@ -53,6 +60,8 @@ export function bindPhoneWidth({ stage, redraw }) {
   // Over the canvas, under the section chrome and the toolbar; it moves with the canvas's scroll.
   const placeFold = () => {
     sw.setAttribute('aria-checked', String(foldOn));
+    barsSw.setAttribute('aria-checked', String(barsOn));
+    drawBars(barsHost, { stage, frame, width, screen: FIRST_SCREEN[width], on: shown && barsOn });
     const win = frame?.contentWindow;
     if (!shown || !foldOn || !win || document.body.classList.contains('is-preview')) { foldHost.remove(); return; }
     const fr = frame.getBoundingClientRect(), st = stage.getBoundingClientRect();
@@ -106,9 +115,13 @@ export function bindPhoneWidth({ stage, redraw }) {
     try { sessionStorage.setItem(FOLD_KEY, foldOn ? '1' : '0'); } catch {}
     placeFold();
   });
+  barsSw.addEventListener('click', () => { barsOn = !barsOn; keepBars(barsOn); placeFold(); });
   list.addEventListener('keydown', (e) => {
-    if (e.target === sw) {
+    const k = sws.indexOf(e.target);
+    if (k >= 0) {
       if (e.key === 'Enter' || e.key === ' ') return; // the switch's own click
+      if (e.key === 'ArrowDown' && k < sws.length - 1) { e.preventDefault(); e.stopPropagation(); sws[k + 1].focus(); return; }
+      if (e.key === 'ArrowUp' && k > 0) { e.preventDefault(); e.stopPropagation(); sws[k - 1].focus(); return; }
       if (e.key === 'ArrowUp' || e.key === 'End') { e.preventDefault(); e.stopPropagation(); options[options.length - 1].focus(); return; }
       if (e.key === 'Home') { e.preventDefault(); e.stopPropagation(); options[0].focus(); return; }
     }

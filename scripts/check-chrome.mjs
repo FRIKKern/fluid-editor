@@ -55,6 +55,7 @@ import { kindOf, allowed, keptChoices } from '../app/src/cookie-choices.js';
 import { cookieBannerHtml, bindCookieBanner, COOKIE_BANNER_SCRIPT } from '../app/src/cookie-banner.js';
 import { fileKindOf, fileLinks, fileWords } from '../app/src/file-links.js';
 import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
+import { barsOf, underStatus } from '../app/src/phone-bars.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -560,6 +561,18 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (none.wrap !== false || none.size !== 14) errors.push(`keptView of a store that throws: want { wrap: false, size: 14 }, got ${JSON.stringify(none)}`);
   const style = viewStyle({ wrap: true, size: 16 });
   if (!style.includes('pre-wrap') || !style.includes('16px')) errors.push(`viewStyle({ wrap: true, size: 16 }): want pre-wrap and 16px, got ${style}`);
+}
+// The Mobile view's phone bars (phone-bars.js, ours): the notch widths get a 47 px status bar and a 34 px home bar, 360
+// and 375 a 20 px status bar and none; an unknown width gets 390's. A first-section block at 0 px sits under it, at 80 px not.
+{
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  for (const [w, want] of [[390, { top: 47, bottom: 34 }], [375, { top: 20, bottom: 0 }], [999, { top: 47, bottom: 34 }]]) {
+    if (!same(barsOf(w), want)) errors.push(`barsOf(${w}): want ${JSON.stringify(want)}, got ${JSON.stringify(barsOf(w))}`);
+  }
+  const high = { id: 'b1', top: 0, first: true }, low = { id: 'b2', top: 80, first: true };
+  const hit = underStatus([high], 390).map((b) => b.id).join(','), none = underStatus([low], 390);
+  if (hit !== 'b1') errors.push(`underStatus of a first-section block at 0 px at 390: want b1, got '${hit}'`);
+  if (none.length) errors.push(`underStatus of a first-section block at 80 px at 390: want [], got ${JSON.stringify(none)}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
