@@ -12,6 +12,7 @@ import { lensRowsHtml } from './image-magnify.js';
 import { hotPinsHtml, hotRowsHtml } from './image-hotspots.js';
 import { compareRowsHtml } from './image-compare.js';
 import { richHtml, ACCORDION_STYLES, escapeHtml as esc, DESIGN_DEFAULTS, BLEND_MODES, STROKE_PX, MAP_STYLES, MAP_ZOOMS, mapArt, mapVars, socialGlyph, socialKind, socialLinkLabel, SOCIAL_SIZES, SOCIAL_STYLES } from './render.js';
+import { socialNamesRows } from './social-names.js';
 import { linkKind, linkSummary, parseMail, parsePhone } from './link-kinds.js';
 import { copyBodyHtml } from './link-copy.js';
 import { SUGGEST_ID } from './link-suggest.js';
@@ -581,6 +582,7 @@ function socialDesignHtml(c, d, open, pairs) {
     + (border && c.iconStyle === 'border' ? `<div class="bp-soc-thick"><span class="sp-label">Thickness</span><input type="text" class="bp-soc-tv" aria-label="Thickness" value="${c.iconThick ?? 2}px" data-soc-thickfield><input type="range" aria-label="Thickness" min="1" max="5" step="1" value="${c.iconThick ?? 2}" data-soc-thick></div>` : '')
     + '<div class="bp-soccap">Alignment</div>' + group(3, 'Alignment', [['Left', 'left'], ['Center', 'center'], ['Right', 'right']].map(([l, v]) => seg('align', v, (c.align || 'left') === v, l, true)).join(''))
     + '<div class="bp-soccap">Size</div>' + group(5, 'Size', Object.keys(SOCIAL_SIZES).map((k) => seg('iconSize', k, (c.iconSize || 'S') === k, k)).join(''))
+    + socialNamesRows(c, seg, group)
     + appearanceRows(d) + blendRow(d.blend || 'normal', open === 'blend') + blurRows(d)
     + `<div class="bp-thead"><span>Transforms</span>${MORE}</div>${pairs}`;
 }

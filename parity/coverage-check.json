@@ -5,7 +5,7 @@
  "counts": {
   "unread": 5,
   "namedNotOurs": 60,
-  "oursOnly": 172,
+  "oursOnly": 174,
   "proseOnlyOracle": 7,
   "proseOnlyOurs": 16,
   "tabs": 0,
@@ -2019,6 +2019,13 @@
    ]
   },
   {
+   "where": "Social Links > Design",
+   "name": "Show Names",
+   "kinds": [
+    "switch"
+   ]
+  },
+  {
    "where": "Social Links > Animation",
    "name": "Animation list actions",
    "kinds": [
@@ -2029,6 +2036,13 @@
    "where": "Social Links phone > Content",
    "name": "visible",
    "kinds": []
+  },
+  {
+   "where": "Social Links phone > Design",
+   "name": "Show Names",
+   "kinds": [
+    "switch"
+   ]
   },
   {
    "where": "Search Field > Content",

@@ -1806,7 +1806,7 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .bp-soccap-first { margin-top: 36px; }
 .bp-soccap-top { margin-top: 0; }
 .bp-sgrp { display: grid; box-sizing: border-box; height: 36px; margin: 4px -6px; padding: 2px; border-radius: 4px; background: #f2f2f2; }
-.bp-sgrp-3 { grid-template-columns: repeat(3, 1fr); } .bp-sgrp-4 { grid-template-columns: repeat(4, 1fr); } .bp-sgrp-5 { grid-template-columns: repeat(5, 1fr); }
+.bp-sgrp-2 { grid-template-columns: repeat(2, 1fr); } .bp-sgrp-3 { grid-template-columns: repeat(3, 1fr); } .bp-sgrp-4 { grid-template-columns: repeat(4, 1fr); } .bp-sgrp-5 { grid-template-columns: repeat(5, 1fr); }
 .bp-sgrp-b { display: inline-flex; align-items: center; justify-content: center; height: 32px; min-width: 0; padding: 0; border: 0; border-radius: 3px; background: transparent; color: #6f6f6f; font: inherit; cursor: pointer; }
 .bp-sgrp-b.is-on { background: #fff; color: #0e0e0e; font-weight: 500; }
 .bp-sgrp + .bp-sgrp { margin-top: 8px; }

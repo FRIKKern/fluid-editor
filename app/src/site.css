@@ -393,6 +393,18 @@ body { position: relative; }
   [data-m-align="center"] .sqs-svg-icon--list { justify-content: center; }
   [data-m-align="right"] .sqs-svg-icon--list { justify-content: flex-end; }
 }
+/* Show Names (ours, social-names.js): the link holds the icon's box and the network's name, in the paragraph font at the
+   icon size's step; Column lists them one under another at the block's alignment. A phone keeps its own (data-m-names). */
+.si-named { display: flex; align-items: center; gap: .5em; color: inherit; text-decoration: none; }
+.si-name { font-size: var(--si-name, 14px); line-height: var(--body-font-line-height); letter-spacing: var(--body-font-letter-spacing); white-space: nowrap; }
+.sqs-svg-icon--outer:not(.social-names) .si-name { display: none; }
+.social-names-column .sqs-svg-icon--list { flex-direction: column; align-items: var(--si-col, flex-start); }
+@media (max-width: 767px) {
+  .sqs-svg-icon--outer[data-m-names] .si-name { display: inline; font-size: var(--si-name-m, var(--si-name, 14px)); }
+  .sqs-svg-icon--outer[data-m-names="off"] .si-name { display: none; }
+  .sqs-svg-icon--outer[data-m-names] .sqs-svg-icon--list { flex-direction: row; }
+  .sqs-svg-icon--outer[data-m-names="column"] .sqs-svg-icon--list { flex-direction: column; align-items: var(--si-col-m, flex-start); }
+}
 /* Map (T11.json): our own drawing, in six palettes */
 .sqs-block-map, .sqs-block-map .sqs-block-content, .page-map { height: 100%; }
 .page-map { position: relative; overflow: hidden; }
