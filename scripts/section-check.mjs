@@ -531,6 +531,40 @@ const fold = [];
   fold.push({ ok, ...r });
   console.log('Fold'.padEnd(12), ok ? 'match' : `DIFF want Fold to draw the second section as a 44 px bar with its name and block count and no model change nor undo step, Alt+Fold on the first to fold all others, Preview at full heights, Unfold giving the height back; ours ${JSON.stringify(r)}`);
 }
+// A section's own name (section-name.js, ours): on the demo, Sections open, F2 on the second row and 'Pricing' with Enter
+// names it in one undo step: its row and its hover label read 'Pricing', Save Section fills 'Pricing' in, the published
+// page holds no more 'Pricing' than before, and one Undo gives back its first words.
+const sectionNaming = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const d = await import('./src/demo.js'); fe.load(d.demoModel()); await sleep(400);
+    const { exportHtml } = await import('./src/render.js'), count = () => exportHtml(fe.model, '').split('Pricing').length - 1;
+    const D = document.getElementById('site-frame').contentDocument, ids = fe.model.sections.map((x) => x.id), pub0 = count(), depth0 = fe.undoDepth;
+    const hover = (sid) => { const el = D.querySelector('section[data-section-id="' + sid + '"]'); el.scrollIntoView({ block: 'center', behavior: 'instant' }); for (const t of ['pointerover', 'pointermove']) el.querySelector('.fluid-engine').dispatchEvent(new PointerEvent(t, { bubbles: true })); };
+    const rowName = () => document.querySelector('#section-outline .so-row[data-sid="' + ids[1] + '"] .so-name')?.textContent ?? null;
+    const tog = document.getElementById('sections-toggle'); tog.click(); await sleep(200);
+    const was = rowName(), row = document.querySelector('#section-outline .so-row[data-sid="' + ids[1] + '"]');
+    row?.focus(); row?.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true, cancelable: true })); await sleep(100);
+    const box = document.querySelector('#section-outline .so-name-box'), boxWas = box?.value ?? null;
+    if (box) { box.value = 'Pricing'; box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); } await sleep(200);
+    const out = { was, box: !!box, boxWas, name: fe.model.sections[1].name ?? null, row: rowName(), steps: fe.undoDepth - depth0, focus: document.activeElement?.dataset?.sid === ids[1] };
+    tog.click(); await sleep(150);
+    hover(ids[1]); await sleep(250);
+    out.label = document.querySelector('#section-chrome .sc-name')?.textContent ?? null;
+    document.querySelector('#section-chrome [data-sc="save"]')?.click(); await sleep(200);
+    out.save = document.querySelector('[role=dialog][aria-label="Save Section"] input')?.value ?? null;
+    document.querySelector('[data-save-name="cancel"]')?.click(); await sleep(150);
+    out.pub = count() - pub0;
+    fe.undo(); await sleep(250);
+    tog.click(); await sleep(200);
+    out.undone = fe.model.sections[1].name ?? null; out.rowBack = rowName(); tog.click(); await sleep(100);
+    return JSON.stringify(out); })()`);
+  const ok = !!r.was && r.was !== 'Pricing' && r.box && r.boxWas === r.was && r.name === 'Pricing' && r.row === 'Pricing' && r.steps === 1 && r.focus
+    && r.label === 'Pricing' && r.save === 'Pricing' && r.pub === 0 && r.undone === null && r.rowBack === r.was;
+  n++; if (!ok) bad++;
+  sectionNaming.push({ ok, ...r });
+  console.log('Name'.padEnd(12), ok ? 'match' : `DIFF want F2 and 'Pricing' with Enter on the second row to name it in one undo step, its row, hover label and Save Section reading 'Pricing', none on the published page, and one Undo giving back its first words; ours ${JSON.stringify(r)}`);
+}
 // A copied section gets a free Anchor Link (copySectionIds, block-ids.js, ours): 'a' anchored 'about' and 'b'; Duplicate
 // Section on a gives the copy 'about-2' and a keeps 'about'; again, 'about-3'; a saved with Save Section and added from
 // Add a Section > Saved comes in as 'about-4'. Saved, page.html?saved has one element with id 'about'.
@@ -760,5 +794,5 @@ const sectionSplit = [];
   evalJs(S, `fe.select(null)`);
 }
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, sectionLock, sectionDrag, rowInsert, sectionSplit }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, sectionNaming, anchorCopy, sectionLock, sectionDrag, rowInsert, sectionSplit }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);

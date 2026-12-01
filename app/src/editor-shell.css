@@ -1260,6 +1260,9 @@ body.is-preview #preview .tb-close { display: block; }
 .so-row:hover, .so-row:focus { background: #f2f2f2; }
 .so-row.is-slot { background: #e8f0fe; cursor: grabbing; }
 .so-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+.so-name-box { flex: 1; min-width: 0; font: inherit; padding: 1px 4px; border: 1px solid rgb(72, 148, 255); border-radius: 2px; user-select: text; }
+/* A named section's label on its outline (section-name.js, ours). */
+.sc-name { position: absolute; left: 0; top: 0; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 6px; background: rgb(72, 148, 255); color: #fff; font: 500 11px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; }
 .so-count { font-size: 12px; color: #6f6f6f; }
 .so-count { margin-left: auto; }
 .so-row.is-hidden .so-name { opacity: 0.5; }

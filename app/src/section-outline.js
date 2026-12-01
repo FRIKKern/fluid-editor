@@ -10,7 +10,9 @@
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // A stack's blocks count too; entities read as text; a no-break space stays (Save Section's name).
+// A name given from the list's row (section-name.js) comes first.
 export function sectionName(s, words) {
+  if (typeof s.name === 'string' && s.name.trim()) return s.name.trim();
   const html = s.blocks.flatMap((b) => [b, ...(b.children || [])]).map(words).join(' ');
   const text = new DOMParser().parseFromString(html, 'text/html').body.textContent.replace(/[ \t\n\r\f]+/g, ' ').trim();
   return text ? text.split(' ').slice(0, 5).join(' ') : 'Blank section';

@@ -54,15 +54,18 @@ export const EMPTY_PAGE_HTML = '<div class="fe-empty-page"><button type="button"
 // the outline and Layers stay, as on the oracle while a block of the section is selected.
 // footer: a section of the site footer (footer-edit.js, ours) keeps Edit Section, Layers and Add Block; no View Layouts,
 // Duplicate, Save, Move, Remove nor Add Section.
+// name: the section's own name (section-name.js, ours), on a small label at the outline's top left; not while a block is
+// selected, when the outline may be on another section.
 // locked: the section's lock beside Edit Section shows its padlock shut (section-lock.js, ours).
 // The grip under the lock drags the section up or down the page (section-drag.js, ours); not on phones nor the footer.
-export function sectionChromeHtml({ first, last, phone = false, blockSelected = false, layouts = false, open = null, footer = false, locked = false }) {
+export function sectionChromeHtml({ first, last, phone = false, blockSelected = false, layouts = false, open = null, footer = false, locked = false, name = '' }) {
   // aria-expanded on the buttons that open a panel: open names the one that is ('layers', 'add-block', 'edit', 'layouts').
   const ex = (act) => ` aria-expanded="${open === act}"`;
   const wide = (act, icon, label, cls = '', text = label) => `<button type="button" class="sc-wide ${cls}" data-sc="${act}" aria-label="${label}"${act === 'edit' || act === 'layouts' ? ex(act) : ''}${cls.includes('sc-unbuilt') ? ' data-unbuilt aria-disabled="true"' : ''}>${svg(ICON[icon])}<span>${text}</span></button>`;
   const sq = (act, icon, label, off) => `<button type="button" class="sc-sq${off ? ' is-off' : ''}" data-sc="${act}" aria-label="${label}" title="${label}"${off ? ' aria-disabled="true"' : ''}>${svg(ICON[icon])}</button>`;
   // Parts are dropped line by line below, so each part stays on one line.
-  return `<div class="sc-outline" data-sc-part="outline"></div>
+  const label = name && !blockSelected ? `<span class="sc-name">${String(name).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])}</span>` : '';
+  return `<div class="sc-outline" data-sc-part="outline">${label}</div>
     <div class="sc-pill" data-sc-part="layers"><button type="button" class="sc-left sc-layers" data-sc="layers" aria-label="Open Layers Panel"${ex('layers')}>${svg(ICON.layers)}</button></div>
     ${blockSelected ? '' : '<div class="sc-rows" data-sc-part="rows" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Drag to change the row count" title="Drag to add or remove rows"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/></svg></div>'}
     <div class="sc-pill" data-sc-part="add-block"><button type="button" class="sc-left sc-add-block" data-sc="add-block" aria-label="Add Block"${ex('add-block')}>${svg(ICON.plus)}<span>Add Block</span></button></div>
