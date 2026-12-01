@@ -575,6 +575,12 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-form ::placeholder { color: currentColor; opacity: .55; }
 .fe-form .name-parts { display: flex; gap: 10px; }
 .fe-form .name-parts .field { flex: 0 1 50%; min-width: 0; }
+/* Half width fields (form-width.js; ours): two in a row share a line, the gap Space Between Columns, as Name's parts.
+   Full width again on the phone and under 480 px. */
+.fe-form:has(> .form-half):not([hidden]), .fe-form .form-step:has(> .form-half):not([hidden]) { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: var(--ff-cols, 10px); }
+.fe-form:has(> .form-half) > *, .fe-form .form-step:has(> .form-half) > * { flex: 0 0 100%; min-width: 0; }
+.fe-form > .form-half.form-half, .fe-form .form-step > .form-half.form-half { flex-basis: calc(50% - var(--ff-cols, 10px) / 2); }
+@media (max-width: 479px) { .fe-form > .form-half.form-half, .fe-form .form-step > .form-half.form-half { flex-basis: 100%; } }
 .fe-form .form-checkbox .option { margin-top: 14px; }
 .fe-form .form-checkbox--loose { padding-bottom: 4px; }
 .fe-form .form-checkbox--loose .option { margin-top: 18px; }

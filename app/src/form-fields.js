@@ -9,6 +9,7 @@ import { setsHtml } from './form-field-sets.js';
 import { NUMBER_BOUNDS, numberRowsHtml, numberInputAttrs, writeNumberBound } from './form-number.js';
 import { LIMIT_KEY, limitAttr, limitCountHtml, limitRowHtml, writeLimit } from './form-limit.js';
 import { breakHtml, breakViewHtml } from './form-steps.js';
+import { halfClass, widthRowHtml, writeWidth } from './form-width.js';
 
 const REQ = '(required)';
 export const isRequired = (l = '') => l.endsWith(REQ);
@@ -169,9 +170,9 @@ const FILE_REMOVE_JS = `var b=event.target.closest('.file-list-remove');if(!b)re
 let radioGroup = 0; // a name per group, so a press on one radio lets go of the other
 export function formFieldHtml(f, ctl) {
   const html = oneFieldHtml(f, ctl);
-  if (!f.follow?.some((l) => l?.length)) return html;
+  if (!f.follow?.some((l) => l?.length)) return halfClass(html, f);
   const after = f.follow.flatMap((l, i) => (l || []).map((x) => `<div class="followup-question-container" data-fu="${i}" hidden><fieldset class="followup-fields" disabled>${oneFieldHtml(x, (h) => h)}</fieldset></div>`)).join('');
-  return `<div class="form-followed" onchange="${followJs(f.placeholder != null ? 1 : 0)}">${html}${after}</div>`;
+  return halfClass(`<div class="form-followed" onchange="${followJs(f.placeholder != null ? 1 : 0)}">${html}${after}</div>`, f);
 }
 // One field on the page. ctl wraps the form's first control for First Input Highlight.
 // A required field's control is required too, so the browser holds a submit with it empty.
@@ -425,7 +426,7 @@ function editorHtml(f, n) {
     // The form's first Email carries the sign-up row and verification (types.default:Email).
     if (k === 'email' && (f.signup != null || f.signupOff != null)) rows += `<div class="bp-ff-note">This email address will be stored in <span class="bp-ff-u">Contacts</span> as the contact for the form submission.</div>${swi('signup', f.signup != null, 'Email Signup')}<div class="bp-ff-note">Allow form submitters to sign up for your marketing emails. Subscribers will be automatically stored in <span class="bp-ff-u">Contacts</span>.</div>${cap('Verification')}${swi('confirm', false, 'Send confirmation email', true)}`;
   }
-  return `${top}${description}${rows}${actions(n)}${ours}`;
+  return `${top}${description}${rows}${actions(n)}${ours}${widthRowHtml(f)}`;
 }
 // The Field Type list in the view's head, for a kind with others like it: the kind's icon over a native list.
 function kindListHtml(f) {
@@ -483,4 +484,5 @@ export function writeFieldSet(f, set, on) {
   else if (k === 'signup') { if (on) { f.signup = f.signupOff; delete f.signupOff; } else { f.signupOff = f.signup; delete f.signup; } }
   else if (k === 'fileTypes') { if (on) f.fileTypes = [false, false, false, false, false]; else delete f.fileTypes; }
   else if (k === 'fileType') f.fileTypes[i] = on;
+  else if (k === 'width' && on) writeWidth(f, arg);
 }

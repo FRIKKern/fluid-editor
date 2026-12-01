@@ -165,6 +165,7 @@ ${NEWSLETTER.Input}:focus { border-color: var(--form-ring); box-shadow: inset 0 
 .fe-form label.caption, .fe-form .caption-row { padding-bottom: ${v.cap}px; }
 .fe-form .form-item { margin-bottom: ${v.fields}px; }
 .fe-form .name-parts { gap: ${v.cols}px; }
+.fe-form { --ff-cols: ${v.cols}px; }
 body { --form-submit-button-style: ${v.submit.toLowerCase()}; --form-field-hover-focus: ${v.hover.toLowerCase()}; }
 ${hoverCss(v, field)}${optionCss(styles)}${fontCss(styles, v)}${fontStyleCss(styles, headFamily)}`;
 }

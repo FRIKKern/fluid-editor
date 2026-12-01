@@ -1109,6 +1109,34 @@ add('Open Form button: aria-haspopup="dialog"', /<button [^>]*class="lightbox-ha
   add('page break: Back shows Name again with its value kept', !!Q.back && Q.back.name && !Q.back.area && Q.kept === 'Ada', JSON.stringify(Q.back));
   add('page break: stepsOf gives 2 steps', st.length === 2 && st[0].fields.length === 2 && st[1].title === 'More' && st[1].fields[0].kind === 'textarea', JSON.stringify(st));
 }
+// half width (ours; app/src/form-width.js): a Form with Email and Phone, both Half. On the canvas and in Preview at 1200 px
+// their tops are equal and each is half the form less Space Between Columns; on the phone each is the full width.
+// Width back to Full in the Phone field's view puts Phone under Email, and one undo puts it back beside it.
+{
+  viewport(S, 1200, 900);
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const HW = [{ kind: 'email', label: 'Email', width: 'half' }, { kind: 'phone', label: 'Phone', width: 'half' }];
+  const hw = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; const at = { area: [1, 2, 13, 30], z: 1, justify: 'flex-start', align: 'flex-start' }; s.blocks = [{ id: 'hw1', type: 'form', button: 'Send', formName: 'Half Form', fields: ${JSON.stringify(HW)}, layout: { desktop: { ...at }, mobile: { ...at } } }]; fe.load(m); await sleep(400);
+    const d = document.getElementById('site-frame').contentDocument, out = {};
+    const read = () => { const f = d.querySelector('#block-hw1 .fe-form'), its = [...f.querySelectorAll(':scope > .form-item')], r = (e) => e.getBoundingClientRect(); return { form: r(f).width, gap: parseFloat(d.defaultView.getComputedStyle(f).columnGap) || 0, tops: its.map((e) => r(e).top), bottoms: its.map((e) => r(e).bottom), widths: its.map((e) => r(e).width) }; };
+    out.canvas = read();
+    document.getElementById('preview').click(); await sleep(400); out.preview = read(); document.getElementById('preview').click(); await sleep(300);
+    document.getElementById('bp-mobile').click(); await sleep(450); out.phone = read(); document.getElementById('bp-desktop').click(); await sleep(450);
+    fe.select(m.sections[1].id, 'hw1'); await sleep(150); document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(250);
+    const P = document.getElementById('block-panel'); P.querySelector('[data-btab="Content"]')?.click(); await sleep(120);
+    P.querySelector('[data-ff="list"]').click(); await sleep(120); P.querySelector('[data-ff="edit:1"]').click(); await sleep(120);
+    out.row = [...P.querySelectorAll('.bp-ff-width input')].map((i) => i.dataset.ffSet + (i.checked ? '*' : '')).join();
+    P.querySelector('[data-ff-set="width:full"]').click(); await sleep(250); out.full = read(); out.saved = fe.model.sections[1].blocks[0].fields[1].width ?? 'full';
+    document.getElementById('undo').click(); await sleep(250); out.undone = read(); out.back = fe.model.sections[1].blocks[0].fields[1].width;
+    return JSON.stringify(out); })()`);
+  const H = hw || {}, halfOk = (v) => !!v && v.tops.length === 2 && Math.abs(v.tops[0] - v.tops[1]) <= 1 && v.gap > 0 && v.widths.every((w) => Math.abs(w - (v.form - v.gap) / 2) <= 1);
+  add('half width: side by side on the canvas, each half less the gap', halfOk(H.canvas), JSON.stringify(H.canvas));
+  add('half width: side by side in Preview', halfOk(H.preview), JSON.stringify(H.preview));
+  add('half width: the phone draws each full width', !!H.phone && H.phone.widths.length === 2 && H.phone.widths.every((w) => Math.abs(w - H.phone.form) <= 1) && H.phone.tops[1] > H.phone.tops[0], JSON.stringify(H.phone));
+  add('half width: the Width row reads Full and Half, Half on', H.row === 'width:full,width:half*', H.row);
+  add('half width: Full puts Phone under Email', !!H.full && H.saved === 'full' && H.full.tops[1] >= H.full.bottoms[0] - 1 && Math.abs(H.full.widths[1] - H.full.form) <= 1, JSON.stringify(H.full));
+  add('half width: one undo puts it back beside', H.back === 'half' && halfOk(H.undone), JSON.stringify(H.undone));
+}
 writeFileSync(new URL('../parity/form-check.json', import.meta.url), `${JSON.stringify({ check: 'Add Block > Form', pass, total, results }, null, 1)}\n`);
 console.log(`Form: ${pass} of ${total} checks match`);
 process.exit(pass === total && total > 0 ? 0 : 1);
