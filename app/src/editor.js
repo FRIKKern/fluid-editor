@@ -13,6 +13,7 @@ import { imageShapeById } from './image-shapes.js';
 import { renewIds, copySectionIds } from './block-ids.js';
 import { dropCopies, DRAG_COPY_LABEL } from './drag-copy.js'; import { bindMeasureGaps } from './measure-gaps.js'; import { heldGap, clearGap, newSectionAreas, dressLike, NEW_SECTION_LABEL } from './drop-new-section.js';
 import { dragAxis } from './drag-axis.js';
+import './key-hints.js'; // Cmd held: key labels on the buttons
 import { duplicateGroup } from './group-dup.js';
 import { isBesideKey, besideArea } from './duplicate-beside.js'; import { bindTidy, tidy } from './tidy-section.js';
 import { keepsShape, ratioOf, shapeRows } from './resize-ratio.js';

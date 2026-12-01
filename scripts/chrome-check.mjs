@@ -3116,6 +3116,35 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF tidy section: ${name}: ${JSON.stringify(all)}`); results.push({ name: `tidy section: ${name}`, same: !!ok }); }
 }
+// Key hints (key-hints.js; ours): Cmd (Ctrl off a Mac) held 0.7 s on its own puts the sheet's keys on the buttons, aria-hidden;
+// letting go takes them away; another key before then shows none and does its own work (Cmd+D duplicates).
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x));
+    const mac = /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || ''), MOD = mac ? 'Meta' : 'Control';
+    const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow;
+    const s = fe.model.sections.find((x) => x.blocks.length); fe.select(s.id, s.blocks[0].id); await sleep(400);
+    const key = (type, k, code, mod) => d.body.dispatchEvent(new W.KeyboardEvent(type, { key: k, code, metaKey: mac && mod, ctrlKey: !mac && mod, bubbles: true, cancelable: true, composed: true }));
+    const labels = () => Object.fromEntries([...document.querySelectorAll('.key-hint')].map((e) => [e.dataset.for, e.textContent]));
+    key('keydown', MOD, mac ? 'MetaLeft' : 'ControlLeft', true); await sleep(800);
+    const held = labels(), hidden = document.querySelector('.key-hint')?.closest('[aria-hidden="true"]') != null;
+    key('keyup', MOD, mac ? 'MetaLeft' : 'ControlLeft', false); await sleep(50);
+    const after = labels(), n0 = fe.model.sections.find((x) => x.id === s.id).blocks.length;
+    key('keydown', MOD, mac ? 'MetaLeft' : 'ControlLeft', true); await sleep(200);
+    key('keydown', 'd', 'KeyD', true); key('keyup', 'd', 'KeyD', true); await sleep(700);
+    const early = labels(); key('keyup', MOD, mac ? 'MetaLeft' : 'ControlLeft', false); await sleep(100);
+    const n1 = fe.model.sections.find((x) => x.id === s.id).blocks.length; fe.undo(); fe.select(null); await sleep(200);
+    return JSON.stringify({ mac, held, hidden, after, early, n0, n1 }); })()`);
+  const k = typeof r === 'string' ? JSON.parse(r) : r;
+  const steps = [
+    [`held 800 ms: Duplicate shows ${k.mac ? "'⌘D'" : "'Ctrl+D'"}`, k.held['tb:duplicate'] === (k.mac ? '⌘D' : 'Ctrl+D')],
+    [`and Undo shows ${k.mac ? "'⌘Z'" : "'Ctrl+Z'"}`, k.held.undo === (k.mac ? '⌘Z' : 'Ctrl+Z')],
+    ['the labels are aria-hidden', k.hidden === true],
+    ['let go: no labels', Object.keys(k.after).length === 0],
+    ['d pressed before 700 ms: no labels showed', Object.keys(k.early).length === 0],
+    ['and the block was duplicated', k.n1 === k.n0 + 1],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF key hints: ${name}: ${JSON.stringify(k)}`); results.push({ name: `key hints: ${name}`, same: !!ok }); }
+}
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);
