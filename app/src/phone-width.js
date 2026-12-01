@@ -4,10 +4,13 @@
 // open the list; in it the arrows, Home and End move, Enter or Space picks, Escape or Tab closes.
 // The fold line (ours): a dashed 'First screen' line across the canvas at the height that phone shows before a scroll,
 // in the editor only (never in Preview or on the page). The list's 'Show first screen' switch turns it off for the session.
+// Its 'Show phone bars' switch draws the phone's status and home bars over the canvas (phone-bars.js), off by default.
+import { barsOf, underStatus } from './phone-bars.js';
 export const PHONE_WIDTHS = [360, 375, 390, 414, 428];
 export const FIRST_SCREEN = { 360: 640, 375: 667, 390: 844, 414: 896, 428: 926 };
 const KEY = 'fluid-editor:phone-width:v1';
 const FOLD_KEY = 'fluid-editor:fold-line:v1';
+const BARS_KEY = 'fluid-editor:phone-bars:v1';
 const DEFAULT = 428;
 
 // The list's options, shared with the Desktop view's width chip (desk-width.js).
@@ -23,6 +26,8 @@ export function bindPhoneWidth({ stage, redraw }) {
   let width = stored();
   let foldOn = true;
   try { foldOn = sessionStorage.getItem(FOLD_KEY) !== '0'; } catch {}
+  let barsOn = false;
+  try { barsOn = sessionStorage.getItem(BARS_KEY) === '1'; } catch {}
   let shown = false;
   const box = document.createElement('div');
   box.className = 'phone-width';
@@ -36,11 +41,13 @@ export function bindPhoneWidth({ stage, redraw }) {
   list.className = 'pw-list';
   list.hidden = true;
   list.innerHTML = widthOptions('Phone width', PHONE_WIDTHS, (w) => `${w} px`)
-    + '<button type="button" class="pw-fold" role="switch" tabindex="-1">Show first screen</button>';
+    + '<button type="button" class="pw-fold" role="switch" tabindex="-1">Show first screen</button>'
+    + '<button type="button" class="pw-bars" role="switch" tabindex="-1">Show phone bars</button>';
   box.append(chip, list);
   stage.append(box);
   const options = [...list.querySelectorAll('[role="option"]')];
   const sw = list.querySelector('.pw-fold');
+  const barsSw = list.querySelector('.pw-bars');
   const fold = document.createElement('div');
   fold.className = 'fold-line';
   fold.setAttribute('aria-hidden', 'true');
@@ -50,8 +57,42 @@ export function bindPhoneWidth({ stage, redraw }) {
   foldHost.setAttribute('aria-hidden', 'true');
   foldHost.append(fold);
   const frame = stage.querySelector('#site-frame');
+  // The phone bars: fixed over the frame's first screen while it scrolls; the amber rings move with their blocks.
+  const barsHost = document.createElement('div');
+  barsHost.className = 'bars-host';
+  barsHost.setAttribute('aria-hidden', 'true');
+  barsHost.innerHTML = '<div class="pb-status"><span class="pb-clock">9:41</span><span class="pb-sig"></span><span class="pb-bat"></span></div>'
+    + '<div class="pb-home"><span></span></div><div class="pb-rings"></div>';
+  const [statusBand, homeBand, rings] = barsHost.children;
+  const placeBars = () => {
+    barsSw.setAttribute('aria-checked', String(barsOn));
+    const win = frame?.contentWindow, d = frame?.contentDocument;
+    if (!shown || !barsOn || !win || !d || document.body.classList.contains('is-preview')) { barsHost.remove(); return; }
+    const fr = frame.getBoundingClientRect(), st = stage.getBoundingClientRect();
+    const x = Math.round(fr.left - st.left), y = Math.round(fr.top - st.top), w = `${Math.round(fr.width)}px`;
+    const { top, bottom } = barsOf(width);
+    Object.assign(statusBand.style, { left: `${x}px`, top: `${y}px`, width: w, height: `${top}px` });
+    Object.assign(homeBand.style, { left: `${x}px`, top: `${y + FIRST_SCREEN[width] - bottom}px`, width: w, height: `${bottom}px` });
+    homeBand.hidden = !bottom;
+    const sy = win.scrollY || 0;
+    const blocks = [...(d.querySelector('section[data-section-id]')?.querySelectorAll('.fe-block[data-block-id]') || [])]
+      .map((el) => ({ id: el.dataset.blockId, r: el.getBoundingClientRect() }))
+      .filter((b) => b.r.width && b.r.height) // hidden on the phone
+      .map((b) => ({ ...b, top: b.r.top + sy }));
+    const under = new Set(underStatus(blocks, width));
+    rings.replaceChildren(...blocks.filter((b) => under.has(b.id)).map((b) => {
+      const ring = document.createElement('div');
+      ring.className = 'pb-ring';
+      ring.dataset.for = b.id;
+      Object.assign(ring.style, { left: `${x + Math.round(b.r.left)}px`, top: `${y + Math.round(b.r.top)}px`, width: `${Math.round(b.r.width)}px`, height: `${Math.round(b.r.height)}px` });
+      ring.innerHTML = '<span>Under the status bar on phones</span>';
+      return ring;
+    }));
+    if (!barsHost.isConnected) stage.append(barsHost);
+  };
   // Over the canvas, under the section chrome and the toolbar; it moves with the canvas's scroll.
   const placeFold = () => {
+    placeBars();
     sw.setAttribute('aria-checked', String(foldOn));
     const win = frame?.contentWindow;
     if (!shown || !foldOn || !win || document.body.classList.contains('is-preview')) { foldHost.remove(); return; }
@@ -106,7 +147,19 @@ export function bindPhoneWidth({ stage, redraw }) {
     try { sessionStorage.setItem(FOLD_KEY, foldOn ? '1' : '0'); } catch {}
     placeFold();
   });
+  barsSw.addEventListener('click', () => {
+    barsOn = !barsOn;
+    try { sessionStorage.setItem(BARS_KEY, barsOn ? '1' : '0'); } catch {}
+    placeBars();
+  });
   list.addEventListener('keydown', (e) => {
+    if (e.target === barsSw) {
+      if (e.key === 'Enter' || e.key === ' ') return; // the switch's own click
+      if (e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); sw.focus(); return; }
+      if (e.key === 'ArrowDown' || e.key === 'End') { e.preventDefault(); e.stopPropagation(); return; }
+      if (e.key === 'Home') { e.preventDefault(); e.stopPropagation(); options[0].focus(); return; }
+    }
+    if (e.target === sw && e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); barsSw.focus(); return; }
     if (e.target === sw) {
       if (e.key === 'Enter' || e.key === ' ') return; // the switch's own click
       if (e.key === 'ArrowUp' || e.key === 'End') { e.preventDefault(); e.stopPropagation(); options[options.length - 1].focus(); return; }

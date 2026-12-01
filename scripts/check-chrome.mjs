@@ -38,6 +38,7 @@ import { contextMenuHtml } from '../app/src/menus.js';
 import { foldedRows } from '../app/src/layers-fold.js';
 import { chipCounts, chipRows, chipsHtml } from '../app/src/layers-chips.js';
 import { mdWordCount, readingMinutes, countText } from '../app/src/md-count.js';
+import { barsOf, underStatus } from '../app/src/phone-bars.js';
 import { sectionOf, moveSection } from '../app/src/md-outline-move.js';
 import { dateRowsHtml, dateLimits, dateError, writeDateBound } from '../app/src/form-date-range.js';
 import { formFieldHtml } from '../app/src/form-fields.js';
@@ -443,6 +444,12 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const [doc, want] of [[{ fullscreenEnabled: true }, 'native'], [{ fullscreenEnabled: false }, 'overlay'], [{}, 'overlay']]) if (fsMode(doc) !== want) errors.push(`fsMode(${JSON.stringify(doc)}): want ${want}, got ${fsMode(doc)}`);
   if (fsLabel(false) !== 'Full screen' || fsLabel(true) !== 'Exit full screen') errors.push(`fsLabel: want 'Full screen' and 'Exit full screen', got '${fsLabel(false)}' and '${fsLabel(true)}'`);
   if (!MAP_ZOOM_SCRIPT(22).includes('bindMapFullscreen')) errors.push('MAP_ZOOM_SCRIPT does not run bindMapFullscreen');
+}
+// The Mobile view's phone bars (ours, phone-bars.js): each width's status and home bars, and the blocks under the status bar.
+{
+  for (const [w, want] of [[390, '{"top":47,"bottom":34}'], [375, '{"top":20,"bottom":0}'], [999, '{"top":47,"bottom":34}']]) if (JSON.stringify(barsOf(w)) !== want) errors.push(`barsOf(${w}): want ${want}, got ${JSON.stringify(barsOf(w))}`);
+  if (JSON.stringify(underStatus([{ id: 'a', top: 0 }], 390)) !== '["a"]') errors.push(`underStatus of a block at 0 px at 390: want ["a"], got ${JSON.stringify(underStatus([{ id: 'a', top: 0 }], 390))}`);
+  if (JSON.stringify(underStatus([{ id: 'b', top: 80 }], 390)) !== '[]') errors.push(`underStatus of a block at 80 px at 390: want [], got ${JSON.stringify(underStatus([{ id: 'b', top: 80 }], 390))}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
