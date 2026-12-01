@@ -1867,6 +1867,37 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF new section drop: ${name}: ${JSON.stringify({ p1, slot, start, dropped, undone, escaped })}`); results.push({ name: `new section drop: ${name}`, same: !!ok }); }
 }
+// A double-click on a selected block's handle fits it (handle-fit.js, ours): an Image's bottom handle gives it its picture's
+// shape (400x200: height over width 0.5 within one row pitch), a Text's its words' rows; each one undo step and no panel or
+// text opened. A Shape keeps its area and makes no step.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const fit = async (block) => {
+    evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+      const b = ${JSON.stringify(block)}; b.layout = { desktop: { area: b.area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } }; delete b.area;
+      if (b.type === 'image') { const c = document.createElement('canvas'); c.width = 400; c.height = 200; const g = c.getContext('2d'); g.fillStyle = '#2d6'; g.fillRect(0, 0, 400, 200); b.src = c.toDataURL('image/png'); }
+      fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 14, mobile: 14 }, blocks: [b] }] }); await sleep(300);
+      document.getElementById('site-frame').contentWindow.scrollTo(0, 0); fe.select('s', b.id); await sleep(250); return 1; })()`);
+    const w0 = evalJs(S, `JSON.stringify(fe.model.sections[0].blocks[0].layout.desktop.area)`), was = typeof w0 === 'string' ? w0 : JSON.stringify(w0);
+    browser(S, 'frame', '#site-frame'); browser(S, 'dblclick', '.fe-indicator:not(.is-member) > .fe-handle[data-dir="s"]'); browser(S, 'frame', 'main'); await pause(400);
+    const r = evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, a = fe.model.sections[0].blocks[0].layout.desktop.area, m = fe.measure('s');
+      return JSON.stringify({ area: a, w: m.colEnd[a[3] - 2] - m.colStart[a[1] - 1], h: (a[2] - a[0]) * m.pitch - m.rg, pitch: m.pitch, need: fe.contentRows('s', '${block.id}'), depth: fe.undoDepth,
+        panel: !document.getElementById('block-panel').hidden, writing: !!d.querySelector('.is-text-editing') }); })()`);
+    return { ...(typeof r === 'string' ? JSON.parse(r) : r), was };
+  };
+  const img = await fit({ id: 'i', type: 'image', alt: '', area: [2, 2, 4, 14] });
+  const txt = await fit({ id: 't', type: 'text', html: '<p>One line of words here</p><p>A second line of words</p><p>And a third line</p>', area: [6, 2, 12, 10] });
+  const shp = await fit({ id: 'h', type: 'shape', label: 'h', fill: '#ccc', area: [2, 2, 6, 8] });
+  evalJs(S, `(() => { fe.select(null); localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ["the Image's bottom handle double-clicked opens no panel", !img.panel && !img.writing],
+    ['its box is half as tall as wide, within one row pitch, kept at 2/2 to 14', Math.abs(img.h - img.w / 2) <= img.pitch && img.area[0] === 2 && img.area[1] === 2 && img.area[3] === 14],
+    ['that is one undo step', img.depth === 1],
+    ["the Text's bottom handle gives it the rows its words need, its text not opened", txt.area[2] - txt.area[0] === txt.need && txt.area[0] === 6 && JSON.stringify(txt.area) !== txt.was && !txt.writing && !txt.panel],
+    ['that is one undo step', txt.depth === 1],
+    ['a Shape keeps its area and makes no step', JSON.stringify(shp.area) === shp.was && shp.depth === 0 && !shp.panel],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF handle fit: ${name}: ${JSON.stringify({ img, txt, shp })}`); results.push({ name: `handle fit: ${name}`, same: !!ok }); }
+}
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);

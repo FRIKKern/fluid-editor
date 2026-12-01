@@ -102,6 +102,7 @@ import { bindLightbox } from './lightbox.js'; import { bindLightboxZoom } from '
 import { recentBlocks } from './recent-blocks.js'; import { isPickUnder, pickUnder, blocksUnder, bindPickList } from './pick-under.js';
 import { bindPictureDrop } from './picture-drop.js'; import { bindLinkDrop } from './link-drop.js'; import { bindSectionBgDrop } from './section-bg-drop.js'; import { heldAcross, clearAcross, landAcross, moveAcross, acrossKey, keyAreas } from './drag-across.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { dblClickAct, editTab, firstControl } from './dblclick-edit.js'; import { bindAddBlockDrag } from './add-block-drag.js'; import { guardLeave } from './leave-guard.js'; import { bindAutoSave } from './auto-save.js';
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
+import { bindHandleFit, fitArea } from './handle-fit.js';
 import { keepSectionInView, refocusChrome } from './section-moves.js';
 import { blockFind, isFindKey } from './find-blocks.js';
 import { bindPageCheck } from './page-check.js';
@@ -2362,6 +2363,24 @@ function onDblClick(e) {
   // Any other block with no words to write in opens its Edit panel, as the toolbar's Edit does (dblclick-edit.js).
   if (b && dblClickAct(b) === 'edit') { if (!document.body.classList.contains('is-preview')) { select({ sid, bid: b.id }); openEdit(b, true); } return; }
   startTextEdit(sid, blk.dataset.blockId);
+}
+// A double-click on a handle fits the block: an Image to its picture's shape, a Text to its words; other kinds keep their size.
+// One step, none when it already fits (handle-fit.js).
+function fitByHandle(sid, bid, dir) {
+  if (editing) finishTextEdit();
+  const b = B(sid, bid);
+  if (!b || gesture) return;
+  select({ sid, bid });
+  if (b.type !== 'image' && b.type !== 'text') return;
+  if (b.locked) { note(sayLocked()); return; }
+  normalize(sid);
+  const before = JSON.stringify(model), m = measure(feEl(sid)), img = blockEl(bid)?.querySelector('.fluid-image-container img');
+  const next = fitArea(b.type, dir, lay(b).area, m, { nat: img && [img.naturalWidth, img.naturalHeight], need: b.type === 'text' ? contentRows(b, m) : 0, last: LAST_LINE[bp] });
+  if (same(next, lay(b).area)) return;
+  lay(b).area = next;
+  growRows(S(sid));
+  renderSectionDom(sid);
+  commit(before, b.type === 'image' ? 'Fitted to picture' : 'Fitted to words');
 }
 
 const textHeight = (b) => blockEl(b.id)?.querySelector('.sqs-block-content')?.offsetHeight ?? 0;
@@ -10451,6 +10470,7 @@ function boot() {
   doc.addEventListener('lostpointercapture', (e) => {
     if (e.target === doc.documentElement && gesture && gesture.type !== 'pending' && e.pointerId === gesture.pointerId) onUp(e);
   });
+  bindHandleFit(doc, { lone: () => (sel && !sel.more?.length && !parentStack(sel.sid, sel.bid) && !document.body.classList.contains('is-preview') ? { sid: sel.sid, bid: sel.bid } : null), fit: fitByHandle }); // before onDblClick: a handle's double-click fits (handle-fit.js)
   doc.addEventListener('dblclick', onDblClick);
   bindPhoneEmpty(doc, phoneEmptyAct); // the Mobile view's notes in a section with nothing to show (phone-empty.js)
   doc.addEventListener('keydown', onKey); doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && document.body.classList.contains('is-preview')) setPreview(false); }); // a press on the previewed page moves keys here
@@ -10506,6 +10526,7 @@ function boot() {
     undo,
     normalize,
     measure: (sid) => measure(feEl(sid)),
+    contentRows: (sid, bid) => contentRows(B(sid, bid), measure(feEl(sid))), // the rows a block's content needs, for the checks
     select: (sid, bid) => { select(sid ? { sid, bid } : null); return true; },
     edit: (sid, bid) => { startTextEdit(sid, bid); return !!editing; },
     finishEdit: () => { finishTextEdit(); return true; },
