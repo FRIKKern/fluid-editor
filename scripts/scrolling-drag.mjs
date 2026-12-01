@@ -126,10 +126,11 @@ const PLANS = {
   // emulation on, as the oracle's: as the drag's foot falls, a block at or under the old foot follows it up and one above it
   // stays; the growth out again takes every block below down. Wt and Wl: W's Text blocks, 0 out to 180, back to 90 and out
   // again; Wl taps the Wave Intensity label by touch half a gap after the way back reaches 90, the mouse still holding the
-  // range (a second pointer: no change to the rows). Wd: the first Text block as added, the second at 8/2/10/10, 90 pressed,
+  // range (a second pointer: no change to the rows); Wt reads at the same two instants with no touch, the control (the
+  // oracle's probe waited the tap's 100 ms instead). Wd: the first Text block as added, the second at 8/2/10/10, 90 pressed,
   // then 90 out to 180, back and out again. Redo is not read while held (with touch emulation on the oracle shows none).
   // Cmd+Z rows only back to the place: the oracle's later ones take back its place steps, ours is built with none.
-  Wt: { phone: false, vals: WB, gap: 300, name: 'out back out no tap', z: 1, od: 'WT', pre: 'place 1 6/2/8/10>place 2 8/2/10/10>', start: true, fall: true, touch: true, held: { each: [80], end: [80] } },
+  Wt: { phone: false, vals: WB, gap: 300, name: 'out back out no tap', z: 1, od: 'WT', pre: 'place 1 6/2/8/10>place 2 8/2/10/10>', start: true, fall: true, touch: true, tapAt: 9, noTap: true, held: { each: [80], end: [80] } },
   Wl: { phone: false, vals: WB, gap: 300, name: 'out back out tap label', z: 1, od: 'WL', pre: 'place 1 6/2/8/10>place 2 8/2/10/10>', start: true, fall: true, touch: true, tapAt: 9, held: { each: [80], end: [80] } },
   Wd: { phone: false, vals: OBO, gap: 300, name: 'out back out from 90', z: 2, od: 'WD', pre: 'place 2 8/2/10/10>', fall: true, touch: true, held: { each: [80], end: [80] } },
   Cs: { phone: false, vals: [0, 30, 60, 90, 120, 90, 60, 30, 0, 30, 60, 90, 120], gap: 300, name: '0>120>0>120', z: 1, od: 'C', pre: 'place 0 1/2/4/26>', start: true, kind: 'Scrolling', short: true, held: { each: [80], end: [80] } },
@@ -264,13 +265,17 @@ export async function dragRows({ qs, press, add, pause, browser, mouse, S }) {
             await heldRow(n);
           }
           // Wl: half a gap after the move to vals[tapAt], a real touch tap (touch emulation on) on the Wave Intensity label,
-          // as the oracle's; rows before it and 80 ms after its touchEnd.
+          // as the oracle's; rows before it and 80 ms after its touchEnd. Wt (noTap): the same rows, a 100 ms wait for the tap.
           if (p.tapAt === i) {
             const tp = qs(`const e = document.querySelector('#block-panel .bp-scr-wave .sp-label'), r = e.getBoundingClientRect(); return JSON.stringify([r.left + r.width * 0.3, r.top + r.height / 2]);`);
             await sleep(p.gap / 2 - t); t = p.gap / 2;
             await heldRow('held before tap');
-            await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: tp[0], y: tp[1], id: 7, radiusX: 2, radiusY: 2, force: 1 }] }); await sleep(100);
-            await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(80); t += 180;
+            if (p.noTap) await sleep(100);
+            else {
+              await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: tp[0], y: tp[1], id: 7, radiusX: 2, radiusY: 2, force: 1 }] }); await sleep(100);
+              await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+            }
+            await sleep(80); t += 180;
             await heldRow('tap +80');
           }
           if (i < xs.length - 1) await sleep(Math.max(0, p.gap - t));
