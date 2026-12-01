@@ -3,6 +3,7 @@
 // ArrowRight go round the bar's buttons that are on, Home and End go to the first and the last; Enter or Space presses one, as a
 // press does. A mark toggle gives the focus back to the text itself (applyFormat); a menu's button keeps it when the bar is drawn
 // again. Escape gives the focus back to the text with the same selection (`back`). Modelled on bar-keys.js.
+import { textSymbols } from './text-symbols.js';
 const on = (bar) => [...bar.querySelectorAll('.tx-row button[data-fmt]')].filter((b) => !b.disabled && b.getAttribute('aria-disabled') !== 'true' && b.getClientRects().length);
 // Keys that would reach the editor's own text keys stay in the bar.
 const HELD = new Set(['Enter', ' ', 'ArrowUp', 'ArrowDown', 'Backspace', 'Delete']);
@@ -30,6 +31,7 @@ export function textBarKeys({ bar, back }) {
     if (e.detail !== 0 || !act || (a && a !== doc.body && a.isConnected)) return;
     go(bar.querySelector(`.tx-row button[data-fmt="${act}"]`) || on(bar)[0]);
   });
+  textSymbols({ bar, back }); // Special Characters' popover, after the clicks above (text-symbols.js)
   return {
     open() { go(on(bar)[0]); },
   };

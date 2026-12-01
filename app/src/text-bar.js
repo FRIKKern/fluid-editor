@@ -4,7 +4,7 @@
 // Alignment (a menu of four) | Quote, Bullet List, Numbered List | Strike | Outdent, Indent |
 // Clear Formatting, on a 40px pitch. Our icons are our own (O2). AI is out of scope
 // (docs/decisions/0005). Link opens the link editor (E7);
-// Text Color opens the palette, Text Highlight applies at once.
+// Text Color opens the palette, Text Highlight applies at once. Ours: Special Characters (Ω) before Strike (text-symbols.js).
 import { STYLES, TEXT_COLORS } from './text-format.js';
 import { mapAria, hueAria } from './color-math.js';
 import { recentEyeHtml, recentRowHtml } from './color-recent.js';
@@ -30,6 +30,7 @@ const I = {
   outdent: '<path d="M4 6h16M11 10h9M11 14h9M4 18h16M8 9l-3 3 3 3"/>',
   indent: '<path d="M4 6h16M11 10h9M11 14h9M4 18h16M5 9l3 3-3 3"/>',
   clear: '<path d="M6 6h11M11 6l-3 13M15 15l5 5M20 15l-5 5"/>',
+  symbols: '<path d="M5 19h4v-2.5a6 6 0 1 1 6 0V19h4"/>',
   ai: '<circle cx="8" cy="8" r="3" fill="currentColor"/><circle cx="16" cy="11" r="2" fill="currentColor"/><circle cx="9" cy="16" r="1.5" fill="currentColor"/>',
   chevron: '<path d="M8 10l4 4 4-4"/>',
   marker: '<path d="M3.5 7l1.5 1.5L8 5.5M3.5 13l1.5 1.5L8 11.5M4 18h3M11 7h9M11 13h9M11 18h9"/>',
@@ -81,7 +82,7 @@ export function textBarHtml(style, open, color = null, custom = null, checked = 
     btn('quote', 'Quote', { checked: checked.quote }), btn('bullet', 'Bullet List', { checked: checked.bullet }), btn('numbered', 'Numbered List', { checked: checked.numbered }),
     list ? `<button type="button" class="tx-btn" data-fmt="marker-menu" aria-label="List Marker" title="List Marker" aria-haspopup="menu" aria-expanded="${open === 'marker'}">${svg(I.marker)}</button>` : '',
     sep,
-    btn('strike', 'Strike', { checked: checked.strike }),
+    btn('symbols', 'Special Characters'), btn('strike', 'Strike', { checked: checked.strike }),
     sep,
     btn('outdent', 'Outdent'), btn('indent', 'Indent'),
     sep,
