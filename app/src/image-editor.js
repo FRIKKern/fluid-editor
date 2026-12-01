@@ -5,6 +5,7 @@ import { ADJUST, RATIOS, SWAP_RATIO, applyColor, autoAdjust, boxForSize, coverSc
 import { FILTER_ORDER } from './image-filters.js';
 import { drawHistogram, histogramHtml } from './image-histogram.js';
 import { keep as keepEdits, recalled } from './image-recall.js';
+import { applyPreset, openPresets } from './image-presets.js';
 import { encode, keepPick, outSize, savedPick, sizeListHtml, weightText } from './image-save-size.js';
 import { fileEnding, formatListHtml, formatNote, hasQuality, keepFormat, keptFormat, webpWorks } from './image-format.js';
 import { MARKUP_ICON, TOOLS, constrain, drawMarks, inksOf, markupPanelHtml, shapeOf, textSize } from './image-markup.js';
@@ -60,6 +61,7 @@ function start(img, onSave, onFail, opener, blockAspect, inks) {
   // css px from the middle. Only what is shown; never in st, the undo or the save.
   let view = { z: 0, x: 0, y: 0 };
   let pick = savedPick(), fmt = keptFormat(), weighing = 0;
+  let closePresets = () => false; // the Presets menu's, while it is open
   const canWebp = webpWorks();
   const mk = { tool: 'pen', c: inks[2], w: 4 }; // Markup's tool, colour and width: what is shown, never in st
   const root = document.createElement('div');
@@ -229,7 +231,7 @@ function start(img, onSave, onFail, opener, blockAspect, inks) {
   function panelHtml() {
     const title = `<div class="ie-title">${TABS.find(([k]) => k === tab)[1]}</div>`;
     if (tab === 'markup') return title + markupPanelHtml(mk, inks);
-    if (tab === 'adjust') return title + '<button type="button" class="ie-auto" data-ie="auto">Auto</button>' + ADJUST.map(([n, min, max], i) => `<div class="ie-row" style="top:${141 + 77 * i}px"><span>${n}</span><input type="text" aria-label="${n}" data-ie-field="${n}" data-min="${min}" data-max="${max}" value="${st.adjust[n]}"><span class="ie-icon">${svg(ICON[n])}</span><input type="range" class="ie-range" aria-label="${n}" data-ie-range="${n}" min="${min}" max="${max}" step="1" value="${st.adjust[n]}" style="${fill(min, max, st.adjust[n])}"></div>`).join('') + resetHtml() + histogramHtml(RESET_TOP.adjust + 48);
+    if (tab === 'adjust') return title + '<button type="button" class="ie-presets" data-ie="presets" aria-haspopup="dialog" aria-expanded="false">Presets</button><button type="button" class="ie-auto" data-ie="auto">Auto</button>' + ADJUST.map(([n, min, max], i) => `<div class="ie-row" style="top:${141 + 77 * i}px"><span>${n}</span><input type="text" aria-label="${n}" data-ie-field="${n}" data-min="${min}" data-max="${max}" value="${st.adjust[n]}"><span class="ie-icon">${svg(ICON[n])}</span><input type="range" class="ie-range" aria-label="${n}" data-ie-range="${n}" min="${min}" max="${max}" step="1" value="${st.adjust[n]}" style="${fill(min, max, st.adjust[n])}"></div>`).join('') + resetHtml() + histogramHtml(RESET_TOP.adjust + 48);
     if (tab === 'crop') {
       const icon = (r) => { const big = 16, w = r >= 1 ? big : big * r, h = r >= 1 ? big / r : big; return `<svg class="ie-ratio" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><rect x="${10 - w / 2}" y="${10 - h / 2}" width="${w}" height="${h}"/></svg>`; };
       // The ratios are one Tab stop, held by the picked one; the arrows move along them (onKey).
@@ -254,6 +256,7 @@ function start(img, onSave, onFail, opener, blockAspect, inks) {
     for (const t of root.querySelectorAll('[data-ie-tab]')) { const on = t.dataset.ieTab === tab; t.classList.toggle('is-on', on); t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; }
     panel.setAttribute('aria-labelledby', `ie-tab-${tab}`);
     hist();
+    closePresets();
     panel.innerHTML = panelHtml();
     under.innerHTML = underHtml();
     if (tab === 'filter') { paintThumbs(); panel.querySelector('.ie-list').scrollTop = top; }
@@ -340,6 +343,12 @@ function start(img, onSave, onFail, opener, blockAspect, inks) {
     if (d.ie === 'reset') { step((s) => { if (tab === 'adjust') s.adjust = { ...FIRST.adjust }; else Object.assign(s, { ratio: 'Original', box: [0, 0, 1, 1], rot: 0, flipX: false, flipY: false, straighten: 0 }); }, 'Reset'); return; }
     // Apply last edits: the Adjust, Filter and Strength the last Save used, one undo step; crop, turn and flip stay.
     if (d.ie === 'recall') { step((s) => { s.adjust = { ...LAST.adjust }; s.filter = LAST.filter; s.strength = LAST.strength; }, 'Apply Last Edits'); return; }
+    // Presets (image-presets.js): a press opens or closes the menu; a preset in it is one undo step, as Apply last edits.
+    if (d.ie === 'presets') {
+      if (closePresets()) return;
+      closePresets = openPresets({ button: t, current: () => st, apply: (p) => { step((s) => { applyPreset(s, p); }, 'Apply Preset'); panel.querySelector('[data-ie="presets"]')?.focus({ preventScroll: true }); } });
+      return;
+    }
     if (d.ie === 'undo') { const e = past.pop(); future.push({ s: st, n: e.n }); st = e.s; render(); return; }
     if (d.ie === 'redo') { const e = future.pop(); past.push({ s: st, n: e.n }); st = e.s; render(); return; }
     if (d.ie === 'cancel') {
@@ -549,6 +558,7 @@ function start(img, onSave, onFail, opener, blockAspect, inks) {
     // Enter or Escape in a Text mark's box ends it, which keeps the words.
     if (e.target === words?.el && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); e.target.blur(); return; }
     const mod = e.metaKey || e.ctrlKey;
+    if (e.key === 'Escape' && closePresets()) { e.preventDefault(); panel.querySelector('[data-ie="presets"]')?.focus({ preventScroll: true }); return; }
     if (e.key === 'Escape') { e.preventDefault(); pressOn(root.querySelector('.ie-scrim') ? 'resume' : 'cancel'); return; }
     const scrim = root.querySelector('.ie-scrim');
     if (e.key === 'Tab' && scrim) {

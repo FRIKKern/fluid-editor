@@ -21,6 +21,7 @@ import { simulate, hardPairs } from '../app/src/palette-cvd.js';
 import { pixelateInto } from '../app/src/image-redact.js';
 import { formatFor, fileEnding } from '../app/src/image-format.js';
 import { warmPixel } from '../app/src/image-warmth.js';
+import { presetOf, savePreset, applyPreset, readPresets } from '../app/src/image-presets.js';
 import { applyColor, startState } from '../app/src/image-edit.js';
 import { layoutOf, modal, layoutCss } from '../app/src/promo-layouts.js';
 import { promoPopupHtml } from '../app/src/promo-popup.js';
@@ -234,6 +235,22 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (fb.type !== formatFor({ format: 'Automatic' }, true, false).type || fb.fallback !== true) throw new Error(`formatFor WebP without WebP gives ${JSON.stringify(fb)}`);
   if (got({ format: 'WebP', quality: 'Low' }, false, true) !== '{"type":"image/webp","quality":0.65}' || formatFor({ format: 'JPEG' }, true, true).flattened !== true) throw new Error(`formatFor WebP Low gives ${got({ format: 'WebP', quality: 'Low' }, false, true)}`);
   if (fileEnding('photo.png', 'image/webp') !== 'photo.webp' || fileEnding('a.b', 'image/jpeg') !== 'a.jpg') throw new Error(`fileEnding gives ${fileEnding('photo.png', 'image/webp')}, ${fileEnding('a.b', 'image/jpeg')}`);
+}
+
+// Edit image's Presets (image-presets.js): a preset keeps Adjust, Filter and Strength, never the crop; saving a name in use
+// replaces it, newest first; applying sets only the sliders there are now, the crop stays; a broken or refusing store is none.
+{
+  const p = presetOf({ adjust: { Brightness: 20, Contrast: 0 }, filter: 'Mono', strength: 80, box: [0, 0, 1, 1] }, 'Warm');
+  if (JSON.stringify(p) !== '{"name":"Warm","adjust":{"Brightness":20,"Contrast":0},"filter":"Mono","strength":80}') throw new Error(`presetOf gives ${JSON.stringify(p)}`);
+  const list = savePreset([{ name: 'Cool', adjust: {} }, { name: 'Warm', adjust: { Brightness: 5 } }], { ...p, adjust: { Brightness: 30 } });
+  if (list.length !== 2 || list[0].name !== 'Warm' || list[0].adjust.Brightness !== 30 || list[1].name !== 'Cool') throw new Error(`savePreset of a second Warm gives ${JSON.stringify(list)}`);
+  if (savePreset(Array.from({ length: 20 }, (_, i) => ({ name: `P${i}` })), { name: 'New' }).length !== 20) throw new Error('savePreset keeps more than 20');
+  const st = startState();
+  st.box = [0.1, 0.2, 0.5, 0.5]; st.adjust.Contrast = 40;
+  applyPreset(st, { adjust: { Brightness: 20, Gone: 5 } });
+  if (st.adjust.Brightness !== 20 || st.adjust.Contrast !== 0 || 'Gone' in st.adjust || JSON.stringify(st.box) !== '[0.1,0.2,0.5,0.5]') throw new Error(`applyPreset gives ${JSON.stringify(st)}`);
+  const store = (v) => ({ getItem: () => v, setItem() {} });
+  if (readPresets(store('{oops')).length || readPresets(store('{"name":"x"}')).length || readPresets({ getItem() { throw new Error('refused'); } }).length) throw new Error('a broken or refusing preset store is not none');
 }
 
 // The Promotional Pop-up's Layout (promo-layouts.js): a known layout is kept, an odd one is the Card; Card and Full screen are
