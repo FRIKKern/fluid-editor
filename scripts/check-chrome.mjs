@@ -59,6 +59,7 @@ import { fileKindOf, fileLinks, fileWords } from '../app/src/file-links.js';
 import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
 import { barsOf, underStatus } from '../app/src/phone-bars.js';
 import { stateKey, restoreState } from '../app/src/page-state.js';
+import { callHref, contactButtonsHtml } from '../app/src/map-call.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -605,6 +606,18 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (opened() !== '2' || items[1].btn.attrs['aria-expanded'] !== 'true' || items[0].btn.attrs['aria-expanded'] !== 'false') errors.push(`restoreState of { open: ['block-a1:2'] }: want item 2 alone open, got '${opened()}'`);
   try { restoreState(page, { open: ['block-gone:1'] }); } catch (e) { errors.push(`restoreState naming block-gone threw ${e.message}`); }
   if (opened() !== '2') errors.push(`restoreState of { open: ['block-gone:1'] } changed the page: open now '${opened()}'`);
+}
+// Call and Email on a published Map's card (map-call.js, ours): the number as a tel: href without its spaces, no number no
+// link; the two links with the number named for screen readers; neither, nothing; on a canvas both out of the tab order.
+{
+  if (callHref('+47 12 34 56 78') !== 'tel:+4712345678') errors.push(`callHref('+47 12 34 56 78'): want 'tel:+4712345678', got '${callHref('+47 12 34 56 78')}'`);
+  if (callHref('') !== '') errors.push(`callHref(''): want '', got '${callHref('')}'`);
+  const both = contactButtonsHtml({ phone: '+47 12 34 56 78', email: 'hi@a.test' }, true);
+  for (const want of ['tel:+4712345678', 'mailto:hi@a.test', 'Call +47 12 34 56 78']) if (!both.includes(want)) errors.push(`contactButtonsHtml with a phone and an email: want ${want}, got ${both}`);
+  if (both.includes('tabindex')) errors.push(`contactButtonsHtml published: want no tabindex, got ${both}`);
+  if (contactButtonsHtml({}, true) !== '') errors.push(`contactButtonsHtml({}, true): want '', got '${contactButtonsHtml({}, true)}'`);
+  const inert = contactButtonsHtml({ phone: '+47 12 34 56 78', email: 'hi@a.test' }, false);
+  if ((inert.match(/tabindex="-1"/g) || []).length !== 2) errors.push(`contactButtonsHtml on a canvas: want both links tabindex="-1", got ${inert}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
