@@ -11,6 +11,7 @@ import { KEY, keyFor } from '../app/src/model-key.js';
 import { parseSectionCss } from './lib/parse.mjs';
 import { themeRowsCss, ROW_GROUPS } from '../app/src/theme-rows.js';
 import { siteStylesCss } from '../app/src/site-style-packs.js';
+import { textHighlightCss } from '../app/src/text-highlight.js';
 import { visibleSections } from '../app/src/section-hide.js';
 import { embedMedia } from '../app/src/export-media.js';
 import { embedPlayer } from '../app/src/embed-players.js';
@@ -278,6 +279,18 @@ const textBgRowsOk = /\.page-section\[data-section-theme="light"\][^{]*\{[^}]*--
   && !/--text-bg|--text-stroke|sqs-background-enabled|sqsrte-text-highlight/.test(themeRowsCss({ themeRows: { 'Light 1': {} } }) + themeRowsCss({}));
 console.log(`Edit Color Theme's Text background rows reach a Text block with Background on: ${textBgRowsOk ? 'yes' : `NO ${JSON.stringify([txBg, txH2, txLink])}`}`);
 if (!textBgRowsOk) process.exitCode = 1;
+
+// Text Highlight draws in every theme: each of the ten has a rule for its sections' highlighted words, coloured by its
+// Text Highlight row from the table (Light 1's is safeDarkAccent at 1); a changed row recolours it; the site styles carry it.
+const hlRule = (css, key) => [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].find(([, sel]) => sel.split(',').map((x) => x.trim()).includes(`.page-section[data-section-theme="${key}"] .sqsrte-text-highlight`))?.[2] || '';
+const hlKeys = ['white', 'white-bold', 'light', 'light-bold', 'bright-inverse', 'bright', 'dark', 'dark-bold', 'black', 'black-bold'];
+const hlDefault = textHighlightCss({}), hlYellow = textHighlightCss({ themeRows: { 'Light 1': { [rowAt('Text', 'Text Highlight')]: { rgb: [255, 255, 0], a: 1 } } } });
+const highlightOk = hlKeys.every((k) => /background-image:[^;]*hsla\(var\(--\w+-hsl\), [\d.]+\)/.test(hlRule(hlDefault, k)) && /box-decoration-break: clone/.test(hlRule(hlDefault, k)))
+  && hlRule(hlDefault, 'light').includes('hsla(var(--safeDarkAccent-hsl), 1)')
+  && hlRule(hlYellow, 'light').includes('rgba(255, 255, 0, 1)') && !hlRule(hlYellow, 'dark').includes('rgba(255, 255, 0')
+  && /\.sqs-block-html\.sqs-background-enabled \.sqsrte-text-highlight/.test(hlDefault) && siteStylesCss({}).includes(hlDefault);
+console.log(`Text Highlight draws in each theme's Text Highlight colour: ${highlightOk ? 'yes' : `NO ${JSON.stringify([hlRule(hlDefault, 'light'), hlRule(hlYellow, 'light')])}`}`);
+if (!highlightOk) process.exitCode = 1;
 
 // Dark 1's Line, Menu, Quote, Scrolling and Shape rows (each found inside its group) colour those blocks' parts in its sections.
 const dkRed = { rgb: [200, 0, 0], a: 1 }, dkRow = (group, name) => themeRowsCss({ themeRows: { 'Dark 1': { [rowAt(group, name)]: dkRed } } });

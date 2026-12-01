@@ -164,6 +164,15 @@ for (const [name, [act, parts]] of Object.entries(ACT)) {
   }
 }
 
+// Ours: a highlighted word shows its band. The theme's Text Highlight row reaches it as a colour that is not transparent.
+fresh();
+const band = evalJs(S, `(async () => { ${openWord}
+  bar.querySelector('button[data-fmt="highlight"]').click(); await sleep(100);
+  const sp = ce.querySelector('.sqsrte-text-highlight'); return JSON.stringify(sp ? W.getComputedStyle(sp).backgroundImage : null); })()`);
+const bandOk = typeof band === 'string' && (band.match(/rgba?\([^)]*\)/g) || []).some((c) => !/,\s*0\)$/.test(c));
+results.push({ name: 'Highlight background shows (ours)', ok: bandOk });
+if (!bandOk) console.log('Highlight background', `DIFF want a colour that is not transparent, ours ${JSON.stringify(band)}`);
+
 // Y2, E4: undo steps inside one edit, and typed words that become links (TEXTUNDO.json).
 const TU = JSON.parse(readFileSync(new URL('../parity/findings/TEXTUNDO.json', import.meta.url)));
 const edit = (body) => { goto(S, `${BASE}/index.html?replay`); waitFor(S, 'window.fe'); return evalJs(S, `(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

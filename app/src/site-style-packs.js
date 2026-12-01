@@ -8,6 +8,7 @@ import { themeRowsCss } from './theme-rows.js';
 import { tierCss } from './button-tiers.js';
 import { formCss } from './form-rows.js';
 import { siteAnimCss } from './site-anim.js';
+import { textHighlightCss } from './text-highlight.js';
 
 export const PALETTES = [
   {"id":"#D9D9D9","vars":["0,0%,100%","0,0%,0%","0,0%,85.1%","0,0%,96.08%","0,0%,47.45%","0,0%,85.1%","0,0%,0%","0,0%,0%","0,0%,0%","0,0%,100%"]},
@@ -225,7 +226,7 @@ export function siteStylesCss(styles) {
   if (button) {
     css += `.sqs-block-button-element { border-radius: ${button.radius}; border: ${button.border}px solid var(--tier-bg, var(--button-bg, #000)); padding: ${button.pad}; }\n`;
   }
-  return css + tierCss(styles, button) + formCss(styles, font ? family(font.h) : null) + themeRowsCss(styles) + siteAnimCss(styles);
+  return css + tierCss(styles, button) + formCss(styles, font ? family(font.h) : null) + themeRowsCss(styles) + textHighlightCss(styles, picked) + siteAnimCss(styles);
 }
 
 // What goes in the page head for the picks: the two fonts and the rules.
