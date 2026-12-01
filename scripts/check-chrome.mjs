@@ -28,6 +28,7 @@ import { storeRefs, unusedHashes, storageWords } from '../app/src/picture-storag
 import { stepWords } from '../app/src/step-words.js';
 import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
+import { placeholderIn, repeatedWords, wordIssues } from '../app/src/page-check-words.js';
 import { tapSize } from '../app/src/phone-tap.js';
 import { linkIssues, anchorsOf } from '../app/src/check-links.js';
 import { weightIssues } from '../app/src/check-weight.js';
@@ -411,6 +412,19 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (phoneIssues({ sections: [layered] }, () => '').length) errors.push('phoneIssues: two blocks that overlap on desktop too are a layer, not a phone problem');
   const demo = phoneIssues(DEMO, () => '');
   if (demo.length) errors.push(`phoneIssues on the demo: want no rows, got ${demo.map((r) => `${r.bid} ${r.what}`).join('; ')}`);
+}
+// Check Page words (page-check-words.js, ours): Lorem ipsum and 'Your title here' are placeholders, plain words are not;
+// 'the the' is a repeated word, a name capitalised twice and a number are not; a Text reading Lorem ipsum gives one row.
+{ const want = (what, got, exp) => { if (JSON.stringify(got) !== JSON.stringify(exp)) errors.push(`${what}: want ${JSON.stringify(exp)}, got ${JSON.stringify(got)}`); };
+  want("placeholderIn('Lorem ipsum dolor sit amet')", placeholderIn('Lorem ipsum dolor sit amet'), 'Lorem ipsum');
+  want("placeholderIn('Your title here')", placeholderIn('Your title here'), 'Your title here');
+  want("placeholderIn('Fresh bread daily')", placeholderIn('Fresh bread daily'), null);
+  want("placeholderIn of a template's starter heading", placeholderIn('Your heading here'), 'Your heading here');
+  want("repeatedWords('we bake the the bread')", repeatedWords('we bake the the bread'), ['the the']);
+  want("repeatedWords('Bora Bora and 10 10')", repeatedWords('Bora Bora and 10 10'), []);
+  const rows = wordIssues({ sections: [{ id: 's1', name: 'Words', blocks: [{ id: 't1', type: 'text', html: '<p>Lorem ipsum</p>' }, { id: 'b1', type: 'button', label: 'Order now' }] }] }, () => '');
+  want('wordIssues on a Text reading Lorem ipsum', rows.map((r) => `${r.bid} ${r.what}`), ['t1 Placeholder words: Lorem ipsum']);
+  want('wordIssues on the demo', wordIssues(DEMO, () => '').map((r) => `${r.bid} ${r.what}`), []);
 }
 // Check Page's tap rows (phone-tap.js, ours): a Button whose phone place is one column by one row is too small to tap;
 // over 4 columns and 2 rows it is not; hidden on phones it is skipped; a full-width Button at 375 px is at least 300 wide.
