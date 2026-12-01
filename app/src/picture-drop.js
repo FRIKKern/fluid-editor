@@ -23,7 +23,8 @@ export function placeArea([row, col], [r0, c0, r1, c1], lastLine, rows) {
 export const pictureRefusal = (file) => (file.size > MAX_PICTURE ? 'That picture is over 20 MB' : PICTURE_TYPES.includes(file.type) ? null : 'That file is not a picture');
 
 // ed: { off() the canvas takes no drop now, sectionOf(sid) the grid's measure or null, hover(sid), read(file) a picture
-// or null, refuse(text), add(sid, fill) Add Block's new Image, selected, given to fill(block, section, view) and drawn, one undo step }.
+// or null, refuse(text), add(sid, fill) Add Block's new Image, selected, given to fill(block, section, view) and drawn, one undo step,
+// addMany(sid, fills) one new Image per fill, in order, selected together, one undo step }.
 // On the phone the new block keeps the place the phone stack gives it, as Add Block's does.
 export function bindPictureDrop(doc, ed) {
   const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
@@ -38,9 +39,11 @@ export function bindPictureDrop(doc, ed) {
   doc.addEventListener('drop', async (e) => {
     if (!hasFiles(e) || ed.off()) return;
     e.preventDefault();
-    const sid = sidOf(e), file = e.dataTransfer.files[0], m = sid && ed.sectionOf(sid);
-    if (!m || !file) return;
+    const sid = sidOf(e), files = [...(e.dataTransfer.files || [])], m = sid && ed.sectionOf(sid);
+    if (!m || !files.length) return;
     const cell = dropCell(m, e.clientX, e.clientY);
+    if (files.length > 1) { await dropMany(ed, sid, files, cell); return; }
+    const file = files[0];
     const no = pictureRefusal(file);
     if (no) { ed.refuse(no); return; }
     const pic = await ed.read(file);
@@ -53,6 +56,33 @@ export function bindPictureDrop(doc, ed) {
       s.rows.desktop = Math.max(s.rows.desktop, ...s.blocks.map((o) => o.layout.desktop.area[2] - 1));
     });
   });
+}
+
+// Several files dropped at once: one Image block per picture, the first at the drop cell, each next one to the right
+// of the one before, and past the last column on the next rows below the ones placed. A file that is not a picture or
+// is over 20 MB is skipped and named in the note. All in ed.addMany's one undo step, selected together.
+async function dropMany(ed, sid, files, cell) {
+  const pics = [], skipped = [];
+  for (const file of files) {
+    const no = pictureRefusal(file), pic = !no && await ed.read(file);
+    if (pic) pics.push({ file, pic });
+    else skipped.push(`${file.name} ${no === 'That picture is over 20 MB' ? 'is over 20 MB' : 'is not a picture'}`);
+  }
+  if (!pics.length) { ed.refuse(`Nothing added, ${skipped.join(', ')}`); return; }
+  let at = cell, rowEnd = 0;
+  ed.addMany(sid, pics.map(({ file, pic }) => (b, s, bp) => {
+    Object.assign(b, { src: pic.src, aspect: pic.aspect, filename: file.name });
+    delete b.empty;
+    if (bp !== 'desktop') return;
+    const [r0, c0, r1, c1] = b.layout.desktop.area, w = c1 - c0;
+    if (at[1] + w > LAST_LINE.desktop - 1 && at[1] !== cell[1]) at = [rowEnd, cell[1]];
+    const area = placeArea(at, b.layout.desktop.area, LAST_LINE.desktop, Math.max(s.rows.desktop, at[0] + r1 - r0 - 1));
+    b.layout.desktop.area = area;
+    rowEnd = Math.max(rowEnd, area[2]);
+    at = [area[0], area[3]];
+    s.rows.desktop = Math.max(s.rows.desktop, ...s.blocks.map((o) => o.layout.desktop.area[2] - 1));
+  }));
+  if (skipped.length) ed.refuse(`${pics.length} added, ${skipped.join(', ')}`);
 }
 
 // A picture pasted from the clipboard (a screenshot, Copy Image) with pasted text's rules (text-paste.js): the file is
