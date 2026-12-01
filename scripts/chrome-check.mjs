@@ -701,7 +701,8 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
 }
 // Page Settings' Social Image (page-settings.js, page-icon.js; ours): with two Image blocks b1 and b2 holding address
 // pictures, the row shows 4 tiles (Automatic, None, b1, b2); ArrowRight from Automatic to b2 and Save make the model's
-// socialImage 'b2' in one undo step; the head tags then carry b2's picture as og:image, and with 'none' no og:image.
+// socialImage 'b2' in one undo step; the head tags then carry b2's picture as og:image, and with 'none', or with b2's
+// picture an uploaded data: one, no og:image.
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const B1 = 'https://example.com/one.jpg', B2 = 'https://example.com/two.jpg';
   evalJs(S, `(async () => { fe.setBp('desktop');
@@ -717,7 +718,8 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   browser(S, 'click', '.ps-save'); await pause(300);
   const saved = evalJs(S, `(async () => { const { pageIconHtml } = await import('./src/page-icon.js'); const m = fe.model;
     return JSON.stringify({ dialog: !!document.querySelector('.ps-dialog'), social: m.socialImage ?? null, depth: fe.undoDepth,
-      picked: pageIconHtml(m), none: pageIconHtml({ ...m, socialImage: 'none' }), gone: pageIconHtml({ ...m, socialImage: 'b9' }) }); })()`);
+      picked: pageIconHtml(m), none: pageIconHtml({ ...m, socialImage: 'none' }), gone: pageIconHtml({ ...m, socialImage: 'b9' }),
+      upload: pageIconHtml({ ...m, sections: m.sections.map((s) => ({ ...s, blocks: s.blocks.map((b) => (b.id === 'b2' ? { ...b, src: 'data:image/png;base64,iVBORw0KGgo=' } : b)) })) }) }); })()`);
   evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
   const steps = [
     ['the Social Image row shows Automatic, None, b1 and b2, Automatic in use', JSON.stringify(opened.tiles) === JSON.stringify(['', 'none', 'b1', 'b2']) && opened.on === ''],
@@ -726,6 +728,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     ["the head tags carry b2's picture as og:image", saved.picked.includes(`<meta property="og:image" content="${B2}">`) && saved.picked.includes('twitter:card')],
     ["with 'none' they hold no og:image and no card", !saved.none.includes('og:image') && !saved.none.includes('twitter:card')],
     ['a picked block since removed falls back to the first picture', saved.gone.includes(`<meta property="og:image" content="${B1}">`)],
+    ['a picked uploaded (data:) picture gives no og:image, never another picture', !saved.upload.includes('og:image') && !saved.upload.includes('twitter:card')],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF social image: ${name}: ${JSON.stringify({ opened, moved, saved })}`); results.push({ name: `social image: ${name}`, same: !!ok }); }
 }

@@ -39,13 +39,15 @@ const addressOf = (b, base) => {
   }
   return '';
 };
-// model.socialImage (Page Settings): 'none' shows no picture; a block id shows that block's; unset, or a block since
-// removed, is Automatic, the first picture with an address.
+// model.socialImage (Page Settings): 'none' shows no picture; a block id shows that block's, and none when it has no
+// address (an uploaded data: picture), never another one; unset, or a block since removed, is Automatic, the first
+// picture with an address.
 export function pagePictureUrl(model, base) {
   const pics = pagePictures(model), pick = model?.socialImage;
   if (pick === 'none') return '';
   const picked = pick && pics.find((b) => b.id === pick);
-  for (const b of picked ? [picked, ...pics] : pics) { const url = addressOf(b, base); if (url) return url; }
+  if (picked) return addressOf(picked, base);
+  for (const b of pics) { const url = addressOf(b, base); if (url) return url; }
   return '';
 }
 
