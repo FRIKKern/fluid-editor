@@ -6,6 +6,7 @@ let pass = 0, total = 0;
 const add = (what, ok, detail) => { total++; if (ok) pass++; console.log(`${what.padEnd(70)} ${ok ? 'ok' : `FAIL ${JSON.stringify(detail)}`}`); };
 
 const FILES = {
+  'package.json': JSON.stringify({ scripts: { 'neworder-check': 'node scripts/neworder-check.mjs', 'textpush-check': 'node scripts/neworder-check.mjs --text', 'row-check': 'node scripts/row-check.mjs' } }),
   'scripts/row-check.mjs': "import { replay } from './lib/row-replay.mjs';\nimport { near } from './lib/near.mjs';",
   'scripts/button-check.mjs': "import { near } from './lib/near.mjs';",
   'scripts/mid-check.mjs': "import { pin } from './lib/x8-phone-pin.mjs';",
@@ -44,6 +45,7 @@ add('PR editing a helper one check imports (lib/row-replay.mjs): + row-check', s
 add('PR editing a helper import()ed by one check: + image-import-check', same(jobs(['scripts/lib/image-read.mjs']), [...base, 'image-import-check']), jobs(['scripts/lib/image-read.mjs']));
 add('PR editing a helper two checks share (lib/near.mjs): neither', same(jobs(['scripts/lib/near.mjs']), base), jobs(['scripts/lib/near.mjs']));
 add('PR editing lib/text-replay.mjs (text-check and paste-check): neither', same(jobs(['scripts/lib/text-replay.mjs']), base), jobs(['scripts/lib/text-replay.mjs']));
+add('PR editing neworder-check.mjs: neworder-check --full and textpush-check (its --text)', same(jobs(['scripts/neworder-check.mjs']), [...base, 'neworder-check --full', 'textpush-check']), jobs(['scripts/neworder-check.mjs']));
 add('PR editing a script that is not a browser check: nothing more', same(jobs(['scripts/oracle-setup-check.mjs', 'scripts/check-ci-count.mjs', 'scripts/ci-count.mjs']), base), jobs(['scripts/oracle-setup-check.mjs']));
 add('PR editing code-check.mjs (macOS only): main only, named', same(jobs(['scripts/code-check.mjs']), base) && /main only: macOS only \(code-check --full\)/.test(why(['scripts/code-check.mjs'], 'code-check')), why(['scripts/code-check.mjs'], 'code-check'));
 add('PR editing mid-check\'s helper: main only, named', same(jobs(['scripts/lib/x8-phone-pin.mjs']), base) && /main only/.test(why(['scripts/lib/x8-phone-pin.mjs'], 'mid-check')), why(['scripts/lib/x8-phone-pin.mjs'], 'mid-check'));
@@ -60,4 +62,4 @@ const big = ['scripts/tiles-check.mjs', 'scripts/scrolling-check.mjs', 'scripts/
 add('PR whose shards would pass the cap: scrolling-check left out whole, later ones still run', same(jobs(big), [...base, 'tiles-check', 'menu-check']) && /^left out/.test(why(big, 'scrolling-check')), jobs(big));
 
 console.log(`ci-checks cases: ${pass} of ${total}`);
-process.exit(pass === total && total === 27 ? 0 : 1);
+process.exit(pass === total && total === 28 ? 0 : 1);

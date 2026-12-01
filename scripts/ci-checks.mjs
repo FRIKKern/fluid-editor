@@ -54,7 +54,8 @@ export function mainPlan(only = []) {
 
 // pr-browser-checks. Every PR runs ALWAYS (picked 2026-12-01 for what broke main after a merge; t11-check takes about
 // 5 min on Linux, so its PR limit is 12, not main's 30). On top, each check the PR edits, so a row a PR adds runs in that
-// PR, not first on main: scripts/<name>-check.mjs itself, or a scripts/ module that exactly one check in CHECKS imports
+// PR, not first on main: the file its npm script runs (scripts/<name>-check.mjs; textpush-check runs neworder-check.mjs
+// --text, so an edit there runs both), or a scripts/ module that exactly one check in CHECKS imports
 // (import ... from or import(), a relative path written in the check's own file; a module two checks share, like
 // lib/near.mjs, picks neither). Only the check's Linux jobs run, with main's args and limits: a check with no Linux job
 // (code-check --full, mid-check, standin-check) and the macOS halves of marks-check and text-check (--full) stay on main
@@ -76,23 +77,26 @@ const imports = (src) => [...src.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*)['"](\.
 // check got: { check, files, jobs | null, why } in the order picked, ran or not.
 export function prPlan(changed, read) {
   const names = [...new Set(CHECKS.map(([c]) => c))];
+  let npm = {};
+  try { npm = JSON.parse(read('package.json') ?? '{}').scripts ?? {}; } catch {}
+  const fileOf = (c) => /\bnode (scripts\/[\w./-]+\.mjs)\b/.exec(npm[c] ?? '')?.[1] ?? `scripts/${c}.mjs`;
   const importers = new Map();
   for (const name of names) {
-    const src = read(`scripts/${name}.mjs`);
+    const src = read(fileOf(name));
     if (src === null) continue;
     for (const spec of imports(src)) {
-      const p = posix.normalize(posix.join('scripts', spec));
+      const p = posix.normalize(posix.join(posix.dirname(fileOf(name)), spec));
       if (!importers.has(p)) importers.set(p, new Set());
       importers.get(p).add(name);
     }
   }
   const edited = new Map();
   for (const f of changed) {
-    const own = /^scripts\/([a-z0-9-]+-check)\.mjs$/.exec(f)?.[1];
-    const by = own && names.includes(own) ? own : importers.get(f)?.size === 1 ? [...importers.get(f)][0] : null;
-    if (!by) continue;
-    if (!edited.has(by)) edited.set(by, []);
-    edited.get(by).push(f);
+    const own = names.filter((c) => fileOf(c) === f);
+    for (const by of own.length ? own : importers.get(f)?.size === 1 ? [...importers.get(f)] : []) {
+      if (!edited.has(by)) edited.set(by, []);
+      edited.get(by).push(f);
+    }
   }
   const lim = (c, m) => PR_MINUTES[c] ?? m;
   const include = [];
@@ -108,7 +112,7 @@ export function prPlan(changed, read) {
     const jobs = [];
     for (const [, args, minutes, os, shards] of linux) {
       if (!shards) { jobs.push(job(check, args, lim(check, minutes), os)); continue; }
-      const parts = /\bconst PARTS = \[([^\]]*)\]/.exec(read(`scripts/${check}.mjs`) ?? '')?.[1].match(/[a-z0-9]+/g) ?? [];
+      const parts = /\bconst PARTS = \[([^\]]*)\]/.exec(read(fileOf(check)) ?? '')?.[1].match(/[a-z0-9]+/g) ?? [];
       const stem = check.replace(/-check$/, '');
       const hit = new Set();
       let all = false;
