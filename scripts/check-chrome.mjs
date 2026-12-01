@@ -56,6 +56,7 @@ import { cookieBannerHtml, bindCookieBanner, COOKIE_BANNER_SCRIPT } from '../app
 import { fileKindOf, fileLinks, fileWords } from '../app/src/file-links.js';
 import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
 import { barsOf, underStatus } from '../app/src/phone-bars.js';
+import { FIELD_SETS, setFields, setsHtml } from '../app/src/form-field-sets.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -573,6 +574,18 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const hit = underStatus([high], 390).map((b) => b.id).join(','), none = underStatus([low], 390);
   if (hit !== 'b1') errors.push(`underStatus of a first-section block at 0 px at 390: want b1, got '${hit}'`);
   if (none.length) errors.push(`underStatus of a first-section block at 80 px at 390: want [], got ${JSON.stringify(none)}`);
+}
+// Add Field's field sets (form-field-sets.js, field-sets-more.js; ours): Booking's kinds in order with Name and Email
+// required, Job application holds a File Upload, Order a Number from 1; the Sets row names the four and no key twice.
+{
+  const booking = setFields('booking'), kinds = booking.map((f) => f.kind).join();
+  if (kinds !== 'name,email,phone,date,time,number,textarea') errors.push(`setFields('booking') kinds: want name,email,phone,date,time,number,textarea, got ${kinds}`);
+  if (!booking[0]?.parts?.every((p) => p.endsWith('(required)')) || !booking[1]?.label?.endsWith('(required)')) errors.push(`setFields('booking'): want Name and Email required, got ${JSON.stringify(booking.slice(0, 2))}`);
+  if (!setFields('job').some((f) => f.kind === 'file')) errors.push(`setFields('job'): want a 'file' field, got ${setFields('job').map((f) => f.kind).join()}`);
+  if (!setFields('order').some((f) => f.kind === 'number' && Number(f.min) === 1)) errors.push(`setFields('order'): want a Number field with min 1, got ${JSON.stringify(setFields('order').filter((f) => f.kind === 'number'))}`);
+  const sets = setsHtml(), keys = [...sets.matchAll(/data-ff="set:(\w+)"/g)].map((m) => m[1]);
+  for (const t of ['Booking', 'Newsletter', 'Job application', 'Order']) if (!sets.includes(`<span>${t}</span>`)) errors.push(`setsHtml(): want a '${t}' tile`);
+  if (new Set(keys).size !== keys.length || keys.length !== FIELD_SETS.length) errors.push(`setsHtml(): want each set key once, got ${keys.join()}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
