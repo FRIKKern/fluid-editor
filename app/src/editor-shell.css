@@ -2020,6 +2020,20 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .ie-title { position: absolute; top: 78px; left: 0; width: 100%; height: 22px; font-weight: 500; line-height: 22px; text-align: center; }
 .ie-auto { position: absolute; top: 78px; right: 22px; height: 22px; padding: 0 6px; border: 0; border-radius: 2px; background: none; color: inherit; font: inherit; font-size: 12px; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; line-height: 22px; }
 .ie-auto:hover, .ie-auto:focus-visible { background: #f0f0f0; }
+.ie-presets { position: absolute; top: 78px; left: 22px; height: 22px; padding: 0 6px; border: 0; border-radius: 2px; background: none; color: inherit; font: inherit; font-size: 12px; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; line-height: 22px; }
+.ie-presets:hover, .ie-presets:focus-visible, .ie-presets[aria-expanded=true] { background: #f0f0f0; }
+.ie-pmenu { position: absolute; z-index: 3; top: 104px; left: 22px; width: 276px; max-height: 60vh; overflow: auto; box-sizing: border-box; padding: 6px 0; background: #fff; box-shadow: 0 2px 24px rgba(0, 0, 0, 0.16); font-size: 13px; }
+.ie-pmenu button { height: 30px; padding: 0 8px; border: 0; border-radius: 2px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.ie-pmenu button:hover, .ie-pmenu button:focus-visible { background: #f0f0f0; }
+.ie-psave { display: block; width: 100%; text-align: left; font-weight: 500 !important; }
+.ie-prow { display: flex; align-items: center; border-top: 1px solid #f0f0f0; }
+.ie-prow .ie-pname { flex: 1; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.ie-prow button:not(.ie-pname) { color: #757575; font-size: 12px; }
+.ie-pform { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 4px 8px; border-top: 1px solid #f0f0f0; }
+.ie-pform input { flex: 1 1 100%; height: 28px; box-sizing: border-box; padding: 0 6px; border: 1px solid #d0d0d0; border-radius: 3px; font: inherit; color: #222; }
+.ie-pform p { flex: 1 1 100%; margin: 0; color: #b3261e; font-size: 12px; line-height: 18px; }
+.ie-pnone { margin: 0; padding: 6px 8px; color: #757575; }
+.ie-pundo { display: flex; align-items: center; justify-content: space-between; padding: 4px 0 0 8px; border-top: 1px solid #f0f0f0; color: #757575; }
 .ie-row { position: absolute; left: 22px; width: 276px; height: 66px; }
 .ie-row > span:first-child { position: absolute; left: 0; top: 0; line-height: 22px; }
 .ie-row input[type=text] { position: absolute; right: 6px; top: 0; width: 60px; height: 22px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: right; }
