@@ -10,7 +10,11 @@
 // switch does, one undo step (toggleHidden(sid)), the focus staying on the eye.
 // One hidden on mobile or desktop only (section-view-hide.js) is tagged so, its name kept. Each row starts with a small
 // aria-hidden picture of its section, filled in by thumbs (section-thumbs.js); a hidden section's is faded.
+// A Filter box above the rows (outline-filter.js) narrows them to the sections holding every typed word, those words bold;
+// ArrowDown from it goes to the first row, Enter shows the first match. While filtered no row drags or moves (the tip says
+// why); the eye still works. The words go when the list closes. A letter typed on a row goes to the next row it starts.
 import { viewHideTag } from './section-view-hide.js';
+import { sectionMatches, markName, outlineFilterHtml, outlineNoneHtml, nextByLetter } from './outline-filter.js';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // A section's own name first (section-name.js); else its first words: a stack's blocks count too; entities read as text;
@@ -24,11 +28,13 @@ export function sectionName(s, words) {
 export const blockCount = (s) => s.blocks.length;
 const EYE = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M1.5 10S4.5 4.5 10 4.5 18.5 10 18.5 10 15.5 15.5 10 15.5 1.5 10 1.5 10Z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
 const EYE_OFF = EYE.replace('</svg>', '<path d="M3 3l14 14" stroke="currentColor" stroke-width="1.4"/></svg>');
-export const outlineHtml = (sections, words) => sections.map((s, i) => {
+export const outlineHtml = (sections, words, query = '') => sections.map((s, i) => {
+  if (query && !sectionMatches(s, words, query)) return '';
   const name = sectionName(s, words), n = blockCount(s), hid = !!s.hidden, view = hid ? '' : viewHideTag(s);
   const label = `${name}, ${n} ${n === 1 ? 'block' : 'blocks'}${hid ? ', hidden on the published page' : view ? `, ${view.toLowerCase()}` : ''}, ${i + 1} of ${sections.length}`;
+  const tip = query ? ' title="Clear the filter to move sections"' : '';
   const eye = `<button type="button" class="so-eye" tabindex="-1" aria-pressed="${hid}" aria-label="${hid ? 'Show' : 'Hide'} ${esc(name)} on the published page">${hid ? EYE_OFF : EYE}</button>`;
-  return `<li class="so-row${hid ? ' is-hidden' : ''}" tabindex="-1" data-sid="${esc(s.id)}" aria-label="${esc(label)}"><span class="so-thumb" aria-hidden="true"></span><span class="so-name">${esc(name)}</span>${hid ? '<span class="so-tag">Hidden</span>' : view ? `<span class="so-tag">${esc(view)}</span>` : ''}<span class="so-count">${n}</span>${eye}</li>`;
+  return `<li class="so-row${hid ? ' is-hidden' : ''}" tabindex="-1" data-sid="${esc(s.id)}" aria-label="${esc(label)}"${tip}><span class="so-thumb" aria-hidden="true"></span><span class="so-name">${markName(name, query)}</span>${hid ? '<span class="so-tag">Hidden</span>' : view ? `<span class="so-tag">${esc(view)}</span>` : ''}<span class="so-count">${n}</span>${eye}</li>`;
 }).join('');
 
 // A Shift+press on a row adds its section to the sections picked together, or takes it out (pick, section-multi.js);
@@ -36,9 +42,14 @@ export const outlineHtml = (sections, words) => sections.map((s, i) => {
 export function bindSectionOutline(button, list, { sections, words, move, show, toggleHidden, thumbs, picked, pick }) {
   const rows = () => [...list.querySelectorAll('.so-row')];
   const rowOf = (sid) => rows().find((r) => r.dataset.sid === sid) || null;
-  let drag = null, dragged = false;
+  let drag = null, dragged = false, query = '';
+  const box = () => list.querySelector('.so-filter-box');
+  // The rows go and come back under the box, which keeps its focus and caret.
   const draw = (focusSid, onEye = false) => {
-    list.innerHTML = outlineHtml(sections(), words);
+    for (const el of [...list.children]) if (!el.classList.contains('so-filter')) el.remove();
+    const html = outlineHtml(sections(), words, query);
+    list.insertAdjacentHTML('beforeend', html || (query ? outlineNoneHtml() : ''));
+    list.classList.toggle('is-filtered', !!query);
     thumbs?.(list);
     const on = picked?.() || [];
     for (const r of rows()) r.classList.toggle('is-picked', on.includes(r.dataset.sid));
@@ -55,14 +66,17 @@ export function bindSectionOutline(button, list, { sections, words, move, show, 
   const close = (refocus) => {
     if (list.hidden) return;
     list.hidden = true; button.setAttribute('aria-expanded', 'false');
+    query = ''; if (box()) box().value = '';
     if (refocus) button.focus();
   };
   const open = () => {
     list.hidden = false; button.setAttribute('aria-expanded', 'true');
+    if (!box()) list.insertAdjacentHTML('afterbegin', outlineFilterHtml(query));
     draw(sections()[0]?.id ?? null);
   };
   // A move keeps the focus on the moved row, drawn again by the editor's update (refresh).
   const moveTo = (sid, to) => {
+    if (query) return; // the rows shown are not the page's order
     const from = sections().findIndex((s) => s.id === sid);
     to = Math.max(0, Math.min(sections().length - 1, to));
     if (from < 0 || from === to) return;
@@ -70,7 +84,13 @@ export function bindSectionOutline(button, list, { sections, words, move, show, 
     draw(sid);
   };
   button.addEventListener('click', () => (list.hidden ? open() : close(true)));
+  list.addEventListener('input', (e) => {
+    if (!e.target.matches?.('.so-filter-box')) return;
+    query = e.target.value;
+    draw();
+  });
   list.addEventListener('click', (e) => {
+    if (e.target.closest('.so-clear')) { query = ''; box().value = ''; draw(); box().focus(); return; }
     const row = e.target.closest('.so-row');
     if (row && !dragged && e.target.closest('.so-eye')) { flip(row.dataset.sid); return; }
     if (!row || dragged) { dragged = false; return; }
@@ -80,6 +100,16 @@ export function bindSectionOutline(button, list, { sections, words, move, show, 
   });
   list.addEventListener('keydown', (e) => {
     if (drag) return;
+    // The box's keys: ArrowDown to the first row, Enter shows the first match; Escape and Tab close the list as a row's do.
+    if (e.target.matches?.('.so-filter-box')) {
+      const first = rows()[0];
+      if (e.key === 'ArrowDown' && first) { e.preventDefault(); e.stopPropagation(); first.focus({ preventScroll: true }); }
+      else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (first) show(first.dataset.sid); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); }
+      else if (e.key === 'Tab') close(false);
+      else e.stopPropagation(); // Home, End and the arrows move the caret
+      return;
+    }
     const eye = document.activeElement?.closest?.('.so-eye');
     const all = rows(), at = all.indexOf(eye ? eye.closest('.so-row') : document.activeElement);
     const row = all[at];
@@ -98,14 +128,17 @@ export function bindSectionOutline(button, list, { sections, words, move, show, 
     else if (e.key === 'Enter' || e.key === ' ') { if (row) { e.preventDefault(); e.stopPropagation(); show(row.dataset.sid); } return; }
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); return; }
     else if (e.key === 'Tab') { close(false); return; }
-    else return;
+    else if (row && !eye && e.key.length === 1 && /\p{L}|\p{N}/u.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      to = nextByLetter(all.map((r) => r.querySelector('.so-name')?.textContent || ''), at, e.key);
+      if (to < 0) return;
+    } else return;
     e.preventDefault(); e.stopPropagation();
     all[to]?.focus({ preventScroll: true });
   });
   // The drag: past 6px the row follows the pointer among the others; the let go moves its section there.
   list.addEventListener('pointerdown', (e) => {
     const row = e.target.closest('.so-row');
-    if (!row || e.button !== 0 || e.target.closest('.so-eye')) return;
+    if (!row || e.button !== 0 || e.target.closest('.so-eye') || query) return;
     dragged = false;
     const y0 = e.clientY, sid = row.dataset.sid;
     const order = rows().map((r) => r.dataset.sid);

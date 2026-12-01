@@ -14,6 +14,8 @@ import { SYMBOLS, symbolSearch } from '../app/src/text-symbols.js';
 import { emojiMatches, emojiAt } from '../app/src/md-emoji.js';
 import { pageImages } from '../app/src/sitemap-images.js';
 import { sitemapXml } from '../app/src/export-sitemap.js';
+import { demoModel } from '../app/src/demo.js';
+import { sectionMatches, nextByLetter } from '../app/src/outline-filter.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -144,6 +146,21 @@ for (const [what, ok] of [
     ['a page with no picture writes its <url> as before', xml.includes('<url><loc>https://example.com/</loc></url>')],
     ['decorative background and hidden section left out', JSON.stringify(pageImages('https://example.com', 'index.html', bg)) === '["https://example.com/images/kept.jpg"]'],
   ]) { total++; if (!ok) errors.push(`Image sitemap: ${what}`); }
+}
+// The Sections list's Filter box and type-ahead (outline-filter.js, ours): every typed word in the section's words, case and
+// accents ignored; a letter goes to the next name it starts, wrapping round, -1 for none.
+{
+  const s = demoModel().sections[0], tb = s.blocks.flatMap((b) => [b, ...(b.children || [])]).find((b) => b.type === 'text' && words(b));
+  const word = (tb ? words(tb) : '').split(' ').find((w) => /\p{L}{3}/u.test(w)) || '';
+  const cafe = { id: 'c', blocks: [{ id: 't', type: 'text', html: '<p>Our café opens at eight</p>' }] };
+  for (const [what, ok] of [
+    [`the first section holds '${word}' from its first Text block`, !!word && sectionMatches(s, words, word)],
+    ['the first section does not hold zzqq', !sectionMatches(s, words, 'zzqq')],
+    ['CAFE matches café', sectionMatches(cafe, words, 'CAFE')],
+    ['every word must be there: cafe eight yes, cafe nine no', sectionMatches(cafe, words, 'cafe eight') && !sectionMatches(cafe, words, 'cafe nine')],
+    ["nextByLetter(['About', 'Contact', 'Credits'], 1, 'c') is 2", nextByLetter(['About', 'Contact', 'Credits'], 1, 'c') === 2],
+    ["nextByLetter(['About'], 0, 'z') is -1", nextByLetter(['About'], 0, 'z') === -1],
+  ]) { total++; if (!ok) errors.push(`Sections filter: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
