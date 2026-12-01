@@ -172,6 +172,18 @@ const metaOk = metaOf(exportHtml(demoModel(), '')) === demoCut
 console.log(`Exported page carries a meta description: ${metaOk ? 'yes' : `NO ${JSON.stringify(metaOf(exportHtml(demoModel(), '')))}`}`);
 if (!metaOk) process.exitCode = 1;
 
+// Export's page carries a tab icon from the site title: one data: SVG icon holding Y for Your Site Title. The first Image
+// block's address picture becomes og:image with a large-picture card; a page whose only picture is data: gets neither.
+const iconHtml = exportHtml(demoModel(), ''), icons = iconHtml.match(/<link rel="icon" href="([^"]*)">/g) || [];
+const iconSvg = decodeURIComponent((/<link rel="icon" href="data:image\/svg\+xml,([^"]*)">/.exec(iconHtml) || [])[1] || '');
+const picModel = (src) => ({ header: { title: 'x' }, title: 'x', sections: [{ ...base, blocks: [{ id: 't', layout, type: 'text', html: '<p>Hi</p>' }, { id: 'i', layout, type: 'image', alt: 'a', src }] }] });
+const urlPage = exportHtml(picModel('https://example.com/a.jpg'), ''), dataPage = exportHtml(picModel('data:image/png;base64,iVBORw0KGgo='), '');
+const iconOk = icons.length === 1 && /^<svg\b[\s\S]*>Y<\/text>[\s\S]*<\/svg>$/.test(iconSvg)
+  && urlPage.includes('<meta property="og:image" content="https://example.com/a.jpg">') && urlPage.includes('<meta name="twitter:card" content="summary_large_image">')
+  && !/og:image|twitter:card/.test(dataPage) && /<link rel="icon" href="data:image\/svg\+xml,/.test(dataPage);
+console.log(`Exported page carries a tab icon and a link-preview picture: ${iconOk ? 'yes' : `NO ${JSON.stringify(iconSvg)}`}`);
+if (!iconOk) process.exitCode = 1;
+
 // The exported page opens with a Skip to content link before the header; it lands on main#page, which takes focus.
 const skipHtml = exportHtml(demoModel(), '');
 const skipAt = skipHtml.search(/<a class="skip-link" href="#page">Skip to content<\/a>/);

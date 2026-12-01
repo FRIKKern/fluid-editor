@@ -32,6 +32,7 @@ import { MOTION_SCRIPT } from './animations.js';
 import { SITE_ANIM_SCRIPT, siteAnimStyle, siteAnimAttr } from './site-anim.js';
 import { ACCORDION_MOTION_SCRIPT } from './accordion-motion.js';
 import { newTabLinks } from './new-tab-links.js';
+import { pageIconHtml } from './page-icon.js';
 import { newsletterFormTag, newsletterPostHtml } from './newsletter-post.js';
 
 export const COLS = { mobile: 8, desktop: 24 };
@@ -1288,10 +1289,11 @@ export function pageDescription(model) {
   const cut = text.slice(0, 160), sp = cut.lastIndexOf(' ');
   return (sp > 0 ? cut.slice(0, sp) : cut.slice(0, 159)).replace(/[\s,;:]+$/, '');
 }
-// The head tags that carry it, with the title as og:title; an empty page gets no description tags.
-export function pageMetaHtml(model) {
+// The head tags that carry it, with the title as og:title; an empty page gets no description tags. Beside them the tab
+// icon and link-preview picture (page-icon.js); `base`, page.html's own address, makes a site-path picture absolute.
+export function pageMetaHtml(model, base) {
   const title = escapeHtml(model.title || 'Page'), d = escapeHtml(pageDescription(model));
-  return `<meta property="og:title" content="${title}">${d ? `\n<meta name="description" content="${d}">\n<meta property="og:description" content="${d}">` : ''}`;
+  return `<meta property="og:title" content="${title}">${d ? `\n<meta name="description" content="${d}">\n<meta property="og:description" content="${d}">` : ''}\n${pageIconHtml(model, base)}`;
 }
 
 export function exportHtml(model, siteCss) {

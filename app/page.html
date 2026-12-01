@@ -61,7 +61,7 @@ const draw = () => {
   if (model.title) document.title = model.title;
   for (const n of headNodes) n.remove();
   const mark = document.head.lastChild;
-  document.head.insertAdjacentHTML('beforeend', pageMetaHtml(model));
+  document.head.insertAdjacentHTML('beforeend', pageMetaHtml(model, location.href));
   document.head.insertAdjacentHTML('beforeend', siteStylesHead(model.siteStyles));
   headNodes = []; for (let n = mark.nextSibling; n; n = n.nextSibling) headNodes.push(n);
   // A page without a header keeps the empty slot, so the next draw has a place to put one.
