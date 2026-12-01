@@ -55,6 +55,7 @@ import { kindOf, allowed, keptChoices } from '../app/src/cookie-choices.js';
 import { cookieBannerHtml, bindCookieBanner, COOKIE_BANNER_SCRIPT } from '../app/src/cookie-banner.js';
 import { fileKindOf, fileLinks, fileWords } from '../app/src/file-links.js';
 import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
+import { swipeStep, edgeFades, namesSaid } from '../app/src/menu-swipe.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -560,6 +561,15 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (none.wrap !== false || none.size !== 14) errors.push(`keptView of a store that throws: want { wrap: false, size: 14 }, got ${JSON.stringify(none)}`);
   const style = viewStyle({ wrap: true, size: 16 });
   if (!style.includes('pre-wrap') || !style.includes('16px')) errors.push(`viewStyle({ wrap: true, size: 16 }): want pre-wrap and 16px, got ${style}`);
+}
+// A published Menu block's names on a phone (menu-swipe.js, ours): a swipe of 60 px or more, mostly sideways, steps to the
+// next or previous menu, a short or mostly vertical one does nothing; a strip scrolled to its start fades only its right
+// edge; the polite line names the menu and its place.
+{
+  for (const [dx, dy, want] of [[-80, 10, 1], [70, -20, -1], [-40, 5, 0], [-80, 90, 0]]) if (swipeStep(dx, dy) !== want) errors.push(`swipeStep(${dx}, ${dy}): want ${want}, got ${swipeStep(dx, dy)}`);
+  const f = edgeFades(0, 300, 600);
+  if (f.left !== false || f.right !== true) errors.push(`edgeFades(0, 300, 600): want { left: false, right: true }, got ${JSON.stringify(f)}`);
+  if (namesSaid('Dinner', 2, 5) !== 'Dinner, 3 of 5') errors.push(`namesSaid('Dinner', 2, 5): want 'Dinner, 3 of 5', got '${namesSaid('Dinner', 2, 5)}'`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
