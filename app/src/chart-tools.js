@@ -7,8 +7,11 @@
 // them as shown, the hover label (chart-hover.js) reads them where they are, and an open Show data table's rows (or columns,
 // flipped) follow. A zoom (chart-zoom.js) is undone first and read again from the new places. The plot's spoken name says
 // 'sorted, highest first' while sorted. render.js chartHtml draws nothing new: this reads each mark's data-series, x and
-// words as drawn. Pie Charts are left alone. Only the published page (page.html, exportPage) runs this.
-export function bindChartTools(doc) {
+// words as drawn. Trend (chart-trend.js) draws each shown series' straight trend line; it greys while Sort bars is on, and a
+// zoom fits it to the shown columns. Pie Charts are left alone. Only the published page (page.html, exportPage) runs this.
+import { trendOf, trendLabel, drawTrend } from './chart-trend.js';
+
+export function bindChartTools(doc, fitTrend, trendText, drawTrends) {
   const win = doc.defaultView;
   if (win.__chartTools) return;
   win.__chartTools = true;
@@ -33,7 +36,7 @@ export function bindChartTools(doc) {
     const svg = plot.querySelector(':scope > svg');
     if (!svg || svg.classList.contains('fe-chart-pie') || !svg.querySelector('.fe-chart-bar, .fe-chart-line')) return null;
     if (labelsOf(svg).length < 4) return null;
-    if (!state.has(plot)) state.set(plot, { svg, bar: !!svg.querySelector('.fe-chart-bar'), avg: false, sorted: false, order: null, name: plot.getAttribute('aria-label') || '' });
+    if (!state.has(plot)) state.set(plot, { svg, bar: !!svg.querySelector('.fe-chart-bar'), avg: false, trend: false, said: [], sorted: false, order: null, name: plot.getAttribute('aria-label') || '' });
     return state.get(plot);
   };
   // The plot's ends along x, from the column labels shown (so a zoomed plot's too): a Bar's bands reach half a band past its
@@ -76,6 +79,13 @@ export function bindChartTools(doc) {
       st.svg.append(g);
     }
   };
+  const h = { doc, NS, r3, axis, ends, shownSeries, valueOf, words, centre, labelsOf, trendOf: fitTrend, trendLabel: trendText };
+  // The plot's spoken name: 'sorted, highest first' while sorted, and each trend line's words.
+  const speak = (plot, st) => {
+    const extra = (st.sorted ? ', sorted, highest first' : '') + st.said.map((w) => `, ${w}`).join('');
+    plot.setAttribute('aria-label', extra ? st.name.replace(/:|$/, (m) => extra + m) : st.name);
+  };
+  const trend = (plot, st) => { st.said = drawTrends(st, h); speak(plot, st); };
   // Each element into the place its column's element now takes: one category at a time, so bars stay under their values.
   const permute = (els, rank) => {
     const next = els.map((el, i) => [el, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([el]) => el);
@@ -120,7 +130,7 @@ export function bindChartTools(doc) {
       else if (head.length === names.length && head.every((t, n) => t === names[n])) for (const r of table.rows) { const cells = [...r.cells]; r.append(...pick(cells.slice(1))); }
     }
     st.order = order;
-    plot.setAttribute('aria-label', st.sorted ? st.name.replace(/:|$/, ', sorted, highest first$&') : st.name);
+    speak(plot, st);
   };
   const upgrade = () => {
     for (const plot of doc.querySelectorAll('.fe-chart-plot')) {
@@ -129,7 +139,7 @@ export function bindChartTools(doc) {
       const row = doc.createElement('div');
       row.className = 'fe-chart-tools';
       row.style.cssText = 'display:flex;justify-content:flex-end;gap:6px;margin:0 0 6px';
-      for (const [tool, text] of [['avg', 'Average'], ...(st.bar ? [['sort', 'Sort bars']] : [])]) {
+      for (const [tool, text] of [['avg', 'Average'], ['trend', 'Trend'], ...(st.bar ? [['sort', 'Sort bars']] : [])]) {
         const b = doc.createElement('button');
         b.type = 'button';
         b.dataset.chartTool = tool;
@@ -148,7 +158,15 @@ export function bindChartTools(doc) {
     b.setAttribute('aria-pressed', String(on));
     b.style.background = on ? 'rgba(127, 127, 127, .25)' : 'none';
     if (b.dataset.chartTool === 'avg') { st.avg = on; drawAverage(st); }
-    else { st.sorted = on; sort(plot, st); }
+    else if (b.dataset.chartTool === 'trend') { st.trend = on; trend(plot, st); }
+    else {
+      st.sorted = on;
+      sort(plot, st);
+      // Trend reads the written order: it greys while sorted and comes back with it.
+      const t = b.parentElement.querySelector('[data-chart-tool="trend"]');
+      if (t) { t.disabled = on; t.style.opacity = on ? '.4' : ''; t.style.cursor = on ? 'default' : 'pointer'; }
+      trend(plot, st);
+    }
   });
   // A series hidden or shown from the legend: once the legend has done its part, the means and the order follow.
   const legend = (e) => {
@@ -156,12 +174,14 @@ export function bindChartTools(doc) {
     if (!li || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
     const plot = li.closest('.chart-block-legend').parentElement?.querySelector('.fe-chart-plot'), st = plot && state.get(plot);
     if (!st) return;
-    win.setTimeout(() => { drawAverage(st); if (st.sorted) sort(plot, st); });
+    win.setTimeout(() => { drawAverage(st); if (st.sorted) sort(plot, st); trend(plot, st); });
   };
   doc.addEventListener('click', legend);
+  // A zoom (chart-zoom.js) shows other columns: the trend lines are fitted to them again.
+  doc.addEventListener('fe-chart-zoom', (e) => { const st = state.get(e.target); if (st?.trend) trend(e.target, st); });
   doc.addEventListener('keydown', legend);
   upgrade();
   // A redraw of the page (page.html draws a newer Save in place) brings new charts.
   new win.MutationObserver(upgrade).observe(doc.body, { childList: true, subtree: true });
 }
-export const CHART_TOOLS_SCRIPT = `(${bindChartTools})(document);`;
+export const CHART_TOOLS_SCRIPT = `(${bindChartTools})(document, ${trendOf}, ${trendLabel}, ${drawTrend});`;
