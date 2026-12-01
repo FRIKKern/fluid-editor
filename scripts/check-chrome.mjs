@@ -60,6 +60,8 @@ import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
 import { barsOf, underStatus } from '../app/src/phone-bars.js';
 import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
+import { lightboxable, inlineName, INLINE_LIGHTBOX_SCRIPT } from '../app/src/lightbox-inline.js';
+import { LIGHTBOX_SCRIPT } from '../app/src/lightbox.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -617,6 +619,17 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const away = resetPlan(fake({ step: '2', redirect: '/thanks' }));
   if (away !== null) errors.push(`resetPlan of a form with data-redirect: want null, got ${JSON.stringify(away)}`);
   try { new Function(SEND_ANOTHER_SCRIPT); } catch (e) { errors.push(`SEND_ANOTHER_SCRIPT does not parse: ${e.message}`); }
+}
+// A picture in a Markdown, Text or Code block opens in the lightbox when it is 160px across or more, outside a link
+// and not decorative; its span is named 'Open image: <alt>' (lightbox-inline.js). The page's lightbox script carries it.
+{
+  const cat = { alt: 'Cat', inLink: false, decorative: false };
+  const cases = [[cat, 400, true], [cat, 120, false], [{ ...cat, inLink: true }, 400, false], [{ alt: '', inLink: false, decorative: true }, 400, false]];
+  for (const [img, width, want] of cases) if (lightboxable(img, { width }) !== want) errors.push(`lightboxable(${JSON.stringify(img)}, { width: ${width} }): want ${want}`);
+  if (inlineName('Cat') !== 'Open image: Cat') errors.push(`inlineName('Cat'): want 'Open image: Cat', got '${inlineName('Cat')}'`);
+  if (inlineName('') !== 'Open image') errors.push(`inlineName(''): want 'Open image', got '${inlineName('')}'`);
+  if (!LIGHTBOX_SCRIPT.includes(INLINE_LIGHTBOX_SCRIPT)) errors.push('LIGHTBOX_SCRIPT: want INLINE_LIGHTBOX_SCRIPT in it, so the page runs it');
+  try { new Function(INLINE_LIGHTBOX_SCRIPT); } catch (e) { errors.push(`INLINE_LIGHTBOX_SCRIPT does not parse: ${e.message}`); }
 }
 if (errors.length) {
   console.error(errors.join('\n'));
