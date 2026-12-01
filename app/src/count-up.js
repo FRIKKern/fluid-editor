@@ -4,6 +4,8 @@
 // decimals, and ends on exactly the typed text. Years (2024) and numbers in links, code or dates (12/05) stay as typed.
 // The counting copy is aria-hidden and drawn over the real text, which keeps the line's width and is what a screen reader
 // reads. Less motion, print and a page without scripts show the typed numbers. Kept in the block's desktop design.
+import { LINE_DRAW_SCRIPT } from './line-draw.js';
+
 export const COUNT_SECS = { min: 0.5, max: 4, start: 2 };
 export const countSecsOf = (d) => {
   const n = Number(d?.countSecs);
@@ -113,7 +115,8 @@ export function bindCountUp(doc, findCounts, parseCount, countText) {
   }, { threshold: 0.25 });
   for (const block of blocks.keys()) seen.observe(block);
 }
-export const COUNT_UP_SCRIPT = `(${bindCountUp})(document, ${findCounts}, ${parseCount}, ${countText});`;
+// A Line with Draw in (line-draw.js) grows in from the same page script.
+export const COUNT_UP_SCRIPT = `(${bindCountUp})(document, ${findCounts}, ${parseCount}, ${countText});\n${LINE_DRAW_SCRIPT}`;
 
 // The numbers a block's words would count, in order (the check's view of what the page script wraps).
 export function countTargets(html) {
