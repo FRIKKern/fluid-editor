@@ -10,6 +10,7 @@ import { effectData, IMAGE_EFFECT_SCRIPT } from './image-effects.js';
 import { ASPECTS, galleryOf, chartOf, CHART_PALETTES } from './dialogs.js';
 import { tileOf, tileHtml } from './standin-tiles.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
+import { MAP_PAN_SCRIPT, placeMap } from './map-pan.js';
 import { LIGHTBOX_SCRIPT } from './lightbox.js';
 import { VIDEO_VIEW_SCRIPT } from './video-view.js';
 import { CHART_LEGEND_SCRIPT } from './chart-legend.js';
@@ -493,7 +494,7 @@ function mapHtml(b) {
   // A typed zoom past the ladder stays in the field; what the oracle's map does with it is not read, ours stops at the ladder's ends.
   const z = Math.max(0, Math.min(MAP_ZOOMS.length - 1, m.zoom)), scale = 2 ** ((z - 12) / 2);
   const ctx = escapeHtml(JSON.stringify({ style: m.style, labels: m.labels, terrain: m.terrain, controls: m.controls, location: { mapZoom: m.zoom } }));
-  return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-map map-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="page-map" role="img" aria-label="Map" style="${mapVars(m.style)}" data-context="${ctx}"><svg class="fe-map" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g transform="translate(200 200) scale(${scale}) translate(-200 -200)">${mapArt(m.labels, m.terrain)}</g></svg><svg class="fe-map-pin" viewBox="0 0 24 32" width="24" height="32" aria-hidden="true"><path d="M12 0a12 12 0 0 1 12 12c0 8-12 20-12 20S0 20 0 12A12 12 0 0 1 12 0z"/><circle cx="12" cy="12" r="4" fill="#fff"/></svg>${m.controls ? `<div class="fe-map-controls"><button type="button" data-map-step="1" aria-label="Zoom in"${z >= MAP_ZOOMS.length - 1 ? ' aria-disabled="true"' : ''}>+</button><button type="button" data-map-step="-1" aria-label="Zoom out"${z <= 0 ? ' aria-disabled="true"' : ''}>−</button></div>` : ''}</div></div></div>`;
+  return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-map map-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="page-map" role="img" aria-label="Map"${liveView ? '' : ' tabindex="0"'} style="${mapVars(m.style)}" data-context="${ctx}"><svg class="fe-map" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g transform="translate(200 200) scale(${scale}) translate(-200 -200)">${mapArt(m.labels, m.terrain)}</g></svg><svg class="fe-map-pin" viewBox="0 0 24 32" width="24" height="32" aria-hidden="true"><path d="M12 0a12 12 0 0 1 12 12c0 8-12 20-12 20S0 20 0 12A12 12 0 0 1 12 0z"/><circle cx="12" cy="12" r="4" fill="#fff"/></svg>${m.controls ? `<div class="fe-map-controls"><button type="button" data-map-step="1" aria-label="Zoom in"${z >= MAP_ZOOMS.length - 1 ? ' aria-disabled="true"' : ''}>+</button><button type="button" data-map-step="-1" aria-label="Zoom out"${z <= 0 ? ' aria-disabled="true"' : ''}>−</button></div>` : ''}</div></div></div>`;
 }
 
 const VIDEO_PLACEHOLDER = '<div class="sqs-block-video-placeholder sqs-block-video-placeholder--empty"><div class="sqs-block-video-placeholder__ui"><div class="sqs-block-video-placeholder__icon"><svg viewBox="0 0 26 21" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2 2" aria-hidden="true"><rect x="1" y="1" width="24" height="19"/><path d="M10.5 7v7l6-3.5z" fill="currentColor" stroke="none"/></svg></div></div></div>';
@@ -1227,8 +1228,9 @@ document.addEventListener('keydown', (e) => {
 }`;
 
 // A published Map's Zoom in and Zoom out (ours, not read on the oracle): a press moves one step along MAP_ZOOMS and rescales the
-// drawn map about its centre as mapHtml does. The saved zoom stays as it is; a button at its end of the ladder is greyed.
-function bindMapZoom(doc, last) {
+// drawn map about the view's centre, keeping a pan (map-pan.js placeMap). The saved zoom stays as it is; a button at its end
+// of the ladder is greyed.
+function bindMapZoom(doc, last, place) {
   doc.addEventListener('click', (e) => {
     const btn = e.target.closest?.('.fe-map-controls [data-map-step]');
     if (!btn || (doc.defaultView.frameElement && !doc.body.classList.contains('is-preview'))) return; // while editing a press selects
@@ -1237,14 +1239,14 @@ function bindMapZoom(doc, last) {
     const at = Math.max(0, Math.min(last, was + Number(btn.dataset.mapStep)));
     if (at === was) return;
     pm.dataset.mapAt = String(at);
-    pm.querySelector('.fe-map > g')?.setAttribute('transform', `translate(200 200) scale(${2 ** ((at - 12) / 2)}) translate(-200 -200)`);
+    place(pm, last);
     for (const b of pm.querySelectorAll('[data-map-step]')) {
       const end = Number(b.dataset.mapStep) > 0 ? at >= last : at <= 0;
       if (end) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
     }
   });
 }
-export const MAP_SCRIPT = `(${bindMapZoom})(document, ${MAP_ZOOMS.length - 1});`;
+export const MAP_SCRIPT = `(${bindMapZoom})(document, ${MAP_ZOOMS.length - 1}, ${placeMap});\n${MAP_PAN_SCRIPT(MAP_ZOOMS.length - 1)}`;
 
 export function renderPage(model) {
   return model.sections.map((s, i) => renderSection(s, model, i)).join('\n');

@@ -576,6 +576,28 @@ viewport(S, 1600, 1400);
   add('Map: Zoom out stops at the ladder\'s end, greyed there', zout.a === 2 ** (-11 / 2) && zout.b === 2 ** -6 && zout.c === 2 ** -6 && zout.was === null && zout.now === 'true' && zout.inOn === null && zout.saved === 1, JSON.stringify(zout));
   mz(`if (document.body.classList.contains('is-preview')) document.getElementById('preview').click(); await sleep(300); return 'true';`);
 }
+// A published Map pans (ours, inferred; map-pan.js): on page.html a drag from its centre 60px left moves the drawing 60px left
+// and the pin with it; Zoom in then scales about the view's centre, so the map point there stays; with the map focused,
+// ArrowUp moves the drawing 40px down. The saved block keeps its zoom and has no pan.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'map1', type: 'map', mapControls: true, mapZoom: 12, layout: { desktop: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const mp = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const pm = document.querySelector('#block-map1 .page-map'), g = pm.querySelector('.fe-map > g'), R = pm.getBoundingClientRect(), c = [R.left + R.width / 2, R.top + R.height / 2], view = () => { const m = g.getScreenCTM(), i = m.inverse(), pin = pm.querySelector('.fe-map-pin').getBoundingClientRect(); return { a: m.a, e: m.e, f: m.f, at: [i.a * c[0] + i.c * c[1] + i.e, i.b * c[0] + i.d * c[1] + i.f], place: [m.a * 200 + m.e, m.d * 200 + m.f], pin: [pin.left + 12, pin.top + 32] }; }; ${body} })()`);
+  const c0 = mp(`pm.scrollIntoView({ block: 'center' }); await sleep(200); const r = pm.getBoundingClientRect(); return JSON.stringify({ c: [r.left + r.width / 2, r.top + r.height / 2], tab: pm.tabIndex });`);
+  const v0 = mp(`return JSON.stringify(view());`);
+  drag(S, c0.c, [c0.c[0] - 60, c0.c[1]], { steps: 12, holdMs: 60 }); await pause(200);
+  const v1 = mp(`return JSON.stringify(view());`);
+  const v2 = mp(`pm.querySelector('[aria-label="Zoom in"]').click(); await sleep(50); return JSON.stringify(view());`);
+  mp(`pm.focus(); return 'true';`);
+  browser(S, 'press', 'ArrowUp'); await pause(100);
+  const v3 = mp(`return JSON.stringify({ ...view(), focus: document.activeElement === pm, y: scrollY });`);
+  const near = (a, b, t) => Math.abs(a - b) <= t, onPin = (v) => near(v.pin[0], v.place[0], 1) && near(v.pin[1], v.place[1], 1);
+  add('Map, published: a drag pans it, the pin with it; Zoom in keeps the view; ArrowUp moves it 40px',
+    c0.tab === 0 && near(v1.e - v0.e, -60, 1) && near(v1.f, v0.f, 0.5) && onPin(v0) && onPin(v1)
+    && near(v2.a / v1.a, Math.SQRT2, 1e-6) && near(v2.at[0], v1.at[0], 0.5) && near(v2.at[1], v1.at[1], 0.5) && onPin(v2)
+    && v3.focus && near(v3.f - v2.f, 40, 1) && near(v3.e, v2.e, 0.5) && onPin(v3), JSON.stringify({ c0, v0, v1, v2, v3 }));
+}
 // A published two-series Bar Chart's legend (ours, inferred): a press on the second item hides that series' bars and greys the
 // item (aria-pressed false), the first series' bars still show; a second press shows them again.
 {
