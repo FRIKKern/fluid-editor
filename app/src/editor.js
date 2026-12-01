@@ -120,6 +120,7 @@ import { holdPanelPaging } from './panel-keys.js';
 import { scaleLinked, designTwin, poseTwin, scaleStep } from './scale-link.js';
 import { bindRotateDial } from './rotate-dial.js';
 import { gradientCss, gradAngle, newGradient, dialAngle } from './shape-gradient.js';
+import { readMoreValue } from './text-readmore.js';
 import { colGapOf } from './text-columns.js';
 import { blockMenuKeys } from './menu-keys.js'; import { sectionMenuHtml, cellShift, bindSectionPages } from './section-menu.js'; import { canSplit, splitAt, mergeNext } from './section-split.js';
 import { insertRows, removeRow, removeEmptyRows, emptyRows, rowBlocker, bindRowCount } from './row-insert.js';
@@ -6444,6 +6445,7 @@ function onDesignChange(e) {
     const val = parseFloat(input.value.replace(/,/g, '').replace(/^(-?[\d.]*)(?:%|px|°|s)(?=[\d.])/, '$1'));
     if (k in SHADOW_LIMITS) { if (!Number.isFinite(val)) return; const [lo, hi] = SHADOW_LIMITS[k]; d[k] = Math.max(lo, Math.min(hi, Math.round(val))); }
     else if (k === 'colGap') { const g = colGapOf(val); if (g == null) return; d[k] = g; } // a Text's Gap, 8 to 96 (text-columns.js)
+    else if (k === 'moreLines' || k === 'moreText') { const v = readMoreValue(k, input.value); if (v === undefined) return; if (v === null) delete d[k]; else d[k] = v; } // a Text's Read more (text-readmore.js)
     else if (k in RANGE_LIMITS) { if (!Number.isFinite(val)) return; d[k] = Math.max(0, Math.min(RANGE_LIMITS[k], val)); if (k === 'strokePx' && thickOn(b)) { d.strokeSize = 'custom'; thickCustom.from = null; } }
     // A value set on the phone stays the phone's, even at the default (PERLAYOUT.json).
     else if (bag === 'designMobile') {
