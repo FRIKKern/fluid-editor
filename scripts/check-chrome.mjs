@@ -108,6 +108,20 @@ if (!/data-as-file="download"(?! disabled)/.test(addSectionPanelHtml('Saved', me
   if (order !== 'u1 u2') errors.push(`Saved Remove: after Undo the list is ${order}, want u1 u2`);
   if (restoreSaved(kept, two) || savedSections(two).length !== 2) errors.push('Saved Remove: a second Undo adds the entry twice');
 }
+// A Saved tile draws a map of the section: two texts and an image give three block boxes, the image's at its
+// column start (column line 14 is 12 columns in, 120 of 240); a section with no blocks draws a map with no boxes.
+{
+  const at = (area) => ({ desktop: { area }, mobile: { area: [1, 2, 2, 10] } });
+  const sec = { theme: 'dark', rows: { desktop: 8 }, blocks: [{ id: 't1', type: 'text', layout: at([1, 2, 3, 14]) }, { id: 't2', type: 'text', layout: at([3, 2, 5, 14]) }, { id: 'i1', type: 'image', layout: at([1, 14, 7, 26]) }] };
+  const tile = savedAddHtml({ id: 'm1', name: 'Two texts and an image', section: sec });
+  const svgPart = (tile.match(/<svg class="as-saved-map"[\s\S]*?<\/svg>/) || [''])[0];
+  const boxes = [...svgPart.matchAll(/<rect class="as-map-block" data-kind="(\w+)" x="([\d.]+)"/g)];
+  const img = boxes.find((m) => m[1] === 'image');
+  if (boxes.length !== 3 || !img || Number(img[2]) !== 120) errors.push(`Saved map: two texts and an image draw ${boxes.length} boxes, image at x ${img?.[2]}, want 3 and 120`);
+  if (!svgPart.includes('--darkAccent-hsl')) errors.push('Saved map: a dark section is not drawn on its theme background');
+  const empty = savedAddHtml({ id: 'm2', name: 'Blank', section: { blocks: [] } });
+  if (!/<svg class="as-saved-map"/.test(empty) || /as-map-block/.test(empty)) errors.push('Saved map: a section with no blocks draws no map, or a map with block boxes');
+}
 // A section's theme may come as its class name: theme-dark turns as dark does, to bright.
 if (layoutTheme('theme-dark') !== 'bright' || layoutTheme('dark') !== 'bright') errors.push(`View Layouts theme: theme-dark gives ${layoutTheme('theme-dark')}, dark gives ${layoutTheme('dark')}, want bright`);
 // In a short window the font list keeps 8 from the top, so its search box stays on screen.

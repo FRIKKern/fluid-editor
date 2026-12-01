@@ -762,6 +762,7 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .as-saved-add { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; width: 100%; height: 186px; padding: 16px; box-sizing: border-box; border: 0; border-radius: 4px; background: #f2f2f2; color: #0e0e0e; font: 14px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: left; cursor: pointer; }
 .as-saved-add:hover { background: #e7e7e7; }
 .as-saved-add strong { font-weight: 500; }
+.as-saved-map { flex: 1 1 auto; min-height: 0; width: 100%; margin-bottom: 6px; border-radius: 2px; }
 .as-saved-add span { font-size: 12px; line-height: 16px; color: #666; }
 .as-saved-remove, .as-saved-rename { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 3px; background: #fff; color: #0e0e0e; cursor: pointer; }
 .as-saved-rename { right: 40px; }
