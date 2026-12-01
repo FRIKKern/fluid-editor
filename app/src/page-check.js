@@ -2,7 +2,7 @@
 // a panel listing what a visitor with a screen reader or weak sight trips on: an Image with no alt text, a Button with no
 // words or no address, a link in a Text with no words or no address, a heading level skipped (an H1 then an H3), more than
 // one H1, a link that leads nowhere (check-links.js: a #name not on the page, a site page that does not exist, a
-// malformed mailto: or tel:), and text under 4.5:1 against what it sits on (contrastOf, the rule behind Edit Color Theme's marks). A row names
+// malformed mailto: or tel:), a picture over 1 MB, a heading over 70 letters, an empty section (check-weight.js), and text under 4.5:1 against what it sits on (contrastOf, the rule behind Edit Color Theme's marks). A row names
 // the block and its section; pressing it selects the block, brings it into view and opens the panel tab that fixes it
 // (Image > Content with the alt field focused). Under a Phones heading come the phone rows (page-check-phone.js), whose
 // press opens Mobile view first. refresh() redraws it after every step, undo and redo too. It changes nothing.
@@ -11,6 +11,7 @@ import { contrastOf } from './theme-rows.js';
 import { sectionName } from './section-outline.js';
 import { phoneIssues } from './page-check-phone.js';
 import { anchorsOf, linkIssues, pageNames } from './check-links.js';
+import { blockWeight, emptySection } from './check-weight.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const kind = (b) => (b.type ? b.type[0].toUpperCase() + b.type.slice(1) : 'Block');
@@ -58,9 +59,11 @@ export function pageIssues(model, words, { doc, win, blockEl, pages = pageNames(
   let level = 0, h1 = 0;
   for (const s of model.sections || []) {
     const where = sectionName(s, words), sEl = doc?.querySelector(`section[data-section-id="${s.id}"]`);
+    if (emptySection(s)) out.push({ sid: s.id, bid: null, what: 'Empty section', where, block: 'Section', tab: null, field: null });
     for (const b of ordered(s)) {
       const row = (what, tab = null, field = null) => out.push({ sid: s.id, bid: b.id, what, where, block: kind(b), tab, field });
       const linkRow = (what) => what && row(what, 'Content', '[data-link="open"], [data-link="edit"]');
+      for (const w of blockWeight(b)) row(w.what, w.tab, w.field);
       if (b.type === 'image' && needsAlt(b)) row('Picture without alt text', 'Content', 'input[data-content="alt"]');
       if (b.type === 'image' && !b.lightbox) linkRow(linkIssues(b.href, links));
       if (b.type === 'button') {

@@ -25,6 +25,7 @@ import { fileName } from '../app/src/page-file.js';
 import { stepWords } from '../app/src/step-words.js';
 import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
+import { weightIssues } from '../app/src/check-weight.js';
 import { linkIssues, anchorsOf } from '../app/src/check-links.js';
 import { DEMO } from '../app/src/demo-data.js';
 import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
@@ -353,6 +354,28 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (phoneIssues({ sections: [layered] }, () => '').length) errors.push('phoneIssues: two blocks that overlap on desktop too are a layer, not a phone problem');
   const demo = phoneIssues(DEMO, () => '');
   if (demo.length) errors.push(`phoneIssues on the demo: want no rows, got ${demo.map((r) => `${r.bid} ${r.what}`).join('; ')}`);
+}
+// Check Page's weight rows (check-weight.js, ours): a picture over 1 MB as stored, a heading over 70 letters, a section
+// with no shown blocks and no background; a picture whose size is unknown is skipped, a background alone is not empty.
+{ const size = (n) => (src) => (src === 'pic' ? n : null);
+  const lay = { desktop: { area: [1, 1, 3, 9] }, mobile: { area: [1, 1, 3, 9] } };
+  const img = { id: 'i1', type: 'image', src: 'pic', layout: lay };
+  const whats = (m, n) => weightIssues(m, size(n)).map((r) => r.what);
+  const heavy = whats({ sections: [{ id: 's1', blocks: [img] }] }, 3.4e6);
+  if (heavy.length !== 1 || !heavy[0].startsWith('Heavy picture (3.4 MB)')) errors.push(`weightIssues of a 3.4 MB picture: want Heavy picture (3.4 MB), got ${heavy.join('; ')}`);
+  const light = whats({ sections: [{ id: 's1', blocks: [img] }] }, 400e3);
+  if (light.length) errors.push(`weightIssues of a 400 kB picture: want no rows, got ${light.join('; ')}`);
+  const unknown = whats({ sections: [{ id: 's1', blocks: [{ ...img, src: 'https://example.com/a.jpg' }] }] }, 3.4e6);
+  if (unknown.length) errors.push(`weightIssues of a picture not yet read: want no rows, got ${unknown.join('; ')}`);
+  const long = 'Our studio makes furniture by hand &amp; ships it to every corner of the country each week in vans'; // 94 letters with & as one
+  const text = whats({ sections: [{ id: 's1', blocks: [{ id: 't1', type: 'text', html: `<h2><strong>${long}</strong></h2><p>x</p>`, layout: lay }] }] }, 0);
+  if (text.join('; ') !== 'Long heading (94 letters)') errors.push(`weightIssues of a 94-letter h2: want Long heading (94 letters), got ${text.join('; ')}`);
+  const empty = weightIssues({ sections: [{ id: 'e1', blocks: [] }] }, size(0));
+  if (empty.length !== 1 || empty[0].what !== 'Empty section' || empty[0].sid !== 'e1' || empty[0].bid !== null) errors.push(`weightIssues of a section with no blocks: want Empty section, got ${JSON.stringify(empty)}`);
+  const hidden = whats({ sections: [{ id: 'e2', blocks: [{ id: 't2', type: 'text', html: '<p>x</p>', layout: { desktop: { hidden: true }, mobile: { hidden: true } } }] }] }, 0);
+  if (hidden.join('; ') !== 'Empty section') errors.push(`weightIssues of a section whose only block is hidden in both views: want Empty section, got ${hidden.join('; ')}`);
+  const backed = whats({ sections: [{ id: 'e3', bgImage: 'data:image/png;base64,AAAA', blocks: [] }] }, 0);
+  if (backed.length) errors.push(`weightIssues of a section with only a background picture: want no rows, got ${backed.join('; ')}`);
 }
 // Check Page's links that lead nowhere (check-links.js, ours): a #name not on the page, a site page that does not
 // exist, a mailto: with no address or no @, a tel: with under 3 digits; outside addresses are not listed.

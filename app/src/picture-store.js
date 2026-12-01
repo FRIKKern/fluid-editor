@@ -10,6 +10,8 @@ const REF = /store:([0-9a-f]{32})/g;
 const known = new Map(); // hash -> data address, every picture stored or read in this tab
 const hashes = new Map(); // data address -> hash, so a picture is hashed once per tab
 const stored = new Set(); // hashes this tab knows are in the store
+// The picture under a hash, when this tab has stored or read it; else undefined (Check Page's sizes, check-weight.js).
+export const storedPicture = (h) => known.get(h);
 
 // Two 64-bit-ish mixes of the address's characters (cyrb53 with two seeds): a picture's own name, the same in every tab.
 function mix(s, seed) {
