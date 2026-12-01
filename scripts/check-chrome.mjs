@@ -38,6 +38,8 @@ import { deskWidthListHtml } from '../app/src/desk-width.js';
 import { contextMenuHtml } from '../app/src/menus.js';
 import { foldedRows } from '../app/src/layers-fold.js';
 import { chipCounts, chipRows, chipsHtml } from '../app/src/layers-chips.js';
+import { kindOf, allowed, keptChoices } from '../app/src/cookie-choices.js';
+import { cookieBannerHtml } from '../app/src/cookie-banner.js';
 import { mdWordCount, readingMinutes, countText } from '../app/src/md-count.js';
 import { sectionOf, moveSection } from '../app/src/md-outline-move.js';
 import { dateRowsHtml, dateLimits, dateError, writeDateBound } from '../app/src/form-date-range.js';
@@ -453,6 +455,16 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const want of ['Sale', 'role="dialog"', 'data-preview']) if (!html.includes(want)) errors.push(`previewHtml of 'Sale' with an email sign-up has no ${want}`);
   if (/ hidden data-after=|<script|onsubmit=/.test(html)) errors.push('previewHtml: the preview is hidden, or its sign-up can send');
   if (!/<button[^>]*class="fe-promo-close"[^>]*aria-label="Close"/.test(previewHtml({ title: '' }, 'mobile'))) errors.push('previewHtml of an empty title has no Close button');
+}
+// The Cookie Banner's choices per kind (ours, cookie-choices.js): each frame's kind, what a kept choice allows, and Manage.
+{
+  for (const [src, want] of [['https://www.youtube-nocookie.com/embed/x', 'videos'], ['https://open.spotify.com/embed/track/y', 'music'], ['https://maps.google.com/maps?q=a&output=embed', 'maps'], ['https://codepen.io/a/embed/b', 'other']]) if (kindOf(src) !== want) errors.push(`kindOf(${src}): want ${want}, got ${kindOf(src)}`);
+  if (allowed('accept', 'maps') !== true || allowed({ videos: true }, 'maps') !== false || allowed({ videos: true }, 'videos') !== true) errors.push('allowed: \'accept\' allows maps, { videos: true } allows videos and not maps');
+  const none = keptChoices('decline');
+  if (!['videos', 'music', 'maps', 'other'].every((k) => none[k] === false)) errors.push(`keptChoices('decline'): want every kind false, got ${JSON.stringify(none)}`);
+  const on = cookieBannerHtml({ cookieBanner: { on: true, manage: true } }), off = cookieBannerHtml({ cookieBanner: { on: true } });
+  if (!/<button[^>]*data-cookie="manage">Manage</.test(on) || !/class="fe-cookie-panel" role="dialog" aria-modal="true" aria-labelledby=/.test(on)) errors.push('cookieBannerHtml with Manage choices on has no Manage button or no labelled panel');
+  if (off.includes('data-cookie="manage"')) errors.push('cookieBannerHtml with Manage choices off has a Manage button');
 }
 if (errors.length) {
   console.error(errors.join('\n'));

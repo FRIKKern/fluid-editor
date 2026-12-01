@@ -21,7 +21,7 @@ import { missingModel } from './src/page-missing.js';
 import { pageLang, pageDir } from './src/page-seo.js';
 import { pageSeoTitle } from './src/page-seo-title.js';
 import { visibleSections } from './src/section-hide.js';
-import { cookieBannerHtml, bindCookieBanner } from './src/cookie-banner.js';
+import { cookieBannerHtml, bindCookieBanner, COOKIE_CHOICES } from './src/cookie-banner.js';
 import { promoPopupHtml, bindPromoPopup, withSitePromo, PROMO_KEY } from './src/promo-popup.js';
 import { infoBarHtml, bindInfoBar, withSiteInfo, INFO_KEY } from './src/info-bar.js';
 import { guardEmails, restoreEmails } from './src/email-guard.js';
@@ -117,7 +117,7 @@ const draw = () => {
   bindSchedule(document); // a scheduled block shows only between its dates, by the visitor's clock (block-schedule.js)
   document.getElementById('footer-sections')?.remove(); document.querySelector('main#page ~ .fe-pager')?.remove();
   document.getElementById('page').insertAdjacentHTML('afterend', renderFooter(visibleSections(model), { current: slug || 'home', pages: pagerPages })); // Page Links above it (page-pager.js)
-  document.querySelector('.fe-cookie-ui')?.remove(); document.body.insertAdjacentHTML('beforeend', cookieBannerHtml(model)); bindCookieBanner(document); // the Cookie Banner, and frames that wait for it
+  document.querySelector('.fe-cookie-ui')?.remove(); document.body.insertAdjacentHTML('beforeend', cookieBannerHtml(model)); bindCookieBanner(document, COOKIE_CHOICES); // the Cookie Banner, and frames that wait for it
   document.querySelector('.fe-promo')?.remove(); document.body.insertAdjacentHTML('beforeend', promoPopupHtml(model)); bindPromoPopup(document); // the Promotional Pop-up, waiting for its trigger
   document.querySelector('.fe-info-ui')?.remove(); document.body.insertAdjacentHTML('beforeend', infoBarHtml(model.infoBar)); bindInfoBar(document); // the Mobile Information Bar, phones only (info-bar.js)
   restoreEmails(document); // addresses were written guarded (email-guard.js); the visitor gets them back as links and text
