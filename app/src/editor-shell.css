@@ -2346,3 +2346,9 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 /* The Image Effect head's Copy effect and Paste effect button (ours): at the head's right, as Back is at its left. */
 .bp-ishape-head .bp-fx-more { position: absolute; right: 11px; top: 9.5px; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; background: none; color: #0e0e0e; cursor: pointer; }
 #shape-pop.is-fxclip button:disabled { color: #b8b8b8; cursor: default; background: #fff; }
+
+/* Find on the canvas (find-blocks.js, ours): a bar at the top of the canvas. */
+.find-blocks { position: absolute; top: 12px; right: 16px; z-index: 30; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15); font: 400 12px/36px Poppins, sans-serif; color: #0e0e0e; }
+.find-blocks input { width: 200px; height: 26px; box-sizing: border-box; padding: 0 8px; border: 1px solid #d0d0d0; border-radius: 0; font: inherit; line-height: 24px; color: inherit; }
+.find-blocks input:focus { outline: none; border-color: #0e0e0e; }
+.find-blocks-count { min-width: 56px; white-space: nowrap; color: #6b6b6b; }

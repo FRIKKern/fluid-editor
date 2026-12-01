@@ -695,6 +695,34 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF undo reveal: ${name}: ${JSON.stringify({ start: { ...start, json: 0 }, moved, away, undone, redone })}`); results.push({ name: `undo reveal: ${name}`, same: !!ok }); }
 }
+// Find on the canvas (find-blocks.js, ours): Cmd+F with nothing selected opens a search bar with its box focused; 'apple'
+// reads 1 of 2 with a's Text selected; Enter steps to c's Text, its section in view; Escape shuts the bar, c still selected.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(async () => { fe.setBp('desktop');
+    const text = (id, w) => ({ id, type: 'text', html: '<p>' + w + '</p>', layout: { desktop: { area: [1, 2, 3, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } });
+    const sec = (id, w) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 24, mobile: 24 }, blocks: [text('t' + id, w)] });
+    fe.load({ version: 1, title: 't', sections: [sec('a', 'apple pie'), sec('b', 'pear'), sec('c', 'Apple tart')] }); await new Promise((r) => setTimeout(r, 300));
+    fe.select(null); const f = document.getElementById('site-frame'); f.contentWindow.scrollTo(0, 0); f.focus(); f.contentDocument.body.focus(); await new Promise((r) => setTimeout(r, 150)); return 1; })()`);
+  const read = () => evalJs(S, `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, bar = document.querySelector('[role=search]');
+    const q = d.querySelector('section[data-section-id="c"]')?.getBoundingClientRect();
+    return JSON.stringify({ bar: !!bar, focused: !!bar && bar.contains(document.activeElement) && document.activeElement.tagName === 'INPUT', count: bar?.querySelector('.find-blocks-count')?.textContent ?? null,
+      picked: [...d.querySelectorAll('.fe-block[data-is-selected="true"]')].map((e) => e.dataset.blockId).join(','), cInView: !!q && q.top < W.innerHeight && q.bottom > 0 }); })()`);
+  const before = read();
+  browser(S, 'press', 'Meta+f'); await pause(250); const opened = read();
+  evalJs(S, `(() => { const i = document.querySelector('[role=search] input'); if (!i) return 0; i.value = 'apple'; i.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`); await pause(300);
+  const typed = read();
+  browser(S, 'press', 'Enter'); await pause(300); const next = read();
+  browser(S, 'press', 'Escape'); await pause(250); const closed = read();
+  evalJs(S, `(() => { fe.select(null); return 1; })()`);
+  const steps = [
+    ['nothing selected and no bar before', !before.bar && !before.picked],
+    ['Meta+F opens a search bar with its box focused', opened.bar && opened.focused],
+    ['apple reads 1 of 2 with a\'s Text selected', typed.count === '1 of 2' && typed.picked === 'ta'],
+    ['Enter reads 2 of 2 with c\'s Text selected and in view', next.count === '2 of 2' && next.picked === 'tc' && next.cInView],
+    ['Escape shuts the bar and c\'s Text stays selected', !closed.bar && closed.picked === 'tc'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF find blocks: ${name}: ${JSON.stringify({ before, opened, typed, next, closed })}`); results.push({ name: `find blocks: ${name}`, same: !!ok }); }
+}
 // Keyboard focus shows on the Image focal point and the link pill (ours): a real Tab lands on each with a 2px solid ring,
 // and a mouse press on the focal point shows none.
 { const obj = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
