@@ -8,6 +8,7 @@ import { imageShapeById } from './image-shapes.js';
 import { renewIds } from './block-ids.js';
 import { dropCopies, DRAG_COPY_LABEL } from './drag-copy.js';
 import { dragAxis } from './drag-axis.js';
+import { showSizeBadge, clearSizeBadge } from './gesture-badge.js';
 import { markClipboard, readClip, writeClip } from './block-clip.js';
 import { removeSelection } from './block-cut.js';
 import { openImageEditor } from './image-editor.js';
@@ -986,6 +987,8 @@ function flagNeighbours(g, t) {
     if (marks) setMarks(marks, { near: !mine && gapC <= 1 && gapR <= 1, w, h });
   }
   setMarks(g.tind, { w: anyW, h: anyH });
+  // The target's size in columns and rows, and for a move where it lands (gesture-badge.js).
+  showSizeBadge(g.tind, t, g.type === 'move');
   // The center line turns solid yellow when the target is centered (GUIDES.json).
   // A held block sets this itself in updateMove, from where it is and not from its target.
   if (g.type !== 'move') g.line?.classList.toggle('is-centered', t[1] + t[3] === 2 * centerLine());
@@ -1006,6 +1009,7 @@ function marksLayer(fe, cls, area, z) {
 }
 
 function clearFlags(sid) {
+  clearSizeBadge(feEl(sid));
   for (const el of feEl(sid).querySelectorAll(':scope > .fe-block')) {
     el.dataset.isNearDraggedBlock = 'false';
     el.dataset.isMatchingWidth = 'false';
@@ -1537,7 +1541,7 @@ function beginMove(e) {
   const g = prepare(e, 'move');
   g.more = (sel?.more || []).map((id) => ({ id, orig: [...lay(B(g.sid, id)).area] }));
   // A group's ring is around all its blocks from the start.
-  if (g.more.length) setArea(g.tind, boxOf([g.orig, ...g.more.map((o) => o.orig)]));
+  if (g.more.length) { const box = boxOf([g.orig, ...g.more.map((o) => o.orig)]); setArea(g.tind, box); showSizeBadge(g.tind, box, true); }
   const el = blockEl(g.bid);
   el.classList.add('is-dragging');
 }

@@ -2,7 +2,7 @@
 // the oracle, and compare the px where the target changes and what it changes to, within 1px.
 // Writes parity/snap-check.json. Usage: npm run snap-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, cleanStart, drag } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, cleanStart, drag, moves, mouse } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
@@ -208,6 +208,22 @@ viewport(S, 1600, 1000); await pause(300);
   const diffs = [got.count !== spot.count + 1 && `blocks ${got.count}, want ${spot.count + 1}`, got.orig !== '2/3/5/9' && `original moved to ${got.orig}`, got.copy?.split('/')[1] !== '7' && `copy at ${got.copy}, want column 7`, got.undone !== spot.count && `one undo leaves ${got.undone} blocks`].filter(Boolean);
   total++; if (!diffs.length) pass++; else console.log(`DIFF Alt-drag copy: ${diffs.join('; ')}`);
   results.push({ kind: 'Alt-drag copy', leg: 'drop', ok: !diffs.length });
+}
+// Ours, not read on the oracle (gesture-badge.js): a real mouse drag 4 columns right, still held, shows one size badge
+// reading the target's columns by rows and where it lands; the let-go leaves none.
+{ const spot = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, phoneFollows: false, blocks: [{ id: 't', type: 'text', html: '<p>x</p>', layout: { desktop: { area: [2, 3, 5, 9], z: 1 }, mobile: { area: [1, 2, 4, 10], z: 1 } } }] }] });
+    await sleep(400); fe.select(null); const f = document.getElementById('site-frame'), o = f.getBoundingClientRect(), q = f.contentDocument.querySelector('.fe-block[data-block-id="t"]').getBoundingClientRect(), m = fe.measure('s');
+    return JSON.stringify({ x: o.left + q.left + q.width / 2, y: o.top + q.top + q.height - 4, col: m.colStart[2] - m.colStart[1] }); })()`);
+  const path = Array.from({ length: 13 }, (_, k) => [spot.x + 4 * spot.col * k / 12, spot.y]);
+  moves(S, path, { gapMs: 25, held: true, keep: true }); await pause(300);
+  const badges = `[...document.getElementById('site-frame').contentDocument.querySelectorAll('.fe-size-badge')].map((e) => e.textContent)`;
+  const held = evalJs(S, `JSON.stringify(${badges})`);
+  mouse(S, 'up', ...path.at(-1)); await pause(400);
+  const after = evalJs(S, `JSON.stringify(${badges})`);
+  const diffs = [held.length !== 1 && `${held.length} badges while held, want 1`, held.length === 1 && !(held[0].includes('6 × 3') && held[0].includes('col 6, row 2')) && `badge reads '${held[0]}', want '6 × 3' and 'col 6, row 2'`, after.length && `${after.length} badges left after the let-go`].filter(Boolean);
+  total++; if (!diffs.length) pass++; else console.log(`DIFF size badge: ${diffs.join('; ')}`);
+  results.push({ kind: 'size badge while held', leg: 'held and let go', ok: !diffs.length });
 }
 // Ours, not read on the oracle (drag-axis.js): a real mouse drag 5 columns right and 2 rows down with Shift pressed after the
 // first 20px keeps the block's start row and moves its start column; the same drag without Shift changes both.
