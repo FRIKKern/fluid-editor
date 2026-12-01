@@ -303,6 +303,38 @@ const layoutPreview = [];
   layoutPreview.push({ ok, ...r });
   console.log('Layout hover'.padEnd(12), ok ? 'match' : `DIFF want tile 2 hovered to draw the image where its pick puts it, no model change and no step, the pointer off the panel to draw it back, the pick one step; ours ${JSON.stringify(r)}`);
 }
+// View Layouts and a locked block (ours, block-lock.js): a section holding a locked Text keeps every area on a tile's press,
+// shows the lock note and the panel's held line, and makes no undo step; unlocked with Cmd+Shift+L, the same press lays it
+// out in one step.
+const layoutLock = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const bl = (id, type, d, extra = {}) => ({ id, type, label: id, layout: { desktop: { area: d, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } }, ...extra });
+  const blocks = [bl('t', 'text', [2, 2, 4, 10], { html: '<p>Lock me</p>', locked: true }), bl('k', 'shape', [2, 14, 6, 20], { fill: '#ccc' }), bl('q', 'shape', [6, 2, 9, 8], { fill: '#999' })];
+  // The second built tile pressed: the areas before and after, the lock note and the held line, and the steps it made.
+  const pick = `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)), P = document.getElementById('layouts-panel');
+    const areas = () => fe.model.sections[0].blocks.map((b) => b.id + ':' + b.layout.desktop.area.join('/')).join(' ');
+    const held = /Unlock the locked blocks to change the layout/.test(P.querySelector('.lo-held')?.textContent || '');
+    const old = document.querySelector('.lock-note'); if (old) old.hidden = true;
+    const t = [...P.querySelectorAll('.lo-tile[data-layout]:not(:disabled)')][1], before = areas(), depth = fe.undoDepth;
+    t?.click(); await sleep(400);
+    const n = document.querySelector('.lock-note');
+    return JSON.stringify({ open: !P.hidden, tile: !!t, held, before, after: areas(), note: n && !n.hidden ? n.textContent : null, steps: fe.undoDepth - depth }); })()`;
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 6 }, blocks: ${JSON.stringify(blocks)} }] }); await sleep(300);
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100); [...document.querySelectorAll('#section-chrome [data-sc="layouts"]')].find((b) => b.getBoundingClientRect().width > 0)?.click(); await sleep(300); return 1; })()`);
+  const locked = evalJs(S, pick);
+  evalJs(S, `(() => { document.activeElement?.blur?.(); fe.select('s', 't'); return 1; })()`); await pause(150);
+  browser(S, 'press', 'Meta+Shift+l'); await pause(300);
+  const unlocked = evalJs(S, `JSON.stringify(!fe.model.sections[0].blocks.find((b) => b.id === 't')?.locked)`);
+  evalJs(S, `fe.select(null)`); await pause(150);
+  const free = evalJs(S, pick);
+  const r = { locked, unlocked, free };
+  const ok = locked.open && locked.tile && locked.held && locked.after === locked.before && /^Locked/.test(locked.note || '') && locked.steps === 0
+    && unlocked && free.open && !free.held && free.before === locked.before && free.after !== free.before && free.steps === 1;
+  n++; if (!ok) bad++;
+  layoutLock.push({ ok, ...r });
+  console.log('Layout lock'.padEnd(12), ok ? 'match' : `DIFF want the second tile to leave every area with t locked, the lock note and the held line shown, no step; unlocked, the press changes the areas in one step; ours ${JSON.stringify(r)}`);
+}
 // A picture dropped on Edit Section's Background tab (ours, not read on the oracle: section-bg-drop.js). The demo's second
 // section, Background, Image: a 40x30 PNG dropped on the panel becomes its picture and the tab shows Replace, in one undo
 // step that takes it away; a text file dropped there leaves no picture and no step.
@@ -760,5 +792,5 @@ const sectionSplit = [];
   evalJs(S, `fe.select(null)`);
 }
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, sectionLock, sectionDrag, rowInsert, sectionSplit }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, sectionLock, sectionDrag, rowInsert, sectionSplit }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);
