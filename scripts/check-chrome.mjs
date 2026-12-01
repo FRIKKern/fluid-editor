@@ -25,6 +25,7 @@ import { fileName } from '../app/src/page-file.js';
 import { stepWords } from '../app/src/step-words.js';
 import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
+import { tapSize } from '../app/src/phone-tap.js';
 import { linkIssues, anchorsOf } from '../app/src/check-links.js';
 import { DEMO } from '../app/src/demo-data.js';
 import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
@@ -351,8 +352,24 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (got !== want) errors.push(`phoneIssues: want ${want}, got ${got}`);
   const layered = { ...sec, blocks: [sec.blocks[0], { ...sec.blocks[1], ...at([2, 1, 4, 9], [2, 2, 3, 12]) }] };
   if (phoneIssues({ sections: [layered] }, () => '').length) errors.push('phoneIssues: two blocks that overlap on desktop too are a layer, not a phone problem');
-  const demo = phoneIssues(DEMO, () => '');
-  if (demo.length) errors.push(`phoneIssues on the demo: want no rows, got ${demo.map((r) => `${r.bid} ${r.what}`).join('; ')}`);
+  // The demo's one Social Links row is a single 24 px phone row: too small to tap.
+  const demo = phoneIssues(DEMO, () => '').map((r) => `${r.bid} ${r.what}`).join('; ');
+  if (demo !== '27bbe12ff290dc052639 Too small to tap on phones (330 x 24 px)') errors.push(`phoneIssues on the demo: want only its Social Links row too small to tap, got ${demo}`);
+}
+// Check Page's tap rows (phone-tap.js, ours): a Button, Social Links row or linked Image under 44 by 44 px at the phone
+// width, or closer than 8 px to another; a hidden one is skipped. Areas are [row, column, row end, column end] lines.
+{ const btn = (id, area, more = {}) => ({ id, type: 'button', label: 'Go', href: '/', layout: { mobile: { area, ...more }, desktop: { area: [1, 2, 3, 8] } } });
+  const tapRows = (blocks, gap) => phoneIssues({ sections: [{ id: 's1', name: 'Taps', gap, rows: { mobile: 12, desktop: 8 }, blocks }] }, () => '', 375).map((r) => `${r.bid} ${r.what}`);
+  const small = tapRows([btn('b1', [1, 2, 2, 3])]);
+  if (small.length !== 1 || !small[0].startsWith('b1 Too small to tap on phones')) errors.push(`tap rows: a Button over 1 column and 1 row wants one 'Too small to tap on phones' row, got ${small.join('; ') || 'none'}`);
+  const big = tapRows([btn('b1', [1, 2, 3, 6])]);
+  if (big.length) errors.push(`tap rows: a Button over 4 columns and 2 rows wants none, got ${big.join('; ')}`);
+  const hidden = tapRows([btn('b1', [1, 2, 2, 3], { hidden: true })]);
+  if (hidden.length) errors.push(`tap rows: a Button hidden on phones wants none, got ${hidden.join('; ')}`);
+  const close = tapRows([btn('b1', [1, 2, 3, 6]), btn('b2', [1, 6, 3, 10])], 4);
+  if (close.join('; ') !== 'b2 Too close to Button 1 to tap') errors.push(`tap rows: two Buttons 4 px apart want 'b2 Too close to Button 1 to tap', got ${close.join('; ') || 'none'}`);
+  const full = tapSize(btn('b1', [1, 2, 3, 10]), { gap: 11 }, 375);
+  if (!full || full.w < 300) errors.push(`tapSize of a full-width Button at 375: want at least 300 wide, got ${full && full.w}`);
 }
 // Check Page's links that lead nowhere (check-links.js, ours): a #name not on the page, a site page that does not
 // exist, a mailto: with no address or no @, a tel: with under 3 digits; outside addresses are not listed.
