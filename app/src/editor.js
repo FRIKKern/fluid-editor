@@ -107,7 +107,7 @@ import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveI
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { bindLightbox } from './lightbox.js'; import { bindLightboxZoom } from './lightbox-zoom.js'; import { bindLightboxMorph } from './lightbox-morph.js'; import { bindLightboxGallery } from './lightbox-gallery.js'; import { bindLightboxCaption } from './lightbox-caption.js'; import { downloadPicture } from './image-download.js'; import { needsAlt, bindAltHint } from './alt-hint.js';
 import { recentBlocks } from './recent-blocks.js'; import { isPickUnder, pickUnder, blocksUnder, bindPickList } from './pick-under.js';
-import { bindPictureDrop } from './picture-drop.js'; import { bindTextDrop } from './text-drop.js'; import { bindLinkDrop } from './link-drop.js'; import { bindSectionBgDrop } from './section-bg-drop.js'; import { heldAcross, clearAcross, landAcross, moveAcross, acrossKey, keyAreas } from './drag-across.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { dblClickAct, editTab, firstControl } from './dblclick-edit.js'; import { bindAddBlockDrag } from './add-block-drag.js'; import { guardLeave } from './leave-guard.js'; import { bindAutoSave } from './auto-save.js'; import { regionKeys } from './region-keys.js';
+import { bindPictureDrop } from './picture-drop.js'; import { bindTextDrop } from './text-drop.js'; import { bindLinkDrop } from './link-drop.js'; import { bindSectionBgDrop } from './section-bg-drop.js'; import { heldAcross, clearAcross, landAcross, moveAcross, acrossKey, keyAreas } from './drag-across.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { startDrawAdd } from './draw-add.js'; import { dblClickAct, editTab, firstControl } from './dblclick-edit.js'; import { bindAddBlockDrag } from './add-block-drag.js'; import { guardLeave } from './leave-guard.js'; import { bindAutoSave } from './auto-save.js'; import { regionKeys } from './region-keys.js';
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { bindHandleFit, fitArea } from './handle-fit.js';
 import { keepSectionInView, refocusChrome } from './section-moves.js';
@@ -1369,6 +1369,7 @@ function onDown(e) {
   }
   if (!blk) {
     const fe = e.target.closest('section')?.querySelector('.fluid-engine');
+    if (fe && isPickUnder(e) && !e.target.closest('.fe-handle, .fe-indicator') && drawAdd(e, fe)) return; // Cmd+drag: a box for a new block (draw-add.js)
     if (fe && !e.target.closest('.fe-handle, .fe-indicator')) startMarquee(e, fe);
     else select(null);
     return;
@@ -8536,7 +8537,7 @@ chrome.addEventListener('click', (e) => {
     closeFloating();
     addMenu.innerHTML = addBlockMenuHtml(ADD_TYPES, '', recentBlocks.list());
     addMenu.style.left = `${pill.left - st.left + 5}px`; addMenu.style.top = `${pill.top - st.top + 1}px`;
-    addMenu.dataset.sid = sid; delete addMenu.dataset.cell; addMenu.hidden = false;
+    addMenu.dataset.sid = sid; delete addMenu.dataset.cell; delete addMenu.dataset.box; addMenu.hidden = false;
     addMenu.querySelector('input')?.focus();
     markChromeOpen();
     return;
@@ -8693,17 +8694,24 @@ addMenu.addEventListener('click', (e) => {
     return;
   }
   const b = e.target.closest('button[data-add]');
-  if (b) addPicked(b.dataset.add, addMenu.dataset.sid, addMenu.dataset.cell?.split(',').map(Number));
+  if (b) addPicked(b.dataset.add, addMenu.dataset.sid, addMenu.dataset.cell?.split(',').map(Number), addMenu.dataset.box?.split(',').map(Number));
 });
 // A tile picked, or dropped at a cell (add-block-drag.js): the block added, one undo step.
-function addPicked(type, sid, cell) {
-  const before = JSON.stringify(model);
+function addPicked(type, sid, cell, box) {
+  const before = JSON.stringify(model), s = S(sid);
+  // A box drawn on the phone: the phone stack stays as it was, the new block on the box (draw-add.js).
+  const phone = box && bp === 'mobile' ? { rows: s.rows.mobile, areas: s.blocks.map((o) => [o, o.layout.mobile.area]) } : null;
   addBlock(sid, type); recentBlocks.add(type);
+  if (phone) { s.rows.mobile = phone.rows; for (const [o, a] of phone.areas) o.layout.mobile.area = a; }
+  // Opened by a Cmd+drag box: the block fills it in this view, a Text's rows grown to its words (draw-add.js).
+  if (box) { lay(B(sid, sel.bid)).area = box; landedPast = false; growRows(s); if (bp === 'desktop' && s.phoneFollows) followDesktopEdit(s); }
   // Opened by a double-click on an empty spot, or dropped there: the block at that cell on desktop (dblclick-add.js).
-  if (cell && bp === 'desktop') { placeAtCell(B(sid, sel.bid), S(sid), cell); landedPast = false; }
-  delete addMenu.dataset.cell;
+  else if (cell && bp === 'desktop') { placeAtCell(B(sid, sel.bid), S(sid), cell); landedPast = false; }
+  delete addMenu.dataset.cell; delete addMenu.dataset.box;
   addMenu.hidden = true;
   renderSectionDom(sid);
+  const nb = B(sid, sel.bid);
+  if (box && nb.type === 'text') { const a = lay(nb).area; a[2] = Math.max(a[2], a[0] + contentRows(nb, measure(feEl(sid)))); growRows(s); renderSectionDom(sid); }
   refocusSelected(true);
   frameToLanded(sel.bid);
   commit(before, `Added ${type} to ${sid}`);
@@ -8734,10 +8742,21 @@ function openAddAt(e) {
   e.preventDefault();
   showAddAt(spot, e.clientX, e.clientY);
 }
+// A Cmd press on an empty spot of a section's grid, not in Preview: the box drawn from there opens Add Block at the let go,
+// and the block picked fills the box, in this view (draw-add.js). False when the press is off the grid.
+function drawAdd(e, fe) {
+  const grid = (sid) => (S(sid) && sectionEl(sid) ? measure(feEl(sid)) : null), spot = emptySpot(e, grid);
+  if (gesture || !spot) return false;
+  select(null);
+  startDrawAdd(e, { doc, docs: [doc, document], fe, grid: () => grid(spot.sid), show: () => showGrid(spot.sid, S(spot.sid).rows[bp]), hide: () => (gridShown() ? showGrid(spot.sid, S(spot.sid).rows[bp], true) : unAddGrid(spot.sid)),
+    open: (area, x, y) => showAddAt({ sid: spot.sid, cell: area.slice(0, 2), box: area }, x, y) });
+  return true;
+}
 function showAddAt(spot, x, y) {
   closeFloating();
   addMenu.innerHTML = addBlockMenuHtml(ADD_TYPES, '', recentBlocks.list());
   addMenu.dataset.sid = spot.sid; addMenu.dataset.cell = spot.cell.join(); addMenu.hidden = false;
+  if (spot.box) addMenu.dataset.box = spot.box.join(); else delete addMenu.dataset.box;
   atPointer(addMenu, x, y);
   addMenu.querySelector('input')?.focus();
   markChromeOpen();
