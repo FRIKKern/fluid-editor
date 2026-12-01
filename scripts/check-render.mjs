@@ -28,6 +28,7 @@ import { shrinkPictures } from '../app/src/export-shrink.js';
 import { embedFonts } from '../app/src/export-fonts.js';
 import { embedPlayer } from '../app/src/embed-players.js';
 import { pageSchemaHtml } from '../app/src/page-schema.js';
+import { keepSiteCode, withSiteCode } from '../app/src/code-injection.js';
 import { pageIconHtml } from '../app/src/page-icon.js';
 import { pageMarkdown } from '../app/src/export-markdown.js';
 import { soundcloudPlayer } from '../app/src/soundcloud-block.js';
@@ -710,6 +711,21 @@ const ibOk = ibOn.includes('href="tel:+471234"') && ibOn.includes('href="mailto:
   && exportHtml({ title: 'Info', header: { title: 'Site', nav: [] }, infoBar: { on: true, phone: '1' }, sections: [{ ...base, blocks: [] }] }, '').includes('class="fe-info-bar');
 console.log(`A Mobile Information Bar holds Call, Email and Hours, and reads Open now from the clock: ${ibOk ? 'yes' : `NO ${ibOn}`}`);
 if (!ibOk) process.exitCode = 1;
+
+// Code Injection (code-injection.js): Export HTML writes Site Header then This Page Header just before </head> and Site
+// Footer just before </body>; with all three empty the file is the same as without. A page read back takes the site's two
+// as last saved, keeping its own header.
+const ciPage = { title: 'Code', header: { title: 'Site', nav: [] }, sections: [{ ...base, blocks: [] }] };
+const ciCode = { siteHeader: '<meta name="x" content="1">', pageHeader: '<style>.y{}</style>', siteFooter: '<script>window.z=1</script>' };
+const ciOn = exportHtml({ ...ciPage, codeInjection: ciCode }, '');
+const ciStore = { v: {}, getItem(k) { return this.v[k] ?? null; }, setItem(k, x) { this.v[k] = x; } };
+keepSiteCode({ codeInjection: { ...ciCode, siteFooter: '<p>F</p>' } }, ciStore);
+const ciRead = withSiteCode({ codeInjection: { siteHeader: 'old', pageHeader: 'own' } }, ciStore).codeInjection;
+const ciOk = ciOn.includes('<meta name="x" content="1">\n<style>.y{}</style>\n</head>') && ciOn.includes('<script>window.z=1</script>\n</body>')
+  && exportHtml({ ...ciPage, codeInjection: { siteHeader: '', pageHeader: '', siteFooter: '' } }, '') === exportHtml(ciPage, '')
+  && ciRead.siteHeader === ciCode.siteHeader && ciRead.siteFooter === '<p>F</p>' && ciRead.pageHeader === 'own';
+console.log(`Code Injection writes its head code before </head> and its footer code before </body>: ${ciOk ? 'yes' : `NO ${ciOn.slice(-400)}`}`);
+if (!ciOk) process.exitCode = 1;
 
 // Export Site with an address (export-sitemap.js): sitemap.xml names each page's full address (index.html the root) with
 // its lastmod, a noindex page left out; robots.txt names the sitemap; each page gets one canonical link; ftp is refused.

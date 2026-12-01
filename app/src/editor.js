@@ -152,6 +152,7 @@ import { bindPageFile, fileName, saveFile } from './page-file.js'; import { page
 import { openAnnouncementBar, keepSiteAnnouncement, withSiteAnnouncement } from './announcement-bar.js';
 import { openInfoBar, keepSiteInfo, withSiteInfo, infoSeed } from './info-bar.js';
 import { bindPageMap } from './page-map.js';
+import { openCodeInjection, keepSiteCode, withSiteCode } from './code-injection.js';
 import { setIcon } from './button-icon.js';
 import { bindNotes, isNoteKey, setNote } from './block-notes.js';
 import { bindLineStyle } from './line-style.js';
@@ -176,6 +177,7 @@ const pageModel = page && await pageStart(page);
 if (!pageModel) page = null; // an unknown or odd name edits the demo
 const startModel = () => (page ? structuredClone(pageModel) : demoModel());
 let model = withSiteInfo(withSitePromo(withSiteAnnouncement(withSiteFooter((await fillPictures(load())) ?? startModel())), page)); // and the Mobile Information Bar (info-bar.js) // the footer and the Announcement Bar (announcement-bar.js) as last saved on any page (site-footer.js); its pictures from the store (picture-store.js)
+model = withSiteCode(model); // Code Injection's Site Header and Footer as last saved on any page (code-injection.js)
 let savedJson = JSON.stringify(model);
 let bp = 'desktop';
 setLiveView(bp); // the frame draws Blur and Background color for the view it shows (render.js liveStyle)
@@ -10536,6 +10538,7 @@ async function savePage() {
     keepSiteAnnouncement(model); // and this Announcement Bar (announcement-bar.js)
     keepSitePromo(model); // and this Promotional Pop-up (promo-popup.js)
     keepSiteInfo(model); // and this Mobile Information Bar (info-bar.js)
+    keepSiteCode(model); // and Code Injection's Site Header and Footer (code-injection.js)
     savedJson = json;
     keepVersion(keyFor(page), savedJson); // the save menu lists it (save-versions.js)
     note('Saved to this browser');
@@ -10572,7 +10575,9 @@ function goPage(href) {
 }
 // A link pressed on the canvas in Preview does what the published page would (preview-links.js; ours).
 const previewLinks = bindPreviewLinks({ host: stage, current: () => page, open: (name) => goPage(pageHref(name)) });
-bindPageList($('pages-toggle'), $('page-list'), { current: page, go: goPage, announce: () => openAnnouncementBar({ back: $('pages-toggle'), read: () => model.announcement || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.announcement = next; commit(before, 'Changed announcement bar'); } }), cookies: () => openCookieBanner({ back: $('pages-toggle'), read: () => model.cookieBanner || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.cookieBanner = next; commit(before, 'Changed cookie banner'); } }), promo: () => openPromoPopup({ back: $('pages-toggle'), read: () => model.promoPopup || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.promoPopup = { ...next, page: page || '' }; commit(before, 'Changed promotional pop-up'); } }), info: () => openInfoBar({ back: $('pages-toggle'), read: () => model.infoBar, seed: infoSeed(model), save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.infoBar = next; commit(before, 'Changed mobile information bar'); } }), blank: () => ({ version: 1, header: demoModel().header, sections: [blankSection(`section-${Date.now().toString(36)}`)] }), copy: () => structuredClone(model), settings: () => openPageSettings({ back: $('pages-toggle'), read: () => ({ title: pageTitle(), description: model.description || '', auto: pageDescription({ ...model, description: '' }), address: `${location.host}/${page || ''}`, pictures: pagePictures(model), social: model.socialImage || '', hideFromSearch: !!model.hideFromSearch, lang: pageLang(model), listen: !!model.listen }),
+// Code Injection (code-injection.js): the three boxes, coloured as an HTML Code block is; Save is one undo step.
+const openCode = () => openCodeInjection({ back: $('pages-toggle'), read: () => model.codeInjection, paint: paintCode, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.codeInjection = next; commit(before, 'Changed code injection'); } });
+bindPageList($('pages-toggle'), $('page-list'), { current: page, go: goPage, code: openCode, announce: () => openAnnouncementBar({ back: $('pages-toggle'), read: () => model.announcement || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.announcement = next; commit(before, 'Changed announcement bar'); } }), cookies: () => openCookieBanner({ back: $('pages-toggle'), read: () => model.cookieBanner || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.cookieBanner = next; commit(before, 'Changed cookie banner'); } }), promo: () => openPromoPopup({ back: $('pages-toggle'), read: () => model.promoPopup || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.promoPopup = { ...next, page: page || '' }; commit(before, 'Changed promotional pop-up'); } }), info: () => openInfoBar({ back: $('pages-toggle'), read: () => model.infoBar, seed: infoSeed(model), save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.infoBar = next; commit(before, 'Changed mobile information bar'); } }), blank: () => ({ version: 1, header: demoModel().header, sections: [blankSection(`section-${Date.now().toString(36)}`)] }), copy: () => structuredClone(model), settings: () => openPageSettings({ back: $('pages-toggle'), read: () => ({ title: pageTitle(), description: model.description || '', auto: pageDescription({ ...model, description: '' }), address: `${location.host}/${page || ''}`, pictures: pagePictures(model), social: model.socialImage || '', hideFromSearch: !!model.hideFromSearch, lang: pageLang(model), listen: !!model.listen }),
   save: ({ title, description, socialImage, hideFromSearch, lang, listen }) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.title = title; if (description) model.description = description; else delete model.description; if (socialImage) model.socialImage = socialImage; else delete model.socialImage; if (hideFromSearch) model.hideFromSearch = true; else delete model.hideFromSearch; if (lang && lang !== 'en') model.lang = lang; else delete model.lang; if (listen) model.listen = true; else delete model.listen; commit(before, 'Changed page settings'); showPageName(); } }) }); // page-list.js, page-settings.js
 $('exit-save').addEventListener('click', async () => { showExitDialog(false); if (!$('save').disabled) autoSave.saved(await savePage()); if (JSON.stringify(model) === savedJson) leave(); });
 // A right press on Save lists the last saves by time; a pick puts that page on the canvas as one undo step, Save then on (save-versions.js).

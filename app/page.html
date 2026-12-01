@@ -57,6 +57,7 @@ import { bindFormDraft } from './src/form-draft.js';
 import { keyFor } from './src/model-key.js';
 import { readSavedPage, fillPictures } from './src/picture-store.js';
 import { withSiteFooter, FOOTER_KEY } from './src/site-footer.js';
+import { withSiteCode, placeCode } from './src/code-injection.js';
 import { announcementHtml, bindAnnouncement, withSiteAnnouncement, ANNOUNCE_KEY } from './src/announcement-bar.js';
 import { listenPage } from './src/page-listen.js';
 import { rowOn, bindTriggers, startPageMotion } from './src/animations.js';
@@ -79,7 +80,7 @@ const pageModel = async (name) => {
 };
 // Opened with ?saved, the page draws the site footer as last saved on any page (site-footer.js).
 // The Announcement Bar likewise, as last saved on any page (announcement-bar.js).
-const siteFooter = (m) => (keep ? withSiteInfo(withSitePromo(withSiteAnnouncement(withSiteFooter(m)), slug)) : m); // and the Promotional Pop-up (promo-popup.js)
+const siteFooter = (m) => (keep ? withSiteCode(withSiteInfo(withSitePromo(withSiteAnnouncement(withSiteFooter(m)), slug))) : m); // and the Promotional Pop-up (promo-popup.js)
 let model = siteFooter(saved || (slug ? await pageModel(slug) : demoModel()));
 // The site's pages: the demo ('') and the files in app/src/pages.
 const PAGES = new Set(['home', 'services', 'about', 'contact']);
@@ -121,6 +122,7 @@ const draw = () => {
     s.text = old.text;
     old.replaceWith(s);
   }
+  placeCode(document, model); // Code Injection: the head's and the footer's code, after the page is drawn (code-injection.js)
   // The header and menu scripts hold the header element and add window listeners; those go with the old header.
   headerOff?.abort();
   const signal = (headerOff = new AbortController()).signal;

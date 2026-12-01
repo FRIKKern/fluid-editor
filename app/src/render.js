@@ -8,6 +8,7 @@ import { infoBarHtml } from './info-bar.js';
 import { announcementHtml, ANNOUNCEMENT_SCRIPT } from './announcement-bar.js';
 import { soundcloudHtml } from './soundcloud-block.js';
 import { siteStylesHead } from './site-style-packs.js';
+import { withInjection } from './code-injection.js';
 import { shapeById } from './shapes.js';
 import { gradientCss, gradientSvg } from './shape-gradient.js';
 import { gradientBgHtml } from './section-bg-gradient.js';
@@ -1356,7 +1357,7 @@ export function pageMetaHtml(model, base) {
 export function exportHtml(model, siteCss, slug = '') {
   const was = liveView;
   liveView = null;
-  try { return exportPage(visibleSections(model), siteCss, slug); } finally { liveView = was; }
+  try { return withInjection(exportPage(visibleSections(model), siteCss, slug), model); } finally { liveView = was; } // Code Injection (code-injection.js)
 }
 // Every block the page shows: its sections' and the site footer's. Animation rows are looked up here, on page.html and in the file.
 export function pageBlocks(model) {

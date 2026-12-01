@@ -11,6 +11,7 @@ import { withSiteFooter } from './site-footer.js';
 import { withSiteAnnouncement } from './announcement-bar.js';
 import { withSitePromo } from './promo-popup.js';
 import { withSiteInfo } from './info-bar.js';
+import { withSiteCode } from './code-injection.js';
 import { sitePages } from './page-list.js';
 import { fileName, saveFile } from './page-file.js';
 import { missingModel } from './page-missing.js';
@@ -37,7 +38,7 @@ export function siteBundle(models, siteCss, slugs = []) {
 export const siteFiles = (models, siteCss, slugs = []) => siteBundle(models, siteCss, slugs).files;
 
 // The site footer, the Announcement Bar (announcement-bar.js) and the Promotional Pop-up (promo-popup.js) as last saved on any page.
-const sited = (m, store, name) => withSiteInfo(withSitePromo(withSiteAnnouncement(withSiteFooter(m, store), store), name, store), store); // and the Mobile Information Bar (info-bar.js)
+const sited = (m, store, name) => withSiteCode(withSiteInfo(withSitePromo(withSiteAnnouncement(withSiteFooter(m, store), store), name, store), store), store); // and the Mobile Information Bar (info-bar.js) and Code Injection's Site Header and Footer (code-injection.js)
 // One page's model: the open one as given, else its last Save here, else its import (the demo for no name).
 async function pageModel(name, { current, open, store }) {
   if ((name ?? null) === (current ?? null)) return open;
