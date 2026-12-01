@@ -29,6 +29,8 @@ import { shrinkPictures } from '../app/src/export-shrink.js';
 import { embedFonts } from '../app/src/export-fonts.js';
 import { embedPlayer } from '../app/src/embed-players.js';
 import { pageSchemaHtml } from '../app/src/page-schema.js';
+import { hoursLine, openingHoursSpec } from '../app/src/map-hours.js';
+import { mapPinHtml, MAP_PLACE_SCRIPT } from '../app/src/map-place.js';
 import { faqSchema } from '../app/src/faq-schema.js';
 import { keepSiteCode, withSiteCode } from '../app/src/code-injection.js';
 import { pageIconHtml } from '../app/src/page-icon.js';
@@ -689,6 +691,27 @@ const schemaOk = schemaGraph(schemaRaw).some((n) => n['@type'] === 'WebSite' && 
   && exportHtml({ header: { title: 'Studio' }, title: 'Studio', sections: [{ ...base, blocks: [schemaMap] }] }, '').includes('"@type":"LocalBusiness"');
 console.log(`The published page names the site and a Map's business for search engines: ${schemaOk ? 'yes' : `NO ${schemaRaw}`}`);
 if (!schemaOk) process.exitCode = 1;
+
+// A published Map card names the business's hours from the site's Hours (map-hours.js): open with its closing time, or
+// closed with the next opening day; schema.org's openingHours per open day; no Hours, no line.
+const mhWeek = ['9am-6pm', '9am-6pm', '9am-6pm', '9am-6pm', '9am-6pm', 'Closed', ''];
+const mhCard = mapPinHtml(schemaMap, true, '<svg class="fe-map-pin"></svg>', { infoBar: { hours: mhWeek } });
+const mhRows = [
+  [hoursLine(mhWeek, new Date(2026, 0, 5, 10)), 'Open now · until 6 pm'],
+  [hoursLine(mhWeek, new Date(2026, 0, 9, 19)), 'Closed · opens Monday 9 am'],
+  [hoursLine(mhWeek, new Date(2026, 0, 5, 7)), 'Closed · opens 9 am'],
+  [hoursLine(mhWeek, new Date(2026, 0, 5, 18, 30)), 'Closed · opens 9 am tomorrow'],
+  [hoursLine(['Closed', '', '', '', '', '', ''], new Date(2026, 0, 5, 10)), ''],
+  [openingHoursSpec(mhWeek), ['Mo 09:00-18:00', 'Tu 09:00-18:00', 'We 09:00-18:00', 'Th 09:00-18:00', 'Fr 09:00-18:00']],
+];
+const mhModel = { header: { title: 'Studio' }, title: 'Studio', infoBar: { hours: mhWeek }, sections: [{ ...base, blocks: [schemaMap] }] };
+const mhOk = mhRows.every(([got, want]) => JSON.stringify(got) === JSON.stringify(want))
+  && /class="fe-map-hours"/.test(mhCard) && /<button[^>]*class="fe-map-hours-btn"[^>]*>Hours<\/button>/.test(mhCard) && mhCard.includes('<li data-day="5"><span>Sat</span><span>Closed</span></li>')
+  && !mapPinHtml(schemaMap, true, '<svg class="fe-map-pin"></svg>', {}).includes('fe-map-hours') && MAP_PLACE_SCRIPT.includes('hoursLine')
+  && JSON.stringify(schemaGraph(pageSchemaHtml(mhModel)).find((n) => n['@type'] === 'LocalBusiness')?.openingHours) === JSON.stringify(mhRows[5][1])
+  && !('openingHours' in (schemaBiz || {})) && exportHtml(mhModel, '').includes('"openingHours":["Mo 09:00-18:00"');
+console.log(`A published Map card reads Open now or Closed with the next opening from the site's Hours: ${mhOk ? 'yes' : `NO ${JSON.stringify(mhRows.map(([g]) => g))}`}`);
+if (!mhOk) process.exitCode = 1;
 
 // An Accordion marked as FAQ tells search engines its filled items are questions and answers (faq-schema.js): the
 // description as plain words; an item with no title is left out; off gives nothing; a hidden section's items are left out.

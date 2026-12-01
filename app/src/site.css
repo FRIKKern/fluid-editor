@@ -408,6 +408,8 @@ button.fe-map-pin { width: 24px; height: 32px; padding: 0; border: 0; background
 .fe-map-card-acts { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 6px; } .fe-map-card-acts button { padding: 0; border: 0; background: none; color: #1a73e8; font: inherit; text-decoration: underline; cursor: pointer; }
 .fe-map-dir-menu { margin: 4px 0 0; padding: 4px 0; list-style: none; border: 1px solid #ddd; } .fe-map-dir-menu[hidden] { display: none; }
 .fe-map-dir-menu a { display: block; padding: 3px 8px; text-decoration: none; } .fe-map-dir-menu a:hover, .fe-map-dir-menu a:focus { background: #eef3fd; outline: none; }
+.fe-map-hours { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-top: 4px; } .fe-map-hours-btn { padding: 0; border: 0; background: none; color: #1a73e8; font: inherit; text-decoration: underline; cursor: pointer; } /* the card's opening hours (map-hours.js) */
+.fe-map-hours-week { flex-basis: 100%; margin: 4px 0 0; padding: 0; list-style: none; } .fe-map-hours-week[hidden] { display: none; } .fe-map-hours-week li { display: flex; justify-content: space-between; } .fe-map-hours-week .fe-map-today { font-weight: 700; }
 .fe-map-card-close { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: #555; font: 400 18px/24px sans-serif; cursor: pointer; }
 .fe-map-controls { position: absolute; right: 11px; bottom: 25px; width: 40px; height: 80px; display: flex; flex-direction: column; background: #fff; color: #333; font: 300 26px/40px Arial, sans-serif; text-align: center; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
 .fe-map-controls button { height: 40px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
