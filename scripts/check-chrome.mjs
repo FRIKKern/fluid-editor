@@ -59,6 +59,7 @@ import { fileKindOf, fileLinks, fileWords } from '../app/src/file-links.js';
 import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
 import { barsOf, underStatus } from '../app/src/phone-bars.js';
 import { stateKey, restoreState } from '../app/src/page-state.js';
+import { gridCols, gridMove, LIGHTBOX_GRID_SCRIPT } from '../app/src/lightbox-grid.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -605,6 +606,15 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (opened() !== '2' || items[1].btn.attrs['aria-expanded'] !== 'true' || items[0].btn.attrs['aria-expanded'] !== 'false') errors.push(`restoreState of { open: ['block-a1:2'] }: want item 2 alone open, got '${opened()}'`);
   try { restoreState(page, { open: ['block-gone:1'] }); } catch (e) { errors.push(`restoreState naming block-gone threw ${e.message}`); }
   if (opened() !== '2') errors.push(`restoreState of { open: ['block-gone:1'] } changed the page: open now '${opened()}'`);
+}
+// The open lightbox's All pictures grid (lightbox-grid.js, ours): columns of about 180 px, never fewer than one; the
+// arrow keys move by row and column and stay put where no tile is; Home and End go to the ends; the script runs alone.
+{
+  for (const [wd, want] of [[1000, 5], [300, 1], [0, 1]]) if (gridCols(wd, 180) !== want) errors.push(`gridCols(${wd}, 180): want ${want}, got ${gridCols(wd, 180)}`);
+  for (const [i, key, want] of [[2, 'ArrowDown', 7], [9, 'ArrowDown', 9], [0, 'ArrowLeft', 0], [4, 'End', 11], [7, 'ArrowUp', 2], [11, 'ArrowRight', 11], [6, 'Home', 0]]) {
+    if (gridMove(i, key, 5, 12) !== want) errors.push(`gridMove(${i}, '${key}', 5, 12): want ${want}, got ${gridMove(i, key, 5, 12)}`);
+  }
+  try { new Function(LIGHTBOX_GRID_SCRIPT); } catch (e) { errors.push(`LIGHTBOX_GRID_SCRIPT does not parse: ${e.message}`); }
 }
 if (errors.length) {
   console.error(errors.join('\n'));
