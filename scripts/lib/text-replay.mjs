@@ -78,7 +78,8 @@ export async function replay(S, finding, add) {
     evalJs(S, `(async () => { const next = JSON.parse(JSON.stringify(fe.model)); next.sections[1].blocks = []; next.sections[1].rows = { desktop: 40, mobile: 40 }; fe.load(next); await new Promise((r) => setTimeout(r, 300)); return 1; })()`);
     // The oracle's page opens saved, Save off: a load leaves ours on, so press Save once and put the browser's storage back
     // as it was. The steps must then turn it on. A Save still on here fails, so no read's save part can pass by the start.
-    const off = evalJs(S, `(() => { const keep = Object.entries(localStorage); const b = ${SAVE}; if (!b) return JSON.stringify(null); if (!b.disabled) b.click(); localStorage.clear(); for (const [k, v] of keep) localStorage.setItem(k, v); return JSON.stringify(b.disabled); })()`);
+    // Save writes when its pictures are stashed (persist in editor.js awaits them), so the storage goes back after Save turns off.
+    const off = evalJs(S, `(async () => { const keep = Object.entries(localStorage); const b = ${SAVE}; if (!b) return JSON.stringify(null); if (!b.disabled) b.click(); for (let i = 0; i < 40 && !b.disabled; i++) await new Promise((r) => setTimeout(r, 50)); localStorage.clear(); for (const [k, v] of keep) localStorage.setItem(k, v); return JSON.stringify(b.disabled); })()`);
     if (off !== true) add('a fresh page', false, off === null ? 'no button reads Save' : 'Save still on after a press of Save at the start');
   };
   const ceOf = `document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="' + ${JSON.stringify('__ID__')} + '"] .sqs-html-content')`;
