@@ -1485,6 +1485,43 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone empty: ${name}: ${JSON.stringify(r)}`); results.push({ name: `phone empty: ${name}`, same: !!ok }); }
 }
+// Leaving Preview gives back what was picked (preview-return.js; ours): on the demo a Text in the second section with its Edit
+// panel on the Design tab; Preview leaves nothing selected, Preview again selects it with the panel on Design. Then Edit Section on
+// Background with nothing selected comes back on Background after Preview twice.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const read = () => evalJs(S, `(() => { const bp = document.getElementById('block-panel'), sp = document.getElementById('section-panel');
+    return JSON.stringify({ sel: fe.sel, panel: !bp.hidden, tab: bp.hidden ? null : bp.querySelector('[data-btab].is-on')?.dataset.btab ?? null,
+      section: !sp.hidden, stab: sp.hidden ? null : sp.querySelector('[data-sact="tab"].is-on')?.dataset.v ?? null }); })()`);
+  const preview = async () => { evalJs(S, `(() => { document.getElementById('preview').click(); return 1; })()`); await pause(500); };
+  const picked = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop'); fe.select(null);
+    const s = fe.model.sections[1], b = s.blocks.find((o) => o.type === 'text'); if (!b) return JSON.stringify(null);
+    const f = document.getElementById('site-frame'); f.contentDocument.querySelector('.fe-block[data-block-id="' + b.id + '"]').scrollIntoView({ block: 'center' }); await sleep(300);
+    fe.select(s.id, b.id); await sleep(250); document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(300);
+    document.querySelector('#block-panel [data-btab="Design"]')?.click(); await sleep(200); return JSON.stringify({ sid: s.id, bid: b.id }); })()`);
+  const opened = read();
+  await preview(); const inBlock = read();
+  await preview(); const backBlock = read();
+  const at = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.select(null); await sleep(250);
+    const f = document.getElementById('site-frame'), q = f.contentDocument.querySelector('section[data-section-id="${picked?.sid}"]')?.getBoundingClientRect(), r = f.getBoundingClientRect();
+    return JSON.stringify(q ? [r.left + q.left + 8, r.top + Math.max(q.top, 0) + 30] : [0, 0]); })()`);
+  mouse(S, 'move', at[0], at[1]); await pause(400);
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); document.querySelector('#section-chrome [data-sc="edit"]')?.click(); await sleep(300);
+    document.querySelector('#section-panel [data-sact="tab"][data-v="Background"]')?.click(); await sleep(200); return 1; })()`);
+  const sectionOpen = read();
+  await preview(); const inSection = read();
+  await preview(); const backSection = read();
+  evalJs(S, `(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); fe.select(null); return 1; })()`);
+  const same = (x) => !!picked && x.sel?.sid === picked.sid && x.sel?.bid === picked.bid;
+  const steps = [
+    ['the Text in the second section is selected, its Edit panel on Design', same(opened) && opened.panel && opened.tab === 'Design'],
+    ['Preview leaves no block selected and no panel', !inBlock.sel && !inBlock.panel && !inBlock.section],
+    ['Preview again selects the same block with its panel on Design', same(backBlock) && backBlock.panel && backBlock.tab === 'Design'],
+    ['Edit Section open on Background with nothing selected', !sectionOpen.sel && sectionOpen.section && sectionOpen.stab === 'Background'],
+    ['Preview closes Edit Section', !inSection.section && !inSection.sel],
+    ['Preview again opens Edit Section on Background, nothing selected', !backSection.sel && backSection.section && backSection.stab === 'Background'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF preview return: ${name}: ${JSON.stringify({ picked, opened, inBlock, backBlock, sectionOpen, inSection, backSection })}`); results.push({ name: `preview return: ${name}`, same: !!ok }); }
+}
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);
