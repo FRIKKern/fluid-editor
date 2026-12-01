@@ -1066,8 +1066,8 @@ body.styles-open .bar { border-radius: 8px 8px 0 0; }
 .ss-misc.ss-links-row { margin-top: 16px; }
 .ss-misc.ss-css-row { margin-top: 16px; }
 .bp-code.ss-css-box { width: 276px; margin-top: 16px; }
-.ss-css-note { margin: 8px 0 0; width: 276px; font-size: 13px; line-height: 20px; color: #c4302b; }
-.ss-css-note:empty { display: none; }
+.ss-css-note, .ss-css-lint { margin: 8px 0 0; width: 276px; font-size: 13px; line-height: 20px; color: #c4302b; }
+.ss-css-note:empty, .ss-css-lint:empty { display: none; }
 body.is-preview .site-styles { display: none !important; }
 /* The top bar in Site Styles: no Site Styles or Preview button; the device toggle ends 24px from the editor's right edge. */
 body.styles-open #site-styles-toggle, body.styles-open #preview, body.styles-open #reload-preview { display: none; }
