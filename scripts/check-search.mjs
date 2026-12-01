@@ -38,6 +38,8 @@ import { comboOf, rowsWithCombo, freeText } from '../app/src/shortcuts-catch.js'
 import { filterSteps, agoText } from '../app/src/history-filter.js';
 import { alertKind } from '../app/src/md-alerts.js';
 import { markdownHtml } from '../app/src/markdown.js';
+import { moreMark } from '../app/src/inline-marks-more.js';
+import { inlineMark } from '../app/src/text-inlinemark.js';
 import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
 import { pairsFor } from '../app/src/font-pairs.js';
 import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.js';
@@ -585,6 +587,19 @@ for (const [what, ok] of [
     ["hitsIn('Two cities', 'city') marks cities whole", forms('Two cities', 'city') === 'cities~'],
     ["hitsIn('booked', '\"booking\"') finds nothing (quoted)", forms('booked', '"booking"') === ''],
   ]) { total++; if (!ok) errors.push(`Search Field forms: ${what}`); }
+}
+// Inline marks while writing (inline-marks-more.js; ours): ==words== asks for Text Highlight, `words` for inline code; a == in a
+// sum or words that start with a space stay as typed, and **words** still asks for Bold.
+{
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  for (const [what, ok] of [
+    ["moreMark('see ==this==') gives { kind: 'highlight', words: 'this' }", same(moreMark('see ==this=='), { kind: 'highlight', words: 'this' })],
+    ["moreMark('run `npm i`') gives { kind: 'code', words: 'npm i' }", same(moreMark('run `npm i`'), { kind: 'code', words: 'npm i' })],
+    ["moreMark('a == b ==') is null", moreMark('a == b ==') === null],
+    ["moreMark('==  x==') is null", moreMark('==  x==') === null],
+    ["moreMark('it`s`') is null (no space before the opening mark)", moreMark('it`s`') === null],
+    ["inlineMark('**bold**') still gives bold", inlineMark('**bold**')?.name === 'bold' && inlineMark('**bold**')?.words === 'bold'],
+  ]) { total++; if (!ok) errors.push(`Inline marks: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
