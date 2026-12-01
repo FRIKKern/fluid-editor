@@ -99,6 +99,7 @@ import { demoModel } from './demo.js';
 import { rowOn, ownOf, animPhoneOrder, TABS, REST, newAnimation, poseKey, typed, scrubbed, commas, defaultOf, playPreview, splitStep, holdPose, releasePose, playTile, playStage, bindTriggers, startPageMotion, stopPageMotion, PRESETS, customStart, staggerRows } from './animations.js';
 import { animListHtml, animPickerHtml, animEditorHtml, animOptionsHtml, animClipMenuHtml, animStaggerHtml, staggerOf, barAt, POSE_RANGE } from './anim-panel.js';
 import { savedPresets, fromSaved } from './anim-presets.js';
+import { tiltMax } from './anim-tilt.js';
 import { messageBox, cleanMessage } from './form-message.js';
 import { showPostHtml } from './form-post-html.js';
 import { standinPanelOf, PLAN_PARTS, planHeight } from './standin-panels.js';
@@ -2870,7 +2871,7 @@ phoneMenu.addEventListener('click', (e) => {
 function syncAnimView(b) {
   const el = b ? blockEl(b.id) : null, a = b && designTab === 'Animation' && anim.view === 'editor' && !document.body.classList.contains('is-preview') ? animRowsOf(b)[anim.i] : null, key = a && poseKey(anim.tab);
   if (animPosed && (animPosed !== el || !key)) { releasePose(animPosed); animPosed = null; }
-  if (key && el && !animPlaying) { holdPose(el, a[key]); animPosed = el; }
+  if (key && el && !animPlaying) { holdPose(el, a[key], a); animPosed = el; }
   const play = animPlay;
   animPlay = null;
   if (play === 'tiles' && b) blockPanel.querySelectorAll('.an-tile[data-anim-tile]').forEach((t) => { const a = tileRow(t.dataset.animTile); if (a) playTile(t.querySelector('.an-sq'), a); });
@@ -3013,6 +3014,7 @@ blockPanel.addEventListener('change', (e) => {
   const cur = key.includes(':') ? a[key.split(':')[0]][parseInt(key.split(':')[1], 10)] : a[key] ?? defaultOf(a, key);
   let v = typed(input.value, cur);
   if (key === 'stagger' && v != null) v = `${splitStep({ stagger: v })}s`; // held to 0.01..0.5 s
+  if (key === 'max' && v != null) v = `${tiltMax({ max: v })}°`; // Tilt's Max angle, held to 2..30
   input.blur();
   if (v == null || v === cur) { renderBlockPanel(); return; }
   const twin = scaleLinked(B(sel.sid, sel.bid), 'pose') && poseTwin(key); // a linked Scale pair: both, one step (scale-link.js)
