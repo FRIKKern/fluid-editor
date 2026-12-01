@@ -1,7 +1,7 @@
 // T4: Image Effect on a new image with a picture, through real presses, against
 // parity/findings/IMAGEEFFECT.json. Writes parity/image-effect-check.json. Usage: npm run image-effect-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, mouse } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, mouse, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { effectDefaults } from '../app/src/image-effects.js';
@@ -198,6 +198,18 @@ goto(S, `${BASE}/page.html?saved`); await pause(1200);
 evalJs(S, `(() => { document.querySelector('.imageEffectContainer').scrollIntoView(); return 'true'; })()`); await pause(500);
 const page = evalJs(S, `(() => { const box = document.querySelector('.imageEffectContainer.is-on'); if (!box) return JSON.stringify(null); const c = box.querySelector('canvas'), g = c.getContext('webgl'), p = new Uint8Array(4); g.readPixels(c.width >> 1, c.height >> 1, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p); return JSON.stringify({ w: c.width, a: p[3], img: getComputedStyle(box.parentElement.querySelector('img')).visibility, k: JSON.parse(box.dataset.effect).k }); })()`);
 add('The page draws it, the picture hidden', page && page.w > 0 && page.a === 255 && page.img === 'hidden' && page.k === 3, JSON.stringify(page));
+
+// A Mouse effect follows a finger. Reduced motion stands in for a still clock, so only the finger can move the drawing.
+evalJs(S, `(() => { const m = window.matchMedia.bind(window); window.matchMedia = (q) => (/reduced-motion/.test(q) ? { matches: true } : m(q)); return 'true'; })()`);
+await pause(300);
+const pagePix = () => evalJs(S, `(() => { const c = document.querySelector('.imageEffectContainer.is-on canvas'), g = c.getContext('webgl'), p = new Uint8Array(4); g.readPixels(c.width >> 1, c.height >> 1, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p); return JSON.stringify([...p]); })()`);
+const p0 = pagePix(); await pause(200); const p1 = pagePix();
+add('Reduced motion holds it still with no touch', JSON.stringify(p0) === JSON.stringify(p1), JSON.stringify([p0, p1]));
+const edge = evalJs(S, `(() => { const r = document.querySelector('.imageEffectContainer.is-on').getBoundingClientRect(); return JSON.stringify([r.left + 2, r.top + r.height / 2]); })()`);
+cdp(S, { op: 'touch', from: edge, to: [edge[0], edge[1] + 4], steps: 2 });
+await pause(200);
+const p2 = pagePix();
+add('A finger at the left edge moves a Mouse effect', JSON.stringify(p2) !== JSON.stringify(p1), JSON.stringify([p1, p2]));
 
 writeFileSync(new URL('../parity/image-effect-check.json', import.meta.url), `${JSON.stringify({ check: 'Image Effect', pass, total, results }, null, 1)}\n`);
 console.log(`Image effect: ${pass} of ${total} checks match`);

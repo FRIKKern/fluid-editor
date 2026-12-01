@@ -192,7 +192,13 @@ function effectGl(canvas, vert, frag) {
 function effectPage(doc, makeGl) {
   const W = doc.defaultView, live = new Map(), start = W.performance.now();
   let pointer = [0.5, 0.5], running = false;
-  doc.addEventListener('pointermove', (e) => { pointer = [e.clientX / W.innerWidth, e.clientY / W.innerHeight]; });
+  const at = (x, y) => { pointer = [x / W.innerWidth, y / W.innerHeight]; };
+  doc.addEventListener('pointermove', (e) => at(e.clientX, e.clientY));
+  // A touch browser stops sending pointermove once the finger scrolls the page, so a Mouse effect follows the finger's
+  // own touches too; between touches it holds where the finger left it. Passive: the page still scrolls. Inferred.
+  const touch = (e) => { const t = e.touches[0]; if (t) at(t.clientX, t.clientY); };
+  doc.addEventListener('touchstart', touch, { passive: true });
+  doc.addEventListener('touchmove', touch, { passive: true });
   const add = (box) => {
     const canvas = box.querySelector('canvas'), img = box.parentElement.querySelector(':scope > img');
     const run = img && makeGl(canvas), state = { run, img, canvas, ready: false };
