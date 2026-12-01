@@ -27,6 +27,7 @@ import { altSuggestions, cutWords, isCameraName } from '../app/src/alt-context.j
 import { htmlProblems, problemsHtml } from '../app/src/inject-lint.js';
 import { nearPages, editDistance, wordsOf, missingSearchHtml } from '../app/src/missing-search.js';
 import { missingModel } from '../app/src/page-missing.js';
+import { findable, revealFor, FIND_REVEAL_SCRIPT } from '../app/src/find-reveal.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -301,5 +302,16 @@ for (const [what, ok] of [
     ['the handlers hold no raw < or >', !/on(input|submit)="[^"]*[<>]/.test(box)],
   ]) { total++; if (!ok) errors.push(`Page Not Found help: ${what}`); }
 }
+// The browser's own Find on a published page (find-reveal.js, ours): a shut accordion item or menu is kept until-found,
+// and a match in a shut part opens it as a visitor would.
+for (const [what, ok] of [
+  ["revealFor({ kind: 'accordion', open: false }) is 'press'", revealFor({ kind: 'accordion', open: false }) === 'press'],
+  ["revealFor({ kind: 'accordion', open: true }) is null", revealFor({ kind: 'accordion', open: true }) === null],
+  ["revealFor({ kind: 'readmore', open: false }) is 'unfold'", revealFor({ kind: 'readmore', open: false }) === 'unfold'],
+  ["revealFor({ kind: 'menu', shown: false }) is 'tab'", revealFor({ kind: 'menu', shown: false }) === 'tab'],
+  ["findable({ hidden: true, kind: 'accordion' }) is 'until-found'", findable({ hidden: true, kind: 'accordion' }) === 'until-found'],
+  ["findable({ hidden: false, kind: 'accordion' }) is null", findable({ hidden: false, kind: 'accordion' }) === null],
+  ['the page script parses', (() => { try { new Function(FIND_REVEAL_SCRIPT); return true; } catch { return false; } })()],
+]) { total++; if (!ok) errors.push(`Find reveal: ${what}`); }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
