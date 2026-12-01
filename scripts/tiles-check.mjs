@@ -197,4 +197,6 @@ add('Add Block: Button tile dragged to row 5 line 9 lands there, undone', tile &
 
 writeFileSync(new URL('../parity/tiles-check.json', import.meta.url), `${JSON.stringify({ check: 'what the plain stand-in tiles draw', pass, total, results }, null, 1)}\n`);
 console.log(`Tiles: ${pass} of ${total} checks match`);
+// PROOF (throwaway PR, never merge): a deliberately wrong new row.
+add("PROOF: a deliberately wrong row", false, "wrong on purpose");
 process.exit(total && pass === total ? 0 : 1);
