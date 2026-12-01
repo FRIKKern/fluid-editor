@@ -20,7 +20,8 @@ import { endOf } from '../app/src/video-end.js';
 import { trimAttrs } from '../app/src/video-trim.js';
 import { backToTopHtml, backToTopShown, scrollTopMs, BACK_TO_TOP_SCRIPT } from '../app/src/back-to-top.js';
 import { timeLink, copyRowHtml, VIDEO_TIME_LINK_SCRIPT } from '../app/src/video-time-link.js';
-import { hashTime } from '../app/src/video-chapters.js';
+import { hashTime, VIDEO_CHAPTERS_SCRIPT } from '../app/src/video-chapters.js';
+import { chaptersIn, chapterAt } from '../app/src/video-chapter-menu.js';
 import { VIDEO_SEEK_SCRIPT } from '../app/src/video-seek.js';
 import { playOrder } from '../app/src/anim-playall.js';
 import { frameTime, frameKey, frameSize } from '../app/src/video-scrub.js';
@@ -190,6 +191,15 @@ is('no time yet is the plain link', timeLink('https://a.test/page', 'block-v1', 
 is('the page reads the link back as 65 s', hashTime(vlink.split('&').pop().slice(2)) === 65 && vlink.split('&').pop() === 't=65');
 is('the Settings row reads Copy link at 1:05, or Copy link with no time', copyRowHtml('1:05').includes('>Copy link at 1:05<') && copyRowHtml('').includes('>Copy link<') && copyRowHtml('1:05').includes('role="menuitem"'));
 is('the time link script parses and runs with the video seek script', (() => { try { new Function(VIDEO_TIME_LINK_SCRIPT); return VIDEO_SEEK_SCRIPT.includes(VIDEO_TIME_LINK_SCRIPT); } catch { return false; } })());
+
+// A video's chapters in its Settings menu (video-chapter-menu.js): the one playing is the last that has begun; a
+// trimmed video lists the chapters inside its part, counted from its Start at.
+const chaps = [{ t: 0 }, { t: 102 }, { t: 200 }];
+is(`at 150 s the second chapter plays (${chapterAt(chaps, 150)})`, chapterAt(chaps, 150) === 1);
+is(`at 0 s the first chapter plays (${chapterAt(chaps, 0)})`, chapterAt(chaps, 0) === 0);
+const part = chaptersIn(chaps, 100, 190);
+is(`trimmed 100 to 190 s, one chapter at 2 s (${JSON.stringify(part)})`, part.length === 1 && part[0].t === 2);
+is('the chapters script parses and holds the chapter menu', (() => { try { new Function(VIDEO_CHAPTERS_SCRIPT); return VIDEO_CHAPTERS_SCRIPT.includes('bindChapterMenu') && VIDEO_SEEK_SCRIPT.includes(VIDEO_CHAPTERS_SCRIPT); } catch { return false; } })());
 
 // Play all (anim-playall.js): the On Appear blocks in page order, section by section, top row first; an On Hover block
 // and a switched-off row play nothing; the Site Styles stagger puts the second block of a section a step later.

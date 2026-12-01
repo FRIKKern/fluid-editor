@@ -1052,6 +1052,11 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 @media print { .vp-ctx { display: none !important; } }
 .vp-back::before { content: "\2039"; margin-right: 8px; }
 .vp-back { justify-content: flex-start; }
+.vp-menu:has(.vp-chapters:not([hidden])) { width: 240px; max-height: 260px; overflow-y: auto; }
+.vp-row .vp-chap-now, .vp-chap-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vp-row .vp-chap-now { max-width: 70px; margin-left: 8px; }
+.vp-chap-time { margin-left: 8px; opacity: .7; }
+.vp-chapters .vp-row[aria-checked="true"] .vp-chap-name::before { content: '\2713\00a0'; }
 .vp-btn { flex: none; width: 24px; height: 24px; padding: 3px; border: 0; background: none; color: inherit; cursor: pointer; }
 
 /* Content that follows the width (STANDINS.json). The block's rows come from these heights. */
