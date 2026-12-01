@@ -587,6 +587,20 @@ viewport(S, 1600, 1400);
   add('Chart: a legend press hides its series; again shows it', lg.n === 2 && lg.a.role === 'button' && lg.a.pressed.join() === 'true,true' && all(lg.a.s0, false) && all(lg.a.s1, false)
     && lg.b.pressed === 'false' && all(lg.b.s0, false) && all(lg.b.s1, true) && lg.c.pressed === 'true' && all(lg.c.s0, false) && all(lg.c.s1, false), JSON.stringify(lg));
 }
+// A published three-row Bar Chart from the keyboard (ours, inferred): with its plot focused, ArrowRight shows a label over the
+// first bar whose text is that bar's <title> and puts it in the live region; ArrowRight again the second's; End the last's.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'chart2', type: 'shape', standin: 'chart', label: 'Chart', chartData: [['', 'A'], ['One', '100'], ['Two', '150'], ['Three', '50']], layout: { desktop: { area: [1, 2, 21, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 21, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const ck = (body) => evalJs(S, `(async () => { const p = document.querySelector('#block-chart2 .fe-chart-plot'), tip = () => p.querySelector('.fe-chart-tip'), live = () => document.querySelector('#block-chart2 .fe-chart-live'), shown = (e) => !!e && e.getClientRects().length > 0; ${body} })()`);
+  const titles = ck(`p.focus(); return JSON.stringify({ focus: document.activeElement === p, tab: p.getAttribute('tabindex'), t: [...p.querySelectorAll('.fe-chart-bar > title')].map((t) => t.textContent) });`);
+  const step = async (key) => { browser(S, 'press', key); await pause(80); return ck(`return JSON.stringify({ tip: shown(tip()) ? tip().textContent : null, live: live() ? live().textContent : null });`); };
+  const r1 = await step('ArrowRight'), r2 = await step('ArrowRight'), rEnd = await step('End');
+  const same = (r, t) => !!t && r.tip === t && r.live === t;
+  add('Chart, published: arrows and End read each bar', titles.focus && titles.tab === '0' && titles.t.length === 3 && titles.t[0] === 'One: 100'
+    && same(r1, titles.t[0]) && same(r2, titles.t[1]) && same(rEnd, titles.t[2]), JSON.stringify({ titles, r1, r2, rEnd }));
+}
 // A published Menu with the default text (ours, inferred: the oracle's second menu was not read): its names are tabs; a press
 // on DRINKS shows the wine in place of the meals and marks DRINKS aria-selected. The canvas writes the first menu alone.
 {
