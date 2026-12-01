@@ -4761,7 +4761,11 @@ function setScrolling(change, label, before = JSON.stringify(model), live = fals
   change(b);
   renderSectionDom(sel.sid);
   const m = formPitch(b), w = waveIn(b, bp), phone = bp === 'mobile' && w !== w0, a = lay(b).area, fall = c0 - scrollContent(b);
-  const fit = phone ? Math.max(1, Math.ceil(contentRows(b, m, false, false, true) - 0.13)) : contentRows(b, m), h0 = rows0 * m.pitch - m.rg;
+  // A Text Size press that makes the line fall in the phone view takes the phone fall rule too: Large (1/2/5/10, a 128 px
+  // line) to Medium (68 px) takes the foot up by the fall and snaps it down, to 1/2/3/10, not the 1/2/4/10 that holds the
+  // line (CAP-T12PHONEHOLD.json XV, R1 and R2 alike, and PV). Not read: another phone Text Size fall, Text Size's more there.
+  const sizeFall = bp === 'mobile' && w === w0 && fall > 0 && /^Text size /.test(label);
+  const fit = phone || sizeFall ? Math.max(1, Math.ceil(contentRows(b, m, false, false, true) - 0.13)) : contentRows(b, m), h0 = rows0 * m.pitch - m.rg;
   let need = fit;
   // A growth keeps the rows of a block made taller by hand while its line fits in them, then takes the rows the line needs:
   // on the desktop 1/2/4/26 at Wave 0 stays 1/2/4/26 held at 30 and 60 and takes 1/2/5/26 at 90 (CAP-T12SHORT.json C, R1 and
@@ -4774,7 +4778,7 @@ function setScrolling(change, label, before = JSON.stringify(model), live = fals
   // follow as on a Wave fall: Large to Medium takes 1/2/10/26 to 1/2/7/26, not the 1/2/8/26 that holds the line, and a Text
   // block at 8/2/10/10 to 5/2/7/10; Small then 1/2/5/26, the Text block staying on the new foot (CAP-T12SHORT I, R3 and R4;
   // CAP-T12SHORTFALL IB, two sessions). Not read: a fall from 3 rows or more to a line that still needs them all, a Text Size
-  // fall under 60 px (it refits, as before), Text Size in the phone view.
+  // fall under 60 px (it refits, as before), Text Size in the phone view (see sizeFall above for its fall).
   // A fall of one step on a block made taller by hand (more rows than its line needed before the step) takes the same rule:
   // 1/2/12/26 at 180 (a line that needs 1/2/7/26), 150 takes it to 1/2/11/26, one row, not to the 1/2/6/26 that holds the
   // new line, and a Text block placed at 8/2/13/10, 8/2/12/10 or 6/2/12/10 stays (CAP-T12HANDFALL.json L1 to L3, R1 and R2
@@ -4788,7 +4792,7 @@ function setScrolling(change, label, before = JSON.stringify(model), live = fals
   // 1/2/6/26, the Text block up to 6/2/8/10 (CAP-T12SIZERANGE.json TA and TB, two rounds alike). A press's change after its
   // input (no fall left) keeps the rows the input left. Not read: a drag on the range, a fall in rem under 60 px.
   const sized = bp === 'desktop' && w === w0 && /^(Text size|size) /.test(label);
-  if (phone && fall > 0) need = phoneFall(m, rows0, c0, h0, fall, fit);
+  if ((phone || sizeFall) && fall > 0) need = phoneFall(m, rows0, c0, h0, fall, fit);
   else if (phone) need = fall < 0 ? Math.max(rows0, fit) : fit;
   else if ((w !== w0 && fall > 0) || (sized && fall >= m.pitch)) need = rows0 > fit ? Math.max(1, Math.floor((Math.max(h0, c0) - fall) / m.pitch + 1e-6)) : rows0;
   else if (w !== w0 && fall < 0) need = Math.max(rows0, fit);
@@ -4910,7 +4914,12 @@ function scrollRows(b, a, need, live, stay = false, s = S(sel.sid)) {
     // and 4/14/6/22 (CAP-T12HANDPASS.json XH, XK, XI and XJ, R1 and R2 alike). A block that stays in other columns (or with
     // only a column line shared) holds none; a drag, a Cmd+Z and a Text Size fall take the rule as a press does; so does the
     // phone view's fall: 1/2/9/10 at 180, 90 takes the foot up by 3 and a follower at 9/2/11/10 up by 2, to 7/2/9/10, under a
-    // block that stays at 5/2/7/10 (CAP-T12HANDHOLD.json XL to XR, R1 and R2 alike). Not read: a phone drag or Cmd+Z.
+    // block that stays at 5/2/7/10 (CAP-T12HANDHOLD.json XL to XR, R1 and R2 alike). In the phone view the hold also takes a
+    // top-row twin (1/2/9/10 on the Scrolling block made 1/2/9/10: the follower at 9/2/11/10 stays), a block that stays
+    // outside the Scrolling block's columns but inside the follower's (1/2/9/6, 5/6/7/10: up 2, to 7/2/9/10), a drag 180>90
+    // in one move, held and let go, and a Text Size fall (Large 1/2/5/10, a block at 2/2/4/10, Medium takes the follower from
+    // 5/2/7/10 up by 1, to 4/2/6/10) (CAP-T12PHONEHOLD.json XS to XV, R1 and R2 alike). Not read: a phone fall with two
+    // blocks that stay, the items. A phone Cmd+Z only grows (refitScrollingUndone), so it never reaches the hold.
     if (stay || (bp === 'mobile' && dy < 0)) {
       const fall = up;
       for (const o of below) {

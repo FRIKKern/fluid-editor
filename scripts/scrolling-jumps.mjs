@@ -98,6 +98,12 @@
 // and the Cmd+Z back) and XQ (Large, made 1/2/9/26, blocks that stay at 3/2/5/6 and 6/6/8/10, the follower at 7/2/9/10, then
 // Medium: up 2, not by the foot's 3) take the rule as a press does. XR, in the phone view: 1/2/9/10 at 180, a block that
 // stays at 5/2/7/10, 90 takes the foot up by 3 and the follower at 9/2/11/10 up by 2, to 7/2/9/10, under it.
+// XS to XV (CAP-T12PHONEHOLD.json, R2; R1 read alike), at 1100 in the phone view: the hold off XR's ground. XS: a Text
+// block on the Scrolling block made 1/2/9/10 (a top-row twin), the follower at 9/2/11/10: 90 leaves it there, held on the
+// twin's end. XT: the Scrolling block made 1/2/9/6, a block that stays at 5/6/7/10 (outside its columns, inside the
+// follower's): 90 takes the follower up by 2, to 7/2/9/10, under it. XU: XR by a drag 180>90 in one move, held and let go
+// alike. XV: Large (1/2/5/10), a block that stays at 2/2/4/10, the follower at 5/2/7/10: Medium (1/2/3/10) takes it up by 1,
+// to 4/2/6/10, under it.
 // Y plans (CAP-T12PHONESHARE.json, R2; R1 read alike), in the phone view, built there: two Text blocks under the Scrolling
 // block, the first one row up (Y1, Y3, Y4: 2/2/4/10) or on the top row made 1/2/3/6 with the second at 5/6/7/10 (Y2). When
 // the fall takes the first onto the foot, the second goes up by its move, not by the foot's: Y1 and Y2 150 then 0, Y3 90,
@@ -119,6 +125,7 @@ const TWINEDGE = runs('CAP-T12TWINEDGE');
 const GAP = runs('CAP-T12HANDGAP');
 const PASS = runs('CAP-T12HANDPASS');
 const HOLD = runs('CAP-T12HANDHOLD');
+const PHONEHOLD = runs('CAP-T12PHONEHOLD');
 const FOOT = runs('CAP-T12HANDFOOT');
 // CAP-T12HANDUNDO's R2, with R3's Bb and Bd under R2's names.
 const UNDO = (() => { const r = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12HANDUNDO.json', import.meta.url))).runs; return { reads: { ...r.R2.reads, ...Object.fromEntries(Object.entries(r.R3.reads).filter(([k]) => /^R3 B[bd] /.test(k)).map(([k, v]) => [k.replace(/^R3 /, 'R2 '), v])) } }; })();
@@ -239,6 +246,12 @@ const PLANS = {
   XO: { pre: 'open>90>go>place 0 1/2/9/26>place 1 4/6/6/10>place 2 2/2/4/6>place 3 6/2/8/10>', wave: 90, steps: [180], z: 1, src: HOLD, win: 1100 },
   XQ: { pre: 'open>Large text size>go>place 0 1/2/9/26>place 1 6/6/8/10>place 2 3/2/5/6>place 3 7/2/9/10>', wave: 0, size: 8, steps: ['Medium text size'], z: 1, src: HOLD, win: 1100 },
   XR: { pre: 'mobile>open>180>go>place 0 1/2/9/10>place 1 5/2/7/10>place 2 9/2/11/10>', wave: 180, steps: [90], z: 1, src: HOLD, win: 1100, phone: true },
+  // XS to XV (CAP-T12PHONEHOLD.json): the phone fall's hold for a top-row twin, a block that stays outside the Scrolling
+  // block's columns, a phone drag and a phone Text Size fall (size: Large).
+  XS: { pre: 'mobile>open>180>go>place 0 1/2/9/10>place 1 1/2/9/10>place 2 9/2/11/10>', wave: 180, steps: [90], z: 1, src: PHONEHOLD, win: 1100, phone: true },
+  XT: { pre: 'mobile>open>180>go>place 0 1/2/9/6>place 1 5/2/7/6>place 1 5/6/7/10>place 2 9/2/11/10>', wave: 180, steps: [90], z: 1, src: PHONEHOLD, win: 1100, phone: true },
+  XU: { pre: 'mobile>open>180>go>place 0 1/2/9/10>place 1 5/2/7/10>place 2 9/2/11/10>', wave: 180, steps: [['jump 180>90', [180, 90]]], z: 1, src: PHONEHOLD, win: 1100, phone: true },
+  XV: { pre: 'mobile>open>Large text size>go>place 1 2/2/4/10>place 2 5/2/7/10>', wave: 0, size: 8, steps: ['Medium text size'], z: 1, src: PHONEHOLD, win: 1100, phone: true },
 };
 
 async function session(S) {
