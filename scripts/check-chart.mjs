@@ -285,5 +285,14 @@ if (isMainThread) {
   is(`csv drop: a dropped .csv fills a Chart block with its data (${chartFill?.kind} ${JSON.stringify(chartBlock)})`, chartFill?.kind === 'Chart' && JSON.stringify(chartBlock.chartData) === JSON.stringify(dropped.data) && chartBlock.chartTitle === 'Sales');
   is('csv drop: a file over 200 rows is refused', /over 200 rows/.test(tableFill({ name: 'Big.csv' }, Array.from({ length: 202 }, (_, n) => `r${n},${n}`).join('\n')).why || ''));
 
+  // pinch: two fingers over a Line or Bar Chart zoom into the columns under them, at least two; a sideways drag pans
+  // within the columns there are (chart-pinch.js).
+  const { pinchColumns, panColumns } = await import('../app/src/chart-pinch.js');
+  const pinched = pinchColumns({ x: 100 }, { x: 300 }, 12, { left: 0, width: 600 }), narrow = pinchColumns({ x: 10 }, { x: 20 }, 12, { left: 0, width: 600 });
+  is(`pinch: fingers at 100 and 300 over 12 columns of 600 zoom to [2, 6] (${JSON.stringify(pinched)})`, JSON.stringify(pinched) === '[2,6]');
+  is(`pinch: fingers in one column still zoom to at least 2 columns (${JSON.stringify(narrow)})`, narrow[1] - narrow[0] >= 1 && narrow[0] >= 0 && narrow[1] <= 11);
+  is(`pinch: panColumns([2, 6], -100, 50, 12) is [4, 8] (${JSON.stringify(panColumns([2, 6], -100, 50, 12))})`, JSON.stringify(panColumns([2, 6], -100, 50, 12)) === '[4,8]');
+  is(`pinch: panColumns([8, 11], -200, 50, 12) stays [8, 11] (${JSON.stringify(panColumns([8, 11], -200, 50, 12))})`, JSON.stringify(panColumns([8, 11], -200, 50, 12)) === '[8,11]');
+
   parentPort.postMessage({ fails, total, lines });
 }
