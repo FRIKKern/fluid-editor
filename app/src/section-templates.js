@@ -1,8 +1,10 @@
-// Section templates for Add a Section's Introduce group (Intro, About, Contact, Team, FAQs). Ours: the oracle's
+// Section templates for Add a Section's Introduce group (Intro, About, Contact, Team, FAQs), then Images, Portfolio,
+// Testimonials and Services from section-showcase.js. Ours: the oracle's
 // templates are its own content (O2), so these are plain layouts of blocks we already draw, with placeholder
 // words and Image blocks without pictures. Each block has a desktop area (columns 2 to 26) and a phone area
 // (columns 2 to 10); the section's rows are the last row its blocks reach.
 import { savedMapSvg } from './add-section.js';
+import { SHOWCASE_TEMPLATES } from './section-showcase.js';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const text = (tag, words) => ({ type: 'text', html: `<${tag} style="white-space:pre-wrap;" data-rte-preserve-empty="true">${words}</${tag}>` });
@@ -33,6 +35,7 @@ export const SECTION_TEMPLATES = [
   ['faqs-accordion', 'FAQs', 'FAQs: Accordion', [[H2('Questions'), '2/5/4/23', '1/2/3/10'], [ACC(), '5/5/13/23', '4/2/12/10']]],
   ['faqs-side', 'FAQs', 'FAQs: Heading beside accordion', [[H2('Questions'), '2/2/4/10', '1/2/3/10'], [P('Answers to what people ask us most.'), '4/2/7/10', '3/2/6/10'], [ACC(), '2/12/12/26', '7/2/15/10']]],
   ['faqs-button', 'FAQs', 'FAQs: Accordion and a button', [[H2('Questions'), '2/2/4/26', '1/2/3/10'], [ACC(), '5/2/13/26', '4/2/12/10'], [P('Still have a question?'), '14/2/16/14', '13/2/15/10'], [BTN('Contact us'), '14/20/16/26', '16/2/18/8']]],
+  ...SHOWCASE_TEMPLATES,
 ];
 const find = (key) => SECTION_TEMPLATES.find((t) => t[0] === key);
 export const templateName = (key) => find(key)?.[2] ?? null;
