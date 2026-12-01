@@ -553,6 +553,26 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
   add('Embed, https://example.com: the switch stays off', other.disabled === true && !other.checked && other.tip && other.invalid && !other.thumb, JSON.stringify(other));
 }
 
+// A section's Video background gets a Pause button on the published page (app/src/bg-video.js; ours, not read on the oracle).
+{
+  const bg = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); if (document.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await sleep(350); }
+    const c = document.createElement('canvas'); c.width = 320; c.height = 180; const g = c.getContext('2d'); const rec = new MediaRecorder(c.captureStream(20)); const parts = []; rec.ondataavailable = (e) => parts.push(e.data); rec.start(); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#33a' : '#aa3'; g.fillRect(0, 0, 320, 180); await sleep(60); } await new Promise((res) => { rec.onstop = res; rec.stop(); });
+    const src = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(new Blob(parts, { type: 'video/webm' })); });
+    const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.bgKind = 'Video'; s.bgVideo = src; delete s.bgFallback; localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(next));
+    const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; });
+    const d = fr.contentDocument; for (let i = 0; i < 40 && !d.querySelector('.section-background-video-toggle'); i++) await sleep(100);
+    const sec = d.querySelectorAll('.page-section')[1], v = sec?.querySelector('.section-background-video'), btn = sec?.querySelector(':scope > button.section-background-video-toggle');
+    if (!v || !btn) { fr.remove(); return JSON.stringify({ video: !!v, button: !!btn }); }
+    for (let i = 0; i < 30 && v.paused; i++) await sleep(100);
+    const out = { first: btn.getAttribute('aria-label'), playing: !v.paused, last: sec.lastElementChild === btn, above: +getComputedStyle(btn).zIndex > 0 };
+    btn.click(); await sleep(200); out.paused = v.paused; out.second = btn.getAttribute('aria-label'); out.pressed = btn.getAttribute('aria-pressed');
+    btn.click(); await sleep(300); out.replayed = !v.paused; out.third = btn.getAttribute('aria-label'); out.unpressed = btn.getAttribute('aria-pressed');
+    fr.remove(); return JSON.stringify(out); })()`);
+  add('Background video: a Pause button after the content', bg.first === 'Pause' && bg.playing && bg.last && bg.above, JSON.stringify(bg));
+  add('Background video: Pause pauses it, the button is Play', bg.paused === true && bg.second === 'Play' && bg.pressed === 'true', JSON.stringify(bg));
+  add('Background video: Play plays it again', bg.replayed === true && bg.third === 'Pause' && bg.unpressed === 'false', JSON.stringify(bg));
+}
+
 // Stored settings keep the panel's Mute (plain Node): Mute off with Autoplay on is stored off, though the player plays muted;
 // with Autoplay off too, the player's button is named Mute.
 const vbase = demoModel().sections[0], vlayout = vbase.blocks[0].layout;

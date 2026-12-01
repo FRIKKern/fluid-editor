@@ -107,6 +107,12 @@ p { margin: 1rem 0; letter-spacing: var(--body-font-letter-spacing); }
 @media (max-width: 767px) { .section-background-fallback { display: block; } .section-background-fallback ~ .section-background-video, .section-background-video:has(+ .section-background-fallback) { display: none; } }
 .page-section.background-width--inset { padding: 4vw; }
 .page-section.background-width--inset > .section-background { inset: 4vw; }
+/* A background video's Pause button (app/src/bg-video.js, ours): bottom right, above the background, reachable by Tab. */
+.section-background-video-toggle { position: absolute; right: 12px; bottom: 12px; z-index: 2; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.55); color: #fff; cursor: pointer; display: grid; place-items: center; }
+.section-background-video-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 4px #000; }
+.section-background-video-toggle > span { width: 12px; height: 12px; border-left: 4px solid currentColor; border-right: 4px solid currentColor; box-sizing: border-box; }
+.section-background-video-toggle[aria-pressed="true"] > span { width: 0; height: 0; border-style: solid; border-color: transparent; border-left-color: currentColor; border-width: 7px 0 7px 12px; margin-left: 3px; }
+.page-section.background-width--inset > .section-background-video-toggle { right: calc(4vw + 12px); bottom: calc(4vw + 12px); }
 /* Divider (P5, parity/findings/DIVIDER.json): a 6vw band added below the content; the
    background is clipped along the wave and a 6px stroke, not scaled with the band, follows it. */
 .page-section.has-section-divider { padding-bottom: var(--divider-h, 6vw); }
