@@ -44,7 +44,7 @@ import { formColor } from './form-colors.js';
 import { fontListHtml, fontListKey, fontRowFocus, fontRowsHtml, fontListTop, recentFonts, watchFontRows } from './font-list.js';
 import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS } from './site-style-packs.js';
 import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, rgbToHslParts } from './color-math.js';
-import { dotPopHtml, dotPopTop, fromColor, DOT_POP_HEIGHT } from './site-palette.js';
+import { dotPopHtml, dotPopTop, fromColor, pickScreenColor, DOT_POP_HEIGHT } from './site-palette.js';
 import { palettesFromPixels } from './palette-from-image.js';
 import { rowValue } from './theme-rows.js';
 import { PRESETS as PALETTE_PRESETS } from './theme-rows-data.js';
@@ -7631,6 +7631,8 @@ siteStyles.addEventListener('click', (e) => {
   if (from) { setPalette(fromColor(palette().accent, Number(from.dataset.palFrom)), from.getAttribute('aria-label')); return; }
   const fromImg = e.target.closest('[data-pal-img]');
   if (fromImg) { setPalette(pal.image.rows[Number(fromImg.dataset.palImg)], fromImg.getAttribute('aria-label')); return; }
+  // The eyedropper sets the swatch selected at the press, one undo step, as a typed hex does; a cancelled pick changes nothing.
+  if (e.target.closest('[data-ceye]')) { const k = pal.swatch; pickScreenColor().then((rgb) => { if (rgb) setPalette({ [k]: rgbToHsl(rgb) }, 'palette color'); }); return; }
   if (colorFormatPress(e, pal)) { renderSsPanel(); return; }
   const fontBtn = e.target.closest('[data-ss-fontrow]');
   if (fontBtn) { const same = fontPop?.key === fontBtn.dataset.ssFontrow; closeFontList(); if (!same) openFontList(fontBtn); return; }
@@ -7857,6 +7859,12 @@ dotPop.addEventListener('click', (e) => {
   if (role) { const v = rowNow(dot.row); changeRow('row color', () => setRow(dot.row, { role: role.dataset.dotRole, a: v.a ?? 1 })); return; }
   if (e.target.closest('[data-dot-custom]')) {
     if (!dot.custom) { const v = rowNow(dot.row); dot.custom = true; changeRow('row color', () => setRow(dot.row, { rgb: v.rgb || hslToRgb(palette()[v.role]), a: v.a ?? 1 })); renderDotPop(); }
+    return;
+  }
+  if (e.target.closest('[data-ceye]')) {
+    // The row the popover was open on at the press; a pick that ends after it closed changes nothing.
+    const d0 = dot;
+    pickScreenColor().then((rgb) => { if (!rgb || dot !== d0) return; const v = rowNow(d0.row); changeRow('row color', () => setRow(d0.row, { rgb, a: v.a ?? 1 })); });
     return;
   }
   if (colorFormatPress(e, dot)) renderDotPop();

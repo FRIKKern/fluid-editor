@@ -1,5 +1,5 @@
 // Edit Palette and the color popover of Edit Color Theme's rows (U12, parity/findings/CAP-THEMEROWS.json).
-import { hslToRgb, rgbToHex, rgbToHsv, hexOf, rgbToHslParts, mapAria, hueAria } from './color-math.js';
+import { hslToRgb, rgbToHex, rgbToHsv, hexOf, hexToRgb, rgbToHslParts, mapAria, hueAria } from './color-math.js';
 import { PRESETS } from './theme-rows-data.js';
 import { CIRCLE_ROLES, roleOfCircle } from './theme-rows.js';
 
@@ -25,9 +25,21 @@ function values(rgb, format) {
   if (format === 'HSL') return rgbToHslParts(rgb).map(Math.round);
   return [rgbToHex(rgb)];
 }
+// The eyedropper (ours): where the browser has the EyeDropper API, a button beside the boxes takes a color from the screen.
+// A cancelled pick, or a value it cannot read, gives null. open() runs at once, inside the press that asked for it.
+export const canPickColor = () => typeof globalThis.EyeDropper === 'function';
+export async function pickScreenColor() {
+  try {
+    const { sRGBHex } = await new globalThis.EyeDropper().open();
+    const n = /^rgba?\(([^)]+)\)$/i.exec(String(sRGBHex).trim())?.[1].split(',').slice(0, 3).map((x) => Math.round(parseFloat(x)));
+    return hexToRgb(sRGBHex) || (n?.length === 3 && n.every((x) => x >= 0 && x <= 255) ? n : null);
+  } catch { return null; }
+}
+const EYE = '<path d="M14.5 6.5l3 3M4 20l1.5-.5L16 9l-1-1L4.5 18.5zM15 5l1.8-1.8a1.6 1.6 0 0 1 2.3 0l.7.7a1.6 1.6 0 0 1 0 2.3L18 8"/>';
+const eyeHtml = () => (canPickColor() ? `<button type="button" class="ss-eye" data-ceye aria-label="Pick a color from the screen" title="Pick a color from the screen">${svg(EYE)}</button>` : '');
 function formatRow(rgb, format, open, extra = '') {
   const inputs = FORMATS[format].map((n, i) => `<label class="ss-hex-in"><input type="text" data-cformat="${format}" aria-label="${n}" value="${values(rgb, format)[i]}"></label>`).join('');
-  return `<div class="ss-hex is-${format}"><button type="button" class="ss-format" role="combobox" aria-label="Color format" aria-expanded="${!!open}" data-cformat-open><span>${format}</span>${svg(CHEV_DOWN)}</button>${inputs}${extra}${open ? `<div class="ss-format-list" role="listbox">${Object.keys(FORMATS).map((f) => `<button type="button" role="option" aria-selected="${f === format}" data-cformat-pick="${f}">${f}</button>`).join('')}</div>` : ''}</div>`;
+  return `<div class="ss-hex is-${format}"><button type="button" class="ss-format" role="combobox" aria-label="Color format" aria-expanded="${!!open}" data-cformat-open><span>${format}</span>${svg(CHEV_DOWN)}</button>${inputs}${extra}${eyeHtml()}${open ? `<div class="ss-format-list" role="listbox">${Object.keys(FORMATS).map((f) => `<button type="button" role="option" aria-selected="${f === format}" data-cformat-pick="${f}">${f}</button>`).join('')}</div>` : ''}</div>`;
 }
 
 const DROP = '<svg class="ss-drop-i" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="M16 24V9M10 15l6-6 6 6"/></svg><span class="ss-drop-t">Drop an image here, or click to browse.</span>';

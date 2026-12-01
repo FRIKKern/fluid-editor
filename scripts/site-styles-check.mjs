@@ -194,6 +194,27 @@ const typed = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) 
 add('Edit Palette: an emptied Red keeps the color and shows the old number', typed.r2 === typed.r1 && typed.r1 !== '' && typed.same, JSON.stringify(typed));
 add('Edit Palette: a typed Hue of -90 reads as 0', Number(typed.h) === 0, JSON.stringify(typed));
 
+// Edit Palette's eyedropper (ours): with a stub EyeDropper that answers #336699, the button sets the Accent swatch, one Cmd+Z
+// puts it back; a cancelled pick changes nothing; without the API the button is not drawn.
+const eyeRead = `(() => { const P = document.getElementById('site-styles'); return JSON.stringify({ eye: !!P.querySelector('[data-ceye]'), accent: P.querySelector('[data-pal-swatch="accent"]').getAttribute('aria-label'), depth: fe.undoDepth }); })()`;
+const eyeSet = (body) => evalJs(S, `(async () => { ${body}; document.querySelector('#site-styles [data-pal-swatch="accent"]').click(); await new Promise((res) => setTimeout(res, 300)); return 'true'; })()`);
+const eyePress = async () => { evalJs(S, `(() => { document.querySelector('#site-styles [data-ceye]').click(); return 'true'; })()`); await pause(300); };
+eyeSet(`window.EyeDropper = class { open() { return Promise.resolve({ sRGBHex: '#336699' }); } }`);
+const eye0 = evalJs(S, eyeRead);
+await eyePress();
+const eye1 = evalJs(S, eyeRead);
+add('Eyedropper: the pick sets the Accent swatch', eye0.eye && eye1.accent === 'Accent #336699' && eye0.accent !== eye1.accent && eye1.depth === eye0.depth + 1, `before ${JSON.stringify(eye0)}, after ${JSON.stringify(eye1)}`);
+browser(S, 'press', 'Meta+z'); await pause(300);
+const eye2 = evalJs(S, eyeRead);
+add('Eyedropper: one Cmd+Z puts the Accent back', eye2.accent === eye0.accent && eye2.depth === eye0.depth, `before ${JSON.stringify(eye0)}, after the undo ${JSON.stringify(eye2)}`);
+eyeSet(`window.EyeDropper = class { open() { return Promise.reject(new DOMException('The user canceled the selection.', 'AbortError')); } }`);
+await eyePress();
+const eye3 = evalJs(S, eyeRead);
+add('Eyedropper: a cancelled pick changes nothing', eye3.accent === eye0.accent && eye3.depth === eye0.depth, JSON.stringify(eye3));
+eyeSet(`delete window.EyeDropper`);
+const eye4 = evalJs(S, eyeRead);
+add('Eyedropper: without the API there is no button', eye4.eye === false, JSON.stringify(eye4));
+
 // Edit Color Theme's search box and Changed switch (ours): typed words keep the rows whose name holds them,
 // Changed keeps the rows this theme changed, and clearing both brings every row back.
 await openView('Colors');

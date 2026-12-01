@@ -261,6 +261,9 @@ input.sp-val { width: 32px; padding: 0; border: 0; background: none; font: inher
 .ss-hex-in { flex: 1; min-width: 0; display: flex; align-items: center; height: 44px; padding: 0 11px; box-sizing: border-box; background: #f2f2f2; }
 .ss-format + .ss-hex-in { margin-left: 6px; border-radius: 3px 0 0 3px; }
 .ss-hex-in input { width: 100%; min-width: 0; height: 22px; padding: 0; border: 0; background: none; color: inherit; font: inherit; outline: 0; }
+.ss-eye { position: absolute; right: 2px; top: 13px; z-index: 1; display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 3px; background: #f2f2f2; color: inherit; cursor: pointer; }
+.ss-eye svg { width: 14px; height: 14px; }
+.ss-eye:hover, .ss-eye:focus-visible { background: #e4e4e4; }
 .ss-format-list { position: absolute; left: 0; top: 56px; z-index: 5; width: 69px; background: #fff; box-shadow: rgba(0, 0, 0, 0.12) 0 16px 64px 0, rgba(0, 0, 0, 0.08) 0 0 1px 0; }
 .ss-format-list button { display: block; width: 100%; height: 44px; padding: 0 0 0 11px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .ss-format-list button:hover { background: #f2f2f2; }
