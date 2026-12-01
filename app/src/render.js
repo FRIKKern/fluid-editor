@@ -5,6 +5,7 @@ import { embedPlayer } from './embed-players.js';
 import { cookieBannerHtml, cookieGated, gateFrames, COOKIE_BANNER_SCRIPT } from './cookie-banner.js';
 import { promoPopupHtml } from './promo-popup.js';
 import { infoBarHtml } from './info-bar.js';
+import { backToTopHtml, BACK_TO_TOP_SCRIPT } from './back-to-top.js';
 import { announcementHtml, ANNOUNCEMENT_SCRIPT } from './announcement-bar.js';
 import { soundcloudHtml } from './soundcloud-block.js';
 import { siteStylesHead } from './site-style-packs.js';
@@ -1434,6 +1435,7 @@ ${guardEmails(nativeControls(renderFooter(model, { ...pager, current: slug })))}
 ${cookieBannerHtml(model)}
 ${promoPopupHtml(model, true)}
 ${guardEmails(infoBarHtml(model.infoBar, true))}
+${backToTopHtml(model.siteStyles) && `${backToTopHtml(model.siteStyles)}<script>${BACK_TO_TOP_SCRIPT}</script>`}
 <script>${NATIVE_CONTROLS_OFF_SCRIPT}</script>
 <script>${EMAIL_GUARD_SCRIPT}</script>
 <script>${HEADER_SCRIPT}
