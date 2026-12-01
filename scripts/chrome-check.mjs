@@ -2328,7 +2328,11 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   evalJs(S, `(() => { const o = window.open; window.open = (...a) => (window.__previewTab = o.apply(window, a)); fe.select(null); document.body.classList.add('dev-tools'); document.getElementById('dev-toggle').click(); return 1; })()`); await pause(200);
   browser(S, 'click', '#export-preview');
-  waitFor(S, `(() => { try { const w = window.__previewTab; return !!w && w.location.protocol === 'blob:' && w.document.readyState === 'complete'; } catch (e) { return false; } })()`, 60);
+  try { waitFor(S, `(() => { try { const w = window.__previewTab; return !!w && w.location.protocol === 'blob:' && w.document.readyState === 'complete'; } catch (e) { return false; } })()`, 60); }
+  catch (e) { console.log('DIAG preview', evalJs(S, `(async () => { const w = window.__previewTab, b = document.getElementById('export-preview'), q = b && b.getBoundingClientRect(); let href = null, rs = null; try { href = w && w.location.href; rs = w && w.document.readyState; } catch (x) { href = String(x); }
+    const o = { has: !!w, closed: w ? w.closed : null, href, rs, btn: q ? [q.left, q.top, q.width, q.height] : null, at: q ? (document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2) || {}).id : null };
+    document.getElementById('inspector-toggle')?.click(); await new Promise((r) => setTimeout(r, 300)); o.log = [...document.querySelectorAll('pre.log')].map((x) => x.textContent.slice(0, 600));
+    return JSON.stringify(o); })()`)); throw e; }
   const r = evalJs(S, `(async () => { const w = window.__previewTab; if (!w) return JSON.stringify({ none: true });
     const d = w.document, a = d.querySelector('a.header-nav-item');
     const first = { title: d.title, url: w.location.href, link: a?.getAttribute('href') || '' };
