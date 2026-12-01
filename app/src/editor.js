@@ -3381,6 +3381,8 @@ blockPanel.addEventListener('click', (e) => {
   if (bset && sel) { setButtonView(bset.dataset.btnSet, bset.dataset.v); return; }
   const biat = e.target.closest('[data-btn-icon-at]');
   if (biat && sel) { setButtonIcon('at', biat.dataset.btnIconAt); return; }
+  const bic = e.target.closest('[data-btn-icon]');
+  if (bic && sel) { if (!bic.classList.contains('is-on')) setButtonIcon('icon', bic.dataset.btnIcon); return; }
   if (bstyleOpen && !e.target.closest('.bp-bs-list')) { bstyleOpen = false; renderBlockPanel(); }
   const l = e.target.closest('[data-link]');
   if (l && sel) { onLinkAction(l.dataset.link, l); return; }
@@ -3521,12 +3523,6 @@ function setButtonIcon(key, v) {
   renderSectionDom(sel.sid);
   commit(before, key === 'at' ? 'Button icon place' : 'Button icon');
 }
-blockPanel.addEventListener('change', (e) => {
-  const s = e.target.closest('select[data-btn-icon]');
-  if (!s || !sel) return;
-  e.stopImmediatePropagation();
-  setButtonIcon('icon', s.value);
-});
 function setButtonView(key, v) {
   const b = B(sel.sid, sel.bid);
   const before = JSON.stringify(model);

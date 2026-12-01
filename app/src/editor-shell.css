@@ -1614,6 +1614,13 @@ body.is-preview #reload-preview { display: inline-flex; }
 .bp-bs-edit { width: 100%; height: 55px; border: 0; background: #fff; color: #0e0e0e; font-size: 12px; font-weight: 500; letter-spacing: .5px; text-transform: uppercase; cursor: pointer; }
 .bp-btn-row { border-bottom: 0; }
 .bp-btn-row + .bp-thead { margin-top: 11px; padding-top: 25px; }
+.bp-btn-icon-head { border-bottom: 0; }
+/* The Button's icons (button-icon.js): None and fourteen icons in two rows of eight, names as tips; keys in shape-grid-keys.js */
+.bp-btn-icons { display: grid; grid-template-columns: repeat(8, 32px); justify-content: space-between; padding: 0 0 11px; }
+.bp-btn-icon-tile { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 1px solid transparent; border-radius: 3px; background: none; color: #0e0e0e; cursor: pointer; }
+.bp-btn-icon-tile:hover { background: #f2f2f2; }
+.bp-btn-icon-tile.is-on { border-color: #0e0e0e; }
+.bp-btn-icon-tile:focus-visible { outline: 2px solid #0072f0; outline-offset: -2px; }
 
 /* A video's Content tab (parity/findings/VIDEOPLAYER.json): a 276 wide box with the player, name,
    length and Replace; three 88 by 36 buttons. */

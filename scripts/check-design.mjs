@@ -11,6 +11,8 @@ import { lockedShuffle } from '../app/src/palette-locks.js';
 import { wrapCss } from '../app/src/type-wrap.js';
 import { headerFixedCss, scrollBackState } from '../app/src/header-fixed.js';
 import { shadowCss } from '../app/src/button-shadow.js';
+import { iconHtml, iconRowsHtml } from '../app/src/button-icon.js';
+import { MORE_ICONS } from '../app/src/button-icons-more.js';
 import { styleChanges, changesHtml } from '../app/src/ss-changes.js';
 import { cssProblems } from '../app/src/css-lint.js';
 import { checkoutOf, checkoutHref, buyRowHtml } from '../app/src/product-buy.js';
@@ -121,6 +123,19 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (shadowCss(['.b'], 'None', '0,0%,0%') !== '') throw new Error('shadowCss None writes rules');
   if (!/box-shadow: \S+ \S+ 0px color-mix\(in srgb, hsl\(210,50%,40%\)/.test(hard)) throw new Error(`shadowCss Hard: ${JSON.stringify(hard)}`);
   if (hard.includes(':hover') || !shadowCss(['.b'], 'Hard', '210,50%,40%', true).includes('.b:is(:hover, :focus-visible) { box-shadow: 6px 6px 0px')) throw new Error('shadowCss does not grow only with Lift');
+}
+
+// Button icons (button-icon.js, button-icons-more.js): Cart draws an svg before the words, a name this build does not know
+// draws nothing, the nine more keys are unique and none of the first five, and the picker marks the one picked.
+{
+  const cart = iconHtml({ btnIcon: 'cart', btnIconAt: 'before' }, 'before');
+  if (!cart.includes('fe-btn-icon') || !cart.includes('<path') || !cart.includes('aria-hidden="true"')) throw new Error(`iconHtml cart: ${cart}`);
+  if (iconHtml({ btnIcon: 'nope', btnIconAt: 'before' }, 'before') !== '') throw new Error('iconHtml draws an unknown icon');
+  const keys = MORE_ICONS.map(([k]) => k), first = ['arrow', 'download', 'email', 'phone', 'link'];
+  if (keys.length !== 9 || new Set(keys).size !== keys.length || keys.some((k) => first.includes(k))) throw new Error(`MORE_ICONS keys: ${keys}`);
+  const rows = iconRowsHtml({ icon: 'heart' }), on = rows.match(/<button[^>]*aria-checked="true"[^>]*>/g) || [];
+  if (on.length !== 2 || !on.some((b) => b.includes('aria-label="Heart"')) || !on.some((b) => b.includes('data-btn-icon-at="after"'))) throw new Error(`iconRowsHtml heart: ${on}`);
+  if (!iconRowsHtml({ icon: 'nope' }).includes('aria-checked="true" tabindex="0" aria-label="None"') || iconRowsHtml({ icon: 'nope' }).includes('data-btn-icon-at')) throw new Error('iconRowsHtml with an unknown icon');
 }
 
 // Custom CSS's problem list (css-lint.js): an open brace names its line, a missing colon is named, braces in strings and
