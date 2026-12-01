@@ -70,6 +70,7 @@ import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
 import { keptDelay, leaveSave, delayListHtml, DEFAULT_DELAY } from '../app/src/autosave-delay.js';
+import { callHref, contactButtonsHtml } from '../app/src/map-call.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -736,6 +737,17 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (!card.includes('Copy address') || !card.includes('Write email') || !/role="dialog"[^>]*aria-label="hi@a.test"/.test(card)) errors.push(`contactCardHtml of hi@a.test: want a dialog named hi@a.test with Copy address and Write email, got ${card}`);
   if (!contactCardHtml(tel || { kind: 'phone', value: '+4712345678' }).includes('Copy number')) errors.push('contactCardHtml of a phone: want Copy number');
   try { new Function(CONTACT_LINKS_SCRIPT); } catch (e) { errors.push(`CONTACT_LINKS_SCRIPT does not parse: ${e.message}`); }
+}
+// Call and Email on a published Map's card (map-call.js, ours): the tel: drops the spaces and keeps the plus, the Call link
+// is named by the number as written, neither gives nothing, and the canvas's links stay out of the tab order.
+{
+  if (callHref('+47 12 34 56 78') !== 'tel:+4712345678') errors.push(`callHref('+47 12 34 56 78'): want 'tel:+4712345678', got ${callHref('+47 12 34 56 78')}`);
+  if (callHref('') !== '') errors.push(`callHref(''): want '', got ${callHref('')}`);
+  const both = contactButtonsHtml({ phone: '+47 12 34 56 78', email: 'hi@a.test' }, true);
+  if (!both.includes('href="tel:+4712345678"') || !both.includes('href="mailto:hi@a.test"') || !both.includes('aria-label="Call +47 12 34 56 78"') || both.includes('tabindex')) errors.push(`contactButtonsHtml of a phone and an email, live: want a tel:+4712345678 link named 'Call +47 12 34 56 78' and a mailto:hi@a.test link, got ${both}`);
+  if (contactButtonsHtml({}, true) !== '') errors.push(`contactButtonsHtml({}, true): want '', got ${contactButtonsHtml({}, true)}`);
+  const inert = contactButtonsHtml({ phone: '+47 12 34 56 78', email: 'hi@a.test' }, false);
+  if ((inert.match(/tabindex="-1"/g) || []).length !== 2) errors.push(`contactButtonsHtml on the canvas: want both links with tabindex="-1", got ${inert}`);
 }
 // Autosave's wait and leave save (autosave-delay.js, ours): a kept '60000' is a minute, anything else the default; leaving
 // saves only with unsaved changes and nothing held; the list marks the picked wait.
