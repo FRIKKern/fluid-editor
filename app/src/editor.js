@@ -3,6 +3,7 @@
 // on commit; during a gesture we change inline styles and editor layers.
 import './shortcuts-sheet.js'; // first: while its sheet is open no key reaches the editor's own listeners
 import { soloVideos } from './video-solo.js';
+import { holdFree, freeHeld } from './drag-free.js';
 import { openFrameView } from './video-frame.js';
 import { escapeHtml, embedVideo, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, bindVideoPlayer, watchShapeRects, rectPath, cornerFor, shapeFill, phoneOwn, FOLLOW_DESKTOP, setLiveView, ruleForget, quoteOf, newsletterOf, PHONE_HEIGHTS, phoneHeightAt, phoneHeightOf } from './render.js';
 import { embedPlayer } from './embed-players.js';
@@ -1352,6 +1353,7 @@ function onMove(e) {
     else beginMove(e);
   }
   if (!e.shiftKey) gesture.shiftFree = true;
+  holdFree(e); // Cmd or Ctrl held frees the block from the center snap (drag-free.js)
   gesture.lastEvent = { clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey };
   if (gesture.type === 'move') updateMove(e);
   else if (gesture.type === 'resize') updateResize(e);
@@ -1761,9 +1763,9 @@ function updateMove(e) {
   let t = [nr0, nc0, nr0 + h, nc0 + w];
   // Center snap (G5, parity/findings/GUIDES.json, HOLD.json): within half a column of the center
   // the line is yellow. A block of an odd width cannot center on it, so there the target takes one
-  // more column and is centered, and a drop keeps it. Not for a group.
+  // more column and is centered, and a drop keeps it. Not for a group, nor with Cmd or Ctrl held (drag-free.js).
   const q = fe.getBoundingClientRect();
-  const near = solo && Math.abs(left + blockWidth / 2 - (q.left + q.right) / 2) <= colPitch / 2;
+  const near = solo && !freeHeld() && Math.abs(left + blockWidth / 2 - (q.left + q.right) / 2) <= colPitch / 2;
   if (near && w % 2) {
     const cs = centerLine() - (w + 1) / 2;
     t = [nr0, cs, nr0 + h, cs + w + 1];
@@ -10267,6 +10269,10 @@ function boot() {
   const shiftLock = (e) => { if (e.key === 'Shift' && gesture?.type === 'move' && !gesture.alt && gesture.lastEvent) { if (e.type === 'keyup') gesture.shiftFree = true; updateMove({ ...gesture.lastEvent, shiftKey: e.type === 'keydown' }); } };
   doc.addEventListener('keydown', shiftLock);
   doc.addEventListener('keyup', shiftLock);
+  // Cmd or Ctrl pressed or let go with the pointer still takes or frees the center snap at once (drag-free.js).
+  const freeLock = (e) => { if (gesture?.type === 'move' && gesture.lastEvent && holdFree(e)) updateMove(gesture.lastEvent); };
+  doc.addEventListener('keydown', freeLock);
+  doc.addEventListener('keyup', freeLock);
   doc.addEventListener('pointerup', onUp);
   doc.addEventListener('pointercancel', onCancel);
   doc.addEventListener('touchmove', onTouchMove, { passive: false });

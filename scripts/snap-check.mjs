@@ -323,6 +323,28 @@ for (const shift of [true, false]) {
   total++; if (!diffs.length) pass++; else console.log(`DIFF ${shift ? 'Shift' : 'plain'} drag: ${area}: ${diffs.join('; ')}`);
   results.push({ kind: shift ? 'Shift drag keeps the row' : 'plain drag moves both', leg: 'drop', ok: !diffs.length });
 }
+// Ours, not read on the oracle (drag-free.js): a real mouse drag of a 5 wide Shape on 2/2/4/7 that leaves its middle 0.3
+// of a column right of line 14 is pulled onto the center, one column wider (2/11/4/17). With Meta held from the press, or
+// pressed only after the drag started, there is no yellow line at the end and it lands in the cells under it (2/12/4/17).
+for (const mode of ['plain', 'held', 'late']) {
+  const spot = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, phoneFollows: false, blocks: [{ id: 'a', type: 'shape', layout: { desktop: { area: [2, 2, 4, 7], z: 1 }, mobile: { area: [1, 2, 4, 10], z: 1 } }, content: {} }] }] });
+    await sleep(400); fe.select(null); const f = document.getElementById('site-frame'), o = f.getBoundingClientRect(), d = f.contentDocument;
+    const q = d.querySelector('.fe-block[data-block-id="a"]').getBoundingClientRect(), m = fe.measure('s'), col = m.colStart[2] - m.colStart[1];
+    const c = d.querySelector('section[data-section-id="s"] .fluid-engine').getBoundingClientRect();
+    return JSON.stringify({ x: o.left + q.left + q.width / 2, y: o.top + q.top + q.height / 2, dx: (c.left + c.right) / 2 + 0.3 * col - (q.left + q.width / 2) }); })()`);
+  const to = [spot.x + spot.dx, spot.y], mods = (k) => (mode === 'held' || (mode === 'late' && k >= 3) ? ['Meta'] : []);
+  mouse(S, 'down', spot.x, spot.y, { mods: mods(0) }); await pause(150);
+  for (let k = 1; k <= 8; k++) { mouse(S, 'move', spot.x + spot.dx * k / 8, spot.y, { buttons: 1, mods: mods(k) }); await pause(30); }
+  await pause(150);
+  const yellow = evalJs(S, `!!document.getElementById('site-frame').contentDocument.querySelector('.fe-center-line.is-centered')`);
+  mouse(S, 'up', ...to, { mods: mods(8) }); await pause(400);
+  const area = evalJs(S, `fe.model.sections[0].blocks.find((b) => b.id === 'a').layout.desktop.area.join('/')`);
+  const want = mode === 'plain' ? '2/11/4/17' : '2/12/4/17';
+  const diffs = [String(area) !== want && `landed on ${area}, want ${want}`, (mode === 'plain') !== (yellow === true) && `yellow line ${yellow ? 'drawn' : 'not drawn'}`].filter(Boolean);
+  total++; if (!diffs.length) pass++; else console.log(`DIFF ${mode} center drag: ${diffs.join('; ')}`);
+  results.push({ kind: `center snap, Meta ${mode === 'plain' ? 'not held' : mode === 'held' ? 'held from the press' : 'pressed late'}`, leg: 'drop', ok: !diffs.length });
+}
 viewport(S, 1600, 1000);
 console.log(`Snap points: ${pass} of ${total} walks match`);
 writeFileSync(new URL('../parity/snap-check.json', import.meta.url), JSON.stringify({ check: 'where a held drag or resize takes the next line', tolerance: 1, pass, total, results }, null, 2) + '\n');
