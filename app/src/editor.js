@@ -62,7 +62,7 @@ import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveI
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { bindLightbox } from './lightbox.js'; import { downloadPicture } from './image-download.js';
 import { recentBlocks } from './recent-blocks.js';
-import { bindPictureDrop } from './picture-drop.js'; import { guardLeave } from './leave-guard.js';
+import { bindPictureDrop } from './picture-drop.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { guardLeave } from './leave-guard.js';
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { keepSectionInView, refocusChrome } from './section-moves.js';
 import { holdPanelPaging } from './panel-keys.js';
@@ -2095,6 +2095,7 @@ function onKey(e) {
 // ---------- text editing ----------
 function onDblClick(e) {
   const blk = e.target.closest('.fe-block');
+  if (!blk && !editing) { openAddAt(e); return; }
   if (!blk || editing) return;
   const sid = blk.closest('section').dataset.sectionId, b = B(sid, blk.dataset.blockId);
   // A double-click on a Markdown block opens its panel (CAP-T10MD3.json).
@@ -7502,7 +7503,7 @@ chrome.addEventListener('click', (e) => {
     closeFloating();
     addMenu.innerHTML = addBlockMenuHtml(ADD_TYPES, '', recentBlocks.list());
     addMenu.style.left = `${pill.left - st.left + 5}px`; addMenu.style.top = `${pill.top - st.top + 1}px`;
-    addMenu.dataset.sid = sid; addMenu.hidden = false;
+    addMenu.dataset.sid = sid; delete addMenu.dataset.cell; addMenu.hidden = false;
     addMenu.querySelector('input')?.focus();
     markChromeOpen();
     return;
@@ -7556,14 +7557,33 @@ addMenu.addEventListener('click', (e) => {
   const b = e.target.closest('button[data-add]');
   if (!b) return;
   const before = JSON.stringify(model);
-  const sid = addMenu.dataset.sid;
+  const sid = addMenu.dataset.sid, cell = addMenu.dataset.cell;
   addBlock(sid, b.dataset.add); recentBlocks.add(b.dataset.add);
+  // Opened by a double-click on an empty spot: the block at that cell on desktop (dblclick-add.js).
+  if (cell && bp === 'desktop') { placeAtCell(B(sid, sel.bid), S(sid), cell.split(',').map(Number)); landedPast = false; }
+  delete addMenu.dataset.cell;
   addMenu.hidden = true;
   renderSectionDom(sid);
   refocusSelected(true);
   frameToLanded(sel.bid);
   commit(before, `Added ${b.dataset.add} to ${sid}`);
 });
+// A double-click on an empty spot of a section's grid, on desktop and not in Preview: Add Block opens at the pointer, and
+// the block picked lands at that cell (dblclick-add.js). Escape or a press away closes it, adding nothing.
+function openAddAt(e) {
+  if (bp !== 'desktop' || gesture || document.body.classList.contains('is-preview')) return;
+  const spot = emptySpot(e, (sid) => (S(sid) && sectionEl(sid) ? measure(feEl(sid)) : null));
+  if (!spot) return;
+  e.preventDefault();
+  closeFloating();
+  addMenu.innerHTML = addBlockMenuHtml(ADD_TYPES, '', recentBlocks.list());
+  addMenu.dataset.sid = spot.sid; addMenu.dataset.cell = spot.cell.join(); addMenu.hidden = false;
+  const fr = frame.getBoundingClientRect(), st = stage.getBoundingClientRect();
+  addMenu.style.left = `${Math.max(0, Math.min(fr.left - st.left + e.clientX, st.width - addMenu.offsetWidth))}px`;
+  addMenu.style.top = `${Math.max(0, Math.min(fr.top - st.top + e.clientY, st.height - addMenu.offsetHeight))}px`;
+  addMenu.querySelector('input')?.focus();
+  markChromeOpen();
+}
 // ---------- floating menus: Add Block, Layers, the block context menu ----------
 const layersPanel = $('layers-panel');
 const contextMenu = $('context-menu');
