@@ -1,9 +1,11 @@
 // The Embed block's link table: a share link from a known service becomes that service's own embed
 // player, by rewriting the address alone. No lookup service (docs/decisions/0005). Ours, inferred.
 // embedPlayer(url) gives { src, kind, height } or null: kind 'video' (YouTube, Vimeo: the Custom thumbnail
-// works for these alone), else the service's name; height in px, or null for a 16:9 frame.
+// works for these alone), else the service's name; height in px, or null for a 16:9 frame. Calendly, Typeform,
+// Google Forms, Airtable, Figma and Miro are in embed-more.js, and carry a title naming the service.
 import { embedVideo } from './render.js';
 import { soundcloudPlayer } from './soundcloud-block.js';
+import { morePlayer } from './embed-more.js';
 
 const ok = (id) => /^[\w-]+$/.test(id || '');
 
@@ -47,5 +49,5 @@ export function embedPlayer(url) {
   if (host === 'codepen.io' && ['pen', 'full', 'details', 'embed'].includes(path[1]) && ok(path[0]) && ok(path[2])) {
     return { src: `https://codepen.io/${path[0]}/embed/${path[2]}?default-tab=result`, kind: 'codepen', height: 400 };
   }
-  return null;
+  return morePlayer(u);
 }

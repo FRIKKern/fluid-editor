@@ -36,6 +36,7 @@ import { markdownHtml } from '../app/src/markdown.js';
 import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
 import { pairsFor } from '../app/src/font-pairs.js';
 import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.js';
+import { embedPlayer } from '../app/src/embed-players.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -416,6 +417,20 @@ for (const [what, ok] of [
     ["readingLine of a 700-word page in 'no' is '4 min lesing'", readingLine(page(700), 'no') === '4 min lesing'],
     ["readingLine of a 700-word page with 12 pictures is '4 min read · 12 pictures', with 3 no count", readingLine(page(700, 12)) === '4 min read · 12 pictures' && readingLine(page(700, 3)) === '4 min read'],
   ]) { total++; if (!ok) errors.push(`Content Link reading line: ${what}`); }
+}
+// More Embed players (embed-more.js, ours): a Calendly, Typeform, Google Form, Airtable, Figma or Miro share link becomes
+// that service's own frame, titled with its name; an address the table does not know gives none.
+{
+  const cal = embedPlayer('https://calendly.com/anna/30min');
+  for (const [what, ok] of [
+    ["embedPlayer('https://calendly.com/anna/30min') gives kind 'calendly', height 700, a title naming Calendly", cal?.kind === 'calendly' && cal.height === 700 && /Calendly/.test(cal.title)],
+    ["embedPlayer('https://form.typeform.com/to/AbC12') gives a src holding 'typeform.com/to/AbC12'", String(embedPlayer('https://form.typeform.com/to/AbC12')?.src).includes('typeform.com/to/AbC12')],
+    ["embedPlayer('https://docs.google.com/forms/d/e/XYZ/viewform') gives a src holding 'embedded=true'", String(embedPlayer('https://docs.google.com/forms/d/e/XYZ/viewform')?.src).includes('embedded=true')],
+    ["embedPlayer('https://airtable.com/shrAbC') gives height 533 and a src holding 'airtable.com/embed/shrAbC'", embedPlayer('https://airtable.com/shrAbC')?.height === 533 && String(embedPlayer('https://airtable.com/shrAbC')?.src).includes('airtable.com/embed/shrAbC')],
+    ["embedPlayer('https://www.figma.com/design/KEY/Name') gives a src holding 'figma.com/embed'", String(embedPlayer('https://www.figma.com/design/KEY/Name')?.src).includes('figma.com/embed')],
+    ["embedPlayer('https://miro.com/app/board/uXjV1=/') gives a 16:9 live embed", embedPlayer('https://miro.com/app/board/uXjV1=/')?.src === 'https://miro.com/app/live-embed/uXjV1=/' && embedPlayer('https://miro.com/app/board/uXjV1=/')?.height === null],
+    ["embedPlayer('https://example.com/x') is null", embedPlayer('https://example.com/x') === null],
+  ]) { total++; if (!ok) errors.push(`More Embed players: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
