@@ -3,6 +3,7 @@
 // Only what two runs agree on is drawn; the rest is named where it is left. The tile's rows stay as they are (named misses in
 // T12): content past them is cut. Pictures are ours: no image of the oracle's is used (O2).
 import { audioHtml } from './audio-block.js';
+import { imageShapeById } from './image-shapes.js';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const on = (v, key, def) => (v[key] ?? def) !== false;
 
@@ -15,9 +16,23 @@ const PRODUCT_RATIO = { '1:1': '1 / 1', '3:2': '3 / 2', '2:3': '2 / 3', '4:3': '
 const PLUS = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>';
 const MINUS = '<svg viewBox="0 0 17 17" width="17" height="17" aria-hidden="true"><path d="M2.3 8.5h13.1" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>';
 const PLUS17 = '<svg viewBox="0 0 17 17" width="17" height="17" aria-hidden="true"><path d="M8.5 2.3v12.4M2.3 8.5h12.4" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>';
+// The Design tab's Shape clips the image with the Image block's 1 by 1 paths, stretched to the Ratio's box (the drawing is ours:
+// what a pick does is not read). Rectangle takes its Corner: one radius, or each corner's own (TL TR BR BL).
+const px = (r) => { const n = parseFloat(r); return n > 0 ? `${+n.toFixed(2)}px` : '0'; };
+function productShape(b, v) {
+  const id = v.pdShape ?? 'rectangle';
+  if (id === 'rectangle') {
+    const r = v.pdCorner === 'each' ? ['TL', 'TR', 'BR', 'BL'].map((k) => px(v[`pdRadius${k}`])).join(' ') : px(v.pdRadius);
+    return { style: /[1-9]/.test(r) ? `border-radius:${r};` : '', def: '' };
+  }
+  const shape = imageShapeById(id);
+  if (shape.id !== id) return { style: '', def: '' };
+  const cid = `fe-product-clip-${esc(b.id)}`;
+  return { style: `clip-path:url(#${cid});`, def: `<svg class="fe-product-clip" width="0" height="0" aria-hidden="true"><clipPath id="${cid}" clipPathUnits="objectBoundingBox"><path d="${shape.d}"/></clipPath></svg>` };
+}
 function productHtml(b) {
-  const v = b.sp || {};
-  const image = on(v, 'pdImage', true) ? `<div class="product-image" style="aspect-ratio:${PRODUCT_RATIO[v.pdRatio] || PRODUCT_RATIO.Original}"><div class="product-add"><span class="product-add-icon">${PLUS}</span><span class="product-add-text">Add a product</span></div></div>` : '';
+  const v = b.sp || {}, shape = productShape(b, v);
+  const image = on(v, 'pdImage', true) ? `<div class="product-image" style="aspect-ratio:${PRODUCT_RATIO[v.pdRatio] || PRODUCT_RATIO.Original};${shape.style}"><div class="product-add"><span class="product-add-icon">${PLUS}</span><span class="product-add-text">Add a product</span></div></div>${shape.def}` : '';
   const title = on(v, 'pdTitle', true) ? '<div class="product-title">Product Name</div>' : '';
   const price = on(v, 'pdPrice', true) ? '<div class="product-price">NOK&nbsp;25.00</div>' : '';
   const desc = v.pdDesc ? '<div class="product-excerpt"><p>Designed for ease, this solution offers reliable performance</p></div>' : '';

@@ -4,7 +4,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, drag, mouse, wheel, screenshot, browser, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
-import { menuParse, MENU_TEXT } from '../app/src/standin-tiles.js';
+import { menuParse, MENU_TEXT, tileHtml } from '../app/src/standin-tiles.js';
+import { imageShapesOf } from '../app/src/image-shapes.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/STANDINS.json', import.meta.url)));
@@ -499,6 +500,11 @@ viewport(S, 1600, 1400);
   const ratioY = ratioAt();
   const fourOk = four.length === 4 && four.every((f, i) => f[0] === R[i].aria && f[1] === R[i].value && Math.abs(f[2] - R[i].box[0]) <= 1.5 && Math.abs(f[3] + f[5] / 2 - (R[i].box[1] + R[i].box[3] / 2)) <= 1.5 && Math.abs(f[4] - R[i].box[2]) <= 1.5);
   add('Product: Individual corner radii shows four fields as read, the rows below 51 lower', fourOk && Math.abs(ratioY - 347) <= 1.5, JSON.stringify({ four, ratioY }));
+  // The image takes the picked Shape: clipped by the 1:1 tab's path; a Rectangle takes its Corner radius; no pick, no clip.
+  const pdTile = (sp) => tileHtml({ id: 'pd', type: 'shape', label: 'Product', sp }), circleD = imageShapesOf('1:1').find((x) => x.id === 'circle').d;
+  const pdCircle = pdTile({ pdShape: 'circle', pdRatio: '1:1' }), pdRound = pdTile({ pdShape: 'rectangle', pdCorner: 'uniform', pdRadius: '24px' }), pdPlain = pdTile({});
+  const imgStyle = (h) => /class="product-image" style="([^"]*)"/.exec(h)?.[1] ?? '';
+  add('Product: the image takes its Shape and Corner', /clip-path:url\(#fe-product-clip-pd\)/.test(imgStyle(pdCircle)) && /aspect-ratio:1 \/ 1/.test(imgStyle(pdCircle)) && pdCircle.includes(`<clipPath id="fe-product-clip-pd" clipPathUnits="objectBoundingBox"><path d="${circleD}"/>`) && /border-radius:24px/.test(imgStyle(pdRound)) && !/clip-path|border-radius/.test(imgStyle(pdPlain)) && !pdPlain.includes('<clipPath'), JSON.stringify({ circle: imgStyle(pdCircle), round: imgStyle(pdRound), plain: imgStyle(pdPlain) }));
   // Menu: the text, Layout and Currency Symbol keep their values, one undo step each.
   placeAndEdit('Menu', 12, 28);
   await press('textarea[data-sp-field="mnText"]', 150); await key('Meta+a'); await key('S'); await key('o'); await key('Tab', 400);
