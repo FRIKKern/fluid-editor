@@ -31,6 +31,7 @@ import { revertBlock, revertable } from '../app/src/block-revert.js';
 import { diffSections } from '../app/src/changes-view.js';
 import { contextMenuHtml } from '../app/src/menus.js';
 import { foldedRows } from '../app/src/layers-fold.js';
+import { mdWordCount, readingMinutes, countText } from '../app/src/md-count.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -342,6 +343,13 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (ids(foldedRows(rows, new Set(['s']), ['b'])) !== 'b s') errors.push(`foldedRows with s folded and the word b: want b s, got ${ids(foldedRows(rows, new Set(['s']), ['b']))}`);
   if (ids(foldedRows(rows, new Set(), [])) !== 'a b c s') errors.push('foldedRows with nothing folded does not show every row');
   if (ids(foldedRows(rows.map((r) => (r.id === 'a' ? { ...r, on: true } : r)), new Set(['s']), [])) !== 'a b c s') errors.push('foldedRows: a selected child does not open its folded stack');
+}
+// The Code Editor view's word count on a Markdown text (ours, md-count.js): words as the page shows them, minutes at 230.
+{
+  const md = [['# Hello world\n\n- one [two](http://x.y/z) **three**', 5], ['', 0], ['well-known <b>tag</b>', 2], ['| a | b |\n|---|---|\n| 3 | x |', 4], ['```js\nlet x = 1\n```', 3]];
+  for (const [t, n] of md) if (mdWordCount(t) !== n) errors.push(`mdWordCount(${JSON.stringify(t)}): want ${n}, got ${mdWordCount(t)}`);
+  if (readingMinutes(231) !== 2 || readingMinutes(1) !== 1) errors.push(`readingMinutes: want 2 for 231 and 1 for 1, got ${readingMinutes(231)} and ${readingMinutes(1)}`);
+  for (const [args, want] of [[['a b c d', 0, 3], '2 of 4 words'], [['a b c d', 2, 2], '4 words, 1 min read'], [[''], '0 words']]) if (countText(...args) !== want) errors.push(`countText(${JSON.stringify(args)}): want ${want}, got ${countText(...args)}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
