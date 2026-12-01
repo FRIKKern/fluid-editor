@@ -39,6 +39,8 @@ import { sectionLinkOf, headingOf, COPY_LINK_ROW } from '../app/src/section-link
 import { fsMode, fsLabel } from '../app/src/map-fullscreen.js';
 import { canFull, fullLabel, escapeStep } from '../app/src/lightbox-full.js';
 import { gridCols, gridMove, LIGHTBOX_GRID_SCRIPT } from '../app/src/lightbox-grid.js';
+import { swipeStep, edgeFades, namesSaid } from '../app/src/menu-swipe.js';
+import { MENU_TABS_SCRIPT } from '../app/src/menu-tabs.js';
 import { LIGHTBOX_GALLERY_SCRIPT } from '../app/src/lightbox-gallery.js';
 import { LIGHTBOX_SCRIPT } from '../app/src/lightbox.js';
 import { previewModel, previewHtml } from '../app/src/promo-preview.js';
@@ -599,6 +601,17 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
     if (gridMove(i, key, 5, 12) !== want) errors.push(`gridMove(${i}, '${key}', 5, 12): want ${want}, got ${gridMove(i, key, 5, 12)}`);
   }
   if (!LIGHTBOX_GRID_SCRIPT.includes('bindLightboxGrid') || !LIGHTBOX_GALLERY_SCRIPT.includes(LIGHTBOX_GRID_SCRIPT)) errors.push('LIGHTBOX_GALLERY_SCRIPT does not run bindLightboxGrid');
+}
+// A published Menu's names on a phone (menu-swipe.js): a swipe of 60 px or more, mostly sideways, steps to the next or
+// previous menu; a short or mostly vertical one takes none. The fades show where the line cuts a name; the polite line counts from 1.
+{
+  for (const [dx, dy, want] of [[-80, 10, 1], [70, -20, -1], [-40, 5, 0], [-80, 90, 0]]) if (swipeStep(dx, dy) !== want) errors.push(`swipeStep(${dx}, ${dy}): want ${want}, got ${swipeStep(dx, dy)}`);
+  for (const [args, want] of [[[0, 300, 600], { left: false, right: true }], [[300, 300, 600], { left: true, right: false }], [[0, 300, 300], { left: false, right: false }]]) {
+    if (JSON.stringify(edgeFades(...args)) !== JSON.stringify(want)) errors.push(`edgeFades(${args}): want ${JSON.stringify(want)}, got ${JSON.stringify(edgeFades(...args))}`);
+  }
+  if (namesSaid('Dinner', 2, 5) !== 'Dinner, 3 of 5') errors.push(`namesSaid('Dinner', 2, 5): want 'Dinner, 3 of 5', got '${namesSaid('Dinner', 2, 5)}'`);
+  if (!MENU_TABS_SCRIPT.includes('bindMenuSwipe')) errors.push('MENU_TABS_SCRIPT does not run bindMenuSwipe');
+  try { new Function(MENU_TABS_SCRIPT); } catch (e) { errors.push(`MENU_TABS_SCRIPT does not parse: ${e.message}`); }
 }
 // The Promotional Pop-up dialog's Preview (promo-preview.js): the draft on at once, shown as a modal, marked a preview.
 {
