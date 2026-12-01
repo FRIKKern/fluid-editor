@@ -507,6 +507,17 @@ const sharedOk = sharedOut.some((f) => f.name === 'site.css' && f.text === siteC
 console.log(`Export Site links one shared site.css and site.js from every page: ${sharedOk ? 'yes' : `NO ${JSON.stringify({ names: sharedOut.map((f) => f.name), htmlBefore, htmlAfter })}`}`);
 if (!sharedOk) process.exitCode = 1;
 
+// Export Site as One file (export-onefile.js): the five pages in one .html, each in a <main data-page>, the first shown,
+// the site CSS once, the header and footer once, the header's link to About '#/about'.
+const { oneFileHtml } = await import('../app/src/export-onefile.js');
+const oneOut = oneFileHtml(allPages, siteCss, 'home');
+const oneMains = [...oneOut.matchAll(/<main data-page="([^"]*)"[^>]*>/g)];
+const oneOk = oneMains.length === 5 && oneMains.filter((m) => !/\shidden\b/.test(m[0])).length === 1 && !/\shidden\b/.test(oneMains[0][0])
+  && oneOut.split(siteCss).length === 2 && /<a class="header-nav-item" href="#\/about"/.test(oneOut) && !oneOut.includes('href="/about"')
+  && (oneOut.match(/<header class="site-header"/g) || []).length === 1 && (oneOut.match(/<footer class="sections"/g) || []).length <= 1;
+console.log(`Export Site as One file holds every page in its own main, the site CSS once, its links #/page: ${oneOk ? 'yes' : `NO ${JSON.stringify({ mains: oneMains.map((m) => m[0]), css: oneOut.split(siteCss).length - 1 })}`}`);
+if (!oneOk) process.exitCode = 1;
+
 // Print Site (print-site.js): the five pages in one document, in the Pages menu's order, each a .fe-print-page that starts
 // with an <h1> of its title and breaks onto a new sheet. A hidden section's words stay out; shown, the same section prints.
 const { printSiteHtml } = await import('../app/src/print-site.js');

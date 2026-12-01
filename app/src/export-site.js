@@ -21,20 +21,25 @@ import { fillPictures } from './picture-store.js';
 import { shareAssets } from './export-shared.js';
 import { askSiteAddress, withSitemap } from './export-sitemap.js';
 import { folderFiles, bindFolders } from './export-folders.js';
+import { bindOneFile } from './export-onefile.js';
 
 // Each page model's file: its title's name (as Export HTML names it) and the exported page. A name met twice gets -2, -3.
 // slugs[i] is page i's name ('home' for the demo): its header link to itself is marked aria-current. The site CSS and
 // page scripts every page shares go in once, as site.css and site.js after the pages, which link them (export-shared.js);
 // `saved` is how many bytes that spares.
-export function siteBundle(models, siteCss, slugs = []) {
+export function pageNames(models) {
   const seen = new Set();
-  return shareAssets(models.map((m, i) => {
+  return models.map((m) => {
     const base = (m.file || fileName(m.title, 'html')).replace(/\.html$/, ''); // Page Not Found is 404.html
     let name = `${base}.html`;
     for (let n = 2; seen.has(name); n++) name = `${base}-${n}.html`;
     seen.add(name);
-    return { name, text: exportHtml(m, siteCss, slugs[i] || '') };
-  }), siteCss);
+    return name;
+  });
+}
+export function siteBundle(models, siteCss, slugs = []) {
+  const names = pageNames(models);
+  return shareAssets(models.map((m, i) => ({ name: names[i], text: exportHtml(m, siteCss, slugs[i] || '') })), siteCss);
 }
 export const siteFiles = (models, siteCss, slugs = []) => siteBundle(models, siteCss, slugs).files;
 
@@ -110,7 +115,8 @@ export function zipNote(name, pages, size, saved) {
 
 // Every page's file as Export Site writes it, the open model as given: { files, saved, shrunk, sum } (pages first, then
 // site.css and site.js; shrunk and sum feed shrinkNote and fontsNote). Preview Export opens the same files (export-preview.js).
-export async function siteExport(open, current) {
+// The site CSS and every page's model as Export Site takes them (Page Not Found last), pictures made smaller: { css, models, shrunk }.
+export async function siteExportModels(open, current) {
   const css = await (await fetch('src/site.css')).text();
   // Each page's large data: pictures go in smaller (export-shrink.js); the pages themselves keep the originals.
   const shrunk = { count: 0, before: 0, after: 0 }, models = [];
@@ -118,6 +124,10 @@ export async function siteExport(open, current) {
     const { model: small, count, before, after } = await shrinkPictures(m, canvasRedraw);
     models.push(small); shrunk.count += count; shrunk.before += before; shrunk.after += after;
   }
+  return { css, models, shrunk };
+}
+export async function siteExport(open, current) {
+  const { css, models, shrunk } = await siteExportModels(open, current);
   const { files, saved } = siteBundle(models, css, sitePages().map(({ name }) => name || 'home'));
   // Each page's fonts go inside it as Export HTML puts them (export-fonts.js); the note counts every font met.
   const sum = { fonts: [], left: [], full: false };
@@ -134,9 +144,12 @@ export async function siteExport(open, current) {
 // read(): the open model, any open edit closed first. current: the open page's name (null for the demo).
 // told(text): the editor's own note of what happened. The press first asks for the site's address (export-sitemap.js):
 // Cancel writes nothing; with an address the zip also holds sitemap.xml and robots.txt and each page names its address.
-// With Folders ticked (export-folders.js) each page goes in a folder of its own, its links made relative.
+// With Folders ticked (export-folders.js) each page goes in a folder of its own, its links made relative. The One file
+// button beside it saves the whole site as one .html instead (export-onefile.js).
 export function bindExportSite({ read, current, told }) {
-  const button = document.getElementById('export-site'), folders = bindFolders(button);
+  const button = document.getElementById('export-site');
+  bindOneFile(button, { read, current, told });
+  const folders = bindFolders(button);
   button.addEventListener('click', async () => {
     const open = read(); // the words still in the edit go in the file
     const address = await askSiteAddress({ back: button });
