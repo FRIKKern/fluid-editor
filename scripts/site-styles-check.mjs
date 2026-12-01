@@ -764,7 +764,8 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   const now = evalJs(S, `JSON.stringify(fe.model.siteStyles ?? null)`);
   add('animation sample: pointing at Slide moves the card within 100 ms', an1.tf && an1.tf !== 'none' && an1.ms < 100, JSON.stringify(an1));
   add('animation sample: still again after the style\'s time plus 200 ms', an2.tf === 'none', JSON.stringify(an2));
-  add('animation sample: pointing leaves the site styles as they were', now === was && JSON.parse(now)?.anim?.style === 'Fade', JSON.stringify({ was, now }));
+  // evalJs hands back the parsed object, so compare the two as JSON text.
+  add('animation sample: pointing leaves the site styles as they were', JSON.stringify(now) === JSON.stringify(was) && now?.anim?.style === 'Fade', JSON.stringify({ was, now }));
   const at = Math.round((SPEED.Fast + SPEED.Slow) * 500); // after Fast ends, before Slow does
   await pickAnim('.ss-speed[data-v="Slow"]');
   const slow = point(at);
@@ -776,7 +777,7 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
 // link styles (ours): Site Styles > Links sets how a Text block's link looks: Underline On hover takes the line away until
 // a hover, Thickness 3 draws it 3px; a Button keeps its own decoration; each change is one Cmd+Z; the published page has it.
 {
-  const { renderPage } = await import('../app/src/render.js');
+  const { exportHtml } = await import('../app/src/render.js');
   goto(S, `${BASE}/index.html`); await pause(800);
   evalJs(S, `(() => { localStorage.clear(); return 'true'; })()`);
   goto(S, `${BASE}/index.html`); await pause(1500);
@@ -801,7 +802,7 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   const ls2 = evalJs(S, lsRead);
   add('link styles: Thickness 3 draws the line 3px', ls2.thick === '3px' && ls2.depth === ls1.depth + 1, JSON.stringify(ls2));
   add('link styles: a Button keeps its decoration', ls2.btn === ls0.btn, JSON.stringify({ before: ls0.btn, after: ls2.btn }));
-  const lsHtml = renderPage(evalJs(S, `JSON.stringify(fe.model)`));
+  const lsHtml = exportHtml(evalJs(S, `JSON.stringify(fe.model)`), ''); // the whole file: renderPage writes the sections only, no head
   add('link styles: the published page has the link look', typeof lsHtml === 'string' && lsHtml.includes('text-decoration-thickness: 3px') && lsHtml.includes('a:not(.sqs-block-button-element):hover'), String(lsHtml?.length));
   evalJs(S, `(() => { document.activeElement?.blur(); return 'true'; })()`); // Cmd+Z in the value box would undo its text
   browser(S, 'press', 'Meta+z'); await pause(300);
@@ -844,7 +845,7 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
 {
   await openView('Buttons');
   browser(S, 'click', '[data-ss-view="ButtonTier"][data-ss-tier="primary"]'); await pause(300);
-  const bhRead = `(() => JSON.stringify({ hover: fe.model.siteStyles?.buttons?.primary?.hover ?? null, on: document.querySelector('#site-styles .ss-bh.is-on')?.dataset.v ?? null, tiles: [...document.querySelectorAll('#site-styles .ss-bh')].map((b) => b.dataset.v).join(), depth: fe.undoDepth }))()`;
+  const bhRead = `(() => JSON.stringify({ hover: fe.model.siteStyles?.buttons?.primary?.hover ?? null, on: document.querySelector('#site-styles .ss-bh-grid[aria-label="Hover effect"] .ss-bh.is-on')?.dataset.v ?? null, tiles: [...document.querySelectorAll('#site-styles .ss-bh-grid[aria-label="Hover effect"] .ss-bh')].map((b) => b.dataset.v).join(), depth: fe.undoDepth }))()`;
   const lift = '#site-styles [data-ss-set="buttons.primary.hover"][data-v="Lift"]';
   const pickLift = async () => { evalJs(S, `(() => { document.querySelector('${lift}')?.scrollIntoView({ block: 'center', behavior: 'instant' }); return 'true'; })()`); await pause(100); browser(S, 'click', lift); await pause(300); };
   const bh0 = evalJs(S, bhRead);
