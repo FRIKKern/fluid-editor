@@ -767,6 +767,14 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
   add('Tab names, section panel: where the oracle\'s sit, and their colours', st.length === sw.length && tabsOk(st, sw), JSON.stringify(st));
 }
 
+// A Social Links address that is one post, a search or a share link, not a profile (social-profile.js, ours).
+{
+  const { profileProblem } = await import('../app/src/social-profile.js');
+  const ig = profileProblem('https://www.instagram.com/p/Cx1/');
+  add('Social profile: a post, a share link, a profile and an email', JSON.stringify(profileProblem('https://x.com/bakery/status/123')) === JSON.stringify({ kind: 'post', profile: 'https://x.com/bakery' })
+    && ig?.kind === 'post' && ig.profile === null && profileProblem('https://www.facebook.com/sharer/sharer.php?u=a')?.kind === 'share'
+    && profileProblem('https://x.com/bakery') === null && profileProblem('mailto:a@b.c') === null, JSON.stringify(ig));
+}
 writeFileSync(new URL('../parity/t11-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nT11: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);
