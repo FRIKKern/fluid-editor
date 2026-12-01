@@ -913,6 +913,31 @@ viewport(S, 1600, 1400);
     && went.n === 2 && went.cur.join() === '1' && went.inView && !went.list
     && off.preview === 'false' && !off.list && off.value === 'zebr', JSON.stringify({ listed, moved, went, off }));
 }
+// A published Search Field reads text one press away (ours, search-find.js): with an accordion whose second, closed item's
+// description holds 'refund', refund and Enter say '1 result', open that item and show its mark; Escape closes it again. On
+// the default two-menu Menu block, sauvignon picks the DRINKS tab; Escape puts MEALS back.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const at = (area) => `{ desktop: { area: ${JSON.stringify(area)}, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: ${JSON.stringify(area)}, z: 1, justify: 'flex-start', align: 'flex-start' } }`;
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'sf1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Search Field', layout: ${at([1, 2, 9, 10])} }, { id: 'acc1', type: 'accordion', items: [{ title: 'Shipping', description: 'We ship within two days.' }, { title: 'Returns', description: 'A refund is paid within a week.' }], layout: ${at([12, 2, 24, 14])} }, { id: 'menu1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Menu', layout: ${at([1, 16, 29, 30])} }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const sq = (body) => evalJs(S, `(async () => { const b = document.getElementById('block-sf1'), i = b && b.querySelector('.search-input'), st = b && b.querySelector('.search-status'), marks = () => [...document.querySelectorAll('mark.fe-find')], lis = [...document.querySelectorAll('#block-acc1 .accordion-item')], tabs = [...document.querySelectorAll('#block-menu1 .menu-select-labels')], menus = [...document.querySelectorAll('#block-menu1 .menus > .menu')], inView = (e) => { const r = e && e.getBoundingClientRect(); return !!r && r.height > 0 && r.bottom > 0 && r.top < innerHeight; }; ${body} })()`);
+  const look = `return JSON.stringify({ status: st && st.textContent, n: marks().length, words: marks().map((e) => e.textContent.toLowerCase()), open: lis.map((l) => l.hasAttribute('data-is-open')), expanded: lis.map((l) => l.querySelector('.accordion-item__click-target').getAttribute('aria-expanded')), sel: tabs.map((t) => t.getAttribute('aria-selected')), hidden: menus.map((e) => e.hidden), inView: inView(marks()[0]) });`;
+  const search = async (word) => { sq(`scrollTo(0, 0); i.focus(); return 'true';`); browser(S, 'fill', '#block-sf1 .search-input', word); await pause(80); sq(`i.focus(); return 'true';`); browser(S, 'press', 'Enter'); await pause(300); return sq(look); };
+  const before = sq(look);
+  const refund = await search('refund');
+  browser(S, 'press', 'Escape'); await pause(150);
+  const refundGone = sq(look);
+  const wine = await search('sauvignon');
+  browser(S, 'press', 'Escape'); await pause(150);
+  const wineGone = sq(look);
+  add("Search Field, published: a match in a closed accordion item or another Menu tab is counted and shown; Escape puts them back",
+    before.open.join() === 'false,false' && before.sel.join() === 'true,false'
+    && refund.status === '1 result' && refund.n === 1 && refund.words[0] === 'refund' && refund.open.join() === 'false,true' && refund.expanded.join() === 'false,true' && refund.inView
+    && refundGone.n === 0 && refundGone.open.join() === 'false,false' && refundGone.expanded.join() === 'false,false'
+    && wine.status === '1 result' && wine.n === 1 && wine.sel.join() === 'false,true' && wine.hidden.join() === 'true,false' && wine.inView
+    && wineGone.n === 0 && wineGone.sel.join() === 'true,false' && wineGone.hidden.join() === 'false,true', JSON.stringify({ before, refund, refundGone, wine, wineGone }));
+}
 // An Audio block's Upload File (ours; audio-block.js): a short .wav is read into the block, nothing uploaded. The canvas tile
 // holds an <audio> whose src starts data:audio, the Title Song and a Download link; one fe.undo() takes the file back out; a
 // 30 MB file shows the note and stores nothing; Style Classic adds the classic class; the published page's player has a Play
