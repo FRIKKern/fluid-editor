@@ -46,7 +46,7 @@ import { dialogOf, dialogHtml, DIALOG_DEFAULTS, chartOf, chartCsv, parseCsv, bin
 import { addBlockMenuHtml, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml, keepLayersFocus } from './menus.js';
 import { textBarHtml, textBarPosition } from './text-bar.js';
 import { toggleStates, syncToggles } from './text-toggles.js';
-import { addSectionPanelHtml, blankSection } from './add-section.js';
+import { addSectionPanelHtml, blankSection } from './add-section.js'; import { loadOtherPages } from './page-sections.js';
 import { savedSections, writeSaved, removeSavedKeep, restoreSaved, savedRename, savedSearch, savedTileKeys, mergeSaved, SAVED_FILE_MAX } from './saved-sections.js';
 import { openSaveName } from './save-section-name.js';
 import { SUB as SS_SUB, siteStylesHtml, stylePopoverHtml, stylePopoverPosition, packFontLinks, slideKey } from './site-styles.js';
@@ -8782,6 +8782,17 @@ const addSectionPanel = $('add-section-panel');
 let addSectionAt = null, addSectionOpener = null;
 let addSectionCat = 'Intro';
 let addSectionSize = 'medium';
+// Other Pages' list, read once each time the panel opens (null while it is read).
+let otherPages = null, otherPagesRead = 0;
+function readOtherPages() {
+  const run = ++otherPagesRead;
+  otherPages = null;
+  loadOtherPages(page, async (name) => (name ? pageStart(name) : demoModel())).then((list) => {
+    if (run !== otherPagesRead) return;
+    otherPages = list;
+    if (!addSectionPanel.hidden && addSectionCat === 'Other Pages') renderAddSection();
+  });
+}
 const rename = savedRename(addSectionPanel);
 savedTileKeys(addSectionPanel, rename);
 const search = savedSearch(addSectionPanel, () => renderAddSection());
@@ -8806,7 +8817,7 @@ function renderAddSection(pressed) {
     : had?.dataset.asView != null ? `[data-as-view="${CSS.escape(had.dataset.asView)}"]`
     : had?.dataset.asUnsave != null ? '[data-as-undo]'
     : had?.dataset.asFile != null ? `[data-as-file="${CSS.escape(had.dataset.asFile)}"]:not(:disabled)` : null;
-  addSectionPanel.innerHTML = addSectionPanelHtml(addSectionCat, savedSections(), addSectionSize, unsaved ? unsaved.entry?.name || 'Blank section' : null, search.query);
+  addSectionPanel.innerHTML = addSectionPanelHtml(addSectionCat, savedSections(), addSectionSize, unsaved ? unsaved.entry?.name || 'Blank section' : null, search.query, otherPages);
   addSectionPanel.querySelector('.as-nav').scrollTop = top;
   if (had) (addSectionPanel.querySelector(key) || addSectionPanel.querySelector('.as-close')).focus({ preventScroll: true });
   search.restore();
@@ -8817,7 +8828,7 @@ function openAddSection(sid, below, opener) {
   addSectionOpener = opener || null;
   addSectionCat = 'Intro';
   addSectionSize = 'medium';
-  dropUnsaved(); search.reset();
+  dropUnsaved(); search.reset(); readOtherPages();
   addSectionPanel.innerHTML = '';
   renderAddSection();
   addSectionPanel.hidden = false;
@@ -8833,7 +8844,7 @@ function closeAddSection(back = true) {
 }
 addSectionPanel.addEventListener('click', (e) => {
   if (e.target === addSectionPanel) { closeAddSection(); return; }
-  const a = e.target.closest('[data-as], [data-as-cat], [data-as-view], [data-as-saved], [data-as-unsave], [data-as-undo], [data-as-rename], [data-as-file], .as-item, .as-classic');
+  const a = e.target.closest('[data-as], [data-as-cat], [data-as-view], [data-as-saved], [data-as-page-section], [data-as-unsave], [data-as-undo], [data-as-rename], [data-as-file], .as-item, .as-classic');
   if (!a) return;
   e.preventDefault();
   if (a.dataset.as === 'close') { closeAddSection(); return; }
@@ -8878,6 +8889,15 @@ addSectionPanel.addEventListener('click', (e) => {
     s.id = newId();
     for (const b of s.blocks) renewIds(b, `yui_copy_${newId()}`);
     insert(s, 'Added a saved section');
+  }
+  // Other Pages: a copy of that page's section, with new ids for it and its blocks.
+  const from = a.dataset.asPageSection != null && otherPages?.find((p) => (p.name ?? '') === a.dataset.asPage);
+  const src = from && from.sections?.[Number(a.dataset.asPageSection)];
+  if (src && addSectionAt) {
+    const s = JSON.parse(JSON.stringify(src));
+    s.id = newId();
+    for (const b of s.blocks) renewIds(b, `yui_copy_${newId()}`);
+    insert(s, `Added a section from ${from.title}`);
   }
 });
 // Saved's Download: every saved section in one file, which Open file in another browser adds to its list.
