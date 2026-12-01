@@ -837,6 +837,21 @@ for (const [pick, want] of [['Spinner', 'spinner'], ['Label', 'label']]) {
     && E.bad.lines.join('|') === 'Name is required.|Email must be an email, like name@example.com.' && E.bad.named && !E.bad.sent
     && !E.good.lines.length && !E.good.invalid && E.good.sent, JSON.stringify(fe1));
 }
+// A mistyped email domain gets a suggestion under the field (ours, inferred; app/src/email-hint.js): on page.html?saved
+// 'ana@gmial.com' in a form's Email, then leaving it, reads 'Did you mean ana@gmail.com?' in a polite line the field's
+// aria-describedby names; pressing the address puts it in the field and the line goes; 'ana@example.com' shows none; a
+// Newsletter's 'bo@hotmial.con' suggests 'bo@hotmail.com'.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } }); s.blocks = [{ id: 'eh1', type: 'form', button: 'Send', formName: 'Hint Form', fields: [{ kind: 'email', label: 'Email' }], layout: at([1, 2, 13, 14]) }, { id: 'eh2', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Newsletter', standin: 'newsletter', layout: at([1, 16, 13, 30]) }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const eh = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const em = document.querySelector('#block-eh1 .fe-form input[type=email]'), nl = document.querySelector('#block-eh2 .newsletter-form input[type=email]'); if (!em || !nl) return JSON.stringify(null); const leave = async (c, v) => { c.focus(); c.value = v; c.dispatchEvent(new Event('input', { bubbles: true })); c.blur(); c.dispatchEvent(new FocusEvent('focusout', { bubbles: true })); await sleep(100); }; const hint = (c) => { const l = (c.form.classList.contains('newsletter-form') ? c.closest('.field') : c.closest('.form-item')).querySelector(':scope > .email-hint'); return l && { text: l.textContent, live: l.getAttribute('aria-live'), named: (c.getAttribute('aria-describedby') || '').split(' ').includes(l.id), fix: l.querySelector('button')?.textContent }; }; const out = {}; await leave(em, 'ana@gmial.com'); out.form = hint(em); em.closest('.form-item').querySelector('.email-hint button').click(); await sleep(100); out.pressed = { value: em.value, line: hint(em), described: em.getAttribute('aria-describedby') }; await leave(em, 'ana@example.com'); out.none = hint(em); await leave(nl, 'bo@hotmial.con'); out.nl = hint(nl); return JSON.stringify(out); })()`);
+  const H = eh || {};
+  add('Published form: a mistyped email domain gets a suggestion',
+    !!eh && H.form?.text === 'Did you mean ana@gmail.com?' && H.form.live === 'polite' && H.form.named && H.form.fix === 'ana@gmail.com'
+    && H.pressed.value === 'ana@gmail.com' && H.pressed.line === null && !(H.pressed.described || '').includes('fe-email-hint') && H.none === null
+    && H.nl?.text === 'Did you mean bo@hotmail.com?' && H.nl.named, JSON.stringify(eh));
+}
 // What a visitor typed stays through a reload until it is sent (ours, inferred; app/src/form-draft.js): on page.html?saved
 // Name, Email and Message typed as 'Ada', 'a@b.co' and 'Hello there' are back after a reload; a File Upload picked before
 // it is empty after it; once Send shows the Thank you, a reload shows all three empty.

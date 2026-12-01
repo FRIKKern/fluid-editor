@@ -1,3 +1,5 @@
+import { EMAIL_HINT_SCRIPT } from './email-hint.js';
+
 // A published Form or Newsletter names what is missing or wrong under each field (ours, inferred: not read on the oracle).
 // Each form is noValidate, so the browser's bubble never shows; a capture submit listener reads each control's validity
 // and, while one is held back, stops the send before the form's own onsubmit runs (formSubmitJs, newsletterHtml) and
@@ -80,4 +82,5 @@ export function bindFormErrors(doc) {
   doc.addEventListener('input', follow);
   doc.addEventListener('change', follow);
 }
-export const FORM_ERRORS_SCRIPT = `(${bindFormErrors})(document);`;
+// The mistyped-domain suggestion (email-hint.js) rides along, so every page that runs this runs it too.
+export const FORM_ERRORS_SCRIPT = `(${bindFormErrors})(document);${EMAIL_HINT_SCRIPT}`;

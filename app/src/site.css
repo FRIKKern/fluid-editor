@@ -528,6 +528,9 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-form label.caption { display: block; padding-bottom: 4px; }
 /* A field held back on Send names what is missing or wrong under itself (form-errors.js; ours, inferred). */
 .fe-form .form-error, .newsletter-form .form-error { margin: 6px 0 0; font-size: 14px; line-height: 1.4; }
+/* A mistyped email domain gets a suggestion under the field (email-hint.js; ours, inferred). */
+.fe-form .email-hint, .newsletter-form .email-hint { margin: 6px 0 0; font-size: 14px; line-height: 1.4; }
+.fe-form .email-hint-fix, .newsletter-form .email-hint-fix { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 /* Name sub-labels and checkbox labels use the small text size (value 0.9). */
 .fe-form .caption-row, .fe-form .form-checkbox .option, .fe-form .description, .fe-form .caption-text, .fe-form .likert-options .option {
   --v: var(--small-text-size-value);
