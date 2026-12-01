@@ -1160,6 +1160,13 @@ export const ACCORDION_SCRIPT = `document.addEventListener('click', (e) => {
   if (open && ul.dataset.shouldAllowMultipleOpenItems !== 'true') for (const o of ul.querySelectorAll('[data-is-open]')) { o.removeAttribute('data-is-open'); o.querySelector('.accordion-item__click-target').setAttribute('aria-expanded', 'false'); }
   if (open) li.setAttribute('data-is-open', 'true'); else li.removeAttribute('data-is-open');
   b.setAttribute('aria-expanded', String(open));
+  // On the published page the address names the open item, so it can be shared; replaceState keeps Back clean
+  // and fires no hashchange. Closing the item the address names clears it. Preview and a frame leave it alone.
+  if (window.top !== window || !b.id) return;
+  let named = '';
+  try { named = decodeURIComponent(location.hash.slice(1)); } catch {}
+  if (open) history.replaceState(history.state, '', '#' + encodeURIComponent(b.id));
+  else if (named === b.id) history.replaceState(history.state, '', location.pathname + location.search);
 });
 // The WAI-ARIA accordion keys: the arrows move between a block's titles, wrapping round; Home and End go to the ends.
 document.addEventListener('keydown', (e) => {

@@ -138,6 +138,14 @@ goto(S, `${BASE}/page.html?saved&from=link#${accId}-2`); await pause(1500);
 const linked = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const lis = [...document.querySelectorAll('.accordion-item')], state = () => lis.map((l) => [l.getAttribute('data-is-open') ?? 'no', l.querySelector('button').getAttribute('aria-expanded')].join('/')); const a = state(); lis[0].querySelector('button').click(); await sleep(50); location.hash = '#${accId}-3'; await sleep(150); return JSON.stringify({ a, b: state() }); })()`);
 add('A link to a title opens its item', linked.a.join() === 'no/false,true/true,no/false', JSON.stringify(linked.a));
 add('A later hash opens that item alone', linked.b.join() === 'no/false,no/false,true/true', JSON.stringify(linked.b));
+// Opening a title puts its id in the address without a history step; that address reopens it; closing it clears the address (ours).
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+const shared = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const n = history.length; document.querySelectorAll('.accordion-item__click-target')[1].click(); await sleep(50); return JSON.stringify({ hash: location.hash, grew: history.length !== n, href: location.href }); })()`);
+add('Opening a title names it in the address', shared.hash === `#${accId}-2` && !shared.grew, JSON.stringify(shared));
+goto(S, shared.href.replace('?saved', '?saved&from=share')); await pause(1500); // a new query, so the page loads again
+const reopened = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const lis = [...document.querySelectorAll('.accordion-item')], open = lis.map((l) => l.hasAttribute('data-is-open')).join(); lis[1].querySelector('button').click(); await sleep(50); return JSON.stringify({ open, hash: location.hash }); })()`);
+add('That address reopens the item', reopened.open === 'false,true,false', JSON.stringify(reopened));
+add('Closing it clears the address', reopened.hash === '', JSON.stringify(reopened));
 
 // Panel edits and the rows, both views, with what is below (CAP-ACCPHONE*.json), and the toolbar (CAP-ACCBAR.json).
 goto(S, `${BASE}/index.html`); await pause(1500);
