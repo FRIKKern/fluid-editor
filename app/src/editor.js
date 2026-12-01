@@ -14,7 +14,7 @@ import { renewIds, copySectionIds } from './block-ids.js';
 import { dropCopies, DRAG_COPY_LABEL } from './drag-copy.js'; import { bindMeasureGaps } from './measure-gaps.js'; import { heldGap, clearGap, newSectionAreas, dressLike, NEW_SECTION_LABEL } from './drop-new-section.js';
 import { dragAxis } from './drag-axis.js';
 import { duplicateGroup } from './group-dup.js';
-import { isBesideKey, besideArea } from './duplicate-beside.js';
+import { isBesideKey, besideArea, boxOf } from './duplicate-beside.js';
 import { keepsShape, ratioOf, shapeRows } from './resize-ratio.js';
 import { mirrorsPull, mirrorArea, mirrorSpan } from './resize-mirror.js';
 import { showSizeBadge, clearSizeBadge, flashSizeBadge, keyPlaceRegion } from './gesture-badge.js';
@@ -2004,6 +2004,8 @@ function startResize(e, dir) {
     fe.style.minHeight = `${fe.getBoundingClientRect().height}px`;
   }
 }
+
+const boxOf = (areas) => [Math.min(...areas.map((a) => a[0])), Math.min(...areas.map((a) => a[1])), Math.max(...areas.map((a) => a[2])), Math.max(...areas.map((a) => a[3]))];
 
 // One axis of a block in a resized group, k being the exact size ratio. From the side of the box that stays, a block's near
 // line goes to D * k and its far line to (D - 1) * k + K, K being k with a half rounded down. A half goes to the larger line
