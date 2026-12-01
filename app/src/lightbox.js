@@ -6,7 +6,8 @@
 // open, Tab and Shift+Tab stay on its buttons; the dialog is named by the picture's alt, else 'Image'.
 // With more than one Lightbox picture on the page, Previous and Next sit beside Close, and the arrow
 // keys do the same: they show the page's other Lightbox pictures in page order, wrapping round, and
-// closing gives the focus to the picture last shown.
+// closing gives the focus to the picture last shown. A counter under Close reads the place, '2 of 5',
+// as a polite live region, so a screen reader hears each step.
 // While it is open the page under it does not scroll: the root takes overflow hidden and the
 // scrollbar's width as padding; the last popup to close puts back the old styles and scroll. The
 // form popup (form-fields.js) takes the same lock through the root's feScroll and feUnlock.
@@ -43,6 +44,8 @@ export function bindLightbox(d, live = () => true) {
     pic.src = img.src; pic.alt = img.alt;
     big.setAttribute('aria-label', img.alt.trim() || 'Image');
     pic.style.setProperty('--lightbox-aspect', img.naturalWidth / img.naturalHeight || 1);
+    const n = big.querySelector('.cdk-lightbox-count'), list = n && all();
+    if (n) n.textContent = `${list.indexOf(el) + 1} of ${list.length}`;
     from = el;
   };
   const step = (big, by) => {
@@ -57,7 +60,7 @@ export function bindLightbox(d, live = () => true) {
     big.className = 'cdk-image-lightbox';
     big.setAttribute('role', 'dialog'); big.setAttribute('aria-modal', 'true');
     big.innerHTML = '<div class="sqs-lightbox-overlay"></div><div class="cdk-image-lightbox-padder"><img alt=""></div>'
-      + (all().length > 1 ? nav('prev', 'Previous', 'M15 5l-7 7 7 7') + nav('next', 'Next', 'M9 5l7 7-7 7') : '')
+      + (all().length > 1 ? nav('prev', 'Previous', 'M15 5l-7 7 7 7') + nav('next', 'Next', 'M9 5l7 7-7 7') + '<div class="cdk-lightbox-count" aria-live="polite"></div>' : '')
       + '<button type="button" class="sqs-lightbox-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     show(big, el);
     d.body.append(big);

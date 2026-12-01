@@ -179,10 +179,11 @@ const pic = R(`(() => { const r = box.getBoundingClientRect(), f = fr.getBoundin
 add('Preview: the cursor is a pointer', pic[2] === 'pointer', pic[2]);
 const unlocked = R(`[W.scrollY, d.documentElement.style.overflow, d.documentElement.style.paddingRight]`);
 mouse(S, 'move', pic[0], pic[1]); await pause(40); mouse(S, 'down', pic[0], pic[1], { buttons: 1 }); await pause(40); mouse(S, 'up', pic[0], pic[1]); await pause(400);
-const big = R(`(() => { const a = d.querySelector('.cdk-image-lightbox'); if (!a) return null; const o = W.getComputedStyle(a.querySelector('.sqs-lightbox-overlay')), c = a.querySelector('.sqs-lightbox-close').getBoundingClientRect(), i = a.querySelector('.cdk-image-lightbox-padder img').getBoundingClientRect(), g = W.innerWidth, h = W.innerHeight; return { bg: o.backgroundColor, op: o.opacity, close: [c.left, c.top, c.width, c.height], color: W.getComputedStyle(a.querySelector('.sqs-lightbox-close')).color, img: [i.left, i.top, i.width, i.height], g, h }; })()`);
+const big = R(`(() => { const a = d.querySelector('.cdk-image-lightbox'); if (!a) return null; const o = W.getComputedStyle(a.querySelector('.sqs-lightbox-overlay')), c = a.querySelector('.sqs-lightbox-close').getBoundingClientRect(), i = a.querySelector('.cdk-image-lightbox-padder img').getBoundingClientRect(), g = W.innerWidth, h = W.innerHeight; return { count: !!a.querySelector('.cdk-lightbox-count'), bg: o.backgroundColor, op: o.opacity, close: [c.left, c.top, c.width, c.height], color: W.getComputedStyle(a.querySelector('.sqs-lightbox-close')).color, img: [i.left, i.top, i.width, i.height], g, h }; })()`);
 add('Preview: a press opens the lightbox', !!big, 'no lightbox');
 add('Page is black at 0.95', big?.bg === F.lightbox.preview.page.color && big.op === String(F.lightbox.preview.page.opacity), JSON.stringify(big));
 add('Light Overlay still draws dark', big?.bg === 'rgb(0, 0, 0)', JSON.stringify(big));
+add('One Lightbox picture: no counter', big?.count === false, JSON.stringify(big));
 add('Close button', big && near(big.close, [big.g - 56, 19, 24, 24], 1) && big.color === F.lightbox.preview.close.color, JSON.stringify(big));
 const wantH = big ? big.h - 38 : 0, wantW = wantH * (896 / 1200);
 add('The picture fills the height, centred', big && near(big.img, [(big.g - wantW) / 2, 19, wantW, wantH], 1), JSON.stringify(big));
@@ -233,6 +234,25 @@ lb = shown();
 add('Arrow Left wraps back to the second', lb?.second && lb.name === 'Second room', JSON.stringify(lb));
 browser(S, 'press', 'Escape'); await pause(300);
 add('Escape gives the focus to the picture last shown', R(`(() => { ${LB} return !lb && d.activeElement === two; })()`) === true, R(`d.activeElement?.outerHTML.slice(0, 120)`));
+await act(`document.getElementById('preview').click()`, 400);
+
+// Three Lightbox pictures: the open one says its place, '2 of 3', as a polite live region, and
+// every step changes it, wrapping round.
+evalJs(S, `(async () => { const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections.find((x) => x.id === '${sid}'); const a = s.blocks.find((b) => b.id === '${bid}'); const c = document.createElement('canvas'); c.width = 30; c.height = 40; const g = c.getContext('2d'); g.fillStyle = '#26d'; g.fillRect(0, 0, 30, 40); s.blocks.push({ ...JSON.parse(JSON.stringify(a)), id: '${bid}lb3', alt: 'Third room', src: c.toDataURL('image/png') }); fe.load(next); return 'true'; })()`);
+await pause(500);
+await act(`document.getElementById('preview').click()`, 500);
+const count = () => R(`(() => { const n = d.querySelector('.cdk-image-lightbox .cdk-lightbox-count'); return n && { text: n.textContent, live: n.getAttribute('aria-live'), shown: n.getBoundingClientRect().height > 0 }; })()`);
+await act(`d.getElementById('block-${bid2}').querySelector('.fluid-image-container').click()`, 400);
+await act(`W.focus(); d.querySelector('.cdk-image-lightbox .sqs-lightbox-close')?.focus()`, 60);
+let n = count();
+add('Three pictures: the second reads 2 of 3', n?.text === '2 of 3' && n.live === 'polite' && n.shown, JSON.stringify(n));
+browser(S, 'press', 'ArrowRight'); await pause(300);
+n = count();
+add('Arrow Right makes it 3 of 3', n?.text === '3 of 3', JSON.stringify(n));
+browser(S, 'press', 'ArrowRight'); await pause(300);
+n = count();
+add('Arrow Right again wraps to 1 of 3', n?.text === '1 of 3', JSON.stringify(n));
+browser(S, 'press', 'Escape'); await pause(300);
 await act(`document.getElementById('preview').click()`, 400);
 
 // The saved page: Back with a lightbox open closes it and keeps the visitor on the page; Escape

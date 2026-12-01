@@ -386,6 +386,8 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 /* Previous and Next sit left of Close when the page has more than one Lightbox picture */
 .cdk-lightbox-next { right: 72px; }
 .cdk-lightbox-prev { right: 112px; }
+/* The place of the shown picture, '2 of 5', under Close */
+.cdk-lightbox-count { position: absolute; top: 51px; right: 32px; color: #ccc; font: 12px/16px sans-serif; white-space: nowrap; }
 /* A picture of the user's own: Fit shows it whole in a box of its own aspect, the rest cover (IMAGEMODES.json) */
 .fluid-image-container.has-picture { background: none; }
 .fluid-image-container { position: relative; }
