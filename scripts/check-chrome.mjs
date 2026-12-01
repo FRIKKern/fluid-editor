@@ -33,6 +33,8 @@ import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
 import { pageSettingsHtml } from '../app/src/page-settings.js';
 import { sectionLinkOf, headingOf, COPY_LINK_ROW } from '../app/src/section-link-copy.js';
 import { fsMode, fsLabel } from '../app/src/map-fullscreen.js';
+import { canFull, fullLabel, escapeStep } from '../app/src/lightbox-full.js';
+import { LIGHTBOX_SCRIPT } from '../app/src/lightbox.js';
 import { previewModel, previewHtml } from '../app/src/promo-preview.js';
 import { qualifies, countVisit } from '../app/src/promo-visits.js';
 import { PROMO_SCRIPT, promoOf } from '../app/src/promo-popup.js';
@@ -537,6 +539,13 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const [doc, want] of [[{ fullscreenEnabled: true }, 'native'], [{ fullscreenEnabled: false }, 'overlay'], [{}, 'overlay']]) if (fsMode(doc) !== want) errors.push(`fsMode(${JSON.stringify(doc)}): want ${want}, got ${fsMode(doc)}`);
   if (fsLabel(false) !== 'Full screen' || fsLabel(true) !== 'Exit full screen') errors.push(`fsLabel: want 'Full screen' and 'Exit full screen', got '${fsLabel(false)}' and '${fsLabel(true)}'`);
   if (!MAP_ZOOM_SCRIPT(22).includes('bindMapFullscreen')) errors.push('MAP_ZOOM_SCRIPT does not run bindMapFullscreen');
+}
+// The open lightbox's Full screen (lightbox-full.js): only where the browser can, its two names, Escape's two steps.
+{
+  if (canFull({ fullscreenEnabled: true }) !== true || canFull({}) !== false) errors.push(`canFull: want true with fullscreenEnabled and false without, got ${canFull({ fullscreenEnabled: true })} and ${canFull({})}`);
+  if (fullLabel(false) !== 'Full screen' || fullLabel(true) !== 'Exit full screen') errors.push(`fullLabel: want 'Full screen' and 'Exit full screen', got '${fullLabel(false)}' and '${fullLabel(true)}'`);
+  if (escapeStep(true, true) !== 'leave-full' || escapeStep(false, true) !== 'close') errors.push(`escapeStep: want 'leave-full' in full screen and 'close' out of it, got '${escapeStep(true, true)}' and '${escapeStep(false, true)}'`);
+  if (!LIGHTBOX_SCRIPT.includes('bindLightboxFull')) errors.push('LIGHTBOX_SCRIPT does not run bindLightboxFull');
 }
 // The Promotional Pop-up dialog's Preview (promo-preview.js): the draft on at once, shown as a modal, marked a preview.
 {
