@@ -2381,6 +2381,14 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .bp-ff-set:hover { background: #f2f2f2; }
 .bp-ff-set:focus-visible { outline: 2px solid #0072f0; outline-offset: -2px; }
 .bp-ff-set small { font-size: 11px; line-height: 14px; color: #757575; }
+.bp-ff-paste b { font-weight: 500; }
+.bp-ff-paste-box { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.bp-ff-paste-box textarea { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid #e1e1e1; border-radius: 4px; font: inherit; font-size: 13px; line-height: 18px; resize: vertical; }
+.bp-ff-paste-list { margin: 0; padding-left: 20px; font-size: 12px; line-height: 16px; }
+.bp-ff-paste-list small, .bp-ff-paste-note { color: #757575; font-size: 11px; }
+.bp-ff-paste-note { margin: 0; color: #b00020; }
+.bp-ff-paste-add { align-self: flex-end; padding: 6px 14px; border: 0; border-radius: 4px; background: #000; color: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+.bp-ff-paste-add:disabled { opacity: 0.4; cursor: default; }
 .bp-ff-tiles { display: grid; grid-template-columns: 125px 125px; gap: 0 16px; padding: 0 22px 0 27px; }
 .bp-ff-tile { display: flex; align-items: center; gap: 12px; width: 125px; height: 44px; padding: 0 0 0 7px; border: 0; background: none; color: inherit; font: inherit; text-align: left; white-space: nowrap; cursor: pointer; }
 .bp-ff-cap.bp-ff-cap { margin-top: 34px; }

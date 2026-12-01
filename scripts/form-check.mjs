@@ -335,6 +335,17 @@ add('Field sets: Contact adds four at the end', sets.after === sets.n + 4 && set
 add('Field sets: Name and Email required', sets.req === true, JSON.stringify(sets));
 add('Field sets: back on the list, the first in sight', sets.list && sets.seen, JSON.stringify(sets));
 add('Field sets: one undo step', setsUndo === sets.n, `${setsUndo} of ${sets.n}`);
+// Paste Questions (ours; form-paste-fields.js): one field a line, a * required, choices a Dropdown, 'one of' a Radio,
+// a kind word its kind, an empty line none, more than 40 refused.
+{
+  const { fieldFromLine, fieldsFromText } = await import('../app/src/form-paste-fields.js');
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const name = fieldFromLine('Your name*'), size = fieldFromLine('Size: Small, Medium, Large'), many = fieldsFromText(Array.from({ length: 41 }, (_, i) => `Question ${i + 1}`).join('\n'));
+  add('paste questions: Your name* is a required Text', same(name, { tile: 'Text', label: 'Your name', required: true }), JSON.stringify(name));
+  add('paste questions: Size: Small, Medium, Large is a Dropdown', size?.tile === 'Dropdown' && same(size.options, ['Small', 'Medium', 'Large']), JSON.stringify(size));
+  add('paste questions: [one of …] is a Radio, Email address an Email', fieldFromLine('Delivery [one of Pickup | Post]')?.tile === 'Radio' && fieldFromLine('Email address')?.tile === 'Email', JSON.stringify([fieldFromLine('Delivery [one of Pickup | Post]'), fieldFromLine('Email address')]));
+  add('paste questions: a blank line none, 41 lines refused', fieldFromLine('   ') === null && !many.fields.length && !!many.note, JSON.stringify(many));
+}
 
 // A real pointer: a press on a row opens it, a drag on a grip moves the field.
 const gripAt = inPage(`const g = P.querySelectorAll('.bp-ff-grip'), r = (e) => { const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }; return JSON.stringify({ g: r(g[3]), row: r(P.querySelectorAll('.bp-ff-name')[1]) });`);

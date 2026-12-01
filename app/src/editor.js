@@ -190,7 +190,8 @@ import { NUMBER_BOUNDS } from './form-number.js';
 import { siteZone, seedZone } from './form-timezone.js';
 import { LIMIT_KEY } from './form-limit.js';
 import { newField, changeFieldKind, writeFieldText, writeFieldSet, fieldBoxText, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, optionMenuHtml, optionMenuAct, OPTION_MENU_LABELS, pasteOptions, formView, setFormView, bindPhonePrefix } from './form-fields.js';
-import { setFields } from './form-field-sets.js';
+import { setFields, pastedFields } from './form-field-sets.js';
+import { fieldsFromText, previewHtml as pastePreviewHtml } from './form-paste-fields.js';
 import { bindPreviewDevice } from './preview-device.js';
 import { bindPhoneWidth } from './phone-width.js'; import { bindDeskWidth } from './desk-width.js'; import { bindPhoneOrder } from './phone-numbers.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
 import './code-keys.js'; import './code-pairs.js'; import './key-hints.js';
@@ -4362,6 +4363,21 @@ ffTileKeys(blockPanel, (t) => {
   if (t.dataset.ff.startsWith('tile:')) showFf(`ff-edit:${B(sel.sid, sel.bid).fields.length - 1}`);
   blockPanel.querySelector('[data-ff-field="label"]')?.focus({ preventScroll: true });
 });
+// A set or pasted questions add their fields at the end as one step; the list shows the first of them.
+function addFormFields(list, label) {
+  let at = 0;
+  ffView = 'ff-list';
+  setForm((b) => { at = b.fields.length; b.fields.push(...list); if (list.some((f) => f.kind === 'time')) model.siteStyles = seedZone(model.siteStyles); }, label);
+  blockPanel.querySelector(`[data-ff="edit:${at}"]`)?.scrollIntoView({ block: 'nearest' });
+}
+// Paste Questions shows what Add will make as it is typed; Add waits for a list it can take.
+blockPanel.addEventListener('input', (e) => {
+  const t = e.target.closest('[data-ff-paste]');
+  if (!t) return;
+  const got = fieldsFromText(t.value), box = t.closest('.bp-ff-paste-box');
+  box.querySelector('.bp-ff-paste-preview').innerHTML = got.fields.length || got.note ? pastePreviewHtml(got) : '';
+  box.querySelector('[data-ff="paste-add"]').disabled = !!got.note || !got.fields.length;
+});
 blockPanel.addEventListener('click', (e) => {
   const a = e.target.closest('[data-ff]');
   if (!a || !sel || e.target.closest('.bp-ff-grip, .bp-ffo-grip')) return;
@@ -4391,12 +4407,17 @@ blockPanel.addEventListener('click', (e) => {
   else if (act === 'add') showFf('ff-add');
   else if (act === 'edit') showFf(`ff-edit:${n}`);
   else if (act === 'tile') { ffView = 'ff-list'; setForm((b) => { b.fields.push(newField(arg)); if (b.fields.at(-1).kind === 'time') model.siteStyles = seedZone(model.siteStyles); }, `${arg} field added`); blockPanel.scrollTop = 0; }
-  // A set adds its fields at the end as one step; the list shows the first of them.
-  else if (act === 'set') {
-    let at = 0;
-    ffView = 'ff-list';
-    setForm((b) => { at = b.fields.length; b.fields.push(...setFields(arg)); if (b.fields.slice(at).some((f) => f.kind === 'time')) model.siteStyles = seedZone(model.siteStyles); }, 'Field set added');
-    blockPanel.querySelector(`[data-ff="edit:${at}"]`)?.scrollIntoView({ block: 'nearest' });
+  else if (act === 'set') addFormFields(setFields(arg), 'Field set added');
+  // Paste Questions opens its box; Add makes the pasted fields (form-paste-fields.js).
+  else if (act === 'paste') {
+    const box = blockPanel.querySelector('.bp-ff-paste-box');
+    box.hidden = !box.hidden;
+    a.setAttribute('aria-expanded', String(!box.hidden));
+    if (!box.hidden) box.querySelector('[data-ff-paste]').focus({ preventScroll: true });
+  }
+  else if (act === 'paste-add') {
+    const got = fieldsFromText(blockPanel.querySelector('[data-ff-paste]')?.value);
+    if (!got.note && got.fields.length) addFormFields(pastedFields(got.fields), 'Questions pasted');
   }
   else if (act === 'delete' || act === 'del') { ffView = 'ff-list'; setForm((b) => b.fields.splice(n, 1), 'Field deleted', true); blockPanel.scrollTop = 0; }
   else if (act === 'dup') { ffView = 'ff-list'; setForm((b) => b.fields.splice(n + 1, 0, JSON.parse(JSON.stringify(b.fields[n]))), 'Field duplicated'); blockPanel.scrollTop = 0; }
