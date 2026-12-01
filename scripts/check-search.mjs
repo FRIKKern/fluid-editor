@@ -36,6 +36,8 @@ import { markdownHtml } from '../app/src/markdown.js';
 import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
 import { pairsFor } from '../app/src/font-pairs.js';
 import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.js';
+import { tableMarkdown, alertMarkdown, detailsMarkdown } from '../app/src/md-export-text.js';
+import { pageMarkdown } from '../app/src/export-markdown.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -416,6 +418,22 @@ for (const [what, ok] of [
     ["readingLine of a 700-word page in 'no' is '4 min lesing'", readingLine(page(700), 'no') === '4 min lesing'],
     ["readingLine of a 700-word page with 12 pictures is '4 min read · 12 pictures', with 3 no count", readingLine(page(700, 12)) === '4 min read · 12 pictures' && readingLine(page(700, 3)) === '4 min read'],
   ]) { total++; if (!ok) errors.push(`Content Link reading line: ${what}`); }
+}
+// Export Markdown's Text parts (md-export-text.js, ours): a table as a pipe table, one with merged cells kept as HTML and
+// named; a callout as a GitHub alert; an Accordion item as a <details> section.
+{
+  const left = [], merged = '<table><tr><td colspan="2">Both</td></tr><tr><td>a</td><td>b</td></tr></table>';
+  const page = pageMarkdown({ title: 'T', sections: [{ id: 's', blocks: [
+    { id: 't', type: 'text', html: `<p>Prices</p><table><tr><td>A</td><td style="text-align: right">1</td></tr></table>${merged}`, design: { callout: 'warning', calloutTitle: 'Mind' } },
+    { id: 'a', type: 'accordion', items: [{ title: 'Hours', description: 'Mon-Fri' }] }] }] }, left);
+  for (const [what, ok] of [
+    ["tableMarkdown of an Item/Price table with 'Tea | hot' and a bold 3", tableMarkdown('<table><tr><th>Item</th><th>Price</th></tr><tr><td>Tea | hot</td><td><b>3</b></td></tr></table>') === '| Item | Price |\n| --- | --- |\n| Tea \\| hot | **3** |'],
+    ['tableMarkdown of a table with a colspan is null', tableMarkdown(merged) === null],
+    ['tableMarkdown keeps a right-aligned column, a link and a line break', tableMarkdown('<table><tr><td>x</td><td align="right"><a href="/p">a<br>b</a></td></tr></table>') === '| x | [a<br>b](/p) |\n| --- | ---: |'],
+    ["alertMarkdown('tip', 'Note well', 'Be on time')", alertMarkdown('tip', 'Note well', 'Be on time') === '> [!TIP]\n> **Note well**\n> Be on time'],
+    ["detailsMarkdown('Hours', 'Mon-Fri') holds '<summary>Hours</summary>'", detailsMarkdown('Hours', 'Mon-Fri').includes('<summary>Hours</summary>') && detailsMarkdown('Hours', 'Mon-Fri').includes('\nMon-Fri\n')],
+    ['a page: the callout an alert holding a pipe table, the merged table as HTML and named, the item a <details>', page.includes('> [!WARNING]\n> **Mind**\n> Prices\n>\n> | A | 1 |\n> | --- | ---: |') && page.includes('> <table><tr><td colspan="2">') && left.length === 1 && left[0].includes('merged') && page.includes('<details>\n<summary>Hours</summary>\n\nMon-Fri\n\n</details>')],
+  ]) { total++; if (!ok) errors.push(`Export Markdown Text parts: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);

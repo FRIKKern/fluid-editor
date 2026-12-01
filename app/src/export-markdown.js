@@ -1,7 +1,8 @@
 // Export Markdown (the developer menu, ours): the open page's words, headings, links, lists and pictures as one .md file,
 // for moving them to another tool. Sections as the published page has them (hidden ones out), each read in desktop rows,
 // then columns. A data: picture cannot travel in a text file: it is named in the file and in the editor's note. The file opens
-// with front matter; Charts, Menus, Social Links and Maps are written as their content (md-export-blocks.js).
+// with front matter; Charts, Menus, Social Links and Maps are written as their content (md-export-blocks.js). A Text block's
+// tables, callouts and Read more words and the Accordion's items keep their shape (md-export-text.js).
 import { visibleSections } from './section-hide.js';
 import { shownAt } from './block-schedule.js';
 import { quoteOf } from './render.js';
@@ -10,6 +11,8 @@ import { tileOf } from './standin-tiles.js';
 import { transcriptMarkdown } from './audio-transcript.js';
 import { chartMarkdown, menuMarkdown, socialMarkdown, mapMarkdown, frontMatter } from './md-export-blocks.js';
 import { hotListMarkdown } from './hotspots-list.js';
+import { tableMarkdown, alertMarkdown, detailsMarkdown } from './md-export-text.js';
+import { calloutOf } from './text-callout.js';
 
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 const decode = (s) => s.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (m, e) => (e[0] !== '#' ? ENT[e.toLowerCase()] ?? m
@@ -20,8 +23,17 @@ const url = (u) => String(u).replace(/ /g, '%20').replace(/\(/g, '%28').replace(
 const attr = (tag, name) => { const m = new RegExp(`\\s${name}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag); return m ? decode(m[2] ?? m[3] ?? m[4]) : null; };
 const fence = (text, mode) => { const f = '`'.repeat(Math.max(3, ...[...String(text).matchAll(/`+/g)].map((m) => m[0].length + 1))); return `${f}${mode || ''}\n${String(text).replace(/\n$/, '')}\n${f}`; };
 
-// A Text block's HTML as Markdown: h1-h6 as #, strong/b, em/i, s/del, code, links, nested ul/ol, blockquote, pre and br.
-export function htmlMarkdown(html) {
+// The end of the table that opens at i (after its </table>, nested ones counted), or the text's end.
+const tableEnd = (src, i) => {
+  const re = /<(\/?)table\b[^>]*>/gi; let depth = 0, m;
+  re.lastIndex = i;
+  while ((m = re.exec(src))) if ((depth += m[1] ? -1 : 1) === 0) return re.lastIndex;
+  return src.length;
+};
+
+// A Text block's HTML as Markdown: h1-h6 as #, strong/b, em/i, s/del, code, links, nested ul/ol, blockquote, pre, br and
+// tables (a pipe table; one with merged cells stays HTML and is named in left).
+export function htmlMarkdown(html, left = []) {
   const out = [], lists = [], links = [];
   let line = '', lead = '', quote = 0, pre = null;
   const end = (gap) => {
@@ -30,7 +42,9 @@ export function htmlMarkdown(html) {
     line = ''; if (t) lead = '';
     if (gap && !lists.length && out.length && out[out.length - 1] !== '') out.push('');
   };
-  for (const [, tag, text] of String(html || '').matchAll(/(<[^>]*>)|([^<]+)/g)) {
+  const src = String(html || ''), re = /(<[^>]*>)|([^<]+)/g;
+  for (let mm; (mm = re.exec(src));) {
+    const [, tag, text] = mm;
     if (text != null) {
       if (pre != null) pre += decode(text);
       else line += esc(decode(text).replace(/\s+/g, ' ')).replace(/^ /, line && !line.endsWith(' ') ? ' ' : '');
@@ -40,6 +54,14 @@ export function htmlMarkdown(html) {
     if (!m) continue;
     const close = !!m[1], name = m[2].toLowerCase();
     if (pre != null && name !== 'pre') continue;
+    if (name === 'table' && !close) {
+      const stop = tableEnd(src, mm.index), whole = src.slice(mm.index, stop).trim(), md = tableMarkdown(whole);
+      end(true);
+      if (md == null) left.push('a table with merged cells (kept as HTML)');
+      if (md ?? whole) out.push((md ?? whole).split('\n').map((l) => '> '.repeat(quote) + l).join('\n'), '');
+      re.lastIndex = stop;
+      continue;
+    }
     if (/^h[1-6]$/.test(name)) { end(true); if (!close) line = `${'#'.repeat(Number(name[1]))} `; }
     else if (name === 'p' || name === 'div') end(true);
     else if (name === 'br') line += '\\\n';
@@ -74,7 +96,10 @@ const playable = (u) => (u && !/^(data|blob):/i.test(u) ? u : '');
 // One block as Markdown ('' for nothing to say); left gathers what the file could not hold.
 function blockMarkdown(b, left, ctx, model) {
   switch (b.type) {
-    case 'text': return htmlMarkdown(fillTokens(b.html, ctx)); // {year}, {site}, {page} (text-tokens.js)
+    case 'text': { // {year}, {site}, {page} (text-tokens.js); a Read more block's words whole, a callout as an alert
+      const md = htmlMarkdown(fillTokens(b.html, ctx), left), c = calloutOf(b.design);
+      return c ? alertMarkdown(c.kind, c.title, md) : md;
+    }
     case 'button': return b.label ? (b.href ? `[${esc(b.label)}](${url(b.href)})` : esc(b.label)) : '';
     case 'image': {
       if (!b.src || b.empty) return '';
@@ -86,10 +111,7 @@ function blockMarkdown(b, left, ctx, model) {
     }
     case 'markdown': return String(b.text || '').trim();
     case 'code': return b.html != null ? fence(b.html, b.codeMode || 'html') : b.code ? fence(b.code, 'css') : '';
-    case 'accordion': return (b.items || []).map((it) => {
-      const h = /^h([1-6])$/.exec(b.titleStyle || 'h4');
-      return `${h ? `${'#'.repeat(Number(h[1]))} ${esc(it.title)}` : `**${esc(it.title)}**`}${it.description ? `\n\n${esc(it.description)}` : ''}`;
-    }).join('\n\n');
+    case 'accordion': return (b.items || []).map((it) => detailsMarkdown(it.title, esc(it.description || ''))).join('\n\n');
     case 'video': case 'embed': {
       const to = b.type === 'embed' ? b.embedAs !== 'code' && b.embedUrl : b.videoUrl || playable(b.video?.src);
       if (!to) { left.push(b.type === 'video' ? 'a video' : 'an embed'); return noted(b.type === 'video' ? 'A video' : 'An embed'); }
