@@ -1,6 +1,6 @@
 {
-  "pass": 313,
-  "total": 313,
+  "pass": 320,
+  "total": 320,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -1212,6 +1212,34 @@
     },
     {
       "what": "Thickness Text: custom on a loaded strokePx after M, custom, Undo and Undo keeps the stored value, custom checked",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: custom from L, Cmd+Z and Cmd+Shift+Z keep custom checked at the width they give back",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: L, custom, M, Cmd+Z checks L; custom from M, then Cmd+Z twice keeps custom checked",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: custom from L stores nothing, the panel opened again checks L",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: custom from L, the phone view and the desktop opened again check L",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: custom from L is no undo step: Cmd+Z takes L back, then Solid, then the block",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: custom from S, Cmd+Z takes the stroke away, Cmd+Shift+Z checks S",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: custom from L, the range moved checks custom, the panel opened again too",
       "ok": true
     },
     {
