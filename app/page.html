@@ -21,6 +21,7 @@ import { IMAGE_EFFECT_SCRIPT } from './src/image-effects.js';
 import { siteStylesHead } from './src/site-style-packs.js';
 import { MARQUEE_SCRIPT } from './src/marquee.js';
 import { LIGHTBOX_SCRIPT } from './src/lightbox.js';
+import { VIDEO_VIEW_SCRIPT } from './src/video-view.js';
 import { CHART_LEGEND_SCRIPT } from './src/chart-legend.js';
 import { BG_VIDEO_SCRIPT } from './src/bg-video.js';
 import { bindPhonePrefix } from './src/form-fields.js';
@@ -87,6 +88,7 @@ draw();
 // These bind on the document once and find the blocks as they come.
 new Function(ACCORDION_SCRIPT)();
 new Function(VIDEO_SCRIPT)();
+new Function(VIDEO_VIEW_SCRIPT)(); // an autoplaying video rests while it is out of view
 new Function(LIGHTBOX_SCRIPT)();
 new Function(SHAPE_SCRIPT)();
 new Function(IMAGE_EFFECT_SCRIPT)();

@@ -11,6 +11,7 @@ import { ASPECTS, galleryOf, chartOf, CHART_PALETTES } from './dialogs.js';
 import { tileOf, tileHtml } from './standin-tiles.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { LIGHTBOX_SCRIPT } from './lightbox.js';
+import { VIDEO_VIEW_SCRIPT } from './video-view.js';
 import { CHART_LEGEND_SCRIPT } from './chart-legend.js';
 import { BG_VIDEO_SCRIPT } from './bg-video.js';
 import { MOTION_SCRIPT } from './animations.js';
@@ -1311,6 +1312,7 @@ ${renderFooter(model)}
 ${MENU_SCRIPT}
 ${ACCORDION_SCRIPT}
 ${VIDEO_SCRIPT}
+${VIDEO_VIEW_SCRIPT}
 ${LIGHTBOX_SCRIPT}
 ${SHAPE_SCRIPT}
 ${MARQUEE_SCRIPT}
