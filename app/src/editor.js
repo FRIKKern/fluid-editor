@@ -10449,7 +10449,7 @@ addSectionPanel.addEventListener('click', (e) => {
   e.preventDefault();
   if (a.dataset.as === 'close') { closeAddSection(); return; }
   if (a.dataset.asView) { addSectionSize = a.dataset.asView; renderAddSection(a); return; }
-  if (a.dataset.asCat) { addSectionCat = a.dataset.asCat; renderAddSection(a); return; }
+  if (a.dataset.asCat) { addSectionCat = a.dataset.asCat; search.reset(); renderAddSection(a); return; }
   if (a.dataset.asUnsave) {
     dropUnsaved();
     unsaved = removeSavedKeep(a.dataset.asUnsave);

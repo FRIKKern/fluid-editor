@@ -1,0 +1,6 @@
+/* Add a Section's search (addsec-search.js, ours): the box tops the category list; its hits take the tiles' place,
+   one scrolling column of category names, each over its tiles at the chosen view size. */
+.as-search { margin-bottom: 8px; }
+.as-hits { position: absolute; left: 358px; top: 141px; right: 33px; bottom: 24px; overflow-y: auto; padding-top: 0; }
+.as-hits .as-grid { position: static; margin-bottom: 28px; }
+.as-hits-cat { margin: 0 0 12px; font-size: 16px; line-height: 22px; font-weight: 500; color: #0e0e0e; }
