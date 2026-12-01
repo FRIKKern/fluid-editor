@@ -20,6 +20,7 @@ import { ASSIGN_GROUPS } from '../app/src/assign-names.js';
 import { textHighlightCss } from '../app/src/text-highlight.js';
 import { visibleSections } from '../app/src/section-hide.js';
 import { embedMedia } from '../app/src/export-media.js';
+import { embedFonts } from '../app/src/export-fonts.js';
 import { embedPlayer } from '../app/src/embed-players.js';
 import { pageSchemaHtml } from '../app/src/page-schema.js';
 import { pageIconHtml } from '../app/src/page-icon.js';
@@ -220,6 +221,25 @@ const mediaOk = vidOf(mediaGood.model, 'up').src === 'data:video/mp4;base64,YWJj
   && JSON.stringify(mediaIn) === mediaWas;
 console.log(`Export puts an uploaded video in the file: ${mediaOk ? 'yes' : `NO ${JSON.stringify([mediaGood, mediaBad])}`}`);
 if (!mediaOk) process.exitCode = 1;
+
+// Export puts the page's fonts in the file: a font-service link becomes its Latin @font-face rules with each font file as
+// a data: address; with the service unreachable the link stays and its family is named.
+const fontPage = '<head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;1,400&display=swap"><style>p{}</style></head>';
+const fontSheet = '/* latin-ext */\n@font-face { font-family: "Poppins"; src: url(https://x/z.woff2) format("woff2"); }\n'
+  + '/* latin */\n@font-face { font-family: "Poppins"; font-weight: 400; src: url(https://x/a.woff2) format("woff2"); }\n'
+  + '/* latin */\n@font-face { font-family: "Poppins"; font-weight: 500; src: url(https://x/b.woff2) format("woff2"); }\n';
+const fakeGet = async (url) => (url.startsWith('https://fonts.googleapis.com/')
+  ? { ok: true, text: async () => fontSheet }
+  : { ok: true, arrayBuffer: async () => new Uint8Array([0, 1, 2, 3]).buffer });
+const fontsGood = await embedFonts(fontPage, fakeGet);
+const fontsBad = await embedFonts(fontPage, () => Promise.reject(new Error('offline')));
+const faces = fontsGood.html.match(/@font-face\s*\{[^}]*\}/g) || [];
+const fontsOk = !/<link[^>]*googleapis/.test(fontsGood.html) && faces.length === 2
+  && faces.every((f) => /src: url\(data:font\/woff2;base64,AAECAw==\)/.test(f)) && !fontsGood.html.includes('https://x/')
+  && JSON.stringify(fontsGood.left) === '[]' && JSON.stringify(fontsGood.fonts) === '["Poppins"]'
+  && fontsBad.html === fontPage && JSON.stringify(fontsBad.left) === '["Poppins"]' && fontsBad.fonts.length === 0;
+console.log(`Export puts the page's fonts in the file: ${fontsOk ? 'yes' : `NO ${JSON.stringify([fontsGood, fontsBad])}`}`);
+if (!fontsOk) process.exitCode = 1;
 
 // Export's page carries a tab icon from the site title: one data: SVG icon holding Y for Your Site Title. The first Image
 // block's address picture becomes og:image with a large-picture card; a page whose only picture is data: gets neither.

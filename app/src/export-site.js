@@ -10,6 +10,7 @@ import { withSiteFooter } from './site-footer.js';
 import { sitePages } from './page-list.js';
 import { fileName, saveFile } from './page-file.js';
 import { missingModel } from './page-missing.js';
+import { embedFonts, fontsNote } from './export-fonts.js';
 
 // Each page model's file: its title's name (as Export HTML names it) and the exported page. A name met twice gets -2, -3.
 // slugs[i] is page i's name ('home' for the demo): its header link to itself is marked aria-current.
@@ -92,8 +93,17 @@ export function bindExportSite({ read, current, told }) {
     const open = read(); // the words still in the edit go in the file
     const css = await (await fetch('src/site.css')).text();
     const files = siteFiles([...await siteModels(current, open), missingModel('', { files: true })], css, sitePages().map(({ name }) => name || 'home'));
+    // Each page's fonts go inside it as Export HTML puts them (export-fonts.js); the note counts every font met.
+    const sum = { fonts: [], left: [], full: false };
+    for (const f of files) {
+      const got = await embedFonts(f.text, fetch);
+      f.text = got.html;
+      sum.fonts.push(...got.fonts.filter((n) => !sum.fonts.includes(n)));
+      sum.left.push(...got.left.filter((n) => !sum.left.includes(n)));
+      sum.full ||= got.full;
+    }
     const name = saveFile(zipFiles(files), fileName(open.header?.title || 'site', 'zip'), 'application/zip');
-    const text = `Exported ${files.length} pages to ${name}`;
+    const text = `Exported ${files.length} pages to ${name}${fontsNote(sum)}`;
     document.getElementById('page-file-note').textContent = text;
     told(text);
   });
