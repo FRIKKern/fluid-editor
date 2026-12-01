@@ -11,6 +11,7 @@ import { siteAnimCss } from './site-anim.js';
 import { textHighlightCss } from './text-highlight.js';
 import { linkStylesCss } from './link-styles.js';
 import { focusRingCss } from './ss-focus-ring.js';
+import { posterCss } from './image-layout-poster.js';
 import { customCssHead } from './custom-css.js';
 
 export const PALETTES = [
@@ -229,7 +230,7 @@ export function siteStylesCss(styles) {
   if (button) {
     css += `.sqs-block-button-element { border-radius: ${button.radius}; border: ${button.border}px solid var(--tier-bg, var(--button-bg, #000)); padding: ${button.pad}; }\n`;
   }
-  return css + tierCss(styles, button) + formCss(styles, font ? family(font.h) : null) + themeRowsCss(styles) + textHighlightCss(styles, picked) + siteAnimCss(styles) + linkStylesCss(styles) + focusRingCss(styles, picked);
+  return css + tierCss(styles, button) + formCss(styles, font ? family(font.h) : null) + themeRowsCss(styles) + textHighlightCss(styles, picked) + siteAnimCss(styles) + linkStylesCss(styles) + focusRingCss(styles, picked) + posterCss(styles, picked);
 }
 
 // What goes in the page head for the picks: the two fonts and the rules.

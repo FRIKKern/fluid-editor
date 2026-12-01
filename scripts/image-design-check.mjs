@@ -414,6 +414,20 @@ add('Desktop: the same page counts all three', desk?.count === '1 of 3' && desk.
 browser(S, 'press', 'Escape'); await pause(600);
 viewport(S, 1600, 1000);
 
+// Poster layout (image-layout-poster.js): Layout Poster, Title 'Spring', Button 'Shop' to /shop. The published block holds the
+// picture and over it the h2 'Spring' and a real link 'Shop'; Site Styles' Poster Text Alignment Center centres the title;
+// Inline draws no title.
+const posterPage = async (layout) => {
+  evalJs(S, `(() => { const m = JSON.parse(localStorage.getItem(${JSON.stringify(KEY)})), s = m.sections.find((x) => x.id === '${sid}'), b = s.blocks.find((x) => x.id === '${bid}'); delete b.lightbox; Object.assign(b, { posterTitle: 'Spring', posterButton: 'Shop', posterHref: '/shop' }); if (${JSON.stringify(layout)} === 'poster') b.layout = 'poster'; else delete b.layout; m.siteStyles = { ...(m.siteStyles || {}), imageBlocks: { poster: { TextAlignment: 'Center' } } }; localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  return H(`(() => { const blk = document.getElementById('block-${bid}'), c = blk.querySelector('.fluid-image-container'), t = blk.querySelector('h2.fe-poster-title'), a = blk.querySelector('a.fe-poster-button'), r = c.getBoundingClientRect(), tr = t?.getBoundingClientRect(); return { img: !!c.querySelector(':scope > img'), title: t?.textContent ?? null, inside: !!t && c.contains(t) && tr.left >= r.left - 1 && tr.right <= r.right + 1, align: t ? getComputedStyle(t).textAlign : null, href: a?.getAttribute('href') ?? null, label: a?.textContent ?? null }; })()`);
+};
+const poster = await posterPage('poster');
+add('Poster: picture, Spring and Shop over it', poster?.img && poster.title === 'Spring' && poster.inside && poster.href === '/shop' && poster.label === 'Shop', JSON.stringify(poster));
+add('Poster: Text Alignment Center centres the title', poster?.align === 'center', JSON.stringify(poster));
+const inline = await posterPage('inline');
+add('Inline: no title drawn', inline?.img && inline.title === null && inline.href === null, JSON.stringify(inline));
+
 writeFileSync(new URL('../parity/image-design-check.json', import.meta.url), `${JSON.stringify({ check: 'image Focal point, Corner, Overlay, Lightbox, Stretch', pass, total, results }, null, 1)}\n`);
 console.log(`Image design: ${pass} of ${total} checks match`);
 process.exit(total && pass === total ? 0 : 1);

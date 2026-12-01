@@ -35,6 +35,7 @@ import { readMoreRows } from './text-readmore.js';
 import { quoteStyleRowHtml } from './quote-style.js';
 import { trimRowsHtml } from './video-trim.js';
 import { iconRowsHtml } from './button-icon.js';
+import { POSTER_FIELDS } from './image-layout-poster.js';
 
 const pi = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
 
@@ -106,7 +107,9 @@ function imageContentHtml(c) {
     + (c.lightbox ? '' : linkField(c.href, c.pages))
     + text('filename', 'Alternate Filename', c.filename)
     + text('alt', 'Image alt text', c.alt)
-    + altHintHtml(c);
+    + altHintHtml(c)
+    // Poster's words and its button (image-layout-poster.js).
+    + (c.layout === 'poster' ? POSTER_FIELDS.map(([k, l]) => text(k, l, c[k])).join('') : '');
 }
 
 // Content tab of a video (MEDIAEMPTY.json, VIDEOPLAYER.json). The file comes from this computer,
@@ -744,7 +747,9 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
           + sw('Lightbox', 'lightbox', image.lightbox) + (image.lightbox ? sel('Lightbox Theme', 'theme', image.themeName) : ''))
         + '</div>'
         + `<div class="bp-thead"><span>Transforms</span>${MORE}</div>`
-        + pairs.join('');
+        + pairs.join('')
+        // Layout (image-layout-poster.js): Inline is the picture alone; Poster lays a Title, Subtitle and Button over it.
+        + (image.empty ? '' : `<div class="bp-thead"><span>Layout</span></div><div class="bp-modes bp-modes-2" role="radiogroup" aria-label="Layout">${[['inline', 'Inline'], ['poster', 'Poster']].map(([m, l]) => `<button type="button" role="radio" class="bp-mode${image.layout === m ? ' is-on' : ''}" aria-checked="${image.layout === m}" aria-label="${l}" data-image-layout="${m}">${l}</button>`).join('')}</div>`);
     }
     else if (stack) body = stackLayoutHtml(stack) + '<div class="bp-thead st-appearance"><span>Appearance</span></div>' + stackFillRow(d)
       + strokeRows(d, true) + stackCornerRow(d)
