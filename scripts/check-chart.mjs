@@ -338,5 +338,15 @@ if (isMainThread) {
   is(`trend: trendLabel(-2.5, String) is '-2.5 a column' (${trendLabel(-2.5, String)})`, trendLabel(-2.5, String) === '-2.5 a column');
   is('trend: the tools\' page script holds trendOf, trendLabel and drawTrend', [trendOf, trendLabel, drawTrend].every((f) => CHART_TOOLS_SCRIPT.includes(`function ${f.name}(`)) && CHART_TOOLS_SCRIPT.includes("['trend', 'Trend']"));
 
+  // cell numbers: Chart Data cells read money, per cents and thousands; the sign is offered as the unit (chart-cell-numbers.js).
+  const { readNumber, unitOf: cellUnit, cleanData } = await import('../app/src/chart-cell-numbers.js');
+  const reads = [['$1,200', false, 1200], ['1.200,50', true, 1200.5], ['45%', false, 45], ['£3.5k', false, 3500], ['(30)', false, -30], ['n/a', false, null], ['1 200', false, 1200], ['12 €', false, 12], ['2M', false, 2000000], [' -$12 ', false, -12]];
+  for (const [t, comma, want] of reads) is(`cell numbers: readNumber(${JSON.stringify(t)}${comma ? ', true' : ''}) is ${want} (${readNumber(t, comma)})`, readNumber(t, comma) === want);
+  is(`cell numbers: unitOf('$12') is { prefix: '$' } (${JSON.stringify(cellUnit('$12'))})`, JSON.stringify(cellUnit('$12')) === '{"prefix":"$"}');
+  is(`cell numbers: unitOf('45%') is { suffix: '%' } (${JSON.stringify(cellUnit('45%'))})`, JSON.stringify(cellUnit('45%')) === '{"suffix":"%"}' && cellUnit('1.5k') === null && cellUnit('n/a') === null);
+  const cleaned = cleanData([['', 'A'], ['x', '$1,200']]), textKept = cleanData([['', 'A'], ['$1', 'n/a'], ['y', '3,5']]);
+  is(`cell numbers: cleanData([['', 'A'], ['x', '$1,200']]) gives [['', 'A'], ['x', '1200']] (${JSON.stringify(cleaned)})`, JSON.stringify(cleaned) === '[["","A"],["x","1200"]]');
+  is(`cell numbers: cleanData keeps labels and text, reads a comma series (${JSON.stringify(textKept)})`, JSON.stringify(textKept) === '[["","A"],["$1","n/a"],["y","3.5"]]');
+
   parentPort.postMessage({ fails, total, lines });
 }

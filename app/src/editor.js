@@ -89,6 +89,7 @@ import { mdShiftHeadings, mdHeadingShiftKey } from './md-heading-shift.js';
 import { mdPasteRich } from './md-html-paste.js';
 import { APPEAR_FROM, APPEAR_MS, APPEAR_EASE } from './quote-appear.js';
 import { usedLinks } from './link-used.js';
+import { cleanData, cleanCellAt, firstUnit, offerUnit, unitOf as cellUnit } from './chart-cell-numbers.js';
 import { FOCAL_SPOTS, markSpots } from './focal-presets.js';
 import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, blockPanelPosition, CODE_MODES, CODE_PANEL_WIDTH, codeGuessHtml, codeModalHtml, embedModalHtml, mdModalHtml, mdLinkSummaryHtml, linkBoxHtml, shapePickerHtml, shapeColorHtml, mapStylesHtml, DESIGN_FIELDS, designText, designRange, PAD_PCT, linkPopoverHtml, linkPopoverPosition, pinPopoverHtml, pinRangeValue , blendValue, clipLength, clipMeta, dataUrlBytes, picSize } from './block-panel.js';
 import { soundcloudPlayer } from './soundcloud-block.js';
@@ -2756,7 +2757,7 @@ let fxOpen = []; // its settings groups that are open: they all start closed
 const blockPanel = $('block-panel');
 holdPanelPaging(blockPanel);
 const dialogEl = $('block-dialog');
-dialogEl.addEventListener('scroll', () => dialogEl.style.setProperty('--dl-scroll', `${dialogEl.scrollTop}px`)); bindChartGridPaste(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data : null), (data) => setDialogValue('chartData', data)); // spreadsheet cells pasted into a Chart cell
+dialogEl.addEventListener('scroll', () => dialogEl.style.setProperty('--dl-scroll', `${dialogEl.scrollTop}px`)); bindChartGridPaste(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data : null), writeChartData); // spreadsheet cells pasted into a Chart cell
 bindChartGridRemove(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data.map((row) => [...row]) : null), (data) => setDialogValue('chartData', data)); // a Chart row's or series' Remove
 bindChartGridSort(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data : null), (data) => setDialogValue('chartData', data)); // a Chart header's Sort
 bindChartTranspose(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data : null), (data) => setDialogValue('chartData', data)); // Chart Data's Swap Rows and Series
@@ -2943,7 +2944,7 @@ dialogEl.addEventListener('click', (e) => {
   if (answer) {
     answer.closest('.dl-confirm').remove(); dialogEl.querySelector('.dl-veil')?.remove();
     // The focus goes back, never to the page: Cancel to Update, Confirm to the Chart Data box (inferred, not read on the oracle).
-    if (answer.dataset.dlConfirm === 'ok') { const t = dialogEl.querySelector('[data-dl-area]'); setDialogValue(t.dataset.dlArea, parseCsv(t.value)); dialogEl.querySelector('[data-dl-area]')?.focus({ preventScroll: true }); }
+    if (answer.dataset.dlConfirm === 'ok') { const t = dialogEl.querySelector('[data-dl-area]'); writeChartData(parseCsv(t.value)); dialogEl.querySelector('[data-dl-area]')?.focus({ preventScroll: true }); }
     else dialogEl.querySelector('[data-dl-action="csv"]')?.focus({ preventScroll: true });
   }
 });
@@ -2980,7 +2981,7 @@ dialogEl.addEventListener('change', (e) => {
   if (cell && sel) {
     const [r, k] = cell.dataset.dlCell.split(',').map(Number), data = chartOf(B(sel.sid, sel.bid)).data.map((row) => [...row]);
     data[r][k] = cell.value;
-    setDialogValue('chartData', data);
+    writeChartData(data, [r, k]);
     return;
   }
   const c = e.target.closest('[data-dl]');
@@ -2990,6 +2991,15 @@ dialogEl.addEventListener('change', (e) => {
   setDialogValue(c.dataset.dl, c.type === 'range' ? Number(c.value) : c.value);
   if (c.type === 'range') c.blur();
 });
+// Chart Data as typed, pasted or imported (chart-cell-numbers.js): money, per cents and thousands stored as plain numbers,
+// in the same undo step; a lone typed cell (at) cleans only itself. The first sign cleaned off is offered once as the unit.
+function writeChartData(raw, at) {
+  const b = B(sel.sid, sel.bid), data = at ? raw.map((row) => [...row]) : cleanData(raw), [r, k] = at || [];
+  if (at) data[r][k] = cleanCellAt(raw, r, k, raw[r][k]);
+  setDialogValue('chartData', data);
+  const unit = at ? r >= 1 && k >= 1 && cellUnit(raw[r][k]) : firstUnit(raw), c = chartOf(b);
+  if (unit && !c.prefix && !c.suffix) offerUnit(dialogEl, b.id, unit, (u) => setDialogValue(u.prefix ? 'chartPrefix' : 'chartSuffix', (u.prefix ?? u.suffix).slice(0, 6)));
+}
 const dialogOpen = () => !dialogEl.hidden && sel && designOpen === sel.bid;
 function holdDialogEscape(e) {
   if (dialogOpen()) dialogEl.querySelector('.dl-confirm')?.classList.add('is-key'); // a key shows Confirm's ring (CAP-T12CHARTASK.json escape)

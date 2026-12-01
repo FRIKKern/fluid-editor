@@ -176,7 +176,7 @@ export function bindChartGridStats(dialogEl, pie) {
     const stats = seriesStats(data), isPie = pie();
     for (const c of cells) {
       const [r, k] = c.dataset.dlCell.split(',').map(Number), share = isPie && r >= 1 && k === 1 ? shareOf(c.value, stats[0]?.total) : '';
-      if (share) c.title = share; else c.removeAttribute('title');
+      if (share) c.title = share; else if (!c.classList.contains('is-nan')) c.removeAttribute('title'); // a red cell keeps its tip
     }
     grid.insertAdjacentHTML('beforeend', statsHtml(stats, base));
     grid.style.height = `${base + 74}px`;

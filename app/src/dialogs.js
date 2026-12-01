@@ -347,7 +347,9 @@ function rowHtml(r, cw, b, pages) {
         again = false;
         for (const c of cells) if (count.get(c.name) > 1 && c.name !== c.place) { c.name = c.place; again = true; }
       }
-      const out = html.replace(/\0(\d+)\0/g, (_, i) => { const { y, x, w, val, extra, at, name } = cells[i]; return `<input type="text" class="dl-cell${extra}" style="top:${y}px;left:${x}px;width:${w}px" value="${esc(val)}" aria-label="${esc(name)}"${at && !off ? ` data-dl-cell="${at}"` : ' disabled'}>`; });
+      // A value cell that is still no number after cleaning (chart-cell-numbers.js) is underlined red: the chart draws it as 0.
+      const nan = (at, val) => at && !/^0,|,0$/.test(at) && String(val).trim() !== '' && !Number.isFinite(Number(val));
+      const out = html.replace(/\0(\d+)\0/g, (_, i) => { const { y, x, w, val, extra, at, name } = cells[i], bad = nan(at, val); return `<input type="text" class="dl-cell${extra}${bad ? ' is-nan' : ''}" style="top:${y}px;left:${x}px;width:${w}px" value="${esc(val)}" aria-label="${esc(name)}"${bad ? ' title="Not a number: drawn as 0"' : ''}${at && !off ? ` data-dl-cell="${at}"` : ' disabled'}>`; });
       return `<div class="${cls}" ${at(r.y, rowsAt.at(-1) + 44, 0, cw + 66)}>${out}<span class="dl-grid-end" style="top:0;left:${plusAt + 44}px"></span></div>`;
     }
     case 'area': return `<div class="${cls}" ${at(r.y, r.h)}><textarea aria-label="Chart Data" data-dl-area="${r.key}"${dis}>${esc(chartCsv(v))}</textarea></div>`;

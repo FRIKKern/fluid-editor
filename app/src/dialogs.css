@@ -83,6 +83,12 @@
 .dl-cell { height: 44px; padding: 0 11px; border: 0; background: none; color: #3e3e3e; font: inherit; }
 .dl-cell.is-head { border-bottom: 1px solid #d0d0d0; }
 .dl-cell.is-alt { background: #e4e4e4; }
+/* A value cell that is no number (chart-cell-numbers.js, ours): a red underline, its tip says it draws as 0. */
+.dl-cell.is-nan { text-decoration: underline wavy #b3261e; text-underline-offset: 3px; }
+/* 'Use $ as the unit?' under the grid, once a sign is cleaned off a value (ours). */
+.dl-unit { left: 33px; display: flex; align-items: center; gap: 11px; height: 33px; font-size: 12px; }
+.dl-unit button { height: 26px; padding: 0 11px; border: 0; border-radius: 2px; background: #e4e4e4; color: #3e3e3e; font: inherit; cursor: pointer; }
+.dl-unit button:focus-visible { outline: 2px solid #3e3e3e; outline-offset: 0; }
 /* A block of cells (chart-range.js, ours): a tint on each, a ring round the block; its focused cell stays white. */
 .dl-cell.is-range { background: rgba(0, 0, 0, .08); }
 .dl-range { border: 2px solid #3e3e3e; pointer-events: none; }
