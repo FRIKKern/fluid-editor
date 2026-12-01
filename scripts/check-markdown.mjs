@@ -11,6 +11,7 @@ import { linkValue } from '../app/src/link-kinds.js';
 import { tidyTable, addTableRow } from '../app/src/md-table.js';
 import { mdShiftHeadings } from '../app/src/md-heading-shift.js';
 import { htmlToMarkdown, mdPasteRich } from '../app/src/md-html-paste.js';
+import { expandAbbr, abbrEdit } from '../app/src/code-abbr.js';
 import { safeHref, socialKind, socialHtml, renderSection, standinHtml } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
 
@@ -242,6 +243,19 @@ if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++
     ['rich paste inline', inline?.value === 'see **this**' && inline.start === 12 && inline.end === 12, inline],
     ['rich paste on its own lines', block?.value === 'x\n\n- a', block],
     ['rich paste with no formatting', mdPasteRich('', 0, 0, '<span>just words</span>') === null && mdPasteRich('', 0, 0, '') === null, null],
+  ]) {
+    n++;
+    if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
+}
+{
+  const ab = abbrEdit('<div>\n  ul>li*2', 15);
+  for (const [name, ok, seen] of [
+    ['expandAbbr list', expandAbbr('ul>li*2') === '<ul>\n  <li></li>\n  <li></li>\n</ul>', expandAbbr('ul>li*2')],
+    ['expandAbbr class, text, sibling', expandAbbr('div.card>h2{Hi}+p') === '<div class="card">\n  <h2>Hi</h2>\n  <p></p>\n</div>', expandAbbr('div.card>h2{Hi}+p')],
+    ['expandAbbr void tag', expandAbbr('img') === '<img src="" alt="">', expandAbbr('img')],
+    ['expandAbbr not an abbreviation', expandAbbr('ul>>li') === null && expandAbbr('li*51') === null && expandAbbr('p+') === null, null],
+    ['abbreviation on an indented line, caret in the first li', ab.value === '<div>\n  <ul>\n    <li></li>\n    <li></li>\n  </ul>' && ab.start === 21 && ab.end === 21, ab],
   ]) {
     n++;
     if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }

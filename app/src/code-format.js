@@ -100,7 +100,7 @@ function layCss(s, lead) {
 
 // HTML: read into elements, then each child of a block on its own line. An element whose content is only text and
 // inline tags on one line stays whole on its line.
-const VOID = new Set('area base br col embed hr img input link meta param source track wbr'.split(' '));
+export const VOID = new Set('area base br col embed hr img input link meta param source track wbr'.split(' '));
 const INLINE = new Set('a abbr b bdi bdo br cite code data dfn em i img kbd mark q s samp small span strong sub sup time u var wbr'.split(' '));
 const RAW = new Set(['script', 'style', 'pre', 'textarea']);
 const TAG_AT = /<(\/?)([a-z][\w:-]*)((?:[^<>"']|"[^"]*"|'[^']*')*?)(\/?)>/iy;
