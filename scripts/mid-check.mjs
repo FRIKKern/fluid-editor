@@ -1301,6 +1301,29 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
       const hasW = await pick('w'), width = areas(); const hasH = await pick('h'), height = areas(), depth = fe.undoDepth; fe.undo(); await sleep(80); const back = areas(); fe.select(null); return JSON.stringify({ hasW, hasH, width, height, depth, back }); })()`);
     const wantW = 'a 1/2/3/8, b 1/10/4/16, c 1/20/6/26', wantH = 'a 1/2/3/8, b 1/10/3/16, c 1/20/3/26';
     groupCases.push({ name: 'Match Width and Match Height give the first-picked block\'s size, one undo step each', diffs: [!mw.hasW && 'Match Width missing', !mw.hasH && 'Match Height missing', mw.width !== wantW && `after Match Width ${mw.width}, want ${wantW}`, mw.height !== wantH && `after Match Height ${mw.height}, want ${wantH}`, mw.depth !== 2 && `${mw.depth} undo steps, want 2`, mw.back !== wantW && `undo: ${mw.back}, want ${wantW}`].filter(Boolean) }); }
+  // Swap Places on two Shapes (X8, ours, not on the oracle): each takes the other's top left and keeps its own size, the
+  // section's rows grow for the taller one landing lower; with three selected the row is off; one undo gives the first areas back.
+  { const at = (id, area) => { const b = shape(id, 2, 1); b.layout.desktop.area = area; return b; };
+    const run = (blocks, ids) => evalJs(S, `(async () => { const sleep = (x) => new Promise((r) => setTimeout(r, x)); fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 24 }, blocks: ${JSON.stringify(blocks)} }] }); await sleep(120); fe.select('s', ${JSON.stringify(ids[0])}); await sleep(50);
+      const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow; for (const id of ${JSON.stringify(ids.slice(1))}) { const r = d.querySelector('.fe-block[data-block-id="' + id + '"]').getBoundingClientRect(), o = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, shiftKey: true, clientX: r.left + 10, clientY: r.top + 10 }; d.elementFromPoint(r.left + 10, r.top + 10).dispatchEvent(new W.PointerEvent('pointerdown', o)); d.dispatchEvent(new W.PointerEvent('pointerup', o)); await sleep(80); }
+      const areas = () => fe.model.sections[0].blocks.map((b) => b.id + ' ' + b.layout.desktop.area.join('/')).join(', ');
+      const picked = [...d.querySelectorAll('.fe-block[data-is-selected="true"]')].map((b) => b.dataset.blockId).sort().join();
+      document.querySelector('#block-toolbar [data-tb="align-menu"]').click(); await sleep(80); const item = document.querySelector('#block-toolbar [data-tb="swap"]'); const off = !item || item.classList.contains('is-off'); item?.click(); await sleep(120);
+      const after = areas(), depth = fe.undoDepth; fe.undo(); await sleep(80); const back = areas(); fe.select(null); return JSON.stringify({ picked, off, after, depth, back }); })()`);
+    const diffs = [];
+    for (const [a, b, want] of [[[2, 2, 4, 6], [6, 14, 9, 22], 'a 6/14/8/18, b 2/2/5/10'], [[2, 2, 4, 6], [2, 20, 4, 26], 'a 2/20/4/24, b 2/2/4/8']]) {
+      const start = `a ${a.join('/')}, b ${b.join('/')}`, got = run([at('a', a), at('b', b)], ['a', 'b']);
+      if (got.picked !== 'a,b') diffs.push(`${start}: selected ${got.picked}, want a,b`);
+      if (got.off) diffs.push(`${start}: Swap Places off or missing`);
+      if (got.after !== want) diffs.push(`${start}: areas ${got.after}, want ${want}`);
+      if (got.depth !== 1) diffs.push(`${start}: ${got.depth} undo steps, want 1`);
+      if (got.back !== start) diffs.push(`${start}: undo gives ${got.back}`);
+    }
+    const three = run([at('a', [1, 2, 3, 5]), at('b', [1, 8, 3, 11]), at('c', [1, 14, 3, 17])], ['a', 'b', 'c']);
+    if (three.picked !== 'a,b,c') diffs.push(`three: selected ${three.picked}, want a,b,c`);
+    if (!three.off) diffs.push('three: Swap Places on, want off');
+    if (three.depth !== 0) diffs.push(`three: ${three.depth} undo steps, want none`);
+    groupCases.push({ name: 'Swap Places trades two blocks\' top lefts, sizes kept, one undo step; off on three', diffs }); }
   // Shift-click on a Layers row adds its block to the selection, and a second one takes it out (X8 with Z3, ours, not read on
   // the oracle): row 1 clicked, row 2 Shift-clicked, both blocks picked, both rows on, the group toolbar shown; again, row 1 alone.
   { const blocks = [shape('l', 2, 1), shape('m', 8, 1), shape('r', 14, 1)];

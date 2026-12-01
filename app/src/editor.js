@@ -36,6 +36,7 @@ import { LINK_ENDINGS } from './link-endings.js';
 import { cleanPaste, insertPaste, linkPaste, notePlainPaste, plainPaste } from './paste.js'; import { bindTextPaste } from './text-paste.js';
 import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js';
 import { distributeAreas, matchAreas } from './group-distribute.js';
+import { swapAreas } from './group-swap.js';
 import { copySectionStyle, pasteSectionStyle } from './section-style-copy.js';
 import { markHiddenSection } from './section-hide.js'; import { bindShowGrid, boldNumbers, gridShown, isGridKey, paintNumbers } from './grid-toggle.js'; import { bindShowHidden, isHiddenKey } from './hidden-show.js';
 import { overlayColorOf, writeOverlayColor, writeOverlayOpacity, wireBgFocal } from './section-bg-look.js';
@@ -850,16 +851,17 @@ toolbar.addEventListener('click', (e) => {
     groupAlignOpen = false;
     const before = JSON.stringify(model);
     const ids = [bid, ...sel.more];
-    if (/^(gremove|align:|distribute:|match:)/.test(act) && anyLocked(ids.map((id) => B(sid, id)))) { note(sayLocked()); return; }
+    if (/^(gremove|align:|distribute:|match:|swap$)/.test(act) && anyLocked(ids.map((id) => B(sid, id)))) { note(sayLocked()); return; }
     if (act === 'stack') stackBlocks();
     if (act === 'z+' || act === 'z-') groupZSwap(sid, ids, act === 'z+');
     if (act.startsWith('align:')) alignGroup(act.slice(6));
     if (act.startsWith('distribute:')) distributeGroup(act.slice(11));
     if (act.startsWith('match:')) matchGroup(act.slice(6));
+    if (act === 'swap') swapGroup();
     if (act === 'gduplicate') ids.forEach((id, n) => duplicateBlock(sid, id, `-${n}`));
     if (act === 'gremove') { S(sid).blocks = S(sid).blocks.filter((o) => !ids.includes(o.id)); sel = null; }
     renderSectionDom(sid);
-    commit(before, `${btn.getAttribute('aria-label')} on ${ids.length} blocks`);
+    commit(before, act === 'swap' ? `Swapped ${ids.length} blocks` : `${btn.getAttribute('aria-label')} on ${ids.length} blocks`);
     return;
   }
   const b = B(sid, bid);
@@ -7389,6 +7391,16 @@ function distributeGroup(axis) {
   const r = distributeAreas(L.map((l) => l.area), axis);
   if (!r.areas) { note(`Distribute ${axis === 'v' ? 'Vertically' : 'Horizontally'}: ${r.why}`); updateUi(); return; }
   L.forEach((l, k) => { l.area = r.areas[k]; });
+  growRows(S(sel.sid));
+}
+
+// Swap Places (group-swap.js): two blocks trade top lefts in this view's layout, sizes kept, pulled back from the right
+// side; rows grow when the taller one lands lower.
+function swapGroup() {
+  const ids = [sel.bid, ...(sel.more || [])];
+  if (ids.length !== 2) return;
+  const [p, q] = ids.map((id) => lay(B(sel.sid, id)));
+  [p.area, q.area] = swapAreas(p.area, q.area, COLS[bp] + 2);
   growRows(S(sel.sid));
 }
 

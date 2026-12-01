@@ -145,7 +145,9 @@ const GICON = {
 export const GROUP_ALIGNS = [['left', 'Align Left'], ['hcenter', 'Align Horizontal Center'], ['right', 'Align Right'], ['top', 'Align Top'], ['vcenter', 'Align Vertical Center'], ['bottom', 'Align Bottom']];
 // Ours after the six (group-distribute.js), on three or more blocks.
 export const GROUP_DISTRIBUTES = [['h', 'Distribute Horizontally'], ['v', 'Distribute Vertically']];
-// Ours after Distribute (group-distribute.js matchAreas): every block takes the first-picked block's columns or rows.
+// Ours after Distribute (group-swap.js), on exactly two blocks: they trade places, each keeping its own size.
+export const GROUP_SWAP = ['swap', 'Swap Places'];
+// Ours after Swap Places (group-distribute.js matchAreas): every block takes the first-picked block's columns or rows.
 export const GROUP_MATCHES = [['w', 'Match Width'], ['h', 'Match Height']];
 export function groupToolbarHtml(alignOpen, z = { shows: true, above: true, below: true }, phone = false, count = 2) {
   const b = (act, label, icon, extra = '') => `<button type="button" class="tb-btn" data-tb="${act}" aria-label="${label}" title="${label}"${extra}>${icon}</button>`;
@@ -163,5 +165,5 @@ export function groupToolbarHtml(alignOpen, z = { shows: true, above: true, belo
     '<span class="tb-sep" aria-hidden="true"></span>',
     ...(phone ? [] : [b('gduplicate', 'Duplicate', svg(ICON.duplicate))]),
     b('gremove', 'Remove', svg(ICON.remove)).replace('class="tb-btn"', 'class="tb-btn tb-remove"'),
-  ].join('') + (alignOpen ? `<div class="tb-pop" role="menu">${GROUP_ALIGNS.map(([k, l]) => `<button type="button" role="menuitem" data-tb="align:${k}" aria-label="${l}">${l}</button>`).join('')}${GROUP_DISTRIBUTES.map(([k, l]) => `<button type="button" role="menuitem" class="${count >= 3 ? '' : 'is-off'}" data-tb="distribute:${k}" aria-label="${l}"${count >= 3 ? '' : ' aria-disabled="true"'}>${l}</button>`).join('')}${GROUP_MATCHES.map(([k, l]) => `<button type="button" role="menuitem" data-tb="match:${k}" aria-label="${l}">${l}</button>`).join('')}</div>` : '');
+  ].join('') + (alignOpen ? `<div class="tb-pop" role="menu">${GROUP_ALIGNS.map(([k, l]) => `<button type="button" role="menuitem" data-tb="align:${k}" aria-label="${l}">${l}</button>`).join('')}${GROUP_DISTRIBUTES.map(([k, l]) => `<button type="button" role="menuitem" class="${count >= 3 ? '' : 'is-off'}" data-tb="distribute:${k}" aria-label="${l}"${count >= 3 ? '' : ' aria-disabled="true"'}>${l}</button>`).join('')}<button type="button" role="menuitem" class="${count === 2 ? '' : 'is-off'}" data-tb="${GROUP_SWAP[0]}" aria-label="${GROUP_SWAP[1]}"${count === 2 ? '' : ' aria-disabled="true"'}>${GROUP_SWAP[1]}</button>${GROUP_MATCHES.map(([k, l]) => `<button type="button" role="menuitem" data-tb="match:${k}" aria-label="${l}">${l}</button>`).join('')}</div>` : '');
 }
