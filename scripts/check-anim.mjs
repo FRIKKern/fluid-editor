@@ -4,7 +4,8 @@
 import { EASES, curve, seconds, newAnimation } from '../app/src/animations.js';
 import { animEditorHtml, animOptionsHtml } from '../app/src/anim-panel.js';
 import { lineGroups } from '../app/src/anim-split-lines.js';
-import { loopFinished, repeatTyped } from '../app/src/anim-loop-count.js';
+import { loopFinished, loopRoundsDone, repeatTyped } from '../app/src/anim-loop-count.js';
+import { waitOf, roundLength, inWait, waitNudged } from '../app/src/loop-wait.js';
 import { slowedRow, speedChipHtml } from '../app/src/anim-slowmo.js';
 import { countdownText, endedAt, COUNTDOWN_SCRIPT } from '../app/src/announce-countdown.js';
 import { announcementHtml, ANNOUNCEMENT_SCRIPT } from '../app/src/announcement-bar.js';
@@ -54,6 +55,17 @@ for (const [what, row, at, want] of [['Continuous x3', loop, 2.9, false], ['Cont
 for (const [raw, want] of [['3', '3'], ['0', null], ['abc', null], ['45', '20'], ['forever', 'Forever']]) is(`Repeat typed ${raw} is ${want}`, repeatTyped(raw) === want);
 const loopHtml = animEditorHtml({ ...newAnimation('loop'), repeat: '2' }, 'Timing');
 is('a Loop with Repeat 2 shows Repeat and End at', /aria-label="Repeat" value="2"/.test(loopHtml) && loopHtml.includes('End at'));
+// Wait between rounds (loop-wait.js): a rest after each round, in the round's length; held to 0..10 s; the arrows step 0.1 s.
+is('a Continuous 1s round with a 2s wait is 3s', roundLength({ duration: '1s', type: 'Continuous', wait: '2' }) === 3);
+is('a Ping Pong 1s round with a 0.5s wait is 2.5s', roundLength({ duration: '1s', type: 'Ping Pong', wait: '0.5' }) === 2.5);
+is('a 1s round with a 2s wait rests at 1.5s', inWait({ duration: '1s', wait: '2' }, 1.5) === true);
+is('a 1s round with a 2s wait plays at 3.2s', inWait({ duration: '1s', wait: '2' }, 3.2) === false);
+is('no wait never rests', inWait({ duration: '1s' }, 1.5) === false);
+is('3 rounds of 1s with 2s waits: 2 done at 6.5s', loopRoundsDone({ duration: '1s', wait: '2', repeat: 3 }, 6.5) === 2);
+is('3 rounds of 1s with 2s waits end at 7s, no wait after the last', !loopFinished({ duration: '1s', wait: '2', repeat: 3 }, 6.9) && loopFinished({ duration: '1s', wait: '2', repeat: 3 }, 7.01));
+is('a wait of 99 is 10', waitOf({ wait: '99' }) === 10);
+is('ArrowUp from 0s is 0.1s, Shift ArrowDown from 0.5s is 0s', waitNudged('0s', 1) === '0.1s' && waitNudged('0.5s', -1, true) === '0s');
+is('a Loop shows Wait between rounds', animEditorHtml(newAnimation('loop'), 'Timing').includes('aria-label="Wait between rounds" value="0s"'));
 
 // Split Lines: word boxes grouped by line (a line's words within 2 px of its top), and the Split choice lists Lines.
 is('lineGroups of two lines', JSON.stringify(lineGroups([{ top: 0, left: 0 }, { top: 0, left: 40 }, { top: 24, left: 0 }, { top: 24.4, left: 30 }])) === JSON.stringify([[0, 1], [2, 3]]));
