@@ -3,6 +3,9 @@
 import { readFileSync } from 'node:fs';
 import { addBlockMenuHtml } from '../app/src/menus.js';
 import { fontListHtml } from '../app/src/font-list.js';
+import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
+import { pairsFor } from '../app/src/font-pairs.js';
+import { FONT_GROUPS, OTHER_FONTS } from '../app/src/font-names.js';
 import { SEARCH_WORDS } from '../app/src/search-words.js';
 import { nearTypes } from '../app/src/add-block-fuzzy.js';
 import { siteFindRows } from '../app/src/find-pages.js';
@@ -250,6 +253,23 @@ for (const [what, ok] of [
     ["marksOf of 'Margherita (GF)' reads GF", JSON.stringify(marksOf(off?.text.split('\n')[3])) === '["GF"]'],
     ["marksOf of 'Margherita (V, GF)' reads V and GF", JSON.stringify(marksOf('Margherita (V, GF)')) === '["V","GF"]'],
   ]) { total++; if (!ok) errors.push(`Menu marks: ${what}`); }
+}
+// Pairs with samples (font-pair-preview.js, ours): the font offered goes on its own list's side, the other row's font on the
+// other; the drawing names both in font-family and holds both lines; search finds the same rows as before.
+{
+  const h = pairSample('h', 'Lora', 'Inter'), p = pairSample('p', 'Inter', 'Lora'), html = pairSampleHtml(p);
+  const styles = demoModel().siteStyles || {}, found = (x) => [...x.matchAll(/class="ss-fl-row[^"]*" data-ss-font="([^"]+)"/g)].map((m) => m[1].replace(/&quot;/g, '"')).join();
+  const plain = fontListHtml(styles, 'p', 'lor'), rows = found(plain), lb = { type: { h: { family: 'Libre Baskerville' } } }, all = fontListHtml(lb, 'p'), paired = pairsFor(lb, 'p');
+  const want = [...FONT_GROUPS.flatMap(([, names]) => names), ...OTHER_FONTS].filter((f) => f.split(',')[0].replace(/"/g, '').toLowerCase().includes('lor')).join();
+  for (const [what, ok] of [
+    ["pairSample('h', 'Lora', 'Inter') puts Lora on the heading, Inter on the paragraph", JSON.stringify(h) === '{"heading":"Lora","paragraph":"Inter"}'],
+    ["pairSample('p', 'Inter', 'Lora') puts Lora on the heading, Inter on the paragraph", JSON.stringify(p) === '{"heading":"Lora","paragraph":"Inter"}'],
+    ['pairSampleHtml names both fonts in font-family', /ss-fl-pair-h[^>]*font-family:&quot;Lora&quot;/.test(html) && /ss-fl-pair-p[^>]*font-family:&quot;Inter&quot;/.test(html)],
+    ['pairSampleHtml holds both sample lines', html.includes('>Fresh bread daily<') && html.includes('>Baked each morning with flour from the mill down the road.<')],
+    ["the font list's search 'lor' still finds its rows, Lora among them, with no samples", rows.split(',').includes('Lora') && !plain.includes('ss-fl-pair')],
+    ["search 'lor' finds the same rows as the names holding lor", rows === want],
+    ['each Pairs with Libre Baskerville row draws its sample, Almarai among them', paired.fonts.includes('Almarai') && all.includes('Pairs with Libre Baskerville') && paired.fonts.every((f) => all.includes(`data-ss-font="${f.replace(/"/g, '&quot;')}"`)) && (all.match(/class="ss-fl-pair"/g) || []).length === paired.fonts.length],
+  ]) { total++; if (!ok) errors.push(`Pairs with samples: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);

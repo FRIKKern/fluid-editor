@@ -35,8 +35,9 @@ export function fontFileRefusal(name, size) {
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const customRow = (f, now) => `<div class="ss-fl-custom">${row(f, now, true)}<button type="button" class="ss-fl-rm" data-ss-font-remove="${esc(f)}" aria-label="Remove ${esc(f)}">Remove</button></div>`;
 
-const row = (f, now, own) => `<button type="button" class="ss-fl-row${f === now ? ' is-on' : ''}" data-ss-font="${f.replace(/"/g, '&quot;')}"${own ? ' data-ss-custom' : ''} aria-label="${fontName(f)}" aria-pressed="${f === now}" tabindex="-1"${isFontStack(f) ? ` style="font-family:${fontFamilyCss(f).replace(/"/g, '&quot;')}"` : ''}><span>${fontName(f)}</span>${f === now ? CHECK : ''}</button>`;
-const group = (head, names, now) => (names.length ? `<h3 class="ss-fl-h">${head}</h3>${names.map((f) => row(f, now)).join('')}` : '');
+const row = (f, now, own, tail = '') => `<button type="button" class="ss-fl-row${f === now ? ' is-on' : ''}${tail ? ' ss-fl-pairrow' : ''}" data-ss-font="${f.replace(/"/g, '&quot;')}"${own ? ' data-ss-custom' : ''} aria-label="${fontName(f)}" aria-pressed="${f === now}" tabindex="-1"${isFontStack(f) ? ` style="font-family:${fontFamilyCss(f).replace(/"/g, '&quot;')}"` : ''}><span>${fontName(f)}</span>${f === now ? CHECK : ''}${tail}</button>`;
+// tail(f), when given, draws more under a row's name (Pairs with's samples, font-pair-preview.js).
+const group = (head, names, now, tail) => (names.length ? `<h3 class="ss-fl-h">${head}</h3>${names.map((f) => row(f, now, false, tail?.(f) || '')).join('')}` : '');
 
 // Recently Used (ours, not read on the oracle): the last five fonts picked from any font list in this browser, newest first.
 // Kept in browser storage under its own key, never in the page model; a storage that throws reads as empty.
@@ -88,12 +89,30 @@ export function customFontFaces(doc, styles) {
   const css = customFontCss(styles), at = doc.head.querySelector('style[data-fe-custom-fonts]');
   if (at) { if (at.textContent !== css) at.textContent = css; } else if (css) doc.head.insertAdjacentHTML('beforeend', `<style data-fe-custom-fonts>${css}</style>`);
 }
+// A Pairs with sample line: its font's letters for the sample, then the line drops its grey once the face is there. A name
+// the fonts service does not hold (a custom font, whose face customFontFaces put in the head) still gets its wait.
+const askedPair = new Map();
+function pairLineLoad(el) {
+  if (!document.fonts) return;
+  const f = el.dataset.ssPairFont, n = fontName(f), text = el.textContent, key = `${f}\n${text}`;
+  if (!askedPair.has(key)) {
+    askedPair.set(key, new Promise((done) => {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = `https://fonts.googleapis.com/css?family=${n.replace(/ /g, '+')}&text=${encodeURIComponent(text)}&display=swap`;
+      link.onload = link.onerror = done;
+      document.head.append(link);
+    }));
+  }
+  askedPair.get(key).then(() => document.fonts.load(`16px "${n}"`, text)).then((faces) => { if (faces.length) el.classList.remove('is-wait'); }, () => {});
+}
 export function watchFontRows(host) {
   const seen = new IntersectionObserver((entries) => {
     for (const { isIntersecting, target } of entries) {
       if (!isIntersecting) continue;
       seen.unobserve(target);
       const f = target.dataset.ssFont;
+      target.querySelectorAll('.ss-fl-pair .is-wait').forEach(pairLineLoad);
       if (isFontStack(f)) continue;
       target.style.fontFamily = fontFamilyCss(f);
       if (asked.has(f) || target.hasAttribute('data-ss-custom')) continue;
