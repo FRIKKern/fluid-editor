@@ -754,6 +754,17 @@ const ov = pv(`${DES} await tab('Content'); const out = {}; await view('mobile')
 add('Lightbox on a phone: the button is on, the row dotted', ov.start[0] === true && ov.on[0] === OV.on[0].disabled && ov.on[1].join() === OV.on[0].dotted.join() && ov.on[2], JSON.stringify(ov));
 add('Reset all overrides: Lightbox off, the form back, the button off', ov.reset[0] === OV.reset[0].disabled && !ov.reset[1].length && ov.reset[2] && ov.reset[3], JSON.stringify(ov.reset));
 add('Push to desktop: Lightbox on desktop, places kept, the button off', ov.push[0] === OV.push[0].disabled && !ov.push[1].length && ov.push[2] && ov.push[3] && ov.push[4], JSON.stringify(ov.push));
+// A published File Upload (ours, inferred) lists the files picked: on page.html two files on a field with Max Files 2
+// show as two rows by name; the first row's Remove leaves one row, and input.files holds the one file left.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'fu1', type: 'form', button: 'Submit', formName: 'Files Form', fields: [{ kind: 'file', label: 'Files', maxFiles: 2 }], layout: { desktop: { area: [1, 2, 13, 20], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 20], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const fl = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const i = document.querySelector('.file-upload input[type=file]'), l = i && i.closest('.form-item').querySelector('.file-list'), names = () => [...l.querySelectorAll('.file-list-name')].map((e) => e.textContent); if (!l) return JSON.stringify(null); const d = new DataTransfer(); d.items.add(new File(['a'.repeat(1200000)], 'one.pdf')); d.items.add(new File(['b'], 'two.png')); i.files = d.files; i.dispatchEvent(new Event('change', { bubbles: true })); await sleep(60); const out = { multiple: i.multiple, live: l.getAttribute('aria-live'), two: names(), shown: !l.hidden }; l.querySelector('.file-list-remove').click(); await sleep(60); out.one = names(); out.files = i.files.length; out.left = i.files[0] && i.files[0].name; return JSON.stringify(out); })()`);
+  add('File Upload, published: picked files list by name; Remove takes one out',
+    !!fl && fl.multiple && fl.live === 'polite' && fl.shown && fl.two.length === 2 && fl.two[0] === 'one.pdf (1.2 MB)' && fl.two[1].startsWith('two.png')
+    && fl.one.length === 1 && fl.one[0].startsWith('two.png') && fl.files === 1 && fl.left === 'two.png', JSON.stringify(fl));
+}
 // Published form controls are named by their labels (plain Node): every input, select and textarea of a Name, Email,
 // Text Area, Phone and Address field has a unique id that a label's for, or its own aria-labelledby, names.
 const named = ['name', 'email', 'textarea', 'phone', 'address'].map((kind) => formFieldHtml({ kind, label: kind[0].toUpperCase() + kind.slice(1), parts: ['First Name', 'Last Name'] }, (h) => h)).join('');

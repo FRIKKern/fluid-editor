@@ -612,6 +612,11 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-form .file-upload-in { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 22px 0; }
 .fe-form .file-upload-ic { display: flex; align-items: center; justify-content: center; width: 33px; height: 33px; margin-bottom: 11px; border-radius: 50%; background: #fff; color: #000; }
 .fe-form .file-upload-in > span:last-child { line-height: 22px; }
+.fe-form .file-list { margin: 10px 0 0; padding: 0; list-style: none; }
+.fe-form .file-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; line-height: 22px; }
+.fe-form .file-list-name { min-width: 0; overflow-wrap: anywhere; }
+.fe-form .file-list-remove { flex: none; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.fe-form .file-list-more { opacity: .7; }
 .fe-form .form-button-wrapper { margin: 0; }
 .fe-form .form-button-wrapper--align-center { text-align: center; }
 .fe-form .form-button-wrapper--align-right { text-align: right; }
