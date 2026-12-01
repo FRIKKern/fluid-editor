@@ -64,6 +64,7 @@ import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
 import { keptDelay, leaveSave, delayListHtml, DEFAULT_DELAY } from '../app/src/autosave-delay.js';
+import { keptTrash, keepTrash } from '../app/src/trash-keep.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -683,6 +684,24 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave with dirty false: want false');
   const list = delayListHtml(60000), checked = [...list.matchAll(/aria-checked="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
   if (!/aria-checked="true"[^>]*>After 1 minute</.test(list) || !checked.includes('After 1 minute') || !list.includes('aria-checked="false" data-ms="30000">After 30 seconds')) errors.push(`delayListHtml(60000): want 'After 1 minute' alone of the waits aria-checked true, got ${list}`);
+}
+// Add a Section's Removed list kept for the tab (trash-keep.js, ours): a page's list reads back as written, another page's
+// is empty, eleven entries keep ten, and a store that throws or holds broken JSON reads as an empty list.
+{
+  const m = new Map(), store = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+  const entry = (id) => ({ id, name: `Section ${id}`, count: 1, section: { id, blocks: [{ id: `${id}-b` }] } });
+  const a = entry('a'), b = entry('b');
+  keepTrash('about', [a, b], store);
+  if (JSON.stringify(keptTrash('about', store)) !== JSON.stringify([a, b])) errors.push(`keptTrash('about') after keepTrash('about', [a, b]): want [a, b], got ${JSON.stringify(keptTrash('about', store))}`);
+  if (JSON.stringify(keptTrash('home', store)) !== '[]') errors.push(`keptTrash('home'): want [], got ${JSON.stringify(keptTrash('home', store))}`);
+  const eleven = Array.from({ length: 11 }, (_, i) => entry(`s${i}`));
+  keepTrash('about', eleven, store);
+  const ten = keptTrash('about', store);
+  if (ten.length !== 10 || ten[0].id !== 's0' || ten[9].id !== 's9') errors.push(`keepTrash of eleven entries: want the first ten, got ${ten.map((x) => x.id).join(' ')}`);
+  let thrown = null; try { thrown = keptTrash('about', { getItem: () => { throw new Error('blocked'); } }); } catch (e) { thrown = e.message; }
+  if (JSON.stringify(thrown) !== '[]') errors.push(`keptTrash of a store that throws: want [], got ${JSON.stringify(thrown)}`);
+  const broken = keptTrash('about', { getItem: () => '[{"id":' });
+  if (JSON.stringify(broken) !== '[]') errors.push(`keptTrash of a store holding broken JSON: want [], got ${JSON.stringify(broken)}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
