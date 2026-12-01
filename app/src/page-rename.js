@@ -2,6 +2,8 @@
 // A press, Enter or Space on it opens a text box in its place. Enter or a press away keeps the new name as the
 // page's title (one undo step, through rename); Escape keeps the old name; an empty name is refused and the old one
 // stays. The title names the exported file and the published page. Returns show(): the name again after an Undo.
+// The browser tab names the page, and '* ' marks changes Save has not kept, so tabs on different page files are told apart.
+export const tabTitle = (title, dirty) => `${dirty ? '* ' : ''}${title} - Editor`;
 export function bindPageRename(el, { title, rename }) {
   let box = null;
   const show = () => { if (!box) el.textContent = title(); };

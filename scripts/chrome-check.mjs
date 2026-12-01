@@ -365,6 +365,26 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page rename: ${name}: ${JSON.stringify({ old, opened, renamed, undone, escaped, empty })}`); results.push({ name: `page rename: ${name}`, same: !!ok }); }
 }
+// The browser tab reads '<page name> - Editor' and starts with '* ' while Save has changes to keep (page-rename.js, ours).
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const tab = () => evalJs(S, '(() => JSON.stringify(document.title))()');
+  const fresh = tab();
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop'); const s = fe.model.sections[0], b0 = s.blocks[0];
+    fe.select(s.id, b0.id); await sleep(200); const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="' + b0.id + '"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
+  browser(S, 'press', 'ArrowDown'); await pause(300); const moved = tab();
+  browser(S, 'click', '#save'); await pause(300); const saved = tab();
+  browser(S, 'click', '.page-name'); await pause(200);
+  evalJs(S, `(() => { const b = document.querySelector('.page-name-box'); if (!b) return '0'; b.value = 'Home'; b.dispatchEvent(new Event('input', { bubbles: true })); return '1'; })()`);
+  browser(S, 'press', 'Enter'); await pause(300); const renamed = tab();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['a fresh load names the page', fresh === 'How Fluid Engine works - Editor'],
+    ['a moved block marks the tab', moved === '* How Fluid Engine works - Editor'],
+    ['Save takes the mark away', saved === 'How Fluid Engine works - Editor'],
+    ['a rename shows at once, marked', renamed === '* Home - Editor'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF tab title: ${name}: ${JSON.stringify({ fresh, moved, saved, renamed })}`); results.push({ name: `tab title: ${name}`, same: !!ok }); }
+}
 // A page.html?saved tab draws the editor's next Save of that page without a reload, at the same scroll place (ours). The
 // second tab is a same-origin frame: its localStorage write fires the storage event here, as a Save in another tab does.
 { const KEY = 'fluid-editor:model:v2';
