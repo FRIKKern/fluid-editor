@@ -8,6 +8,7 @@ import { BASE } from './lib/base.mjs';
 import { KEY } from '../app/src/model-key.js';
 import { renderSection } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
+import { parseTime, formatTime } from '../app/src/video-trim.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/VIDEOPLAYER.json', import.meta.url)));
@@ -848,6 +849,35 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
   add('Video link: the page stays where it is', v.stayed === true, JSON.stringify(v));
   add('Video link: Escape ends it, the focus is on the Button', v.gone === true && v.focus === true, JSON.stringify(v));
   add('Video link: a new-tab Button opens no dialog', v.newTabDialog === false && v.newTabLeft === true, JSON.stringify(v));
+}
+
+// trim: a Video block's Start at and End at (video-trim.js; ours, not read on the oracle). A 10 s clip the page records
+// itself, Start at 0:02 and End at 0:05, Loop off: Preview plays those three seconds and the time reads the part alone.
+add('trim: parseTime and formatTime', parseTime('1:05') === 65 && formatTime(3725) === '1:02:05', `${parseTime('1:05')} ${formatTime(3725)}`);
+{
+  const tid = 'probe-video-trim';
+  const t = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const panel = document.getElementById('block-panel'); const block = () => document.getElementById('site-frame').contentDocument.querySelector('.fe-block-${tid}'); const model = () => fe.model.sections[1].blocks.find((b) => b.id === '${tid}'); const box = (k) => panel.querySelector('[data-video-trim="' + k + '"]'); const type = async (k, x) => { const i = box(k); i.focus(); i.value = x; i.dispatchEvent(new Event('change', { bubbles: true })); await sleep(300); }; ${body} })()`);
+  const rows = t(`if (document.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await sleep(350); }
+    const c = document.createElement('canvas'); c.width = 320; c.height = 180; const g = c.getContext('2d'); const rec = new MediaRecorder(c.captureStream(20)); const parts = []; rec.ondataavailable = (e) => parts.push(e.data); rec.start(); const t0 = performance.now(); for (let i = 0; performance.now() - t0 < 10300; i++) { g.fillStyle = 'hsl(' + (i * 7 % 360) + ' 60% 50%)'; g.fillRect(0, 0, 320, 180); await sleep(50); } await new Promise((res) => { rec.onstop = res; rec.stop(); });
+    const src = URL.createObjectURL(new Blob(parts, { type: 'video/webm' }));
+    const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = [{ id: '${tid}', type: 'video', layout: { desktop: { area: [1, 2, 13, 14], z: 50, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 9, 10], z: 50, justify: 'flex-start', align: 'flex-start' } }, video: { src, name: 'ten.webm', length: '0:10', controls: 'full', autoPlay: false, loop: false } }]; s.rows = { desktop: 40, mobile: 40 }; fe.load(next); await sleep(400);
+    fe.select(s.id, '${tid}'); await sleep(200); if (panel.hidden) document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); await sleep(250); document.querySelector('[data-btab="Content"]')?.click(); await sleep(150);
+    return JSON.stringify({ start: !!box('start'), end: !!box('end'), set: panel.querySelectorAll('[data-video-trim-set]').length });`);
+  add('trim: Start at and End at rows, each with Set from preview', rows.start && rows.end && rows.set === 2, JSON.stringify(rows));
+  const set = t(`await type('start', '0:02'); await type('end', '0:05'); const got = [model().video.start, model().video.end, box('start').value, box('end').value], v = block().querySelector('video'), attrs = [v.dataset.trimStart, v.dataset.trimEnd];
+    await type('end', '0:01'); return JSON.stringify({ got, attrs, refused: [box('end').value, model().video.end] });`);
+  add('trim: Start at 0:02 and End at 0:05 go on the player', set.got?.join() === '2,5,0:02,0:05' && set.attrs?.join() === '2,5', JSON.stringify(set));
+  add('trim: End at 0:01 is refused, the box shows 0:05 again', set.refused?.join() === '0:05,5', JSON.stringify(set));
+  const run = t(`document.getElementById('preview').click(); await sleep(400); const p = block().querySelector('.native-video-player'), v = p.querySelector('video'); v.muted = true;
+    p.querySelector('[data-vp="play"]').click(); await sleep(150); const first = v.currentTime, playing = !v.paused;
+    for (let i = 0; i < 80 && !v.paused; i++) await sleep(100); await sleep(150);
+    const out = { first, playing, paused: v.paused, at: v.currentTime, time: p.querySelector('.vp-time')?.textContent ?? null };
+    document.getElementById('preview').click(); await sleep(350); return JSON.stringify(out);`);
+  add('trim: Preview: Play starts at 0:02', run.playing && near(run.first, 2, 0.3), JSON.stringify(run));
+  add('trim: Preview: it pauses by 5.2', run.paused && run.at >= 4.8 && run.at <= 5.2, JSON.stringify(run));
+  add('trim: Preview: the time reads 0:03 at its end', /^0:03\b/.test(run.time || ''), JSON.stringify(run));
+  const undo = t(`fe.undo(); await sleep(300); return JSON.stringify({ start: model().video?.start ?? null, end: model().video?.end ?? null });`);
+  add('trim: one undo takes End at back only', undo.start === 2 && undo.end === null, JSON.stringify(undo));
 }
 
 // Stored settings keep the panel's Mute (plain Node): Mute off with Autoplay on is stored off, though the player plays muted;

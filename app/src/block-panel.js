@@ -29,6 +29,7 @@ import { STANDIN_PANELS, standinTabs, standinContentHtml, standinDesignHtml, sta
 import { dialHtml } from './rotate-dial.js';
 import { columnsRows } from './text-columns.js';
 import { dropCapRows } from './drop-cap.js';
+import { trimRowsHtml } from './video-trim.js';
 
 const pi = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
 
@@ -131,7 +132,7 @@ function videoContentHtml(c) {
   if (!v.src) return head + file + store + thumb + select('lazy', v.lazy || 'auto') + help + `<div class="bp-video-head">Elements</div>${desc}`;
   return head + file + store + thumb + select('aspect', v.aspect || 'auto') + select('lazy', v.lazy || 'auto') + help
     + `<div class="bp-vtoggles">${toggle('autoPlay', 'Autoplay', 'Stop Autoplay', '<path d="M18 7a8 8 0 1 0 2 5M18 3v4h-4M10 9v6l5-3z"/>')}${toggle('loop', 'Loop', 'Unloop', '<path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1"/>')}${toggle('muted', 'Mute', 'Unmute', '<path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/>')}</div>`
-    + '<p class="bp-help">Videos are automatically muted on autoplay.</p>'
+    + '<p class="bp-help">Videos are automatically muted on autoplay.</p>' + trimRowsHtml(v)
     + `<div class="bp-video-head">Elements</div>${select('controls', v.controls || 'minimal')}${desc}`;
 }
 
