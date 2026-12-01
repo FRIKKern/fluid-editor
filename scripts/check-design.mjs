@@ -26,6 +26,7 @@ import { formatFor, fileEnding } from '../app/src/image-format.js';
 import { warmPixel } from '../app/src/image-warmth.js';
 import { presetOf, savePreset, applyPreset, readPresets } from '../app/src/image-presets.js';
 import { applyColor, startState, filterPixel } from '../app/src/image-edit.js';
+import { socialBox, socialNote } from '../app/src/crop-social.js';
 import { FILTER_ORDER } from '../app/src/image-filters.js';
 import { MORE_FILTERS } from '../app/src/image-filters-more.js';
 import { layoutOf, modal, layoutCss } from '../app/src/promo-layouts.js';
@@ -463,6 +464,18 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (!css.includes('column-count: 4') || !css.includes('column-fill: balance') || !/max-width: 899px\) \{[^}]*\{ column-count: 2; \}/.test(css)) throw new Error(`columnsCss of 4 columns gives ${css}`);
   if (!columnsCss({ type: 'text', id: 't4', design: { cols: '4', colBalance: false } }, 'desktop').includes('column-fill: auto')) throw new Error('Balance off does not fill auto');
   if (!columnsRows({ cols: '4' }).includes('data-v="4"') || !columnsRows({ cols: '4' }).includes('data-design="colBalance" aria-label="Balance" checked')) throw new Error('the Design rows lack 4 or Balance');
+}
+
+// Edit image's Social sizes (crop-social.js): the frame takes the size's shape in pixels; a crop too small says what it saves at.
+{
+  const px = ([, , w, h], W, H) => (w * W) / (h * H);
+  const post = socialBox('Instagram post', 4000, 3000), x = socialBox('X header', 1500, 1500);
+  if (Math.abs(px(post, 4000, 3000) - 0.8) > 0.01) throw new Error(`socialBox Instagram post on 4000 x 3000 gives ${post}`);
+  if (Math.abs(px(x, 1500, 1500) - 3) > 0.01 || x[2] !== 1) throw new Error(`socialBox X header on 1500 x 1500 gives ${x}`);
+  const near = socialBox('Instagram post', 4000, 3000, [0, 0.5]);
+  if (near[0] !== 0 || Math.abs(near[1]) > 1e-9) throw new Error(`socialBox round a focal point at the left edge gives ${near}`);
+  if (!socialNote('Instagram post', [820, 1025]).includes('will be saved at 820 x 1025')) throw new Error(`socialNote of 820 x 1025 gives '${socialNote('Instagram post', [820, 1025])}'`);
+  if (socialNote('Instagram post', [2000, 2500]) !== '') throw new Error(`socialNote of 2000 x 2500 gives '${socialNote('Instagram post', [2000, 2500])}'`);
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
