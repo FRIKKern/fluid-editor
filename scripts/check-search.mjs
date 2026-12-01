@@ -23,6 +23,7 @@ import { demoModel } from '../app/src/demo.js';
 import { priceOf, menuFromText, looksLikeMenu } from '../app/src/menu-paste.js';
 import { toggleMark } from '../app/src/menu-marks.js';
 import { marksOf } from '../app/src/menu-filter.js';
+import { rowKeys, rowFinds, printSheetHtml } from '../app/src/shortcuts-os.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -250,6 +251,31 @@ for (const [what, ok] of [
     ["marksOf of 'Margherita (GF)' reads GF", JSON.stringify(marksOf(off?.text.split('\n')[3])) === '["GF"]'],
     ["marksOf of 'Margherita (V, GF)' reads V and GF", JSON.stringify(marksOf('Margherita (V, GF)')) === '["V","GF"]'],
   ]) { total++; if (!ok) errors.push(`Menu marks: ${what}`); }
+}
+// The Keyboard Shortcuts sheet for Mac or Windows (shortcuts-os.js, ours): a row's keys as either system writes them,
+// a search in the shown system's words, and the sheet to print. The rows are the sheet's own, read from its source.
+{
+  const src = readFileSync(new URL('../app/src/shortcuts-sheet.js', import.meta.url), 'utf8');
+  const list = /export const SHORTCUTS = (\[[\s\S]*?\n\])\.map/.exec(src)?.[1];
+  const rows = list ? Function(`return ${list}`)().map(([group, label, keys, hold]) => ({ group, label, keys, hold: hold === 'hold' })) : [];
+  const found = (q, sys) => rows.filter((r) => rowFinds(r, q, sys)).map((r) => r.label);
+  const printed = printSheetHtml(rows, 'win'), groups = [...new Set(rows.map((r) => r.group))];
+  const goTo = rows.find((r) => r.label === 'Go to line');
+  for (const [what, ok] of [
+    ['the sheet holds its rows', rows.length > 40 && groups.length > 3],
+    ["rowKeys of Mod+Shift+Z for Windows is Ctrl Shift Z", JSON.stringify(rowKeys({ keys: 'Mod+Shift+Z' }, 'win')) === '["Ctrl","Shift","Z"]'],
+    ["rowKeys of Mod+Shift+Z for a Mac is ⌘ ⇧ Z", JSON.stringify(rowKeys({ keys: 'Mod+Shift+Z' }, 'mac')) === '["⌘","⇧","Z"]'],
+    ["Redo on Windows reads Ctrl Shift Z", JSON.stringify(rowKeys(rows.find((r) => r.label === 'Redo') || { keys: '' }, 'win')) === '["Ctrl","Shift","Z"]'],
+    ['Go to line is ⌃ G on a Mac and Alt G on Windows', !!goTo && rowKeys(goTo, 'mac').join() === '⌃,G' && rowKeys(goTo, 'win').join() === 'Alt,G'],
+    ["'ctrl+d' on Windows finds Duplicate alone", found('ctrl+d', 'win').join() === 'Duplicate'],
+    ["'alt+g' on Windows finds Go to line", found('alt+g', 'win').join() === 'Go to line'],
+    ["'ctrl+shift+z' on Windows finds Redo", found('ctrl+shift+z', 'win').join() === 'Redo'],
+    ["'cmd+/' finds Comment on either system", found('cmd+/', 'win').join() === 'Comment or uncomment' && found('cmd+/', 'mac').join() === 'Comment or uncomment'],
+    ["the printed sheet holds every group's name", groups.every((g) => printed.includes(`<h2>${g}</h2>`))],
+    ['the printed sheet has no search box and no buttons', !printed.includes('ks-search') && !printed.includes('<button') && !printed.includes('<input')],
+    ['the printed sheet names Windows in its heading', /<h1[^>]*>Keyboard Shortcuts for Windows<\/h1>/.test(printed) && printSheetHtml(rows, 'mac').includes('>Keyboard Shortcuts for Mac</h1>')],
+    ['the printed sheet shows Ctrl for Windows', printed.includes('<kbd>Ctrl</kbd>') && !printed.includes('⌘')],
+  ]) { total++; if (!ok) errors.push(`Shortcuts for a system: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
