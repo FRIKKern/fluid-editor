@@ -13,8 +13,9 @@ export function bindLightboxLink(d) {
   const PRE = 'image-';
   let quiet = 0;
   // The pictures lightbox.js steps through, in its order: only those drawn now.
-  const pics = () => [...d.querySelectorAll('.image-lightbox .fluid-image-container')].filter((c) => c.querySelector('img') && c.getClientRects().length > 0);
-  const idOf = (c) => (c.closest('.image-lightbox')?.id || '').replace(/^block-/, '');
+  const pics = () => [...d.querySelectorAll('.image-lightbox .fluid-image-container, img.fe-inline-lightbox')].filter((c) => (c.matches('img') || c.querySelector('img')) && c.getClientRects().length > 0);
+  // An inline picture (lightbox-inline.js) is named by its block and place in it: #image-<block>-2.
+  const idOf = (c) => (c.matches('img') ? c.dataset.feImage || '' : (c.closest('.image-lightbox')?.id || '').replace(/^block-/, ''));
   const named = () => { try { return decodeURIComponent(w.location.hash.slice(1)); } catch { return ''; } };
   const at = (box) => { const n = box.querySelector('.cdk-lightbox-count'); return n ? parseInt(n.textContent, 10) - 1 : 0; };
   const shown = (box) => pics()[at(box)];
@@ -27,7 +28,8 @@ export function bindLightboxLink(d) {
   const target = () => {
     const id = named();
     if (!id.startsWith(PRE)) return null;
-    const c = d.getElementById('block-' + id.slice(PRE.length))?.querySelector('.fluid-image-container');
+    const name = id.slice(PRE.length);
+    const c = d.getElementById('block-' + name)?.querySelector('.fluid-image-container') || [...d.querySelectorAll('img.fe-inline-lightbox')].find((i) => i.dataset.feImage === name);
     return c && pics().includes(c) ? c : null;
   };
   // Opened, or stepped to: the address names the picture. Closed lightbox: the earlier entry, stripped of it, comes back.

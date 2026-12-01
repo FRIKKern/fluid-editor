@@ -25,8 +25,12 @@ import { IMAGE_HOTSPOTS_SCRIPT } from './image-hotspots.js'; // and its hotspots
 import { IMAGE_COMPARE_SCRIPT } from './image-compare.js'; // and its Compare slider
 import { LIGHTBOX_MORPH_SCRIPT } from './lightbox-morph.js'; // it grows out of the picture and shrinks back
 import { VIDEO_LINK_SCRIPT } from './video-link.js'; // a link to a YouTube or Vimeo video plays it over the page
+import { INLINE_LIGHTBOX_SCRIPT } from './lightbox-inline.js'; // a Markdown or Text block's own pictures open here too
 export function bindLightbox(d, live = () => true) {
   let from = null, pushed = false, going = 0, touch = null, swiped = 0;
+  // An Image block's container, or an inline picture lightbox-inline.js marked (the picture is its own container).
+  const PICS = '.image-lightbox .fluid-image-container, img.fe-inline-lightbox';
+  const imgOf = (c) => (c.matches('img') ? c : c.querySelector('img'));
   const w0 = d.defaultView;
   const lock = () => {
     const r = d.documentElement, w = d.defaultView;
@@ -51,9 +55,9 @@ export function bindLightbox(d, live = () => true) {
   };
   // Only pictures drawn now: a block hidden in this layout (Hide on mobile, a closed accordion item) is in the markup
   // with no boxes, so the steps and the count skip it; read on each step, so a rotation is followed.
-  const all = () => [...d.querySelectorAll('.image-lightbox .fluid-image-container')].filter((c) => c.querySelector('img') && c.getClientRects().length > 0);
+  const all = () => [...d.querySelectorAll(PICS)].filter((c) => imgOf(c) && c.getClientRects().length > 0);
   const show = (big, el) => {
-    const img = el.querySelector('img'), pic = big.querySelector('.cdk-image-lightbox-padder img');
+    const img = imgOf(el), pic = big.querySelector('.cdk-image-lightbox-padder img');
     big.feFit?.();
     // Light Overlay (the block's data-lightbox-theme) shows it on white; the section theme's Lightbox rows
     // (overlay-colors.js) reach it as the picture's --lightbox-bg and --lightbox-icon, since it sits outside the section.
@@ -74,7 +78,7 @@ export function bindLightbox(d, live = () => true) {
   };
   const nav = (dir, label, path) => `<button type="button" class="cdk-lightbox-nav cdk-lightbox-${dir}" aria-label="${label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg></button>`;
   const open = (el) => {
-    if (!el?.querySelector('img')) return false;
+    if (!el || !imgOf(el)) return false;
     const big = d.createElement('div');
     big.className = 'cdk-image-lightbox';
     big.setAttribute('role', 'dialog'); big.setAttribute('aria-modal', 'true');
@@ -101,7 +105,7 @@ export function bindLightbox(d, live = () => true) {
       return;
     }
     if (box || (e.key !== 'Enter' && e.key !== ' ') || !live()) return;
-    const el = e.target.closest?.('.image-lightbox .fluid-image-container');
+    const el = e.target.closest?.(PICS);
     if (el === e.target && open(el)) e.preventDefault();
   });
   d.addEventListener('click', (e) => {
@@ -111,7 +115,7 @@ export function bindLightbox(d, live = () => true) {
     if (go) { step(box, go.classList.contains('cdk-lightbox-next') ? 1 : -1); return; }
     if (box && Date.now() - swiped < 500) { swiped = 0; return; }
     if (box) { if (!e.target.closest('.cdk-image-lightbox-padder img')) close(box); return; }
-    open(e.target.closest('.image-lightbox .fluid-image-container'));
+    open(e.target.closest(PICS));
   });
   d.addEventListener('pointerdown', (e) => {
     touch = null; swiped = 0;
@@ -135,4 +139,4 @@ export function bindLightbox(d, live = () => true) {
     if (box && pushed) close(box, true);
   });
 }
-export const LIGHTBOX_SCRIPT = `(${bindLightbox})(document);\n${LIGHTBOX_ZOOM_SCRIPT}\n${IMAGE_MAGNIFY_SCRIPT}\n${IMAGE_HOTSPOTS_SCRIPT}\n${IMAGE_COMPARE_SCRIPT}\n${LIGHTBOX_MORPH_SCRIPT}\n${VIDEO_LINK_SCRIPT}`;
+export const LIGHTBOX_SCRIPT = `(${bindLightbox})(document);\n${LIGHTBOX_ZOOM_SCRIPT}\n${IMAGE_MAGNIFY_SCRIPT}\n${IMAGE_HOTSPOTS_SCRIPT}\n${IMAGE_COMPARE_SCRIPT}\n${LIGHTBOX_MORPH_SCRIPT}\n${VIDEO_LINK_SCRIPT}\n${INLINE_LIGHTBOX_SCRIPT}`;

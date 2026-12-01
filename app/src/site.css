@@ -467,6 +467,7 @@ button.fe-map-pin { width: 24px; height: 32px; padding: 0; border: 0; background
 .sqs-block-image.image-mode-shape.image-stretch .fluid-image-container { width: 100%; height: 100%; aspect-ratio: auto; }
 .fluidImageOverlay { position: absolute; inset: 0; pointer-events: none; }
 body.is-preview .image-lightbox img { cursor: pointer; }
+img.fe-inline-lightbox { cursor: zoom-in; } /* a Markdown or Text block's picture that opens the Lightbox (lightbox-inline.js) */
 .cdk-image-lightbox { position: fixed; inset: 0; z-index: 2147483647; touch-action: none; }
 .sqs-lightbox-overlay { position: absolute; inset: 0; background: var(--lightbox-bg, #000); opacity: 0.95; }
 /* A theme's Lightbox Background row carries its own opacity. Light Overlay still draws dark, as the oracle's Preview does

@@ -9,14 +9,14 @@
 //   FLIP: first = the page picture's box, last = the lightbox picture's box at rest;
 //   transform = translate(centre first - centre last) scale(first / last), animated to none.
 export function bindLightboxMorph(d, live = () => true) {
-  const T = 300, EASE = 'cubic-bezier(.2, 0, 0, 1)', PICS = '.image-lightbox .fluid-image-container';
+  const T = 300, EASE = 'cubic-bezier(.2, 0, 0, 1)', PICS = '.image-lightbox .fluid-image-container, img.fe-inline-lightbox';
   const w = d.defaultView;
   let pressed = null;
   const calm = () => !w.Element.prototype.animate || !!w.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const picOf = (box) => box.querySelector('.cdk-image-lightbox-padder img');
   // The page picture a lightbox picture belongs to: the hinted one when it shows that src, else the first that does.
   const owner = (src, hint) => {
-    const ok = (c) => !!c?.isConnected && !!c.matches?.(PICS) && c.querySelector('img')?.src === src;
+    const ok = (c) => !!c?.isConnected && !!c.matches?.(PICS) && (c.matches('img') ? c : c.querySelector('img'))?.src === src;
     return ok(hint) ? hint : [...d.querySelectorAll(PICS)].find(ok) || null;
   };
   const rectOf = (c) => (c.querySelector('img') || c).getBoundingClientRect();
