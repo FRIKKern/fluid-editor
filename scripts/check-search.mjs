@@ -28,6 +28,7 @@ import { htmlProblems, problemsHtml } from '../app/src/inject-lint.js';
 import { nearPages, editDistance, wordsOf, missingSearchHtml } from '../app/src/missing-search.js';
 import { missingModel } from '../app/src/page-missing.js';
 import { rowKeys, rowMatches, printSheetHtml } from '../app/src/shortcuts-os.js';
+import { pageWords as linkPageWords, readMinutes, readingLine } from '../app/src/page-link-time.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -319,6 +320,20 @@ for (const [what, ok] of [
     ["'⌘d' on a Mac finds Duplicate", rows.filter((r) => rowMatches(r, '⌘d', 'mac')).map((r) => r.label).join() === 'Duplicate'],
     ["printSheetHtml(rows, 'win') holds every group's name, Windows in its heading, and no 'ks-search' or button", groups.every((g) => page.includes(`<h2>${g}</h2>`)) && page.includes('<h1>Keyboard Shortcuts (Windows)</h1>') && !page.includes('ks-search') && !page.includes('<button') && !page.includes('<input')],
   ]) { total++; if (!ok) errors.push(`Shortcuts for either system: ${what}`); }
+}
+// A Content Link card's reading line (page-link-time.js, ours): Text, Markdown, Quote and Accordion words at 230 a
+// minute, rounded up; none under 50 words; its words in the page's language; the picture count past three.
+{
+  const page = (n, pics = 0) => ({ sections: [{ blocks: [{ type: 'text', html: `<p>${Array(n).fill('word').join(' ')}</p>` }, ...Array(pics).fill({ type: 'image', src: 'a.jpg' })] }] });
+  for (const [what, ok] of [
+    ['pageWords of a Text and a Markdown is 5', linkPageWords({ sections: [{ blocks: [{ type: 'text', html: '<p>one two three</p>' }, { type: 'markdown', text: '# Four five' }] }] }) === 5],
+    ['pageWords counts a Quote and an Accordion', linkPageWords({ sections: [{ blocks: [{ type: 'shape', standin: 'quote', quote: 'a b', source: 'c' }, { type: 'accordion', items: [{ title: 'd', description: '<p>e f</p>' }] }] }] }) === 6],
+    ['readMinutes(460) is 2 and readMinutes(461) 3', readMinutes(460) === 2 && readMinutes(461) === 3],
+    ["readingLine of a 40-word page is ''", readingLine(page(40), 'en') === ''],
+    ["readingLine of a 700-word page in 'no' is '4 min lesing'", readingLine(page(700), 'no') === '4 min lesing'],
+    ["readingLine of a 700-word page is '4 min read'", readingLine(page(700)) === '4 min read'],
+    ["12 pictures add '· 12 pictures', three add nothing", readingLine(page(700, 12), 'en') === '4 min read · 12 pictures' && readingLine(page(700, 3), 'en') === '4 min read'],
+  ]) { total++; if (!ok) errors.push(`Content Link reading time: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);

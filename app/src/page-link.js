@@ -1,11 +1,13 @@
 // Content Link (the Page Link block): one of the site's pages (sitePages) drawn as a card, the whole card a link to it as
 // the header's nav links go (/about; Home is /). The card holds the page's first picture where its last Save has one of
 // the user's own (imported pages carry none), its title and its description: the page's own, else its first words
-// (pageDescription). A page the site no longer has draws Page not found. Ours: the oracle's card was not read.
+// (pageDescription), then its reading time (page-link-time.js), so the link's name holds it too. A page the site no
+// longer has draws Page not found. Ours: the oracle's card was not read.
 import { sitePages } from './page-list.js';
 import { keyFor } from './model-key.js';
 import { safeUrl } from './markdown.js';
 import { pageDescription } from './render.js';
+import { readingLine } from './page-link-time.js';
 import { PAGE as ABOUT } from './pages/about.js';
 import { PAGE as CONTACT } from './pages/contact.js';
 import { PAGE as HOME } from './pages/home.js';
@@ -27,16 +29,16 @@ const firstPicture = (m) => {
   }
   return null;
 };
-// The page a Content Link draws: { name, href, title, description, picture }, or null when the site has no such page.
+// The page a Content Link draws: { name, href, title, description, picture, reading }, or null when the site has no such page.
 export function pageLinkOf(name, store = globalThis.localStorage) {
   const page = name && sitePages().find((p) => p.name === name);
   if (!page) return null;
   const m = modelOf(name, store) || {};
-  return { name, href: pageLinkHref(name), title: m.title || page.title, description: pageDescription(m), picture: firstPicture(m) };
+  return { name, href: pageLinkHref(name), title: m.title || page.title, description: pageDescription(m), picture: firstPicture(m), reading: readingLine(m, m.lang) };
 }
 export function pageLinkHtml(b) {
   const p = pageLinkOf(b.linkPage);
   if (!p) return '<div class="page-link-card page-link-missing">Page not found</div>';
   const pic = p.picture ? `<span class="page-link-thumb"><img src="${esc(p.picture.src)}" alt="${esc(p.picture.alt)}"></span>` : '';
-  return `<a class="page-link-card${pic ? ' has-thumb' : ''}" href="${esc(p.href)}">${pic}<span class="page-link-text"><span class="page-link-title">${esc(p.title)}</span>${p.description ? `<span class="page-link-desc">${esc(p.description)}</span>` : ''}</span></a>`;
+  return `<a class="page-link-card${pic ? ' has-thumb' : ''}" href="${esc(p.href)}">${pic}<span class="page-link-text"><span class="page-link-title">${esc(p.title)}</span>${p.description ? `<span class="page-link-desc">${esc(p.description)}</span>` : ''}${p.reading ? `<span class="page-link-time">${esc(p.reading)}</span>` : ''}</span></a>`;
 }
