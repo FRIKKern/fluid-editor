@@ -2408,6 +2408,16 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .md-outline-row:hover, .md-outline-row:focus-visible { background: #f2f2f2; outline: none; }
 .md-outline-row.is-current { font-weight: 600; }
 .md-outline-none { margin: 0; padding: 0 12px; color: #6b6b6b; font: 400 13px/30px Poppins, sans-serif; }
+/* Broken in-page links (ours, md-anchor-check.js): red under each in the Preview; the count right of Outline, its list under it. */
+.code-modal-preview a.md-anchor-broken { text-decoration: underline wavy #d0021b; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.md-anchors-wrap { position: absolute; left: 170px; top: 0; z-index: 6; height: 44px; }
+.code-modal-box:not(.is-preview) .md-anchors-wrap { display: none; }
+.md-anchors-btn { height: 44px; padding: 0; border: 0; background: none; color: #d0021b; font: 500 12px/44px Poppins, sans-serif; letter-spacing: .5px; text-transform: uppercase; cursor: pointer; }
+.md-anchors { position: absolute; left: 0; top: 44px; width: 320px; max-height: 360px; overflow: auto; padding: 6px 0; border: 1px solid #d8d8d8; background: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, .12); text-align: left; }
+.md-anchors-row { display: block; width: 100%; padding: 0 12px; border: 0; background: none; color: #0e0e0e; font: 400 13px/30px Poppins, sans-serif; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.md-anchors-row:hover, .md-anchors-row:focus-visible { background: #f2f2f2; outline: none; }
+.md-anchors-row > span:first-child { color: #6b6b6b; }
+.md-anchors-row > span:last-child { color: #d0021b; }
 .code-modal-box.is-preview .bp-code { width: calc(50% - 8px); }
 /* Open file and Download (ours, code-file.js): at the head's right, left of Preview on a Markdown block; the question and the note under them. */
 .code-file { position: absolute; right: 0; top: 0; display: flex; align-items: center; gap: 16px; height: 44px; }

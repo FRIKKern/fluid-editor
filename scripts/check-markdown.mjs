@@ -15,6 +15,7 @@ import { expandAbbr, abbrEdit } from '../app/src/code-abbr.js';
 import { safeHref, socialKind, socialHtml, renderSection, standinHtml } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
 import { xIntent } from '../app/src/quote-share.js';
+import { mdBrokenAnchors } from '../app/src/md-anchor-check.js';
 
 const F = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T10MD.json', import.meta.url)));
 let bad = 0, n = 0;
@@ -272,6 +273,18 @@ if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++
     ['xIntent long quote cut to 280 with an ellipsis', Array.from(long).length <= 280 && long.endsWith('…'), long.length],
     ['Share Quote row: Share on X and the Copy link button', html.includes('aria-label="Share on X"') && /<button[^>]*>(?:(?!<\/button>).)*Copy link(?:(?!<\/button>).)*<\/button>/.test(html) && html.includes('rel="noopener noreferrer"'), html],
     ['Share Quote off draws no row', !off.includes('fe-quote-share'), off],
+  ]) {
+    n++;
+    if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
+}
+// Broken in-page links (md-anchor-check.js): a #name with no heading, id or page section; web addresses and code skipped.
+{
+  const got = mdBrokenAnchors('# Prices\n\n[a](#prices) [b](#team) [c](https://x.y#z) [d](#about)', ['about']).map(({ line, target }) => ({ line, target }));
+  const fenced = mdBrokenAnchors('```\n[x](#y)\n```\n\n`[x](#y)`');
+  for (const [name, ok, seen] of [
+    ['mdBrokenAnchors lists only #team', JSON.stringify(got) === JSON.stringify([{ line: 3, target: 'team' }]), got],
+    ['mdBrokenAnchors skips code', fenced.length === 0, fenced],
   ]) {
     n++;
     if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }

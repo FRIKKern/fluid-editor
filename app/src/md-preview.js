@@ -6,6 +6,7 @@ import { fullOf, realOf, lineOf, showRange } from './code-fold.js';
 import { offsetOf } from './code-goto.js';
 import { mdTaskToggle } from './markdown-edit.js';
 import { write } from './code-keys.js';
+import { mdAnchorPaint } from './md-anchor-check.js';
 
 const SWITCH = 'input[data-md-preview]';
 export const mdPreviewSwitchHtml = () => '<label class="code-modal-preview-switch"><span>Preview</span><span class="sp-switch"><input type="checkbox" aria-label="Preview" data-md-preview><span aria-hidden="true"></span></span></label>';
@@ -26,6 +27,7 @@ function paint(box) {
   }
   // The reader draws each task item's box disabled, as the page shows it; here, in the Preview only, a box can be pressed.
   for (const b of pane.querySelectorAll(TASK_BOX)) { b.disabled = false; b.dataset.mdTask = ''; }
+  mdAnchorPaint(box, pane, fullOf(f)); // in-page links to no heading or section, marked and counted (md-anchor-check.js)
 }
 // A task item's box: the reader puts it first in its item, or first in the item's paragraph.
 const TASK_BOX = 'li > input[type="checkbox"]:first-child, li > p:first-child > input[type="checkbox"]:first-child';
