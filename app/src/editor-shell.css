@@ -1733,6 +1733,13 @@ body.is-preview #reload-preview { display: inline-flex; }
 .bp-vend .sp-label { flex: 1; }
 .bp-vend-text { width: 150px; height: 30px; padding: 0 8px; border: 1px solid #d8d8d8; border-radius: 3px; font: inherit; font-size: 13px; }
 .bp-vtrim-set { padding: 0; border: 0; background: none; color: #0e0e0e; font: inherit; font-size: 11px; font-weight: 500; letter-spacing: .5px; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+.bp-vchaps { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.bp-vchap { gap: 6px; }
+.bp-vchap-time { width: 64px; height: 30px; padding: 0 8px; border: 1px solid #d8d8d8; border-radius: 3px; font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; }
+.bp-vchap-name { flex: 1; min-width: 0; height: 30px; padding: 0 8px; border: 1px solid #d8d8d8; border-radius: 3px; font: inherit; font-size: 13px; }
+.bp-vchap.is-past .bp-vchap-time { border-color: #c4302b; color: #c4302b; }
+.bp-vchap-play, .bp-vchap-remove, .bp-vchap-add { padding: 0; border: 0; background: none; color: #0e0e0e; font: inherit; font-size: 11px; font-weight: 500; letter-spacing: .5px; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+.bp-vchap-add { align-self: flex-start; }
 
 /* The code editor's Expand button and full-screen view (parity/findings/CODEMODAL.json). */
 .bp-code:focus { outline: none; }

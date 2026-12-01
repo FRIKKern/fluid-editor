@@ -9,6 +9,7 @@
 // VIDEO_SEEK_SCRIPT, so it names nothing outside itself.
 
 import { endAttrs, endRowsHtml, bindEndRows, VIDEO_END_SCRIPT } from './video-end.js';
+import { bindChapterRows } from './video-chapter-rows.js';
 
 // '1:05' is 65; '65' and '1:02:05' are read too. Empty is null, anything else not a time NaN.
 export const parseTime = (s) => {
@@ -29,6 +30,7 @@ export const trimAttrs = (v) => `${v.start > 0 ? ` data-trim-start="${Number(v.s
 // The panel's two rows. video() is the selected block's video, set(change) stores one change as one undo step.
 export function bindTrimRows(panel, video, set) {
   bindEndRows(panel, video, set); // the End Screen rows (video-end.js)
+  bindChapterRows(panel, video); // the Chapters rows under Description, written through the Description box (video-chapter-rows.js)
   const preview = () => panel.querySelector('.bp-vid-prev video');
   const lengthOf = (v) => { const d = preview()?.duration; return Number.isFinite(d) && d > 0 ? d : parseTime(v.length); };
   const put = (k, t, box) => {

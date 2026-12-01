@@ -896,6 +896,16 @@ const played = (video) => { const h = renderSection({ ...vbase, blocks: [{ id: '
 const autoOn = played({ autoPlay: true, muted: false }), autoOff = played({ autoPlay: false, muted: false });
 add('Mute off is stored off with Autoplay on', autoOn.settings?.muted === false && autoOn.settings.autoPlay === true, JSON.stringify(autoOn));
 add('Mute off and Autoplay off: the button is named Mute', autoOff.mute === 'Mute' && autoOff.settings?.muted === false, JSON.stringify(autoOff));
+// The Chapters rows under a Video's Description (app/src/video-chapter-rows.js; ours), as pure text: read, edit, add,
+// remove and sort a Description's chapter lines, and the row past the clip's end is marked.
+{
+  const { chaptersFromText, setChapter, addChapter, removeChapter, sortChapters, chapterRowsHtml } = await import('../app/src/video-chapter-rows.js');
+  const text = 'Intro\n0:00 Start\n1:30 Chorus', added = addChapter('0:00 Start', 60, 'Verse');
+  const got = { rows: chaptersFromText(text), set: setChapter(text, 1, 95, 'Chorus'), added, removed: removeChapter(added, 1), sorted: sortChapters('1:00 B\n0:10 A'), past: chapterRowsHtml('2:00 End', 60), fits: chapterRowsHtml('0:30 End', 60) };
+  add('chapter rows: read, edit, add, remove and sort the lines', JSON.stringify(got.rows) === JSON.stringify([{ line: 1, t: 0, name: 'Start' }, { line: 2, t: 90, name: 'Chorus' }])
+    && got.set.endsWith('1:35 Chorus') && got.added === '0:00 Start\n1:00 Verse' && got.removed === '0:00 Start' && got.sorted === '0:10 A\n1:00 B', JSON.stringify(got));
+  add('chapter rows: a time past the clip\'s end is marked', got.past.includes('is-past') && !got.fits.includes('is-past') && got.fits.includes('data-chapter-t="0"'), got.past);
+}
 writeFileSync(new URL('../parity/video-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nVideo: ${pass}/${total}`);
 console.log(JSON.stringify(heights));
