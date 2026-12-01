@@ -1878,6 +1878,25 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .ss-fx-dots { width: 2px; height: 2px; border-radius: 50%; background: #fff; box-shadow: -6px 0 #fff, 6px 0 #fff; }
 .ss-fx-bar { width: 34px; height: 1px; background: #fff; }
 .ss-fx-dot { width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+/* Pointed at or focused, a tile plays its effect the way the page draws it (form-rows.js hoverCss; site.css is-sending).
+   The motion is ours. Reduced motion shows the end state still. */
+.ss-fx-in { transition: background-color .15s cubic-bezier(.33, 1, .68, 1), box-shadow .075s cubic-bezier(.33, 1, .68, 1), transform .15s cubic-bezier(.33, 1, .68, 1); }
+.ss-fxp-outline:is(:hover, :focus) .ss-fx-in { background: #fff; }
+.ss-fxp-accent:is(:hover, :focus) .ss-fx-in { box-shadow: inset 0 0 0 1px #0e0e0e; }
+.ss-fxp-opacity:is(:hover, :focus) .ss-fx-in { animation: ss-fxp-fade .3s cubic-bezier(.33, 1, .68, 1); }
+.ss-fxp-scale:is(:hover, :focus) .ss-fx-in { transform: scale(1.025); }
+.ss-fxp-label:is(:hover, :focus) .ss-fx-box { animation: ss-fxp-word .4s ease-out; }
+.ss-fxp-spinner:is(:hover, :focus) .ss-fx-spin { animation: ss-fxp-spin .8s linear infinite; }
+.ss-fxp-ellipsis:is(:hover, :focus) .ss-fx-dots { animation: ss-fxp-pulse 1s ease-in-out infinite alternate; }
+.ss-fxp-bar:is(:hover, :focus) .ss-fx-bar { transform-origin: left; animation: ss-fxp-fill .6s ease-out both; }
+.ss-fxp-circle:is(:hover, :focus) .ss-fx-dot { animation: ss-fxp-grow .5s ease-in-out infinite alternate; }
+@keyframes ss-fxp-fade { from { opacity: .55; } }
+@keyframes ss-fxp-word { from { color: transparent; } }
+@keyframes ss-fxp-spin { to { transform: rotate(1turn); } }
+@keyframes ss-fxp-pulse { from { opacity: .35; } }
+@keyframes ss-fxp-fill { from { transform: scaleX(0); } }
+@keyframes ss-fxp-grow { from { transform: scale(.5); } }
+@media (prefers-reduced-motion: reduce) { .ss-fx * { animation: none !important; transition: none !important; } }
 .ss-fo-kind { height: 45px; margin-top: -1px; }
 .ss-fo .ss-slide { padding-top: 11px; }
 .ss-fo-l { margin: 23px 0 1px; font-size: 11px; line-height: 14px; font-weight: 500; letter-spacing: .05em; text-transform: uppercase; color: #666; }

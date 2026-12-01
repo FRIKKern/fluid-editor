@@ -3,7 +3,7 @@
 // Also holds a submit with a required field empty.
 // Writes parity/form-check.json. FLUID_SURFACE=cdp:<port> npm run form-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag, browser } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag, browser, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { formFieldHtml, formLightboxHtml, FORM_SENDING_MS } from '../app/src/form-fields.js';
@@ -859,6 +859,28 @@ for (const [pick, want] of [['Spinner', 'spinner'], ['Label', 'label']]) {
   add('Field Type: one undo gives the Text back', C.undone?.kind === 'text' && C.undone.label === 'Reply to(required)' && C.undone.placeholder === 'you@example.com', JSON.stringify(C.undone));
   add('Field Type: Dropdown to Radio keeps options and follow-ups, no list on Name',
     ra.kind === 'radio' && ra.label === 'Radio' && ra.options?.join() === 'A,B,C' && ra.follow?.[0]?.[0]?.label === 'Why A' && !ra.placeholder && C.radioDrawn === 3 && C.nameList === false, JSON.stringify(ra));
+}
+// Site Styles > Forms > Effects tiles play their effect while pointed at or focused (ours, inferred; form-panels.js
+// ss-fxp-*): the Spinner tile's mark turns under the pointer and stops when it leaves; the focused Scale tile's field
+// grows; under reduced motion the pointed-at Spinner stays still.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const spin = `(() => { const m = document.querySelector('.ss-fx[aria-label="Spinner"] .ss-fx-spin'); return JSON.stringify(m ? getComputedStyle(m).animationName : null); })()`;
+  const at = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.getElementById('site-styles-toggle').click(); await sleep(300); document.querySelector('[data-ss-view="Forms"]').click(); await sleep(200); document.querySelector('[data-ss-view="FormEffects"]').click(); await sleep(200); const t = document.querySelector('.ss-fx[aria-label="Spinner"]'); if (!t) return JSON.stringify(null); const r = t.getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+  const fx = { at };
+  if (at) {
+    mouse(S, 'move', 700, 40); await pause(200);
+    fx.rest = evalJs(S, spin);
+    mouse(S, 'move', at[0], at[1]); await pause(250);
+    fx.over = evalJs(S, spin);
+    fx.calm = String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-reduced-motion', value: 'reduce' }], js: spin })) : 'not run';
+    mouse(S, 'move', 700, 40); await pause(250);
+    fx.left = evalJs(S, spin);
+    fx.scale = evalJs(S, `(async () => { const t = document.querySelector('.ss-fx[aria-label="Scale"]'); t.focus(); await new Promise((res) => setTimeout(res, 300)); const m = getComputedStyle(t.querySelector('.ss-fx-in')).transform.match(/^matrix\\(([^,]+)/); t.blur(); return JSON.stringify(m ? +m[1] : 1); })()`);
+  }
+  add('Forms Effects tiles: Spinner turns while pointed at, Scale grows on focus',
+    !!at && fx.rest === 'none' && fx.over === 'ss-fxp-spin' && fx.left === 'none' && fx.scale > 1, JSON.stringify(fx));
+  add('Forms Effects tiles: still under reduced motion', fx.calm === 'none', JSON.stringify(fx.calm));
 }
 // Published form controls are named by their labels (plain Node): every input, select and textarea of a Name, Email,
 // Text Area, Phone and Address field has a unique id that a label's for, or its own aria-labelledby, names.
