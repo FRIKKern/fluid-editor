@@ -837,6 +837,20 @@ for (const [pick, want] of [['Spinner', 'spinner'], ['Label', 'label']]) {
     && E.bad.lines.join('|') === 'Name is required.|Email must be an email, like name@example.com.' && E.bad.named && !E.bad.sent
     && !E.good.lines.length && !E.good.invalid && E.good.sent, JSON.stringify(fe1));
 }
+// A published form's Text Area grows with its words, counts them, and Ctrl+Enter sends the form (ours, inferred;
+// app/src/form-textarea.js): on page.html?saved 20 lines typed in Message make it taller than at first and no taller
+// than 0.6 of the window; the line under it reads '20 words, 99 characters' ('word\n' x 20 without the last break is
+// 4 x 20 letters and 19 breaks); Ctrl+Enter in the empty required Name sends nothing, and with it filled the Thank you shows.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(async () => { sessionStorage.clear(); const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; const at = { area: [1, 2, 13, 30], z: 1, justify: 'flex-start', align: 'flex-start' }; s.blocks = [{ id: 'ta1', type: 'form', button: 'Send', formName: 'Area Form', fields: [{ kind: 'text', label: 'Name(required)' }, { kind: 'textarea', label: 'Message' }], layout: { desktop: { ...at }, mobile: { ...at } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const ta = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const f = document.querySelector('#block-ta1 .fe-form'); if (!f) return JSON.stringify(null); const t = f.querySelector('textarea'), n = f.querySelector('input[type=text]'), w = f.parentNode, line = () => f.querySelector('.form-textarea-count'); const out = { first: t.offsetHeight, most: innerHeight * 0.6, before: !!line() }; t.focus(); t.value = Array(20).fill('word').join('\\n'); t.dispatchEvent(new Event('input', { bubbles: true })); await sleep(60); out.grown = t.offsetHeight; out.count = line() && line().querySelector('[aria-hidden]')?.textContent; await sleep(1000); out.said = line() && line().querySelector('[aria-live=polite]')?.textContent; const ctrl = () => n.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true })); n.focus(); ctrl(); await sleep(${FORM_SENDING_MS + 100}); out.held = w.classList.contains('is-submitted'); n.value = 'Ada'; n.dispatchEvent(new Event('input', { bubbles: true })); n.focus(); ctrl(); await sleep(${FORM_SENDING_MS + 100}); const p = w.querySelector('.form-post'); out.sent = w.classList.contains('is-submitted') && getComputedStyle(p).display === 'flex' && p.querySelector('.form-submission-text').textContent.trim() === 'Thank you!'; return JSON.stringify(out); })()`);
+  const T = ta || {};
+  add('Published Text Area: grows with its words, counts them; Ctrl+Enter sends',
+    !!ta && !T.before && T.grown > T.first && T.grown <= T.most && T.count === '20 words, 99 characters' && T.said === T.count
+    && !T.held && T.sent, JSON.stringify(ta));
+}
 // A mistyped email domain gets a suggestion under the field (ours, inferred; app/src/email-hint.js): on page.html?saved
 // 'ana@gmial.com' in a form's Email, then leaving it, reads 'Did you mean ana@gmail.com?' in a polite line the field's
 // aria-describedby names; pressing the address puts it in the field and the line goes; 'ana@example.com' shows none; a
