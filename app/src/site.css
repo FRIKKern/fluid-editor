@@ -207,6 +207,13 @@ svg.sqs-shape:not(.is-square) { position: absolute; inset: 0; }
   font-family: inherit; font-size: 1rem; line-height: var(--body-font-line-height); white-space: pre;
 }
 .sqs-block-code .sqs-code-container pre.source-code { font-family: monospace; }
+/* The published page's Copy button on code shown as source (app/src/code-copy.js). Ours, not read on the oracle. */
+.code-copy { position: relative; }
+.code-copy-button {
+  position: absolute; top: 4px; right: 4px; padding: 2px 8px; border: 1px solid rgba(0, 0, 0, .2); border-radius: 4px;
+  background: rgba(255, 255, 255, .9); color: #000; font: 12px/1.4 system-ui, sans-serif; cursor: pointer;
+}
+.code-copy-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
 /* Stacks (S3), values from the oracle (parity/findings/S3.json) */
 .sqs-block-stack { box-sizing: border-box; }

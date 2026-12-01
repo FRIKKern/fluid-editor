@@ -1128,6 +1128,22 @@ for (const n of 'ABCDE') {
   const want = JSON.parse(readFileSync(new URL('../parity/findings/SAMPLE-ROWS.json', import.meta.url))).picks.find((p) => p.tile === 'Embed' && p.name === 'Rotate').round3.oracle.d1, got = evalJs(S, lookJs('site-frame', id));
   add('95 Rotate 50: the content box moves as read', ['w', 'h', 'cl', 'ct', 'cr', 'cb'].every((k) => Math.abs(got[k] - want[k][1]) <= 1), JSON.stringify([got, want]));
 }
+// Ours, not on the oracle: on the published page a Code block in Plain Text gets a Copy button (app/src/code-copy.js) that
+// puts its text on the clipboard and reads Copied; the editor canvas shows none. The clipboard is a stub in the page, so
+// the press never reaches the system clipboard (scripts/lib/clip-guard.mjs says why).
+{
+  const canvas = evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)), s = m.sections[1]; s.blocks = [{ id: 'copy-probe', type: 'code', html: 'a\\nb', codeMode: 'plain', showSource: true, layout: { desktop: { area: [1, 2, 7, 6], z: 50, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 7, 10], z: 50, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((r) => setTimeout(r, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); const b = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="copy-probe"]'); return JSON.stringify({ block: !!b, button: !!b?.querySelector('.code-copy-button, button') }); })()`);
+  add('Copy: none on the editor canvas', canvas.block && !canvas.button, JSON.stringify(canvas));
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  evalJs(S, `(() => { const c = { data: null }; window.__copyStub = c; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => { c.data = String(t); }, readText: async () => c.data ?? '' }, configurable: true }); return 'true'; })()`);
+  const btn = evalJs(S, `(() => { const b = document.querySelector('#block-copy-probe .code-copy-button'); return JSON.stringify(b ? { tag: b.tagName, type: b.type, text: b.textContent, tab: b.tabIndex } : null); })()`);
+  add('Copy: a real button on the page', !!btn && btn.tag === 'BUTTON' && btn.type === 'button' && btn.text === 'Copy' && btn.tab === 0, JSON.stringify(btn));
+  if (btn) browser(S, 'click', '#block-copy-probe .code-copy-button');
+  await pause(300);
+  const got = evalJs(S, `(async () => JSON.stringify({ text: await navigator.clipboard.readText(), label: document.querySelector('#block-copy-probe .code-copy-button')?.textContent }))()`);
+  add('Copy: puts the code on the clipboard', got.text === 'a\nb' && got.label === 'Copied', JSON.stringify(got));
+  goto(S, `${BASE}/index.html`); await pause(1500);
+}
 console.log(`Code and embed: ${pass} of ${total} checks match`);
 if (FULL) writeFileSync(new URL('../parity/code-check.json', import.meta.url), JSON.stringify({ check: 'code and embed panels', pass, total, results }, null, 2) + '\n');
 if (!total || pass !== total) process.exitCode = 1;

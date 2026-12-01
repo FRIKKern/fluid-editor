@@ -24,6 +24,7 @@ import { LIGHTBOX_SCRIPT } from './src/lightbox.js';
 import { VIDEO_VIEW_SCRIPT } from './src/video-view.js';
 import { CHART_LEGEND_SCRIPT } from './src/chart-legend.js';
 import { BG_VIDEO_SCRIPT } from './src/bg-video.js';
+import { CODE_COPY_SCRIPT } from './src/code-copy.js';
 import { bindPhonePrefix } from './src/form-fields.js';
 import { keyFor } from './src/model-key.js';
 import { rowOn, bindTriggers, startPageMotion } from './src/animations.js';
@@ -96,6 +97,7 @@ new Function(MARQUEE_SCRIPT)();
 new Function(MAP_SCRIPT)();
 new Function(CHART_LEGEND_SCRIPT)(); // a multi-series chart's legend items hide and show their series
 new Function(BG_VIDEO_SCRIPT)(); // a section's background video gets a Pause button
+new Function(CODE_COPY_SCRIPT)(); // code shown as source gets a Copy button
 bindPhonePrefix(document); // a phone field's +code follows its country
 // Block animations play here as they do in Preview: Loop, On Appear, On Scroll, Follow, On Hover, On Press.
 const phone = matchMedia('(max-width: 767px)');

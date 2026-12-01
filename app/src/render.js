@@ -14,6 +14,7 @@ import { LIGHTBOX_SCRIPT } from './lightbox.js';
 import { VIDEO_VIEW_SCRIPT } from './video-view.js';
 import { CHART_LEGEND_SCRIPT } from './chart-legend.js';
 import { BG_VIDEO_SCRIPT } from './bg-video.js';
+import { CODE_COPY_SCRIPT } from './code-copy.js';
 import { MOTION_SCRIPT } from './animations.js';
 
 export const COLS = { mobile: 8, desktop: 24 };
@@ -1319,6 +1320,7 @@ ${MARQUEE_SCRIPT}
 ${MAP_SCRIPT}
 ${CHART_LEGEND_SCRIPT}
 ${BG_VIDEO_SCRIPT}
+${CODE_COPY_SCRIPT}
 (${bindPhonePrefix})(document);
 (() => { ${IMAGE_EFFECT_SCRIPT} })();${motionScript(model)}</script>
 </body>
