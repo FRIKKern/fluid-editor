@@ -13,6 +13,7 @@ import { lookJs } from './lib/sample-look.mjs';
 import { matchOf as jumpOf } from '../app/src/code-look.js';
 import { toggleComment, codeEnter } from '../app/src/code-keys.js';
 import { codePair, codeUnpair } from '../app/src/code-pairs.js';
+import { lineCol } from '../app/src/code-goto.js';
 
 const FULL = process.argv.includes('--full');
 // Any other argument is refused before the browser is used: a misspelt --full would run the short way, write nothing and exit 0.
@@ -370,6 +371,40 @@ const w3 = opts();
 add('Find: the switches start off again', w3.bar === '1 of 3' && w3.marks === 3 && w3.on?.join() === 'false,false', JSON.stringify(w3));
 browser(S, 'press', 'Escape'); await pause(150); browser(S, 'press', 'Escape'); await pause(200);
 evalJs(S, `(async () => { fe.undo(); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+
+// Go to line (ours): the status line reads the caret's line and column; Ctrl+G on a Mac (Alt+G elsewhere), 40:7 and Enter put
+// the caret at line 40 column 7 and shut the box, opening a fold over it; Escape shuts the box, not the view.
+add('Go to: lineCol of a, bc at 3 is [2, 2]', lineCol('a\nbc', 3).join() === '2,2', lineCol('a\nbc', 3));
+{
+  const L = Array.from({ length: 50 }, (_, i) => (i === 29 ? '<div>' : i === 44 ? '</div>' : i > 29 && i < 44 ? '<p>x</p>' : `line ${i + 1}`)), T = L.join('\n');
+  const at = (ln, col) => L.slice(0, ln - 1).join('\n').length + (ln > 1 ? 1 : 0) + col - 1;
+  const goKey = evalJs(S, `(() => JSON.stringify(/Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || '') ? 'Control+g' : 'Alt+g'))()`);
+  evalJs(S, `(async () => { if (!document.querySelector('#block-panel [data-code-expand]')) { fe.select(fe.model.sections[1].id, '${code3}'); await new Promise((r) => setTimeout(r, 150)); if (document.getElementById('block-panel').hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await new Promise((r) => setTimeout(r, 200)); } return 'true'; })()`);
+  open(); await pause(100);
+  typeModal(T); await pause(150);
+  const caretAt = (x) => evalJs(S, `(() => { const t = document.querySelector('#code-modal textarea'); t.focus(); t.setSelectionRange(${x}, ${x}); return 'true'; })()`);
+  caretAt(at(12, 5)); await pause(150);
+  const s1 = evalJs(S, `(() => JSON.stringify([document.querySelector('#code-modal .code-status-at')?.textContent, document.querySelector('#code-modal .code-status-mode')?.textContent]))()`);
+  add('Go to: the status line reads Ln 12, Col 5', s1.join('|') === 'Ln 12, Col 5|HTML', JSON.stringify(s1));
+  const where = () => evalJs(S, `(async () => { const { fullOf, realOf, foldsOf } = await import('/src/code-fold.js'); const t = document.querySelector('#code-modal textarea'), x = realOf(t, t.selectionStart); return JSON.stringify({ x, one: x === realOf(t, t.selectionEnd), same: fullOf(t) === ${JSON.stringify(T)}, box: !!document.querySelector('#code-modal .code-goto'), inCode: document.activeElement === t, folds: foldsOf(t)?.tops.length ?? 0, scrolled: t.scrollTop > 0, status: document.querySelector('#code-modal .code-status-at')?.textContent, open: !document.getElementById('code-modal').hidden }); })()`);
+  const jump = async () => { browser(S, 'press', goKey); await pause(150); evalJs(S, `(() => { document.execCommand('insertText', false, '40:7'); return 'true'; })()`); browser(S, 'press', 'Enter'); await pause(250); };
+  await jump();
+  const j1 = where();
+  add('Go to: 40:7 puts the caret there and shuts the box', j1.x === at(40, 7) && j1.one && j1.same && !j1.box && j1.inCode && j1.scrolled && j1.status === 'Ln 40, Col 7', JSON.stringify(j1));
+  caretAt(0); await pause(100);
+  evalJs(S, `(() => { [...document.querySelectorAll('#code-modal .bp-code-n')].find((n) => parseInt(n.textContent, 10) === 30)?.querySelector('[data-fold]')?.click(); document.querySelector('#code-modal textarea').focus(); return 'true'; })()`); await pause(150);
+  const folded = where().folds;
+  await jump();
+  const j2 = where();
+  add('Go to: the jump opens a fold over line 40', folded === 1 && j2.folds === 0 && j2.x === at(40, 7) && j2.same && !j2.box, JSON.stringify({ folded, j2 }));
+  browser(S, 'press', goKey); await pause(150);
+  const opened = !!evalJs(S, `(() => JSON.stringify(document.activeElement?.matches('#code-modal .code-goto input')))()`);
+  browser(S, 'press', 'Escape'); await pause(150);
+  const e1 = where();
+  add('Go to: Escape shuts the box, not the view', opened && !e1.box && e1.inCode && e1.open && e1.x === at(40, 7), JSON.stringify({ opened, e1 }));
+  browser(S, 'press', 'Escape'); await pause(200);
+  evalJs(S, `(async () => { fe.undo(); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
 
 // Add Block > Markdown (CAP-T10PRE.json, CAP-T10MD*.json): a type of its own, with real presses and keys.
 const PRE = read('CAP-T10PRE'), MD3 = read('CAP-T10MD3'), MD5 = read('CAP-T10MD5'), MD6 = read('CAP-T10MD6'), MD7 = read('CAP-T10MD7');
