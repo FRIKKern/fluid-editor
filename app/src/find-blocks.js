@@ -5,7 +5,8 @@
 // Escape closes the bar and keeps the block selected. A Code or Markdown editor keeps its own Cmd+F (code-find.js).
 // Its Replace toggle opens a second box: Replace (Enter there) swaps the words in the current match's block and steps on,
 // Replace All (Cmd+Enter there) every match on the page, each one undo step. Text keeps its tags (bold, links) round the
-// new words; Code, Markdown and Scrolling blocks are found but not replaced, and the bar says so.
+// new words; Code, Markdown and Scrolling blocks are found but not replaced, and the bar says so. Its All pages switch
+// lists the other pages holding the words (find-pages.js).
 import { quoteOf } from './render.js';
 import { drawMarks } from './find-marks.js';
 
@@ -94,12 +95,13 @@ export const isFindKey = (e) => (e.metaKey || e.ctrlKey) && !e.altKey && !e.shif
 const isNextKey = (e) => (e.metaKey || e.ctrlKey) && !e.altKey && e.code === 'KeyG';
 
 // stage: the element the bar goes in; ed: { model(), words, shown(sid, b), select(sid, bid), reveal(sid), back(), change(fn),
-// frame(), where(hit) }, shown(sid, b) whether a match can be stepped to now (no b: the section alone), change running
-// fn(model), which returns the step's name, as one undo step; frame() the canvas's box in the
+// frame(), where(hit), site(bar, query) }, shown(sid, b) whether a match can be stepped to now (no b: the section alone),
+// change running fn(model), which returns the step's name, as one undo step; frame() the canvas's box in the
 // stage and its page's height, { left, top, width, height, page }; where(hit) the block's box in the canvas's view and its
-// top on the page, { box, top }, or null for a block hidden in this view (find-marks.js draws them).
+// top on the page, { box, top }, or null for a block hidden in this view (find-marks.js draws them); site, optional, gives
+// the All pages switch's list for a new bar (find-pages.js siteFind).
 export function blockFind(stage, ed) {
-  let bar = null, layer = null, hits = [], at = 0;
+  let bar = null, layer = null, hits = [], at = 0, site = null;
   const box = () => bar.querySelector('.find-blocks-q');
   const count = () => bar.querySelector('.find-blocks-count');
   const SKIP = 'Code, Markdown and Scrolling blocks are not replaced';
@@ -122,7 +124,7 @@ export function blockFind(stage, ed) {
     drawMarks(layer, hits.map((h, i) => { const w = ed.where(h); return w && { ...w, current: i === at }; }), { height: f.page }, (i) => { at = i; show(); box().focus({ preventScroll: true }); });
   }
   const reach = () => findBlocks(ed.model(), box().value, ed.words, ed.shown);
-  function search() { hits = reach(); at = 0; show(); }
+  function search() { hits = reach(); at = 0; show(); site?.search(); }
   function step(by) {
     if (!hits.length) return;
     at = (at + by + hits.length) % hits.length;
@@ -148,10 +150,12 @@ export function blockFind(stage, ed) {
     if (!bar) return;
     bar.remove();
     layer?.remove();
-    bar = null; layer = null; hits = [];
+    site?.close();
+    bar = null; layer = null; hits = []; site = null;
     ed.back();
   }
-  function open() {
+  // q: words to look for at once (a page opened from All pages' list).
+  function open(q) {
     if (!bar) {
       bar = document.createElement('div');
       bar.className = 'find-blocks';
@@ -160,7 +164,8 @@ export function blockFind(stage, ed) {
       bar.innerHTML = '<input type="text" class="find-blocks-q" aria-label="Find on page" placeholder="Find" spellcheck="false"><span class="find-blocks-count" role="status" aria-live="polite"></span>'
         + '<button type="button" class="find-blocks-toggle" aria-expanded="false" aria-controls="find-blocks-with">Replace</button>'
         + '<div class="find-blocks-row" id="find-blocks-with" hidden><input type="text" class="find-blocks-with" aria-label="Replace with" placeholder="Replace" spellcheck="false">'
-        + '<button type="button" data-find-replace="one">Replace</button><button type="button" data-find-replace="all">Replace All</button></div><span class="find-blocks-note" aria-live="polite"></span>';
+        + '<button type="button" data-find-replace="one">Replace</button><button type="button" data-find-replace="all">Replace All</button></div><span class="find-blocks-note" aria-live="polite"></span>'
+        + (ed.site ? '<span class="find-blocks-scope" role="group" aria-label="Look through"><button type="button" data-find-scope="page" aria-pressed="true">This page</button><button type="button" data-find-scope="all" aria-pressed="false">All pages</button></span>' : '');
       box().addEventListener('input', () => search());
       bar.addEventListener('click', (e) => {
         const t = e.target.closest('.find-blocks-toggle'), r = e.target.closest('[data-find-replace]');
@@ -182,7 +187,9 @@ export function blockFind(stage, ed) {
         if (isFindKey(e)) { e.preventDefault(); box().select(); }
       });
       stage.append(bar);
+      site = ed.site?.(bar, () => box().value) || null;
     }
+    if (typeof q === 'string') { box().value = q; search(); }
     box().focus();
     box().select();
   }
