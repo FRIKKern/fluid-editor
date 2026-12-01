@@ -22,6 +22,7 @@ import { checkoutOf, checkoutHref, buyRowHtml } from '../app/src/product-buy.js'
 import { listMarkerCss, setListMarker } from '../app/src/list-markers.js';
 import { simulate, hardPairs } from '../app/src/palette-cvd.js';
 import { pixelateInto } from '../app/src/image-redact.js';
+import { socialBox, socialNote } from '../app/src/crop-social.js';
 import { formatFor, fileEnding } from '../app/src/image-format.js';
 import { warmPixel } from '../app/src/image-warmth.js';
 import { vignetteFactor, grainAt, edgePixel } from '../app/src/image-vignette.js';
@@ -317,6 +318,16 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   const part = pixelateInto(pic(), 4, 4, [2, 2, 10, 10], 2);
   if (String([...part.slice(0, 4)]) !== '0,0,0,255') throw new Error(`pixelateInto [2, 2, 10, 10] changes pixel (0, 0): ${[...part.slice(0, 4)]}`);
   if (String(pixelateInto(pic(), 4, 4, [1, 1, 0, 3], 2)) !== String(pic())) throw new Error('pixelateInto a zero width box changes the picture');
+}
+
+// Edit image's Social sizes (crop-social.js): Instagram post on a 4000 by 3000 picture is a 4:5 box in pixels, X header on
+// a square one a 3:1 box; a crop smaller than the size says what it will be saved at, a large enough one says nothing.
+{
+  const [, , w, h] = socialBox('Instagram post', 4000, 3000), [, , xw, xh] = socialBox('X header', 1500, 1500);
+  if (Math.abs((w * 4000) / (h * 3000) - 0.8) > 0.01) throw new Error(`socialBox Instagram post on 4000 x 3000 gives ${(w * 4000) / (h * 3000)}`);
+  if (Math.abs((xw * 1500) / (xh * 1500) - 3) > 0.01) throw new Error(`socialBox X header on 1500 x 1500 gives ${(xw * 1500) / (xh * 1500)}`);
+  if (!socialNote('Instagram post', [820, 1025]).includes('will be saved at 820 x 1025')) throw new Error(`socialNote Instagram post [820, 1025] gives '${socialNote('Instagram post', [820, 1025])}'`);
+  if (socialNote('Instagram post', [2000, 2500]) !== '') throw new Error(`socialNote Instagram post [2000, 2500] gives '${socialNote('Instagram post', [2000, 2500])}'`);
 }
 
 // Edit image's Warmth and Tint (image-warmth.js): 0 and 0 change nothing; Warmth 100 makes grey warmer, red up and blue

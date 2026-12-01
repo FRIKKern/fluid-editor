@@ -2143,6 +2143,11 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .ie-range::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(to right, #d9d9d9 var(--from), #0e0e0e var(--from), #0e0e0e var(--to), #d9d9d9 var(--to)); }
 .ie-range::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 10px; margin-top: -4px; border-radius: 50%; background: #0e0e0e; }
 .ie-size { position: absolute; top: 556px; left: 22px; width: 276px; height: 20px; color: #757575; font-size: 12px; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+.ie-size-note { position: absolute; top: 574px; left: 11px; width: 298px; color: #757575; font-size: 11px; line-height: 14px; text-align: center; white-space: nowrap; }
+.ie-social-list { position: absolute; z-index: 3; top: 450px; right: 11px; width: 240px; box-sizing: border-box; padding: 6px 0; background: #fff; box-shadow: 0 2px 24px rgba(0, 0, 0, 0.16); font-size: 13px; }
+.ie-social-list button { display: flex; justify-content: space-between; width: 100%; height: 30px; padding: 0 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ie-social-list button:hover, .ie-social-list button:focus-visible, .ie-social-list [aria-selected=true] { background: #f0f0f0; }
+.ie-social-list small { color: #757575; font-size: 12px; font-variant-numeric: tabular-nums; }
 .ie-size-set input { width: 52px; height: 20px; box-sizing: border-box; padding: 0 4px; border: 1px solid #d0d0d0; border-radius: 3px; font: inherit; color: #222; text-align: center; }
 .ie-reset { position: absolute; left: 22px; width: 276px; height: 36px; padding: 0; border: 0; background: none; color: #b5121b !important; font-size: 12px !important; font-weight: 500 !important; letter-spacing: 0.05em; text-transform: uppercase; }
 .ie-reset:disabled { color: #bdbdbd !important; cursor: default !important; }
