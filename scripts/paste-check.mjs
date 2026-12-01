@@ -92,6 +92,31 @@ for (const [name, o] of Object.entries(F)) {
   results.push({ name: 'onto the page', ok });
   console.log('onto the page'.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
 }
+// Markdown text from another app onto the page, nothing copied in the editor: '# ' lines, '- ' lists and the rest become
+// a Text with real headings and lists; text with no marks stays one paragraph per line; one undo step each (paste-md.js).
+for (const [plain, want] of [['# Our story\n\nWe began in 2019.\n\n- Fresh\n- Local', 'md'], ['Hello\nworld', 'plain']]) {
+  goto(S, `${BASE}/index.html`); await pause(1500);
+  evalJs(S, `(() => { localStorage.removeItem('fe-block-clip'); return 'true'; })()`);
+  goto(S, `${BASE}/index.html`); await pause(2000);
+  const got = evalJs(S, `(() => { const s = fe.model.sections[0]; fe.select(s.id, s.blocks[0].id);
+    const ids0 = s.blocks.map((b) => b.id), d0 = fe.undoDepth;
+    const f = document.getElementById('site-frame'); const d = f.contentDocument, W = f.contentWindow;
+    const dt = new W.DataTransfer(); dt.setData('text/plain', ${JSON.stringify(plain)});
+    d.body.dispatchEvent(new W.ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    const added = fe.model.sections[0].blocks.filter((b) => !ids0.includes(b.id)), b = added[0];
+    const box = d.createElement('div'); box.innerHTML = b?.html || '';
+    const out = { added: added.length, type: b?.type, steps: fe.undoDepth - d0, html: b?.html || '',
+      h1: [...box.querySelectorAll('h1')].map((h) => h.textContent), p: [...box.querySelectorAll(':scope > p')].map((x) => x.textContent),
+      lists: box.querySelectorAll('ul').length, items: [...box.querySelectorAll('ul > li')].map((x) => x.textContent) };
+    fe.undo(); out.undone = !fe.model.sections[0].blocks.some((x) => !ids0.includes(x.id));
+    return JSON.stringify(out); })()`);
+  const shape = want === 'md'
+    ? JSON.stringify(got.h1) === '["Our story"]' && JSON.stringify(got.p) === '["We began in 2019."]' && got.lists === 1 && JSON.stringify(got.items) === '["Fresh","Local"]'
+    : JSON.stringify(got.p) === '["Hello","world"]' && !got.h1.length && !got.lists;
+  const ok = got.added === 1 && got.type === 'text' && got.steps === 1 && got.undone && shape;
+  results.push({ name: `markdown onto the page ${want}`, ok });
+  console.log(`page md ${want}`.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
+}
 // One web address onto the page: a picture's address adds an Image showing it, a YouTube link a Video playing it,
 // any other address a Text holding it; each one undo step, the new block selected (text-paste.js linkBlock). Ours.
 for (const [url, type] of [['https://example.com/cat.jpg', 'image'], ['https://youtu.be/abc123', 'video'], ['https://example.com/about', 'text'], ['javascript:alert(1)//x.jpg', 'text']]) {
