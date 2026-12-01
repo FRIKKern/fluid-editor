@@ -10,6 +10,7 @@ import { NUMBER_BOUNDS, numberRowsHtml, numberInputAttrs, writeNumberBound } fro
 import { DATE_BOUNDS, dateRowsHtml, dateAttrs, dateBoundText, writeDateBound } from './form-date-range.js';
 import { LIMIT_KEY, limitAttr, limitCountHtml, limitRowHtml, writeLimit } from './form-limit.js';
 import { breakHtml, breakViewHtml } from './form-steps.js';
+import { DEFAULT_ZONE_LINE } from './form-timezone.js';
 import { halfClass, widthRowHtml, writeWidth } from './form-width.js';
 import { RATING_KEY, STAR_ICON, newRating, ratingHtml, ratingRowsHtml, writeStars } from './form-rating.js';
 
@@ -172,15 +173,15 @@ const FILE_DRAW = "var d=new DataTransfer();k.forEach(function(f){d.items.add(f)
 const FILE_PICK_JS = `var i=this,l=i.closest('.form-item').querySelector('.file-list'),m=+i.dataset.max||1,k=(i._k||[]).slice(),n=[].slice.call(i.files),o=0;if(m<2)k=n.length?n.slice(0,1):k;else n.forEach(function(f){if(k.length<m)k.push(f);else o++});${FILE_DRAW}`;
 const FILE_REMOVE_JS = `var b=event.target.closest('.file-list-remove');if(!b)return;var l=this,i=l.parentNode.querySelector('input[type=file]'),m=+i.dataset.max||1,k=(i._k||[]).slice(),o=0;k.splice(+b.dataset.j,1);${FILE_DRAW};(l.querySelector('.file-list-remove')||i).focus()`;
 let radioGroup = 0; // a name per group, so a press on one radio lets go of the other
-export function formFieldHtml(f, ctl) {
-  const html = oneFieldHtml(f, ctl);
+export function formFieldHtml(f, ctl, zone = DEFAULT_ZONE_LINE) {
+  const html = oneFieldHtml(f, ctl, zone);
   if (!f.follow?.some((l) => l?.length)) return halfClass(html, f);
   const after = f.follow.flatMap((l, i) => (l || []).map((x) => `<div class="followup-question-container" data-fu="${i}" hidden><fieldset class="followup-fields" disabled>${oneFieldHtml(x, (h) => h)}</fieldset></div>`)).join('');
   return halfClass(`<div class="form-followed" onchange="${followJs(f.placeholder != null ? 1 : 0)}">${html}${after}</div>`, f);
 }
 // One field on the page. ctl wraps the form's first control for First Input Highlight.
 // A required field's control is required too, so the browser holds a submit with it empty.
-function oneFieldHtml(f, ctl) {
+function oneFieldHtml(f, ctl, zone = DEFAULT_ZONE_LINE) {
   const rq = isRequired(f.label) ? ' required' : '';
   const id = nid();
   const db = describedBy(f, id);
@@ -208,7 +209,7 @@ function oneFieldHtml(f, ctl) {
     case 'currency': return `<div class="form-item">${title}${affix(f.symbol ?? '$')}</div>`;
     case 'x': return `<div class="form-item">${title}${affix('@')}</div>`;
     case 'date': return `<div class="form-item">${title}${pick('date', dateAttrs(f))}</div>`;
-    case 'time': return `<div class="form-item form-time">${title}${pick('time')}<p class="caption-text">in Central European Time</p></div>`;
+    case 'time': return `<div class="form-item form-time">${title}${pick('time')}<p class="caption-text">${e(zone)}</p></div>`;
     case 'file': return `<div class="form-item">${title}<div class="file-upload"><label><input type="file" id="${id}"${db}${fileAttrs(f)} data-max="${f.maxFiles || 1}" onchange="${FILE_PICK_JS}"${rq}><span class="file-upload-in"><span class="file-upload-ic">${UPLOAD}</span><span>Add a File</span></span></label></div><ul class="file-list" aria-live="polite" onclick="${FILE_REMOVE_JS}" hidden></ul></div>`;
     case 'rating': return ratingHtml(f, { legend, db, rq, group: `form-radio-${++radioGroup}` });
     case 'hidden': return '';
