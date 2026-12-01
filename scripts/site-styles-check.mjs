@@ -764,7 +764,8 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   const now = evalJs(S, `JSON.stringify(fe.model.siteStyles ?? null)`);
   add('animation sample: pointing at Slide moves the card within 100 ms', an1.tf && an1.tf !== 'none' && an1.ms < 100, JSON.stringify(an1));
   add('animation sample: still again after the style\'s time plus 200 ms', an2.tf === 'none', JSON.stringify(an2));
-  add('animation sample: pointing leaves the site styles as they were', now === was && JSON.parse(now)?.anim?.style === 'Fade', JSON.stringify({ was, now }));
+  // evalJs hands back the parsed object, so compare the two as JSON text.
+  add('animation sample: pointing leaves the site styles as they were', JSON.stringify(now) === JSON.stringify(was) && now?.anim?.style === 'Fade', JSON.stringify({ was, now }));
   const at = Math.round((SPEED.Fast + SPEED.Slow) * 500); // after Fast ends, before Slow does
   await pickAnim('.ss-speed[data-v="Slow"]');
   const slow = point(at);
