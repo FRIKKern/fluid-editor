@@ -22,6 +22,7 @@ import { EFFECTS, IMAGE_EFFECT_SCRIPT, effectData, effectDefaults, isEffectDefau
 import { socialLook, ACCORDION_STYLES, ACCORDION_ICON, ACCORDION_LINE, ACCORDION_PAD, ACCORDION_WIDTH, BLEND_MODES, renderPage, renderFooter, renderSection, renderHeader, headerTheme, HEADER_SCRIPT, MAP_SCRIPT, exportHtml, LAST_LINE, COLS, DESIGN_DEFAULTS, STROKE_PX, designBag, designFor, ACCORDION_DESCRIPTION, ACCORDION_SCRIPT, stackAxes, kidSize, kidSizeKey, DEFAULT_SOCIAL, socialKind, splitSocialLinks, mapOf, MAP_ZOOMS, pageDescription } from './render.js';
 import * as fmt from './text-format.js';
 import { autoList } from './text-autolist.js';
+import { typeMark, markUndo, typePlain } from './text-inlinemark.js';
 import { smartType, smartUndo, smartPunctOn, setSmartPunct } from './text-smartpunct.js';
 import { LINK_ENDINGS } from './link-endings.js';
 import { cleanPaste, insertPaste, linkPaste, notePlainPaste, plainPaste } from './paste.js'; import { bindTextPaste } from './text-paste.js';
@@ -6446,6 +6447,8 @@ function autoLink(ed, inputType, data) {
 function onTextBeforeInput(e) {
   // Backspace right after a smart punctuation swap puts the typed letters back, the swap alone undone (text-smartpunct.js).
   if (editing && e.inputType === 'deleteContentBackward' && smartUndo(win.getSelection(), editing.smart)) { e.preventDefault(); editing.smart = null; onTextInput({}); return; }
+  // Backspace right after **words** turned Bold (or Italic, Struck) puts the typed marks back, that change alone undone (text-inlinemark.js).
+  if (editing && e.inputType === 'deleteContentBackward' && markUndo(editing.ce, win.getSelection(), editing.inline)) { e.preventDefault(); onTextInput({}); return; }
   if (!editing || !e.inputType.startsWith('history')) return;
   e.preventDefault();
   if (e.inputType === 'historyUndo') textUndo(editing); else textRedo(editing);
@@ -6597,13 +6600,23 @@ function onTextInput(e) {
   if (unsettled?.lost && unsettled.bid === ed.bid) unsettled = null;
   // Anything typed or changed: the steps undone are gone (CAP-Y2KEYS.json). Undo lights up.
   if (ed.atMark || redoStack.length) { ed.atMark = false; redoStack.length = 0; updateUi(); }
+  const inline = ed.inline;
+  ed.inline = null;
   if (e?.inputType) {
     joinOrStep(ed);
     if (e.inputType === 'insertParagraph') fmt.enterInHeading(doc, ed.ce, win.getSelection());
     if (e.inputType.startsWith('delete')) fmt.dropEndBreak(ed.ce, win.getSelection());
     autoLink(ed, e.inputType, e.data);
     // A typed " or ' curls, -- and --- make dashes, ... an ellipsis; not pasted, not in a Monospace block (text-smartpunct.js; ours).
+    // The letters typed right after **words** turned Bold are plain (text-inlinemark.js).
+    if (e.inputType === 'insertText') typePlain(ed.ce, win.getSelection(), inline, e.data);
     ed.smart = e.inputType === 'insertText' && !e.isComposing && smartPunctOn() ? smartType(doc, ed.ce, win.getSelection(), e.data) : null;
+    // Closing **words**, *words*, _words_ or ~~words~~: Bold, Italic or Struck, the typed marks gone, a step of their own as
+    // the list rule's (text-inlinemark.js; ours, not read). Smart punctuation off turns it off too.
+    if (e.inputType === 'insertText' && !e.isComposing && smartPunctOn()) {
+      const typed = ed.ce.innerHTML, done = typeMark(doc, ed.ce, win.getSelection(), e.data);
+      if (done) { textStep(ed, typed, ed.area); ed.inline = done; ed.stepNext = true; }
+    }
     // '- ', '* ', '1. ' or '> ' at a paragraph's start: a list or a quote, as the bar's buttons. The typed marks are a step of
     // their own, so Cmd+Z right after gives them back, and the next key starts a step (text-autolist.js; ours, not read).
     if (e.inputType === 'insertText' && e.data === ' ') {

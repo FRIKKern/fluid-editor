@@ -12,6 +12,7 @@ import { BASE } from './lib/base.mjs';
 import { replay } from './lib/text-replay.mjs';
 import { takesText } from './oracle/takes-text.mjs';
 import { smartPunct } from '../app/src/text-smartpunct.js';
+import { inlineMark } from '../app/src/text-inlinemark.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const FULL = process.argv.includes('--full');
@@ -501,6 +502,33 @@ for (const [start, keys, back, want] of [['<p style="white-space:pre-wrap;"><br>
   const ok = got.text === want;
   results.push({ name: `Smart punctuation: ${JSON.stringify(keys.join(''))} typed${back ? ', then Backspace,' : ''} in ${start.startsWith('<pre') ? 'a Monospace block' : 'a Text'} gives ${JSON.stringify(want)} (ours)`, ok });
   if (!ok) console.log(`Smart punctuation ${JSON.stringify(keys.join(''))}${back ? ' back' : ''} DIFF ${JSON.stringify(got)}`);
+  browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
+}
+
+// Inline marks while writing (text-inlinemark.js; ours, not read on the oracle): the mark a closed run asks for.
+for (const [before, want] of [['a **big**', 'bold'], ['*so*', 'italic'], ['(_so_', 'italic'], ['~~old~~', 'strike'], ['2*3*', null], ['snake_case_', null], ['** big**', null], ['**big **', null]]) {
+  const got = inlineMark(before)?.name ?? null;
+  results.push({ name: `Inline marks: ${JSON.stringify(before)} asks for ${want} (ours)`, ok: got === want });
+  if (got !== want) console.log(`Inline marks ${JSON.stringify(before)} DIFF ${got}`);
+}
+// The same with real keys in a new Text: the words take the mark and the typed marks go, the next letters plain; Backspace
+// right after gives the marks back; 2*3*4, snake_case_name and '**x**' in a Monospace block stay as typed.
+const STRUCK = '<span style="text-decoration: line-through;">old</span>';
+for (const [start, keys, back, want, tag] of [['<p style="white-space:pre-wrap;"><br></p>', 'a **big** day', false, 'a big day', '<strong>big</strong>'],
+  ['<p style="white-space:pre-wrap;"><br></p>', 'a **big**', true, 'a **big**', null], ['<p style="white-space:pre-wrap;"><br></p>', '*so*', false, 'so', '<em>so</em>'],
+  ['<p style="white-space:pre-wrap;"><br></p>', '~~old~~', false, 'old', STRUCK], ['<p style="white-space:pre-wrap;"><br></p>', '2*3*4', false, '2*3*4', null],
+  ['<p style="white-space:pre-wrap;"><br></p>', 'snake_case_name', false, 'snake_case_name', null], ['<pre style="white-space:pre-wrap;">a</pre>', ' **x**', false, 'a **x**', null]]) {
+  fresh();
+  const id = evalJs(S, `(() => { const s = fe.model.sections[1], had = new Set(s.blocks.map((b) => b.id)); fe.addBlock(s.id, 'Text', true); const id = s.blocks.find((b) => !had.has(b.id)).id;
+    fe.edit(s.id, id); const c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="' + id + '"] .sqs-html-content');
+    c.innerHTML = ${JSON.stringify(start)}; c.focus(); const r = c.ownerDocument.createRange(); r.selectNodeContents(c.firstElementChild); r.collapse(false); c.ownerDocument.getSelection().removeAllRanges(); c.ownerDocument.getSelection().addRange(r); return JSON.stringify(id); })()`);
+  await pause(350);
+  cdp(S, { op: 'presses', keys: [...[...keys].map((k) => (k === ' ' ? 'Space' : k)), ...(back ? ['Backspace'] : [])] }); await pause(300);
+  const got = evalJs(S, `(() => { const c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="${id}"] .sqs-html-content');
+    return JSON.stringify({ html: c.innerHTML, text: c.textContent.replace(/\u00a0/g, ' ') }); })()`);
+  const ok = got.text === want && (tag ? got.html.includes(tag) : !/<(strong|em)>|line-through/.test(got.html));
+  results.push({ name: `Inline marks: ${JSON.stringify(keys)} typed${back ? ', then Backspace,' : ''} in ${start.startsWith('<pre') ? 'a Monospace block' : 'a Text'} gives ${JSON.stringify(want)}${tag ? ` with ${tag}` : ', no mark'} (ours)`, ok });
+  if (!ok) console.log(`Inline marks ${JSON.stringify(keys)}${back ? ' back' : ''} DIFF ${JSON.stringify(got)}`);
   browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
 }
 
