@@ -10,6 +10,8 @@ import { paletteFromText } from '../app/src/site-palette.js';
 import { lockedShuffle } from '../app/src/palette-locks.js';
 import { paletteCss, paletteHexList, paletteJson } from '../app/src/palette-copy.js';
 import { VARS, BASE_VARS } from '../app/src/site-style-packs.js';
+import { dropStyleCss } from '../app/src/drop-cap-style.js';
+import { dropCapCss, dropCapRows } from '../app/src/drop-cap.js';
 import { wrapCss } from '../app/src/type-wrap.js';
 import { headerFixedCss, scrollBackState } from '../app/src/header-fixed.js';
 import { shadowCss } from '../app/src/button-shadow.js';
@@ -192,6 +194,26 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   const hexes = (p) => Object.values(p).map((c) => String(hslToRgb(c))).sort().join(' ');
   const back = paletteFromText(list);
   if (!back || Object.keys(back).length !== 5 || hexes(back) !== hexes(Object.fromEntries(Object.keys(json).map((k, i) => [k, v[['white', 'lightAccent', 'accent', 'darkAccent', 'black'][i]]])))) throw new Error(`paletteFromText(paletteHexList) does not give the five colours back: ${JSON.stringify(back)}`);
+}
+
+// Drop Cap Style (drop-cap-style.js): Plain adds nothing, Accent the Accent colour, Boxed an Accent square with padding and
+// a letter that reads 4.5:1 on it, Outlined a hollow letter; a boxed Text's rule holds the box; the Design tab has Style.
+{
+  const p = Object.fromEntries(VARS.map((k, i) => [k, BASE_VARS[i]]));
+  if (dropStyleCss('plain', p) !== '' || dropStyleCss('nonsense', p) !== '') throw new Error(`dropStyleCss plain: ${dropStyleCss('plain', p)}`);
+  if (!dropStyleCss('accent', p).includes(`hsl(${p.accent})`)) throw new Error(`dropStyleCss accent: ${dropStyleCss('accent', p)}`);
+  const boxed = dropStyleCss('boxed', p), ink = boxed.match(/ color: hsl\(([^)]+)\)/)?.[1];
+  if (!boxed.includes(`background: hsl(${p.accent})`) || !/padding: [^;]*em/.test(boxed)) throw new Error(`dropStyleCss boxed: ${boxed}`);
+  if (!ink || contrast(ink, p.accent) < 4.5) throw new Error(`dropStyleCss boxed: a light Accent's letter does not read 4.5:1: ${boxed}`);
+  const deep = { ...p, accent: '220,70%,25%' };
+  if (!dropStyleCss('boxed', deep).includes(`color: var(--section-bg, hsl(${p.white}))`)) throw new Error(`dropStyleCss boxed on a deep Accent: ${dropStyleCss('boxed', deep)}`);
+  if (!dropStyleCss('outlined', p).includes('-webkit-text-stroke') || !dropStyleCss('outlined', p).includes('transparent')) throw new Error(`dropStyleCss outlined: ${dropStyleCss('outlined', p)}`);
+  const text = (design) => ({ id: 'dc1', type: 'text', design: { dropCap: true, ...design } });
+  const css = dropCapCss(text({ dropStyle: 'boxed' }), null);
+  if (!css.includes('::first-letter') || !css.includes(`background: hsl(${p.accent})`)) throw new Error(`dropCapCss boxed: ${css}`);
+  if (dropCapCss(text({}), null).includes('background') || dropCapCss({ ...text({ dropStyle: 'boxed' }), type: 'image' }, null) !== '') throw new Error('dropCapCss: a plain drop cap holds a box, or a non-Text draws one');
+  const rows = dropCapRows({ dropCap: true, dropStyle: 'outlined' });
+  if (!rows.includes('aria-label="Drop Cap style"') || !/data-dset="dropStyle" data-v="outlined" aria-label="Outlined drop cap"/.test(rows) || !/aria-checked="true" data-dset="dropStyle" data-v="outlined"/.test(rows)) throw new Error(`dropCapRows Style: ${rows}`);
 }
 
 // Line Breaks (type-wrap.js): Balanced headings write text-wrap: balance for h1 to h4, No lone last word writes pretty for p, Normal writes nothing.
