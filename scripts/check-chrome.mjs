@@ -28,6 +28,7 @@ import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
 import { linkIssues, anchorsOf } from '../app/src/check-links.js';
 import { weightIssues } from '../app/src/check-weight.js';
+import { keptTrash, keepTrash } from '../app/src/trash-keep.js';
 import { DEMO } from '../app/src/demo-data.js';
 import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
 import { pageSettingsHtml } from '../app/src/page-settings.js';
@@ -755,6 +756,26 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const out = updateLinks(model, 'about-us', 'our-story'), blocks = out.sections[0].blocks;
   if (blocks[0].href !== '/our-story') errors.push(`updateLinks of a Button to /about-us: want /our-story, got ${blocks[0].href}`);
   if (blocks[1].html !== '<p><a href="/our-story#team">Team</a> <a href="/about-usx">Other</a></p>') errors.push(`updateLinks of a Text link to /about-us#team: want /our-story#team (and /about-usx kept), got ${blocks[1].html}`);
+}
+// Add a Section's Removed list kept for the tab (trash-keep.js, ours): a list kept for 'about' reads back for 'about' only;
+// eleven entries keep ten; a store that throws or holds broken JSON reads as an empty list.
+{
+  const kept = new Map(), mem = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) };
+  const entry = (id) => ({ id, name: `Section ${id}`, count: 1, section: { id, blocks: [{ id: `${id}-b` }] } });
+  const a = entry('a'), b = entry('b');
+  keepTrash('about', [a, b], mem);
+  const back = keptTrash('about', mem);
+  if (JSON.stringify(back) !== JSON.stringify([a, b])) errors.push(`keptTrash('about') after keepTrash('about', [a, b]): want [a, b], got ${JSON.stringify(back)}`);
+  if (JSON.stringify(keptTrash('home', mem)) !== '[]') errors.push(`keptTrash('home') with only 'about' kept: want [], got ${JSON.stringify(keptTrash('home', mem))}`);
+  const eleven = Array.from({ length: 11 }, (_, i) => entry(`s${i}`));
+  keepTrash('about', eleven, mem);
+  const ten = keptTrash('about', mem);
+  if (ten.length !== 10 || ten[0].id !== 's0' || ten[9].id !== 's9') errors.push(`keepTrash with eleven entries: want the first ten kept, got ${ten.map((x) => x.id).join(',')}`);
+  const throws = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('full'); }, removeItem: () => { throw new Error('blocked'); } };
+  let read = null; try { keepTrash('about', [a], throws); read = keptTrash('about', throws); } catch (e) { read = e.message; }
+  if (JSON.stringify(read) !== '[]') errors.push(`keptTrash of a store that throws: want [], got ${JSON.stringify(read)}`);
+  const broken = { getItem: () => '{not json' };
+  if (JSON.stringify(keptTrash('about', broken)) !== '[]') errors.push(`keptTrash of a store holding broken JSON: want [], got ${JSON.stringify(keptTrash('about', broken))}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
