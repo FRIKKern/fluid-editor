@@ -24,7 +24,7 @@ import { blockKeyAction } from './block-keys.js';
 import { zKeyStep } from './z-keys.js';
 import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
 import { mdWrap, mdLines as mdLinesEdit, mdHeading, mdState, mdEnter, mdBackspace, mdLinkIn, mdSetLink, mdAddDefinition, mdChangeLink, mdRemoveLink } from './markdown-edit.js';
-import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, blockPanelPosition, CODE_PANEL_WIDTH, codeModalHtml, mdModalHtml, mdLinkSummaryHtml, linkBoxHtml, shapePickerHtml, shapeColorHtml, mapStylesHtml, DESIGN_FIELDS, designText, designRange, PAD_PCT, linkPopoverHtml, linkPopoverPosition, pinPopoverHtml, pinRangeValue , blendValue } from './block-panel.js';
+import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, blockPanelPosition, CODE_PANEL_WIDTH, codeModalHtml, mdModalHtml, mdLinkSummaryHtml, linkBoxHtml, shapePickerHtml, shapeColorHtml, mapStylesHtml, DESIGN_FIELDS, designText, designRange, PAD_PCT, linkPopoverHtml, linkPopoverPosition, pinPopoverHtml, pinRangeValue , blendValue, clipLength, clipMeta } from './block-panel.js';
 import { dialogOf, dialogHtml, DIALOG_DEFAULTS, chartOf, chartCsv, parseCsv } from './dialogs.js';
 import { addBlockMenuHtml, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml, keepLayersFocus } from './menus.js';
 import { textBarHtml, textBarPosition } from './text-bar.js';
@@ -5029,7 +5029,7 @@ blockPanel.addEventListener('click', (e) => {
   if (!a) return;
   if (a.dataset.videoAct === 'add') blockPanel.querySelector('[data-video-file]').click();
   else if (a.dataset.videoAct === 'thumb') blockPanel.querySelector('[data-video-thumb-file]').click();
-  else setVideo((v) => { for (const k of ['src', 'name', 'length', 'natural', 'aspect', 'autoPlay', 'loop', 'muted', 'controls']) delete v[k]; }, 'Video removed');
+  else setVideo((v) => { for (const k of ['src', 'name', 'length', 'size', 'natural', 'aspect', 'autoPlay', 'loop', 'muted', 'controls']) delete v[k]; }, 'Video removed');
 });
 blockPanel.addEventListener('change', async (e) => {
   if (!sel) return;
@@ -5061,8 +5061,15 @@ blockPanel.addEventListener('change', async (e) => {
   probe.src = src;
   const meta = await new Promise((res) => { probe.onloadedmetadata = () => res(true); probe.onerror = () => res(false); });
   if (!meta) { URL.revokeObjectURL(src); note('That video cannot be played here'); updateUi(); return; }
-  const secs = Math.round(Number.isFinite(probe.duration) ? probe.duration : 0);
-  setVideo((v) => { v.src = src; v.name = file.name; v.length = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`; v.natural = probe.videoWidth / probe.videoHeight || undefined; if (!v.natural) delete v.natural; }, 'Video added');
+  // A recorded clip can say its length is Infinity until the end is sought; a second at most.
+  if (!Number.isFinite(probe.duration)) await new Promise((res) => { probe.ondurationchange = () => Number.isFinite(probe.duration) && res(); setTimeout(res, 1000); probe.currentTime = 1e9; });
+  setVideo((v) => { v.src = src; v.name = file.name; v.length = clipLength(probe.duration); v.size = file.size; v.natural = probe.videoWidth / probe.videoHeight || undefined; if (!v.natural) delete v.natural; }, 'Video added');
+}, true);
+// A clip stored before its length was read shows it once the preview's metadata loads; nothing is stored.
+blockPanel.addEventListener('loadedmetadata', (e) => {
+  const meta = e.target.closest?.('.bp-vid')?.querySelector('[data-video-len-pending]');
+  const v = sel && B(sel.sid, sel.bid)?.video;
+  if (meta && v && Number.isFinite(e.target.duration)) meta.textContent = clipMeta(v, clipLength(e.target.duration));
 }, true);
 // Image Replace and Remove: one undo step each.
 blockPanel.addEventListener('click', (e) => {

@@ -83,6 +83,11 @@ const VIDEO_SELECTS = {
   lazy: ['Lazy Loading', [['auto', 'Auto'], ['lazy', 'Enabled'], ['eager', 'Disabled']]],
   controls: ['Player controls', [['full', 'All'], ['minimal', 'Minimal'], ['none', 'None']]],
 };
+// The line under the clip's name: its length and, for a file added here, its size ('Video · 1:24 · 12.3 MB').
+// A clip stored without a length gets it when the preview's metadata loads (editor.js).
+export const clipLength = (secs) => { const s = Math.round(Number.isFinite(secs) ? secs : 0); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+export const clipSize = (bytes) => `${Math.max(0.1, Math.round(bytes / 104857.6) / 10).toFixed(1)} MB`;
+export const clipMeta = (v, length = v.length) => ['Video', length || '0:00', ...(v.size > 0 ? [clipSize(v.size)] : [])].join(' · ');
 function videoContentHtml(c) {
   const v = c.video || {};
   const select = (key, cur) => { const [label, opts] = VIDEO_SELECTS[key]; return `<div class="sp-row"><span class="sp-label">${label}</span><select class="bp-vselect" aria-label="${label}" data-video="${key}">${opts.map(([val, text]) => `<option value="${val}"${val === cur ? ' selected' : ''}>${text}</option>`).join('')}</select></div>`; };
@@ -91,7 +96,7 @@ function videoContentHtml(c) {
   const thumb = `<div class="sp-row"><span class="sp-label">Custom thumbnail</span><label class="sp-switch"><input type="checkbox" aria-label="Custom thumbnail" data-video="thumb"${v.thumb ? ' checked' : ''}><span aria-hidden="true"></span></label></div>`
     + (!v.thumb ? '' : v.thumbSrc ? `<div class="bp-pic"><img class="bp-pic-img" alt="" src="${esc(v.thumbSrc)}"></div>` : `<button type="button" class="bp-add-box" data-video-act="thumb" aria-label="Add an Image"><span class="bp-add-plus" aria-hidden="true">${pi('<path d="M12 5v14M5 12h14"/>')}</span><strong>Add an Image</strong><small>20 MB max</small></button><input type="file" accept="image/*" hidden data-video-thumb-file>`);
   const head = v.src
-    ? `<div class="bp-vid"><div class="bp-vid-prev"><video src="${esc(v.src)}" muted playsinline aria-hidden="true"></video><span class="bp-vid-play" aria-hidden="true">${pi('<path d="M8 5v14l11-7z"/>')}</span></div><div class="bp-vid-name">${esc(v.name || '')}</div><div class="bp-vid-meta">Video · ${esc(v.length || '0:00')}</div><div class="bp-vid-acts"><button type="button" data-video-act="add">Replace</button><button type="button" class="bp-vid-trash" data-video-act="remove" aria-label="Remove">${pi('<path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13M10 11v6M14 11v6"/>')}</button></div></div>`
+    ? `<div class="bp-vid"><div class="bp-vid-prev"><video src="${esc(v.src)}" muted playsinline preload="metadata" aria-hidden="true"></video><span class="bp-vid-play" aria-hidden="true">${pi('<path d="M8 5v14l11-7z"/>')}</span></div><div class="bp-vid-name">${esc(v.name || '')}</div><div class="bp-vid-meta"${v.length ? '' : ' data-video-len-pending'}>${esc(clipMeta(v))}</div><div class="bp-vid-acts"><button type="button" data-video-act="add">Replace</button><button type="button" class="bp-vid-trash" data-video-act="remove" aria-label="Remove">${pi('<path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13M10 11v6M14 11v6"/>')}</button></div></div>`
     : `<button type="button" class="bp-add-box" data-video-act="add" aria-label="Add a Video"><span class="bp-add-plus" aria-hidden="true">${pi('<path d="M12 5v14M5 12h14"/>')}</span><strong>Add a Video</strong><small>30 minutes max</small></button>`;
   const store = `<div class="bp-video-store"><span>Video Storage</span><span>30 min left</span><button type="button" class="bp-video-tip" aria-label="Open storage dialog" aria-expanded="false" data-video-tip>${pi('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8M12 16.5v.5"/>')}</button></div>`;
   const help = '<p class="bp-help">Lazy loading is an optimization that defers loading content until the block is near the visible portion of the page.</p>';
