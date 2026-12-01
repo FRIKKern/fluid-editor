@@ -10,7 +10,7 @@
   "proseOnlyOurs": 17,
   "tabs": 2,
   "toolbar": 0,
-  "bars": 48,
+  "bars": 50,
   "kinds": 4,
   "oursOff": 85
  },
@@ -3652,6 +3652,16 @@
    "where": "Add Section menu",
    "side": "ours only",
    "name": "Add Intro: Picture above heading"
+  },
+  {
+   "where": "Hovered section",
+   "side": "ours only",
+   "name": "Autosave options"
+  },
+  {
+   "where": "Hovered section, phone",
+   "side": "ours only",
+   "name": "Autosave options"
   }
  ],
  "kinds": [
