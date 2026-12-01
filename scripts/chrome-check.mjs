@@ -423,6 +423,32 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF pages menu: ${name}: ${JSON.stringify({ first, escaped, stored, about, dirty })}`); results.push({ name: `pages menu: ${name}`, same: !!ok }); }
 }
+// The Sections list (section-outline.js, ours): three sections named by their words; Alt+ArrowUp twice takes the last one
+// to the top with the focus on its row; one undo is one step back, and the list follows it.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(async () => { fe.setBp('desktop');
+    const text = (id, w) => ({ id, type: 'text', html: '<p>' + w + '</p>', layout: { desktop: { area: [1, 2, 3, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } });
+    const sec = (id, w) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 6, mobile: 6 }, blocks: [text('t' + id, w)] });
+    fe.load({ version: 1, title: 't', sections: [sec('a', 'Alpha'), sec('b', 'Beta'), sec('c', 'Gamma')] }); await new Promise((r) => setTimeout(r, 300)); return 1; })()`);
+  const read = () => evalJs(S, `(() => JSON.stringify({ open: !document.getElementById('section-outline').hidden, rows: [...document.querySelectorAll('#section-outline .so-name')].map((n) => n.textContent), ids: fe.model.sections.map((s) => s.id).join(','), focus: document.activeElement?.dataset?.sid || document.activeElement?.id }))()`);
+  browser(S, 'click', '#sections-toggle'); await pause(200);
+  const opened = read();
+  evalJs(S, `(() => { document.querySelector('#section-outline [data-sid="c"]').focus(); return 1; })()`);
+  browser(S, 'press', 'Alt+ArrowUp'); await pause(250);
+  browser(S, 'press', 'Alt+ArrowUp'); await pause(250);
+  const moved = read();
+  evalJs(S, `(() => { fe.undo(); return 1; })()`); await pause(250);
+  const undone = read();
+  browser(S, 'press', 'Escape'); await pause(150);
+  const escaped = read();
+  const steps = [
+    ['the button lists three rows named Alpha, Beta, Gamma', opened.open && JSON.stringify(opened.rows) === JSON.stringify(['Alpha', 'Beta', 'Gamma'])],
+    ['Alt+ArrowUp twice on Gamma reads c,a,b with the focus still on Gamma', moved.ids === 'c,a,b' && moved.focus === 'c' && JSON.stringify(moved.rows) === JSON.stringify(['Gamma', 'Alpha', 'Beta'])],
+    ['one undo gives a,c,b and the list follows', undone.ids === 'a,c,b' && JSON.stringify(undone.rows) === JSON.stringify(['Alpha', 'Gamma', 'Beta'])],
+    ['Escape closes and gives the focus to the button', !escaped.open && escaped.focus === 'sections-toggle'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF sections list: ${name}: ${JSON.stringify({ opened, moved, undone, escaped })}`); results.push({ name: `sections list: ${name}`, same: !!ok }); }
+}
 // The browser tab reads '<page name> - Editor' and starts with '* ' while Save has changes to keep (page-rename.js, ours).
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const tab = () => evalJs(S, '(() => JSON.stringify(document.title))()');

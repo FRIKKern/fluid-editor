@@ -82,7 +82,7 @@ import { bindOptionPaste } from './option-paste.js';
 import './code-keys.js'; import './code-pairs.js';
 import { keyFor, keepView, viewToReopen } from './model-key.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
-import { bindPageFile, fileName, saveFile } from './page-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindPageList } from './page-list.js';
+import { bindPageFile, fileName, saveFile } from './page-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindPageList } from './page-list.js'; import { bindSectionOutline, sectionName } from './section-outline.js';
 const $ = (id) => document.getElementById(id);
 const frame = $('site-frame');
 const panel = $('panel');
@@ -139,6 +139,7 @@ function persist() {
 
 // ---------- model helpers ----------
 const S = (sid) => model.sections.find((s) => s.id === sid);
+let sectionOutline = null; // the top bar's Sections list (section-outline.js), drawn again on each update
 // A block in the section, or a child of a stack there (picked from Layers, S3).
 const B = (sid, bid) => { for (const b of S(sid).blocks) { if (b.id === bid) return b; const k = b.children?.find((c) => c.id === bid); if (k) return k; } return undefined; };
 const parentStack = (sid, bid) => S(sid)?.blocks.find((b) => b.children?.some((c) => c.id === bid));
@@ -6465,6 +6466,7 @@ function updateUi() {
   placeToolbar();
   placeChrome();
   placePhoneLines();
+  sectionOutline?.refresh();
 }
 
 function renderPanel() {
@@ -7610,6 +7612,27 @@ chrome.addEventListener('click', (e) => {
   if (keepSectionInView(sectionEl(act === 'duplicate' ? hoverSid : sid), frame.contentWindow)) placeChrome();
   if (e.detail === 0) refocusChrome(chrome, act);
 });
+// The Sections list (section-outline.js): a row's move takes the section to any place in one undo step, as Move Up and
+// Move Down do one place at a time, and brings it into view outlined; a press on a row shows its section the same way.
+const showSection = (sid) => {
+  if (!S(sid) || !sectionEl(sid)) return;
+  hoverSid = sid; placeChrome();
+  if (keepSectionInView(sectionEl(sid), frame.contentWindow)) placeChrome();
+};
+sectionOutline = bindSectionOutline($('sections-toggle'), $('section-outline'), {
+  sections: () => model.sections,
+  words: blockWords,
+  move: (from, to) => {
+    if (editing) finishTextEdit();
+    const before = JSON.stringify(model);
+    const [s] = model.sections.splice(from, 1);
+    model.sections.splice(to, 0, s);
+    renderAll();
+    commit(before, `Moved section ${s.id}`);
+    showSection(s.id);
+  },
+  show: showSection,
+});
 // Enter in Search adds the first tile, and the arrows move across the tiles (add-block-keys.js).
 addBlockMenuKeys(addMenu);
 addMenu.addEventListener('click', (e) => {
@@ -8505,9 +8528,7 @@ let unsaved = null, unsavedTimer = 0;
 function dropUnsaved() { clearTimeout(unsavedTimer); unsaved = null; }
 function saveSection(sid) {
   const s = S(sid);
-  // A stack's blocks count too; entities read as text; a no-break space stays.
-  const html = s.blocks.flatMap((b) => [b, ...(b.children || [])]).map(blockWords).join(' ');
-  const text = new DOMParser().parseFromString(html, 'text/html').body.textContent.replace(/[ \t\n\r\f]+/g, ' ').trim(), name = text ? text.split(' ').slice(0, 5).join(' ') : 'Blank section';
+  const name = sectionName(s, blockWords); // a stack's blocks count too (section-outline.js)
   note(writeSaved([...savedSections(), { id: newId(), name, section: JSON.parse(JSON.stringify(s)) }]) ? `Saved section: ${name}` : 'This browser has no room to save the section');
   updateUi();
 }

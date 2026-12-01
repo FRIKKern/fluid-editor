@@ -1086,6 +1086,15 @@ body.is-preview #preview .tb-close { display: block; }
 .pl-page:hover, .pl-page:focus { background: #f2f2f2; }
 .pl-page[aria-current="page"] { font-weight: 500; }
 .pl-edited { font-size: 12px; color: #6f6f6f; }
+/* The Sections list (section-outline.js, ours): a button first in the bar's right group, its rows under it. */
+.so-menu { position: relative; display: flex; }
+.section-outline { position: absolute; right: 0; top: 44px; z-index: 70; min-width: 240px; max-height: 60vh; overflow-y: auto; margin: 0; padding: 6px 0; list-style: none; background: #fff; border-radius: 3px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18); }
+.section-outline[hidden] { display: none; }
+.so-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 16px; font: 400 14px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; cursor: grab; outline: none; user-select: none; touch-action: none; }
+.so-row:hover, .so-row:focus { background: #f2f2f2; }
+.so-row.is-slot { background: #e8f0fe; cursor: grabbing; }
+.so-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+.so-count { font-size: 12px; color: #6f6f6f; }
 .page-state { font: 12px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #6f6f6f; margin-top: 2.3px; }
 /* Our developer menu would push the right group left: it is out of the bar until Ctrl+Shift+D. */
 .dev-menu { display: none; position: absolute; right: 4px; top: 60px; z-index: 70; margin: 0; }
