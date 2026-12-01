@@ -6,7 +6,10 @@
 // Zoom in or Zoom out. lightbox.js asks the box's feZoomed() before an arrow steps or a swipe steps, and its feFit()
 // when it shows another picture. Bound once on the document, it names nothing outside itself (it runs as a string).
 //
+// Full screen (lightbox-full.js) rides along and asks feFit() again at the new size.
+//
 //   picture point p stays put:  t' = t + (p - centre) * (1 - s' / s)     centre = the picture's shown middle
+import { LIGHTBOX_FULL_SCRIPT } from './lightbox-full.js';
 export function bindLightboxZoom(d, live = () => true) {
   const MAX = 4, KEY = Math.SQRT2;
   const picOf = (box) => box.querySelector('.cdk-image-lightbox-padder img');
@@ -118,4 +121,4 @@ export function bindLightboxZoom(d, live = () => true) {
   d.addEventListener('pointerup', up);
   d.addEventListener('pointercancel', up);
 }
-export const LIGHTBOX_ZOOM_SCRIPT = `(${bindLightboxZoom})(document);`;
+export const LIGHTBOX_ZOOM_SCRIPT = `(${bindLightboxZoom})(document);\n${LIGHTBOX_FULL_SCRIPT}`;
