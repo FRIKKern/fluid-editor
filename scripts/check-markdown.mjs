@@ -7,7 +7,8 @@
 import { readFileSync } from 'node:fs';
 import { markdownHtml, unwrapUnsafeLinks } from '../app/src/markdown.js';
 import { mdLinkIn, mdSetLink, mdChangeLink, mdPasteLink, mdPasteTable, mdCode, mdFence, mdTaskToggle } from '../app/src/markdown-edit.js';
-import { linkValue } from '../app/src/link-kinds.js';
+import { linkKind, linkValue } from '../app/src/link-kinds.js';
+import { eventError, eventHref, googleCalendarUrl, icsText, parseEvent } from '../app/src/calendar-link.js';
 import { tidyTable, addTableRow } from '../app/src/md-table.js';
 import { mdShiftHeadings } from '../app/src/md-heading-shift.js';
 import { htmlToMarkdown, mdPasteRich } from '../app/src/md-html-paste.js';
@@ -326,6 +327,23 @@ if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++
     ['mdBrokenAnchors: a Setext heading is found; a bare # is the top', !setext.length, setext],
     ['mdAnchorCount: 1 and 2', mdAnchorCount(1) === '1 broken link' && mdAnchorCount(2) === '2 broken links', [mdAnchorCount(1), mdAnchorCount(2)]],
     ['mdAnchorRowsHtml: line, escaped words, target', rows.includes('data-md-anchor-line="3"') && rows.includes('Line 3') && rows.includes('b&lt;i&gt;') && rows.includes('#team'), rows],
+  ]) {
+    n++;
+    if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
+}
+// Add to calendar (calendar-link.js): the event file, the href read back, the kind, the guard and the panel's row.
+{
+  const e = { title: 'Opening night', start: '2026-03-12T19:00:00Z', end: '2026-03-12T21:00:00Z', location: 'Main St, 8' };
+  const ics = icsText(e, Date.UTC(2026, 0, 1)), back = parseEvent(eventHref(e)), day = icsText({ title: 'Fair', start: '2026-03-12', allDay: true }, 0);
+  for (const [name, ok, seen] of [
+    ['icsText: VEVENT, UTC start, summary, escaped location', ['BEGIN:VEVENT', 'DTSTART:20260312T190000Z', 'DTEND:20260312T210000Z', 'SUMMARY:Opening night', 'LOCATION:Main St\\, 8', 'DTSTAMP:20260101T000000Z'].every((x) => ics.includes(`${x}\r\n`)), ics],
+    ['icsText: the same event keeps its UID', /\r\nUID:[^\r\n]+\r\n/.test(ics) && ics.match(/UID:[^\r\n]+/)[0] === icsText(e, 0).match(/UID:[^\r\n]+/)[0], ics],
+    ['icsText: an all-day event ends the day after', day.includes('DTSTART;VALUE=DATE:20260312\r\n') && day.includes('DTEND;VALUE=DATE:20260313\r\n'), day],
+    ['parseEvent(eventHref(e)) gives e back', Object.keys(e).every((k) => back[k] === e[k]), back],
+    ['linkKind of an event is event; safeUrl takes it', linkKind(eventHref(e)) === 'event' && safeHref(eventHref(e)) === eventHref(e), eventHref(e)],
+    ['googleCalendarUrl: dates in UTC', googleCalendarUrl(e).includes('dates=20260312T190000Z%2F20260312T210000Z'), googleCalendarUrl(e)],
+    ['eventError: an end before the start', eventError({ start: e.end, end: e.start }) !== '' && eventError(e) === '', eventError(e)],
   ]) {
     n++;
     if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }

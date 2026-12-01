@@ -914,6 +914,7 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .lk-mail { max-height: 439px; overflow: auto; margin: 11px -22px 0; padding: 0 22px 23px; box-sizing: border-box; }
 .lk-g[hidden], .lk-adds[hidden] { display: none; }
 .lk-flabel { display: flex; align-items: flex-end; box-sizing: border-box; height: 38px; margin-top: 1px; padding-bottom: 5px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #6f6f6f; }
+.lk-err { margin-top: 4px; font-size: 12px; color: #c4302b; }
 .lk-mail > .lk-g:first-child .lk-flabel { height: 27px; margin-top: 0; }
 .lk-adds:not([hidden]) + .lk-g:not([hidden]) .lk-flabel, .lk-adds:not([hidden]) + .lk-g[hidden] + .lk-g:not([hidden]) .lk-flabel, .lk-adds:not([hidden]) + .lk-g[hidden] + .lk-g[hidden] + .lk-g .lk-flabel { height: 32px; margin-top: 0; }
 .lk-g .lk-row { margin-top: 6px; }
