@@ -334,12 +334,13 @@ for (const file of ['CAP-E4ENDS2', 'CAP-E4ENDS3']) {
 // Cmd+Shift+Z brings the caret back, not the bar (CAP-Y2BAR.json); with the frame at its top the same Cmd+Z keeps both
 // (CAP-Y2BAR2.json). After that Cmd+Z, scrolling back brings nothing, the block shows a grab cursor, and a press on it closes the
 // edit and leaves it selected (CAP-Y2BAR3.json). A Heading 1 in a new section with an empty one under it, as the probe page's footer
-// (the page 587px under the section, the oracle's 633: the demo's long section kept ours from pulling), by real keys.
+// (the page 587px under the section, the oracle's 633: the demo's long section kept ours from pulling), by real keys. The
+// empty section stands in for that footer, so the site footer the canvas draws under the page (4223ccc7) is left out.
 { const barNow = () => evalJs(S, `(() => { const f = document.getElementById('site-frame'), W = f.contentWindow, ce = f.contentDocument.querySelector('[contenteditable="true"]'), sl = W.getSelection(); return JSON.stringify({ bar: !document.getElementById('text-bar').hidden, open: !!ce, caret: sl.rangeCount > 0, y: Math.round(W.scrollY) }); })()`);
   for (const mode of ['pull', 'top', 'press']) {
     const top = mode === 'top';
     dropDrafts(); goto(S, `${BASE}/index.html`); await pause(1200);
-    evalJs(S, `(async () => { const next = JSON.parse(JSON.stringify(fe.model)); next.sections = next.sections.slice(0, 2); next.sections[0].blocks = []; next.sections[0].rows = { desktop: 8, mobile: 8 }; Object.assign(next.sections[1], { blocks: [], rows: { desktop: 8, mobile: 8 } }); fe.setBp('desktop'); fe.load(next); await new Promise((r) => setTimeout(r, 300)); fe.addBlock(fe.model.sections[0].id, 'Text', true); return 1; })()`);
+    evalJs(S, `(async () => { const next = JSON.parse(JSON.stringify(fe.model)); next.sections = next.sections.slice(0, 2); delete next.footer; next.sections[0].blocks = []; next.sections[0].rows = { desktop: 8, mobile: 8 }; Object.assign(next.sections[1], { blocks: [], rows: { desktop: 8, mobile: 8 } }); fe.setBp('desktop'); fe.load(next); await new Promise((r) => setTimeout(r, 300)); fe.addBlock(fe.model.sections[0].id, 'Text', true); return 1; })()`);
     browser(S, 'press', 'Escape'); await pause(200);
     evalJs(S, `(() => { const f = document.getElementById('site-frame').contentDocument, s = fe.model.sections[0], id = s.blocks.at(-1).id; fe.edit(s.id, id); f.querySelector('.fe-block[data-block-id="' + id + '"] .sqs-html-content').focus(); return 1; })()`); await pause(300);
     cdp(S, { op: 'presses', keys: ['a', 'b', 'c'] }); await pause(300);
