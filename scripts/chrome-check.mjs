@@ -665,6 +665,36 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF undo history: ${name}: ${JSON.stringify({ start: start.depth, stepped: { ...stepped, json: 0 }, opened: { ...opened, json: 0 }, down: { ...down, json: 0 }, closed: { ...closed, json: 0 }, picked: { ...picked, json: picked.json === start.json }, redone: { ...redone, json: redone.json === stepped.json } })}`); results.push({ name: `undo history: ${name}`, same: !!ok }); }
 }
+// Earlier saves (save-versions.js, ours): a real ArrowDown, Save, another ArrowDown, Save; a right press on Save lists the two
+// saves newest first; the second row puts the first save's page back as one undo step with Save on; one Undo gives the
+// twice-moved block back.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const start = JSON.parse(evalJs(S, `(() => { const s = fe.model.sections[0], b = s.blocks[0]; fe.normalize(s.id); document.activeElement?.blur?.();
+    fe.select(s.id, b.id); return JSON.stringify({ sid: s.id, bid: b.id }); })()`));
+  const at = () => JSON.parse(evalJs(S, `(() => { const m = document.getElementById('save-versions'), b = fe.model.sections.find((x) => x.id === '${start.sid}').blocks.find((x) => x.id === '${start.bid}');
+    return JSON.stringify({ area: b ? b.layout.desktop.area.join('/') : null, depth: fe.undoDepth, save: !document.getElementById('save').disabled,
+      open: !!m && !m.hidden, rows: m ? [...m.querySelectorAll('[role=menuitem]')].map((r) => r.textContent.trim()) : [] }); })()`));
+  const save = () => evalJs(S, `(() => { document.getElementById('save').click(); return '1'; })()`);
+  browser(S, 'press', 'ArrowDown'); await pause(300); save(); await pause(300);
+  const first = at();
+  evalJs(S, `(() => { fe.select('${start.sid}', '${start.bid}'); return '1'; })()`); await pause(100);
+  browser(S, 'press', 'ArrowDown'); await pause(300); save(); await pause(300);
+  const second = at();
+  evalJs(S, `(() => { document.getElementById('save').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); return '1'; })()`); await pause(150);
+  const opened = at();
+  evalJs(S, `(() => { document.querySelectorAll('#save-versions [role=menuitem]')[1]?.click(); return '1'; })()`); await pause(600);
+  const picked = at();
+  evalJs(S, `(() => { fe.undo(); return '1'; })()`); await pause(300);
+  const undone = at();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['two saves of two different areas', !!first.area && !!second.area && first.area !== second.area && !second.save],
+    ['a right press on Save lists 2 rows, newest first', opened.open && opened.rows.length === 2 && opened.rows.every((r) => /^Today \d\d:\d\d, \d+ sections?$/.test(r))],
+    ['the second row brings the first save back as one step, Save on', !picked.open && picked.area === first.area && picked.depth === second.depth + 1 && picked.save],
+    ['one Undo gives the moved area back', undone.area === second.area && undone.depth === second.depth],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF save versions: ${name}: ${JSON.stringify({ start, first, second, opened, picked, undone })}`); results.push({ name: `save versions: ${name}`, same: !!ok }); }
+}
 // Undo and Redo bring a change made off screen back into view and flash the blocks it touched (undo-reveal.js, ours): a real
 // ArrowDown moves a block of the first section, the frame goes to the page's bottom, Cmd+Z scrolls the section back and the
 // block flashes; a Cmd+Shift+Z with the section already in view leaves the scroll where it was.
