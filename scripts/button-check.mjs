@@ -192,6 +192,20 @@ const used = evalJs(S, `(async () => { ${sleep} fe.select(${JSON.stringify(sid)}
 add('used links: both under Used on this site', used.all.includes('https://example.org/a') && used.all.includes('https://example.org/b'), JSON.stringify(used));
 add('used links: /b leaves only b', used.narrow.join() === 'https://example.org/b', JSON.stringify(used));
 add('used links: ArrowDown, Enter fills the field', used.value === 'https://example.org/b', JSON.stringify(used));
+// A link kept only on another stored page (About) shows under Used on this site the first time the editor opens after it is
+// stored, once the site's other pages are read, not only on the next opening.
+evalJs(S, `(async () => { ${sleep} fe.select(null); const next = JSON.parse(window.__start); const one = next.sections[1].blocks.find((x) => x.id === '${id}'); delete one.href; delete one.newTab; fe.load(next); await sleep(300); return 'true'; })()`); await pause(100);
+evalJs(S, `(() => { localStorage.setItem('fluid-editor:model:v2:about', JSON.stringify({ sections: [{ id: 'other-s', blocks: [{ id: 'other-b', type: 'button', href: 'https://example.org/elsewhere' }] }] })); return 'true'; })()`);
+const other = evalJs(S, `(async () => { ${sleep} fe.select(${JSON.stringify(sid)}, ${J}); await sleep(200); document.querySelector('#block-toolbar [data-tb="link"]').click();
+  const P = document.getElementById('link-popover'), list = () => P.querySelector('.lk-pages');
+  const shown = () => { const g = list()?.querySelector('[role="group"][aria-label="Used on this site"]'); return !list() || list().hidden || !g || g.hidden ? [] : [...g.querySelectorAll('[role="option"]')].filter((o) => !o.hidden).map((o) => o.dataset.href); };
+  let all = [];
+  for (let n = 0; n < 30 && !(all = shown()).includes('https://example.org/elsewhere'); n++) await sleep(50);
+  const focus = document.activeElement?.matches('.lk-input');
+  for (let n = 0; n < 2 && !P.hidden; n++) { P.querySelector('.lk-input')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(60); }
+  localStorage.removeItem('fluid-editor:model:v2:about');
+  return JSON.stringify({ all, focus }); })()`);
+add('used links: another page at first opening', other.all.includes('https://example.org/elsewhere') && other.focus, JSON.stringify(other));
 
 // The link editor's kind menu from the keyboard: Enter on the pill opens it on URL, ArrowDown skips File to Email, Enter
 // switches to Email with the focus in its field; Escape closes the menu alone, the typed address kept, the focus on the pill.

@@ -5937,6 +5937,17 @@ let linkSid = null;
 let linkBarClosed = false;
 // The site's other pages, read again on each opening, for 'Used on this site' (link-used.js); this page is the model itself.
 let linkOthers = [];
+// Which opening's read is the latest, the address the list leaves out, and whether the list is meant to show.
+let linkOthersRun = 0, linkUsedHref = '', linkListOn = false;
+// The other pages came in after the list was drawn: draw the list again with their addresses, the field and filter kept.
+function redrawLinkList() {
+  const list = linkPop.querySelector('.lk-pages'), input = linkPop.querySelector('.lk-input');
+  if (!list || !input || linkPop.dataset.kind !== 'url' || activeOption(input, list)) return;
+  const fresh = document.createElement('div');
+  fresh.innerHTML = linkPopoverHtml(linkUsedHref, [...siteLinkGroups(), usedLinks([model, ...linkOthers], linkUsedHref)], false, 'url');
+  list.replaceWith(fresh.querySelector('.lk-pages'));
+  showLinkList(linkListOn);
+}
 function placeLinkPop() {
   const p = linkPlace(stage.getBoundingClientRect(), linkPop.offsetHeight);
   linkPop.style.left = `${p.left}px`; linkPop.style.top = `${p.top}px`;
@@ -5946,6 +5957,7 @@ function drawLinkPop(kind, href, newTab) {
   delete linkPop.dataset.cleared;
   delete linkPop.dataset.picked;
   linkPop.dataset.kind = kind;
+  linkUsedHref = href;
   linkPop.innerHTML = linkPopoverHtml(href, [...siteLinkGroups(), usedLinks([model, ...linkOthers], href)], newTab, kind);
   placeLinkPop();
   if (kind === 'url') { showLinkList(true); linkPop.querySelector('.lk-input').focus(); }
@@ -5985,7 +5997,11 @@ function closeLinkToBar() {
 }
 function openLinkPopover(b, place, target = null, fromBar = false) {
   closeLinkPopover();
-  loadOtherPages(page, async (name) => (name ? pageStart(name) : demoModel())).then((list) => { linkOthers = list; }, () => {});
+  const run = ++linkOthersRun;
+  loadOtherPages(page, async (name) => (name ? pageStart(name) : demoModel())).then((list) => {
+    linkOthers = list;
+    if (run === linkOthersRun && !linkPop.hidden) redrawLinkList();
+  }, () => {});
   linkTarget = target;
   linkPlace = place;
   linkFromBar = fromBar;
@@ -6007,6 +6023,7 @@ function openLinkPopover(b, place, target = null, fromBar = false) {
 // /about; that a name matches too is inferred from the field's "search".
 function showLinkList(on) {
   if (!linkPop.querySelector('.lk-input')) return;
+  linkListOn = on;
   const v = linkPop.querySelector('.lk-input').value.trim().toLowerCase();
   for (const pg of linkPop.querySelectorAll('.lk-page')) pg.hidden = !!v && !pg.getAttribute('aria-label').toLowerCase().includes(v);
   for (const set of linkPop.querySelectorAll('.lk-set')) set.hidden = !set.querySelector('.lk-page:not([hidden])');
