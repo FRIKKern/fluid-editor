@@ -154,6 +154,45 @@ if (key) addEventListener('storage', (e) => {
   const el = id && document.getElementById(id);
   if (el && !el.classList.contains('accordion-item__click-target')) el.scrollIntoView({ block: 'start', behavior: 'instant' });
 }
+// Back, Forward and a reload put the page at the place it was left. The browser's own restore ran on an empty <main>
+// (draw() waits for the page's model), so the place is kept in history.state on pagehide and on a scroll pause, and
+// put back here. A first visit has no kept place, so a #id address lands on its element (above).
+{
+  history.scrollRestoration = 'manual';
+  const plain = (s) => s === null || (typeof s === 'object' && !Array.isArray(s));
+  const keepPlace = () => { if (plain(history.state)) try { history.replaceState({ ...history.state, feScroll: [scrollX, scrollY] }, ''); } catch {} };
+  const goBackTo = (s) => { const at = s && s.feScroll; if (Array.isArray(at)) scrollTo({ left: +at[0] || 0, top: +at[1] || 0, behavior: 'instant' }); };
+  goBackTo(history.state);
+  let pause = 0;
+  addEventListener('scroll', () => { clearTimeout(pause); pause = setTimeout(keepPlace, 150); }, { passive: true });
+  addEventListener('pagehide', keepPlace);
+  // Back within the page (an #id link followed here) returns to its place too; a popup's or lightbox's own entry
+  // shares the address, so their Back leaves the scroll alone.
+  let here = location.href;
+  addEventListener('popstate', (e) => { if (location.href !== here) goBackTo(e.state); here = location.href; });
+  addEventListener('hashchange', () => { here = location.href; });
+  // A link to another site page, held under the pointer or focus for 100 ms, starts loading that page's model.
+  const loaded = new Set(slug ? [slug] : []);
+  let wait = 0;
+  const ahead = (e) => {
+    clearTimeout(wait);
+    const a = e.target.closest?.('a[href]');
+    if (!a) return;
+    let u; try { u = new URL(a.href); } catch { return; }
+    const name = u.pathname === location.pathname && u.searchParams.get('page');
+    if (!name || !/^[a-z0-9-]+$/.test(name) || loaded.has(name)) return;
+    wait = setTimeout(() => {
+      loaded.add(name);
+      const l = document.createElement('link');
+      l.rel = 'modulepreload'; l.href = `src/pages/${name}.js`;
+      document.head.append(l);
+    }, 100);
+  };
+  addEventListener('pointerover', ahead);
+  addEventListener('focusin', ahead);
+  addEventListener('pointerout', () => clearTimeout(wait));
+  addEventListener('focusout', () => clearTimeout(wait));
+}
 document.documentElement.dataset.rendered = 'true';
 </script>
 </body>

@@ -3,7 +3,7 @@
 // the same frame sizes: section height, wrapper padding, grid height, gaps and theme colors.
 // Writes parity/section-check.json. Usage: npm run section-check (dev server on 5178).
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, requireSameEngine, cleanStart, browser, mouse } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, requireSameEngine, cleanStart, browser, mouse, reload } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 const FIND = (n) => JSON.parse(readFileSync(new URL('../parity/findings/' + n + '.json', import.meta.url)));
 
@@ -330,6 +330,31 @@ const bgDrop = [];
   bgDrop.push({ ok, ...r });
   console.log('Bg drop'.padEnd(12), ok ? 'match' : `DIFF want the pane outlined, the PNG dropped as the section's picture with Replace shown in one step, one undo to none, a text file refused with no step; ours ${JSON.stringify(r)}`);
 }
+// Back, Forward and a reload keep each published page's scroll place (ours, inferred: page.html takes over the browser's
+// restore, which ran before draw() filled <main>). The demo at 1500, its header's About link, Back: 1500 again; Forward:
+// About at its own 0; a reload of the demo at 900 opens at 900; a fresh #id address still lands on its element.
+const scrollPlace = [];
+{ viewport(S, 1600, 1000); goto(S, `${BASE}/page.html`); await pause(2200);
+  const at = (js = '') => evalJs(S, `(() => { ${js} return JSON.stringify({ page: new URLSearchParams(location.search).get('page'), y: Math.round(scrollY), hash: location.hash }); })()`);
+  const set = at(`scrollTo({ top: 1500, behavior: 'instant' });`); await pause(500);
+  const out = evalJs(S, `(() => { const a = document.querySelector('#header a[href*="page=about"]'); if (a) a.click(); return JSON.stringify({ link: !!a }); })()`); await pause(2200);
+  const about = at(); at(`history.back();`); await pause(1000);
+  const back = at(); at(`history.forward();`); await pause(1000);
+  const fwd = at();
+  goto(S, `${BASE}/page.html`); await pause(2200); at(`scrollTo({ top: 900, behavior: 'instant' });`); await pause(500);
+  reload(S); await pause(2200);
+  const reloaded = at();
+  const id = evalJs(S, `(() => JSON.stringify({ id: document.querySelectorAll('.page-section')[2]?.querySelector('[id^="block-"]')?.id || '' }))()`).id;
+  goto(S, `${BASE}/page.html?land#${id}`); await pause(2200);
+  const land = evalJs(S, `(() => { const y = scrollY, el = document.getElementById(${JSON.stringify(id)}); if (!el) return JSON.stringify({ y, want: -1 });
+    el.scrollIntoView({ block: 'start', behavior: 'instant' }); const want = scrollY; scrollTo({ top: y, behavior: 'instant' }); return JSON.stringify({ y: Math.round(y), want: Math.round(want) }); })()`);
+  const r = { set: set.y, link: out.link, about, back, fwd, reloaded: reloaded.y, id, land };
+  const ok = out.link && about.page === 'about' && back.page === null && Math.abs(back.y - 1500) <= 2 && fwd.page === 'about' && fwd.y === 0
+    && Math.abs(reloaded.y - 900) <= 2 && !!id && land.want > 0 && Math.abs(land.y - land.want) <= 2;
+  n++; if (!ok) bad++;
+  scrollPlace.push({ ok, ...r });
+  console.log('Scroll place'.padEnd(12), ok ? 'match' : `DIFF want the demo back at 1500 after About and Back, About at 0 on Forward, a reload at 900 kept, a #id landing on its block; ours ${JSON.stringify(r)}`);
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);
