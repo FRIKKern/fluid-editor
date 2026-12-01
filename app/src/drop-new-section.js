@@ -27,7 +27,7 @@ export function heldGap(doc, g, e, view, open) {
   const i = secs.findIndex((s) => s.dataset.sectionId === g.sid), grown = i < 0 || g.secH0 == null ? 0 : Math.max(0, secs[i].getBoundingClientRect().height - g.secH0);
   const rects = secs.map((s, n) => { const r = s.getBoundingClientRect(); return n < i || !grown ? r : { left: r.left, width: r.width, top: n > i ? r.top - grown : r.top, bottom: r.bottom - grown }; });
   const k = gapAt(rects, e.clientY);
-  if (k < 0) { clearGap(doc, g); return null; }
+  if (k < 0 || k === rects.length) { clearGap(doc, g); return null; } // PLANT 100: no slot under the last section
   let slot = doc.querySelector('.fe-gap-slot');
   if (!slot) {
     slot = doc.createElement('div');
