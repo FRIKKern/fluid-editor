@@ -541,6 +541,31 @@ evalJs(S, `(() => { document.querySelector('[data-pal-saved-rm="0"]').click(); r
 const sp6 = evalJs(S, `(() => ${palRead})()`);
 add('Saved palette: Remove leaves no Saved row', !sp6.saved.length && !sp6.head, JSON.stringify(sp6));
 
+// Pack preview (pack-preview.js; ours): 300 ms on the second palette tile draws its accent on the canvas with the model
+// unchanged and no undo step; moving off puts the old accent back; a press stores that palette and one undo restores the old.
+goto(S, `${BASE}/index.html`); await pause(800);
+evalJs(S, `(() => { localStorage.clear(); return 'true'; })()`);
+goto(S, `${BASE}/index.html`); await pause(1500);
+browser(S, 'click', '#site-styles-toggle'); await pause(300);
+browser(S, 'click', '[data-ss-pop="Colors"]'); await pause(300);
+const pv = evalJs(S, `(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const accent = () => getComputedStyle(document.querySelector('iframe').contentDocument.documentElement).getPropertyValue('--accent-hsl').trim();
+  const styles = () => JSON.stringify(fe.model.siteStyles ?? null);
+  const t = document.querySelectorAll('#ss-popover button[data-ss-pick="palette"]')[1], id = t.dataset.v;
+  const r0 = { accent: accent(), styles: styles(), depth: fe.undoDepth };
+  t.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); await sleep(300);
+  const r1 = { accent: accent(), styles: styles(), depth: fe.undoDepth };
+  t.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: document.body })); await sleep(100);
+  const r2 = { accent: accent(), styles: styles() };
+  document.querySelectorAll('#ss-popover button[data-ss-pick="palette"]')[1].click(); await sleep(300);
+  const r3 = { accent: accent(), palette: fe.model.siteStyles?.palette, depth: fe.undoDepth };
+  fe.undo(); await sleep(300);
+  const r4 = { accent: accent(), styles: styles() };
+  return JSON.stringify({ id, r0, r1, r2, r3, r4 }); })()`);
+add('Pack preview: hovering a palette tile draws its accent, model and undo unchanged', pv.r1.accent !== pv.r0.accent && pv.r1.accent === pv.r3.accent && pv.r1.styles === pv.r0.styles && pv.r1.depth === pv.r0.depth, JSON.stringify(pv));
+add('Pack preview: moving off puts the old accent back', pv.r2.accent === pv.r0.accent && pv.r2.styles === pv.r0.styles, JSON.stringify(pv));
+add('Pack preview: a press stores the palette in one undo step, one undo restores the old', pv.r3.palette === pv.id && pv.r3.depth === pv.r0.depth + 1 && pv.r4.styles === pv.r0.styles && pv.r4.accent === pv.r0.accent, JSON.stringify(pv));
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);

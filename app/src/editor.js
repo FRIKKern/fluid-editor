@@ -57,7 +57,7 @@ import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js'
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
 import { formColor } from './form-colors.js';
 import { customFontFaces, fontFileName, fontFileRefusal, fontListHtml, fontListKey, fontRowFocus, fontRowsHtml, fontListTop, recentFonts, watchFontRows } from './font-list.js';
-import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS } from './site-style-packs.js'; import { playSiteAnim } from './site-anim.js';
+import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS } from './site-style-packs.js'; import { playSiteAnim } from './site-anim.js'; import { packPreview, pickedStyles } from './pack-preview.js';
 import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, rgbToHslParts } from './color-math.js';
 import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickScreenColor, savedPalettes, swapEnds } from './site-palette.js';
 import { addRecentColor } from './color-recent.js';
@@ -431,10 +431,12 @@ function renderHeaderOnce() {
 // Site Styles picks (U12): their fonts and rules sit at the end of the canvas's head.
 let appliedStyles = null;
 let onStylesApplied = null;
+let onStylesWillApply = null;
 function applySiteStyles() {
   const next = JSON.stringify(model.siteStyles || null);
   if (next === appliedStyles) return;
   appliedStyles = next;
+  onStylesWillApply?.(); // A pack preview goes first: the page draws the styles as they now are.
   for (const el of doc.head.querySelectorAll('[data-fe-site-styles]')) el.remove();
   doc.head.insertAdjacentHTML('beforeend', siteStylesHead(model.siteStyles));
   themeColors = null;
@@ -8724,6 +8726,7 @@ const stylePop = $('ss-popover');
 let stylePopKind = null;
 let packFontsLoaded = false;
 function closeStylePopover() {
+  stylePreview.end();
   stylePop.hidden = true; stylePopKind = null;
   for (const c of siteStyles.querySelectorAll('[data-ss-pop]')) c.setAttribute('aria-expanded', 'false');
 }
@@ -8744,16 +8747,9 @@ function openStylePopover(kind) {
   stylePop.hidden = false;
 }
 function applyStylePick(t) {
+  stylePreview.end();
   const before = JSON.stringify(model);
-  const kind = t.dataset.ssPick;
-  const st = { ...(model.siteStyles || {}) };
-  // A popover's palette replaces the palette's own edits.
-  if (kind === 'palette') delete st.colors;
-  if (kind === 'button') delete st.buttons;
-  if (kind === 'form') delete st.forms;
-  model.siteStyles = kind === 'theme' ? { theme: t.dataset.v } : { ...st, [kind]: t.dataset.v };
-  // A font pack sets the fonts, so the rows' own picks go (inferred: no pick is read).
-  if (kind === 'font' && st.type) model.siteStyles.type = Object.fromEntries(Object.entries(st.type).map(([k, { family, ...rest }]) => [k, rest]));
+  model.siteStyles = pickedStyles(model.siteStyles, t.dataset.ssPick, t.dataset.v);
   commit(before, `Site Styles: ${t.getAttribute('aria-label')}`);
   renderAll();
   fitHeader();
@@ -8767,6 +8763,17 @@ stylePop.addEventListener('click', (e) => {
   applyStylePick(t);
   stylePop.scrollTop = top;
 });
+// Pointing at a tile, or focusing it, shows its pack on the canvas until the pointer or focus leaves it, Escape, or a pick
+// (pack-preview.js; ours). Nothing is stored while it shows.
+const stylePreview = packPreview({ getDoc: () => doc, getStyles: () => model.siteStyles, head: siteStylesHead, onSwap: () => { themeColors = null; } });
+onStylesWillApply = () => stylePreview.end();
+const previewTile = (el) => { const t = el?.closest?.('button[data-ss-pick]'); return t && stylePop.contains(t) && !t.hasAttribute('data-unbuilt') ? t : null; };
+const previewFrom = (t) => { if (t) stylePreview.hover(t.dataset.ssPick, t.dataset.v); else stylePreview.end(); };
+stylePop.addEventListener('pointerover', (e) => previewFrom(previewTile(e.target)));
+stylePop.addEventListener('pointerout', (e) => { if (!previewTile(e.relatedTarget)) stylePreview.end(); });
+stylePop.addEventListener('focusin', (e) => previewFrom(previewTile(e.target)));
+stylePop.addEventListener('focusout', (e) => { if (!previewTile(e.relatedTarget)) stylePreview.end(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') stylePreview.end(); }, true);
 // A change to the styles, undo included, redraws the panel and an open popover.
 onStylesApplied = () => {
   if (siteStyles.hidden) return;
