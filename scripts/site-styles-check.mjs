@@ -160,6 +160,26 @@ browser(S, 'press', 'Meta+z'); await pause(300);
 const hue2 = evalJs(S, hueRead);
 add('Hue slider: one Cmd+Z puts the color back', hue2.now === hue0.now && hue2.swatch === hue0.swatch && hue2.accent === hue0.accent, `before ${JSON.stringify(hue0)}, after the undo ${JSON.stringify(hue2)}`);
 
+// Edit Palette's From Image (ours): a made 4-color PNG given to the file box shows palette rows, a row's press changes the
+// five swatches and the page's accent, and one Cmd+Z puts the old palette back.
+browser(S, 'click', '[data-pal-tab="From Image"]'); await pause(300);
+const swatchRead = `(() => JSON.stringify({ five: [...document.querySelectorAll('.ss-swatch')].map((b) => getComputedStyle(b).backgroundColor).join(' '), accent: getComputedStyle(document.querySelector('iframe').contentDocument.documentElement).getPropertyValue('--accent-hsl').trim() }))()`;
+const img0 = evalJs(S, swatchRead);
+evalJs(S, `(() => { const c = document.createElement('canvas'); c.width = 40; c.height = 40; const g = c.getContext('2d');
+  [['#f4efe6', 0, 0], ['#d9822b', 20, 0], ['#2b6cb0', 0, 20], ['#1a1a2e', 20, 20]].forEach(([f, x, y]) => { g.fillStyle = f; g.fillRect(x, y, 20, 20); });
+  const bin = atob(c.toDataURL('image/png').split(',')[1]), bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
+  const dt = new DataTransfer(); dt.items.add(new File([bytes], 'four.png', { type: 'image/png' }));
+  const input = document.querySelector('[data-pal-image]'); input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`);
+await pause(800);
+const imgRows = evalJs(S, `(() => JSON.stringify(document.querySelectorAll('[data-pal-img]').length))()`);
+add('From Image: a 4-color picture gives palette rows', imgRows >= 1 && imgRows <= 3, `${imgRows} rows`);
+evalJs(S, `(() => { document.querySelector('[data-pal-img]').click(); return 'true'; })()`); await pause(300);
+const img1 = evalJs(S, swatchRead);
+add('From Image: a row sets the five swatches and the page', img1.five !== img0.five && img1.accent !== img0.accent, `before ${JSON.stringify(img0)}, after ${JSON.stringify(img1)}`);
+browser(S, 'press', 'Meta+z'); await pause(300);
+const img2 = evalJs(S, swatchRead);
+add('From Image: one Cmd+Z puts the old palette back', img2.five === img0.five && img2.accent === img0.accent, `before ${JSON.stringify(img0)}, after the undo ${JSON.stringify(img2)}`);
+
 // Edit Color Theme's search box and Changed switch (ours): typed words keep the rows whose name holds them,
 // Changed keeps the rows this theme changed, and clearing both brings every row back.
 await openView('Colors');

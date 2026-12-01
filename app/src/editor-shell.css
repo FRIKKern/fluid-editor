@@ -270,7 +270,10 @@ input.sp-val { width: 32px; padding: 0; border: 0; background: none; font: inher
 .ss-from-l { height: 16px; margin-bottom: 4px; font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: .05em; text-transform: uppercase; color: #666; }
 .ss-from-l + .ss-pal-row { margin-bottom: 25px; }
 .ss-drop { position: relative; width: 276px; height: 157px; box-sizing: border-box; border: 2px dashed #c9c9c9; }
-.ss-drop[data-unbuilt] { opacity: 1; }
+.ss-drop { display: block; cursor: pointer; }
+.ss-drop.is-over { border-color: #666; }
+.ss-drop-img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.ss-drop + .ss-from-l { margin-top: 18px; }
 .ss-drop-t { position: absolute; left: 0; right: 0; top: 90.5px; text-align: center; font-size: 12.5px; line-height: 15px; color: #666; }
 .ss-drop-i { position: absolute; left: 120px; top: 50px; color: #b9b9b9; }
 .ss-group.ss-theme-h { margin: 22px 0 11px; line-height: 22px; }

@@ -30,13 +30,18 @@ function formatRow(rgb, format, open, extra = '') {
   return `<div class="ss-hex is-${format}"><button type="button" class="ss-format" role="combobox" aria-label="Color format" aria-expanded="${!!open}" data-cformat-open><span>${format}</span>${svg(CHEV_DOWN)}</button>${inputs}${extra}${open ? `<div class="ss-format-list" role="listbox">${Object.keys(FORMATS).map((f) => `<button type="button" role="option" aria-selected="${f === format}" data-cformat-pick="${f}">${f}</button>`).join('')}</div>` : ''}</div>`;
 }
 
+const DROP = '<svg class="ss-drop-i" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="M16 24V9M10 15l6-6 6 6"/></svg><span class="ss-drop-t">Drop an image here, or click to browse.</span>';
 export function paletteHtml(v, pal, five) {
   const now = v[pal.swatch], rgb = hslToRgb(now), hue = parseFloat(now);
   const tabs = ['Presets', 'From Image', 'From Color'].map((t) => `<button type="button" class="ss-tab${pal.tab === t ? ' is-on' : ''}" role="tab" aria-selected="${pal.tab === t}" data-pal-tab="${t}" aria-label="${t}">${t}</button>`).join('');
   let body = '';
   if (pal.tab === 'Presets') body = PRESETS.map((p, i) => `<button type="button" class="ss-pal-row" data-pal-preset="${i}" aria-label="Palette with accent ${p[2]}">${strip(p)}</button>`).join('');
   else if (pal.tab === 'From Color') body = FROM_COLOR.map(([name], i) => { const t = fromColor(v.accent, i); return `<div class="ss-from-l">${name}</div><button type="button" class="ss-pal-row" data-pal-from="${i}" aria-label="${name}">${strip([v.white, t.lightAccent, v.accent, t.darkAccent, v.black].map((c) => `hsl(${c})`))}</button>`; }).join('');
-  else body = '<div class="ss-drop" data-unbuilt><svg class="ss-drop-i" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="M16 24V9M10 15l6-6 6 6"/></svg><span class="ss-drop-t">Drop an image here, or click to browse.</span></div>';
+  else {
+    // From Image (ours): a press picks a file and a drop takes one; the palette rows follow the picture, as From Color's do.
+    const img = pal.image;
+    body = `<label class="ss-drop${img ? ' has-img' : ''}" data-pal-drop>${img ? `<img class="ss-drop-img" alt="" src="${img.src}">` : DROP}<input type="file" accept="image/*" hidden data-pal-image aria-label="Image for a palette"></label>${(img?.rows || []).map((p, i) => `<div class="ss-from-l">Image palette ${i + 1}</div><button type="button" class="ss-pal-row" data-pal-img="${i}" aria-label="Image palette ${i + 1}">${strip(SWATCHES.map(([, k]) => `hsl(${p[k]})`))}</button>`).join('')}`;
+  }
   return `<div class="ss-swatches">${SWATCHES.map(([n, k]) => `<button type="button" class="ss-swatch${pal.swatch === k ? ' is-on' : ''}" role="checkbox" aria-checked="${pal.swatch === k}" data-pal-swatch="${k}" aria-label="${n} ${hexOf(v[k])}" style="background:${five[k]}"></button>`).join('')}</div>
     ${mapHtml(rgb, hue)}${hueHtml(hue)}${formatRow(rgb, pal.format, pal.list)}<div class="ss-tabs" role="tablist" aria-label="Palette source">${tabs}</div>${body}`;
 }
