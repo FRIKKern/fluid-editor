@@ -173,6 +173,7 @@ import { layoutsPanelKeys } from './layouts-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, openPhoneMenu } from './phone-overrides.js';
 import { NUMBER_BOUNDS } from './form-number.js';
 import { LIMIT_KEY } from './form-limit.js';
+import { DATE_BOUNDS, dateBoundWhy, dateBoundShown, dateRowNote } from './form-date-range.js';
 import { newField, changeFieldKind, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, optionMenuHtml, optionMenuAct, OPTION_MENU_LABELS, pasteOptions, formView, setFormView, bindPhonePrefix } from './form-fields.js';
 import { setFields } from './form-field-sets.js';
 import { bindPreviewDevice } from './preview-device.js';
@@ -4405,9 +4406,14 @@ blockPanel.addEventListener('change', (e) => {
   if (e.target.closest('[data-ff-field],[data-ff-opt]')) {
     const t = e.target, k = t.dataset.ffField; // a refused Minimum, Maximum, Step or Character Limit shows the kept value again
     if (NUMBER_BOUNDS.includes(k) || k === LIMIT_KEY) t.value = ffField(B(sel.sid, sel.bid))[k] ?? '';
+    // A refused Earliest or Latest date shows the kept rule again, and the rows' note says why (form-date-range.js).
+    const why = DATE_BOUNDS.includes(k) ? dateBoundWhy(ffField(B(sel.sid, sel.bid)), k, t.value) : '';
+    if (DATE_BOUNDS.includes(k)) t.value = dateBoundShown(ffField(B(sel.sid, sel.bid)), k);
     const before = ffBefore;
     ffBefore = null;
     if (before) commit(before, 'Field changed');
+    const dn = DATE_BOUNDS.includes(k) && blockPanel.querySelector('[data-ff-date-note]');
+    if (dn) { dn.textContent = why || dateRowNote; dn.classList.toggle('is-refused', !!why); }
     return;
   }
   const kd = e.target.closest('[data-ff-kind]');

@@ -10,6 +10,7 @@ import { NUMBER_BOUNDS, numberRowsHtml, numberInputAttrs, writeNumberBound } fro
 import { LIMIT_KEY, limitAttr, limitCountHtml, limitRowHtml, writeLimit } from './form-limit.js';
 import { breakHtml, breakViewHtml } from './form-steps.js';
 import { halfClass, widthRowHtml, writeWidth } from './form-width.js';
+import { DATE_BOUNDS, dateAttrs, dateRowsHtml, writeDateBound } from './form-date-range.js';
 import { RATING_KEY, STAR_ICON, newRating, ratingHtml, ratingRowsHtml, writeStars } from './form-rating.js';
 
 const REQ = '(required)';
@@ -187,7 +188,7 @@ function oneFieldHtml(f, ctl) {
   const legend = `<legend>${req(f.label)}</legend>${desc(f, 'p', id)}`;
   const P = FIELD_PURPOSE[f.kind], ac = (i) => purposeAttr(Array.isArray(P) ? P[i] : i === undefined ? P : '');
   const affix = (sign, wide = false) => ctl(`<span class="form-affix${wide ? '' : ' form-affix--short'}"><span class="form-input-prefix">${e(sign)}</span><input type="text" id="${id}"${db}${ph(f)}${ac()}${rq}></span>`);
-  const pick = (type) => ctl(`<span class="form-pick"><input type="${type}" id="${id}"${db}${rq}><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true">${PICK_ICONS[type]}</svg></span>`);
+  const pick = (type, more = '') => ctl(`<span class="form-pick"><input type="${type}" id="${id}"${db}${more}${rq}><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true">${PICK_ICONS[type]}</svg></span>`);
   switch (f.kind) {
     case 'name': {
       const parts = (f.parts || []).map((p, i) => [p, i]).filter(([, i]) => !f.hide?.[i]);
@@ -206,7 +207,7 @@ function oneFieldHtml(f, ctl) {
     case 'website': return `<div class="form-item">${title}${affix('http://', true)}</div>`;
     case 'currency': return `<div class="form-item">${title}${affix(f.symbol ?? '$')}</div>`;
     case 'x': return `<div class="form-item">${title}${affix('@')}</div>`;
-    case 'date': return `<div class="form-item">${title}${pick('date')}</div>`;
+    case 'date': return `<div class="form-item">${title}${pick('date', dateAttrs(f))}</div>`;
     case 'time': return `<div class="form-item form-time">${title}${pick('time')}<p class="caption-text">in Central European Time</p></div>`;
     case 'file': return `<div class="form-item">${title}<div class="file-upload"><label><input type="file" id="${id}"${db}${fileAttrs(f)} data-max="${f.maxFiles || 1}" onchange="${FILE_PICK_JS}"${rq}><span class="file-upload-in"><span class="file-upload-ic">${UPLOAD}</span><span>Add a File</span></span></label></div><ul class="file-list" aria-live="polite" onclick="${FILE_REMOVE_JS}" hidden></ul></div>`;
     case 'rating': return ratingHtml(f, { legend, db, rq, group: `form-radio-${++radioGroup}` });
@@ -428,6 +429,8 @@ function editorHtml(f, n) {
     rows = `${ratingRowsHtml(f, line)}${required(f)}`;
   } else if (k === 'phone' || k === 'address' || k === 'date' || k === 'time' || k === 'x') {
     rows = required(f);
+    // Ours, under Duplicate and Delete as Number's bounds are.
+    if (k === 'date') ours = dateRowsHtml(f, line);
   } else {
     rows = `${placeholder}${required(f)}`;
     // Ours (Character Limit, Number's bounds) go under Duplicate and Delete, so the oracle's rows keep their places
@@ -476,10 +479,11 @@ export function formFieldsPanelHtml(c, view, linkField) {
   return listHtml(fields);
 }
 
-// A typed value: the label keeps its required mark. An empty value is no value. A Number's bound may be refused (false).
+// A typed value: the label keeps its required mark. An empty value is no value. A Number's or Date's bound may be refused (false).
 export function writeFieldText(f, key, v) {
   if (key === 'label') f.label = withReq(v, isRequired(f.label));
   else if (NUMBER_BOUNDS.includes(key)) return writeNumberBound(f, key, v);
+  else if (DATE_BOUNDS.includes(key)) return writeDateBound(f, key, v);
   else if (key === LIMIT_KEY) return writeLimit(f, v);
   else if (key === RATING_KEY) return writeStars(f, v);
   else if (v || key === 'symbol') f[key] = v;
@@ -491,7 +495,7 @@ export function writeFieldSet(f, set, on) {
   if (k === 'required') f.label = withReq(f.label, on);
   else if (k === 'show') { f.hide = [...(f.hide || [false, false])]; f.hide[i] = !on; if (!f.hide.some(Boolean)) delete f.hide; }
   else if (k === 'require') f.parts[i] = withReq(f.parts[i], on);
-  else if (k === 'countryCode' || k === 'underline') { if (on) f[k] = true; else delete f[k]; }
+  else if (k === 'countryCode' || k === 'underline' || k === 'weekdays') { if (on) f[k] = true; else delete f[k]; }
   else if (k === 'signup') { if (on) { f.signup = f.signupOff; delete f.signupOff; } else { f.signupOff = f.signup; delete f.signup; } }
   else if (k === 'fileTypes') { if (on) f.fileTypes = [false, false, false, false, false]; else delete f.fileTypes; }
   else if (k === 'fileType') f.fileTypes[i] = on;

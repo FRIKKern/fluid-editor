@@ -2258,6 +2258,7 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .bp-ff-edit--phone .bp-ff-area + .bp-ff-sw, .bp-ff-edit--line .bp-ff-area + .bp-ff-sw { margin-top: 1px; }
 .bp-ff-note { margin-top: 11px; color: #595959; font-size: 13px; line-height: 16px; }
 .bp-ff-note-tight { margin-top: 7px; }
+.bp-ff-note.is-refused { color: #c41d1d; }
 .bp-ff-edit .bp-ff-sms { border-bottom: 0; }
 .bp-ff-note-sms { margin-top: -6px; }
 .bp-ff-note + .bp-ff-sw { margin-top: 22px; }

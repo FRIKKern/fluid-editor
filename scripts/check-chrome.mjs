@@ -33,6 +33,8 @@ import { diffSections, boxPressable } from '../app/src/changes-view.js';
 import { contextMenuHtml } from '../app/src/menus.js';
 import { foldedRows } from '../app/src/layers-fold.js';
 import { mdWordCount, readingMinutes, countText } from '../app/src/md-count.js';
+import { dateRowsHtml, dateLimits, dateError, writeDateBound } from '../app/src/form-date-range.js';
+import { formFieldHtml } from '../app/src/form-fields.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -373,6 +375,21 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const [t, n] of md) if (mdWordCount(t) !== n) errors.push(`mdWordCount(${JSON.stringify(t)}): want ${n}, got ${mdWordCount(t)}`);
   if (readingMinutes(231) !== 2 || readingMinutes(1) !== 1) errors.push(`readingMinutes: want 2 for 231 and 1 for 1, got ${readingMinutes(231)} and ${readingMinutes(1)}`);
   for (const [args, want] of [[['a b c d', 0, 3], '2 of 4 words'], [['a b c d', 2, 2], '4 words, 1 min read'], [[''], '0 words']]) if (countText(...args) !== want) errors.push(`countText(${JSON.stringify(args)}): want ${want}, got ${countText(...args)}`);
+}
+// A Date field's Earliest date, Latest date and No weekends (ours, form-date-range.js): the view's rows, the bounds on
+// the visitor's day (2026-12-01 is a Tuesday), what a picked date is told, and the attribute the page script reads.
+{
+  const rows = dateRowsHtml({ kind: 'date' }, (l, k) => `<${k}>${l}`);
+  for (const w of ['Earliest date', 'Latest date', 'No weekends']) if (!rows.includes(w)) errors.push(`dateRowsHtml: no ${w} row`);
+  const today = '2026-12-01', json = (x) => JSON.stringify(x);
+  if (json(dateLimits({ earliest: 'today', latest: { days: 30 } }, today)) !== json({ min: '2026-12-01', max: '2026-12-31' })) errors.push(`dateLimits today..in 30 days: got ${json(dateLimits({ earliest: 'today', latest: { days: 30 } }, today))}`);
+  if (json(dateLimits({}, today)) !== '{}') errors.push(`dateLimits with no bounds: got ${json(dateLimits({}, today))}`);
+  for (const [v, f, want] of [['2026-12-05', { weekdays: true }, 'weekday'], ['2026-11-30', { earliest: 'today' }, 'early'], ['2026-12-02', { earliest: 'today', weekdays: true }, null], ['2027-01-01', { latest: { days: 30 } }, 'late']]) {
+    if (dateError(v, f, today) !== want) errors.push(`dateError(${v}, ${json(f)}): want ${want}, got ${dateError(v, f, today)}`);
+  }
+  const f = { kind: 'date', earliest: { days: 5 } };
+  if (writeDateBound(f, 'latest', 'in 2 days') !== false || f.latest) errors.push('writeDateBound: a Latest date before the Earliest is kept');
+  if (!formFieldHtml({ kind: 'date', label: 'Date', earliest: 'today' }, (h) => h).includes('data-earliest="today"')) errors.push('the Date field with Earliest Today has no data-earliest="today"');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
