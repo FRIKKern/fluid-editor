@@ -4,7 +4,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { designCss } from '../app/src/render.js';
 import { designOf } from './lib/design-read.mjs';
-import { hslToRgb, contrast, rgbToHsl } from '../app/src/color-math.js';
+import { hslToRgb, contrast, rgbToHsl, hexToRgb } from '../app/src/color-math.js';
+import { colorFromText } from '../app/src/color-names.js';
+import { paletteFromText } from '../app/src/site-palette.js';
 import { lockedShuffle } from '../app/src/palette-locks.js';
 import { wrapCss } from '../app/src/type-wrap.js';
 import { headerFixedCss, scrollBackState } from '../app/src/header-fixed.js';
@@ -16,6 +18,17 @@ import { simulate, hardPairs } from '../app/src/palette-cvd.js';
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
+
+// CSS colour names in the Hex boxes (color-names.js): case and spaces do not count, transparent is no colour, hexToRgb stays hex only;
+// a pasted list of names fills the palette as a hex list does.
+{
+  const got = (t) => JSON.stringify(colorFromText(t));
+  if (got('navy') !== '[0,0,128]' || got('Dark Slate Grey') !== '[47,79,79]' || got('darkslategray') !== '[47,79,79]') throw new Error(`colorFromText names: navy ${got('navy')}, Dark Slate Grey ${got('Dark Slate Grey')}`);
+  if (colorFromText('transparent') !== null || colorFromText('currentcolor') !== null || hexToRgb('navy') !== null) throw new Error('colorFromText takes transparent, or hexToRgb takes a name');
+  if (got('#abc') !== '[170,187,204]') throw new Error(`colorFromText #abc gives ${got('#abc')}`);
+  const p = paletteFromText('white, tomato, navy');
+  if (!p || Object.keys(p).length !== 3 || p.white !== '0,0%,100%' || p.black !== rgbToHsl([0, 0, 128]) || p.accent !== rgbToHsl([255, 99, 71])) throw new Error(`paletteFromText names: ${JSON.stringify(p)}`);
+}
 
 // Locked Shuffle (Edit Palette's padlocks): locked colours stay as they are, the rolled ones still read; all five locked gives null.
 {
