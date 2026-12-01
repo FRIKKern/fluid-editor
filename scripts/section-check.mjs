@@ -1129,6 +1129,53 @@ const sectionClip = [];
   console.log('Section clip'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
   evalJs(S, `fe.select(null)`);
 }
+// Several sections picked (ours, not read on the oracle: section-multi.js). The demo cut to sections A, B, C, D; B's card and
+// then C's Shift+pressed: both outlined with the chip '2 sections', A and D not; Move Down on C's card: A, D, B, C in one undo
+// step; Duplicate: 6 sections, the copies of B and C after C, one step; one fe.undo() each takes them back; Escape lets go.
+const sectionMulti = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const ids = evalJs(S, `(async () => { const d = await import('./src/demo.js'); const m = d.demoModel(); m.sections = m.sections.slice(0, 4); fe.setBp('desktop'); fe.load(m); await new Promise((r) => setTimeout(r, 400)); return JSON.stringify(fe.model.sections.map((x) => x.id)); })()`);
+  const [A, B, C, D] = ids;
+  // Nothing selected, the section across the middle of the canvas, Alt+Shift+E: its chrome, card too (chrome-keys.js).
+  const reach = (sid) => evalJs(S, `(async () => { const sleep = (x) => new Promise((r) => setTimeout(r, x)); fe.select(null); await sleep(80);
+    const f = document.getElementById('site-frame'), el = f.contentDocument.querySelector('section[data-section-id="' + ${JSON.stringify(sid)} + '"]');
+    el.scrollIntoView({ block: 'center', behavior: 'instant' }); await sleep(150);
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(150);
+    return JSON.stringify((document.getElementById('section-chrome').dataset.key || '').split('|')[0]); })()`);
+  const shiftCard = () => evalJs(S, `(async () => { document.querySelector('#section-chrome [data-sc-part="card"]').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true })); await new Promise((r) => setTimeout(r, 200)); return 1; })()`);
+  const press = (act) => evalJs(S, `(async () => { const b = document.querySelector('#section-chrome [data-sc="${act}"]'); if (!b) return 0; b.click(); await new Promise((r) => setTimeout(r, 400)); return 1; })()`);
+  const look = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument;
+    const picked = fe.model.sections.map((s) => { const el = d.querySelector('section[data-section-id="' + s.id + '"]'), cs = el && getComputedStyle(el); return { id: s.id, chip: el?.dataset.fePicked || '', outline: cs ? cs.outlineStyle + ' ' + cs.outlineColor : '' }; });
+    return JSON.stringify({ secs: fe.model.sections.map((s) => ({ id: s.id, blocks: s.blocks.length })), picked, depth: fe.undoDepth }); })()`);
+  const start = await look();
+  const atB = await reach(B); await shiftCard();
+  const atC = await reach(C); await shiftCard();
+  const picked = await look();
+  const pressedDown = await press('down'); const moved = await look();
+  const atC2 = await reach(C); const pressedDup = await press('duplicate'); const duped = await look();
+  evalJs(S, 'fe.undo()'); await pause(300); const undo1 = await look();
+  evalJs(S, 'fe.undo()'); await pause(300); const undo2 = await look();
+  evalJs(S, `(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return 1; })()`); await pause(200); const let_go = await look();
+  const order = (o) => o.secs.map((x) => x.id).join();
+  const on = (o, id) => o.picked.find((x) => x.id === id) || {};
+  const blue = (p) => p.chip === '2 sections' && /^solid rgb\(72, 148, 255\)/.test(p.outline);
+  const copies = duped.secs.slice(4);
+  const diffs = [ids.length !== 4 && `the page has ${ids.length} sections`, !(atB === B && atC === C && atC2 === C) && `Alt+Shift+E put the chrome on ${atB}, ${atC}, ${atC2}`,
+    !(blue(on(picked, B)) && blue(on(picked, C))) && `B and C picked read ${JSON.stringify([on(picked, B), on(picked, C)])}`,
+    (on(picked, A).chip || on(picked, D).chip) && `A or D read picked: ${JSON.stringify([on(picked, A), on(picked, D)])}`,
+    picked.depth !== start.depth && 'picking took an undo step',
+    !pressedDown && 'no Move Down on C\'s card', order(moved) !== [A, D, B, C].join() && `Move Down gave ${order(moved)}`, moved.depth - picked.depth !== 1 && `Move Down took ${moved.depth - picked.depth} undo steps`,
+    !pressedDup && 'no Duplicate on C\'s card', duped.secs.length !== 6 && `Duplicate gave ${duped.secs.length} sections`,
+    !order(duped).startsWith([A, D, B, C].join()) && `Duplicate gave ${order(duped)}`,
+    (copies.length !== 2 || copies.some((x) => ids.includes(x.id)) || copies[0]?.blocks !== moved.secs[2].blocks || copies[1]?.blocks !== moved.secs[3].blocks) && `the copies ${JSON.stringify(copies)} are not B's and C's`,
+    duped.depth - moved.depth !== 1 && `Duplicate took ${duped.depth - moved.depth} undo steps`,
+    order(undo1) !== order(moved) && `one undo after Duplicate gave ${order(undo1)}`, order(undo2) !== order(start) && `one more undo gave ${order(undo2)}`,
+    let_go.picked.some((x) => x.chip) && `Escape left ${JSON.stringify(let_go.picked.filter((x) => x.chip))} picked`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  sectionMulti.push({ ok: !diffs.length, diffs, ids });
+  console.log('Multi pick'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+  evalJs(S, `fe.select(null)`);
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, sectionNames, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, bgZoom, sectionClip }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, sectionNames, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, bgZoom, sectionClip, sectionMulti }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);
