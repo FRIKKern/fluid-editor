@@ -5,7 +5,8 @@ import { sectionChromeHtml } from '../app/src/section-chrome.js';
 import { toolbarHtml } from '../app/src/toolbar.js';
 import { addBlockMenuHtml, layersPanelHtml } from '../app/src/menus.js';
 import { mixTiles, layoutTheme } from '../app/src/section-layouts.js';
-import { addSectionPanelHtml } from '../app/src/add-section.js';
+import { addSectionPanelHtml, savedAddHtml } from '../app/src/add-section.js';
+import { savedSections, writeSaved, renameSaved, endRename } from '../app/src/saved-sections.js';
 import { fontListTop } from '../app/src/font-list.js';
 import { phoneButtonHtml, PHONE_MENU_HTML } from '../app/src/phone-overrides.js';
 import { LAYOUTS } from '../app/src/section-layouts-data.js';
@@ -65,6 +66,18 @@ for (const [name, lists] of [['', LAYOUTS], [' alone', TYPE_LAYOUTS], [' mix', M
 try {
   if (typeof addSectionPanelHtml('Saved', [{ id: 'a', name: 'x' }]) !== 'string') errors.push('Add a Section: Saved with an entry without a section gives no panel');
 } catch (e) { errors.push(`Add a Section: Saved with an entry without a section throws: ${e.message}`); }
+// Rename in Saved: a saved section renamed Hero A reads Hero A when the panel is drawn again; Escape on a second
+// rename, or an empty name, keeps Hero A. A browser's storage stands in as a map.
+const store = { m: new Map(), getItem(k) { return this.m.get(k) ?? null; }, setItem(k, v) { this.m.set(k, String(v)); } };
+writeSaved([{ id: 's1', name: 'Welcome to our studio', section: { blocks: [{ id: 'b' }] } }], store);
+const tileName = () => (addSectionPanelHtml('Saved', savedSections(store)).match(/<strong>([^<]*)<\/strong>/) || [])[1];
+if (!addSectionPanelHtml('Saved', savedSections(store)).includes('data-as-rename="s1"')) errors.push('Add a Section: a Saved tile has no Rename button');
+if (!savedAddHtml(savedSections(store)[0], true).includes('value="Welcome to our studio"')) errors.push('Add a Section: Rename gives no text box holding the name');
+endRename('s1', '  Hero   A ', 'Enter', store);
+if (tileName() !== 'Hero A') errors.push(`Add a Section: Saved after Rename to Hero A and Enter reads ${tileName()}`);
+endRename('s1', 'Other', 'Escape', store);
+renameSaved('s1', '   ', store);
+if (tileName() !== 'Hero A') errors.push(`Add a Section: Saved after Escape or an empty name reads ${tileName()}, want Hero A`);
 // A section's theme may come as its class name: theme-dark turns as dark does, to bright.
 if (layoutTheme('theme-dark') !== 'bright' || layoutTheme('dark') !== 'bright') errors.push(`View Layouts theme: theme-dark gives ${layoutTheme('theme-dark')}, dark gives ${layoutTheme('dark')}, want bright`);
 // In a short window the font list keeps 8 from the top, so its search box stays on screen.

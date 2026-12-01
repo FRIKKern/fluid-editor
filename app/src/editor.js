@@ -34,6 +34,7 @@ import { addBlockMenuHtml, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, co
 import { textBarHtml, textBarPosition } from './text-bar.js';
 import { toggleStates, syncToggles } from './text-toggles.js';
 import { addSectionPanelHtml, blankSection } from './add-section.js';
+import { savedSections, writeSaved, removeSaved, savedRename } from './saved-sections.js';
 import { SUB as SS_SUB, siteStylesHtml, stylePopoverHtml, stylePopoverPosition, packFontLinks } from './site-styles.js';
 import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js';
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
@@ -8181,11 +8182,7 @@ const addSectionPanel = $('add-section-panel');
 let addSectionAt = null, addSectionOpener = null;
 let addSectionCat = 'Intro';
 let addSectionSize = 'medium';
-// Save Section keeps a copy of the section in this browser; Saved in Add a Section lists them
-// (U10). What the oracle's Save Section stores was not measured: it writes outside the page.
-const SAVED_KEY = 'fe-saved-sections';
-function savedSections() { try { return JSON.parse(localStorage.getItem(SAVED_KEY)) || []; } catch { return []; } }
-function writeSaved(list) { try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); return true; } catch { return false; } }
+const rename = savedRename(addSectionPanel);
 function saveSection(sid) {
   const s = S(sid);
   // A stack's blocks count too; entities read as text; a no-break space stays.
@@ -8219,7 +8216,7 @@ function openAddSection(sid, below, opener) {
 }
 // A close that adds nothing gives the focus back to the Add Section button that opened it.
 function closeAddSection(back = true) {
-  addSectionPanel.hidden = true; addSectionAt = null;
+  addSectionPanel.hidden = true; addSectionAt = null; rename.id = null;
   const o = addSectionOpener; addSectionOpener = null;
   // The section's buttons may have been redrawn meanwhile: then its new copy takes the focus.
   const to = o?.isConnected ? o : o && chrome.querySelector(`button[data-sc="${o.dataset.sc}"]`);
@@ -8227,13 +8224,14 @@ function closeAddSection(back = true) {
 }
 addSectionPanel.addEventListener('click', (e) => {
   if (e.target === addSectionPanel) { closeAddSection(); return; }
-  const a = e.target.closest('[data-as], [data-as-cat], [data-as-view], [data-as-saved], [data-as-unsave], .as-item, .as-classic');
+  const a = e.target.closest('[data-as], [data-as-cat], [data-as-view], [data-as-saved], [data-as-unsave], [data-as-rename], .as-item, .as-classic');
   if (!a) return;
   e.preventDefault();
   if (a.dataset.as === 'close') { closeAddSection(); return; }
   if (a.dataset.asView) { addSectionSize = a.dataset.asView; renderAddSection(a); return; }
   if (a.dataset.asCat) { addSectionCat = a.dataset.asCat; renderAddSection(a); return; }
-  if (a.dataset.asUnsave) { writeSaved(savedSections().filter((x) => x.id !== a.dataset.asUnsave)); renderAddSection(a); return; }
+  if (a.dataset.asUnsave) { removeSaved(a.dataset.asUnsave); renderAddSection(a); return; }
+  if (a.dataset.asRename) { rename.start(a.dataset.asRename); return; }
   const insert = (s, label) => {
     const before = JSON.stringify(model);
     const i = model.sections.findIndex((x) => x.id === addSectionAt.sid);
