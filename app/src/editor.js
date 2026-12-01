@@ -132,6 +132,7 @@ import { colGapOf } from './text-columns.js';
 import { blockMenuKeys } from './menu-keys.js'; import { sectionMenuHtml, cellShift, bindSectionPages } from './section-menu.js'; import { canSplit, splitAt, mergeNext } from './section-split.js';
 import { insertRows, removeRow, removeEmptyRows, emptyRows, rowBlocker, bindRowCount } from './row-insert.js';
 import { sectionChromeKeys, isChromeKey, pickSection } from './chrome-keys.js';
+import { bindSectionClip } from './section-clip.js';
 import { bindQuickAdd, isQuickAddKey, quickAddSection } from './addsec-quick.js';
 import { isViewKey, readPlace, givePlace } from './view-switch.js';
 import { rowHandleKeys, markRowHandle } from './row-keys.js';
@@ -2302,6 +2303,7 @@ function onKey(e) {
     const kd = e.target.nodeType === 9 ? e.target : e.target.ownerDocument || document;
     if (e.code === 'KeyC' && sel) { e.preventDefault(); copyBlocks(kd); return; }
     if (e.code === 'KeyX' && sel) { e.preventDefault(); copyBlocks(kd); removeSel(true); return; }
+    if (e.code === 'KeyV' && !sel && S(hoverSid) && sectionClip.canvasPaste(S(hoverSid))) { e.preventDefault(); return; } // a section clip copied last (section-clip.js)
     const to = sel?.sid || hoverSid;
     // Cmd+V lets the browser's paste event come: it decides between the block clip and text copied later in another
     // app (text-paste.js). No paste event by the next turn (no clipboard access): the block clip pastes, as before.
@@ -8090,6 +8092,35 @@ const chromeKeys = sectionChromeKeys({ chrome, place: () => placeChrome(), block
   if (!b) frame.focus({ preventScroll: true });
   return b || null;
 } });
+// Cmd+C, Cmd+X and Cmd+V on a section's chrome with no block selected: the whole section, cut in one step with the Removed
+// note, pasted below with new ids and a free anchor, brought into view (section-clip.js).
+const sectionClip = bindSectionClip({ chrome,
+  sid: () => { const sid = !sel && !editing && !gesture && chromeSid(); return (sid && S(sid)) || null; },
+  ok: (sid) => !!(S(sid) && sectionEl(sid) && sectionEditable(model, sid) && !isFooterSection(model, sid) && !document.body.classList.contains('is-preview')),
+  cut: (sid) => {
+    if (S(sid).locked) { sayHeld(); return; } // a locked section is not removed (section-lock.js)
+    const before = JSON.stringify(model), k = model.sections.findIndex((x) => x.id === sid);
+    sectionsRemoved.keep(model.sections[k], sectionName(model.sections[k], blockWords)); // Add a Section's Removed list (section-trash.js)
+    model.sections.splice(k, 1);
+    if (editSid === sid) editSid = null;
+    hoverSid = null; chromeKeys.forget();
+    renderAll(); renderSectionPanel();
+    commit(before, `Cut section ${sid}`);
+    placeChrome(); frame.focus({ preventScroll: true });
+    removedNote.show('Removed a section');
+  },
+  paste: (section, below) => {
+    const before = JSON.stringify(model), k = model.sections.findIndex((x) => x.id === below);
+    const copy = copySectionIds(section, model.sections, newId);
+    model.sections.splice(k + 1, 0, copy);
+    renderAll(); renderSectionPanel();
+    commit(before, `Pasted section ${copy.id}`);
+    const keyed = !!chromeKeys.sid();
+    hoverSid = copy.id;
+    if (keyed) chromeKeys.open(copy.id, true); else placeChrome();
+    if (keepSectionInView(sectionEl(copy.id), frame.contentWindow)) placeChrome();
+  },
+});
 // The row handle from the keyboard (row-keys.js): the same rule as its drag below, need from the blocks.
 const rowNeed = (s) => Math.max(1, ...s.blocks.map((b) => lay(b).area[2] - 1));
 const rowKeys = rowHandleKeys({
