@@ -6,11 +6,12 @@
 // section's row scrolls to it), and text under 4.5:1 against what it sits on (contrastOf, the rule behind Edit Color
 // Theme's marks). A row names the block and its section; pressing it selects the block, brings it into view and opens the panel tab that fixes it
 // (Image > Content with the alt field focused). Under a Phones heading come the phone rows (page-check-phone.js), whose
-// press opens Mobile view first. refresh() redraws it after every step, undo and redo too. It changes nothing.
+// press opens Mobile view first. Before them, under Words, the placeholder and repeated words rows (page-check-words.js). refresh() redraws it after every step, undo and redo too. It changes nothing.
 import { needsAlt } from './alt-hint.js';
 import { contrastOf } from './theme-rows.js';
 import { sectionName } from './section-outline.js';
 import { phoneIssues } from './page-check-phone.js';
+import { wordIssues } from './page-check-words.js';
 import { pickedWidth } from './phone-width.js';
 import { anchorsOf, linkIssues, pageNames } from './check-links.js';
 import { blockWeight, emptySection, storedSize } from './check-weight.js';
@@ -92,7 +93,7 @@ export function pageIssues(model, words, { doc, win, blockEl, pages = pageNames(
       if (r != null && r < 4.5) row(`Hard-to-read text (${r.toFixed(1)}:1)`);
     }
   }
-  return out.concat(phoneIssues(model, words, phoneWidth)); // the Phones rows last, under their own heading
+  return out.concat(wordIssues(model, words), phoneIssues(model, words, phoneWidth)); // the Words rows, then the Phones rows last, each under its own heading
 }
 
 export const isCheckKey = (e) => (e.metaKey || e.ctrlKey) && e.altKey && !e.shiftKey && e.code === 'KeyK';
@@ -116,8 +117,8 @@ export function bindPageCheck(menu, frame, ed) {
     const d = frame?.contentDocument;
     rows = pageIssues(ed.model(), ed.words, { doc: d, win: frame?.contentWindow, blockEl: ed.blockEl });
     panel.querySelector('.page-check-count').textContent = rows.length ? `${rows.length} ${rows.length === 1 ? 'issue' : 'issues'}` : 'No issues found';
-    const phone = rows.findIndex((r) => r.view === 'mobile');
-    list.innerHTML = rows.map((r, i) => `${i === phone ? '<li class="page-check-group" role="presentation"><h3>Phones</h3></li>' : ''}<li><button type="button" class="page-check-row" data-row="${i}"><span class="page-check-what">${esc(r.what)}</span><span class="page-check-where">${r.bid ? `${esc(r.block)} in ` : ''}${esc(r.where)}</span></button></li>`).join('');
+    const phone = rows.findIndex((r) => r.view === 'mobile'), wordsAt = rows.findIndex((r) => r.group === 'words');
+    list.innerHTML = rows.map((r, i) => `${i === wordsAt ? '<li class="page-check-group" role="presentation"><h3>Words</h3></li>' : ''}${i === phone ? '<li class="page-check-group" role="presentation"><h3>Phones</h3></li>' : ''}<li><button type="button" class="page-check-row" data-row="${i}"><span class="page-check-what">${esc(r.what)}</span><span class="page-check-where">${r.bid ? `${esc(r.block)} in ` : ''}${esc(r.where)}</span></button></li>`).join('');
   }
   function open() {
     if (!menu.hidden) { menu.hidden = true; toggle?.setAttribute('aria-expanded', 'false'); }
