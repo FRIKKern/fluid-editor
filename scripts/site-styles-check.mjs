@@ -921,6 +921,36 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   evalJs(S, `(() => { if (document.body.classList.contains('is-preview')) document.getElementById('preview').click(); return 'true'; })()`); await pause(300);
 }
 
+// type sheet (ss-type-sheet.js, ours): Fonts > Type Sheet lists 14 text styles. Heading 1 draws in the Headings font and its
+// label is a canvas h1's size in px; a press opens Headings, Back returns to the sheet, and Heading 1 at 5rem grows its label.
+{
+  await openView('Fonts');
+  const headFont = evalJs(S, `(() => JSON.stringify(document.querySelector('#site-styles .ss-dis[data-ss-view="Headings"] .ss-dis-v')?.textContent ?? null))()`);
+  const depth0 = evalJs(S, `(() => JSON.stringify(fe.undoDepth))()`);
+  browser(S, 'click', '#site-styles [data-ss-view="TypeSheet"]'); await pause(300);
+  const tsRead = `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow; let h = d.querySelector('h1'), probe = null;
+    if (!h) { probe = d.createElement('h1'); probe.textContent = 'x'; d.body.append(probe); h = probe; }
+    const canvas = Math.round(parseFloat(W.getComputedStyle(h).fontSize)); probe?.remove();
+    const lines = [...document.querySelectorAll('#site-styles .ss-ts-line')], h1 = lines.find((l) => l.querySelector('.ss-ts-s')?.textContent === 'Heading 1');
+    return JSON.stringify({ title: document.querySelector('#site-styles .ss-title')?.textContent ?? null, back: document.querySelector('#site-styles .ss-back span')?.textContent ?? null, n: lines.length,
+      ff: h1 ? getComputedStyle(h1.querySelector('.ss-ts-s')).fontFamily : null, label: h1 ? parseFloat(h1.querySelector('.ss-ts-px').textContent) : null, canvas, depth: fe.undoDepth }); })()`;
+  const ts0 = evalJs(S, tsRead);
+  add('type sheet: Fonts > Type Sheet lists 14 lines and writes nothing', ts0.title === 'Type Sheet' && ts0.n === 14 && ts0.depth === depth0, JSON.stringify(ts0));
+  add('type sheet: Heading 1 draws in the Headings font, its label a canvas h1\'s size', !!headFont && fam(ts0.ff) === headFont && ts0.label === ts0.canvas, JSON.stringify({ headFont, ts0 }));
+  browser(S, 'click', '#site-styles .ss-ts-line[aria-label^="Heading 1,"]'); await pause(300);
+  const ts1 = evalJs(S, tsRead);
+  add('type sheet: a press on Heading 1 opens Headings, its Back names the sheet', ts1.title === 'Headings' && ts1.back === 'Type Sheet', JSON.stringify(ts1));
+  browser(S, 'click', '#site-styles [data-ss-back]'); await pause(300);
+  const ts2 = evalJs(S, tsRead);
+  add('type sheet: Back returns to the sheet', ts2.title === 'Type Sheet' && ts2.n === 14, JSON.stringify(ts2));
+  browser(S, 'click', '#site-styles .ss-ts-line[aria-label^="Heading 1,"]'); await pause(300);
+  evalJs(S, `(() => { const b = document.querySelector('#site-styles .ss-slide > input[type="text"][data-ss-set="type.h.s1"]'); b.value = '5rem'; b.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`); await pause(300);
+  evalJs(S, `(() => { document.activeElement?.blur(); return 'true'; })()`);
+  browser(S, 'click', '#site-styles [data-ss-back]'); await pause(300);
+  const ts3 = evalJs(S, tsRead);
+  add('type sheet: Heading 1 at 5rem grows its label, still a canvas h1\'s size', ts3.title === 'Type Sheet' && ts3.label > ts0.label && ts3.label === ts3.canvas, JSON.stringify({ ts0, ts3 }));
+}
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);
