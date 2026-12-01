@@ -29,6 +29,7 @@ import { LIGHTBOX_GALLERY_SCRIPT } from './lightbox-gallery.js';
 import { VIDEO_VIEW_SCRIPT } from './video-view.js';
 import { VIDEO_SEEK_SCRIPT } from './video-seek.js';
 import { trimAttrs } from './video-trim.js';
+import { labelWithIcon } from './button-icon.js';
 import { VIDEO_RESUME_SCRIPT } from './video-resume.js';
 import { soloVideos } from './video-solo.js';
 import { videoKey } from './video-keys.js';
@@ -588,7 +589,7 @@ function blockInner(b, model) {
         // stops filling its block (parity/findings/S3.json fitButton).
         // No safe link: no href at all, so a press does not reload the page (as socialHtml).
         const href = safeHref(b.href), link = href ? ` href="${escapeHtml(href)}"${b.newTab ? ' target="_blank" rel="noopener noreferrer"' : ''}` : '';
-        const box = (sys, o = {}) => `<div class="sqs-block-button-container sqs-button-block-container-system_${sys} sqs-block-button-container--${o.align || 'center'}${o.fit ? '' : ' sqs-stretched'}" data-button-size="${size}" data-button-type="${type}"><a class="sqs-block-button-element--${size} sqs-button-element--${type} sqs-block-button-element"${link}>${escapeHtml(b.label)}</a></div>`;
+        const box = (sys, o = {}) => `<div class="sqs-block-button-container sqs-button-block-container-system_${sys} sqs-block-button-container--${o.align || 'center'}${o.fit ? '' : ' sqs-stretched'}" data-button-size="${size}" data-button-type="${type}"><a class="sqs-block-button-element--${size} sqs-button-element--${type} sqs-block-button-element"${link}>${labelWithIcon(b, escapeHtml(b.label))}</a></div>`;
         return `<div class="sqs-block button-block sqs-block-button" data-block-type="53" id="block-${b.id}"><div class="sqs-block-content">${box('desktop', { fit: b.fit, align: b.halign })}${b.btnMobile ? box('mobile', b.btnMobile) : ''}</div></div>`;
       }
     case 'shape': {

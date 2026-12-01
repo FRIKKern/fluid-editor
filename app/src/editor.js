@@ -145,6 +145,7 @@ import { bindPageFile, fileName, saveFile } from './page-file.js'; import { page
 import { openAnnouncementBar, keepSiteAnnouncement, withSiteAnnouncement } from './announcement-bar.js';
 import { openInfoBar, keepSiteInfo, withSiteInfo, infoSeed } from './info-bar.js';
 import { bindPageMap } from './page-map.js';
+import { setIcon } from './button-icon.js';
 import { bindNotes, isNoteKey, setNote } from './block-notes.js';
 import { bindLineStyle } from './line-style.js';
 import { bindExportPreview } from './export-preview.js';
@@ -2627,7 +2628,7 @@ function renderBlockPanel() {
   const kidBox = parentStack(sel.sid, sel.bid) ? blockEl(sel.bid)?.getBoundingClientRect() : null;
   const kid = kidBox ? { ...kidSize(b, bp), open: kidSizeOpen, noHug: b.type === 'shape' && b.stretch !== false, fixed: { w: `${Math.round(kidBox.width)}px`, h: `${Math.round(kidBox.height)}px` } } : null;
   const buttonView = b.type !== 'button' ? null : bp === 'mobile' && b.btnMobile ? b.btnMobile : { fit: b.fit, align: b.halign };
-  const button = buttonView ? { style: b.buttonStyle || 'primary', fit: !!buttonView.fit, align: buttonView.align || 'center' } : null;
+  const button = buttonView ? { style: b.buttonStyle || 'primary', fit: !!buttonView.fit, align: buttonView.align || 'center', icon: b.btnIcon, iconAt: b.btnIconAt } : null;
   const lookWas = blockPanel.dataset.bid === b.id && !blockPanel.hidden ? blockPanel.querySelector('.bp-code.is-look textarea') : null;
   const lookKeep = lookWas && { value: fullOf(lookWas), folds: foldsOf(lookWas), start: lookWas.selectionStart, end: lookWas.selectionEnd, dir: lookWas.selectionDirection, top: lookWas.scrollTop };
   const dShown = { ...designFor(b, bp), scaleLinked: scaleLinked(b, 'design'), textCols: b.type === 'text' && bp !== 'mobile' }; if (blockPanel.hidden || !dShown.stroke || !thickOn(b)) thickCustom = null;
@@ -3193,6 +3194,8 @@ blockPanel.addEventListener('click', (e) => {
   if (bst && sel) { bstyleOpen = false; setButtonStyle(sel.sid, sel.bid, bst.dataset.bpstyle); return; }
   const bset = e.target.closest('[data-btn-set]');
   if (bset && sel) { setButtonView(bset.dataset.btnSet, bset.dataset.v); return; }
+  const biat = e.target.closest('[data-btn-icon-at]');
+  if (biat && sel) { setButtonIcon('at', biat.dataset.btnIconAt); return; }
   if (bstyleOpen && !e.target.closest('.bp-bs-list')) { bstyleOpen = false; renderBlockPanel(); }
   const l = e.target.closest('[data-link]');
   if (l && sel) { onLinkAction(l.dataset.link, l); return; }
@@ -3326,6 +3329,19 @@ function setFormDesign(key, v) {
 }
 // Fit, Fill and Alignment of the view on screen (BUTTONDESIGN.json): the first change on the phone
 // starts from what the phone was following, and later desktop changes leave it alone.
+// The icon's rows (button-icon.js): each change one undo step.
+function setButtonIcon(key, v) {
+  const b = B(sel.sid, sel.bid), before = JSON.stringify(model);
+  setIcon(b, key, v);
+  renderSectionDom(sel.sid);
+  commit(before, key === 'at' ? 'Button icon place' : 'Button icon');
+}
+blockPanel.addEventListener('change', (e) => {
+  const s = e.target.closest('select[data-btn-icon]');
+  if (!s || !sel) return;
+  e.stopImmediatePropagation();
+  setButtonIcon('icon', s.value);
+});
 function setButtonView(key, v) {
   const b = B(sel.sid, sel.bid);
   const before = JSON.stringify(model);

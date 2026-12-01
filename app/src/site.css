@@ -179,6 +179,15 @@ p { margin: 1rem 0; letter-spacing: var(--body-font-letter-spacing); }
 .sqs-block-button-container:not(.sqs-stretched) { height: auto; margin-block: auto; }
 .sqs-block-button-container:not(.sqs-stretched) > .sqs-block-button-element { display: block; flex: 0 1 auto; width: auto; height: auto; padding: 20.8px 56px; }
 .sqs-button-block-container-system_mobile { display: none; }
+/* A button's icon (button-icon.js): a line icon in the text colour at the text size, a third of it apart.
+   An Arrow after the words slides 3px while the button is hovered or focused, unless less motion is asked for. */
+.fe-btn-icon { width: 1em; height: 1em; flex: none; vertical-align: -0.125em; stroke: currentColor; }
+.fe-btn-icon--before { margin-inline-end: calc(1em / 3); }
+.fe-btn-icon--after { margin-inline-start: calc(1em / 3); }
+@media (prefers-reduced-motion: no-preference) {
+  .fe-btn-icon--arrow.fe-btn-icon--after { transition: transform .2s ease; }
+  .sqs-block-button-element:is(:hover, :focus-visible) > .fe-btn-icon--arrow.fe-btn-icon--after { transform: translateX(3px); }
+}
 @media screen and (max-width: 767px) and (orientation: portrait) {
   .sqs-button-block-container-system_mobile { display: flex; }
   .sqs-button-block-container-system_desktop:has(+ .sqs-button-block-container-system_mobile) { display: none; }
