@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, mouse, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
-import { filterPixel, startState, toneOf, saturationFactor, ratioBox } from '../app/src/image-edit.js';
+import { filterPixel, startState, toneOf, saturationFactor, ratioBox, boxForSize, savedSize } from '../app/src/image-edit.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/IMAGEEDITOR.json', import.meta.url)));
@@ -27,6 +27,11 @@ for (const [n, f] of Object.entries(F.crop.frames)) if (n !== 'note') {
   const b = ratioBox(n, 896, 1200), box = [341 + b[0] * 598, 89 + b[1] * 801, b[2] * 598, b[3] * 801];
   add(`Ratio ${n}: the frame's rule`, near(box, f, 3), JSON.stringify(box));
 }
+// A Custom crop typed to a size: from the centre, clamped to the picture.
+const custom = { ...startState(), ratio: 'Custom' }, typed = boxForSize(2000, 1000, custom, 1200, 600);
+add('Custom 1200 x 600 on 2000 x 1000: the box', near(typed, [0.2, 0.2, 0.6, 0.6], 1e-9), JSON.stringify(typed));
+add('and the size line reads 1200 x 600', JSON.stringify(savedSize(2000, 1000, { ...custom, box: typed }).slice(0, 2)) === '[1200,600]');
+add('H 5000 is clamped to 1000', boxForSize(2000, 1000, { ...custom, box: typed }, NaN, 5000)[3] === 1);
 
 viewport(S, 1600, 1000);
 goto(S, `${BASE}/index.html`); await pause(1000);
@@ -174,6 +179,22 @@ browser(S, 'press', 'Meta+z'); await pause(250);
 add('Cmd+Z twice puts the frame back', near(frameBox(), f2, 1) && R(`document.activeElement === E.querySelector('.ie-frame') && !E.querySelector('.ie-frame').classList.contains('is-drag')`) === true, JSON.stringify(frameBox()));
 await press(`E.querySelector('[data-ie="reset"]')`, 300);
 add('Reset brings it all back', near(frameBox(), F.picture.cropBox, 2.5) && R(`E.querySelector('.ie-opt.is-on').textContent.trim()`) === 'Original', JSON.stringify(frameBox()));
+// Custom turns the size line into W and H boxes in picture pixels; a typed size is one undo step from the centre.
+await press(`E.querySelector('[data-ie-ratio="Custom"]')`, 250);
+const pxBoxes = () => R(`[...E.querySelectorAll('[data-ie-px]')].map((i) => i.value)`), cb = F.picture.cropBox;
+add('Custom shows W and H boxes', JSON.stringify(pxBoxes()) === '["896","1200"]', JSON.stringify(pxBoxes()));
+await set('#image-editor [data-ie-px="w"]', 448);
+add('W 448 halves the frame from its centre', near(frameBox(), [cb[0] + cb[2] / 4, cb[1], cb[2] / 2, cb[3]], 1.5), JSON.stringify(frameBox()));
+await press(`E.querySelector('[data-ie="undo"]')`, 250);
+add('One Undo restores the full frame', near(frameBox(), cb, 1.5) && JSON.stringify(pxBoxes()) === '["896","1200"]', JSON.stringify(frameBox()));
+await press(`E.querySelector('[data-ie="redo"]')`, 250);
+await set('#image-editor [data-ie-px="h"]', 600);
+add('W 448 and H 600 frame the middle quarter', near(frameBox(), [cb[0] + cb[2] / 4, cb[1] + cb[3] / 4, cb[2] / 2, cb[3] / 2], 1.5) && JSON.stringify(pxBoxes()) === '["448","600"]', JSON.stringify([frameBox(), pxBoxes()]));
+await set('#image-editor [data-ie-px="h"]', 5000);
+add('H 5000 is clamped to the picture', JSON.stringify(pxBoxes()) === '["448","1200"]', JSON.stringify(pxBoxes()));
+await press(`E.querySelector('[data-ie-ratio="1:1"]')`, 250);
+add('Other ratios keep the read-only size line', R(`!E.querySelector('[data-ie-px]') && E.querySelector('.ie-size').textContent`) === '896 x 896 px');
+await press(`E.querySelector('[data-ie="reset"]')`, 300);
 await press(`E.querySelector('[data-ie-act="flipX"]')`, 300);
 add('Flip X mirrors', near(pixel(0.25, 0.25), [0x30, 0x40, 0xc0], 3), JSON.stringify(pixel(0.25, 0.25)));
 await press(`E.querySelector('[data-ie-act="flipY"]')`, 300);
