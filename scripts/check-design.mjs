@@ -49,6 +49,8 @@ import { shrinkNote } from '../app/src/export-shrink.js';
 import { usedStyles, keepRule, keptRules, stylesNote } from '../app/src/export-font-weights.js';
 import { stopsOf, addStop, moveStop, removeStop, stopsCss } from '../app/src/shape-gradient-stops.js';
 import { gradientCss, gradientSvg } from '../app/src/shape-gradient.js';
+import { colsAt, fillCss } from '../app/src/text-columns-more.js';
+import { columnsCss, columnsRows } from '../app/src/text-columns.js';
 
 // Export tries pictures as WebP (export-webp.js): the smaller data: address wins either way round; a canvas that hands back
 // PNG for 'image/webp' cannot write it; the note names the count and the bytes, and shrinkNote carries it.
@@ -435,6 +437,17 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (!css.includes('red 0%') || !css.includes(`${three.stops[1]} 30%`) || !css.includes('blue 100%')) throw new Error(`gradientCss of three stops gives ${css}`);
   if (gradientCss(two) !== 'linear-gradient(90deg, red, blue)' || gradientCss({ ...two, type: 'radial' }) !== 'radial-gradient(red, blue)' || stopsCss(two) !== 'red, blue') throw new Error(`gradientCss of two stops gives ${gradientCss(two)}`);
   if (!gradientSvg(two, 'g').includes('<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>') || !gradientSvg({ ...three, at: [0, 30, 100] }, 'g').includes('offset="0.3"')) throw new Error('gradientSvg stop offsets');
+}
+
+// A Text's fourth column and Balance (text-columns-more.js): four drop to two below 900 px and to one under 640 px.
+{
+  const at = [colsAt(4, 1200), colsAt(4, 800), colsAt(4, 600), colsAt(3, 800)];
+  if (at.join() !== '4,2,1,3') throw new Error(`colsAt gives ${at}`);
+  if (!fillCss(false).includes('column-fill: auto') || !fillCss(true).includes('balance')) throw new Error(`fillCss gives ${fillCss(false)} / ${fillCss(true)}`);
+  const css = columnsCss({ type: 'text', id: 't4', design: { cols: '4' } }, null);
+  if (!css.includes('column-count: 4') || !css.includes('column-fill: balance') || !/max-width: 899px\) \{[^}]*\{ column-count: 2; \}/.test(css)) throw new Error(`columnsCss of 4 columns gives ${css}`);
+  if (!columnsCss({ type: 'text', id: 't4', design: { cols: '4', colBalance: false } }, 'desktop').includes('column-fill: auto')) throw new Error('Balance off does not fill auto');
+  if (!columnsRows({ cols: '4' }).includes('data-v="4"') || !columnsRows({ cols: '4' }).includes('data-design="colBalance" aria-label="Balance" checked')) throw new Error('the Design rows lack 4 or Balance');
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
