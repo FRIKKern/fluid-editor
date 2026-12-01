@@ -259,5 +259,16 @@ if (isMainThread) {
   is('fill: nothing empty below gives the data back as it was', fillDown(full, 2, 1) === full);
   is(`fill: fillRight at [0,1] goes on along the header (${JSON.stringify(fillRight([['', 'Q1', '', ''], ['a', '1', '2', '3']], 0, 1)[0])})`, JSON.stringify(fillRight([['', 'Q1', '', ''], ['a', '1', '2', '3']], 0, 1)[0]) === JSON.stringify(['', 'Q1', 'Q2', 'Q3']));
 
+  // change: a Line Chart's column label says each series' change from the column before (chart-change.js), the number
+  // with plus or minus and its share; a change from 0 is the number alone, nothing before says nothing more.
+  const { changeOf, changeWords, labelWithChanges } = await import('../app/src/chart-change.js');
+  is(`change: changeOf(120, 150) is { by: 30, share: 25 } (${JSON.stringify(changeOf(120, 150))})`, JSON.stringify(changeOf(120, 150)) === '{"by":30,"share":25}');
+  is(`change: changeOf(0, 50) is { by: 50, share: null } (${JSON.stringify(changeOf(0, 50))})`, JSON.stringify(changeOf(0, 50)) === '{"by":50,"share":null}');
+  is(`change: changeOf(null, 5) is null (${JSON.stringify(changeOf(null, 5))})`, changeOf(null, 5) === null);
+  is(`change: changeWords('A', 120, 150, String) is A 150 (+30, +25%) (${changeWords('A', 120, 150, String)})`, changeWords('A', 120, 150, String) === 'A 150 (+30, +25%)');
+  is(`change: changeWords('B', 60, 50, String) is B 50 (-10, -17%) (${changeWords('B', 60, 50, String)})`, changeWords('B', 60, 50, String) === 'B 50 (-10, -17%)');
+  const changeLabel = labelWithChanges('Two', [{ name: 'A', prev: 120, now: 150 }, { name: 'B', prev: 0, now: 50, since: 'One' }, { name: 'C', prev: null, now: 7 }], (n) => `$${fullNumber(n)}`);
+  is(`change: labelWithChanges writes the unit, a change from 0 alone and nothing for a blank (${changeLabel})`, changeLabel === 'Two: A $150 (+$30, +25%), B $50 (+$50 since One), C $7');
+
   parentPort.postMessage({ fails, total, lines });
 }
