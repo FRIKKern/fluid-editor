@@ -1221,6 +1221,15 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
 .audio-seek::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; border-radius: 50%; background: currentColor; }
 .audio-seek::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: currentColor; }
 .audio-seek:disabled { cursor: default; }
+.audio-player { --audio-ground: rgb(242, 242, 242); --audio-accent: hsla(var(--darkAccent-hsl, 273, 90%, 68%), 1); }
+.audio-player.color-light { --audio-ground: rgb(28, 28, 28); }
+/* An uploaded file's waveform (audio-wave.js): the input's gradient (played in the accent, up to the pointer lighter, the
+   rest in the ink) shows through the bars cut out of a sheet in the player's ground; the input keeps the keys. */
+.audio-wave-wrap { position: relative; flex: 1 1 auto; display: flex; min-width: 40px; height: 28px; }
+.audio-wave-wrap .audio-seek { height: 100%; border-radius: 0; background: linear-gradient(to right, var(--audio-accent) var(--p, 0%), color-mix(in srgb, var(--audio-accent) 50%, var(--audio-ground)) var(--p, 0%) var(--h, 0%), currentColor var(--h, 0%)); }
+.audio-wave-wrap .audio-seek::-webkit-slider-thumb { opacity: 0; }
+.audio-wave-wrap .audio-seek::-moz-range-thumb { opacity: 0; }
+.audio-wave { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); fill: var(--audio-ground); pointer-events: none; }
 .audio-time { flex: 0 0 auto; font-variant-numeric: tabular-nums; font-size: 12px; white-space: nowrap; }
 .audio-download { flex: 0 0 auto; color: inherit; font-size: 12px; text-decoration: underline; }
 .audio-classic .audio-download { align-self: flex-start; }

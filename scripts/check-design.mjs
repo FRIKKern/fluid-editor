@@ -18,6 +18,7 @@ import { simulate, hardPairs } from '../app/src/palette-cvd.js';
 import { pixelateInto } from '../app/src/image-redact.js';
 import { layoutOf, modal, layoutCss } from '../app/src/promo-layouts.js';
 import { promoPopupHtml } from '../app/src/promo-popup.js';
+import { peaksOf, wavePath, waveHtml } from '../app/src/audio-wave.js';
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
@@ -144,6 +145,18 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (!bar.includes('role="region"') || bar.includes('aria-modal') || bar.includes('class="fe-promo-shade"') || !bar.includes('class="fe-promo fe-promo-bar"')) throw new Error('a Bar pop-up is not a region without aria-modal and shade');
   const card = promoPopupHtml({ promoPopup: { on: true, title: 'Sale' } });
   if (!card.includes('role="dialog" aria-modal="true"') || !card.includes('class="fe-promo-shade"') || !card.includes('class="fe-promo fe-promo-card"')) throw new Error('a Card pop-up is no longer a modal dialog');
+}
+
+// The Audio block's waveform (audio-wave.js): peaks are each run's loudest sample, scaled so the loudest is 1, silence 0;
+// each bar is half its step wide, centred; a block with no peaks draws no waveform, one with peaks one svg path.
+{
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  if (!same(peaksOf(Float32Array.from([0, 0.5, -1, 0.25]), 2), [0.5, 1])) throw new Error(`peaksOf [0, 0.5, -1, 0.25] in 2 gives ${JSON.stringify(peaksOf(Float32Array.from([0, 0.5, -1, 0.25]), 2))}`);
+  if (!same(peaksOf(new Float32Array(10), 5), [0, 0, 0, 0, 0])) throw new Error(`peaksOf silence gives ${JSON.stringify(peaksOf(new Float32Array(10), 5))}`);
+  if (wavePath([1, 0.5], 4, 10) !== 'M0 0h1v10h-1zM2 2.5h1v5h-1z') throw new Error(`wavePath([1, 0.5], 4, 10) gives ${wavePath([1, 0.5], 4, 10)}`);
+  if (waveHtml({ auPeaks: [] }) !== '' || waveHtml({}) !== '') throw new Error('waveHtml draws a waveform for a block with no peaks');
+  const one = waveHtml({ auPeaks: [0.5] });
+  if (!/^<svg[^>]*class="audio-wave"/.test(one) || (one.match(/<path\b/g) || []).length !== 1) throw new Error(`waveHtml({ auPeaks: [0.5] }) is not an svg with one path: ${one}`);
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
