@@ -24,6 +24,7 @@ import { visibleSections } from './src/section-hide.js';
 import { cookieBannerHtml, bindCookieBanner } from './src/cookie-banner.js';
 import { promoPopupHtml, bindPromoPopup, withSitePromo, PROMO_KEY } from './src/promo-popup.js';
 import { infoBarHtml, bindInfoBar, withSiteInfo, INFO_KEY } from './src/info-bar.js';
+import { backToTopHtml, BACK_TO_TOP_SCRIPT } from './src/back-to-top.js';
 import { IMAGE_EFFECT_SCRIPT } from './src/image-effects.js';
 import { siteStylesHead } from './src/site-style-packs.js';
 import { MARQUEE_SCRIPT } from './src/marquee.js';
@@ -115,6 +116,7 @@ const draw = () => {
   document.querySelector('.fe-cookie-ui')?.remove(); document.body.insertAdjacentHTML('beforeend', cookieBannerHtml(model)); bindCookieBanner(document); // the Cookie Banner, and frames that wait for it
   document.querySelector('.fe-promo')?.remove(); document.body.insertAdjacentHTML('beforeend', promoPopupHtml(model)); bindPromoPopup(document); // the Promotional Pop-up, waiting for its trigger
   document.querySelector('.fe-info-ui')?.remove(); document.body.insertAdjacentHTML('beforeend', infoBarHtml(model.infoBar)); bindInfoBar(document); // the Mobile Information Bar, phones only (info-bar.js)
+  document.querySelector('.fe-top-ui')?.remove(); document.body.insertAdjacentHTML('beforeend', backToTopHtml(model.siteStyles)); // Back to Top, shown once scrolled down (back-to-top.js)
   listenPage(document, !!model.listen); // the Listen button at the top of the first section, when Page Settings has it on (page-listen.js)
   // A link to / or /<slug> of an imported page opens that page here; /contact alone is a missing file.
   // A form's After Submit redirect is its data-redirect, which its submit reads, so it follows too.
@@ -172,6 +174,7 @@ new Function(MD_TABLE_SORT_SCRIPT)(); // a Markdown table's headers sort its row
 new Function(TABLE_COPY_SCRIPT)(); // a table gets a Copy button for a spreadsheet or a document
 new Function(MENU_TABS_SCRIPT)(); // a Menu block's names switch which menu it shows
 new Function(SEARCH_FIND_SCRIPT)(); // a Search Field finds and marks words on the page
+new Function(BACK_TO_TOP_SCRIPT)(); // the Back to Top button fades in once scrolled down and glides to the top (back-to-top.js)
 // It also lists the site's other pages that hold the words, each from its last Save here when opened with ?saved.
 {
   const LABELS = { '': 'Demo', home: 'Home', services: 'Services', about: 'About', contact: 'Contact' };

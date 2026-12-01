@@ -8,6 +8,7 @@ import { slowedRow, speedChipHtml } from '../app/src/anim-slowmo.js';
 import { countdownText, endedAt, COUNTDOWN_SCRIPT } from '../app/src/announce-countdown.js';
 import { announcementHtml } from '../app/src/announcement-bar.js';
 import { parseCount, countText, countTargets, countUpRows, COUNT_UP_SCRIPT } from '../app/src/count-up.js';
+import { backToTopHtml, backToTopShown, scrollTopMs, BACK_TO_TOP_SCRIPT } from '../app/src/back-to-top.js';
 
 let fails = 0, total = 0;
 const is = (what, ok) => { total++; if (!ok) { fails++; console.log(`anim DIFF ${what}`); } };
@@ -65,6 +66,15 @@ const abEnd = (now) => announcementHtml({ announcement: { on: true, message: 'Sp
 is('a bar past its end is left off the page', abEnd(Date.UTC(2026, 0, 2)) === '');
 is(`a bar before its end shows the time left (${abEnd(Date.UTC(2025, 11, 29, 20, 44, 45))})`, /data-ends="\d+"/.test(abEnd(Date.UTC(2025, 11, 29, 20, 44, 45))) && abEnd(Date.UTC(2025, 11, 29, 20, 44, 45)).includes('Spring sale ends in <span class="fe-countdown" aria-hidden="true">2d 03h 15m</span>'));
 is('the countdown script parses as source', (() => { try { new Function(COUNTDOWN_SCRIPT); return true; } catch { return false; } })());
+
+// Back to Top (back-to-top.js): shown past one and a half window heights; the glide is at once with less motion, else
+// 300 to 800 ms; the button is named and placed, and off draws nothing.
+is('shown at 1300 of an 800 px window, not at 1100', backToTopShown(1300, 800) === true && backToTopShown(1100, 800) === false);
+is(`the glide: 0 ms with less motion, 300 to 800 ms without (${scrollTopMs(3000, false)})`, scrollTopMs(3000, true) === 0 && scrollTopMs(3000, false) >= 300 && scrollTopMs(3000, false) <= 800);
+const top = backToTopHtml({ backToTop: { on: true, position: 'left' } });
+is('the button is named Back to top and sits bottom left', top.includes('aria-label="Back to top"') && /class="[^"]*\bfe-top-left\b/.test(top));
+is('off, there is no button', backToTopHtml({}) === '' && backToTopHtml({ backToTop: { on: 'Off' } }) === '');
+is('the Back to Top script parses as source', (() => { try { new Function(BACK_TO_TOP_SCRIPT); return true; } catch { return false; } })());
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);

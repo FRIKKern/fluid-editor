@@ -11314,7 +11314,7 @@ function setPreview(on) {
   document.body.classList.toggle('is-preview', on);
   doc?.body.classList.toggle('is-preview', on);
   syncDark(); // Preview takes the dark themes when the system asks for dark (ss-dark-mode.js)
-  if (on) previewScripts?.enter(); else if (redraw) renderAll(); // what those scripts opened or added goes with Preview
+  if (on) previewScripts?.enter(model.siteStyles); else if (redraw) renderAll(); // what those scripts opened or added goes with Preview
   if (!on) previewLinks.close(); // a page's Open or Stay note goes with Preview
   if (!on) { doc?.querySelectorAll('.cdk-image-lightbox, body > .form-lightbox').forEach((x) => x.remove()); doc?.documentElement.feUnlock?.(true); }
   if (!on) doc?.querySelectorAll('.followup-question-container').forEach((x) => { x.hidden = true; if (x.firstElementChild) x.firstElementChild.disabled = true; });
