@@ -4,7 +4,7 @@ import { pieSlices } from './pie-slices.js';
 // (aria-pressed): a press hides the marks of its series (render.js chartHtml gives each bar, zero line, line, point and
 // slice a data-series, the legend item's index) and greys the item; a second press shows them again. The value axis
 // stays as drawn. Hiding every item leaves the empty plot. A Pie Chart closes the gap instead: the slices left are drawn
-// again as a whole disc by pie (pie-slices.js, the renderer's own rule), and their words and the plot's spoken name say
+// again as a whole disc (or ring, keeping a donut's hole, the svg's data-hole) by pie (pie-slices.js, the renderer's own rule), and their words and the plot's spoken name say
 // their shares among them ('New York: 150 (50%)'); showing the slice again puts it back. The editor canvas keeps
 // the plain list: only the published page (page.html, exportPage) runs this.
 export function bindChartLegends(doc, pie) {
@@ -36,7 +36,7 @@ export function bindChartLegends(doc, pie) {
   };
   const redraw = (plot, svg, lis) => {
     const ms = [...svg.querySelectorAll('[data-series]')], off = (m) => lis[+m.dataset.series]?.getAttribute('aria-pressed') === 'false';
-    const out = pie(ms.map((m) => (off(m) ? 0 : +m.dataset.v))), said = [];
+    const out = pie(ms.map((m) => (off(m) ? 0 : +m.dataset.v)), +svg.dataset.hole || 0), said = [];
     ms.forEach((m, n) => {
       if (!out[n]) return;
       if (m.tagName.toLowerCase() === 'path') m.setAttribute('d', out[n].d);

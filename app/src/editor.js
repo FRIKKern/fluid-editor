@@ -2632,7 +2632,7 @@ dialogEl.addEventListener('input', (e) => {
   if (area && sel) { const u = dialogEl.querySelector('[data-dl-action="csv"]'); if (u) u.disabled = area.value === chartCsv(chartOf(B(sel.sid, sel.bid)).data); return; }
   if (e.target.matches?.('[data-dl="scUrl"]')) e.target.removeAttribute('aria-invalid'); // typing clears the refusal
   const r = e.target.closest('input[type="range"][data-dl]');
-  if (r) r.parentElement.querySelector('.dl-count').textContent = `${r.value} ${r.getAttribute('aria-label')}`;
+  if (r) r.parentElement.querySelector('.dl-count').textContent = r.dataset.suffix ? `${r.getAttribute('aria-label')} ${r.value}${r.dataset.suffix}` : `${r.value} ${r.getAttribute('aria-label')}`;
 });
 // Tab from a Chart cell goes to the next cell, its text selected, skipping the + (CAP-T12CHARTCELLS2.json, CAP-T12CHARTCELLS3.json).
 // The change redraws the grid, so the next cell is found again by its place after it.

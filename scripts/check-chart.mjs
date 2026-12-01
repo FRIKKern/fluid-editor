@@ -1,7 +1,7 @@
 // The Chart block in plain Node: a Line Chart's value axis ends (rows 30 and 120, 3 and 12 once
 // looped forever), a Pie's legend names its slices in their colours with Flip off and on, an
 // emptied Import/Export box still renders, and a cell holding a comma or a quote survives
-// Import/Export (parseCsv of chartCsv). The renders run in a worker, so an axis that never ends
+// Import/Export (parseCsv of chartCsv), and a donut Pie draws ring bands. The renders run in a worker, so an axis that never ends
 // fails on a timeout instead of hanging the chain.
 // Usage: node scripts/check-chart.mjs
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
@@ -108,6 +108,27 @@ if (isMainThread) {
     try { render({ chartType: type, chartData: [] }); } catch { ok = false; }
     is(`${type} with no rows renders`, ok);
   }
+
+  // donut: with a hole each slice is a band of two arcs, radii 100 and 50 for hole 0.5; a lone slice is a full ring with no
+  // line to the centre; no hole draws exactly as before; a Pie Chart with Donut on has no point at the centre, 229.5 114.5.
+  const { pieSlices } = await import('../app/src/pie-slices.js');
+  const radii = (d) => [...d.matchAll(/A([\d.]+) /g)].map((m) => Number(m[1]));
+  const band = pieSlices([150, 400], 0.5);
+  is(`donut: each slice of pieSlices([150, 400], 0.5) holds arcs of radii 100 and 50 (${band.map((s) => radii(s.d).join('/')).join(', ')})`, band.length === 2 && band.every((s) => radii(s.d).join(',') === '100,50'));
+  const ring = pieSlices([1], 0.5)[0].d;
+  is(`donut: pieSlices([1], 0.5) is a full ring with no line to the centre (${ring})`, radii(ring).join(',') === '100,100,50,50' && !/L/.test(ring) && !ring.includes('229.5 114.5'));
+  // The drawing before the hole, kept here as it was, so no hole must match it to the character.
+  const old = (vs) => {
+    const sum = vs.reduce((t, v) => t + (v > 0 ? v : 0), 0), p = (t) => `${229.5 + 100 * Math.cos(t)} ${114.5 + 100 * Math.sin(t)}`;
+    let a = -Math.PI / 2;
+    return vs.map((v) => { const a1 = a + (2 * Math.PI * v) / sum, d = `M229.5 114.5L${p(a)}A100 100 0 ${a1 - a > Math.PI ? 1 : 0} 1 ${p(a1)}Z`; a = a1; return { d, share: Math.round((100 * v) / sum) }; });
+  };
+  is('donut: pieSlices([150, 400]) with no hole draws as before', JSON.stringify(pieSlices([150, 400])) === JSON.stringify(old([150, 400])));
+  const donutSvg = render({ chartType: 'Pie Chart', chartDonut: true }).match(/<svg[^>]*>(.*?)<\/svg>/s)?.[0] ?? '';
+  const ds = [...donutSvg.matchAll(/<path d="([^"]*)"/g)].map((m) => m[1]);
+  is(`donut: a Pie Chart with Donut on draws ${rows.length} ring slices and no point at 229.5 114.5`, ds.length === rows.length && ds.every((d) => !d.includes('229.5 114.5')) && /data-hole="0.5"/.test(donutSvg));
+  const loneDonut = render({ chartType: 'Pie Chart', chartDonut: true, chartData: [['', 'v'], ['A', '5']] });
+  is('donut: a lone slice with Donut on is a ring path, not a disc', !/<circle /.test(loneDonut) && /class="fe-chart-slice"/.test(loneDonut));
 
   // Import/Export: a comma, a quote or edge spaces in a cell come back whole; the default data's CSV is plain.
   const d = [['Label', 'Population'], ['Washington, D.C.', '5'], ['x, y', '1'], ['He said "hi"', '2'], [' padded ', '3']];

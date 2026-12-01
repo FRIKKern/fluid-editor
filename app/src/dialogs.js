@@ -64,12 +64,14 @@ export const CHART_PALETTES = {
 const PALETTE_NAMES = Object.keys(CHART_PALETTES);
 
 // Each live key's value when the block has none. setDialogValue drops a key that is back at this value.
-export const DIALOG_DEFAULTS = { galAspect: '1:1 Square', galCrop: true, galTitle: false, galNewWindow: false, tagCount: 5, chartType: 'Bar Chart', chartFlip: false, chartTitle: '', chartCaption: '', chartLegend: false, chartPalette: 'Grayscale', chartData: CHART_CSV, scUrl: '' };
+export const DIALOG_DEFAULTS = { galAspect: '1:1 Square', galCrop: true, galTitle: false, galNewWindow: false, tagCount: 5, chartType: 'Bar Chart', chartFlip: false, chartTitle: '', chartCaption: '', chartLegend: false, chartPalette: 'Grayscale', chartDonut: false, chartHole: 50, chartData: CHART_CSV, scUrl: '' };
 export const dialogValue = (b, k) => b?.[k] ?? DIALOG_DEFAULTS[k];
 // Update with the Import/Export box emptied stores parseCsv('') = []; with no rows the grid and the tile read one empty cell.
 // An emptied box was not read on the oracle; one empty cell is our guess.
 const chartRows = (data) => (data.length ? data : [['']]);
-export const chartOf = (b) => ({ type: dialogValue(b, 'chartType'), flip: dialogValue(b, 'chartFlip'), title: dialogValue(b, 'chartTitle'), caption: dialogValue(b, 'chartCaption'), legend: dialogValue(b, 'chartLegend'), palette: dialogValue(b, 'chartPalette'), data: chartRows(dialogValue(b, 'chartData')) });
+// A Pie Chart drawn as a donut (ours, not on the oracle): its hole as a part of the disc, 0.3 to 0.8; 0 is the whole disc.
+const holeOf = (b) => (dialogValue(b, 'chartType') === 'Pie Chart' && dialogValue(b, 'chartDonut') ? Math.min(80, Math.max(30, Number(dialogValue(b, 'chartHole')) || 50)) / 100 : 0);
+export const chartOf = (b) => ({ type: dialogValue(b, 'chartType'), flip: dialogValue(b, 'chartFlip'), title: dialogValue(b, 'chartTitle'), caption: dialogValue(b, 'chartCaption'), legend: dialogValue(b, 'chartLegend'), palette: dialogValue(b, 'chartPalette'), hole: holeOf(b), data: chartRows(dialogValue(b, 'chartData')) });
 // Plain CSV quoting: a cell holding a comma, a quote or edge spaces is written in quotes with its quotes doubled, so Update reads it back whole.
 const csvCell = (c) => (/[",]|^\s|\s$/.test(c) ? `"${c.replaceAll('"', '""')}"` : c);
 export const chartCsv = (data) => data.map((r) => r.map(csvCell).join(',')).join('\n');
@@ -176,6 +178,9 @@ export const DIALOGS = {
         { k: 'check', y: 276, key: 'chartLegend', text: 'Show Legend' },
         { k: 'label', y: 320, text: 'Color Palette' },
         { k: 'palette', y: 342, key: 'chartPalette' },
+        // Not on the oracle: a Pie Chart's Donut switch and, with it on, its hole's size (pie-slices.js).
+        { k: 'check', y: 408, key: 'chartDonut', text: 'Donut', pie: true },
+        { k: 'slider', y: 452, key: 'chartHole', min: 30, max: 80, unit: 'Hole', suffix: '%', pie: true, donut: true },
       ],
       'Import / Export': [
         { k: 'heading', y: 100, text: 'Import or Export Chart Data' },
@@ -268,7 +273,7 @@ function rowHtml(r, cw, b, pages) {
     case 'check': return `<div class="${cls}" ${at(r.y, null)}><button type="button" role="checkbox" class="dl-box${v ? ' is-on' : ''}" aria-checked="${!!v}" aria-label="${esc(r.text)}"${data}${dis}>${v ? TICK : ''}</button><div class="dl-check-label">${esc(r.text)}</div>${r.help ? `<div class="dl-check-help" style="height:${r.helpH || 22}px">${esc(r.help)}</div>` : ''}</div>`;
     case 'slider': {
       const n = v ?? r.min;
-      return `<div class="${cls}" ${at(r.y, 44)}><div class="dl-count">${n} ${r.unit}</div><span class="dl-track"></span><input type="range" aria-label="${r.unit}"${data} min="${r.min}" max="${r.max}" step="1" value="${n}"${dis}></div>`;
+      return `<div class="${cls}" ${at(r.y, 44)}><div class="dl-count">${r.suffix ? `${r.unit} ${n}${r.suffix}` : `${n} ${r.unit}`}</div><span class="dl-track"></span><input type="range" aria-label="${r.unit}"${r.suffix ? ` data-suffix="${r.suffix}"` : ''}${data} min="${r.min}" max="${r.max}" step="1" value="${n}"${dis}></div>`;
     }
     case 'num': return `<div class="${cls}" ${at(r.y, 22)}><div class="dl-numval">${v}</div><span class="dl-track"></span><input type="range" aria-label="${v}" min="${r.min}" max="${r.max}" step="1" value="${v}"${dis}></div>`;
     case 'empty': return `<div class="${cls}" ${at(r.y, 70)}>${NONE}</div>`;
@@ -331,7 +336,8 @@ function rowHtml(r, cw, b, pages) {
 export function dialogHtml(b, tab, pages = []) {
   const d = dialogOf(b);
   const cw = d.w - 66;
-  const rows = d.tabs ? d.rows[tab] : d.rows;
+  // A row for Pie Charts only shows on one, and a donut's row only with Donut on.
+  const rows = (d.tabs ? d.rows[tab] : d.rows).filter((r) => (!r.pie || dialogValue(b, 'chartType') === 'Pie Chart') && (!r.donut || dialogValue(b, 'chartDonut')));
   const tabs = d.tabs ? `<div class="dl-tabs" role="tablist">${d.tabs.map((t) => `<button type="button" role="tab" class="dl-tab${t === tab ? ' is-on' : ''}" aria-selected="${t === tab}" data-dl-tab="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : '<div class="dl-rule"></div>';
   // Under Chart's grid the panel runs on 79 more than the 34 every dialog ends with: the row + then scrolls it 42 to its end (CAP-T12CHARTCELLS2.json),
   // and before it the panel stops 2 short of scrolling. Nothing shows there; the 79 is inferred from the scroll.
