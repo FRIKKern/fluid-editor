@@ -32,6 +32,7 @@ import { rowKeys, rowMatches, printSheetHtml } from '../app/src/shortcuts-os.js'
 import { filterSteps, agoText } from '../app/src/history-filter.js';
 import { alertKind } from '../app/src/md-alerts.js';
 import { markdownHtml } from '../app/src/markdown.js';
+import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -362,6 +363,19 @@ for (const [what, ok] of [
     ["markdownHtml('> [!FOO]\\n> x') stays a quote with its words", /<blockquote>[^]*\[!FOO\]/.test(markdownHtml('> [!FOO]\n> x'))],
     ["markdownHtml('> plain words') holds <blockquote>", markdownHtml('> plain words').includes('<blockquote>') && !markdownHtml('> plain words').includes('fe-callout')],
   ]) { total++; if (!ok) errors.push(`Markdown alerts: ${what}`); }
+}
+// A Content Link card's reading line (page-link-time.js, ours): Text, Markdown, Quote and Accordion words at 230 a
+// minute, rounded up; none under 50 words; the words in the page's language.
+{
+  const page = (n) => ({ sections: [{ blocks: [{ type: 'text', html: `<p>${Array(n).fill('word').join(' ')}</p>` }] }] });
+  for (const [what, ok] of [
+    ["pageWords of a Text '<p>one two three</p>' and a Markdown '# Four five' is 5", pageWords({ sections: [{ blocks: [{ type: 'text', html: '<p>one two three</p>' }, { type: 'markdown', text: '# Four five' }] }] }) === 5],
+    ['readMinutes(460) is 2', readMinutes(460) === 2],
+    ['readMinutes(461) is 3', readMinutes(461) === 3],
+    ["readingLine of a 40-word page is ''", readingLine(page(40), 'en') === ''],
+    ["readingLine of a 700-word page is '4 min read'", readingLine(page(700), 'en') === '4 min read'],
+    ["readingLine of a 700-word page in 'no' is '4 min lesing'", readingLine(page(700), 'no') === '4 min lesing'],
+  ]) { total++; if (!ok) errors.push(`Content Link reading time: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
