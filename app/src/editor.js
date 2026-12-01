@@ -114,6 +114,7 @@ import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, 
 import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickScreenColor, savedPalettes, swapEnds } from './site-palette.js';
 import { lockedShuffle, toggleLock } from './palette-locks.js';
 import { fixFor } from './palette-contrast.js';
+import { frameSeeAs } from './palette-cvd.js';
 import { bindImageHotspots } from './image-hotspots.js';
 import { addRecentColor } from './color-recent.js';
 import { bindImageCompare } from './image-compare.js';
@@ -9312,6 +9313,7 @@ function renderSsPanel() {
   if (ssView === 'FormColors') { const list = themeRows(); opts = { ...opts, themeRows: list, formTheme: ssFormTheme || list.find((t) => t.used)?.name || 'Light 1', colorRow: dot?.form ? dot.row : null }; }
   const top = siteStyles.scrollTop, keep = ssFocusKeep(siteStyles);
   siteStyles.innerHTML = siteStylesHtml(model.siteStyles, ssView, rows, opts);
+  frameSeeAs(frame, ssView === 'EditPalette' && pal.tab === 'Contrast' ? pal.see : null); // See as draws the page too, only while the tab shows
   siteStyles.scrollTop = top;
   ssRoving(siteStyles); ssFocusBack(siteStyles, keep); // the row or choice that held the focus keeps it (ss-list-keys.js)
   placeTierFont();
@@ -9353,7 +9355,7 @@ function setSiteStyles(on) {
   closeDotPop();
   closeFontList();
   hideStyleConfirm();
-  if (!on) { ssView = null; ssSelect = null; compareEnd(); }
+  if (!on) { ssView = null; ssSelect = null; compareEnd(); pal.see = null; frameSeeAs(frame, null); }
   placeThemeChips();
   siteStyles.hidden = !on;
   document.body.classList.toggle('styles-open', on);
@@ -9914,6 +9916,7 @@ siteStyles.addEventListener('paste', (e) => {
   setPalette(colors, 'paste palette');
 });
 siteStyles.addEventListener('change', (e) => {
+  if (e.target.matches('[data-pal-see]')) { pal.see = e.target.value; renderSsPanel(); return; }
   if (e.target.matches('[data-pal-image]')) { paletteImage(e.target.files[0]); e.target.value = ''; return; }
   if (e.target.matches('[data-cformat]')) { const rgb = typedColor(e.target); if (rgb) setPalette({ [pal.swatch]: rgbToHsl(rgb) }, 'palette color'); else renderSsPanel(); return; }
   if (e.target.matches('[data-ss-othickin]')) {

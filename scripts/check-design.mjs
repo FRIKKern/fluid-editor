@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { designCss } from '../app/src/render.js';
 import { designOf } from './lib/design-read.mjs';
-import { hslToRgb, contrast } from '../app/src/color-math.js';
+import { hslToRgb, contrast, rgbToHsl } from '../app/src/color-math.js';
 import { lockedShuffle } from '../app/src/palette-locks.js';
 import { wrapCss } from '../app/src/type-wrap.js';
 import { headerFixedCss, scrollBackState } from '../app/src/header-fixed.js';
@@ -12,6 +12,7 @@ import { shadowCss } from '../app/src/button-shadow.js';
 import { cssProblems } from '../app/src/css-lint.js';
 import { checkoutOf, checkoutHref, buyRowHtml } from '../app/src/product-buy.js';
 import { listMarkerCss, setListMarker } from '../app/src/list-markers.js';
+import { simulate, hardPairs } from '../app/src/palette-cvd.js';
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
@@ -90,6 +91,19 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (!setListMarker(ul, 'check') || ul.className !== 'fe-list-check') throw new Error(`setListMarker check gives ${ul.className}`);
   if (!setListMarker(ul, 'bullet') || ul.className !== '') throw new Error(`setListMarker bullet gives ${ul.className}`);
   if (setListMarker(ul, 'circled') !== false || ul.className !== '') throw new Error('setListMarker puts circled numbers on a bulleted list');
+}
+
+// Edit Palette's Contrast tab, See as (palette-cvd.js): white stays white; Greyscale gives three equal channels; red reads
+// dark to a red-blind eye; a red accent and a green dark accent of like lightness are hard to tell apart green-blind, never typical.
+{
+  const w = simulate([255, 255, 255], 'deuteranopia'), g = simulate([255, 0, 0], 'greyscale'), p = simulate([255, 0, 0], 'protanopia');
+  if (w.join() !== '255,255,255') throw new Error(`simulate white deuteranopia gives ${w}`);
+  if (g[0] !== g[1] || g[1] !== g[2]) throw new Error(`simulate red greyscale gives ${g}`);
+  if (!(p[0] < 200)) throw new Error(`simulate red protanopia gives ${p}`);
+  const v = { white: '0,0%,100%', lightAccent: '200,40%,94%', accent: rgbToHsl([220, 40, 40]), darkAccent: rgbToHsl([40, 140, 40]), black: '0,0%,5%' };
+  const d = hardPairs(v, 'deuteranopia');
+  if (!d.some(([a, b]) => a === 'accent' && b === 'darkAccent')) throw new Error(`hardPairs deuteranopia gives ${JSON.stringify(d)}`);
+  if (hardPairs(v, 'typical').length) throw new Error(`hardPairs typical gives ${JSON.stringify(hardPairs(v, 'typical'))}`);
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));

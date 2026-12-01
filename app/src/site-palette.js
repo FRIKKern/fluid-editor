@@ -3,6 +3,7 @@ import { contrast, hslToRgb, rgbToHex, rgbToHsv, hexOf, hexToRgb, rgbToHsl, rgbT
 import { PRESETS } from './theme-rows-data.js';
 import { CIRCLE_ROLES, roleOfCircle } from './theme-rows.js';
 import { contrastHtml } from './palette-contrast.js';
+import { seeAs } from './palette-cvd.js';
 import { ALL_LOCKED, allLocked, locksHtml } from './palette-locks.js';
 
 const svg = (d) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -120,13 +121,15 @@ export function paletteHtml(v, pal, five) {
   // The Saved group heads the Presets tab once it holds a row; its Save button sits under the tab body, as Swap does, so
   // with none saved the presets keep the oracle's places.
   if (pal.tab === 'Presets') body = savedHtml(v) + PRESETS.map((p, i) => `<button type="button" class="ss-pal-row" data-pal-preset="${i}" aria-label="Palette with accent ${p[2]}">${strip(p)}</button>`).join('');
-  else if (pal.tab === 'Contrast') body = contrastHtml(v, pal.pair);
+  else if (pal.tab === 'Contrast') body = contrastHtml(v, pal.pair, pal.see);
   else if (pal.tab === 'From Color') body = FROM_COLOR.map(([name], i) => { const t = fromColor(v.accent, i); return `<div class="ss-from-l">${name}</div><button type="button" class="ss-pal-row" data-pal-from="${i}" aria-label="${name}">${strip([v.white, t.lightAccent, v.accent, t.darkAccent, v.black].map((c) => `hsl(${c})`))}</button>`; }).join('');
   else {
     // From Image (ours): a press picks a file and a drop takes one; the palette rows follow the picture, as From Color's do.
     const img = pal.image;
     body = `<label class="ss-drop${img ? ' has-img' : ''}" data-pal-drop>${img ? `<img class="ss-drop-img" alt="" src="${img.src}">` : DROP}<input type="file" accept="image/*" hidden data-pal-image aria-label="Image for a palette"></label>${(img?.rows || []).map((p, i) => `<div class="ss-from-l">Image palette ${i + 1}</div><button type="button" class="ss-pal-row" data-pal-img="${i}" aria-label="Image palette ${i + 1}">${strip(SWATCHES.map(([, k]) => `hsl(${p[k]})`))}</button>`).join('')}`;
   }
+  // See as (palette-cvd.js): on the Contrast tab the five swatches show as that eye sees them.
+  if (pal.tab === 'Contrast' && pal.see && pal.see !== 'typical') five = Object.fromEntries(Object.entries(seeAs(v, pal.see)).map(([k, c]) => [k, `hsl(${c})`]));
   return `<div class="ss-swatches">${SWATCHES.map(([n, k]) => `<button type="button" class="ss-swatch${pal.swatch === k ? ' is-on' : ''}" role="checkbox" aria-checked="${pal.swatch === k}" data-pal-swatch="${k}" aria-label="${n} ${hexOf(v[k])}" style="background:${five[k]}"></button>`).join('')}${locksHtml(pal.locks)}</div>
     ${mapHtml(rgb, hue)}${hueHtml(hue)}${formatRow(rgb, pal.format, pal.list)}<div class="ss-tabs" role="tablist" aria-label="Palette source">${tabs}</div>${body}${pal.tab === 'Presets' && savedPalettes.usable() ? '<button type="button" class="ss-swap" data-pal-save>Save current palette</button>' : ''}<button type="button" class="ss-swap" data-pal-swap>Swap Light and Dark</button>${allLocked(pal.locks) ? `<button type="button" class="ss-swap" data-pal-shuffle disabled aria-describedby="ss-lock-note">Shuffle</button><p class="ss-lock-note" id="ss-lock-note">${ALL_LOCKED}</p>` : '<button type="button" class="ss-swap" data-pal-shuffle title="Shift+press keeps the Accent; locked colours stay">Shuffle</button>'}`;
 }
