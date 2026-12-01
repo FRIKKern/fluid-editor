@@ -17,6 +17,7 @@ import { EFFECTS, IMAGE_EFFECT_SCRIPT, effectData, effectDefaults, isEffectDefau
 import { socialLook, ACCORDION_STYLES, ACCORDION_ICON, ACCORDION_LINE, ACCORDION_PAD, ACCORDION_WIDTH, BLEND_MODES, renderPage, renderSection, renderHeader, headerTheme, HEADER_SCRIPT, MAP_SCRIPT, exportHtml, LAST_LINE, COLS, DESIGN_DEFAULTS, STROKE_PX, designBag, designFor, ACCORDION_DESCRIPTION, ACCORDION_SCRIPT, stackAxes, kidSize, kidSizeKey, DEFAULT_SOCIAL, socialKind, splitSocialLinks, mapOf, MAP_ZOOMS } from './render.js';
 import * as fmt from './text-format.js';
 import { autoList } from './text-autolist.js';
+import { smartType, smartUndo, smartPunctOn, setSmartPunct } from './text-smartpunct.js';
 import { LINK_ENDINGS } from './link-endings.js';
 import { cleanPaste, insertPaste, linkPaste, notePlainPaste, plainPaste } from './paste.js'; import { bindTextPaste } from './text-paste.js';
 import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js';
@@ -6193,7 +6194,7 @@ function autoLink(ed, inputType, data) {
   if (node?.nodeType !== 3 || node.parentElement.closest('a')) return;
   const raw = node.data.slice(0, end).match(/\S+$/)?.[0];
   // Brackets or quotes around it stay outside the link.
-  const word = raw?.match(/^\((.+)\)$/)?.[1] ?? raw?.match(/^"(.+)"$/)?.[1] ?? raw;
+  const word = raw?.match(/^\((.+)\)$/)?.[1] ?? raw?.match(/^["“](.+)["”]$/)?.[1] ?? raw;
   const href = word && linkFor(word);
   if (!href) return;
   const stop = end - (raw.length - word.length) / 2;
@@ -6207,6 +6208,8 @@ function autoLink(ed, inputType, data) {
 }
 // The browser's own undo, from its Edit menu, walks the same steps.
 function onTextBeforeInput(e) {
+  // Backspace right after a smart punctuation swap puts the typed letters back, the swap alone undone (text-smartpunct.js).
+  if (editing && e.inputType === 'deleteContentBackward' && smartUndo(win.getSelection(), editing.smart)) { e.preventDefault(); editing.smart = null; onTextInput({}); return; }
   if (!editing || !e.inputType.startsWith('history')) return;
   e.preventDefault();
   if (e.inputType === 'historyUndo') textUndo(editing); else textRedo(editing);
@@ -6363,6 +6366,8 @@ function onTextInput(e) {
     if (e.inputType === 'insertParagraph') fmt.enterInHeading(doc, ed.ce, win.getSelection());
     if (e.inputType.startsWith('delete')) fmt.dropEndBreak(ed.ce, win.getSelection());
     autoLink(ed, e.inputType, e.data);
+    // A typed " or ' curls, -- and --- make dashes, ... an ellipsis; not pasted, not in a Monospace block (text-smartpunct.js; ours).
+    ed.smart = e.inputType === 'insertText' && !e.isComposing && smartPunctOn() ? smartType(doc, ed.ce, win.getSelection(), e.data) : null;
     // '- ', '* ', '1. ' or '> ' at a paragraph's start: a list or a quote, as the bar's buttons. The typed marks are a step of
     // their own, so Cmd+Z right after gives them back, and the next key starts a step (text-autolist.js; ours, not read).
     if (e.inputType === 'insertText' && e.data === ' ') {
@@ -9499,6 +9504,11 @@ function boot() {
   let inspOn = false; try { inspOn = localStorage.getItem('fe-inspector') === '1'; } catch {}
   setInspector(inspOn);
   insp.addEventListener('click', () => setInspector(!document.body.classList.contains('show-inspector')));
+  // Smart punctuation while writing: on by default, remembered per browser (developer menu; text-smartpunct.js).
+  const smartBtn = $('smart-punct-toggle');
+  const showSmart = () => smartBtn.setAttribute('aria-pressed', String(smartPunctOn()));
+  showSmart();
+  smartBtn.addEventListener('click', () => { setSmartPunct(!smartPunctOn()); showSmart(); });
   window.fe = {
     get model() { return model; },
     get bp() { return bp; },

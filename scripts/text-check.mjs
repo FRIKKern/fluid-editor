@@ -11,6 +11,7 @@ import { evalJs, goto, viewport, pause, ensureVisible, waitFor, cdp, browser, mo
 import { BASE } from './lib/base.mjs';
 import { replay } from './lib/text-replay.mjs';
 import { takesText } from './oracle/takes-text.mjs';
+import { smartPunct } from '../app/src/text-smartpunct.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const FULL = process.argv.includes('--full');
@@ -456,6 +457,30 @@ for (const [typed, z, want] of [['- apples', false, 'ul > li > p'], ['1. one', f
   const word = typed.slice(typed.indexOf(' ') + 1), ok = z ? !got.wraps && got.p?.replace(/\u00a0/g, ' ') === typed : got.at === word && !got.html.includes(typed.split(' ')[0] + ' ');
   results.push({ name: `Auto list: '${typed}' typed${z ? ', then Cmd+Z, leaves the marks in a paragraph' : ` gives ${want} holding '${word}', the marks gone`} (ours)`, ok });
   if (!ok) console.log(`Auto list '${typed}'${z ? ' z' : ''} DIFF ${JSON.stringify(got)}`);
+  browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
+}
+
+// Smart punctuation (text-smartpunct.js; ours, not read on the oracle): the letters written for a typed one by what is before it.
+for (const [before, typed, want] of [['', '"', '“'], ['word', '"', '”'], ['don', "'", '’'], ['(', "'", '‘'], ['a -', '-', '–'], ['a –', '-', '—'], ['wait..', '.', '…'], ['a', '-', null]]) {
+  const got = smartPunct(before, typed);
+  results.push({ name: `Smart punctuation: ${JSON.stringify(typed)} after ${JSON.stringify(before)} writes ${JSON.stringify(want)} (ours)`, ok: got === want });
+  if (got !== want) console.log(`Smart punctuation ${JSON.stringify([before, typed])} DIFF ${JSON.stringify(got)}`);
+}
+// The same with real keys in a new Text: 'say "hi"' curls both quotes, Backspace right after puts the straight one back;
+// '--' in a Monospace block stays two hyphens.
+for (const [start, keys, back, want] of [['<p style="white-space:pre-wrap;"><br></p>', [...'say "hi"'], false, 'say “hi”'], ['<p style="white-space:pre-wrap;"><br></p>', [...'say "hi"'], true, 'say “hi"'],
+  ['<pre style="white-space:pre-wrap;">a</pre>', ['-', '-'], false, 'a--']]) {
+  fresh();
+  const id = evalJs(S, `(() => { const s = fe.model.sections[1], had = new Set(s.blocks.map((b) => b.id)); fe.addBlock(s.id, 'Text', true); const id = s.blocks.find((b) => !had.has(b.id)).id;
+    fe.edit(s.id, id); const c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="' + id + '"] .sqs-html-content');
+    c.innerHTML = ${JSON.stringify(start)}; c.focus(); const r = c.ownerDocument.createRange(); r.selectNodeContents(c.firstElementChild); r.collapse(false); c.ownerDocument.getSelection().removeAllRanges(); c.ownerDocument.getSelection().addRange(r); return JSON.stringify(id); })()`);
+  await pause(350);
+  cdp(S, { op: 'presses', keys: [...keys.map((k) => (k === ' ' ? 'Space' : k)), ...(back ? ['Backspace'] : [])] }); await pause(300);
+  const got = evalJs(S, `(() => { const c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="${id}"] .sqs-html-content');
+    return JSON.stringify({ html: c.innerHTML, text: c.textContent.replace(/\u00a0/g, ' ') }); })()`);
+  const ok = got.text === want;
+  results.push({ name: `Smart punctuation: ${JSON.stringify(keys.join(''))} typed${back ? ', then Backspace,' : ''} in ${start.startsWith('<pre') ? 'a Monospace block' : 'a Text'} gives ${JSON.stringify(want)} (ours)`, ok });
+  if (!ok) console.log(`Smart punctuation ${JSON.stringify(keys.join(''))}${back ? ' back' : ''} DIFF ${JSON.stringify(got)}`);
   browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
 }
 
