@@ -145,8 +145,8 @@ try { await everything.link(linker); } catch (e) {
 const builtin = new Set(vm.runInContext('Object.getOwnPropertyNames(globalThis)', vm.createContext({})));
 const names = new Set();
 for (const text of source.values()) for (const [n] of text.matchAll(/[A-Za-z_$][\w$]*/g)) if (!builtin.has(n) && !(n in Object.prototype)) names.add(n);
-const walks = new Set(['nextSibling', 'previousSibling', 'nextElementSibling', 'previousElementSibling', 'parentNode', 'parentElement',
-  'firstChild', 'lastChild', 'firstElementChild', 'lastElementChild', 'offsetParent', 'host']);
+// A step to a sibling or parent is null, so a walk ends after one node; a first or last child is still a node.
+const walks = new Set(['nextSibling', 'previousSibling', 'nextElementSibling', 'previousElementSibling', 'parentNode', 'parentElement', 'offsetParent', 'host']);
 const stand = new Proxy(function () {}, {
   get(_, k) {
     if (k === Symbol.toPrimitive) return (hint) => (hint === 'number' ? 0 : '');
