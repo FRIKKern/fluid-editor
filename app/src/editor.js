@@ -126,6 +126,7 @@ import { colorFromText, namedColor, namedHex } from './color-names.js';
 import { frameSeeAs } from './palette-cvd.js';
 import { bindImageHotspots } from './image-hotspots.js';
 import { addRecentColor } from './color-recent.js';
+import { bindChartSeriesColors } from './chart-color-pop.js'; import { colorsAfterEdit } from './chart-colors.js';
 import { bindImageCompare } from './image-compare.js';
 import { bindCompareHint, swingAt, SWING_MS } from './compare-hint.js';
 import { palettesFromPixels } from './palette-from-image.js';
@@ -2785,6 +2786,7 @@ bindChartGridKeys(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data : nul
 bindChartGridMove(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data : null), (data) => setDialogValue('chartData', data)); // a Chart row or series moved by its grip or Alt+Arrow
 bindChartGridStats(dialogEl, () => !!sel && chartOf(B(sel.sid, sel.bid)).type === 'Pie Chart'); // Chart Data's totals line under the grid
 const chartPaletteList = bindChartPaletteList(dialogEl, () => (sel ? { el: blockEl(sel.bid), palette: chartOf(B(sel.sid, sel.bid)).palette } : null), (name) => setDialogValue('chartPalette', name)); // Color Palette's list previews on the canvas
+const chartSeriesColors = bindChartSeriesColors(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)) : null), (colors) => setDialogValue('chartColors', colors), () => textSwatches().map(([l, , rgb]) => [l, toHex(colorParts(rgb).rgb).toUpperCase()])); // a series' own colour from its swatch
 bindChartCsvFile(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)) : null)); // Chart's Open .csv file and Download .csv
 let dlgTab = null; // the open tab of T12's dialog
 let shapeUi = null; // the open popup of a shape's Design tab: { kind, bid, custom }
@@ -2897,11 +2899,11 @@ function renderDialog(b) {
 // max(fit, rows - 1 - ceil(drop / pitch)), new or not, after keys or a pull (CAP-T12INSTAFLOOR-2.json: 5 of 5 unseen, frozen).
 // One that grows the content fits it.
 // Chart's rows only grow: a title over its 8 rows kept them, and a Flip that took 44 off kept 11 (CAP-T12CHARTLOOK.json).
-function setDialogValue(k, v) {
+function setDialogValue(k, v, more = {}) { // more: other keys written in the same undo step
   const b = B(sel.sid, sel.bid), before = JSON.stringify(model);
   const content = () => blockEl(b.id)?.querySelector('.sqs-block-content')?.getBoundingClientRect().height;
   const was = content();
-  if (JSON.stringify(v) === JSON.stringify(DIALOG_DEFAULTS[k])) delete b[k]; else b[k] = v;
+  for (const [key, val] of Object.entries({ ...more, [k]: v })) if (JSON.stringify(val) === JSON.stringify(DIALOG_DEFAULTS[key])) delete b[key]; else b[key] = val;
   renderSectionDom(sel.sid);
   const now = content();
   if (b.standin && now !== was) {
@@ -2999,9 +3001,9 @@ dialogEl.addEventListener('keydown', (e) => {
 dialogEl.addEventListener('change', (e) => {
   const cell = e.target.closest('[data-dl-cell]');
   if (cell && sel) {
-    const [r, k] = cell.dataset.dlCell.split(',').map(Number), data = chartOf(B(sel.sid, sel.bid)).data.map((row) => [...row]);
+    const [r, k] = cell.dataset.dlCell.split(',').map(Number), c = chartOf(B(sel.sid, sel.bid)), data = c.data.map((row) => [...row]);
     data[r][k] = cell.value;
-    setDialogValue('chartData', data);
+    setDialogValue('chartData', data, { chartColors: colorsAfterEdit(c, r, k, cell.value) }); // a renamed series keeps its colour
     return;
   }
   const c = e.target.closest('[data-dl]');
@@ -3014,7 +3016,7 @@ dialogEl.addEventListener('change', (e) => {
 const dialogOpen = () => !dialogEl.hidden && sel && designOpen === sel.bid;
 function holdDialogEscape(e) {
   if (dialogOpen()) dialogEl.querySelector('.dl-confirm')?.classList.add('is-key'); // a key shows Confirm's ring (CAP-T12CHARTASK.json escape)
-  if (e.key === 'Escape' && dialogOpen()) { chartPaletteList.close(); e.preventDefault(); e.stopImmediatePropagation(); } // an open Color Palette list closes, the dialog stays
+  if (e.key === 'Escape' && dialogOpen()) { chartPaletteList.close(); chartSeriesColors.close(); e.preventDefault(); e.stopImmediatePropagation(); } // an open Color Palette list or series colour popup closes, the dialog stays
 }
 window.addEventListener('keydown', holdDialogEscape, true);
 function dialogPress(e) {
