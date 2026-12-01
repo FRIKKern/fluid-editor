@@ -26,6 +26,7 @@ import { stepWords } from '../app/src/step-words.js';
 import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
 import { linkIssues, anchorsOf } from '../app/src/check-links.js';
+import { weightIssues } from '../app/src/check-weight.js';
 import { DEMO } from '../app/src/demo-data.js';
 import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
 import { pageSettingsHtml } from '../app/src/page-settings.js';
@@ -369,6 +370,24 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (linkIssues('https://example.com', ctx) !== null) errors.push("linkIssues('https://example.com') is not null");
   const anchors = anchorsOf({ sections: [{ anchor: 'pricing', blocks: [{ id: 'b1', html: '<h2 id="team">Team</h2>' }] }] });
   if (!['pricing', 'team', 'b1'].every((a) => anchors.includes(a))) errors.push(`anchorsOf misses a section anchor, heading id or block id: got ${anchors.join(' ')}`);
+}
+// Check Page's weight rows (check-weight.js, ours): a picture over 1 MB as stored, a heading over 70 letters, a section
+// with no shown block and nothing behind it; a section with only a background picture is not empty.
+{ const lay = { desktop: { area: [1, 1, 3, 9] }, mobile: { area: [1, 1, 3, 9] } };
+  const rows = (sec, size) => weightIssues({ sections: [{ id: 's1', name: 'Weight', blocks: [], ...sec }] }, () => size).map((r) => r.what);
+  const img = (size) => rows({ blocks: [{ id: 'i1', type: 'image', src: 'store:0123456789abcdef0123456789abcdef', layout: lay }] }, size);
+  if (!img(3.4e6).some((w) => w.startsWith('Heavy picture (3.4 MB)'))) errors.push(`weightIssues, a 3.4 MB picture: want 'Heavy picture (3.4 MB)', got ${img(3.4e6).join('; ')}`);
+  if (img(400e3).length) errors.push(`weightIssues, a 400 KB picture: want no rows, got ${img(400e3).join('; ')}`);
+  if (img(null).length) errors.push(`weightIssues, a picture not yet read: want no rows, got ${img(null).join('; ')}`);
+  const long = rows({ blocks: [{ id: 't1', type: 'text', html: `<h2>${'a'.repeat(94)}</h2><p>${'b'.repeat(200)}</p>`, layout: lay }] }, null);
+  if (long.join('; ') !== 'Long heading (94 letters)') errors.push(`weightIssues, a 94-letter h2: want 'Long heading (94 letters)', got ${long.join('; ')}`);
+  const short = rows({ blocks: [{ id: 't2', type: 'text', html: `<h2>${'a'.repeat(70)}</h2>`, layout: lay }] }, null);
+  if (short.length) errors.push(`weightIssues, a 70-letter h2: want no rows, got ${short.join('; ')}`);
+  if (rows({}, null).join('; ') !== 'Empty section') errors.push(`weightIssues, no blocks and no background: want 'Empty section', got ${rows({}, null).join('; ')}`);
+  const hidden = rows({ blocks: [{ id: 'h1', type: 'text', html: '<p>x</p>', layout: { desktop: { ...lay.desktop, hidden: true }, mobile: { ...lay.mobile, hidden: true } } }] }, null);
+  if (hidden.join('; ') !== 'Empty section') errors.push(`weightIssues, a block hidden in both views: want 'Empty section', got ${hidden.join('; ')}`);
+  const pic = rows({ bgImage: 'https://example.com/a.jpg' }, null);
+  if (pic.length) errors.push(`weightIssues, only a background picture: want no rows, got ${pic.join('; ')}`);
 }
 // Page Settings' SEO Title (page-seo-title.js, ours): empty, the Title — the site's name; set, its own words. The box sits
 // under Title, named SEO Title, with a 'n / 60' counter; the search preview cuts it past 60 characters.

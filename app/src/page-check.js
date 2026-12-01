@@ -2,8 +2,9 @@
 // a panel listing what a visitor with a screen reader or weak sight trips on: an Image with no alt text, a Button with no
 // words or no address, a link in a Text with no words or no address, a heading level skipped (an H1 then an H3), more than
 // one H1, a link that leads nowhere (check-links.js: a #name not on the page, a site page that does not exist, a
-// malformed mailto: or tel:), and text under 4.5:1 against what it sits on (contrastOf, the rule behind Edit Color Theme's marks). A row names
-// the block and its section; pressing it selects the block, brings it into view and opens the panel tab that fixes it
+// malformed mailto: or tel:), a heavy picture, an overlong heading or an empty section (check-weight.js; an empty
+// section's row scrolls to it), and text under 4.5:1 against what it sits on (contrastOf, the rule behind Edit Color
+// Theme's marks). A row names the block and its section; pressing it selects the block, brings it into view and opens the panel tab that fixes it
 // (Image > Content with the alt field focused). Under a Phones heading come the phone rows (page-check-phone.js), whose
 // press opens Mobile view first. refresh() redraws it after every step, undo and redo too. It changes nothing.
 import { needsAlt } from './alt-hint.js';
@@ -11,6 +12,7 @@ import { contrastOf } from './theme-rows.js';
 import { sectionName } from './section-outline.js';
 import { phoneIssues } from './page-check-phone.js';
 import { anchorsOf, linkIssues, pageNames } from './check-links.js';
+import { blockWeight, emptySection, storedSize } from './check-weight.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const kind = (b) => (b.type ? b.type[0].toUpperCase() + b.type.slice(1) : 'Block');
@@ -53,11 +55,12 @@ function lowestContrast(el, sectionEl, win) {
 }
 
 // The rows: { sid, bid, what, where, tab, field }, in page order. doc and blockEl give the drawn page for contrast.
-export function pageIssues(model, words, { doc, win, blockEl, pages = pageNames() } = {}) {
+export function pageIssues(model, words, { doc, win, blockEl, pages = pageNames(), sizeOf = storedSize } = {}) {
   const out = [], links = { anchors: anchorsOf(model), pages };
   let level = 0, h1 = 0;
   for (const s of model.sections || []) {
     const where = sectionName(s, words), sEl = doc?.querySelector(`section[data-section-id="${s.id}"]`);
+    if (emptySection(s)) out.push({ sid: s.id, bid: null, what: 'Empty section', where, block: 'Section', tab: null, field: null });
     for (const b of ordered(s)) {
       const row = (what, tab = null, field = null) => out.push({ sid: s.id, bid: b.id, what, where, block: kind(b), tab, field });
       const linkRow = (what) => what && row(what, 'Content', '[data-link="open"], [data-link="edit"]');
@@ -68,6 +71,7 @@ export function pageIssues(model, words, { doc, win, blockEl, pages = pageNames(
         else if (!String(b.href || '').trim()) row('Button with no address', 'Content', '[data-link="open"], [data-link="edit"]');
         else linkRow(linkIssues(b.href, links));
       }
+      for (const [what, tab, field] of blockWeight(b, sizeOf)) row(what, tab, field);
       const h = html(b);
       if (!h) continue;
       const parsed = new DOMParser().parseFromString(h, 'text/html').body;
@@ -112,7 +116,7 @@ export function bindPageCheck(menu, frame, ed) {
     rows = pageIssues(ed.model(), ed.words, { doc: d, win: frame?.contentWindow, blockEl: ed.blockEl });
     panel.querySelector('.page-check-count').textContent = rows.length ? `${rows.length} ${rows.length === 1 ? 'issue' : 'issues'}` : 'No issues found';
     const phone = rows.findIndex((r) => r.view === 'mobile');
-    list.innerHTML = rows.map((r, i) => `${i === phone ? '<li class="page-check-group" role="presentation"><h3>Phones</h3></li>' : ''}<li><button type="button" class="page-check-row" data-row="${i}"><span class="page-check-what">${esc(r.what)}</span><span class="page-check-where">${esc(r.block)} in ${esc(r.where)}</span></button></li>`).join('');
+    list.innerHTML = rows.map((r, i) => `${i === phone ? '<li class="page-check-group" role="presentation"><h3>Phones</h3></li>' : ''}<li><button type="button" class="page-check-row" data-row="${i}"><span class="page-check-what">${esc(r.what)}</span><span class="page-check-where">${r.bid ? `${esc(r.block)} in ` : ''}${esc(r.where)}</span></button></li>`).join('');
   }
   function open() {
     if (!menu.hidden) { menu.hidden = true; toggle?.setAttribute('aria-expanded', 'false'); }
@@ -128,7 +132,7 @@ export function bindPageCheck(menu, frame, ed) {
   }
   item.addEventListener('click', open);
   panel.querySelector('.page-check-close').addEventListener('click', close);
-  list.addEventListener('click', (e) => { const b = e.target.closest('[data-row]'); const r = b && rows[Number(b.dataset.row)]; if (r) ed.fix(r); });
+  list.addEventListener('click', (e) => { const b = e.target.closest('[data-row]'); const r = b && rows[Number(b.dataset.row)]; if (r?.bid) ed.fix(r); else if (r) frame?.contentDocument?.querySelector(`section[data-section-id="${r.sid}"]`)?.scrollIntoView({ block: 'start' }); });
   panel.addEventListener('keydown', (e) => {
     e.stopPropagation(); // the panel's keys are its own
     if (e.key === 'Escape') { e.preventDefault(); close(); return; }

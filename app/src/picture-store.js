@@ -25,6 +25,9 @@ export function hashOf(src) {
   return h;
 }
 
+// The data address a picture stands for: a 'store:' reference as this tab read it (null when not yet read), else src.
+export const pictureOf = (src) => { const m = /^store:([0-9a-f]{32})$/.exec(src || ''); return m ? known.get(m[1]) ?? null : src || null; };
+
 let opening = null;
 const open = () => (opening ??= new Promise((res, rej) => {
   const req = indexedDB.open(DB, 1);
