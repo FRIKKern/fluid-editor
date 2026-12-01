@@ -179,6 +179,9 @@ p { margin: 1rem 0; letter-spacing: var(--body-font-letter-spacing); }
 .sqs-block-button-container--right { justify-content: flex-end; text-align: right; }
 .sqs-block-button-container:not(.sqs-stretched) { height: auto; margin-block: auto; }
 .sqs-block-button-container:not(.sqs-stretched) > .sqs-block-button-element { display: block; flex: 0 1 auto; width: auto; height: auto; padding: 20.8px 56px; }
+/* A Copy text button (link-copy.js) is a <button>: the browser's own button look goes, the link's stays. Kept at the
+   class's weight, so a style pack's border and type still win. */
+:where(button).sqs-block-button-element { border: 0; margin: 0; cursor: pointer; line-height: inherit; font-style: inherit; text-transform: inherit; word-spacing: inherit; }
 .sqs-button-block-container-system_mobile { display: none; }
 /* A button's icon (button-icon.js): a line icon in the text colour at the text size, a third of it apart.
    An Arrow after the words slides 3px while the button is hovered or focused, unless less motion is asked for. */

@@ -48,6 +48,7 @@ import { IMAGE_EFFECT_PAUSE_SCRIPT } from './image-effect-pause.js';
 import { bgFocalStyle, bgOverlayHtml } from './section-bg-look.js';
 import { footerSectionsHtml } from './site-footer.js';
 import { CODE_COPY_SCRIPT } from './code-copy.js';
+import { parseCopy } from './link-copy.js';
 import { MD_TABLE_SORT_SCRIPT } from './md-table-sort.js';
 import { TABLE_COPY_SCRIPT } from './table-copy.js';
 import { PAGE_A11Y_SCRIPT } from './page-a11y.js';
@@ -596,9 +597,11 @@ function blockInner(b, model) {
         // Fit, Fill and Alignment per view (parity/findings/BUTTONDESIGN.json): a phone follows the
         // desktop until it is changed; then it has a container of its own. A button stacked once
         // stops filling its block (parity/findings/S3.json fitButton).
-        // No safe link: no href at all, so a press does not reload the page (as socialHtml).
-        const href = safeHref(b.href), link = href ? ` href="${escapeHtml(href)}"${b.newTab ? ' target="_blank" rel="noopener noreferrer"' : ''}` : '';
-        const box = (sys, o = {}) => `<div class="sqs-block-button-container sqs-button-block-container-system_${sys} sqs-block-button-container--${o.align || 'center'}${o.fit ? '' : ' sqs-stretched'}" data-button-size="${size}" data-button-type="${type}"><a class="sqs-block-button-element--${size} sqs-button-element--${type} sqs-block-button-element"${link}>${labelWithIcon(b, escapeHtml(b.label))}</a></div>`;
+        // No safe link: no href at all, so a press does not reload the page (as socialHtml). A Copy text link is a real
+        // button with its text and words and no address (link-copy.js).
+        const href = safeHref(b.href), copy = /^copy:/i.test(href) && parseCopy(href), tag = copy ? 'button' : 'a';
+        const link = copy ? ` type="button" data-copy="${escapeHtml(copy.text)}" data-copied="${escapeHtml(copy.after)}"` : href ? ` href="${escapeHtml(href)}"${b.newTab ? ' target="_blank" rel="noopener noreferrer"' : ''}` : '';
+        const box = (sys, o = {}) => `<div class="sqs-block-button-container sqs-button-block-container-system_${sys} sqs-block-button-container--${o.align || 'center'}${o.fit ? '' : ' sqs-stretched'}" data-button-size="${size}" data-button-type="${type}"><${tag} class="sqs-block-button-element--${size} sqs-button-element--${type} sqs-block-button-element"${link}>${labelWithIcon(b, escapeHtml(b.label))}</${tag}></div>`;
         return `<div class="sqs-block button-block sqs-block-button" data-block-type="53" id="block-${b.id}"><div class="sqs-block-content">${box('desktop', { fit: b.fit, align: b.halign })}${b.btnMobile ? box('mobile', b.btnMobile) : ''}</div></div>`;
       }
     case 'shape': {

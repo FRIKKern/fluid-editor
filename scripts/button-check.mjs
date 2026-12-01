@@ -243,6 +243,37 @@ add('button icon: Place Before puts it first', x.order.join() === 'svg,text' && 
 await iconPick(''); x = iconRead();
 add('button icon: None takes it off', x.order.join() === 'text' && x.hidden === null, JSON.stringify(x));
 
+// copy link: a Button set to Copy text 'SAVE10' through the link editor -> the panel's link row reads 'Copy: SAVE10', the change is
+// one undo step, and the published HTML holds a button with the text, no a[href]. In Preview, with a stubbed clipboard in the
+// canvas, a press puts SAVE10 on it and the button reads Copied for 2 s, then its words again (app/src/link-copy.js).
+evalJs(S, `(async () => { ${sleep} fe.select(null); const next = JSON.parse(window.__start); const one = next.sections[1].blocks.find((x) => x.id === '${id}'); one.label = 'Get code'; delete one.href; delete one.newTab; delete one.btnIcon; delete one.btnIconAt; fe.load(next); await sleep(300); return 'true'; })()`); await pause(100);
+const cp = evalJs(S, `(async () => { ${sleep} fe.select(${JSON.stringify(sid)}, ${J}); await sleep(200);
+  const P = document.getElementById('link-popover'), Q = document.getElementById('block-panel'), q = (s) => P.querySelector(s), out = {};
+  document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(200); Q.querySelector('[data-btab="Content"]').click(); await sleep(150);
+  const depth = fe.undoDepth; Q.querySelector('[data-link="open"]').click(); await sleep(150);
+  q('.lk-pill').click(); await sleep(60); q('.lk-kind[data-kind="copy"]').click(); await sleep(100);
+  out.pill = q('.lk-pill').textContent; out.after = q('[data-f="after"]')?.value;
+  const f = q('[data-f="copy"]'); f.value = 'SAVE10'; f.dispatchEvent(new Event('input', { bubbles: true })); await sleep(60);
+  for (let n = 0; n < 2 && !P.hidden; n++) { q('.lk-pill').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(80); }
+  out.href = fe.model.sections[1].blocks.find((x) => x.id === ${J}).href; out.steps = fe.undoDepth - depth; await sleep(150);
+  out.row = Q.querySelector('.bp-link-url')?.textContent.trim();
+  const { exportHtml } = await import('./src/render.js'); const pub = new DOMParser().parseFromString(exportHtml(fe.model, ''), 'text/html').querySelector('#block-${id}');
+  const pb = pub?.querySelector('.sqs-block-button-element'); out.pub = { tag: pb?.tagName, type: pb?.getAttribute('type'), copy: pb?.dataset.copy, links: pub?.querySelectorAll('a[href]').length };
+  fe.select(null); await sleep(100); document.getElementById('preview').click(); await sleep(600);
+  const fr = document.getElementById('site-frame'), w = fr.contentWindow, c = { data: null };
+  Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: async (t) => { c.data = String(t); }, readText: async () => c.data ?? '' }, configurable: true });
+  const btn = () => fr.contentDocument.querySelector('#block-${id} .sqs-block-button-element');
+  btn().click(); await sleep(150); out.press = { clip: c.data, words: btn().textContent.trim() };
+  await sleep(2100); out.later = btn().textContent.trim();
+  document.getElementById('preview').click(); await sleep(300);
+  fe.undo(); await sleep(200); out.undone = fe.model.sections[1].blocks.find((x) => x.id === ${J}).href ?? null;
+  return JSON.stringify(out); })()`);
+add('copy link: the kind menu has Copy text', cp.pill.trim() === 'Copy text' && cp.after === 'Copied', JSON.stringify(cp));
+add("copy link: the panel's row reads Copy: SAVE10", cp.href === 'copy:SAVE10' && cp.row === 'Copy: SAVE10', JSON.stringify(cp));
+add('copy link: one undo step', cp.steps === 1 && cp.undone === null, JSON.stringify(cp));
+add('copy link: published as a button, no a[href]', cp.pub.tag === 'BUTTON' && cp.pub.type === 'button' && cp.pub.copy === 'SAVE10' && cp.pub.links === 0, JSON.stringify(cp.pub));
+add('copy link: Preview press copies SAVE10, reads Copied, then its words', cp.press.clip === 'SAVE10' && cp.press.words === 'Copied' && cp.later === 'Get code', JSON.stringify(cp));
+
 console.log(`Button: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/button-check.json', import.meta.url), `${JSON.stringify({ check: 'button design tab as on the oracle', pass, total, results }, null, 2)}\n`);
 if (!total || pass !== total) process.exitCode = 1;
