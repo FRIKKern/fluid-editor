@@ -845,7 +845,7 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
 {
   await openView('Buttons');
   browser(S, 'click', '[data-ss-view="ButtonTier"][data-ss-tier="primary"]'); await pause(300);
-  const bhRead = `(() => JSON.stringify({ hover: fe.model.siteStyles?.buttons?.primary?.hover ?? null, on: document.querySelector('#site-styles .ss-bh.is-on')?.dataset.v ?? null, tiles: [...document.querySelectorAll('#site-styles .ss-bh')].map((b) => b.dataset.v).join(), depth: fe.undoDepth }))()`;
+  const bhRead = `(() => JSON.stringify({ hover: fe.model.siteStyles?.buttons?.primary?.hover ?? null, on: document.querySelector('#site-styles .ss-bh-grid[aria-label="Hover effect"] .ss-bh.is-on')?.dataset.v ?? null, tiles: [...document.querySelectorAll('#site-styles .ss-bh-grid[aria-label="Hover effect"] .ss-bh')].map((b) => b.dataset.v).join(), depth: fe.undoDepth }))()`;
   const lift = '#site-styles [data-ss-set="buttons.primary.hover"][data-v="Lift"]';
   const pickLift = async () => { evalJs(S, `(() => { document.querySelector('${lift}')?.scrollIntoView({ block: 'center', behavior: 'instant' }); return 'true'; })()`); await pause(100); browser(S, 'click', lift); await pause(300); };
   const bh0 = evalJs(S, bhRead);
