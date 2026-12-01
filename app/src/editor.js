@@ -81,7 +81,7 @@ import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimL
 import { newField, changeFieldKind, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, optionMenuHtml, optionMenuAct, OPTION_MENU_LABELS, pasteOptions, formView, setFormView, bindPhonePrefix } from './form-fields.js';
 import { bindOptionPaste } from './option-paste.js';
 import './code-keys.js'; import './code-pairs.js';
-import { keyFor, keepView, viewToReopen } from './model-key.js';
+import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, offerDraft } from './draft-keep.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
 import { bindPageFile, fileName, saveFile } from './page-file.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindPageList } from './page-list.js'; import { bindSectionOutline, sectionName } from './section-outline.js';
 const $ = (id) => document.getElementById(id);
@@ -173,6 +173,7 @@ function commit(before, label, force = false, base = before, placed = null) {
   pushStep(undoStack, before, label);
   redoStack.length = 0;
   followPhoneRows(base, placed, foot, alone);
+  keepDraft(keyFor(page), JSON.stringify(model), savedJson); // a closed tab offers it back (draft-keep.js)
   note(label);
   updateUi();
 }
@@ -346,6 +347,7 @@ function undo(button = false) {
   refitScrollingUndone(now, lines);
   syncLayouts();
   revealUndone(now);
+  keepDraft(keyFor(page), JSON.stringify(model), savedJson); // undone to the saved page: no draft (draft-keep.js)
   if (ed || bare) select(null); else backToField(held);
 }
 function redo() {
@@ -359,7 +361,7 @@ function redo() {
   undoStack.push(JSON.stringify(model)); keepLabel('undo', undoStack, labelOf('redo', redoStack));
   const had = new Set(model.sections.flatMap((o) => o.blocks.map((x) => x.id)));
   const json = redoStack.pop();
-  model = JSON.parse(json);
+  model = JSON.parse(json); keepDraft(keyFor(page), json, savedJson); // draft-keep.js
   // A rule S hold undone comes back with its Redo and falls when let go (CAP-R2HOLDVIEWUNDO-A/B.json E: held 1/2/7/15, Cmd+Z
   // 1/2/7/10, Cmd+Shift+Z 1/2/7/15, Escape 1/2/5/15).
   if (holdUndone?.json === json) { unsettled = holdUndone.hold; holdUndone = null; }
@@ -9092,6 +9094,7 @@ undoHistoryMenu({ button: $('undo'), stack: undoStack, off: () => !!editing || !
 function isDirty() { return JSON.stringify(model) !== savedJson || !!(editing && !editing.atMark && editing.ce.innerHTML !== B(editing.sid, editing.bid).html); } guardLeave(window, isDirty); // leave-guard.js
 $('save').addEventListener('click', () => {
   if (editing) finishTextEdit(); // The words still in the edit go in, as with Exit
+  clearDraft(keyFor(page)); // Save keeps them now; first, so the draft takes no room Save needs (draft-keep.js)
   if (persist()) {
     savedJson = JSON.stringify(model);
     note('Saved to this browser');
@@ -9124,7 +9127,7 @@ bindPageList($('pages-toggle'), $('page-list'), { current: page, go: (href) => {
   showExitDialog(true);
 } }); // page-list.js
 $('exit-save').addEventListener('click', () => { showExitDialog(false); $('save').click(); if (JSON.stringify(model) === savedJson) leave(); });
-$('exit-discard').addEventListener('click', () => { model = JSON.parse(savedJson); leave(); });
+$('exit-discard').addEventListener('click', () => { model = JSON.parse(savedJson); clearDraft(keyFor(page)); leave(); });
 // The question is modal: no key reaches the editor or its panels behind it. Escape closes only the question,
 // Tab and Shift+Tab go round Save and Exit, Enter and Space press the focused one; Delete, arrows and Cmd+Z do nothing.
 window.addEventListener('keydown', (e) => {
@@ -9351,6 +9354,8 @@ function boot() {
     if (e.target.closest('a')) e.preventDefault(); else if (e.target.closest('[data-empty-add]')) openAddSection(null, true, e.target.closest('[data-empty-add]')); // appended: no section to place it by
   });
   renderAll(); setBp(viewToReopen(page)); // a reload reopens the view the page was left in, as a press on it (model-key.js)
+  // Changes a closed tab left unsaved come back with Restore as one undo step: Cmd+Z goes back to the saved page (draft-keep.js).
+  offerDraft(keyFor(page), savedJson, (m) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); select(null); model = m; ruleForget(); renderAll(); pushStep(undoStack, before, 'Restored unsaved changes'); redoStack.length = 0; note('Restored unsaved changes'); updateUi(); });
   // Expose state for automated checks (cmux / Playwright).
   // Replay mode (?replay) always hides the inspector so the canvas width matches the oracle frame.
   if (new URLSearchParams(location.search).has('replay')) document.body.classList.add('is-replay');

@@ -319,6 +319,32 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF leave question: ${name}: ${JSON.stringify({ loaded, saved, moved, undone, redone, resaved })}`); results.push({ name: `leave question: ${name}`, same: !!ok }); }
 }
+// Changes a closed tab left unsaved are offered back (draft-keep.js; ours): a draft of the demo with its first block one
+// row down and a time, then a reload, shows a status bar with Restore and Discard. Restore puts the draft on the canvas as
+// one undo step and turns Save on; Discard deletes the draft and keeps the saved page.
+{ const DRAFT = 'fluid-editor:model:v2:draft';
+  goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const plant = () => evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)), a = m.sections[0].blocks[0].layout.desktop.area; a[0]++; a[2]++; localStorage.setItem('${DRAFT}', JSON.stringify({ at: Date.now(), model: m })); return JSON.stringify(a); })()`);
+  const read = () => evalJs(S, `(() => { const bar = [...document.querySelectorAll('[role=status]')].find((e) => /Unsaved changes from/.test(e.textContent)); return JSON.stringify({ bar: bar ? bar.textContent : null, buttons: bar ? [...bar.querySelectorAll('button')].map((b) => b.textContent) : [], area: fe.model.sections[0].blocks[0].layout.desktop.area, depth: fe.undoDepth, save: !document.getElementById('save').disabled, draft: localStorage.getItem('${DRAFT}') !== null }); })()`);
+  const savedArea = JSON.stringify(read().area);
+  const moved = plant();
+  reload(S); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const offered = read();
+  browser(S, 'click', '.draft-bar button:nth-of-type(1)'); await pause(400); const restored = read();
+  evalJs(S, `(() => { fe.undo(); return '1'; })()`); await pause(300); const undone = read(); // clean again, so the reload asks nothing
+  plant();
+  reload(S); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const again = read();
+  browser(S, 'click', '.draft-bar button:nth-of-type(2)'); await pause(300); const discarded = read();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`); // the next case opens a fresh editor
+  const steps = [
+    ['a reload with a draft shows the bar with Restore and Discard', /^Unsaved changes from \d\d:\d\d were found/.test(offered.bar || '') && offered.buttons.join() === 'Restore,Discard' && JSON.stringify(offered.area) === savedArea],
+    ['Restore puts the moved block on the canvas as one undo step, Save on', !restored.bar && JSON.stringify(restored.area) === moved && restored.depth === 1 && restored.save],
+    ['Cmd+Z after Restore is the saved page and the draft goes', JSON.stringify(undone.area) === savedArea && !undone.save && !undone.draft],
+    ['Discard deletes the draft and keeps the saved page', !!again.bar && !discarded.bar && !discarded.draft && JSON.stringify(discarded.area) === savedArea && discarded.depth === 0],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF draft offer: ${name}: ${JSON.stringify({ savedArea, moved, offered, restored, undone, again, discarded })}`); results.push({ name: `draft offer: ${name}`, same: !!ok }); }
+}
 // The editor reopens in the view it was left in (model-key.js; ours, the oracle keeps its view per session): a real press
 // on Mobile, then a reload, opens Mobile with the phone-wide frame; a stored 'x' opens Desktop.
 { goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
