@@ -269,6 +269,20 @@ const textBgRowsOk = /\.page-section\[data-section-theme="light"\][^{]*\{[^}]*--
 console.log(`Edit Color Theme's Text background rows reach a Text block with Background on: ${textBgRowsOk ? 'yes' : `NO ${JSON.stringify([txBg, txH2, txLink])}`}`);
 if (!textBgRowsOk) process.exitCode = 1;
 
+// Dark 1's Line, Menu, Quote, Scrolling and Shape rows (each found inside its group) colour those blocks' parts in its sections.
+const dkRed = { rgb: [200, 0, 0], a: 1 }, dkRow = (group, name) => themeRowsCss({ themeRows: { 'Dark 1': { [rowAt(group, name)]: dkRed } } });
+const dk = '\\.page-section\\[data-section-theme="dark"\\] ', dkC = 'rgba\\(200, 0, 0, 1\\)';
+const dkLine = dkRow('Line Block', 'Line Color'), dkPrice = dkRow('Menu Block', 'Menu Item Price'), dkSource = dkRow('Quote Block', 'Source');
+const dkScroll = dkRow('Scrolling', 'Heading Color'), dkShape = dkRow('Shape Block', 'Background Color');
+const blockRowsOk = new RegExp(`${dk}\\.sqs-block-horizontalrule hr \\{ background: ${dkC}; \\}`).test(dkLine)
+  && new RegExp(`${dk}\\.menu-item-price-bottom \\{ color: ${dkC}; \\}`).test(dkPrice)
+  && new RegExp(`${dk}\\.sqs-quote-block-contents \\.source \\{ color: ${dkC}; \\}`).test(dkSource)
+  && new RegExp(`${dk}\\.marquee:not\\(\\.is-paragraph\\) \\.marquee-svg-text \\{ fill: ${dkC}; \\}`).test(dkScroll)
+  && new RegExp(`--shape-theme-fill: ${dkC}`).test(dkShape)
+  && !/horizontalrule|menu-item|quote-block|marquee|--shape-theme|--social/.test(themeRowsCss({ themeRows: { 'Dark 1': {} } }));
+console.log(`Edit Color Theme's Line, Menu, Quote, Scrolling and Shape rows colour those blocks: ${blockRowsOk ? 'yes' : `NO ${JSON.stringify([dkLine, dkPrice, dkSource, dkScroll, dkShape])}`}`);
+if (!blockRowsOk) process.exitCode = 1;
+
 // A form's First Input Highlight rests under reduced motion: wave, double and glow draw a still ring, their animations off.
 const siteCss = readFileSync(new URL('../app/src/site.css', import.meta.url), 'utf8');
 const reduced = [...siteCss.matchAll(/@media \(prefers-reduced-motion: reduce\) \{/g)].map((m) => {
