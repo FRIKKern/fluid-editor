@@ -5,6 +5,8 @@ import { EASES, curve, seconds, newAnimation } from '../app/src/animations.js';
 import { animEditorHtml } from '../app/src/anim-panel.js';
 import { loopFinished, repeatTyped } from '../app/src/anim-loop-count.js';
 import { slowedRow, speedChipHtml } from '../app/src/anim-slowmo.js';
+import { countdownText, endedAt, COUNTDOWN_SCRIPT } from '../app/src/announce-countdown.js';
+import { announcementHtml } from '../app/src/announcement-bar.js';
 import { parseCount, countText, countTargets, countUpRows, COUNT_UP_SCRIPT } from '../app/src/count-up.js';
 
 let fails = 0, total = 0;
@@ -52,6 +54,17 @@ const more = countTargets('<p>98% of <a href="/x">250 shops</a>, code <code>A12<
 is(`a link's and a code's numbers stay (${JSON.stringify(more)})`, JSON.stringify(more) === JSON.stringify(['98%', '4.9', '$2.4M+']));
 is('the Design row has the switch, and Duration with it on', countUpRows({}).includes('aria-label="Count Up Numbers"') && !countUpRows({}).includes('Duration') && countUpRows({ countUp: true }).includes('value="2s"'));
 is('the page script parses as source', (() => { try { new Function(COUNT_UP_SCRIPT); return true; } catch { return false; } })());
+
+// The Announcement Bar's countdown (announce-countdown.js): days, hours and minutes with a day or more, a clock under one;
+// past its end the bar is ended and left off the page; before it the bar carries its end and the time left.
+const cd = countdownText(Date.UTC(2026, 0, 3, 12), Date.UTC(2026, 0, 1, 8, 45)), t0 = Date.UTC(2026, 0, 1);
+is(`2d 03h 15m left (${cd})`, cd === '2d 03h 15m');
+is(`3723 s left is 01:02:03 (${countdownText(t0 + 3723000, t0)})`, countdownText(t0 + 3723000, t0) === '01:02:03');
+is('an end a day ago has come', endedAt({ ends: '2026-01-01T00:00:00Z' }, Date.UTC(2026, 0, 2)) === true && endedAt({ ends: '' }, t0) === false);
+const abEnd = (now) => announcementHtml({ announcement: { on: true, message: 'Spring sale ends in', ends: '2026-01-01T00:00:00Z', countdown: true } }, now);
+is('a bar past its end is left off the page', abEnd(Date.UTC(2026, 0, 2)) === '');
+is(`a bar before its end shows the time left (${abEnd(Date.UTC(2025, 11, 29, 20, 44, 45))})`, /data-ends="\d+"/.test(abEnd(Date.UTC(2025, 11, 29, 20, 44, 45))) && abEnd(Date.UTC(2025, 11, 29, 20, 44, 45)).includes('Spring sale ends in <span class="fe-countdown" aria-hidden="true">2d 03h 15m</span>'));
+is('the countdown script parses as source', (() => { try { new Function(COUNTDOWN_SCRIPT); return true; } catch { return false; } })());
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);

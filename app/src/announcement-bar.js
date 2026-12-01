@@ -3,10 +3,12 @@
 // from the palette's roles. Save sets model.announcement as one undo step and keeps it for the whole site under a key of
 // its own, as the site footer is (site-footer.js): every page read back in this browser draws it. On the published page and
 // in Export HTML, with it on, a bar above the header holds the message (as the link, or with the link after it) and a
-// Close button; Close hides it for this visitor until the message changes, kept in this browser.
+// Close button; Close hides it for this visitor until the message changes, kept in this browser. Ends and Show Countdown
+// (announce-countdown.js) count down to an end and take the bar off the page when it passes.
+import { countdownBits, COUNTDOWN_SCRIPT, endsRows, endsKept } from './announce-countdown.js';
 export const ANNOUNCE_KEY = 'fluid-editor:announcement:v1';
 export const ROLES = [['white', 'White'], ['black', 'Black'], ['accent', 'Accent'], ['lightAccent', 'Light Accent'], ['darkAccent', 'Dark Accent']];
-export const ANNOUNCE_DEFAULTS = { on: false, message: '', href: '', bg: 'accent', ink: 'black' };
+export const ANNOUNCE_DEFAULTS = { on: false, message: '', href: '', bg: 'accent', ink: 'black', ends: '', countdown: false };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const safeLink = (u) => (/^(https?:\/\/|\/|#|mailto:|tel:)/i.test(String(u || '').trim()) ? String(u).trim() : '');
 const role = (r, d) => (ROLES.some(([k]) => k === r) ? r : d);
@@ -35,13 +37,14 @@ const CSS = `.fe-announcement{position:relative;z-index:11;display:flex;align-it
 .fe-announcement[hidden]{display:none}.fe-announcement-words{margin:0}.fe-announcement a{color:inherit}
 .fe-announcement-close{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:32px;height:32px;padding:0;border:0;background:none;color:inherit;font:20px/1 sans-serif;cursor:pointer}`;
 
-// The bar, '' with it off or with no message. It sits before the header (render.js, page.html).
-export function announcementHtml(model) {
+// The bar, '' with it off, with no message or past its end. It sits before the header (render.js, page.html).
+export function announcementHtml(model, now = Date.now()) {
   const a = announcementOf(model), words = announcementWords(a.message).trim(), href = safeLink(a.href);
-  if (!a.on || !words) return '';
+  const left = countdownBits(a, now);
+  if (!a.on || !words || !left) return '';
   const inner = !href ? words : /<a\b/.test(words) ? `${words} <a href="${esc(href)}">Learn more</a>` : `<a href="${esc(href)}">${words}</a>`;
   const style = `background:hsla(var(--${role(a.bg, 'accent')}-hsl),1);color:hsla(var(--${role(a.ink, 'black')}-hsl),1)`;
-  return `<div class="fe-announcement" role="region" aria-label="Announcement" data-mark="${markOf(`${words}|${href}`)}" style="${style}"><style>${CSS}</style><p class="fe-announcement-words">${inner}</p><button type="button" class="fe-announcement-close" aria-label="Close announcement">×</button></div>`;
+  return `<div class="fe-announcement" role="region" aria-label="Announcement" data-mark="${markOf(`${words}|${href}`)}"${left.attr} style="${style}"><style>${CSS}</style><p class="fe-announcement-words">${inner}${left.html}</p><button type="button" class="fe-announcement-close" aria-label="Close announcement">×</button></div>`;
 }
 
 // Runs on the page as written (stringified into Export HTML): it reads nothing from this module.
@@ -55,7 +58,7 @@ export function bindAnnouncement(doc) {
     bar.hidden = true; moved();
   });
 }
-export const ANNOUNCEMENT_SCRIPT = `(${bindAnnouncement})(document);`;
+export const ANNOUNCEMENT_SCRIPT = `(${bindAnnouncement})(document);${COUNTDOWN_SCRIPT}`;
 
 // Save keeps the open page's bar for the whole site; a page read back in this browser draws the kept one.
 export function keepSiteAnnouncement(model, store = globalThis.localStorage) {
@@ -79,12 +82,14 @@ export function openAnnouncementBar({ read, save, back }) {
 <label class="ps-switch"><input type="checkbox" data-k="on" role="switch"${now.on ? ' checked' : ''}>On</label>
 <label class="ps-label">Message<textarea class="ps-desc" data-k="message" rows="3" placeholder="Bold with &lt;b&gt;, italic with &lt;i&gt;, links with &lt;a href&gt;">${esc(now.message)}</textarea></label>
 <label class="ps-label">Link<input type="text" class="ps-title" data-k="href" value="${esc(now.href)}" placeholder="/shop or https://" autocomplete="off"></label>
+${endsRows(now)}
 ${pick('bg', 'Background')}${pick('ink', 'Text')}
 <div class="ps-row"><button type="button" class="ps-cancel" data-ps="cancel">Cancel</button><button type="button" class="ps-save" data-ps="save">Save</button></div></div>`;
   document.body.append(host);
   const close = (keep) => {
     const next = {};
     for (const el of host.querySelectorAll('[data-k]')) next[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value.trim();
+    if (keep && !endsKept(host, next)) return; // an end in the past waits
     host.remove(); back?.focus?.();
     if (keep && Object.keys(next).some((k) => next[k] !== now[k])) save(next);
   };
