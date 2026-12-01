@@ -25,6 +25,7 @@ import { fileName } from '../app/src/page-file.js';
 import { stepWords } from '../app/src/step-words.js';
 import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
+import { linkIssues, anchorsOf } from '../app/src/check-links.js';
 import { DEMO } from '../app/src/demo-data.js';
 import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
 import { pageSettingsHtml } from '../app/src/page-settings.js';
@@ -350,6 +351,22 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (phoneIssues({ sections: [layered] }, () => '').length) errors.push('phoneIssues: two blocks that overlap on desktop too are a layer, not a phone problem');
   const demo = phoneIssues(DEMO, () => '');
   if (demo.length) errors.push(`phoneIssues on the demo: want no rows, got ${demo.map((r) => `${r.bid} ${r.what}`).join('; ')}`);
+}
+// Check Page's links that lead nowhere (check-links.js, ours): a #name not on the page, a site page that does not
+// exist, a mailto: with no address or no @, a tel: with under 3 digits; outside addresses are not listed.
+{ const ctx = { anchors: ['about'], pages: ['about'] };
+  const has = (href, c, words) => String(linkIssues(href, c) || '').includes(words);
+  if (!has('#pricing', { anchors: ['about'], pages: [] }, 'not on this page')) errors.push(`linkIssues('#pricing') without that anchor: got ${linkIssues('#pricing', { anchors: ['about'], pages: [] })}`);
+  if (linkIssues('#about', { anchors: ['about'], pages: [] }) !== null) errors.push("linkIssues('#about') with that anchor is not null");
+  if (!has('/shop', { anchors: [], pages: ['about'] }, 'not a page of this site')) errors.push(`linkIssues('/shop'): got ${linkIssues('/shop', { anchors: [], pages: ['about'] })}`);
+  if (linkIssues('/about', ctx) !== null) errors.push("linkIssues('/about') with that page is not null");
+  if (!has('mailto:', ctx, 'no address')) errors.push(`linkIssues('mailto:'): got ${linkIssues('mailto:', ctx)}`);
+  if (!has('mailto:bob', ctx, 'not an address')) errors.push(`linkIssues('mailto:bob'): got ${linkIssues('mailto:bob', ctx)}`);
+  if (linkIssues('mailto:bob@example.com', ctx) !== null) errors.push("linkIssues('mailto:bob@example.com') is not null");
+  if (!has('tel:1', ctx, 'no number')) errors.push(`linkIssues('tel:1'): got ${linkIssues('tel:1', ctx)}`);
+  if (linkIssues('https://example.com', ctx) !== null) errors.push("linkIssues('https://example.com') is not null");
+  const anchors = anchorsOf({ sections: [{ anchor: 'pricing', blocks: [{ id: 'b1', html: '<h2 id="team">Team</h2>' }] }] });
+  if (!['pricing', 'team', 'b1'].every((a) => anchors.includes(a))) errors.push(`anchorsOf misses a section anchor, heading id or block id: got ${anchors.join(' ')}`);
 }
 // Page Settings' SEO Title (page-seo-title.js, ours): empty, the Title — the site's name; set, its own words. The box sits
 // under Title, named SEO Title, with a 'n / 60' counter; the search preview cuts it past 60 characters.
