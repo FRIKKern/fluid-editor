@@ -55,6 +55,8 @@ import { kindOf, allowed, keptChoices } from '../app/src/cookie-choices.js';
 import { cookieBannerHtml, bindCookieBanner, COOKIE_BANNER_SCRIPT } from '../app/src/cookie-banner.js';
 import { fileKindOf, fileLinks, fileWords } from '../app/src/file-links.js';
 import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
+import { stateKey, pageState, restoreState } from '../app/src/page-state.js';
+import { READ_MORE_SCRIPT } from '../app/src/text-readmore.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -560,6 +562,48 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (none.wrap !== false || none.size !== 14) errors.push(`keptView of a store that throws: want { wrap: false, size: 14 }, got ${JSON.stringify(none)}`);
   const style = viewStyle({ wrap: true, size: 16 });
   if (!style.includes('pre-wrap') || !style.includes('16px')) errors.push(`viewStyle({ wrap: true, size: 16 }): want pre-wrap and 16px, got ${style}`);
+}
+// Back, Forward and a reload bring back what was open (page-state.js, ours): the key, a kept state put back on a fake page
+// (accordion block-a1 of three items, Menu block-m1 of two names, Read more block-t1), read back as it was, and a state
+// naming a block the page no longer has changing nothing.
+{
+  if (stateKey('block-a1', 2) !== 'block-a1:2') errors.push(`stateKey('block-a1', 2): want 'block-a1:2', got '${stateKey('block-a1', 2)}'`);
+  const mk = (cls, block, find = {}) => {
+    const c = new Set(cls.split(' ').filter(Boolean)), attrs = {};
+    return { dataset: {}, children: [], hidden: false, textContent: '', attrs,
+      classList: { contains: (k) => c.has(k), toggle: (k, on) => (on ? c.add(k) : c.delete(k)) },
+      setAttribute: (k, v) => { attrs[k] = String(v); }, removeAttribute: (k) => { delete attrs[k]; }, hasAttribute: (k) => k in attrs, getAttribute: (k) => attrs[k] ?? null,
+      contains: () => false, closest: (s) => (s === '.sqs-block[id]' && block ? { id: block } : null),
+      querySelector: (s) => find[s] ?? null, querySelectorAll: (s) => find[s] ?? [] };
+  };
+  const page = (firstOpen) => {
+    const items = [1, 2, 3].map(() => { const btn = mk('accordion-item__click-target', 'block-a1'); return { btn, li: mk('accordion-item', 'block-a1', { '.accordion-item__click-target': btn }) }; });
+    if (firstOpen) items[0].li.setAttribute('data-is-open', 'true');
+    const ul = mk('accordion-items-container', 'block-a1');
+    ul.children = items.map((x) => x.li);
+    const labels = [mk('menu-select-labels is-on', 'block-m1'), mk('menu-select-labels', 'block-m1')], menus = [mk('menu', 'block-m1'), mk('menu', 'block-m1')];
+    menus[1].hidden = true;
+    const m = mk('menu-block', 'block-m1', { '.menu-selects .menu-select-labels': labels, '.menus > .menu': menus });
+    const btn = mk('fe-more-btn', 'block-t1');
+    btn.dataset = { more: 'Read more', less: 'Show less' };
+    btn.textContent = 'Read more';
+    const w = mk('fe-more is-cut', 'block-t1', { ':scope > .fe-more-btn': btn });
+    const doc = { querySelectorAll: (s) => ({ '.accordion-items-container': [ul], '.menu-block': [m], '.fe-more': [w], '.fe-more.is-open': [w].filter((x) => x.classList.contains('is-open')) })[s] ?? [] };
+    const look = () => JSON.stringify([items.map((x) => [x.li.hasAttribute('data-is-open'), x.btn.attrs['aria-expanded'] ?? null]), labels.map((t) => t.classList.contains('is-on')), menus.map((x) => x.hidden), w.classList.contains('is-open'), btn.textContent]);
+    return { doc, items, labels, menus, w, btn, look };
+  };
+  const p = page(false);
+  try { restoreState(p.doc, { open: ['block-a1:2'], tabs: { 'block-m1': 1 }, more: ['block-t1'] }); } catch (e) { errors.push(`restoreState on a fake page threw ${e.message}`); }
+  const opened = p.items.map((x) => x.li.hasAttribute('data-is-open')).join(' ');
+  if (opened !== 'false true false' || p.items[1].btn.attrs['aria-expanded'] !== 'true') errors.push(`restoreState of open ['block-a1:2']: want item 2 only open, got ${opened}`);
+  if (!p.labels[1].classList.contains('is-on') || p.labels[0].classList.contains('is-on') || !p.menus[0].hidden || p.menus[1].hidden) errors.push('restoreState of tabs { block-m1: 1 }: the second menu is not the one shown');
+  if (!p.w.classList.contains('is-open') || p.btn.textContent !== 'Show less' || p.btn.attrs['aria-expanded'] !== 'true') errors.push('restoreState of more [block-t1]: the Read more is not open, reading Show less');
+  const back = pageState(p.doc);
+  if (JSON.stringify([back.open, back.tabs, back.more, back.seen]) !== JSON.stringify([['block-a1:2'], { 'block-m1': 1 }, ['block-t1'], ['block-a1']])) errors.push(`pageState after the restore: want it read back as kept, got ${JSON.stringify(back)}`);
+  const q = page(true), was = q.look();
+  try { restoreState(q.doc, { open: ['block-gone:1'], tabs: { 'block-gone': 1 }, more: ['block-gone'] }); } catch (e) { errors.push(`restoreState of a state naming block-gone threw ${e.message}`); }
+  if (q.look() !== was) errors.push(`restoreState of a state naming only block-gone changed the page: ${was} became ${q.look()}`);
+  if (!READ_MORE_SCRIPT.includes('function restoreState') || !READ_MORE_SCRIPT.includes('function bindPageState')) errors.push('READ_MORE_SCRIPT does not carry the page state script (page-state.js)');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
