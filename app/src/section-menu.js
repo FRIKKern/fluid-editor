@@ -5,13 +5,14 @@
 // Edit Section opens the section's panel; Insert Row Here, Remove Row Here and Remove Empty Rows open or close rows at the
 // pressed row (row-insert.js); Copy to Page and Move to Page open a submenu of the site's other pages (the Pages
 // menu's list, without this one) and send the section to the end of the one picked; Split Section Here and Merge with Next
-// Section break the section in two at the pressed row or join the next one to it (section-split.js). In Mobile view the menu has the row
+// Section break the section in two at the pressed row or join the next one to it (section-split.js); Copy Link to Section puts the section's address on the clipboard (section-link-copy.js). In Mobile view the menu has the row
 // items alone, and they change the phone layout. Ours, not read on the oracle.
 import { LAST_LINE } from './render.js';
 import { placeArea } from './picture-drop.js';
 import { sitePages } from './page-list.js';
 import { keyFor } from './model-key.js';
 import { copySectionIds } from './block-ids.js';
+import { COPY_LINK_ROW } from './section-link-copy.js';
 
 const item = (act, label, keys = '', off = false) => `<button type="button" class="cm-item" role="menuitem" data-cm="${act}" aria-label="${label}"${off ? ' disabled' : ''}><span>${label}</span>${keys ? `<kbd>${keys}</kbd>` : ''}</button>`;
 const more = (act, label, off = false) => `<button type="button" class="cm-item" role="menuitem" data-cm="${act}" aria-label="${label}"${off ? ' disabled' : ''} aria-haspopup="menu" aria-expanded="false"><span>${label}</span><span class="cm-more">›</span></button>`;
@@ -36,6 +37,7 @@ export function sectionMenuHtml({ canPaste, canEarlier = false, phone = false, r
     '<hr>',
     item('sm-all', 'Select All Blocks', '⌘ A'),
     item('sm-edit', 'Edit Section'),
+    COPY_LINK_ROW, // the section's address on the clipboard (section-link-copy.js)
     '<hr>',
     ...rowItems(rows),
     item('sm-split', 'Split Section Here', '', !split),

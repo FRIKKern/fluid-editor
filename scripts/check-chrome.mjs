@@ -25,6 +25,7 @@ import { phoneIssues } from '../app/src/page-check-phone.js';
 import { DEMO } from '../app/src/demo-data.js';
 import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
 import { pageSettingsHtml } from '../app/src/page-settings.js';
+import { sectionLinkOf, headingOf, COPY_LINK_ROW } from '../app/src/section-link-copy.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -286,6 +287,20 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (!/class="ps-seo-count"[^>]*>0 \/ 60</.test(ps)) errors.push("Page Settings' SEO Title has no '0 / 60' counter");
   const long = searchTitleLine('x'.repeat(70));
   if (long.length !== 60 || !long.endsWith('…')) errors.push(`the search preview's title past 60 characters: want 59 and an ellipsis, got ${long.length}`);
+}
+// Copy Link to Section (ours, section-link-copy.js): a section with no Anchor Link gets one from its heading, kept free
+// on the page, and the link is the site's address with the page and #anchor, else the page's own file.
+{
+  const got = sectionLinkOf({ address: 'https://example.com', page: 'about', anchor: '', heading: 'Meet the team', place: 3, taken: ['meet-the-team'] });
+  if (got.anchor !== 'meet-the-team-2' || got.url !== 'https://example.com/about#meet-the-team-2') errors.push(`sectionLinkOf with an address: want meet-the-team-2 at https://example.com/about#meet-the-team-2, got ${JSON.stringify(got)}`);
+  const rel = sectionLinkOf({ address: '', page: 'about', anchor: '', heading: 'Meet the team', place: 3, taken: ['meet-the-team'] });
+  if (rel.url !== 'about.html#meet-the-team-2') errors.push(`sectionLinkOf with no address: want about.html#meet-the-team-2, got ${rel.url}`);
+  const own = sectionLinkOf({ address: 'https://example.com', page: 'about', anchor: 'team', heading: 'Meet the team', place: 3, taken: ['team'] });
+  if (own.anchor !== 'team' || own.made) errors.push(`sectionLinkOf keeps a section's own Anchor Link: got ${JSON.stringify(own)}`);
+  const bare = sectionLinkOf({ address: '', page: null, anchor: '', heading: '', place: 3, taken: [] });
+  if (bare.url !== 'index.html#section-3') errors.push(`sectionLinkOf with no heading on the home page: want index.html#section-3, got ${bare.url}`);
+  if (headingOf({ blocks: [{ html: '<p>x</p>' }, { html: '<h2>Meet <em>the</em> team</h2>' }] }) !== 'Meet the team') errors.push("headingOf does not read the section's first heading");
+  if (!COPY_LINK_ROW.includes('data-cm="sm-link"') || !/item\('sm-edit', 'Edit Section'\),\s*COPY_LINK_ROW,/.test(readFileSync(new URL('../app/src/section-menu.js', import.meta.url), 'utf8'))) errors.push('the section menu has no Copy Link to Section row after Edit Section');
 }
 if (errors.length) {
   console.error(errors.join('\n'));

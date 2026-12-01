@@ -149,6 +149,7 @@ import { calloutTitleValue } from './text-callout.js';
 import { dupArea, pasteAreas, bindPasteGhost } from './paste-ghost.js';
 import { colGapOf } from './text-columns.js';
 import { blockMenuKeys } from './menu-keys.js'; import { sectionMenuHtml, cellShift, bindSectionPages } from './section-menu.js'; import { canSplit, splitAt, mergeNext } from './section-split.js';
+import { copySectionLink } from './section-link-copy.js';
 import { insertRows, removeRow, removeEmptyRows, emptyRows, rowBlocker, bindRowCount } from './row-insert.js';
 import { sectionChromeKeys, isChromeKey, pickSection } from './chrome-keys.js';
 import { bindSectionClip } from './section-clip.js';
@@ -10678,6 +10679,13 @@ function sectionMenuAct(act) {
   } else if (act === 'sm-edit') openEditSection(sid);
   else if (act.startsWith('sm-row') || act === 'sm-rows-empty') rowsAct(sid, act, cell[0], +(contextMenu.querySelector('[data-cm="sm-row-in"]')?.dataset.n || 1));
   else if (act === 'sm-split' || act === 'sm-merge') splitAct(sid, act, cell[0]);
+  else if (act === 'sm-link') {
+    const s = S(sid), list = model.sections.includes(s) ? model.sections : model.footer;
+    copySectionLink({ s, list, all: [...model.sections, ...(model.footer || [])], page,
+      setAnchor: (name) => { const before = JSON.stringify(model); s.anchor = name; renderSectionDom(sid); commit(before, `Section ${sid} anchor set to ${name}`); if (editSid === sid) renderSectionPanel(); },
+      write: (text) => navigator.clipboard?.writeText(text).catch(() => {}), say: note });
+    updateUi();
+  }
 }
 // Split Section Here and Merge with Next Section (section-split.js), one undo step each. A footer section splits within the
 // footer; Merge is for the page's sections alone. A locked section, or the next one Merge would take, is held.
