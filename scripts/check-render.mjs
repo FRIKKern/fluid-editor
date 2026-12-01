@@ -722,7 +722,7 @@ const mdText = pageMarkdown({ title: 'Notes', sections: [
     { id: 'mi', layout: mdLower, type: 'image', alt: 'Dog', src: 'https://e/d.jpg' },
     { id: 'mt', layout, type: 'text', html: '<h2>Hi</h2><p>A <strong>b</strong> <a href="/x">c</a></p><ul><li>d</li></ul>' }] },
   { ...base, id: 'md2', hidden: true, blocks: [{ id: 'mg', layout, type: 'text', html: '<p>gone</p>' }] }] });
-const mdOk = mdText === '## Hi\n\nA **b** [c](/x)\n\n- d\n\n![Dog](https://e/d.jpg)\n' && !mdText.includes('gone');
+const mdOk = mdText === '---\ntitle: Notes\ndescription: A b c\nlang: en\n---\n\n## Hi\n\nA **b** [c](/x)\n\n- d\n\n![Dog](https://e/d.jpg)\n' && !mdText.includes('gone');
 console.log(`Export Markdown writes the page's words, links, lists and pictures and leaves hidden sections out: ${mdOk ? 'yes' : `NO ${JSON.stringify(mdText)}`}`);
 if (!mdOk) process.exitCode = 1;
 

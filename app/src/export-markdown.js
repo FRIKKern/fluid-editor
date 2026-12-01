@@ -1,9 +1,12 @@
 // Export Markdown (the developer menu, ours): the open page's words, headings, links, lists and pictures as one .md file,
 // for moving them to another tool. Sections as the published page has them (hidden ones out), each read in desktop rows,
-// then columns. A data: picture cannot travel in a text file: it is named in the file and in the editor's note.
+// then columns. A data: picture cannot travel in a text file: it is named in the file and in the editor's note. The file opens
+// with front matter; Charts, Menus, Social Links and Maps are written as their content (md-export-blocks.js).
 import { visibleSections } from './section-hide.js';
 import { quoteOf } from './render.js';
 import { fillTokens, tokenCtx } from './text-tokens.js';
+import { tileOf } from './standin-tiles.js';
+import { chartMarkdown, menuMarkdown, socialMarkdown, mapMarkdown, frontMatter } from './md-export-blocks.js';
 
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 const decode = (s) => s.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (m, e) => (e[0] !== '#' ? ENT[e.toLowerCase()] ?? m
@@ -61,12 +64,12 @@ export function htmlMarkdown(html) {
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-const NAMES = { quote: 'Quote', newsletter: 'Newsletter', chart: 'Chart', soundcloud: 'SoundCloud', flickr: 'Flickr', instagram: 'Instagram', gallery: 'Gallery' };
+const NAMES = { quote: 'Quote', newsletter: 'Newsletter', soundcloud: 'SoundCloud', flickr: 'Flickr', instagram: 'Instagram', gallery: 'Gallery' };
 const noted = (what) => `*${what} is on the web page only.*`;
 const playable = (u) => (u && !/^(data|blob):/i.test(u) ? u : '');
 
 // One block as Markdown ('' for nothing to say); left gathers what the file could not hold.
-function blockMarkdown(b, left, ctx) {
+function blockMarkdown(b, left, ctx, model) {
   switch (b.type) {
     case 'text': return htmlMarkdown(fillTokens(b.html, ctx)); // {year}, {site}, {page} (text-tokens.js)
     case 'button': return b.label ? (b.href ? `[${esc(b.label)}](${url(b.href)})` : esc(b.label)) : '';
@@ -91,13 +94,16 @@ function blockMarkdown(b, left, ctx) {
     case 'scrolling': return esc((b.items || [b.text || '']).join(' ').trim());
     case 'line': return '---';
     case 'form': left.push('a form'); return noted('A form');
-    case 'stack': return (b.children || []).map((c) => blockMarkdown(c, left, ctx)).filter(Boolean).join('\n\n');
+    case 'stack': return (b.children || []).map((c) => blockMarkdown(c, left, ctx, model)).filter(Boolean).join('\n\n');
+    case 'social': return socialMarkdown(model);
+    case 'map': return mapMarkdown(b);
     case 'shape': {
       if (b.standin === 'quote') {
         const q = quoteOf(b);
         return `${String(q.quote).split('\n').map((l) => `> ${esc(l)}`).join('\n')}${q.source ? `\n>\n> — ${esc(q.source)}` : ''}`;
       }
-      if (!b.standin) return '';
+      if (b.standin === 'chart') return chartMarkdown(b);
+      if (!b.standin) return tileOf(b) === 'Menu' ? menuMarkdown(b) : '';
       left.push(`a ${NAMES[b.standin] || b.standin}`);
       return noted(`A ${NAMES[b.standin] || b.standin}`);
     }
@@ -109,12 +115,12 @@ function blockMarkdown(b, left, ctx) {
 const at = (b) => b.layout?.desktop?.area || [0, 0];
 const order = (x, y) => at(x)[0] - at(y)[0] || at(x)[1] - at(y)[1];
 
-// The page as one Markdown text. left, when given, collects what was left out (named in the editor's note).
+// The page as one Markdown text, after its front matter. left, when given, collects what was left out (named in the editor's note).
 export function pageMarkdown(model, left = []) {
   const ctx = tokenCtx(model);
-  const parts = visibleSections(model).sections.flatMap((s) => [...(s.blocks || [])].sort(order).map((b) => blockMarkdown(b, left, ctx)));
+  const parts = visibleSections(model).sections.flatMap((s) => [...(s.blocks || [])].sort(order).map((b) => blockMarkdown(b, left, ctx, model)));
   const text = parts.filter(Boolean).join('\n\n');
-  return text ? `${text}\n` : '';
+  return `${frontMatter(model)}\n${text ? `\n${text}\n` : ''}`;
 }
 
 // The editor's note after Export Markdown: the file's name, then anything left out.

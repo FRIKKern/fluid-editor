@@ -51,7 +51,7 @@ function productHtml(b) {
 // 131.7 an item). The Currency Symbol changes the sign alone. Not read: the second menu's look, options (+), a section's or
 // menu's description, a price with words (a $-line is the price: the sign is swapped on its first $ only), the tile on a phone
 // (drawn in two columns, its height as read).
-const CURRENCY = { '$ Dollar': '$', '€ Euro': '€', '£ Pound': '£', '¥ Yen': '¥' };
+export const CURRENCY = { '$ Dollar': '$', '€ Euro': '€', '£ Pound': '£', '¥ Yen': '¥' };
 export function menuParse(text) {
   const lines = String(text).split('\n').map((l) => l.trim()), menus = [];
   let menu = null, section = null, item = null;
