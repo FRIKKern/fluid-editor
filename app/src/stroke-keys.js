@@ -92,8 +92,11 @@ export function choiceArrows(panel) {
 // to the body: on a Video at 0, typing 20 then Tab reaches the Uniform/Individual choice, not the Reset button the value brings
 // (CAP-T12VIDEOCORNER.json, sessions 1 and 2). Shift+Tab after typing goes to the stop before it, found again among the stops
 // that share its key by place (a fill and a stroke both have a Color swatch: Shift+Tab goes to the stroke's). With 0 typed over
-// 20, Tab goes to the row's Reset, which stays hidden (tabindex -1) until the focus leaves it; Tab from it goes on to the choice
-// (CAP-T12CORNERTAB.json, sessions 1 to 4). A Text's or the Stack's field takes the same rule: not read.
+// 20, Tab goes to the row's Reset, hidden (tabindex -1, opacity 0, aria-hidden); Tab from it goes on to the choice, and
+// Shift+Tab from there skips it (CAP-T12CORNERTAB.json, sessions 1 to 4). It stays in the form, hidden, when the focus leaves it
+// (R in sessions 3 and 4), up to the panel's next redraw; a window switch away and back leaves the focus on it, and Enter on
+// it puts the focus in the Corner field with no step (CAP-T12CORNERRESET.json, W and E in sessions C2 and C3; the switch as
+// the page sees one: blur and focusout, then focus and focusin). A Text's or the Stack's field takes the same rule: not read.
 const stopKey = (x) => (x.dataset.stack ? `[data-stack="${x.dataset.stack}"]` : x.dataset.btab ? `[data-btab="${x.dataset.btab}"]` : x.dataset.shapeAct ? `[data-shape-act="${x.dataset.shapeAct}"]` : x.getAttribute('aria-label') ? `[aria-label="${CSS.escape(x.getAttribute('aria-label'))}"]` : null);
 const hiddenReset = (panel) => {
   const at = panel.querySelector('input[data-stack-field="corner"]')?.closest('.st-corner-field');
@@ -101,7 +104,7 @@ const hiddenReset = (panel) => {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'st-corner-reset'; b.tabIndex = -1; b.textContent = '×'; b.style.cssText = 'opacity:0;pointer-events:none';
   b.setAttribute('aria-label', 'Reset to default value'); b.setAttribute('aria-hidden', 'true');
-  b.addEventListener('blur', () => setTimeout(() => b.remove()), { once: true });
+  b.addEventListener('click', () => panel.querySelector('input[data-stack-field="corner"]')?.focus());
   at.append(b);
   return b;
 };
