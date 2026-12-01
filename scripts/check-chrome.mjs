@@ -93,6 +93,7 @@ import { addReply, editReply, replyCount, repliesHtml } from '../app/src/note-re
 import { agoText } from '../app/src/history-filter.js';
 import { notesOf, setNote } from '../app/src/block-notes.js';
 import { notesText } from '../app/src/notes-done.js';
+import { MORE_HINTS, hintIn } from '../app/src/key-hints-more.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -986,6 +987,23 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (stepsSaid(1, 3, 'Details') !== 'Step 2 of 3: Details') errors.push(`stepsSaid(1, 3, 'Details'): want 'Step 2 of 3: Details', got '${stepsSaid(1, 3, 'Details')}'`);
   if (!stepBar([{ title: '<b>' }, { title: 'B' }], 0).includes('&lt;b&gt;')) errors.push('stepBar: want titles escaped');
   for (const n of ['stepState', 'stepsSaid', 'stepBar', 'bindStepBar']) if (!STEP_BAR_SCRIPT.includes(`function ${n}(`)) errors.push(`STEP_BAR_SCRIPT: want function ${n} in its text`);
+}
+// More key labels (key-hints-more.js, ours): every MORE_HINTS row names a row of the Keyboard Shortcuts sheet, Bold reads
+// ⌘B on a Mac and Ctrl+B elsewhere, and no MORE_HINTS selector is in key-hints.js's HINTS already. SHORTCUTS and HINTS
+// are read from their source, as those modules need a page to load.
+{
+  const src = (f) => readFileSync(new URL(`../app/src/${f}`, import.meta.url), 'utf8');
+  const str = String.raw`(?:'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)")`;
+  const rows = [...src('shortcuts-sheet.js').matchAll(new RegExp(String.raw`^  \[${str}, ${str}, ${str}`, 'gm'))].map((m) => ({ label: m[3] ?? m[4], keys: (m[5] ?? m[6]).replace(/\\(.)/g, '$1') }));
+  const hints = src('key-hints.js').match(/export const HINTS = \[([\s\S]*?)\n\];/)?.[1] ?? '';
+  const own = [...hints.matchAll(/^  \['((?:\\.|[^'\\])*)'/gm)].map((m) => m[1]);
+  const missing = MORE_HINTS.filter(([, label]) => !rows.some((r) => r.label === label)).map(([, label]) => label);
+  const twice = MORE_HINTS.filter(([sel]) => own.includes(sel)).map(([sel]) => sel);
+  if (rows.length < 40 || own.length < 5) errors.push(`key hints more: want SHORTCUTS and HINTS read from their source, got ${rows.length} rows and ${own.length} hints`);
+  if (!MORE_HINTS.length || missing.length) errors.push(`key hints more: every MORE_HINTS row's name a row in SHORTCUTS, missing ${missing.join(', ') || 'every row (none listed)'}`);
+  if (hintIn(rows, 'Bold', undefined, true) !== '⌘B') errors.push(`key hints more: hintOf('Bold', pick, true) want '⌘B', got ${hintIn(rows, 'Bold', undefined, true)}`);
+  if (hintIn(rows, 'Bold', undefined, false) !== 'Ctrl+B') errors.push(`key hints more: hintOf('Bold', pick, false) want 'Ctrl+B', got ${hintIn(rows, 'Bold', undefined, false)}`);
+  if (twice.length) errors.push(`key hints more: selectors in HINTS already: ${twice.join(', ')}`);
 }
 // Note replies (note-replies.js): a reply is one step, empty words add none, emptying one removes it; the box shows each
 // reply's words and how long ago; Copy as text puts a reply on its own indented line; Resolve takes the replies too.
