@@ -9,6 +9,7 @@ import { KEY } from '../app/src/model-key.js';
 import { renderSection } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
 import { parseTime, formatTime } from '../app/src/video-trim.js';
+import { loopRowHtml } from '../app/src/video-loop-menu.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/VIDEOPLAYER.json', import.meta.url)));
@@ -211,6 +212,12 @@ const home = inPlayer(`v.pause(); await sleep(100); await press('[data-vp="setti
 add('Settings opens a menu, expanded', home.open && home.exp === 'true', JSON.stringify(home));
 // The oracle's menu is 48.4 tall with its one row; ours adds Copy link under Speed (video-time-link.js), one row more.
 add('Menu 164 by 48.4 + 32.4 (Copy link, ours), first row 32.4 at +8', near(home.w, 164) && near(home.h, 48.4 + 32.4) && near(home.row, 32.4) && near(home.rowAt, 8) && /^Copy link( at \d+:\d\d)?$/.test(home.link || ''), JSON.stringify(home));
+// Published, Full controls: Settings lists Speed, Copy link and Loop (video-loop-menu.js, ours); a press on Loop ticks it
+// and the video loops. The canvas and Preview keep their menu (above). The row's markup: ticked when on, greyed for the owner's Loop.
+const loopLive = q(`{ const m = JSON.parse(JSON.stringify(fe.model)), vb = m.sections[1].blocks.find((x) => x.id === '${id}'); vb.video = { ...vb.video, autoPlay: false, loop: false, controls: 'full' }; localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(m)); } const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; }); for (let i = 0; i < 40 && !fr.contentDocument.querySelector('.native-video-player [data-vp="settings"]'); i++) await sleep(100); const d = fr.contentDocument, p = d.querySelector('.native-video-player'), v = p?.querySelector('video'); if (!v || !p.querySelector('[data-vp="settings"]')) { fr.remove(); return JSON.stringify(null); } v.pause(); p.querySelector('[data-vp="settings"]').click(); await sleep(150); const rows = [...p.querySelectorAll('.vp-home .vp-row')].map((x) => (x.firstElementChild?.textContent ?? x.textContent).trim().replace(/ at .*$/, '')); const row = p.querySelector('.vp-home [data-vp-loop]'), out = { rows, was: v.loop, role: row?.getAttribute('role') }; row?.click(); await sleep(100); out.checked = row?.getAttribute('aria-checked'); out.loop = v.loop; out.open = !p.querySelector('.vp-menu').hidden; fr.remove(); return JSON.stringify(out);`);
+add('Published: Settings lists Speed, Copy link, Loop', loopLive?.rows.join() === 'Speed,Copy link,Loop' && loopLive.role === 'menuitemcheckbox', JSON.stringify(loopLive));
+add('Published: a press on Loop ticks it, the video loops', loopLive?.was === false && loopLive.checked === 'true' && loopLive.loop === true, JSON.stringify(loopLive));
+add('The Loop row: ticked when on, greyed for the owner\'s Loop', loopRowHtml(true, false).includes('aria-checked="true"') && loopRowHtml(false, true).includes('aria-disabled="true"') && !loopRowHtml(false, false).includes('aria-disabled'), loopRowHtml(false, true));
 add('Its right edge is the last button\'s, 12 above', near(home.right, 0) && near(home.above, 12), JSON.stringify(home));
 add('The row says Speed Normal, and play stays off', home.text === 'Speed Normal' && !home.playing, JSON.stringify(home));
 const list = inPlayer(`await press('[data-vp-menu="speed"]'); const M = box(m); return JSON.stringify({ w: M[2], h: M[3], labels: [...m.querySelectorAll('.vp-speeds [data-vp-rate]')].map((x) => x.textContent), on: m.querySelector('[aria-checked="true"]').textContent, home: m.querySelector('.vp-home').hidden, back: !!m.querySelector('.vp-back'), open: !m.hidden, playing: !v.paused });`);

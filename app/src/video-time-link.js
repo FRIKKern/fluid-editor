@@ -5,8 +5,9 @@
 // from its Start at (video-trim.js), as its time does; a video with no time yet copies the plain link. The row reads
 // Copied for two seconds and a polite line says so. Ours, as video sites share at a time: not read on the oracle.
 // The page, Preview and Export HTML run it as VIDEO_TIME_LINK_SCRIPT, appended to VIDEO_SEEK_SCRIPT, so it names
-// nothing outside itself but the functions it is handed.
+// nothing outside itself but the functions it is handed. The Loop row under Copy link comes with it (video-loop-menu.js).
 import { formatTime } from './video-trim.js';
+import { VIDEO_LOOP_SCRIPT } from './video-loop-menu.js';
 
 // The page's address, its own hash dropped, at block id and secs into the video (start: the trimmed part's start).
 export const timeLink = (href, id, secs, start) => {
@@ -108,4 +109,4 @@ export function bindVideoTimeLinks(document, fmt, timeLink, copyRowHtml) {
   }, true);
   win.addEventListener('scroll', close, { passive: true });
 }
-export const VIDEO_TIME_LINK_SCRIPT = `(${bindVideoTimeLinks})(document, ${formatTime}, ${timeLink}, ${copyRowHtml});`;
+export const VIDEO_TIME_LINK_SCRIPT = `(${bindVideoTimeLinks})(document, ${formatTime}, ${timeLink}, ${copyRowHtml});\n${VIDEO_LOOP_SCRIPT}`;
