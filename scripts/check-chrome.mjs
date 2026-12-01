@@ -63,6 +63,7 @@ import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
 import { keptDelay, leaveSave, delayListHtml, DEFAULT_DELAY } from '../app/src/autosave-delay.js';
+import { callHref, contactButtonsHtml } from '../app/src/map-call.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -665,6 +666,18 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave with dirty false: want false');
   const list = delayListHtml(60000), checked = [...list.matchAll(/aria-checked="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
   if (!/aria-checked="true"[^>]*>After 1 minute</.test(list) || !checked.includes('After 1 minute') || !list.includes('aria-checked="false" data-ms="30000">After 30 seconds')) errors.push(`delayListHtml(60000): want 'After 1 minute' alone of the waits aria-checked true, got ${list}`);
+}
+// A published Map card's Call and Email (map-call.js, ours): a tel: link of the digits named 'Call <number>', a mailto:
+// link, nothing with neither, and out of the tab order with live false.
+{
+  if (callHref('+47 12 34 56 78') !== 'tel:+4712345678') errors.push(`callHref('+47 12 34 56 78'): want 'tel:+4712345678', got ${callHref('+47 12 34 56 78')}`);
+  if (callHref('') !== '') errors.push(`callHref(''): want '', got ${callHref('')}`);
+  const both = contactButtonsHtml({ phone: '+47 12 34 56 78', email: 'hi@a.test' }, true);
+  for (const w of ['href="tel:+4712345678"', 'href="mailto:hi@a.test"', 'aria-label="Call +47 12 34 56 78"']) if (!both.includes(w)) errors.push(`contactButtonsHtml with phone and email: want ${w}, got ${both}`);
+  if (both.includes('tabindex')) errors.push(`contactButtonsHtml live: want no tabindex, got ${both}`);
+  if (contactButtonsHtml({}, true) !== '') errors.push(`contactButtonsHtml({}, true): want '', got ${contactButtonsHtml({}, true)}`);
+  const inert = contactButtonsHtml({ phone: '+47 12 34 56 78', email: 'hi@a.test' }, false);
+  if ((inert.match(/ tabindex="-1"/g) || []).length !== 2) errors.push(`contactButtonsHtml with live false: want both links tabindex="-1", got ${inert}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
