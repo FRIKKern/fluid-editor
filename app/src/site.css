@@ -463,6 +463,11 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .cdk-image-lightbox.has-caption.has-gallery .cdk-image-lightbox-padder { bottom: 111px; }
 .cdk-image-lightbox.is-zoomed .fe-lightbox-caption { opacity: 0; }
 .cdk-image-lightbox[data-lightbox-theme="light"] :is(.fe-lightbox-cc, .fe-lightbox-caption) { color: #333; }
+/* Share (lightbox-link.js): left of Zoom, its place set there as the buttons beyond it move one left; 'Link copied' under it */
+.fe-lightbox-share { position: absolute; top: 19px; right: 112px; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--lightbox-icon, #ccc); cursor: pointer; }
+.fe-lightbox-share svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fe-lightbox-share-note { position: absolute; top: 51px; color: var(--lightbox-icon, #ccc); font: 12px/16px sans-serif; white-space: nowrap; }
+.cdk-image-lightbox[data-lightbox-theme="light"] :is(.fe-lightbox-share, .fe-lightbox-share-note) { color: #333; }
 /* A picture of the user's own: Fit shows it whole in a box of its own aspect, the rest cover (IMAGEMODES.json) */
 .fluid-image-container.has-picture { background: none; }
 .fluid-image-container { position: relative; }

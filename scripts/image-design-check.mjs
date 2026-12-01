@@ -300,6 +300,7 @@ await act(`document.getElementById('preview').click()`, 400);
 
 // The saved page: Back with a lightbox open closes it and keeps the visitor on the page; Escape
 // goes back over the entry the lightbox added, so no lightbox marker is left in the history.
+// While it is open the address names its picture (lightbox-link.js); Back returns to the address before.
 evalJs(S, `(() => { localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true'; })()`);
 goto(S, `${BASE}/page.html?saved`); await pause(1500);
 const H = (js) => evalJs(S, `(() => JSON.stringify(${js}))()`);
@@ -308,7 +309,7 @@ evalJs(S, `(() => { document.querySelector('.image-lightbox .fluid-image-contain
 const opened = H(`[!!document.querySelector('.cdk-image-lightbox'), !!history.state?.feLightbox, location.href]`);
 evalJs(S, `(() => { history.back(); return 'true'; })()`); await pause(600);
 const after = H(`[!!document.querySelector('.cdk-image-lightbox'), location.href, history.length]`);
-add('Page: Back closes the lightbox and stays', opened[0] && opened[1] && opened[2] === start[0] && !after[0] && after[1] === start[0] && after[2] >= start[1], JSON.stringify({ start, opened, after }));
+add('Page: Back closes the lightbox and stays', opened[0] && opened[1] && opened[2] === `${start[0]}#image-${encodeURIComponent(bid)}` && !after[0] && after[1] === start[0] && after[2] >= start[1], JSON.stringify({ start, opened, after }));
 evalJs(S, `(() => { document.querySelector('.image-lightbox .fluid-image-container').click(); return 'true'; })()`); await pause(400);
 const again = H(`!!document.querySelector('.cdk-image-lightbox')`);
 browser(S, 'press', 'Escape'); await pause(600);
@@ -369,6 +370,27 @@ add('Page: after a reload captions stay hidden', cap?.text === '' && cap.cc === 
 evalJs(S, `(() => { document.querySelector('.cdk-image-lightbox .fe-lightbox-cc').click(); return 'true'; })()`); await pause(300);
 cap = capNow();
 add('Page: CC shows it again', cap?.text === 'Harbour at dawn' && cap.cc === 'true', JSON.stringify(cap));
+browser(S, 'press', 'Escape'); await pause(600);
+
+// A picture's own address (lightbox-link.js), with the two Lightbox pictures above: a press on the second writes
+// #image-<block> with no history entry beyond the lightbox's own, and Escape clears it. Loading the page at that address
+// opens the lightbox on that picture, '2 of 2', with the focus inside; a hashchange to the first shows it; and Share,
+// with no share sheet, puts the address on the clipboard and reads 'Link copied'.
+const HASH2 = `#image-${encodeURIComponent(bid2)}`;
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+const pressed = evalJs(S, `(async () => { const before = history.length; document.getElementById('block-${bid2}').querySelector('.fluid-image-container').click(); await new Promise((r) => setTimeout(r, 400)); return JSON.stringify({ hash: location.hash, before, len: history.length, open: !!document.querySelector('.cdk-image-lightbox') }); })()`);
+add('Page: a press writes the picture\'s address, no new entry', pressed?.open && pressed.hash === HASH2 && pressed.len === pressed.before + 1, JSON.stringify(pressed));
+browser(S, 'press', 'Escape'); await pause(600);
+const unhashed = H(`[location.hash, !!document.querySelector('.cdk-image-lightbox')]`);
+add('Page: Escape clears the address', unhashed?.[0] === '' && !unhashed[1], JSON.stringify(unhashed));
+goto(S, `${BASE}/page.html?saved&shared${HASH2}`); await pause(1500);
+const landed = H(`(() => { const a = document.querySelector('.cdk-image-lightbox'); if (!a) return null; return { second: a.querySelector('.cdk-image-lightbox-padder img').src === document.getElementById('block-${bid2}').querySelector('img').src, count: a.querySelector('.cdk-lightbox-count')?.textContent, focus: a.contains(document.activeElement), hash: location.hash }; })()`);
+add('Page: opened at #image-<block>, the lightbox shows it', landed?.second && landed.count === '2 of 2' && landed.focus && landed.hash === HASH2, JSON.stringify(landed));
+evalJs(S, `(() => { location.hash = '#image-${encodeURIComponent(bid)}'; return 'true'; })()`); await pause(800);
+const switched = H(`[document.querySelector('.cdk-image-lightbox .cdk-lightbox-count')?.textContent, location.hash]`);
+add('Page: a hashchange to another picture shows it', switched?.[0] === '1 of 2' && switched[1] === `#image-${encodeURIComponent(bid)}`, JSON.stringify(switched));
+const shared = evalJs(S, `(async () => { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__copied = t; return Promise.resolve(); } }, configurable: true }); document.querySelector('.cdk-lightbox-next').click(); await new Promise((r) => setTimeout(r, 200)); document.querySelector('.cdk-image-lightbox .fe-lightbox-share').click(); await new Promise((r) => setTimeout(r, 200)); return JSON.stringify({ copied: window.__copied || '', note: document.querySelector('.cdk-image-lightbox .fe-lightbox-share-note')?.textContent, open: !!document.querySelector('.cdk-image-lightbox') }); })()`);
+add('Page: Share copies the address, Link copied', shared?.open && shared.copied.endsWith(HASH2) && shared.copied.includes('/page.html?') && shared.note === 'Link copied', JSON.stringify(shared));
 browser(S, 'press', 'Escape'); await pause(600);
 
 // Only pictures drawn now: three Lightbox pictures with the second hidden on mobile. At 390px wide the first reads
