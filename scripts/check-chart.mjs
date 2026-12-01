@@ -3,7 +3,7 @@
 // emptied Import/Export box still renders, and a cell holding a comma or a quote survives
 // Import/Export (parseCsv of chartCsv), a donut Pie draws ring bands, Show Values writes each mark's value, and a Line Chart's
 // Line, Points and Fill rows draw steps, a monotone curve, hidden points and a shaded area, and X and Y Axis Titles sit along
-// their axes. The renders run in a worker, so an axis that never ends
+// their axes, and Axis Start and Axis End set the value axis. The renders run in a worker, so an axis that never ends
 // fails on a timeout instead of hanging the chain.
 // Usage: node scripts/check-chart.mjs
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
@@ -175,6 +175,19 @@ if (isMainThread) {
   is('axis titles: empty titles draw exactly as before', render({ chartXTitle: '', chartYTitle: '' }) === plain && !/fe-chart-axis-title/.test(plain));
   const pieTitled = render({ chartType: 'Pie Chart', chartXTitle: 'City', chartYTitle: 'People' });
   is('axis titles: a Pie Chart ignores them', pieTitled === render({ chartType: 'Pie Chart' }) && !/City|People/.test(pieTitled));
+
+  // Axis Start and Axis End (chart-y-range.js): a typed start under the values is kept, empty both is the Line Chart's own axis,
+  // a start over the lowest value moves down to it with a note, and a Bar Chart with Axis Start 90 draws from 90.
+  const { axisRange } = await import('../app/src/chart-y-range.js');
+  const lineOwn = (vals) => { const t = [...render({ chartType: 'Line Chart', chartData: [['Label', 'A'], ...vals.map((v, n) => [`r${n}`, String(v)])] }).matchAll(/text-anchor="end" class="fe-chart-text">([^<]*)</g)].map((m) => Number(m[1])); return [t[0], t.at(-1), +(t[1] - t[0]).toPrecision(12)]; };
+  const r90 = axisRange([95, 97, 100], 90, ''), rAuto = axisRange([95, 97, 100], '', ''), r98 = axisRange([95, 100], 98, '');
+  is(`axis range: start 90 over 95 to 100 gives [90, 100, 2] (${JSON.stringify(r90)})`, JSON.stringify(r90) === '[90,100,2]' && !r90.notes.start);
+  is(`axis range: both empty is the Line Chart's own axis (${JSON.stringify(rAuto)}, ${JSON.stringify(lineOwn([95, 97, 100]))})`, JSON.stringify(rAuto) === JSON.stringify(lineOwn([95, 97, 100])));
+  is(`axis range: start 98 over 95 and 100 gives [95, 100, 1], 'Lowest value is 95' (${JSON.stringify(r98)} ${r98.notes.start})`, JSON.stringify(r98) === '[95,100,1]' && r98.notes.start === 'Lowest value is 95');
+  const at90 = render({ chartAxisStart: '90' }), ticks90 = [...at90.matchAll(/text-anchor="end" class="fe-chart-text">([^<]*)</g)].map((m) => m[1]);
+  const barBottoms = [...at90.matchAll(/<rect x="[^"]*" y="([^"]*)" width="[^"]*" height="([^"]*)"[^>]*class="fe-chart-bar"/g)].map((m) => +(Number(m[1]) + Number(m[2])).toFixed(3));
+  is(`axis range: a Bar Chart with Axis Start 90 draws its first tick 90 (${ticks90.join(', ')}) and its bars from the baseline (${barBottoms.join(', ')})`, ticks90[0] === '90' && barBottoms.length === 3 && barBottoms.every((v) => v === barBottoms[0]));
+  is('axis range: empty fields draw a Bar Chart as before', render({ chartAxisStart: '', chartAxisEnd: '' }) === plain);
 
   // Import/Export: a comma, a quote or edge spaces in a cell come back whole; the default data's CSV is plain.
   const d = [['Label', 'Population'], ['Washington, D.C.', '5'], ['x, y', '1'], ['He said "hi"', '2'], [' padded ', '3']];

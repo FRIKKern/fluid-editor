@@ -25,7 +25,7 @@ export function valueMarks(c, g) {
   if (c.type === 'Pie Chart') return pieValues(g.rows, c.hole).map((p, n) => (p ? text(p.x, p.y, `${p.share}%`, ` dominant-baseline="central" data-slice="${n}"`) : '')).join('');
   if (c.type === 'Line Chart') return g.groups.map(([, vs], n) => vs.map((v, k) => text(g.px(n), g.y(v) - 10, shortNumber(v), ` data-series="${k}"`)).join('')).join('');
   return g.groups.map(([, vs], n) => vs.map((v, k) => {
-    const [x, w] = g.barAt(n, k), top = g.y(Math.max(0, v)), room = top - 18 >= g.T;
+    const [x, w] = g.barAt(n, k), top = g.y(Math.max(g.floor ?? 0, v)), room = top - 18 >= g.T;
     return text(x + w / 2, room ? top - 5 : top + 15, shortNumber(v), ` data-series="${k}"${room ? '' : ' data-in'}`);
   }).join('')).join('');
 }
