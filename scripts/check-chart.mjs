@@ -88,6 +88,20 @@ if (isMainThread) {
   const wholeTips = tips(render({ chartType: 'Pie Chart', chartData: [['', 'v'], ['A', '5'], ['B', '0']] }), 'circle');
   is(`a lone Pie slice's disc says A: 5 (100%) (${wholeTips[0]})`, wholeTips[0] === 'A: 5 (100%)');
 
+  // Big numbers: the axis shortens them (1.5M, never six zeros) and each bar's words write them in full with separators;
+  // small values keep their ticks and words; the two formats on their own.
+  const { fullNumber, shortNumber } = await import('../app/src/chart-numbers.js');
+  const axisTexts = (html) => [...html.matchAll(/text-anchor="end" class="fe-chart-text">([^<]*)</g)].map((m) => m[1]);
+  const bigHtml = render({ chartType: 'Bar Chart', chartData: [['Label', 'People'], ['One', '1500000'], ['Two', '2500000']] });
+  const bigAxis = axisTexts(bigHtml), bigTips = tips(bigHtml, 'rect');
+  is(`a Bar Chart of millions shortens its axis (${bigAxis.join(', ')})`, bigAxis.some((t) => t === '1M' || t === '1.5M') && !bigAxis.some((t) => /000000/.test(t)));
+  is(`a Bar Chart of millions writes each bar in full (${bigTips.join(' | ')})`, bigTips[0] === 'One: 1,500,000' && bigTips[1] === 'Two: 2,500,000');
+  const smallHtml = render({ chartType: 'Bar Chart', chartData: [['Label', 'People'], ['One', '150'], ['Two', '250']] });
+  is(`a Bar Chart of 150 and 250 ticks as before (${axisTexts(smallHtml).join(', ')})`, axisTexts(smallHtml).join(',') === '0,100,200,300');
+  is(`a Bar Chart of 150 and 250 says its values as typed (${tips(smallHtml, 'rect').join(' | ')})`, tips(smallHtml, 'rect').join('|') === 'One: 150|Two: 250');
+  is(`shortNumber(1500) is 1.5K (${shortNumber(1500)})`, shortNumber(1500) === '1.5K');
+  is(`fullNumber(2.75) is 2.75 (${fullNumber(2.75)})`, fullNumber(2.75) === '2.75');
+
   // An emptied Import/Export box stores no rows; the Chart still renders.
   for (const type of ['Bar Chart', 'Line Chart', 'Pie Chart']) {
     let ok = true;

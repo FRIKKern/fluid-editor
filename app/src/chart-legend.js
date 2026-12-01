@@ -40,10 +40,10 @@ export function bindChartLegends(doc, pie) {
     ms.forEach((m, n) => {
       if (!out[n]) return;
       if (m.tagName.toLowerCase() === 'path') m.setAttribute('d', out[n].d);
-      const words = `${m.dataset.label}: ${m.dataset.v} (${out[n].share}%)`, t = m.querySelector(':scope > title');
+      const words = `${m.dataset.label}: ${m.dataset.w ?? m.dataset.v} (${out[n].share}%)`, t = m.querySelector(':scope > title');
       if (t) t.textContent = words;
       else m.dataset.tip = words;
-      said.push(`${m.dataset.label} ${m.dataset.v} (${out[n].share}%)`.trim());
+      said.push(`${m.dataset.label} ${m.dataset.w ?? m.dataset.v} (${out[n].share}%)`.trim());
     });
     plot.setAttribute('aria-label', `${plot.dataset.kind}${said.length ? `: ${said.join(', ')}` : ''}`);
   };

@@ -68,7 +68,7 @@ export function bindChartHover(doc, parts) {
       c.setAttribute('r', String(+c.dataset.r * 1.5));
       grown.add(c);
     }
-    const vals = col.map((c) => (c.dataset.name !== undefined ? `${c.dataset.name} ${c.dataset.v}` : c.dataset.v));
+    const vals = col.map((c) => (c.dataset.name !== undefined ? `${c.dataset.name} ${c.dataset.w ?? c.dataset.v}` : c.dataset.w ?? c.dataset.v));
     const high = col.map((c) => c.getBoundingClientRect()).reduce((a, b) => (b.top < a.top ? b : a));
     show(plot, `${col[0].dataset.col}: ${vals.join(', ')}`, high);
     return true;
