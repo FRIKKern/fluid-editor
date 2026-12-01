@@ -1,6 +1,6 @@
 {
-  "pass": 327,
-  "total": 327,
+  "pass": 329,
+  "total": 329,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -1288,6 +1288,14 @@
     },
     {
       "what": "Corner Video, 0 over 20: Shift+Tab after typing goes to No Stroke",
+      "ok": true
+    },
+    {
+      "what": "Corner Video, 0 over 20: a window switch away and back leaves the focus on the hidden Reset, which stays in the form",
+      "ok": true
+    },
+    {
+      "what": "Corner Video, 0 over 20: Enter on the hidden Reset puts the focus in the Corner field; the Reset stays hidden",
       "ok": true
     },
     {
