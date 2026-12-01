@@ -77,6 +77,8 @@ import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
 import { keptDelay, leaveSave, delayListHtml, DEFAULT_DELAY } from '../app/src/autosave-delay.js';
 import { callHref, contactButtonsHtml } from '../app/src/map-call.js';
+import { blockSelector, sectionSelector, ruleAt } from '../app/src/css-pick.js';
+import { customCssHtml } from '../app/src/custom-css.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -856,6 +858,21 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const t of ['Booking', 'Newsletter', 'Job application', 'Order']) if (!html.includes(`<span>${t}</span>`)) errors.push(`setsHtml: want a ${t} tile`);
   const keys = [...html.matchAll(/data-ff="set:([\w-]+)"/g)].map((m) => m[1]);
   if (keys.length !== FIELD_SETS.length || new Set(keys).size !== keys.length) errors.push(`setsHtml: want each set key once, got ${keys.join()}`);
+}
+// Custom CSS's Pick a block (css-pick.js): the published ids' selectors, the empty rule written at the caret on its own
+// lines with the caret on its empty line, and the view's button.
+{
+  if (blockSelector('a1b2') !== '#block-a1b2') errors.push(`blockSelector('a1b2'): want #block-a1b2, got ${blockSelector('a1b2')}`);
+  if (sectionSelector('s9') !== 'section[data-section-id="s9"]') errors.push(`sectionSelector('s9'): got ${sectionSelector('s9')}`);
+  const r = ruleAt('p{}', 3, '#block-x');
+  if (r.value !== 'p{}\n#block-x {\n  \n}') errors.push(`ruleAt('p{}', 3, '#block-x'): got ${JSON.stringify(r.value)}`);
+  const line = r.value.slice(0, r.caret).split('\n').length - 1, rows = r.value.split('\n');
+  if (rows[line] !== '  ' || r.value.slice(r.caret - 2, r.caret) !== '  ') errors.push(`ruleAt: want the caret on the rule's empty line, got ${r.caret} in ${JSON.stringify(r.value)}`);
+  const mid = ruleAt('a{}\nb{}', 3, '#block-y');
+  if (mid.value !== 'a{}\n#block-y {\n  \n}\nb{}') errors.push(`ruleAt between two rules: got ${JSON.stringify(mid.value)}`);
+  const empty = ruleAt('', 0, '#block-z');
+  if (empty.value !== '#block-z {\n  \n}' || empty.caret !== 13) errors.push(`ruleAt of an empty box: got ${JSON.stringify(empty)}`);
+  if (!customCssHtml(DEMO.siteStyles).includes('Pick a block')) errors.push('customCssHtml of the demo styles: want a Pick a block button');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
