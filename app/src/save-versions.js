@@ -6,9 +6,11 @@
 // Each row also says what differs from the page now ('2 sections, 5 blocks changed'). A row pointed at, or reached with the
 // arrow keys, draws that page on the canvas (preview(model)) under a banner 'Showing the save of 14:32'; leaving the row,
 // Escape or closing the menu draws the page as it is again (unpreview()), no undo step and the selection kept.
-// A save can be named (F2 on its row) and pinned (the row's pin button): save-pins.js.
+// A save can be named (F2 on its row) and pinned (the row's pin button): save-pins.js. Its Download button, or Shift+Enter on
+// the row, writes that save as a page file and told(text) says so: save-download.js.
 import { changedParts } from './undo-reveal.js';
 import { trimSaves, dropOrder, cleanName, saveRowHtml, renameRow } from './save-pins.js';
+import { downloadButtonHtml, downloadVersion } from './save-download.js';
 export const SAVES_KEPT = 10;
 const savesKey = (key) => `${key}:saves`;
 function readSaves(key) {
@@ -68,7 +70,7 @@ export function changesOf(saved, now) {
 }
 
 // off(): no menu (Preview, a text edit open). No save kept: none. A disabled Save (nothing to save) still opens it.
-export function savesMenu({ button, key, off, restore, current, preview, unpreview, canvas }) {
+export function savesMenu({ button, key, off, restore, current, preview, unpreview, canvas, told }) {
   const menu = document.createElement('div');
   Object.assign(menu, { className: 'cm-menu', id: 'save-versions', hidden: true });
   menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Earlier saves');
@@ -79,11 +81,11 @@ export function savesMenu({ button, key, off, restore, current, preview, unprevi
   banner.style.cssText = 'position:fixed;z-index:29;transform:translateX(-50%);padding:6px 12px;border-radius:4px;background:rgba(14,14,14,.86);color:#fff;font:12px/1.2 "Helvetica Neue",Helvetica,Arial,sans-serif;pointer-events:none;white-space:nowrap';
   document.body.append(menu, banner);
   let shown = [], showing = null, redrawing = false;
-  const rows = () => [...menu.querySelectorAll('[role="menuitem"]')];
+  const rows = () => [...menu.querySelectorAll('[role="menuitem"][data-save]')];
   // The page as it is back on the canvas; nothing in the model moved.
   const hide = () => { if (showing == null) return; showing = null; banner.hidden = true; unpreview?.(); };
   const show = (row) => {
-    const k = row ? Number(row.dataset.save) : null, v = shown[k];
+    const k = row ? Number(row.dataset.save ?? row.dataset.download) : null, v = shown[k];
     if (!v || !preview) { hide(); return; }
     if (showing === k) return;
     showing = k; preview(v.model);
@@ -94,7 +96,7 @@ export function savesMenu({ button, key, off, restore, current, preview, unprevi
   const close = (back) => { if (menu.hidden) return; hide(); menu.hidden = true; if (back) button.focus(); };
   const draw = () => {
     const now = current?.();
-    menu.innerHTML = shown.map((v, k) => saveRowHtml(v, k, saveName(v.at, v.model.sections.length), now ? changesOf(v.model, now) : '')).join('');
+    menu.innerHTML = shown.map((v, k) => saveRowHtml(v, k, saveName(v.at, v.model.sections.length), now ? changesOf(v.model, now) : '').replace(/<\/div>$/, `${downloadButtonHtml(k)}</div>`)).join('');
   };
   // A name or pin changed: the list is read again and the row of that save keeps the focus; the menu stays open.
   const mark = (v, change, back = true) => {
@@ -113,6 +115,11 @@ export function savesMenu({ button, key, off, restore, current, preview, unprevi
     menu.style.left = `${Math.round(Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)))}px`; menu.style.top = `${Math.round(r.bottom + 4)}px`;
     rows()[0].focus();
   };
+  // The save as a page file; the page and the menu stay as they are.
+  const download = async (v) => {
+    const r = v && await downloadVersion(key, v.at, v.model.title || current?.()?.title);
+    if (r) told?.(`Downloaded ${r.name}${r.missing ? `; ${r.missing} picture${r.missing === 1 ? '' : 's'} no longer in this browser left out` : ''}`);
+  };
   const pick = (row) => { const v = shown[Number(row.dataset.save)]; close(false); if (v) restore(v.model, v.at); button.focus(); };
   button.addEventListener('contextmenu', (e) => { e.preventDefault(); open(); });
   button.addEventListener('keydown', (e) => {
@@ -123,21 +130,23 @@ export function savesMenu({ button, key, off, restore, current, preview, unprevi
   menu.addEventListener('click', (e) => {
     const pin = e.target.closest('[data-pin]'), v = pin && shown[Number(pin.dataset.pin)];
     if (v) { mark(v, { pin: !v.pin }); return; }
-    const row = e.target.closest('[role="menuitem"]'); if (row) pick(row);
+    const dl = e.target.closest('[data-download]'); if (dl) { download(shown[Number(dl.dataset.download)]); return; }
+    const row = e.target.closest('[data-save]'); if (row) pick(row);
   });
   menu.addEventListener('keydown', (e) => {
     const list = rows(), at = list.indexOf(document.activeElement);
     const go = (row) => { row?.focus(); show(row); };
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') go(list[(at + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length]);
     else if (e.key === 'Home' || e.key === 'End') go(e.key === 'Home' ? list[0] : list.at(-1));
+    else if (e.key === 'Enter' && e.shiftKey) { if (list[at]) download(shown[Number(list[at].dataset.save)]); }
     else if (e.key === 'Enter' || e.key === ' ') { if (list[at]) pick(list[at]); }
     else if (e.key === 'F2') { const v = list[at] && shown[Number(list[at].dataset.save)]; if (v) { hide(); renameRow(list[at], v.name, (name, back) => { if (name != null && name !== cleanName(v.name)) mark(v, { name }, back); }); } }
     else if (e.key === 'Escape' || e.key === 'Tab') close(true);
     else return;
     e.preventDefault(); e.stopPropagation();
   });
-  menu.addEventListener('mouseover', (e) => { const row = e.target.closest('[role="menuitem"]'); if (row) show(row); });
-  menu.addEventListener('mouseout', (e) => { const to = e.relatedTarget?.closest?.('[role="menuitem"]'); if (!to || !menu.contains(to)) hide(); });
+  menu.addEventListener('mouseover', (e) => { const row = e.target.closest('[data-save],[data-download]'); if (row) show(row); });
+  menu.addEventListener('mouseout', (e) => { const to = e.relatedTarget?.closest?.('[data-save],[data-download]'); if (!to || !menu.contains(to)) hide(); });
   menu.addEventListener('focusout', (e) => { if (!redrawing && !menu.contains(e.relatedTarget)) close(false); });
   return { menu, close: () => close(false) };
 }
