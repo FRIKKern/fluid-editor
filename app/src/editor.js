@@ -9225,7 +9225,30 @@ sectionOutline = bindSectionOutline($('sections-toggle'), $('section-outline'), 
     renderSectionDom(sid);
     commit(before, `Section ${sid} hidden set to ${!!s.hidden}`);
   },
+  // A row's menu (outline-menu.js): Duplicate, Remove and Copy Link to Section, as the section's own buttons and menu do them.
+  duplicate: (sid) => listSectionAct('duplicate', sid), remove: (sid) => listSectionAct('remove', sid), copyLink: copyLinkOf,
 });
+// Duplicate Section and Remove Section for a Sections list row, one undo step each named as the section's buttons name it; a
+// locked section is not removed (section-lock.js), and Remove gives the Undo note.
+function listSectionAct(act, sid) {
+  const k = model.sections.findIndex((x) => x.id === sid), s = model.sections[k];
+  if (!s) return;
+  if (act === 'remove' && s.locked) { sayHeld(); return; }
+  if (editing) finishTextEdit();
+  const before = JSON.stringify(model);
+  if (act === 'duplicate') model.sections.splice(k + 1, 0, copySectionIds(JSON.parse(JSON.stringify(s)), model.sections, newId));
+  else {
+    sectionsRemoved.keep(s, sectionName(s, blockWords)); // Add a Section's Removed list (section-trash.js)
+    model.sections.splice(k, 1);
+    if (sel?.sid === sid) sel = null;
+    if (editSid === sid) editSid = null;
+    hoverSid = null;
+  }
+  renderAll();
+  renderSectionPanel();
+  commit(before, `${act === 'duplicate' ? 'Duplicate Section' : 'Remove Section'} ${sid}`);
+  if (act === 'remove') removedNote.show('Removed a section');
+}
 // The card's grip drags its section to another place on the page, one undo step; focused, its arrows press Move Up and Move
 // Down and the focus comes back to the grip (section-drag.js). A locked section stays (section-lock.js).
 bindSectionDrag({
@@ -10865,13 +10888,16 @@ function sectionMenuAct(act) {
   } else if (act === 'sm-edit') openEditSection(sid);
   else if (act.startsWith('sm-row') || act === 'sm-rows-empty') rowsAct(sid, act, cell[0], +(contextMenu.querySelector('[data-cm="sm-row-in"]')?.dataset.n || 1));
   else if (act === 'sm-split' || act === 'sm-merge') splitAct(sid, act, cell[0]);
-  else if (act === 'sm-link') {
-    const s = S(sid), list = model.sections.includes(s) ? model.sections : model.footer;
-    copySectionLink({ s, list, all: [...model.sections, ...(model.footer || [])], page,
-      setAnchor: (name) => { const before = JSON.stringify(model); s.anchor = name; renderSectionDom(sid); commit(before, `Section ${sid} anchor set to ${name}`); if (editSid === sid) renderSectionPanel(); },
-      write: (text) => navigator.clipboard?.writeText(text).catch(() => {}), say: note });
-    updateUi();
-  }
+  else if (act === 'sm-link') copyLinkOf(sid);
+}
+// Copy Link to Section (section-link-copy.js), from the section menu or the Sections list's row menu.
+function copyLinkOf(sid) {
+  const s = S(sid), list = model.sections.includes(s) ? model.sections : model.footer;
+  if (!s) return;
+  copySectionLink({ s, list, all: [...model.sections, ...(model.footer || [])], page,
+    setAnchor: (name) => { const before = JSON.stringify(model); s.anchor = name; renderSectionDom(sid); commit(before, `Section ${sid} anchor set to ${name}`); if (editSid === sid) renderSectionPanel(); },
+    write: (text) => navigator.clipboard?.writeText(text).catch(() => {}), say: note });
+  updateUi();
 }
 // Split Section Here and Merge with Next Section (section-split.js), one undo step each. A footer section splits within the
 // footer; Merge is for the page's sections alone. A locked section, or the next one Merge would take, is held.

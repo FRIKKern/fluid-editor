@@ -13,7 +13,9 @@
 // A Filter box above the rows narrows them (outline-filter.js): ArrowDown goes to the first shown row, Enter shows its
 // section, Escape empties the box (a second closes the list); ArrowUp on the first row goes back to the box. While the
 // rows are filtered, dragging and Alt+Arrow moves are off; the eye still works. The words go when the list closes.
-// A letter typed on a row goes to the next row whose name starts with it.
+// A letter typed on a row goes to the next row whose name starts with it. A right press on a row, or the ContextMenu key
+// or Shift+F10, opens its menu (outline-menu.js); duplicate, remove and copyLink are the section menu's own, one undo step each.
+import { bindOutlineMenu } from './outline-menu.js';
 import { viewHideTag } from './section-view-hide.js';
 import { sectionMatches, markHtml, outlineFilterHtml, nextByLetter } from './outline-filter.js';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -38,7 +40,7 @@ export const outlineHtml = (sections, words) => sections.map((s, i) => {
 
 // A Shift+press on a row adds its section to the sections picked together, or takes it out (pick, section-multi.js);
 // picked rows are marked.
-export function bindSectionOutline(button, list, { sections, words, move, show, toggleHidden, thumbs, picked, pick }) {
+export function bindSectionOutline(button, list, { sections, words, move, show, toggleHidden, thumbs, picked, pick, duplicate, remove, copyLink }) {
   const rows = () => [...list.querySelectorAll('.so-row')];
   const rowOf = (sid) => rows().find((r) => r.dataset.sid === sid) || null;
   const shown = () => rows().filter((r) => !r.hidden);
@@ -93,6 +95,13 @@ export function bindSectionOutline(button, list, { sections, words, move, show, 
     move(from, to);
     draw(sid);
   };
+  bindOutlineMenu(list, { state: (row) => { const all = sections(), i = all.findIndex((s) => s.id === row.dataset.sid); return [i, all.length, !!all[i]?.hidden, !!query.trim()]; }, pick: (id, row) => {
+    const sid = row.dataset.sid;
+    if (id === 'rename') row.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true })); // section-name.js
+    else if (id === 'hide' || id === 'show') { toggleHidden(sid); draw(sid); }
+    else if (id === 'top' || id === 'bottom') moveTo(sid, id === 'top' ? 0 : sections().length - 1);
+    else ({ duplicate, remove, 'copy-link': copyLink })[id]?.(sid);
+  } });
   button.addEventListener('click', () => (list.hidden ? open() : close(true)));
   const clear = () => { query = ''; const b = box(); if (b) b.value = ''; filter(); toBox(); };
   list.addEventListener('input', (e) => { if (e.target === box()) { query = e.target.value; filter(); } });

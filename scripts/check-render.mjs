@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { sectionCss, renderBlock, renderSection, renderPage, renderFooter, renderHeader, headerTheme, exportHtml, setLiveView, socialKind, socialHtml, standinHtml } from '../app/src/render.js';
 import { listTarget } from '../app/src/newsletter-send-to.js';
 import { altRows, altListHtml } from '../app/src/alt-list.js';
+import { outlineMenuItems, outlineMenuHtml } from '../app/src/outline-menu.js';
 import { sendTargetOf, mailtoBody, trapHtml, looksLikeBot, formPayload, formSendAttrs, formStorageHtml } from '../app/src/form-send-to.js';
 import { pageLang } from '../app/src/page-seo.js';
 import { demoModel } from '../app/src/demo.js';
@@ -1122,6 +1123,20 @@ const altOk = [
 ].every(([got, want]) => got === want);
 console.log(`Alt Text list: the picture without alt text first and marked, a decorative one not, none without a picture, one alt box per row: ${altOk ? 'yes' : `NO ${JSON.stringify(altGot.map(({ src, ...r }) => r))}`}`);
 if (!altOk) process.exitCode = 1;
+
+// Sections list menu (outline-menu.js, ours): a row's entries in order, Move to Top left out on the first row, Move to
+// Bottom on the last, Remove and both moves on the only section; seven menu items for a middle row, Remove last.
+const omHtml = outlineMenuHtml(outlineMenuItems(1, 3, false)), omItems = omHtml.match(/<button[^>]*role="menuitem"[^>]*>[^<]*<\/button>/g) || [];
+const omRows = [
+  [outlineMenuItems(0, 3, false).join(), 'duplicate,rename,hide,copy-link,bottom,remove'],
+  [outlineMenuItems(2, 3, true).join(), 'duplicate,rename,show,copy-link,top,remove'],
+  [['remove', 'top', 'bottom'].some((id) => outlineMenuItems(0, 1, false).includes(id)), false],
+  [omItems.length, 7],
+  [/>Remove<\/button>$/.test(omItems.at(-1) || ''), true],
+];
+const omOk = omRows.every(([got, want]) => got === want);
+console.log(`Sections list menu: a row's entries in order, the ones that cannot act left out, seven menu items with Remove last: ${omOk ? 'yes' : `NO ${JSON.stringify(omRows.filter(([g, w]) => g !== w))}`}`);
+if (!omOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
