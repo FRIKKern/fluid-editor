@@ -65,5 +65,7 @@ export function bindChartKeys(doc, parts) {
     if (tip) tip.hidden = true;
   });
 }
+// bindChartKeys's keys in words, for the page's ? sheet (page-keys.js).
+export const CHART_KEY_ROWS = [['Left and Right', 'Previous or next mark, with its words'], ['Home and End', 'First or last mark']];
 export const CHART_KEYS_SCRIPT = `(${bindChartKeys})(document, ${chartTipParts});
 (${bindChartHover})(document, ${chartTipParts});`;

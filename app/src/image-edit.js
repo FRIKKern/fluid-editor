@@ -96,9 +96,9 @@ export function applyColor(px, w, h, st, pictureWidth) {
 
 // ---- Geometry. A box is [x, y, w, h] in fractions of the picture as it stands after turning. ----
 export const turned = (w, h, rot) => (rot % 180 ? [h, w] : [w, h]);
-// The biggest box of that ratio inside the picture, in the middle (read at nine ratios).
-export function ratioBox(name, W, H) {
-  const r = RATIOS[name];
+// The biggest box of that ratio inside the picture, in the middle (read at nine ratios). r: a width over height of
+// its own, as Fit to block gives.
+export function ratioBox(name, W, H, r = RATIOS[name]) {
   if (!r) return [0, 0, 1, 1];
   const fw = Math.min(1, (H * r) / W), fh = Math.min(1, W / r / H);
   return [(1 - fw) / 2, (1 - fh) / 2, fw, fh];

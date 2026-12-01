@@ -28,6 +28,8 @@
     <button id="hidden-toggle" class="tb-icon tb-hidden-toggle" type="button" role="switch" aria-checked="false" aria-label="Show Hidden Blocks" data-tip="Show Hidden Blocks" data-tip-keys="⌘ ⇧ ." data-dev><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 4l16 16"/></svg></button>
     <!-- Ours: Changes (changes-view.js), the blocks that differ from the last Save. -->
     <button id="changes-toggle" class="tb-autosave tb-changes" type="button" role="switch" aria-checked="false" aria-label="Changes" data-tip="Show changes since the last Save" data-dev><span class="tb-autosave-mark" aria-hidden="true"></span>Changes</button>
+    <!-- Ours: Notes (block-notes.js), the notes left on the page's blocks for its editors. -->
+    <button id="notes-toggle" class="tb-autosave tb-notes" type="button" aria-haspopup="dialog" aria-controls="notes-list" aria-label="Notes" data-tip="Notes for the editors" data-dev>Notes</button>
   </div>
   <div class="bar-center">
     <button type="button" class="page-name" aria-label="Page name, press to rename">How Fluid Engine works</button>
@@ -57,6 +59,7 @@
         <button id="export-md" class="btn">Export Markdown</button>
         <button id="export-zip" class="btn">Export HTML with pictures (.zip)</button>
         <button id="export-site" class="btn">Export Site</button>
+        <button id="export-preview" class="btn">Preview Export</button>
         <button id="reset" class="btn">Reset demo</button>
         <button id="page-download" class="btn">Download Page File</button>
         <button id="page-open" class="btn">Open Page File</button>

@@ -10,6 +10,7 @@ import { NUMBER_BOUNDS, numberRowsHtml, numberInputAttrs, writeNumberBound } fro
 import { LIMIT_KEY, limitAttr, limitCountHtml, limitRowHtml, writeLimit } from './form-limit.js';
 import { breakHtml, breakViewHtml } from './form-steps.js';
 import { halfClass, widthRowHtml, writeWidth } from './form-width.js';
+import { RATING_KEY, STAR_ICON, newRating, ratingHtml, ratingRowsHtml, writeStars } from './form-rating.js';
 
 const REQ = '(required)';
 export const isRequired = (l = '') => l.endsWith(REQ);
@@ -40,6 +41,8 @@ export const FIELD_TILES = [
   ['Hidden', 'hidden', () => ({ label: 'Hidden' })],
   ['X', 'x', () => ({ label: 'X Username' })],
   ['File Upload', 'file', () => ({ label: 'File Upload', maxFiles: 1 })],
+  // Ours (form-rating.js): three to ten stars, sent as the picked number.
+  ['Rating', 'rating', newRating],
   // Ours (form-steps.js): the oracle's Add Field has none.
   ['Page Break', 'break', () => ({ label: 'Page Break' })],
 ];
@@ -206,6 +209,7 @@ function oneFieldHtml(f, ctl) {
     case 'date': return `<div class="form-item">${title}${pick('date')}</div>`;
     case 'time': return `<div class="form-item form-time">${title}${pick('time')}<p class="caption-text">in Central European Time</p></div>`;
     case 'file': return `<div class="form-item">${title}<div class="file-upload"><label><input type="file" id="${id}"${db}${fileAttrs(f)} data-max="${f.maxFiles || 1}" onchange="${FILE_PICK_JS}"${rq}><span class="file-upload-in"><span class="file-upload-ic">${UPLOAD}</span><span>Add a File</span></span></label></div><ul class="file-list" aria-live="polite" onclick="${FILE_REMOVE_JS}" hidden></ul></div>`;
+    case 'rating': return ratingHtml(f, { legend, db, rq, group: `form-radio-${++radioGroup}` });
     case 'hidden': return '';
     case 'break': return breakHtml(f);
     default: return `<div class="form-item">${title}${ctl(`<input${f.kind === 'number' ? numberInputAttrs(f) : ` type="${f.kind === 'email' ? 'email' : 'text'}"`} id="${id}"${db}${ph(f)}${limitAttr(f)}${ac()}${rq}>`)}${limitCountHtml(f)}${f.signup ? `<div class="form-signup"><label><input type="checkbox"><span>${e(f.signup)}</span></label></div>` : ''}</div>`;
@@ -321,6 +325,7 @@ const ICONS = {
   x: '<path d="M4 4l16 16M20 4L4 20" /><path d="M4 4h4l12 16h-4z"/>',
   file: '<path d="M12 21V8M7 13l5-5 5 5M4 4h16"/>',
   break: '<path d="M5 3v5h14V3M5 21v-5h14v5M2 12h3M8 12h3M13 12h3M19 12h3"/>',
+  rating: STAR_ICON,
 };
 const BACK = '<path d="M15 6l-6 6 6 6"/>', ARROW = '<path d="M9 6l6 6-6 6"/>';
 const TRASH = '<path d="M5 7h14M9 7V4.5h6V7M6.5 7v13h11V7M10 10.5v6M14 10.5v6"/>';
@@ -380,6 +385,7 @@ function followHtml(f, n, i, k) {
     } else if (kind === 'select' || kind === 'checkbox' || kind === 'radio' || kind === 'survey') {
       more = `${required(f)}${cap('Options').replace('bp-ff-cap', 'bp-ff-cap bp-ff-cap-opt')}${optionRows(f, n, true)}<button type="button" class="bp-soc-add bp-ffo-add" data-ff="opt-add">Add option</button>`;
     } else if (kind === 'address' || kind === 'date' || kind === 'time' || kind === 'x') more = required(f);
+    else if (kind === 'rating') more = `${ratingRowsHtml(f, fuLine)}${required(f)}`;
     else more = `${placeholder}${limitRowHtml(f, fuLine)}${required(f)}`;
     rows = `${top}${description}${more}`;
   }
@@ -416,6 +422,8 @@ function editorHtml(f, n) {
   } else if (k === 'select' || k === 'checkbox' || k === 'radio' || k === 'survey') {
     const list = optionRows(f, n);
     rows = `${k === 'select' ? placeholder : ''}${required(f)}${cap('Options').replace('bp-ff-cap', 'bp-ff-cap bp-ff-cap-opt')}${list}<button type="button" class="bp-soc-add bp-ffo-add" data-ff="opt-add">Add option</button>`;
+  } else if (k === 'rating') {
+    rows = `${ratingRowsHtml(f, line)}${required(f)}`;
   } else if (k === 'phone' || k === 'address' || k === 'date' || k === 'time' || k === 'x') {
     rows = required(f);
   } else {
@@ -471,6 +479,7 @@ export function writeFieldText(f, key, v) {
   if (key === 'label') f.label = withReq(v, isRequired(f.label));
   else if (NUMBER_BOUNDS.includes(key)) return writeNumberBound(f, key, v);
   else if (key === LIMIT_KEY) return writeLimit(f, v);
+  else if (key === RATING_KEY) return writeStars(f, v);
   else if (v || key === 'symbol') f[key] = v;
   else delete f[key];
 }

@@ -1,9 +1,12 @@
-// A right press on an empty spot of a section's grid, on desktop: a small menu at the pointer, drawn like the block menu
+// A right press on an empty spot of a section's grid: a small menu at the pointer, drawn like the block menu
 // (menus.js) and keyed like it (menu-keys.js). Paste here puts the copied block or group with its top left at the cell under
 // the pointer, a group keeping its places relative to each other; Add Block here opens Add Block for that cell, as a
 // double-click does (dblclick-add.js); Select All Blocks picks the section's shown blocks, as Cmd+A does (select-all.js);
-// Edit Section opens the section's panel; Copy to Page and Move to Page open a submenu of the site's other pages (the Pages
-// menu's list, without this one) and send the section to the end of the one picked. Ours, not read on the oracle.
+// Edit Section opens the section's panel; Insert Row Here, Remove Row Here and Remove Empty Rows open or close rows at the
+// pressed row (row-insert.js); Copy to Page and Move to Page open a submenu of the site's other pages (the Pages
+// menu's list, without this one) and send the section to the end of the one picked; Split Section Here and Merge with Next
+// Section break the section in two at the pressed row or join the next one to it (section-split.js). In Mobile view the menu has the row
+// items alone, and they change the phone layout. Ours, not read on the oracle.
 import { LAST_LINE } from './render.js';
 import { placeArea } from './picture-drop.js';
 import { sitePages } from './page-list.js';
@@ -15,7 +18,16 @@ const more = (act, label, off = false) => `<button type="button" class="cm-item"
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const TO_PAGE = { 'sm-copy-to': 'Copy to Page', 'sm-move-to': 'Move to Page' };
 
-export function sectionMenuHtml({ canPaste, canEarlier = false }) {
+// The row items (row-insert.js): Insert Row Here, Remove Row Here off when a block starts or ends in the row (blocker: its
+// name, said on the row), Remove Empty Rows off when the section has none. On the phone the menu is these alone.
+const rowItems = ({ blocker = null, empties = 0 }) => [
+  item('sm-row-in', 'Insert Row Here'),
+  item('sm-row-out', 'Remove Row Here', '', !!blocker).replace('<button ', blocker ? `<button title="${esc(blocker)} sits in this row" ` : '<button '),
+  item('sm-rows-empty', 'Remove Empty Rows', '', !empties),
+];
+
+export function sectionMenuHtml({ canPaste, canEarlier = false, phone = false, rows = {}, split = false, merge = false }) {
+  if (phone) return rowItems(rows).join('');
   return [
     item('sm-paste', 'Paste here', '', !canPaste),
     item('sm-place', 'Paste in Place', '⌘ ⇧ V', !canPaste), // the clip's own cells (paste-place.js)
@@ -24,6 +36,10 @@ export function sectionMenuHtml({ canPaste, canEarlier = false }) {
     '<hr>',
     item('sm-all', 'Select All Blocks', '⌘ A'),
     item('sm-edit', 'Edit Section'),
+    '<hr>',
+    ...rowItems(rows),
+    item('sm-split', 'Split Section Here', '', !split),
+    item('sm-merge', 'Merge with Next Section', '', !merge),
     '<hr>',
     more('sm-copy-to', TO_PAGE['sm-copy-to']),
     more('sm-move-to', TO_PAGE['sm-move-to']),

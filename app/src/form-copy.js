@@ -2,7 +2,7 @@
 // '<Form Name> - <date>.txt', Print opens the browser's print view of the same list on a plain page. Ours, since the
 // site keeps no submissions (decision 0005). The copy is read from the form's fields when formSubmitJs fires
 // fe-form-sent, before anything is cleared, so it is what was sent: each question's label and the answer, one per
-// line, checkboxes and options as their chosen words, File Upload as its file names, and the time sent. A form
+// line, checkboxes and options as their chosen words, a Rating as its number, File Upload as its file names, and the time sent. A form
 // set to redirect after sending shows none. A popup copy (Lightbox on) is a form.fe-form too.
 // The published page (page.html, exportPage) and Preview run it with FORM_POPUP_LINK_SCRIPT, so it names nothing
 // outside itself.
@@ -29,6 +29,8 @@ export function bindFormCopy(d) {
   const answerOf = (item) => {
     if (item.matches('.form-survey')) return [...item.querySelectorAll('fieldset.item')].map((q) => { const a = picked(q); return a ? `${clean(q.querySelector('legend')?.textContent)}: ${a}` : ''; }).filter(Boolean).join('; ');
     if (item.matches('.form-checkbox')) return picked(item);
+    // A Rating sends the picked star's number (form-rating.js).
+    if (item.matches('.form-rating')) return item.querySelector('input:checked')?.value || '';
     const parts = [...item.querySelectorAll('input, select, textarea')].filter((c) => !c.closest('.form-signup')).map(valueOf).filter(Boolean);
     let a = parts.join(item.matches('.form-address') ? ', ' : ' ');
     const signup = item.querySelector('.form-signup input:checked');

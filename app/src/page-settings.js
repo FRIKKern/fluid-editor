@@ -9,6 +9,7 @@
 // move along it and pick, as Enter or a press does. Save keeps the pick as model.socialImage (a block id, 'none', or unset).
 // Below it, Hide from Search Engines (a switch; on, the search preview greys under 'Hidden from search engines') and
 // Language (page-seo.js LANGUAGES); Save keeps them as model.hideFromSearch and model.lang in the same one step.
+// Listen button (a switch; page-listen.js) puts a Listen button on the published page; Save keeps it as model.listen.
 import { LANGUAGES } from './page-seo.js';
 export const DESCRIPTION_MAX = 160;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -23,7 +24,7 @@ export const socialTilesHtml = (pictures = [], social = '') => [
 
 export const languageOptionsHtml = (lang = 'en') => LANGUAGES.map(([code, name]) => `<option value="${code}"${code === lang ? ' selected' : ''}>${name}</option>`).join('');
 
-export const pageSettingsHtml = ({ title, description, auto, address, pictures, social, hideFromSearch = false, lang = 'en' }) => `<div class="ps-shade" data-ps="cancel"></div>
+export const pageSettingsHtml = ({ title, description, auto, address, pictures, social, hideFromSearch = false, lang = 'en', listen = false }) => `<div class="ps-shade" data-ps="cancel"></div>
 <div class="ps-dialog" role="dialog" aria-modal="true" aria-labelledby="ps-head">
 <h2 class="ps-head" id="ps-head">Page Settings</h2>
 <label class="ps-label">Title<input type="text" class="ps-title" value="${esc(title)}" spellcheck="false" autocomplete="off"></label>
@@ -32,13 +33,14 @@ export const pageSettingsHtml = ({ title, description, auto, address, pictures, 
 <div class="ps-label"><span id="ps-social-head">Social Image</span><div class="ps-social" role="radiogroup" aria-labelledby="ps-social-head">${socialTilesHtml(pictures, social)}</div></div>
 <label class="ps-switch"><input type="checkbox" class="ps-hide" role="switch"${hideFromSearch ? ' checked' : ''}>Hide from Search Engines</label>
 <label class="ps-label">Language<select class="ps-lang">${languageOptionsHtml(lang)}</select></label>
+<label class="ps-switch"><input type="checkbox" class="ps-listen" role="switch"${listen ? ' checked' : ''}>Listen button</label>
 <div class="ps-hidden-note"${hideFromSearch ? '' : ' hidden'}>Hidden from search engines</div>
 <div class="ps-preview${hideFromSearch ? ' is-hidden' : ''}" aria-label="Search preview"><div class="ps-p-title"></div><div class="ps-p-url">${esc(address)}</div><div class="ps-p-desc"></div></div>
 <div class="ps-row"><button type="button" class="ps-cancel" data-ps="cancel">Cancel</button><button type="button" class="ps-save" data-ps="save">Save</button></div>
 </div>`;
 
-// read(): { title, description, auto, address, pictures, social, hideFromSearch, lang } for the page now;
-// save({ title, description, socialImage, hideFromSearch, lang }):
+// read(): { title, description, auto, address, pictures, social, hideFromSearch, lang, listen } for the page now;
+// save({ title, description, socialImage, hideFromSearch, lang, listen }):
 // keeps them as one step. A social pick naming a block no longer in pictures shows as Automatic.
 export function openPageSettings({ read, save, back }) {
   if (document.querySelector('.page-settings')) return;
@@ -49,8 +51,8 @@ export function openPageSettings({ read, save, back }) {
   host.innerHTML = pageSettingsHtml({ ...now, description: now.description || '', pictures, social });
   document.body.append(host);
   const title = host.querySelector('.ps-title'), desc = host.querySelector('.ps-desc');
-  const hide = host.querySelector('.ps-hide'), lang = host.querySelector('.ps-lang');
-  const wasHidden = !!now.hideFromSearch, wasLang = lang.value;
+  const hide = host.querySelector('.ps-hide'), lang = host.querySelector('.ps-lang'), listen = host.querySelector('.ps-listen');
+  const wasHidden = !!now.hideFromSearch, wasLang = lang.value, wasListen = !!now.listen;
   const tiles = [...host.querySelectorAll('.ps-tile')];
   let picked = social;
   const pick = (t) => {
@@ -66,10 +68,10 @@ export function openPageSettings({ read, save, back }) {
     host.querySelector('.ps-hidden-note').hidden = !hide.checked;
   };
   const close = (keep) => {
-    const next = { title: title.value.trim() || now.title, description: desc.value.replace(/\s+/g, ' ').trim(), socialImage: picked, hideFromSearch: hide.checked, lang: lang.value };
+    const next = { title: title.value.trim() || now.title, description: desc.value.replace(/\s+/g, ' ').trim(), socialImage: picked, hideFromSearch: hide.checked, lang: lang.value, listen: listen.checked };
     host.remove();
     back?.focus?.();
-    if (keep && (next.title !== now.title || next.description !== (now.description || '') || picked !== social || hide.checked !== wasHidden || lang.value !== wasLang)) save(next);
+    if (keep && (next.title !== now.title || next.description !== (now.description || '') || picked !== social || hide.checked !== wasHidden || lang.value !== wasLang || listen.checked !== wasListen)) save(next);
   };
   host.addEventListener('input', preview);
   host.addEventListener('change', preview);

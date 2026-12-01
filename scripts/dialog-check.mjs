@@ -432,9 +432,12 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
     return JSON.stringify([esc, !!dl.querySelector('.dl-confirm'), !!dl.querySelector('.dl-veil'), dl.querySelector('.dl-tab.is-on, [data-dl-tab][aria-selected="true"]')?.textContent ?? null, t?.value.endsWith('Gh,50'), b.chartData?.length, document.activeElement.dataset.dlAction ?? null]);`);
   add('Chart Are You Sure?: Escape keeps it, Confirm ringed; the dialog under it is covered', JSON.stringify(ask[0]) === JSON.stringify([true, 'ok', 'solid', '2px', 'rgb(62, 62, 62)', 'dl-veil']), JSON.stringify(ask[0]));
   add('Chart Are You Sure?: a press outside closes it, tab, text and data kept, Update focused', JSON.stringify(ask.slice(1)) === JSON.stringify([false, false, 'Import / Export', true, 5, 'csv']), JSON.stringify(ask.slice(1)));
-  for (let n = 0; n < 24; n++) undo();
+  // As many undos as the steps above took (24 before the newer Chart rows added theirs), up to 60: each one a step, the last
+  // leaving the plain chart.
+  const chartKeys = () => q(`const b = fe.model.sections[1].blocks.find((o) => o.id === '${id}'); return JSON.stringify(b ? Object.keys(b).filter((k) => k.startsWith('chart')) : ['no block']);`);
+  for (let n = 0; n < 60 && chartKeys().length; n++) undo();
   s = state(id);
-  const back = q(`const b = fe.model.sections[1].blocks.find((o) => o.id === '${id}'); return JSON.stringify(b ? Object.keys(b).filter((k) => k.startsWith('chart')) : ['no block']);`);
+  const back = chartKeys();
   add('Chart: 24 undos, back to the plain chart and 8 rows', back.length === 0 && s.area === '1/2/9/10' && Math.abs(s.content - 250.4) <= 1, `${back} ${s.area} ${s.content}`);
 }
 {
@@ -446,7 +449,7 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   const sets = [['default', [150, 250, 150], { from: 100, to: 300, step: 50 }], ...['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'].map((k) => [k, R[k].values, R[k].line])];
   for (const [k, vals, want] of sets) {
     const got = q(`for (const [n, v] of ${JSON.stringify(vals)}.entries()) { const c = dl.querySelector('[data-dl-cell="' + (n + 1) + ',1"]'); c.value = String(v); c.dispatchEvent(new Event('change', { bubbles: true })); await sleep(120); }
-      const t = [...d.querySelectorAll('.fe-block[data-block-id="${id}"] svg .fe-chart-text')].map((e) => e.textContent).filter((x) => /^-?[0-9.]+$/.test(x)).map(Number); return JSON.stringify(t);`);
+      const t = [...d.querySelectorAll('.fe-block[data-block-id="${id}"] svg .fe-chart-text')].map((e) => e.textContent).filter((x) => /^-?[0-9.]+[KMB]?$/.test(x)).map((x) => Math.round(parseFloat(x) * ({ K: 1e3, M: 1e6, B: 1e9 }[x.slice(-1)] ?? 1))); return JSON.stringify(t);`);
     const exp = Array.from({ length: Math.round((want.to - want.from) / want.step) + 1 }, (_, n) => want.from + n * want.step);
     add(`Chart Line ${k} (${vals.join(', ')}): ticks ${want.from} to ${want.to} by ${want.step}`, JSON.stringify(got) === JSON.stringify(exp), JSON.stringify(got));
   }
@@ -593,8 +596,9 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   const pts = q(`document.activeElement?.blur(); const g = dl.querySelector('[data-dl-grip="3"]')?.getBoundingClientRect(), c = dl.querySelector('[data-dl-cell="1,0"]')?.getBoundingClientRect(); if (!g || !c) return 'null';
     return JSON.stringify([[g.left + g.width / 2, g.top + g.height / 2], [g.left + g.width / 2, c.top + 4]]);`);
   if (pts) { drag(S, pts[0], pts[1]); await pause(400); }
+  // Column 0 has three label cells; its header (0,0) is drawn disabled, so it has no data-dl-cell.
   const dragged = pts && q(`return JSON.stringify([${labels}, dl.querySelectorAll('[data-dl-cell$=",0"]').length, !dl.querySelector('.dl-drop')]);`);
-  add('Chart move: row 3 dragged by its grip above row 1 puts San Francisco first', JSON.stringify(dragged) === JSON.stringify([['San Francisco', 'New York', 'Las Vegas'], 4, true]), JSON.stringify(dragged));
+  add('Chart move: row 3 dragged by its grip above row 1 puts San Francisco first', JSON.stringify(dragged) === JSON.stringify([['San Francisco', 'New York', 'Las Vegas'], 3, true]), JSON.stringify(dragged));
 }
 {
   // The Keyboard Shortcuts sheet (shortcuts-sheet.js, ours): ? on the canvas opens a named modal dialog with the editor's

@@ -231,6 +231,36 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF toolbar keys: ${name}: ${JSON.stringify({ before, first, second, left, last, round, esc })}`); results.push({ name: `toolbar keys: ${name}`, same: !!ok }); }
 }
+// F6 and Shift+F6 go round the editor's regions: top bar, canvas, the open panel, the block toolbar, skipping what is not
+// shown (J14; ours, not read on the oracle: region-keys.js). With a Text's Edit panel open its toolbar is hidden. Real key presses.
+{ const read = () => evalJs(S, `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, a = document.activeElement, tb = document.getElementById('block-toolbar'), p = document.getElementById('block-panel'), top = document.querySelector('header.bar');
+    const topFirst = [...top.querySelectorAll('button:not([disabled])')].find((x) => x.getClientRects().length && !x.closest('[hidden]'));
+    return JSON.stringify({ focus: tb.contains(a) ? 'tb:' + a.dataset.tb : p.contains(a) ? 'panel' : a === topFirst ? 'top:first' : top.contains(a) ? 'top:' + a.id : a === f ? 'frame:' + (d.activeElement?.dataset?.blockId || d.activeElement?.tagName) : a?.tagName,
+      first: [...tb.querySelectorAll('button[data-tb]')].find((x) => !x.classList.contains('is-off') && x.getClientRects().length)?.dataset.tb, panel: !p.hidden, bar: !tb.hidden,
+      said: document.querySelector('.region-say')?.textContent || '' }); })()`);
+  const focusBlock = `const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="t"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100);`;
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [{ id: 't', type: 'text', html: '<p>keys</p>', layout: { desktop: { area: [3, 2, 7, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [3, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }] }] }); await sleep(250);
+    fe.select('s', 't'); await sleep(200); document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(300); ${focusBlock} return 1; })()`);
+  const before = read();
+  const press = async (k) => { browser(S, 'press', k); await pause(200); return read(); };
+  const panel = await press('F6'), top = await press('F6'), block = await press('F6'), again = await press('F6'), back = await press('Shift+F6');
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.select(null); await sleep(100); fe.select('s', 't'); await sleep(200); ${focusBlock} return 1; })()`);
+  const closed = read(), bar = await press('F6'), round = await press('F6');
+  evalJs(S, `(() => { fe.select(null); return 1; })()`);
+  const steps = [
+    ['the Edit panel open, the focus on the block', before.panel && before.focus === 'frame:t'],
+    ['F6 from the block: inside the block panel, read out', panel.focus === 'panel' && panel.said === 'Edit panel'],
+    ['F6: the top bar\'s first button (the toolbar is hidden with the panel open)', top.focus === 'top:first' && top.said === 'Top bar'],
+    ['F6: the selected block', block.focus === 'frame:t' && block.said === 'Canvas'],
+    ['F6: inside the block panel again', again.focus === 'panel'],
+    ['Shift+F6: back on the selected block', back.focus === 'frame:t'],
+    ['the panel closed, the block selected with its toolbar', !closed.panel && closed.bar && closed.focus === 'frame:t'],
+    ['F6 from the block: the toolbar\'s first button', bar.focus === 'tb:' + bar.first && bar.said === 'Block toolbar'],
+    ['F6 from the toolbar: the top bar, no panel shown', round.focus === 'top:first'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF region keys: ${name}: ${JSON.stringify({ before, panel, top, block, again, back, closed, bar, round })}`); results.push({ name: `region keys: ${name}`, same: !!ok }); }
+}
 // Download Page File gives the model as JSON; Open Page File with an edited copy shows the edit as one undo step, unsaved,
 // and Cmd+Z puts the old page back; a file holding {} is refused and changes nothing (page-file.js; ours, not on the oracle).
 { const block = (html) => ({ id: 't', type: 'text', html, layout: { desktop: { area: [3, 2, 7, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [3, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } });
@@ -703,7 +733,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const TEXT = 'A short page about Fluid Engine.';
   const open = async () => { browser(S, 'click', '#pages-toggle'); await pause(200); browser(S, 'click', '#page-list [data-settings]'); await pause(300); };
-  const read = () => evalJs(S, `(async () => { const { pageDescription } = await import('./src/render.js'); const g = document.querySelector('[role=dialog][aria-labelledby]'), d = g?.querySelector('textarea');
+  const read = () => evalJs(S, `(async () => { const { pageDescription } = await import('./src/render.js'); const g = [...document.querySelectorAll('[role=dialog][aria-labelledby]')].find((x) => !x.hidden && x.getClientRects().length), d = g?.querySelector('textarea');
     const name = g ? document.getElementById(g.getAttribute('aria-labelledby'))?.textContent.trim() : null;
     return JSON.stringify({ dialog: !!g, name, placeholder: d ? d.placeholder : null, auto: pageDescription({ ...fe.model, description: '' }), count: g?.querySelector('.ps-count')?.textContent ?? null,
       preview: g?.querySelector('.ps-p-desc')?.textContent ?? null, description: fe.model.description ?? null, title: fe.model.title }); })()`);
@@ -1059,6 +1089,40 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page a11y: ${name}: ${JSON.stringify({ r, reached, x0, x1 })}`); results.push({ name: `page a11y: ${name}`, same: !!ok }); }
 }
+// Named sections (app/src/page-regions.js, ours): on page.html each main section is a region named by its first heading,
+// or 'Section 3' by its place when it has none. Tab shows the Skip to content link, Tab again its Sections button; Enter
+// lists the sections in order, ArrowDown twice and Enter focus the third section and scroll it into view.
+{ const KEY = 'fluid-editor:model:v2';
+  const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
+  const sec = (i, blocks) => ({ id: `rg${i}`, theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks });
+  const page = { version: 1, title: 'Regions', header: { title: 'Regions', nav: [], actions: [] }, sections: [
+    sec(0, [{ id: 'rgh0', type: 'text', html: '<h1>First part</h1>', layout: at([3, 2, 7, 4]) }]),
+    sec(1, [{ id: 'rgh1', type: 'text', html: '<h2>Second  part</h2><p>Words.</p>', layout: at([3, 2, 7, 6]) }]),
+    sec(2, [{ id: 'rgp2', type: 'text', html: '<p>No heading here.</p>', layout: at([3, 2, 7, 4]) }])] };
+  viewport(S, 1280, 800);
+  evalJs(S, `(() => { localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(page))}); return '1'; })()`);
+  goto(S, `${BASE}/page.html?saved`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(500);
+  const r = evalJs(S, `(() => JSON.stringify([...document.querySelectorAll('#page .page-section')].map((s) => [s.getAttribute('role'), s.getAttribute('aria-label')])))()`);
+  evalJs(S, `(() => { document.activeElement?.blur(); scrollTo({ top: 0, behavior: 'instant' }); return '1'; })()`);
+  const active = () => evalJs(S, `(() => { const a = document.activeElement; return a?.matches('.skip-link') ? 'skip' : a?.matches('.fe-skip-sections') ? 'button' : a?.getAttribute('role') === 'menuitem' ? 'item:' + a.textContent : a?.matches('.page-section') ? 'section:' + a.dataset.sectionId : String(a?.tagName); })()`);
+  browser(S, 'press', 'Tab'); await pause(100); const first = active();
+  browser(S, 'press', 'Tab'); await pause(100); const second = active();
+  browser(S, 'press', 'Enter'); await pause(200);
+  const listed = evalJs(S, `(() => JSON.stringify([...document.querySelectorAll('.fe-skip-menu [role="menuitem"]')].map((e) => e.textContent)))()`);
+  browser(S, 'press', 'ArrowDown'); await pause(80); browser(S, 'press', 'ArrowDown'); await pause(80);
+  const onThird = active();
+  browser(S, 'press', 'Enter'); await pause(400);
+  const end = evalJs(S, `(() => { const s = document.querySelector('[data-section-id="rg2"]').getBoundingClientRect(); return JSON.stringify({ at: document.activeElement?.dataset?.sectionId ?? null, y: window.scrollY, top: s.top, inView: s.top >= -1 && s.top < innerHeight, menu: !!document.querySelector('.fe-skip-menu:not([hidden])') }); })()`);
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['each main section is a region named by its first heading, or Section 3', JSON.stringify(r) === JSON.stringify([['region', 'First part'], ['region', 'Second part'], ['region', 'Section 3']])],
+    ['the first Tab reaches Skip to content, the next its Sections button', first === 'skip' && second === 'button'],
+    ['Enter on Sections lists the sections in order', JSON.stringify(listed) === JSON.stringify(['First part', 'Second part', 'Section 3'])],
+    ['ArrowDown twice reaches the third name', onThird === 'item:Section 3'],
+    ['Enter focuses the third section, scrolled into view, and closes the list', end.at === 'rg2' && end.y > 0 && end.inView && !end.menu],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page regions: ${name}: ${JSON.stringify({ r, first, second, listed, onThird, end })}`); results.push({ name: `page regions: ${name}`, same: !!ok }); }
+}
 // Print (site.css @media print, ours): under print media the published page drops the phone menu button, the skip link and
 // a Video block's play button and control bar, and still shows its first heading. Only a headless Chrome can emulate print.
 { const KEY = 'fluid-editor:model:v2';
@@ -1106,6 +1170,74 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     ['a reload shows no banner and the frame loaded', !again.banner && /youtube/.test(again.src || '')],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF cookie banner: ${name}: ${JSON.stringify({ first, accepted, again })}`); results.push({ name: `cookie banner: ${name}`, same: !!ok }); }
+}
+// Listen (page-listen.js, ours): on page.html?saved with listen: true and a stubbed speechSynthesis that records what it is
+// given, pressing Listen speaks the first heading first and marks it; Next marks and speaks the next sentence; Escape on
+// the bar stops and unmarks. With listen off the page has no Listen button.
+{ const KEY = 'fluid-editor:model:v2';
+  const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
+  const page = (listen) => ({ version: 1, title: 'Listen', ...(listen ? { listen: true } : {}), header: { title: 'Listen', nav: [], actions: [] }, sections: [
+    { id: 'ls0', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 20, mobile: 20 }, blocks: [
+      { id: 'lst', type: 'text', html: '<h2>Hear this page</h2><p>One sentence here. Two sentence there.</p>', layout: at([1, 2, 10, 12]) }] }] });
+  const open = async (listen) => { viewport(S, 1280, 800); evalJs(S, `(() => { localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(page(listen)))}); return '1'; })()`);
+    goto(S, `${BASE}/page.html?saved`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(500); };
+  await open(true);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)), said = [];
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { speak: (u) => said.push(u.text), cancel() {}, pause() {}, resume() {}, getVoices: () => [] } });
+    window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+    const b = document.querySelector('#page .page-section .fe-listen-start'), button = !!b;
+    b?.click(); await sleep(100);
+    const marks = () => [...document.querySelectorAll('mark.fe-listen')].map((m) => m.textContent).join('|');
+    const first = { said: said[0], mark: marks(), inH2: !!document.querySelector('h2 mark.fe-listen'), bar: !!document.querySelector('.fe-listen-bar') };
+    document.querySelector('.fe-listen-bar [data-listen="next"]')?.click(); await sleep(100);
+    const next = { said: said[1], mark: marks() };
+    document.querySelector('.fe-listen-bar [data-listen="pause"]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(100);
+    const stopped = { bar: !!document.querySelector('.fe-listen-bar'), mark: marks(), h2: document.querySelector('h2')?.textContent };
+    return JSON.stringify({ button, first, next, stopped }); })()`);
+  const v = typeof r === 'string' ? JSON.parse(r) : r;
+  await open(false);
+  const off = evalJs(S, `(() => String(!!document.querySelector('.fe-listen-start')))()`);
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['with listen on, the first section has a Listen button', v.button],
+    ["a press speaks the first heading's text first", v.first.said === 'Hear this page' && v.first.bar],
+    ["the first mark covers that heading's text", v.first.mark === 'Hear this page' && v.first.inH2],
+    ['Next marks and speaks the next sentence', v.next.said === 'One sentence here.' && v.next.mark === 'One sentence here.'],
+    ['Escape on the bar stops: no bar, no mark, the words as they were', !v.stopped.bar && v.stopped.mark === '' && v.stopped.h2 === 'Hear this page'],
+    ['with listen off there is no Listen button', String(off) === 'false'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF listen: ${name}: ${JSON.stringify({ v, off })}`); results.push({ name: `listen: ${name}`, same: !!ok }); }
+}
+// ? shows the page's keys (page-keys.js, ours): on page.html?saved with a Video, a Lightbox Image and a Form but no Audio,
+// a real Shift+? press opens role=dialog 'Keyboard shortcuts' with groups Page, Video and Lightbox and no Audio; Escape
+// closes it and the focus is on body again; Shift+? in the form's text field types '?' and opens nothing.
+{ const KEY = 'fluid-editor:model:v2';
+  const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
+  const PIC = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect width="40" height="30" fill="#48c"/></svg>');
+  const page = { version: 1, title: 'Keys', header: { title: 'Keys', nav: [], actions: [] }, sections: [{ id: 'pk0', theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 30, mobile: 30 }, blocks: [
+    { id: 'pkv', type: 'video', video: { src: 'clip.mp4', controls: 'full', autoPlay: false }, layout: at([1, 2, 8, 12]) },
+    { id: 'pki', type: 'image', alt: 'Blue', src: PIC, lightbox: true, layout: at([9, 2, 16, 12]) },
+    { id: 'pkf', type: 'form', button: 'Send', formName: 'Keys Form', fields: [{ kind: 'text', label: 'Name' }], layout: at([17, 2, 28, 12]) }] }] };
+  viewport(S, 1280, 800);
+  evalJs(S, `(() => { localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(page))}); return '1'; })()`);
+  goto(S, `${BASE}/page.html?saved`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(500);
+  const read = () => { const r = evalJs(S, `(() => { const d = [...document.querySelectorAll('[role="dialog"]')].find((x) => x.closest('.fe-page-keys')), t = d && document.getElementById(d.getAttribute('aria-labelledby'));
+    const f = document.querySelector('#block-pkf input[type="text"]');
+    return JSON.stringify({ open: !!d, name: t ? t.textContent : null, groups: d ? [...d.querySelectorAll('[data-group]')].map((g) => g.dataset.group) : [], body: document.activeElement === document.body, field: f ? f.value : null }); })()`);
+    return typeof r === 'string' ? JSON.parse(r) : r; };
+  evalJs(S, `(() => { document.activeElement?.blur(); return '1'; })()`);
+  browser(S, 'press', 'Shift+?'); await pause(200); const opened = read();
+  browser(S, 'press', 'Escape'); await pause(200); const closed = read();
+  evalJs(S, `(() => { document.querySelector('#block-pkf input[type="text"]').focus(); return '1'; })()`);
+  browser(S, 'press', 'Shift+?'); await pause(200); const typed = read();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ["Shift+? opens a dialog named 'Keyboard shortcuts'", opened.open && opened.name === 'Keyboard shortcuts'],
+    ['it lists Page, Video and Lightbox and no Audio', ['Page', 'Video', 'Lightbox'].every((g) => opened.groups.includes(g)) && !opened.groups.includes('Audio')],
+    ['Escape closes it and the focus is on body', !closed.open && closed.body],
+    ["Shift+? in the form's text field types '?' and opens nothing", !typed.open && typed.field === '?'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page keys: ${name}: ${JSON.stringify({ opened, closed, typed })}`); results.push({ name: `page keys: ${name}`, same: !!ok }); }
 }
 // Print shows what was not scrolled to or opened (site.css @media print, ours): a Bar Chart in the third section, not scrolled
 // to, prints drawn (first bar none or scale 1); a three-item accordion, all closed, prints every description; a two-menu Menu
@@ -1179,6 +1311,25 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     ['the Pause button shows with motion allowed and is display none under reduced motion', before.toggle !== 'none' && before.toggle !== 'missing' && !!r && r.toggle === 'none'],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF reduced motion: ${name}: ${JSON.stringify({ before, r })}`); results.push({ name: `reduced motion: ${name}`, same: !!ok }); }
+}
+// Mobile Information Bar (info-bar.js, ours): on page.html?saved at 390 wide the bar is fixed along the bottom with Call and
+// Email; at 1280 wide it is not shown.
+{ const KEY = 'fluid-editor:model:v2';
+  const page = { version: 1, title: 'Info', header: { title: 'Info', nav: [], actions: [] }, infoBar: { on: true, phone: '+47 1234', email: 'a@b.co', hours: ['Mon 9-17', '', '', '', '', '', ''] },
+    sections: [{ id: 'ib0', theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [] }] };
+  const read = async (w) => { viewport(S, w, 844);
+    evalJs(S, `(() => { localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(page))}); return '1'; })()`);
+    goto(S, `${BASE}/page.html?saved`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(500);
+    return evalJs(S, `(() => { const b = document.querySelector('.fe-info-bar'); if (!b) return JSON.stringify(null); const r = b.getBoundingClientRect();
+      return JSON.stringify({ display: getComputedStyle(b).display, position: getComputedStyle(b).position, bottom: r.bottom, h: innerHeight, links: [...b.querySelectorAll('a')].map((a) => a.getAttribute('href')) }); })()`); };
+  const phone = await read(390), desk = await read(1280);
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['at 390 wide the bar shows, fixed along the bottom', !!phone && phone.display === 'flex' && phone.position === 'fixed' && Math.abs(phone.bottom - phone.h) <= 1],
+    ['it holds Call and Email links', !!phone && phone.links.includes('tel:+471234') && phone.links.includes('mailto:a@b.co')],
+    ['at 1280 wide it does not show', !!desk && desk.display === 'none'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF info bar: ${name}: ${JSON.stringify({ phone, desk })}`); results.push({ name: `info bar: ${name}`, same: !!ok }); }
 }
 // In-page links glide (site.css, ours, inferred): the published page's root scrolls smoothly, a visitor asking for less
 // motion gets the jump, and the editor's frame keeps the jump (editor-frame.css). Headless Chrome only for the emulation.
@@ -2134,6 +2285,63 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     ['the switch off: no rings', Object.keys(v.off).length === 0],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF changes: ${name}: ${JSON.stringify(v)}`); results.push({ name: `changes: ${name}`, same: !!ok }); }
+}
+// Notes (block-notes.js, ours): on the demo a Text is selected and Alt+Shift+C opens its note box; 'Check prices' and Enter
+// keep it as the block's note, with a yellow tab at its top right corner. The Notes list has one row, naming that block; Export
+// HTML holds no 'Check prices'. The row's Resolve removes the note and the tab in one undo step; one fe.undo() brings it back.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop'); await sleep(200);
+    const s = fe.model.sections.find((o) => o.blocks.some((b) => b.type === 'text' && !b.layout.desktop.hidden)), t = s && s.blocks.find((b) => b.type === 'text' && !b.layout.desktop.hidden);
+    if (!t) return JSON.stringify({ none: true });
+    const sid = s.id, bid = t.id, f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow;
+    fe.select(sid, bid); await sleep(200);
+    d.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Ç', code: 'KeyC', altKey: true, shiftKey: true, bubbles: true, cancelable: true })); await sleep(200);
+    const ta = d.querySelector('.fe-note-box[data-for="' + bid + '"] textarea'), boxed = !!ta && d.activeElement === ta;
+    if (ta) { ta.value = 'Check prices'; ta.dispatchEvent(new W.Event('input', { bubbles: true })); ta.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true })); }
+    await sleep(300);
+    const blk = () => fe.model.sections.find((o) => o.id === sid).blocks.find((b) => b.id === bid), tabOf = () => d.querySelector('.fe-note-tab[data-for="' + bid + '"]');
+    const note = blk().note ?? null, tab = tabOf(), el = d.querySelector('.fe-block[data-block-id="' + bid + '"]');
+    const tr = tab?.getBoundingClientRect(), br = el?.getBoundingClientRect(), corner = !!tr && !!br && Math.abs(tr.right - br.right) <= 12 && Math.abs(tr.top - br.top) <= 12;
+    document.getElementById('notes-toggle').click(); await sleep(200);
+    const rows = [...document.querySelectorAll('#notes-list .notes-row')], row = rows[0], named = row?.querySelector('.notes-row-name')?.textContent || '';
+    const { exportHtml } = await import('./src/render.js'), exported = exportHtml(fe.model, '').includes('Check prices');
+    const depth = fe.undoDepth; row?.querySelector('[data-note-resolve]')?.click(); await sleep(300);
+    const resolved = { note: blk().note ?? null, tab: !!tabOf(), steps: fe.undoDepth - depth, rows: document.querySelectorAll('#notes-list .notes-row').length };
+    fe.undo(); await sleep(300); const back = blk().note ?? null;
+    return JSON.stringify({ bid, boxed, note, tab: !!tab, corner, rows: rows.length, rowBid: row?.dataset.bid, named, exported, resolved, back }); })()`);
+  evalJs(S, `(() => { fe.select(null); localStorage.clear(); sessionStorage.clear(); return '1'; })()`);
+  const v = typeof r === 'string' ? JSON.parse(r) : r;
+  const steps = [
+    ['Alt+Shift+C on a selected Text opens its note box, focused', v.boxed],
+    ["'Check prices' and Enter: the block's note is 'Check prices'", v.note === 'Check prices'],
+    ['a note tab shows at its top right corner', v.tab && v.corner],
+    ['the Notes list has one row, naming the block', v.rows === 1 && v.rowBid === v.bid && v.named.trim().length > 0],
+    ["Export HTML holds no 'Check prices'", v.exported === false],
+    ['Resolve: no note, no tab, one undo step', v.resolved?.note === null && !v.resolved.tab && v.resolved.steps === 1 && v.resolved.rows === 0],
+    ['one fe.undo() brings the note back', v.back === 'Check prices'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF notes: ${name}: ${JSON.stringify(v)}`); results.push({ name: `notes: ${name}`, same: !!ok }); }
+}
+// Preview Export (export-preview.js, ours): a press opens a new tab on the open page's exported file, from a blob: address,
+// titled '... (export preview)'; its header links are blob addresses too, and the first one opens another exported page.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(() => { const o = window.open; window.open = (...a) => (window.__previewTab = o.apply(window, a)); fe.select(null); document.getElementById('dev-toggle').click(); return 1; })()`); await pause(200);
+  browser(S, 'click', '#export-preview');
+  waitFor(S, `(() => { try { const w = window.__previewTab; return !!w && w.location.protocol === 'blob:' && w.document.readyState === 'complete'; } catch (e) { return false; } })()`, 60);
+  const r = evalJs(S, `(async () => { const w = window.__previewTab; if (!w) return JSON.stringify({ none: true });
+    const d = w.document, a = d.querySelector('a.header-nav-item');
+    const first = { title: d.title, url: w.location.href, link: a?.getAttribute('href') || '' };
+    a?.click(); await new Promise((res) => setTimeout(res, 1500));
+    let next = {}; try { next = { title: w.document.title, url: w.location.href }; } catch (e) { next = { error: String(e) }; }
+    w.close(); return JSON.stringify({ first, next }); })()`);
+  evalJs(S, `(() => { delete window.__previewTab; localStorage.clear(); sessionStorage.clear(); return '1'; })()`);
+  const v = typeof r === 'string' ? JSON.parse(r) : r;
+  const steps = [
+    ["Preview Export opens a new tab whose title ends '(export preview)'", !!v.first?.title?.endsWith('(export preview)') && v.first.url.startsWith('blob:')],
+    ['its first header link is a blob address', !!v.first?.link?.startsWith('blob:')],
+    ['that link opens another exported page in the tab', !!v.next?.title?.endsWith('(export preview)') && v.next.url === v.first.link && v.next.url !== v.first.url],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF preview export: ${name}: ${JSON.stringify(v)}`); results.push({ name: `preview export: ${name}`, same: !!ok }); }
 }
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
