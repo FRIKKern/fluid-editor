@@ -4,6 +4,7 @@ import { formatRange } from './code-format.js';
 import { tidyTable, addTableRow } from './md-table.js';
 import { mdRenumber } from './md-renumber.js';
 import { abbrKey } from './code-abbr.js';
+import { lineToolKey } from './code-line-tools.js';
 
 // Cmd+] and Cmd+[ (Ctrl on other systems) in a Code or Markdown block's editor or an Embed block's Embed data, in the panel and in the Code Editor view:
 // two spaces more, or up to two fewer, at the start of each line the selection touches (or the caret's line). Ours, not
@@ -180,6 +181,7 @@ export function write(f, r, dir) {
 globalThis.document?.addEventListener('keydown', (e) => {
   const f = e.target.matches?.(FIELD) ? e.target : null;
   if (f && abbrKey(e, f, write)) return; // Cmd+Alt+E: an HTML abbreviation into its tags (code-abbr.js)
+  if (f && lineToolKey(e, f, write)) return; // F9, Cmd+Alt+U, Cmd+Alt+R, Cmd+J: sort, unique, reverse, join (code-line-tools.js)
   if (f && (e.key === '/' || e.code === 'Slash') && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey) {
     e.preventDefault(); e.stopPropagation();
     const r = toggleComment(fullOf(f), realOf(f, f.selectionStart), realOf(f, f.selectionEnd), f.closest('.bp-code')?.dataset.lang);
