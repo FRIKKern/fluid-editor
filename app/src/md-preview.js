@@ -147,10 +147,11 @@ if (typeof document !== 'undefined') {
     if (!e.target.matches?.(`#code-modal ${SWITCH}`)) return;
     toggle(e.target.closest('.code-modal-box'), e.target.checked);
   });
+  // On the way down: the code modal stops its clicks on the way up (editor.js), and a site link let through would leave the page.
   document.addEventListener('click', (e) => {
     const a = e.target.closest?.('#code-modal .code-modal-preview a[href]');
     if (a && !WEB.test(a.getAttribute('href').trim())) e.preventDefault();
-  });
+  }, true);
   // A press on a drawn block puts the source's caret on its line; a link keeps its own press, a task box ticks its line,
   // and a selection made to copy words moves nothing.
   document.addEventListener('click', (e) => {
