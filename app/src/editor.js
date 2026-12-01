@@ -89,7 +89,7 @@ import { bindOptionPaste } from './option-paste.js';
 import './code-keys.js'; import './code-pairs.js';
 import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
-import { bindPageFile, fileName, saveFile } from './page-file.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindPageList } from './page-list.js'; import { bindSectionOutline, sectionName } from './section-outline.js';
+import { bindPageFile, fileName, saveFile } from './page-file.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindPageList } from './page-list.js'; import { bindExportSite } from './export-site.js'; import { bindSectionOutline, sectionName } from './section-outline.js';
 const $ = (id) => document.getElementById(id);
 const frame = $('site-frame');
 const panel = $('panel');
@@ -9390,6 +9390,7 @@ $('export').addEventListener('click', async () => {
   note(`Exported ${saveFile(exportHtml(model, css), fileName(model.title, 'html'), 'text/html')}`);
   updateUi();
 });
+bindExportSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); } }); // export-site.js
 
 function setBp(next) {
   if (next === bp) return;

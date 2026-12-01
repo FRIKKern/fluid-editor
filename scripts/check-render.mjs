@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { sectionCss, renderSection, renderPage, renderHeader, exportHtml, setLiveView } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
+import { siteFiles, zipFiles, crc32 } from '../app/src/export-site.js';
 import { KEY, keyFor } from '../app/src/model-key.js';
 import { parseSectionCss } from './lib/parse.mjs';
 import { themeRowsCss, ROW_GROUPS } from '../app/src/theme-rows.js';
@@ -200,6 +201,19 @@ const reduced = [...siteCss.matchAll(/@media \(prefers-reduced-motion: reduce\) 
 const stillRing = /\.form-fx--wave::before[^{]*\.form-fx--double::after\s*\{[^}]*animation:\s*none/.test(reduced) && /\.form-fx--glow::before\s*\{[^}]*animation:\s*none/.test(reduced) && /\.form-fx--wave, [^{]*\.form-fx--double\s*\{[^}]*background:\s*currentColor/.test(reduced);
 console.log(`First Input Highlight is a still ring under reduced motion: ${stillRing ? 'yes' : 'NO'}`);
 if (!stillRing) process.exitCode = 1;
+
+// Export Site: one .html per page, named by its title, in a stored zip with each file's CRC-32.
+const { PAGE: aboutPage } = await import('../app/src/pages/about.js');
+const siteOut = siteFiles([demoModel(), { header: demoModel().header, ...aboutPage }], siteCss);
+const zip = zipFiles([{ name: 'a.txt', text: 'hi' }, { name: 'b.txt', text: '' }]), zv = new DataView(zip.buffer);
+const zipEnd = zip.length - 22;
+const siteZipOk = JSON.stringify(siteOut.map((f) => f.name)) === JSON.stringify(['how-fluid-engine-works.html', 'about.html'])
+  && siteOut.every((f) => f.text.startsWith('<!doctype html>'))
+  && [0x50, 0x4b, 0x03, 0x04].every((b, i) => zip[i] === b)
+  && zv.getUint32(zipEnd, true) === 0x06054b50 && zv.getUint16(zipEnd + 8, true) === 2 && zv.getUint16(zipEnd + 10, true) === 2
+  && zv.getUint32(14, true) === 0xd8932aac && crc32(new TextEncoder().encode('hi')) === 0xd8932aac;
+console.log(`Export Site zips every page as .html: ${siteZipOk ? 'yes' : `NO ${JSON.stringify(siteOut.map((f) => f.name))}`}`);
+if (!siteZipOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
