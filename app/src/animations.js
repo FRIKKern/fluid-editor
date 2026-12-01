@@ -3,6 +3,7 @@
 // read there, and a small player. Our own code and drawings: nothing here comes from the oracle
 // but measurements (O2).
 import { splitText } from './anim-split.js';
+import { holdLoops, motionButton } from './anim-loop-pause.js';
 export const TRIGGERS = [['hover', 'On Hover'], ['press', 'On Press'], ['loop', 'Loop'], ['scroll', 'On Scroll'], ['appear', 'On Appear'], ['follow', 'Follow']];
 export const triggerName = (t) => TRIGGERS.find((x) => x[0] === t)[1];
 export const REST = ['100%', '0°', '100%', '100%', '0px', '0px', '0°', '0°'];
@@ -609,7 +610,7 @@ export function startPageMotion(doc, rowsOf, { calm = false } = {}) {
     if (!a || (still && a.trigger !== 'scroll')) continue;
     els.add(el);
     if (a.trigger === 'follow') { follow.push({ el, a, c: chaser(el, a), away: [1, 0] }); continue; }
-    if (a.trigger === 'loop') { loops.push({ el, r: runLoop(el, a), off: false }); continue; }
+    if (a.trigger === 'loop') { loops.push({ el, a, r: runLoop(el, a), off: false }); continue; }
     const sp = splitOf(el, a); // Split: the parts wait in the Start pose, not the block
     (a.trigger === 'appear' ? appear : scroll).push({ el, a, sp, from: numbers(a.start), to: a.trigger === 'scroll' ? numbers(a.end) : REST_N });
     if (sp) poseParts(sp, a); else { const s = stateOf(el); s.pose = numbers(a.start); write(el, s); }
@@ -640,10 +641,14 @@ export function startPageMotion(doc, rowsOf, { calm = false } = {}) {
   win.addEventListener('scroll', check, { passive: true });
   win.addEventListener('resize', check);
   if (follow.length) doc.addEventListener('pointermove', moved);
+  // A Loop with Pause on hover holds under the pointer or the focus; the published page's Pause motion holds them all (anim-loop-pause.js).
+  const page = calm && !still ? motionButton(doc, loops, () => shown()) : { paused: false, remove() {} };
   const shown = () => {
-    for (const l of loops) if (doc.hidden || l.off) l.r.pause(); else l.r.resume();
+    for (const l of loops) if (doc.hidden || l.off || l.held || page.paused) l.r.pause(); else l.r.resume();
     for (const f of follow) if (doc.hidden) f.c.pause(); else f.c.resume();
   };
+  const unhold = holdLoops(loops, shown);
+  if (page.paused) shown();
   let seen = null;
   if (calm) {
     doc.addEventListener('visibilitychange', shown);
@@ -657,7 +662,7 @@ export function startPageMotion(doc, rowsOf, { calm = false } = {}) {
     }
   }
   check();
-  motion = { els, off: () => { win.removeEventListener('scroll', check); win.removeEventListener('resize', check); doc.removeEventListener('pointermove', moved); doc.removeEventListener('visibilitychange', shown); seen?.disconnect(); } };
+  motion = { els, off: () => { win.removeEventListener('scroll', check); win.removeEventListener('resize', check); doc.removeEventListener('pointermove', moved); doc.removeEventListener('visibilitychange', shown); seen?.disconnect(); unhold(); page.remove(); } };
 }
 // The same motion for an exported .html file: the player above as one script, from its own source.
 // It defines rowOn, bindTriggers and startPageMotion where it runs.
@@ -666,7 +671,7 @@ export const MOTION_SCRIPT = [
   `const SHARE = ${JSON.stringify(SHARE)}, FOLLOW_W = ${JSON.stringify(FOLLOW_W)}, FOLLOW_Z = ${JSON.stringify(FOLLOW_Z)};`,
   `const len = ${len}, css = ${css}, pct = ${pct}, rad = ${rad}, between = ${between}, seconds = ${seconds}, splitStep = ${splitStep};`,
   ...[rowOn, playing, bezier, spring, curve, scrollCurve, numbers, stateOf, write, stop, clear, morph, watched, startMatrix, appearSpan,
-    scrollSpan, scrollProgress, splitText, splitOf, poseParts, playSplit, runLoop, followPose, followSpring, chaser, followBox, stopPageMotion, startPageMotion, bindTriggers].map(String),
+    scrollSpan, scrollProgress, splitText, splitOf, poseParts, playSplit, runLoop, holdLoops, motionButton, followPose, followSpring, chaser, followBox, stopPageMotion, startPageMotion, bindTriggers].map(String),
   'const REST_N = numbers(REST), live = new WeakMap(), splits = new WeakMap();',
   'let motion = null;',
 ].join('\n');
