@@ -5,6 +5,7 @@ import { escapeHtml, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, bindVideoPlay
 import { imageShapeById } from './image-shapes.js';
 import { renewIds } from './block-ids.js';
 import { readClip, writeClip } from './block-clip.js';
+import { removeSelection } from './block-cut.js';
 import { openImageEditor } from './image-editor.js';
 import { EFFECTS, IMAGE_EFFECT_SCRIPT, effectData, effectDefaults, paintEffectTiles, shuffleEffect } from './image-effects.js';
 import { socialLook, ACCORDION_STYLES, ACCORDION_ICON, ACCORDION_LINE, ACCORDION_PAD, ACCORDION_WIDTH, BLEND_MODES, renderPage, renderSection, renderHeader, headerTheme, HEADER_SCRIPT, MAP_SCRIPT, exportHtml, LAST_LINE, COLS, DESIGN_DEFAULTS, STROKE_PX, designBag, designFor, ACCORDION_DESCRIPTION, ACCORDION_SCRIPT, stackAxes, kidSize, kidSizeKey, DEFAULT_SOCIAL, socialKind, mapOf, MAP_ZOOMS } from './render.js';
@@ -1913,8 +1914,9 @@ function onKey(e) {
   }
   // Cmd+C and Cmd+V copy and paste blocks (the oracle's right-click menu shows the shortcuts). Not in Preview: the
   // pointer may still be over a section there, and a paste would add a block to the previewed page.
-  if (mod && !e.shiftKey && !e.altKey && !gesture && !document.body.classList.contains('is-preview') && (e.code === 'KeyC' || e.code === 'KeyV') && !e.target.closest?.('input, textarea, select, [contenteditable="true"]')) {
+  if (mod && !e.shiftKey && !e.altKey && !gesture && !document.body.classList.contains('is-preview') && (e.code === 'KeyC' || e.code === 'KeyV' || e.code === 'KeyX') && !e.target.closest?.('input, textarea, select, [contenteditable="true"]')) {
     if (e.code === 'KeyC' && sel) { e.preventDefault(); copyBlocks(); return; }
+    if (e.code === 'KeyX' && sel) { e.preventDefault(); copyBlocks(); removeSel(true); return; }
     const to = sel?.sid || hoverSid;
     if (e.code === 'KeyV' && readClip() && to) {
       e.preventDefault();
@@ -1960,15 +1962,7 @@ function onKey(e) {
   }
   // Keys measured on the oracle (parity/findings/KEYS.json, KEYS2.json).
   if (sel && !gesture && (e.key === 'Delete' || e.key === 'Backspace')) {
-    e.preventDefault();
-    const before = JSON.stringify(model);
-    const ids = [sel.bid, ...(sel.more || [])];
-    const sid = sel.sid;
-    for (const id of ids) removeOne(sid, id);
-    sel = null;
-    renderSectionDom(sid);
-    commit(before, `Removed ${ids.length} block${ids.length > 1 ? 's' : ''}`);
-    return;
+    e.preventDefault(); removeSel(); return;
   }
   if (sel && !gesture && mod && e.key.toLowerCase() === 'd') {
     e.preventDefault();
@@ -6476,6 +6470,7 @@ function duplicateBlock(sid, bid, suffix = '') {
 // The clip outlasts leaving the page and coming back, as on the oracle (CAP-U11RELOAD.json): ours keeps it in the browser.
 // The oracle's read held its clip in the capture tool, not the real clipboard: that a real clipboard keeps it is inferred.
 let transformClip = null;
+const removeSel = (cut) => removeSelection(sel, { snapshot: () => JSON.stringify(model), removeOne, unselect: () => { sel = null; }, render: renderSectionDom, commit }, cut);
 function copyBlocks() {
   writeClip([sel.bid, ...(sel.more || [])].map((id) => JSON.parse(JSON.stringify(B(sel.sid, id)))));
 }

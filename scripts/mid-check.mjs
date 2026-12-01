@@ -511,6 +511,14 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
   const onAfter = pasteOn(); mouse(S, 'move', over[0], over[1]); await pause(150); keys('KeyV'); await pause(150);
   const got = evalJs(S, `JSON.stringify(fe.model.sections[0].blocks.filter((b) => b.label === 'from another tab').map((b) => b.layout.desktop.area.join('/')))`);
   groupCases.push({ name: 'U11 a clip from another open tab pastes', diffs: [!offBefore && 'Paste on with no clip', !onAfter && 'Paste off after the other tab copied', JSON.stringify(got) !== JSON.stringify(['6/3/7/7']) && `pasted ${JSON.stringify(got)}`].filter(Boolean) });
+  // Cmd+X cuts the selected block in one undo step; Cmd+V puts a copy back with a new id (ours: the oracle shows no Cut).
+  evalJs(S, `(async () => { fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [${JSON.stringify(sec('s', [{ ...bl('t', 'text', [1, 2, 3, 8], [1, 2, 3, 10]), html: '<p>cut me</p>' }, bl('l', 'line', [5, 2, 6, 6], [4, 2, 5, 10])]))}] }); await new Promise((r) => setTimeout(r, 150)); fe.select('s', 't'); return 1; })()`); await pause(100);
+  const texts = () => evalJs(S, `JSON.stringify({ t: fe.model.sections[0].blocks.filter((b) => b.type === 'text').map((b) => [b.id, b.html]), depth: fe.undoDepth })`);
+  const c0 = texts(); keys('KeyX'); await pause(150); const c1 = texts();
+  evalJs(S, 'fe.undo()'); await pause(150); const c2 = texts();
+  evalJs(S, `fe.select('s', 't')`); await pause(80); keys('KeyX'); await pause(150); evalJs(S, `fe.select('s', 'l')`); await pause(80); keys('KeyV'); await pause(150); const c3 = texts();
+  groupCases.push({ name: 'Cmd+X cuts a block, Cmd+V pastes it', diffs: [c1.t.length !== 0 && 'Cmd+X left the block', c1.depth - c0.depth !== 1 && `cut took ${c1.depth - c0.depth} undo steps`, JSON.stringify(c2.t) !== JSON.stringify([['t', '<p>cut me</p>']]) && `undo gave ${JSON.stringify(c2.t)}`,
+    (c3.t.length !== 1 || c3.t[0][0] === 't' || c3.t[0][1] !== '<p>cut me</p>') && `paste gave ${JSON.stringify(c3.t)}`].filter(Boolean) });
 }
 // E7: the link editor's list, Hidden Navigation and Open link in new tab (LINKBOX.json, CAP-LINK.json).
 { const bl = (id, type, extra) => ({ id, type, label: id, ...extra, layout: { desktop: { area: [1, 2, 3, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } });
