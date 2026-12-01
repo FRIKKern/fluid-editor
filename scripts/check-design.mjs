@@ -16,6 +16,7 @@ import { checkoutOf, checkoutHref, buyRowHtml } from '../app/src/product-buy.js'
 import { listMarkerCss, setListMarker } from '../app/src/list-markers.js';
 import { simulate, hardPairs } from '../app/src/palette-cvd.js';
 import { pixelateInto } from '../app/src/image-redact.js';
+import { formatFor, fileEnding } from '../app/src/image-format.js';
 import { layoutOf, modal, layoutCss } from '../app/src/promo-layouts.js';
 import { promoPopupHtml } from '../app/src/promo-popup.js';
 
@@ -131,6 +132,18 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   const part = pixelateInto(pic(), 4, 4, [2, 2, 10, 10], 2);
   if (String([...part.slice(0, 4)]) !== '0,0,0,255') throw new Error(`pixelateInto [2, 2, 10, 10] changes pixel (0, 0): ${[...part.slice(0, 4)]}`);
   if (String(pixelateInto(pic(), 4, 4, [1, 1, 0, 3], 2)) !== String(pic())) throw new Error('pixelateInto a zero width box changes the picture');
+}
+
+// Edit image's Format (image-format.js): Automatic is a JPEG at 0.88, or a PNG when a pixel is see-through; WebP where the
+// browser cannot write it falls back to Automatic and says so; the Alternate Filename takes the type's ending.
+{
+  const got = (...a) => JSON.stringify(formatFor(...a));
+  if (got({ format: 'Automatic' }, false, true) !== '{"type":"image/jpeg","quality":0.88}') throw new Error(`formatFor Automatic gives ${got({ format: 'Automatic' }, false, true)}`);
+  if (formatFor({ format: 'Automatic' }, true, true).type !== 'image/png') throw new Error(`formatFor Automatic see-through gives ${got({ format: 'Automatic' }, true, true)}`);
+  const fb = formatFor({ format: 'WebP', quality: 'Low' }, true, false);
+  if (fb.type !== formatFor({ format: 'Automatic' }, true, false).type || fb.fallback !== true) throw new Error(`formatFor WebP without WebP gives ${JSON.stringify(fb)}`);
+  if (got({ format: 'WebP', quality: 'Low' }, false, true) !== '{"type":"image/webp","quality":0.65}' || formatFor({ format: 'JPEG' }, true, true).flattened !== true) throw new Error(`formatFor WebP Low gives ${got({ format: 'WebP', quality: 'Low' }, false, true)}`);
+  if (fileEnding('photo.png', 'image/webp') !== 'photo.webp' || fileEnding('a.b', 'image/jpeg') !== 'a.jpg') throw new Error(`fileEnding gives ${fileEnding('photo.png', 'image/webp')}, ${fileEnding('a.b', 'image/jpeg')}`);
 }
 
 // The Promotional Pop-up's Layout (promo-layouts.js): a known layout is kept, an odd one is the Card; Card and Full screen are
