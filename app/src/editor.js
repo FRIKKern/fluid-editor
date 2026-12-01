@@ -56,6 +56,7 @@ import { wireBgSlides } from './section-bg-slides.js';
 import { wireBgKenBurns } from './section-bg-kenburns.js';
 import { patternColorOf, writePatternColor, wireBgPattern } from './section-bg-pattern.js';
 import { footerEditing, FOOTER_ACTS, isFooterSection, sectionEditable, drawFooter, bindFooterEdit } from './footer-edit.js';
+import { bindFooterSections, footerSectionAct } from './footer-sections.js';
 import { animatedBlocks } from './section-anims.js';
 import { sectionChromeHtml, EMPTY_PAGE_HTML, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
 const showActValue = (input, s) => { const v = input.type === 'text' && sectionActValue(s, input.dataset.act); if (typeof v === 'string') input.value = v; };
@@ -573,7 +574,7 @@ function renderAll() {
   renderHeaderOnce();
   const page = doc.getElementById('page'), had = blockHadFocus(page);
   page.innerHTML = renderPage(model) || EMPTY_PAGE_HTML; // a page with no sections keeps an Add Section button (section-chrome.js)
-  drawFooter(doc, renderFooter(model)); // the site footer under the page, edited after Edit Footer (footer-edit.js)
+  drawFooter(doc, renderFooter(model), model); // the site footer under the page, edited after Edit Footer (footer-edit.js)
   fitHeader();
   for (const s of model.sections) decorate(s.id);
   if (footerEditing()) for (const s of model.footer) decorate(s.id);
@@ -10200,9 +10201,9 @@ function renderAddSection(pressed) {
   if (had) (addSectionPanel.querySelector(key) || addSectionPanel.querySelector('.as-close')).focus({ preventScroll: true });
   search.restore();
 }
-function openAddSection(sid, below, opener, replace = false) {
+function openAddSection(sid, below, opener, replace = false, footer = false) {
   closeFloating(); closeSectionPanel();
-  addSectionAt = { sid, below, replace }; // replace: the pick takes the section's place (blank-hint.js, Pick a Layout)
+  addSectionAt = { sid, below, replace, footer }; // replace: the pick takes the section's place (blank-hint.js, Pick a Layout); footer: the pick goes in model.footer (footer-sections.js)
   addSectionOpener = opener || null;
   addSectionCat = 'Intro';
   addSectionSize = 'medium';
@@ -10253,8 +10254,8 @@ addSectionPanel.addEventListener('click', (e) => {
   if (a.dataset.asFile === 'open') { const f = addSectionPanel.querySelector('[data-as-file-input]'); f.value = ''; f.click(); return; }
   const insert = (s, label) => {
     const before = JSON.stringify(model);
-    const i = model.sections.findIndex((x) => x.id === addSectionAt.sid), swap = addSectionAt.replace && i >= 0;
-    model.sections.splice(i < 0 ? model.sections.length : i + (addSectionAt.below && !swap ? 1 : 0), swap ? 1 : 0, s);
+    const list = addSectionAt.footer ? model.footer : model.sections, i = list.findIndex((x) => x.id === addSectionAt.sid), swap = addSectionAt.replace && i >= 0;
+    list.splice(i < 0 ? list.length : i + (addSectionAt.below && !swap ? 1 : 0), swap ? 1 : 0, s);
     closeAddSection(false);
     commit(before, label);
     renderAll();
@@ -11269,6 +11270,17 @@ function boot() {
   bindPhonePrefix(doc);
   // Edit Footer and Done Editing Footer: the selection and the hovered section let go, the canvas drawn again (footer-edit.js).
   bindFooterEdit(doc, () => { if (editing) finishTextEdit(); hoverSid = null; select(null); renderAll(); placeChrome(); });
+  // The rule's Add Section, Add from List, Duplicate, Move Up, Move Down and Remove for the footer's sections, one undo step each (footer-sections.js).
+  bindFooterSections(doc, { on: footerEditing, model: () => model, act: (act, sid, btn) => {
+    if (editing) finishTextEdit();
+    if (act === 'add-list') { openAddSection(model.footer.at(-1)?.id ?? null, true, btn, false, true); return; }
+    const before = JSON.stringify(model);
+    const label = footerSectionAct(model, act, { newId, blank: blankSection, copy: copySectionIds, ask: (q) => window.confirm(q) });
+    if (!label) return;
+    if (act === 'remove') { if (sel?.sid === sid) sel = null; if (editSid === sid) closeSectionPanel(); hoverSid = null; }
+    renderAll(); placeChrome();
+    commit(before, label);
+  } });
   const pictureEd = { off: () => document.body.classList.contains('is-preview'), sectionOf: (sid) => (S(sid) && sectionEl(sid) ? measure(feEl(sid)) : null), hover: (sid, bid = null) => { const to = bid ? null : sid; if (to !== hoverSid) { hoverSid = to; placeChrome(); } setHover(bid); }, isImage: (sid, bid) => B(sid, bid)?.type === 'image', read: (f) => readPicture(f).catch(() => null), refuse: (t) => { note(t); updateUi(); }, add: (sid, fill) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); addBlock(sid, 'Image'); landedPast = false; fill(B(sid, sel.bid), S(sid), bp); renderSectionDom(sid); commit(before, 'Added an image'); },
     // A drop of several pictures: each its own Image, the ids kept apart (they share a millisecond), selected as a group.
     addMany: (sid, fills) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); const ids = fills.map((fill, n) => { addBlock(sid, 'Image'); const b = B(sid, sel.bid); b.id = `${b.id}-${n}`; fill(b, S(sid), bp); return b.id; }); landedPast = false; sel = { sid, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) }; renderSectionDom(sid); commit(before, `Added ${ids.length} images`); },
