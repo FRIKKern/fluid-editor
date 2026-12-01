@@ -1807,6 +1807,7 @@ function prepare(e, type, extra = {}) {
   g.rows0 = s.rows[bp];
   g.target = [...g.orig];
   g.m = measure(fe);
+  g.secH0 = fe.closest('section')?.getBoundingClientRect().height; // the section's height before the grid follows (drop-new-section.js)
   // A block the stored rows moved is held where they put it (CAP-X8LAG.json, l3 and l6).
   if (shift?.get(g.bid) && g.grabY != null) g.grabY -= shift.get(g.bid) * g.m.pitch;
   fe.style.gridAutoRows = `${g.m.rowMin}px`;
@@ -1936,8 +1937,12 @@ function updateMove(e) {
     g.target = t;
     setArea(g.tind, box);
     flagNeighbours(g, box);
-    // The grid follows the target down and back up, never below its own rows (HOLD.json).
-    const rows = Math.max(g.rows0, box[2] - 1);
+    // The grid follows the target down and back up, never below its own rows (HOLD.json); held on the line below the
+    // section for a new one (drop-new-section.js), it keeps its own rows, so the line stays under the pointer.
+    const rows = g.gap ? g.rows0 : Math.max(g.rows0, box[2] - 1);
+    if (rows !== g.shownRows) showGrid(g.sid, rows);
+  } else if (g.shownRows != null) {
+    const rows = g.gap ? g.rows0 : Math.max(g.rows0, box[2] - 1);
     if (rows !== g.shownRows) showGrid(g.sid, rows);
   }
   // On phones a group's line goes by where the box is, like a lone block's (HOLD.json).

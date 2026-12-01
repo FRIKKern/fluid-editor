@@ -2611,16 +2611,23 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
 // Preview Export (export-preview.js, ours): a press opens a new tab on the open page's exported file, from a blob: address,
 // titled '... (export preview)'; its header links are blob addresses too, and the first one opens another exported page.
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
-  evalJs(S, `(() => { const o = window.open; window.open = (...a) => (window.__previewTab = o.apply(window, a)); fe.select(null); document.getElementById('dev-toggle').click(); return 1; })()`); await pause(200);
+  evalJs(S, `(() => { const o = window.open; window.open = (...a) => (window.__previewTab = o.apply(window, a)); fe.select(null); document.body.classList.add('dev-tools'); document.getElementById('dev-toggle').click(); return 1; })()`); await pause(200);
   browser(S, 'click', '#export-preview');
-  waitFor(S, `(() => { try { const w = window.__previewTab; return !!w && w.location.protocol === 'blob:' && w.document.readyState === 'complete'; } catch (e) { return false; } })()`, 60);
-  const r = evalJs(S, `(async () => { const w = window.__previewTab; if (!w) return JSON.stringify({ none: true });
+  // The new tab comes first in Chrome's page list, so these calls may run in the tab itself rather than the editor
+  // (scripts/lib/cdp-run.mjs drives the first page): the tab is the opener's __previewTab, or else this blob: page.
+  const tab = `(window.__previewTab || (location.protocol === 'blob:' ? window : null))`;
+  waitFor(S, `(() => { try { const w = ${tab}; return !!w && w.location.protocol === 'blob:' && w.document.readyState === 'complete'; } catch (e) { return false; } })()`, 60);
+  // The press on the header link loads another page in the tab, so it is read by a second call.
+  const r1 = evalJs(S, `(() => { const w = ${tab}; if (!w) return JSON.stringify({ none: true });
     const d = w.document, a = d.querySelector('a.header-nav-item');
     const first = { title: d.title, url: w.location.href, link: a?.getAttribute('href') || '' };
-    a?.click(); await new Promise((res) => setTimeout(res, 1500));
-    let next = {}; try { next = { title: w.document.title, url: w.location.href }; } catch (e) { next = { error: String(e) }; }
-    w.close(); return JSON.stringify({ first, next }); })()`);
-  evalJs(S, `(() => { delete window.__previewTab; localStorage.clear(); sessionStorage.clear(); return '1'; })()`);
+    setTimeout(() => a?.click(), 50); return JSON.stringify({ first }); })()`);
+  await pause(1500);
+  const r2 = evalJs(S, `(() => { const w = ${tab}; let next = {}; try { next = w ? { title: w.document.title, url: w.location.href } : { none: true }; } catch (e) { next = { error: String(e) }; }
+    setTimeout(() => w?.close(), 50); return JSON.stringify({ next }); })()`);
+  await pause(500);
+  const r = JSON.stringify({ ...(typeof r1 === 'string' ? JSON.parse(r1) : r1), ...(typeof r2 === 'string' ? JSON.parse(r2) : r2) });
+  evalJs(S, `(() => { delete window.__previewTab; document.body.classList.remove('dev-tools'); localStorage.clear(); sessionStorage.clear(); return '1'; })()`);
   const v = typeof r === 'string' ? JSON.parse(r) : r;
   const steps = [
     ["Preview Export opens a new tab whose title ends '(export preview)'", !!v.first?.title?.endsWith('(export preview)') && v.first.url.startsWith('blob:')],
