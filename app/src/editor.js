@@ -99,6 +99,7 @@ import { openSaveName } from './save-section-name.js'; import { sameName, replac
 import { SUB as SS_SUB, siteStylesHtml, stylePopoverHtml, stylePopoverPosition, packFontLinks, slideKey } from './site-styles.js';
 import { cssTooBig } from './custom-css.js';
 import { bindSpacingGuide } from './ss-spacing-guide.js';
+import { bindCssLint } from './css-lint.js';
 import { bindAnimPreview } from './ss-anim-preview.js';
 import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js';
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
@@ -9491,6 +9492,7 @@ siteStyles.addEventListener('click', (e) => { if (!e.target.closest?.('[data-ss-
 bindSsListKeys(siteStyles, { close: () => { ssSelect = null; renderSsPanel(); } }); bindStyleSearch(siteStyles, renderSsPanel); // Search styles (ss-search.js)
 // A value box's arrows step it by its slider's step, one undo step a press; the redraw gives the focus back to the box.
 siteStyles.addEventListener('keydown', (e) => { const k = slideKey(e); if (!k) return; e.preventDefault(); e.stopPropagation(); if (k.to !== k.now) setSsValue(k.path, k.to); siteStyles.querySelector(`.ss-slide > input[type="text"][data-ss-set="${k.path}"]`)?.focus(); });
+bindCssLint(siteStyles); // Custom CSS lists a missing brace, colon or semicolon with its line (css-lint.js)
 bindSpacingGuide(siteStyles, () => doc); // Page Width and Site Margin draw the content's edges on the canvas (ss-spacing-guide.js)
 bindAnimPreview(siteStyles); // pointing at an Animations style plays it on the view's sample card (ss-anim-preview.js)
 // The font list (U12, CAP-U12FONTLIST.json). It lives outside the panel, so a pick's redraw keeps its place.

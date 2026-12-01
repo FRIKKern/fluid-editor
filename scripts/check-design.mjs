@@ -6,6 +6,20 @@ import { designCss } from '../app/src/render.js';
 import { designOf } from './lib/design-read.mjs';
 import { hslToRgb, contrast } from '../app/src/color-math.js';
 import { lockedShuffle } from '../app/src/palette-locks.js';
+import { cssProblems } from '../app/src/css-lint.js';
+
+// Custom CSS problems (css-lint.js): an unclosed {, a missing colon, braces in strings and comments, @media nesting.
+{
+  const same = (text, want) => { const got = JSON.stringify(cssProblems(text)); if (got !== JSON.stringify(want)) throw new Error(`cssProblems(${JSON.stringify(text)}) is ${got}, not ${JSON.stringify(want)}`); };
+  same('a { color: red;\n', [{ line: 1, text: '{ is never closed' }]);
+  same('a { color red }', [{ line: 1, text: 'color red needs a colon' }]);
+  same('a { content: "}" } /* { */', []);
+  same('@media (max-width: 600px) { a { b: c } }', []);
+  same('a { b: c }\n}', [{ line: 2, text: '} without an opening {' }]);
+  same('a {\n  color: red\n  margin: 0;\n}', [{ line: 3, text: 'a declaration before this one needs a semicolon' }]);
+  same('a { background: url(x{.png) }\n/* open', [{ line: 2, text: 'unclosed comment' }]);
+  same('a { content: "x }\n', [{ line: 1, text: 'unclosed string' }, { line: 1, text: '{ is never closed' }]);
+}
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
