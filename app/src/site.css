@@ -244,14 +244,17 @@ svg.sqs-shape:not(.is-square) { position: absolute; inset: 0; }
 .sqs-block-code .sqs-code-container pre.source-code { font-family: monospace; }
 /* The published page's Copy button on code shown as source (app/src/code-copy.js). Ours, not read on the oracle. */
 .code-copy { position: relative; }
-.code-copy-button, .code-download-button {
+.code-copy-button, .code-download-button, .code-wrap-button {
   position: absolute; top: 4px; right: 4px; padding: 2px 8px; border: 1px solid rgba(0, 0, 0, .2); border-radius: 4px;
   background: rgba(255, 255, 255, .9); color: #000; font: 12px/1.4 system-ui, sans-serif; cursor: pointer;
 }
-.code-copy-button:focus-visible, .code-download-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.code-copy-button:focus-visible, .code-download-button:focus-visible, .code-wrap-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 /* Download sits left of Copy in one row in the same corner (app/src/code-download.js). */
 .code-tools { position: absolute; top: 4px; right: 4px; display: flex; gap: 4px; }
-.code-tools > .code-copy-button, .code-tools > .code-download-button { position: static; }
+.code-tools > .code-copy-button, .code-tools > .code-download-button, .code-tools > .code-wrap-button { position: static; }
+/* Wrap, left of Download, shows only on code wider than its box and reads pressed while code wraps (app/src/code-wrap.js). */
+.code-wrap-button[hidden] { display: none; }
+.code-wrap-button[aria-pressed="true"] { background: #000; color: #fff; }
 /* Code or a Markdown table wider than its block scrolls sideways and takes the keyboard on the published page (app/src/page-a11y.js). Ours. */
 .sqs-block-code .sqs-code-container pre.fe-scrollbox, .sqs-block-code pre.fe-scrollbox, .sqs-block-markdown pre.fe-scrollbox, .fe-table-scroll.fe-scrollbox { overflow-x: auto; }
 .fe-scrollbox:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }

@@ -16,6 +16,7 @@ import { BG_VIDEO_SCRIPT } from './bg-video.js';
 import { BG_SLIDES_SCRIPT } from './section-bg-slides.js';
 import { BG_ZOOM_SCRIPT } from './section-bg-kenburns.js';
 import { CODE_COPY_SCRIPT } from './code-copy.js';
+import { CODE_WRAP_SCRIPT } from './code-wrap.js';
 import { FORM_ERRORS_SCRIPT } from './form-errors.js';
 import { FORM_POPUP_LINK_SCRIPT } from './form-popup-link.js';
 import { SEARCH_PREVIEW_SCRIPT } from './search-preview.js';
@@ -26,7 +27,8 @@ import { VIDEO_POSTER_SCRIPT } from './video-poster.js';
 import { INLINE_LIGHTBOX_SCRIPT } from './lightbox-inline.js';
 import { backToTopHtml, BACK_TO_TOP_SCRIPT } from './back-to-top.js';
 
-export const PREVIEW_SCRIPTS = [MENU_TABS_SCRIPT, SEARCH_FIND_SCRIPT, CHART_LEGEND_SCRIPT, CHART_KEYS_SCRIPT, CHART_MOTION_SCRIPT, BG_VIDEO_SCRIPT, BG_SLIDES_SCRIPT, BG_ZOOM_SCRIPT, CODE_COPY_SCRIPT, FORM_ERRORS_SCRIPT, FORM_POPUP_LINK_SCRIPT, SEARCH_PREVIEW_SCRIPT,
+// Code's Wrap button (code-wrap.js) is the published page's alone: Preview leaves it out.
+export const PREVIEW_SCRIPTS = [MENU_TABS_SCRIPT, SEARCH_FIND_SCRIPT, CHART_LEGEND_SCRIPT, CHART_KEYS_SCRIPT, CHART_MOTION_SCRIPT, BG_VIDEO_SCRIPT, BG_SLIDES_SCRIPT, BG_ZOOM_SCRIPT, CODE_COPY_SCRIPT.replace(CODE_WRAP_SCRIPT, ''), FORM_ERRORS_SCRIPT, FORM_POPUP_LINK_SCRIPT, SEARCH_PREVIEW_SCRIPT,
   ARCHIVE_PICKER_SCRIPT, VIDEO_SEEK_SCRIPT, IMAGE_EFFECT_PAUSE_SCRIPT, BACK_TO_TOP_SCRIPT, VIDEO_POSTER_SCRIPT, INLINE_LIGHTBOX_SCRIPT];
 
 // win: the canvas's window; live: true while the editor is previewing.

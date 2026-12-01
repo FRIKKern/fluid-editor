@@ -58,6 +58,8 @@ import { columnsCss, columnsRows } from '../app/src/text-columns.js';
 import { dropStyleCss, dropPalette } from '../app/src/drop-cap-style.js';
 import { dropCapCss, dropCapRows } from '../app/src/drop-cap.js';
 import { stripTimes, nearestIndex, frameStep } from '../app/src/frame-strip.js';
+import { needsWrap, wrapPref } from '../app/src/code-wrap.js';
+import { CODE_COPY_SCRIPT } from '../app/src/code-copy.js';
 
 // Export tries pictures as WebP (export-webp.js): the smaller data: address wins either way round; a canvas that hands back
 // PNG for 'image/webp' cannot write it; the note names the count and the bytes, and shrinkNote carries it.
@@ -520,6 +522,15 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (!btn.includes('Print the Dinner menu') || !/onclick="[^"]*setAttribute\('data-print-menu','m1'\)/.test(btn)) throw new Error(`printButtonHtml gives ${btn}`);
   const css = printCss('m1');
   for (const want of ['@media print', 'body[data-print-menu="m1"]', 'break-inside: avoid']) if (!css.includes(want)) throw new Error(`printCss lacks ${want}`);
+}
+
+// Published code's Wrap button (code-wrap.js): shown only when a line is wider than the box; the stored choice is '1'
+// alone; it rides on the Copy script, which still parses as one script.
+{
+  if (needsWrap(900, 600) !== true || needsWrap(600, 600) !== false) throw new Error(`needsWrap gives ${needsWrap(900, 600)} / ${needsWrap(600, 600)}`);
+  if (wrapPref('1') !== true || wrapPref(null) !== false || wrapPref('x') !== false) throw new Error('wrapPref reads the stored choice wrong');
+  new Function(CODE_COPY_SCRIPT);
+  if (!CODE_COPY_SCRIPT.includes('bindCodeWrap')) throw new Error('CODE_COPY_SCRIPT does not hold bindCodeWrap');
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));

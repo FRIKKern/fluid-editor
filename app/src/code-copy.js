@@ -4,6 +4,7 @@ import { PAGE_REGIONS_SCRIPT } from './page-regions.js';
 import { LINK_COPY_SCRIPT } from './link-copy.js';
 import { EVENT_LINK_SCRIPT } from './calendar-link.js';
 import { CODE_DOWNLOAD_SCRIPT } from './code-download.js';
+import { CODE_WRAP_SCRIPT } from './code-wrap.js';
 
 // Code shown as source on the published page (page.html, exportPage) gets a Copy button in its top right corner: a Code
 // block's pre.source-code (Display Source Code on, or CSS, JavaScript, Plain Text) and a Markdown block's code (a
@@ -56,5 +57,5 @@ export function bindCodeCopy(doc) {
 }
 // A Markdown block's task boxes are ticked here too (md-checklist.js), so every page that runs this runs that; so is ? (page-keys.js)
 // and the named sections with the skip link's Sections menu (page-regions.js), a Copy text link's press (link-copy.js) and an Event link's (calendar-link.js).
-// The Download button beside each Copy (code-download.js) runs right after this file's own script.
-export const CODE_COPY_SCRIPT = `(${bindCodeCopy})(document);\n${CODE_DOWNLOAD_SCRIPT}\n${MD_CHECKLIST_SCRIPT}\n${PAGE_KEYS_SCRIPT}\n${PAGE_REGIONS_SCRIPT}\n${LINK_COPY_SCRIPT}\n${EVENT_LINK_SCRIPT}`;
+// The Download button beside each Copy (code-download.js) runs right after this file's own script, then the Wrap button (code-wrap.js).
+export const CODE_COPY_SCRIPT = `(${bindCodeCopy})(document);\n${CODE_DOWNLOAD_SCRIPT}\n${CODE_WRAP_SCRIPT}\n${MD_CHECKLIST_SCRIPT}\n${PAGE_KEYS_SCRIPT}\n${PAGE_REGIONS_SCRIPT}\n${LINK_COPY_SCRIPT}\n${EVENT_LINK_SCRIPT}`;
