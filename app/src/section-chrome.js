@@ -2,6 +2,7 @@ import { artRowsHtml, artImagesTop, artImagesRows } from './section-art-rows.js'
 import { sectionStyleCopyHtml } from './section-style-copy.js';
 import { sectionHideHtml } from './section-hide.js';
 import { sectionAnimsHtml } from './section-anims.js';
+import { sectionLockHtml } from './section-lock.js';
 import { bgLookPadHtml, bgLookRowsHtml } from './section-bg-look.js';
 import { ART, DIVIDER_FLIPS, DIVIDER_SHAPES, DIVIDER_SHAPE_NAMES, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artCss, artDefaults } from './render.js';
 
@@ -52,7 +53,8 @@ export const EMPTY_PAGE_HTML = '<div class="fe-empty-page"><button type="button"
 // the outline and Layers stay, as on the oracle while a block of the section is selected.
 // footer: a section of the site footer (footer-edit.js, ours) keeps Edit Section, Layers and Add Block; no View Layouts,
 // Duplicate, Save, Move, Remove nor Add Section.
-export function sectionChromeHtml({ first, last, phone = false, blockSelected = false, layouts = false, open = null, footer = false }) {
+// locked: the section's lock beside Edit Section shows its padlock shut (section-lock.js, ours).
+export function sectionChromeHtml({ first, last, phone = false, blockSelected = false, layouts = false, open = null, footer = false, locked = false }) {
   // aria-expanded on the buttons that open a panel: open names the one that is ('layers', 'add-block', 'edit', 'layouts').
   const ex = (act) => ` aria-expanded="${open === act}"`;
   const wide = (act, icon, label, cls = '', text = label) => `<button type="button" class="sc-wide ${cls}" data-sc="${act}" aria-label="${label}"${act === 'edit' || act === 'layouts' ? ex(act) : ''}${cls.includes('sc-unbuilt') ? ' data-unbuilt aria-disabled="true"' : ''}>${svg(ICON[icon])}<span>${text}</span></button>`;
@@ -62,7 +64,7 @@ export function sectionChromeHtml({ first, last, phone = false, blockSelected = 
     <div class="sc-pill" data-sc-part="layers"><button type="button" class="sc-left sc-layers" data-sc="layers" aria-label="Open Layers Panel"${ex('layers')}>${svg(ICON.layers)}</button></div>
     ${blockSelected ? '' : '<div class="sc-rows" data-sc-part="rows" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Drag to change the row count" title="Drag to add or remove rows"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/></svg></div>'}
     <div class="sc-pill" data-sc-part="add-block"><button type="button" class="sc-left sc-add-block" data-sc="add-block" aria-label="Add Block"${ex('add-block')}>${svg(ICON.plus)}<span>Add Block</span></button></div>
-    <div class="sc-card" data-sc-part="card">${wide('edit', 'pencil', 'Open Section Settings', '', 'Edit Section')}${phone || footer ? '' : wide('layouts', 'layouts', 'View Layouts', layouts ? '' : 'sc-unbuilt')}${footer ? '' : `<div class="sc-row">${sq('duplicate', 'duplicate', 'Duplicate Section')}${sq('save', 'heart', 'Save Section')}${sq('up', 'up', 'Move Section Up', first)}${sq('down', 'down', 'Move Section Down', last)}</div>${wide('remove', 'trash', 'Remove Section', 'sc-remove', 'Remove')}<button type="button" class="sc-fold" data-sc="fold" aria-label="Fold Section" title="Fold Section (Alt: fold every other section)">Fold</button>`}</div>
+    <div class="sc-card" data-sc-part="card">${footer ? '' : sectionLockHtml(locked)}${wide('edit', 'pencil', 'Open Section Settings', '', 'Edit Section')}${phone || footer ? '' : wide('layouts', 'layouts', 'View Layouts', layouts ? '' : 'sc-unbuilt')}${footer ? '' : `<div class="sc-row">${sq('duplicate', 'duplicate', 'Duplicate Section')}${sq('save', 'heart', 'Save Section')}${sq('up', 'up', 'Move Section Up', first)}${sq('down', 'down', 'Move Section Down', last)}</div>${wide('remove', 'trash', 'Remove Section', 'sc-remove', 'Remove')}<button type="button" class="sc-fold" data-sc="fold" aria-label="Fold Section" title="Fold Section (Alt: fold every other section)">Fold</button>`}</div>
     <button type="button" class="sc-add-section" data-sc="add-section-above" data-sc-part="add-top" aria-label="Add Section">Add Section</button>
     <button type="button" class="sc-add-section" data-sc="add-section-below" data-sc-part="add-bottom" aria-label="Add Section">Add Section</button>`
     .split('\n').filter((line) => !(blockSelected && /data-sc-part="(card|add-block|add-top|add-bottom)"/.test(line)) && !(phone && /data-sc-part="add-block"/.test(line)) && !(footer && /data-sc-part="add-(top|bottom)"/.test(line))).join('\n')

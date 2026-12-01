@@ -77,6 +77,7 @@ export function bindSectionPages({ menu, sub, stage, current, section, start, ne
     menu.hidden = true; sub.hidden = true; unlit();
     const s = section(sid);
     if (!s) return;
+    if (move && s.locked) { say('Section locked'); return; } // a locked section stays on its page (section-lock.js)
     const snap = JSON.parse(JSON.stringify(s));
     if (!(await sendSection(snap, name, { start, newId }))) { say(`Could not ${move ? 'move' : 'copy'} to ${title}`); return; }
     if (move) removeHere(sid);

@@ -570,6 +570,48 @@ const anchorCopy = [];
   anchorCopy.push({ ok, ...r });
   console.log('Anchor copy'.padEnd(12), ok ? 'match' : `DIFF want Duplicate Section to give the copy 'about-2' then 'about-3' with a keeping 'about', a saved copy added as 'about-4', and one id 'about' on the published page; ours ${JSON.stringify(r)}`);
 }
+// A locked section (ours, section-lock.js): the lock beside Edit Section holds its blocks as a block lock does (ArrowRight,
+// Backspace, a real drag) and holds the section (Remove, Move Down), saying 'Section locked'; unlocked, ArrowRight moves the
+// block again. Lock and unlock are one undo step each.
+const sectionLock = [];
+{ const L = (d) => ({ desktop: { area: d, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } });
+  const sec = (id, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 8, mobile: 6 }, blocks });
+  const page = { version: 1, title: 't', sections: [sec('s', [{ id: 'a', type: 'shape', label: 'a', fill: '#ccc', layout: L([2, 2, 4, 6]) }]), sec('t', [])] };
+  viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const hov = `const D = document.getElementById('site-frame').contentDocument, sleep = (x) => new Promise((res) => setTimeout(res, x));
+    const hover = async (sid) => { fe.select(null); await sleep(60); const el = D.querySelector('section[data-section-id="' + sid + '"]'); el.scrollIntoView({ block: 'center', behavior: 'instant' }); for (const t of ['pointerover', 'pointermove']) el.querySelector('.fluid-engine').dispatchEvent(new PointerEvent(t, { bubbles: true })); await sleep(200); };
+    const sc = async (act) => { await hover('s'); document.querySelector('#section-chrome [data-sc="' + act + '"]')?.click(); await sleep(250); };`;
+  const read = () => evalJs(S, `(() => { const s = fe.model.sections.find((x) => x.id === 's'), a = s?.blocks.find((b) => b.id === 'a'), n = document.querySelector('.lock-note');
+    return JSON.stringify({ order: fe.model.sections.map((x) => x.id).join(), locked: !!s?.locked, area: a ? a.layout.desktop.area.join('/') : null, note: n && !n.hidden ? n.textContent : null, pressed: document.querySelector('#section-chrome [data-sc="lock"]')?.getAttribute('aria-pressed') ?? null }); })()`);
+  const hideNote = `{ const n = document.querySelector('.lock-note'); if (n) n.hidden = true; }`;
+  evalJs(S, `(async () => { ${hov} fe.setBp('desktop'); fe.load(${JSON.stringify(page)}); await sleep(400); await sc('lock'); return 1; })()`);
+  const locked = read();
+  evalJs(S, `(async () => { fe.select('s', 'a'); await new Promise((r) => setTimeout(r, 120)); return 1; })()`);
+  browser(S, 'press', 'ArrowRight'); await pause(150); browser(S, 'press', 'Backspace'); await pause(150); const keys = read();
+  evalJs(S, `(() => { fe.select(null); ${hideNote} return 1; })()`); await pause(100);
+  const p = evalJs(S, `(() => { const f = document.getElementById('site-frame'), q = f.getBoundingClientRect(), r = f.contentDocument.querySelector('.fe-block[data-block-id="a"]').getBoundingClientRect(); return JSON.stringify([q.left + r.left + r.width / 2, q.top + r.top + r.height / 2, r.width]); })()`);
+  mouse(S, 'move', p[0], p[1]); await pause(40); mouse(S, 'down', p[0], p[1], { buttons: 1 }); await pause(40);
+  for (const f of [0.1, 0.4, 0.7, 1]) { mouse(S, 'move', p[0] + p[2] * f, p[1] + 40 * f, { buttons: 1 }); await pause(50); }
+  mouse(S, 'up', p[0] + p[2], p[1] + 40); await pause(250); const dragged = read();
+  evalJs(S, `(async () => { ${hov} ${hideNote} await sc('remove'); return 1; })()`); const removed = read();
+  evalJs(S, `(async () => { ${hov} ${hideNote} await sc('down'); return 1; })()`); const down = read();
+  evalJs(S, `(async () => { ${hov} await sc('lock'); fe.select('s', 'a'); await sleep(120); return 1; })()`); const open = read();
+  browser(S, 'press', 'ArrowRight'); await pause(150); const moved = read();
+  const undo = async () => { evalJs(S, 'fe.undo()'); await pause(150); return read(); };
+  const u1 = await undo(), u2 = await undo(), u3 = await undo();
+  const diffs = [!locked.locked && 'the lock did not lock s', locked.pressed !== 'true' && `the lock's aria-pressed ${locked.pressed}`,
+    keys.area !== '2/2/4/6' && `ArrowRight and Backspace gave ${keys.area}`, keys.note !== 'Section locked' && `Backspace said ${keys.note}`,
+    dragged.area !== '2/2/4/6' && `a drag moved a to ${dragged.area}`,
+    removed.order !== 's,t' && `Remove gave ${removed.order}`, removed.note !== 'Section locked' && `Remove said ${removed.note}`,
+    down.order !== 's,t' && `Move Down gave ${down.order}`, down.note !== 'Section locked' && `Move Down said ${down.note}`,
+    open.locked && 'the lock did not unlock s', moved.area !== '2/3/4/7' && `unlocked, ArrowRight gave ${moved.area}`,
+    (u1.area !== '2/2/4/6' || u1.locked) && `undo 1 gave ${JSON.stringify(u1)}`, !u2.locked && `undo 2 (the unlock) gave ${JSON.stringify(u2)}`,
+    u3.locked && `undo 3 (the lock) gave ${JSON.stringify(u3)}`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  sectionLock.push({ ok: !diffs.length, diffs });
+  console.log('Section lock'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+  evalJs(S, `fe.select(null)`);
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, sectionLock }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);
