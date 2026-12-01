@@ -104,6 +104,11 @@
 // follower's): 90 takes the follower up by 2, to 7/2/9/10, under it. XU: XR by a drag 180>90 in one move, held and let go
 // alike. XV: Large (1/2/5/10), a block that stays at 2/2/4/10, the follower at 5/2/7/10: Medium (1/2/3/10) takes it up by 1,
 // to 4/2/6/10, under it.
+// K plans (CAP-T12PHONESIZE.json, R2; R1 read alike), at 1100 in the phone view: the other phone Text Size falls, a Text
+// block under the Scrolling block. KM Medium (1/2/4/10) to Small and KL Large (1/2/5/10) to Small leave 1/2/2/10; KC Large,
+// Medium (a line over its 2 rows), Small keeps 1/2/3/10; KF Medium, placed where it is, Small; KH Medium, made 1/2/6/10 by
+// hand, Small leaves 1/2/4/10; KT a twin at 1/2/5/10 holds the follower at 5/2/7/10; KD (a drag) and KP (a press): Large, 90
+// (1/2/8/10), Small leaves 1/2/4/10, 3 rows for a 120 px line.
 // Y plans (CAP-T12PHONESHARE.json, R2; R1 read alike), in the phone view, built there: two Text blocks under the Scrolling
 // block, the first one row up (Y1, Y3, Y4: 2/2/4/10) or on the top row made 1/2/3/6 with the second at 5/6/7/10 (Y2). When
 // the fall takes the first onto the foot, the second goes up by its move, not by the foot's: Y1 and Y2 150 then 0, Y3 90,
@@ -126,6 +131,7 @@ const GAP = runs('CAP-T12HANDGAP');
 const PASS = runs('CAP-T12HANDPASS');
 const HOLD = runs('CAP-T12HANDHOLD');
 const PHONEHOLD = runs('CAP-T12PHONEHOLD');
+const PHONESIZE = runs('CAP-T12PHONESIZE');
 const FOOT = runs('CAP-T12HANDFOOT');
 // CAP-T12HANDUNDO's R2, with R3's Bb and Bd under R2's names.
 const UNDO = (() => { const r = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12HANDUNDO.json', import.meta.url))).runs; return { reads: { ...r.R2.reads, ...Object.fromEntries(Object.entries(r.R3.reads).filter(([k]) => /^R3 B[bd] /.test(k)).map(([k, v]) => [k.replace(/^R3 /, 'R2 '), v])) } }; })();
@@ -252,6 +258,15 @@ const PLANS = {
   XT: { pre: 'mobile>open>180>go>place 0 1/2/9/6>place 1 5/2/7/6>place 1 5/6/7/10>place 2 9/2/11/10>', wave: 180, steps: [90], z: 1, src: PHONEHOLD, win: 1100, phone: true },
   XU: { pre: 'mobile>open>180>go>place 0 1/2/9/10>place 1 5/2/7/10>place 2 9/2/11/10>', wave: 180, steps: [['jump 180>90', [180, 90]]], z: 1, src: PHONEHOLD, win: 1100, phone: true },
   XV: { pre: 'mobile>open>Large text size>go>place 1 2/2/4/10>place 2 5/2/7/10>', wave: 0, size: 8, steps: ['Medium text size'], z: 1, src: PHONEHOLD, win: 1100, phone: true },
+  // K plans (CAP-T12PHONESIZE.json): the other phone Text Size falls (size: the Text Size the build sets, Medium 4, Large 8).
+  KM: { pre: 'mobile>', wave: 0, steps: ['Medium text size', 'Small text size'], z: 2, src: PHONESIZE, win: 1100, phone: true },
+  KL: { pre: 'mobile>', wave: 0, steps: ['Large text size', 'Small text size'], z: 2, src: PHONESIZE, win: 1100, phone: true },
+  KC: { pre: 'mobile>', wave: 0, steps: ['Large text size', 'Medium text size', 'Small text size'], z: 0, src: PHONESIZE, win: 1100, phone: true },
+  KF: { pre: 'mobile>open>Medium text size>go>place 0 1/2/4/10>', wave: 0, size: 4, steps: ['Small text size'], z: 1, src: PHONESIZE, win: 1100, phone: true },
+  KH: { pre: 'mobile>open>Medium text size>go>place 0 1/2/6/10>', wave: 0, size: 4, steps: ['Small text size'], z: 1, src: PHONESIZE, win: 1100, phone: true },
+  KT: { pre: 'mobile>open>Large text size>go>place 1 1/2/5/10>place 2 5/2/7/10>', wave: 0, size: 8, steps: ['Small text size'], z: 1, src: PHONESIZE, win: 1100, phone: true },
+  KD: { pre: 'mobile>', wave: 0, steps: ['Large text size', ['out 0>90', [0, 30, 60, 90]], 'Small text size'], z: 3, src: PHONESIZE, win: 1100, phone: true },
+  KP: { pre: 'mobile>', wave: 0, steps: ['Large text size', 90, 'Small text size'], z: 3, src: PHONESIZE, win: 1100, phone: true },
 };
 
 async function session(S) {
