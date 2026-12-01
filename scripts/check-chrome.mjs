@@ -9,6 +9,7 @@ import { mixTiles, layoutTheme } from '../app/src/section-layouts.js';
 import { addSectionPanelHtml, savedAddHtml } from '../app/src/add-section.js';
 import { templateSection, hasTemplates } from '../app/src/section-templates.js';
 import { SHOWCASE_TEMPLATES } from '../app/src/section-showcase.js';
+import { MORE_TEMPLATES } from '../app/src/section-templates-more.js';
 import { starterModel, starterListHtml } from '../app/src/page-starters.js';
 import { otherPagesHtml, firstWords } from '../app/src/page-sections.js';
 import { savedSections, writeSaved, renameSaved, endRename, mergeSaved, removeSavedKeep, restoreSaved, savedSearch } from '../app/src/saved-sections.js';
@@ -140,10 +141,10 @@ try {
   const inside = (x, v) => { const r = x.layout?.[v]?.area; return Array.isArray(r) && r[0] >= 1 && r[2] > r[0] && r[2] - 1 <= a.rows[v] && r[1] >= 2 && r[3] > r[1] && r[3] <= (v === 'desktop' ? 26 : 10); };
   if (!a?.blocks.every((x) => inside(x, 'desktop') && inside(x, 'mobile'))) errors.push('templateSection contact-form: a block without a desktop and a phone area inside the rows');
 }
-// Showcase templates: Images, Portfolio, Testimonials and Services have tiles, Donations keeps its note. Each template's
+// Showcase templates: Images, Portfolio, Testimonials and Services have tiles, Products keeps its note. Each template's
 // blocks have unique ids, desktop areas in columns 2 to 26 and phone areas in 2 to 10, and no two desktop areas overlap.
 {
-  if (!hasTemplates('Testimonials') || !hasTemplates('Services') || hasTemplates('Donations')) errors.push('Add a Section: Testimonials or Services has no templates, or Donations has');
+  if (!hasTemplates('Testimonials') || !hasTemplates('Services') || hasTemplates('Products')) errors.push('Add a Section: Testimonials or Services has no templates, or Products has');
   if (/not built yet/.test(addSectionPanelHtml('Images'))) errors.push('Add a Section: Images still says not built yet');
   if (SHOWCASE_TEMPLATES.length < 11) errors.push(`Add a Section: ${SHOWCASE_TEMPLATES.length} showcase templates, want 11`);
   let n = 0;
@@ -156,6 +157,25 @@ try {
     const hit = (p, q) => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3];
     if (bl.some((x, i) => bl.some((y, j) => j > i && hit(x.layout.desktop.area, y.layout.desktop.area)))) errors.push(`templateSection ${key}: two blocks overlap on desktop`);
   }
+}
+// More templates: Videos, Menus, Charts, Group Events and Donations have tiles, no key is one the other lists hold, and each
+// template's blocks have unique ids, desktop areas in columns 2 to 26, phone areas in 2 to 10, and no desktop overlap.
+{
+  for (const cat of ['Videos', 'Menus', 'Charts', 'Group Events', 'Donations']) if (!hasTemplates(cat)) errors.push(`Add a Section: ${cat} has no templates`);
+  const older = new Set(SHOWCASE_TEMPLATES.map((t) => t[0])), keys = MORE_TEMPLATES.map((t) => t[0]);
+  for (const k of new Set(keys)) if (older.has(k) || keys.indexOf(k) !== keys.lastIndexOf(k) || !/^(videos|menus|charts|events|donations)-/.test(k)) errors.push(`MORE_TEMPLATES: key ${k} is taken or not one of its own`);
+  let n = 0;
+  for (const [key] of MORE_TEMPLATES) {
+    const s = templateSection(key, () => `m${n++}`), bl = s?.blocks || [];
+    if (!bl.length) { errors.push(`templateSection ${key}: no blocks`); continue; }
+    if (new Set(bl.map((x) => x.id)).size !== bl.length) errors.push(`templateSection ${key}: two blocks share an id`);
+    const ok = (r, v) => Array.isArray(r) && r[0] >= 1 && r[2] > r[0] && r[1] >= 2 && r[3] > r[1] && r[3] <= (v === 'desktop' ? 26 : 10);
+    if (!bl.every((x) => ok(x.layout?.desktop?.area, 'desktop') && ok(x.layout?.mobile?.area, 'mobile'))) errors.push(`templateSection ${key}: a block outside columns 2 to 26, or 2 to 10 on phones`);
+    const hit = (p, q) => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3];
+    if (['desktop', 'mobile'].some((v) => bl.some((x, i) => bl.some((y, j) => j > i && hit(x.layout[v].area, y.layout[v].area))))) errors.push(`templateSection ${key}: two blocks overlap`);
+  }
+  const don = templateSection('donations-picture', () => `d${n++}`);
+  if (!don?.blocks.some((x) => x.type === 'button' && x.label === 'Donate')) errors.push('templateSection donations-picture: no Donate button');
 }
 // Page starters (New Page in the Pages menu): Contact is a form section and a map section, FAQ holds an accordion, Blank
 // has no sections, an unknown kind is null, every id is new, and the list offers About, Contact, Services and FAQ.
