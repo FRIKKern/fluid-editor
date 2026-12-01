@@ -61,13 +61,16 @@ const GROUPS = [
   ['Integrations', ['Instagram', 'Tock', 'SoundCloud', 'Flickr', 'OpenTable', 'Zola', 'Bandsintown']],
 ];
 
-export function addBlockMenuHtml(types, query = '') {
+// recent: the block types added last (recent-blocks.js), drawn first as a Recent group of the same tiles; Search hides it.
+export function addBlockMenuHtml(types, query = '', recent = []) {
   const q = query.trim().toLowerCase();
   const tile = (n) => `<button type="button" class="am-tile" data-add="${n}" aria-label="${n}">${svg(TYPE_ICON[n] || TYPE_ICON.Shape)}<span>${n}</span></button>`;
   const names = GROUPS.flatMap(([, list]) => list).filter((n) => types.some(([t]) => t === n));
   const hit = names.filter((n) => (SEARCH_WORDS[n] || []).some((w) => w.includes(q)));
   const grid = (list) => `<div class="am-grid">${list.map(tile).join('')}</div>`;
-  const body = !q ? GROUPS.map(([head, list]) => `<div class="am-head">${head}</div>${grid(list.filter((n) => names.includes(n)))}`).join('')
+  const rec = [...new Set(recent)].filter((n) => names.includes(n)).slice(0, 4);
+  const top = rec.length ? `<div class="am-head">Recent</div>${grid(rec)}` : '';
+  const body = !q ? top + GROUPS.map(([head, list]) => `<div class="am-head">${head}</div>${grid(list.filter((n) => names.includes(n)))}`).join('')
     : hit.length ? grid(hit) : '<p class="am-none">No Results</p>';
   const clear = q ? `<button type="button" class="am-clear" data-am="clear" aria-label="Clear search">${svg('<path d="M6 6l12 12M18 6L6 18"/>', 18)}</button>` : '';
   return `<label class="am-search">${svg('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>', 18)}<input type="search" data-am="search" aria-label="Search" placeholder="Search" value="${query.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}">${clear}</label><div class="am-body${q ? ' is-search' : ''}">${body}</div>`;

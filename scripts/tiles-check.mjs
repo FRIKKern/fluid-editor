@@ -145,6 +145,19 @@ const typeSize = (axis) => qs(`const i = p.querySelector('input[data-stack-field
 const hTyped = typeSize('h'), hHug = kidBox(), wTyped = typeSize('w'), both = kidBox();
 add('Product stacked with a Text: H Hug 150 tall, then W Hug 300 wide', hTyped && wTyped && hHug?.kids.join() === 't,one' && /\bfe-drawn-tile\b/.test(hHug.cls) && hHug.size?.h === 'Hug' && hHug.h === 150 && both?.h === 150 && both.w === 300 && JSON.stringify(both.size) === '{"h":"Hug","w":"Hug"}', JSON.stringify({ hHug, both }));
 
+// Recent in Add Block (ours, not read on the oracle): with the stored list cleared, a Button then a Text added from the menu
+// open it again with a Recent group first, its tiles Text then Button; 'but' typed in Search shows no Recent head.
+const recent = qs(`localStorage.removeItem('fe-recent-blocks'); const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.blocks = []; s.rows = { desktop: 30, mobile: 30 }; fe.load(next); await sleep(300);
+  fe.addBlock(s.id, 'Text'); await sleep(80); fe.select(s.id, fe.model.sections[1].blocks[0].id); await sleep(80);
+  const menu = document.getElementById('add-block-menu'), open = async () => { document.querySelector('button[data-sc="add-block"]').click(); await sleep(150); };
+  for (const t of ['Button', 'Text']) { await open(); menu.querySelector('button[data-add="' + t + '"]').click(); await sleep(300); }
+  await open();
+  const head = menu.querySelector('.am-head')?.textContent, tiles = [...menu.querySelector('.am-grid').querySelectorAll('button[data-add]')].map((b) => b.dataset.add);
+  const i = menu.querySelector('[data-am="search"]'); i.value = 'but'; i.dispatchEvent(new Event('input', { bubbles: true })); await sleep(150);
+  const searched = [...menu.querySelectorAll('.am-head')].map((h) => h.textContent);
+  menu.hidden = true; return JSON.stringify({ head, tiles, searched });`);
+add('Add Block: Recent first, Text then Button; Search hides it', recent?.head === 'Recent' && recent.tiles.join() === 'Text,Button' && !recent.searched.includes('Recent'), JSON.stringify(recent));
+
 writeFileSync(new URL('../parity/tiles-check.json', import.meta.url), `${JSON.stringify({ check: 'what the plain stand-in tiles draw', pass, total, results }, null, 1)}\n`);
 console.log(`Tiles: ${pass} of ${total} checks match`);
 process.exit(total && pass === total ? 0 : 1);

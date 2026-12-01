@@ -58,6 +58,7 @@ import { tileOf } from './standin-tiles.js';
 import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveIn } from './scrolling-panel.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { bindLightbox } from './lightbox.js';
+import { recentBlocks } from './recent-blocks.js';
 import { bindPictureDrop } from './picture-drop.js'; import { guardLeave } from './leave-guard.js';
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { keepSectionInView, refocusChrome } from './section-moves.js';
@@ -7466,7 +7467,7 @@ chrome.addEventListener('click', (e) => {
   const pill = chrome.querySelector('[data-sc-part="layers"]').getBoundingClientRect(), st = stage.getBoundingClientRect();
   if (act === 'add-block') {
     closeFloating();
-    addMenu.innerHTML = addBlockMenuHtml(ADD_TYPES);
+    addMenu.innerHTML = addBlockMenuHtml(ADD_TYPES, '', recentBlocks.list());
     addMenu.style.left = `${pill.left - st.left + 5}px`; addMenu.style.top = `${pill.top - st.top + 1}px`;
     addMenu.dataset.sid = sid; addMenu.hidden = false;
     addMenu.querySelector('input')?.focus();
@@ -7515,7 +7516,7 @@ addBlockMenuKeys(addMenu);
 addMenu.addEventListener('click', (e) => {
   if (e.target.closest('[data-am="clear"]')) {
     e.preventDefault();
-    addMenu.innerHTML = addBlockMenuHtml(ADD_TYPES);
+    addMenu.innerHTML = addBlockMenuHtml(ADD_TYPES, '', recentBlocks.list());
     addMenu.querySelector('input').focus();
     return;
   }
@@ -7523,7 +7524,7 @@ addMenu.addEventListener('click', (e) => {
   if (!b) return;
   const before = JSON.stringify(model);
   const sid = addMenu.dataset.sid;
-  addBlock(sid, b.dataset.add);
+  addBlock(sid, b.dataset.add); recentBlocks.add(b.dataset.add);
   addMenu.hidden = true;
   renderSectionDom(sid);
   refocusSelected(true);
@@ -8464,7 +8465,7 @@ function closeFloating() { if (vAlignOpen) { vAlignOpen = null; placeToolbar(); 
 addMenu.addEventListener('input', (e) => {
   if (!e.target.matches('[data-am="search"]')) return;
   const q = e.target.value;
-  addMenu.innerHTML = addBlockMenuHtml(ADD_TYPES, q);
+  addMenu.innerHTML = addBlockMenuHtml(ADD_TYPES, q, recentBlocks.list());
   const input = addMenu.querySelector('input'); input.focus(); input.setSelectionRange(q.length, q.length);
 });
 // A text block is named by its text, cut by CSS (the oracle row label holds at least the
