@@ -230,6 +230,27 @@ add('List actions: no Duplicate', q(`return JSON.stringify(!!pop.querySelector('
   const n = play();
   add('split appear: Split None makes no spans', n.words.length === 0 && n.same, JSON.stringify(n)); }
 
+// stage ghosts (anim-ghost.js, ours): the editor's stage draws the row's start and end poses as two faint squares, with a
+// dotted line between their centres, and names the motion for screen readers. Pure: no page needed.
+{ const { poseTransform, ghostsOf, ghostLabel, pathLine } = await import('../app/src/anim-ghost.js');
+  const { newAnimation, REST } = await import('../app/src/animations.js');
+  const { animEditorHtml } = await import('../app/src/anim-panel.js');
+  const hover = newAnimation('hover'); hover.end[4] = '120px';
+  const scroll = newAnimation('scroll', 'scroll-1'), appear = newAnimation('appear', 'appear-2');
+  const g = ghostsOf(hover), s = ghostsOf(scroll), ap = ghostsOf(appear), l = pathLine(scroll.start, scroll.end, 36);
+  add('stage ghosts: poseTransform(REST) is no move, turn, scale or skew', poseTransform(REST) === 'translate(0px, 0px) rotate(0deg) scale(1, 1) skewX(0deg) skewY(0deg)', poseTransform(REST));
+  add('stage ghosts: an On Hover row with End Move X 120px goes from translate(0px to translate(120px', g.from.startsWith('translate(0px, 0px) ') && g.to.startsWith('translate(120px, 0px) '), JSON.stringify(g));
+  add('stage ghosts: an On Scroll row starts at its Start pose', s.from.startsWith('translate(-25%, 25%) rotate(15deg) ') && s.to.startsWith('translate(0%, 0px) rotate(0deg) '), JSON.stringify(s));
+  add('stage ghosts: an On Appear row goes from its Start to rest', ap.from.startsWith('translate(0px, 100%) rotate(-10deg) ') && ap.to === poseTransform(REST), JSON.stringify(ap));
+  add('stage ghosts: the dotted line joins the centres, a % move of the 36px square', JSON.stringify(l) === JSON.stringify({ x1: -9, y1: 9, x2: 0, y2: 0 }), JSON.stringify(l));
+  add("stage ghosts: ghostLabel of the hover row says 'From 0 px to 120 px'", ghostLabel(hover) === 'From 0 px to 120 px', ghostLabel(hover));
+  const turned = { ...hover, end: [...hover.end] }; turned.end[1] = '45°';
+  add("stage ghosts: with Rotate 45 it says 'From 0 px to 120 px, turning 45 degrees'", ghostLabel(turned) === 'From 0 px to 120 px, turning 45 degrees', ghostLabel(turned));
+  const html = animEditorHtml(hover, 'End');
+  add('stage ghosts: the editor stage has two ghosts, its name and a Ghosts switch', (html.match(/class="an-ghost"/g) || []).length === 2 && html.includes('aria-label="From 0 px to 120 px"') && html.includes('role="switch"') && html.includes('translate(120px, 0px)'), html.slice(0, 600));
+  add('stage ghosts: an On Scroll editor has the switch with no scrub bar', /data-an-ghosts/.test(animEditorHtml(scroll, 'Start')) && !/data-an-scrub[ >]/.test(animEditorHtml(scroll, 'Start')));
+}
+
 // Apply to section (ours, not read): Text A (row 1, col 1) with an On Appear row at Delay 0s, B (row 1, col 7) and C (row 4,
 // col 1); a Stagger of 0.15s gives B 0.15s and C 0.3s, A's pose and time otherwise, as one undo step named for it.
 { const { staggerRows } = await import('../app/src/animations.js');
