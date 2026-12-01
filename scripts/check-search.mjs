@@ -28,6 +28,8 @@ import { marksOf } from '../app/src/menu-filter.js';
 import { altSuggestions, cutWords, isCameraName } from '../app/src/alt-context.js';
 import { htmlProblems, problemsHtml } from '../app/src/inject-lint.js';
 import { nearPages, editDistance, wordsOf, missingSearchHtml } from '../app/src/missing-search.js';
+import { tableMarkdown, alertMarkdown, detailsMarkdown } from '../app/src/md-export-text.js';
+import { pageMarkdown } from '../app/src/export-markdown.js';
 import { missingModel } from '../app/src/page-missing.js';
 import { rowKeys, rowMatches, printSheetHtml } from '../app/src/shortcuts-os.js';
 import { filterSteps, agoText } from '../app/src/history-filter.js';
@@ -416,6 +418,26 @@ for (const [what, ok] of [
     ["readingLine of a 700-word page in 'no' is '4 min lesing'", readingLine(page(700), 'no') === '4 min lesing'],
     ["readingLine of a 700-word page with 12 pictures is '4 min read · 12 pictures', with 3 no count", readingLine(page(700, 12)) === '4 min read · 12 pictures' && readingLine(page(700, 3)) === '4 min read'],
   ]) { total++; if (!ok) errors.push(`Content Link reading line: ${what}`); }
+}
+// Export Markdown's Text and Accordion forms (md-export-text.js, ours): a table as a pipe table (merged cells null, kept as
+// HTML and named), a callout as a GitHub alert, an Accordion item as a <details> section.
+{
+  const left = [];
+  const md = pageMarkdown({ title: 'T', sections: [{ id: 's', blocks: [
+    { id: 't', type: 'text', html: '<p>Menu</p><table><tr><td>A</td><td align="right">1</td></tr><tr><td>B</td><td>2</td></tr></table>' },
+    { id: 'c', type: 'text', html: '<p>Bring water</p>', design: { callout: 'warning' } },
+    { id: 'm', type: 'text', html: '<table><tr><td colspan="2">x</td></tr></table>' },
+    { id: 'a', type: 'accordion', items: [{ title: 'Hours', description: 'Mon-Fri' }] }] }] }, left);
+  for (const [what, ok] of [
+    ["tableMarkdown of an Item/Price table escapes the pipe and keeps the bold", tableMarkdown('<table><tr><th>Item</th><th>Price</th></tr><tr><td>Tea | hot</td><td><b>3</b></td></tr></table>') === '| Item | Price |\n| --- | --- |\n| Tea \\| hot | **3** |'],
+    ['tableMarkdown of a table with a colspan is null', tableMarkdown('<table><tr><td colspan="2">x</td></tr><tr><td>a</td><td>b</td></tr></table>') === null],
+    ["alertMarkdown('tip', 'Note well', 'Be on time') is a TIP alert with its title first", alertMarkdown('tip', 'Note well', 'Be on time') === '> [!TIP]\n> **Note well**\n> Be on time'],
+    ["detailsMarkdown('Hours', 'Mon-Fri') holds '<summary>Hours</summary>' and the words", detailsMarkdown('Hours', 'Mon-Fri').includes('<summary>Hours</summary>') && detailsMarkdown('Hours', 'Mon-Fri').includes('\nMon-Fri\n')],
+    ['pageMarkdown writes a Text table as a pipe table, aligned as its first row', md.includes('Menu\n\n| A | 1 |\n| --- | ---: |\n| B | 2 |')],
+    ['pageMarkdown writes a Warning callout as a WARNING alert', md.includes('> [!WARNING]\n> Bring water')],
+    ['pageMarkdown keeps a merged table as HTML and names it', md.includes('<td colspan="2">x</td>') && left.some((l) => /merged/.test(l))],
+    ['pageMarkdown writes an Accordion item as a details section', md.includes('<details>\n<summary>Hours</summary>\n\nMon-Fri\n\n</details>')],
+  ]) { total++; if (!ok) errors.push(`Export Markdown text forms: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);

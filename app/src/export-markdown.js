@@ -10,6 +10,8 @@ import { tileOf } from './standin-tiles.js';
 import { transcriptMarkdown } from './audio-transcript.js';
 import { chartMarkdown, menuMarkdown, socialMarkdown, mapMarkdown, frontMatter } from './md-export-blocks.js';
 import { hotListMarkdown } from './hotspots-list.js';
+import { tableMarkdown, alertMarkdown, detailsMarkdown } from './md-export-text.js';
+import { calloutOf } from './text-callout.js';
 
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 const decode = (s) => s.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (m, e) => (e[0] !== '#' ? ENT[e.toLowerCase()] ?? m
@@ -20,8 +22,18 @@ const url = (u) => String(u).replace(/ /g, '%20').replace(/\(/g, '%28').replace(
 const attr = (tag, name) => { const m = new RegExp(`\\s${name}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag); return m ? decode(m[2] ?? m[3] ?? m[4]) : null; };
 const fence = (text, mode) => { const f = '`'.repeat(Math.max(3, ...[...String(text).matchAll(/`+/g)].map((m) => m[0].length + 1))); return `${f}${mode || ''}\n${String(text).replace(/\n$/, '')}\n${f}`; };
 
-// A Text block's HTML as Markdown: h1-h6 as #, strong/b, em/i, s/del, code, links, nested ul/ol, blockquote, pre and br.
-export function htmlMarkdown(html) {
+// A Text block's HTML as Markdown: h1-h6 as #, strong/b, em/i, s/del, code, links, nested ul/ol, blockquote, pre and br; a
+// table as a pipe table (md-export-text.js), one with merged cells kept as HTML and named in left.
+export function htmlMarkdown(html, left = []) {
+  return String(html || '').split(/(<table\b[\s\S]*?<\/table>)/i).map((part, i) => {
+    if (!(i % 2)) return flowMarkdown(part);
+    const md = tableMarkdown(part);
+    if (md == null) left.push('a table with merged cells, kept as HTML');
+    return md ?? part.trim();
+  }).filter(Boolean).join('\n\n');
+}
+
+function flowMarkdown(html) {
   const out = [], lists = [], links = [];
   let line = '', lead = '', quote = 0, pre = null;
   const end = (gap) => {
@@ -74,7 +86,10 @@ const playable = (u) => (u && !/^(data|blob):/i.test(u) ? u : '');
 // One block as Markdown ('' for nothing to say); left gathers what the file could not hold.
 function blockMarkdown(b, left, ctx, model) {
   switch (b.type) {
-    case 'text': return htmlMarkdown(fillTokens(b.html, ctx)); // {year}, {site}, {page} (text-tokens.js)
+    case 'text': { // {year}, {site}, {page} (text-tokens.js); Read more's hidden words are in html, so written whole
+      const md = htmlMarkdown(fillTokens(b.html, ctx), left), c = calloutOf(b.design);
+      return c ? alertMarkdown(c.kind, c.title, md) : md;
+    }
     case 'button': return b.label ? (b.href ? `[${esc(b.label)}](${url(b.href)})` : esc(b.label)) : '';
     case 'image': {
       if (!b.src || b.empty) return '';
@@ -86,10 +101,7 @@ function blockMarkdown(b, left, ctx, model) {
     }
     case 'markdown': return String(b.text || '').trim();
     case 'code': return b.html != null ? fence(b.html, b.codeMode || 'html') : b.code ? fence(b.code, 'css') : '';
-    case 'accordion': return (b.items || []).map((it) => {
-      const h = /^h([1-6])$/.exec(b.titleStyle || 'h4');
-      return `${h ? `${'#'.repeat(Number(h[1]))} ${esc(it.title)}` : `**${esc(it.title)}**`}${it.description ? `\n\n${esc(it.description)}` : ''}`;
-    }).join('\n\n');
+    case 'accordion': return (b.items || []).map((it) => detailsMarkdown(it.title, it.description ? esc(it.description) : '')).join('\n\n');
     case 'video': case 'embed': {
       const to = b.type === 'embed' ? b.embedAs !== 'code' && b.embedUrl : b.videoUrl || playable(b.video?.src);
       if (!to) { left.push(b.type === 'video' ? 'a video' : 'an embed'); return noted(b.type === 'video' ? 'A video' : 'An embed'); }
