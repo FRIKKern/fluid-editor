@@ -45,6 +45,7 @@ import { ACCORDION_ALL_SCRIPT } from '../app/src/accordion-all.js';
 import { chipCounts, chipRows, chipsHtml } from '../app/src/layers-chips.js';
 import { mdWordCount, readingMinutes, countText } from '../app/src/md-count.js';
 import { stepSize, keptView, viewStyle } from '../app/src/code-view-prefs.js';
+import { sortLines, uniqueLines, reverseLines, joinLines } from '../app/src/code-line-tools.js';
 import { sectionOf, moveSection } from '../app/src/md-outline-move.js';
 import { dateRowsHtml, dateLimits, dateError, writeDateBound } from '../app/src/form-date-range.js';
 import { formFieldHtml } from '../app/src/form-fields.js';
@@ -581,6 +582,23 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (none.wrap !== false || none.size !== 14) errors.push(`keptView of a store that throws: want { wrap: false, size: 14 }, got ${JSON.stringify(none)}`);
   const style = viewStyle({ wrap: true, size: 16 });
   if (!style.includes('pre-wrap') || !style.includes('16px')) errors.push(`viewStyle({ wrap: true, size: 16 }): want pre-wrap and 16px, got ${style}`);
+}
+// The Code and Markdown editors' line tools (code-line-tools.js, ours): F9 sorts as a reader reads (numbers by value, É as
+// E), Shift+F9 Z to A; Cmd+Alt+U keeps the first of repeated lines; Cmd+Alt+R reverses; Cmd+J joins, the first indent kept.
+{
+  const v = 'b\na10\na9\nÉclair';
+  for (const [name, r, want] of [
+    ['sortLines(v, 0, 15)', sortLines(v, 0, 15), 'a9\na10\nb\nÉclair'],
+    ['sortLines(v, 0, 15, true)', sortLines(v, 0, 15, true), 'Éclair\nb\na10\na9'],
+    ["uniqueLines('x\\ny\\nx', 0, 5)", uniqueLines('x\ny\nx', 0, 5), 'x\ny'],
+    ["reverseLines('1\\n2\\n3', 0, 5)", reverseLines('1\n2\n3', 0, 5), '3\n2\n1'],
+    ["joinLines('  a\\n  b', 0, 8)", joinLines('  a\n  b', 0, 8), '  a b'],
+    ["sortLines('b\\na\\n', 0, 0) (a caret: the whole text, its ending newline kept)", sortLines('b\na\n', 0, 0), 'a\nb\n'],
+    ["joinLines('a\\n  b\\nc', 1, 1) (a caret: its line and the next)", joinLines('a\n  b\nc', 1, 1), 'a b\nc'],
+  ]) if (r?.value !== want) errors.push(`${name}: want ${JSON.stringify(want)}, got ${JSON.stringify(r?.value)}`);
+  const sel = sortLines('x\nc\nb\ny', 2, 5);
+  if (sel?.start !== 2 || sel?.end !== 5) errors.push(`sortLines of the lines c and b: want the selection 2 to 5 on them, got ${sel?.start} to ${sel?.end}`);
+  if (sortLines('a\nb', 0, 3) !== null) errors.push('sortLines of lines in order: want null (no edit), got an edit');
 }
 // The Mobile view's phone bars (phone-bars.js, ours): the notch widths get a 47 px status bar and a 34 px home bar, 360
 // and 375 a 20 px status bar and none; an unknown width gets 390's. A first-section block at 0 px sits under it, at 80 px not.
