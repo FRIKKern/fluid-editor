@@ -137,6 +137,7 @@ export function contextMenuHtml({ canPaste, canEarlier = false, phone = false, t
     ...(kindRow ? [item('select-kind', kindRow, '', { ours: true, off: kindOff })] : []), // select-kind.js
     item('center-section', 'Center in Section', '', { ours: true }), // section-center.js
     item('position', 'Position and Size', '', { ours: true }), // block-position.js
+    item('schedule', 'Schedule…', '', { ours: true }), // block-schedule.js
     item('save-blocks', 'Save Blocks as Section', '', { ours: true }),
   ].join('');
 }

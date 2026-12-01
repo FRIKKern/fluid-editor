@@ -51,6 +51,7 @@ import { CHART_KEYS_SCRIPT } from './chart-keys.js';
 import { CHART_MOTION_SCRIPT } from './chart-motion.js';
 import { appearAttr, QUOTE_APPEAR_SCRIPT } from './quote-appear.js';
 import { countUpAttr, COUNT_UP_SCRIPT } from './count-up.js';
+import { scheduleAttrs, shownAt, SCHEDULE_SCRIPT } from './block-schedule.js';
 import { quoteStyleAttrs } from './quote-style.js';
 import { quoteShareHtml, QUOTE_SHARE_SCRIPT } from './quote-share.js';
 import { pieSlices } from './pie-slices.js';
@@ -977,7 +978,7 @@ export function renderBlock(b, model) {
   // A block with animations says so on its .sqs-block (ANIMFLOW.json).
   let inner = b.animations?.length ? blockInner(b, model).replace('<div class="sqs-block ', '<div data-has-block-animations="" class="sqs-block ') : blockInner(b, model);
   if (live?.inner) inner = inner.replace(/^<div /, `<div style="${live.inner}" `);
-  return `<div class="fe-block fe-block-${b.id}" data-block-id="${b.id}"${countUpAttr(b, liveView)}${b.animations?.length && siteAnimStyle(model?.siteStyles) ? ' data-site-anim-skip' : ''}${live?.block ? ` style="${live.block}"` : ''}>${inner}${design}${columnsCss(b, liveView)}${dropCapCss(b, model?.siteStyles)}</div>`;
+  return `<div class="fe-block fe-block-${b.id}" data-block-id="${b.id}"${liveView ? '' : scheduleAttrs(b)}${countUpAttr(b, liveView)}${b.animations?.length && siteAnimStyle(model?.siteStyles) ? ' data-site-anim-skip' : ''}${live?.block ? ` style="${live.block}"` : ''}>${inner}${design}${columnsCss(b, liveView)}${dropCapCss(b, model?.siteStyles)}</div>`;
 }
 
 // Section divider (P5), measured on the oracle (parity/findings/DIVIDER.json, CAP-DIVSHAPES.json):
@@ -1369,6 +1370,7 @@ export function pageDescription(model) {
   let text = own;
   if (!text) {
     for (const s of model.sections || []) for (const b of s.blocks || []) {
+      if (!shownAt(b)) continue; // scheduled out now (block-schedule.js)
       const p = !text && b.type === 'text' && /<p\b[^>]*>([\s\S]*?)<\/p>/i.exec(fillTokens(b.html || '', tokenCtx(model))); // text-tokens.js
       if (!p) continue;
       text = p[1].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
@@ -1461,6 +1463,7 @@ ${CHART_KEYS_SCRIPT}
 ${CHART_MOTION_SCRIPT}
 ${QUOTE_APPEAR_SCRIPT}
 ${COUNT_UP_SCRIPT}
+${SCHEDULE_SCRIPT}
 ${BG_VIDEO_SCRIPT}
 ${BG_SLIDES_SCRIPT}
 ${BG_ZOOM_SCRIPT}

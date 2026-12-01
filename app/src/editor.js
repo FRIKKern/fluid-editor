@@ -188,6 +188,7 @@ import { bindReloadPlace, keepPlace, reopenPlace } from './reload-place.js';
 import { openCodeInjection, keepSiteCode, withSiteCode } from './code-injection.js';
 import { setIcon } from './button-icon.js';
 import { bindNotes, isNoteKey, setNote } from './block-notes.js';
+import { drawScheduleBadges, openScheduleBox, setSchedule } from './block-schedule.js';
 import { bindLineStyle } from './line-style.js';
 import { bindExportPreview } from './export-preview.js';
 import { keepTint, tintOf, tintOfUrl } from './image-tint.js';
@@ -696,6 +697,7 @@ function drawLabels(sid) {
   phoneNums.draw([sid]); // Phone order (phone-numbers.js): each shown block's place in the phone's order, Mobile view only
   changes.redraw([sid]); // Changes (changes-view.js): the rings of what differs from the last Save, in this view
   blockNotes.draw(sid); // Notes (block-notes.js): a yellow tab on each block with a note, and the open note's box
+  drawScheduleBadges(feEl(sid), S(sid).blocks, (b) => (lay(b) && !lay(b).hidden ? lay(b).area : null), document.body.classList.contains('is-preview')); // block-schedule.js
   animMarks.redraw([sid]); // Animations (anim-badges.js): each animated block's trigger mark in this view
 }
 
@@ -10274,6 +10276,16 @@ function saveBlocksAsSection(sid, ids, at) {
 }
 // Position and Size from the block menu (block-position.js): the block, or the group's box, placed by typed cells in one
 // undo step; the section grows rows when needed. A Text's height may not go under its words.
+// Schedule… (block-schedule.js): the selection takes one schedule as one undo step; an until before from waits.
+function openSchedule(sid, ids, rect) {
+  const cur = B(sid, ids[0])?.schedule || {};
+  openScheduleBox({ rect, cur, save: (from, until) => {
+    const bs = ids.map((id) => B(sid, id)).filter(Boolean), before = JSON.stringify(model), r = bs.length ? setSchedule(bs, from, until) : null;
+    if (r?.error) return r.error;
+    if (r) { renderSectionDom(sid); commit(before, r.label); }
+    return '';
+  } });
+}
 function openPosition(sid, ids, focus) {
   normalize(sid);
   const now = () => ids.map((id) => B(sid, id));
@@ -10821,6 +10833,7 @@ contextMenu.addEventListener('click', (e) => {
   contextMenu.hidden = true; arrangeMenu.hidden = true; subClosed();
   if (act === 'select-kind') { const ids = sameKind(S(sel.sid), sel.bid, bp, tileName); if (ids.length > 1) select({ sid: sel.sid, bid: ids[0], more: ids.slice(1) }); return; } // select-kind.js, no undo step
   if (act === 'position') { openPosition(sel.sid, menuIds()); return; }
+  if (act === 'schedule') { openSchedule(sel.sid, menuIds(), at); return; } // block-schedule.js
   if (act === 'save-blocks') { saveBlocksAsSection(sel.sid, menuIds(), at); return; }
   if (act === 'revert-block') { revertBlockAt(sel.sid, sel.bid); return; } // block-revert.js
   if (it.hasAttribute('data-unbuilt')) { note(`${it.getAttribute('aria-label')}: not built yet`); updateUi(); return; }

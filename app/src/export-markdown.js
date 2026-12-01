@@ -2,6 +2,7 @@
 // for moving them to another tool. Sections as the published page has them (hidden ones out), each read in desktop rows,
 // then columns. A data: picture cannot travel in a text file: it is named in the file and in the editor's note.
 import { visibleSections } from './section-hide.js';
+import { shownNow } from './block-schedule.js';
 import { quoteOf } from './render.js';
 import { fillTokens, tokenCtx } from './text-tokens.js';
 
@@ -112,7 +113,7 @@ const order = (x, y) => at(x)[0] - at(y)[0] || at(x)[1] - at(y)[1];
 // The page as one Markdown text. left, when given, collects what was left out (named in the editor's note).
 export function pageMarkdown(model, left = []) {
   const ctx = tokenCtx(model);
-  const parts = visibleSections(model).sections.flatMap((s) => [...(s.blocks || [])].sort(order).map((b) => blockMarkdown(b, left, ctx)));
+  const parts = shownNow(visibleSections(model)).sections.flatMap((s) => [...(s.blocks || [])].sort(order).map((b) => blockMarkdown(b, left, ctx)));
   const text = parts.filter(Boolean).join('\n\n');
   return text ? `${text}\n` : '';
 }

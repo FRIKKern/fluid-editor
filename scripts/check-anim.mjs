@@ -6,6 +6,7 @@ import { animEditorHtml } from '../app/src/anim-panel.js';
 import { loopFinished, repeatTyped } from '../app/src/anim-loop-count.js';
 import { slowedRow, speedChipHtml } from '../app/src/anim-slowmo.js';
 import { parseCount, countText, countTargets, countUpRows, COUNT_UP_SCRIPT } from '../app/src/count-up.js';
+import { scheduleOf, shownAt, scheduleAttrs, scheduleLabel, setSchedule, shownNow, SCHEDULE_SCRIPT } from '../app/src/block-schedule.js';
 
 let fails = 0, total = 0;
 const is = (what, ok) => { total++; if (!ok) { fails++; console.log(`anim DIFF ${what}`); } };
@@ -52,6 +53,22 @@ const more = countTargets('<p>98% of <a href="/x">250 shops</a>, code <code>A12<
 is(`a link's and a code's numbers stay (${JSON.stringify(more)})`, JSON.stringify(more) === JSON.stringify(['98%', '4.9', '$2.4M+']));
 is('the Design row has the switch, and Duration with it on', countUpRows({}).includes('aria-label="Count Up Numbers"') && !countUpRows({}).includes('Duration') && countUpRows({ countUp: true }).includes('value="2s"'));
 is('the page script parses as source', (() => { try { new Function(COUNT_UP_SCRIPT); return true; } catch { return false; } })());
+
+// A block's Schedule: shown only from Show from until Show until; an until before from is named; no schedule writes nothing.
+const fromMar = { schedule: { from: '2026-03-01T00:00:00Z' } }, untilMar = { schedule: { until: '2026-03-31T00:00:00Z' } };
+is('from 1 Mar is hidden on 28 Feb', shownAt(fromMar, Date.UTC(2026, 1, 28)) === false);
+is('from 1 Mar is shown on 2 Mar', shownAt(fromMar, Date.UTC(2026, 2, 2)) === true);
+is('until 31 Mar is hidden on 1 Apr', shownAt(untilMar, Date.UTC(2026, 3, 1)) === false);
+is(`an until before from is named (${scheduleOf({ schedule: { from: '2026-04-01', until: '2026-03-01' } })?.error})`, scheduleOf({ schedule: { from: '2026-04-01', until: '2026-03-01' } })?.error === 'Show until is before Show from');
+is('a block with no schedule has no attributes and is shown', scheduleAttrs({ id: 'a' }) === '' && shownAt({ id: 'a' }, 0));
+is(`a scheduled block carries its dates (${scheduleAttrs(fromMar)})`, scheduleAttrs(fromMar) === ` data-show-from="${Date.UTC(2026, 2, 1)}"`);
+is(`the badge names its dates (${scheduleLabel(untilMar)})`, /^Until 3[01] Mar$/.test(scheduleLabel(untilMar)));
+const pair = [{ id: 'a' }, { id: 'b' }];
+is('a group takes one schedule in one step', setSchedule(pair, '2026-03-01', '')?.label === 'Scheduled 2 blocks' && pair.every((b) => b.schedule.from === '2026-03-01'));
+is('an until before from does not save', setSchedule(pair, '2026-04-01', '2026-03-01')?.error === 'Show until is before Show from' && pair[0].schedule.from === '2026-03-01' && !pair[0].schedule.until);
+is('Clear schedule removes it', setSchedule(pair, '', '')?.label === 'Cleared schedule' && pair.every((b) => !b.schedule));
+is('a block scheduled out now leaves the shown page', shownNow({ sections: [{ id: 's', blocks: [{ id: 'x', ...untilMar }, { id: 'y' }] }] }, Date.UTC(2026, 3, 1)).sections[0].blocks.map((b) => b.id).join() === 'y');
+is('the schedule script parses as source', (() => { try { new Function(SCHEDULE_SCRIPT); return true; } catch { return false; } })());
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);

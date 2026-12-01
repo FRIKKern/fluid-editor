@@ -6,13 +6,14 @@
 // page takes the list away. Only page.html binds this: an exported file has no other pages to read.
 import { renderPage } from './render.js';
 import { visibleSections } from './section-hide.js';
+import { shownNow } from './block-schedule.js';
 
 const SKIP = 'script, style, textarea, select, template, noscript, [hidden], .search-block';
 
 // How many times the needle shows in a page's sections, text node by text node, as find() marks them.
 export function countOnPage(model, needle, doc = document) {
   const out = doc.implementation.createHTMLDocument('');
-  out.body.innerHTML = renderPage(visibleSections(model));
+  out.body.innerHTML = renderPage(shownNow(visibleSections(model))); // a block scheduled out now is not counted (block-schedule.js)
   const walker = out.createTreeWalker(out.body, 4 /* SHOW_TEXT */);
   let n = 0;
   for (let t = walker.nextNode(); t; t = walker.nextNode()) {
