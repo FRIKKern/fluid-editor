@@ -337,6 +337,32 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page rename: ${name}: ${JSON.stringify({ old, opened, renamed, undone, escaped, empty })}`); results.push({ name: `page rename: ${name}`, same: !!ok }); }
 }
+// A page.html?saved tab draws the editor's next Save of that page without a reload, at the same scroll place (ours). The
+// second tab is a same-origin frame: its localStorage write fires the storage event here, as a Save in another tab does.
+{ const KEY = 'fluid-editor:model:v2';
+  const page = (heading) => ({ version: 1, title: 'Live Save', sections: [0, 1, 2].map((i) => ({ id: `s${i}`, theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 },
+    blocks: [{ id: `t${i}`, type: 'text', html: `<h2>${i ? `Part ${i}` : heading}</h2>`, layout: { desktop: { area: [3, 2, 7, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [3, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }] })) });
+  evalJs(S, `(() => { localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(page('Old heading')))}); return '1'; })()`);
+  goto(S, `${BASE}/page.html?saved`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(500);
+  const read = () => evalJs(S, `(() => JSON.stringify({ heading: document.querySelector('#page .fe-block[data-block-id="t0"]')?.textContent.trim(), y: Math.round(scrollY), headers: document.querySelectorAll('#header').length }))()`);
+  // write(key, value) stores from the other browsing context, then waits 1 s.
+  const write = (key, value) => evalJs(S, `(async () => { let f = document.getElementById('other-tab');
+    if (!f) { f = document.createElement('iframe'); f.id = 'other-tab'; f.hidden = true; document.body.append(f); await new Promise((r) => setTimeout(r, 100)); }
+    f.contentWindow.localStorage.setItem(${JSON.stringify(key)}, ${JSON.stringify(value)}); await new Promise((r) => setTimeout(r, 1000)); return '1'; })()`);
+  evalJs(S, `(async () => { scrollTo(0, 400); await new Promise((r) => setTimeout(r, 200)); return '1'; })()`);
+  const before = read();
+  write(KEY, JSON.stringify(page('New heading'))); const after = read();
+  write(`${KEY}:about`, JSON.stringify(page('About heading'))); const other = read();
+  write(KEY, '{not json'); const bad = read();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['the tab opens with the stored heading, scrolled', before.heading === 'Old heading' && before.y === 400],
+    ['a Save of this page shows the new heading within 1 s at the same scroll place', after.heading === 'New heading' && after.y === before.y && after.headers === 1],
+    ["a Save of another page's key changes nothing", other.heading === 'New heading' && other.y === before.y],
+    ['a stored value that is not a page changes nothing', bad.heading === 'New heading' && bad.y === before.y],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF live save: ${name}: ${JSON.stringify({ before, after, other, bad })}`); results.push({ name: `live save: ${name}`, same: !!ok }); }
+}
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);
