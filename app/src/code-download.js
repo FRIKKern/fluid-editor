@@ -24,7 +24,7 @@ export function codeFileName({ lang, file } = {}, ends) {
   const NAME = /^[\w-][\w.-]*\.[A-Za-z0-9]+$/;
   if (NAME.test(String(file || ''))) return file;
   if (NAME.test(String(lang || '')) && !/^c\+\+$/i.test(lang)) return lang;
-  return `code.${ends(lang)}`;
+  return `code.${extOfMode(lang)}`;
 }
 
 export function bindCodeDownload(doc, extOfMode, codeFileName) {
