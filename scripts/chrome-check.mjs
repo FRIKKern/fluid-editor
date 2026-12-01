@@ -1493,6 +1493,36 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF undo history: ${name}: ${JSON.stringify({ start: start.depth, stepped: { ...stepped, json: 0 }, opened: { ...opened, json: 0 }, down: { ...down, json: 0 }, closed: { ...closed, json: 0 }, picked: { ...picked, json: picked.json === start.json }, redone: { ...redone, json: redone.json === stepped.json } })}`); results.push({ name: `undo history: ${name}`, same: !!ok }); }
 }
+// An Undo history row pointed at (step-preview.js, ours): a real ArrowRight three times moves a block three columns; the
+// pointer on the history's third row draws the block at its first area under 'Showing before', the model and Undo's depth
+// unchanged; the pointer off the menu draws it moved again; a pick of the third row puts the first area in the model.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x));
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [{ id: 'sp', type: 'text', html: '<p>step</p>', layout: { desktop: { area: [3, 2, 7, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [3, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }] }] }); await sleep(250);
+    fe.select('s', 'sp'); await sleep(200); const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="sp"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
+  const at = () => (evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, m = document.getElementById('undo-history'), n = document.getElementById('step-preview-banner');
+    const el = d.querySelector('.fe-block[data-block-id="sp"]'), q = el && el.getBoundingClientRect();
+    return JSON.stringify({ place: q ? [q.left, q.top].map(Math.round).join(',') : null, area: fe.model.sections[0].blocks[0].layout.desktop.area.join('/'),
+      depth: fe.undoDepth, open: !!m && !m.hidden, banner: n && !n.hidden ? n.textContent : '' }); })()`));
+  const first = at();
+  for (let i = 0; i < 3; i++) { browser(S, 'press', 'ArrowRight'); await pause(300); }
+  const moved = at();
+  evalJs(S, `(() => { document.getElementById('undo').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); return '1'; })()`); await pause(150);
+  evalJs(S, `(() => { document.querySelectorAll('#undo-history [role=menuitem]')[2]?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); return '1'; })()`); await pause(400);
+  const pointed = at();
+  evalJs(S, `(() => { document.querySelectorAll('#undo-history [role=menuitem]')[2]?.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body })); return '1'; })()`); await pause(400);
+  const left = at();
+  evalJs(S, `(() => { document.querySelectorAll('#undo-history [role=menuitem]')[2]?.click(); return '1'; })()`); await pause(600);
+  const picked = at();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['three real ArrowRights move the block three columns in three steps', first.area === '3/2/7/8' && moved.area === '3/5/7/11' && moved.depth === first.depth + 3 && moved.place !== first.place],
+    ['the third row pointed at draws the block at its first area, the model and the depth unchanged', pointed.open && pointed.place === first.place && pointed.area === moved.area && pointed.depth === moved.depth && pointed.banner.startsWith('Showing before ')],
+    ['the pointer off the menu draws the block moved again', left.open && !left.banner && left.place === moved.place && left.area === moved.area && left.depth === moved.depth],
+    ['a pick of the third row puts the first area in the model', !picked.open && !picked.banner && picked.area === first.area && picked.place === first.place && picked.depth === first.depth],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF undo step preview: ${name}: ${JSON.stringify({ first, moved, pointed, left, picked })}`); results.push({ name: `undo step preview: ${name}`, same: !!ok }); }
+}
 // Marks in the Undo history (history-marks.js, ours): a keyboard move, Cmd+Alt+S opens the name box filled with the time,
 // 'Good' and Enter mark that step; three more moves; the Undo history shows a 'Mark: Good' divider above its fourth row, and
 // Marks > Good undoes the three later moves in one pick; three Redos and the divider is back above the fourth row.
