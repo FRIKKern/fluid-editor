@@ -29,8 +29,10 @@ const rows = () => evalJs(S, `(() => JSON.stringify([...document.querySelectorAl
 const press = async (label) => { evalJs(S, `(() => { document.querySelector('#block-panel [aria-label="${label}"]').click(); return 'true'; })()`); await pause(250); };
 const read = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument; const fe = d.querySelector('.fe-block-${id}'); const q = fe.getBoundingClientRect(); const all = [...fe.querySelectorAll('.sqs-block-button-container')]; const k = all.find((e) => e.offsetHeight) || all[0]; const a = k.querySelector('a'); const r = a.getBoundingClientRect(); const rd = (v) => Math.round(v * 10) / 10; return JSON.stringify({ count: all.length, area: fe && window.fe.model.sections[1].blocks.find((b) => b.id === ${J}).layout[document.getElementById('bp-mobile').classList.contains('is-on') ? 'mobile' : 'desktop'].area, block: [rd(q.width), rd(q.height)], a: [r.x - q.x, r.y - q.y, r.width, r.height].map(rd), pad: getComputedStyle(a).padding, cls: all.map((e) => [...e.classList].filter((c) => /--|stretched|system/.test(c)).join(' ')) }); })()`);
 const classes = (x, want) => x.split(' ').filter((c) => /--|stretched/.test(c)).sort().join() === want.split(' ').sort().join();
+// A handle off the frame's window (the phone view opens scrolled away from the block) is brought into view first; a press
+// there would land on nothing.
 const pull = async (dir, cols, rowsBy) => {
-  const p = evalJs(S, `(async () => { ${sleep} fe.select(${JSON.stringify(sid)}, ${J}); await sleep(150); const f = document.getElementById('site-frame'), o = f.getBoundingClientRect(), r = f.contentDocument.querySelector('.fe-handle[data-dir="${dir}"]').getBoundingClientRect(), m = fe.measure(${JSON.stringify(sid)}); return JSON.stringify({ x: o.left + r.x + r.width / 2, y: o.top + r.y + r.height / 2, col: m.colStart[2] - m.colStart[1], row: m.pitch }); })()`);
+  const p = evalJs(S, `(async () => { ${sleep} fe.select(${JSON.stringify(sid)}, ${J}); await sleep(150); const f = document.getElementById('site-frame'), o = f.getBoundingClientRect(), h = () => f.contentDocument.querySelector('.fe-handle[data-dir="${dir}"]').getBoundingClientRect(); if (h().top < 0 || h().bottom > f.contentWindow.innerHeight) { f.contentDocument.querySelector('.fe-block-${id}').scrollIntoView({ block: 'center' }); await sleep(250); } const r = h(), m = fe.measure(${JSON.stringify(sid)}); return JSON.stringify({ x: o.left + r.x + r.width / 2, y: o.top + r.y + r.height / 2, col: m.colStart[2] - m.colStart[1], row: m.pitch }); })()`);
   drag(S, [p.x, p.y], [p.x + cols * p.col, p.y + rowsBy * p.row]); await pause(350);
   return read();
 };
@@ -161,7 +163,9 @@ const anc = evalJs(S, `(async () => { ${sleep} fe.select(${JSON.stringify(sid)},
   out.model = fe.model.sections[1].blocks.find((x) => x.id === ${J}).href || '';
   out.a = document.getElementById('site-frame').contentDocument.querySelector('.fe-block-${id} a')?.getAttribute('href');
   for (let n = 0; n < 2 && !P.hidden; n++) { inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(60); }
-  const s3 = fe.model.sections[2]; fe.select(s3.id, s3.blocks[0].id); await sleep(200);
+  // Edit Section is on section 3's chrome with nothing selected and the pointer over it: a selected block takes it off (U9).
+  const s3 = fe.model.sections[2], f3 = document.getElementById('site-frame'); fe.select(null); await sleep(100);
+  f3.contentDocument.querySelector('section[data-section-id="' + s3.id + '"]').dispatchEvent(new f3.contentWindow.PointerEvent('pointermove', { bubbles: true })); await sleep(200);
   document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(400);
   const box = document.querySelector('#section-panel input[data-act="anchor"]');
   box.value = 'services'; box.dispatchEvent(new Event('change', { bubbles: true })); await sleep(150);
