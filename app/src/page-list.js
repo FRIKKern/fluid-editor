@@ -3,7 +3,7 @@
 // marked aria-current="page"; a page with a model kept in this browser (keyFor) is tagged Edited. A pick hands the
 // page's editor address to go(), which leaves or first asks the Exit question. ArrowUp/ArrowDown go round, Home and End
 // take the ends, Enter or a press picks, Escape or a press away closes and Escape gives the focus back to the button.
-// Page Settings is not a page: it opens the page's settings dialog (page-settings.js). New Page and Duplicate Page end the
+// Page Settings and Cookie Banner (cookie-banner.js) are not pages: they open their dialogs. New Page and Duplicate Page end the
 // list: each asks for a name in a small box (Enter makes it, Escape cancels), keeps the page (blank, or a copy of the one
 // being edited) under its own key in this browser and opens the editor on it. Pages made here are listed after the site's,
 // tagged Made here, each with a Remove that asks first (or Delete on its row); a site page has none. A name that clashes
@@ -46,9 +46,9 @@ export const removePage = (name, store = globalThis.localStorage) => {
 
 const MADE_TAG = (title) => `<span class="pl-side"><span class="pl-edited pl-made">Made here</span><button type="button" tabindex="-1" class="pl-remove" data-remove aria-label="Remove ${esc(title)}">Remove</button></span>`;
 export const pageListHtml = (current, edited = isEdited, made = madePages()) => [...sitePages(), ...made.map((p) => ({ ...p, made: true }))].map(({ name, title, made: m }) => `<li role="option" tabindex="-1" class="pl-page" data-page="${name ?? ''}"${(name ?? null) === (current ?? null) ? ' aria-current="page" aria-selected="true"' : ' aria-selected="false"'}><span class="pl-title">${esc(title)}</span>${m ? MADE_TAG(title) : edited(name) ? '<span class="pl-edited">Edited</span>' : ''}</li>`).join('')
-  + '<li role="button" tabindex="-1" class="pl-page pl-settings" data-settings>Page Settings</li><li role="button" tabindex="-1" class="pl-page pl-make" data-new>New Page</li><li role="button" tabindex="-1" class="pl-page pl-make" data-copy>Duplicate Page</li>';
+  + '<li role="button" tabindex="-1" class="pl-page pl-settings" data-settings>Page Settings</li><li role="button" tabindex="-1" class="pl-page pl-settings" data-cookies>Cookie Banner</li><li role="button" tabindex="-1" class="pl-page pl-make" data-new>New Page</li><li role="button" tabindex="-1" class="pl-page pl-make" data-copy>Duplicate Page</li>';
 
-export function bindPageList(button, list, { current, go, settings, blank, copy }) {
+export function bindPageList(button, list, { current, go, settings, cookies, blank, copy }) {
   const options = () => [...list.querySelectorAll('.pl-page')];
   const close = (refocus) => {
     if (list.hidden) return;
@@ -84,6 +84,7 @@ export function bindPageList(button, list, { current, go, settings, blank, copy 
   const redraw = (name) => { list.innerHTML = pageListHtml(current); (list.querySelector(`[data-page="${name}"]`) || options()[0])?.focus(); };
   const pick = (opt) => {
     if (opt.hasAttribute('data-settings')) { close(false); settings?.(); return; }
+    if (opt.hasAttribute('data-cookies')) { close(false); cookies?.(); return; }
     if (opt.hasAttribute('data-new')) { if (blank) ask('', blank); return; }
     if (opt.hasAttribute('data-copy')) { const m = copy?.(); if (m) ask(`${m.title || 'Page'} copy`, () => m); return; }
     const name = opt.dataset.page || null;

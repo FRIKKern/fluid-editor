@@ -632,6 +632,17 @@ const mdOk = mdText === '## Hi\n\nA **b** [c](/x)\n\n- d\n\n![Dog](https://e/d.j
 console.log(`Export Markdown writes the page's words, links, lists and pictures and leaves hidden sections out: ${mdOk ? 'yes' : `NO ${JSON.stringify(mdText)}`}`);
 if (!mdOk) process.exitCode = 1;
 
+// Cookie Banner (cookie-banner.js): with it on, the file holds the banner with Accept and Decline and a YouTube Embed's frame
+// waits with data-src and no src; with it off the frame has its src.
+const cbModel = (on) => ({ title: 'Cookies', cookieBanner: { on }, sections: [{ ...base, blocks: [{ id: 'cb1', layout, type: 'embed', embedUrl: 'https://www.youtube.com/watch?v=abc' }] }] });
+const cbOn = exportHtml(cbModel(true), ''), cbOff = exportHtml(cbModel(false), '');
+const cbFrame = (h) => h.match(/<iframe\b[^>]*>/)?.[0] || '';
+const cbOk = /<div class="fe-cookie-banner[^"]*" role="region"/.test(cbOn) && /data-cookie="accept">Accept</.test(cbOn) && /data-cookie="decline">Decline</.test(cbOn)
+  && /data-src="[^"]*youtube/.test(cbFrame(cbOn)) && !/\ssrc=/.test(cbFrame(cbOn))
+  && !cbOff.includes('fe-cookie-banner') && /\ssrc="[^"]*youtube/.test(cbFrame(cbOff)) && !cbFrame(cbOff).includes('data-src');
+console.log(`A Cookie Banner holds an Embed's YouTube player until Accept: ${cbOk ? 'yes' : `NO ${cbFrame(cbOn)} | ${cbFrame(cbOff)}`}`);
+if (!cbOk) process.exitCode = 1;
+
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
   process.exitCode = 1;

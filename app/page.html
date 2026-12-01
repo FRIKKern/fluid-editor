@@ -20,6 +20,7 @@ import { demoModel } from './src/demo.js';
 import { missingModel } from './src/page-missing.js';
 import { pageLang, pageDir } from './src/page-seo.js';
 import { visibleSections } from './src/section-hide.js';
+import { cookieBannerHtml, bindCookieBanner } from './src/cookie-banner.js';
 import { IMAGE_EFFECT_SCRIPT } from './src/image-effects.js';
 import { siteStylesHead } from './src/site-style-packs.js';
 import { MARQUEE_SCRIPT } from './src/marquee.js';
@@ -93,6 +94,7 @@ const draw = () => {
   document.getElementById('page').innerHTML = renderPage(visibleSections(model)); // a hidden section stays out (section-hide.js)
   document.getElementById('footer-sections')?.remove();
   document.getElementById('page').insertAdjacentHTML('afterend', renderFooter(model));
+  document.querySelector('.fe-cookie-ui')?.remove(); document.body.insertAdjacentHTML('beforeend', cookieBannerHtml(model)); bindCookieBanner(document); // the Cookie Banner, and frames that wait for it
   // A link to / or /<slug> of an imported page opens that page here; /contact alone is a missing file.
   // A form's After Submit redirect is its data-redirect, which its submit reads, so it follows too.
   for (const [el, attr] of [...document.querySelectorAll('a[href^="/"]')].map((a) => [a, 'href']).concat([...document.querySelectorAll('form[data-redirect^="/"]')].map((f) => [f, 'data-redirect']))) {
