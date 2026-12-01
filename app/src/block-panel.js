@@ -15,6 +15,7 @@ import { richHtml, ACCORDION_STYLES, escapeHtml as esc, DESIGN_DEFAULTS, BLEND_M
 import { socialNamesRows } from './social-names.js';
 import { linkKind, linkSummary, parseMail, parsePhone } from './link-kinds.js';
 import { copyBodyHtml } from './link-copy.js';
+import { eventBodyHtml } from './calendar-link.js';
 import { SUGGEST_ID } from './link-suggest.js';
 import { HITS, resetBtn, ARROWS, barHtml, POSE_RANGE } from './anim-panel.js';
 import { scaleLinkHtml } from './scale-link.js';
@@ -304,11 +305,12 @@ const LINK_ICONS = {
   email: svgIcon('<rect x="2.5" y="4.5" width="15" height="11"/><path d="M3 5l7 6 7-6"/>'),
   phone: svgIcon('<path d="M4 3l3 .5L8.500 7l-2 1.500c.8 2 2.500 3.700 4.500 4.500l1.500-2 3.500 1.500.5 3c-.3 1-1.200 1.500-2 1.500C8.500 17 3 11.500 2.500 5c0-.8.5-1.700 1.500-2z"/>'),
   page: svgIcon('<path d="M8 4h5v12H7V6.5zM8 4v2.5H5.5"/>'),
+  event: svgIcon('<rect x="3" y="4.5" width="14" height="12.5" rx="1.5"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4"/>'),
   copy: svgIcon('<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M13 4.5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h.5"/>'),
   info: '<svg class="lk-icon" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><circle cx="7" cy="7" r="6"/><path d="M7 6v4M7 4v1"/></svg>',
 };
 const PAGE_ROW_ICON = '<svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 5.5 6.5 1H14v16H2z"/></svg>';
-const LINK_KINDS = [['url', 'URL'], ['file', 'File'], ['email', 'Email'], ['phone', 'Phone'], ['copy', 'Copy text']];
+const LINK_KINDS = [['url', 'URL'], ['file', 'File'], ['email', 'Email'], ['phone', 'Phone'], ['copy', 'Copy text'], ['event', 'Event']];
 const CHEVRON = '<svg class="lk-chevron" width="12" height="8" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg>';
 const CHECK = '<svg class="lk-check" width="14" height="12" viewBox="0 0 14 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 6.5l4 4 8-9"/></svg>';
 function linkHeadHtml(kind) {
@@ -349,7 +351,7 @@ function phoneBodyHtml(href) {
     + `<div class="lk-seg" role="radiogroup" aria-label="Phone link type">${radio('call', 'Call')}${radio('text', 'Text')}</div>`;
 }
 export function linkPopoverHtml(href, groups, newTab = false, kind = linkKind(href)) {
-  const body = kind === 'email' ? emailBodyHtml(href) : kind === 'phone' ? phoneBodyHtml(href) : kind === 'copy' ? copyBodyHtml(href) : urlBodyHtml(href, groups, newTab);
+  const body = kind === 'email' ? emailBodyHtml(href) : kind === 'phone' ? phoneBodyHtml(href) : kind === 'copy' ? copyBodyHtml(href) : kind === 'event' ? eventBodyHtml(href) : urlBodyHtml(href, groups, newTab);
   return linkHeadHtml(kind) + body;
 }
 

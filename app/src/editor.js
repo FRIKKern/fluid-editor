@@ -70,6 +70,7 @@ import { artSeg, artShuffled, clampArt } from './section-art-rows.js';
 import { copyHref, linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
 import { SITE_PAGES, activeOption, anchorClash, moveActive, sectionAnchors, syncSuggest } from './link-suggest.js';
 import { onLinkMenuKey } from './link-menu-keys.js';
+import { eventFormHref } from './calendar-link.js';
 import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop } from './phone-order.js';
 import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with the find bar's marks
 import { tabArrows } from './tab-keys.js';
@@ -6495,6 +6496,7 @@ function linkFormHref() {
   const v = (f) => linkPop.querySelector(`[data-f="${f}"]`).value;
   if (linkPop.dataset.kind === 'email') return mailHref({ to: v('to'), cc: v('cc'), bcc: v('bcc'), subject: v('subject'), body: v('body') });
   if (linkPop.dataset.kind === 'copy') return copyHref(v('copy'), v('after'));
+  if (linkPop.dataset.kind === 'event') return eventFormHref(linkPop);
   return phoneHref(v('phone'), linkPop.querySelector('.lk-radio[aria-checked="true"]').dataset.mode);
 }
 // On a button the link follows the form; on text it waits for the close.

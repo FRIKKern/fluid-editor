@@ -25,12 +25,12 @@ const decode = (s) => String(s).replace(/&(#\d{1,7}|#x[\da-f]{1,6}|[a-z][a-z\d]{
   const n = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
   return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '';
 });
-// A link goes where it says only on a plain web scheme or a relative path; copy: only copies its text (link-copy.js). A browser skips controls and
+// A link goes where it says only on a plain web scheme or a relative path; copy: only copies its text (link-copy.js), event: saves a calendar file (calendar-link.js). A browser skips controls and
 // spaces in a scheme, and entities come undone first, so both go before the look.
 export function safeUrl(u) {
   const bare = decode(u).replace(/[\x00-\x20\x7f-\xa0\xad\u{200b}-\u{200f}\u{2028}\u{2029}\u{feff}]/gu, '');
   const scheme = bare.match(/^([^/?#:]*):/);
-  return !scheme || /^(?:https?|mailto|tel|sms|copy)$/i.test(scheme[1]);
+  return !scheme || /^(?:https?|mailto|tel|sms|copy|event)$/i.test(scheme[1]);
 }
 
 const ATTRS = /([^\s=/"'<>`]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s"'=<>`]+))?/g;
