@@ -1,4 +1,4 @@
-import { bindChartHover } from './chart-hover.js';
+import { chartHoverScript } from './chart-hover.js';
 import { CHART_ZOOM_KEY_ROWS } from './chart-zoom.js';
 import { PIE_CENTER_SCRIPT } from './pie-center.js';
 // A published chart's marks from the keyboard (ours, inferred: not read on the oracle). Tab reaches the plot (render.js gives
@@ -73,5 +73,5 @@ export function bindChartKeys(doc, parts) {
 // bindChartKeys's keys in words, for the page's ? sheet (page-keys.js).
 export const CHART_KEY_ROWS = [['Left and Right', 'Previous or next mark, with its words'], ['Home and End', 'First or last mark'], ...CHART_ZOOM_KEY_ROWS];
 export const CHART_KEYS_SCRIPT = `(${bindChartKeys})(document, ${chartTipParts});
-(${bindChartHover})(document, ${chartTipParts});
+${chartHoverScript(chartTipParts)}
 ${PIE_CENTER_SCRIPT}`;
