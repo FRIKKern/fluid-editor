@@ -2513,7 +2513,6 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 /* A Quote's Style row (quote-style.js): four words in one row. */
 .bp-q-style { grid-template-columns: repeat(4, auto); }
 .bp-q-style .bp-nl-seg { padding: 0 6px; font-size: 13px; white-space: nowrap; }
-.bp-q-style + .bp-look-rows { margin-top: 18px; }
 .bp-nl-store { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; width: calc(100% + 10px); height: 61px; margin: 11px -5px 0; padding: 0 5px; border: 0; border-bottom: 1px solid #e7e7e7; background: none; color: #0e0e0e; font: inherit; text-align: left; }
 .bp-nl-store b { display: block; font-size: 14px; line-height: 22px; font-weight: 400; }
 .bp-nl-store em { display: block; font-size: 12px; line-height: 16px; font-style: normal; }

@@ -657,7 +657,9 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
     const th = panel.querySelector('.bp-look-rows + .bp-thead'); if (th) { const r = rel(th); lines.push([r[1], r[0], r[2]]); }
     const ap = panel.querySelector('.bp-appear'); if (ap) { const r = rel(ap), a = getComputedStyle(ap, '::after'); lines.push([r[1] + r[3] - 1, r[0] + parseFloat(a.left), r[2] - parseFloat(a.left) - parseFloat(a.right)]); }
     const v = panel.querySelector('.bp-blend-value'), vr = rel(v);
-    return JSON.stringify({ lab, lines, normal: [vr[0] + vr[2], getComputedStyle(v).color], chev: !!panel.querySelector('.bp-blend .bp-chev'), ap: ap && [...rel(ap), getComputedStyle(ap.firstElementChild).color], max: panel.scrollHeight - panel.clientHeight });`);
+    // How far it scrolls without a Quote's Style row (ours), which the oracle's tab has not.
+    const qs = panel.querySelector('.bp-q-style'), hide = qs && qs.previousElementSibling?.textContent === 'Style' ? [qs.previousElementSibling, qs] : []; const top0 = panel.scrollTop; for (const e of hide) e.style.display = 'none'; const bare = hide.length ? panel.scrollHeight - panel.clientHeight : null; for (const e of hide) e.style.display = ''; panel.scrollTop = top0;
+    return JSON.stringify({ lab, lines, normal: [vr[0] + vr[2], getComputedStyle(v).color], chev: !!panel.querySelector('.bp-blend .bp-chev'), ap: ap && [...rel(ap), getComputedStyle(ap.firstElementChild).color], max: panel.scrollHeight - panel.clientHeight, bare });`);
   const theirs = (looks, left, top, scroll = 0) => {
     const lab = {}, lines = [];
     for (const o of looks) {
@@ -678,7 +680,9 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
   add('Design tab: Normal ends where the oracle\'s does, its colour, then a chevron', near(oq.normal[0], n.box[0] + n.box[2] - 461, 1) && oq.normal[1] === n.color && oq.chev, JSON.stringify(oq.normal));
   const ab = E.controls.find((c) => c.label === 'Appear').box, at = E2.end.looks.find((o) => o.text === 'Appear');
   add('Design tab, Quote: the Appear row\'s box and grey label', !!oq.ap && [ab[0] - 461, ab[1] - 301 + scroll, ab[2], ab[3]].every((v, i) => near(oq.ap[i], v, 1)) && oq.ap[4] === at.color, JSON.stringify(oq.ap));
-  add('Design tab, Quote: scrolls as far as the oracle\'s', near(oq.max, scroll, 1), `${oq.max} vs ${scroll}`);
+  // Our Style row (#951) stays on the Design tab, under the oracle's rows, a departure from the oracle kept on purpose (lead,
+  // 2026-12-01): so the tab scrolls as far as the oracle's with that row left out, and that row's depth further.
+  add('Design tab, Quote: scrolls as far as the oracle\'s, and our Style row further', oq.bare != null && near(oq.bare, scroll, 1) && oq.max > oq.bare + 20, `${oq.max} (${oq.bare} without Style) vs ${scroll}`);
   const opts = E2.open.controls.filter((c) => c.role === 'option');
   const l = q(`const a = panel.querySelector('[data-appear]'); if (!a) return JSON.stringify({ shown: false, opts: [] }); a.scrollIntoView({ block: 'nearest' }); await sleep(150); const r = a.getBoundingClientRect(); a.click(); await sleep(250); return JSON.stringify({ shown: !pop.hidden, opts: [...pop.querySelectorAll('[data-appear-opt]')].map((o) => [o.textContent, ...box(o, r)]), cur: pop.querySelector('.is-cur')?.textContent });`);
   const wl = opts.map((o) => [o.label, o.box[0] - ab[0], o.box[1] - ab[1], o.box[2]]);
