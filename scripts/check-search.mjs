@@ -45,6 +45,7 @@ import { quotesFor, QUOTE_SETS } from '../app/src/smart-quotes.js';
 import { smartEdit } from '../app/src/text-smartpunct.js';
 import { findTimes, toLocal, relDay } from '../app/src/local-times.js';
 import { templateHits } from '../app/src/addsec-search.js';
+import { stemOf, formsMatch, quotedExact, hitsIn } from '../app/src/search-stem.js';
 import { addSectionPanelHtml } from '../app/src/add-section.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
@@ -532,6 +533,25 @@ for (const [what, ok] of [
     ["the panel with 'zzz' says No sections match with a Clear button", none.includes('No sections match') && none.includes('data-as-clear')],
     ['the panel with no words draws the box and the category tiles', /data-as-search[^>]*value=""/.test(addSectionPanelHtml('Intro')) && addSectionPanelHtml('Intro').includes('data-as-template="intro-') && !addSectionPanelHtml('Intro').includes('as-hits')],
   ]) { total++; if (!ok) errors.push(`Add a Section search: ${what}`); }
+}
+// A published Search Field finds a word's other forms (search-stem.js, ours): plurals and common endings fold together in the
+// page's language, words under three letters are never stemmed, quoted words match letter by letter only.
+{
+  const forms = (text, q, lang = 'en') => hitsIn(text, q, lang).map((h) => `${text.slice(h.at, h.at + h.length)}${h.exact ? '' : '~'}`).join();
+  for (const [what, ok] of [
+    ["stemOf('shoes', 'en') equals stemOf('shoe', 'en')", stemOf('shoes', 'en') === stemOf('shoe', 'en')],
+    ["stemOf('booking', 'en') equals stemOf('booked', 'en')", stemOf('booking', 'en') === stemOf('booked', 'en')],
+    ["stemOf('cities', 'en') equals stemOf('city', 'en')", stemOf('cities', 'en') === stemOf('city', 'en')],
+    ["stemOf('bilene', 'nb-NO') equals stemOf('bil', 'nb-NO')", stemOf('bilene', 'nb-NO') === stemOf('bil', 'nb-NO')],
+    ["formsMatch('book', 'bookings', 'en') is true", formsMatch('book', 'bookings', 'en') === true],
+    ["formsMatch('at', 'atlas', 'en') is false (under three letters)", formsMatch('at', 'atlas', 'en') === false],
+    ["formsMatch('shoe', 'shoes', 'fr') is false (no stems in French)", formsMatch('shoe', 'shoes', 'fr') === false],
+    ["quotedExact('\"book\" hours') gives { exact: ['book'], loose: ['hours'] }", JSON.stringify(quotedExact('"book" hours')) === JSON.stringify({ exact: ['book'], loose: ['hours'] })],
+    ["hitsIn('Booked, booking or book', 'booking') finds booking exactly, then Booked and book whole", forms('Booked, booking or book', 'booking') === 'booking,Booked~,book~'],
+    ["hitsIn('New shoes', 'shoe') marks shoe inside shoes once, exact", forms('New shoes', 'shoe') === 'shoe'],
+    ["hitsIn('Two cities', 'city') marks cities whole", forms('Two cities', 'city') === 'cities~'],
+    ["hitsIn('booked', '\"booking\"') finds nothing (quoted)", forms('booked', '"booking"') === ''],
+  ]) { total++; if (!ok) errors.push(`Search Field forms: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);

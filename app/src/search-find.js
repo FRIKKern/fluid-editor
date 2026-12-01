@@ -1,4 +1,5 @@
 import { SEARCH_RECENT_SCRIPT } from './search-recent.js';
+import { searchStem } from './search-stem.js';
 // A published Search Field finds words on its own page (ours: the oracle's search opens a results page, out of scope).
 // Enter marks every match of the box's words in the page's sections with <mark class="fe-find">, scrolls to the first and
 // says '3 results' or 'No results' in the polite status line under the box. With matches, Previous result and Next result
@@ -8,8 +9,9 @@ import { SEARCH_RECENT_SCRIPT } from './search-recent.js';
 // exportPage) runs this. Text one press away is read too: a closed accordion item's description and a Menu block's other
 // menus, and an Audio block's closed transcript. Stepping to a match there opens that item (one at a time, as a press on its title) or picks that menu's tab;
 // clearing the marks puts every item and tab back as the visitor left them. Other hidden text (a closed popup, a part a
-// phone layout hides) is not read.
-export function bindSearchFind(doc) {
+// phone layout hides) is not read. A word's other forms are found too, in the page's language (search-stem.js, passed in as
+// stem): the letter-by-letter matches come first, then the other forms, each marked whole ('shoe' marks 'shoes').
+export function bindSearchFind(doc, stem) {
   const win = doc.defaultView;
   if (win.__searchFind) return;
   let state = null; // { query, marks, at, steps, undo }
@@ -86,35 +88,42 @@ export function bindSearchFind(doc) {
     }
     state = null;
   };
-  // The page's shown text nodes that hold the needle, in page order (the box itself and its dropdown are not read), and
-  // those one press away (REVEAL).
-  const nodesWith = (needle) => {
+  // The page's shown text nodes, in page order (the box itself and its dropdown are not read), and those one press away
+  // (REVEAL).
+  const readable = () => {
     const root = doc.getElementById('page') || doc.body, nodes = [];
     const walker = doc.createTreeWalker(root, win.NodeFilter.SHOW_TEXT, {
       acceptNode: (n) => {
         const p = n.parentElement;
         if (!p || p.closest('script, style, textarea, select, .search-block, mark.fe-find')) return win.NodeFilter.FILTER_REJECT;
         if (!p.getClientRects().length && !revealable(p, root)) return win.NodeFilter.FILTER_REJECT; // other hidden text is not read
-        return n.nodeValue.toLowerCase().includes(needle) ? win.NodeFilter.FILTER_ACCEPT : win.NodeFilter.FILTER_REJECT;
+        return win.NodeFilter.FILTER_ACCEPT;
       },
     });
     for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n);
     return nodes;
   };
+  // Every match of the query, [{ node, at, length, exact }]: the exact ones in page order, then the other forms in page order.
+  const hitsOf = (query) => {
+    const lang = doc.documentElement.lang, all = [];
+    for (const node of readable()) for (const h of stem.hitsIn(node.nodeValue, query, lang)) all.push({ node, ...h });
+    return [...all.filter((h) => h.exact), ...all.filter((h) => !h.exact)];
+  };
+  // Marks the hits, each text node's from its end so the earlier places stay put; the marks come in the hits' order.
   const find = (query) => {
-    const needle = query.toLowerCase(), marks = [];
-    for (const n of nodesWith(needle)) {
-      let node = n;
-      for (let k = node.nodeValue.toLowerCase().indexOf(needle); k >= 0; k = node.nodeValue.toLowerCase().indexOf(needle)) {
-        const hit = node.splitText(k), rest = hit.splitText(needle.length), mark = doc.createElement('mark');
+    const hits = hitsOf(query), byNode = new Map();
+    for (const h of hits) { if (!byNode.has(h.node)) byNode.set(h.node, []); byNode.get(h.node).push(h); }
+    for (const [node, list] of byNode) {
+      for (const h of [...list].sort((a, b) => b.at - a.at)) {
+        const hit = node.splitText(h.at), mark = doc.createElement('mark');
+        hit.splitText(h.length);
         mark.className = 'fe-find';
         hit.parentNode.replaceChild(mark, hit);
         mark.appendChild(hit);
-        marks.push(mark);
-        node = rest;
+        h.mark = mark;
       }
     }
-    return marks;
+    return hits.map((h) => h.mark);
   };
   const show = (k) => {
     state.marks.forEach((m, i) => m.classList.toggle('is-current', i === k));
@@ -157,12 +166,7 @@ export function bindSearchFind(doc) {
   win.__searchFind = {
     matches: (input, query) => {
       if (state) { clear(); const status = statusOf(input); if (status) status.textContent = ''; }
-      const needle = query.toLowerCase(), out = [];
-      for (const node of nodesWith(needle)) {
-        const text = node.nodeValue.toLowerCase();
-        for (let k = text.indexOf(needle); k >= 0; k = text.indexOf(needle, k + needle.length)) out.push({ node, at: k, length: needle.length });
-      }
-      return out;
+      return hitsOf(query);
     },
     go: (input, k) => {
       const query = input.value.trim(), status = statusOf(input);
@@ -219,4 +223,4 @@ export function bindSearchFind(doc) {
     if (status) status.textContent = '';
   });
 }
-export const SEARCH_FIND_SCRIPT = `(${bindSearchFind})(document);${SEARCH_RECENT_SCRIPT}`;
+export const SEARCH_FIND_SCRIPT = `(${bindSearchFind})(document, (${searchStem})());${SEARCH_RECENT_SCRIPT}`;
