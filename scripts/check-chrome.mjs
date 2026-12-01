@@ -50,6 +50,8 @@ import { fitLinks, moreHtml } from '../app/src/header-more.js';
 import { HEADER_FIT_SCRIPT } from '../app/src/header-fit.js';
 import { kindOf, allowed, keptChoices } from '../app/src/cookie-choices.js';
 import { cookieBannerHtml, COOKIE_BANNER_SCRIPT } from '../app/src/cookie-banner.js';
+import { canFull, fullLabel, escapeStep } from '../app/src/lightbox-full.js';
+import { LIGHTBOX_SCRIPT } from '../app/src/lightbox.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -506,6 +508,14 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (!/<button type="button" data-cookie="manage">Manage<\/button>/.test(on) || !/class="fe-cookie-panel" role="dialog" aria-modal="true" aria-labelledby=/.test(on)) errors.push('cookieBannerHtml with manage on has no Manage button or no labelled panel');
   if (off.includes('data-cookie="manage"') || off.includes('fe-cookie-panel')) errors.push('cookieBannerHtml with manage off has a Manage button or a panel');
   for (const name of ['function kindOf', 'function allowed', 'function keptChoices', 'function bindChoices', 'const KINDS']) if (!COOKIE_BANNER_SCRIPT.includes(name)) errors.push(`COOKIE_BANNER_SCRIPT does not write ${name} ahead of bindCookieBanner`);
+}
+// Full screen in the open image Lightbox (lightbox-full.js, ours): only where the browser can, its label, and Escape
+// leaving full screen before it closes; the page's lightbox script runs it.
+{
+  if (canFull({ fullscreenEnabled: true }) !== true || canFull({}) !== false) errors.push('canFull: want true with fullscreenEnabled and false without');
+  if (fullLabel(false) !== 'Full screen' || fullLabel(true) !== 'Exit full screen') errors.push(`fullLabel: want 'Full screen' and 'Exit full screen', got '${fullLabel(false)}' and '${fullLabel(true)}'`);
+  if (escapeStep(true, true) !== 'leave-full' || escapeStep(false, true) !== 'close') errors.push(`escapeStep: want 'leave-full' then 'close', got '${escapeStep(true, true)}' and '${escapeStep(false, true)}'`);
+  if (!LIGHTBOX_SCRIPT.includes('bindLightboxFull')) errors.push('LIGHTBOX_SCRIPT does not run bindLightboxFull');
 }
 if (errors.length) {
   console.error(errors.join('\n'));

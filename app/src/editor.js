@@ -135,6 +135,7 @@ import { showPostHtml } from './form-post-html.js';
 import { standinPanelOf, PLAN_PARTS, planHeight } from './standin-panels.js';
 import { tileOf } from './standin-tiles.js';
 import { bindImageMagnify } from './image-magnify.js';
+import { bindLightboxFull } from './lightbox-full.js';
 import { readAudioFile, bindAudioPlayers } from './audio-block.js';
 import { bindTranscripts } from './audio-transcript.js';
 import { wireMenuPatterns } from './menu-patterns.js';
@@ -11500,6 +11501,7 @@ function boot() {
         end: (keep) => { if (keep) { commit(before, `Section ${sid} ${act} set to ${v}`); return; } [s.gap, s.rowGap] = was; if (was[1] === undefined) delete s.rowGap; renderSectionDom(sid); updateUi(); } }; } }).watch(doc);
   bindLightbox(doc, () => doc.body.classList.contains('is-preview'));
   bindLightboxZoom(doc, () => doc.body.classList.contains('is-preview'));
+  bindLightboxFull(doc); // a frame not allowed full screen shows no button
   bindImageMagnify(doc, () => doc.body.classList.contains('is-preview')); // the canvas shows no lens
   bindImageHotspots(doc, () => doc.body.classList.contains('is-preview')); // the canvas draws the points, Preview opens them
   bindImageCompare(doc, () => doc.body.classList.contains('is-preview')); // the canvas holds the handle at the middle
