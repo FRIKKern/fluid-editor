@@ -3340,7 +3340,10 @@ blockPanel.addEventListener('pointerdown', (e) => {
     if (fr.hasPointerCapture(e.pointerId)) fr.releasePointerCapture(e.pointerId);
     // A cancelled drag, or Escape mid-drag, puts the point back where it was, with no undo step.
     if (ev.type !== 'pointerup') showFocal(ring, B(sel.sid, sel.bid).focal || [0.5, 0.5]); else writeFocal(before, xy);
-    ring.focus();
+    // Focus by script after a press: Chrome keeps :focus-visible from a Tab before it, so the press marks the ring until a
+    // key or the blur (the 2px ring is for the keyboard only, ec7343b6).
+    ring.dataset.pressed = ''; ring.addEventListener('blur', () => delete ring.dataset.pressed, { once: true });
+    ring.focus({ focusVisible: false });
   };
   // Escape ends the drag as a cancel does; window capture runs before the block panel's own Escape.
   const esc = (ev) => { if (ev.key !== 'Escape') return; ev.preventDefault(); ev.stopPropagation(); up(ev); };
@@ -3354,6 +3357,7 @@ blockPanel.addEventListener('pointerdown', (e) => {
 });
 blockPanel.addEventListener('keydown', (e) => {
   const ring = e.target.closest('.bp-focal'), step = { ArrowLeft: [-0.1, 0], ArrowRight: [0.1, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.key];
+  if (ring) delete ring.dataset.pressed;
   if (!ring || !step || !sel) return;
   e.preventDefault(); e.stopPropagation();
   const before = JSON.stringify(model), cur = B(sel.sid, sel.bid).focal || [0.5, 0.5], xy = [0, 1].map((i) => Math.round(focalAt(cur[i] + step[i]) * 1000) / 1000);
