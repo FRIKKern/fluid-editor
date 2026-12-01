@@ -118,6 +118,12 @@ p { margin: 1rem 0; letter-spacing: var(--body-font-letter-spacing); }
 @media (max-width: 767px) { .section-background-fallback { display: block; } .section-background-fallback ~ .section-background-video, .section-background-video:has(+ .section-background-fallback) { display: none; } }
 /* Reduced motion (ours, inferred): the Mobile Fallback Image stands in for the video at every width; with no fallback the video stays, paused. */
 @media (prefers-reduced-motion: reduce) { .section-background-fallback { display: block; } .section-background-fallback ~ .section-background-video, .section-background-video:has(+ .section-background-fallback) { display: none; } }
+/* A linked YouTube or Vimeo background (section-bg-video-link.js) covers the section at 16:9 over its still, shown once loaded. */
+.section-background:has(> .section-background-link) { container-type: size; overflow: hidden; }
+.section-background-link { position: absolute; top: 50%; left: 50%; width: max(100cqw, 177.78cqh); height: max(100cqh, 56.25cqw); border: 0; transform: translate(-50%, -50%); pointer-events: none; opacity: 0; transition: opacity .6s; }
+.section-background-link.is-ready { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .section-background-link { display: none; } }
+.page-section:has(> .section-background > .section-background-link:not([src])) > .section-background-video-toggle { display: none; }
 .page-section.background-width--inset { padding: 4vw; }
 .page-section.background-width--inset > .section-background { inset: 4vw; }
 /* A background video's Pause button (app/src/bg-video.js, ours): bottom right, above the background, reachable by Tab. */

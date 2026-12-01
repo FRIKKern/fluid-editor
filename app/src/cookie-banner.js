@@ -47,7 +47,7 @@ export function bindCookieBanner(doc) {
   banner.querySelector('[data-cookie="decline"]').addEventListener('click', () => choose('decline'));
   doc.querySelector('.fe-cookie-settings')?.addEventListener('click', () => { banner.hidden = false; banner.querySelector('button').focus(); });
   const now = kept();
-  if (now === 'accept') frames().forEach(load); else { frames().forEach(wait); banner.hidden = !!now; }
+  if (now === 'accept') frames().forEach(load); else { frames().filter((f) => !f.classList.contains('section-background-link')).forEach(wait); banner.hidden = !!now; } // a background video waits behind its still, with no placeholder
 }
 export const COOKIE_BANNER_SCRIPT = `(${bindCookieBanner})(document);`;
 

@@ -15,6 +15,8 @@ export function bindBgVideos(doc) {
     for (const v of doc.querySelectorAll('.page-section > .section-background > .section-background-video')) {
       const sec = v.closest('.page-section');
       if (v.__bgButton && sec.contains(v.__bgButton)) continue;
+      // A linked YouTube or Vimeo player (section-bg-video-link.js): loaded unless the visitor asks for less motion or to save data; Pause and Play go to it as the player's own messages.
+      if (v.tagName === 'IFRAME') { if (v.dataset.bgSrc && !v.src && !win.matchMedia?.('(prefers-reduced-motion: reduce)').matches && !win.navigator.connection?.saveData) v.src = v.dataset.bgSrc; const say = (go) => v.contentWindow?.postMessage(JSON.stringify(/vimeo\.com/.test(v.src) ? { method: go ? 'play' : 'pause' } : { event: 'command', func: go ? 'playVideo' : 'pauseVideo', args: [] }), '*'); v.play = () => say(true); v.pause = () => say(false); }
       const btn = doc.createElement('button');
       btn.type = 'button';
       btn.className = 'section-background-video-toggle';
