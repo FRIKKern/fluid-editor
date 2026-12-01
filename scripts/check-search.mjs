@@ -9,6 +9,7 @@ import { siteFindRows } from '../app/src/find-pages.js';
 import { words } from '../app/src/section-layouts.js';
 import { styleRowHits } from '../app/src/ss-search.js';
 import { pagerLinks, pagerHtml } from '../app/src/page-pager.js';
+import { SYMBOLS, symbolSearch } from '../app/src/text-symbols.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -89,5 +90,16 @@ for (const [what, ok] of [
     ['Export Site: hrefOf gives the file name', pagerLinks(nav, 'about', pages, (s) => `${s}.html`).next?.href === 'contact.html'],
   ]) { total++; if (!ok) errors.push(`Page Links: ${what}`); }
 }
+// Special Characters on the text bar (text-symbols.js, ours): a character by its name, any case, in group order; nothing typed
+// gives every one, nothing found none.
+for (const [what, ok] of [
+  ['euro: € first', symbolSearch('euro')[0] === '€'],
+  ['arrow: → and ←', symbolSearch('arrow').includes('→') && symbolSearch('arrow').includes('←')],
+  ['half: ½', symbolSearch('half').includes('½')],
+  ['nbsp: the no-break space first', symbolSearch('nbsp')[0] === '\u00a0'],
+  ['EURO finds what euro finds', symbolSearch('EURO').join() === symbolSearch('euro').join()],
+  ['zzz: none', symbolSearch('zzz').length === 0],
+  ['nothing typed: every symbol in group order', symbolSearch('').join() === SYMBOLS.map((s) => s.ch).join() && SYMBOLS.length > 40 && SYMBOLS.every((s, k) => !k || s.group === SYMBOLS[k - 1].group || !SYMBOLS.slice(0, k).some((o) => o.group === s.group))],
+]) { total++; if (!ok) errors.push(`Special Characters: ${what}`); }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
