@@ -207,9 +207,11 @@ add('List: a row per field, in order', list.names.join() === 'Name,Email,Subject
 [61, 120, 179, 238].forEach((y, i) => add(`List: row ${i + 1} at ${y}, 59 high`, near(list.rows[i].slice(1, 2).concat(list.rows[i][3]), [y, 59], 1), list.rows[i]));
 add('List: Delete at 241, 36 square', near(list.del[0], [241, 72, 36, 36], 1), list.del[0]);
 add('List: Add Field under the rows', near(list.add, [22, 297, 276, 44], 1), list.add);
-const tiles = inPage(`await ff('add'); return JSON.stringify([...P.querySelectorAll('.bp-ff-tile')].map((e) => [e.textContent, ...box(e)]));`);
+// The field tiles sit under our Sets row (form-field-sets.js), at the oracle's places below it.
+const tileRead = inPage(`await ff('add'); return JSON.stringify({ sets: box(P.querySelector('.bp-ff-sets'))[3], tiles: [...P.querySelectorAll('.bp-ff-tile')].map((e) => [e.textContent, ...box(e)]) });`);
+const tiles = tileRead.tiles;
 add('Add Field: the tiles in order', tiles.map((t) => t[0]).join() === FF.addField.tiles.join(), tiles.map((t) => t[0]).join());
-add('Add Field: 125 by 44, two columns', tiles.length === FF.addField.tiles.length && tiles.every((t, i) => near(t.slice(1), [i % 2 ? 168 : 27, 55 + 44 * Math.floor(i / 2), 125, 44], 1)), `${tiles.length} tiles ${JSON.stringify(tiles.slice(0, 3))}`);
+add('Add Field: 125 by 44, two columns', tiles.length === FF.addField.tiles.length && tiles.every((t, i) => near(t.slice(1), [i % 2 ? 168 : 27, 55 + tileRead.sets + 44 * Math.floor(i / 2), 125, 44], 1)), `${tiles.length} tiles ${JSON.stringify(tiles.slice(0, 3))}`);
 
 // Each kind in its editor, against what the oracle's panel showed.
 const LONG = /^(Contacts|SMS Subscribers|SMS subscription|Select a plan|View plans|Learn More|To fill|If no value|Variable)/;
@@ -316,6 +318,17 @@ const rdUndo = inPage(`return JSON.stringify(${rowNames});`);
 add('List: Required under the required fields', rd.req === ',Required,Required,Required', rd.req);
 add('List: Duplicate on row 2 puts a copy at 3', rd.dup === 'Name,Email,Email,Subject,Message' && rd.list, JSON.stringify(rd));
 add('List: Duplicate is one undo step', rdUndo === 'Name,Email,Subject,Message', rdUndo);
+
+// Field sets (ours): Add Field > Contact puts Name, Email, Phone and Message at the end, Name and Email required,
+// back on the list with the first of them in sight; one Cmd+Z takes all four away.
+const sets = inPage(`const out = { n: b().fields.length }; await ff('add'); out.sets = [...P.querySelectorAll('.bp-ff-set > span')].map((e) => e.textContent).join(); await ff('set:contact'); await sleep(60); const f = b().fields; out.after = f.length; out.last = f.slice(-4).map((x) => x.label.replace('(required)', '')).join(); out.req = f.at(-4).parts.every((p) => p.endsWith('(required)')) && f.at(-3).label.endsWith('(required)') && !f.at(-2).label.endsWith('(required)'); out.list = !!P.querySelector('[data-ff="add"]'); const r = P.querySelector('[data-ff="edit:' + out.n + '"]').getBoundingClientRect(), q = P.getBoundingClientRect(); out.seen = r.top >= q.top && r.bottom <= q.bottom; document.activeElement?.blur(); return JSON.stringify(out);`);
+browser(S, 'press', 'Meta+z'); await pause(300);
+const setsUndo = inPage(`return JSON.stringify(b().fields.length);`);
+add('Field sets: Contact, Event Sign-up, Feedback', sets.sets === 'Contact,Event Sign-up,Feedback', sets.sets);
+add('Field sets: Contact adds four at the end', sets.after === sets.n + 4 && sets.last === 'Name,Email,Phone,Message', JSON.stringify(sets));
+add('Field sets: Name and Email required', sets.req === true, JSON.stringify(sets));
+add('Field sets: back on the list, the first in sight', sets.list && sets.seen, JSON.stringify(sets));
+add('Field sets: one undo step', setsUndo === sets.n, `${setsUndo} of ${sets.n}`);
 
 // A real pointer: a press on a row opens it, a drag on a grip moves the field.
 const gripAt = inPage(`const g = P.querySelectorAll('.bp-ff-grip'), r = (e) => { const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }; return JSON.stringify({ g: r(g[3]), row: r(P.querySelectorAll('.bp-ff-name')[1]) });`);
