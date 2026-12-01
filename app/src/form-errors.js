@@ -1,0 +1,83 @@
+// A published Form or Newsletter names what is missing or wrong under each field (ours, inferred: not read on the oracle).
+// Each form is noValidate, so the browser's bubble never shows; a capture submit listener reads each control's validity
+// and, while one is held back, stops the send before the form's own onsubmit runs (formSubmitJs, newsletterHtml) and
+// writes a line in that field's place: 'Email is required.' or 'Email must be an email, like name@example.com.'. The
+// control is aria-invalid and its aria-describedby names the line; the focus goes to the first one held back. Typing
+// in a field with a line updates it, and a fixed field loses it. The editor canvas never runs this: only the published
+// page (page.html, exportPage) does.
+export function bindFormErrors(doc) {
+  const win = doc.defaultView;
+  if (win.__formErrors) return;
+  win.__formErrors = true;
+  const FORMS = 'form.fe-form, form.newsletter-form';
+  const mark = () => { for (const f of doc.querySelectorAll(FORMS)) f.noValidate = true; };
+  mark();
+  // The page is drawn again on a newer Save, and a Lightbox form is cloned into the body: those are marked as they come.
+  new win.MutationObserver(mark).observe(doc.documentElement, { childList: true, subtree: true });
+  let n = 0;
+  // A Form's field is its .form-item; a Newsletter's is each .field (First Name, Last Name, Email Address).
+  const itemOf = (c) => (c.form.classList.contains('newsletter-form') ? c.closest('.field') : c.closest('.form-item')) || c.parentNode;
+  const nameOf = (item, c) => {
+    const t = item.querySelector(':scope > label.title, :scope > legend');
+    let s = '';
+    if (t) { const k = t.cloneNode(true); k.querySelectorAll('.req').forEach((x) => x.remove()); s = k.textContent.trim(); }
+    return s || c.getAttribute('aria-label') || 'This field';
+  };
+  const controls = (item) => [...item.querySelectorAll('input, select, textarea')].filter((c) => c.willValidate && itemOf(c) === item);
+  const wordOf = (item) => {
+    const bad = controls(item).filter((c) => !c.validity.valid);
+    if (!bad.length) return null;
+    const c = bad[0], name = nameOf(item, c);
+    if (c.validity.valueMissing) return [bad, `${name} is required.`];
+    if (c.validity.typeMismatch && c.type === 'email') return [bad, `${name} must be an email, like name@example.com.`];
+    return [bad, `${name} is not valid.`];
+  };
+  const clear = (item) => {
+    item.querySelector(':scope > .form-error')?.remove();
+    for (const c of item.querySelectorAll('[aria-invalid]')) {
+      c.removeAttribute('aria-invalid');
+      const db = c.dataset.feDescribed;
+      if (db) c.setAttribute('aria-describedby', db); else c.removeAttribute('aria-describedby');
+      delete c.dataset.feDescribed;
+    }
+  };
+  const show = (item) => {
+    const got = wordOf(item);
+    clear(item);
+    if (!got) return null;
+    const [bad, text] = got, line = doc.createElement('p');
+    line.className = 'form-error';
+    line.id = `fe-form-error-${++n}`;
+    line.textContent = text;
+    item.append(line);
+    for (const c of bad) {
+      c.dataset.feDescribed = c.getAttribute('aria-describedby') || '';
+      c.setAttribute('aria-invalid', 'true');
+      c.setAttribute('aria-describedby', `${c.dataset.feDescribed} ${line.id}`.trim());
+    }
+    return bad[0];
+  };
+  doc.addEventListener('submit', (e) => {
+    const f = e.target;
+    if (!f.matches?.(FORMS)) return;
+    const items = [];
+    for (const c of f.querySelectorAll('input, select, textarea')) { const i = itemOf(c); if (!items.includes(i)) items.push(i); }
+    let first = null;
+    for (const i of items) { const c = show(i); first ||= c; }
+    if (!first) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    first.focus();
+  }, true);
+  // A field that has a line follows what is typed: the wording changes, or the line goes once the field is good. It
+  // listens as the event bubbles, after a required Checkbox's own onchange has let its other boxes go (form-fields.js).
+  const follow = (e) => {
+    const c = e.target;
+    if (!c.form?.matches?.(FORMS)) return;
+    const item = itemOf(c);
+    if (item.querySelector(':scope > .form-error')) show(item);
+  };
+  doc.addEventListener('input', follow);
+  doc.addEventListener('change', follow);
+}
+export const FORM_ERRORS_SCRIPT = `(${bindFormErrors})(document);`;

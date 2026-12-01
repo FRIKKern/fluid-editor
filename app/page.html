@@ -30,6 +30,7 @@ import { BG_VIDEO_SCRIPT } from './src/bg-video.js';
 import { CODE_COPY_SCRIPT } from './src/code-copy.js';
 import { MENU_TABS_SCRIPT } from './src/menu-tabs.js';
 import { SEARCH_FIND_SCRIPT } from './src/search-find.js';
+import { FORM_ERRORS_SCRIPT } from './src/form-errors.js';
 import { bindPhonePrefix } from './src/form-fields.js';
 import { keyFor } from './src/model-key.js';
 import { rowOn, bindTriggers, startPageMotion } from './src/animations.js';
@@ -108,6 +109,7 @@ new Function(BG_VIDEO_SCRIPT)(); // a section's background video gets a Pause bu
 new Function(CODE_COPY_SCRIPT)(); // code shown as source gets a Copy button
 new Function(MENU_TABS_SCRIPT)(); // a Menu block's names switch which menu it shows
 new Function(SEARCH_FIND_SCRIPT)(); // a Search Field finds and marks words on the page
+new Function(FORM_ERRORS_SCRIPT)(); // a form held back on Send names what is missing under each field
 bindPhonePrefix(document); // a phone field's +code follows its country
 // Block animations play here as they do in Preview: Loop, On Appear, On Scroll, Follow, On Hover, On Press.
 const phone = matchMedia('(max-width: 767px)');

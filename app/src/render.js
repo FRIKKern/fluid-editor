@@ -22,6 +22,7 @@ import { BG_VIDEO_SCRIPT } from './bg-video.js';
 import { CODE_COPY_SCRIPT } from './code-copy.js';
 import { MENU_TABS_SCRIPT } from './menu-tabs.js';
 import { SEARCH_FIND_SCRIPT } from './search-find.js';
+import { FORM_ERRORS_SCRIPT } from './form-errors.js';
 import { MOTION_SCRIPT } from './animations.js';
 import { ACCORDION_MOTION_SCRIPT } from './accordion-motion.js';
 
@@ -1347,6 +1348,7 @@ ${BG_VIDEO_SCRIPT}
 ${CODE_COPY_SCRIPT}
 ${MENU_TABS_SCRIPT}
 ${SEARCH_FIND_SCRIPT}
+${FORM_ERRORS_SCRIPT}
 (${bindPhonePrefix})(document);
 (() => { ${IMAGE_EFFECT_SCRIPT} })();${motionScript(model)}</script>
 </body>

@@ -484,6 +484,8 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-form legend { padding: 0 0 8px; font-size: 16px; line-height: 22.4px; }
 .fe-form label.title { display: block; min-height: 30.4px; font-size: 16px; line-height: 22.4px; padding-bottom: 8px; } /* an emptied label keeps its line; a legend does not (FORMFIELDS.json, emptyLabel) */
 .fe-form label.caption { display: block; padding-bottom: 4px; }
+/* A field held back on Send names what is missing or wrong under itself (form-errors.js; ours, inferred). */
+.fe-form .form-error, .newsletter-form .form-error { margin: 6px 0 0; font-size: 14px; line-height: 1.4; }
 /* Name sub-labels and checkbox labels use the small text size (value 0.9). */
 .fe-form .caption-row, .fe-form .form-checkbox .option, .fe-form .description, .fe-form .caption-text, .fe-form .likert-options .option {
   --v: var(--small-text-size-value);

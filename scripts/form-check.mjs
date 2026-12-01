@@ -788,6 +788,21 @@ for (const [pick, want] of [['Spinner', 'spinner'], ['Label', 'label']]) {
   const mark = want === 'label' ? d.word === 'Submitting' : d.after === '""' && d.border === '2px' && d.right === 'rgba(0, 0, 0, 0)' && d.anim === 'fe-send-spin';
   add(`Published submit, ${pick}: the mark while it sends, then the message`, !!sb && d.cls && !d.done && mark && sb.sent && !sb.sending && sb.word === 'Send' && sb.shown === 'flex', JSON.stringify(sb));
 }
+// A published form names what is missing or wrong under each field (ours, inferred; app/src/form-errors.js): with Name and
+// Email required, Send with both empty writes 'Name is required.' and 'Email is required.' in their places, each control
+// aria-invalid and described by its line, the focus on the first Name input, and nothing sent; 'abc' in Email reads the
+// email wording; a name and a@b.co leave no line and the Thank you shows.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'fe1', type: 'form', button: 'Send', formName: 'Errors Form', fields: [{ kind: 'name', label: 'Name(required)', parts: ['First Name(required)', 'Last Name(required)'] }, { kind: 'email', label: 'Email(required)' }], layout: { desktop: { area: [1, 2, 13, 24], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 24], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const fe1 = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const f = document.querySelector('#block-fe1 .fe-form'); if (!f) return JSON.stringify(null); const w = f.parentNode, names = [...f.querySelectorAll('.form-name input')], em = f.querySelector('input[type=email]'), send = async () => { f.querySelector('.form-submit').click(); await sleep(${FORM_SENDING_MS + 100}); }, type = (c, v) => { c.value = v; c.dispatchEvent(new Event('input', { bubbles: true })); }, lines = () => [...f.querySelectorAll('.form-error')].map((l) => l.textContent), named = (c) => c.getAttribute('aria-invalid') === 'true' && (c.getAttribute('aria-describedby') || '').split(' ').some((id) => { const l = document.getElementById(id); return !!l && l.classList.contains('form-error') && l.closest('.form-item') === c.closest('.form-item'); }); const out = { novalidate: f.noValidate }; await send(); out.empty = { lines: lines(), named: [...names, em].map(named), focus: document.activeElement === names[0], sent: w.classList.contains('is-submitted') }; type(em, 'abc'); await send(); out.bad = { lines: lines(), named: named(em), sent: w.classList.contains('is-submitted') }; type(names[0], 'Ada'); type(names[1], 'Lovelace'); type(em, 'a@b.co'); await send(); out.good = { lines: lines(), invalid: f.querySelectorAll('[aria-invalid]').length, sent: w.classList.contains('is-submitted') }; return JSON.stringify(out); })()`);
+  const E = fe1 || {};
+  add('Published form: a line under each field held back, the focus on the first',
+    !!fe1 && E.novalidate && E.empty.lines.join('|') === 'Name is required.|Email is required.' && E.empty.named.every(Boolean) && E.empty.focus && !E.empty.sent
+    && E.bad.lines.join('|') === 'Name is required.|Email must be an email, like name@example.com.' && E.bad.named && !E.bad.sent
+    && !E.good.lines.length && !E.good.invalid && E.good.sent, JSON.stringify(fe1));
+}
 // Published form controls are named by their labels (plain Node): every input, select and textarea of a Name, Email,
 // Text Area, Phone and Address field has a unique id that a label's for, or its own aria-labelledby, names.
 const named = ['name', 'email', 'textarea', 'phone', 'address'].map((kind) => formFieldHtml({ kind, label: kind[0].toUpperCase() + kind.slice(1), parts: ['First Name', 'Last Name'] }, (h) => h)).join('');
