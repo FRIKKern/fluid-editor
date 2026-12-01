@@ -748,7 +748,7 @@ export function liveStyle(b, bp, rule = null) {
   if (d.background && (b.type !== 'text' || d.bgColor || d.bgClear)) inner.push(`background-color: ${d.bgClear ? 'transparent' : d.bgColor || 'rgb(255, 255, 255)'}`);
   // A Text's Stroke and Corner are on its box's attribute too (CAP-T15WHERE-A.json, text stroke, text corner 12); its padding is not.
   if (b.type === 'text' && (d.stroke || d.background)) {
-    if (d.stroke) inner.push(`border: ${d.strokeSize === 'custom' ? d.strokePx ?? 2 : STROKE_PX[d.strokeSize || 'S']}px ${d.stroke} ${d.strokeColor || 'rgb(0, 0, 0)'}`);
+    if (d.stroke) inner.push(`border: ${d.strokeSize === 'custom' ? d.strokePx ?? 2 : STROKE_PX[d.strokeSize || 'S']}px ${d.stroke} ${d.strokeColor || 'var(--text-stroke, rgb(0, 0, 0))'}`);
     inner.push(`border-radius: ${d.corners ? d.corners.map((v) => `${v}px`).join(' ') : `${d.corner || 0}px`}`);
   }
   return { block: block.join('; '), inner: inner.join('; ') };

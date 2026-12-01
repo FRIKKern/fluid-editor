@@ -258,6 +258,17 @@ const newsletterRowsOk = rowAt('Newsletter Block', 'Title Color') !== ROW_GROUPS
 console.log(`Edit Color Theme's Newsletter Block rows colour the Newsletter: ${newsletterRowsOk ? 'yes' : `NO ${JSON.stringify([nlTitle, nlButton, nlOnBg])}`}`);
 if (!newsletterRowsOk) process.exitCode = 1;
 
+// Light 1's Text group rows reach a Text block with Background on: Background Color is the theme's --text-bg, each
+// "on Background" row colours that kind of text inside it and its links; an unchanged theme writes none of these.
+const cream = { rgb: [250, 240, 230], a: 1 }, txRow = (group, name) => themeRowsCss({ themeRows: { 'Light 1': { [rowAt(group, name)]: cream } } });
+const txBg = txRow('Text', 'Background Color'), txH2 = txRow('Text', 'Heading 2 on Background'), txLink = txRow('Links', 'Text Links on Background');
+const textBgRowsOk = /\.page-section\[data-section-theme="light"\][^{]*\{[^}]*--text-bg: rgba\(250, 240, 230, 1\)/.test(txBg)
+  && /\.page-section\[data-section-theme="light"\] \.sqs-block-html\.sqs-background-enabled h2 \{ color: rgba\(250, 240, 230, 1\); \}/.test(txH2)
+  && /\.page-section\[data-section-theme="light"\] \.sqs-block-html\.sqs-background-enabled a \{ color: rgba\(250, 240, 230, 1\); \}/.test(txLink)
+  && !/--text-bg|--text-stroke|sqs-background-enabled|sqsrte-text-highlight/.test(themeRowsCss({ themeRows: { 'Light 1': {} } }) + themeRowsCss({}));
+console.log(`Edit Color Theme's Text background rows reach a Text block with Background on: ${textBgRowsOk ? 'yes' : `NO ${JSON.stringify([txBg, txH2, txLink])}`}`);
+if (!textBgRowsOk) process.exitCode = 1;
+
 // A form's First Input Highlight rests under reduced motion: wave, double and glow draw a still ring, their animations off.
 const siteCss = readFileSync(new URL('../app/src/site.css', import.meta.url), 'utf8');
 const reduced = [...siteCss.matchAll(/@media \(prefers-reduced-motion: reduce\) \{/g)].map((m) => {
