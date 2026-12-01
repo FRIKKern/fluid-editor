@@ -325,6 +325,23 @@ add('Find: Escape shuts the bar, not the view', f4.bar === null && f4.marks === 
 browser(S, 'press', 'Escape'); await pause(200);
 add('Find: a second Escape shuts the view', found().open === false);
 evalJs(S, `(async () => { fe.undo(); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+// Cmd+F over selected words starts from them; Cmd+G steps from the code and leaves the focus there.
+evalJs(S, `(async () => { if (!document.querySelector('#block-panel [data-code-expand]')) { fe.select(fe.model.sections[1].id, '${code3}'); await new Promise((r) => setTimeout(r, 150)); if (document.getElementById('block-panel').hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await new Promise((r) => setTimeout(r, 200)); } return 'true'; })()`);
+open(); await pause(100);
+typeModal('ab x ab y ab'); await pause(150);
+evalJs(S, `(() => { const t = document.querySelector('#code-modal textarea'); t.focus(); t.setSelectionRange(0, 2); return 'true'; })()`);
+browser(S, 'press', 'Meta+f'); await pause(150);
+const g1 = { ...found(), box: evalJs(S, `(() => JSON.stringify(document.querySelector('#code-modal .code-find input')?.value ?? null))()`) };
+add('Find: Cmd+F on a selection fills the box with it', g1.box === 'ab' && g1.bar === '1 of 3' && g1.marks === 3, JSON.stringify(g1));
+evalJs(S, `(() => { document.querySelector('#code-modal textarea').focus(); return 'true'; })()`);
+browser(S, 'press', 'Meta+g'); await pause(120); browser(S, 'press', 'Meta+g'); await pause(150);
+const g3 = { ...found(), inCode: evalJs(S, `(() => JSON.stringify(document.activeElement?.matches('#code-modal textarea')))()`) };
+add('Find: Cmd+G twice from the code picks the third', g3.bar === '3 of 3' && g3.sel.join() === '10,12' && g3.inCode === true, JSON.stringify(g3));
+browser(S, 'press', 'Meta+Shift+g'); await pause(150);
+const g2 = found();
+add('Find: Cmd+Shift+G steps back', g2.bar === '2 of 3' && g2.sel.join() === '5,7', JSON.stringify(g2));
+browser(S, 'press', 'Escape'); await pause(150); browser(S, 'press', 'Escape'); await pause(200);
+evalJs(S, `(async () => { fe.undo(); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 
 // Add Block > Markdown (CAP-T10PRE.json, CAP-T10MD*.json): a type of its own, with real presses and keys.
 const PRE = read('CAP-T10PRE'), MD3 = read('CAP-T10MD3'), MD5 = read('CAP-T10MD5'), MD6 = read('CAP-T10MD6'), MD7 = read('CAP-T10MD7');

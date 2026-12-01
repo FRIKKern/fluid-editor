@@ -1,8 +1,10 @@
 // Find in the Code Editor view (ours, not read on the oracle): Cmd+F opens a bar at the top of the view, typing marks every
 // match under the text and shows "2 of 5", Enter and Shift+Enter select the next and previous match, opening a fold over
-// it, and Escape shuts the bar before the view. editor.js takes codeLines from here, so its painter draws the marks.
+// it, and Escape shuts the bar before the view. Cmd+F over a one-line selection in the code starts from those words, and
+// Cmd+G and Cmd+Shift+G step from the code too, leaving the focus there. editor.js takes codeLines from here, so its
+// painter draws the marks.
 import { codeLines as look, gutterWidth } from './code-look.js';
-import { fullOf, showRange } from './code-fold.js';
+import { FOLD_MARK, fullOf, realOf, showRange } from './code-fold.js';
 
 export { gutterWidth };
 let bar = null, hits = [], at = 0;
@@ -40,7 +42,12 @@ function go(step) {
   if (top < f.scrollTop || top + 22 > f.scrollTop + f.clientHeight) f.scrollTop = Math.max(0, top - f.clientHeight / 3);
   if (left < f.scrollLeft || left + parseFloat(r.style.width) > f.scrollLeft + f.clientWidth) f.scrollLeft = Math.max(0, left - f.clientWidth / 2);
 }
-function openBar(modal) {
+// The words selected in the code, in the text's own places, when they sit on one line.
+function picked(f) {
+  const a = realOf(f, f.selectionStart), b = realOf(f, f.selectionEnd), words = fullOf(f).slice(a, b);
+  return words && !/[\n\r]/.test(words) && !f.value.slice(f.selectionStart, f.selectionEnd).includes(FOLD_MARK) ? { a, words } : null;
+}
+function openBar(modal, from = null) {
   if (!live() || !modal.contains(bar)) {
     bar?.remove();
     bar = document.createElement('div');
@@ -50,6 +57,13 @@ function openBar(modal) {
     modal.querySelector('.code-modal-head').append(bar);
     bar.querySelector('input').addEventListener('input', () => { at = 0; go(0); });
     at = 0;
+  }
+  const sel = from && picked(from);
+  if (sel) {
+    bar.querySelector('input').value = sel.words;
+    search(fullOf(from));
+    at = Math.max(0, hits.findIndex((h) => h >= sel.a));
+    go(0);
   }
   bar.querySelector('input').focus();
   bar.querySelector('input').select();
@@ -68,8 +82,9 @@ if (typeof document !== 'undefined') document.addEventListener('keydown', (e) =>
   const modal = e.target.closest?.('#code-modal');
   if (!modal) return;
   const mod = e.metaKey || e.ctrlKey;
-  if (mod && !e.altKey && !e.shiftKey && e.key?.toLowerCase() === 'f') { e.preventDefault(); e.stopPropagation(); openBar(modal); return; }
+  if (mod && !e.altKey && !e.shiftKey && e.key?.toLowerCase() === 'f') { e.preventDefault(); e.stopPropagation(); openBar(modal, e.target.matches?.('.bp-code textarea') ? e.target : null); return; }
   if (!live()) return;
+  if (mod && !e.altKey && e.key?.toLowerCase() === 'g') { e.preventDefault(); e.stopPropagation(); go(e.shiftKey ? -1 : 1); return; }
   if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeBar(); return; }
   if (e.key === 'Enter' && !mod && !e.altKey && bar.contains(e.target)) { e.preventDefault(); e.stopPropagation(); go(e.shiftKey ? -1 : 1); }
 }, true);
