@@ -12,6 +12,7 @@ import { SITE_ANIM_SCRIPT, siteAnimAttr } from '../app/src/site-anim.js';
 import { scheduleOf, shownAt, scheduleAttrs, SCHEDULE_SCRIPT } from '../app/src/block-schedule.js';
 import { parseCount, countText, countTargets, countUpRows, COUNT_UP_SCRIPT } from '../app/src/count-up.js';
 import { timelineBars, timelineHtml } from '../app/src/anim-timeline.js';
+import { readEase, easeCss } from '../app/src/ease-paste.js';
 import { backToTopHtml, backToTopShown, scrollTopMs, BACK_TO_TOP_SCRIPT } from '../app/src/back-to-top.js';
 
 let fails = 0, total = 0;
@@ -107,6 +108,16 @@ is('b is listed under interaction', tl.interaction.length === 1 && tl.interactio
 is('no bars draw no Timeline', timelineHtml({ bars: [], interaction: [] }) === '' && timelineHtml(timelineBars([{ id: 'b', label: 'Button', animations: [{ trigger: 'press' }] }])) === '');
 is('a switched-off row\'s bar is off', timelineBars([{ id: 'c', label: 'Image', animations: [{ trigger: 'appear', duration: '0.4s', off: true }] }]).bars[0]?.off === true);
 is('the bar is named and opens its block', timelineHtml(tl).includes('aria-label="Heading, On Appear, 0.2 s to 0.8 s"') && timelineHtml(tl).includes('data-sanim="a"'));
+
+// The Custom ease box reads a pasted curve (ease-paste.js): cubic-bezier() with or without spaces and leading dots, a CSS
+// ease name, an x held to 0..1 and a y to -1..2 (held), nothing for a text it cannot read; Copy CSS writes cubic-bezier().
+for (const [text, want] of [['cubic-bezier(.42,0,.58,1)', { c: [0.42, 0, 0.58, 1] }], ['ease-in-out', { c: [0.42, 0, 0.58, 1] }], ['linear', { c: [0, 0, 1, 1] }],
+  ['cubic-bezier(0.68, -0.6, 0.32, 1.6)', { c: [0.68, -0.6, 0.32, 1.6] }], ['cubic-bezier(1.5, 0, 0.5, 3)', { c: [1, 0, 0.5, 2], held: true }],
+  ['0.25, 0.1, 0.25, 1', { c: [0.25, 0.1, 0.25, 1] }], ['bouncy', null], ['cubic-bezier(1, 2)', null], ['0, , 1, 1', null]]) {
+  const got = readEase(text);
+  is(`readEase('${text}') is ${JSON.stringify(want)} (${JSON.stringify(got)})`, JSON.stringify(got) === JSON.stringify(want));
+}
+is(`easeCss is cubic-bezier(0.42, 0, 0.58, 1) (${easeCss([0.42, 0, 0.58, 1])})`, easeCss([0.42, 0, 0.58, 1]) === 'cubic-bezier(0.42, 0, 0.58, 1)');
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);
