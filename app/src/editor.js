@@ -65,7 +65,7 @@ import { bindLayersWalk } from './layers-walk.js';
 import { addBlockMenuHtml, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml, keepLayersFocus, NO_PROPERTIES } from './menus.js';
 import { textBarHtml, textBarPosition } from './text-bar.js';
 import { toggleStates, syncToggles } from './text-toggles.js';
-import { addSectionPanelHtml, blankSection } from './add-section.js'; import { loadOtherPages } from './page-sections.js';
+import { addSectionPanelHtml, blankSection } from './add-section.js'; import { sectionTrash } from './section-trash.js'; import { loadOtherPages } from './page-sections.js';
 import { savedSections, writeSaved, removeSavedKeep, restoreSaved, savedRename, savedSearch, savedTileKeys, mergeSaved, SAVED_FILE_MAX } from './saved-sections.js';
 import { openSaveName } from './save-section-name.js'; import { openPositionBox, areaFrom, fieldsOf } from './block-position.js'; import { sectionOfBlocks } from './group-save.js';
 import { SUB as SS_SUB, siteStylesHtml, stylePopoverHtml, stylePopoverPosition, packFontLinks, slideKey } from './site-styles.js';
@@ -8213,6 +8213,7 @@ chrome.addEventListener('click', (e) => {
     model.sections.splice(k + 1, 0, copy);
   }
   if (act === 'remove') {
+    sectionsRemoved.keep(model.sections[k], sectionName(model.sections[k], blockWords)); // Add a Section's Removed list (section-trash.js)
     model.sections.splice(k, 1);
     if (sel?.sid === sid) sel = null;
     if (editSid === sid) editSid = null;
@@ -9262,6 +9263,7 @@ pinPop.addEventListener('keydown', (e) => {
 const addSectionPanel = $('add-section-panel');
 let addSectionAt = null, addSectionOpener = null;
 let addSectionCat = 'Intro';
+const sectionsRemoved = sectionTrash();
 let addSectionSize = 'medium';
 // Other Pages' list, read once each time the panel opens (null while it is read).
 let otherPages = null, otherPagesRead = 0;
@@ -9340,7 +9342,9 @@ function renderAddSection(pressed) {
     : had?.dataset.asView != null ? `[data-as-view="${CSS.escape(had.dataset.asView)}"]`
     : had?.dataset.asUnsave != null ? '[data-as-undo]'
     : had?.dataset.asFile != null ? `[data-as-file="${CSS.escape(had.dataset.asFile)}"]:not(:disabled)` : null;
-  addSectionPanel.innerHTML = addSectionPanelHtml(addSectionCat, savedSections(), addSectionSize, unsaved ? unsaved.entry?.name || 'Blank section' : null, search.query, otherPages);
+  const gone = sectionsRemoved.list(model.sections);
+  if (addSectionCat === 'Removed' && !gone.length) addSectionCat = 'Intro';
+  addSectionPanel.innerHTML = addSectionPanelHtml(addSectionCat, savedSections(), addSectionSize, unsaved ? unsaved.entry?.name || 'Blank section' : null, search.query, otherPages, gone);
   addSectionPanel.querySelector('.as-nav').scrollTop = top;
   if (had) (addSectionPanel.querySelector(key) || addSectionPanel.querySelector('.as-close')).focus({ preventScroll: true });
   search.restore();
@@ -9367,7 +9371,7 @@ function closeAddSection(back = true) {
 }
 addSectionPanel.addEventListener('click', (e) => {
   if (e.target === addSectionPanel) { closeAddSection(); return; }
-  const a = e.target.closest('[data-as], [data-as-cat], [data-as-view], [data-as-saved], [data-as-page-section], [data-as-unsave], [data-as-undo], [data-as-rename], [data-as-file], .as-item, .as-classic');
+  const a = e.target.closest('[data-as], [data-as-cat], [data-as-view], [data-as-saved], [data-as-page-section], [data-as-unsave], [data-as-undo], [data-as-rename], [data-as-file], [data-as-removed], .as-item, .as-classic');
   if (!a) return;
   e.preventDefault();
   if (a.dataset.as === 'close') { closeAddSection(); return; }
@@ -9406,6 +9410,9 @@ addSectionPanel.addEventListener('click', (e) => {
     feEl(s.id)?.closest('section')?.scrollIntoView({ block: 'center' });
   };
   if (a.dataset.as === 'blank' && addSectionAt) insert(blankSection(newId()), 'Added a blank section');
+  // Removed: the section as it was, its own ids kept (none of them is on the page), off the list.
+  const back = a.dataset.asRemoved != null && addSectionAt && sectionsRemoved.list(model.sections).some((x) => x.id === a.dataset.asRemoved) && sectionsRemoved.take(a.dataset.asRemoved);
+  if (back) insert(back, 'Put back a section');
   const saved = a.dataset.asSaved && savedSections().find((x) => x.id === a.dataset.asSaved);
   if (saved && addSectionAt) {
     const s = JSON.parse(JSON.stringify(saved.section));
@@ -10308,7 +10315,7 @@ function boot() {
       model = JSON.parse(JSON.stringify(next));
       ruleForget(); // a loaded page's rules hold its values (render.js ruleValues)
       tabOfType.clear(); // as a fresh browser: no tab remembered
-      trash.clear(); // a loaded page has no Removed list
+      trash.clear(); sectionsRemoved.clear(); // a loaded page has no Removed list
       undoStack.length = 0;
       redoStack.length = 0;
       keepSteps(); // an empty history keeps nothing (undo-keep.js)

@@ -459,6 +459,42 @@ const quickAdd = [];
   quickAdd.push({ ok, ...r });
   console.log('Quick add'.padEnd(12), ok ? 'match' : `DIFF want Alt+press to add a blank third section with Add Block open in Search and no dialog, Undo back to N, Alt+Shift+N a blank second; ours ${JSON.stringify(r)}`);
 }
+// Removed (section-trash.js, ours): on the demo the second section removed with its Remove button, then a block in the first
+// moved with ArrowRight; Add Section below the first lists Removed, with one tile naming the removed section as the Sections
+// list does; its press gives N sections again, the second with its block count, Removed gone, and one Undo takes it out.
+const putBack = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const d = await import('./src/demo.js'); fe.load(d.demoModel()); await sleep(400);
+    const f = document.getElementById('site-frame'), D = f.contentDocument, n = fe.model.sections.length, gone = fe.model.sections[1], count = gone.blocks.length;
+    const tog = document.getElementById('sections-toggle'); tog.click(); await sleep(200);
+    const name = document.querySelector('#section-outline .so-row[data-sid="' + gone.id + '"] .so-name')?.textContent ?? null; tog.click(); await sleep(150);
+    const hover = (sid) => { const el = D.querySelector('section[data-section-id="' + sid + '"]'); el.scrollIntoView({ block: 'center', behavior: 'instant' }); for (const t of ['pointerover', 'pointermove']) el.querySelector('.fluid-engine').dispatchEvent(new PointerEvent(t, { bubbles: true })); };
+    hover(gone.id); await sleep(200);
+    document.querySelector('#section-chrome [data-sc="remove"]')?.click(); await sleep(300);
+    const removed = fe.model.sections.length === n - 1 && !fe.model.sections.some((x) => x.id === gone.id);
+    const first = fe.model.sections[0], bid = first.blocks[0].id, was = JSON.stringify(first.blocks[0].layout.desktop.area), depth0 = fe.undoDepth;
+    fe.select(first.id, bid); await sleep(100);
+    D.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })); await sleep(250);
+    const moved = fe.undoDepth === depth0 + 1 && JSON.stringify(fe.model.sections[0].blocks.find((b) => b.id === bid).layout.desktop.area) !== was;
+    fe.select(null); hover(first.id); await sleep(200);
+    document.querySelector('#section-chrome [data-sc="add-section-below"]')?.click(); await sleep(300);
+    const P = document.getElementById('add-section-panel'), entry = P.querySelector('[data-as-cat="Removed"]');
+    entry?.click(); await sleep(200);
+    const tiles = [...P.querySelectorAll('[data-as-removed]')], tileName = tiles[0]?.querySelector('strong')?.textContent ?? null, depth = fe.undoDepth;
+    tiles[0]?.click(); await sleep(400);
+    const after = fe.model.sections.length, second = fe.model.sections[1], steps = fe.undoDepth - depth;
+    const back = second?.id === gone.id && second.blocks.length === count, closed = P.hidden;
+    hover(first.id); await sleep(150);
+    document.querySelector('#section-chrome [data-sc="add-section-below"]')?.click(); await sleep(300);
+    const listed = !!P.querySelector('[data-as-cat="Removed"]'); P.querySelector('[data-as="close"]')?.click(); await sleep(150);
+    fe.undo(); await sleep(300);
+    return JSON.stringify({ n, name, removed, moved, entry: !!entry, tiles: tiles.length, tileName, after, back, steps, closed, listed, undone: fe.model.sections.length, outAgain: !fe.model.sections.some((x) => x.id === gone.id) }); })()`);
+  const ok = r.n >= 2 && !!r.name && r.removed && r.moved && r.entry && r.tiles === 1 && r.tileName === r.name && r.after === r.n && r.back && r.steps === 1 && r.closed && !r.listed && r.undone === r.n - 1 && r.outAgain;
+  n++; if (!ok) bad++;
+  putBack.push({ ok, ...r });
+  console.log('Put back'.padEnd(12), ok ? 'match' : `DIFF want the removed second section listed once under Removed after a later step, put back in one undo step with its blocks, Removed gone, one Undo taking it out; ours ${JSON.stringify(r)}`);
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);
