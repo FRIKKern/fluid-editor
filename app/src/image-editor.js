@@ -343,7 +343,19 @@ function start(img, onSave, onFail, opener) {
     }
     if (e.target === compare && e.key === ' ' && !scrim) { e.preventDefault(); hold(true); return; }
     if (e.target === frame && !scrim && !mod && ARROW[e.key]) { e.preventDefault(); frame.classList.add('is-drag'); nudge(ARROW[e.key], e.shiftKey ? 0.1 : 0.01, e.altKey); return; }
-    if (mod && !e.altKey && e.code === 'KeyZ' && !e.target.matches?.('input[type="text"]')) { e.preventDefault(); if (!root.querySelector('.ie-scrim')) pressOn(e.shiftKey ? 'redo' : 'undo'); return; }
+    // An Adjust value box takes the arrows: 1 a press, 10 with Shift, inside its slider's range, one undo step each.
+    const field = e.target.dataset?.ieField, refocus = () => panel.querySelector(`[data-ie-field="${field}"]`)?.focus({ preventScroll: true });
+    if (field && !scrim && !mod && !e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault();
+      const i = e.target, n = parseFloat(i.value), from = Number.isNaN(n) ? st.adjust[field] : Math.round(n);
+      const v = Math.max(Number(i.dataset.min), Math.min(Number(i.dataset.max), from + (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 10 : 1)));
+      i.value = v; // A later change event from this box is then no step of its own
+      step((s) => { s.adjust[field] = v; });
+      refocus();
+      return;
+    }
+    // Cmd+Z in a value box with nothing typed in it steps the editor's undo; a box being typed in keeps its own.
+    if (mod && !e.altKey && e.code === 'KeyZ' && (!e.target.matches?.('input[type="text"]') || (field && e.target.value === String(st.adjust[field])))) { e.preventDefault(); if (!root.querySelector('.ie-scrim')) pressOn(e.shiftKey ? 'redo' : 'undo'); if (field) refocus(); return; }
     if (!root.contains(e.target) && !mod) e.preventDefault();
   };
   addEventListener('keydown', onKey, true);

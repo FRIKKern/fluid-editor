@@ -113,11 +113,18 @@ const cleared = R(`[...E.querySelectorAll('.ie-row input[type=range]')].map((i) 
 add('Reset clears the sliders, and stays on the undo list', cleared.length === F.adjust.rows.length && cleared.every((v) => v === 0) && state().undo && !state().reset, `${JSON.stringify(cleared)} ${JSON.stringify(state())}`);
 evalJs(S, `(() => { const f = document.querySelector('#image-editor input[type=text][aria-label="Contrast"]'); f.value = '500'; f.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`); await pause(300);
 add('A field keeps to its range', R(`+E.querySelector('input[type=range][aria-label="Contrast"]').value`) === 100);
+const field = (n) => R(`E.querySelector('input[type=text][aria-label="${n}"]').value`);
+// The value box takes the arrows: 1 a press, 10 with Shift, one undo step each.
+R(`(() => { E.querySelector('input[type=text][aria-label="Brightness"]').focus(); return true; })()`);
+for (const k of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'Shift+ArrowUp']) { browser(S, 'press', k); await pause(200); }
+const arrowed = R(`({ box: E.querySelector('input[type=text][aria-label="Brightness"]').value, range: +E.querySelector('input[type=range][aria-label="Brightness"]').value, focus: document.activeElement?.getAttribute('aria-label') })`);
+const arrowUndo = state().undo;
+browser(S, 'press', 'Meta+z'); await pause(250);
+add('Arrows step a value box, one undo step each', arrowed.box === '13' && arrowed.range === 13 && arrowed.focus === 'Brightness' && arrowUndo && field('Brightness') === '3' && R(`+E.querySelector('input[type=range][aria-label="Brightness"]').value`) === 3, JSON.stringify([arrowed, arrowUndo, field('Brightness')]));
 await press(`E.querySelector('[data-ie="reset"]')`, 300);
 await set('input[type=range][aria-label="Brightness"]', 40);
 await set('input[type=range][aria-label="Contrast"]', 20);
 evalJs(S, `(() => { document.querySelector('#image-editor input[type=range][aria-label="Brightness"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true, detail: 2 })); return 'true'; })()`); await pause(300);
-const field = (n) => R(`E.querySelector('input[type=text][aria-label="${n}"]').value`);
 const dbl = [field('Brightness'), field('Contrast')];
 await press(`E.querySelector('[data-ie="undo"]')`, 300);
 add('Double-click a slider puts only it back to 0, one undo step', JSON.stringify(dbl) === '["0","20"]' && field('Brightness') === '40' && field('Contrast') === '20', JSON.stringify([dbl, field('Brightness')]));
