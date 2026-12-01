@@ -55,6 +55,8 @@ import { kindOf, allowed, keptChoices } from '../app/src/cookie-choices.js';
 import { cookieBannerHtml, bindCookieBanner, COOKIE_BANNER_SCRIPT } from '../app/src/cookie-banner.js';
 import { fileKindOf, fileLinks, fileWords } from '../app/src/file-links.js';
 import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
+import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
+import { CODE_COPY_SCRIPT as CONTACT_HOST_SCRIPT } from '../app/src/code-copy.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -560,6 +562,22 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (none.wrap !== false || none.size !== 14) errors.push(`keptView of a store that throws: want { wrap: false, size: 14 }, got ${JSON.stringify(none)}`);
   const style = viewStyle({ wrap: true, size: 16 });
   if (!style.includes('pre-wrap') || !style.includes('16px')) errors.push(`viewStyle({ wrap: true, size: 16 }): want pre-wrap and 16px, got ${style}`);
+}
+// Phone and email links on a computer (contact-links.js, ours): a tel: gives the number as written, a mailto: the address
+// without its ?subject, any other link nothing; the card is for a fine pointer without touch, and the published page runs it.
+{
+  const tel = contactOf('tel:+4712345678'), mail = contactOf('mailto:hi@a.test?subject=Hello');
+  if (tel?.kind !== 'phone' || tel.value.replace(/ /g, '') !== '+4712345678') errors.push(`contactOf('tel:+4712345678'): want { kind: 'phone', value: '+4712345678' }, got ${JSON.stringify(tel)}`);
+  if (contactOf('tel:+47 12 34 56 78')?.value !== '+47 12 34 56 78') errors.push('contactOf of a number with spaces: want the spaces kept');
+  if (mail?.kind !== 'email' || mail.value !== 'hi@a.test') errors.push(`contactOf('mailto:hi@a.test?subject=Hello'): want { kind: 'email', value: 'hi@a.test' }, got ${JSON.stringify(mail)}`);
+  if (contactOf('https://a.test') !== null) errors.push(`contactOf('https://a.test'): want null, got ${JSON.stringify(contactOf('https://a.test'))}`);
+  if (wantsCard({ coarse: false, touch: false }) !== true) errors.push('wantsCard of a fine pointer without touch: want true');
+  if (wantsCard({ coarse: true, touch: true }) !== false) errors.push('wantsCard of a phone: want false');
+  const card = contactCardHtml(mail), telCard = contactCardHtml(tel);
+  if (!card.includes('Copy address') || !card.includes('Write email') || !card.includes('subject=Hello')) errors.push(`contactCardHtml of an email: want Copy address and Write email keeping its subject, got ${card}`);
+  if (!telCard.includes('Copy number') || !telCard.includes('Call with an app')) errors.push(`contactCardHtml of a phone: want Call with an app and Copy number, got ${telCard}`);
+  if (!CONTACT_HOST_SCRIPT.includes(CONTACT_LINKS_SCRIPT)) errors.push('CODE_COPY_SCRIPT does not run CONTACT_LINKS_SCRIPT on the published page');
+  try { new Function(CONTACT_LINKS_SCRIPT); } catch (e) { errors.push(`CONTACT_LINKS_SCRIPT does not parse: ${e.message}`); }
 }
 if (errors.length) {
   console.error(errors.join('\n'));
