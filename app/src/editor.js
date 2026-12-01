@@ -4157,7 +4157,7 @@ blockPanel.addEventListener('change', async (e) => {
   const b = B(sid, bid);
   if (!b) return;
   const before = JSON.stringify(model);
-  b.sp = { ...b.sp, auSrc: got.src, auName: got.name, auLength: got.length };
+  b.sp = { ...b.sp, auSrc: got.src, auName: got.name, auLength: got.length, auPeaks: got.peaks };
   renderSectionDom(sid);
   commit(before, 'Audio file added');
   renderBlockPanel();
