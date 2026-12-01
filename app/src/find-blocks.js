@@ -7,32 +7,25 @@
 // Replace All (Cmd+Enter there) every match on the page, each one undo step. Text keeps its tags (bold, links) round the
 // new words; Code, Markdown and Scrolling blocks are found but not replaced, and the bar says so. Its All pages switch
 // lists the other pages holding the words (find-pages.js). Its Match Case and Whole Word switches (Alt+C, Alt+W, kept for
-// the next bar) narrow every match, and Replace keeps to them (find-case.js).
+// the next bar) narrow every match, and Replace keeps to them (find-case.js). Its Look in menu adds link addresses, alt
+// text and button labels to the words (find-lookin.js).
 import { quoteOf } from './render.js';
 import { matchAt, caseHtml, loadCase, saveCase } from './find-case.js';
 import { drawMarks } from './find-marks.js';
+import { findText, lookText, foundWhere, replaceInPlaces, loadLookIn, saveLookIn, lookInHtml } from './find-lookin.js';
 
-// The words a block holds for Find; a stack's children are blocks of their own.
-export function findText(b, words) {
-  if (b.type === 'text' || b.textHtml != null) return words(b);
-  if (b.type === 'button') return b.label || '';
-  if (b.type === 'accordion') return (b.items || []).map((it) => it.title || '').join(' ');
-  if (b.standin === 'quote') { const q = quoteOf(b); return `${q.quote} ${q.source || ''}`; }
-  if (b.type === 'markdown') return b.text || '';
-  if (b.type === 'code') return b.html || '';
-  return '';
-}
+export { findText };
 
 // Every block holding q (any case unless how.caseOn, inside words unless how.wordOn; find-case.js), in page order:
 // section by section, a stack's children after it. shown(sid, b) leaves out what cannot be reached now (a block hidden in
-// this view, a section the footer mode closes); a stack it leaves out takes its children with it.
-export function findBlocks(model, q, words, shown = () => true, how = {}) {
+// this view, a section the footer mode closes); a stack it leaves out takes its children with it. places: the Look in pick.
+export function findBlocks(model, q, words, shown = () => true, how = {}, places = ['words']) {
   const needle = q.trim(), out = [];
   if (!needle) return out;
   for (const s of model.sections || []) {
     for (const b of s.blocks || []) {
       if (!shown(s.id, b)) continue;
-      for (const x of [b, ...(b.children || [])]) if ((x === b || shown(s.id, x)) && matchAt(findText(x, words), needle, how).length) out.push({ sid: s.id, bid: x.id });
+      for (const x of [b, ...(b.children || [])]) if ((x === b || shown(s.id, x)) && matchAt(lookText(x, words, places), needle, how).length) out.push({ sid: s.id, bid: x.id });
     }
   }
   return out;
@@ -97,12 +90,13 @@ const isNextKey = (e) => (e.metaKey || e.ctrlKey) && !e.altKey && e.code === 'Ke
 // top on the page, { box, top }, or null for a block hidden in this view (find-marks.js draws them); site, optional, gives
 // the All pages switch's list for a new bar (find-pages.js siteFind), how() the switches' { caseOn, wordOn }.
 export function blockFind(stage, ed) {
-  let bar = null, layer = null, hits = [], at = 0, site = null, how = { caseOn: false, wordOn: false };
+  let bar = null, layer = null, hits = [], at = 0, site = null, how = { caseOn: false, wordOn: false }, places = ['words'];
   const box = () => bar.querySelector('.find-blocks-q');
   const count = () => bar.querySelector('.find-blocks-count');
   const SKIP = 'Code, Markdown and Scrolling blocks are not replaced';
   function show(said = '') {
     count().textContent = !box().value.trim() ? '' : hits.length ? `${at + 1} of ${hits.length}` : 'No results';
+    if (hits.length && !said) { const b = blockOf(ed.model(), hits[at]); said = b ? foundWhere(b, ed.words, places, box().value.trim(), how) : ''; }
     bar.querySelector('.find-blocks-note').textContent = said;
     if (hits.length) {
       const h = hits[at];
@@ -119,13 +113,22 @@ export function blockFind(stage, ed) {
     Object.assign(layer.style, { left: `${f.left}px`, top: `${f.top}px`, width: `${f.width}px`, height: `${f.height}px` });
     drawMarks(layer, hits.map((h, i) => { const w = ed.where(h); return w && { ...w, current: i === at }; }), { height: f.page }, (i) => { at = i; show(); box().focus({ preventScroll: true }); });
   }
-  const reach = () => findBlocks(ed.model(), box().value, ed.words, ed.shown, how);
+  const reach = () => findBlocks(ed.model(), box().value, ed.words, ed.shown, how, places);
   function search() { hits = reach(); at = 0; show(); site?.search(); }
   // Match Case or Whole Word flipped: kept for the next bar, and the matches found again.
   function flip(k) {
     how = { ...how, [k]: !how[k] };
     bar.querySelector(`[data-find-case="${k}"]`)?.setAttribute('aria-pressed', String(how[k]));
     saveCase(how);
+    search();
+  }
+  // A Look in place flipped (the last one on stays): kept for the next bar, and the matches found again.
+  function look(k) {
+    const next = places.includes(k) ? places.filter((p) => p !== k) : [...places, k];
+    if (!next.length) return;
+    places = next;
+    bar.querySelectorAll('[data-find-look]').forEach((el) => el.setAttribute('aria-checked', String(places.includes(el.dataset.findLook))));
+    saveLookIn(places);
     search();
   }
   function step(by) {
@@ -138,10 +141,15 @@ export function blockFind(stage, ed) {
     const needle = box().value.trim(), put = bar.querySelector('.find-blocks-with').value;
     if (!needle || !hits.length) return;
     // Replace All takes a block hidden in this view too, as its words show in the other one.
-    const list = all ? findBlocks(ed.model(), needle, ed.words, (sid) => ed.shown(sid), how) : [hits[at]], was = hits[at];
+    const list = all ? findBlocks(ed.model(), needle, ed.words, (sid) => ed.shown(sid), how, places) : [hits[at]], was = hits[at];
     let done = 0, skipped = 0;
     ed.change((model) => {
-      for (const h of list) { const b = blockOf(model, h), n = b ? replaceIn(b, needle, put, how) : 0; if (n < 0) skipped++; else done += n; }
+      for (const h of list) {
+        const b = blockOf(model, h);
+        if (!b) continue;
+        const w = places.includes('words') ? replaceIn(b, needle, put, how) : 0, n = replaceInPlaces(b, needle, put, places, how);
+        if (w < 0 && !n) skipped++; else done += Math.max(w, 0) + n;
+      }
       return `Replaced ${done} match${done === 1 ? '' : 'es'}`;
     });
     hits = reach();
@@ -161,11 +169,12 @@ export function blockFind(stage, ed) {
   function open(q) {
     if (!bar) {
       how = loadCase();
+      places = loadLookIn();
       bar = document.createElement('div');
       bar.className = 'find-blocks';
       bar.setAttribute('role', 'search');
       bar.setAttribute('aria-label', 'Find blocks');
-      bar.innerHTML = '<input type="text" class="find-blocks-q" aria-label="Find on page" placeholder="Find" spellcheck="false">' + caseHtml(how) + '<span class="find-blocks-count" role="status" aria-live="polite"></span>'
+      bar.innerHTML = '<input type="text" class="find-blocks-q" aria-label="Find on page" placeholder="Find" spellcheck="false">' + caseHtml(how) + lookInHtml(places) + '<span class="find-blocks-count" role="status" aria-live="polite"></span>'
         + '<button type="button" class="find-blocks-toggle" aria-expanded="false" aria-controls="find-blocks-with">Replace</button>'
         + '<div class="find-blocks-row" id="find-blocks-with" hidden><input type="text" class="find-blocks-with" aria-label="Replace with" placeholder="Replace" spellcheck="false">'
         + '<button type="button" data-find-replace="one">Replace</button><button type="button" data-find-replace="all">Replace All</button></div><span class="find-blocks-note" aria-live="polite"></span>'
@@ -173,7 +182,11 @@ export function blockFind(stage, ed) {
       box().addEventListener('input', () => search());
       bar.addEventListener('click', (e) => {
         const t = e.target.closest('.find-blocks-toggle'), r = e.target.closest('[data-find-replace]'), c = e.target.closest('[data-find-case]');
+        const lb = e.target.closest('.find-lookin-btn'), lk = e.target.closest('[data-find-look]'), menu = bar.querySelector('.find-lookin-menu');
         if (c) flip(c.dataset.findCase);
+        if (lb) { menu.hidden = !menu.hidden; lb.setAttribute('aria-expanded', String(!menu.hidden)); }
+        else if (!lk && !menu.hidden) { menu.hidden = true; bar.querySelector('.find-lookin-btn').setAttribute('aria-expanded', 'false'); }
+        if (lk) look(lk.dataset.findLook);
         if (t) {
           const row = bar.querySelector('.find-blocks-row');
           row.hidden = !row.hidden;
@@ -185,6 +198,8 @@ export function blockFind(stage, ed) {
       bar.addEventListener('keydown', (e) => {
         // The bar's keys are its own: none reaches the canvas's shortcuts.
         e.stopPropagation();
+        const menu = bar.querySelector('.find-lookin-menu');
+        if (e.key === 'Escape' && !menu.hidden) { e.preventDefault(); menu.hidden = true; bar.querySelector('.find-lookin-btn').setAttribute('aria-expanded', 'false'); bar.querySelector('.find-lookin-btn').focus(); return; }
         if (e.key === 'Escape') { e.preventDefault(); close(); return; }
         if (e.key === 'Enter' && e.target.matches('.find-blocks-with')) { e.preventDefault(); replace(e.metaKey || e.ctrlKey); return; }
         if (e.key === 'Enter' && e.target.matches('.find-blocks-q')) { e.preventDefault(); step(e.shiftKey ? -1 : 1); return; }
