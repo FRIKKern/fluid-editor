@@ -37,6 +37,7 @@ import { infoBarHtml, openNow } from '../app/src/info-bar.js';
 import { marksOf } from '../app/src/menu-filter.js';
 import { autoLinks } from '../app/src/text-autolink.js';
 import { averageColour } from '../app/src/image-tint.js';
+import { exportProblems } from '../app/src/export-check.js';
 
 const verbose = process.argv.includes('--verbose');
 const root = new URL('../fixtures/', import.meta.url);
@@ -817,6 +818,24 @@ const tintOk = averageColour([255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 0,
   && tintBox(tintBlock('rgb(10, 20, 30)')).includes('background-color:rgb(10, 20, 30)') && tintBox(tintBlock()) !== '' && !tintBox(tintBlock()).includes('background-color');
 console.log(`A picture's kept main colour fills its box while it loads: ${tintOk ? 'yes' : `NO ${tintBox(tintBlock('rgb(10, 20, 30)'))} | ${tintBox(tintBlock())}`}`);
 if (!tintOk) process.exitCode = 1;
+
+// Export HTML and Export Site look the pages over first (export-check.js): a Button to a page the site lacks, a #name
+// the page lacks and a picture the tab no longer holds are named; a link to the About page's 'team' anchor is not. The
+// site as imported, the demo first, is clean.
+const ecSite = [
+  { name: null, title: 'Home', model: { sections: [{ id: 'e1', blocks: [
+    { id: 'eb', type: 'button', label: 'Book', href: '/pricing' },
+    { id: 'et', type: 'text', html: '<p><a href="#nowhere">Jump</a> to <a href="/about#team">the team</a></p>' },
+    { id: 'ei', type: 'image', alt: 'Cat', src: 'blob:x' }] }] } },
+  { name: 'about', title: 'About', model: { sections: [{ id: 'a1', anchor: 'team', blocks: [] }] } },
+];
+const ecRows = await exportProblems(ecSite, async (src) => { if (src === 'blob:x') throw new Error('gone'); return { size: 1 }; }, [null]);
+const ecClean = await exportProblems(sitePages().map((p, i) => ({ ...p, model: allPages[i] })), async () => ({ size: 1 }));
+const ecOk = ecRows.length === 3 && ecRows[0].bid === 'eb' && ecRows[0].text.includes('/pricing is not a page of this site')
+  && ecRows[1].bid === 'et' && ecRows[1].text.includes('#nowhere') && ecRows[2].bid === 'ei' && ecRows[2].text.startsWith('Home, section 1, Image "Cat"')
+  && ecClean.length === 0;
+console.log(`Export names broken site links, missing anchors and lost pictures first: ${ecOk ? 'yes' : `NO ${JSON.stringify([ecRows, ecClean])}`}`);
+if (!ecOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
