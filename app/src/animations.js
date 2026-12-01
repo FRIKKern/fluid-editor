@@ -3,6 +3,7 @@
 // read there, and a small player. Our own code and drawings: nothing here comes from the oracle
 // but measurements (O2).
 import { splitText } from './anim-split.js';
+import { splitLines, lineGroups } from './anim-split-lines.js';
 import { pressFlip, pressHeld } from './anim-press-toggle.js';
 import { holdLoops, motionButton } from './anim-loop-pause.js';
 import { loopRounds, loopRoundsDone, loopFinished, END_AT } from './anim-loop-count.js';
@@ -71,7 +72,7 @@ export const BLANK = {
 };
 export const EASES = ['Spring', 'Ease', 'In Out', 'In Back', 'Out Back', 'In Out Back', 'In', 'Out', 'Linear', 'Custom'];
 export const CROSSINGS = ['Cover', 'Contain', 'Entry', 'Exit', 'Entry Crossing', 'Exit Crossing'];
-export const OPTIONS = { type: ['Ping Pong', 'Continuous'], ease: EASES, when: ['Block', 'Section'], on: ['Block', 'Section'], action: ['Enters', 'Leaves', 'Scrolls', 'Passes', 'Custom'], reduced: ['Nothing', 'Fade', 'Play anyway'], motion: ['Repel', 'Attract', 'Tilt'], startCross: CROSSINGS, endCross: CROSSINGS, split: ['None', 'Words', 'Letters'], endAt: END_AT };
+export const OPTIONS = { type: ['Ping Pong', 'Continuous'], ease: EASES, when: ['Block', 'Section'], on: ['Block', 'Section'], action: ['Enters', 'Leaves', 'Scrolls', 'Passes', 'Custom'], reduced: ['Nothing', 'Fade', 'Play anyway'], motion: ['Repel', 'Attract', 'Tilt'], startCross: CROSSINGS, endCross: CROSSINGS, split: ['None', 'Words', 'Letters', 'Lines'], endAt: END_AT };
 // The tabs of the editor, by trigger. Hover and Press have no note under their End values.
 export const TABS = { hover: ['End', 'Timing'], press: ['End', 'Timing'], loop: ['End', 'Timing'], scroll: ['Start', 'End', 'Timing'], appear: ['Start', 'Timing'], follow: ['Range', 'Timing'] };
 export const poseKey = (tab) => (tab === 'Start' ? 'start' : tab === 'Timing' ? null : 'end');
@@ -270,9 +271,10 @@ function morph(el, to, a, ms, then) {
 export const seconds = (a) => { const d = parseFloat(a.duration); return (Number.isFinite(d) ? Math.max(d, 0) : 0.4) * 1000; };
 // Split Words or Letters on an On Appear row of a Text block (ours, not read): each part takes the row's Start pose and
 // ease in turn, the Stagger (0.01 to 0.5 s) apart, as Apply to section staggers blocks; the block's own box stays still.
+// Lines (anim-split-lines.js): the words of one line share a step (sp.at), so the line plays as one.
 export const splitStep = (a) => { const v = parseFloat(a.stagger); return Number.isFinite(v) ? Math.min(0.5, Math.max(0.01, v)) : 0.05; };
 function splitOf(el, a) {
-  const box = a.trigger === 'appear' && (a.split === 'Words' || a.split === 'Letters') && el.querySelector('.sqs-block-html .sqs-html-content');
+  const box = a.trigger === 'appear' && ['Words', 'Letters', 'Lines'].includes(a.split) && el.querySelector('.sqs-block-html .sqs-html-content');
   if (!box) return null;
   const sp = splitText(box, a.split);
   if (!sp.parts.length) { sp.undo(); return null; }
@@ -283,8 +285,9 @@ function poseParts(sp, a) { for (const p of sp.parts) { const s = stateOf(p); s.
 function playSplit(sp, a, then) {
   const step = splitStep(a) / (a.slowmo || 1), base = Math.max(0, parseFloat(a.delay) || 0);
   let left = sp.parts.length;
+  sp.play?.();
   poseParts(sp, a);
-  sp.parts.forEach((p, i) => morph(p, REST_N, { ...a, delay: `${base + step * i}s` }, seconds(a), () => { if (!--left) then(); }));
+  sp.parts.forEach((p, i) => morph(p, REST_N, { ...a, delay: `${base + step * (sp.at?.[i] ?? i)}s` }, seconds(a), () => { if (!--left) then(); }));
 }
 const HOLD = 500; // how long a preview stays at its end (0.3s and 0.5s runs read the same)
 const SCROLL_PREVIEW = 1000; // a row's Preview on On Scroll, with no scroll needed
@@ -705,7 +708,7 @@ export const MOTION_SCRIPT = [
   `const SHARE = ${JSON.stringify(SHARE)}, FOLLOW_W = ${JSON.stringify(FOLLOW_W)}, FOLLOW_Z = ${JSON.stringify(FOLLOW_Z)};`,
   `const len = ${len}, css = ${css}, pct = ${pct}, rad = ${rad}, between = ${between}, seconds = ${seconds}, splitStep = ${splitStep};`,
   ...[rowOn, playing, bezier, spring, curve, scrollCurve, numbers, stateOf, write, stop, clear, morph, watched, startMatrix, appearSpan,
-    scrollSpan, scrollProgress, reducedPlan, fadeRow, splitText, splitOf, poseParts, playSplit, runLoop, loopRounds, loopRoundsDone, loopFinished, holdLoops, motionButton, followPose, tiltAt, tiltMax, tiltPose, followSpring, chaser, followBox, stopPageMotion, startPageMotion, pressFlip, pressHeld, bindTriggers].map(String),
+    scrollSpan, scrollProgress, reducedPlan, fadeRow, lineGroups, splitLines, splitText, splitOf, poseParts, playSplit, runLoop, loopRounds, loopRoundsDone, loopFinished, holdLoops, motionButton, followPose, tiltAt, tiltMax, tiltPose, followSpring, chaser, followBox, stopPageMotion, startPageMotion, pressFlip, pressHeld, bindTriggers].map(String),
   'const REST_N = numbers(REST), live = new WeakMap(), splits = new WeakMap();',
   'let motion = null;',
 ].join('\n');
