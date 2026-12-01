@@ -121,7 +121,7 @@ import { rowOn, ownOf, animPhoneOrder, TABS, REST, newAnimation, poseKey, typed,
 import { animListHtml, animPickerHtml, animEditorHtml, animOptionsHtml, animClipMenuHtml, animStaggerHtml, staggerOf, barAt, POSE_RANGE } from './anim-panel.js';
 import { savedPresets, fromSaved } from './anim-presets.js';
 import { tiltMax } from './anim-tilt.js';
-import { repeatTyped } from './anim-loop-count.js';
+import { repeatTyped } from './anim-loop-count.js'; import { slowedRow } from './anim-slowmo.js';
 import { messageBox, cleanMessage } from './form-message.js';
 import { showPostHtml } from './form-post-html.js';
 import { standinPanelOf, PLAN_PARTS, planHeight } from './standin-panels.js';
@@ -3052,7 +3052,7 @@ function animPreview(a) {
   const el = blockEl(sel.bid);
   if (!el || !a) return;
   animPlaying = true;
-  playPreview(el, a, () => { animPlaying = false; if (sel && designOpen === sel.bid) syncAnimView(B(sel.sid, sel.bid)); }, anim.view === 'editor' && anim.tab === 'End');
+  playPreview(el, anim.view === 'editor' ? slowedRow(a) : a, () => { animPlaying = false; if (sel && designOpen === sel.bid) syncAnimView(B(sel.sid, sel.bid)); }, anim.view === 'editor' && anim.tab === 'End');
 }
 function openAnimOptions(mode, target, extra = {}) {
   shapeUi = { kind: 'animopts', bid: sel.bid, custom: null, mode, rect: target.getBoundingClientRect(), ...extra };
@@ -3073,7 +3073,7 @@ let stageOpenTimer = 0;
 function stageOnOpen() {
   clearTimeout(stageOpenTimer);
   const sq = blockPanel.querySelector('.an-stage .an-sq'), at = anim.i;
-  stageOpenTimer = setTimeout(() => { const a = animRows()[at]; if (a && sq?.isConnected && anim.view === 'editor' && anim.i === at) playStage(sq, a); }, 470);
+  stageOpenTimer = setTimeout(() => { const a = animRows()[at]; if (a && sq?.isConnected && anim.view === 'editor' && anim.i === at) playStage(sq, slowedRow(a)); }, 470);
 }
 function animAction(el) {
   if (el.dataset.anim !== 'play') animStopPreview();
@@ -3267,7 +3267,7 @@ blockPanel.addEventListener('pointerdown', (e) => {
 });
 blockPanel.addEventListener('mouseover', (e) => {
   const st = e.target.closest?.('.an-stage');
-  if (st && !st.contains(e.relatedTarget) && sel) { const a = animRows()[anim.i]; if (a) playStage(st.querySelector('.an-sq'), a); return; } // once each time the mouse comes onto it (CAP-T15STAGE3.json, CAP-T15STAGE6-*.json)
+  if (st && !st.contains(e.relatedTarget) && sel) { const a = animRows()[anim.i]; if (a) playStage(st.querySelector('.an-sq'), slowedRow(a)); return; } // once each time the mouse comes onto it (CAP-T15STAGE3.json, CAP-T15STAGE6-*.json)
   const t = e.target.closest?.('.an-tile[data-anim-tile]');
   if (!t || t.contains(e.relatedTarget)) return;
   const a = tileRow(t.dataset.animTile);

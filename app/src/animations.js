@@ -281,7 +281,7 @@ function splitOf(el, a) {
 }
 function poseParts(sp, a) { for (const p of sp.parts) { const s = stateOf(p); s.pose = numbers(a.start || REST); write(p, s); } }
 function playSplit(sp, a, then) {
-  const step = splitStep(a), base = Math.max(0, parseFloat(a.delay) || 0);
+  const step = splitStep(a) / (a.slowmo || 1), base = Math.max(0, parseFloat(a.delay) || 0);
   let left = sp.parts.length;
   poseParts(sp, a);
   sp.parts.forEach((p, i) => morph(p, REST_N, { ...a, delay: `${base + step * i}s` }, seconds(a), () => { if (!--left) then(); }));

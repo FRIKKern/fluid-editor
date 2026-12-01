@@ -4,6 +4,7 @@
 import { EASES, curve, seconds, newAnimation } from '../app/src/animations.js';
 import { animEditorHtml } from '../app/src/anim-panel.js';
 import { loopFinished, repeatTyped } from '../app/src/anim-loop-count.js';
+import { slowedRow, speedChipHtml } from '../app/src/anim-slowmo.js';
 
 let fails = 0, total = 0;
 const is = (what, ok) => { total++; if (!ok) { fails++; console.log(`anim DIFF ${what}`); } };
@@ -29,6 +30,14 @@ for (const [what, row, at, want] of [['Continuous x3', loop, 2.9, false], ['Cont
 for (const [raw, want] of [['3', '3'], ['0', null], ['abc', null], ['45', '20'], ['forever', 'Forever']]) is(`Repeat typed ${raw} is ${want}`, repeatTyped(raw) === want);
 const loopHtml = animEditorHtml({ ...newAnimation('loop'), repeat: '2' }, 'Timing');
 is('a Loop with Repeat 2 shows Repeat and End at', /aria-label="Repeat" value="2"/.test(loopHtml) && loopHtml.includes('End at'));
+
+// Preview speed: a slowed copy stretches Duration and Delay; 1x is the row itself; the editor's foot has the chip.
+const hov = { duration: '0.4s', delay: '0.2s', trigger: 'hover' }, slow = slowedRow(hov, 0.25);
+is(`0.25x of 0.4s and 0.2s is 1.6s and 0.8s (${slow.duration}, ${slow.delay})`, slow.duration === '1.6s' && slow.delay === '0.8s');
+is('0.5x runs twice as long', seconds(slowedRow(hov, 0.5)) === 2 * seconds(hov));
+is('1x is the row as it is', JSON.stringify(slowedRow(hov, 1)) === JSON.stringify(hov));
+is('the editor foot has a Preview speed chip at 1x', /data-an-speed[^>]*aria-label="Preview speed, 1x">1x</.test(html));
+for (const t of ['scroll', 'follow']) { const r = newAnimation(t); is(`${t} has no speed chip and plays as it is`, speedChipHtml(r) === '' && slowedRow(r, 0.25) === r); }
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);
