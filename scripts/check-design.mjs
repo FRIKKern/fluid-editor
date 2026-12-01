@@ -11,6 +11,7 @@ import { lockedShuffle } from '../app/src/palette-locks.js';
 import { wrapCss } from '../app/src/type-wrap.js';
 import { headerFixedCss, scrollBackState } from '../app/src/header-fixed.js';
 import { shadowCss } from '../app/src/button-shadow.js';
+import { styleChanges, changesHtml } from '../app/src/ss-changes.js';
 import { cssProblems } from '../app/src/css-lint.js';
 import { checkoutOf, checkoutHref, buyRowHtml } from '../app/src/product-buy.js';
 import { listMarkerCss, setListMarker } from '../app/src/list-markers.js';
@@ -186,6 +187,22 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (!bar.includes('role="region"') || bar.includes('aria-modal') || bar.includes('class="fe-promo-shade"') || !bar.includes('class="fe-promo fe-promo-bar"')) throw new Error('a Bar pop-up is not a region without aria-modal and shade');
   const card = promoPopupHtml({ promoPopup: { on: true, title: 'Sale' } });
   if (!card.includes('role="dialog" aria-modal="true"') || !card.includes('class="fe-promo-shade"') || !card.includes('class="fe-promo fe-promo-card"')) throw new Error('a Card pop-up is no longer a modal dialog');
+}
+
+// Compare's changes list in Site Styles (ss-changes.js): one row per style changed since the panel opened, none when nothing
+// changed, at most twelve shown then 'and n more', and a colour change names both colours with a swatch each.
+{
+  const one = styleChanges({ h1: { size: 64 } }, { h1: { size: 72 } });
+  if (one.length !== 1 || !['Heading 1', '64', '72'].every((w) => one[0].words.includes(w))) throw new Error(`styleChanges of Heading 1's size gives ${JSON.stringify(one)}`);
+  const x = { type: { h: { s1: 4 } }, colors: { accent: '#3b5bdb' } };
+  if (styleChanges(x, x).length !== 0 || changesHtml([]) !== '') throw new Error('styleChanges of the same styles is not empty');
+  const before = {}, after = {};
+  for (let i = 0; i < 15; i++) { before[`k${i}`] = i; after[`k${i}`] = i + 1; }
+  const many = styleChanges(before, after), html = changesHtml(many);
+  if (many.length !== 15 || (html.match(/class="ss-chg-row"/g) || []).length !== 12 || !html.includes('and 3 more') || !html.includes('Changes (15)')) throw new Error(`15 changes give ${many.length} rows, and the list shows ${(html.match(/class="ss-chg-row"/g) || []).length}`);
+  const c = styleChanges({ colors: { accent: '#3b5bdb' } }, { colors: { accent: '#e8590c' } });
+  if (c.length !== 1 || !c[0].words.includes('#3b5bdb') || !c[0].words.includes('#e8590c') || (changesHtml(c).match(/class="ss-chg-sw"/g) || []).length !== 2) throw new Error(`a colour change gives ${JSON.stringify(c)}`);
+  if (styleChanges({ type: { h: { s1: 4 } } }, { type: { h: { s1: 4.5 } } })[0]?.words !== 'Heading 1 Size: 4 rem → 4.5 rem') throw new Error('Heading 1 Size is not named with its unit');
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));

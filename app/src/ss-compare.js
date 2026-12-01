@@ -35,5 +35,7 @@ export function styleCompare({ getDoc, getStyles, head, onSwap = () => {} }) {
     },
     end() { if (release()) { onSwap(); return true; } return false; },
     get active() { return !!shown; },
+    // The styles as they were at open, for the changes list (ss-changes.js); null before the panel opened.
+    get base() { return base === null ? null : JSON.parse(base); },
   };
 }
