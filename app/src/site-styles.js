@@ -228,7 +228,7 @@ export function siteStylesHtml(styles, view = null, rows = [], opts = {}) {
     ${pack('Forms', `<span class="ss-form" style="background:${bg};color:${ink}"><span class="ss-input">Text</span><span class="ss-check">${svg(CHECK, 16)}</span></span>`)}
     <button type="button" class="ss-misc" data-ss-view="Miscellaneous">Miscellaneous${svg(CHEV)}</button>
     <button type="button" class="ss-misc ss-links-row" data-ss-view="Links">Links${svg(CHEV)}</button>
-    <button type="button" class="ss-misc ss-css-row" data-ss-view="CustomCss">Custom CSS${svg(CHEV)}</button>`}`;
+    <button type="button" class="ss-misc ss-css-row" data-ss-view="CustomCss">Custom CSS${svg(CHEV)}</button>`}${opts.changes || ''}`;
 }
 
 // A color theme's chip (ours): a theme with rows changed in Edit Color Theme carries a dot and 'N changed', and says so.

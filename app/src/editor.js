@@ -111,7 +111,7 @@ import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js'
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
 import { formColor } from './form-colors.js';
 import { customFontFaces, fontFileName, fontFileRefusal, fontListHtml, fontListKey, fontRowFocus, fontRowsHtml, fontListTop, recentFonts, watchFontRows } from './font-list.js';
-import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS, TYPE_DEFAULTS } from './site-style-packs.js'; import { scaled, scaleRatio } from './type-scale.js'; import { playSiteAnim, siteAnimStyle } from './site-anim.js'; import { bindAnimMarks } from './anim-badges.js'; import { packPreview, pickedStyles } from './pack-preview.js'; import { styleCompare } from './ss-compare.js'; import { blendPreview } from './blend-preview.js';
+import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS, TYPE_DEFAULTS } from './site-style-packs.js'; import { scaled, scaleRatio } from './type-scale.js'; import { playSiteAnim, siteAnimStyle } from './site-anim.js'; import { bindAnimMarks } from './anim-badges.js'; import { packPreview, pickedStyles } from './pack-preview.js'; import { styleCompare } from './ss-compare.js'; import { styleChanges, changesHtml } from './ss-changes.js'; import { blendPreview } from './blend-preview.js';
 import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, rgbToHslParts } from './color-math.js';
 import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickScreenColor, savedPalettes, swapEnds } from './site-palette.js';
 import { lockedShuffle, toggleLock } from './palette-locks.js';
@@ -9303,7 +9303,7 @@ function renderSsPanel() {
   customFontFaces(document, model.siteStyles);
   let rows = [];
   if (ssView === 'Colors') rows = themeRows();
-  let opts = { select: ssSelect, help: ssHelp, darkPreview, pal, fontRow: fontPop?.key, compare: ssCompare.changed, compareOn: ssCompare.active, styleQuery: styleSearch.query };
+  let opts = { select: ssSelect, help: ssHelp, darkPreview, pal, fontRow: fontPop?.key, compare: ssCompare.changed, compareOn: ssCompare.active, changes: ssCompare.changed ? changesHtml(styleChanges(ssCompare.base, model.siteStyles), { held: ssCompare.active, open: ssChangesOpen }) : '', styleQuery: styleSearch.query };
   if (ssView === 'ButtonTier') opts = { ...opts, tier: ssTier, pageTiers: pageButtonTiers() };
   if (ssView === 'ThemeRows') {
     themeColors = themeColors || readThemeColors();
@@ -9355,7 +9355,7 @@ $('theme-chips').addEventListener('click', (e) => {
 });
 function setSiteStyles(on) {
   if (on) {
-    closeFloating(); closeSectionPanel(); ssView = null; if (siteStyles.hidden) ssCompare.open();
+    closeFloating(); closeSectionPanel(); ssView = null; if (siteStyles.hidden) { ssCompare.open(); ssChangesOpen = false; }
     if (!packFontsLoaded) { document.head.insertAdjacentHTML('beforeend', packFontLinks()); packFontsLoaded = true; }
     renderSsPanel();
   }
@@ -10082,7 +10082,21 @@ function compareShow(on) {
   const b = siteStyles.querySelector('[data-ss-compare]'), n = siteStyles.querySelector('.ss-compare-note');
   b?.setAttribute('aria-pressed', String(on));
   if (n) n.hidden = !on;
+  // The changes list (ss-changes.js) shows while held; let go, its 'Changes (n)' button takes its place.
+  const cb = siteStyles.querySelector('[data-ss-changes]'), cl = siteStyles.querySelector('.ss-chg');
+  if (cb) cb.hidden = on;
+  if (cl) cl.hidden = !(on || ssChangesOpen);
 }
+let ssChangesOpen = false; // the 'Changes (n)' button was pressed; reset when Site Styles opens
+siteStyles.addEventListener('click', (e) => {
+  const btn = e.target.closest?.('[data-ss-changes]'), row = e.target.closest?.('[data-ss-chg-view]');
+  if (btn) { ssChangesOpen = !ssChangesOpen; btn.setAttribute('aria-expanded', String(ssChangesOpen)); compareShow(ssCompare.active); return; }
+  if (!row) return;
+  // A row opens the view holding its style; its data-ss-hit brings the row into sight (ss-search.js).
+  ssChangesOpen = false; closeStylePopover(); closeDotPop(); closeFontList(); ssSelect = null; ssHelp = false;
+  ssView = row.dataset.ssChgView; if (row.dataset.ssChgTier) ssTier = row.dataset.ssChgTier;
+  renderSsPanel(); siteStyles.scrollTop = 0;
+});
 function compareHold(b) { if (!b || b.disabled) return; stylePreview.end(); if (ssCompare.hold()) compareShow(true); }
 function compareEnd() { if (ssCompare.end()) compareShow(false); }
 const compareBtn = (e) => e.target.closest?.('[data-ss-compare]');

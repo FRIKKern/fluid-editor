@@ -24,10 +24,11 @@ function rowsOf(view, trailNames, opts = {}, tier = '') {
   let html = '';
   try { html = siteStylesHtml(null, view, [], opts); } catch { return []; }
   const found = ROW_MARKS.flatMap((re) => [...html.matchAll(re)].map((m) => ({ at: m.index, label: m[1].trim(), key: m[2] })));
-  return found.sort((a, b) => a.at - b.at).map(({ label, key }) => ({ view, tier, path: [...trailNames, label].join(' > '), label, key }));
+  const units = new Map([...html.matchAll(/data-ss-set="([^"]+)" data-unit="([^"]*)"/g)].map((m) => [m[1], m[2]])); // a slider's unit, for Compare's list (ss-changes.js)
+  return found.sort((a, b) => a.at - b.at).map(({ label, key }) => ({ view, tier, path: [...trailNames, label].join(' > '), label, key, unit: units.get(key) || '' }));
 }
 let index = null;
-// Every row once, in panel order: { view, tier, path, label, key }. Rows with the same path (the three button types' rows in
+// Every row once, in panel order: { view, tier, path, label, key, unit }. Rows with the same path (the three button types' rows in
 // Fonts > Buttons) are one hit, the first.
 export function styleRowIndex() {
   if (index) return index;
