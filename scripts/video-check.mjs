@@ -640,6 +640,33 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
   add('The editor canvas loads every player at once', canvas.found && [canvas.v1, canvas.e1, canvas.v2, canvas.e3].every((x) => x == null), JSON.stringify(canvas));
 }
 
+// A waiting video without Autoplay or a thumbnail loads its metadata and first picture once scrolled near (app/src/video-view.js;
+// ours, inferred): Minimal controls in the third section, none and readyState 0 at load; centred, metadata and a picture.
+{
+  const nr = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); if (document.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await sleep(350); }
+    const c = document.createElement('canvas'); c.width = 320; c.height = 180; const g = c.getContext('2d'); const rec = new MediaRecorder(c.captureStream(20)); const parts = []; rec.ondataavailable = (e) => parts.push(e.data); rec.start(); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#a33' : '#3aa'; g.fillRect(0, 0, 320, 180); await sleep(60); } await new Promise((res) => { rec.onstop = res; rec.stop(); });
+    const src = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(new Blob(parts, { type: 'video/webm' })); });
+    const next = JSON.parse(JSON.stringify(fe.model)); while (next.sections.length < 3) next.sections.push({ ...JSON.parse(JSON.stringify(next.sections[1])), id: 'nr' + next.sections.length, blocks: [] });
+    const layout = JSON.parse(JSON.stringify(next.sections.flatMap((s) => s.blocks).find((b) => b.layout)?.layout));
+    const vid = (id) => ({ id, type: 'video', layout, video: { src, controls: 'minimal', autoPlay: false } });
+    next.sections[0].blocks.push(vid('nrv1')); next.sections[2].blocks.push(vid('nrv3'));
+    // Two tall sections above, so the third starts well past one screen below the view.
+    for (const s of next.sections.slice(0, 2)) s.rows = { desktop: 160, mobile: 160 };
+    localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(next));
+    const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; });
+    const d = fr.contentDocument; for (let i = 0; i < 30 && !d.querySelector('#block-nrv3 video'); i++) await sleep(100);
+    const v1 = d.querySelector('#block-nrv1 video'), v3 = d.querySelector('#block-nrv3 video'); if (!v1 || !v3) { fr.remove(); return JSON.stringify({ found: false }); }
+    await sleep(500);
+    const out = { found: true, top: v3.getBoundingClientRect().top, load: { preload: v3.getAttribute('preload'), ready: v3.readyState }, first0: v1.getAttribute('preload') };
+    v3.scrollIntoView({ block: 'center' }); await sleep(1000);
+    out.near = { preload: v3.getAttribute('preload'), ready: v3.readyState, poster: v3.hasAttribute('poster') }; out.first1 = v1.getAttribute('preload');
+    fr.remove(); return JSON.stringify(out); })()`);
+  const n = nr || {};
+  add('Scrolled near: at load the video waits', n.found && n.top > 1800 && n.load?.preload === 'none' && n.load.ready === 0, JSON.stringify(n));
+  add('Scrolled near: metadata and a first picture', n.found && n.near?.preload === 'metadata' && n.near.ready >= 1 && !n.near.poster, JSON.stringify(n));
+  add('Scrolled near: the first section\'s copy is unchanged', n.found && n.first0 == null && n.first1 == null, JSON.stringify(n));
+}
+
 // One soundtrack at a time on the published page (app/src/video-solo.js; ours, inferred): two Video blocks with Mute off
 // and a muted autoplay loop. The first starts by a real press (so the frame may play sound), then the second's Play:
 // the first pauses, the second plays, and the muted loop plays throughout.
