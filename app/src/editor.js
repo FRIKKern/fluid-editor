@@ -5219,7 +5219,7 @@ function paintCode(f) {
   hl.innerHTML = shown.map((r) => `<div class="bp-code-l">${r.html || '<br>'}</div>`).join('');
   // The band and the number's mark are on the caret's line: none when a fold hides that line (CAP-T10FOLD5.json).
   const headLine = lineOf(full, head), on = shown.findIndex((r) => r.line === headLine), rows = [...hl.children], can = foldRanges(full, lang);
-  nums.style.flexBasis = `${gutterWidth(colour.length)}px`;
+  nums.style.flexBasis = `${gutterWidth(colour.length, parseFloat(getComputedStyle(f).fontSize) || 14)}px`; // the view's text size (code-view-prefs.js)
   nums.innerHTML = rows.map((r, n) => {
     const line = shown[n].line, folded = foldedLine(f, line), fold = !folded && can.get(line);
     const chev = folded ? `<span class="bp-code-chev" title="Unfold line" data-fold-open="${folded.from}">›</span>` : fold ? `<span class="bp-code-chev" title="Fold line" data-fold="${fold[0]},${fold[1]}">⌄</span>` : '';
