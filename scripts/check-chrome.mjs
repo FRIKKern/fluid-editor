@@ -26,6 +26,7 @@ import { fileName, isPageModel } from '../app/src/page-file.js';
 import { versionFileName, downloadVersion } from '../app/src/save-download.js';
 import { storeRefs, unusedHashes, storageWords } from '../app/src/picture-storage.js';
 import { stepWords } from '../app/src/step-words.js';
+import { stepBar, stepState, stepsSaid, STEP_BAR_SCRIPT } from '../app/src/form-step-bar.js';
 import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
 import { tapSize } from '../app/src/phone-tap.js';
@@ -856,6 +857,24 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const t of ['Booking', 'Newsletter', 'Job application', 'Order']) if (!html.includes(`<span>${t}</span>`)) errors.push(`setsHtml: want a ${t} tile`);
   const keys = [...html.matchAll(/data-ff="set:([\w-]+)"/g)].map((m) => m[1]);
   if (keys.length !== FIELD_SETS.length || new Set(keys).size !== keys.length) errors.push(`setsHtml: want each set key once, got ${keys.join()}`);
+}
+// A form's bar of steps (form-step-bar.js): one item per step, the current one marked and named, done ones pressable,
+// coming ones greyed with no button; the bar's name says where the visitor is; its script carries its helpers.
+{
+  const bar = stepBar([{ title: 'You' }, { title: '' }, { title: 'Done' }], 1);
+  const items = bar.match(/<li [^]*?<\/li>/g) || [];
+  if (items.length !== 3) errors.push(`stepBar with three steps: want 3 items, got ${items.length}`);
+  else {
+    if (!/^<li class="form-step-item is-done">/.test(items[0]) || !/<button type="button" class="form-step-go" data-go="0">/.test(items[0]) || !items[0].includes('>You<')) errors.push(`stepBar: want the first item done and pressable, got ${items[0]}`);
+    if (!items[1].includes('aria-current="step"') || !items[1].includes('is-now') || !items[1].includes('>Step 2<') || items[1].includes('<button')) errors.push(`stepBar: want the second item current and named Step 2, got ${items[1]}`);
+    if (!items[2].includes('is-next') || items[2].includes('<button') || items[2].includes('aria-current')) errors.push(`stepBar: want the third item greyed with no button, got ${items[2]}`);
+  }
+  if (bar.split('aria-current').length !== 2) errors.push('stepBar: want aria-current on one item only');
+  if (!bar.includes('aria-label="Step 2 of 3"')) errors.push('stepBar: want the bar named Step 2 of 3');
+  if (stepState(0, 1) !== 'done' || stepState(1, 1) !== 'now' || stepState(2, 1) !== 'next') errors.push(`stepState: want done, now, next, got ${[0, 1, 2].map((i) => stepState(i, 1))}`);
+  if (stepsSaid(1, 3, 'Details') !== 'Step 2 of 3: Details') errors.push(`stepsSaid(1, 3, 'Details'): want 'Step 2 of 3: Details', got '${stepsSaid(1, 3, 'Details')}'`);
+  if (!stepBar([{ title: '<b>' }, { title: 'B' }], 0).includes('&lt;b&gt;')) errors.push('stepBar: want titles escaped');
+  for (const n of ['stepState', 'stepsSaid', 'stepBar', 'bindStepBar']) if (!STEP_BAR_SCRIPT.includes(`function ${n}(`)) errors.push(`STEP_BAR_SCRIPT: want function ${n} in its text`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
