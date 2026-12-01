@@ -4,7 +4,10 @@
 // Close. Scrolling back to the block puts the <video> back in its place without a break in play; Close pauses it and
 // puts it back; Back to video scrolls to the block. One video is docked at a time. Autoplaying and background videos
 // are left to video-view.js. Under reduced motion the dock appears without its slide. Ours, inferred: not read on
-// the oracle. The page and Export HTML run it from VIDEO_VIEW_SCRIPT, so it names nothing outside itself.
+// the oracle. The page and Export HTML run it from VIDEO_VIEW_SCRIPT; it names nothing outside itself but the drag
+// module's functions (video-mini-drag.js: drag to any corner, kept for the site), which VIDEO_MINI_SCRIPT writes in.
+import { CORNERS, nearestCorner, cornerPlace, cornerKey, bindMiniDrag } from './video-mini-drag.js';
+
 export function watchVideoMini(document) {
   const win = document.defaultView;
   if (!win?.IntersectionObserver) return;
@@ -44,6 +47,7 @@ export function watchVideoMini(document) {
       else if (act === 'back') { const calm = win.matchMedia?.('(prefers-reduced-motion: reduce)').matches; home.get(v)?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' }); }
     });
     document.body.append(dock);
+    try { bindMiniDrag(dock, (() => { try { return win.localStorage; } catch { return null; } })()); } catch {}
   };
   const put = (v) => {
     if (docked === v) return;
@@ -69,4 +73,4 @@ export function watchVideoMini(document) {
   }, true);
   for (const t of ['play', 'pause', 'ended']) document.addEventListener(t, (e) => { if (e.target === docked) label(); }, true);
 }
-export const VIDEO_MINI_SCRIPT = `(${watchVideoMini})(document);`;
+export const VIDEO_MINI_SCRIPT = `(() => {\nconst CORNERS = ${JSON.stringify(CORNERS)};\n${nearestCorner}\n${cornerPlace}\n${cornerKey}\n${bindMiniDrag}\n(${watchVideoMini})(document);\n})();`;

@@ -25,6 +25,7 @@ import { frameTime, frameKey, frameSize } from '../app/src/video-scrub.js';
 import { shouldDock, dockHtml, AUDIO_DOCK_SCRIPT } from '../app/src/audio-dock.js';
 import { frameLooksBlank, nextTry, POSTER_TIMES, VIDEO_POSTER_SCRIPT } from '../app/src/video-poster.js';
 import { VIDEO_VIEW_SCRIPT } from '../app/src/video-view.js';
+import { CORNERS, nearestCorner, cornerPlace, cornerKey } from '../app/src/video-mini-drag.js';
 
 let fails = 0, total = 0;
 const is = (what, ok) => { total++; if (!ok) { fails++; console.log(`anim DIFF ${what}`); } };
@@ -205,6 +206,15 @@ endIs('nextTry inside a 3 s clip', nextTry([1, 2, 4, 8], 0, 0, 3), [1, 2]);
 endIs('nextTry inside the part 5–9 s of 60 s', nextTry([1, 2, 4, 8], 5, 9, 60), [6, 7]);
 is(`the poster tries 1, 2, 4 and 8 s (${POSTER_TIMES})`, POSTER_TIMES.join() === '1,2,4,8');
 is('the poster script parses and the page runs it with the video view script', (() => { try { new Function(VIDEO_POSTER_SCRIPT); return VIDEO_VIEW_SCRIPT.includes(VIDEO_POSTER_SCRIPT); } catch { return false; } })());
+
+// The corner video player drags to the nearest of four corners (video-mini-drag.js), 16 px in, clear of bars kept out.
+is(`(100, 80) in 1280×800 is top-left (${nearestCorner(100, 80, 1280, 800)})`, nearestCorner(100, 80, 1280, 800) === 'top-left');
+is(`(1200, 700) in 1280×800 is bottom-right (${nearestCorner(1200, 700, 1280, 800)})`, nearestCorner(1200, 700, 1280, 800) === 'bottom-right');
+const cp = cornerPlace('bottom-right', { w: 320, h: 180 }, { w: 1280, h: 800 }, { bottom: 60 });
+is(`bottom-right 320×180 in 1280×800 clear of 60 px is (944, 544) (${JSON.stringify(cp)})`, cp.x === 944 && cp.y === 544);
+is(`Alt+ArrowUp from bottom-left is top-left (${cornerKey('bottom-left', 'ArrowUp')})`, cornerKey('bottom-left', 'ArrowUp') === 'top-left');
+is(`four corners (${CORNERS})`, CORNERS.length === 4 && CORNERS.includes(nearestCorner(0, 0, 10, 10)));
+is('the video view script parses with the corner drag in it', (() => { try { new Function(VIDEO_VIEW_SCRIPT); return VIDEO_VIEW_SCRIPT.includes('function bindMiniDrag') && VIDEO_VIEW_SCRIPT.includes('function cornerKey'); } catch { return false; } })());
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);
