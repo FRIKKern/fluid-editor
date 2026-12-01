@@ -1332,8 +1332,8 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
 }
 // Scripts off (noscript.js, ours): Export HTML of a page with a three-item accordion, a two-menu Menu, an On Appear shape below
 // the fold and a video, opened with scripts off, shows every description, both menus, the shape at opacity 1 and the video
-// with the browser's controls and without its own Play button. Opened with scripts on (a data: page, so only what needs no
-// storage is read), the items are closed, one menu shows and the video's browser controls are off. Headless Chrome only.
+// with the browser's controls and without its own Play button. Opened with scripts on, the items are closed, one menu shows
+// and the video's browser controls are off. Headless Chrome only.
 { const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
   const sec = (i, blocks) => ({ id: `ns${i}`, theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 30, mobile: 30 }, blocks });
   const REST = ['100%', '0°', '100%', '100%', '0px', '0px', '0°', '0°'], START = ['0%', '0°', '100%', '100%', '0px', '40px', '0°', '0°'];
@@ -1346,7 +1346,10 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   goto(S, `${BASE}/index.html`); waitFor(S, `(() => document.readyState === 'complete')()`, 20);
   const made = evalJs(S, `(async () => { const { exportHtml } = await import('./src/render.js'), css = await (await fetch('src/site.css')).text();
     return JSON.stringify({ html: exportHtml(${JSON.stringify(page)}, css) }); })()`);
-  const url = `data:text/html;charset=utf-8;base64,${Buffer.from(made?.html || '').toString('base64')}`;
+  // The page is served from app/ as a file: as a data: address (site.css in it) it was over Linux's 128 KB for one argument
+  // to cdp-run (spawnSync E2BIG), which ended the whole check.
+  writeFileSync(new URL('../app/noscript-check.html', import.meta.url), made?.html || '');
+  const url = `${BASE}/noscript-check.html`;
   const js = `(() => { const v = document.querySelector('#page video'), play = document.querySelector('#page .vp-play'), p = document.querySelector('.fe-block[data-block-id="nsp"]');
     return JSON.stringify({ tabs: !!document.querySelector('.menu-block [role="tablist"]'),
       desc: [...document.querySelectorAll('#page .accordion-item__description')].map((d) => Math.round(d.getBoundingClientRect().height)),
