@@ -12,7 +12,7 @@ import { shapeById } from './shapes.js';
 import { gradientCss, gradientSvg } from './shape-gradient.js';
 import { shadowCss } from './shadow-rows.js';
 import { markdownHtml, markdownParts, safeUrl, unwrapUnsafeLinks } from './markdown.js';
-import { GLYPHS, IN_PLACE, socialKind } from './social-networks.js';
+import { GLYPHS, IN_PLACE, socialKind, socialLinkLabel } from './social-networks.js';
 import { bindPhonePrefix, formFieldHtml, formLightboxHtml, formPostHtml, formRedirectAttr, formSubmitJs, formView, FIELD_PURPOSE, otherFieldIds, purposeAttr, phoneAlign, phoneStyle } from './form-fields.js';
 import { imageShapeById } from './image-shapes.js';
 import { effectData, IMAGE_EFFECT_SCRIPT } from './image-effects.js';
@@ -305,7 +305,7 @@ export function splitSocialLinks(text) {
   }
   return { urls, left };
 }
-export { GLYPHS, NETWORKS, socialKind } from './social-networks.js';
+export { GLYPHS, NETWORKS, socialKind, socialLinkLabel } from './social-networks.js';
 export const socialGlyph = (net, size = 20) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="${GLYPHS[net]}"/></svg>`;
 // On a phone a block follows the desktop until a row is pressed there, then keeps that row's value
 // (T11.json, phone). The classes stay the desktop's, so the phone's values go in variables and attributes.
@@ -319,7 +319,7 @@ export function socialHtml(b, model) {
   const phoneAttrs = b.socialMobile ? ` data-m-style="${mStyle}" data-m-shape="${m.iconBorder || 'none'}" data-m-align="${m.align || 'left'}"` : '';
   const vars = `--si-size:${b.iconBorder ? boxed : none}px;--si-gap:${b.iconBorder ? boxedGap : gap}px${style === 'border' ? `;--si-thick:${b.iconThick ?? 2}px` : ''}${phoneVars}`;
   const links = (model?.socialLinks || DEFAULT_SOCIAL).filter((l) => !l.hidden).map((l, i) => {
-    const k = socialKind(l.url) || { net: 'url', aria: 'URL' };
+    const k = socialLinkLabel(l.url) || { net: 'url', aria: 'URL' };
     const glyph = `<path fill-rule="evenodd" transform="translate(17 17) scale(1.25)" d="${GLYPHS[k.net]}"/>`;
     const art = (st, tag = '') => (st === 'knockout'
       ? `<mask id="si-${b.id}-${i}${tag}"><rect width="64" height="64" fill="#fff"/><g fill="#000">${glyph}</g></mask><rect class="sqs-use--mask" width="64" height="64" mask="url(#si-${b.id}-${i}${tag})"/>`

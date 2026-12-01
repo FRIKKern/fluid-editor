@@ -62,3 +62,12 @@ export function socialKind(url) {
   if (web && /^\/@[^/]+/.test(u.pathname)) return { net: 'mastodon', aria: 'Mastodon', name: u.pathname };
   return { net: 'url', aria: host || 'URL', name: url };
 }
+
+// The Social Links block's own list and icons name a link as the oracle does (T11.json social.typed): a site it does not
+// know, and a mailto: link, by the whole address with the icon named URL. A mailto: keeps its envelope and opens in place;
+// the Information Bar and the Map card keep socialKind's Email naming.
+export function socialLinkLabel(url) {
+  const k = socialKind(url);
+  if (!k || (k.net !== 'url' && k.net !== 'email')) return k;
+  return { ...k, aria: 'URL', name: String(url).trim() };
+}
