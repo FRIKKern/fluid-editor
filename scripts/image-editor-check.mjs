@@ -277,6 +277,30 @@ add('Double-click Strength puts it back to 100 %, one undo step', strengthBack =
 await press(`E.querySelector('[data-ie-filter="Frieze"]')`, 400);
 add('A low tile comes into reach', R(`E.querySelector('.ie-tile.is-on').getAttribute('aria-label')`) === 'Frieze', 'scrolled');
 await press(`E.querySelector('[data-ie-filter="Original"]')`, 400);
+// The Filter list and the Crop ratios are one Tab stop each (ours): the arrows move along them and pick as they go,
+// a run of presses one undo step.
+const focused = () => R(`(() => { const a = document.activeElement; return a?.dataset.ieFilter || a?.dataset.ieRatio || a?.className || ''; })()`);
+R(`(E.querySelector('[data-ie-tab="filter"]').focus(), true)`);
+browser(S, 'press', 'Tab'); await pause(200);
+const tileStops = R(`[...E.querySelectorAll('.ie-tile')].filter((b) => b.tabIndex === 0).map((b) => b.dataset.ieFilter)`);
+add('Tab into the Filter list lands on Original, its only stop', focused() === 'Original' && JSON.stringify(tileStops) === '["Original"]', JSON.stringify([focused(), tileStops]));
+browser(S, 'press', 'ArrowDown'); await pause(250);
+browser(S, 'press', 'ArrowDown'); await pause(300);
+const faceted = pixel(0.25, 0.25);
+add('ArrowDown twice picks Facet and redraws', R(`E.querySelector('.ie-tile[aria-pressed="true"]').dataset.ieFilter`) === 'Facet' && focused() === 'Facet' && !near(faceted, plain, 1), JSON.stringify([faceted, plain, focused()]));
+browser(S, 'press', 'Tab'); await pause(200);
+add('One Tab leaves the list', R(`!document.activeElement.closest('.ie-list')`) === true, JSON.stringify(focused()));
+await press(`E.querySelector('[data-ie="undo"]')`, 300);
+add('One Undo gives Original', R(`E.querySelector('.ie-tile[aria-pressed="true"]').dataset.ieFilter`) === 'Original' && near(pixel(0.25, 0.25), plain, 1), JSON.stringify(pixel(0.25, 0.25)));
+await press(`E.querySelector('[data-ie-tab="crop"]')`, 400);
+const ratioStops = R(`[...E.querySelectorAll('[data-ie-ratio]')].filter((b) => b.tabIndex === 0).map((b) => b.dataset.ieRatio)`), size1 = R(`E.querySelector('.ie-size').textContent`);
+R(`(E.querySelector('[data-ie-ratio="1:1"]').focus(), true)`);
+browser(S, 'press', 'ArrowDown'); await pause(300);
+const size2 = R(`E.querySelector('.ie-size').textContent`);
+add('In Crop, ArrowDown from 1:1 picks 3:2 and the size follows', JSON.stringify(ratioStops) === '["1:1"]' && R(`E.querySelector('[data-ie-ratio][aria-pressed="true"]').dataset.ieRatio`) === '3:2' && focused() === '3:2' && size2 !== size1, JSON.stringify([ratioStops, size1, size2, focused()]));
+add('Flip and rotate stay their own stops', R(`[...E.querySelectorAll('[data-ie-act]')].every((b) => b.tabIndex === 0)`) === true);
+await press(`E.querySelector('[data-ie="undo"]')`, 300);
+await press(`E.querySelector('[data-ie-tab="filter"]')`, 400);
 
 // Cancel.
 await press(`E.querySelector('[data-ie="cancel"]')`, 300);

@@ -1757,6 +1757,7 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .ie-opt.has-icon span { position: absolute; left: 33px; }
 .ie-opt svg { margin-left: -5px; }
 .ie-opt:hover, .ie-opt.is-on { background: #f0f0f0; }
+.ie-opt:focus-visible { outline: 2px solid #3e6ae1; outline-offset: -2px; }
 .ie-straight { position: absolute; display: flex; align-items: center; justify-content: space-between; width: 306px; height: 44px; color: #0e0e0e; }
 .ie-straight .ie-range { width: 228px; }
 .ie-strength { position: absolute; width: 300px; }
@@ -1765,6 +1766,7 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .ie-list { position: absolute; top: 141px; left: 12px; right: 0; bottom: 33px; display: grid; grid-template-columns: repeat(2, 136px); grid-auto-rows: 136px; column-gap: 24px; row-gap: 17px; overflow-y: auto; scrollbar-width: none; }
 .ie-tile { position: relative; box-sizing: border-box; width: 136px; height: 136px; padding: 0; border: 3px solid transparent; background: none; }
 .ie-tile.is-on { border-color: #333; }
+.ie-tile:focus-visible { outline: 2px solid #3e6ae1; outline-offset: -5px; }
 .ie-tile canvas { display: block; width: 130px; height: 130px; }
 .ie-chip { position: absolute; left: 3px; bottom: 3px; padding: 3px 6px; background: #333; color: #fff; font-size: 11px; font-style: normal; font-weight: 500; letter-spacing: 0.05em; line-height: 17px; text-transform: uppercase; }
 .ie-tile.is-on .ie-chip { background: #fff; color: #0e0e0e; }
