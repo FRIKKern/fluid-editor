@@ -20,6 +20,8 @@ import { hotListItems, hotListHtml, HOT_LIST_CSS } from '../app/src/hotspots-lis
 import { noteState, notesShown, notesCount, notesText, setNoteDone } from '../app/src/notes-done.js';
 import { sectionMatches, markHtml, nextByLetter } from '../app/src/outline-filter.js';
 import { demoModel } from '../app/src/demo.js';
+import { nearPages, editDistance, wordsOf, missingSearchHtml } from '../app/src/missing-search.js';
+import { missingModel } from '../app/src/page-missing.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -217,6 +219,26 @@ for (const [what, ok] of [
     ["after Credits, 'c' goes round to Contact", nextByLetter(['About', 'Contact', 'Credits'], 2, 'C') === 1],
     ["no name starts with 'z': -1", nextByLetter(['About'], 0, 'z') === -1],
   ]) { total++; if (!ok) errors.push(`Sections filter: ${what}`); }
+}
+// Page Not Found's help (missing-search.js, ours): the closest pages by letters or a word in common, none when too far;
+// the address's words prefill Search the site, whose rows hold each page's words.
+{
+  const two = [{ name: 'about', title: 'About' }, { name: 'services', title: 'Services' }];
+  const box = missingSearchHtml('/opening-hours', two);
+  for (const [what, ok] of [
+    ["nearPages('abuot') is ['about']", JSON.stringify(nearPages('abuot', two)) === '["about"]'],
+    ["nearPages('about-us') is ['about']", JSON.stringify(nearPages('about-us', two)) === '["about"]'],
+    ["nearPages('servces') is ['services']", JSON.stringify(nearPages('servces', two)) === '["services"]'],
+    ["nearPages('zzzzzz') is []", JSON.stringify(nearPages('zzzzzz', two)) === '[]'],
+    ["editDistance('servces', 'services') is 1", editDistance('servces', 'services') === 1],
+    ["editDistance('abuot', 'about') is 1 (two letters swapped)", editDistance('abuot', 'about') === 1],
+    ["wordsOf('/opening-hours') is 'opening hours'", wordsOf('/opening-hours') === 'opening hours'],
+    ["wordsOf('/123') is ''", wordsOf('/123') === ''],
+    ['the box is prefilled with the words and has a row per page', box.includes('value="opening hours"') && (box.match(/class="fe-missing-hit"/g) || []).length === 2],
+    ["missingModel('abuot') holds 'Did you mean' and a link to /about", /Did you mean <a class="fe-missing-near-link" href="\/about">About<\/a>\?/.test(missingModel('abuot').sections[0].blocks[0].html)],
+    ["missingModel('zzzzzz') holds no 'Did you mean' but Search the site", !missingModel('zzzzzz').sections[0].blocks[0].html.includes('Did you mean') && missingModel('zzzzzz').sections[0].blocks[0].html.includes('Search the site')],
+    ['the handlers hold no raw < or >', !/on(input|submit)="[^"]*[<>]/.test(box)],
+  ]) { total++; if (!ok) errors.push(`Page Not Found help: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
