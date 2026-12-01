@@ -95,6 +95,43 @@ export function moveLines(v, s, e, up) {
   return { value, start: s + next.length + 1, end: Math.min(value.length, e + next.length + 1) };
 }
 
+// Enter in a CSS, HTML or JavaScript editor (ours, not read on the oracle): the new line starts at the indent of the line
+// it leaves, two spaces more after an opening {, [ or ( at the caret or an HTML open tag left open on its line (not a void
+// tag). Between a pair, {|} or <ul>|</ul>, the closer goes to a third line at the old indent. Plain Text keeps the indent
+// only; Markdown is mdEnter's (null here). A selection is replaced.
+const CODE = new Set(['css', 'html', 'javascript']);
+const PAIR = { '{': '}', '[': ']', '(': ')' };
+const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+export function codeEnter(v, s, e, lang) {
+  if (lang === 'markdown') return null;
+  const before = v.slice(0, s), after = v.slice(e);
+  const line = before.slice(before.lastIndexOf('\n') + 1), ind = /^[ \t]*/.exec(line)[0];
+  let rest = after.indexOf('\n');
+  rest = rest < 0 ? after : after.slice(0, rest);
+  let step = false, pair = false;
+  if (CODE.has(lang)) {
+    const ch = line[line.length - 1];
+    if (PAIR[ch]) { step = true; pair = after[0] === PAIR[ch]; }
+    const tag = lang === 'html' && !step && /<([A-Za-z][\w-]*)(?:\s[^<>]*)?>$/.exec(line);
+    if (tag && !tag[0].endsWith('/>') && !VOID.has(tag[1].toLowerCase())) {
+      const close = '</' + tag[1].toLowerCase(), at = rest.toLowerCase().indexOf(close);
+      if (at < 0) step = true;
+      else if (at === 0) step = pair = true;
+    }
+  }
+  const head = before + '\n' + ind + (step ? STEP : '');
+  return { value: head + (pair ? '\n' + ind : '') + after, start: head.length, end: head.length };
+}
+
+// Typing }, ] or ) on a CSS, HTML or JavaScript line of only spaces before the caret takes up to two of them off first.
+export function codeClose(v, s, e, ch, lang) {
+  if (!CODE.has(lang) || s !== e || !'}])'.includes(ch)) return null;
+  const from = v.lastIndexOf('\n', s - 1) + 1, lead = v.slice(from, s);
+  if (!lead || /[^ ]/.test(lead)) return null;
+  const cut = Math.min(STEP.length, lead.length), at = s - cut + 1;
+  return { value: v.slice(0, s - cut) + ch + v.slice(s), start: at, end: at };
+}
+
 // Written as an edit of the field, so its input runs as typing does: a pause ends one step of the page's undo. Find's
 // Replace writes through here too (code-find.js).
 export function write(f, r, dir) {
@@ -121,6 +158,20 @@ globalThis.document?.addEventListener('keydown', (e) => {
     e.preventDefault(); e.stopPropagation();
     const r = moveLines(fullOf(f), realOf(f, f.selectionStart), realOf(f, f.selectionEnd), e.key === 'ArrowUp');
     if (r.value !== fullOf(f)) write(f, r, f.selectionDirection);
+    return;
+  }
+  if (f && e.key === 'Enter' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.isComposing) {
+    const r = codeEnter(fullOf(f), realOf(f, f.selectionStart), realOf(f, f.selectionEnd), f.closest('.bp-code')?.dataset.lang);
+    if (!r) return;
+    e.preventDefault(); e.stopPropagation();
+    write(f, r);
+    return;
+  }
+  if (f && (e.key === '}' || e.key === ']' || e.key === ')') && !e.metaKey && !e.ctrlKey && !e.altKey && !e.isComposing) {
+    const r = codeClose(fullOf(f), realOf(f, f.selectionStart), realOf(f, f.selectionEnd), e.key, f.closest('.bp-code')?.dataset.lang);
+    if (!r) return;
+    e.preventDefault(); e.stopPropagation();
+    write(f, r);
     return;
   }
   const way = e.key === ']' || e.code === 'BracketRight' ? 'in' : e.key === '[' || e.code === 'BracketLeft' ? 'out' : null;

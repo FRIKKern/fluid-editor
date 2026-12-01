@@ -11,7 +11,7 @@ import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { lookJs } from './lib/sample-look.mjs';
 import { matchOf as jumpOf } from '../app/src/code-look.js';
-import { toggleComment } from '../app/src/code-keys.js';
+import { toggleComment, codeEnter } from '../app/src/code-keys.js';
 
 const FULL = process.argv.includes('--full');
 // Any other argument is refused before the browser is used: a misspelt --full would run the short way, write nothing and exit 0.
@@ -634,6 +634,23 @@ add('Undo takes the typing next', mdVal() === line('undo twice', MD7), JSON.stri
   await pause(600);
   const back = evalJs(S, `(async () => { fe.undo(); await new Promise((r) => setTimeout(r, 300)); return JSON.stringify({ html: fe.model.sections[1].blocks.find((x) => x.id === '${cm}').html, value: document.querySelector('#block-panel ${CODE_FIELD}')?.value }); })()`);
   add('One undo takes the move back', back.html === 'a\nb\nc' && (back.value ?? 'a\nb\nc') === 'a\nb\nc', JSON.stringify(back));
+}
+// Enter keeps the line's indent, two spaces more after an opening bracket or tag (code-keys.js, ours).
+{
+  const r1 = codeEnter('a {', 3, 3, 'css');
+  add('Enter after { steps in', r1.value === 'a {\n  ' && r1.start === 6, JSON.stringify(r1));
+  const r2 = codeEnter('  f() {}', 7, 7, 'javascript');
+  add('Enter between {} opens the pair', r2.value === '  f() {\n    \n  }' && r2.start === 12 && r2.end === 12, JSON.stringify(r2));
+  const r3 = codeEnter('<ul>', 4, 4, 'html');
+  add('Enter after an open tag steps in', r3.value === '<ul>\n  ', JSON.stringify(r3));
+  const r4 = codeEnter('<br>', 4, 4, 'html');
+  add('Enter after a void tag does not', r4.value === '<br>\n', JSON.stringify(r4));
+  const ce = fresh('code', `html: '',`);
+  await setText(CODE_FIELD, '    x'); await pause(600);
+  evalJs(S, `(() => { const f = document.querySelector('#block-panel ${CODE_FIELD}'); f.focus(); f.setSelectionRange(5, 5); return 'true'; })()`);
+  await key('Enter'); await pause(300);
+  const got = evalJs(S, `(() => JSON.stringify(fe.model.sections[1].blocks.find((x) => x.id === '${ce}').html))()`);
+  add('Enter keeps the indent in the panel', got === '    x\n    ', JSON.stringify(got));
 }
 
 if (FULL) { // a double-click, and the Code Editor view by real keys
