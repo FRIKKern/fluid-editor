@@ -450,6 +450,17 @@ add('Preview mode: up comes back to Hover End', near(scale(blockState()), 0.836,
 mouse(S, 'move', 1500, 900); await pause(600);
 add('Preview mode: leaving goes back', blockState() === 'none', blockState());
 q(`document.getElementById('preview').click(); await sleep(350); return 'true';`);
+// On Press from the keyboard on the published page: Enter held on a button's focused link presses it, keyup lets go.
+{
+  const { newAnimation } = await import('../app/src/animations.js');
+  await fresh('Button');
+  const row = { ...newAnimation('press', 'press-1'), end: ['100%', '0°', '150%', '150%', '0px', '0px', '0°', '0°'] };
+  q(`const b = fe.model.sections[1].blocks.find((x) => x.id === ${JSON.stringify(id)}); b.href = 'https://example.com/'; b.animations = [${JSON.stringify(row)}]; localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true';`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const keyed = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const el = document.querySelector('.fe-block[data-block-id="${id}"]'), a = el && el.querySelector('a[href]'); if (!a) return JSON.stringify({ none: true }); const sc = () => { const m = /matrix\\(([\\d.e-]+), ([\\d.e-]+)/.exec(getComputedStyle(el).transform); return m ? Math.hypot(+m[1], +m[2]) : 1; }; a.focus(); await sleep(100); const key = (type, repeat = false) => a.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', bubbles: true, cancelable: true, repeat })); key('keydown'); let peak = 0; const t0 = performance.now(); while (performance.now() - t0 < ${parseFloat(row.duration) * 1000}) { peak = Math.max(peak, sc()); await sleep(16); } key('keydown', true); await sleep(50); const held = sc(); key('keyup'); await sleep(900); return JSON.stringify({ focused: document.activeElement === a, peak, held, after: getComputedStyle(el).transform }); })()`);
+  add('Published: Enter held on a focused button plays On Press', keyed.focused && keyed.peak > 1.2 && keyed.held > 1.2, JSON.stringify(keyed));
+  add('Published: keyup Enter goes back to rest', keyed.after === 'none', JSON.stringify(keyed));
+}
 
 // Loop, On Appear and On Scroll on the page (CAP-T15TRIGGERS.json). First the rules against every
 // read, with the oracle's box and frame, then the same rows in preview mode on ours.

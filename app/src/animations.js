@@ -333,7 +333,7 @@ export function bindTriggers(doc, rowsOf, live = () => doc.body.classList.contai
     if (!el || !rowsOf(el.dataset.blockId)?.length) return;
     if (/^(pointerover|pointerout|focusin|focusout)$/.test(type) && e.relatedTarget && el.contains(e.relatedTarget)) return;
     if (!states.has(el)) states.set(el, { over: false, down: false, last: null });
-    set(states.get(el));
+    if (set(states.get(el), e) === false) return;
     go(el);
   });
   on('pointerover', (s) => { s.over = true; });
@@ -343,6 +343,11 @@ export function bindTriggers(doc, rowsOf, live = () => doc.body.classList.contai
   on('focusout', (s) => { s.over = false; s.down = false; });
   on('pointerdown', (s) => { s.down = true; s.over = true; });
   on('pointerup', (s) => { s.down = false; });
+  // Enter or Space held on a focused block presses it as the mouse does; a held key's repeats don't
+  // restart it, and the key still does its own job (no preventDefault).
+  const pressKey = (e) => e.key === 'Enter' || e.key === ' ';
+  on('keydown', (s, e) => { if (!pressKey(e) || e.repeat) return false; s.down = true; s.over = true; });
+  on('keyup', (s, e) => { if (!pressKey(e)) return false; s.down = false; });
 }
 
 // ---- The page in preview mode: Loop, On Appear and On Scroll (parity/findings/CAP-T15TRIGGERS.json).
