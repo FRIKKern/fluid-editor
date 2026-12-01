@@ -143,6 +143,13 @@ const base = demoModel().sections[0], layout = base.blocks[0].layout;
 const icons = socialHtml({ id: 's' }, { socialLinks: [{ url: 'javascript:alert(1)' }, { url: '' }] }).match(/<a class="sqs-svg-icon--wrapper[^>]*>/g) || [];
 n++;
 if (icons.length !== 2 || icons.some((a) => /\shref=|target=/.test(a))) { bad++; console.error(`Social link with a refused or empty address: ${icons.join(' ')}`); }
+// Show Names: each link holds its network's name, an unknown site its host, in a Column; off draws no name.
+const namedLinks = [{ url: 'https://www.linkedin.com/in/x' }, { url: 'https://shop.example.com' }];
+const named = socialHtml({ id: 's1', showNames: true, socialLayout: 'column' }, { socialLinks: namedLinks }), namedAs = named.match(/<a [^>]*>.*?<\/a>/g) || [];
+n++;
+if (namedAs.length !== 2 || !namedAs[0].includes('<span class="si-name">LinkedIn</span>') || !namedAs[1].includes('<span class="si-name">shop.example.com</span>') || !named.includes('social-names-column')) { bad++; console.error(`Social Links with Show Names in a Column: ${named}`); }
+n++;
+if (socialHtml({ id: 's1', socialLayout: 'column' }, { socialLinks: namedLinks }).includes('si-name')) { bad++; console.error('Social Links with Show Names off still draws a name'); }
 const buttonTag = (b) => renderSection({ ...base, blocks: [{ id: 'b', layout, type: 'button', label: 'Go', ...b }] }, { sections: [] }).match(/<a class="sqs-block-button-element[^>]*>/)?.[0] || '';
 for (const href of ['', 'javascript:alert(1)']) {
   const a = buttonTag({ href, newTab: true });
