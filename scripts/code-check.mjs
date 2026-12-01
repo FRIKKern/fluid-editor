@@ -846,7 +846,8 @@ await key('Escape'); await pause(150);
   const at = evalJs(S, 'location.href');
   const links = evalJs(S, `(() => JSON.stringify([...document.querySelectorAll('#code-modal .code-modal-preview a')].map((a) => [a.getAttribute('href'), a.target, a.rel])))()`);
   add('Preview: a web link opens in a new tab', JSON.stringify(links?.[0]) === JSON.stringify(['https://example.com', '_blank', 'noopener noreferrer']) && links?.[1]?.[1] === '', JSON.stringify(links));
-  await pressAt('#code-modal .code-modal-preview a[href="https://example.com"]'); await pause(250);
+  // The web link is not pressed: the tab it opens would take the CDP session's later reads (scripts/lib/cdp-run.mjs reads
+  // the first page); its target and rel above are what keep the editor. A site link is pressed for real.
   await pressAt('#code-modal .code-modal-preview a[href="/about"]'); await pause(250);
   const stay = evalJs(S, `(() => JSON.stringify({ href: location.href, open: !!document.querySelector('#code-modal .code-modal-preview') }))()`);
   add('Preview: pressing its links keeps the editor and the view', stay?.href === at && stay?.open, JSON.stringify([stay, at]));
