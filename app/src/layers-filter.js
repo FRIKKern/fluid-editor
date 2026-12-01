@@ -19,7 +19,8 @@ export function shownRows(rows, words) {
   return shown;
 }
 
-export function bindLayersFilter(panel) {
+// fold (layers-fold.js) may fold stacks away: its rowsShown takes the place of shownRows.
+export function bindLayersFilter(panel, fold = null) {
   const box = document.createElement('input');
   box.type = 'search'; box.className = 'lp-filter'; box.placeholder = 'Filter blocks';
   box.setAttribute('aria-label', 'Filter blocks'); box.spellcheck = false; box.autocomplete = 'off';
@@ -28,7 +29,7 @@ export function bindLayersFilter(panel) {
   let rows = [];
   const shownLis = () => [...panel.querySelectorAll('li[data-layer]')].filter((li) => !li.hidden);
   const apply = () => {
-    const keep = shownRows(rows, filterWords(box.value));
+    const keep = fold ? fold.rowsShown(rows, filterWords(box.value)) : shownRows(rows, filterWords(box.value));
     for (const li of panel.querySelectorAll('li[data-layer]')) li.hidden = !keep.has(li.dataset.layer);
     none.hidden = keep.size > 0;
   };
