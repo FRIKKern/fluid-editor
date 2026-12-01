@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, drag, mouse, wheel, screenshot, browser, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
+import { menuParse, MENU_TEXT } from '../app/src/standin-tiles.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/STANDINS.json', import.meta.url)));
@@ -505,6 +506,19 @@ viewport(S, 1600, 1400);
   for (const [k, v] of [['mnLayout', 'Centered'], ['mnCurrency', '€ Euro']]) qs(`const s = p.querySelector('select[data-sp-set="${k}"]'); s.value = ${JSON.stringify(v)}; s.dispatchEvent(new Event('change', { bubbles: true })); await sleep(200); return 'true';`);
   const mn = state(); await undoOnce(); const mnu = state();
   add("Menu: its text, Layout and Currency Symbol keep their values; one undo step each", mn.sp.mnText === 'So' && mn.sp.mnLayout === 'Centered' && mn.sp.mnCurrency === '€ Euro' && mnu.sp.mnCurrency === undefined && mnu.sp.mnLayout === 'Centered', JSON.stringify({ mn, mnu }));
+  // Menu's Add buttons under its text (ours): Add Item at the text's end writes the pattern after a blank line, selects
+  // its name, and the count line says one more item; one undo gives the default text; Add Section adds a section.
+  const mnAdd = async (kind) => { qs(`const t = p.querySelector('textarea[data-sp-field="mnText"]'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); return 'true';`); await press(`[data-mn-add="${kind}"]`); };
+  const mnNow = () => qs(`const t = p.querySelector('textarea[data-sp-field="mnText"]'); return JSON.stringify({ text: fe.model.sections[1].blocks[0].sp?.mnText, picked: t.value.slice(t.selectionStart, t.selectionEnd), focused: document.activeElement === t, count: p.querySelector('.bp-sp-mcount')?.textContent });`);
+  const items = (t) => menuParse(t).flatMap((m) => m.sections).reduce((n, s) => n + s.items.length, 0), sections = (t) => menuParse(t).flatMap((m) => m.sections);
+  placeAndEdit('Menu', 12, 28);
+  const mn0 = mnNow(); await mnAdd('item'); const mnI = mnNow();
+  qs('fe.undo(); await sleep(300); return "true";'); const mnU = mnNow();
+  await mnAdd('section'); const mnS = mnNow();
+  add('Menu: Add Item writes an item at the end, selected and counted; one undo; Add Section adds a section',
+    mn0.count === '2 pages, 3 sections, 8 items' && mnI.text === `${MENU_TEXT}\n\nNEW ITEM\nDescription\n$0` && mnI.picked === 'NEW ITEM' && mnI.focused && items(mnI.text) === items(MENU_TEXT) + 1 && mnI.count === '2 pages, 3 sections, 9 items'
+    && (mnU.text ?? MENU_TEXT) === MENU_TEXT && mnU.count === mn0.count
+    && sections(mnS.text).length === sections(MENU_TEXT).length + 1 && sections(mnS.text).at(-1).title === 'New Section' && mnS.picked === 'New Section' && mnS.count === '2 pages, 4 sections, 8 items', JSON.stringify({ mn0, mnI, mnU, mnS }));
   const pick = (k, v) => qs(`const s = p.querySelector('select[data-sp-set="${k}"]'); s.value = ${JSON.stringify(v)}; s.dispatchEvent(new Event('change', { bubbles: true })); await sleep(200); return 'true';`);
   // The views a row opens, against CAP-T12READS-G.json: every label at its read place (Back is the shared view head's),
   // each field keeping its value as one undo step, and Back returning to the tab.

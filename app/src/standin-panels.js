@@ -8,6 +8,7 @@ import { escapeHtml as esc, richHtml, PLAN_PARTS, planHeight } from './render.js
 import { IMAGE_SHAPE_TABS, imageShapesOf } from './image-shapes.js';
 import { MENU_TEXT } from './standin-tiles.js';
 import { AUDIO_ACCEPT } from './audio-block.js';
+import { MENU_PATTERNS, menuCount } from './menu-patterns.js';
 
 const pi = (p) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const CHEV = pi('<path d="M9 6l6 6-6 6"/>');
@@ -61,6 +62,8 @@ const focal = () => () => `<button type="button" class="bp-sp-focal" disabled>${
 // Menu's rows: the menu's text in a code box that grows with it, a layout tile with its menu, help texts with code boxes.
 // The default text lives with the tile that draws it (standin-tiles.js).
 const code = (key, label, def) => (v) => `<div class="bp-sp-code"><textarea aria-label="${label}" data-sp-field="${key}" spellcheck="false">${esc(v[key] ?? def)}</textarea></div>`;
+// Under the text: a button per Formatting Help pattern and a line counting what the text reads (menu-patterns.js).
+const patterns = (key, def) => (v) => `<div class="bp-sp-mpats">${Object.entries(MENU_PATTERNS).map(([k, [l]]) => `<button type="button" class="bp-sp-mpat" data-mn-add="${k}">${l}</button>`).join('')}</div><p class="bp-sp-mcount" aria-live="polite">${menuCount(v[key] ?? def)}</p>`;
 const LAYOUT_ICON = '<path d="M5 7h3M5 12h3M5 17h3M11 7h8M11 12h8M11 17h8"/>';
 const layout = (key, opts, def, icon = LAYOUT_ICON) => (v) => `<label class="bp-sp-layout"><span class="bp-sp-ltile">${pi(icon)}</span><span class="bp-sp-lname">${esc(v[key] ?? def)}</span>${pi('<path d="M7 10l5 5 5-5"/>')}<select aria-label="Layout" data-sp-set="${key}">${opts.map((o) => `<option${(v[key] ?? def) === o ? ' selected' : ''}>${o}</option>`).join('')}</select></label>`;
 const hhead = (t) => () => `<h4 class="bp-sp-hhead">${t}</h4>`;
@@ -131,7 +134,7 @@ export const STANDIN_PANELS = {
   Menu: {
     // What the text, Layout and Currency Symbol draw: standin-tiles.js (CAP-T12PRESS-C.json).
     tabs: ['Content', 'Design', 'Formatting Help'],
-    content: [note('Add your menu items, descriptions, and prices.<br>When you follow the format patterns below, your<br>text will transform into different menu sections.', ' bp-sp-mnote'), code('mnText', 'Menu text', MENU_TEXT)],
+    content: [note('Add your menu items, descriptions, and prices.<br>When you follow the format patterns below, your<br>text will transform into different menu sections.', ' bp-sp-mnote'), code('mnText', 'Menu text', MENU_TEXT), patterns('mnText', MENU_TEXT)],
     design: [layout('mnLayout', ['Centered', 'Multi-Column'], 'Multi-Column'), select('mnCurrency', 'Currency Symbol', ['$ Dollar', '€ Euro', '£ Pound', '¥ Yen'], '$ Dollar')],
     help: [hpara(`Use the formatting shown below to create your<br>menu. ${link('Learn More.')}`), hhead('Menu Sections'), hpara('Sections define groups of items on your menu.<br>Section descriptions are optional.'), hcode('Section\n-------\nOptional section description'),
       hhead('Menu Items'), hpara('To add an item to your menu, type in the<br>following format. Separate multiple menu items<br>with 2 spaces. Options can be added to an item<br>by using the “+” format on a new line. Both<br>prices and descriptions are optional.'), hcode('Title of Menu Item\nDescription of food item.\n$10'), hcode('Another Menu Item\nA different description.\n$20\n+ Option\n+ Another Option'),

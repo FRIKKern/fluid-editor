@@ -69,6 +69,7 @@ import { messageBox, cleanMessage } from './form-message.js';
 import { standinPanelOf, PLAN_PARTS, planHeight } from './standin-panels.js';
 import { tileOf } from './standin-tiles.js';
 import { readAudioFile, bindAudioPlayers } from './audio-block.js';
+import { wireMenuPatterns } from './menu-patterns.js';
 import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveIn } from './scrolling-panel.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { bindLightbox } from './lightbox.js'; import { bindLightboxZoom } from './lightbox-zoom.js'; import { downloadPicture } from './image-download.js';
@@ -3556,6 +3557,7 @@ blockPanel.addEventListener('click', (e) => {
   const t = e.target.closest('button[data-sp-set]');
   if (t && sel) setStandinValue(t.dataset.spSet, t.dataset.v);
 });
+wireMenuPatterns(blockPanel, (text) => { if (sel) setStandinValue('mnText', text); }); // Menu's Add buttons, a step each
 // Newsletter's Show Name Field, Layout and Alignment: one undo step each, after the step of a field just left.
 function setNewsletter(key, v) {
   standinFlush?.();

@@ -1,0 +1,6 @@
+/* Menu's Add Menu Page, Add Section and Add Item under its text, and the count line (menu-patterns.js). Ours, not read. */
+.bp-sp-mpats { display: flex; gap: 6px; margin-top: 10px; }
+.bp-sp-mpat { flex: 1; min-width: 0; height: 32px; padding: 0 6px; border: 1px solid #e7e7e7; border-radius: 2px; background: none; color: #0e0e0e; font: inherit; font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.bp-sp-mpat:hover { background: #f6f6f6; }
+.bp-sp-mpat:focus-visible { outline: 2px solid #0e0e0e; outline-offset: 1px; }
+.bp-sp-mcount { margin: 8px 0 0; color: #666; font-size: 12px; line-height: 16px; }
