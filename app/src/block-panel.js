@@ -237,11 +237,18 @@ function accordionDesignHtml(c, open, d) {
     + row2('Blur', `<label class="sp-switch"><input type="checkbox" data-design="blur" aria-label="Blur" ${d.blur ? 'checked' : ''}><span aria-hidden="true"></span></label>`) + '</div>';
 }
 // An image's Shape picker (parity/findings/IMAGESHAPES.json): Back stays put, the tabs and tiles scroll.
+// With a picture, each tile shows it clipped to the shape, covering the tile at the focal point, the outline on top.
 const IMAGE_TILE = { '1:1': [63.4, 63.4], '2:3': [42.7, 64.3], '3:2': [72.1, 47.9] };
-function imageShapeHtml(cur, tab) {
+function imageShapePic(s, w, h, pic, inset) {
+  const a = pic.aspect || 1.5, [fx, fy] = pic.focal || [0.5, 0.5];
+  const [iw, ih] = a > w / h ? [h * a, h] : [w, w / a], id = `bp-ishape-clip-${s.tab.replace(':', '-')}-${s.id}`;
+  return `<clipPath id="${id}"><path d="${s.d}"/></clipPath><g transform="${inset}" clip-path="url(#${id})"><image class="bp-ishape-pic" href="${esc(pic.src)}" transform="scale(${1 / w} ${1 / h})" x="${(w - iw) * fx}" y="${(h - ih) * fy}" width="${iw}" height="${ih}" preserveAspectRatio="xMidYMid slice"/></g><path class="bp-ishape-line" vector-effect="non-scaling-stroke" transform="${inset}" d="${s.d}"/>`;
+}
+function imageShapeHtml(cur, tab, pic = {}) {
   const tile = (s) => {
-    const [w, h] = IMAGE_TILE[tab], on = s.id === cur;
-    return `<button type="button" class="bp-ishape-tile${on ? ' is-on' : ''}" aria-label="${s.label}" aria-pressed="${on}" data-image-shape="${s.id}"><svg width="${w + 2}" height="${h + 2}" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path class="bp-ishape-ring" vector-effect="non-scaling-stroke" d="${s.d}"/><path class="bp-ishape-fill" vector-effect="non-scaling-stroke" transform="translate(${1 / (w + 2)} ${1 / (h + 2)}) scale(${w / (w + 2)} ${h / (h + 2)})" d="${s.d}"/></svg></button>`;
+    const [w, h] = IMAGE_TILE[tab], on = s.id === cur, inset = `translate(${1 / (w + 2)} ${1 / (h + 2)}) scale(${w / (w + 2)} ${h / (h + 2)})`;
+    const body = pic.src ? imageShapePic(s, w, h, pic, inset) : '';
+    return `<button type="button" class="bp-ishape-tile${on ? ' is-on' : ''}" aria-label="${s.label}" aria-pressed="${on}" data-image-shape="${s.id}"><svg width="${w + 2}" height="${h + 2}" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path class="bp-ishape-ring" vector-effect="non-scaling-stroke" d="${s.d}"/><path class="bp-ishape-fill" vector-effect="non-scaling-stroke" transform="${inset}" d="${s.d}"/>${body}</svg></button>`;
   };
   return `<div class="bp-ishape-head"><button type="button" class="bp-back" data-image-nav="back">${pi('<path d="M15 6l-6 6 6 6"/>')}Back</button><span>Shape</span></div>`
     + `<div class="bp-ishape-tabs" role="tablist">${IMAGE_SHAPE_TABS.map((t) => `<button type="button" role="tab" aria-selected="${t === tab}" class="bp-ishape-tab${t === tab ? ' is-on' : ''}" data-image-tab="${t}">${t}</button>`).join('')}</div>`
@@ -621,7 +628,7 @@ function mapDesignHtml(c, pairs) {
 }
 
 export function blockPanelHtml(d, tab, content = null, open = null, shape = null, image = null, stack = null, button = null, kid = null) {
-  if (image && open?.startsWith('image-shape:')) return imageShapeHtml(image.shapeId, open.slice(12));
+  if (image && open?.startsWith('image-shape:')) return imageShapeHtml(image.shapeId, open.slice(12), image);
   if (image && open === 'image-fx') return effectPanelHtml(image);
   if ((content?.kind === 'form' || content?.kind === 'newsletter') && open?.startsWith('ff-')) return formFieldsPanelHtml(content, open, linkField);
   if (content?.kind === 'standin' && open?.startsWith('sp-view:')) return standinViewHtml(content, open.slice(8));
