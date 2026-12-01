@@ -2,6 +2,7 @@
 // Ours, not read on the oracle. The size and type are refused as Add an Image's Replace refuses them.
 import { LAST_LINE } from './render.js';
 import { isPageDrop } from './page-file.js';
+import { isTextDrop } from './text-drop.js';
 
 const PICTURE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 export const MAX_PICTURE = 20 * 1024 * 1024;
@@ -30,8 +31,8 @@ export const pictureRefusal = (file) => (file.size > MAX_PICTURE ? 'That picture
 // hover(sid, bid) outlines the Image block a picture would replace, else the section (bid null).
 // On the phone the new block keeps the place the phone stack gives it, as Add Block's does.
 export function bindPictureDrop(doc, ed) {
-  // A page file (.json) is page-file.js's to open, not a picture.
-  const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files') && !isPageDrop(e);
+  // A page file (.json) is page-file.js's to open, and text files are text-drop.js's, not a picture.
+  const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files') && !isPageDrop(e) && !isTextDrop(e);
   const sidOf = (e) => e.target.closest?.('section.page-section[data-section-id]')?.dataset.sectionId || null;
   // The Image block under the drop: the target's, else the topmost block at the point (a ring drawn over it).
   const BLOCK = '.fe-block[data-block-id]';
@@ -86,11 +87,20 @@ async function dropMany(ed, sid, files, cell) {
     else skipped.push(`${file.name} ${no === 'That picture is over 20 MB' ? 'is over 20 MB' : 'is not a picture'}`);
   }
   if (!pics.length) { ed.refuse(`Nothing added, ${skipped.join(', ')}`); return; }
-  let at = cell, rowEnd = 0;
+  const place = placeInRow(cell);
   ed.addMany(sid, pics.map(({ file, pic }) => (b, s, bp) => {
     Object.assign(b, { src: pic.src, aspect: pic.aspect, filename: file.name });
     delete b.empty;
-    if (bp !== 'desktop') return;
+    if (bp === 'desktop') place(b, s);
+  }));
+  if (skipped.length) ed.refuse(`${pics.length} added, ${skipped.join(', ')}`);
+}
+
+// place(block, section) for blocks dropped together: the first at the cell, each next one to the right of the one before,
+// and past the last column on the next rows below the ones placed; the section's desktop rows grown to hold them.
+export function placeInRow(cell) {
+  let at = cell, rowEnd = 0;
+  return (b, s) => {
     const [r0, c0, r1, c1] = b.layout.desktop.area, w = c1 - c0;
     if (at[1] + w > LAST_LINE.desktop - 1 && at[1] !== cell[1]) at = [rowEnd, cell[1]];
     const area = placeArea(at, b.layout.desktop.area, LAST_LINE.desktop, Math.max(s.rows.desktop, at[0] + r1 - r0 - 1));
@@ -98,8 +108,7 @@ async function dropMany(ed, sid, files, cell) {
     rowEnd = Math.max(rowEnd, area[2]);
     at = [area[0], area[3]];
     s.rows.desktop = Math.max(s.rows.desktop, ...s.blocks.map((o) => o.layout.desktop.area[2] - 1));
-  }));
-  if (skipped.length) ed.refuse(`${pics.length} added, ${skipped.join(', ')}`);
+  };
 }
 
 // A picture pasted from the clipboard (a screenshot, Copy Image) with pasted text's rules (text-paste.js): the file is
