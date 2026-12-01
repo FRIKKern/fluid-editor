@@ -242,6 +242,13 @@ export async function dragRows({ qs, press, add, pause, browser, mouse, S }) {
         await c.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: xs.at(-1)[0], y, button: 'left', buttons: 0, clickCount: 1 });
         await sleep(80); await row('up +80');
       } else if (p.held) {
+        // A held row checks the range's value as well as the areas: a state the oracle read with no value is a red row, not one
+        // that passes on the areas alone.
+        const heldRow = async (n) => {
+          const what = `Drag ${P}: ${k}>drag ${p.name} ${n}`, w = await oursIn(), v = states[n].st?.value;
+          if (v == null) add(what, false, `the oracle's state '${n}' has no range value (st.value) to check ours' ${JSON.stringify(w.wave)} against`);
+          else same(what, { layout: states[n].L, value: v }, false, w);
+        };
         if (p.touch) await c.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
         await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: xs[0][0], y, button: 'none', buttons: 0 }); await sleep(200);
         await c.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: xs[0][0], y, button: 'left', buttons: 1, clickCount: 1 });
@@ -254,17 +261,17 @@ export async function dragRows({ qs, press, add, pause, browser, mouse, S }) {
             const n = `held ${i} ${p.vals[i]} +${o}`;
             // The range's value too (the oracle's st.value), as the jumps module's held rows check it: a range left behind while
             // held is a miss.
-            same(`Drag ${P}: ${k}>drag ${p.name} ${n}`, { layout: states[n].L, value: states[n].st?.value }, false, await oursIn());
+            await heldRow(n);
           }
           // Wl: half a gap after the move to vals[tapAt], a real touch tap (touch emulation on) on the Wave Intensity label,
           // as the oracle's; rows before it and 80 ms after its touchEnd.
           if (p.tapAt === i) {
             const tp = qs(`const e = document.querySelector('#block-panel .bp-scr-wave .sp-label'), r = e.getBoundingClientRect(); return JSON.stringify([r.left + r.width * 0.3, r.top + r.height / 2]);`);
             await sleep(p.gap / 2 - t); t = p.gap / 2;
-            same(`Drag ${P}: ${k}>drag ${p.name} held before tap`, { layout: states['held before tap'].L, value: states['held before tap'].st?.value }, false, await oursIn());
+            await heldRow('held before tap');
             await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: tp[0], y: tp[1], id: 7, radiusX: 2, radiusY: 2, force: 1 }] }); await sleep(100);
             await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(80); t += 180;
-            same(`Drag ${P}: ${k}>drag ${p.name} tap +80`, { layout: states['tap +80'].L, value: states['tap +80'].st?.value }, false, await oursIn());
+            await heldRow('tap +80');
           }
           if (i < xs.length - 1) await sleep(Math.max(0, p.gap - t));
         }
