@@ -70,7 +70,7 @@ import { newField, writeFieldText, writeFieldSet, postOf, followOf, addFollow, d
 import './code-keys.js';
 import { keyFor, keepView, viewToReopen } from './model-key.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
-import { bindPageFile, fileName, saveFile } from './page-file.js'; import { bindPageRename } from './page-rename.js'; import { bindChartGridPaste } from './chart-grid.js';
+import { bindPageFile, fileName, saveFile } from './page-file.js'; import { bindPageRename } from './page-rename.js'; import { bindChartGridPaste } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js';
 const $ = (id) => document.getElementById(id);
 const frame = $('site-frame');
 const panel = $('panel');
@@ -2180,6 +2180,7 @@ const blockPanel = $('block-panel');
 holdPanelPaging(blockPanel);
 const dialogEl = $('block-dialog');
 dialogEl.addEventListener('scroll', () => dialogEl.style.setProperty('--dl-scroll', `${dialogEl.scrollTop}px`)); bindChartGridPaste(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data : null), (data) => setDialogValue('chartData', data)); // spreadsheet cells pasted into a Chart cell
+bindChartCsvFile(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)) : null)); // Chart's Open .csv file and Download .csv
 let dlgTab = null; // the open tab of T12's dialog
 let shapeUi = null; // the open popup of a shape's Design tab: { kind, bid, custom }
 let codeCommit = false;

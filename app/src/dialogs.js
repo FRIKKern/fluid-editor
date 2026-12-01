@@ -145,7 +145,11 @@ export const DIALOGS = {
         { k: 'help', y: 122, h: 88, text: 'Your data is provided here in CSV (comma separated value) format. You can copy the text below and save it as a .csv file to export your data. To import a spreadsheet, first save it as a .csv file. Then open it with a text editor and copy and paste the content into the box below, overwriting the existing text.' },
         { k: 'label', y: 232, text: 'Chart Data' },
         { k: 'area', y: 254, h: 144, key: 'chartData' },
+        { k: 'note', y: 400 },
         { k: 'button', y: 427, text: 'Update', action: 'csv' },
+        // Not on the oracle: a file button for the help's save-as-.csv steps (chart-csv-file.js).
+        { k: 'button', y: 493, text: 'Open .csv file', action: 'csv-open', accept: '.csv,text/csv' },
+        { k: 'button', y: 559, text: 'Download .csv', action: 'csv-download' },
       ],
     },
   },
@@ -265,7 +269,8 @@ function rowHtml(r, cw, b, pages) {
     }
     case 'area': return `<div class="${cls}" ${at(r.y, r.h)}><textarea aria-label="Chart Data" data-dl-area="${r.key}"${dis}>${esc(chartCsv(v))}</textarea></div>`;
     // Update is off until the box's text differs from the data (CAP-T12CHARTCELLS.json, CAP-T12CHARTCONFIRM.json).
-    case 'button': return `<div class="${cls}" ${at(r.y, 44)}><button type="button"${r.action ? ` data-dl-action="${r.action}"` : ''}${dis || (r.action === 'csv' ? ' disabled' : '')}><div>${esc(r.text)}</div></button></div>`;
+    case 'button': return `<div class="${cls}" ${at(r.y, 44)}><button type="button"${r.action ? ` data-dl-action="${r.action}"` : ''}${dis || (r.action === 'csv' ? ' disabled' : '')}><div>${esc(r.text)}</div></button>${r.accept ? `<input type="file" hidden accept="${r.accept}" aria-label="${esc(r.text)}" data-dl-file="${r.action}">` : ''}</div>`;
+    case 'note': return `<div class="${cls}" ${at(r.y, 22)} role="status" data-dl-note></div>`;
     default: return '';
   }
 }
