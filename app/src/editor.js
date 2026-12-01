@@ -1387,7 +1387,7 @@ const changes = bindChanges({ saved: () => savedJson, sections: () => model.sect
 const blockNotes = bindNotes({ model: () => model, block: (sid, bid) => S(sid) && B(sid, bid), fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null),
   area: (b) => (lay(b) && !lay(b).hidden ? lay(b).area : null), name: (sid, bid) => (B(sid, bid) ? layerLabel(B(sid, bid)) : ''), sectionName: (sid) => sectionName(S(sid), blockWords),
   selected: () => (sel ? { sid: sel.sid, bid: sel.bid } : null), preview: () => document.body.classList.contains('is-preview'), button: $('notes-toggle'),
-  reveal: (sid, bid) => { if (editing) finishTextEdit(); select({ sid, bid }); blockEl(bid)?.scrollIntoView({ block: 'center' }); },
+  reveal: (sid, bid) => { if (editing) finishTextEdit(); select({ sid, bid }); blockEl(bid)?.scrollIntoView({ block: 'center' }); }, say: (t) => { note(t); sayProps(t); },
   change: (sid, bid, text) => { const b = S(sid) && B(sid, bid); if (!b) return; const before = JSON.stringify(model), label = setNote(b, text); if (!label) return; renderSectionDom(sid); commit(before, label); },
   tick: (sid, bid, on) => { const b = S(sid) && B(sid, bid); if (!b) return; const before = JSON.stringify(model), label = setNoteDone(b, on); if (!label) return; renderSectionDom(sid); commit(before, label); },
   reply: (sid, bid, edit) => { const b = S(sid) && B(sid, bid); if (!b) return; const before = JSON.stringify(model), label = edit(b); if (!label) return; renderSectionDom(sid); commit(before, label); } });
@@ -2476,6 +2476,8 @@ function onKey(e) {
   if (sel?.more?.length && !gesture && !inField && isJoinKey(e) && !document.body.classList.contains('is-preview') && joinTexts()) { e.preventDefault(); return; }
   // Alt+Shift+C opens the selected block's note (block-notes.js).
   if (sel && !editing && !gesture && !inField && isNoteKey(e) && !e.target.closest?.('[contenteditable="true"]') && !document.body.classList.contains('is-preview')) { e.preventDefault(); blockNotes.open(sel.sid, sel.bid); return; }
+  // Alt+] and Alt+[ step to the next or previous block note, selected and opened (notes-walk.js).
+  if (!editing && !gesture && !inField && blockNotes.stepKey(e) && !e.target.closest?.('[contenteditable="true"]') && !document.body.classList.contains('is-preview')) { e.preventDefault(); blockNotes.step(blockNotes.stepKey(e)); return; }
   // Cmd+Shift+L locks the selection, or unlocks it (block-lock.js).
   if (sel && !gesture && !inField && isLockKey(e) && !document.body.classList.contains('is-preview')) { e.preventDefault(); lockBlocks(sel.sid, [sel.bid, ...(sel.more || [])]); return; }
   // Cmd+Shift+V pastes the block clip in place (paste-place.js); like Cmd+V it lets the paste event decide first.

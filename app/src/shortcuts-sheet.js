@@ -70,6 +70,8 @@ export const SHORTCUTS = [
   ['Page', 'Show grid', "Mod+'"],
   ['Page', 'Show hidden blocks', 'Mod+Shift+.'],
   ['Page', 'Desktop or Mobile view', 'Alt+Shift+M'],
+  ['Page', 'Next note', 'Alt+]'],
+  ['Page', 'Previous note', 'Alt+['],
   ['Chart', 'Insert a row below', 'Mod+Enter'],
   ['Chart', 'Insert a row above', 'Mod+Shift+Enter'],
   ['Chart', 'Insert a series after', 'Mod+Alt+→'],
