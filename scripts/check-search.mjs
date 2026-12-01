@@ -24,6 +24,7 @@ import { priceOf, menuFromText, looksLikeMenu } from '../app/src/menu-paste.js';
 import { toggleMark } from '../app/src/menu-marks.js';
 import { marksOf } from '../app/src/menu-filter.js';
 import { altSuggestions, cutWords, isCameraName } from '../app/src/alt-context.js';
+import { htmlProblems, problemsHtml } from '../app/src/inject-lint.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -267,5 +268,16 @@ for (const [what, ok] of [
     ["another site's link gives its address's last part", JSON.stringify(altSuggestions({ href: 'https://example.com/fresh-bread' })) === '["Fresh bread"]'],
   ]) { total++; if (!ok) errors.push(`Alt words: ${what}`); }
 }
+// Code Injection's checks (inject-lint.js, ours): what would break the published page, with its line; void tags are fine.
+for (const [what, ok] of [
+  ["an unclosed <div> on line 1 is named", JSON.stringify(htmlProblems('<div>\n<p>hi</p>', 'footer')) === '[{"line":1,"words":"<div> is never closed"}]'],
+  ['a stray </span> closes nothing', htmlProblems('</span>', 'footer')[0]?.words.includes('closes nothing')],
+  ['a script without its end wants </script>', htmlProblems('<script>\nx<1', 'footer')[0]?.words.includes('</script>')],
+  ['meta and br in the head are fine', JSON.stringify(htmlProblems('<meta charset="utf-8"><br>', 'head')) === '[]'],
+  ['a <div> in the head does not belong there', htmlProblems('<div></div>', 'head')[0]?.words.includes('does not belong in the head')],
+  ['a quote never closed is named on its line', htmlProblems('<p>\n<a href="x>hi</a>', 'footer')[0]?.line === 2 && htmlProblems('<p>\n<a href="x>hi</a>', 'footer')[0].words.includes('quote')],
+  ['comments and closed scripts are fine', JSON.stringify(htmlProblems('<!-- <div> -->\n<script>if (a<b) x("</div>")</script>', 'footer')) === '[]'],
+  ['the list names the line', problemsHtml([{ line: 4, words: '<div> is never closed' }]).includes('Line 4: &lt;div&gt; is never closed')],
+]) { total++; if (!ok) errors.push(`Code Injection checks: ${what}`); }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
