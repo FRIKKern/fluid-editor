@@ -597,6 +597,31 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   add('Shortcuts: ? typed in a Text being written types a ?, no sheet', !!t && JSON.stringify(typed) === JSON.stringify([t[1] + 1, true]), JSON.stringify([t, typed]));
 }
 {
+  // The sheet's search (shortcuts-sheet.js, ours): ? with a block selected opens it on the Search shortcuts box; 'dupl'
+  // leaves Duplicate alone, and Enter shuts the sheet and presses Mod+D on the page: one block more, one undo step more.
+  // Reopened, 'cmd+/' finds the Code row that comments lines.
+  goto(S, `${BASE}/index.html`); await pause(1600);
+  const spot = q(`const sec = d.querySelectorAll('.page-section')[0]; sec.scrollIntoView(); await sleep(200); const r = sec.getBoundingClientRect(), o = f.getBoundingClientRect(); return JSON.stringify([o.left + r.left + 40, o.top + r.top + 40]);`);
+  mouse(S, 'down', spot[0], spot[1], { buttons: 1 }); mouse(S, 'up', spot[0], spot[1]); await pause(300);
+  const pick = q(`const s = fe.model.sections.find((x) => x.blocks.length); if (!s) return JSON.stringify(null); fe.select(s.id, s.blocks[0].id); await sleep(300);
+    return JSON.stringify([s.id, s.blocks.length, fe.undoDepth]);`);
+  browser(S, 'press', 'Shift+?'); await pause(300);
+  const box = q(`const a = document.activeElement; return JSON.stringify([!document.getElementById('shortcuts-sheet').hidden, a?.getAttribute('aria-label') ?? null]);`);
+  add('Shortcuts search: ? opens the sheet on the Search shortcuts box', !!pick && JSON.stringify(box) === JSON.stringify([true, 'Search shortcuts']), JSON.stringify([pick, box]));
+  const shownRows = `[...document.querySelectorAll('#shortcuts-sheet [data-ks-row]')].filter((r) => r.getClientRects().length).map((r) => r.querySelector('dt').textContent)`;
+  browser(S, 'fill', '#shortcuts-sheet .ks-search', 'dupl'); await pause(300);
+  const one = q(`return JSON.stringify(${shownRows});`);
+  add("Shortcuts search: 'dupl' shows one row, Duplicate", JSON.stringify(one) === JSON.stringify(['Duplicate']), JSON.stringify(one));
+  browser(S, 'press', 'Enter'); await pause(600);
+  const ran = pick && q(`const s = fe.model.sections.find((x) => x.id === '${pick?.[0]}'); return JSON.stringify([!!document.getElementById('shortcuts-sheet').hidden, s?.blocks.length ?? null, fe.undoDepth]);`);
+  add('Shortcuts search: Enter shuts the sheet and duplicates the block, one undo step', !!pick && JSON.stringify(ran) === JSON.stringify([true, pick[1] + 1, pick[2] + 1]), JSON.stringify([pick, ran]));
+  browser(S, 'press', 'Shift+?'); await pause(300);
+  browser(S, 'fill', '#shortcuts-sheet .ks-search', 'cmd+/'); await pause(300);
+  const code = q(`return JSON.stringify(${shownRows});`);
+  add("Shortcuts search: 'cmd+/' shows the Code row that comments lines", JSON.stringify(code) === JSON.stringify(['Comment or uncomment']), JSON.stringify(code));
+  browser(S, 'press', 'Escape'); await pause(300);
+}
+{
   // A double-click on a block with no words to write in opens its Edit panel (dblclick-edit.js, ours): an Image beside a
   // Button, double-clicked with the real mouse, shows its panel with the focus inside; Escape hides it and the Image stays
   // selected. A Text double-clicked is written in, as before.
