@@ -566,6 +566,32 @@ add('Pack preview: hovering a palette tile draws its accent, model and undo unch
 add('Pack preview: moving off puts the old accent back', pv.r2.accent === pv.r0.accent && pv.r2.styles === pv.r0.styles, JSON.stringify(pv));
 add('Pack preview: a press stores the palette in one undo step, one undo restores the old', pv.r3.palette === pv.id && pv.r3.depth === pv.r0.depth + 1 && pv.r4.styles === pv.r0.styles && pv.r4.accent === pv.r0.accent, JSON.stringify(pv));
 
+// List keys (ss-list-keys.js; ours): Enter on Weight opens it with the focus on the current weight; ArrowDown then Enter stores
+// the next and gives the focus back to Weight; '7' in the open list goes to 700. A button type's Padding picks by ArrowRight.
+await openView('Fonts');
+browser(S, 'click', '[data-ss-view="Headings"]'); await pause(300);
+const lkFocus = `JSON.stringify({ sel: document.activeElement?.dataset.ssSelect || '', v: document.activeElement?.dataset.v || '', on: document.activeElement?.getAttribute('aria-selected'), now: document.querySelector('[data-ss-select="type.h.weight"]')?.textContent.trim(), stored: String(fe.model.siteStyles?.type?.h?.weight ?? '') })`;
+evalJs(S, `(() => { document.querySelector('[data-ss-select="type.h.weight"]').focus(); return 'true'; })()`);
+browser(S, 'press', 'Enter'); await pause(200);
+const lk1 = evalJs(S, `(() => ${lkFocus})()`);
+add('List keys: Enter on Weight focuses the current weight', lk1.v !== '' && lk1.on === 'true' && lk1.v === lk1.now, JSON.stringify(lk1));
+browser(S, 'press', 'ArrowDown'); await pause(100);
+browser(S, 'press', 'Enter'); await pause(300);
+const lk2 = evalJs(S, `(() => ${lkFocus})()`), lkNext = String(Number(lk1.v) === 900 ? 100 : Number(lk1.v) + 100);
+add('List keys: ArrowDown then Enter stores the next weight, the focus on Weight', lk2.stored === lkNext && lk2.sel === 'type.h.weight', JSON.stringify({ lk1, lk2 }));
+browser(S, 'press', 'Enter'); await pause(200);
+browser(S, 'press', '7'); await pause(100);
+const lk3 = evalJs(S, `(() => ${lkFocus})()`);
+add('List keys: typing 7 in the open Weight list focuses 700', lk3.v === '700', JSON.stringify(lk3));
+browser(S, 'press', 'Escape'); await pause(200);
+await openView('Buttons');
+browser(S, 'click', '[data-ss-view="ButtonTier"][data-ss-tier="primary"]'); await pause(300);
+const lkPad = evalJs(S, `(() => { const g = document.querySelector('#site-styles [role="radiogroup"][aria-label="Padding"]'), items = [...g.querySelectorAll('button')], at = items.findIndex((b) => b.getAttribute('aria-checked') === 'true');
+  items[at].focus(); return JSON.stringify({ next: items[(at + 1) % items.length].dataset.v, stops: items.filter((b) => b.tabIndex === 0).length }); })()`);
+browser(S, 'press', 'ArrowRight'); await pause(300);
+const lk4 = evalJs(S, `(() => JSON.stringify({ pad: fe.model.siteStyles?.buttons?.primary?.pad ?? '', focus: document.activeElement?.dataset.v || '' }))()`);
+add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop', lk4.pad === lkPad.next && lk4.focus === lkPad.next && lkPad.stops === 1, JSON.stringify({ lkPad, lk4 }));
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);
