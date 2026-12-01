@@ -35,6 +35,7 @@ import { CODE_COPY_SCRIPT } from './code-copy.js';
 import { PAGE_A11Y_SCRIPT } from './page-a11y.js';
 import { MENU_TABS_SCRIPT } from './menu-tabs.js';
 import { HEADER_MENU_SCRIPT } from './header-menu.js';
+import { HEADER_FIT_SCRIPT } from './header-fit.js';
 import { SEARCH_FIND_SCRIPT } from './search-find.js';
 import { SEARCH_PREVIEW_SCRIPT } from './search-preview.js';
 import { ARCHIVE_PICKER_SCRIPT } from './archive-tile.js';
@@ -1056,8 +1057,8 @@ export const HEADER_SCRIPT = `(() => {
   const fit = () => {
     header.classList.remove('is-collapsed');
     const inner = header.querySelector('.header-inner');
-    // The oracle switched at 817px for this title and menu (measured); its rule for
-    // other content is not known, so the width is stored on the header.
+    // The oracle switched at 817px for this title and menu (measured): the width is stored on
+    // the header as a floor; header-fit.js, appended, collapses it wider too when the row does not fit.
     if (window.innerWidth < Number(header.dataset.collapseBelow || 817)) header.classList.add('is-collapsed');
     const first = document.querySelector('main#page .page-section');
     if (first) first.style.paddingTop = header.getBoundingClientRect().height + 'px';
@@ -1065,7 +1066,8 @@ export const HEADER_SCRIPT = `(() => {
   fit();
   addEventListener('resize', fit);
   document.fonts && document.fonts.ready.then(fit);
-})();`;
+})();
+${HEADER_FIT_SCRIPT}`;
 
 // On a published page the collapsed header's button shows and hides the menu (CAP-COVERAGE.json names it
 // 'Open Menu' and 'Close Menu'); Escape closes it too. The editor frame does not run this.
