@@ -12,6 +12,7 @@ import { shadowCss } from '../app/src/button-shadow.js';
 import { cssProblems } from '../app/src/css-lint.js';
 import { checkoutOf, checkoutHref, buyRowHtml } from '../app/src/product-buy.js';
 import { listMarkerCss, setListMarker } from '../app/src/list-markers.js';
+import { formatFor, fileEnding } from '../app/src/image-format.js';
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
@@ -90,6 +91,18 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (!setListMarker(ul, 'check') || ul.className !== 'fe-list-check') throw new Error(`setListMarker check gives ${ul.className}`);
   if (!setListMarker(ul, 'bullet') || ul.className !== '') throw new Error(`setListMarker bullet gives ${ul.className}`);
   if (setListMarker(ul, 'circled') !== false || ul.className !== '') throw new Error('setListMarker puts circled numbers on a bulleted list');
+}
+
+// Edit image's Format (image-format.js): Automatic is a JPEG at 0.88, or a PNG with see-through pixels; WebP where it
+// cannot be written falls back to Automatic and says so; the saved name takes its type's ending.
+{
+  const auto = formatFor({ format: 'Automatic' }, false, true);
+  if (JSON.stringify(auto) !== JSON.stringify({ type: 'image/jpeg', quality: 0.88 })) throw new Error(`formatFor Automatic gives ${JSON.stringify(auto)}`);
+  if (formatFor({ format: 'Automatic' }, true, true).type !== 'image/png') throw new Error('formatFor Automatic with see-through pixels is not a PNG');
+  const low = formatFor({ format: 'WebP', quality: 'Low' }, true, false);
+  if (low.type !== formatFor({ format: 'Automatic' }, true, false).type || low.fallback !== true) throw new Error(`formatFor WebP without WebP gives ${JSON.stringify(low)}`);
+  if (formatFor({ format: 'WebP', quality: 'Low' }, false, true).type !== 'image/webp' || formatFor({ format: 'WebP', quality: 'Low' }, false, true).quality !== 0.65) throw new Error('formatFor WebP Low is not a WebP at 0.65');
+  if (fileEnding('photo.png', 'image/webp') !== 'photo.webp' || fileEnding('a.b', 'image/jpeg') !== 'a.jpg') throw new Error(`fileEnding gives ${fileEnding('photo.png', 'image/webp')} and ${fileEnding('a.b', 'image/jpeg')}`);
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
