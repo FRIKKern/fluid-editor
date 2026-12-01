@@ -11,6 +11,7 @@
 import { PALETTES, FONT_PACKS, ALL_FONT_PACKS, BUTTON_PACKS, FORM_PACKS, THEMES, VARS, TYPE_DEFAULTS, SPACE_DEFAULTS, BASE_VARS, resolveSiteStyles, fontLink, baseSize, fontName, fontFamilyCss } from './site-style-packs.js';
 import { findFontPacks } from './font-pack-list.js';
 import { scaleRowHtml } from './type-scale.js';
+import { wrapRowHtml } from './type-wrap.js';
 import { fontInRow } from './font-list.js';
 import { assignName, assignStylesHtml, assignRowHtml } from './assign-styles.js';
 import { imageBlocksHtml } from './image-block-styles.js';
@@ -111,7 +112,7 @@ function subHtml(view, styles, font, opts) {
     ${select(`type.${k}.style`, 'Style', v('style'), ['Normal', 'Italic'])}${select(`type.${k}.weight`, 'Weight', String(v('weight')), ['100', '200', '300', '400', '500', '600', '700', '800', '900'])}
     ${slide(`type.${k}.lh`, 'Line Height', v('lh'), 0.5, 10, 0.1, 'em')}${slide(`type.${k}.ls`, 'Letter Spacing', v('ls'), -0.1, 2, 0.01, k === 'h' ? 'rem' : 'em')}
     ${select(`type.${k}.tt`, 'Text Transform', v('tt'), ['None', 'Uppercase', 'Lowercase', 'Capitalize'])}
-    <div class="ss-group ss-group-size">Size</div>${sizes.join('')}${k === 'h' ? scaleRowHtml(select, v) : ''}`;
+    <div class="ss-group ss-group-size">Size</div>${sizes.join('')}${k === 'h' ? scaleRowHtml(select, v) : ''}${wrapRowHtml(select, v, k)}`;
   }
   if (view === 'FontButtons' || view === 'FontMisc') {
     // The rows are read (CAP-U12FONTVIEWS.json); what a value draws is not, since Site Styles is read only.
