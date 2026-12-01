@@ -133,6 +133,24 @@ body.show-inspector:not(.is-replay) .panel { display: block; }
 .ks-row { margin: 0 -6px; padding: 0 6px; border-radius: 3px; cursor: pointer; }
 .ks-row[data-ks-shown-only] { cursor: default; }
 .ks-row.is-lit { background: #e8f0fe; }
+.ks-tools { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; }
+.ks-tools .ks-search { flex: 1; min-width: 0; margin: 0; }
+.ks-os { display: flex; }
+.ks-os button, .ks-print-button { height: 36px; padding: 0 11px; border: 1px solid #d4d4d4; background: #fff; color: #0e0e0e; font: inherit; font-weight: 500; cursor: pointer; }
+.ks-os button:first-child { border-radius: 3px 0 0 3px; }
+.ks-os button:last-child { margin-left: -1px; border-radius: 0 3px 3px 0; }
+.ks-os button[aria-pressed="true"] { border-color: #0e0e0e; background: #0e0e0e; color: #fff; }
+.ks-print-button { border-radius: 3px; }
+.ks-print { display: none; }
+@media print {
+  body.is-ks-printing > :not(.ks-print) { display: none !important; }
+  body.is-ks-printing > .ks-print { display: block; color: #000; font: 400 10px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  .ks-print-title { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
+  .ks-print-body { columns: 3; column-gap: 24px; }
+  .ks-print .ks-group { margin-bottom: 10px; }
+  .ks-print .ks-row { margin: 0; padding: 0; cursor: default; }
+  .ks-print kbd { min-width: 0; margin-left: 2px; padding: 0 3px; border: 1px solid #999; background: none; font-size: 9px; line-height: 13px; }
+}
 .exit-row .is-exit:hover { color: rgb(150, 35, 43); }
 @keyframes exit-fade { from { opacity: 0; } }
 @keyframes exit-in { from { opacity: 0; transform: translateY(6px); } }

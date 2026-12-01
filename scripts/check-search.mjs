@@ -17,6 +17,7 @@ import { sitemapXml } from '../app/src/export-sitemap.js';
 import { isoDuration, videoSchema } from '../app/src/video-schema.js';
 import { pageSchemaHtml } from '../app/src/page-schema.js';
 import { hotListItems, hotListHtml, HOT_LIST_CSS } from '../app/src/hotspots-list.js';
+import { rowKeys, rowMatches, printSheetHtml } from '../app/src/shortcuts-os.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -181,6 +182,26 @@ for (const [what, ok] of [
     ['a linked picture writes none', hotListHtml({ type: 'image', id: 'i3', src: 'a.jpg', href: '/x', hotspots: hs }, safe) === ''],
     ["site.css's print block holds HOT_LIST_CSS", /@media print \{\n[^]*?\n\}/.exec(readFileSync(new URL('../app/src/site.css', import.meta.url), 'utf8'))?.[0].includes(HOT_LIST_CSS)],
   ]) { total++; if (!ok) errors.push(`Hotspot list: ${what}`); }
+}
+// The Keyboard Shortcuts sheet's Mac / Windows switch (shortcuts-os.js, ours): the keys as the shown system writes
+// them, a row that differs by system shows that system's own, the search finds keys as shown, and the printed list
+// holds every group with no search box and no buttons.
+{
+  const rows = [['Blocks', 'Duplicate', 'Mod+D'], ['Blocks', 'Copy', 'Mod+C'], ['Code', 'Go to line', 'Ctrl+G'], ['Page', 'Redo', 'Mod+Shift+Z']].map(([group, label, keys]) => ({ group, label, keys }));
+  const found = (q, sys) => rows.filter((r) => rowMatches(r, q, sys)).map((r) => r.label).join();
+  const printed = printSheetHtml(rows, 'win');
+  for (const [what, ok] of [
+    ["rowKeys 'Mod+Shift+Z' on win is Ctrl Shift Z", rowKeys({ keys: 'Mod+Shift+Z' }, 'win').join() === 'Ctrl,Shift,Z'],
+    ["rowKeys 'Mod+Shift+Z' on mac is ⌘ ⇧ Z", rowKeys({ keys: 'Mod+Shift+Z' }, 'mac').join() === '⌘,⇧,Z'],
+    ['Go to line is ⌃ G on a Mac', rowKeys(rows[2], 'mac').join() === '⌃,G'],
+    ['Go to line is Alt G on Windows', rowKeys(rows[2], 'win').join() === 'Alt,G'],
+    ["'ctrl+d' on win finds Duplicate", found('ctrl+d', 'win') === 'Duplicate'],
+    ["'alt+g' on win finds Go to line", found('alt+g', 'win') === 'Go to line'],
+    ["'⌘d' on mac finds Duplicate", found('⌘d', 'mac') === 'Duplicate'],
+    ['the printed list holds every group', ['Blocks', 'Code', 'Page'].every((g) => printed.includes(`<h3>${g}</h3>`))],
+    ['the printed list names Windows', printed.includes('Keyboard Shortcuts for Windows')],
+    ['the printed list has no search box and no buttons', !printed.includes('ks-search') && !printed.includes('<button') && !printed.includes('<input')],
+  ]) { total++; if (!ok) errors.push(`Shortcuts system: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
