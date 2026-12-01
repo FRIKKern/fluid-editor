@@ -329,13 +329,14 @@ if (!overlayRowsOk) process.exitCode = 1;
 // the "on Background" twin holds for a Newsletter whose Background is on; an unchanged theme writes no Newsletter rule.
 const nlRow = (name, v) => themeRowsCss({ themeRows: { 'Light 1': { [rowAt('Newsletter Block', name)]: v } } });
 const nlTitle = nlRow('Title Color', { rgb: [10, 20, 30], a: 1 }), nlButton = nlRow('Button Background Color', red), nlOnBg = nlRow('Button Background Color on Background', red);
-const newsletterRowsOk = rowAt('Newsletter Block', 'Title Color') !== rowAt('Summary Block', 'Title Color')
+const otherTitles = ['Summary Block', 'Content Link Block'].map((g) => themeRowsCss({ themeRows: { 'Light 1': { [rowAt(g, 'Title Color')]: red } } }));
+const newsletterRowsOk = otherTitles.every((css) => !/\.newsletter-form-header-title/.test(css))
   && /\.page-section\[data-section-theme="light"\] \.newsletter-form-header-title[^{]*\{ color: rgba\(10, 20, 30, 1\); \}/.test(nlTitle)
   && /\.page-section\[data-section-theme="light"\] \.newsletter-form-button[^{]*\{ background: rgba\(255, 0, 0, 1\); \}/.test(nlButton)
   && /\.page-section\[data-section-theme="light"\] \.newsletter-block\.sqs-background-enabled \.newsletter-form-button[^{]*\{ background: rgba\(255, 0, 0, 1\); \}/.test(nlOnBg)
   && !/\.page-section\[data-section-theme="light"\] \.newsletter-form-button/.test(nlOnBg)
   && !/newsletter/.test(themeRowsCss({ themeRows: { 'Light 1': {} } }) + themeRowsCss({}));
-console.log(`Edit Color Theme's Newsletter Block rows colour the Newsletter: ${newsletterRowsOk ? 'yes' : `NO ${JSON.stringify([nlTitle, nlButton, nlOnBg])}`}`);
+console.log(`Edit Color Theme's Newsletter Block rows colour the Newsletter: ${newsletterRowsOk ? 'yes' : `NO ${JSON.stringify([nlTitle, nlButton, nlOnBg, ...otherTitles])}`}`);
 if (!newsletterRowsOk) process.exitCode = 1;
 
 // Site Styles' Forms reach the Newsletter: its fields take the form fields' rule (shape, fill), its focus ring, and Sign Up the form button's
