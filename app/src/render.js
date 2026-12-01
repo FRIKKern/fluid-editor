@@ -45,6 +45,7 @@ import { LIGHTBOX_GALLERY_SCRIPT } from './lightbox-gallery.js';
 import { VIDEO_VIEW_SCRIPT } from './video-view.js';
 import { VIDEO_SEEK_SCRIPT } from './video-seek.js';
 import { trimAttrs } from './video-trim.js';
+import { endLayerHtml } from './video-end.js';
 import { labelWithIcon } from './button-icon.js';
 import { VIDEO_RESUME_SCRIPT } from './video-resume.js';
 import { soloVideos } from './video-solo.js';
@@ -602,7 +603,7 @@ function videoPlayerHtml(b) {
   // Published and exported only: below the first section (Auto), or with Lazy Loading Enabled, the file waits; Full
   // controls fetch its metadata so the length shows. Disabled, the first section and the editor's canvas load it at once.
   const wait = !liveView && v.lazy !== 'eager' && (lazyPics || v.lazy === 'lazy');
-  return `<div class="${videoBoxClass(b)}" style="max-width:100%"><div class="embed-block-wrapper"><div class="sqs-native-video" data-config-settings="${escapeHtml(JSON.stringify(settings))}" data-config-loading="${v.lazy === 'eager' ? 'eager' : 'lazy'}"><div class="native-video-player video-player" style="aspect-ratio:${ratio};"><video src="${escapeHtml(v.src)}"${trimAttrs(v)}${wait ? ` preload="${controls === 'full' ? 'metadata' : 'none'}"` : ''}${v.thumb && v.thumbSrc ? ` poster="${escapeHtml(v.thumbSrc)}"` : ''} playsinline${muted ? ' muted' : ''}${on('loop') ? ' loop' : ''}${on('autoPlay') ? ' autoplay' : ''}></video>${ui}</div></div></div></div>`;
+  return `<div class="${videoBoxClass(b)}" style="max-width:100%"><div class="embed-block-wrapper"><div class="sqs-native-video" data-config-settings="${escapeHtml(JSON.stringify(settings))}" data-config-loading="${v.lazy === 'eager' ? 'eager' : 'lazy'}"><div class="native-video-player video-player" style="aspect-ratio:${ratio};"><video src="${escapeHtml(v.src)}"${trimAttrs(v)}${wait ? ` preload="${controls === 'full' ? 'metadata' : 'none'}"` : ''}${v.thumb && v.thumbSrc ? ` poster="${escapeHtml(v.thumbSrc)}"` : ''} playsinline${muted ? ' muted' : ''}${on('loop') ? ' loop' : ''}${on('autoPlay') ? ' autoplay' : ''}></video>${endLayerHtml(v)}${ui}</div></div></div></div>`;
 }
 
 function blockInner(b, model) {

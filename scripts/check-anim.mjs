@@ -11,6 +11,8 @@ import { staggerDelays, staggerRowHtml } from '../app/src/site-anim-stagger.js';
 import { SITE_ANIM_SCRIPT, siteAnimAttr } from '../app/src/site-anim.js';
 import { scheduleOf, shownAt, scheduleAttrs, SCHEDULE_SCRIPT } from '../app/src/block-schedule.js';
 import { parseCount, countText, countTargets, countUpRows, COUNT_UP_SCRIPT } from '../app/src/count-up.js';
+import { endOf } from '../app/src/video-end.js';
+import { trimAttrs, VIDEO_TRIM_SCRIPT } from '../app/src/video-trim.js';
 import { backToTopHtml, backToTopShown, scrollTopMs, BACK_TO_TOP_SCRIPT } from '../app/src/back-to-top.js';
 
 let fails = 0, total = 0;
@@ -97,6 +99,15 @@ const top = backToTopHtml({ backToTop: { on: true, position: 'left' } });
 is('the button is named Back to top and sits bottom left', top.includes('aria-label="Back to top"') && /class="[^"]*\bfe-top-left\b/.test(top));
 is('off, there is no button', backToTopHtml({}) === '' && backToTopHtml({ backToTop: { on: 'Off' } }) === '');
 is('the Back to Top script parses as source', (() => { try { new Function(BACK_TO_TOP_SCRIPT); return true; } catch { return false; } })());
+
+// A Video's End Screen (video-end.js): a button needs a safe link, else Replay alone; a looping video has none; the
+// <video> carries it as data-end-screen.
+is(`Replay and button with /about (${JSON.stringify(endOf({ endScreen: 'button', endLabel: 'Next', endHref: '/about' }))})`, JSON.stringify(endOf({ endScreen: 'button', endLabel: 'Next', endHref: '/about' })) === JSON.stringify({ kind: 'button', label: 'Next', href: '/about' }));
+const unsafeEnd = endOf({ endScreen: 'button', endLabel: 'X', endHref: 'javascript:alert(1)' });
+is(`a javascript: link leaves Replay alone (${JSON.stringify(unsafeEnd)})`, unsafeEnd?.kind === 'replay' && !unsafeEnd.href);
+is('a looping video has no end screen', endOf({ loop: true, endScreen: 'replay' }) === null);
+is('the <video> carries data-end-screen only when set', trimAttrs({ src: 'a.mp4', endScreen: 'replay' }).includes('data-end-screen="replay"') && !trimAttrs({ src: 'a.mp4' }).includes('data-end-screen'));
+is('the trim and end screen script parses as source', (() => { try { new Function(VIDEO_TRIM_SCRIPT); return true; } catch { return false; } })());
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);

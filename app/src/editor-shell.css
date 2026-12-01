@@ -1627,6 +1627,7 @@ body.is-preview #reload-preview { display: inline-flex; }
 .bp-vtrim .sp-label { flex: 1; }
 .bp-vtrim-time { width: 64px; height: 30px; padding: 0 8px; border: 1px solid #d8d8d8; border-radius: 3px; font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; }
 .bp-vtrim-set { padding: 0; border: 0; background: none; color: #0e0e0e; font: inherit; font-size: 11px; font-weight: 500; letter-spacing: .5px; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+.bp-vend-text { width: 160px; height: 30px; padding: 0 8px; border: 1px solid #d8d8d8; border-radius: 3px; font: inherit; font-size: 13px; } /* End Screen's Button Text and Link (video-end.js) */
 
 /* The code editor's Expand button and full-screen view (parity/findings/CODEMODAL.json). */
 .bp-code:focus { outline: none; }
