@@ -330,6 +330,14 @@ const miscOk = ['.menu-item-price-bottom', '.product-price', '.archive-item-date
 console.log(`Miscellaneous font reaches prices and dates: ${miscOk ? 'yes' : 'NO'}`);
 if (!miscOk) process.exitCode = 1;
 
+// An edited palette redraws all five Text Color palette names from their role's var; with nothing set it writes none.
+const palOut = siteStylesCss({ colors: { white: '0,0%,98%', black: '0,0%,5%', accent: '200,50%,50%', lightAccent: '60,80%,80%', darkAccent: '300,60%,30%' } });
+const palNames = ['white', 'lightAccent', 'accent', 'darkAccent', 'black'];
+const palOk = palNames.every((k) => new RegExp(`\\.sqsrte-text-color--${k}\\s*\\{\\s*color:\\s*hsla?\\(var\\(--${k}-hsl\\)`).test(palOut))
+  && !/sqsrte-text-color--/.test(siteStylesCss({}));
+console.log(`Palette text colours follow an edited palette: ${palOk ? 'yes' : 'NO'}`);
+if (!palOk) process.exitCode = 1;
+
 // Hide on Published Page: of three sections the second, hidden, is left out of the export and of visibleSections;
 // with no flag all three stay.
 const hideModel = (flag) => ({ header: { title: 'x' }, title: 'x', sections: ['hide-a', 'hide-b', 'hide-c'].map((id, i) => ({ ...base, id, ...(i === 1 && flag ? { hidden: true } : {}), blocks: [{ id: `${id}-t`, layout, type: 'text', html: '<p>Hi</p>' }] })) });
