@@ -48,6 +48,8 @@ import { smartEdit } from '../app/src/text-smartpunct.js';
 import { findTimes, toLocal, relDay } from '../app/src/local-times.js';
 import { templateHits } from '../app/src/addsec-search.js';
 import { addSectionPanelHtml } from '../app/src/add-section.js';
+import { moreMark } from '../app/src/inline-marks-more.js';
+import { inlineMark } from '../app/src/text-inlinemark.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -566,5 +568,15 @@ for (const [what, ok] of [
     ['the panel with no words draws the box and the category tiles', /data-as-search[^>]*value=""/.test(addSectionPanelHtml('Intro')) && addSectionPanelHtml('Intro').includes('data-as-template="intro-') && !addSectionPanelHtml('Intro').includes('as-hits')],
   ]) { total++; if (!ok) errors.push(`Add a Section search: ${what}`); }
 }
+// Inline marks while writing (inline-marks-more.js; ours): ==words== asks for Highlight, `words` for inline code.
+for (const [what, ok] of [
+  ["moreMark('see ==this==') is highlight 'this'", JSON.stringify(moreMark('see ==this==')) === JSON.stringify({ kind: 'highlight', mark: '==', words: 'this' })],
+  ["moreMark('run `npm i`') is code 'npm i'", JSON.stringify(moreMark('run `npm i`')) === JSON.stringify({ kind: 'code', mark: '`', words: 'npm i' })],
+  ["moreMark('a == b ==') is null", moreMark('a == b ==') === null],
+  ["moreMark('==  x==') is null", moreMark('==  x==') === null],
+  ["moreMark('it`s `') is null", moreMark('it`s `') === null],
+  ["inlineMark('**bold**') still asks for bold", inlineMark('**bold**')?.name === 'bold'],
+  ["inlineMark('(==sale==') asks for highlight", inlineMark('(==sale==')?.name === 'highlight'],
+]) { total++; if (!ok) errors.push(`Inline marks: ${what}`); }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);

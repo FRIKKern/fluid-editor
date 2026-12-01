@@ -84,6 +84,8 @@ p { margin: 1rem 0; letter-spacing: var(--body-font-letter-spacing); }
 .sqs-html-content ol > li > :is(p, h1, h2, h3, h4)::before { content: "  " counter(rte-list) ". "; }
 .sqs-html-content pre { margin: 1rem 0; font-family: monospace, serif; font-size: 1rem; line-height: var(--body-font-line-height); white-space: pre-wrap; }
 .sqs-html-content pre code { font-family: Poppins; font-size: 1rem; font-weight: 500; line-height: 1; letter-spacing: .01em; }
+/* `words` typed in a paragraph: inline code in the Monospace style's font, the line's size kept (text-inlinemark.js; ours). */
+.sqs-html-content :not(pre) > code { font-family: Poppins; font-weight: 500; letter-spacing: .01em; }
 
 /* Sections (P3, P5), measured on the oracle (parity/findings/P3.json):
    height S/M/L sets a minimum height of 33/66/100vh and top and bottom padding of
