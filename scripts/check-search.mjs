@@ -32,6 +32,8 @@ import { rowKeys, rowMatches, printSheetHtml } from '../app/src/shortcuts-os.js'
 import { filterSteps, agoText } from '../app/src/history-filter.js';
 import { alertKind } from '../app/src/md-alerts.js';
 import { markdownHtml } from '../app/src/markdown.js';
+import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
+import { pairsFor } from '../app/src/font-pairs.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -362,6 +364,20 @@ for (const [what, ok] of [
     ["markdownHtml('> [!FOO]\\n> x') stays a quote with its words", /<blockquote>[^]*\[!FOO\]/.test(markdownHtml('> [!FOO]\n> x'))],
     ["markdownHtml('> plain words') holds <blockquote>", markdownHtml('> plain words').includes('<blockquote>') && !markdownHtml('> plain words').includes('fe-callout')],
   ]) { total++; if (!ok) errors.push(`Markdown alerts: ${what}`); }
+}
+// Site Styles' Pairs with samples (font-pair-preview.js, ours): the heading in the Headings font over a paragraph line in the
+// Paragraphs font, whichever list the row is in; drawing only, so a search finds the same rows as before.
+{
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), html = pairSampleHtml(pairSample('h', 'Lora', 'Inter'));
+  const styles = demoModel().siteStyles || {}, rowsOf = (h) => [...h.matchAll(/data-ss-font="([^"]+)"/g)].map((m) => m[1]);
+  const found = rowsOf(fontListHtml(styles, 'p', 'lor')), paired = pairsFor(styles, 'p').fonts, all = fontListHtml(styles, 'p');
+  for (const [what, ok] of [
+    ["pairSample('h', 'Lora', 'Inter') gives { heading: 'Lora', paragraph: 'Inter' }", same(pairSample('h', 'Lora', 'Inter'), { heading: 'Lora', paragraph: 'Inter' })],
+    ["pairSample('p', 'Inter', 'Lora') gives { heading: 'Lora', paragraph: 'Inter' }", same(pairSample('p', 'Inter', 'Lora'), { heading: 'Lora', paragraph: 'Inter' })],
+    ['pairSampleHtml holds both fonts in font-family and the two sample lines', /class="ss-fl-pair-h" style="font-family:&quot;Lora&quot;[^>]*>Fresh bread daily</.test(html) && /class="ss-fl-pair-p" style="font-family:&quot;Inter&quot;[^>]*>Baked each morning with flour from the mill down the road\.</.test(html)],
+    ["fontListHtml(demo styles, 'p', 'lor') finds only fonts holding 'lor', Lora among them, with no samples", found.length > 0 && found.includes('Lora') && found.every((f) => f.toLowerCase().includes('lor')) && !fontListHtml(styles, 'p', 'lor').includes('ss-fl-pair')],
+    ["fontListHtml(demo styles, 'p') draws one sample per Pairs with font, and the samples add no rows", (all.match(/class="ss-fl-pair /g) || []).length === paired.length && rowsOf(all).length === rowsOf(all.replace(/<span class="ss-fl-pair [^]*?<\/span><\/span>/g, '')).length],
+  ]) { total++; if (!ok) errors.push(`Pairs with samples: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
