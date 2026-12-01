@@ -41,6 +41,7 @@ import { tableMarkdown, alertMarkdown, detailsMarkdown } from '../app/src/md-exp
 import { htmlMarkdown } from '../app/src/export-markdown.js';
 import { quotesFor, QUOTE_SETS } from '../app/src/smart-quotes.js';
 import { smartEdit } from '../app/src/text-smartpunct.js';
+import { findTimes, toLocal, relDay } from '../app/src/local-times.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -462,6 +463,24 @@ for (const [what, ok] of [
     ["smartEdit('don', \"'\", 'fr').text is '’'", smartEdit('don', "'", 'fr')?.text === '’'],
     ["smartEdit('', '\"') is still the English '“'", smartEdit('', '"')?.text === '“'],
   ]) { total++; if (!ok) errors.push(`Smart quotes by language: ${what}`); }
+}
+// Times with a zone and full dates in the visitor's terms on the published page (local-times.js, ours): a time needs a
+// zone, prices and years are left alone, and a date says its weekday and how far it is.
+{
+  const pick = (f) => ({ h: f.h, m: f.m, zone: f.zone }), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const now = new Date('2026-12-03T12:00:00Z'), both = findTimes('Doors open 18:00 CET, show at 6pm EST');
+  for (const [what, ok] of [
+    ["findTimes('Doors open 18:00 CET, show at 6pm EST') gives 18:00 CET and 18:00 EST", same(both.map(pick), [{ h: 18, m: 0, zone: 'CET' }, { h: 18, m: 0, zone: 'EST' }])],
+    ["findTimes('Costs 18.00 kr in 2026') gives none", findTimes('Costs 18.00 kr in 2026').length === 0],
+    ["findTimes('Opens at 18:00 today') gives none", findTimes('Opens at 18:00 today').length === 0],
+    ["findTimes('2026-12-24 18:00 UTC') gives one time on 2026-12-24", same(findTimes('2026-12-24 18:00 UTC').map((f) => [f.date, f.h, f.zone]), [['2026-12-24', 18, 'UTC']])],
+    ["findTimes('10:00 Europe/Oslo') gives 10:00 Europe/Oslo", same(findTimes('10:00 Europe/Oslo').map(pick), [{ h: 10, m: 0, zone: 'Europe/Oslo' }])],
+    ["findTimes('Dec 24, 2026 and 24 December 2026') gives two dates", same(findTimes('Dec 24, 2026 and 24 December 2026').map((f) => f.date), ['2026-12-24', '2026-12-24'])],
+    ["toLocal({ date: '2026-12-24', h: 18, m: 0, zone: 'UTC' }, 'America/New_York') is '13:00'", toLocal({ date: '2026-12-24', h: 18, m: 0, zone: 'UTC' }, 'America/New_York') === '13:00'],
+    ["relDay('2026-12-24', 2026-12-03 noon, 'en') is 'Thursday, in 3 weeks'", relDay('2026-12-24', now, 'en') === 'Thursday, in 3 weeks'],
+    ["relDay('2026-12-02', 2026-12-03 noon, 'en') is 'yesterday'", relDay('2026-12-02', now, 'en') === 'yesterday'],
+    ["relDay('2026-12-03', 2026-12-03 noon, 'en') is 'today'", relDay('2026-12-03', now, 'en') === 'today'],
+  ]) { total++; if (!ok) errors.push(`Local times: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
