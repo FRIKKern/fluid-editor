@@ -9536,7 +9536,7 @@ function boot() {
   bindVideoPlayer(doc, () => doc.body.classList.contains('is-preview'));
   bindAudioPlayers(doc, () => !doc.body.classList.contains('is-preview')); // an Audio block plays in Preview only (audio-block.js)
   soloVideos(doc, () => doc.body.classList.contains('is-preview')); // one video with sound at a time, in Preview only
-  bindTextPaste(doc, { off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), to: () => sel?.sid || hoverSid, section: S, came: () => { pasteWait = null; }, clip: pasteClipTo, picture: pictureEd, add: (sid, fill) => { const before = JSON.stringify(model); addBlock(sid, 'Text'); landedPast = false; fill(B(sid, sel.bid)); renderSectionDom(sid); commit(before, 'Pasted text'); } }); // text from another app (text-paste.js)
+  bindTextPaste(doc, { off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), to: () => sel?.sid || hoverSid, section: S, came: () => { pasteWait = null; }, clip: pasteClipTo, picture: pictureEd, add: (sid, fill, name = 'Text') => { const before = JSON.stringify(model); addBlock(sid, name); landedPast = false; fill(B(sid, sel.bid)); renderSectionDom(sid); commit(before, name === 'Text' ? 'Pasted text' : `Pasted a link as ${name === 'Image' ? 'an Image' : 'a Video'}`); } }); // text from another app (text-paste.js)
   new win.Function(IMAGE_EFFECT_SCRIPT)();
   new win.Function(MARQUEE_SCRIPT + ACCORDION_SCRIPT + MAP_SCRIPT)(); // the Scrolling block's moving text (marquee.js), Preview's accordion titles and map zoom
   watchShapeRects(doc, rectPath);

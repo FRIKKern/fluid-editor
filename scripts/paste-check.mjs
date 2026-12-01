@@ -92,6 +92,25 @@ for (const [name, o] of Object.entries(F)) {
   results.push({ name: 'onto the page', ok });
   console.log('onto the page'.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
 }
+// One web address onto the page: a picture's address adds an Image showing it, a YouTube link a Video playing it,
+// any other address a Text holding it; each one undo step, the new block selected (text-paste.js linkBlock). Ours.
+for (const [url, type] of [['https://example.com/cat.jpg', 'image'], ['https://youtu.be/abc123', 'video'], ['https://example.com/about', 'text'], ['javascript:alert(1)//x.jpg', 'text']]) {
+  goto(S, `${BASE}/index.html`); await pause(2000);
+  const got = evalJs(S, `(() => { const s = fe.model.sections[2]; fe.select(s.id, s.blocks[0].id);
+    const ids0 = s.blocks.map((b) => b.id), d0 = fe.undoDepth;
+    const f = document.getElementById('site-frame'); const d = f.contentDocument, W = f.contentWindow;
+    const dt = new W.DataTransfer(); dt.setData('text/plain', ${JSON.stringify(url)});
+    d.body.dispatchEvent(new W.ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    const added = fe.model.sections[2].blocks.filter((b) => !ids0.includes(b.id)), b = added[0];
+    return JSON.stringify({ added: added.length, steps: fe.undoDepth - d0, type: b?.type, src: b?.src, empty: !!b?.empty, url: b?.videoUrl, html: b?.html || '',
+      selected: d.querySelector('.fe-block[data-is-selected="true"]')?.dataset.blockId === b?.id }); })()`);
+  const ok = got.added === 1 && got.steps === 1 && got.type === type && got.selected
+    && (type === 'image' ? got.src === url && !got.empty
+      : type === 'video' ? got.url === url && got.html.includes('youtube-nocookie.com/embed/abc123')
+      : url.startsWith('https') ? got.html.includes(url) : !got.html.includes('<a') && !got.src);
+  results.push({ name: `link onto the page ${url}`, ok });
+  console.log(`page ${type}`.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
+}
 // After a block Copy, text copied later in another app still pastes as a Text block: only a paste carrying the block
 // Copy's mark pastes the block clip (block-clip.js, text-paste.js). Ours, not read on the oracle.
 { goto(S, `${BASE}/index.html`); await pause(2000);
