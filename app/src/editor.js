@@ -59,7 +59,7 @@ import { standinPanelOf, PLAN_PARTS, planHeight } from './standin-panels.js';
 import { tileOf } from './standin-tiles.js';
 import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveIn } from './scrolling-panel.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
-import { bindLightbox } from './lightbox.js';
+import { bindLightbox } from './lightbox.js'; import { downloadPicture } from './image-download.js';
 import { recentBlocks } from './recent-blocks.js';
 import { bindPictureDrop } from './picture-drop.js'; import { guardLeave } from './leave-guard.js';
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
@@ -5198,7 +5198,7 @@ blockPanel.addEventListener('load', async (e) => {
   const bytes = await fetch(src).then((r) => (r.ok ? r.blob() : null)).then((b) => b?.size || 0).catch(() => 0);
   if (bytes && line.isConnected && img.getAttribute('src') === src) line.textContent = ` · ${picSize(img.naturalWidth, img.naturalHeight, bytes)}`;
 }, true);
-// Image Replace and Remove: one undo step each.
+// Image Replace and Remove: one undo step each. Download changes nothing.
 blockPanel.addEventListener('click', (e) => {
   const a = e.target.closest('[data-image-act]');
   if (!a || !sel) return;
@@ -5209,6 +5209,7 @@ blockPanel.addEventListener('click', (e) => {
     renderShapePop();
     return;
   }
+  if (a.dataset.imageAct === 'download') { const b = B(sel.sid, sel.bid); downloadPicture(b?.src, b?.filename).then((name) => { note(name ? `Downloaded ${name}` : 'That picture could not be read'); updateUi(); }); return; }
   setButton((b) => { delete b.src; delete b.aspect; b.empty = true; }, 'Image removed');
   renderBlockPanel();
 });
