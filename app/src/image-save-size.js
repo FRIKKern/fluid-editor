@@ -15,8 +15,9 @@ export const keepPick = (v, store = globalThis.localStorage) => { if (Object.has
 // The size to write: crop is the crop's own w by h in picture pixels, original the size Original saves at.
 export const outSize = (pick, crop, original) => (LONG[pick] ? fitSize(crop[0], crop[1], LONG[pick]) : original.slice(0, 2));
 
-export const sizeListHtml = (pick) => `<label class="ie-out">Save size <select data-ie-out aria-label="Save size">${SAVE_SIZES.map(([n, l]) => `<option value="${n}"${n === pick ? ' selected' : ''}>${l ? `${n} (${l} px)` : n}</option>`).join('')}</select></label>`
-  + '<output class="ie-weight" aria-live="polite"></output>';
+// more is drawn between the list and the line under it (Format, image-format.js).
+export const sizeListHtml = (pick, more = '') => `<label class="ie-out">Save size <select data-ie-out aria-label="Save size">${SAVE_SIZES.map(([n, l]) => `<option value="${n}"${n === pick ? ' selected' : ''}>${l ? `${n} (${l} px)` : n}</option>`).join('')}</select></label>`
+  + `${more}<output class="ie-weight" aria-live="polite"></output>`;
 
 // The picture as a data URL: Original as before; a size as a JPEG, or a PNG when any pixel is not fully opaque.
 export function encode(canvas, data, pick) {

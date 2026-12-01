@@ -6,6 +6,7 @@ import { FILTER_ORDER } from './image-filters.js';
 import { drawHistogram, histogramHtml } from './image-histogram.js';
 import { keep as keepEdits, recalled } from './image-recall.js';
 import { encode, keepPick, outSize, savedPick, sizeListHtml, weightText } from './image-save-size.js';
+import { encodeAs, formatListHtml, keepFormat, keptFormat } from './image-format.js';
 import { MARKUP_ICON, TOOLS, constrain, drawMarks, inksOf, markupPanelHtml, shapeOf, textSize } from './image-markup.js';
 import { pickScreenColor } from './site-palette.js';
 
@@ -55,7 +56,7 @@ function start(img, onSave, onFail, opener, blockAspect, inks) {
   // The view on Adjust and Filter: z is picture pixels per screen pixel (1 is 100%, 0 is fit), x and y the pan in
   // css px from the middle. Only what is shown; never in st, the undo or the save.
   let view = { z: 0, x: 0, y: 0 };
-  let pick = savedPick(), weighing = 0;
+  let pick = savedPick(), format = keptFormat(), weighing = 0;
   const mk = { tool: 'pen', c: inks[2], w: 4 }; // Markup's tool, colour and width: what is shown, never in st
   const root = document.createElement('div');
   root.id = 'image-editor';
@@ -64,7 +65,7 @@ function start(img, onSave, onFail, opener, blockAspect, inks) {
   root.innerHTML = `<div class="ie-bar"><button type="button" class="ie-save" data-ie="save">Save</button><button type="button" class="ie-cancel" data-ie="cancel">Cancel</button>`
     + `<button type="button" class="ie-hist" aria-label="Undo" title="Undo" data-ie="undo" disabled>${svg('<path d="M8 7L4 11l4 4M4 11h11a5 5 0 0 1 0 10h-3"/>')}</button><button type="button" class="ie-hist" aria-label="Redo" title="Redo" data-ie="redo" disabled>${svg('<path d="M16 7l4 4-4 4M20 11H9a5 5 0 0 0 0 10h3"/>')}</button>`
     + `<button type="button" class="ie-hist ie-compare" aria-label="Compare" aria-pressed="false" data-ie="compare">${svg('<rect x="4" y="5" width="16" height="14" rx="1"/><path d="M12 3v18"/><path d="M12 5h8v14h-8z" fill="currentColor" stroke="none"/>')}</button>`
-    + (LAST ? '<button type="button" class="ie-recall" data-ie="recall">Apply last edits</button>' : '') + sizeListHtml(pick)
+    + (LAST ? '<button type="button" class="ie-recall" data-ie="recall">Apply last edits</button>' : '') + sizeListHtml(pick, formatListHtml(format))
     + `<div class="ie-tabs" role="tablist">${TABS.map(([k, l, d]) => `<button type="button" role="tab" class="ie-tab" id="ie-tab-${k}" aria-label="${l}" aria-controls="ie-panel" data-ie-tab="${k}">${svg(d)}<span class="ie-tip">${l}</span></button>`).join('')}</div></div>`
     + '<div class="ie-panel" id="ie-panel" role="tabpanel"></div><canvas class="ie-canvas"></canvas><div class="ie-frame" hidden></div><div class="ie-under"></div>'
     + '<div class="ie-zoom" role="group" aria-label="Zoom"><output aria-live="polite"></output><button type="button" data-ie="zoom-fit">Fit</button><button type="button" data-ie="zoom-100">100%</button></div>';
@@ -164,11 +165,11 @@ function start(img, onSave, onFail, opener, blockAspect, inks) {
     applyColor(px.data, outW, outH, st, outW / st.box[2]);
     g.putImageData(px, 0, 0);
     ink(g, outW, outH, true);
-    return { src: encode(c, px.data, pick), aspect: (st.box[2] * W) / (st.box[3] * H) };
+    return { ...encodeAs(c, px.data, format, () => encode(c, px.data, pick)), aspect: (st.box[2] * W) / (st.box[3] * H) };
   }
   const weigh = () => {
     clearTimeout(weighing);
-    weighing = setTimeout(() => { if (!root.isConnected) return; try { root.querySelector('.ie-weight').textContent = weightText(output().src); } catch { /* left as it was */ } }, 400);
+    weighing = setTimeout(() => { if (!root.isConnected) return; try { const o = output(); root.querySelector('.ie-weight').textContent = weightText(o.src); root.querySelector('.ie-fnote').textContent = o.note; } catch { /* left as it was */ } }, 400);
   };
   const soon = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; paint(); }); };
 
@@ -347,12 +348,12 @@ function start(img, onSave, onFail, opener, blockAspect, inks) {
     if (d.ie === 'resume') { root.querySelectorAll('.ie-scrim').forEach((n) => n.remove()); root.querySelector('[data-ie="cancel"]').focus(); return; }
     if (d.ie === 'discard') { close(); return; }
     if (d.ie === 'save') {
-      if (same(st, FIRST) && pick === 'Original') { close(); return; }
+      if (same(st, FIRST) && pick === 'Original' && format.format === 'Automatic') { close(); return; }
       try {
-        const { src: out, aspect } = output();
+        const { src: out, aspect, type } = output();
         keepEdits(st);
         close();
-        onSave({ src: out, aspect });
+        onSave({ src: out, aspect, type });
       } catch { close(); onFail?.(); }
     }
   });
@@ -368,6 +369,7 @@ function start(img, onSave, onFail, opener, blockAspect, inks) {
   root.addEventListener('change', (e) => {
     const i = e.target;
     if ('ieOut' in i.dataset) { pick = i.value; keepPick(pick); weigh(); return; }
+    if ('ieFormat' in i.dataset || 'ieQuality' in i.dataset) { format = { ...format, ['ieFormat' in i.dataset ? 'format' : 'quality']: i.value }; keepFormat(format); root.querySelector('[data-ie-quality]').parentElement.hidden = !['WebP', 'JPEG'].includes(format.format); weigh(); return; }
     if (i.dataset.ieField) { const n = parseFloat(i.value), name = i.dataset.ieField; const v = Number.isNaN(n) ? st.adjust[name] : Math.max(Number(i.dataset.min), Math.min(Number(i.dataset.max), Math.round(n))); step((s) => { s.adjust[name] = v; }, name); i.value = st.adjust[name]; return; }
     // A typed size is one undo step. The panel stays as it is, so Tab goes on to the next box.
     if (i.dataset.iePx) {

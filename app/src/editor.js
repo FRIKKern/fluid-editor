@@ -30,7 +30,7 @@ import { revertBlock, revertable } from './block-revert.js';
 import { isPlaceKey, PLACE_STEP } from './paste-place.js';
 import { isLockKey, anyLocked, toggleLocked, lockHeldKey, blocksStack, dragIds, sayLocked, phoneMoveHeld, LOCK_ICON, LOCK_NOTE } from './block-lock.js';
 import { setSectionOf, toggleSectionLock, SECTION_LOCK_NOTE } from './section-lock.js';
-import { openImageEditor } from './image-editor.js';
+import { openImageEditor } from './image-editor.js'; import { fileEnding } from './image-format.js';
 import { copyEffect, effectClipMenuHtml, liveEffectTiles, pastedEffect } from './effect-panel.js';
 import { EFFECTS, IMAGE_EFFECT_SCRIPT, effectData, effectDefaults, isEffectDefault, paintEffectTiles, shuffleEffect } from './image-effects.js';
 import { bindPreviewScripts } from './preview-scripts.js';
@@ -4788,7 +4788,7 @@ shapePop.addEventListener('click', (e) => {
     closeShapePop();
     // Fit to block in Crop takes the block's own shape as it is drawn on the canvas.
     const r = blockEl(bid)?.getBoundingClientRect(), blockAspect = r?.width && r.height ? r.width / r.height : null;
-    openImageEditor({ src: b.src, opener, blockAspect, vars: resolveSiteStyles(model.siteStyles).vars, onFail: () => note('The picture could not be opened'), onSave: async ({ src, aspect }) => { const tint = await tintOfUrl(src); if (sel?.bid === bid) setShape((x) => { x.src = src; x.aspect = aspect; keepTint(x, 'tint', tint); }, `image edit on ${bid}`); } });
+    openImageEditor({ src: b.src, opener, blockAspect, vars: resolveSiteStyles(model.siteStyles).vars, onFail: () => note('The picture could not be opened'), onSave: async ({ src, aspect, type }) => { const tint = await tintOfUrl(src); if (sel?.bid === bid) setShape((x) => { x.src = src; x.aspect = aspect; if (type && x.filename) x.filename = fileEnding(x.filename, type); keepTint(x, 'tint', tint); }, `image edit on ${bid}`); } });
     return;
   }
   const fxc = e.target.closest('[data-fx-clip]');
