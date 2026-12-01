@@ -39,6 +39,7 @@ import { calloutRows } from './text-callout.js';
 import { quoteStyleRowHtml } from './quote-style.js';
 import { trimRowsHtml } from './video-trim.js';
 import { iconRowsHtml } from './button-icon.js';
+import { posterFieldsHtml } from './image-layout-poster.js';
 
 const pi = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
 
@@ -111,6 +112,7 @@ function imageContentHtml(c) {
     + text('filename', 'Alternate Filename', c.filename)
     + text('alt', 'Image alt text', c.alt)
     + altHintHtml(c)
+    + posterFieldsHtml(c, text) // the Poster layout's boxes (image-layout-poster.js)
     + (c.src ? hotRowsHtml(c) + compareRowsHtml(c) : ''); // ours (image-hotspots.js, image-compare.js)
 }
 
@@ -742,6 +744,8 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
       const fld = (n, label) => `<input type="text" class="sh-corner" aria-label="${label} corner radius" data-shape="corner:${n}" value="${four[n]}">`;
       // Corner: Uniform or Individual radii, as a shape's (IMAGEDESIGN.json); Individual starts from the Uniform value.
       const corner = `<div class="sp-row bp-image-corner"><span class="sp-label">Corner</span><span class="sh-radii"><span class="bp-radii"><button type="button" role="radio" aria-checked="${!four}" class="sp-seg${four ? '' : ' is-on'}" aria-label="Uniform corner radii" data-shape-act="uniform">${pi('<rect x="5" y="5" width="14" height="14" rx="3"/>')}</button><button type="button" role="radio" aria-checked="${!!four}" class="sp-seg${four ? ' is-on' : ''}" aria-label="Individual corner radii" data-shape-act="individual">${pi('<path d="M5 9V7a2 2 0 0 1 2-2h2M15 5h2a2 2 0 0 1 2 2v2M19 15v2a2 2 0 0 1-2 2h-2M9 19H7a2 2 0 0 1-2-2v-2"/>')}</button></span><label class="bp-box sc-box bp-radius">${barHtml(mixed ? 0 : four ? four[0] : image.corner, [0, 1000])}<input type="text" data-shape="radius" aria-label="Corner" value="${mixed ? 'Mixed' : `${four ? four[0] : image.corner}px`}">${HITS}${resetBtn('data-corner-reset', mixed || (four ? four[0] : image.corner) !== 0)}</label></span></div>${four ? `<div class="sp-row sh-corners">${fld(0, 'Top left')}${fld(1, 'Top right')}${fld(2, 'Bottom right')}${fld(3, 'Bottom left')}</div>` : ''}`;
+      // Layout (ours, last): Inline is the picture alone, Poster lays the Content tab's Title, Subtitle and Button over it (image-layout-poster.js).
+      const lay = (v, l) => `<button type="button" role="radio" class="sp-seg${(image.layout || 'inline') === v ? ' is-on' : ''}" aria-checked="${(image.layout || 'inline') === v}" data-image-layout="${v}">${l}</button>`;
       body = `<div class="bp-modes bp-image-modes" role="radiogroup" aria-label="Image mode">${seg('fit', 'Fit')}${seg('fill', 'Fill')}${seg('shape', 'Shape')}</div><div class="bp-image-rows">`
         + (image.mode === 'shape' ? `<button type="button" class="sp-row bp-rowbtn" data-image-nav="shape" aria-label="Navigate to Shape"><span class="sp-label">Shape</span><span class="bp-chip-v">${CHEV_R}</span></button>` + sw('Stretch', 'stretch', image.stretch) + '<div class="bp-image-gap"></div>' : corner)
         + (image.empty ? '' : `<button type="button" class="sp-row bp-rowbtn" data-fx-nav="list" aria-label="Navigate to Image Effect"><span class="sp-label">Image Effect</span><span class="bp-chip-v">${CHEV_R}</span></button>`
@@ -750,7 +754,8 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
         + '</div>'
         + `<div class="bp-thead"><span>Transforms</span>${MORE}</div>`
         + pairs.join('')
-        + (image.empty ? '' : sw('Zoom Lens', 'lens', image.lens) + (image.lens ? lensRowsHtml(image) : '')); // ours, under the oracle's rows (image-magnify.js)
+        + (image.empty ? '' : sw('Zoom Lens', 'lens', image.lens) + (image.lens ? lensRowsHtml(image) : '')) // ours, under the oracle's rows (image-magnify.js)
+        + `<div class="sp-row bp-image-layout"><span class="sp-label">Layout</span><span class="sp-ctl sp-segs" role="radiogroup" aria-label="Layout">${lay('inline', 'Inline')}${lay('poster', 'Poster')}</span></div>`; // ours too, last (image-layout-poster.js)
     }
     else if (stack) body = stackLayoutHtml(stack) + '<div class="bp-thead st-appearance"><span>Appearance</span></div>' + stackFillRow(d)
       + strokeRows(d, true) + stackCornerRow(d)
