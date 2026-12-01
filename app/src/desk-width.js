@@ -1,21 +1,32 @@
 // The Desktop view's width chip (ours, not read on the oracle): as the phone chip (phone-width.js), a chip above the canvas
-// reads the width it is drawn at and opens a list: Fit (the stage's own width), 1024, 1280, 1440 and 1920. A pick redraws the
+// reads the width it is drawn at and opens a list: Fit (the stage's own width), Tablet 768 and Tablet 834 (tablet-width.js),
+// 1024, 1280, 1440 and 1920. A tablet width reads 'Tablet 768', with a note under the chip that the desktop layout is drawn
+// at 768 px; in Preview a Rotate beside the chip turns it to its landscape (1024 or 1194). A pick redraws the
 // canvas at that width, centred on grey, as a window resize would; the page, the undo list and the Mobile view are untouched,
 // and Preview keeps it. The width is kept for the session. Keys as the phone chip's.
 // A width wider than the stage is not scaled down: the chrome's places are read 1:1 off the frame, so it is greyed in the
 // list, and a kept pick the window no longer fits draws at Fit until it does again.
 import { widthOptions } from './phone-width.js';
+import { TABLET_WIDTHS, deskWidthName, tabletSideways } from './tablet-width.js';
 
 export const DESK_WIDTHS = [1024, 1280, 1440, 1920];
+const ALL = [...TABLET_WIDTHS, ...DESK_WIDTHS];
 const KEY = 'fluid-editor:desk-width:v1';
 
+// The chip's list: Fit, the tablet widths, then the desktop ones.
+export function deskWidthListHtml() {
+  return widthOptions('Desktop width', [0, ...ALL], deskWidthName);
+}
+
 function stored() {
-  try { const w = Number(sessionStorage.getItem(KEY)); return DESK_WIDTHS.includes(w) ? w : 0; } catch { return 0; }
+  try { const w = Number(sessionStorage.getItem(KEY)); return ALL.includes(w) ? w : 0; } catch { return 0; }
 }
 
 export function bindDeskWidth({ stage, redraw }) {
   let width = stored(); // 0: Fit
   let shown = false;
+  let previewing = false;
+  let turned = false; // Preview's Rotate: a tablet width drawn at its landscape
   const box = document.createElement('div');
   box.className = 'desk-width';
   box.hidden = true;
@@ -27,19 +38,36 @@ export function bindDeskWidth({ stage, redraw }) {
   const list = document.createElement('div');
   list.className = 'pw-list';
   list.hidden = true;
-  list.innerHTML = widthOptions('Desktop width', [0, ...DESK_WIDTHS], (w) => (w ? `${w} px` : 'Fit'));
-  box.append(chip, list);
+  list.innerHTML = deskWidthListHtml();
+  const rotate = document.createElement('button');
+  rotate.type = 'button';
+  rotate.className = 'pd-rotate';
+  rotate.textContent = 'Rotate';
+  rotate.hidden = true;
+  const note = document.createElement('div');
+  note.className = 'dw-note';
+  note.hidden = true;
+  box.append(chip, rotate, note, list);
   stage.append(box);
   const options = [...list.querySelectorAll('[role="option"]')];
   const room = () => stage.clientWidth;
-  const drawn = () => (shown && width && width <= room() ? width : 0);
+  const tablet = () => TABLET_WIDTHS.includes(width);
+  const wanted = () => (turned && tablet() ? tabletSideways(width) : width);
+  const drawn = () => (shown && wanted() && wanted() <= room() ? wanted() : 0);
 
   const draw = () => {
     const w = drawn();
     stage.classList.toggle('is-deskw', !!w);
     if (w) stage.style.setProperty('--desk-width', `${w}px`); else stage.style.removeProperty('--desk-width');
-    chip.textContent = w ? `${w} px` : 'Fit';
-    chip.setAttribute('aria-label', `Desktop width, ${w ? `${w} px` : 'Fit'}`);
+    const t = !!w && tablet();
+    chip.textContent = deskWidthName(w ? width : 0);
+    chip.setAttribute('aria-label', `Desktop width, ${chip.textContent}`);
+    box.classList.toggle('is-tablet', shown && tablet()); // Preview keeps the chip, so Rotate can turn it back
+    note.hidden = !t;
+    note.textContent = t ? `Tablet: desktop layout at ${w} px` : '';
+    rotate.hidden = !previewing || !shown || !tablet();
+    rotate.setAttribute('aria-pressed', String(turned));
+    rotate.setAttribute('aria-label', turned ? 'Rotate, tablet sideways' : 'Rotate, tablet upright');
     for (const o of options) {
       const ow = Number(o.dataset.w);
       o.setAttribute('aria-selected', String(ow === width));
@@ -64,11 +92,16 @@ export function bindDeskWidth({ stage, redraw }) {
     if (w === width) return;
     const before = drawn();
     width = w;
+    turned = false;
     try { if (w) sessionStorage.setItem(KEY, String(w)); else sessionStorage.removeItem(KEY); } catch {}
     draw();
     if (drawn() !== before) redraw();
   };
 
+  const redrawn = (change) => { const before = drawn(); change(); draw(); if (drawn() !== before) redraw(); };
+  rotate.addEventListener('click', () => redrawn(() => { turned = !turned; }));
+  // Enter and Space are the button's own click; the editor's keys do not take them.
+  rotate.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); });
   chip.addEventListener('click', () => (list.hidden ? open() : close(false)));
   chip.addEventListener('keydown', (e) => {
     if (!['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) return;
@@ -98,6 +131,8 @@ export function bindDeskWidth({ stage, redraw }) {
   return {
     // Shown in the Desktop view only; the Mobile view draws the phone width, so the pick waits until Desktop comes back.
     show(on) { const before = drawn(); box.hidden = !on; shown = on; if (!on) close(false); draw(); if (drawn() !== before) redraw(); },
+    // Rotate shows in Preview only; leaving it draws the tablet upright.
+    preview(on) { redrawn(() => { previewing = on; if (!on) turned = false; }); },
     get width() { return width; },
   };
 }

@@ -30,6 +30,8 @@ import { pageSettingsHtml } from '../app/src/page-settings.js';
 import { sectionLinkOf, headingOf, COPY_LINK_ROW } from '../app/src/section-link-copy.js';
 import { revertBlock, revertable } from '../app/src/block-revert.js';
 import { diffSections, boxPressable } from '../app/src/changes-view.js';
+import { deskWidthName, tabletSideways } from '../app/src/tablet-width.js';
+import { deskWidthListHtml } from '../app/src/desk-width.js';
 import { contextMenuHtml } from '../app/src/menus.js';
 import { foldedRows } from '../app/src/layers-fold.js';
 import { chipCounts, chipRows, chipsHtml } from '../app/src/layers-chips.js';
@@ -426,6 +428,13 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const html = transcriptHtml({ auTranscript: '0:30 Hi <b>' });
   if (!/<button[^>]*data-t="30"/.test(html) || !html.includes('Hi &lt;b&gt;')) errors.push(`transcriptHtml: no time button with data-t="30" and the escaped words, got ${html}`);
   if (!/<textarea[^>]*aria-label="Transcript"[^>]*data-sp-field="auTranscript"/.test(standinContentHtml({ name: 'Audio', values: {} }))) errors.push('the Audio block\'s Content panel has no Transcript box');
+}
+// The Desktop view's tablet widths (ours, tablet-width.js): their names, their landscape, and the chip's list order.
+{
+  for (const [w, want] of [[768, 'Tablet 768'], [834, 'Tablet 834'], [1280, '1280 px'], [0, 'Fit']]) if (deskWidthName(w) !== want) errors.push(`deskWidthName(${w}): want ${want}, got ${deskWidthName(w)}`);
+  for (const [w, want] of [[768, 1024], [834, 1194], [1280, null]]) if (tabletSideways(w) !== want) errors.push(`tabletSideways(${w}): want ${want}, got ${tabletSideways(w)}`);
+  const list = deskWidthListHtml(), at = list.indexOf('>Tablet 768<'), at1024 = list.indexOf('>1024 px<');
+  if (at < 0 || at1024 < 0 || at > at1024) errors.push(`the Desktop width list has no 'Tablet 768' before '1024 px': ${list}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
