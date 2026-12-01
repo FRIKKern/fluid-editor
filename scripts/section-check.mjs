@@ -3,7 +3,7 @@
 // the same frame sizes: section height, wrapper padding, grid height, gaps and theme colors.
 // Writes parity/section-check.json. Usage: npm run section-check (dev server on 5178).
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, requireSameEngine } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, requireSameEngine, cleanStart, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 const FIND = (n) => JSON.parse(readFileSync(new URL('../parity/findings/' + n + '.json', import.meta.url)));
 
@@ -89,6 +89,34 @@ for (const [label, o] of Object.entries(design).filter(([k, v]) => (k === 'base'
   themes.push({ label, theme: o.theme, ok });
   console.log(label.padEnd(12), (o.theme || 'default').padEnd(15), ok ? 'match' : `DIFF oracle ${o.bg} ${o.ink} ours ${r.bg} ${r.ink}`);
 }
+// Move Section Down from the keyboard (ours, not read on the oracle: section-moves.js). From the top of the page, the first
+// section's Move Down pressed four times by Enter: after each press the section is in the canvas's view and the focus is on
+// its Move Down button, on Move Up once it is the last. The page must have scrolled, else nothing was checked.
+const moves = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = (id) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center' } } });
+    const sec = (k) => ({ id: 's' + k, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 24, mobile: 24 }, blocks: [shape('b' + k)] });
+    fe.load({ version: 1, title: 't', sections: [0, 1, 2, 3, 4].map(sec) }); await sleep(300);
+    const f = document.getElementById('site-frame'); f.contentWindow.scrollTo({ top: 0, behavior: 'instant' }); await sleep(150);
+    fe.select('s0', 'b0'); await sleep(200);
+    const b = f.contentDocument.querySelector('.fe-block[data-block-id="b0"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
+  browser(S, 'press', 'Alt+Shift+e'); await pause(250);
+  evalJs(S, `(() => { document.querySelector('#section-chrome [data-sc="down"]').focus(); return 1; })()`);
+  const read = () => evalJs(S, `(() => { const f = document.getElementById('site-frame'), W = f.contentWindow, q = f.contentDocument.querySelector('section[data-section-id="s0"]').getBoundingClientRect(), h = W.innerHeight;
+    return JSON.stringify({ at: fe.model.sections.findIndex((x) => x.id === 's0'), inView: (q.top >= -1 && q.bottom <= h + 1) || (q.top <= 1 && q.bottom >= h - 1), top: Math.round(q.top), bottom: Math.round(q.bottom), h, scrollY: Math.round(W.scrollY), focus: document.activeElement?.dataset?.sc || document.activeElement?.tagName }); })()`);
+  const start = read();
+  for (let i = 1; i <= 4; i++) {
+    browser(S, 'press', 'Enter'); await pause(350);
+    const r = read(), want = i < 4 ? 'down' : 'up', ok = r.at === i && r.inView && r.focus === want;
+    n++; if (!ok) bad++;
+    moves.push({ press: i, ok, ...r });
+    console.log(`Move Down ${i}`.padEnd(12), ok ? 'match' : `DIFF want at ${i}, in view, focus ${want}; ours ${JSON.stringify(r)}`);
+  }
+  const scrolled = start.scrollY === 0 && moves.at(-1)?.scrollY > 0;
+  n++; if (!scrolled) bad++;
+  console.log('Move scroll'.padEnd(12), scrolled ? 'match' : `DIFF the canvas never scrolled: from ${start.scrollY} to ${moves.at(-1)?.scrollY}`);
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);

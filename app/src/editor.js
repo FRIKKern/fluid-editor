@@ -54,6 +54,7 @@ import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveI
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { bindLightbox } from './lightbox.js';
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
+import { keepSectionInView, refocusChrome } from './section-moves.js';
 import { holdPanelPaging } from './panel-keys.js';
 import { blockMenuKeys } from './menu-keys.js';
 import { sectionChromeKeys, isChromeKey } from './chrome-keys.js';
@@ -7333,6 +7334,12 @@ chrome.addEventListener('click', (e) => {
   renderAll();
   renderSectionPanel();
   commit(before, `${btn.getAttribute('aria-label')} ${sid}`);
+  if (act === 'remove') return;
+  // The moved section, or the new copy with its chrome and outline, comes into view; a key press keeps the focus (section-moves.js).
+  if (act === 'duplicate') hoverSid = model.sections[k + 1].id;
+  placeChrome();
+  if (keepSectionInView(sectionEl(act === 'duplicate' ? hoverSid : sid), frame.contentWindow)) placeChrome();
+  if (e.detail === 0) refocusChrome(chrome, act);
 });
 addMenu.addEventListener('click', (e) => {
   if (e.target.closest('[data-am="clear"]')) {
