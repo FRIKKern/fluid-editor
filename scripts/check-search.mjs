@@ -36,6 +36,8 @@ import { markdownHtml } from '../app/src/markdown.js';
 import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
 import { pairsFor } from '../app/src/font-pairs.js';
 import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.js';
+import { tableMarkdown, alertMarkdown, detailsMarkdown } from '../app/src/md-export-text.js';
+import { htmlMarkdown } from '../app/src/export-markdown.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -416,6 +418,21 @@ for (const [what, ok] of [
     ["readingLine of a 700-word page in 'no' is '4 min lesing'", readingLine(page(700), 'no') === '4 min lesing'],
     ["readingLine of a 700-word page with 12 pictures is '4 min read · 12 pictures', with 3 no count", readingLine(page(700, 12)) === '4 min read · 12 pictures' && readingLine(page(700, 3)) === '4 min read'],
   ]) { total++; if (!ok) errors.push(`Content Link reading line: ${what}`); }
+}
+// Export Markdown's Text forms (md-export-text.js, ours): a table as a pipe table (a merged one stays HTML, named), a callout
+// as a GitHub alert, an Accordion item as <details>.
+{
+  const left = [], merged = '<table><tr><td colspan="2">Both</td></tr></table>';
+  const kept = htmlMarkdown(`<p>Before</p>${merged}<p>After</p>`, left);
+  for (const [what, ok] of [
+    ["tableMarkdown of a th row and a row with 'Tea | hot' and <b>3</b> is a pipe table", tableMarkdown('<table><tr><th>Item</th><th>Price</th></tr><tr><td>Tea | hot</td><td><b>3</b></td></tr></table>') === '| Item | Price |\n| --- | --- |\n| Tea \\| hot | **3** |'],
+    ['tableMarkdown of a table with a colspan is null', tableMarkdown(merged) === null],
+    ['tableMarkdown keeps a right-aligned column and a link', tableMarkdown('<table><tr><td>A</td><td>B</td></tr><tr><td><a href="/x">x</a></td><td style="text-align: right">2</td></tr></table>') === '| A | B |\n| --- | ---: |\n| [x](/x) | 2 |'],
+    ['htmlMarkdown keeps the words around a table', htmlMarkdown('<p>Prices</p><table><tr><th>A</th></tr><tr><td>1</td></tr></table><p>Thanks</p>') === 'Prices\n\n| A |\n| --- |\n| 1 |\n\nThanks'],
+    ['htmlMarkdown keeps a merged table as HTML and names it', kept === `Before\n\n${merged}\n\nAfter` && left.length === 1],
+    ["alertMarkdown('tip', 'Note well', 'Be on time') is a TIP alert with its title first", alertMarkdown('tip', 'Note well', 'Be on time') === '> [!TIP]\n> **Note well**\n> Be on time'],
+    ["detailsMarkdown('Hours', 'Mon-Fri') holds <summary>Hours</summary> and the words", detailsMarkdown('Hours', 'Mon-Fri').includes('<summary>Hours</summary>') && detailsMarkdown('Hours', 'Mon-Fri').includes('Mon-Fri') && detailsMarkdown('Hours', 'Mon-Fri').endsWith('</details>')],
+  ]) { total++; if (!ok) errors.push(`Export Markdown text forms: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
