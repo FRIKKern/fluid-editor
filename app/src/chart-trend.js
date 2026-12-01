@@ -25,6 +25,7 @@ export function trendLabel(slope, fmt) {
 // readers: doc, NS, r3, axis, ends, shownSeries, valueOf, words, centre, labelsOf, trendOf, trendLabel.
 export function drawTrend(st, h) {
   const { doc, NS, r3 } = h, said = [];
+  st.fits = []; // each line's fit, for its forecast (chart-ahead.js)
   for (const g of st.svg.querySelectorAll(':scope > .fe-chart-trend')) g.remove();
   if (!st.trend || st.sorted) return said;
   const cs = h.labelsOf(st.svg).filter((t) => t.getAttribute('display') !== 'none').map((t) => +t.getAttribute('x')).sort((a, b) => a - b);
@@ -54,6 +55,7 @@ export function drawTrend(st, h) {
     text.textContent = h.trendLabel(size ? t.slope : 0, fmt);
     g.append(path, text);
     st.svg.append(g);
+    st.fits.push({ series: k, trend: t, cols: cs.length, count: vs.filter((v) => v !== null).length, step, fmt, colour });
     said.push(size ? `trend ${t.slope > 0 ? 'up' : 'down'} ${fmt(size)} a column` : 'trend flat');
   }
   return said;
