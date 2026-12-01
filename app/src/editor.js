@@ -592,7 +592,7 @@ function decorate(sid) {
   fe.dataset.gridIsVisible = 'false';
   for (const el of fe.querySelectorAll(':scope > .fe-block')) {
     el.setAttribute('role', 'gridcell');
-    el.tabIndex = 0;
+    el.tabIndex = sectionEditable(model, sid) ? 0 : -1; // a part the footer mode closes takes no Tab (footer-edit.js)
     el.dataset.isSelected = String(sel?.bid === el.dataset.blockId);
     el.dataset.isNearDraggedBlock = 'false';
     el.dataset.isMatchingWidth = 'false';
@@ -2253,7 +2253,7 @@ function onKey(e) {
   // Tab and Shift+Tab on the focused selected block: the section's next or previous block in reading order, selected and focused (block-tab.js).
   { const from = !gesture && !document.body.classList.contains('is-preview') && tabFrom(e, sel), next = from && S(sel.sid) && nextInOrder(S(sel.sid).blocks, lay, from, e.shiftKey); if (next) { e.preventDefault(); select({ sid: sel.sid, bid: next }); blockEl(next)?.focus(); return; } }
   if (sel && !gesture && !inField && styleKey(e) && !e.target.closest?.('[contenteditable="true"]') && !document.body.classList.contains('is-preview') && styleTexts(styleKey(e))) { e.preventDefault(); return; } // Cmd+Alt+digit on picked Texts (group-text-style.js)
-  const blockKey = !gesture && !document.body.classList.contains('is-preview') && blockKeyAction(e, sel, (bid) => B(e.target.closest('section').dataset.sectionId, bid)?.type);
+  const blockKey = !gesture && !document.body.classList.contains('is-preview') && blockKeyAction(e, sel, (bid) => B(e.target.closest('section').dataset.sectionId, bid)?.type, (sid) => sectionEditable(model, sid));
   if (blockKey) {
     e.preventDefault();
     const sid = e.target.closest('section').dataset.sectionId, bid = e.target.dataset.blockId;
