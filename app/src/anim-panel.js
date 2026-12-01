@@ -1,7 +1,7 @@
 // The Animation tab of the block Edit panel (T15, parity/findings/ANIMFLOW.json): the list of
 // triggers, the picker with its trigger menu and six presets, and the editor with its tabs. Boxes
 // as measured on a 320 by 500 panel. Icons are our own (O2).
-import { TRIGGERS, triggerName, PRESETS, TABS, OPTIONS, poseKey, hasPoseNote, rowDetail, defaultOf, easeGlyph, REST, commas, scrubStage, restStage } from './animations.js';
+import { TRIGGERS, triggerName, PRESETS, TABS, OPTIONS, poseKey, hasPoseNote, rowDetail, defaultOf, easeGlyph, REST, commas, scrubStage, restStage, timedSpan, scrubTimed, playTimedFrom } from './animations.js';
 import { escapeHtml as esc } from './render.js';
 import { easeGraphHtml } from './anim-ease.js';
 import { savedPresets } from './anim-presets.js';
@@ -151,16 +151,57 @@ if (typeof document !== 'undefined') {
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.an-editor .an-stage .an-sq').forEach(restStage); }, true);
 }
+// The other timed rows have a scrub bar under the stage (ours, not read), from the start of the Delay to the end of the
+// Duration: a drag or the arrows (Shift for ten steps; Home, End) show the square at that time with its ease, and the time
+// beside it. Space plays on from there; Escape puts the square at rest, the bar at 0. Nothing is written, as On Scroll's.
+let timedRow = null;
+const STEP = 0.01, BIG = 0.1;
+const TIMED = ['hover', 'press', 'loop', 'appear'];
+const scrubBar = (e) => (timedRow ? e.target.closest?.('.an-editor [data-an-scrub]') : null);
+const scrubSq = (bar) => bar.closest('.an-editor').querySelector('.an-stage .an-sq');
+const secs = (v) => `${Number((+v).toFixed(2))}s`;
+function showAt(bar, sec) {
+  bar.value = String(Math.min(+bar.max, Math.max(0, sec)));
+  bar.setAttribute('aria-valuetext', secs(bar.value));
+  const out = bar.parentElement.querySelector('[data-an-scrub-at]');
+  if (out) out.textContent = secs(bar.value);
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('input', (e) => {
+    const bar = scrubBar(e);
+    if (!bar) return;
+    showAt(bar, +bar.value);
+    scrubTimed(scrubSq(bar), timedRow, +bar.value);
+  });
+  document.addEventListener('keydown', (e) => {
+    const bar = scrubBar(e);
+    if (!bar) return;
+    if (e.key === 'Escape') { restStage(scrubSq(bar)); showAt(bar, 0); return; }
+    if (e.key === ' ') {
+      e.preventDefault();
+      const row = timedRow;
+      playTimedFrom(scrubSq(bar), row, +bar.value, (at) => { if (bar.isConnected && timedRow === row) showAt(bar, at); });
+      return;
+    }
+    const dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+    if (!dir || !e.shiftKey) return; // the bar's own keys take the rest
+    e.preventDefault();
+    showAt(bar, Math.round((+bar.value + dir * BIG) * 100) / 100);
+    scrubTimed(scrubSq(bar), timedRow, +bar.value);
+  });
+}
+const scrubHtml = (a) => (TIMED.includes(a.trigger) ? `<div class="an-scrub"><input type="range" data-an-scrub min="0" max="${timedSpan(a)}" step="${STEP}" value="0" aria-label="Scrub animation" aria-valuetext="0s"><output data-an-scrub-at aria-hidden="true">0s</output></div>` : '');
 // The foot has Save as preset beside Preview (ours, not read). It asks for a name in the foot: Enter or Save keeps the row
 // under that trigger (anim-presets.js), Escape or Cancel leaves it. naming is the name being typed, or null.
 export function animEditorHtml(a, tab, naming = null, linked = false) {
   const tabs = TABS[a.trigger];
   const key = poseKey(tab);
   stageRow = a.trigger === 'scroll' ? a : null;
+  timedRow = TIMED.includes(a.trigger) ? a : null;
   const foot = naming != null ? `<input type="text" class="an-pname" data-anim-name aria-label="Preset name" value="${esc(naming)}" autocomplete="off" spellcheck="false"><button type="button" class="an-footbtn" data-anim="savename">Save</button><button type="button" class="an-footbtn" data-anim="cancelname">Cancel</button>`
     : `<button type="button" class="an-footbtn" data-anim="play">${a.trigger === 'scroll' ? 'Scroll to preview' : 'Preview'}</button><button type="button" class="an-footbtn" data-anim="saveas">Save as preset</button>`;
   return `<div class="an-view an-editor">${BACK}<div class="an-head">${triggerName(a.trigger)}</div>
-    <div class="an-stage"><span class="an-sq"></span></div>
+    <div class="an-stage"><span class="an-sq"></span></div>${scrubHtml(a)}
     <div class="an-tabs an-t${tabs.length}" role="tablist">${tabs.map((t) => `<button type="button" role="tab" class="an-tab${t === tab ? ' is-on' : ''}" aria-selected="${t === tab}" data-anim="tab" data-v="${t}">${t}</button>`).join('')}</div>
     <div class="an-rows">${key ? poseHtml(a, key, linked) : timingHtml(a)}</div>
     <div class="an-foot is-two${naming != null ? ' is-naming' : ''}">${foot}</div></div>`;

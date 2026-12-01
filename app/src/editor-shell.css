@@ -1288,6 +1288,15 @@ body.is-preview #reload-preview { display: inline-flex; }
 .an-tdel:hover, .an-tdel:focus-visible { background: #e7e7e7; color: #0e0e0e; }
 .an-tile.is-saved:focus-within { box-shadow: inset 0 0 0 2px #0e0e0e; }
 .an-stage { flex: none; width: 276px; height: 70px; margin: 0 22px; border-radius: 6px; background: #f2f2f2; touch-action: none; overflow: hidden; /* the square is clipped to it (CAP-T15STAGE7-LOOP12.json held shot) */ display: flex; align-items: center; justify-content: center; }
+/* The scrub bar of a timed row (anim-panel.js, ours): in the 11px under the stage, its negative margin keeps the tabs where they were read. */
+.an-scrub { display: flex; align-items: center; gap: 6px; flex: none; width: 276px; height: 11px; margin: 0 22px -11px; }
+.an-scrub input { flex: 1; min-width: 0; height: 11px; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; }
+.an-scrub input::-webkit-slider-runnable-track { height: 2px; border-radius: 1px; background: #d6d6d6; }
+.an-scrub input::-webkit-slider-thumb { -webkit-appearance: none; width: 9px; height: 9px; margin-top: -3.5px; border-radius: 50%; background: #0e0e0e; }
+.an-scrub input::-moz-range-track { height: 2px; border-radius: 1px; background: #d6d6d6; }
+.an-scrub input::-moz-range-thumb { width: 9px; height: 9px; border: 0; border-radius: 50%; background: #0e0e0e; }
+.an-scrub input:focus-visible { outline: 1px solid #0e0e0e; outline-offset: 1px; }
+.an-scrub output { flex: none; width: 34px; text-align: right; font: 10px/11px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #6b6b6b; }
 .an-tabs { display: flex; flex: none; width: 276px; height: 36px; margin: 11px 22px 0; }
 .an-tab { flex: 1; height: 36px; padding: 0; border: 0; border-radius: 3px; background: none; font: inherit; color: #6f6f6f; cursor: pointer; }
 .an-tab.is-on { background: #f2f2f2; color: #0e0e0e; font-weight: 500; }
