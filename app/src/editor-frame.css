@@ -186,6 +186,7 @@ body.is-preview .fe-anim-mark-box { display: none; }
 .fe-change-ring.is-moved { box-shadow: 0 0 0 2px rgb(47, 111, 222); }
 .fe-change-ring.is-edited { box-shadow: 0 0 0 2px rgb(224, 161, 0); }
 .fe-change-removed { border: 2px dashed rgb(217, 48, 37); background: rgba(217, 48, 37, 0.05); }
+.fe-change-removed[role="button"] { pointer-events: auto; cursor: pointer; } /* a press puts the block back (block-revert.js) */
 body.is-preview .fe-change-ring, body.is-preview .fe-change-removed { display: none; }
 /* Phone order (phone-numbers.js): a round number at the top left of each block the phone shows; never takes the pointer. */
 .fe-phone-num { position: relative; pointer-events: none; z-index: 999996; }
