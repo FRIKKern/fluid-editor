@@ -803,6 +803,7 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   add('link styles: Thickness 3 draws the line 3px', ls2.thick === '3px' && ls2.depth === ls1.depth + 1, JSON.stringify(ls2));
   add('link styles: a Button keeps its decoration', ls2.btn === ls0.btn, JSON.stringify({ before: ls0.btn, after: ls2.btn }));
   const lsHtml = renderPage(evalJs(S, `JSON.stringify(fe.model)`));
+  console.log('DIAG79', JSON.stringify({ links: evalJs(S, `JSON.stringify(fe.model.siteStyles?.links ?? null)`), type: typeof lsHtml, thick: lsHtml?.indexOf?.('text-decoration-thickness'), hov: lsHtml?.indexOf?.('a:not(.sqs-block-button-element):hover'), ss: lsHtml?.indexOf?.('data-fe-site-styles'), around: lsHtml?.slice?.(Math.max(0, lsHtml.indexOf('data-fe-site-styles') - 100), lsHtml.indexOf('data-fe-site-styles') + 400), head: lsHtml?.slice?.(0, 600) }));
   add('link styles: the published page has the link look', typeof lsHtml === 'string' && lsHtml.includes('text-decoration-thickness: 3px') && lsHtml.includes('a:not(.sqs-block-button-element):hover'), String(lsHtml?.length));
   evalJs(S, `(() => { document.activeElement?.blur(); return 'true'; })()`); // Cmd+Z in the value box would undo its text
   browser(S, 'press', 'Meta+z'); await pause(300);
