@@ -137,6 +137,15 @@ for (const t of F.social.typed) {
     add(`Add ${text}: named ${want}, icon ${t.aria}`, l.length === before + 1 && l.at(-1)[0] === want && l.at(-1)[1] === 'visible' && r.labels.at(-1) === t.aria, `${JSON.stringify(l.at(-1))} ${r.labels}`);
   }
 }
+// Several addresses pasted at once: the known ones are added in order as one undo step, the rest stay in the box.
+if (!q(`return JSON.stringify(!!panel.querySelector('[data-soc-add]'));`)) await click(`panel.querySelector('[data-social="add"]')`);
+const urlsNow = () => q(`return JSON.stringify(fe.model.socialLinks.map((l) => l.url));`);
+const had = urlsNow();
+const pasted = q(`const f = panel.querySelector('[data-soc-add]'); f.focus(); f.value = ''; const dt = new DataTransfer(); dt.setData('text/plain', ${JSON.stringify('https://instagram.com/a https://x.com/b\nnot a link')}); f.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); f.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await sleep(260); const g = panel.querySelector('[data-soc-add]'); return JSON.stringify({ urls: fe.model.socialLinks.map((l) => l.url), box: g?.value ?? null, err: panel.querySelector('.bp-soc-err')?.textContent ?? null });`);
+add('Paste several: Instagram then X added, the rest left with the note', JSON.stringify(pasted.urls) === JSON.stringify([...had, 'https://instagram.com/a', 'https://x.com/b']) && pasted.box === 'not a link' && /URL not found/.test(pasted.err || '') && /1 left/.test(pasted.err || ''), JSON.stringify(pasted));
+const pasteUndo = q(`fe.undo(); await sleep(280); return JSON.stringify(fe.model.socialLinks.map((l) => l.url));`);
+add('Paste several: one undo removes both', JSON.stringify(pasteUndo) === JSON.stringify(had), JSON.stringify(pasteUndo));
+if (!q(`return JSON.stringify(!!panel.querySelector('[data-soc-add]'));`)) await click(`panel.querySelector('[data-social="add"]')`);
 q(`const f = panel.querySelector('[data-soc-add]'); f.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(200); return 'true';`);
 await click(`panel.querySelector('[data-social="open:0"]')`);
 const det = q(`const w = [...panel.querySelectorAll('*')].filter((e) => e.childElementCount === 0 && e.textContent.trim()).map((e) => e.textContent.trim()); w.push(panel.querySelector('.bp-back').textContent.trim()); return JSON.stringify({ w, tabs: panel.querySelectorAll('[data-btab]').length, v: panel.querySelector('[data-soc-url]').value });`);

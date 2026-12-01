@@ -250,6 +250,18 @@ export function socialKind(url) {
   const net = /^https?:$/.test(u.protocol) ? Object.keys(NAMED).find((n) => u.hostname.replace(/^www\./, '') === `${n}.com`) : null;
   return net ? { net, aria: NAMED[net], name: u.pathname } : { net: 'url', aria: 'URL', name: url };
 }
+// Several addresses pasted at once into Add Social Link: split on line breaks, commas and spaces, in order.
+// A piece with no address socialKind knows stays whole, so 'not a link' is left as one piece, not three.
+export function splitSocialLinks(text) {
+  const urls = [], left = [];
+  for (const piece of String(text).split(/[\r\n,]+/)) {
+    const words = piece.trim().split(/\s+/).filter(Boolean);
+    if (!words.length) continue;
+    if (!words.some((w) => socialKind(w))) { left.push(words.join(' ')); continue; }
+    for (const w of words) (socialKind(w) ? urls : left).push(w);
+  }
+  return { urls, left };
+}
 export const socialGlyph = (net, size = 20) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="${GLYPHS[net]}"/></svg>`;
 // On a phone a block follows the desktop until a row is pressed there, then keeps that row's value
 // (T11.json, phone). The classes stay the desktop's, so the phone's values go in variables and attributes.

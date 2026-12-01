@@ -8,7 +8,7 @@ import { markClipboard, readClip, writeClip } from './block-clip.js';
 import { removeSelection } from './block-cut.js';
 import { openImageEditor } from './image-editor.js';
 import { EFFECTS, IMAGE_EFFECT_SCRIPT, effectData, effectDefaults, isEffectDefault, paintEffectTiles, shuffleEffect } from './image-effects.js';
-import { socialLook, ACCORDION_STYLES, ACCORDION_ICON, ACCORDION_LINE, ACCORDION_PAD, ACCORDION_WIDTH, BLEND_MODES, renderPage, renderSection, renderHeader, headerTheme, HEADER_SCRIPT, MAP_SCRIPT, exportHtml, LAST_LINE, COLS, DESIGN_DEFAULTS, STROKE_PX, designBag, designFor, ACCORDION_DESCRIPTION, ACCORDION_SCRIPT, stackAxes, kidSize, kidSizeKey, DEFAULT_SOCIAL, socialKind, mapOf, MAP_ZOOMS } from './render.js';
+import { socialLook, ACCORDION_STYLES, ACCORDION_ICON, ACCORDION_LINE, ACCORDION_PAD, ACCORDION_WIDTH, BLEND_MODES, renderPage, renderSection, renderHeader, headerTheme, HEADER_SCRIPT, MAP_SCRIPT, exportHtml, LAST_LINE, COLS, DESIGN_DEFAULTS, STROKE_PX, designBag, designFor, ACCORDION_DESCRIPTION, ACCORDION_SCRIPT, stackAxes, kidSize, kidSizeKey, DEFAULT_SOCIAL, socialKind, splitSocialLinks, mapOf, MAP_ZOOMS } from './render.js';
 import * as fmt from './text-format.js';
 import { autoList } from './text-autolist.js';
 import { LINK_ENDINGS } from './link-endings.js';
@@ -3567,10 +3567,15 @@ blockPanel.addEventListener('change', (e) => {
   const t = e.target.closest('[data-ff-set]');
   if (t) setForm((b) => writeFieldSet(ffField(b), t.dataset.ffSet, t.checked), 'Field changed');
 });
+// Several pasted addresses are added at once as one undo step; the ones not known stay in the box.
 function addSocialLink(field) {
-  if (!socialKind(field.value.trim())) { socErr = 'URL not found'; const v = field.value; renderBlockPanel(); const f = blockPanel.querySelector('[data-soc-add]'); if (f) { f.value = v; f.focus(); } return; }
-  socView = null; socErr = '';
-  changeSocialList((l) => l.push({ url: field.value.trim() }), 'Social link added');
+  const { urls, left } = splitSocialLinks(field.value), keep = left.join(', ');
+  const refill = () => { const f = blockPanel.querySelector('[data-soc-add]'); if (f) { f.value = keep; f.focus(); } };
+  if (!urls.length) { socErr = 'URL not found'; renderBlockPanel(); refill(); return; }
+  socView = left.length ? 'soc-add' : null;
+  socErr = left.length ? `URL not found: ${left.length} left` : '';
+  changeSocialList((l) => l.push(...urls.map((url) => ({ url }))), urls.length > 1 ? 'Social links added' : 'Social link added');
+  if (left.length) refill();
 }
 blockPanel.addEventListener('click', (e) => {
   if (!sel) return;
@@ -3586,6 +3591,13 @@ blockPanel.addEventListener('click', (e) => {
   else if (act === 'back') { socView = null; socErr = ''; renderBlockPanel(); }
   else if (act === 'add') { socView = 'soc-add'; socErr = ''; renderBlockPanel(); blockPanel.querySelector('[data-soc-add]')?.focus(); }
   else if (act === 'delete') showSocialConfirm(Number(arg));
+});
+// A one-line box drops line breaks, so a pasted list keeps them as commas for Enter to split on.
+blockPanel.addEventListener('paste', (e) => {
+  const f = e.target.closest?.('[data-soc-add]'), text = e.clipboardData?.getData('text/plain') || '';
+  if (!f || !/[\r\n]/.test(text)) return;
+  e.preventDefault();
+  f.setRangeText(text.trim().split(/\s*[\r\n]+\s*/).join(', '), f.selectionStart, f.selectionEnd, 'end');
 });
 blockPanel.addEventListener('keydown', (e) => {
   const f = e.target.closest?.('[data-soc-add]');
