@@ -4,7 +4,7 @@
 // Usage: node scripts/check-render.mjs [--verbose]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { sectionCss, renderSection, renderPage, renderHeader, exportHtml, setLiveView } from '../app/src/render.js';
+import { sectionCss, renderSection, renderPage, renderHeader, exportHtml, setLiveView, socialKind, socialHtml } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
 import { siteFiles, zipFiles, crc32 } from '../app/src/export-site.js';
 import { KEY, keyFor } from '../app/src/model-key.js';
@@ -112,6 +112,19 @@ if (!bgLookOk) process.exitCode = 1;
 const keysOk = keyFor() === KEY && keyFor('home') !== KEY && keyFor('home') !== keyFor('about') && keyFor('../x') === null;
 console.log(`Each page saved under its own key: ${keysOk ? 'yes' : 'NO'}`);
 if (!keysOk) process.exitCode = 1;
+
+// Social Links knows more networks, email and phone: each its own icon and name; an unknown site is named
+// by its host; email and phone open in place.
+const sk = (u) => socialKind(u) || {};
+const li = sk('https://www.linkedin.com/in/ada'), socList = socialHtml({ id: 'sn' }, { socialLinks: [{ url: 'https://www.linkedin.com/in/ada' }, { url: 'mailto:a@b.co' }] });
+const socA = socList.match(/<a class="sqs-svg-icon--wrapper[^>]*>/g) || [];
+const netsOk = li.net === 'linkedin' && li.aria === 'LinkedIn' && li.name === '/in/ada' && sk('https://x.com/ada').aria === 'X'
+  && sk('https://mastodon.social/@ada').net === 'mastodon' && sk('mailto:a@b.co').aria === 'Email a@b.co'
+  && sk('https://example.com/p').net === 'url' && sk('https://example.com/p').aria === 'example.com'
+  && socA.length === 2 && /aria-label="LinkedIn"/.test(socA[0]) && /target="_blank"/.test(socA[0])
+  && /href="mailto:a@b\.co"/.test(socA[1]) && !/target=/.test(socA[1]);
+console.log(`Social Links names LinkedIn, X, Mastodon, email and other sites: ${netsOk ? 'yes' : `NO ${JSON.stringify([li, socA])}`}`);
+if (!netsOk) process.exitCode = 1;
 
 // A published link that opens a new window carries rel="noopener noreferrer": social links, a New Tab button,
 // a new-window text link (stored target first, no rel, as the link editor writes it) and a New Tab image.
