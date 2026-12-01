@@ -9,6 +9,7 @@ import { markdownHtml, unwrapUnsafeLinks } from '../app/src/markdown.js';
 import { mdLinkIn, mdSetLink, mdChangeLink, mdPasteLink, mdPasteTable, mdCode, mdFence, mdTaskToggle } from '../app/src/markdown-edit.js';
 import { linkValue } from '../app/src/link-kinds.js';
 import { tidyTable, addTableRow } from '../app/src/md-table.js';
+import { htmlToMarkdown, mdPasteRich } from '../app/src/md-html-paste.js';
 import { safeHref, socialKind, socialHtml, renderSection, standinHtml } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
 
@@ -184,6 +185,14 @@ for (const [name, got, want] of [
   // A task box pressed in the Preview: box k is the k-th task line outside fences, and a press flips it.
   ['task toggle', mdTaskToggle('- [ ] a\n```\n- [ ] b\n```\n- [x] c', 1), '- [ ] a\n```\n- [ ] b\n```\n- [ ] c'],
   ['task toggle back', mdTaskToggle('- [ ] a\n```\n- [ ] b\n```\n- [ ] c', 0), '- [x] a\n```\n- [ ] b\n```\n- [ ] c'],
+  // Rich text pasted from a page or a document arrives as Markdown; an unsafe address leaves its words, a script goes.
+  ['html paste', htmlToMarkdown('<h2>Hi</h2><p><b>bold</b> and <a href="https://a.b">link</a></p><ul><li>one</li><li>two</li></ul>'), '## Hi\n\n**bold** and [link](https://a.b)\n\n- one\n- two'],
+  ['html paste unsafe', htmlToMarkdown('<a href="javascript:x">x</a><script>y</script>'), 'x'],
+  ['html paste nested list', htmlToMarkdown('<ul><li>a<ul><li>b</li></ul></li></ul>'), '- a\n  - b'],
+  ['html paste table', htmlToMarkdown('<table><tr><th>a</th><th>b</th></tr><tr><td>1</td><td>2</td></tr></table>'), '| a | b |\n| --- | --- |\n| 1 | 2 |'],
+  ['html paste line break', htmlToMarkdown('<p>a<br>b</p>'), 'a\\\nb'],
+  ['html paste over a selection', mdPasteRich('a-b', 1, 2, '<p><b>x</b></p>'), { value: 'a**x**b', start: 6, end: 6 }],
+  ['html paste with no formatting', mdPasteRich('', 0, 0, '<p>plain</p>'), null],
 ]) {
   n++;
   if (JSON.stringify(got) !== JSON.stringify(want)) { bad++; console.error(`${name}: ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); }

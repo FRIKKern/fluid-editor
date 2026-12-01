@@ -239,7 +239,7 @@ export function mdAddDefinition(v, link, href, s, e) {
 }
 // An address as the page reader (markdown.js link()) takes it back unchanged: a space only inside <>, and parentheses
 // as written only when balanced one deep, else each one escaped. A backslash is escaped, as the reader drops one.
-const linkDest = (href) => {
+export const linkDest = (href) => {
   const h = href.replace(/\\/g, '\\\\');
   if (/\s/.test(h) && !/[<>\n]/.test(h)) return `<${h}>`;
   const d = h.replace(/\s/g, encodeURIComponent);

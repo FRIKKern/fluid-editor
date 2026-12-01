@@ -40,7 +40,7 @@ import { autoList } from './text-autolist.js';
 import { typeMark, markUndo, typePlain } from './text-inlinemark.js';
 import { smartType, smartUndo, smartPunctOn, setSmartPunct } from './text-smartpunct.js';
 import { LINK_ENDINGS } from './link-endings.js';
-import { cleanPaste, insertPaste, linkPaste, notePlainPaste, plainPaste } from './paste.js'; import { bindTextPaste } from './text-paste.js';
+import { cleanPaste, insertPaste, linkPaste, notePlainPaste, plainPaste } from './paste.js'; import { bindTextPaste } from './text-paste.js'; import { mdPasteRich } from './md-html-paste.js';
 import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js';
 import { distributeAreas, matchAreas } from './group-distribute.js';
 import { centerAreas } from './section-center.js';
@@ -5367,12 +5367,14 @@ for (const root of [blockPanel, codeModal]) {
     const f = e.target, v = fullOf(f), s = realOf(f, f.selectionStart), en = realOf(f, f.selectionEnd), r = e.key === 'Enter' ? mdEnter(v, s, en) : e.key === 'Backspace' ? mdBackspace(v, s, en) : null;
     if (r) { e.preventDefault(); writeMd(f, r); }
   });
-  // Spreadsheet cells pasted make a table; a web address pasted over words in a line makes them its link. One undo step of the page.
+  // Spreadsheet cells pasted make a table; a web address pasted over words in a line makes them its link; rich text from a page
+  // or a document comes in as Markdown, unless Cmd+Shift+V asked for the plain text (md-html-paste.js). One undo step of the page.
+  root.addEventListener('keydown', notePlainPaste);
   root.addEventListener('paste', (e) => {
     const f = e.target;
     if (!sel || !f.matches?.('textarea[data-content="markdown"]')) return;
     const v = fullOf(f), s = realOf(f, f.selectionStart), en = realOf(f, f.selectionEnd), plain = e.clipboardData?.getData('text/plain');
-    const r = mdPasteTable(v, s, en, plain) || mdPasteLink(v, s, en, plain);
+    const r = mdPasteTable(v, s, en, plain) || mdPasteLink(v, s, en, plain) || (!plainPaste() && mdPasteRich(v, s, en, e.clipboardData?.getData('text/html')));
     if (!r) return;
     e.preventDefault();
     flushMdStep();
