@@ -5,6 +5,7 @@ import './shortcuts-sheet.js'; // first: while its sheet is open no key reaches 
 import { soloVideos } from './video-solo.js';
 import { openFrameView } from './video-frame.js';
 import { escapeHtml, embedVideo, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, bindVideoPlayer, watchShapeRects, rectPath, cornerFor, shapeFill, phoneOwn, FOLLOW_DESKTOP, setLiveView, ruleForget, quoteOf, newsletterOf, PHONE_HEIGHTS, phoneHeightAt, phoneHeightOf } from './render.js';
+import { embedPlayer } from './embed-players.js';
 import { imageShapeById } from './image-shapes.js';
 import { renewIds } from './block-ids.js';
 import { dropCopies, DRAG_COPY_LABEL } from './drag-copy.js';
@@ -4924,7 +4925,7 @@ blockPanel.addEventListener('change', (e) => {
   }
   if (c.dataset.content === 'showSource') { if (c.checked) b.showSource = true; else delete b.showSource; }
   // No lookup service: a YouTube or Vimeo link plays in its own player, any other ends in the error.
-  if (c.dataset.content === 'embedUrl') { c.blur(); if (c.value) { b.embedUrl = c.value; if (embedVideo(c.value)) delete b.embedInvalid; else b.embedInvalid = true; } else { delete b.embedUrl; delete b.embedInvalid; } }
+  if (c.dataset.content === 'embedUrl') { c.blur(); if (c.value) { b.embedUrl = c.value; if (embedPlayer(c.value)) delete b.embedInvalid; else b.embedInvalid = true; } else { delete b.embedUrl; delete b.embedInvalid; } }
   if (c.dataset.content === 'description') { if (c.value) b.description = c.value; else delete b.description; }
   renderSectionDom(sel.sid);
   if (b.type === 'code') fitRows(b, was); // read in the Code Editor view, inferred for the panel's own controls

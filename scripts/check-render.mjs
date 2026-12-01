@@ -13,6 +13,7 @@ import { themeRowsCss, ROW_GROUPS } from '../app/src/theme-rows.js';
 import { siteStylesCss } from '../app/src/site-style-packs.js';
 import { visibleSections } from '../app/src/section-hide.js';
 import { embedMedia } from '../app/src/export-media.js';
+import { embedPlayer } from '../app/src/embed-players.js';
 
 const verbose = process.argv.includes('--verbose');
 const root = new URL('../fixtures/', import.meta.url);
@@ -342,6 +343,19 @@ const capOk = capRight(capVideo, 'Our studio, 2024') && capRight(capEmbed, 'Map 
   && capOf({ type: 'video', video: { src: 'clip.mp4' }, description: '<b>x</b>' }).includes('>&lt;b&gt;x&lt;/b&gt;</p>');
 console.log(`A Video or Embed Description draws as its caption: ${capOk ? 'yes' : 'NO'}`);
 if (!capOk) process.exitCode = 1;
+
+// An Embed block's share link from Spotify, Loom or a YouTube playlist becomes that service's own player,
+// by its address alone; any other link stays no player.
+const spotify = 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC';
+const spotifyPlayer = embedPlayer(spotify), spotifySrc = 'https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC';
+const spotifyPage = renderPage({ sections: [{ ...base, blocks: [{ id: 'sp', layout, type: 'embed', embedUrl: spotify }] }] });
+const playersOk = spotifyPlayer?.src === spotifySrc && spotifyPlayer.height === 152
+  && embedPlayer('https://www.loom.com/share/abc123')?.src === 'https://www.loom.com/embed/abc123'
+  && embedPlayer('https://www.youtube.com/playlist?list=PL1')?.src === 'https://www.youtube-nocookie.com/embed/videoseries?list=PL1'
+  && embedPlayer('https://example.com/x') === null
+  && spotifyPage.includes(`<iframe src="${spotifySrc}"`) && !spotifyPage.includes('sqs-blockStatus');
+console.log(`An Embed link from Spotify, Loom or a YouTube playlist plays in its own player: ${playersOk ? 'yes' : `NO ${JSON.stringify(spotifyPlayer)}`}`);
+if (!playersOk) process.exitCode = 1;
 
 // A Page Link (Content Link) block set to About draws a card linking to /about, as the header's About does, with the
 // page's title and its first words; a page the site lacks draws Page not found, and one with no page stays the stand-in.
