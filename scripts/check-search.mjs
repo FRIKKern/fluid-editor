@@ -15,6 +15,7 @@ import { SYMBOLS, symbolSearch } from '../app/src/text-symbols.js';
 import { emojiMatches, emojiAt } from '../app/src/md-emoji.js';
 import { pageImages } from '../app/src/sitemap-images.js';
 import { sitemapXml } from '../app/src/export-sitemap.js';
+import { feedEntries, feedXml, feedLink } from '../app/src/site-feed.js';
 import { isoDuration, videoSchema } from '../app/src/video-schema.js';
 import { pageSchemaHtml } from '../app/src/page-schema.js';
 import { hotListItems, hotListHtml, HOT_LIST_CSS } from '../app/src/hotspots-list.js';
@@ -176,6 +177,29 @@ for (const [what, ok] of [
     ['a page with no picture writes its <url> as before', xml.includes('<url><loc>https://example.com/</loc></url>')],
     ['decorative background and hidden section left out', JSON.stringify(pageImages('https://example.com', 'index.html', bg)) === '["https://example.com/images/kept.jpg"]'],
   ]) { total++; if (!ok) errors.push(`Image sitemap: ${what}`); }
+}
+// Export Site's feed (site-feed.js, ours): feed.xml is an Atom feed of the shown pages, a page marked noindex left out,
+// newest Save first; every page's head names it.
+{
+  const xml = feedXml('Site', 'https://a.test', [{ title: 'About', summary: 'Who we are', href: 'https://a.test/about', updated: '2026-12-01T10:00:00Z' }]);
+  const files = [
+    { name: 'index.html', text: '<head></head><p>Home</p>', time: Date.parse('2026-11-01T00:00:00Z') },
+    { name: 'about.html', text: '<head><meta name="robots" content="noindex"></head>' },
+    { name: 'contact.html', text: '<head></head><img src="pictures/door.jpg" alt="Door">', time: Date.parse('2026-12-01T00:00:00Z') },
+    { name: '404.html', text: '<head></head>' },
+    { name: 'site.css', text: '' },
+  ];
+  const models = [{ title: 'Home', description: 'Fresh bread' }, { title: 'About' }, { title: 'Contact', seoTitle: 'Find us' }, { title: 'Page Not Found' }];
+  const got = feedEntries(files, models, 'https://a.test');
+  for (const [what, ok] of [
+    ['feedXml holds the Atom feed element', xml.includes('<feed xmlns="http://www.w3.org/2005/Atom">')],
+    ['feedXml holds one <entry>', (xml.match(/<entry>/g) || []).length === 1],
+    ['the entry links its page', xml.includes('<link href="https://a.test/about"/>')],
+    ['the entry holds its updated time and summary', xml.includes('<updated>2026-12-01T10:00:00Z</updated>') && xml.includes('<summary>Who we are</summary>')],
+    ['feedEntries leaves out the noindex file and 404.html', JSON.stringify(got.map((e) => e.href)) === '["https://a.test/contact.html","https://a.test/"]'],
+    ['feedEntries: SEO Title, description, picture', got[0].title === 'Find us' && got[1].summary === 'Fresh bread' && got[0].image === 'https://a.test/pictures/door.jpg'],
+    ["feedLink('https://a.test') names the Atom feed", feedLink('https://a.test').includes('application/atom+xml') && feedLink('https://a.test').includes('https://a.test/feed.xml')],
+  ]) { total++; if (!ok) errors.push(`Site feed: ${what}`); }
 }
 // The page's videos in its structured data (video-schema.js, ours): a YouTube embed gives a VideoObject with its player
 // and still; a Video block whose file and thumbnail are data: has no address and gives none.

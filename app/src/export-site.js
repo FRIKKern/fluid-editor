@@ -24,6 +24,7 @@ import { askSiteAddress, withSitemap } from './export-sitemap.js';
 import { folderFiles, bindFolders } from './export-folders.js';
 import { bindOneFile } from './export-onefile.js';
 import { withRedirects } from './url-mappings.js';
+import { withFeed } from './site-feed.js';
 
 // Each page model's file: its title's name (as Export HTML names it) and the exported page. A name met twice gets -2, -3.
 // slugs[i] is page i's name ('home' for the demo): its header link to itself is marked aria-current. The site CSS and
@@ -145,12 +146,13 @@ export async function siteExport(open, current) {
     sum.full ||= got.full;
     for (const k of ['kept', 'all', 'saved']) sum[k] += got[k];
   }
-  return { files, saved, shrunk, sum };
+  return { files, saved, shrunk, sum, models };
 }
 
 // read(): the open model, any open edit closed first. current: the open page's name (null for the demo).
 // told(text): the editor's own note of what happened. The press first asks for the site's address (export-sitemap.js):
-// Cancel writes nothing; with an address the zip also holds sitemap.xml and robots.txt and each page names its address.
+// Cancel writes nothing; with an address the zip also holds sitemap.xml, robots.txt and feed.xml (site-feed.js) and each
+// page names its address and the feed.
 // With Folders ticked (export-folders.js) each page goes in a folder of its own, its links made relative. The One file
 // button beside it saves the whole site as one .html instead (export-onefile.js). check(names, button), when given, looks
 // the pages over first (export-check.js) and gives false to stop. URL Mappings typed in the dialog add _redirects and a
@@ -166,9 +168,10 @@ export function bindExportSite({ read, current, told, check }) {
     const asked = await askSiteAddress({ back: button, pages: folders() ? folderFiles(names.map((n) => ({ name: n }))).map((f) => f.name) : names });
     if (asked === null) return;
     const { address, mappings } = asked;
-    const { files: flat, saved, shrunk, sum } = await siteExport(open, current);
+    const { files: flat, saved, shrunk, sum, models } = await siteExport(open, current);
     const pages = withRedirects(folders() ? folderFiles(flat) : flat, mappings);
-    const files = address ? withSitemap(pages, address, sitePages().map(({ name }) => name)) : pages;
+    const ids = sitePages().map(({ name }) => name);
+    const files = address ? withFeed(withSitemap(pages, address, ids), models, address, open.header?.title || 'Site', ids) : pages;
     const zip = zipFiles(files);
     const name = saveFile(zip, fileName(open.header?.title || 'site', 'zip'), 'application/zip');
     const text = `${zipNote(name, flat.filter((f) => f.name.endsWith('.html')).length, zip.length, saved)}${shrinkNote(shrunk)}${fontsNote(sum)}`;
