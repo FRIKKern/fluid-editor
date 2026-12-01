@@ -69,6 +69,7 @@ import { AUDIO_SCRIPT } from './audio-block.js';
 import { FORM_ERRORS_SCRIPT } from './form-errors.js';
 import { FORM_POPUP_LINK_SCRIPT } from './form-popup-link.js';
 import { bindFormDraft } from './form-draft.js';
+import { bindResumePlace } from './resume-place.js';
 import { MOTION_SCRIPT } from './animations.js';
 import { SITE_ANIM_SCRIPT, siteAnimStyle, siteAnimAttr } from './site-anim.js';
 import { ACCORDION_MOTION_SCRIPT } from './accordion-motion.js';
@@ -1454,6 +1455,7 @@ ${FORM_POPUP_LINK_SCRIPT}
 ${SCALED_TEXT_SCRIPT}
 (${bindPhonePrefix})(document);
 (${bindFormDraft})(document);
+(${bindResumePlace})(document);
 (() => { ${IMAGE_EFFECT_SCRIPT} })();
 ${IMAGE_EFFECT_PAUSE_SCRIPT}${model.listen ? `
 ${LISTEN_SCRIPT}` : ''}${announcementHtml(model) ? `

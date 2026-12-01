@@ -1399,6 +1399,43 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF hash on load: ${name}: ${JSON.stringify({ id, hit, miss })}`); results.push({ name: `hash on load: ${name}`, same: !!ok }); }
 }
+// Continue where you left off (resume-place.js, ours): on page.html?saved with a page five screens tall, scrolling to the
+// fourth section and opening the page afresh shows the bar; Continue puts that section's top at the window's top. An
+// address with #s1 shows no bar, and neither does a page two screens tall.
+{ const KEY = 'fluid-editor:model:v2';
+  const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
+  const page = (n) => ({ version: 1, title: 'Resume', header: { title: 'Resume', nav: [], actions: [] }, sections: [...Array(n).keys()].map((i) => ({ id: `rp${i}`, anchor: `s${i}`, theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 },
+    blocks: [{ id: `rpt${i}`, type: 'text', html: `<h2>Part ${i}</h2>`, layout: at([3, 2, 7, 8]) }] })) });
+  const ready = `(() => document.documentElement.dataset.rendered === 'true')()`;
+  const open = async (q) => { goto(S, `${BASE}/page.html?saved&${q}`); waitFor(S, ready, 20); await pause(400); };
+  const bar = () => evalJs(S, `(() => document.querySelector('.fe-resume')?.textContent.includes('Continue where you left off') ? 'yes' : 'no')()`) === 'yes';
+  viewport(S, 1280, 800);
+  evalJs(S, `(() => { localStorage.clear(); localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(page(5)))}); return '1'; })()`);
+  await open('rp=1');
+  const tall = evalJs(S, `(async () => { const s = document.querySelector('#page section[data-section-id="rp3"]');
+    scrollTo({ top: s.getBoundingClientRect().top + scrollY, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 600));
+    return JSON.stringify({ screens: document.documentElement.scrollHeight / innerHeight, y: scrollY }); })()`);
+  await open('rp=2');
+  const offered = bar();
+  evalJs(S, `(() => { document.querySelector('.fe-resume .fe-resume-go')?.click(); return '1'; })()`);
+  await pause(1500);
+  const landed = evalJs(S, `(() => { const s = document.querySelector('#page section[data-section-id="rp3"]');
+    return JSON.stringify({ top: Math.round(s.getBoundingClientRect().top), focus: document.activeElement === s, bar: !!document.querySelector('.fe-resume') }); })()`);
+  await open('rp=3#s1');
+  const hashBar = bar();
+  evalJs(S, `(() => { localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(page(2)))}); return '1'; })()`);
+  await open('rp=4');
+  const shortBar = bar();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['the page is five screens tall and was left at its fourth section', tall.screens >= 4.5 && tall.y > 2 * 800],
+    ["a fresh visit shows 'Continue where you left off'", offered],
+    ["Continue puts the fourth section's top within 10 px of the window's top and focuses it", offered && Math.abs(landed.top) <= 10 && landed.focus && !landed.bar],
+    ['an address with #s1 shows no bar', !hashBar],
+    ['a page two screens tall shows no bar', !shortBar],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF resume place: ${name}: ${JSON.stringify({ tall, offered, landed, hashBar, shortBar })}`); results.push({ name: `resume place: ${name}`, same: !!ok }); }
+}
 // A link to another page of the site shows that page's card (link-peek.js, ours): on page.html (the demo) a Text link to
 // /about held 600 ms shows a .fe-link-peek with the About page's title and pageDescription; leaving takes it away, Escape
 // too; links to https://example.com and #s2 show none.
