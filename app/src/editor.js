@@ -10,6 +10,7 @@ import { openImageEditor } from './image-editor.js';
 import { EFFECTS, IMAGE_EFFECT_SCRIPT, effectData, effectDefaults, paintEffectTiles, shuffleEffect } from './image-effects.js';
 import { socialLook, ACCORDION_STYLES, ACCORDION_ICON, ACCORDION_LINE, ACCORDION_PAD, ACCORDION_WIDTH, BLEND_MODES, renderPage, renderSection, renderHeader, headerTheme, HEADER_SCRIPT, MAP_SCRIPT, exportHtml, LAST_LINE, COLS, DESIGN_DEFAULTS, STROKE_PX, designBag, designFor, ACCORDION_DESCRIPTION, ACCORDION_SCRIPT, stackAxes, kidSize, kidSizeKey, DEFAULT_SOCIAL, socialKind, mapOf, MAP_ZOOMS } from './render.js';
 import * as fmt from './text-format.js';
+import { autoList } from './text-autolist.js';
 import { LINK_ENDINGS } from './link-endings.js';
 import { cleanPaste, insertPaste } from './paste.js'; import { bindTextPaste } from './text-paste.js';
 import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js';
@@ -6101,6 +6102,12 @@ function onTextInput(e) {
     if (e.inputType === 'insertParagraph') fmt.enterInHeading(doc, ed.ce, win.getSelection());
     if (e.inputType.startsWith('delete')) fmt.dropEndBreak(ed.ce, win.getSelection());
     autoLink(ed, e.inputType, e.data);
+    // '- ', '* ', '1. ' or '> ' at a paragraph's start: a list or a quote, as the bar's buttons. The typed marks are a step of
+    // their own, so Cmd+Z right after gives them back, and the next key starts a step (text-autolist.js; ours, not read).
+    if (e.inputType === 'insertText' && e.data === ' ') {
+      const typed = ed.ce.innerHTML, sel = win.getSelection(), kind = autoList(doc, ed.ce, sel);
+      if (kind) { textStep(ed, typed, ed.area); fmt.toggleWrap(doc, ed.ce, sel, kind); ed.stepNext = true; }
+    }
     // Enter carries a pending Strike to the next line, anything else ends it (CAP-E4FRESH.json).
     if (ed.strikeNext) {
       if (e.inputType === 'insertParagraph') ed.strikeNext.at = String(fmt.caretPlace(ed.ce, win.getSelection()));
