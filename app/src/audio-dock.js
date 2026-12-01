@@ -6,6 +6,8 @@
 // the page's last button is never under it. One bar at a time; a video's corner player (video-mini.js, the same rules
 // for when to dock) is lifted over it. Under reduced motion it appears without its slide. Ours: not read on the oracle.
 // AUDIO_NEXT_SCRIPT runs AUDIO_DOCK_SCRIPT, so bindAudioDock names nothing outside itself; its helpers come in as text.
+// Its time shows the time left ('-2:37') when the visitor chose that on a video's time (video-time-left.js).
+import { timeShown } from './video-time-left.js';
 
 // A playing player whose box is wholly above or below the window docks.
 export function shouldDock(rect, view, playing) {
@@ -24,7 +26,7 @@ export function dockHtml(meta) {
     + `<button type="button" data-adock="close" aria-label="Close">×</button>`;
 }
 
-export function bindAudioDock(doc, dockIf = shouldDock, html = dockHtml) {
+export function bindAudioDock(doc, dockIf = shouldDock, html = dockHtml, timeText = null) {
   const win = doc.defaultView;
   if (!win || win.__audioDock || !doc.body) return;
   win.__audioDock = true;
@@ -63,7 +65,9 @@ html.fe-audio-docked .fe-video-dock{bottom:calc(16px + var(--fe-audio-lift,0px) 
     s.max = String(d);
     s.value = String(t);
     s.setAttribute('aria-valuetext', `${fmt(t)} of ${fmt(d)}`);
-    bar.querySelector('.fe-audio-dock-time').textContent = `${fmt(t)} / ${fmt(d)}`;
+    let left = false;
+    try { left = win.localStorage.getItem('fluid-editor:video-time-left') === '1'; } catch { /* storage shut */ }
+    bar.querySelector('.fe-audio-dock-time').textContent = timeText ? timeText(t, d, left, fmt) : `${fmt(t)} / ${fmt(d)}`;
   };
   const hide = () => {
     if (!shown) return;
@@ -134,4 +138,4 @@ html.fe-audio-docked .fe-video-dock{bottom:calc(16px + var(--fe-audio-lift,0px) 
   }, true);
   for (const t of ['pause', 'ended', 'timeupdate', 'durationchange', 'seeked']) doc.addEventListener(t, (e) => { if (e.target === cur && shown) draw(); }, true);
 }
-export const AUDIO_DOCK_SCRIPT = `(${bindAudioDock})(document, ${shouldDock}, ${dockHtml});`;
+export const AUDIO_DOCK_SCRIPT = `(${bindAudioDock})(document, ${shouldDock}, ${dockHtml}, ${timeShown});`;
