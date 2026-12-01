@@ -722,7 +722,8 @@ function blockInner(b, model) {
     }
     case 'line': {
       // Line block (T11.json): a 17px content box in the middle of the block, a 1px rule in the middle of that; Dashed, Dotted or Round ends draw it as a stroke (line-style.js).
-      return `<div class="sqs-block horizontalrule-block sqs-block-horizontalrule" id="block-${b.id}"><div class="sqs-block-content"><div>${lineHtml(b)}</div></div></div>`;
+      // Upright (ours, line-vertical.js) it runs the block's height, as the canvas's view draws it, or each width when published.
+      return `<div class="sqs-block horizontalrule-block sqs-block-horizontalrule" id="block-${b.id}"><div class="sqs-block-content"><div>${lineHtml(b, liveView)}</div></div></div>`;
     }
     case 'social': return socialHtml(b, model);
     case 'map': return mapHtml(b, model);

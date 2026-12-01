@@ -20,6 +20,8 @@ import { layoutOf, modal, layoutCss } from '../app/src/promo-layouts.js';
 import { promoPopupHtml } from '../app/src/promo-popup.js';
 import { labelLineHtml } from '../app/src/line-label.js';
 import { lineHtml } from '../app/src/line-style.js';
+import { upright, uprightHtml } from '../app/src/line-vertical.js';
+import { addBlockMenuHtml } from '../app/src/menus.js';
 
 // A Line with words in it (line-label.js): a separator named by them, a line piece each side, one after Left words; words escaped; no words, the plain rule.
 {
@@ -29,6 +31,21 @@ import { lineHtml } from '../app/src/line-style.js';
   if (parts(left) !== 1 || left.indexOf(label) > left.indexOf('fe-line-part')) throw new Error(`labelLineHtml Left: ${left}`);
   if (!labelLineHtml({ lineLabel: '<b>' }).includes('&lt;b&gt;') || labelLineHtml({ lineLabel: '<b>' }).includes('<b>')) throw new Error('labelLineHtml does not escape its words');
   if (lineHtml({ thickness: 1 }) !== '<hr>' || lineHtml({ thickness: 1, lineLabel: 'OR' }) !== labelLineHtml({ thickness: 1, lineLabel: 'OR' })) throw new Error('lineHtml with no words is not the plain rule, or with words not the labelled line');
+}
+
+// An upright Line (line-vertical.js): an svg line from the top to the bottom, dashed as asked; lineHtml hands it over, a plain
+// line stays the 1px rule; a line one column wide that the phone stack lays full width is drawn Across on phones;
+// Add Block finds it by search, with no tile of its own.
+{
+  if (upright({ lineDir: 'upright' }, 'desktop') !== true || upright({}, 'desktop') !== false) throw new Error('upright does not follow lineDir');
+  const up = { id: 'l1', lineDir: 'upright', lineStyle: 'dashed' }, h = uprightHtml(up);
+  if (!/<line [^>]*y1="0"[^>]*y2="100%"[^>]*stroke-dasharray="/.test(h)) throw new Error(`uprightHtml: ${h}`);
+  if (!lineHtml(up).includes('fe-line-upright') || lineHtml({ id: 'l2' }) !== '<hr>' || lineHtml({ id: 'l2' }, 'desktop') !== '<hr>') throw new Error('lineHtml does not hand an upright line over, or a plain line is not the 1px rule');
+  const stacked = { ...up, layout: { desktop: { area: [1, 5, 5, 6] }, mobile: { area: [1, 2, 5, 10] } } };
+  if (upright(stacked, 'mobile') || !upright({ ...stacked, layout: { ...stacked.layout, mobile: { area: [1, 2, 5, 3] } } }, 'mobile')) throw new Error('upright on phones does not follow the phone size');
+  if (lineHtml(stacked, 'mobile').includes('fe-line-upright') || !lineHtml(stacked).includes('fe-line-phone')) throw new Error('a stacked upright line is not drawn Across on phones');
+  const types = [['Line'], ['Upright Line']], tiles = (q) => [...addBlockMenuHtml(types, q).matchAll(/data-add="([^"]+)"/g)].map((m) => m[1]).join();
+  if (tiles('') !== 'Line' || tiles('vert') !== 'Upright Line' || tiles('line') !== 'Line') throw new Error(`Add Block's Upright Line: ${tiles('')} / ${tiles('vert')} / ${tiles('line')}`);
 }
 
 // A negative hue is the same color as its turn past 0: -90 is 270.

@@ -22,6 +22,7 @@ export const TYPE_ICON = {
   Shape: '<path d="M5 19l5-9 5 9z"/><circle cx="16" cy="8" r="3"/>',
   Scrolling: '<rect x="3" y="7" width="18" height="10" rx="1"/><path d="M7 12h3M14 12h3"/>',
   Line: '<path d="M4 12h16"/>',
+  'Upright Line': '<path d="M12 4v16"/>',
   Code: '<path d="M9 8l-4 4 4 4M15 8l4 4-4 4"/>',
   Embed: '<path d="M8 6H5v12h3M16 6h3v12h-3"/><path d="M11 9l2 6"/>',
   Product: '<path d="M5 9h14l-1 10H6z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/>',
@@ -62,13 +63,16 @@ const GROUPS = [
   ['Integrations', ['Instagram', 'Tock', 'SoundCloud', 'Flickr', 'OpenTable', 'Zola', 'Bandsintown']],
 ];
 
+const OWN_WORDS = { 'Upright Line': ['upright line', 'vertical line', 'vertical divider', 'vertical rule'] };
 // recent: the block types added last (recent-blocks.js), drawn first as a Recent group of the same tiles; Search hides it.
 // only: the Phone only or Desktop only switch under Search (phone-only.js), its markup as given.
 export function addBlockMenuHtml(types, query = '', recent = [], only = '') {
   const q = query.trim().toLowerCase();
   const tile = (n) => `<button type="button" class="am-tile" data-add="${n}" aria-label="${n}">${svg(TYPE_ICON[n] || TYPE_ICON.Shape)}<span>${n}</span></button>`;
   const names = GROUPS.flatMap(([, list]) => list).filter((n) => types.some(([t]) => t === n));
-  const hit = names.filter((n) => (SEARCH_WORDS[n] || []).some((w) => w.includes(q)));
+  // Ours, with no tile (the tiles stay as the oracle's): a type found by search alone, from three letters of a word's start.
+  const own = q.length < 3 ? [] : Object.entries(OWN_WORDS).filter(([n, ws]) => types.some(([t]) => t === n) && ws.some((w) => w.startsWith(q))).map(([n]) => n);
+  const hit = [...names.filter((n) => (SEARCH_WORDS[n] || []).some((w) => w.includes(q))), ...own];
   const grid = (list) => `<div class="am-grid">${list.map(tile).join('')}</div>`;
   const rec = [...new Set(recent)].filter((n) => names.includes(n)).slice(0, 4);
   const top = rec.length ? `<div class="am-head">Recent</div>${grid(rec)}` : '';
