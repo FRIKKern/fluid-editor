@@ -276,7 +276,7 @@ function named(file, name, within = true) {
   const hit = lookup(file, name);
   if (!hit) return NULL;
   if (within) inside.add(`${hit.file}:${hit.name}`);
-  return value(hit.file, hit.node, true);
+  return value(hit.file, hit.node, !isFn(hit.node)); // ${f} of a function is its source, even of one that returns a template
 }
 function template(file, tpl) {
   const out = [];
