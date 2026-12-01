@@ -4961,12 +4961,31 @@ blockPanel.addEventListener('pointerdown', (e) => {
     for (const [o, t, f, c] of on) o.removeEventListener(t, f, !!c);
     if (ev.type === 'keydown') { ev.preventDefault(); ev.stopImmediatePropagation(); }
     if (ev.type !== 'pointerup' || to === from) { renderBlockPanel(); return; }
-    if (social) changeSocialList((l) => { const [it] = l.splice(from, 1); l.splice(to, 0, it); }, `Social link moved to ${to + 1}`);
-    else if (ffRow || ffOpt) setForm((b) => { if (ffOpt) { moveOption(ffField(b), from, to); return; } const [it] = b.fields.splice(from, 1); b.fields.splice(to, 0, it); }, `Field moved to ${to + 1}`);
-    else if (scr) setScrolling((b) => { b.items = [...scrollItems(b)]; const [it] = b.items.splice(from, 1); b.items.splice(to, 0, it); }, `Item moved to ${to + 1}`);
-    else setAccordion((b) => { const [it] = b.items.splice(from, 1); b.items.splice(to, 0, it); }, `Item moved to ${to + 1}`);
+    moveListRow(kind, from, to);
   }
   for (const [o, t, f, c] of on) o.addEventListener(t, f, !!c);
+});
+// One reorder for a grip's drag and a row's Alt+Arrow: the list and the block change at once, one undo step.
+function moveListRow(kind, from, to) {
+  const mv = (l) => { const [it] = l.splice(from, 1); l.splice(to, 0, it); };
+  if (kind === '.bp-soc-row') changeSocialList(mv, `Social link moved to ${to + 1}`);
+  else if (kind === '.bp-ff-row' || kind === '.bp-ffo-row') setForm((b) => { if (kind === '.bp-ffo-row') moveOption(ffField(b), from, to); else mv(b.fields); }, `Field moved to ${to + 1}`);
+  else if (kind === '.bp-scr-row') setScrolling((b) => { b.items = [...scrollItems(b)]; mv(b.items); }, `Item moved to ${to + 1}`);
+  else setAccordion((b) => mv(b.items), `Item moved to ${to + 1}`);
+}
+// Keyboard alone (J14; ours, not read on the oracle): Alt+ArrowUp or Alt+ArrowDown on a row's button moves the row one
+// place, as its grip's drag does; a row at either end stays, and the focus stays on the moved row's button.
+const ROW_BUTTON = [['.bp-scr-row', '.bp-acc-name'], ['.bp-acc-row', '.bp-acc-name'], ['.bp-soc-row', '.bp-soc-go'], ['.bp-ff-row', '.bp-ff-go']];
+blockPanel.addEventListener('keydown', (e) => {
+  if (!sel || !e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+  const hit = ROW_BUTTON.find(([k, b]) => e.target.matches?.(`${k} ${b}`));
+  if (!hit) return;
+  e.preventDefault(); e.stopPropagation();
+  const [kind, button] = hit, rows = [...blockPanel.querySelectorAll(`${kind}:not(.bp-row-ghost)`)], from = rows.indexOf(e.target.closest(kind));
+  const to = from + (e.key === 'ArrowUp' ? -1 : 1);
+  if (from < 0 || to < 0 || to >= rows.length) return;
+  moveListRow(kind, from, to);
+  blockPanel.querySelectorAll(`${kind}:not(.bp-row-ghost)`)[to]?.querySelector(button)?.focus();
 });
 // Icon, Title style and Description style (ACCORDIONSTYLES.json): the chosen row lies over the button.
 blockPanel.addEventListener('click', (e) => {

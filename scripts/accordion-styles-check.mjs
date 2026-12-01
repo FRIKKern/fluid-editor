@@ -230,6 +230,19 @@ add('The list follows', JSON.stringify(R(`[...P.querySelectorAll('.bp-acc-name')
 await undo();
 add('Grip is one undo step', JSON.stringify(titles()) === JSON.stringify(['Accordion Item 1', 'Accordion Item 2', 'Accordion Item 3']), JSON.stringify(titles()));
 
+// Keyboard alone (J14, ours): Alt+ArrowUp on item 2's row moves it first in the panel and on the canvas, the focus stays
+// on its button, and one Cmd+Z puts it back.
+const panelNames = () => R(`[...P.querySelectorAll('.bp-acc-row:not(.bp-row-ghost) .bp-acc-name')].map((e) => e.textContent)`);
+evalJs(S, `(() => { document.querySelectorAll('#block-panel .bp-acc-name')[1].focus(); return 'true'; })()`);
+cdp(S, { op: 'press', key: 'Alt+ArrowUp' }); await pause(400);
+const kMoved = { canvas: titles(), panel: panelNames(), focus: R(`document.activeElement?.textContent ?? null`) };
+add('Alt+ArrowUp moves item 2 first, focus kept', kMoved.canvas[0] === 'Accordion Item 2' && kMoved.panel[0] === 'Accordion Item 2' && kMoved.canvas[1] === 'Accordion Item 1' && kMoved.focus === 'Accordion Item 2', JSON.stringify(kMoved));
+cdp(S, { op: 'press', key: 'Alt+ArrowUp' }); await pause(300);
+add('Alt+ArrowUp on the first row does not move it', titles()[0] === 'Accordion Item 2', JSON.stringify(titles()));
+evalJs(S, `(() => { document.activeElement?.blur(); return 'true'; })()`);
+cdp(S, { op: 'press', key: 'Meta+z' }); await pause(400);
+add('Alt+ArrowUp is one undo step', JSON.stringify(titles()) === JSON.stringify(['Accordion Item 1', 'Accordion Item 2', 'Accordion Item 3']) && JSON.stringify(panelNames()) === JSON.stringify(titles()), JSON.stringify([titles(), panelNames()]));
+
 // A title typed, then Escape with no Tab (CAP-T12READS-H.json): the text stays, the item closes, and one undo takes back both.
 const accRows = () => R(`(() => { const a = ${M}.layout.desktop.area; return [a[2] - a[0], ${M}.items[0].title]; })()`);
 const rows0 = accRows();
