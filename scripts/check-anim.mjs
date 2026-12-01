@@ -21,6 +21,7 @@ import { timeLink, copyRowHtml, VIDEO_TIME_LINK_SCRIPT } from '../app/src/video-
 import { hashTime } from '../app/src/video-chapters.js';
 import { VIDEO_SEEK_SCRIPT } from '../app/src/video-seek.js';
 import { playOrder } from '../app/src/anim-playall.js';
+import { frameTime, frameKey, frameSize } from '../app/src/video-scrub.js';
 
 let fails = 0, total = 0;
 const is = (what, ok) => { total++; if (!ok) { fails++; console.log(`anim DIFF ${what}`); } };
@@ -171,6 +172,16 @@ is(`with stagger 0.1 the second block starts 0.1 s after the first, a new sectio
 is('each plays its On Appear row', order.every((x) => x.rows.length === 1 && x.rows[0].trigger === 'appear' && x.site === ''));
 const siteOrder = playOrder([{ id: 's1', blocks: [blk('plain', 1, []), blk('own', 2, [appear()]), blk('offOnly', 3, [{ ...appear(), off: true }])] }], 'desktop', 0, 'fade');
 is(`Site Styles plays only on a block with no rows of its own (${siteOrder.map((x) => `${x.id}:${x.site}`)})`, siteOrder.map((x) => `${x.id}:${x.site}`).join() === 'plain:fade,own:');
+
+// The picture over a video's Seek label (video-scrub.js): the time under the pointer, a trimmed part spanning the bar;
+// pictures kept by the quarter second; drawn at the video's shape, 160 px on its longer side.
+const bar = { left: 50, width: 400 };
+is(`a quarter along a 100 s bar is 25 s (${frameTime(150, bar, 100, 0, 0)})`, frameTime(150, bar, 100, 0, 0) === 25);
+is(`a quarter along the part 10–50 s is 20 s (${frameTime(150, bar, 100, 10, 50)})`, frameTime(150, bar, 100, 10, 50) === 20);
+is(`25.37 s is kept as 25.25 (${frameKey(25.37)})`, frameKey(25.37) === 25.25);
+is(`1920×1080 draws 160×90 (${JSON.stringify(frameSize(1920, 1080))})`, JSON.stringify(frameSize(1920, 1080)) === '{"w":160,"h":90}');
+is(`1080×1920 draws 90×160 (${JSON.stringify(frameSize(1080, 1920))})`, JSON.stringify(frameSize(1080, 1920)) === '{"w":90,"h":160}');
+is('the seek script parses with the picture script in it', (() => { try { new Function(VIDEO_SEEK_SCRIPT); return VIDEO_SEEK_SCRIPT.includes('vp-frame'); } catch { return false; } })());
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);
