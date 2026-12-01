@@ -65,7 +65,7 @@ export function bindChartHover(doc, parts) {
     guide.removeAttribute('display');
     for (const c of col) {
       c.dataset.r ??= c.getAttribute('r');
-      c.setAttribute('r', String(+c.dataset.r * 1.5));
+      c.setAttribute('r', String((+c.dataset.r || 4) * 1.5)); // a point drawn at r 0 (Points off) shows on the guide
       grown.add(c);
     }
     const vals = col.map((c) => (c.dataset.name !== undefined ? `${c.dataset.name} ${c.dataset.w ?? c.dataset.v}` : c.dataset.w ?? c.dataset.v));

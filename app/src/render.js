@@ -36,6 +36,7 @@ import { VIDEO_RESUME_SCRIPT } from './video-resume.js';
 import { soloVideos } from './video-solo.js';
 import { videoKey } from './video-keys.js';
 import { CHART_LEGEND_SCRIPT } from './chart-legend.js';
+import { linePath, areaPath } from './chart-line-style.js';
 import { CHART_KEYS_SCRIPT } from './chart-keys.js';
 import { CHART_MOTION_SCRIPT } from './chart-motion.js';
 import { appearAttr, QUOTE_APPEAR_SCRIPT } from './quote-appear.js';
@@ -426,15 +427,16 @@ function chartHtml(b) {
   if (c.type === 'Bar Chart') marks = groups.map(([, vs], n) => vs.map((v, k) => bar(n, k, v)).join('')).join('');
   // The line is a smooth curve through every point: at a point between two others it runs along the chord from the one before to
   // the one after, its handles a fifth of that chord long; at the ends it leaves straight (curve type inferred: fitted on the
-  // CAP-T12LINECHART.json line3 shot, within 0.6 px on average over three series, unscored).
+  // CAP-T12LINECHART.json line3 shot, within 0.6 px on average over three series, unscored). The Line row (ours) can make it a
+  // monotone curve or steps instead, and Fill shades under it at 20 per cent, each series' over the ones before (chart-line-style.js).
+  // Points off keeps each point at r 0, so hover, the keys and the legend still find it; hover grows it to show it.
   else if (line) marks = Array.from({ length: per }, (_, k) => {
-    const P = groups.map(([, vs], n) => [px(n), y(vs[k])]), at = (n) => P[Math.max(0, Math.min(P.length - 1, n))];
-    const hand = (n, s) => (n === 0 || n === P.length - 1 ? P[n] : [P[n][0] + s * 0.2 * (at(n + 1)[0] - at(n - 1)[0]), P[n][1] + s * 0.2 * (at(n + 1)[1] - at(n - 1)[1])]);
-    const d = P.map((p, n) => (n ? `C${hand(n - 1, 1).join(' ')} ${hand(n, -1).join(' ')} ${p.join(' ')}` : `M${p.join(' ')}`)).join('');
+    const P = groups.map(([, vs], n) => [px(n), y(vs[k])]), d = linePath(P, c.line);
+    const area = c.fill && P.length > 1 ? `<path d="${areaPath(P, c.line, B)}" fill="${colour(k)}" fill-opacity="0.2" stroke="none" class="fe-chart-area" data-series="${k}"/>` : '';
     // Each point has a 1px ring of half white over its colour (the line3 shot, by pixel: 121 to 192, 191 to 223, 229 to 242).
     // It also names its column, its line when there are more than one, and its value, for the column label under the pointer.
     const who = per > 1 ? ` data-name="${escapeHtml((c.flip ? c.data[k + 1]?.[0] : names[k]) || '')}"` : '';
-    return `<path d="${d}" fill="none" stroke="${colour(k)}" stroke-width="2" class="fe-chart-line" data-series="${k}"/>${P.map(([cx, cy], n) => `<circle cx="${cx}" cy="${cy}" r="4" fill="${colour(k)}" stroke="rgba(255, 255, 255, 0.5)" stroke-width="1" class="fe-chart-point" data-series="${k}" data-col="${escapeHtml(groups[n][0] || '')}"${who} data-v="${groups[n][1][k]}" data-w="${fullNumber(groups[n][1][k])}">${tip(n, k)}</circle>`).join('')}`;
+    return `${area}<path d="${d}" fill="none" stroke="${colour(k)}" stroke-width="2" class="fe-chart-line" data-series="${k}"/>${P.map(([cx, cy], n) => `<circle cx="${cx}" cy="${cy}" r="${c.points ? 4 : 0}" fill="${colour(k)}" stroke="rgba(255, 255, 255, 0.5)" stroke-width="1" class="fe-chart-point" data-series="${k}" data-col="${escapeHtml(groups[n][0] || '')}"${who} data-v="${groups[n][1][k]}" data-w="${fullNumber(groups[n][1][k])}">${tip(n, k)}</circle>`).join('')}`;
   }).join('');
   else {
     // The slices come from pieSlices (pie-slices.js), which the published legend redraws with. A lone slice is the whole disc,

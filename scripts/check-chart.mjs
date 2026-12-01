@@ -1,7 +1,8 @@
 // The Chart block in plain Node: a Line Chart's value axis ends (rows 30 and 120, 3 and 12 once
 // looped forever), a Pie's legend names its slices in their colours with Flip off and on, an
 // emptied Import/Export box still renders, and a cell holding a comma or a quote survives
-// Import/Export (parseCsv of chartCsv), a donut Pie draws ring bands, and Show Values writes each mark's value. The renders run in a worker, so an axis that never ends
+// Import/Export (parseCsv of chartCsv), a donut Pie draws ring bands, Show Values writes each mark's value, and a Line Chart's
+// Line, Points and Fill rows draw steps, a monotone curve, hidden points and a shaded area. The renders run in a worker, so an axis that never ends
 // fails on a timeout instead of hanging the chain.
 // Usage: node scripts/check-chart.mjs
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
@@ -139,6 +140,25 @@ if (isMainThread) {
   is(`show values: a Pie of 150 and 400 writes 27% and 73% (${pieValueTexts.join(', ')})`, pieValueTexts.join(',') === '27%,73%');
   const lineValueTexts = valueTexts(render({ chartType: 'Line Chart', chartValues: true, chartData: [['Label', 'A'], ['a', '1500'], ['b', '250']] }));
   is(`show values: a Line Chart writes 1.5K and 250 (${lineValueTexts.join(', ')})`, lineValueTexts.join(',') === '1.5K,250');
+
+  // line style: Stepped holds each value to the next label; Curved is C commands through every point that never pass above
+  // or below their ends' values; Straight with Points on and Fill off draws as before (the old path, kept here as it was);
+  // Fill shades under each line at 20 per cent; Points off keeps each point at r 0.
+  const { linePath } = await import('../app/src/chart-line-style.js');
+  const tri = [[0, 10], [1, 20], [2, 15]];
+  is(`line style: stepped is M0 10H1V20H2V15 (${linePath(tri, 'stepped')})`, linePath(tri, 'stepped') === 'M0 10H1V20H2V15');
+  const cv = linePath(tri, 'curved'), cs = [...cv.matchAll(/C([^C]*)/g)].map((m) => m[1].trim().split(' ').map(Number));
+  is(`line style: curved holds C commands and every point (${cv})`, /^M0 10C/.test(cv) && cs.length === 2 && cs.map((c) => c.slice(4).join(' ')).join(',') === '1 20,2 15');
+  is('line style: curved stays between each segment\'s values', cs.every((c, n) => [c[1], c[3]].every((v) => v >= Math.min(tri[n][1], tri[n + 1][1]) - 1e-9 && v <= Math.max(tri[n][1], tri[n + 1][1]) + 1e-9)));
+  const oldLine = (P) => { const at = (n) => P[Math.max(0, Math.min(P.length - 1, n))], hand = (n, s) => (n === 0 || n === P.length - 1 ? P[n] : [P[n][0] + s * 0.2 * (at(n + 1)[0] - at(n - 1)[0]), P[n][1] + s * 0.2 * (at(n + 1)[1] - at(n - 1)[1])]); return P.map((p, n) => (n ? `C${hand(n - 1, 1).join(' ')} ${hand(n, -1).join(' ')} ${p.join(' ')}` : `M${p.join(' ')}`)).join(''); };
+  const lineHtml = render({ chartType: 'Line Chart', chartData: two }), straightHtml = render({ chartType: 'Line Chart', chartData: two, chartLine: 'Straight', chartPoints: true, chartFill: false });
+  const circles = (html) => [...html.matchAll(/<circle cx="([^"]*)" cy="([^"]*)" r="([^"]*)"[^>]*data-series="(\d+)"/g)].map((m) => [Number(m[1]), Number(m[2]), m[3], Number(m[4])]);
+  const pathsOf = (html, cls) => [...html.matchAll(new RegExp(`<path d="([^"]*)"[^>]*class="${cls}"`, 'g'))].map((m) => m[1]);
+  const wasPaths = [0, 1].map((k) => oldLine(circles(lineHtml).filter((c) => c[3] === k).map((c) => [c[0], c[1]])));
+  is('line style: Straight, Points on, Fill off draws as before', straightHtml === lineHtml && JSON.stringify(pathsOf(lineHtml, 'fe-chart-line')) === JSON.stringify(wasPaths) && circles(lineHtml).every((c) => c[2] === '4') && !/fe-chart-area/.test(lineHtml));
+  const fillHtml = render({ chartType: 'Line Chart', chartData: two, chartLine: 'Curved', chartFill: true });
+  is(`line style: Fill on holds a path with fill-opacity 0.2 for each series (${pathsOf(fillHtml, 'fe-chart-area').length})`, (fillHtml.match(/<path [^>]*fill-opacity="0.2"[^>]*class="fe-chart-area"/g) || []).length === 2 && pathsOf(fillHtml, 'fe-chart-area').every((d) => /V200.5H48.5Z$/.test(d)));
+  is('line style: Points off keeps every point at r 0', circles(render({ chartType: 'Line Chart', chartData: two, chartPoints: false })).every((c) => c[2] === '0'));
 
   // Import/Export: a comma, a quote or edge spaces in a cell come back whole; the default data's CSV is plain.
   const d = [['Label', 'Population'], ['Washington, D.C.', '5'], ['x, y', '1'], ['He said "hi"', '2'], [' padded ', '3']];
