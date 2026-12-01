@@ -51,6 +51,8 @@ import { findTimes, toLocal, relDay } from '../app/src/local-times.js';
 import { templateHits } from '../app/src/addsec-search.js';
 import { stemOf, formsMatch, quotedExact, hitsIn } from '../app/src/search-stem.js';
 import { addSectionPanelHtml } from '../app/src/add-section.js';
+import { headingSlug } from '../app/src/heading-links.js';
+import { PAGE_A11Y_SCRIPT } from '../app/src/page-a11y.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -610,6 +612,20 @@ for (const [what, ok] of [
     ["placeWords([], model, null) is empty", placeWords([], model, null) === ''],
     ["a named section goes by its name", placeWords([sB.id], { sections: [sA, { ...sB, name: 'About' }] }, sA.id) === ' in About'],
   ]) { total++; if (!ok) errors.push(`step place: ${what}`); }
+}
+// Each published heading gets a # link (heading-links.js, ours): its id made as the Markdown checker makes one, and the
+// page-wide script that binds it parses and holds it.
+{
+  let parses = true;
+  try { new Function(PAGE_A11Y_SCRIPT); } catch { parses = false; }
+  for (const [what, ok] of [
+    ["headingSlug('Our Team!', new Set()) is 'our-team'", headingSlug('Our Team!', new Set()) === 'our-team'],
+    ["headingSlug('Our Team', new Set(['our-team'])) is 'our-team-2'", headingSlug('Our Team', new Set(['our-team'])) === 'our-team-2'],
+    ["headingSlug('Über uns', new Set()) is 'über-uns'", headingSlug('Über uns', new Set()) === 'über-uns'],
+    ["headingSlug('', new Set()) is 'section'", headingSlug('', new Set()) === 'section'],
+    ['PAGE_A11Y_SCRIPT parses with new Function', parses],
+    ['PAGE_A11Y_SCRIPT holds bindHeadingLinks', PAGE_A11Y_SCRIPT.includes('bindHeadingLinks')],
+  ]) { total++; if (!ok) errors.push(`heading links: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);

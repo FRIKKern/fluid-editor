@@ -5,11 +5,13 @@
 // part; one that fits takes nothing. Below 768 px a wide Markdown table shows its rows as cards instead (table-cards.js).
 // The check runs when the page is drawn, redrawn and resized. The editor never runs this. The same script also gives a
 // printed page a QR code of its address at the end (print-qr.js), and a computer a Call or Copy card on a phone or email
-// link (contact-links.js), and a time written with a zone, or a full date, a note in the visitor's terms (local-times.js).
+// link (contact-links.js), a time written with a zone, or a full date, a note in the visitor's terms (local-times.js),
+// and each Text or Markdown heading a # button that copies a link to it (heading-links.js).
 import { TABLE_CARDS_CSS } from './table-cards.js';
 import { PRINT_QR_SCRIPT } from './print-qr.js';
 import { CONTACT_LINKS_SCRIPT } from './contact-links.js';
 import { LOCAL_TIMES_SCRIPT } from './local-times.js';
+import { HEADING_LINKS_SCRIPT } from './heading-links.js';
 
 export function bindPageA11y(doc, cardsCss) {
   const win = doc.defaultView;
@@ -82,4 +84,4 @@ export function bindPageA11y(doc, cardsCss) {
   // A redraw of the page (page.html draws a newer Save in place) brings new blocks.
   new win.MutationObserver(later).observe(doc.body, { childList: true, subtree: true });
 }
-export const PAGE_A11Y_SCRIPT = `(${bindPageA11y})(document, ${JSON.stringify(TABLE_CARDS_CSS)});\n${PRINT_QR_SCRIPT}\n${CONTACT_LINKS_SCRIPT}\n${LOCAL_TIMES_SCRIPT}`;
+export const PAGE_A11Y_SCRIPT = `(${bindPageA11y})(document, ${JSON.stringify(TABLE_CARDS_CSS)});\n${PRINT_QR_SCRIPT}\n${CONTACT_LINKS_SCRIPT}\n${LOCAL_TIMES_SCRIPT}\n${HEADING_LINKS_SCRIPT}`;
