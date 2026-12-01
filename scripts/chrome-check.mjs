@@ -1036,6 +1036,38 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF show grid: ${name}: ${JSON.stringify({ fresh, shown, area0, area1, moved, hidden, inPreview, afterPreview, onInPreview, back })}`); results.push({ name: `show grid: ${name}`, same: !!ok }); }
 }
+// The Removed note (undo-toast.js; ours): on the demo a real Backspace on a selected block shows a [role=status] .undo-toast
+// 'Removed 1 block' with an Undo button; a real press on Undo brings the block back and the note goes. Remove Section on the
+// first section shows 'Removed a section'; a real ArrowDown on a selected block after it hides the note.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(() => { fe.setBp('desktop'); fe.select(null); return 1; })()`); await pause(300);
+  const read = (sid) => evalJs(S, `(() => { const t = document.querySelector('#stage .undo-toast'), s = fe.model.sections.find((o) => o.id === ${JSON.stringify(sid || '')});
+    return JSON.stringify({ shown: !!t && !t.hidden, role: t?.getAttribute('role'), text: t?.querySelector('span')?.textContent || '', undo: t?.querySelector('button')?.textContent || '',
+      blocks: s ? s.blocks.length : -1, sections: fe.model.sections.length, first: fe.model.sections[0]?.id }); })()`);
+  // Selects a free block of section k in view and gives it the focus, as a press would.
+  const pick = (k) => evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const s = fe.model.sections[${k}], b = s.blocks.find((o) => !o.locked && !o.children && o.layout?.desktop && !o.layout.desktop.hidden);
+    const f = document.getElementById('site-frame'), el = f.contentDocument.querySelector('.fe-block[data-block-id="' + b.id + '"]'); el.scrollIntoView({ block: 'center' }); await sleep(200);
+    fe.select(s.id, b.id); await sleep(200); if (!el.hasAttribute('tabindex')) el.tabIndex = -1; f.focus(); el.focus(); await sleep(100);
+    return JSON.stringify({ sid: s.id, bid: b.id, area: b.layout.desktop.area.join('/') }); })()`);
+  const first = pick(0); const start = read(first.sid);
+  browser(S, 'press', 'Backspace'); await pause(400); const removed = read(first.sid);
+  const at = evalJs(S, `(() => { const q = document.querySelector('#stage .undo-toast button')?.getBoundingClientRect(); return JSON.stringify(q ? [q.left + q.width / 2, q.top + q.height / 2] : null); })()`);
+  if (at) { mouse(S, 'move', at[0], at[1]); await pause(40); mouse(S, 'down', at[0], at[1], { buttons: 1 }); await pause(30); mouse(S, 'up', at[0], at[1]); await pause(400); }
+  const undone = read(first.sid);
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.select(null); await sleep(100); const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow;
+    const sec = d.querySelectorAll('section.page-section')[0]; sec.scrollIntoView(); await sleep(250); const q = sec.getBoundingClientRect();
+    sec.dispatchEvent(new W.PointerEvent('pointermove', { bubbles: true, clientX: q.left + 500, clientY: q.top + Math.min(q.height, 400) / 2 })); await sleep(250);
+    document.querySelector('#section-chrome [data-sc="remove"]').click(); await sleep(300); return 1; })()`);
+  const sectionGone = read();
+  pick(0); browser(S, 'press', 'ArrowDown'); await pause(400); const moved = read();
+  const steps = [
+    ['a real Backspace shows a [role=status] .undo-toast reading Removed 1 block, with Undo', removed.shown && removed.role === 'status' && removed.text === 'Removed 1 block' && removed.undo === 'Undo' && removed.blocks === start.blocks - 1],
+    ['a real press on its Undo brings the block back and the note goes', !!at && undone.blocks === start.blocks && !undone.shown],
+    ['Remove Section on the first section shows Removed a section', sectionGone.sections === start.sections - 1 && sectionGone.first !== start.first && sectionGone.shown && sectionGone.text === 'Removed a section'],
+    ['a real ArrowDown on a block after it hides the note', !moved.shown],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF removed note: ${name}: ${JSON.stringify({ first, start, removed, at, undone, sectionGone, moved })}`); results.push({ name: `removed note: ${name}`, same: !!ok }); }
+}
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);

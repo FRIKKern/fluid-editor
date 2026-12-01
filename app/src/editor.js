@@ -13,6 +13,7 @@ import { showSizeBadge, clearSizeBadge } from './gesture-badge.js';
 import { markClipboard, readClip, writeClip } from './block-clip.js';
 import { runPropsKey, sayProps } from './props-keys.js';
 import { removeSelection } from './block-cut.js';
+import { undoToast } from './undo-toast.js';
 import { isLockKey, anyLocked, toggleLocked, lockHeldKey, dragIds, sayLocked, LOCK_ICON } from './block-lock.js';
 import { openImageEditor } from './image-editor.js';
 import { copyEffect, effectClipMenuHtml, liveEffectTiles, pastedEffect } from './effect-panel.js';
@@ -131,6 +132,9 @@ const redoStack = [];
 const keepSteps = () => keepUndo(keyFor(page), () => ({ modelJson: JSON.stringify(model), stack: undoStack }));
 // Each Undo and Redo that ran: an arrow key on a Scrolling block's range after one starts a step of its own (scrolling-panel.js).
 let undoRuns = 0;
+// The 'Removed …' note with its Undo at the canvas's foot after a section or blocks go (undo-toast.js).
+const removedNote = undoToast({ host: stage, top: () => [undoStack.length, undoStack.at(-1)], undo: () => { undo(); updateUi(); } });
+window.addEventListener('keydown', removedNote.key, true);
 const notes = [];
 let doc = null;
 let win = null;
@@ -851,6 +855,7 @@ toolbar.addEventListener('click', (e) => {
   if (act === 'remove') { removeOne(sid, bid); sel = null; }
   renderSectionDom(sid);
   commit(before, `${btn.getAttribute('aria-label')} on ${bid}`);
+  if (act === 'remove') removedNote.show('Removed 1 block');
 });
 // Alt+F10 focuses a selected block's toolbar, or the group's, for the keys (bar-keys.js); after the click above, so a redrawn bar keeps the focus.
 const barKeys = blockToolbarKeys({ bar: toolbar, block: () => sel && blockEl(sel.bid) });
@@ -6710,6 +6715,7 @@ function textFall(ed, live, target, lost, height) {
 
 // ---------- panel ----------
 function updateUi() {
+  removedNote.check();
   // Layers and Add Block close when their section is removed or undone away, else a pick acts on a gone section.
   if (!layersPanel.hidden) { if (S(layersPanel.dataset.sid)) renderLayersPanel(); else layersPanel.hidden = true; }
   if (!addMenu.hidden && !S(addMenu.dataset.sid)) addMenu.hidden = true;
@@ -6910,7 +6916,7 @@ function duplicateBlock(sid, bid, suffix = '') {
 // The oracle's read held its clip in the capture tool, not the real clipboard: that a real clipboard keeps it is inferred.
 let transformClip = null;
 function selBlocks() { return sel ? [sel.bid, ...(sel.more || [])].map((id) => B(sel.sid, id)) : []; }
-const removeSel = (cut) => anyLocked(selBlocks()) ? note(sayLocked()) : removeSelection(sel, { snapshot: () => JSON.stringify(model), removeOne, unselect: () => { sel = null; }, render: renderSectionDom, commit }, cut);
+const removeSel = (cut) => anyLocked(selBlocks()) ? note(sayLocked()) : removeSelection(sel, { snapshot: () => JSON.stringify(model), removeOne, unselect: () => { sel = null; }, render: renderSectionDom, commit, removed: (t) => removedNote.show(t) }, cut);
 let pasteWait = null; // Cmd+V's fallback, until its paste event comes
 function copyBlocks(d = document) {
   const clip = [sel.bid, ...(sel.more || [])].map((id) => JSON.parse(JSON.stringify(B(sel.sid, id))));
@@ -7885,7 +7891,7 @@ chrome.addEventListener('click', (e) => {
   renderAll();
   renderSectionPanel();
   commit(before, `${btn.getAttribute('aria-label')} ${sid}`);
-  if (act === 'remove') return;
+  if (act === 'remove') { removedNote.show('Removed a section'); return; }
   // The moved section, or the new copy with its chrome and outline, comes into view; a key press keeps the focus (section-moves.js).
   if (act === 'duplicate') hoverSid = model.sections[k + 1].id;
   placeChrome();
@@ -9128,6 +9134,7 @@ layersPanel.addEventListener('keydown', (e) => {
     if (sel?.sid === sid && [sel.bid, ...(sel.more || [])].some((id) => !B(sid, id))) sel = null;
     renderSectionDom(sid);
     commit(before, 'Removed 1 block');
+    removedNote.show('Removed 1 block');
     renderLayersPanel();
     const rows = [...layersPanel.querySelectorAll('li[data-layer]')];
     (rows[Math.min(at, rows.length - 1)] || chrome.querySelector('button[data-sc="layers"]'))?.focus();
@@ -9699,6 +9706,7 @@ function boot() {
   win = frame.contentWindow; grid.watch(win);
   doc.addEventListener('pointerdown', dialogPress, true);
   win.addEventListener('keydown', holdDialogEscape, true);
+  win.addEventListener('keydown', removedNote.key, true); // Escape on the canvas hides the Removed note
   doc.addEventListener('pointerdown', closeLinkOutside, true);
   bindLightbox(doc, () => doc.body.classList.contains('is-preview'));
   bindLightboxZoom(doc, () => doc.body.classList.contains('is-preview'));
