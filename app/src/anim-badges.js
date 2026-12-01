@@ -6,6 +6,7 @@
 // the phone only, has no mark there. Off in Preview, never on the published page (editor layers, not the model). Kept for
 // the session.
 import { rowOn, playing, triggerName } from './animations.js';
+import { playAllButton } from './anim-playall.js';
 
 const KEY = 'fe-anim-marks';
 let on = (() => { try { return sessionStorage.getItem(KEY) === '1'; } catch { return false; } })();
@@ -21,9 +22,12 @@ export function animSummary(b, view, siteAnim) {
 
 // sections(): the model's sections on the canvas; view(): 'desktop' or 'mobile'; fe(sid): the section's grid element, or
 // null; lay(b): the block's layout in view; siteAnim(): the Site Styles animation style or ''; name(b): the block's name;
-// open(sid, bid): select and open its Animation tab; preview(): the canvas is previewed; button: the top bar switch.
-export function bindAnimMarks({ sections, view, fe, lay, siteAnim, name, open, preview, button }) {
+// open(sid, bid): select and open its Animation tab; preview(): the canvas is previewed; button: the top bar switch;
+// win(): the canvas window, el(bid): the block's element, styles(): Site Styles, for Play all (anim-playall.js) beside it.
+export function bindAnimMarks({ sections, view, fe, lay, siteAnim, name, open, preview, button, win, el, styles }) {
+  const playAll = button && win ? playAllButton(button, () => ({ win: win(), sections: sections(), view: view(), styles: styles?.(), fe, el })) : null;
   const paint = (sids) => {
+    playAll?.show(on && !preview());
     const all = sections(), want = new Set(sids || all.map((s) => s.id)), v = view(), st = siteAnim();
     for (const s of all) {
       const host = want.has(s.id) && fe(s.id);
@@ -59,7 +63,7 @@ export function bindAnimMarks({ sections, view, fe, lay, siteAnim, name, open, p
       }
     }
   };
-  const mark = () => { button?.setAttribute('aria-checked', String(on)); button?.classList.toggle('is-on', on); };
+  const mark = () => { button?.setAttribute('aria-checked', String(on)); button?.classList.toggle('is-on', on); playAll?.show(on && !preview()); };
   const toggle = () => {
     on = !on;
     try { sessionStorage.setItem(KEY, on ? '1' : '0'); } catch {}
