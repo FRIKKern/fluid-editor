@@ -529,6 +529,23 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   add('Chart Sort: a grid of one row offers no Sort', JSON.stringify(one) === JSON.stringify([1, 0]), JSON.stringify(one));
 }
 {
+  // chart transpose: Swap Rows and Series (chart-transpose.js, ours) turns the grid over, twice gives it back; in a new
+  // Chart a press makes the cities the series and Population the row, one undo step, so one Cmd+Z gives the grid back.
+  const { transposeChart, canTranspose } = await import('../app/src/chart-transpose.js');
+  const grid = [['Label', '2023', '2024'], ['A', '1', '2'], ['B', '3', '4']], turned = transposeChart(grid);
+  add('Chart transpose: transposeChart turns rows into series', JSON.stringify(turned) === JSON.stringify([['Label', 'A', 'B'], ['2023', '1', '3'], ['2024', '2', '4']]), JSON.stringify(turned));
+  add('Chart transpose: twice gives the grid back', JSON.stringify(transposeChart(turned)) === JSON.stringify(grid), JSON.stringify(transposeChart(turned)));
+  add('Chart transpose: one row and one series is off', !canTranspose([['Label', 'S'], ['A', '1']]) && canTranspose([['Label', 'S'], ['A', '1'], ['B', '2']]), '');
+  const { id } = await fresh('Chart');
+  const cells = `[dl.querySelector('[data-dl-cell="0,1"]')?.value ?? null, dl.querySelector('[data-dl-cell="1,0"]')?.value ?? null]`;
+  const swap = q(`const x = dl.querySelector('[data-dl-swap]'); if (!x || x.disabled) return 'null'; x.click(); await sleep(300); return JSON.stringify(${cells});`);
+  add('Chart transpose: a press makes New York a series, Population a row', JSON.stringify(swap) === JSON.stringify(['New York', 'Population']), JSON.stringify(swap));
+  q(`document.activeElement?.blur(); return 'true';`);
+  browser(S, 'press', 'Meta+z'); await pause(400);
+  const back = q(`return JSON.stringify([${cells}[0], fe.model.sections[1].blocks.find((o) => o.id === '${id}').chartData ?? null]);`);
+  add('Chart transpose: one Cmd+Z gives the grid back', JSON.stringify(back) === JSON.stringify(['Population', null]), JSON.stringify(back));
+}
+{
   // The Data grid moves like a spreadsheet (chart-grid.js, ours): ArrowDown from New York's 150 goes to Las Vegas's, its text
   // selected; Enter goes down, and Enter on the last row adds a row of 0s and lands in its first value cell. ArrowRight goes
   // on from a caret at the end of the text and stays put from one in the middle.

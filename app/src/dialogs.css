@@ -21,6 +21,10 @@
 .dl-note { color: #797979; font-size: 11px; line-height: 22px; }
 .dl-help .dl-learn { line-height: 14px; }
 .dl-label { font-weight: 500; }
+/* Chart Data's Swap Rows and Series (ours): a text button at the label row's right end, off while there is nothing to turn. */
+.dl-swap { position: absolute; top: 0; right: 0; height: 22px; padding: 0 4px; border: 0; border-radius: 2px; background: none; color: #3e3e3e; font: inherit; font-size: 11px; font-weight: 400; text-decoration: underline; cursor: pointer; }
+.dl-swap:focus-visible { outline: 2px solid #3e3e3e; outline-offset: 0; }
+.dl-swap:disabled { color: #b4b4b4; text-decoration: none; cursor: default; }
 .dl-heading { font-weight: 500; letter-spacing: .5px; text-transform: uppercase; }
 .dl-select { background: #e4e4e4; }
 .dl-select:focus-within { outline: 2px solid #3e3e3e; outline-offset: -2px; }

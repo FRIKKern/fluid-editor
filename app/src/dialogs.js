@@ -2,6 +2,7 @@
 // Each dialog has the box, title, tabs and rows as read, in px from its top left. Rows that 0005 rules out
 // (an account, a lookup or a collection) are drawn faded and do nothing. The words are the oracle's labels;
 // no picture, font or script of theirs is here.
+import { canTranspose } from './chart-transpose.js';
 // The + in the Chart's grid: a 12px cross, 1.6 thick, its middle 17.2 across and 21.1 down its 35.6 by 44 box (CAP-T12CHARTCELLS3.json headplus shot, by pixel).
 const PLUS = '<svg class="dl-plus-x" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 0v12M0 6h12"/></svg>';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -164,7 +165,7 @@ export const DIALOGS = {
         { k: 'label', y: 166, text: 'Chart Type' },
         { k: 'select', y: 188, key: 'chartType', options: ['Bar Chart', 'Line Chart', 'Pie Chart'] },
         { k: 'check', y: 254, key: 'chartFlip', text: 'Flip X And Y Axes' },
-        { k: 'label', y: 298, text: 'Chart Data' },
+        { k: 'label', y: 298, text: 'Chart Data', swap: 'chartData' }, // swap: Swap Rows and Series at its right end (chart-transpose.js)
         { k: 'grid', y: 320, key: 'chartData' },
       ],
       Design: [
@@ -255,7 +256,7 @@ function rowHtml(r, cw, b, pages) {
   switch (r.k) {
     case 'text': return `<div class="${cls}" ${at(r.y, r.h)}>${r.html}</div>`;
     case 'help': return `<div class="${cls}" ${at(r.y, r.h ?? 22, r.x ?? 33, r.x ? cw + 33 - r.x : cw)}>${r.html ?? esc(r.text)}</div>`;
-    case 'label': return `<div class="${cls}" ${at(r.y, 22)}>${esc(r.text)}</div>`;
+    case 'label': return `<div class="${cls}" ${at(r.y, 22)}>${esc(r.text)}${r.swap ? `<button type="button" class="dl-swap" data-dl-swap aria-label="Swap Rows and Series"${off || !canTranspose(chartRows(dialogValue(b, r.swap))) ? ' disabled' : ''}>Swap Rows and Series</button>` : ''}</div>`;
     case 'heading': return `<div class="${cls}" ${at(r.y, 22)}>${esc(r.text)}</div>`;
     case 'select': {
       const cur = v ?? r.options[0];
