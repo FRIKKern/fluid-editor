@@ -2222,6 +2222,45 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF site footer: ${name}: ${JSON.stringify({ start: { ...start, page: 0 }, opened: { ...opened, page: 0 }, moved: { ...moved, page: 0 }, undone: { ...undone, page: 0 } })}`); results.push({ name: `site footer: ${name}`, same: !!ok }); }
 }
+// The footer's own sections (footer-sections.js, ours): on the demo, with Edit Footer on, the rule's Add Section adds a blank
+// section at the footer's end; a hover on the first marks it 'Footer section 1 of …', and its Duplicate copies it with new ids,
+// Move Down takes it one place down, and Remove on the blank takes that off. One undo step each; one fe.undo() brings the
+// blank back and Redo takes it again. After Done Editing Footer, Save keeps the n+1 sections for every page.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(() => { fe.setBp('desktop'); fe.select(null); return 1; })()`); await pause(200);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const d = document.getElementById('site-frame').contentDocument;
+    const press = async (act) => { d.querySelector('[data-footer-sec="' + act + '"]')?.click(); await sleep(250); };
+    const hover = async (sid) => { d.querySelector('#footer-sections section[data-section-id="' + sid + '"]')?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); await sleep(100); };
+    const ids = () => fe.model.footer.map((s) => s.id), blockIds = (s) => (s?.blocks || []).map((b) => b.id);
+    d.querySelector('[data-footer-edit]').click(); await sleep(300);
+    const n = fe.model.footer.length, first = fe.model.footer[0]?.id, d0 = fe.undoDepth;
+    await press('add'); const blank = fe.model.footer.at(-1);
+    const added = { len: fe.model.footer.length, blocks: blank?.blocks.length ?? -1, depth: fe.undoDepth };
+    await hover(first); const label = d.querySelector('.fe-footer-sec > span')?.textContent || '';
+    await press('duplicate'); const copy = fe.model.footer[1];
+    const dup = { len: fe.model.footer.length, depth: fe.undoDepth, newId: !!copy && copy.id !== first && !ids().slice(2).includes(copy.id),
+      newBlocks: blockIds(copy).every((id) => !blockIds(fe.model.footer[0]).includes(id)) };
+    await press('down'); const down = { at: ids().indexOf(first), copyAt: ids().indexOf(copy?.id), depth: fe.undoDepth };
+    await hover(blank?.id); await press('remove'); const removed = { len: fe.model.footer.length, gone: !ids().includes(blank?.id), depth: fe.undoDepth };
+    fe.undo(); await sleep(300); const undone = { len: fe.model.footer.length, back: ids().includes(blank?.id) };
+    document.getElementById('redo').click(); await sleep(300); const redone = { len: fe.model.footer.length };
+    d.querySelector('[data-footer-edit]').click(); await sleep(300); document.getElementById('save').click(); await sleep(600);
+    let kept = null; try { kept = JSON.parse(localStorage.getItem('fluid-editor:footer:v1')).length; } catch {}
+    return JSON.stringify({ n, d0, label, added, dup, down, removed, undone, redone, kept, page: fe.model.sections.length }); })()`);
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const { n, d0 } = r;
+  const steps = [
+    ['the demo has a footer and Edit Footer is on', n > 0],
+    ['Add Section adds a blank section at the footer\'s end, one undo step', r.added.len === n + 1 && r.added.blocks === 0 && r.added.depth === d0 + 1],
+    ['a hover on the first marks it on the rule', r.label === `Footer section 1 of ${n + 1}`],
+    ['Duplicate copies it with new ids, one undo step', r.dup.len === n + 2 && r.dup.newId && r.dup.newBlocks && r.dup.depth === d0 + 2],
+    ['Move Down takes it one place down, one undo step', r.down.at === 1 && r.down.copyAt === 0 && r.down.depth === d0 + 3],
+    ['Remove on the blank takes it off, one undo step', r.removed.len === n + 1 && r.removed.gone && r.removed.depth === d0 + 4],
+    ['one fe.undo() brings the blank back, Redo takes it again', r.undone.len === n + 2 && r.undone.back && r.redone.len === n + 1],
+    ['Save after Done Editing Footer keeps n+1 footer sections', r.kept === n + 1],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF footer sections: ${name}: ${JSON.stringify(r)}`); results.push({ name: `footer sections: ${name}`, same: !!ok }); }
+}
 // The page's blocks while Edit Footer is on (footer-edit.js, block-keys.js): on the demo, after a press on Edit Footer the
 // page's first block holds tabindex -1 and a real Enter on it, focused by element.focus(), selects nothing; after Done
 // Editing Footer it holds tabindex 0 again and the same Enter selects it.

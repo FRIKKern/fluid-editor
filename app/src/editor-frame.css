@@ -239,6 +239,9 @@ body:not(.is-preview) .page-section[data-fe-folded] > .fe-fold-bar { display: fl
 .fe-footer-rule { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 22px; border-top: 1px solid #e7e7e7; background: #fafafa; color: #6b6b6b; font: 500 11px/16px system-ui, sans-serif; letter-spacing: 0.5px; text-transform: uppercase; }
 .fe-footer-rule button { padding: 6px 12px; border: 1px solid #e7e7e7; border-radius: 3px; background: #fff; color: #313131; font: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
 .fe-footer-rule button[aria-pressed="true"] { border-color: #027aff; background: #027aff; color: #fff; }
+.fe-footer-acts, .fe-footer-sec { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.fe-footer-sec { margin-right: 12px; }
+.fe-footer-rule button:disabled { opacity: 0.4; cursor: default; }
 body.is-preview .fe-footer-rule { display: none; }
 body:not(.is-preview):not(.fe-footer-on) #footer-sections, body:not(.is-preview):not(.fe-footer-on) #footer-sections *,
 body.fe-footer-on:not(.is-preview) main#page, body.fe-footer-on:not(.is-preview) main#page * { pointer-events: none !important; }
