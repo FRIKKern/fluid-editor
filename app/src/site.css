@@ -1243,3 +1243,6 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
   .fe-block[data-appear-wait] { transform: none !important; translate: none !important; opacity: 1 !important; }
   .fe-block[data-appear-wait] [data-split], .fe-block[data-appear-wait] [data-split] > span { transform: none !important; translate: none !important; opacity: 1 !important; }
 }
+/* Hide on Mobile and Hide on Desktop (section-view-hide.js, ours): the published section is left out at that width. */
+@media (max-width: 767px) { .page-section.section-hide--mobile { display: none !important; } }
+@media (min-width: 768px) { .page-section.section-hide--desktop { display: none !important; } }
