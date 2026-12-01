@@ -1,6 +1,6 @@
 // The Forms view's rows (U12, parity/findings/CAP-FORMROWS.json, CAP-FORMSUBS.json). A pack sets them all; a row
 // changes one, kept in styles.forms. With nothing picked the form block's own CSS draws these same defaults (FORMADD.json).
-import { formColorCss } from './form-colors.js';
+import { formColorCss, NEWSLETTER } from './form-colors.js';
 
 export const FORM_SHAPES = [['Square', '0px'], ['Rounded Rectangle', '6.4px'], ['Pill', '24.784px']];
 export const FORM_PADS = { S: [5, 10], M: [8, 15], L: [10, 20] };
@@ -101,6 +101,9 @@ ${group} .option, ${group} legend + .option, ${group} .description + .option { f
 `;
 }
 
+// Every field the Forms rows draw: a form's, and the Newsletter's email and name inputs.
+const FIELD = `.fe-form input[type=text], .fe-form input[type=email], .fe-form input[type=date], .fe-form input[type=time], .fe-form textarea, .fe-form select, ${NEWSLETTER.Input}`;
+
 // Fonts: which global style each part of the form takes.
 export const FORM_FONT_ROWS = ['Title', 'Description', 'Caption', 'Input', 'Placeholder', 'Select Dropdown', 'Option', 'Survey Title'];
 export const FORM_FONT_SIZES = [['Paragraph', ['Paragraph 1', 'Paragraph 2', 'Paragraph 3']], ['Heading', ['Heading 1', 'Heading 2', 'Heading 3', 'Heading 4']], ['Miscellaneous', ['Miscellaneous']], ['Custom', ['Custom']]];
@@ -116,7 +119,9 @@ export const fontSize = (name, rem) => {
 };
 const FONT_PART = { Title: 'legend:not(.question), label.title', Description: '.description', Caption: '.caption-row', Input: 'input[type=text], input[type=email], input[type=date], input[type=time], textarea', Placeholder: 'input::placeholder, textarea::placeholder', 'Select Dropdown': 'select', Option: '.form-checkbox .option, .form-signup', 'Survey Title': '.form-survey legend.question' };
 // A Lightbox popup's title (form-fields.js formLightboxHtml) takes the Title row too.
-const fontSel = (row, part) => [...part.split(', ').map((p) => `.fe-form ${p}`), ...(row === 'Title' ? ['.form-lightbox-title'] : [])].join(', ');
+// The Newsletter's fields take Input and Placeholder.
+const FONT_MORE = { Title: '.form-lightbox-title', Input: NEWSLETTER.Input, Placeholder: `${NEWSLETTER.Input}::placeholder` };
+const fontSel = (row, part) => [...part.split(', ').map((p) => `.fe-form ${p}`), ...(FONT_MORE[row] ? [FONT_MORE[row]] : [])].join(', ');
 // A form font's Style row: a list that stores (the list is read, CAP-STYLEROWS.json). What a pick draws is a guess, not read since Site Styles is read only: Heading and
 // Miscellaneous take that style's own rows, Paragraph is what a form has already, and Custom draws nothing.
 export const FORM_FONT_STYLES = ['Paragraph', 'Heading', 'Miscellaneous', 'Custom'];
@@ -139,20 +144,21 @@ function fontCss(styles, v) {
     const size = fontSize(name, formFontRem(styles, row));
     css += `${fontSel(row, part)} { font-size: ${size}; line-height: 1.4; }\n`;
     // A pill follows the text: 10 plus two thirds of a line, read at Paragraph 1 and 2.
-    if (row === 'Input' && v.shape === 'Pill') css += '.fe-form input[type=text], .fe-form input[type=email], .fe-form input[type=date], .fe-form input[type=time], .fe-form textarea { border-radius: calc(10px + .924em); }\n';
+    if (row === 'Input' && v.shape === 'Pill') css += `${FIELD.replace(', .fe-form select', '')} { border-radius: calc(10px + .924em); }\n`;
   }
   return css;
 }
 
 export function formCss(styles, headFamily) {
   if (!styles?.form && !styles?.forms) return '';
-  const v = formValues(styles), [t, r, b, l] = formPadding(v), field = '.fe-form input[type=text], .fe-form input[type=email], .fe-form input[type=date], .fe-form input[type=time], .fe-form textarea, .fe-form select';
+  const v = formValues(styles), [t, r, b, l] = formPadding(v), field = FIELD;
   const [fill, edge] = FADE[v.hover], radius = formRadius(v), border = `${v.thick}px solid ${v.border ? `hsla(var(--ff-edge), calc(${edge} * var(--ff-edge-a, 1)))` : 'transparent'}`;
   // A prefixed field's box is the span around the input: it takes the field's corners and edge, and the input inside keeps the right-hand corners.
   const corners = radius.split(' '), tr = corners[1] ?? corners[0], br = corners[2] ?? corners[0];
   return `${formColorCss(styles)}${field} { border-radius: ${radius}; padding: ${t}px ${r}px ${b}px ${l}px; border: ${border}; background: hsla(var(--ff-bg), calc(${v.fill ? fill : 0} * var(--ff-bg-a, 1))); }
 .fe-form .form-affix { border-radius: ${radius}; border: ${border}; }
 .fe-form .form-affix input[type=text] { border-radius: 0 ${tr} ${br} 0; }
+${NEWSLETTER.Input}:focus { border-color: var(--form-ring); box-shadow: inset 0 0 0 1px var(--form-ring); }
 .fe-form input[type=text], .fe-form input[type=email] { height: auto; }
 .fe-form legend, .fe-form label.title { padding-bottom: ${v.label}px; }
 .fe-form .description { padding-bottom: ${v.desc}px; }

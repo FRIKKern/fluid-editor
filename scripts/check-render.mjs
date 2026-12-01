@@ -12,6 +12,7 @@ import { parseSectionCss } from './lib/parse.mjs';
 import { themeRowsCss, ROW_GROUPS } from '../app/src/theme-rows.js';
 import { siteStylesCss } from '../app/src/site-style-packs.js';
 import { tierCss } from '../app/src/button-tiers.js';
+import { formCss } from '../app/src/form-rows.js';
 import { assignCss } from '../app/src/assign-styles.js';
 import { ASSIGN_GROUPS } from '../app/src/assign-names.js';
 import { textHighlightCss } from '../app/src/text-highlight.js';
@@ -273,6 +274,19 @@ const newsletterRowsOk = rowAt('Newsletter Block', 'Title Color') !== rowAt('Sum
   && !/newsletter/.test(themeRowsCss({ themeRows: { 'Light 1': {} } }) + themeRowsCss({}));
 console.log(`Edit Color Theme's Newsletter Block rows colour the Newsletter: ${newsletterRowsOk ? 'yes' : `NO ${JSON.stringify([nlTitle, nlButton, nlOnBg])}`}`);
 if (!newsletterRowsOk) process.exitCode = 1;
+
+// Site Styles' Forms reach the Newsletter: its fields take the form fields' rule (shape, fill), its focus ring, and Sign Up the form button's
+// colour rows; with Forms untouched nothing is written, so the Newsletter keeps its own look.
+const nlForms = { forms: { shape: 'Rounded Rectangle', fill: true, colors: { 'Light 1': { 'Button Background': 'accent' } } } };
+const nlFormCss = formCss(nlForms), nlSiteCss = siteStylesCss(nlForms);
+const nlFieldRule = nlFormCss.split('\n').find((l) => l.split(' { ')[0].split(', ').includes('.newsletter-form .field-element') && l.includes('border-radius: 6.4px;')) || '';
+const nlFormsOk = nlFieldRule.includes('background: hsla(var(--ff-bg), calc(1 * var(--ff-bg-a, 1)));')
+  && nlFormCss.includes('.newsletter-form .field-element:focus { border-color: var(--form-ring);')
+  && /\.fe-form, \.newsletter-form \{ --ff-bg/.test(nlFormCss)
+  && formCss({}) === ''
+  && /\.page-section\[data-section-theme="light"\] \.fe-form \.form-submit[^{]*\.page-section\[data-section-theme="light"\] \.newsletter-form-button \{ background-color: hsla\(var\(--accent-hsl\), 1\); \}/.test(nlSiteCss);
+console.log(`Site Styles' Forms reach the Newsletter's fields, focus and Sign Up: ${nlFormsOk ? 'yes' : `NO ${JSON.stringify([nlFieldRule, nlFormCss.slice(0, 600)])}`}`);
+if (!nlFormsOk) process.exitCode = 1;
 
 // Light 1's Text group rows reach a Text block with Background on: Background Color is the theme's --text-bg, each
 // "on Background" row colours that kind of text inside it and its links; an unchanged theme writes none of these.
