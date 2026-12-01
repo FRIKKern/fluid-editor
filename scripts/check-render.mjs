@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { sectionCss, renderBlock, renderSection, renderPage, renderFooter, renderHeader, headerTheme, exportHtml, setLiveView, socialKind, socialHtml, standinHtml } from '../app/src/render.js';
 import { listTarget } from '../app/src/newsletter-send-to.js';
+import { sendTargetOf, mailtoBody, trapHtml, looksLikeBot } from '../app/src/form-send-to.js';
 import { pageLang } from '../app/src/page-seo.js';
 import { demoModel } from '../app/src/demo.js';
 import { siteFiles, zipFiles, crc32 } from '../app/src/export-site.js';
@@ -966,6 +967,28 @@ const ltOk = ltRows.every(([got, want]) => JSON.stringify(got) === JSON.stringif
   && !/ action=| name=|<iframe|f\.submit/.test(ltNone);
 console.log(`A Newsletter with a mailing list form address posts its fields there under the service's names: ${ltOk ? 'yes' : `NO ${JSON.stringify([ltRows.filter(([g, w]) => JSON.stringify(g) !== JSON.stringify(w)), ltSent])}`}`);
 if (!ltOk) process.exitCode = 1;
+
+// A Form's Send to (form-send-to.js, ours): https:// addresses only, the answers as a mailto: with the Form Name as subject,
+// a trap field and a 2 s minimum fill time that drop a bot's send; published, an address posts the answers, None sends nothing.
+const fsForm = (more) => renderBlock({ id: 'fs1', type: 'form', formName: 'Contact', fields: [{ kind: 'text', label: 'Name' }], layout: { desktop: { area: [1, 1, 3, 3] } }, ...more }, demoModel());
+const fsPost = fsForm({ sendTo: 'service', sendAddress: 'https://forms.x.test/f/ab' }), fsMail = fsForm({ sendTo: 'email', sendAddress: 'ada@x.io' }), fsNone = fsForm({ sendAddress: 'https://forms.x.test/f/ab' });
+const fsRows = [
+  [sendTargetOf({ sendTo: 'service', sendAddress: 'http://x.test' }), { error: 'Use an address starting with https://' }],
+  [sendTargetOf({ sendTo: 'service', sendAddress: 'https://forms.x.test/f/ab' }), { kind: 'service', action: 'https://forms.x.test/f/ab' }],
+  [sendTargetOf({ sendTo: 'email', sendAddress: 'not mail' }), { error: 'Use an email address, like name@example.com' }],
+  [sendTargetOf({ sendAddress: 'https://forms.x.test/f/ab' }), null],
+  [mailtoBody('Contact', [['Name', 'Ada'], ['Email', 'a@x.io']]), 'mailto:?subject=Contact&body=Name%3A%20Ada%0AEmail%3A%20a%40x.io'],
+  [['name="_gotcha"', 'tabindex="-1"', 'autocomplete="off"'].every((a) => trapHtml().includes(a)), true],
+  [looksLikeBot({ trap: '', ms: 1200 }), true],
+  [looksLikeBot({ trap: '', ms: 5000 }), false],
+  [looksLikeBot({ trap: 'x', ms: 5000 }), true],
+  [fsPost.includes('fetch(&quot;https://forms.x.test/f/ab&quot;') && fsPost.includes('name="_gotcha"') && fsPost.includes('class="form-error form-send-error" role="alert" hidden'), true],
+  [fsMail.includes('location.href=') && fsMail.includes('&quot;ada@x.io&quot;') && fsMail.includes('name="_gotcha"') && !fsMail.includes('form-send-error'), true],
+  [/fetch\(|_gotcha|location\.href=\(/.test(fsNone), false],
+];
+const fsOk = fsRows.every(([got, want]) => JSON.stringify(got) === JSON.stringify(want));
+console.log(`A Form's Send to posts to an https:// address or opens a mailto:, and drops a bot's send: ${fsOk ? 'yes' : `NO ${JSON.stringify(fsRows.filter(([g, w]) => JSON.stringify(g) !== JSON.stringify(w)))}`}`);
+if (!fsOk) process.exitCode = 1;
 
 // Email addresses on the published page (email-guard.js, ours): a mailto: href and an address in the text are written
 // unreadable, the href's data gives the address back, code keeps it as typed, and the exported page holds none of it.

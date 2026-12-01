@@ -5,7 +5,7 @@
  "counts": {
   "unread": 5,
   "namedNotOurs": 60,
-  "oursOnly": 176,
+  "oursOnly": 178,
   "proseOnlyOracle": 7,
   "proseOnlyOurs": 16,
   "tabs": 0,
@@ -2394,6 +2394,20 @@
    "name": "Mailing list form address",
    "kinds": [
     "field"
+   ]
+  },
+  {
+   "where": "Form > Content",
+   "name": "Send to",
+   "kinds": [
+    "menu"
+   ]
+  },
+  {
+   "where": "Form phone > Content",
+   "name": "Send to",
+   "kinds": [
+    "menu"
    ]
   }
  ],
