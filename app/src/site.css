@@ -818,6 +818,27 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-form .form-step:focus { outline: none; }
 .fe-form .form-step-count { margin: 0 0 12px; font-size: 14px; line-height: 1.4; opacity: .7; }
 .fe-form .form-step-buttons { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 12px; }
+.fe-form:has(> .form-step-bar) .form-step-count { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* The step bar (form-step-bar.js, ours): done steps ticked and filled, the current one ringed, coming ones greyed, a
+   thin progress line under them; a phone shows the current step's title and its count only. */
+.fe-form .form-step-bar { margin: 0 0 24px; }
+.fe-form .form-step-list { display: flex; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.fe-form .form-step-item { flex: 1 1 0; min-width: 0; margin: 0; padding: 0; }
+.fe-form .form-step-go, .fe-form .form-step-in { display: flex; align-items: center; gap: 8px; max-width: 100%; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; line-height: 1.4; text-align: left; }
+.fe-form .form-step-go { cursor: pointer; }
+.fe-form .form-step-go:hover .form-step-name { text-decoration: underline; }
+.fe-form .form-step-go:focus-visible { outline: 2px solid var(--form-ring, currentColor); outline-offset: 2px; border-radius: 4px; }
+.fe-form .form-step-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fe-form .form-step-mark { flex: none; display: inline-grid; place-items: center; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid currentColor; border-radius: 50%; font-size: 12px; line-height: 1; }
+.fe-form .form-step-item.is-done .form-step-mark { border-color: var(--form-ring, currentColor); background: var(--form-ring, currentColor); color: #fff; }
+.fe-form .form-step-item.is-current .form-step-mark { border: 2px solid var(--form-ring, currentColor); }
+.fe-form .form-step-item.is-current .form-step-name { font-weight: 600; }
+.fe-form .form-step-item.is-next { opacity: .45; }
+.fe-form .form-step-phone { display: none; margin: 0; font-size: 14px; line-height: 1.4; }
+.fe-form .form-step-phone-count { margin-left: 8px; opacity: .7; }
+.fe-form .form-step-line { height: 2px; margin: 8px 0 0; background: color-mix(in srgb, currentColor 15%, transparent); }
+.fe-form .form-step-line > span { display: block; height: 100%; background: var(--form-ring, currentColor); transition: width .2s; }
+@media (max-width: 767px) { .fe-form .form-step-list { display: none; } .fe-form .form-step-phone { display: block; } }
 /* Per view (parity/findings/FORMFIELDS.json, phone). */
 .lb-word--phone, .form-views--desktop-lightbox > .form-wrapper, .form-views--phone-lightbox > .lightbox-handle-wrapper { display: none; }
 @media screen and (max-width: 767px) and (orientation: portrait) {

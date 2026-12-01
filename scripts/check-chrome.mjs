@@ -56,6 +56,7 @@ import { cookieBannerHtml, bindCookieBanner, COOKIE_BANNER_SCRIPT } from '../app
 import { fileKindOf, fileLinks, fileWords } from '../app/src/file-links.js';
 import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
 import { barsOf, underStatus } from '../app/src/phone-bars.js';
+import { stepBar, stepState, stepsSaid, FORM_STEP_BAR_SCRIPT } from '../app/src/form-step-bar.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -573,6 +574,21 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const hit = underStatus([high], 390).map((b) => b.id).join(','), none = underStatus([low], 390);
   if (hit !== 'b1') errors.push(`underStatus of a first-section block at 0 px at 390: want b1, got '${hit}'`);
   if (none.length) errors.push(`underStatus of a first-section block at 80 px at 390: want [], got ${JSON.stringify(none)}`);
+}
+// A published form's step bar (form-step-bar.js, ours): three steps on the second, the second current and named
+// 'Step 2', the first done and a button, the third greyed with no button; the bar's name says where the form is.
+{
+  const bar = stepBar([{ title: 'You' }, { title: '' }, { title: 'Done' }], 1), items = bar.match(/<li\b[\s\S]*?<\/li>/g) || [];
+  if (items.length !== 3) errors.push(`stepBar of three steps: want 3 items, got ${items.length}: ${bar}`);
+  else {
+    if (!/is-done/.test(items[0]) || !/<button[^>]*data-step-go="0"/.test(items[0]) || !items[0].includes('You')) errors.push(`stepBar: the first step is not done and pressable: ${items[0]}`);
+    if (!items[1].includes('aria-current="step"') || !/class="form-step-name">Step 2</.test(items[1]) || items[1].includes('<button')) errors.push(`stepBar: the second step is not current and named Step 2: ${items[1]}`);
+    if (!/is-next/.test(items[2]) || items[2].includes('<button') || items[2].includes('aria-current')) errors.push(`stepBar: the third step is not greyed with no button: ${items[2]}`);
+  }
+  if (!bar.includes('aria-label="Step 2 of 3"')) errors.push(`stepBar: the bar's name is not 'Step 2 of 3': ${bar.slice(0, 160)}`);
+  if (stepState(0, 1) !== 'done' || stepState(1, 1) !== 'current' || stepState(2, 1) !== 'next') errors.push(`stepState: want done, current, next, got ${[0, 1, 2].map((i) => stepState(i, 1))}`);
+  if (stepsSaid(1, 3, 'Details') !== 'Step 2 of 3: Details') errors.push(`stepsSaid(1, 3, 'Details'): want 'Step 2 of 3: Details', got '${stepsSaid(1, 3, 'Details')}'`);
+  for (const name of ['function stepState', 'function stepsSaid', 'function stepBar', 'function bindStepBar']) if (!FORM_STEP_BAR_SCRIPT.includes(name)) errors.push(`FORM_STEP_BAR_SCRIPT does not write ${name}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
