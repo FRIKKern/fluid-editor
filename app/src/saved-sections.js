@@ -89,11 +89,13 @@ export function savedRename(panel, store) {
 // ArrowUp and ArrowDown to the nearest tile in the row above or below as the grid draws them, Home and End to the first and
 // last. Delete or Backspace presses the tile's Remove (its Undo note) and gives the focus to the tile now in its place; F2
 // opens its rename box, whose Enter or Escape gives the focus back to the tile. Enter adds, as the button's press does.
+// The search's hits (data-as-hit, addsec-search.js) move the same way across all the hits; they have no Remove or Rename.
 export function savedTileKeys(panel, rename) {
   panel.addEventListener('keydown', (e) => {
-    const at = e.target.closest?.('[data-as-saved]');
+    const at = e.target.closest?.('[data-as-saved], [data-as-hit]');
     if (!at || e.metaKey || e.ctrlKey || e.altKey) return;
-    const tiles = [...panel.querySelectorAll('[data-as-saved]')], i = tiles.indexOf(at), k = e.key;
+    const hit = at.matches('[data-as-hit]'), tiles = [...panel.querySelectorAll(hit ? '[data-as-hit]' : '[data-as-saved]')], i = tiles.indexOf(at), k = e.key;
+    if (hit && (k === 'F2' || k === 'Delete' || k === 'Backspace')) return;
     if (k === 'F2') { e.preventDefault(); rename.start(at.dataset.asSaved, true); return; }
     if (k === 'Delete' || k === 'Backspace') {
       e.preventDefault();
@@ -122,16 +124,17 @@ function tileAcross(tiles, at, down) {
 
 // Saved's search box keeps its own text and caret here, so a redraw of the panel (a Remove, an Undo, a Rename's
 // end) brings them back: redraw() draws the panel with search.query, then search.restore() puts the caret back.
-// Escape in a box with text clears it; in an empty box it goes on to the panel, which closes.
-export function savedSearch(panel, redraw) {
+// Escape in a box with text clears it; in an empty box it goes on to the panel, which closes. box: the boxes it keeps
+// (Add a Section's own Search over the category list keeps another, '[data-as-find]').
+export function savedSearch(panel, redraw, box = '[data-as-search]') {
   const s = { query: '', at: [0, 0] };
   const keep = (f) => { s.query = f.value; s.at = [f.selectionStart ?? f.value.length, f.selectionEnd ?? f.value.length]; };
   s.reset = () => { s.query = ''; s.at = [0, 0]; };
   s.restore = () => {
-    const f = panel.querySelector('[data-as-search]'), n = s.query.length;
+    const f = panel.querySelector(box), n = s.query.length;
     if (f) f.setSelectionRange(Math.min(s.at[0], n), Math.min(s.at[1], n));
   };
-  const own = (e) => e.target?.matches?.('[data-as-search]');
+  const own = (e) => e.target?.matches?.(box);
   panel.addEventListener('input', (e) => { if (own(e)) { keep(e.target); redraw(); } });
   panel.addEventListener('focusout', (e) => { if (own(e)) keep(e.target); });
   // Caught on the way down: the editor behind sees no key typed here; Tab and an Escape that closes go on.
