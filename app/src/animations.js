@@ -296,9 +296,14 @@ function followStage(el, a) {
   };
   s.raf = win.requestAnimationFrame(frame);
 }
-export function playStage(square, a) {
+const squared = (a) => {
   const t = JSON.parse(JSON.stringify(a));
   for (const k of ['start', 'end']) if (t[k]) { t[k][2] = `${parseFloat(t[k][2]) ** 2 / 100}%`; t[k][3] = `${parseFloat(t[k][3]) ** 2 / 100}%`; }
+  return t;
+};
+export function playStage(square, a) {
+  if (stageAt.has(square)) return; // a stage being scrolled follows the scroll, not the mouse
+  const t = squared(a);
   if (t.trigger === 'follow') { followStage(square, t); return; }
   if (t.trigger === 'hover' || t.trigger === 'press') { playPreview(square, { ...t, duration: `${seconds(t) * 1.5 / 1000}s` }); return; }
   if (t.trigger === 'loop' && t.type !== 'Ping Pong') {
@@ -399,6 +404,20 @@ export function scrollProgress(a, y, [from, to]) {
   if (p >= 1) return n % 1 ? scrollCurve(a, n % 1) : 1;
   return scrollCurve(a, (p * n) % 1);
 }
+// On Scroll in the editor (ours, not read: the oracle's needs the page): the wheel or a drag over the stage moves a progress
+// from 0 at the top to 1 at the end, and the square takes the row's pose there, eased and repeated as on the page, its
+// scale squared as playStage's. restStage puts it back at rest and the progress at 0.
+const stageAt = new WeakMap(); // stage square: progress
+export function scrubStage(square, a, by) {
+  const p = Math.min(1, Math.max(0, (stageAt.get(square) ?? 0) + by)), t = squared(a), s = stateOf(square);
+  stop(s);
+  stageAt.set(square, p);
+  square.setAttribute('data-m-id', 'm-scroll-preview');
+  s.pose = between(numbers(t.start || REST), numbers(t.end || REST), scrollProgress(t, p, [0, 1]));
+  write(square, s);
+  return p;
+}
+export function restStage(square) { stageAt.delete(square); clear(square); }
 const between = (from, to, p) => Object.fromEntries(Object.keys(from).map((k) => [k, from[k] + (to[k] - from[k]) * p]));
 // Continuous starts over; Ping Pong runs to its End and back, each way one Duration.
 function runLoop(el, a) {

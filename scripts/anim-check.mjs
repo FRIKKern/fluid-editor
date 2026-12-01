@@ -327,13 +327,27 @@ browser(S, 'press', 'Enter'); await pause(300);
 u = drows();
 add('Enter takes the kept 33: Rotate 33° (inferred)', u.Rotate === '33°' && u.Offset === '5,000px', JSON.stringify(u));
 
+// On Scroll's stage plays by scroll (ours, not read): the wheel over it moves the square by progress, and after Back an
+// editor opened again starts at rest and from 0.
+await fresh();
+await clickSel(act('add')); await pickTrigger('On Scroll'); await clickRadio('scroll-1', 80); await clickSel(act('gear'), 1800);
+const sqNow = `const sq = panel.querySelector('.an-editor .an-stage .an-sq'); return JSON.stringify([sq.style.transform, sq.style.translate, sq.style.opacity].join('|'));`;
+const wheel = (dy) => q(`const st = panel.querySelector('.an-editor .an-stage'), r = st.getBoundingClientRect(); st.dispatchEvent(new WheelEvent('wheel', { deltaY: ${dy}, clientX: r.left + 10, clientY: r.top + 10, bubbles: true, cancelable: true })); ${sqNow}`);
+const rest0 = q(sqNow), w1 = wheel(150), w2 = wheel(150), w3 = wheel(-150);
+add('On Scroll stage: the wheel plays the pose by progress', rest0 === '||' && w1 !== '||' && w2 !== w1 && w3 === w1, JSON.stringify([rest0, w1, w2, w3]));
+await clickSel(`panel.querySelector('.an-back')`);
+const backOn = q(`return JSON.stringify(!panel.querySelector('.an-editor') && !!panel.querySelector('.an-picker'));`);
+await clickSel(act('gear'), 60);
+const rest1 = q(sqNow), again = wheel(150);
+add('On Scroll stage: after Back it is at rest and starts from 0', backOn && rest1 === '||' && again === w1, JSON.stringify([backOn, rest1, again]));
+
 // The other triggers' Timing rows.
 await fresh();
 q(`panel.querySelector('[data-btab="Animation"]').click(); await sleep(200); return 'true';`);
 await clickSel(act('add')); await pickTrigger('On Scroll'); await clickRadio('scroll-1', 80); await clickSel(act('gear')); await clickTab('Timing');
 const labels = () => q(`return JSON.stringify([...panel.querySelectorAll('.an-rows .an-l')].map((e) => e.textContent));`);
 add('On Scroll Passes: its rows', labels().join() === 'When,Action,Start,Passes,End,Passes,Ease,Iterations', labels());
-add('On Scroll: a grey Scroll to preview', q(`const b = panel.querySelector('.an-footbtn'); return JSON.stringify(b.disabled && b.textContent === 'Scroll to preview');`));
+add('On Scroll: Scroll to preview is a live button', q(`const b = panel.querySelector('.an-footbtn'); return JSON.stringify(!b.disabled && b.dataset.anim === 'play' && b.textContent === 'Scroll to preview');`));
 add('On Scroll: edges chosen Top and Bottom', q(`return JSON.stringify([...panel.querySelectorAll('.an-edge.is-on')].map((e) => e.getAttribute('aria-label')));`).join() === 'Top,Bottom', '');
 const pressed = () => q(`return JSON.stringify([...panel.querySelectorAll('.an-edge')].map((e) => e.getAttribute('aria-pressed') === String(e.classList.contains('is-on')) ? e.getAttribute('aria-pressed') : 'x'));`);
 await clickSel(`panel.querySelector('[data-anim="edge"][data-key="startEdge"][data-v="Middle"]')`);
