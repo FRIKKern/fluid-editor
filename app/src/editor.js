@@ -73,7 +73,7 @@ import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js'
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
 import { formColor } from './form-colors.js';
 import { customFontFaces, fontFileName, fontFileRefusal, fontListHtml, fontListKey, fontRowFocus, fontRowsHtml, fontListTop, recentFonts, watchFontRows } from './font-list.js';
-import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS } from './site-style-packs.js'; import { playSiteAnim } from './site-anim.js'; import { packPreview, pickedStyles } from './pack-preview.js';
+import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS, TYPE_DEFAULTS } from './site-style-packs.js'; import { scaled, scaleRatio } from './type-scale.js'; import { playSiteAnim } from './site-anim.js'; import { packPreview, pickedStyles } from './pack-preview.js';
 import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, rgbToHslParts } from './color-math.js';
 import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickScreenColor, savedPalettes, shufflePalette, swapEnds } from './site-palette.js';
 import { addRecentColor } from './color-recent.js';
@@ -8521,6 +8521,8 @@ siteStyles.addEventListener('click', (e) => {
   }
   if (sel0) { ssSelect = ssSelect === sel0.dataset.ssSelect ? null : sel0.dataset.ssSelect; renderSsPanel(); return; }
   const set0 = e.target.closest('button[data-ss-set]');
+  // Headings' Scale (type-scale.js): Heading 3, 2 and 1 from Heading 4 by the ratio, one undo step; None changes nothing.
+  if (set0?.dataset.ssSet === 'type.h.scale') { ssSelect = null; const r = scaleRatio(set0.dataset.v), h = model.siteStyles?.type?.h || {}; if (r) setSiteStyleKeys(`Scale ${set0.dataset.v}`, (st) => ({ ...st, type: { ...(st.type || {}), h: { ...h, ...scaled(h.s4 ?? TYPE_DEFAULTS.h.s4, r) } } })); else renderSsPanel(); return; }
   if (set0) { ssSelect = null; setSsValue(set0.dataset.ssSet, set0.dataset.v); return; }
   const pick0 = e.target.closest('button[data-ss-pick]');
   if (pick0 && !pick0.hasAttribute('data-unbuilt')) { applyStylePick(pick0); renderSsPanel(); return; }

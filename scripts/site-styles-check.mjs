@@ -640,6 +640,32 @@ browser(S, 'press', 'ArrowRight'); await pause(300);
 const lk4 = evalJs(S, `(() => JSON.stringify({ pad: fe.model.siteStyles?.buttons?.primary?.pad ?? '', focus: document.activeElement?.dataset.v || '' }))()`);
 add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop', lk4.pad === lkPad.next && lk4.focus === lkPad.next && lkPad.stops === 1, JSON.stringify({ lkPad, lk4 }));
 
+// type scale (ours): Headings' Scale list keeps Heading 4 and sets Heading 3, 2 and 1 by the ratio, its square and cube,
+// rounded to 0.1 rem, as one undo step; a hand change of one size shows None again.
+{
+  const { scaled } = await import('../app/src/type-scale.js');
+  const want = { s3: 2.1, s2: 2.8, s1: 3.8 }, got = scaled(1.6, 1.333);
+  add('type scale: scaled(1.6, 1.333) is 2.1, 2.8, 3.8', JSON.stringify(got) === JSON.stringify(want), JSON.stringify(got));
+  await openView('Fonts');
+  browser(S, 'click', '[data-ss-view="Headings"]'); await pause(300);
+  const scRead = `(() => { const P = document.getElementById('site-styles'), f = document.querySelector('iframe'), h1 = f.contentDocument.querySelector('h1');
+    return JSON.stringify({ sizes: [1, 2, 3, 4].map((n) => Math.round(Number(P.querySelector('input[type="range"][data-ss-set="type.h.s' + n + '"]')?.value) * 10) / 10), scale: P.querySelector('[data-ss-select="type.h.scale"]')?.textContent.trim() ?? null, h1: h1 ? parseFloat(f.contentWindow.getComputedStyle(h1).fontSize) : null, depth: fe.undoDepth }); })()`;
+  const sc0 = evalJs(S, scRead);
+  browser(S, 'click', '[data-ss-select="type.h.scale"]'); await pause(200);
+  browser(S, 'click', '[data-ss-set="type.h.scale"][data-v="Perfect Fourth (1.333)"]'); await pause(300);
+  const sc1 = evalJs(S, scRead);
+  add('type scale: Perfect Fourth sets Heading 1 to 3 to 3.8, 2.8, 2.1 in one undo step', JSON.stringify(sc0.sizes) === '[4,3.5,2.5,1.6]' && JSON.stringify(sc1.sizes) === '[3.8,2.8,2.1,1.6]' && sc1.scale === 'Perfect Fourth (1.333)' && sc1.depth === sc0.depth + 1, JSON.stringify({ sc0, sc1 }));
+  add('type scale: a page h1 follows Heading 1', sc0.h1 > 0 && sc1.h1 > 0 && Math.abs(sc1.h1 / sc0.h1 - 3.8 / 4) < 0.02, JSON.stringify({ before: sc0.h1, after: sc1.h1 }));
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const sc2 = evalJs(S, scRead);
+  add('type scale: one Cmd+Z gives 4, 3.5, 2.5 back', JSON.stringify(sc2.sizes) === '[4,3.5,2.5,1.6]' && sc2.scale === 'None' && sc2.depth === sc0.depth, JSON.stringify(sc2));
+  browser(S, 'click', '[data-ss-select="type.h.scale"]'); await pause(200);
+  browser(S, 'click', '[data-ss-set="type.h.scale"][data-v="Perfect Fourth (1.333)"]'); await pause(300);
+  evalJs(S, `(() => { const b = document.querySelector('#site-styles .ss-slide > input[type="text"][data-ss-set="type.h.s2"]'); b.value = '3rem'; b.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`); await pause(300);
+  const sc3 = evalJs(S, scRead);
+  add('type scale: Heading 2 set to 3 by hand shows None', sc3.sizes[1] === 3 && sc3.scale === 'None', JSON.stringify(sc3));
+}
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);
