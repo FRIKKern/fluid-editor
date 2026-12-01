@@ -15,10 +15,12 @@
 //     (in the card, under the address) div.fe-map-hours: span.fe-map-hours-now, button Hours, ul week[hidden]
 //     div.fe-map-card[hidden]  role dialog                       close button, <b>name</b>, address lines,
 //       button.fe-map-copy  button.fe-map-dir[aria-haspopup=menu]  button.fe-map-save[data-vcard][data-file]
+//       a.fe-map-call[href=tel:]  a.fe-map-email[href=mailto:]   with the Social Links' phone and email (map-call.js)
 //       ul.fe-map-dir-menu[hidden] role menu  a[role=menuitem][data-svc]
 import { vcard, vcardName } from './contact-card.js';
 import { socialKind } from './social-networks.js';
 import { mapHoursHtml, siteHours, MAP_HOURS_TEXT } from './map-hours.js';
+import { contactButtonsHtml } from './map-call.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const placeOf = (b) => {
@@ -71,7 +73,7 @@ export function mapPinHtml(b, live, pinSvg, model) {
     + `${p.name ? `<b>${esc(p.name)}</b>` : ''}${p.lines.map((l) => `<span>${esc(l)}</span>`).join('')}${p.name ? mapHoursHtml(siteHours(model), id) : ''}`
     + `<div class="fe-map-card-acts"><button type="button" class="fe-map-copy">Copy address</button>`
     + `<button type="button" class="fe-map-dir" aria-haspopup="menu" aria-expanded="false" aria-controls="${id}-dir">Get directions</button>`
-    + `<button type="button" class="fe-map-save" data-vcard="${esc(JSON.stringify(contactOf(b, model)))}" data-file="${esc(vcardName(contactOf(b, model)))}">Save contact</button></div>`
+    + `<button type="button" class="fe-map-save" data-vcard="${esc(JSON.stringify(contactOf(b, model)))}" data-file="${esc(vcardName(contactOf(b, model)))}">Save contact</button>${contactButtonsHtml(contactOf(b, model), live)}</div>`
     + `<ul class="fe-map-dir-menu" id="${id}-dir" role="menu" aria-label="Get directions" hidden>${items}</ul></div>`;
 }
 
@@ -158,7 +160,7 @@ export function bindMapPlace(doc, vcard, hoursLine) {
       if (!card) continue;
       if (pin && pm.contains(pin)) { show(pm, card.hidden); continue; }
       if (close && card.contains(close)) { show(pm, false); pm.querySelector('button.fe-map-pin')?.focus(); continue; }
-      if (!card.hidden && !card.contains(t)) show(pm, false); // a press beside it
+      if (!card.hidden && !card.contains(t) && !t.closest?.('.fe-contact-card')) show(pm, false); // a press beside it, not in a Call or Email card (contact-links.js)
     }
   });
   doc.addEventListener('keydown', (e) => {
