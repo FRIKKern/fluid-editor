@@ -15,6 +15,7 @@ import { LIGHTBOX_SCRIPT } from './lightbox.js';
 import { VIDEO_VIEW_SCRIPT } from './video-view.js';
 import { VIDEO_SEEK_SCRIPT } from './video-seek.js';
 import { soloVideos } from './video-solo.js';
+import { videoKey } from './video-keys.js';
 import { CHART_LEGEND_SCRIPT } from './chart-legend.js';
 import { CHART_KEYS_SCRIPT } from './chart-keys.js';
 import { CHART_MOTION_SCRIPT } from './chart-motion.js';
@@ -1066,9 +1067,9 @@ export const MENU_SCRIPT = `(() => {
   header.addEventListener('click', (e) => { if (e.target.closest('.header-nav a, .header-actions a')) set(false); });
 })();`;
 
-// The player's own buttons, on a published page and in preview. In edit mode a click there selects, and
+// The player's own buttons and keys, on a published page and in preview. In edit mode a click there selects, and
 // `live` says no. The published page gets this function's own text.
-export function bindVideoPlayer(document, live = () => true, calm = false) {
+export function bindVideoPlayer(document, live = () => true, calm = false, keys = videoKey) {
   // The published page and the export pass calm: a visitor who asked for less motion gets no autoplay, on a block
   // video or a section background; a block video's Play button still starts it. Inferred, not read on the oracle.
   if (calm && document.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
@@ -1084,20 +1085,9 @@ export function bindVideoPlayer(document, live = () => true, calm = false) {
   document.addEventListener('keydown', (e) => {
     const held = document.activeElement?.closest?.('.vp-menu');
     if (held && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { const rows = vpRows(held), at = rows.indexOf(document.activeElement); rows[(at + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length]?.focus(); e.preventDefault(); return; }
-    // With the focus in a player (not its menu): Space or K plays and pauses, M mutes, F fullscreen, ArrowLeft and
-    // ArrowRight seek 5 s. Seek and Volume keep their arrows; Space on another button keeps its own press (ours, J14).
+    // With the focus in a player (not its menu), its keys (video-keys.js).
     const foc = document.activeElement, kp = !held && live() && foc?.closest?.('.native-video-player');
-    if (kp && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key, range = foc.matches('input[type="range"]');
-      const v = kp.querySelector('video'), btn = foc.closest('button');
-      let did = true;
-      if (key === 'k' || (key === ' ' && (!btn || btn.dataset.vp === 'play'))) { if (v.paused) v.play(); else v.pause(); }
-      else if (key === 'm') v.muted = !v.muted;
-      else if (key === 'f') { if (document.fullscreenElement === kp) document.exitFullscreen?.(); else kp.requestFullscreen?.(); }
-      else if ((key === 'ArrowLeft' || key === 'ArrowRight') && !range) v.currentTime = Math.max(0, Math.min(v.duration || Infinity, v.currentTime + (key === 'ArrowRight' ? 5 : -5)));
-      else did = false;
-      if (did) { e.preventDefault(); return; }
-    }
+    if (kp && !e.ctrlKey && !e.metaKey && !e.altKey && keys(e, kp, foc, document)) { e.preventDefault(); return; }
     if (e.key !== 'Escape') return;
     const open = [...document.querySelectorAll('.vp-menu')].some((m) => !m.hidden);
     vpClose(); held?.closest('.native-video-player')?.querySelector('[data-vp="settings"]')?.focus();
@@ -1157,7 +1147,7 @@ export function bindVideoPlayer(document, live = () => true, calm = false) {
   for (const k of ['timeupdate', 'loadedmetadata', 'durationchange']) document.addEventListener(k, seekText, true);
 }
 // Starting a video with sound pauses any other playing with sound (video-solo.js).
-export const VIDEO_SCRIPT = `(${bindVideoPlayer})(document, undefined, true);\n(${soloVideos})(document);`;
+export const VIDEO_SCRIPT = `(${bindVideoPlayer})(document, undefined, true, ${videoKey});\n(${soloVideos})(document);`;
 
 // The path of a rectangle with corners, as read (CAP-T6CORNERS.json). W and H are the box in whole px, w the
 // stroke, radii top left, top right, bottom right, bottom left. Radii that don't fit shrink together as
