@@ -3041,7 +3041,7 @@ function animPut(l, i, key, v) {
   l[i] = { ...l[i], phone: own };
 }
 function animWrite(a, key, v) {
-  a.preset = 'custom';
+  if (key !== 'reduced') a.preset = 'custom'; // With less motion leaves the row's preset as it is
   if (key.includes(':')) { const [k, n] = key.split(':'); a[k] = [...a[k]]; a[k][parseInt(n, 10)] = v; return; }
   if (key === 'ease' && v === 'Custom') a.custom = customStart(a); // from the ease it leaves
   a[key] = v;
@@ -10877,7 +10877,7 @@ function setBp(next, keep = false) {
 // Preview (oracle "Toggle preview mode"): the page without editor chrome; Escape or the
 // button again leaves it. Our developer tools sit behind the menu next to it.
 // Reload page preview (TOPBAR.json): ours draws the canvas again from the model.
-document.getElementById('reload-preview').addEventListener('click', () => { renderAll(); if (document.body.classList.contains('is-preview')) { startPageMotion(doc, rowsOfBlock); playSiteAnim(doc, model.siteStyles); } });
+document.getElementById('reload-preview').addEventListener('click', () => { renderAll(); if (document.body.classList.contains('is-preview')) { startPageMotion(doc, rowsOfBlock, { less: lessMotion() }); playSiteAnim(doc, model.siteStyles); } });
 // Ctrl+Shift+D shows our developer menu, which stays out of the bar otherwise. With a block selected it is Duplicate beside.
 document.addEventListener('keydown', (e) => { if (e.ctrlKey && e.shiftKey && e.code === 'KeyD' && !sel) { e.preventDefault(); document.body.classList.toggle('dev-tools'); } });
 
@@ -10898,7 +10898,7 @@ function setPreview(on) {
   if (!on) { doc?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); doc?.querySelectorAll('.native-video-player video, .audio-player audio').forEach((v) => v.pause()); } // no controls while editing
   $('preview').setAttribute('aria-pressed', String(on));
   $('page-state').textContent = on ? 'Previewing' : 'Page · Published';
-  if (on) { closeFloating(); closeSectionPanel(); designOpen = null; animStopPreview(); if (editing) finishTextEdit(); select(null); syncAnimView(null); startPageMotion(doc, rowsOfBlock); playSiteAnim(doc, model.siteStyles); } // Site Styles Animations play here as on the page
+  if (on) { closeFloating(); closeSectionPanel(); designOpen = null; animStopPreview(); if (editing) finishTextEdit(); select(null); syncAnimView(null); startPageMotion(doc, rowsOfBlock, { less: lessMotion() }); playSiteAnim(doc, model.siteStyles); } // Site Styles Animations play here as on the page
   grid.redraw(); // Show Grid is off in Preview and back after it
   hiddenShow.redraw(); // and Show Hidden Blocks
   animMarks.redraw(); // and the Animations marks (anim-badges.js)
@@ -10908,7 +10908,10 @@ const previewReturn = { has: (sid, bid) => !!S(sid) && (bid == null || !!B(sid, 
   openEdit: (bid, p) => { const b = B(sel.sid, bid); dblPanel = null; kidSizeOpen = null; designOpen = bid; if (dialogOf(b)) dlgTab = p.dlgTab; else designTab = p.tab; updateUi(); },
   openSection: (sid, tab) => { openEditSection(sid); sectionTab = tab; renderSectionPanel(); placeChrome(); },
   openLayers: (sid) => { layersPanel.dataset.sid = sid; renderLayersPanel(); layersPanel.hidden = false; markChromeOpen(); } };
-$('preview').addEventListener('click', () => setPreview(!document.body.classList.contains('is-preview')));
+// Preview plays each row's With less motion (anim-reduced.js) when the browser asks for less motion, or Shift is held on the button.
+let previewLess = false;
+const lessMotion = () => previewLess || !!doc?.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+$('preview').addEventListener('click', (e) => { previewLess = e.shiftKey; setPreview(!document.body.classList.contains('is-preview')); });
 // An Escape a popup on the page took (an image or form lightbox: preventDefault) closes only that popup, so a form's typing
 // is kept for its next opening and Preview stays (ours, not read on the oracle).
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && document.body.classList.contains('is-preview')) setPreview(false); });
@@ -11034,7 +11037,7 @@ function boot() {
   new win.Function(MARQUEE_SCRIPT + ACCORDION_SCRIPT + MAP_SCRIPT)(); // the Scrolling block's moving text (marquee.js), Preview's accordion titles and map zoom
   previewScripts = bindPreviewScripts(win, () => document.body.classList.contains('is-preview')); // the published page's other scripts, live in Preview only (preview-scripts.js)
   watchShapeRects(doc, rectPath);
-  bindTriggers(doc, rowsOfBlock);
+  bindTriggers(doc, rowsOfBlock, undefined, { get matches() { return lessMotion(); } });
   doc.addEventListener('pointerdown', onDown);
   doc.addEventListener('pointermove', onMove);
   // Shift pressed or let go with the pointer still takes or frees the axis at once (drag-axis.js).
