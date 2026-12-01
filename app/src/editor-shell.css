@@ -1140,6 +1140,11 @@ body.styles-open .bar { border-radius: 8px 8px 0 0; }
 .bp-code.ss-css-box { width: 276px; margin-top: 16px; }
 .ss-css-note, .ss-css-lint { margin: 8px 0 0; width: 276px; font-size: 13px; line-height: 20px; color: #c4302b; }
 .ss-css-note:empty, .ss-css-lint:empty { display: none; }
+.ss-css-pick { margin-top: 16px; padding: 6px 12px; border: 1px solid #d6d6d6; border-radius: 4px; background: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+.ss-css-pick[aria-pressed="true"] { border-color: #2b6ff2; color: #2b6ff2; }
+.css-pick-ring { position: fixed; z-index: 10000; pointer-events: none; box-sizing: border-box; outline: 2px solid #2b6ff2; outline-offset: -1px; }
+.css-pick-ring[hidden] { display: none; }
+.css-pick-ring > span { position: absolute; left: -1px; bottom: 100%; padding: 2px 6px; background: #2b6ff2; color: #fff; font-size: 12px; line-height: 16px; white-space: nowrap; }
 body.is-preview .site-styles { display: none !important; }
 /* The top bar in Site Styles: no Site Styles or Preview button; the device toggle ends 24px from the editor's right edge. */
 body.styles-open #site-styles-toggle, body.styles-open #preview, body.styles-open #reload-preview { display: none; }
