@@ -6,7 +6,8 @@ import { fontListHtml } from '../app/src/font-list.js';
 import { SEARCH_WORDS } from '../app/src/search-words.js';
 import { nearTypes } from '../app/src/add-block-fuzzy.js';
 import { siteFindRows } from '../app/src/find-pages.js';
-import { matchAt, loadCase } from '../app/src/find-case.js';
+import { matchAt, loadCase, swapText } from '../app/src/find-case.js';
+import { matchSpans, fillWith, patternProblem } from '../app/src/find-pattern.js';
 import { lookText, replaceInPlaces, loadLookIn } from '../app/src/find-lookin.js';
 import { words } from '../app/src/section-layouts.js';
 import { styleRowHits } from '../app/src/ss-search.js';
@@ -109,8 +110,22 @@ for (const [what, ok] of [
   ["Whole Word: only the word, [10]", at('Start the art', 'art', { wordOn: true }) === '[10]'],
   ["Match Case: 'art' in 'Art and art', [8]", at('Art and art', 'art', { caseOn: true }) === '[8]'],
   ["Whole Word past an accented letter: 'café' in 'é café', [2]", at('é café', 'café', { wordOn: true }) === '[2]'],
-  ['a storage that throws: both off', JSON.stringify(loadCase({ getItem() { throw new Error('no'); } })) === '{"caseOn":false,"wordOn":false}'],
+  ['a storage that throws: both off', JSON.stringify(loadCase({ getItem() { throw new Error('no'); } })) === '{"caseOn":false,"wordOn":false,"regexOn":false}'],
 ]) { total++; if (!ok) errors.push(`Find Match Case and Whole Word: ${what}`); }
+// Find pattern (find-pattern.js, ours): the .* switch reads the box as a regular expression; Replace fills $1 and $&; a
+// pattern that does not read finds nothing and says so.
+{
+  const days = matchSpans('Mon Tue Wed', 'Mon|Tue', { regexOn: true }), mail = matchSpans('a@old.example', '(\\w+)@old', { regexOn: true });
+  for (const [what, ok] of [
+    ["'Mon|Tue' in 'Mon Tue Wed': at 0 and 4, each 3 long", JSON.stringify(days.map((s) => [s.at, s.len])) === '[[0,3],[4,3]]'],
+    ["'(\\w+)@old' captures 'a'", mail[0]?.groups[0] === 'a'],
+    ["'$1@new' fills to 'a@new'", fillWith('$1@new', mail[0]) === 'a@new'],
+    ["'a*' in 'bbb' finds nothing (no empty matches)", matchSpans('bbb', 'a*', { regexOn: true }).length === 0],
+    ["'(ab' is 'Pattern not valid' and finds nothing", patternProblem('(ab') === 'Pattern not valid' && matchSpans('(ab', '(ab', { regexOn: true }).length === 0 && patternProblem('Mon|Tue') === ''],
+    ["Match Case keeps to the pattern's case: 'TEA' in 'Tea tea' is []", at('Tea tea', 'TEA', { regexOn: true, caseOn: true }) === '[]' && at('Tea tea', 'TEA', { regexOn: true }) === '[0,4]'],
+    ["Replace with '$1@new.example' keeps each name", swapText('a@old.example, bo@old.example', '(\\w+)@old\\.example', '$1@new.example', { regexOn: true }).join() === 'a@new.example, bo@new.example,2'],
+  ]) { total++; if (!ok) errors.push(`Find pattern: ${what}`); }
+}
 // Find's Look in (find-lookin.js, ours): link addresses, alt text and button labels besides the words; Replace in an
 // address leaves the link's words as they were.
 {

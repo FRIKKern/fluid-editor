@@ -3,7 +3,7 @@
 // Replace changes what was found where it was found, so an old domain swaps in every link at once. The pick is kept in this
 // browser with the bar's other switches (find-case.js).
 import { quoteOf } from './render.js';
-import { matchAt } from './find-case.js';
+import { matchAt, swapText as swap } from './find-case.js';
 
 export const LOOK_IN = [
   { key: 'words', label: 'Words', said: '' },
@@ -51,12 +51,6 @@ export function foundWhere(b, words, places, needle, how = {}) {
   return '';
 }
 
-function swap(text, needle, put, how) {
-  const at = matchAt(text, needle, how);
-  let out = text;
-  for (const i of [...at].reverse()) out = out.slice(0, i) + put + out.slice(i + needle.length);
-  return [out, at.length];
-}
 // Swaps needle for put in block b's link addresses, alt text and button label, as places picks (its words go through
 // find-blocks.js replaceIn); a label is left to the words when both are on, so it is not swapped twice. The count swapped.
 export function replaceInPlaces(b, needle, put, places, how = {}) {
