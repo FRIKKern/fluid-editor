@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { sectionCss, renderBlock, renderSection, renderPage, renderFooter, renderHeader, headerTheme, exportHtml, setLiveView, socialKind, socialHtml, standinHtml } from '../app/src/render.js';
 import { listTarget } from '../app/src/newsletter-send-to.js';
+import { altRows, altListHtml } from '../app/src/alt-list.js';
 import { sendTargetOf, mailtoBody, trapHtml, looksLikeBot, formPayload, formSendAttrs, formStorageHtml } from '../app/src/form-send-to.js';
 import { pageLang } from '../app/src/page-seo.js';
 import { demoModel } from '../app/src/demo.js';
@@ -1069,6 +1070,24 @@ const phRows = [
 const phOk = phRows.every(([got, want]) => got === want);
 console.log(`A Phone number is checked against its country's digit count, and the page's form script runs it: ${phOk ? 'yes' : `NO ${JSON.stringify(phRows.filter(([g, w]) => g !== w))}`}`);
 if (!phOk) process.exitCode = 1;
+
+// Alt Text list (alt-list.js): every Image with a picture, the ones without alt text first and marked; a decorative one is not
+// missing, one with no picture is left out; one alt box per row holding the alt text.
+const altLay = (r) => ({ desktop: { area: [r, 1, r + 2, 6] } });
+const altModel = { sections: [
+  { id: 's1', name: 'Front', blocks: [{ id: 'door', type: 'image', src: 'door.png', alt: 'Door', layout: altLay(1) }, { id: 'none', type: 'image', alt: '', layout: altLay(4) }] },
+  { id: 's2', name: 'Back', blocks: [{ id: 'a', type: 'image', src: 'a.png', layout: altLay(1) }, { id: 'deco', type: 'image', src: 'line.png', decorative: true, layout: altLay(4) }] },
+] };
+const altGot = altRows(altModel, () => ''), altHtml = altListHtml(altGot);
+const altOk = [
+  [altGot.map((r) => r.bid).join(), 'a,door,deco'],
+  [altGot.map((r) => r.missing).join(), 'true,false,false'],
+  [altGot[0].where, 'Back'],
+  [(altHtml.match(/<input type="text"[^>]*data-alt-box/g) || []).length, altGot.length],
+  [(/data-bid="door"[^]*?data-alt-box value="([^"]*)"/.exec(altHtml) || [])[1], 'Door'],
+].every(([got, want]) => got === want);
+console.log(`Alt Text list: the picture without alt text first and marked, a decorative one not, none without a picture, one alt box per row: ${altOk ? 'yes' : `NO ${JSON.stringify(altGot.map(({ src, ...r }) => r))}`}`);
+if (!altOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
