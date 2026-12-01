@@ -75,7 +75,7 @@ import { readAudioFile, bindAudioPlayers } from './audio-block.js';
 import { wireMenuPatterns } from './menu-patterns.js';
 import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveIn } from './scrolling-panel.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
-import { bindLightbox } from './lightbox.js'; import { bindLightboxZoom } from './lightbox-zoom.js'; import { bindLightboxGallery } from './lightbox-gallery.js'; import { downloadPicture } from './image-download.js';
+import { bindLightbox } from './lightbox.js'; import { bindLightboxZoom } from './lightbox-zoom.js'; import { bindLightboxGallery } from './lightbox-gallery.js'; import { downloadPicture } from './image-download.js'; import { needsAlt, bindAltHint } from './alt-hint.js';
 import { recentBlocks } from './recent-blocks.js'; import { isPickUnder, pickUnder } from './pick-under.js';
 import { bindPictureDrop } from './picture-drop.js'; import { bindSectionBgDrop } from './section-bg-drop.js'; import { heldAcross, clearAcross, landAcross } from './drag-across.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { dblClickAct, editTab, firstControl } from './dblclick-edit.js'; import { bindAddBlockDrag } from './add-block-drag.js'; import { guardLeave } from './leave-guard.js';
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
@@ -512,6 +512,8 @@ function drawLabels(sid) {
     // A block given its own name from its Layers row goes by it (layers-rename.js).
     tag.textContent = b.layerName ? b.layerName : b.label === 'form' ? 'Form' : b.type === 'shape' && ADD_TYPES.some(([name]) => name === b.label) ? b.label : LABELS[b.type] || 'Block';
     g.append(tag);
+    // An image with no alt text: a dot on its pill, so a page's missing ones can be found (alt-hint.js).
+    if (b.type === 'image' && needsAlt(b)) { const dot = doc.createElement('span'); dot.className = 'fe-label-noalt'; dot.title = 'No alt text'; g.append(dot); }
     fe.append(g);
   }
 }
@@ -522,6 +524,8 @@ let hoverBid = null;
 function drawHover() {
   for (const el of doc.querySelectorAll('.fe-indicator.is-hover')) el.remove();
   for (const el of doc.querySelectorAll('.fe-label.is-on')) el.classList.remove('is-on');
+  // A selected image with no alt text keeps its pill, with the dot, in sight (alt-hint.js).
+  if (sel && !sel.more?.length && needsAlt(B(sel.sid, sel.bid))) feEl(sel.sid)?.querySelector(`:scope > .fe-label[data-for="${sel.bid}"]`)?.classList.add('is-on');
   if (!hoverBid || gesture?.type && gesture.type !== 'pending') return;
   // The pointer on a block the box touches: its label, on the ring it has (CAP-X13SEL2.json).
   if (boxUp && boxTouched.ids.includes(hoverBid)) { feEl(boxTouched.sid).querySelector(`:scope > .fe-label[data-for="${hoverBid}"]`)?.classList.add('is-on'); return; }
@@ -5412,6 +5416,8 @@ blockPanel.addEventListener('change', (e) => {
   setButton((b) => { if (v) b[key] = v; else delete b[key]; }, key === 'alt' ? 'Image alt text changed' : 'Alternate Filename changed');
   renderBlockPanel();
 }, true);
+// No alt text: the note's button writes words from the file name, one undo step (alt-hint.js).
+bindAltHint(blockPanel, (words) => { setButton((b) => { b.alt = words; }, 'Image alt text changed'); renderBlockPanel(); });
 // A video's settings (VIDEOPLAYER.json): one undo step each. The file stays in this tab only: the
 // browser's storage holds a few MB, so after a reload the block keeps its name but not its picture.
 function setVideo(change, label, fit = false) {

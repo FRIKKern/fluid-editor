@@ -18,6 +18,7 @@ import { lookBox } from './code-look.js';
 import { codeStatusHtml } from './code-goto.js';
 import { mdPreviewSwitchHtml } from './md-preview.js';
 import { codeFileHtml } from './code-file.js';
+import { altHintHtml } from './alt-hint.js';
 import { scrollingContentHtml, scrollingDesignHtml } from './scrolling-panel.js';
 import { STANDIN_PANELS, standinTabs, standinContentHtml, standinDesignHtml, standinHelpHtml, standinViewHtml } from './standin-panels.js';
 
@@ -90,7 +91,8 @@ function imageContentHtml(c) {
   return `<div class="bp-pic">${pic}<div class="bp-pic-actions"><button type="button" data-image-act="replace">Replace</button><button type="button" data-image-act="edit"${c.src ? '' : ' disabled'}>Edit</button>${c.src ? '<button type="button" data-image-act="download">Download</button>' : ''}<button type="button" class="bp-link-remove" data-image-act="remove" aria-label="Remove"${c.src ? '' : ' disabled'}>${trash}<span class="bp-sr">Remove</span></button></div><input class="bp-pic-file" type="file" accept="image/*" hidden data-image-file></div>`
     + (c.lightbox ? '' : linkField(c.href, c.pages))
     + text('filename', 'Alternate Filename', c.filename)
-    + text('alt', 'Image alt text', c.alt);
+    + text('alt', 'Image alt text', c.alt)
+    + altHintHtml(c);
 }
 
 // Content tab of a video (MEDIAEMPTY.json, VIDEOPLAYER.json). The file comes from this computer,

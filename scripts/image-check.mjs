@@ -7,6 +7,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
+import { altFromName } from '../app/src/alt-hint.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/IMAGEMODES.json', import.meta.url)));
@@ -102,6 +103,30 @@ const corner = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res)
 add('Corner rounds the picture', corner.has && corner.radius === '24px' && corner.overflow === 'hidden', JSON.stringify(corner));
 add('Corner is not on Shape', corner.inShape === false, JSON.stringify(corner));
 add('Corner undo is one step', corner.undone === '0px', JSON.stringify(corner));
+
+// No alt text (ours, alt-hint.js): a picture with no alt text gets a note under the box; its button writes words from the
+// Alternate Filename, one undo step, the box focused with the words selected; typing in the box hides the note.
+add('altFromName: IMG_2041.JPG', altFromName('IMG_2041.JPG') === 'Img 2041', altFromName('IMG_2041.JPG'));
+add('altFromName: sunset-over-oslo_2', altFromName('sunset-over-oslo_2.jpg') === 'Sunset over oslo', altFromName('sunset-over-oslo_2.jpg'));
+const noAlt = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const P = document.getElementById('block-panel'); const out = {};
+  document.activeElement?.blur?.(); fe.select(null); await sleep(150);
+  const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; const b = s.blocks.find((x) => x.id === ${JSON.stringify(id)});
+  const c = document.createElement('canvas'); c.width = 40; c.height = 20; c.getContext('2d').fillRect(0, 0, 40, 20);
+  b.src = c.toDataURL('image/png'); b.filename = 'sunset-over-oslo_2.jpg'; delete b.alt; delete b.empty; fe.load(next); await sleep(400);
+  fe.select(s.id, b.id); await sleep(200); document.querySelector('#block-toolbar button[data-tb="edit"]').click(); await sleep(250); P.querySelector('[data-btab="Content"]').click(); await sleep(150);
+  const model = () => fe.model.sections[1].blocks.find((x) => x.id === b.id);
+  const hint = () => P.querySelector('[data-alt-hint]'); out.note = hint() && !hint().hidden ? hint().textContent : null;
+  out.dot = !!document.getElementById('site-frame').contentDocument.querySelector('.fe-label[data-for="' + b.id + '"] .fe-label-noalt');
+  const depth = fe.undoDepth; P.querySelector('[data-alt-hint-use]')?.click(); await sleep(250);
+  const box = P.querySelector('input[data-content="alt"]'); out.alt = model().alt ?? null; out.steps = fe.undoDepth - depth; out.focused = document.activeElement === box; out.selected = box && box.selectionStart === 0 && box.selectionEnd === box.value.length && box.value === out.alt; out.noteAfter = !!hint();
+  box?.blur(); await sleep(150); fe.undo(); await sleep(250); out.undone = model().alt ?? '';
+  if (P.hidden || !P.querySelector('input[data-content="alt"]')) { fe.select(s.id, b.id); await sleep(200); document.querySelector('#block-toolbar button[data-tb="edit"]').click(); await sleep(250); P.querySelector('[data-btab="Content"]').click(); await sleep(150); }
+  const a = P.querySelector('input[data-content="alt"]'); out.before = !!hint() && !hint().hidden; a.focus(); a.value = 'x'; a.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100); out.typed = !hint() || hint().hidden;
+  a.blur(); await sleep(150); return JSON.stringify(out); })()`);
+add('No alt: the note shows', /^No alt text: screen readers will skip this picture/.test(noAlt.note || '') && noAlt.dot, JSON.stringify(noAlt));
+add('No alt: words from the name', noAlt.alt === 'Sunset over oslo' && noAlt.steps === 1 && noAlt.focused && noAlt.selected && !noAlt.noteAfter, JSON.stringify(noAlt));
+add('No alt: one undo empties it', noAlt.undone === '', JSON.stringify(noAlt));
+add('No alt: typing hides the note', noAlt.before && noAlt.typed, JSON.stringify(noAlt));
 
 // New blocks through the real Add Block menu, against parity/findings/MEDIAEMPTY.json.
 const M = JSON.parse(readFileSync(new URL('../parity/findings/MEDIAEMPTY.json', import.meta.url)));
