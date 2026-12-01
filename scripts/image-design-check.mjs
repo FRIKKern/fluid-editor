@@ -230,7 +230,7 @@ const shown = () => R(`(() => { ${LB} if (!lb) return null; return { src: lb.que
 await act(`box.click()`, 400);
 await act(`W.focus(); d.querySelector('.cdk-image-lightbox .sqs-lightbox-close')?.focus()`, 60);
 let lb = shown();
-add('Two pictures: Previous, Next, Zoom and Play by Close, then the strip', JSON.stringify(lb?.buttons) === '["Previous","Next","Zoom in","Play","Close","First room","Second room"]' && lb.first && lb.name === 'First room', JSON.stringify(lb));
+add('Two pictures: Previous, Next, Captions, Zoom and Play by Close, then the strip', JSON.stringify(lb?.buttons) === '["Previous","Next","Captions","Zoom in","Play","Close","First room","Second room"]' && lb.first && lb.name === 'First room', JSON.stringify(lb));
 browser(S, 'press', 'ArrowRight'); await pause(300);
 lb = shown();
 add('Arrow Right shows the second picture', lb?.second && lb.name === 'Second room', JSON.stringify(lb));
@@ -344,6 +344,32 @@ add('Page: at 400ms the picture is at rest', mo?.t4[0] === 'none', JSON.stringif
 add('Page: Escape after the morph leaves focus on the picture', mo?.gone && mo.focus, JSON.stringify(mo));
 const calmMo = String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-reduced-motion', value: 'reduce' }], js: MORPH() })) : evalJs(S, MORPH('stub'));
 add('Page: less motion opens it at rest at once', calmMo?.now[0] === 'none' && calmMo.gone && calmMo.focus, JSON.stringify(calmMo));
+
+// The caption (lightbox-caption.js): two Lightbox pictures with alts 'Harbour at dawn' and ''. The first shows its alt under
+// it, the second none; CC hides it (aria-pressed false), and after a reload the open lightbox keeps it hidden.
+evalJs(S, `(() => { const m = JSON.parse(localStorage.getItem(${JSON.stringify(KEY)})), s = m.sections.find((x) => x.id === '${sid}'); s.blocks = s.blocks.filter((b) => b.id !== '${bid}lb3'); s.blocks.find((b) => b.id === '${bid}').alt = 'Harbour at dawn'; s.blocks.find((b) => b.id === '${bid2}').alt = ''; localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(m)); localStorage.removeItem('fe-lightbox-captions'); return 'true'; })()`);
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+const capNow = () => H(`(() => { const a = document.querySelector('.cdk-image-lightbox'); if (!a) return null; const c = a.querySelector('.fe-lightbox-caption'), r = c?.getBoundingClientRect(), p = a.querySelector('.cdk-image-lightbox-padder img').getBoundingClientRect(); return { text: c && !c.hidden && r.height > 0 ? c.textContent : '', under: !!c && (c.hidden || r.top >= p.bottom - 1), hidden: c?.getAttribute('aria-hidden'), cc: a.querySelector('.fe-lightbox-cc')?.getAttribute('aria-pressed'), count: a.querySelector('.cdk-lightbox-count')?.textContent }; })()`);
+evalJs(S, `(() => { document.querySelector('.image-lightbox .fluid-image-container').click(); return 'true'; })()`); await pause(500);
+let cap = capNow();
+add('Page: the caption reads the alt, under it', cap?.text === 'Harbour at dawn' && cap.under && cap.hidden === 'true' && cap.cc === 'true' && cap.count === '1 of 2', JSON.stringify(cap));
+browser(S, 'press', 'ArrowRight'); await pause(300);
+cap = capNow();
+add('Page: a picture without alt has no caption', cap?.text === '' && cap.count === '2 of 2', JSON.stringify(cap));
+browser(S, 'press', 'ArrowLeft'); await pause(300);
+const capBack = capNow();
+evalJs(S, `(() => { document.querySelector('.cdk-image-lightbox .fe-lightbox-cc').click(); return 'true'; })()`); await pause(300);
+cap = capNow();
+add('Page: CC hides the caption', capBack?.text === 'Harbour at dawn' && cap?.text === '' && cap.cc === 'false' && cap.count === '1 of 2', JSON.stringify({ capBack, cap }));
+browser(S, 'press', 'Escape'); await pause(600);
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+evalJs(S, `(() => { document.querySelector('.image-lightbox .fluid-image-container').click(); return 'true'; })()`); await pause(500);
+cap = capNow();
+add('Page: after a reload captions stay hidden', cap?.text === '' && cap.cc === 'false' && cap.count === '1 of 2', JSON.stringify(cap));
+evalJs(S, `(() => { document.querySelector('.cdk-image-lightbox .fe-lightbox-cc').click(); return 'true'; })()`); await pause(300);
+cap = capNow();
+add('Page: CC shows it again', cap?.text === 'Harbour at dawn' && cap.cc === 'true', JSON.stringify(cap));
+browser(S, 'press', 'Escape'); await pause(600);
 
 writeFileSync(new URL('../parity/image-design-check.json', import.meta.url), `${JSON.stringify({ check: 'image Focal point, Corner, Overlay, Lightbox, Stretch', pass, total, results }, null, 1)}\n`);
 console.log(`Image design: ${pass} of ${total} checks match`);

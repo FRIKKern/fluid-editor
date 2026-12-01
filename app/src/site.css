@@ -447,6 +447,23 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .cdk-lightbox-thumb:hover, .cdk-lightbox-thumb[aria-current="true"] { opacity: 1; }
 .cdk-lightbox-thumb[aria-current="true"] { outline: 2px solid var(--lightbox-icon, #ccc); }
 .cdk-image-lightbox[data-lightbox-theme="light"] :is(.cdk-lightbox-play, .cdk-lightbox-thumb) { color: #333; --lightbox-icon: #333; }
+/* The caption and CC (lightbox-caption.js): one line under the picture, the picture's box one line shorter; CC sits left
+   of Zoom and the arrows move one left; the caption fades while the picture is zoomed */
+.fe-lightbox-cc { position: absolute; top: 19px; right: 112px; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--lightbox-icon, #ccc); cursor: pointer; }
+.fe-lightbox-cc svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; }
+.fe-lightbox-cc[aria-pressed="false"] { opacity: .5; }
+.cdk-image-lightbox.has-cc .cdk-lightbox-next { right: 152px; }
+.cdk-image-lightbox.has-cc .cdk-lightbox-prev { right: 192px; }
+.cdk-image-lightbox.has-gallery .fe-lightbox-cc { right: 152px; }
+.cdk-image-lightbox.has-cc.has-gallery .cdk-lightbox-next { right: 192px; }
+.cdk-image-lightbox.has-cc.has-gallery .cdk-lightbox-prev { right: 232px; }
+.fe-lightbox-caption { position: absolute; left: 32px; right: 32px; bottom: 19px; color: var(--lightbox-icon, #ccc); font: 14px/20px sans-serif; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; transition: opacity .2s; }
+.fe-lightbox-caption[hidden] { display: none; }
+.cdk-image-lightbox.has-gallery .fe-lightbox-caption { bottom: 79px; }
+.cdk-image-lightbox.has-caption .cdk-image-lightbox-padder { bottom: 51px; }
+.cdk-image-lightbox.has-caption.has-gallery .cdk-image-lightbox-padder { bottom: 111px; }
+.cdk-image-lightbox.is-zoomed .fe-lightbox-caption { opacity: 0; }
+.cdk-image-lightbox[data-lightbox-theme="light"] :is(.fe-lightbox-cc, .fe-lightbox-caption) { color: #333; }
 /* A picture of the user's own: Fit shows it whole in a box of its own aspect, the rest cover (IMAGEMODES.json) */
 .fluid-image-container.has-picture { background: none; }
 .fluid-image-container { position: relative; }

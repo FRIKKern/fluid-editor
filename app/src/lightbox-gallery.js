@@ -6,6 +6,7 @@
 // Pause while it runs. Hovering the picture, focusing another control, an arrow key, a swipe or any step not its
 // own pauses it; closing the lightbox stops it. Nothing starts by itself, so a visitor who asks for less motion
 // sees no motion until they press Play. Bound once on the document, it names nothing outside itself (it runs as a string).
+import { LIGHTBOX_CAPTION_SCRIPT } from './lightbox-caption.js'; // the caption and CC ride along
 export function bindLightboxGallery(d) {
   const EVERY = 4000, PLAY = 'M8 5l11 7-11 7z', PAUSE = 'M9 5v14M15 5v14';
   let timer = 0, want = -1;
@@ -78,4 +79,4 @@ export function bindLightboxGallery(d) {
   }).observe(d.body, { childList: true });
   if (d.body) watch(); else d.addEventListener('DOMContentLoaded', watch, { once: true });
 }
-export const LIGHTBOX_GALLERY_SCRIPT = `(${bindLightboxGallery})(document);`;
+export const LIGHTBOX_GALLERY_SCRIPT = `(${bindLightboxGallery})(document);\n${LIGHTBOX_CAPTION_SCRIPT}`;
