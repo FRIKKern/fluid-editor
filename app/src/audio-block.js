@@ -154,7 +154,8 @@ export function bindAudioPlayers(doc, off = () => false, rates = RATES) {
     else if (k === 'ArrowRight' || k === 'ArrowLeft') go(p, p.a.currentTime + (k === 'ArrowRight' ? 5 : -5));
     else if (k === 'Home') go(p, 0);
     else if (k === 'End') go(p, Number.isFinite(p.a.duration) ? p.a.duration : 0);
-    else if (k === 'ArrowUp' || k === 'ArrowDown') p.a.volume = Math.max(0, Math.min(1, Math.round((p.a.volume + (k === 'ArrowUp' ? 0.1 : -0.1)) * 10) / 10));
+    // Up unmutes, as on a video (video-keys.js); the volume is kept for the next Audio and video (media-volume.js).
+    else if (k === 'ArrowUp' || k === 'ArrowDown') { if (k === 'ArrowUp') p.a.muted = false; p.a.volume = Math.max(0, Math.min(1, Math.round((p.a.volume + (k === 'ArrowUp' ? 0.1 : -0.1)) * 10) / 10)); }
     else return;
     e.preventDefault();
   });
