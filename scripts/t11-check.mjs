@@ -433,6 +433,8 @@ add('Ours: increment from -1 lands on 0', fieldV(ZF) === '0', fieldV(ZF));
 
 const socPull = async (cols) => {
   const p = q(`fe.select(fe.model.sections[1].id, '${id}'); await sleep(150); const o = fr.getBoundingClientRect(), r = fr.contentDocument.querySelector('.fe-handle[data-dir="e"]').getBoundingClientRect(), m = fe.measure(fe.model.sections[1].id); return JSON.stringify({ x: o.left + r.x + r.width / 2, y: o.top + r.y + r.height / 2, col: m.colStart[2] - m.colStart[1] });`);
+  const dg = q(`const fd = fr.contentDocument, hs = [...fd.querySelectorAll('.fe-handle[data-dir="e"]')], o = fr.getBoundingClientRect(); const at = document.elementFromPoint(${p.x}, ${p.y}); const inner = at === fr ? fd.elementFromPoint(${p.x} - o.left, ${p.y} - o.top) : null; return JSON.stringify({ n: hs.length, vis: hs.map((h) => { const r = h.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height), h.closest('.fe-block')?.dataset.blockId, getComputedStyle(h).display, getComputedStyle(h).pointerEvents]; }), at: at && (at.id || at.className), inner: inner && (inner.outerHTML || '').slice(0, 140), bp: document.body.className.slice(0, 80) });`);
+  console.log('DIAG socPull', JSON.stringify(p), JSON.stringify(dg));
   drag(S, [p.x, p.y], [p.x + cols * p.col, p.y]); await pause(350);
 };
 const areaOf = (view) => q(`return JSON.stringify(fe.model.sections[1].blocks.find((b) => b.id === '${id}').layout.${view}.area.join('/'));`);
