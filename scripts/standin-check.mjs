@@ -804,6 +804,42 @@ viewport(S, 1600, 1400);
   add('Chart, published: the pointer reads a bar; on a Line Chart a column with its guide; leaving hides it', b0.titles === 0 && b1.label === 'Two: 150'
     && l1.label === 'Two: A 150, B 50' && l1.guide !== null && Math.abs(l1.guide - l0.x) <= 1 && l2.label === null, JSON.stringify({ b0, b1, l0, l1, l2 }));
 }
+// A published Line Chart of 10 columns zoomed by a drag (chart-zoom.js, ours, inferred): dragged from the 3rd column's x to the
+// 6th's, 4 column labels show and a Reset zoom button; ArrowRight on the focused plot steps through those 4 points only; a
+// double-click shows the 10 labels again and takes the button away. A drag across a Pie Chart changes none of its slices.
+{
+  const ten = [['', 'A'], ...Array.from({ length: 10 }, (_, n) => [`C${n + 1}`, String(10 + n * 7)])];
+  const load = async (id, type) => {
+    goto(S, `${BASE}/index.html`); await pause(1800);
+    evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: '${id}', type: 'shape', standin: 'chart', label: 'Chart', chartType: '${type}', chartData: ${JSON.stringify(ten)}, layout: { desktop: { area: [1, 2, 21, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 21, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+    goto(S, `${BASE}/page.html?saved`); await pause(1500);
+    const q = (body) => evalJs(S, `(async () => { const p = document.querySelector('#block-${id} .fe-chart-plot'), svg = p.querySelector('svg'), tip = () => p.querySelector('.fe-chart-tip'), labels = () => [...svg.querySelectorAll('text.fe-chart-text[text-anchor="middle"]')].filter((t) => getComputedStyle(t).display !== 'none').map((t) => t.textContent), reset = () => [...document.querySelectorAll('#block-${id} button')].filter((b) => b.textContent.trim() === 'Reset zoom' && b.getClientRects().length > 0).length; ${body} })()`);
+    q(`p.scrollIntoView({ block: 'center', behavior: 'instant' }); return 'true';`); await pause(1000);
+    return q;
+  };
+  const sweep = async (from, to, y) => {
+    mouse(S, 'move', from, y); await pause(60); mouse(S, 'down', from, y, { buttons: 1 }); await pause(40);
+    for (let i = 1; i <= 4; i++) { mouse(S, 'move', from + ((to - from) * i) / 4, y, { buttons: 1 }); await pause(30); }
+    mouse(S, 'up', to, y); await pause(200);
+  };
+  const ql = await load('chart6', 'Line Chart');
+  const l0 = ql(`const s = svg.getBoundingClientRect(), x = (n) => { const r = p.querySelectorAll('.fe-chart-point')[n].getBoundingClientRect(); return r.left + r.width / 2; }; return JSON.stringify({ from: x(2), to: x(5), y: s.top + s.height / 2, labels: labels(), reset: reset() });`);
+  await sweep(l0.from, l0.to, l0.y);
+  const l1 = ql(`return JSON.stringify({ labels: labels(), reset: reset() });`);
+  ql(`p.focus(); return 'true';`);
+  const steps = [];
+  for (let i = 0; i < 6; i++) { browser(S, 'press', 'ArrowRight'); await pause(80); steps.push(ql(`return JSON.stringify(tip() && !tip().hidden ? tip().textContent : null);`)); }
+  const l2 = ql(`p.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true })); await new Promise((r) => setTimeout(r, 50)); return JSON.stringify({ labels: labels(), reset: reset() });`);
+  const qp = await load('chart7', 'Pie Chart');
+  const p0 = qp(`const s = svg.getBoundingClientRect(); return JSON.stringify({ from: s.left + s.width * 0.3, to: s.left + s.width * 0.7, y: s.top + s.height / 2, d: [...svg.querySelectorAll('[data-series]')].map((m) => m.getAttribute('d')) });`);
+  await sweep(p0.from, p0.to, p0.y);
+  const p1 = qp(`return JSON.stringify({ d: [...svg.querySelectorAll('[data-series]')].map((m) => m.getAttribute('d')), shown: [...svg.querySelectorAll('[data-series]')].filter((m) => getComputedStyle(m).display !== 'none').length, reset: reset() });`);
+  add('Chart, published: a drag zooms a Line Chart into its columns; a double-click shows all; a Pie is left alone',
+    l0.labels.length === 10 && l0.reset === 0 && JSON.stringify(l1.labels) === JSON.stringify(['C3', 'C4', 'C5', 'C6']) && l1.reset === 1
+    && JSON.stringify(steps) === JSON.stringify(['C3: 24', 'C4: 31', 'C5: 38', 'C6: 45', 'C6: 45', 'C6: 45'])
+    && l2.labels.length === 10 && l2.reset === 0
+    && p0.d.length === 10 && JSON.stringify(p1.d) === JSON.stringify(p0.d) && p1.shown === 10 && p1.reset === 0, JSON.stringify({ l0, l1, steps, l2, p0, p1 }));
+}
 // A published Bar Chart below the fold draws itself once it comes into view (chart-motion.js, ours, inferred): before any
 // scroll its first bar is scaled down (scaleY under 1); scrolled into view, a second later it stands at full height (none or
 // scale 1). Under emulated reduced motion it is at full height before any scroll (headless Chrome only, required here).
