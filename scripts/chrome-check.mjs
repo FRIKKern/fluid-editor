@@ -5,7 +5,7 @@
 // Our icons are drawn by us (O2), so the check compares boxes and colors, not pixels.
 // Writes parity/chrome-check.json. Usage: npm run chrome-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, reload, waitFor, viewport, pause, ensureVisible, requireSameEngine, mouse, moves, cleanStart, browser, cdp, wheel } from './lib/cmux.mjs';
+import { evalJs, goto, reload, waitFor, viewport, pause, ensureVisible, requireSameEngine, mouse, moves, drag, cleanStart, browser, cdp, wheel } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 
@@ -1928,6 +1928,34 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     ['a Shape keeps its area and makes no step', JSON.stringify(shp.area) === shp.was && shp.depth === 0 && !shp.panel],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF handle fit: ${name}: ${JSON.stringify({ img, txt, shp })}`); results.push({ name: `handle fit: ${name}`, same: !!ok }); }
+}
+// Alt with a block selected measures the gap to the block pointed at (measure-gaps.js, ours): Shapes a on 2/2/4/6 and b on
+// 2/9/6/14, a selected; a real pointer move over b with Alt held draws one label, '3 col', and no '0 rows' (their tops line
+// up); over empty space it measures to the section's edges ('1 col', '1 row') and draws the middle line; a move without Alt
+// leaves no lines. A real Alt drag of a still leaves a copy, a staying on 2/2/4/6.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const p = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = (id, area) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area, z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'center', align: 'center' } } });
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 }, blocks: [shape('a', [2, 2, 4, 6]), shape('b', [2, 9, 6, 14])] }] }); await sleep(300);
+    const f = document.getElementById('site-frame'), d = f.contentDocument; f.contentWindow.scrollTo(0, 0); fe.select('s', 'a'); await sleep(250);
+    const o = f.getBoundingClientRect(), mid = (q) => [o.left + q.left + q.width / 2, o.top + q.top + q.height / 2];
+    const a = d.querySelector('.fe-block[data-block-id="a"]').getBoundingClientRect(), b = d.querySelector('.fe-block[data-block-id="b"]').getBoundingClientRect(), g = d.querySelector('section[data-section-id="s"] .fluid-engine').getBoundingClientRect();
+    return JSON.stringify({ a: mid(a), b: mid(b), empty: [o.left + a.left + a.width / 2, o.top + g.bottom - 12] }); })()`);
+  const marks = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument;
+    return JSON.stringify({ gaps: [...d.querySelectorAll('.fe-measure-label[data-gap]')].map((e) => e.dataset.gap), lines: d.querySelectorAll('.fe-measure').length, middle: !!d.querySelector('.fe-measure.is-middle') }); })()`);
+  mouse(S, 'move', p.b[0], p.b[1], { mods: ['Alt'] }); await pause(200); const overB = marks();
+  mouse(S, 'move', p.empty[0], p.empty[1], { mods: ['Alt'] }); await pause(200); const overEmpty = marks();
+  mouse(S, 'move', p.b[0], p.b[1]); await pause(200); const letGo = marks();
+  drag(S, p.a, [p.a[0], p.a[1] + 200], { mods: ['Alt'] }); await pause(500);
+  const copied = evalJs(S, `JSON.stringify(fe.model.sections[0].blocks.map((b) => b.id + ' ' + b.layout.desktop.area.join('/')))`);
+  evalJs(S, `(() => { fe.select(null); localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ["Alt over b: one label, '3 col', and no '0 rows'", JSON.stringify(overB.gaps) === JSON.stringify(['3 col'])],
+    ["Alt over empty space: '1 col' and '1 row' to the section's edges, and the middle line", overEmpty.gaps.includes('1 col') && overEmpty.gaps.includes('1 row') && overEmpty.middle],
+    ['Alt let go: no measure lines', letGo.lines === 0],
+    ['a real Alt drag of a leaves a copy, a still on 2/2/4/6', copied.length === 3 && copied.includes('a 2/2/4/6') && copied.includes('b 2/9/6/14')],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF alt measure: ${name}: ${JSON.stringify({ p, overB, overEmpty, letGo, copied })}`); results.push({ name: `alt measure: ${name}`, same: !!ok }); }
 }
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');

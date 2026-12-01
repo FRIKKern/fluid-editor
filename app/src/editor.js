@@ -10,7 +10,7 @@ import { escapeHtml, embedVideo, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, b
 import { embedPlayer } from './embed-players.js';
 import { imageShapeById } from './image-shapes.js';
 import { renewIds } from './block-ids.js';
-import { dropCopies, DRAG_COPY_LABEL } from './drag-copy.js'; import { heldGap, clearGap, newSectionAreas, dressLike, NEW_SECTION_LABEL } from './drop-new-section.js';
+import { dropCopies, DRAG_COPY_LABEL } from './drag-copy.js'; import { bindMeasureGaps } from './measure-gaps.js'; import { heldGap, clearGap, newSectionAreas, dressLike, NEW_SECTION_LABEL } from './drop-new-section.js';
 import { dragAxis } from './drag-axis.js';
 import { keepsShape, ratioOf, shapeRows } from './resize-ratio.js';
 import { mirrorsPull, mirrorArea, mirrorSpan } from './resize-mirror.js';
@@ -10462,6 +10462,7 @@ function boot() {
   frame.contentDocument.addEventListener('pointermove', onHover);
   frame.contentDocument.addEventListener('pointerover', onHoverSection);
   frame.contentDocument.documentElement.addEventListener('pointerleave', () => setHover(null));
+  bindMeasureGaps(frame.contentDocument, { sel: () => sel, busy: () => !!gesture || !!editing || document.body.classList.contains('is-preview'), area: (sid, id) => { const b = S(sid) && B(sid, id); return b && lay(b)?.area; }, fe: (sid) => S(sid) && sectionEl(sid) && feEl(sid), also: window }); // Alt shows the gaps to the block pointed at (measure-gaps.js)
   frame.contentDocument.addEventListener('pointerdown', () => { closeFloating(); closeSectionPanel(); }, true);
   frame.contentDocument.addEventListener('contextmenu', onContextMenu);
   menuKeys.watch(frame.contentDocument);

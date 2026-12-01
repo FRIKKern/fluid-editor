@@ -67,6 +67,12 @@ html { scroll-behavior: auto; }
 .fe-center-line { position: absolute; top: 0; bottom: 0; left: calc(50% - 1px); border-left: 2px dashed rgb(2, 122, 255); opacity: 0.65; pointer-events: none; }
 .fe-center-line.is-phone:not(.is-centered) { display: none; }
 .fe-center-line.is-centered { left: calc(50% - 1.5px); border-left: 2px solid rgb(255, 184, 2); border-right: 1px solid rgb(255, 215, 2); opacity: 1; z-index: 999999; }
+/* Alt with a selection (measure-gaps.js, ours): red lines between the selection and the block or edge pointed at, the gap on a label. */
+.fe-measure { position: absolute; z-index: 1000001; pointer-events: none; box-sizing: border-box; }
+.fe-measure.is-h { border-top: 1px solid rgb(242, 54, 74); }
+.fe-measure.is-v, .fe-measure.is-middle { border-left: 1px solid rgb(242, 54, 74); }
+.fe-measure.is-middle { border-left-style: dashed; width: 0; }
+.fe-measure-label { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 2px 5px; border-radius: 3px; background: rgb(242, 54, 74); color: #fff; font: 500 11px/1.2 -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; white-space: nowrap; }
 
 /* Placeholders of empty embed and video blocks, editor only (parity/findings/T10.json, T7.json). */
 /* Embed status box (CODEEMBED.json; CAP-93MDEMBED.json, embed empty): at the top of the block, 95px tall, white with a
