@@ -161,7 +161,7 @@ import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDr
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
 import { stashPictures, fillPictures, failOf } from './picture-store.js';
 import { bindSsListKeys, ssRoving, ssFocusKeep, ssFocusBack } from './ss-list-keys.js';
-import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, pageHref } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { openPageSettings } from './page-settings.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles } from './export-site.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
+import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, pageHref } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { openPageSettings } from './page-settings.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles, sitePageModels, readBlob } from './export-site.js'; import { checkExport } from './export-check.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
 import { openAnnouncementBar, keepSiteAnnouncement, withSiteAnnouncement } from './announcement-bar.js';
 import { openInfoBar, keepSiteInfo, withSiteInfo, infoSeed } from './info-bar.js';
 import { bindPageMap } from './page-map.js';
@@ -10967,8 +10967,23 @@ function replacePage(next, label) {
 }
 $('reset').addEventListener('click', () => replacePage(startModel(), page ? 'Reset to the imported page' : 'Reset to the demo page'));
 const watchPageDrop = bindPageFile({ read: () => { if (editing) finishTextEdit(); return model; }, replace: (next) => replacePage(next, 'Opened a page file'), told: (t) => { note(t); updateUi(); } });
+// A row's Show in the export check (export-check.js): this page's block selected with its panel open, its section's
+// panel for a background; on another page the editor opens there (?section=&block=) after the Exit question.
+function showProblem({ page: at, sid, bid }) {
+  if ((at ?? null) !== (page ?? null)) { goPage(`${pageHref(at)}${at ? '&' : '?'}section=${encodeURIComponent(sid)}&block=${encodeURIComponent(bid || '')}`); return; }
+  if (!S(sid)) return;
+  if (editing) finishTextEdit();
+  if (!bid) { select(null); openEditSection(sid); return; }
+  const b = B(sid, bid);
+  if (!b) return;
+  closeSectionPanel(); select({ sid, bid });
+  if (blockEl(bid) && keepSectionInView(blockEl(bid), frame.contentWindow)) placeChrome();
+  placeToolbar(); openEdit(b);
+}
 $('export').addEventListener('click', async () => {
   if (editing) finishTextEdit(); // The words still in the edit go in the file
+  // Broken site links, missing anchors and lost pictures are named first; Cancel or Show writes nothing (export-check.js).
+  if (!await checkExport({ pages: await sitePageModels(page, model), only: page, read: readBlob, back: $('export'), title: 'Export HTML', show: showProblem })) return;
   const css = await (await fetch('src/site.css')).text();
   // An uploaded video goes in the file as a data: address; one the tab no longer holds is left out and named (export-media.js).
   const { model: media, left } = await embedMedia(model, (src) => fetch(src).then((r) => r.blob()));
@@ -10991,7 +11006,7 @@ $('export-zip').addEventListener('click', async () => {
   note(`Exported ${saveFile(zipFiles(files), fileName(model.title, 'zip'), 'application/zip')} with ${files.length - 1} picture${files.length === 2 ? '' : 's'}${fontsNote(fonts)}${leftOutNote(left)}`);
   updateUi();
 });
-bindExportSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); } }); // export-site.js
+bindExportSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); }, show: showProblem }); // export-site.js
 bindPrintSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); } }); // print-site.js
 bindExportPreview({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); } }); // export-preview.js
 
@@ -11249,6 +11264,7 @@ function boot() {
   if (keptSteps.undo.length || keptSteps.redo.length) updateUi();
   // Changes a closed tab left unsaved come back with Restore as one undo step: Cmd+Z goes back to the saved page (draft-keep.js).
   { const at = new URLSearchParams(location.search).get('section'); if (at && S(at)) requestAnimationFrame(() => requestAnimationFrame(() => sectionEl(at)?.scrollIntoView({ block: 'start', behavior: 'instant' }))); } // ?section=id, from a published page's Edit button (page-edit-link.js)
+  { const q = new URLSearchParams(location.search), at = q.get('section'), bid = q.get('block'); if (at && S(at) && q.has('block')) requestAnimationFrame(() => requestAnimationFrame(() => showProblem({ page, sid: at, bid }))); } // &block=id: an export check's Show from another page (export-check.js)
   offerDraft(keyFor(page), savedJson, (m) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); select(null); model = m; ruleForget(); renderAll(); pushStep(undoStack, before, 'Restored unsaved changes'); redoStack.length = 0; keepSteps(); note('Restored unsaved changes'); updateUi(); });
   // Expose state for automated checks (cmux / Playwright).
   // Replay mode (?replay) always hides the inspector so the canvas width matches the oracle frame.

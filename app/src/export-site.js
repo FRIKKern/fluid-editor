@@ -21,6 +21,7 @@ import { fillPictures } from './picture-store.js';
 import { shareAssets } from './export-shared.js';
 import { askSiteAddress, withSitemap } from './export-sitemap.js';
 import { folderFiles, bindFolders } from './export-folders.js';
+import { checkExport } from './export-check.js';
 
 // Each page model's file: its title's name (as Export HTML names it) and the exported page. A name met twice gets -2, -3.
 // slugs[i] is page i's name ('home' for the demo): its header link to itself is marked aria-current. The site CSS and
@@ -49,6 +50,13 @@ async function pageModel(name, { current, open, store }) {
 }
 export const siteModels = (current, open, store = globalThis.localStorage) =>
   Promise.all(sitePages().map(({ name }) => pageModel(name, { current, open, store })));
+// The site as export-check.js looks through it: [{ name, title, model }], the open page as given (added when made here).
+export async function sitePageModels(current, open) {
+  const models = await siteModels(current, open), pages = sitePages().map((p, i) => ({ ...p, model: models[i] }));
+  return pages.some((p) => (p.name ?? null) === (current ?? null)) ? pages : [...pages, { name: current, title: open.title, model: open }];
+}
+// An upload's blob: address read back, as Export HTML reads one (export-media.js).
+export const readBlob = (src) => fetch(src).then((r) => r.blob());
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
   let c = n;
@@ -135,12 +143,14 @@ export async function siteExport(open, current) {
 // told(text): the editor's own note of what happened. The press first asks for the site's address (export-sitemap.js):
 // Cancel writes nothing; with an address the zip also holds sitemap.xml and robots.txt and each page names its address.
 // With Folders ticked (export-folders.js) each page goes in a folder of its own, its links made relative.
-export function bindExportSite({ read, current, told }) {
+// Every site page is looked through first (export-check.js): Cancel or a row's Show (show(row)) writes nothing.
+export function bindExportSite({ read, current, told, show }) {
   const button = document.getElementById('export-site'), folders = bindFolders(button);
   button.addEventListener('click', async () => {
     const open = read(); // the words still in the edit go in the file
     const address = await askSiteAddress({ back: button });
     if (address === null) return;
+    if (!await checkExport({ pages: (await sitePageModels(current, open)).slice(0, sitePages().length), read: readBlob, back: button, title: 'Export Site', show })) return;
     const { files: flat, saved, shrunk, sum } = await siteExport(open, current);
     const pages = folders() ? folderFiles(flat) : flat;
     const files = address ? withSitemap(pages, address, sitePages().map(({ name }) => name)) : pages;

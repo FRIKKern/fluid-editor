@@ -24,6 +24,7 @@ import { ASSIGN_GROUPS } from '../app/src/assign-names.js';
 import { textHighlightCss } from '../app/src/text-highlight.js';
 import { visibleSections } from '../app/src/section-hide.js';
 import { embedMedia } from '../app/src/export-media.js';
+import { exportProblems } from '../app/src/export-check.js';
 import { shrinkPictures } from '../app/src/export-shrink.js';
 import { embedFonts } from '../app/src/export-fonts.js';
 import { embedPlayer } from '../app/src/embed-players.js';
@@ -787,6 +788,21 @@ const alOk = JSON.stringify(alHits.map((h) => h.href)) === '["tel:+4712345678","
   && autoLinks('From 1999 to 2024, 2010 - 2020, on 01.05.2024, for €1 234 567 or 12345678').length === 0;
 console.log(`Plain-text phones, emails and web addresses become links: ${alOk ? 'yes' : `NO ${JSON.stringify(alHits)}`}`);
 if (!alOk) process.exitCode = 1;
+
+// Export HTML and Export Site look through the page first (export-check.js): a Button to a page the site lacks, a #link
+// with nothing of that id, and an uploaded picture the tab no longer holds are named; /about#team reaches About's
+// section anchored 'team'. The demo, links and all, names nothing.
+const xcAbout = { title: 'About', sections: [{ id: 'a1', anchor: 'team', blocks: [] }] };
+const xcModel = { title: 'Home', sections: [{ id: 's1', blocks: [{ id: 'b1', type: 'button', label: 'Book', href: '/pricing' },
+  { id: 't1', type: 'text', html: '<p><a href="#nowhere">Down</a> and <a href="/about#team">Team</a></p>' }, { id: 'i1', type: 'image', src: 'blob:x', alt: 'Harbour' }] }] };
+const xcRead = async (src) => { if (src === 'blob:x') throw new Error('gone'); return new Blob(['a']); };
+const xcRows = await exportProblems(xcModel, { pages: [{ name: null, title: 'Home', model: xcModel }, { name: 'about', title: 'About', model: xcAbout }], read: xcRead });
+const xcDemo = demoModel(), xcDemoRows = await exportProblems(xcDemo, { pages: sitePages().map((p) => ({ ...p, model: p.name ? null : xcDemo })), read: xcRead });
+const xcOk = xcRows.length === 3 && xcRows.some((r) => r.bid === 'b1' && r.what.includes('/pricing') && r.where === 'Home, section 1, Button "Book"')
+  && xcRows.some((r) => r.bid === 't1' && r.what.includes('#nowhere')) && xcRows.some((r) => r.bid === 'i1' && r.where.includes('Image "Harbour"'))
+  && !xcRows.some((r) => r.what.includes('/about#team')) && xcDemoRows.length === 0;
+console.log(`The export check names a missing page, a missing anchor and a lost picture, and nothing on the demo: ${xcOk ? 'yes' : `NO ${JSON.stringify([xcRows, xcDemoRows])}`}`);
+if (!xcOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
