@@ -10,6 +10,8 @@ import { wrapCss } from '../app/src/type-wrap.js';
 import { headerFixedCss, scrollBackState } from '../app/src/header-fixed.js';
 import { shadowCss } from '../app/src/button-shadow.js';
 import { cssProblems } from '../app/src/css-lint.js';
+import { labelLineHtml } from '../app/src/line-label.js';
+import { lineHtml } from '../app/src/line-style.js';
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
@@ -66,6 +68,19 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (colon.length !== 1 || colon[0].line !== 1 || !colon[0].text.includes('needs a colon')) throw new Error(`cssProblems misses a colon: ${JSON.stringify(colon)}`);
   const semi = cssProblems('a {\n  color: red\n  margin: 0;\n}');
   if (JSON.stringify(semi) !== JSON.stringify([{ line: 3, text: 'a declaration before this one needs a semicolon' }])) throw new Error(`cssProblems misses a semicolon: ${JSON.stringify(semi)}`);
+}
+
+// A Line's Label (line-label.js): the words between two line pieces in a separator named by them, Left puts the one piece
+// after the words, the words are escaped, and a Line with no label draws as before.
+{
+  const parts = (h) => (h.match(/class="fe-line-part"/g) || []).length;
+  const or = labelLineHtml({ id: 'l1', lineLabel: 'OR', thickness: 2 });
+  if (!or.includes('role="separator" aria-label="OR"') || parts(or) !== 2 || !or.includes('<span class="fe-line-label">OR</span>')) throw new Error(`labelLineHtml does not draw OR between two pieces: ${or}`);
+  const left = labelLineHtml({ id: 'l1', lineLabel: 'OR', thickness: 2, lineLabelAt: 'left' });
+  if (parts(left) !== 1 || left.indexOf('fe-line-part') < left.indexOf('fe-line-label')) throw new Error(`labelLineHtml with Left does not draw one piece after the label: ${left}`);
+  const b = labelLineHtml({ lineLabel: '<b>' });
+  if (b.includes('<b>') || !b.includes('&lt;b&gt;')) throw new Error(`labelLineHtml does not escape the label: ${b}`);
+  if (lineHtml({ thickness: 1 }) !== '<hr>' || lineHtml({ thickness: 1, lineLabel: '  ' }) !== '<hr>' || lineHtml({ lineLabel: 'OR' }) !== labelLineHtml({ lineLabel: 'OR' })) throw new Error('lineHtml does not keep the plain line, or does not draw the label');
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));

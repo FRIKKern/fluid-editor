@@ -1,6 +1,8 @@
 // A Line block's Style (Solid, Dashed, Dotted) and Ends (Square, Round), kept as b.lineStyle and b.lineEnds; inferred, not read on the oracle.
 // Dashed: dashes three thicknesses long, gaps of two. Dotted: dots one thickness wide, one thickness apart, round with Round ends.
 // Round ends round off the line's two ends and each dash; the visible lengths stay, so a round dash gives a thickness back to its gap.
+import { labelLineHtml, lineLabelOf } from './line-label.js';
+
 export const LINE_STYLES = [['solid', 'Solid'], ['dashed', 'Dashed'], ['dotted', 'Dotted']];
 export const LINE_ENDS = [['square', 'Square'], ['round', 'Round']];
 
@@ -11,8 +13,9 @@ export function lineStroke(b) {
 }
 
 // The rule inside the Line's content box: the plain 1px <hr> as before, else an svg line in the same ink (currentColor),
-// pulled in half a thickness at each round end so the line keeps its length.
+// pulled in half a thickness at each round end so the line keeps its length. With a Label, the labelled line (line-label.js).
 export function lineHtml(b) {
+  if (lineLabelOf(b)) return labelLineHtml(b);
   const s = lineStroke(b);
   if (s.plain) return '<hr>';
   const t = s.thickness, inset = s.cap === 'round' ? t / 2 : 0;

@@ -845,6 +845,13 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 /* Line block (T11) */
 .sqs-block-horizontalrule .sqs-block-content { padding: 8px 0; }
 .sqs-block-horizontalrule hr { display: block; height: 1px; margin: 0; border: 0; color: inherit; background: currentColor; }
+/* A Line with a Label (line-label.js): the words in the paragraph font, one em from each piece, centred on the line;
+   a long label wraps and each piece keeps 24px. */
+.fe-line-labelled { display: flex; align-items: center; gap: 1em; }
+.fe-line-labelled .fe-line-part { display: block; flex: 1 1 0; min-width: 24px; overflow: visible; }
+.fe-line-labelled .fe-line-label { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; text-align: center; font-size: 1rem; line-height: var(--body-font-line-height); letter-spacing: var(--body-font-letter-spacing); }
+.fe-line-labelled[data-label-at="left"] .fe-line-label { text-align: left; }
+.fe-line-labelled[data-label-at="right"] .fe-line-label { text-align: right; }
 
 /* Color themes (P5). Palette and theme mappings read from the trial site 2026-11-03:
    each theme names a palette color for the background, headings, paragraphs and buttons. */
