@@ -7,7 +7,7 @@
 // page with that block (a footer's is on each) shows the message in place of the fields, with a Sign up again link that
 // brings them back. A redirect keeps nothing. In a frame, as the editor's Preview is, nothing is kept or read.
 import { unwrapUnsafeLinks } from './markdown.js';
-import { FORM_SENDING_MS, formRedirectAttr, messageHtml, postOf } from './form-fields.js';
+import { FORM_SENDING_MS, formRedirectAttr, messageHtml, postOf, thanksAttr } from './form-fields.js';
 
 const ALIGNS = ['left', 'center', 'right'];
 
@@ -25,7 +25,7 @@ function signedJs(b) {
 
 export function newsletterPostHtml(b) {
   const align = ALIGNS.includes(b.post?.align) ? ` style="text-align:${b.post.align}"` : '';
-  return `<div class="newsletter-form-submission-text" role="status" tabindex="-1"${align}>${unwrapUnsafeLinks(messageHtml(postOf(b).message))}</div>`
+  return `<div class="newsletter-form-submission-text" role="status" tabindex="-1"${align}${thanksAttr(postOf(b))}>${unwrapUnsafeLinks(messageHtml(postOf(b).message))}</div>`
     + (formRedirectAttr(b) ? '' : `<script>${signedJs(b)}</script>`);
 }
 
@@ -33,7 +33,7 @@ export function newsletterPostHtml(b) {
 function newsletterSubmitJs(b) {
   const go = formRedirectAttr(b) ? `if(top===self){${postOf(b).newTab ? "window.open(f.dataset.redirect,'_blank')" : 'location.href=f.dataset.redirect'};return}` : '';
   return "var f=this,s=f.querySelector('.newsletter-form-button'),l=s.firstElementChild;if(s.classList.contains('is-sending'))return false;"
-    + "var k=getComputedStyle(document.body).getPropertyValue('--form-submit-button-style').trim()||'ellipsis',x=l.textContent;s.dataset.sending=k;s.classList.add('is-sending');if(k==='label')l.textContent='Submitting';"
+    + "var k=getComputedStyle(document.body).getPropertyValue('--form-submit-button-style').trim()||'ellipsis',x=l.textContent;s.dataset.sending=k;s.classList.add('is-sending');if(k==='label')l.textContent=window.__feWords?window.__feWords().sending:'Submitting';"
     + `setTimeout(function(){s.classList.remove('is-sending');delete s.dataset.sending;l.textContent=x;${go}f.classList.add('is-submitted');if(top===self)try{localStorage.setItem(${signedKey(b)},JSON.stringify({at:Date.now()}))}catch(e){}f.querySelector('.newsletter-form-submission-text').focus()},${FORM_SENDING_MS});return false`;
 }
 

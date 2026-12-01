@@ -220,12 +220,15 @@ function fileAttrs(f) {
 
 // After a submit (FORMFIELDS.json, postSubmit). The editor shows it while its view is open; a real
 // submit shows the same, which is inferred: a submit writes to form storage (0005).
-export const postOf = (b) => ({ redirect: false, message: 'Thank you!', align: 'left', position: 'top', html: '', href: '', ...b.post });
+export const THANKS = 'Thank you!';
+export const postOf = (b) => ({ redirect: false, message: THANKS, align: 'left', position: 'top', html: '', href: '', ...b.post });
 // The message is the box's rich text. One from before that, or from a file, is plain lines.
 export const messageHtml = (m) => (!m ? '' : /^\s*<(p|h[1-4]|pre)[\s>]/i.test(m) ? m : m.split('\n').map((l) => `<p>${e(l)}</p>`).join(''));
+// A message left as it came is marked, so the published page writes it in the page's language (form-errors.js).
+export const thanksAttr = (p) => (p.message === THANKS ? ' data-fe-thanks' : '');
 export function formPostHtml(b) {
   const p = postOf(b);
-  return `<div class="form-post form-post--${p.position}"><div class="form-submission-text form-submission-text--align-${p.align}" role="status" tabindex="-1">${unwrapUnsafeLinks(messageHtml(p.message))}</div>${postHtmlSlot(p.html)}</div>`;
+  return `<div class="form-post form-post--${p.position}"><div class="form-submission-text form-submission-text--align-${p.align}" role="status" tabindex="-1"${thanksAttr(p)}>${unwrapUnsafeLinks(messageHtml(p.message))}</div>${postHtmlSlot(p.html)}</div>`;
 }
 // In a frame, as our editor's Preview is, a redirect stays put and shows the message.
 // A redirect safeUrl refuses, such as javascript:, is none.
@@ -242,7 +245,7 @@ export function formSubmitJs(b) {
   const p = postOf(b);
   const go = `${redirectOf(p) ? `if(top===self){${p.newTab ? `window.open(f.dataset.redirect,'_blank')` : `location.href=f.dataset.redirect`};return}` : ''}w.classList.add('is-submitted');${POST_HTML_RUN_JS};var t=w.querySelector('.form-submission-text');if(t)t.focus()`;
   return `var f=this,w=f.parentNode,s=f.querySelector('.form-submit');if(s.classList.contains('is-sending'))return false;`
-    + `var k=getComputedStyle(document.body).getPropertyValue('--form-submit-button-style').trim()||'ellipsis',x=s.textContent;s.dataset.sending=k;s.classList.add('is-sending');if(k==='label')s.textContent='Submitting';`
+    + `var k=getComputedStyle(document.body).getPropertyValue('--form-submit-button-style').trim()||'ellipsis',x=s.textContent;s.dataset.sending=k;s.classList.add('is-sending');if(k==='label')s.textContent=window.__feWords?window.__feWords().sending:'Submitting';`
     + `setTimeout(function(){s.classList.remove('is-sending');delete s.dataset.sending;s.textContent=x;f.dispatchEvent(new CustomEvent('fe-form-sent',{bubbles:true}));${go}},${FORM_SENDING_MS});return false`;
 }
 

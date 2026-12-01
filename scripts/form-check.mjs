@@ -9,6 +9,7 @@ import { near } from './lib/near.mjs';
 import { formFieldHtml, formLightboxHtml, FORM_SENDING_MS } from '../app/src/form-fields.js';
 import { standinHtml } from '../app/src/render.js';
 import { stepsOf } from '../app/src/form-steps.js';
+import { wordsFor } from '../app/src/form-words.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/FORMADD.json', import.meta.url)));
@@ -839,6 +840,18 @@ for (const [pick, want] of [['Spinner', 'spinner'], ['Label', 'label']]) {
     !!fe1 && E.novalidate && E.empty.lines.join('|') === 'Name is required.|Email is required.' && E.empty.named.every(Boolean) && E.empty.focus && !E.empty.sent
     && E.bad.lines.join('|') === 'Name is required.|Email must be an email, like name@example.com.' && E.bad.named && !E.bad.sent
     && !E.good.lines.length && !E.good.invalid && E.good.sent, JSON.stringify(fe1));
+}
+// A published form writes its words in the page's language (ours; app/src/form-words.js): with <html lang> nb, Send with
+// the required Email ('E-post') empty writes 'E-post er påkrevd.' and its mark reads (påkrevd); a language not in the table
+// ('xx') reads English. The table itself: German names a missing Name 'Name ist erforderlich.'.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'fw1', type: 'form', button: 'Send', formName: 'Words Form', fields: [{ kind: 'email', label: 'E-post(required)' }], layout: { desktop: { area: [1, 2, 13, 24], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 24], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const fw = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const f = document.querySelector('#block-fw1 .fe-form'); if (!f) return JSON.stringify(null); const send = async (lang) => { document.documentElement.lang = lang; f.querySelector('.form-submit').click(); await sleep(${FORM_SENDING_MS + 100}); return { lines: [...f.querySelectorAll('.form-error')].map((l) => l.textContent), mark: f.querySelector('.req')?.textContent }; }; return JSON.stringify({ nb: await send('nb'), xx: await send('xx') }); })()`);
+  add('Published form: its words follow the page\'s language, else English',
+    !!fw && fw.nb.lines.join('|') === 'E-post er påkrevd.' && fw.nb.mark === '(påkrevd)' && fw.xx.lines.join('|') === 'E-post is required.'
+    && wordsFor('de').required('Name') === 'Name ist erforderlich.', JSON.stringify(fw));
 }
 // A published form's Text Area grows with its words, counts them, and Ctrl+Enter sends the form (ours, inferred;
 // app/src/form-textarea.js): on page.html?saved 20 lines typed in Message make it taller than at first and no taller
