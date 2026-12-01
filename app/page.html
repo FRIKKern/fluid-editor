@@ -64,6 +64,7 @@ import { readSavedPage, fillPictures } from './src/picture-store.js';
 import { withSiteFooter, FOOTER_KEY } from './src/site-footer.js';
 import { withSiteCode, placeCode } from './src/code-injection.js';
 import { announcementHtml, bindAnnouncement, withSiteAnnouncement, ANNOUNCE_KEY } from './src/announcement-bar.js';
+import { bindCountdown, countdownText } from './src/announce-countdown.js';
 import { withSiteHeaderFixed, HEADER_FIXED_SCRIPT } from './src/header-fixed.js';
 import { listenPage } from './src/page-listen.js';
 import { rowOn, bindTriggers, startPageMotion } from './src/animations.js';
@@ -107,7 +108,7 @@ const draw = () => {
   headNodes = []; for (let n = mark.nextSibling; n; n = n.nextSibling) headNodes.push(n);
   // A page without a header keeps the empty slot, so the next draw has a place to put one.
   (document.getElementById('header') || document.getElementById('header-slot')).outerHTML = renderHeader(model.header, headerTheme(visibleSections(model)), slug || 'home') || '<div id="header-slot"></div>';
-  document.querySelector('.fe-announcement')?.remove(); document.getElementById(document.getElementById('header') ? 'header' : 'header-slot').insertAdjacentHTML('beforebegin', announcementHtml(model)); bindAnnouncement(document); // the bar above the header
+  document.querySelector('.fe-announcement')?.remove(); document.getElementById(document.getElementById('header') ? 'header' : 'header-slot').insertAdjacentHTML('beforebegin', announcementHtml(model)); bindAnnouncement(document); bindCountdown(document, countdownText); // the bar above the header, counting down to its end
   document.getElementById('page').innerHTML = renderPage(visibleSections(model)); // a hidden section stays out (section-hide.js)
   document.getElementById('footer-sections')?.remove(); document.querySelector('main#page ~ .fe-pager')?.remove();
   document.getElementById('page').insertAdjacentHTML('afterend', renderFooter(visibleSections(model), { current: slug || 'home', pages: pagerPages })); // Page Links above it (page-pager.js)
