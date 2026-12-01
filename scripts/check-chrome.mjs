@@ -21,9 +21,10 @@ import { textBarHtml, messageBarHtml } from '../app/src/text-bar.js';
 import { siteStylesHtml } from '../app/src/site-styles.js';
 import { DESIGN_DEFAULTS } from '../app/src/render.js';
 import { scrollingContentHtml } from '../app/src/scrolling-panel.js';
-import { fileName } from '../app/src/page-file.js';
+import { fileName, isPageModel } from '../app/src/page-file.js';
 import { stepWords } from '../app/src/step-words.js';
 import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
+import { versionFileName, downloadVersion } from '../app/src/save-download.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
 import { linkIssues, anchorsOf } from '../app/src/check-links.js';
 import { DEMO } from '../app/src/demo-data.js';
@@ -334,6 +335,19 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (dropOrder(one).join(' ') !== '1 0 2') errors.push(`dropOrder with the oldest pinned: want 1 0 2, got ${dropOrder(one).join(' ')}`);
   const row = saveRowHtml({ at: 1, name: 'Before the redesign', pin: true }, 0, 'Today 14:32, 6 sections', '');
   if (!row.includes('Before the redesign') || !row.includes('Today 14:32, 6 sections') || !row.includes('aria-checked="true"')) errors.push('the row of a named pinned save lacks its name, its time or its pin');
+}
+// An earlier save downloaded as a page file (save-download.js, ours): named by the page and the save's time, its text a page
+// model Open Page File reads back.
+{ const at = new Date(2026, 11, 1, 14, 32).getTime();
+  if (versionFileName('About us', at) !== 'about-us-14-32.json') errors.push(`versionFileName('About us', 14:32): want about-us-14-32.json, got ${versionFileName('About us', at)}`);
+  if (!versionFileName('', at).startsWith('page-')) errors.push(`versionFileName('', 14:32): want a name starting page-, got ${versionFileName('', at)}`);
+  const page = { title: 'About us', sections: [{ id: 's1', rows: { desktop: 8, mobile: 6 }, blocks: [{ id: 'b1', type: 'text', layout: { desktop: { area: [1, 1, 3, 9] }, mobile: { area: [1, 1, 3, 9] } } }] }] };
+  const kept = new Map([['p:saves', JSON.stringify([{ at, model: page }])]]), store = { getItem: (k) => kept.get(k) ?? null };
+  let saved = null;
+  const got = await downloadVersion('p', at, 'About us', { store, save: (text, name) => { saved = { text, name }; } });
+  let back = null; try { back = JSON.parse(got?.text); } catch {}
+  if (!isPageModel(back) || saved?.text !== got?.text || saved?.name !== 'about-us-14-32.json' || got?.missing !== 0) errors.push(`downloadVersion of a kept save: want page-model text saved as about-us-14-32.json with none missing, got ${JSON.stringify(got)}`);
+  if (await downloadVersion('p', at + 1, 'About us', { store, save: () => {} }) !== null) errors.push('downloadVersion of a save not kept: want null');
 }
 // Check Page's Phones rows (page-check-phone.js, ours): an overlap on phones only, a block hidden in both views, a block
 // below the section's phone rows; each opens Mobile view. Stack children have no place of their own: the demo, no rows.

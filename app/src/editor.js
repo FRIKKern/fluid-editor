@@ -125,6 +125,7 @@ import { bindImageCompare } from './image-compare.js';
 import { palettesFromPixels } from './palette-from-image.js';
 import { rowValue, copyThemeRows } from './theme-rows.js';
 import { PRESETS as PALETTE_PRESETS } from './theme-rows-data.js';
+import { downloadVersion } from './save-download.js';
 import { demoModel } from './demo.js';
 import { rowOn, ownOf, animPhoneOrder, TABS, REST, newAnimation, poseKey, typed, scrubbed, commas, defaultOf, playPreview, splitStep, holdPose, releasePose, playTile, playStage, bindTriggers, startPageMotion, stopPageMotion, PRESETS, customStart, staggerRows } from './animations.js';
 import { animListHtml, animPickerHtml, animEditorHtml, animOptionsHtml, animClipMenuHtml, animStaggerHtml, staggerOf, barAt, POSE_RANGE } from './anim-panel.js';
@@ -11212,6 +11213,8 @@ $('exit-save').addEventListener('click', async () => { showExitDialog(false); if
 savesMenu({ button: $('save'), key: keyFor(page), off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), current: () => model, canvas: stage,
   preview: drawModel,
   unpreview: () => renderAll(),
+  // A row's Download button or Shift+Enter: that save as a page file; the page is not touched (save-download.js).
+  download: async (at) => { const r = await downloadVersion(keyFor(page), at, model.title); if (r) { note(r.missing ? `Downloaded ${r.name}, ${r.missing} picture${r.missing === 1 ? '' : 's'} left out: not in this browser` : `Downloaded ${r.name}`); updateUi(); } },
   restore: (m, at) => {
     const before = JSON.stringify(model), label = `Went back to the save of ${clockOf(at)}`;
     if (JSON.stringify(m) === before) { note('That save is the page already'); updateUi(); return; }

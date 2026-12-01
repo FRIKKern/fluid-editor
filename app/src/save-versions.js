@@ -6,7 +6,8 @@
 // Each row also says what differs from the page now ('2 sections, 5 blocks changed'). A row pointed at, or reached with the
 // arrow keys, draws that page on the canvas (preview(model)) under a banner 'Showing the save of 14:32'; leaving the row,
 // Escape or closing the menu draws the page as it is again (unpreview()), no undo step and the selection kept.
-// A save can be named (F2 on its row) and pinned (the row's pin button): save-pins.js.
+// A save can be named (F2 on its row) and pinned (the row's pin button): save-pins.js. Its Download button, or Shift+Enter on
+// the row, hands its time to download(at) (save-download.js); pointing at the button previews that save as the row does.
 import { changedParts } from './undo-reveal.js';
 import { trimSaves, dropOrder, cleanName, saveRowHtml, renameRow } from './save-pins.js';
 export const SAVES_KEPT = 10;
@@ -67,8 +68,9 @@ export function changesOf(saved, now) {
   return parts.length ? `${parts.join(', ')} changed` : 'Page details changed';
 }
 
+const DOWNLOAD = (k) => `<button type="button" class="cm-item save-download" tabindex="-1" data-save="${k}" data-download="${k}" aria-label="Download this save" aria-keyshortcuts="Shift+Enter" title="Download as a page file" style="flex:none;width:32px;height:auto;justify-content:center;padding:0;color:#6b6b6b"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v7M3 5.5 6 8.5 9 5.5M1.5 10.5h9" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button>`;
 // off(): no menu (Preview, a text edit open). No save kept: none. A disabled Save (nothing to save) still opens it.
-export function savesMenu({ button, key, off, restore, current, preview, unpreview, canvas }) {
+export function savesMenu({ button, key, off, restore, current, preview, unpreview, canvas, download }) {
   const menu = document.createElement('div');
   Object.assign(menu, { className: 'cm-menu', id: 'save-versions', hidden: true });
   menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Earlier saves');
@@ -94,7 +96,7 @@ export function savesMenu({ button, key, off, restore, current, preview, unprevi
   const close = (back) => { if (menu.hidden) return; hide(); menu.hidden = true; if (back) button.focus(); };
   const draw = () => {
     const now = current?.();
-    menu.innerHTML = shown.map((v, k) => saveRowHtml(v, k, saveName(v.at, v.model.sections.length), now ? changesOf(v.model, now) : '')).join('');
+    menu.innerHTML = shown.map((v, k) => saveRowHtml(v, k, saveName(v.at, v.model.sections.length), now ? changesOf(v.model, now) : '').replace(/<\/div>$/, download ? `${DOWNLOAD(k)}</div>` : '</div>')).join('');
   };
   // A name or pin changed: the list is read again and the row of that save keeps the focus; the menu stays open.
   const mark = (v, change, back = true) => {
@@ -123,6 +125,7 @@ export function savesMenu({ button, key, off, restore, current, preview, unprevi
   menu.addEventListener('click', (e) => {
     const pin = e.target.closest('[data-pin]'), v = pin && shown[Number(pin.dataset.pin)];
     if (v) { mark(v, { pin: !v.pin }); return; }
+    const dl = e.target.closest('[data-download]'); if (dl) { const d = shown[Number(dl.dataset.download)]; if (d) download?.(d.at); return; }
     const row = e.target.closest('[role="menuitem"]'); if (row) pick(row);
   });
   menu.addEventListener('keydown', (e) => {
@@ -130,14 +133,15 @@ export function savesMenu({ button, key, off, restore, current, preview, unprevi
     const go = (row) => { row?.focus(); show(row); };
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') go(list[(at + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length]);
     else if (e.key === 'Home' || e.key === 'End') go(e.key === 'Home' ? list[0] : list.at(-1));
+    else if (e.key === 'Enter' && e.shiftKey) { const v = list[at] && shown[Number(list[at].dataset.save)]; if (v && download) download(v.at); }
     else if (e.key === 'Enter' || e.key === ' ') { if (list[at]) pick(list[at]); }
     else if (e.key === 'F2') { const v = list[at] && shown[Number(list[at].dataset.save)]; if (v) { hide(); renameRow(list[at], v.name, (name, back) => { if (name != null && name !== cleanName(v.name)) mark(v, { name }, back); }); } }
     else if (e.key === 'Escape' || e.key === 'Tab') close(true);
     else return;
     e.preventDefault(); e.stopPropagation();
   });
-  menu.addEventListener('mouseover', (e) => { const row = e.target.closest('[role="menuitem"]'); if (row) show(row); });
-  menu.addEventListener('mouseout', (e) => { const to = e.relatedTarget?.closest?.('[role="menuitem"]'); if (!to || !menu.contains(to)) hide(); });
+  menu.addEventListener('mouseover', (e) => { const row = e.target.closest('[data-save]'); if (row) show(row); });
+  menu.addEventListener('mouseout', (e) => { const to = e.relatedTarget?.closest?.('[data-save]'); if (!to || !menu.contains(to)) hide(); });
   menu.addEventListener('focusout', (e) => { if (!redrawing && !menu.contains(e.relatedTarget)) close(false); });
   return { menu, close: () => close(false) };
 }
