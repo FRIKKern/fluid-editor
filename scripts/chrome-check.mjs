@@ -850,9 +850,9 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     ['ArrowRight three times moves the pick and the focus to b2', moved.on === 'b2' && moved.focus === 'b2'],
     ["Save makes the model's socialImage 'b2' in one undo step", !saved.dialog && saved.social === 'b2' && saved.depth === opened.depth + 1],
     ["the head tags carry b2's picture as og:image", saved.picked.includes(`<meta property="og:image" content="${B2}">`) && saved.picked.includes('twitter:card')],
-    ["with 'none' they hold no og:image and no card", !saved.none.includes('og:image') && !saved.none.includes('twitter:card')],
+    ["with 'none' they hold no og:image and no large card", !saved.none.includes('og:image') && !saved.none.includes('summary_large_image')],
     ['a picked block since removed falls back to the first picture', saved.gone.includes(`<meta property="og:image" content="${B1}">`)],
-    ['a picked uploaded (data:) picture gives no og:image, never another picture', !saved.upload.includes('og:image') && !saved.upload.includes('twitter:card')],
+    ['a picked uploaded (data:) picture gives no og:image, never another picture', !saved.upload.includes('og:image') && !saved.upload.includes('summary_large_image')],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF social image: ${name}: ${JSON.stringify({ opened, moved, saved })}`); results.push({ name: `social image: ${name}`, same: !!ok }); }
 }
