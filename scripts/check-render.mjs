@@ -4,7 +4,8 @@
 // Usage: node scripts/check-render.mjs [--verbose]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { sectionCss, renderBlock, renderSection, renderPage, renderFooter, renderHeader, headerTheme, exportHtml, setLiveView, socialKind, socialHtml } from '../app/src/render.js';
+import { sectionCss, renderBlock, renderSection, renderPage, renderFooter, renderHeader, headerTheme, exportHtml, setLiveView, socialKind, socialHtml, standinHtml } from '../app/src/render.js';
+import { listTarget } from '../app/src/newsletter-send-to.js';
 import { pageLang } from '../app/src/page-seo.js';
 import { demoModel } from '../app/src/demo.js';
 import { siteFiles, zipFiles, crc32 } from '../app/src/export-site.js';
@@ -848,6 +849,24 @@ const tkRows = [
 const tkOk = tkRows.every(([got, want]) => got === want);
 console.log(`Text tokens fill {year} and {site}, keep {{year}} literal and {foo} and code as typed: ${tkOk ? 'yes' : `NO ${JSON.stringify(tkRows.filter(([g, w]) => g !== w))}`}`);
 if (!tkOk) process.exitCode = 1;
+
+// A Newsletter's mailing list form address (newsletter-send-to.js): each service's field names, https:// only, empty is none;
+// published, Sign Up posts the fields there in a hidden frame, and without an address nothing is sent.
+const mc = 'https://x.us1.list-manage.com/subscribe/post?u=ab&id=cd';
+const ltRows = [
+  [listTarget(mc), { action: mc, names: { email: 'EMAIL', first: 'FNAME', last: 'LNAME' } }],
+  [listTarget('https://buttondown.com/api/emails/embed-subscribe/agaro')?.names.email, 'email'],
+  [listTarget('http://x.test'), { error: 'Use an address starting with https://' }],
+  [listTarget('not an address'), { error: 'Use an address starting with https://' }],
+  [listTarget(''), null],
+];
+const ltSent = standinHtml({ id: 'nl1', standin: 'newsletter', nlName: true, nlListUrl: mc }), ltNone = standinHtml({ id: 'nl2', standin: 'newsletter' });
+const ltOk = ltRows.every(([got, want]) => JSON.stringify(got) === JSON.stringify(want))
+  && ltSent.includes(' action="https://x.us1.list-manage.com/subscribe/post?u=ab&amp;id=cd" method="post" target="fe-nl-nl1"')
+  && ['EMAIL', 'FNAME', 'LNAME'].every((n) => ltSent.includes(`name="${n}"`)) && ltSent.includes('<iframe name="fe-nl-nl1"') && ltSent.includes('f.submit()')
+  && !/ action=| name=|<iframe|f\.submit/.test(ltNone);
+console.log(`A Newsletter with a mailing list form address posts its fields there under the service's names: ${ltOk ? 'yes' : `NO ${JSON.stringify([ltRows.filter(([g, w]) => JSON.stringify(g) !== JSON.stringify(w)), ltSent])}`}`);
+if (!ltOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
