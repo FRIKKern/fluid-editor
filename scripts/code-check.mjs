@@ -11,7 +11,7 @@ import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { lookJs } from './lib/sample-look.mjs';
 import { matchOf as jumpOf } from '../app/src/code-look.js';
-import { toggleComment, codeEnter } from '../app/src/code-keys.js';
+import { toggleComment, codeEnter, duplicateLines, deleteLines } from '../app/src/code-keys.js';
 import { codePair, codeUnpair } from '../app/src/code-pairs.js';
 import { lineCol } from '../app/src/code-goto.js';
 
@@ -678,6 +678,26 @@ add('Undo takes the typing next', mdVal() === line('undo twice', MD7), JSON.stri
   await pause(600);
   const back = evalJs(S, `(async () => { fe.undo(); await new Promise((r) => setTimeout(r, 300)); return JSON.stringify({ html: fe.model.sections[1].blocks.find((x) => x.id === '${cm}').html, value: document.querySelector('#block-panel ${CODE_FIELD}')?.value }); })()`);
   add('One undo takes the move back', back.html === 'a\nb\nc' && (back.value ?? 'a\nb\nc') === 'a\nb\nc', JSON.stringify(back));
+}
+// Cmd+Shift+D copies the lines the selection touches below them, Cmd+Shift+K deletes them (code-keys.js, ours).
+{
+  const d1 = duplicateLines('a\nb\nc', 2, 3);
+  add('duplicateLines copies the line below, the selection on the copy', d1.value === 'a\nb\nb\nc' && d1.start === 4 && d1.end === 5, JSON.stringify(d1));
+  const d2 = duplicateLines('a\nb', 0, 3);
+  add('duplicateLines copies every touched line', d2.value === 'a\nb\na\nb', JSON.stringify(d2));
+  const k1 = deleteLines('ab\ncd\nef', 4, 4);
+  add('deleteLines takes the line, the caret at its column below', k1.value === 'ab\nef' && k1.start === 4 && k1.end === 4, JSON.stringify(k1));
+  const k2 = deleteLines('x', 0, 0);
+  add('deleteLines on the only line leaves nothing', k2.value === '' && k2.start === 0, JSON.stringify(k2));
+  const cd = fresh('code', `html: '',`);
+  await setText(CODE_FIELD, 'a\nb\nc'); await pause(600);
+  evalJs(S, `(() => { const f = document.querySelector('#block-panel ${CODE_FIELD}'); f.focus(); f.setSelectionRange(2, 2); return 'true'; })()`);
+  await key('Meta+Shift+D'); await pause(300);
+  const dup = evalJs(S, `(() => JSON.stringify(fe.model.sections[1].blocks.find((x) => x.id === '${cd}').html))()`);
+  add('Cmd+Shift+D on the second line leaves it twice in the code', dup === 'a\nb\nb\nc', JSON.stringify(dup));
+  await key('Meta+Shift+K'); await pause(300);
+  const del = evalJs(S, `(() => JSON.stringify(fe.model.sections[1].blocks.find((x) => x.id === '${cd}').html))()`);
+  add('Cmd+Shift+K deletes the caret\'s line', del === 'a\nb\nc', JSON.stringify(del));
 }
 // Enter keeps the line's indent, two spaces more after an opening bracket or tag (code-keys.js, ours).
 {

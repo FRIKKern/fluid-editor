@@ -95,6 +95,33 @@ export function moveLines(v, s, e, up) {
   return { value, start: s + next.length + 1, end: Math.min(value.length, e + next.length + 1) };
 }
 
+// Cmd+Shift+D and Cmd+Shift+K (Ctrl elsewhere; ours, not read on the oracle): the lines the selection touches (as
+// moveLines counts them) get a copy right after them, the selection moving onto it, or go whole, the caret taking its
+// column on the line that comes up. The last line's copy or deletion leaves the text's ending newline as it was.
+function touched(v, s, e) {
+  const last = e > s && v[e - 1] === '\n' ? e - 1 : e;
+  const from = s ? v.lastIndexOf('\n', s - 1) + 1 : 0;
+  let to = v.indexOf('\n', last);
+  if (to < 0) to = v.length;
+  return [from, to];
+}
+export function duplicateLines(v, s, e) {
+  const [from, to] = touched(v, s, e), n = to - from + 1;
+  return { value: v.slice(0, to) + '\n' + v.slice(from, to) + v.slice(to), start: s + n, end: e + n };
+}
+export function deleteLines(v, s, e) {
+  const [from, to] = touched(v, s, e), col = s - from;
+  if (to < v.length) {
+    let next = v.indexOf('\n', to + 1);
+    if (next < 0) next = v.length;
+    const at = from + Math.min(col, next - to - 1);
+    return { value: v.slice(0, from) + v.slice(to + 1), start: at, end: at };
+  }
+  if (!from) return { value: '', start: 0, end: 0 };
+  const pf = from > 1 ? v.lastIndexOf('\n', from - 2) + 1 : 0, at = pf + Math.min(col, from - 1 - pf);
+  return { value: v.slice(0, from - 1), start: at, end: at };
+}
+
 // Enter in a CSS, HTML or JavaScript editor (ours, not read on the oracle): the new line starts at the indent of the line
 // it leaves, two spaces more after an opening {, [ or ( at the caret or an HTML open tag left open on its line (not a void
 // tag). Between a pair, {|} or <ul>|</ul>, the closer goes to a third line at the old indent. Plain Text keeps the indent
@@ -158,6 +185,16 @@ globalThis.document?.addEventListener('keydown', (e) => {
     e.preventDefault(); e.stopPropagation();
     const r = moveLines(fullOf(f), realOf(f, f.selectionStart), realOf(f, f.selectionEnd), e.key === 'ArrowUp');
     if (r.value !== fullOf(f)) write(f, r, f.selectionDirection);
+    return;
+  }
+  const lineKey = e.code === 'KeyD' ? duplicateLines : e.code === 'KeyK' ? deleteLines : null;
+  if (f && lineKey && (e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey) {
+    e.preventDefault(); e.stopPropagation();
+    const v = fullOf(f), s = realOf(f, f.selectionStart), end = realOf(f, f.selectionEnd), dir = f.selectionDirection;
+    const r = lineKey(v, s, end);
+    if (r.value === v) return;
+    if (foldsOf(f)) showRange(f, ...touched(v, s, end)); // the folds over the lines open first
+    write(f, r, dir);
     return;
   }
   if (f && e.key === 'Enter' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.isComposing) {
