@@ -185,6 +185,24 @@ groupCases.push({ name: 'group move forward', ...(() => {
   const diffs = [JSON.stringify(got.before) !== '[false,true,"1,2,3"]' && `before ${got.before}`, JSON.stringify(got.after) !== '[true,false,"2,3,1"]' && `after ${got.after}`].filter(Boolean);
   return { diffs };
 })() });
+// Cmd+ArrowRight on a group of two Shapes widens the box one column a press and places both as the east handle does: four
+// presses give what a pull of 4 columns gives. One undo takes back the last press only.
+groupCases.push({ name: 'group Cmd+ArrowRight', ...(() => {
+  const bl = (id, area) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } });
+  const got = evalJs(S, `(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 8, mobile: 6 }, blocks: ${JSON.stringify([bl('a', [1, 2, 3, 6]), bl('b', [1, 6, 3, 10])])} }] }); await sleep(150);
+    const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow;
+    const block = (id) => d.querySelector('.fe-block[data-block-id="' + id + '"]');
+    const o = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0 };
+    const click = (id, shiftKey) => { const r = block(id).getBoundingClientRect(); const c = { ...o, shiftKey, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }; block(id).dispatchEvent(new W.PointerEvent('pointerdown', { ...c, buttons: 1 })); d.dispatchEvent(new W.PointerEvent('pointerup', { ...c, buttons: 0 })); };
+    fe.select('s', 'a'); await sleep(50); click('b', true); await sleep(80);
+    for (let k = 0; k < 4; k++) { d.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', metaKey: true, bubbles: true, cancelable: true })); await sleep(60); }
+    const areas = () => fe.model.sections[0].blocks.map((b) => b.layout.desktop.area.join('/')).join(' ');
+    const after = areas(); fe.undo(); await sleep(100); const undone = areas();
+    while (fe.canUndo) fe.undo();
+    return JSON.stringify({ after, undone }); })()`);
+  return { diffs: [got.after !== '1/2/3/8 1/8/3/14' && `after 4 presses: want 1/2/3/8 1/8/3/14, ours ${got.after}`, got.undone !== '1/2/3/7 1/8/3/13' && `one undo: want 1/2/3/7 1/8/3/13, ours ${got.undone}`].filter(Boolean) };
+})() });
 // X13: the marquee, on the same section. Empty space is left of the blocks and below the paragraph.
 const marqueeRun = (startY, moves, withP = false) => evalJs(S, `(async () => { ${FRAME}
   const clear = () => { for (const t of [document, d]) t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); };

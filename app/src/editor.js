@@ -1733,6 +1733,49 @@ function scaleSpan(a0, a1, b0, b1, n0, n1, fromEnd) {
   return end > n1 ? [n1 - 1, n1] : [start, end];
 }
 
+// Where a member of a resized group goes, from its area a and the box's at the start (box0) to the box now: the group's
+// handles and Cmd+Arrow both place members here. A start edge that moves scales from the end (fromW, fromN).
+function placeMember(sid, m, kept, box0, box, fromW, fromN, id, a) {
+  const [br0, bc0, br1, bc1] = box0, [r0, c0, r1, c1] = box;
+  const [cs, ce] = scaleSpan(a[1], a[3], bc0, bc1, c0, c1, fromW);
+  const [rs0, re] = scaleSpan(a[0], a[2], br0, br1, r0, r1, fromN);
+  const el = blockEl(id);
+  setArea(el, [rs0, cs, re, ce]);
+  // A text block keeps the rows its content needs by moving its start up.
+  const need = kept.get(id) ?? contentRows(B(sid, id), m);
+  const rs = re - rs0 < need ? Math.max(r0, re - need) : rs0;
+  const t = [rs, cs, Math.max(re, rs + need), ce];
+  setArea(el, t);
+  return t;
+}
+
+// Cmd+Arrow on a group moves the box's end edge one cell, Cmd+Shift+Arrow its start edge, the box stopping at one cell and at
+// the grid's sides, and each member is placed as the handles place it. Presses in a row scale from the areas at the first, as
+// one pull of a handle does. Inferred, not read (KEYS.json read Cmd+Arrow on one block only).
+let keyBox = null;
+function keyGroupResize(key, start) {
+  const sid = sel.sid, ids = [sel.bid, ...sel.more];
+  normalize(sid);
+  const before = JSON.stringify(model), m = measure(feEl(sid));
+  const now = () => ids.map((id) => `${id}:${lay(B(sid, id)).area.join('/')}`).join();
+  if (!keyBox || keyBox.sid !== sid || keyBox.bp !== bp || keyBox.start !== start || keyBox.now !== now()) {
+    const orig = ids.map((id) => [...lay(B(sid, id)).area]), box0 = boxOf(orig);
+    const kept = new Map(ids.filter((id) => B(sid, id).type === 'text' || B(sid, id).standin === 'quote').map((id) => [id, contentRows(B(sid, id), m)]));
+    keyBox = { sid, bp, start, orig, box0, box: box0, kept };
+  }
+  const [dr, dc] = ARROWS[key];
+  let [r0, c0, r1, c1] = keyBox.box;
+  if (start) { r0 = Math.max(1, Math.min(r1 - 1, r0 + dr)); c0 = Math.max(1, Math.min(c1 - 1, c0 + dc)); }
+  else { r1 = Math.max(r0 + 1, r1 + dr); c1 = Math.min(LAST_LINE[bp], Math.max(c0 + 1, c1 + dc)); }
+  keyBox.box = [r0, c0, r1, c1];
+  const moved = ids.map((id, k) => placeMember(sid, m, keyBox.kept, keyBox.box0, keyBox.box, start, start, id, keyBox.orig[k]));
+  ids.forEach((id, k) => { lay(B(sid, id)).area = moved[k]; });
+  growRows(S(sid));
+  renderSectionDom(sid);
+  keyBox.now = now();
+  commit(before, `Keyboard resized ${ids.length} blocks to ${keyBox.box.join('/')}`);
+}
+
 function updateGroupResize(e) {
   const g = gesture;
   const fe = feEl(g.sid);
@@ -1746,19 +1789,7 @@ function updateGroupResize(e) {
   if (g.dir.includes('w')) c0 = snapColumn(m, c0, dx, 1, c1 - 1);
   if (g.dir.includes('s')) r1 = Math.max(r0 + 1, snapRow(m, r1, dy));
   if (g.dir.includes('n')) r0 = Math.min(r1 - 1, Math.max(1, snapRow(m, r0, dy)));
-  const [br0, bc0, br1, bc1] = g.box0;
-  const place = (id, a) => {
-    const [cs, ce] = scaleSpan(a[1], a[3], bc0, bc1, c0, c1, g.dir.includes('w'));
-    const [rs0, re] = scaleSpan(a[0], a[2], br0, br1, r0, r1, g.dir.includes('n'));
-    const el = blockEl(id);
-    setArea(el, [rs0, cs, re, ce]);
-    // A text block keeps the rows its content needs by moving its start up.
-    const need = g.kept.get(id) ?? contentRows(B(g.sid, id), m);
-    const rs = re - rs0 < need ? Math.max(r0, re - need) : rs0;
-    const t = [rs, cs, Math.max(re, rs + need), ce];
-    setArea(el, t);
-    return t;
-  };
+  const place = (id, a) => placeMember(g.sid, m, g.kept, g.box0, [r0, c0, r1, c1], g.dir.includes('w'), g.dir.includes('n'), id, a);
   const moved = [g.orig, ...g.more.map((o) => o.orig)].map((a, k) => place(k ? g.more[k - 1].id : g.bid, a));
   g.target = moved[0];
   g.more.forEach((o, k) => { o.target = moved[k + 1]; });
@@ -2061,6 +2092,7 @@ function onKey(e) {
   if (ARROWS[e.key] && sel && !gesture && !mod && !e.altKey && !e.shiftKey && designOpen === sel.bid && !blockPanel.hidden && (e.target === blockPanel || !blockPanel.contains(e.target)) && B(sel.sid, sel.bid)?.type === 'scrolling') { e.preventDefault(); return; }
   // A child picked from Layers lives in its stack: arrow keys do nothing (S3.json fromLayers.arrowKeys).
   if (ARROWS[e.key] && sel && !gesture && parentStack(sel.sid, sel.bid)) { e.preventDefault(); return; }
+  if (ARROWS[e.key] && sel && !gesture && mod && sel.more?.length) { e.preventDefault(); keyGroupResize(e.key, e.shiftKey); return; }
   if (ARROWS[e.key] && sel && !gesture && mod && e.shiftKey) {
     // Cmd+Shift+Arrow moves the block's start edges, as the top and left handles do: Up and Down the start row, Left and
     // Right the start column; the end edges stay. Not read on the oracle (KEYS.json read Cmd+Arrow only).
