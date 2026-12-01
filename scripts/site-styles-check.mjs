@@ -686,6 +686,34 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   add('spacing guide: the published page holds no guide', typeof html === 'string' && html.length > 0 && !html.includes('fe-space-guide'), String(html.length));
 }
 
+// animation sample (ours): pointing at a style in Animations plays it on the view's sample card at the picked speed, and
+// back to still after the style's time; Slow plays longer than Fast; pointing writes nothing to the site's styles.
+{
+  const { SPEED } = await import('../app/src/site-anim.js');
+  await openView('Misc');
+  browser(S, 'click', '[data-ss-view="Animations"]'); await pause(300);
+  const pickAnim = async (sel) => { evalJs(S, `(() => { document.querySelector('#site-styles ${sel}').click(); return 'true'; })()`); await pause(300); };
+  await pickAnim('input[data-ss-set="anim.style"][data-v="Fade"]');
+  // Point at Slide, then read the card's transform at `at` ms after.
+  const point = (at) => evalJs(S, `(async () => { const lab = document.querySelector('#site-styles input[data-ss-set="anim.style"][data-v="Slide"]').closest('.ss-radio');
+    lab.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); const t0 = performance.now(); await new Promise((r) => setTimeout(r, ${at}));
+    const card = document.querySelector('#site-styles .ss-anim-card');
+    return JSON.stringify({ tf: card ? getComputedStyle(card).transform : null, ms: Math.round(performance.now() - t0) }); })()`);
+  await pickAnim('.ss-speed[data-v="Medium"]');
+  const was = evalJs(S, `JSON.stringify(fe.model.siteStyles ?? null)`);
+  const an1 = point(50), an2 = point(SPEED.Medium * 1000 + 200);
+  const now = evalJs(S, `JSON.stringify(fe.model.siteStyles ?? null)`);
+  add('animation sample: pointing at Slide moves the card within 100 ms', an1.tf && an1.tf !== 'none' && an1.ms < 100, JSON.stringify(an1));
+  add('animation sample: still again after the style\'s time plus 200 ms', an2.tf === 'none', JSON.stringify(an2));
+  add('animation sample: pointing leaves the site styles as they were', now === was && JSON.parse(now)?.anim?.style === 'Fade', JSON.stringify({ was, now }));
+  const at = Math.round((SPEED.Fast + SPEED.Slow) * 500); // after Fast ends, before Slow does
+  await pickAnim('.ss-speed[data-v="Slow"]');
+  const slow = point(at);
+  await pickAnim('.ss-speed[data-v="Fast"]');
+  const fast = point(at);
+  add('animation sample: Slow plays longer than Fast', slow.tf !== 'none' && fast.tf === 'none', JSON.stringify({ at, slow, fast }));
+}
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);

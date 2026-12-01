@@ -4,8 +4,9 @@
 // from the bottom up, Flex scaled and slid. A block with its own animation rows (data-site-anim-skip)
 // and blocks already in view at load stay still, and so does the page for a visitor who asks for less motion. The rules
 // hang on body[data-site-anim], which only the page, the export and Preview set: the editor canvas never plays it.
-const FROM = { fade: 'opacity: 0;', scale: 'transform: scale(0.9);', slide: 'transform: translateY(40px);', clip: 'clip-path: inset(100% 0 0 0);', flex: 'transform: translateY(40px) scale(0.9);' };
-const SPEED = { Slow: 1.2, Medium: 0.8, Fast: 0.5 };
+export const FROM = { fade: 'opacity: 0;', scale: 'transform: scale(0.9);', slide: 'transform: translateY(40px);', clip: 'clip-path: inset(100% 0 0 0);', flex: 'transform: translateY(40px) scale(0.9);' };
+export const SPEED = { Slow: 1.2, Medium: 0.8, Fast: 0.5 };
+export const EASE = 'cubic-bezier(0.2, 0.6, 0.2, 1)';
 
 // The picked style as the body's data-site-anim value, or '' for None or no pick.
 export const siteAnimStyle = (styles) => { const s = String(styles?.anim?.style || '').toLowerCase(); return FROM[s] ? s : ''; };
@@ -16,7 +17,7 @@ export const siteAnimAttr = (styles) => (siteAnimStyle(styles) ? ` data-site-ani
 export function siteAnimCss(styles) {
   const s = siteAnimStyle(styles);
   if (!s) return '';
-  const t = `${SPEED[styles.anim.speed] || SPEED.Medium}s cubic-bezier(0.2, 0.6, 0.2, 1)`;
+  const t = `${SPEED[styles.anim.speed] || SPEED.Medium}s ${EASE}`;
   return `@media (prefers-reduced-motion: no-preference) { body[data-site-anim] .fe-block.site-anim-wait > :not(style) { ${FROM[s]} } }\n`
     + `body[data-site-anim] .fe-block.site-anim-in > :not(style) { transition: opacity ${t}, transform ${t}, clip-path ${t}; }\n`;
 }

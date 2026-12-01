@@ -18,6 +18,7 @@ import { paletteHtml } from './site-palette.js';
 import { ROW_GROUPS, rowValue, rowCss, contrastOf, CONTRAST_ROWS, SECTION_BG } from './theme-rows.js';
 import { TIERS, TIER_NAMES, SHAPES, tierValues, sameTier, tierSample } from './button-tiers.js';
 import { FORM_SHAPES, formValues, formRadius, FORM_KINDS } from './form-rows.js';
+import { animSampleHtml } from './ss-anim-preview.js';
 import { formEffectsHtml, formOptionsHtml, formOptionHtml, formFontsHtml, formFontHtml, formColorsHtml } from './form-panels.js';
 
 const svg = (d, s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -117,7 +118,7 @@ function subHtml(view, styles, font, opts) {
     const a = styles?.anim || {}, now = a.style || 'None';
     return `<p class="ss-lead">Select an animation style to animate site elements as they appear on the page.</p><div class="ss-group ss-group-anim">Style</div>
     ${['None', 'Fade', 'Scale', 'Slide', 'Clip', 'Flex'].map((n) => `<label class="ss-radio">${svg(ANIM_ICONS[n], 22)}<span>${n}</span><input type="radio" name="ss-anim" data-ss-set="anim.style" data-v="${n}"${n === now ? ' checked' : ''}></label>`).join('')}
-    ${now !== 'None' ? `<div class="ss-group ss-group-speed">Speed</div><div class="ss-speeds">${['Slow', 'Medium', 'Fast'].map((n) => `<button type="button" class="ss-speed${n === (a.speed || 'Medium') ? ' is-on' : ''}" aria-pressed="${n === (a.speed || 'Medium')}" data-ss-set="anim.speed" data-v="${n}">${n}</button>`).join('')}</div>` : ''}`;
+    ${now !== 'None' ? `<div class="ss-group ss-group-speed">Speed</div><div class="ss-speeds">${['Slow', 'Medium', 'Fast'].map((n) => `<button type="button" class="ss-speed${n === (a.speed || 'Medium') ? ' is-on' : ''}" aria-pressed="${n === (a.speed || 'Medium')}" data-ss-set="anim.speed" data-v="${n}">${n}</button>`).join('')}</div>` : ''}${animSampleHtml(styles)}`;
   }
   if (view === 'ThemeRows') {
     const r = opts.theme || { name: '', bg: '#fff', ink: '#000' }, { vars, picked } = resolveSiteStyles(styles);
