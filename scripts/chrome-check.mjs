@@ -2172,6 +2172,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   const p1 = await setup(), start = read();
   moves(S, path(p1), { gapMs: 30, held: true, keep: true }); await pause(250);
   const slot = evalJs(S, `!!document.getElementById('site-frame').contentDocument.querySelector('.fe-gap-slot')`);
+  console.log('DIAG drop', JSON.stringify(p1), evalJs(S, `JSON.stringify((() => { const f = document.getElementById('site-frame'), d = f.contentDocument, o = f.getBoundingClientRect(); return { top: o.top, ch: f.clientHeight, sy: f.contentWindow.scrollY, bp: fe.bp, drag: [...d.querySelectorAll('.is-dragging')].map((x) => x.dataset.blockId), secs: [...d.querySelectorAll('section[data-section-id]')].map((x) => [x.dataset.sectionId, x.className.slice(0, 60), Math.round(x.getBoundingClientRect().top), Math.round(x.getBoundingClientRect().bottom)]) }; })())`));
   mouse(S, 'up', ...path(p1).at(-1)); await pause(500);
   const dropped = read();
   evalJs(S, `(() => { fe.undo(); return 1; })()`); await pause(400);
@@ -2328,7 +2329,10 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   evalJs(S, `(() => { const o = window.open; window.open = (...a) => (window.__previewTab = o.apply(window, a)); fe.select(null); document.getElementById('dev-toggle').click(); return 1; })()`); await pause(200);
   browser(S, 'click', '#export-preview');
-  waitFor(S, `(() => { try { const w = window.__previewTab; return !!w && w.location.protocol === 'blob:' && w.document.readyState === 'complete'; } catch (e) { return false; } })()`, 60);
+  try { waitFor(S, `(() => { try { const w = window.__previewTab; return !!w && w.location.protocol === 'blob:' && w.document.readyState === 'complete'; } catch (e) { return false; } })()`, 60); }
+  catch (e) { console.log('DIAG preview', evalJs(S, `JSON.stringify((() => { const w = window.__previewTab, b = document.getElementById('export-preview'), q = b && b.getBoundingClientRect(); let href = null, rs = null; try { href = w && w.location.href; rs = w && w.document.readyState; } catch (x) { href = String(x); }
+    return { has: !!w, closed: w ? w.closed : null, href, rs, btn: q ? [q.left, q.top, q.width, q.height] : null, vis: b ? getComputedStyle(b).visibility + '/' + (b.offsetParent && b.offsetParent.id) : null, at: q ? (document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2) || {}).outerHTML?.slice(0, 120) : null,
+      notes: [...document.querySelectorAll('body *')].filter((x) => !x.children.length && /Preview Export/.test(x.textContent || '')).map((x) => x.textContent.slice(0, 160)) }; })())`)); throw e; }
   const r = evalJs(S, `(async () => { const w = window.__previewTab; if (!w) return JSON.stringify({ none: true });
     const d = w.document, a = d.querySelector('a.header-nav-item');
     const first = { title: d.title, url: w.location.href, link: a?.getAttribute('href') || '' };
