@@ -115,6 +115,8 @@ p { margin: 1rem 0; letter-spacing: var(--body-font-letter-spacing); }
 .section-background-video-toggle > span { width: 12px; height: 12px; border-left: 4px solid currentColor; border-right: 4px solid currentColor; box-sizing: border-box; }
 .section-background-video-toggle[aria-pressed="true"] > span { width: 0; height: 0; border-style: solid; border-color: transparent; border-left-color: currentColor; border-width: 7px 0 7px 12px; margin-left: 3px; }
 .page-section.background-width--inset > .section-background-video-toggle { right: calc(4vw + 12px); bottom: calc(4vw + 12px); }
+/* Reduced motion: where the fallback picture stands in for the video, its Pause button goes too (it would control a hidden video). */
+@media (prefers-reduced-motion: reduce) { .page-section:has(> .section-background > .section-background-fallback) > .section-background-video-toggle { display: none; } }
 /* Divider (P5, parity/findings/DIVIDER.json): a 6vw band added below the content; the
    background is clipped along the wave and a 6px stroke, not scaled with the band, follows it. */
 .page-section.has-section-divider { padding-bottom: var(--divider-h, 6vw); }
