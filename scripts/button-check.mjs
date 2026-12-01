@@ -234,7 +234,7 @@ const iconRead = () => evalJs(S, `(async () => { const a = document.getElementBy
   const svg = a.querySelector('svg'), name = a.getAttribute('aria-label') || kids.filter((n) => !(n.nodeType === 1 && n.getAttribute('aria-hidden') === 'true')).map((n) => n.textContent).join('').trim();
   const { exportHtml } = await import('./src/render.js'); const pub = new DOMParser().parseFromString(exportHtml(fe.model, ''), 'text/html').querySelector('.fe-block-${id} .sqs-block-button-element svg');
   return JSON.stringify({ order: kids.map((n) => (n.nodeType === 1 ? n.tagName.toLowerCase() : 'text')), hidden: svg?.getAttribute('aria-hidden') || null, name, pub: pub ? pub.outerHTML === svg?.outerHTML : false }); })()`);
-const iconPick = async (v) => { evalJs(S, `(() => { const s = document.querySelector('#block-panel select[data-btn-icon]'); s.value = ${JSON.stringify(v)}; s.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`); await pause(250); };
+const iconPick = async (v) => { evalJs(S, `(() => { document.querySelector('#block-panel [data-btn-icon="${v}"]').click(); return 'true'; })()`); await pause(250); };
 await openDesign(); await iconPick('arrow'); await press('After'); x = iconRead();
 add('button icon: Arrow After on the canvas', x.order.join() === 'text,svg' && x.hidden === 'true' && x.name === 'Shop', JSON.stringify(x));
 add('button icon: the published page has the svg', x.pub === true, JSON.stringify(x));

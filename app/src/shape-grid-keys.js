@@ -1,9 +1,10 @@
-// The image Shape view's tabs and tiles and the Shape style picker from the keys (ours, not read on the oracle). Each
+// The image Shape view's tabs and tiles, the Shape style picker and the Button's icons from the keys (ours, not read on the oracle). Each
 // grid is one Tab stop, held by the picked tile, else the first, as the font list's rows are (font-list.js fontRowFocus):
 // ArrowLeft and ArrowRight move one tile, ArrowUp and ArrowDown one row of three, Home and End to the ends, and Enter or
 // Space picks as a press does. The tabs are one stop too: ArrowLeft and ArrowRight switch tab, ArrowDown goes to its tiles.
-const GRIDS = '.bp-ishape-grid, .sh-grid', TABS = '.bp-ishape-tabs', COLS = 3;
-const PICKS = ['data-image-shape', 'data-image-tab', 'data-shape-pick'];
+const GRIDS = '.bp-ishape-grid, .sh-grid, .bp-btn-icons', TABS = '.bp-ishape-tabs', COLS = 3;
+const PICKS = ['data-image-shape', 'data-image-tab', 'data-shape-pick', 'data-btn-icon'];
+const colsOf = (box) => (box.matches('.bp-btn-icons') ? 8 : COLS); // the Button's icons (button-icon.js): two rows of eight
 const items = (box) => [...box.children].filter((e) => e.matches('button'));
 
 // Puts the box's one stop on `to`, focused and scrolled into sight; with no `to`, on the picked item or the first, unfocused.
@@ -33,7 +34,7 @@ export function shapeGridKey(e, host) {
     if (grid && items(grid).length) { e.preventDefault(); gridStop(grid, gridStop(grid)); return true; }
     return false;
   }
-  const step = tabs ? { ArrowLeft: -1, ArrowRight: 1 } : { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLS, ArrowDown: COLS };
+  const step = tabs ? { ArrowLeft: -1, ArrowRight: 1 } : { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -colsOf(box), ArrowDown: colsOf(box) };
   const to = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : step[e.key] === undefined ? null : at + step[e.key];
   if (to === null) return false;
   e.preventDefault();
