@@ -23,3 +23,9 @@
 #code-modal .bp-code { font-size: var(--code-view-size, 14px); line-height: var(--code-view-lh, 22px); }
 #code-modal .bp-code-l { min-height: var(--code-view-lh, 22px); }
 #code-modal .bp-code.is-look:not(.is-wrap) textarea, #code-modal .bp-code.is-look:not(.is-wrap) .bp-code-hl { white-space: var(--code-view-ws, pre); word-break: break-word; overflow-wrap: anywhere; }
+/* The Outline's box (md-outline.js, Cmd+Shift+O): a field over the code and the matching names under it. */
+.code-outline-find { position: absolute; left: 50%; top: 8px; z-index: 5; transform: translateX(-50%); width: 300px; padding: 6px; background: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, .16); }
+.code-outline-find input { width: 100%; height: 30px; box-sizing: border-box; padding: 0 8px; border: 1px solid #d0d0d0; border-radius: 0; font: 400 12px/30px Poppins, sans-serif; color: #0e0e0e; }
+.code-outline-find input:focus { outline: none; border-color: #0e0e0e; }
+.code-outline-hits { max-height: 240px; overflow: auto; }
+.code-outline-hits .md-outline-row.is-current { background: #f2f2f2; }

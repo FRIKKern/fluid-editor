@@ -3,29 +3,39 @@
 // the caret at the start of that heading's line, as Go to line does: a fold over it opened, the line in sight, the focus
 // on the source, and no change to the text, so no undo step. Escape or a press outside shuts the list. A row dragged
 // elsewhere in the list, or moved with Alt+ArrowUp or Alt+ArrowDown, carries its heading's whole part (md-outline-move.js).
+// A Code block's view lists what its Mode reads (code-outline.js), with no moves. Cmd+Shift+O (Ctrl+Shift+O elsewhere)
+// opens a box over the code that filters the list as it is typed: Enter jumps, Escape gives the focus back to the code.
 import { fullOf, realOf, lineOf, foldsOf, showRange } from './code-fold.js';
 import { goTo } from './md-preview.js';
 import { write } from './code-keys.js';
 import { headingsOf, sectionOf, moveSectionAt } from './md-outline-move.js';
+import { outlineFor, filterOutline } from './code-outline.js';
 
 export { headingsOf };
 
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const mdOutlineHtml = () => '<div class="md-outline-wrap"><button type="button" class="md-outline-btn" aria-haspopup="true" aria-expanded="false" data-md-outline>Outline</button><div class="md-outline" role="menu" aria-label="Outline" hidden></div></div>';
 
-const FIELD = '.bp-code textarea[data-content="markdown"]';
+const FIELD = '.bp-code textarea';
+const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || '');
 const parts = (box) => ({ btn: box?.querySelector('[data-md-outline]'), list: box?.querySelector('.md-outline'), f: box?.querySelector(FIELD) });
-const openBox = () => { const box = document.querySelector('#code-modal .code-modal-box.is-md'), { list } = parts(box); return list && !list.hidden ? box : null; };
+const openBox = () => { const box = document.querySelector('#code-modal .code-modal-box'), { list } = parts(box); return list && !list.hidden ? box : null; };
+// The list's items, { name, line (1-based), depth }: a Markdown text's headings, else what the code's Mode reads.
+const isMd = (box) => box.classList.contains('is-md');
+function itemsOf(box, full) {
+  const mode = isMd(box) ? 'markdown' : parts(box).f?.closest('.bp-code')?.dataset.lang;
+  return mode === 'markdown' ? headingsOf(full).map((h) => ({ name: h.text, line: h.line + 1, depth: h.level - 1 })) : outlineFor(mode, full);
+}
 
 // The rows again from the text; the heading at or above the caret's line is the current one.
 function paint(box) {
   const { list, f } = parts(box);
   if (!list || !f) return;
-  const full = fullOf(f), at = lineOf(full, realOf(f, f.selectionStart)), heads = headingsOf(full);
-  const cur = heads.findLastIndex((h) => h.line <= at), was = list.contains(document.activeElement) ? [...list.children].indexOf(document.activeElement) : -1;
+  const full = fullOf(f), at = lineOf(full, realOf(f, f.selectionStart)), heads = itemsOf(box, full), md = isMd(box);
+  const cur = heads.findLastIndex((h) => h.line - 1 <= at), was = list.contains(document.activeElement) ? [...list.children].indexOf(document.activeElement) : -1;
   list.innerHTML = heads.length
-    ? heads.map((h, n) => `<button type="button" role="menuitem" class="md-outline-row${n === cur ? ' is-current' : ''}"${n === cur ? ' aria-current="true"' : ''} data-md-outline-line="${h.line}" draggable="true" data-level="${h.level}" style="padding-left:${12 + (h.level - 1) * 14}px">${esc(h.text)}</button>`).join('')
-    : '<p class="md-outline-none">No headings</p>';
+    ? heads.map((h, n) => `<button type="button" role="menuitem" class="md-outline-row${n === cur ? ' is-current' : ''}"${n === cur ? ' aria-current="true"' : ''} data-md-outline-line="${h.line - 1}"${md ? ` draggable="true" data-level="${h.depth + 1}"` : ''} style="padding-left:${12 + h.depth * 14}px">${esc(h.name)}</button>`).join('')
+    : `<p class="md-outline-none">${md ? 'No headings' : 'Nothing to list'}</p>`;
   if (was >= 0) list.children[Math.min(was, list.children.length - 1)]?.focus();
 }
 // The part the heading on `line` heads, put before the heading on `before`: one undo step, the caret on the moved
@@ -62,14 +72,71 @@ function show(box, on, back = false) {
   else if (back) f?.focus();
 }
 
+// The Cmd+Shift+O box: a field over the code and the items whose names hold what is typed, the marked one first.
+let find = null;
+function closeFind(back) {
+  if (!find) return;
+  const { el, box } = find;
+  find = null;
+  el.remove();
+  if (back) parts(box).f?.focus();
+}
+function paintFind(pick = 0) {
+  const { el, box } = find, hits = filterOutline(itemsOf(box, fullOf(parts(box).f)), el.querySelector('input').value);
+  el.querySelector('.code-outline-hits').innerHTML = hits.length
+    ? hits.map((h, n) => `<button type="button" tabindex="-1" class="md-outline-row${n === pick ? ' is-current' : ''}" data-code-outline-line="${h.line - 1}" style="padding-left:${12 + h.depth * 14}px">${esc(h.name)}</button>`).join('')
+    : '<p class="md-outline-none">No match</p>';
+}
+function jumpFind(row) {
+  const { box } = find || {};
+  if (!box || !row) return;
+  closeFind(false);
+  goTo(box, Number(row.dataset.codeOutlineLine));
+}
+function openFind(box) {
+  const code = box.querySelector('.bp-code');
+  if (!code) return;
+  show(box, false);
+  if (!find || !code.contains(find.el)) {
+    closeFind(false);
+    const el = document.createElement('div');
+    el.className = 'code-outline-find';
+    el.innerHTML = '<input type="text" aria-label="Go to in Outline" placeholder="Name in the Outline" spellcheck="false" autocomplete="off"><div class="code-outline-hits" role="listbox"></div>';
+    code.append(el);
+    find = { el, box };
+    const input = el.querySelector('input');
+    input.addEventListener('input', () => paintFind());
+    input.addEventListener('blur', () => { if (find?.el === el) closeFind(false); });
+    // A press on a row keeps the focus in the field until the jump moves it to the code.
+    el.addEventListener('mousedown', (e) => { e.preventDefault(); jumpFind(e.target.closest('[data-code-outline-line]')); });
+  }
+  find.el.querySelector('input').focus();
+  find.el.querySelector('input').select();
+  paintFind();
+}
+
 if (typeof document !== 'undefined') {
+  document.addEventListener('keydown', (e) => {
+    const box = e.target.closest?.('#code-modal .code-modal-box');
+    if (!box) return;
+    const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+    if (find?.el.contains(e.target)) {
+      const rows = [...find.el.querySelectorAll('[data-code-outline-line]')], n = rows.findIndex((r) => r.classList.contains('is-current'));
+      if (e.key === 'Escape') { stop(); closeFind(true); }
+      else if (e.key === 'Enter') { stop(); jumpFind(rows[n]); }
+      else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && rows.length) { stop(); paintFind((n + (e.key === 'ArrowDown' ? 1 : rows.length - 1)) % rows.length); find.el.querySelector('.is-current')?.scrollIntoView({ block: 'nearest' }); }
+      return;
+    }
+    const mod = MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+    if (mod && e.shiftKey && !e.altKey && (e.code === 'KeyO' || e.key?.toLowerCase() === 'o') && parts(box).f) { stop(); openFind(box); }
+  }, true);
   // The view stops presses before they reach the document, so they are heard on the way down.
   document.addEventListener('pointerdown', (e) => {
     const box = openBox();
     if (box && !e.target.closest?.('.md-outline-wrap')) show(box, false);
   }, true);
   document.addEventListener('click', (e) => {
-    const box = e.target.closest?.('#code-modal .code-modal-box.is-md');
+    const box = e.target.closest?.('#code-modal .code-modal-box');
     if (!box) return;
     if (e.target.closest('[data-md-outline]')) { show(box, parts(box).list.hidden); return; }
     const row = e.target.closest('[data-md-outline-line]');
@@ -82,7 +149,7 @@ if (typeof document !== 'undefined') {
     const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
     if (e.key === 'Escape') { stop(); show(box, false, true); }
     else if (e.key === 'Enter' && n >= 0) { stop(); show(box, false); goTo(box, Number(rows[n].dataset.mdOutlineLine)); }
-    else if (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && n >= 0) { stop(); step(box, rows, n, e.key === 'ArrowUp'); }
+    else if (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && n >= 0 && isMd(box)) { stop(); step(box, rows, n, e.key === 'ArrowUp'); }
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { stop(); rows[(n + (e.key === 'ArrowDown' ? 1 : rows.length - 1)) % rows.length]?.focus(); }
     else if (e.key === 'Tab') show(box, false);
   }, true);
