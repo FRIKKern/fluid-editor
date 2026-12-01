@@ -26,6 +26,7 @@ import { PRINT_HIDE, printHideCss, printLinkCss, printHref, printHrefs } from '.
 import { noteState, notesShown, notesCount, notesText, setNoteDone } from '../app/src/notes-done.js';
 import { sectionMatches, markHtml, nextByLetter } from '../app/src/outline-filter.js';
 import { demoModel } from '../app/src/demo.js';
+import { stepSections, placeWords } from '../app/src/step-where.js';
 import { priceOf, menuFromText, looksLikeMenu } from '../app/src/menu-paste.js';
 import { toggleMark } from '../app/src/menu-marks.js';
 import { marksOf } from '../app/src/menu-filter.js';
@@ -595,6 +596,20 @@ for (const [what, ok] of [
     ["hitsIn('Two cities', 'city') marks cities whole", forms('Two cities', 'city') === 'cities~'],
     ["hitsIn('booked', '\"booking\"') finds nothing (quoted)", forms('booked', '"booking"') === ''],
   ]) { total++; if (!ok) errors.push(`Search Field forms: ${what}`); }
+}
+// Undo and Redo say which section a step happened in (step-where.js): a block's section found from its id in the stored
+// label; the section in view left out; several sections counted; none, nothing more.
+{
+  const model = demoModel(), [sA, sB] = model.sections, t = sB.blocks[0].id;
+  for (const [what, ok] of [
+    [`stepSections('Moved ${t} to 2/3/5/9') gives the section holding the block`, JSON.stringify(stepSections(`Moved ${t} to 2/3/5/9`, model)) === JSON.stringify([sB.id])],
+    ["stepSections of a site-wide step is []", stepSections('Site Styles fonts changed', model).length === 0],
+    ['placeWords([sidB], model, sidA) is \' in \' and its name', placeWords([sB.id], model, sA.id).startsWith(' in ') && placeWords([sB.id], model, sA.id).length > 4 && placeWords([sB.id], model, sA.id).length <= 4 + 25],
+    ['placeWords([sidA], model, sidA) is empty', placeWords([sA.id], model, sA.id) === ''],
+    ["placeWords([sidA, sidB], model, null) is ' in 2 sections'", placeWords([sA.id, sB.id], model, null) === ' in 2 sections'],
+    ["placeWords([], model, null) is empty", placeWords([], model, null) === ''],
+    ["a named section goes by its name", placeWords([sB.id], { sections: [sA, { ...sB, name: 'About' }] }, sA.id) === ' in About'],
+  ]) { total++; if (!ok) errors.push(`step place: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
