@@ -1113,13 +1113,14 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF print: ${name}: ${JSON.stringify({ before, r })}`); results.push({ name: `print: ${name}`, same: !!ok }); }
 }
-// Cookie Banner (cookie-banner.js, ours): a saved page with it on and a YouTube Embed opens with the banner shown and the
+// Cookie Banner (cookie-banner.js, ours): a saved page with it on and a Vimeo Embed (a YouTube one draws its still and
+// no frame until pressed, 9089abcc) opens with the banner shown and the
 // frame waiting (data-src, no src, a placeholder over it); Accept gives the frame its src and hides the banner, and a reload
 // shows no banner and the frame loaded.
 { const KEY = 'fluid-editor:model:v2';
   const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
   const page = { version: 1, title: 'Cookies', header: { title: 'Cookies', nav: [], actions: [] }, cookieBanner: { on: true }, sections: [{ id: 'ck0', theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 },
-    blocks: [{ id: 'ckv', type: 'embed', embedUrl: 'https://www.youtube.com/watch?v=abc', layout: at([2, 2, 10, 10]) }] }] };
+    blocks: [{ id: 'ckv', type: 'embed', embedUrl: 'https://vimeo.com/76979871', layout: at([2, 2, 10, 10]) }] }] };
   viewport(S, 1280, 800);
   evalJs(S, `(() => { localStorage.clear(); localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(page))}); return '1'; })()`);
   const look = () => { const r = evalJs(S, `(() => { const f = document.querySelector('#block-ckv iframe'), b = document.querySelector('.fe-cookie-banner');
@@ -1131,9 +1132,9 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   await open(); const again = look();
   evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
   const steps = [
-    ['a first visit shows the banner and the frame waits behind a placeholder', first.banner && !first.src && /youtube/.test(first.data || '') && first.wait],
-    ['Accept gives the frame its src and hides the banner', !accepted.banner && /youtube/.test(accepted.src || '') && !accepted.data && !accepted.wait],
-    ['a reload shows no banner and the frame loaded', !again.banner && /youtube/.test(again.src || '')],
+    ['a first visit shows the banner and the frame waits behind a placeholder', first.banner && !first.src && /vimeo/.test(first.data || '') && first.wait],
+    ['Accept gives the frame its src and hides the banner', !accepted.banner && /vimeo/.test(accepted.src || '') && !accepted.data && !accepted.wait],
+    ['a reload shows no banner and the frame loaded', !again.banner && /vimeo/.test(again.src || '')],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF cookie banner: ${name}: ${JSON.stringify({ first, accepted, again })}`); results.push({ name: `cookie banner: ${name}`, same: !!ok }); }
 }
