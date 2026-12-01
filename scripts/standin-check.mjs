@@ -1051,6 +1051,23 @@ viewport(S, 1600, 1400);
     && big.note === 'That sound file is over 20 MB' && !big.stored && big.steps === 0 && classic.classic && !classic.minimal
     && pub.play === 'Play Song' && pub.src === 'data:audio', JSON.stringify({ added, big, classic, pub }));
 }
+// A published Audio block fills the system's now-playing controls (ours; media-session.js): its play button sets the
+// title, artist and 'playing'; the registered pause action pauses its <audio>; a second Audio started after takes the title.
+{
+  const n = 8000, w = Buffer.alloc(44 + n, 128);
+  w.write('RIFF', 0); w.writeUInt32LE(36 + n, 4); w.write('WAVEfmt ', 8); w.writeUInt32LE(16, 16); w.writeUInt16LE(1, 20); w.writeUInt16LE(1, 22);
+  w.writeUInt32LE(8000, 24); w.writeUInt32LE(8000, 28); w.writeUInt16LE(1, 32); w.writeUInt16LE(8, 34); w.write('data', 36); w.writeUInt32LE(n, 40);
+  const src = `data:audio/wav;base64,${w.toString('base64')}`;
+  const block = (id, sp, row) => ({ id, type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Audio', sp: { ...sp, auSrc: src, auLength: 1 }, layout: { desktop: { area: [row, 2, row + 3, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [row, 2, row + 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } });
+  const blocks = [block('ms1', { auTitle: 'Night Song', auArtist: 'Ana' }, 1), block('ms2', { auTitle: 'Day Song', auArtist: 'Bo' }, 6)];
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = ${JSON.stringify(blocks)}; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const ms = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const s = navigator.mediaSession, a1 = document.querySelector('#block-ms1 audio'), a2 = document.querySelector('#block-ms2 audio'); if (!s || !a1 || !a2) return JSON.stringify({ session: !!s, a1: !!a1, a2: !!a2 }); a1.muted = a2.muted = true; const look = () => ({ title: s.metadata && s.metadata.title, artist: s.metadata && s.metadata.artist, state: s.playbackState }); document.querySelector('#block-ms1 button.audio-play').click(); await sleep(400); const one = { ...look(), playing: !a1.paused }; window.__mediaActions.pause(); await sleep(200); const paused = { ...look(), paused: a1.paused }; document.querySelector('#block-ms2 button.audio-play').click(); await sleep(400); const two = { ...look(), playing: !a2.paused }; a2.pause(); return JSON.stringify({ one, paused, two }); })()`);
+  add('Audio, published: now-playing title, artist, Pause action, follows the next',
+    ms.one && ms.one.title === 'Night Song' && ms.one.artist === 'Ana' && ms.one.state === 'playing' && ms.one.playing
+    && ms.paused.paused && ms.paused.state === 'paused' && ms.two.title === 'Day Song' && ms.two.artist === 'Bo' && ms.two.state === 'playing' && ms.two.playing, JSON.stringify(ms));
+}
 // A published Markdown table sorts by a press on a header (ours, inferred; md-table-sort.js): Price's '3', '12', '1,5' sort as
 // numbers, Jam first; a second press turns them down, a third gives the written order back with no aria-sort.
 {

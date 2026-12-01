@@ -3,6 +3,8 @@
 // Play/Pause, a seek bar with its time ('0:12 / 3:05'), the Title and Artist lines and, with Download Link on, a Download
 // link. Minimal (the default) is one bar, Classic a taller card; Color Dark or Light. The player plays in Preview, on the
 // published page and in Export HTML (AUDIO_SCRIPT); the editor's canvas draws it and keeps it still.
+import { MEDIA_SESSION_SCRIPT } from './media-session.js';
+
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const AUDIO_MAX = 20 * 1024 * 1024;
 const AUDIO_TYPES = { mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', ogg: 'audio/ogg' };
@@ -98,4 +100,4 @@ export function bindAudioPlayers(doc, off = () => false) {
   });
   for (const a of doc.querySelectorAll('.audio-player audio')) if (a.readyState > 0) draw(partsOf(a));
 }
-export const AUDIO_SCRIPT = `(${bindAudioPlayers})(document);`;
+export const AUDIO_SCRIPT = `(${bindAudioPlayers})(document);\n${MEDIA_SESSION_SCRIPT}`;
