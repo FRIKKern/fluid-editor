@@ -31,7 +31,7 @@ import { smartType, smartUndo, smartPunctOn, setSmartPunct } from './text-smartp
 import { LINK_ENDINGS } from './link-endings.js';
 import { cleanPaste, insertPaste, linkPaste, notePlainPaste, plainPaste } from './paste.js'; import { bindTextPaste } from './text-paste.js';
 import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js';
-import { distributeAreas } from './group-distribute.js';
+import { distributeAreas, matchAreas } from './group-distribute.js';
 import { copySectionStyle, pasteSectionStyle } from './section-style-copy.js';
 import { markHiddenSection } from './section-hide.js'; import { bindShowGrid, boldNumbers, gridShown, isGridKey, paintNumbers } from './grid-toggle.js';
 import { overlayColorOf, writeOverlayColor, writeOverlayOpacity, wireBgFocal } from './section-bg-look.js';
@@ -842,11 +842,12 @@ toolbar.addEventListener('click', (e) => {
     groupAlignOpen = false;
     const before = JSON.stringify(model);
     const ids = [bid, ...sel.more];
-    if (/^(gremove|align:|distribute:)/.test(act) && anyLocked(ids.map((id) => B(sid, id)))) { note(sayLocked()); return; }
+    if (/^(gremove|align:|distribute:|match:)/.test(act) && anyLocked(ids.map((id) => B(sid, id)))) { note(sayLocked()); return; }
     if (act === 'stack') stackBlocks();
     if (act === 'z+' || act === 'z-') groupZSwap(sid, ids, act === 'z+');
     if (act.startsWith('align:')) alignGroup(act.slice(6));
     if (act.startsWith('distribute:')) distributeGroup(act.slice(11));
+    if (act.startsWith('match:')) matchGroup(act.slice(6));
     if (act === 'gduplicate') ids.forEach((id, n) => duplicateBlock(sid, id, `-${n}`));
     if (act === 'gremove') { S(sid).blocks = S(sid).blocks.filter((o) => !ids.includes(o.id)); sel = null; }
     renderSectionDom(sid);
@@ -7337,6 +7338,18 @@ function distributeGroup(axis) {
   const r = distributeAreas(L.map((l) => l.area), axis);
   if (!r.areas) { note(`Distribute ${axis === 'v' ? 'Vertically' : 'Horizontally'}: ${r.why}`); updateUi(); return; }
   L.forEach((l, k) => { l.area = r.areas[k]; });
+  growRows(S(sel.sid));
+}
+
+// Match Width and Match Height (group-distribute.js): the first-picked block's columns or rows for all, start edges kept;
+// a Text or Quote never goes under the rows its content needs, and the note names the ones that kept their own.
+function matchGroup(k) {
+  const v = k === 'h', bs = [sel.bid, ...(sel.more || [])].map((id) => B(sel.sid, id)), L = bs.map(lay);
+  const m = v ? measure(feEl(sel.sid)) : null;
+  const floors = bs.map((b) => (v && (b.type === 'text' || b.standin === 'quote') ? contentRows(b, m) : null));
+  const r = matchAreas(L.map((l) => l.area), 0, v ? 'v' : 'h', floors, v ? Infinity : COLS[bp] + 2);
+  L.forEach((l, n) => { l.area = r.areas[n]; });
+  if (r.kept.length) note(`Match Height: ${r.kept.length > 1 ? `${r.kept.length} blocks keep their own rows, their text needs them` : 'one block keeps its own rows, its text needs them'}`);
   growRows(S(sel.sid));
 }
 

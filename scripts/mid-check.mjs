@@ -1291,6 +1291,16 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
       const after = areas(), depth = fe.undoDepth; fe.undo(); await sleep(80); const back = areas(); fe.select(null); return JSON.stringify({ off, after, depth, back }); })()`);
     const want = 'l 1/2/3/5, m 1/12/3/14, r 1/20/3/24', start = 'l 1/2/3/5, m 1/7/3/9, r 1/20/3/24';
     groupCases.push({ name: 'Distribute Horizontally spaces three blocks evenly, one undo step', diffs: [dh.off && 'Distribute Horizontally off or missing', dh.after !== want && `areas ${dh.after}, want ${want}`, dh.depth !== 1 && `${dh.depth} undo steps, want 1`, dh.back !== start && `undo: ${dh.back}, want ${start}`].filter(Boolean) }); }
+  // Match Width, then Match Height, on three Shapes (X8, ours, not on the oracle): each takes the first-picked block's 6
+  // columns from its own left edge (the last one ends at the grid's right side), then its 2 rows; one undo gives the widths back.
+  { const at = (id, area) => { const b = shape(id, 2, 1); b.layout.desktop.area = area; return b; };
+    const blocks = [at('a', [1, 2, 3, 8]), at('b', [1, 10, 4, 13]), at('c', [1, 20, 6, 22])];
+    const mw = evalJs(S, `(async () => { const sleep = (x) => new Promise((r) => setTimeout(r, x)); fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 24 }, blocks: ${JSON.stringify(blocks)} }] }); await sleep(120); fe.select('s', 'a'); await sleep(80); const d = document.getElementById('site-frame').contentDocument; d.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', code: 'KeyA', metaKey: true, bubbles: true, cancelable: true })); await sleep(150);
+      const areas = () => fe.model.sections[0].blocks.map((b) => b.id + ' ' + b.layout.desktop.area.join('/')).join(', ');
+      const pick = async (k) => { document.querySelector('#block-toolbar [data-tb="align-menu"]').click(); await sleep(80); const item = document.querySelector('#block-toolbar [data-tb="match:' + k + '"]'); item?.click(); await sleep(120); return !!item; };
+      const hasW = await pick('w'), width = areas(); const hasH = await pick('h'), height = areas(), depth = fe.undoDepth; fe.undo(); await sleep(80); const back = areas(); fe.select(null); return JSON.stringify({ hasW, hasH, width, height, depth, back }); })()`);
+    const wantW = 'a 1/2/3/8, b 1/10/4/16, c 1/20/6/26', wantH = 'a 1/2/3/8, b 1/10/3/16, c 1/20/3/26';
+    groupCases.push({ name: 'Match Width and Match Height give the first-picked block\'s size, one undo step each', diffs: [!mw.hasW && 'Match Width missing', !mw.hasH && 'Match Height missing', mw.width !== wantW && `after Match Width ${mw.width}, want ${wantW}`, mw.height !== wantH && `after Match Height ${mw.height}, want ${wantH}`, mw.depth !== 2 && `${mw.depth} undo steps, want 2`, mw.back !== wantW && `undo: ${mw.back}, want ${wantW}`].filter(Boolean) }); }
   // Shift-click on a Layers row adds its block to the selection, and a second one takes it out (X8 with Z3, ours, not read on
   // the oracle): row 1 clicked, row 2 Shift-clicked, both blocks picked, both rows on, the group toolbar shown; again, row 1 alone.
   { const blocks = [shape('l', 2, 1), shape('m', 8, 1), shape('r', 14, 1)];

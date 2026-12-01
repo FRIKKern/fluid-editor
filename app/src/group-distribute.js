@@ -22,3 +22,21 @@ export function distributeAreas(areas, axis) {
   });
   return { areas: out };
 }
+
+// Match Width and Match Height on a group (X8, ours): every block takes the size of the block picked first (index
+// `first`) along the axis, keeping its start edge, moved back only when its end would cross `last` (the grid's right
+// side; rows have none). floors[k], when set, is the least size block k may take (a Text's or Quote's content rows);
+// such a block keeps its own size when the match would go under it. Returns { areas, kept: [indexes kept] }.
+export function matchAreas(areas, first, axis, floors = [], last = Infinity) {
+  const [a, b] = axis === 'v' ? [0, 2] : [1, 3];
+  const size = areas[first][b] - areas[first][a], kept = [];
+  const out = areas.map((r, k) => {
+    const o = [...r];
+    if (k === first) return o;
+    if (floors[k] != null && size < floors[k]) { kept.push(k); return o; }
+    const at = Math.max(1, Math.min(o[a], last - size));
+    o[a] = at; o[b] = at + size;
+    return o;
+  });
+  return { areas: out, kept };
+}
