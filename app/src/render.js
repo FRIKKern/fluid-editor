@@ -3,6 +3,7 @@
 // Runs in the browser and in Node.
 import { embedPlayer } from './embed-players.js';
 import { cookieBannerHtml, cookieGated, gateFrames, COOKIE_BANNER_SCRIPT } from './cookie-banner.js';
+import { announcementHtml, ANNOUNCEMENT_SCRIPT } from './announcement-bar.js';
 import { soundcloudHtml } from './soundcloud-block.js';
 import { siteStylesHead } from './site-style-packs.js';
 import { shapeById } from './shapes.js';
@@ -1079,6 +1080,9 @@ export const HEADER_SCRIPT = `(() => {
     // The oracle switched at 817px for this title and menu (measured): the width is stored on
     // the header as a floor; header-fit.js, appended, collapses it wider too when the row does not fit.
     if (window.innerWidth < Number(header.dataset.collapseBelow || 817)) header.classList.add('is-collapsed');
+    // An Announcement Bar (announcement-bar.js) sits above the header in the flow: the header moves down by its height.
+    const bar = document.querySelector('.fe-announcement');
+    header.style.top = bar && !bar.hidden ? bar.getBoundingClientRect().height + 'px' : '';
     const first = document.querySelector('main#page .page-section');
     if (first) first.style.paddingTop = header.getBoundingClientRect().height + 'px';
   };
@@ -1366,6 +1370,7 @@ ${siteStylesHead(model.siteStyles)}
 </head>
 <body${siteAnimAttr(model.siteStyles)}>
 <a class="skip-link" href="#page">Skip to content</a>
+${announcementHtml(model)}
 ${renderHeader(model.header, headerTheme(model), slug)}
 <main id="page" tabindex="-1">
 ${renderPage(model)}
@@ -1405,7 +1410,8 @@ ${SCALED_TEXT_SCRIPT}
 (${bindPhonePrefix})(document);
 (${bindFormDraft})(document);
 (() => { ${IMAGE_EFFECT_SCRIPT} })();
-${IMAGE_EFFECT_PAUSE_SCRIPT}${cookieGated(model) ? `
+${IMAGE_EFFECT_PAUSE_SCRIPT}${announcementHtml(model) ? `
+${ANNOUNCEMENT_SCRIPT}` : ''}${cookieGated(model) ? `
 ${COOKIE_BANNER_SCRIPT}` : ''}${motionScript(model)}${siteAnimStyle(model.siteStyles) ? `
 ${SITE_ANIM_SCRIPT}` : ''}</script>
 </body>

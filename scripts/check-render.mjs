@@ -673,6 +673,17 @@ const vcOk = vc.startsWith('BEGIN:VCARD\r\nVERSION:3.0') && vc.includes('FN:Kaf√
 console.log(`Save contact writes a vCard 3.0 with the place's name, address, phone and email: ${vcOk ? 'yes' : `NO ${JSON.stringify(vc)}`}`);
 if (!vcOk) process.exitCode = 1;
 
+// Announcement Bar (announcement-bar.js): with it on, one bar before the header, its message the link and a Close
+// button; with it off none; a <script> in the message is left out.
+const abModel = (on, message = 'Sale ends <b>Friday</b>') => ({ title: 'Sale', header: { title: 'Site', nav: [] }, announcement: { on, message, href: '/shop' }, sections: [{ ...base, blocks: [] }] });
+const abOn = exportHtml(abModel(true), ''), abOff = exportHtml(abModel(false), ''), abBad = exportHtml(abModel(true, 'Hi<script>alert(1)</script>'), '');
+const abBar = (h) => h.match(/<div class="fe-announcement"[\s\S]*?<\/button><\/div>/)?.[0] || '';
+const abOk = (abOn.match(/class="fe-announcement"/g) || []).length === 1 && abOn.indexOf('class="fe-announcement"') < abOn.indexOf('<header')
+  && /<a href="\/shop">Sale ends <b>Friday<\/b><\/a>/.test(abBar(abOn)) && /<button[^>]*aria-label="Close announcement"/.test(abBar(abOn))
+  && !abOff.includes('class="fe-announcement"') && abBar(abBad) !== '' && !/<script/i.test(abBar(abBad));
+console.log(`An Announcement Bar sits above the header with its link and a Close button: ${abOk ? 'yes' : `NO ${abBar(abOn)} | ${abBar(abBad)}`}`);
+if (!abOk) process.exitCode = 1;
+
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
   process.exitCode = 1;

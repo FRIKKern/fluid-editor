@@ -55,6 +55,7 @@ import { bindFormDraft } from './src/form-draft.js';
 import { keyFor } from './src/model-key.js';
 import { readSavedPage, fillPictures } from './src/picture-store.js';
 import { withSiteFooter, FOOTER_KEY } from './src/site-footer.js';
+import { announcementHtml, bindAnnouncement, withSiteAnnouncement, ANNOUNCE_KEY } from './src/announcement-bar.js';
 import { rowOn, bindTriggers, startPageMotion } from './src/animations.js';
 import { bindEditLink } from './src/page-edit-link.js';
 import { SCALED_TEXT_SCRIPT } from './src/scaled-text.js';
@@ -74,7 +75,8 @@ const pageModel = async (name) => {
   }
 };
 // Opened with ?saved, the page draws the site footer as last saved on any page (site-footer.js).
-const siteFooter = (m) => (keep ? withSiteFooter(m) : m);
+// The Announcement Bar likewise, as last saved on any page (announcement-bar.js).
+const siteFooter = (m) => (keep ? withSiteAnnouncement(withSiteFooter(m)) : m);
 let model = siteFooter(saved || (slug ? await pageModel(slug) : demoModel()));
 // The site's pages: the demo ('') and the files in app/src/pages.
 const PAGES = new Set(['home', 'services', 'about', 'contact']);
@@ -91,6 +93,7 @@ const draw = () => {
   headNodes = []; for (let n = mark.nextSibling; n; n = n.nextSibling) headNodes.push(n);
   // A page without a header keeps the empty slot, so the next draw has a place to put one.
   (document.getElementById('header') || document.getElementById('header-slot')).outerHTML = renderHeader(model.header, headerTheme(visibleSections(model)), slug || 'home') || '<div id="header-slot"></div>';
+  document.querySelector('.fe-announcement')?.remove(); document.getElementById(document.getElementById('header') ? 'header' : 'header-slot').insertAdjacentHTML('beforebegin', announcementHtml(model)); bindAnnouncement(document); // the bar above the header
   document.getElementById('page').innerHTML = renderPage(visibleSections(model)); // a hidden section stays out (section-hide.js)
   document.getElementById('footer-sections')?.remove();
   document.getElementById('page').insertAdjacentHTML('afterend', renderFooter(visibleSections(model)));
@@ -182,7 +185,7 @@ phone.addEventListener('change', () => startPageMotion(document, rowsOf, { calm:
 // page changes nothing.
 const key = keep && keyFor(slug);
 if (key) addEventListener('storage', async (e) => {
-  if ((e.key !== key && e.key !== FOOTER_KEY) || e.storageArea !== localStorage) return;
+  if ((e.key !== key && e.key !== FOOTER_KEY && e.key !== ANNOUNCE_KEY) || e.storageArea !== localStorage) return;
   let next = e.key === key ? null : model; // a footer saved on another page redraws this one with it
   if (e.key === key) try { next = await fillPictures(JSON.parse(e.newValue)); } catch {}
   if (!next || typeof next !== 'object' || !Array.isArray(next.sections)) return;
