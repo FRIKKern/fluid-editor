@@ -35,6 +35,7 @@ import { pieSlices } from './pie-slices.js';
 import { BG_VIDEO_SCRIPT } from './bg-video.js';
 import { IMAGE_EFFECT_PAUSE_SCRIPT } from './image-effect-pause.js';
 import { bgFocalStyle, bgOverlayHtml } from './section-bg-look.js';
+import { footerSectionsHtml } from './site-footer.js';
 import { CODE_COPY_SCRIPT } from './code-copy.js';
 import { MD_TABLE_SORT_SCRIPT } from './md-table-sort.js';
 import { PAGE_A11Y_SCRIPT } from './page-a11y.js';
@@ -1294,7 +1295,7 @@ export function renderPage(model) {
 // The site footer: Fluid Engine sections of their own (P7).
 export function renderFooter(model) {
   if (!model.footer?.length) return '';
-  return `<footer class="sections" id="footer-sections">${model.footer.map((s) => renderSection(s, model)).join('')}</footer>`;
+  return `<footer class="sections" id="footer-sections">${footerSectionsHtml(model, renderSection)}</footer>`;
 }
 
 // The page's description for search and link previews (ours, not read on the oracle): the model's own, else the

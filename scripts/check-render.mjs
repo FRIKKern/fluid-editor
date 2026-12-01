@@ -4,7 +4,7 @@
 // Usage: node scripts/check-render.mjs [--verbose]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { sectionCss, renderSection, renderPage, renderHeader, headerTheme, exportHtml, setLiveView, socialKind, socialHtml } from '../app/src/render.js';
+import { sectionCss, renderSection, renderPage, renderFooter, renderHeader, headerTheme, exportHtml, setLiveView, socialKind, socialHtml } from '../app/src/render.js';
 import { pageLang } from '../app/src/page-seo.js';
 import { demoModel } from '../app/src/demo.js';
 import { siteFiles, zipFiles, crc32 } from '../app/src/export-site.js';
@@ -113,6 +113,18 @@ const lazyOk = lazyParts.length === lazyModel.sections.length && /<img [^>]*src=
   && laterImgs.length >= 2 && laterImgs.every((i) => i.includes('loading="lazy"') && i.includes('decoding="async"'));
 console.log(`Pictures below the first section load lazily: ${lazyOk ? 'yes' : 'NO'}`);
 if (!lazyOk) process.exitCode = 1;
+
+// The site footer is below the page's sections, so its pictures load lazily too; the editor canvas (liveView) loads them.
+const footPic = { ...base, blocks: [{ id: 'foot-pic', layout, type: 'image', alt: '', src: 'https://e/f.jpg' }] };
+const footModel = { sections: [{ ...base, blocks: [{ id: 'top-pic', layout, type: 'image', alt: '', src: 'https://e/t.jpg' }] }], footer: [footPic] };
+const footHtml = exportHtml(footModel, '');
+const footImg = footHtml.match(/<img [^>]*src="https:\/\/e\/f\.jpg"[^>]*>/)?.[0] ?? '', topImg = footHtml.match(/<img [^>]*src="https:\/\/e\/t\.jpg"[^>]*>/)?.[0] ?? '';
+setLiveView('desktop');
+const footLive = renderFooter(footModel).match(/<img [^>]*src="https:\/\/e\/f\.jpg"[^>]*>/)?.[0] ?? '';
+setLiveView(null);
+const footOk = footImg.includes('loading="lazy"') && topImg && !topImg.includes('loading=') && footLive && !footLive.includes('loading=');
+console.log(`The site footer's pictures load as the visitor scrolls near: ${footOk ? 'yes' : `NO ${footImg} | ${topImg} | ${footLive}`}`);
+if (!footOk) process.exitCode = 1;
 
 // A section picture's focal point crops it at every size, and its overlay lays a tint over it (section-bg-look.js);
 // without them the picture draws with no style and no overlay.
