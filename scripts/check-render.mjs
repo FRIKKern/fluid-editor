@@ -7,6 +7,8 @@ import { createHash } from 'node:crypto';
 import { sectionCss, renderSection, renderPage, renderHeader, headerTheme, exportHtml, setLiveView, socialKind, socialHtml } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
 import { siteFiles, zipFiles, crc32 } from '../app/src/export-site.js';
+import { missingModel } from '../app/src/page-missing.js';
+import { sitePages } from '../app/src/page-list.js';
 import { KEY, keyFor } from '../app/src/model-key.js';
 import { parseSectionCss } from './lib/parse.mjs';
 import { themeRowsCss, ROW_GROUPS } from '../app/src/theme-rows.js';
@@ -371,6 +373,21 @@ const hiddenFirst = { sections: [{ theme: 'theme-dark', hidden: true, blocks: []
 const ownLinkOk = JSON.stringify(currentHrefs) === JSON.stringify(['/about', '/contact']) && headerTheme(visibleSections(hiddenFirst)) === 'light';
 console.log(`Export Site marks each page's own header link and the header follows the first shown section: ${ownLinkOk ? 'yes' : `NO ${JSON.stringify(currentHrefs)} ${headerTheme(visibleSections(hiddenFirst))}`}`);
 if (!ownLinkOk) process.exitCode = 1;
+
+// Page Not Found: an address naming no page draws one section whose Text holds the heading and a link to each site page,
+// titled Page Not Found with robots noindex; Export Site adds it as 404.html.
+const missing = missingModel('pricing'), missingText = missing.sections?.[0]?.blocks?.[0]?.html || '';
+const missingLinks = [...missingText.matchAll(/<a href="[^"]+">([^<]*)<\/a>/g)].map((m) => m[1]);
+const missingOut = exportHtml(missingModel('pricing'), '');
+const allPages = await Promise.all(sitePages().map(async ({ name }) => (name ? { header: demoModel().header, ...(await import(`../app/src/pages/${name}.js`)).PAGE } : demoModel())));
+const missingFiles = siteFiles([...allPages, missingModel('', { files: true })], siteCss).map((f) => f.name);
+const missingOk = missing.sections.length === 1 && missing.sections[0].blocks[0].type === 'text' && missingText.includes('Page Not Found')
+  && sitePages().length === 5 && JSON.stringify(missingLinks) === JSON.stringify(sitePages().map((p) => p.title))
+  && missingOut.includes('<title>Page Not Found</title>') && missingOut.includes('content="noindex"')
+  && !exportHtml(demoModel(), '').includes('noindex')
+  && missingFiles.length === 6 && missingFiles.includes('404.html');
+console.log(`A page address naming no page shows Page Not Found with the site's pages, and Export Site adds 404.html: ${missingOk ? 'yes' : `NO ${JSON.stringify({ missingLinks, missingFiles })}`}`);
+if (!missingOk) process.exitCode = 1;
 
 // Site Styles' Miscellaneous reaches a Menu's prices, a Product's price and an Archive's dates; with nothing set it writes none.
 const miscOut = siteStylesCss({ type: { misc: { family: 'Lora', weight: 700, tt: 'Uppercase', size: 1.5 } } });

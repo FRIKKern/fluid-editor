@@ -17,6 +17,7 @@
 <script type="module">
 import { renderPage, renderHeader, headerTheme, renderFooter, pageBlocks, pageMetaHtml, HEADER_SCRIPT, MENU_SCRIPT, ACCORDION_SCRIPT, VIDEO_SCRIPT, SHAPE_SCRIPT, MAP_SCRIPT } from './src/render.js';
 import { demoModel } from './src/demo.js';
+import { missingModel } from './src/page-missing.js';
 import { visibleSections } from './src/section-hide.js';
 import { IMAGE_EFFECT_SCRIPT } from './src/image-effects.js';
 import { siteStylesHead } from './src/site-style-packs.js';
@@ -56,14 +57,13 @@ const slug = new URLSearchParams(location.search).get('page');
 // Each page has its own save (keyFor), so ?page=about&saved shows the About page's.
 const keep = new URLSearchParams(location.search).has('saved');
 const saved = (() => { if (!keep || !keyFor(slug)) return null; try { return JSON.parse(localStorage.getItem(keyFor(slug))); } catch { return null; } })();
-// Only a bare page name is imported; an unknown or odd slug renders the demo with one warning.
+// Only a bare page name is imported; an unknown or odd slug renders Page Not Found (page-missing.js).
 const pageModel = async (name) => {
   try {
     if (!/^[a-z0-9-]+$/.test(name)) throw new Error('not a page name');
     return { header: demoModel().header, ...(await import(`./src/pages/${name}.js`)).PAGE };
   } catch {
-    console.warn(`page.html: no page "${name}", showing the demo`);
-    return demoModel();
+    return missingModel(name);
   }
 };
 // Opened with ?saved, the page draws the site footer as last saved on any page (site-footer.js).
