@@ -40,6 +40,7 @@ import { filterSteps, agoText } from '../app/src/history-filter.js';
 import { alertKind } from '../app/src/md-alerts.js';
 import { alertHead } from '../app/src/md-alert-fold.js';
 import { markdownHtml } from '../app/src/markdown.js';
+import { isHtmlFile, htmlFileBody } from '../app/src/html-drop.js';
 import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
 import { pairsFor } from '../app/src/font-pairs.js';
 import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.js';
@@ -610,6 +611,24 @@ for (const [what, ok] of [
     ["placeWords([], model, null) is empty", placeWords([], model, null) === ''],
     ["a named section goes by its name", placeWords([sB.id], { sections: [sA, { ...sB, name: 'About' }] }, sA.id) === ' in About'],
   ]) { total++; if (!ok) errors.push(`step place: ${what}`); }
+}
+// A .html file dropped on a section (html-drop.js, ours): the page's main is taken, its head, title, scripts, menus and event
+// attributes left out, its heading and bold kept; .html and .htm by name in any case, nothing else.
+{
+  const page = '<html><head><title>T</title><script>x()</script></head><body><nav>Menu</nav><main><h2>Hi</h2><p onclick="x()">One <b>two</b></p></main></body></html>';
+  const body = htmlFileBody(null, page);
+  for (const [what, ok] of [
+    ["htmlFileBody keeps the main's h2", /<h2>Hi<\/h2>/.test(body)],
+    ["htmlFileBody keeps 'two' bold", /<(b|strong)>two<\/\1>/.test(body)],
+    ["htmlFileBody leaves out the nav's 'Menu'", !body.includes('Menu')],
+    ["htmlFileBody leaves out '<script'", !body.includes('<script') && !body.includes('x()')],
+    ["htmlFileBody leaves out 'onclick'", !body.includes('onclick')],
+    ["htmlFileBody leaves out the title 'T'", !body.includes('T')],
+    ["htmlFileBody of a page with no main takes its article", htmlFileBody(null, '<body><header>Top</header><article><p>Story</p></article></body>') === '<p>Story</p>'],
+    ["htmlFileBody leaves out a form and a frame", htmlFileBody(null, '<p>Keep</p><form><label>Name</label></form><iframe src="x"></iframe>') === '<p>Keep</p>'],
+    ["isHtmlFile({ name: 'page.HTM' }) is true", isHtmlFile({ name: 'page.HTM' }) === true],
+    ["isHtmlFile({ name: 'a.txt' }) is false", isHtmlFile({ name: 'a.txt' }) === false],
+  ]) { total++; if (!ok) errors.push(`html drop: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
