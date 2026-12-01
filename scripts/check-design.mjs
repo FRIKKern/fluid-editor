@@ -11,6 +11,7 @@ import { lockedShuffle } from '../app/src/palette-locks.js';
 import { wrapCss } from '../app/src/type-wrap.js';
 import { headerFixedCss, scrollBackState } from '../app/src/header-fixed.js';
 import { shadowCss } from '../app/src/button-shadow.js';
+import { warmPixel } from '../app/src/image-warmth.js';
 import { cssProblems } from '../app/src/css-lint.js';
 import { checkoutOf, checkoutHref, buyRowHtml } from '../app/src/product-buy.js';
 import { listMarkerCss, setListMarker } from '../app/src/list-markers.js';
@@ -129,6 +130,18 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   const part = pixelateInto(pic(), 4, 4, [2, 2, 10, 10], 2);
   if (String([...part.slice(0, 4)]) !== '0,0,0,255') throw new Error(`pixelateInto [2, 2, 10, 10] changes pixel (0, 0): ${[...part.slice(0, 4)]}`);
   if (String(pixelateInto(pic(), 4, 4, [1, 1, 0, 3], 2)) !== String(pic())) throw new Error('pixelateInto a zero width box changes the picture');
+}
+
+// Warmth and Tint in Edit image's Adjust tab (image-warmth.js): grey stays grey at 0; Warmth 100 lifts red and lowers blue
+// with green kept; black stays black and white keeps its blue at Warmth -100; Tint -100 lifts green.
+{
+  const at = (...a) => warmPixel(...a).map((v) => Math.round(v * 1000) / 1000);
+  const grey = at(128, 128, 128, 0, 0), warm = at(128, 128, 128, 100, 0), black = at(0, 0, 0, 100, 0), cool = at(255, 255, 255, -100, 0), green = at(100, 100, 100, 0, -100);
+  if (String(grey) !== '128,128,128') throw new Error(`warmPixel grey at 0, 0 gives ${grey}`);
+  if (!(warm[0] > 128 && warm[1] === 128 && warm[2] < 128)) throw new Error(`warmPixel grey at Warmth 100 gives ${warm}`);
+  if (String(black) !== '0,0,0') throw new Error(`warmPixel black at Warmth 100 gives ${black}`);
+  if (cool[2] !== 255) throw new Error(`warmPixel white at Warmth -100 gives ${cool}`);
+  if (!(green[1] > 100)) throw new Error(`warmPixel grey 100 at Tint -100 gives ${green}`);
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));

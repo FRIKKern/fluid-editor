@@ -3,6 +3,7 @@
 // new picture to the block; Cancel asks first if anything changed. Its numbers live in image-edit.js and image-filters.js.
 import { ADJUST, RATIOS, SWAP_RATIO, applyColor, autoAdjust, boxForSize, coverScale, dragBox, filterPixel, ratioBox, savedSize, startState, turnBox, turned } from './image-edit.js';
 import { FILTER_ORDER } from './image-filters.js';
+import { WARMTH_ICON, WARMTH_ROWS } from './image-warmth.js';
 import { drawHistogram, histogramHtml } from './image-histogram.js';
 import { keep as keepEdits, recalled } from './image-recall.js';
 import { encode, keepPick, outSize, savedPick, sizeListHtml, weightText } from './image-save-size.js';
@@ -25,6 +26,7 @@ const ICON = {
   Blur: '<circle cx="12" cy="12" r="8" fill="#888" stroke="#ccc" stroke-width="2"/>',
   Highlights: '<circle cx="12" cy="12" r="8"/><path d="M12 7h6M12 10h8M12 14h8M12 17h6"/>',
   Shadows: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/><path d="M12 8h7M12 12h8M12 16h7"/>',
+  ...WARMTH_ICON,
 };
 const CROP_ROWS = [
   ['Original', 11, 130, 40], ['2:3', 11, 176, 44], ['3:4', 11, 225, 44], ['4:5', 11, 275, 44], ['9:16', 11, 324, 44], ['Custom', 11, 374, 40],
@@ -34,7 +36,8 @@ const CROP_ACTS = [
   ['Flip X', 11, 452, '<path d="M12 4v16M3 7l6 5-6 5zM21 7l-6 5 6 5z"/>', 'flipX'], ['Flip Y', 171, 452, '<path d="M4 12h16M7 3l5 6 5-6zM7 21l5-6 5 6z"/>', 'flipY'],
   ['-90°', 11, 502, '<path d="M5 5v5h5M5.5 10a8 8 0 1 1-.5 4"/>', 'left'], ['90°', 171, 502, '<path d="M19 5v5h-5M18.5 10a8 8 0 1 0 .5 4"/>', 'right'],
 ];
-const RESET_TOP = { adjust: 707, crop: 589 };
+// Adjust's Reset sits where the oracle drew it under its seven rows, moved down for Warmth and Tint (ours).
+const RESET_TOP = { adjust: 707 + 77 * WARMTH_ROWS.length, crop: 589 };
 const fill = (min, max, v) => { const at = (x) => ((x - min) / (max - min)) * 100, z = at(Math.max(min, Math.min(max, 0))); return `--from:${Math.min(z, at(v))}%;--to:${Math.max(z, at(v))}%`; };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
