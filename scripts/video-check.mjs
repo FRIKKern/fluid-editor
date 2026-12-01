@@ -9,6 +9,7 @@ import { KEY } from '../app/src/model-key.js';
 import { renderSection } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
 import { parseTime, formatTime } from '../app/src/video-trim.js';
+import { keptVolume, volumeToKeep } from '../app/src/media-volume.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/VIDEOPLAYER.json', import.meta.url)));
@@ -186,6 +187,9 @@ const live = q(`{ const m = JSON.parse(JSON.stringify(fe.model)), vb = m.section
 add('Published: the player shows, no placeholder', live && live.hover && !live.placeholder, JSON.stringify(live));
 add('Published: Play pauses and plays', live?.play, JSON.stringify(live));
 add('Published: Mute and Volume work', live?.mute && live?.volume, JSON.stringify(live));
+// The visitor's volume is kept in this browser (media-volume.js): set to 0.4, the video starts at 0.4 after a reload.
+const keptVol = q(`const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; const load = async (go) => { await new Promise((res) => { fr.onload = res; go(); }); for (let i = 0; i < 40 && !fr.contentDocument.querySelector('.native-video-player video'); i++) await sleep(100); return fr.contentDocument.querySelector('.native-video-player video'); }; localStorage.removeItem('fluid-editor:media-volume'); const v = await load(() => { fr.src = 'page.html?saved'; document.body.append(fr); }); const vol = v && fr.contentDocument.querySelector('[data-vp="volume"]'); if (!vol) { fr.remove(); return JSON.stringify(null); } vol.value = 0.4; vol.dispatchEvent(new Event('input', { bubbles: true })); await sleep(200); const out = { set: v.volume, kept: localStorage.getItem('fluid-editor:media-volume') }; const w = await load(() => fr.contentWindow.location.reload()); await sleep(200); out.after = w ? w.volume : null; fr.remove(); localStorage.removeItem('fluid-editor:media-volume'); return JSON.stringify(out);`);
+add('Published: volume 0.4 is kept after a reload', keptVol?.after === 0.4, JSON.stringify(keptVol));
 // Published, an Autoplay video in the first section rests while it is out of view and plays when back; one the
 // visitor paused with its Play button stays paused (video-view.js; ours, inferred).
 const away = q(`const next = JSON.parse(JSON.stringify(fe.model)), b = next.sections[1].blocks.find((x) => x.id === '${id}'); b.video = { ...b.video, autoPlay: true, loop: true, muted: true }; next.sections[0].blocks = [b]; next.sections[0].rows = next.sections[1].rows; next.sections[1].blocks = next.sections[1].blocks.filter((x) => x.id !== '${id}'); localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(next)); const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; }); for (let i = 0; i < 40 && !fr.contentDocument.querySelector('.native-video-player video'); i++) await sleep(100); const d = fr.contentDocument, w = fr.contentWindow, v = d.querySelector('.native-video-player video'); if (!v) { fr.remove(); return JSON.stringify(null); } d.body.style.paddingBottom = '4000px'; const until = async (f, ms) => { const t = performance.now(); while (!f() && performance.now() - t < ms) await sleep(20); return f() ? Math.round(performance.now() - t) : null; }; const out = { autoplay: v.autoplay, first: await until(() => !v.paused, 3000) !== null }; w.scrollTo({ top: w.scrollY + v.getBoundingClientRect().bottom + 200, behavior: 'instant' }); await sleep(50); out.gone = v.getBoundingClientRect().bottom < 0; out.paused = await until(() => v.paused, 500); w.scrollTo({ top: 0, behavior: 'instant' }); out.back = await until(() => !v.paused, 1000) !== null; d.querySelector('[data-vp="play"]').click(); await sleep(200); out.byHand = v.paused; w.scrollTo({ top: w.scrollY + v.getBoundingClientRect().bottom + 200, behavior: 'instant' }); await sleep(400); w.scrollTo({ top: 0, behavior: 'instant' }); await sleep(600); out.stays = v.paused; fr.remove(); return JSON.stringify(out);`);
@@ -889,6 +893,10 @@ const played = (video) => { const h = renderSection({ ...vbase, blocks: [{ id: '
 const autoOn = played({ autoPlay: true, muted: false }), autoOff = played({ autoPlay: false, muted: false });
 add('Mute off is stored off with Autoplay on', autoOn.settings?.muted === false && autoOn.settings.autoPlay === true, JSON.stringify(autoOn));
 add('Mute off and Autoplay off: the button is named Mute', autoOff.mute === 'Mute' && autoOff.settings?.muted === false, JSON.stringify(autoOff));
+// The kept volume's stored form (plain Node): read back whole, junk is nothing, 0 counts as muted.
+add('Kept volume reads {"v":0.4,"m":false}', JSON.stringify(keptVolume('{"v":0.4,"m":false}')) === JSON.stringify({ volume: 0.4, muted: false }), JSON.stringify(keptVolume('{"v":0.4,"m":false}')));
+add('Kept volume reads junk as nothing', keptVolume('junk') === null, JSON.stringify(keptVolume('junk')));
+add('Volume 0 is kept as muted', JSON.stringify(volumeToKeep(0, false)) === JSON.stringify({ v: 0, m: true }), JSON.stringify(volumeToKeep(0, false)));
 writeFileSync(new URL('../parity/video-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nVideo: ${pass}/${total}`);
 console.log(JSON.stringify(heights));

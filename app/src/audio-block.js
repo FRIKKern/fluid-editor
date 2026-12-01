@@ -5,12 +5,14 @@
 // published page and in Export HTML (AUDIO_SCRIPT); the editor's canvas draws it and keeps it still. After the time, a
 // Speed button ('1x') opens the video player's Speed list (video-keys.js RATES); the pick is kept in this browser and the
 // next Audio played starts at it. Two or more on a page play one after another (audio-next.js). A transcript opens under
-// the player (audio-transcript.js). An uploaded file's seek bar draws its waveform (audio-wave.js).
+// the player (audio-transcript.js). An uploaded file's seek bar draws its waveform (audio-wave.js). Its volume is the
+// one a published video keeps (media-volume.js).
 import { MEDIA_SESSION_SCRIPT } from './media-session.js';
 import { RATES } from './video-keys.js';
 import { AUDIO_NEXT_SCRIPT } from './audio-next.js';
 import { transcriptHtml, TRANSCRIPT_SCRIPT } from './audio-transcript.js';
 import { waveHtml, readPeaks } from './audio-wave.js';
+import { KEPT_VOLUME_SCRIPT } from './media-volume.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const AUDIO_MAX = 20 * 1024 * 1024;
@@ -152,10 +154,11 @@ export function bindAudioPlayers(doc, off = () => false, rates = RATES) {
     else if (k === 'ArrowRight' || k === 'ArrowLeft') go(p, p.a.currentTime + (k === 'ArrowRight' ? 5 : -5));
     else if (k === 'Home') go(p, 0);
     else if (k === 'End') go(p, Number.isFinite(p.a.duration) ? p.a.duration : 0);
-    else if (k === 'ArrowUp' || k === 'ArrowDown') p.a.volume = Math.max(0, Math.min(1, Math.round((p.a.volume + (k === 'ArrowUp' ? 0.1 : -0.1)) * 10) / 10));
+    // Up unmutes too: a volume kept muted (media-volume.js) comes back with it.
+    else if (k === 'ArrowUp' || k === 'ArrowDown') { if (k === 'ArrowUp') p.a.muted = false; p.a.volume = Math.max(0, Math.min(1, Math.round((p.a.volume + (k === 'ArrowUp' ? 0.1 : -0.1)) * 10) / 10)); }
     else return;
     e.preventDefault();
   });
   for (const a of doc.querySelectorAll('.audio-player audio')) if (a.readyState > 0) draw(partsOf(a));
 }
-export const AUDIO_SCRIPT = `(${bindAudioPlayers})(document, undefined, ${JSON.stringify(RATES)});\n${MEDIA_SESSION_SCRIPT}\n${AUDIO_NEXT_SCRIPT}\n${TRANSCRIPT_SCRIPT}`;
+export const AUDIO_SCRIPT = `(${bindAudioPlayers})(document, undefined, ${JSON.stringify(RATES)});\n${MEDIA_SESSION_SCRIPT}\n${AUDIO_NEXT_SCRIPT}\n${TRANSCRIPT_SCRIPT}\n${KEPT_VOLUME_SCRIPT}`;
