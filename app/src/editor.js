@@ -1737,6 +1737,7 @@ function keyAcross(dir) {
   if (to.locked) { sayHeld(); return; }
   const before = JSON.stringify(model), areas = keyAreas(ids, from, to);
   if (!areas || !moveAcross(ids, areas, from, to)) { note('A block in a stack stays in its section'); return; }
+  sel = null; // its blocks have left `from`: drawn there, the old selection reads a block that is gone (drawSelection)
   renderSectionDom(from.id);
   renderSectionDom(to.id);
   select({ sid: to.id, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) });
