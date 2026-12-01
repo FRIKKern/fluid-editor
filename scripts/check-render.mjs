@@ -28,6 +28,7 @@ import { embedFonts } from '../app/src/export-fonts.js';
 import { embedPlayer } from '../app/src/embed-players.js';
 import { pageSchemaHtml } from '../app/src/page-schema.js';
 import { pageIconHtml } from '../app/src/page-icon.js';
+import { pageMarkdown } from '../app/src/export-markdown.js';
 import { soundcloudPlayer } from '../app/src/soundcloud-block.js';
 
 const verbose = process.argv.includes('--verbose');
@@ -618,6 +619,17 @@ const fitOk = /<iframe src="https:\/\/example\.com\/x" width="560" height="315" 
   && !fitOf({ type: 'code', html: fitFrame, showSource: true }).includes('aspect-ratio');
 console.log(`A pasted iframe keeps its width and height as its shape: ${fitOk ? 'yes' : `NO ${fitPage.match(/<iframe[^>]*>/)?.[0] ?? 'no iframe'}`}`);
 if (!fitOk) process.exitCode = 1;
+
+// Export Markdown (export-markdown.js): a Text's heading, bold, link and list, then an Image a row lower; a hidden section stays out.
+const mdLower = { ...layout, desktop: { ...layout.desktop, area: [layout.desktop.area[2] + 1, layout.desktop.area[1], layout.desktop.area[2] + 3, layout.desktop.area[3]] } };
+const mdText = pageMarkdown({ title: 'Notes', sections: [
+  { ...base, id: 'md1', blocks: [
+    { id: 'mi', layout: mdLower, type: 'image', alt: 'Dog', src: 'https://e/d.jpg' },
+    { id: 'mt', layout, type: 'text', html: '<h2>Hi</h2><p>A <strong>b</strong> <a href="/x">c</a></p><ul><li>d</li></ul>' }] },
+  { ...base, id: 'md2', hidden: true, blocks: [{ id: 'mg', layout, type: 'text', html: '<p>gone</p>' }] }] });
+const mdOk = mdText === '## Hi\n\nA **b** [c](/x)\n\n- d\n\n![Dog](https://e/d.jpg)\n' && !mdText.includes('gone');
+console.log(`Export Markdown writes the page's words, links, lists and pictures and leaves hidden sections out: ${mdOk ? 'yes' : `NO ${JSON.stringify(mdText)}`}`);
+if (!mdOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
