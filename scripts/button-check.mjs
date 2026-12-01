@@ -171,6 +171,28 @@ add('# lists the page anchors under This page', anc.options.join() === '#service
 add('ArrowDown, Enter links #services', anc.model === '#services' && anc.a === '#services', JSON.stringify(anc));
 add('A used Anchor Link is refused', anc.kept === 'contact-us' && anc.box === 'contact-us' && anc.msg === 'services is used by another section', JSON.stringify(anc));
 
+// used links: a Text link to https://example.org/a and a Button to https://example.org/b elsewhere on the page; the new
+// Button's link editor lists both under 'Used on this site', '/b' leaves only b, ArrowDown and Enter put it in the field.
+evalJs(S, `(async () => { ${sleep} fe.select(null); const next = JSON.parse(window.__start); const one = next.sections[1].blocks.find((x) => x.id === '${id}'); delete one.href; delete one.newTab;
+  const text = next.sections.flatMap((s) => s.blocks).find((x) => x.type === 'text' && x.html); text.html += '<p><a href="https://example.org/a">A</a></p>';
+  next.sections[next.sections.length - 1].blocks.push({ ...JSON.parse(JSON.stringify(one)), id: 'used-b', href: 'https://example.org/b' });
+  fe.load(next); await sleep(300); return 'true'; })()`); await pause(100);
+const used = evalJs(S, `(async () => { ${sleep} fe.select(${JSON.stringify(sid)}, ${J}); await sleep(200); document.querySelector('#block-toolbar [data-tb="link"]').click(); await sleep(200);
+  const P = document.getElementById('link-popover'), inp = P.querySelector('.lk-input'), list = P.querySelector('.lk-pages'), out = {};
+  const group = () => list.querySelector('[role="group"][aria-label="Used on this site"]');
+  const shown = () => (list.hidden || !group() || group().hidden ? [] : [...group().querySelectorAll('[role="option"]')].filter((o) => !o.hidden).map((o) => o.dataset.href));
+  out.all = shown();
+  inp.value = '/b'; inp.dispatchEvent(new Event('input', { bubbles: true })); await sleep(80);
+  out.narrow = shown();
+  inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true })); await sleep(60);
+  inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await sleep(200);
+  out.value = P.querySelector('.lk-input')?.value ?? '';
+  for (let n = 0; n < 2 && !P.hidden; n++) { inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(60); }
+  return JSON.stringify(out); })()`);
+add('used links: both under Used on this site', used.all.includes('https://example.org/a') && used.all.includes('https://example.org/b'), JSON.stringify(used));
+add('used links: /b leaves only b', used.narrow.join() === 'https://example.org/b', JSON.stringify(used));
+add('used links: ArrowDown, Enter fills the field', used.value === 'https://example.org/b', JSON.stringify(used));
+
 // The link editor's kind menu from the keyboard: Enter on the pill opens it on URL, ArrowDown skips File to Email, Enter
 // switches to Email with the focus in its field; Escape closes the menu alone, the typed address kept, the focus on the pill.
 evalJs(S, `(async () => { ${sleep} fe.select(null); const next = JSON.parse(window.__start); const one = next.sections[1].blocks.find((x) => x.id === '${id}'); delete one.href; delete one.newTab; fe.load(next); await sleep(300); return 'true'; })()`); await pause(100);
