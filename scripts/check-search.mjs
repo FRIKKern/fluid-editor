@@ -17,6 +17,8 @@ import { sitemapXml } from '../app/src/export-sitemap.js';
 import { isoDuration, videoSchema } from '../app/src/video-schema.js';
 import { pageSchemaHtml } from '../app/src/page-schema.js';
 import { hotListItems, hotListHtml, HOT_LIST_CSS } from '../app/src/hotspots-list.js';
+import { templateHits, hitsHtml } from '../app/src/addsec-search.js';
+import { addSectionPanelHtml } from '../app/src/add-section.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -181,6 +183,26 @@ for (const [what, ok] of [
     ['a linked picture writes none', hotListHtml({ type: 'image', id: 'i3', src: 'a.jpg', href: '/x', hotspots: hs }, safe) === ''],
     ["site.css's print block holds HOT_LIST_CSS", /@media print \{\n[^]*?\n\}/.exec(readFileSync(new URL('../app/src/site.css', import.meta.url), 'utf8'))?.[0].includes(HOT_LIST_CSS)],
   ]) { total++; if (!ok) errors.push(`Hotspot list: ${what}`); }
+}
+// Add a Section's search (addsec-search.js, ours): templates by name, category or words across every category, case and
+// accents ignored, and Saved sections by name under Saved; no words, no hits; none found says No sections match with Clear.
+{
+  const keys = (q, saved = []) => templateHits(q, saved).map((h) => h.key ?? `Saved:${h.name}`);
+  const menu = templateHits('menu', [{ name: 'Menu card', section: { blocks: [] } }]);
+  const panel = addSectionPanelHtml('Intro', [], 'medium', null, 'faq');
+  for (const [what, ok] of [
+    ["'faq' gives the three FAQs templates in their order", JSON.stringify(keys('faq')) === JSON.stringify(['faqs-accordion', 'faqs-side', 'faqs-button'])],
+    ["'MAP' holds contact-map", keys('MAP').includes('contact-map')],
+    ["'fáq' (an accent) still finds the FAQs", keys('fáq').length === 3],
+    ["'team three' is team-three alone", JSON.stringify(keys('team three')) === JSON.stringify(['team-three'])],
+    ["'quote' finds Testimonials", keys('quote').length > 0 && templateHits('quote', []).every((h) => h.cat === 'Testimonials')],
+    ["'zzz' finds nothing", keys('zzz').length === 0],
+    ["'menu' lists the saved Menu card under Saved", menu.length === 1 && menu[0].cat === 'Saved' && menu[0].saved?.name === 'Menu card'],
+    ["no words, no hits", keys('').length === 0 && keys('   ').length === 0],
+    ['none found says No sections match, with Clear', /No sections match/.test(hitsHtml([])) && hitsHtml([]).includes('data-as-clear')],
+    ["the panel with 'faq' draws the box holding it and three found tiles under FAQs", panel.includes('placeholder="Search sections"') && panel.includes('value="faq"') && (panel.match(/data-as-hit /g) || []).length === 3 && panel.includes('>FAQs</h3>')],
+    ['Saved keeps its own box alone', !addSectionPanelHtml('Saved', []).includes('data-as-search')],
+  ]) { total++; if (!ok) errors.push(`Add a Section search: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);

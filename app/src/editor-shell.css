@@ -1056,6 +1056,11 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .as-tpl { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; width: 100%; min-height: 0; overflow: hidden; padding: 16px; box-sizing: border-box; border: 0; color: #0e0e0e; font: 14px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: left; cursor: pointer; }
 .as-tpl:hover { background: #e7e7e7; }
 .as-tpl strong { font-weight: 500; }
+/* Add a Section's search (addsec-search.js, ours): its box over the list, and the found tiles under their category names where the tiles stand. */
+.as-find { width: calc(100% - 24px); margin: 4px 0 8px; }
+.as-hits { position: absolute; left: 358px; top: 141px; right: 33px; bottom: 24px; overflow-y: auto; }
+.as-hits .as-grid { position: static; margin-bottom: 28px; }
+.as-hits .as-saved-add { height: auto; aspect-ratio: 414 / 309; }
 body.is-preview .as-overlay { display: none !important; }
 
 /* Site Styles (parity/findings/SITESTYLES.json): the editor in a box 16px in from the window
