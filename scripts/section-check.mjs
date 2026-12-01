@@ -48,8 +48,10 @@ for (const [size, o] of divReads) {
   evalJs(S, `(() => { window.__div = null; Promise.all([import('./src/render.js'), import('./src/demo.js')]).then(([r, d]) => { const m = d.demoModel(); const s = m.sections[2]; s.divider = true;
     const old = document.querySelectorAll('.page-section')[2]; old.outerHTML = r.renderSection(s, m); window.__div = true; }); return 'true'; })()`);
   await pause(1200);
+  // Only section backgrounds take the hit test, so a fixed bar or button of the published page drawn over the band
+  // (Back to top, Continue where you left off) is not read as the clip edge.
   const r = evalJs(S, `(() => { const sec = document.querySelectorAll('.page-section')[2]; const q = sec.getBoundingClientRect(); const bg = sec.querySelector('.section-background');
-    sec.querySelectorAll('.content-wrapper, .section-divider-stroke').forEach((e) => { e.style.pointerEvents = 'none'; });
+    const st = document.createElement('style'); st.textContent = 'body *:not(.section-background) { pointer-events: none !important; }'; document.head.append(st);
     scrollTo({ top: scrollY + q.bottom - innerHeight + 10, behavior: 'instant' }); const b = sec.getBoundingClientRect();
     const band = innerWidth * 0.06; const xs = [...Array(41).keys()].map((k) => Math.min(b.width - 1, Math.max(0.5, k / 40 * b.width)));
     const ys = xs.map((x) => { let lo = b.bottom - band - 2, hi = b.bottom + 0.5; if (document.elementFromPoint(x, lo) !== bg) return null; for (let n = 0; n < 20; n++) { const m = (lo + hi) / 2; if (document.elementFromPoint(x, m) === bg) lo = m; else hi = m; } return Math.round((lo - b.top) * 10) / 10; });
@@ -332,13 +334,14 @@ const layoutPreview = [];
   layoutPreview.push({ ok, ...r });
   console.log('Layout hover'.padEnd(12), ok ? 'match' : `DIFF want tile 2 hovered to draw the image where its pick puts it, no model change and no step, the pointer off the panel to draw it back, the pick one step; ours ${JSON.stringify(r)}`);
 }
-// View Layouts and a locked block (ours, block-lock.js): a section holding a locked Text keeps every area on a tile's press,
+// View Layouts and a locked block (ours, block-lock.js): a section holding a locked Text and a shape standing in for a
+// Video (the Text+Video mix, whose tiles are built) keeps every area on a tile's press,
 // shows the lock note and the panel's held line, and makes no undo step; unlocked with Cmd+Shift+L, the same press lays it
 // out in one step.
 const layoutLock = [];
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
   const bl = (id, type, d, extra = {}) => ({ id, type, label: id, layout: { desktop: { area: d, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } }, ...extra });
-  const blocks = [bl('t', 'text', [2, 2, 4, 10], { html: '<p>Lock me</p>', locked: true }), bl('k', 'shape', [2, 14, 6, 20], { fill: '#ccc' }), bl('q', 'shape', [6, 2, 9, 8], { fill: '#999' })];
+  const blocks = [bl('t', 'text', [2, 2, 4, 10], { html: '<p>Lock me</p>', locked: true }), bl('k', 'shape', [2, 14, 6, 20], { fill: '#ccc', label: 'Video' })];
   // The second built tile pressed: the areas before and after, the lock note and the held line, and the steps it made.
   const pick = `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)), P = document.getElementById('layouts-panel');
     const areas = () => fe.model.sections[0].blocks.map((b) => b.id + ':' + b.layout.desktop.area.join('/')).join(' ');
@@ -644,7 +647,7 @@ const sectionNames = [];
     return JSON.stringify({ dirty, undone: fe.model.sections[1].name ?? null }); })()`);
   await pause(1500);
   goto(S, `${BASE}/page.html?saved`); await pause(2200);
-  const pub = evalJs(S, `(() => JSON.stringify({ count: document.documentElement.outerHTML.split('Pricing').length - 1, sections: document.querySelectorAll('section[data-section-id]').length }))()`);
+  const pub = evalJs(S, `(() => JSON.stringify({ count: document.documentElement.outerHTML.split('Pricing').length - 1, sections: document.querySelectorAll('#page section[data-section-id]').length }))()`);
   evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
   const r = { start, box, named, after, pub };
   const ok = start.ids.length >= 2 && start.row && box.box && named.name === 'Pricing' && named.rowName === 'Pricing' && named.depth === start.depth + 1
