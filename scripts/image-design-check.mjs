@@ -245,6 +245,7 @@ const count = () => R(`(() => { const n = d.querySelector('.cdk-image-lightbox .
 await act(`d.getElementById('block-${bid2}').querySelector('.fluid-image-container').click()`, 400);
 await act(`W.focus(); d.querySelector('.cdk-image-lightbox .sqs-lightbox-close')?.focus()`, 60);
 let n = count();
+if (!n) console.log('DIAG', JSON.stringify(R(`(() => ({ lb: !!d.querySelector('.cdk-image-lightbox'), lbHtml: d.querySelector('.cdk-image-lightbox')?.outerHTML.slice(0, 400) ?? null, two: !!d.getElementById('block-${bid2}'), cont: !!d.getElementById('block-${bid2}')?.querySelector('.fluid-image-container'), lbBlocks: [...d.querySelectorAll('.image-lightbox, [class*=lightbox]')].length, ids: [...d.querySelectorAll('[id^=block-]')].map((e) => e.id).slice(0, 12), preview: document.body.className.slice(0, 200) }))()`)));
 add('Three pictures: the second reads 2 of 3', n?.text === '2 of 3' && n.live === 'polite' && n.shown, JSON.stringify(n));
 browser(S, 'press', 'ArrowRight'); await pause(300);
 n = count();
