@@ -28,6 +28,7 @@ import { htmlProblems, problemsHtml } from '../app/src/inject-lint.js';
 import { nearPages, editDistance, wordsOf, missingSearchHtml } from '../app/src/missing-search.js';
 import { missingModel } from '../app/src/page-missing.js';
 import { rowKeys, rowMatches, printSheetHtml } from '../app/src/shortcuts-os.js';
+import { pairSample, pairSampleHtml, PAIR_HEADING, PAIR_PARAGRAPH } from '../app/src/font-pair-preview.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -319,6 +320,19 @@ for (const [what, ok] of [
     ["'⌘d' on a Mac finds Duplicate", rows.filter((r) => rowMatches(r, '⌘d', 'mac')).map((r) => r.label).join() === 'Duplicate'],
     ["printSheetHtml(rows, 'win') holds every group's name, Windows in its heading, and no 'ks-search' or button", groups.every((g) => page.includes(`<h2>${g}</h2>`)) && page.includes('<h1>Keyboard Shortcuts (Windows)</h1>') && !page.includes('ks-search') && !page.includes('<button') && !page.includes('<input')],
   ]) { total++; if (!ok) errors.push(`Shortcuts for either system: ${what}`); }
+}
+// Pairs with's samples (font-pair-preview.js, ours): the row's font takes its own side, the other row's the other; the sample
+// holds both fonts and both lines; search still finds the same rows, with no Pairs with group and so no sample.
+{
+  const sample = pairSample('p', 'Inter', 'Lora'), html = pairSampleHtml(sample), styles = demoModel().siteStyles || {};
+  const rowsOf = (h) => [...h.matchAll(/data-ss-font="([^"]+)"/g)].map((m) => m[1]);
+  const lor = rowsOf(fontListHtml(styles, 'p', 'lor')), lorBare = rowsOf(fontListHtml({}, 'p', 'lor'));
+  for (const [what, ok] of [
+    ["pairSample('h', 'Lora', 'Inter') is { heading: 'Lora', paragraph: 'Inter' }", JSON.stringify(pairSample('h', 'Lora', 'Inter')) === '{"heading":"Lora","paragraph":"Inter"}'],
+    ["pairSample('p', 'Inter', 'Lora') is { heading: 'Lora', paragraph: 'Inter' }", JSON.stringify(sample) === '{"heading":"Lora","paragraph":"Inter"}'],
+    ['pairSampleHtml holds both fonts in font-family and both lines', /class="ss-fl-pair-h[^"]*" style="font-family:&quot;Lora&quot;/.test(html) && /class="ss-fl-pair-p[^"]*" style="font-family:&quot;Inter&quot;/.test(html) && html.includes(`>${PAIR_HEADING}<`) && html.includes(`>${PAIR_PARAGRAPH}<`)],
+    ["fontListHtml of the demo styles for 'p', search 'lor': the same rows, every one holding lor, Lora among them, no sample", lor.length > 0 && lor.join() === lorBare.join() && lor.every((f) => /lor/i.test(f)) && lor.includes('Lora') && !fontListHtml(styles, 'p', 'lor').includes('ss-fl-pair')],
+  ]) { total++; if (!ok) errors.push(`Pairs with samples: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
