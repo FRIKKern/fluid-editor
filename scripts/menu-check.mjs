@@ -220,6 +220,26 @@ const sm = evalJs(S, `(async () => {
 })()`);
 add('Section menu: a right press on an empty cell, Paste here at 7/15, undone', !sm.onBlock && sm.items.length === 4 && sm.pasteOn && sm.count === 2 && sm.area === '7/15/10/21' && sm.closed && sm.undone === 1, JSON.stringify(sm));
 
+// The Properties keys (ours, not on the oracle: its menu shows no keys for these rows, CAP-COPYANIM.json): two Shapes a and b,
+// a with a Rotate of 30. Cmd+Alt+C on a, Cmd+Alt+V on b: b turns 30 in one undo step; Cmd+Alt+H hides b on mobile.
+const pk = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.blocks = []; s.rows = { desktop: 30, mobile: 30 }; fe.load(next); await sleep(200);
+  for (let n = 0; n < 2; n++) { fe.addBlock(s.id, 'Shape'); await sleep(60); }
+  const two = JSON.parse(JSON.stringify(fe.model)), bs = two.sections[1].blocks; bs[0].id = 'a'; bs[1].id = 'b'; bs[0].design = { ...(bs[0].design || {}), rotate: 30 }; fe.load(two); await sleep(200);
+  for (const id of ['context-menu', 'arrange-menu']) document.getElementById(id).hidden = true;
+  const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow;
+  const press = async (id, key) => { d.querySelector('.fe-block[data-block-id="' + id + '"]').dispatchEvent(new W.KeyboardEvent('keydown', { key, code: 'Key' + key.toUpperCase(), metaKey: true, altKey: true, bubbles: true, cancelable: true })); await sleep(100); };
+  fe.select(s.id, 'a'); await sleep(60); await press('a', 'c');
+  fe.select(s.id, 'b'); await sleep(60); const depth = fe.undoDepth; await press('b', 'v');
+  const B = () => fe.model.sections[1].blocks.find((o) => o.id === 'b');
+  const out = { rotate: B().design?.rotate ?? null, steps: fe.undoDepth - depth };
+  await press('b', 'h');
+  out.hidden = B().layout.mobile.hidden === true;
+  return JSON.stringify(out);
+})()`);
+add('Properties keys: Cmd+Alt+C on a, Cmd+Alt+V on b turns b 30 in one step, Cmd+Alt+H hides b on mobile', pk.rotate === 30 && pk.steps === 1 && pk.hidden, JSON.stringify(pk));
+
 writeFileSync(new URL('../parity/menu-check.json', import.meta.url), `${JSON.stringify({ pass, total, results }, null, 1)}\n`);
 console.log(`\n${pass} of ${total}`);
 process.exit(total && pass === total ? 0 : 1);
