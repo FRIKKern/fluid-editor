@@ -928,6 +928,45 @@ const bgSlides = [];
   bgSlides.push({ ok: !diffs.length, diffs, ...r });
   console.log('Slideshow bg'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
 }
+// Cmd+C, Cmd+X and Cmd+V on a section's chrome (ours, not read on the oracle: section-clip.js). The demo cut to sections A, B,
+// C; A's chrome reached by Alt+Shift+E with nothing selected, a real Meta+c; C's chrome and Meta+v: 4 sections, the last a
+// copy of A with other ids and the same block count, one undo step; B's chrome and Meta+x: 3 sections without B, the Removed
+// note shown, one undo step; one fe.undo() each takes them back.
+const sectionClip = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const ids = evalJs(S, `(async () => { localStorage.removeItem('fe-section-clip'); const d = await import('./src/demo.js'); const m = d.demoModel(); m.sections = m.sections.slice(0, 3); fe.setBp('desktop'); fe.load(m); await new Promise((r) => setTimeout(r, 400)); return JSON.stringify(fe.model.sections.map((x) => x.id)); })()`);
+  const [A, B, C] = ids;
+  // Nothing selected, the section across the middle of the canvas, Alt+Shift+E: the focus on its chrome (chrome-keys.js).
+  const reach = (sid) => evalJs(S, `(async () => { const sleep = (x) => new Promise((r) => setTimeout(r, x)); fe.select(null); await sleep(80);
+    const f = document.getElementById('site-frame'), el = f.contentDocument.querySelector('section[data-section-id="' + ${JSON.stringify(sid)} + '"]');
+    el.scrollIntoView({ block: 'center', behavior: 'instant' }); await sleep(150);
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(150);
+    return JSON.stringify(!!document.activeElement?.closest('#section-chrome')); })()`);
+  const look = () => evalJs(S, `(() => { const t = document.querySelector('#stage .undo-toast'); return JSON.stringify({ secs: fe.model.sections.map((s) => ({ id: s.id, blocks: s.blocks.map((b) => b.id) })), depth: fe.undoDepth, note: t && !t.hidden ? t.textContent : '' }); })()`);
+  const start = await look();
+  const atA = await reach(A); browser(S, 'press', 'Meta+c'); await pause(200);
+  const copied = await look();
+  const atC = await reach(C); browser(S, 'press', 'Meta+v'); await pause(400);
+  const pasted = await look();
+  const atB = await reach(B); browser(S, 'press', 'Meta+x'); await pause(400);
+  const cut = await look();
+  evalJs(S, 'fe.undo()'); await pause(300); const undo1 = await look();
+  evalJs(S, 'fe.undo()'); await pause(300); const undo2 = await look();
+  const order = (o) => o.secs.map((x) => x.id).join();
+  const a = start.secs[0], copy = pasted.secs[3];
+  const diffs = [ids.length !== 3 && `the page has ${ids.length} sections`, !(atA && atB && atC) && `Alt+Shift+E left the focus off the chrome (A ${atA}, C ${atC}, B ${atB})`,
+    (order(copied) !== order(start) || copied.depth !== start.depth) && 'Meta+c changed the page',
+    pasted.secs.length !== 4 && `Meta+v on C gave ${pasted.secs.length} sections`, order(pasted).startsWith([A, B, C].join()) === false && `Meta+v on C gave ${order(pasted)}`,
+    copy && ([A, B, C].includes(copy.id) || copy.blocks.length !== a.blocks.length || copy.blocks.some((id) => a.blocks.includes(id))) && `the copy ${JSON.stringify(copy)} is not A's with other ids`,
+    pasted.depth - copied.depth !== 1 && `the paste took ${pasted.depth - copied.depth} undo steps`,
+    order(cut) !== [A, C, copy?.id].join() && `Meta+x on B gave ${order(cut)}`, cut.depth - pasted.depth !== 1 && `the cut took ${cut.depth - pasted.depth} undo steps`,
+    !/Removed/.test(cut.note) && `the note after the cut read '${cut.note}'`,
+    order(undo1) !== order(pasted) && `one undo after the cut gave ${order(undo1)}`, order(undo2) !== order(start) && `one more undo gave ${order(undo2)}`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  sectionClip.push({ ok: !diffs.length, diffs, ids, copy });
+  console.log('Section clip'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+  evalJs(S, `fe.select(null)`);
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, bgSlides }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, bgSlides, sectionClip }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);
