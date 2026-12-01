@@ -2635,6 +2635,41 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF changes: ${name}: ${JSON.stringify(v)}`); results.push({ name: `changes: ${name}`, same: !!ok }); }
 }
+// Reading order (reading-order.js, ours): one section whose blocks array has 'low' on 8/2/10/8 then 'high' on 2/2/4/8. The
+// Reading order switch numbers low 1 and high 2, high's number marked; Match Layout makes the array high, low, both areas
+// the same and no number marked; the saved page.html has high's markup before low's; one fe.undo() gives low, high.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const bl = (id, area, m) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: m, z: 1, justify: 'flex-start', align: 'flex-start' } } });
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 14, mobile: 14 }, blocks: [bl('low', [8, 2, 10, 8], [5, 2, 8, 10]), bl('high', [2, 2, 4, 8], [1, 2, 4, 10])] }] }); await sleep(300);
+    const d = document.getElementById('site-frame').contentDocument, sec = () => fe.model.sections[0];
+    const ids = () => sec().blocks.map((b) => b.id), areas = () => JSON.stringify(sec().blocks.map((b) => [b.id, b.layout.desktop.area, b.layout.mobile.area]).sort());
+    const nums = () => Object.fromEntries([...d.querySelectorAll('.fe-read-n')].map((e) => [e.dataset.for, e.textContent + (e.classList.contains('is-jump') ? '!' : '')]));
+    const toggle = document.getElementById('reading-toggle'), loaded = ids(), was = areas();
+    toggle?.click(); await sleep(200);
+    const on = nums(), checked = toggle?.getAttribute('aria-checked'), match = d.querySelector('section[data-section-id="s"] .fe-read-match');
+    const depth = fe.undoDepth; match?.click(); await sleep(300);
+    const matched = ids(), same = areas() === was, after = nums(), steps = fe.undoDepth - depth;
+    document.getElementById('save').click(); await sleep(600);
+    const f = document.createElement('iframe'); f.src = 'page.html?saved'; document.body.append(f);
+    for (let i = 0; i < 100 && f.contentDocument?.documentElement?.dataset.rendered !== 'true'; i++) await sleep(100);
+    const published = [...(f.contentDocument?.querySelectorAll('.fe-block[data-block-id]') || [])].map((e) => e.dataset.blockId); f.remove();
+    fe.undo(); await sleep(300); const undone = ids(), back = nums();
+    toggle?.click(); await sleep(100); const off = d.querySelectorAll('.fe-read-n, .fe-read-match').length;
+    return JSON.stringify({ loaded, on, checked, match: !!match, matched, same, after, steps, published, undone, back, off }); })()`);
+  evalJs(S, `(() => { fe.select(null); localStorage.clear(); sessionStorage.clear(); return '1'; })()`);
+  const v = typeof r === 'string' ? JSON.parse(r) : r;
+  const steps = [
+    ['the section loads as low, high', JSON.stringify(v.loaded) === '["low","high"]'],
+    ['Reading order on: low reads 1, high reads 2 and is marked', v.checked === 'true' && v.on?.low === '1' && v.on?.high === '2!' && Object.keys(v.on).length === 2],
+    ['Match Layout: the blocks array reads high, low, one undo step', v.match && JSON.stringify(v.matched) === '["high","low"]' && v.steps === 1],
+    ['Match Layout moves nothing and leaves no number marked', v.same && v.after?.high === '1' && v.after?.low === '2'],
+    ["the saved page.html has high's markup before low's", v.published?.indexOf('high') >= 0 && v.published.indexOf('high') < v.published.indexOf('low')],
+    ['one fe.undo() gives low, high, high marked again', JSON.stringify(v.undone) === '["low","high"]' && v.back?.high === '2!'],
+    ['the switch off: no numbers, no Match Layout', v.off === 0],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF reading order: ${name}: ${JSON.stringify(v)}`); results.push({ name: `reading order: ${name}`, same: !!ok }); }
+}
 // Notes (block-notes.js, ours): on the demo a Text is selected and Alt+Shift+C opens its note box; 'Check prices' and Enter
 // keep it as the block's note, with a yellow tab at its top right corner. The Notes list has one row, naming that block; Export
 // HTML holds no 'Check prices'. The row's Resolve removes the note and the tab in one undo step; one fe.undo() brings it back.

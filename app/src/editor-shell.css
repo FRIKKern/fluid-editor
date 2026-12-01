@@ -1253,6 +1253,7 @@ body.is-preview .bs-menu { display: none !important; }
 .bar-left .tb-hidden-toggle { width: 36px; height: 36px; margin-left: 8px; color: #8a8a8a; }
 .bar-left .tb-hidden-toggle.is-on { color: #0e0e0e; background: #ececec; }
 .bar-left .tb-changes { margin-left: 8px; } /* Changes (changes-view.js, ours) */
+.bar-left .tb-reading { margin-left: 8px; } /* Reading order (reading-order.js, ours) */
 .bar-left .tb-notes { margin-left: 8px; } /* Notes (block-notes.js, ours) */
 body.is-preview .notes-list { display: none; }
 body.is-preview #hidden-toggle, body.styles-open #hidden-toggle { display: none; }
