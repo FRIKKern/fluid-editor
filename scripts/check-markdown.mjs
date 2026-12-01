@@ -15,6 +15,8 @@ import { expandAbbr, abbrEdit } from '../app/src/code-abbr.js';
 import { safeHref, socialKind, socialHtml, renderSection, standinHtml } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
 import { xIntent } from '../app/src/quote-share.js';
+import { chartMarkdown, menuMarkdown, frontMatter } from '../app/src/md-export-blocks.js';
+import { pageMarkdown } from '../app/src/export-markdown.js';
 
 const F = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T10MD.json', import.meta.url)));
 let bad = 0, n = 0;
@@ -272,6 +274,23 @@ if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++
     ['xIntent long quote cut to 280 with an ellipsis', Array.from(long).length <= 280 && long.endsWith('…'), long.length],
     ['Share Quote row: Share on X and the Copy link button', html.includes('aria-label="Share on X"') && /<button[^>]*>(?:(?!<\/button>).)*Copy link(?:(?!<\/button>).)*<\/button>/.test(html) && html.includes('rel="noopener noreferrer"'), html],
     ['Share Quote off draws no row', !off.includes('fe-quote-share'), off],
+  ]) {
+    n++;
+    if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
+}
+// Export Markdown (md-export-blocks.js): a Chart's data as a table, pipes escaped; a Menu's items as priced list lines; the
+// front matter; and a page with a Chart names nothing left out.
+{
+  const chart = chartMarkdown({ sp: {}, standin: 'chart', chartTitle: 'Sales', chartData: [['', 'Q1'], ['New York', '150'], ['A|B', '9']] });
+  const menu = menuMarkdown({ type: 'shape', label: 'Menu', sp: { mnText: 'LE PAYSAN\nSmoked Turkey\n$14' } });
+  const fm = frontMatter({ title: 'About', lang: 'fr' }), left = [];
+  const page = pageMarkdown({ title: 'C', sections: [{ id: 's', blocks: [{ id: 'c', type: 'shape', standin: 'chart', chartCaption: 'Q' }] }] }, left);
+  for (const [name, ok, seen] of [
+    ['chartMarkdown table', chart === '**Sales**\n\n| | Q1 |\n| --- | --- |\n| New York | 150 |\n| A\\|B | 9 |', chart],
+    ['menuMarkdown priced item', menu.includes('- LE PAYSAN — $14'), menu],
+    ['frontMatter title, no description', fm.startsWith('---\ntitle: About\n') && fm.includes('lang: fr') && !fm.includes('description'), fm],
+    ['page with a Chart: a table, nothing left out', page.includes('| --- |') && page.includes('*Q*') && !page.includes('web page only') && !left.length, [page, left]],
   ]) {
     n++;
     if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
