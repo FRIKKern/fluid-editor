@@ -104,6 +104,27 @@ for (const [k, v] of Object.entries(wantCustom)) {
   results.push({ name: `Custom ${k}`, ok });
   if (!ok) console.log(`Custom ${k}`.padEnd(14), `DIFF oracle ${JSON.stringify(v)}, ours ${JSON.stringify(custom[k])}`);
 }
+// J14, ours: the Custom handles take the keys. Hue Right three times from red, then the map Down once; the word takes each
+// color, stays selected, and Escape closes the popover and gives the text the focus.
+fresh();
+const keyed = evalJs(S, `(async () => { ${openWord}
+  const out = {}; const style = () => ce.querySelector('span')?.getAttribute('style') || null; const q = (x) => bar.querySelector(x); const word = r.toString();
+  const key = (el, k) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+  q('[data-fmt="color-menu"]').click(); [...bar.querySelectorAll('[role=tab]')].find((e) => e.textContent === 'Custom').click();
+  const hex = q('input[aria-label="Hex"]'); hex.value = '#ff0000'; hex.dispatchEvent(new Event('input', { bubbles: true }));
+  const hue = q('.tx-chue [role=slider]'); hue.focus(); out.hueFocus = document.activeElement === hue;
+  key(hue, 'ArrowRight'); key(hue, 'ArrowRight'); key(hue, 'ArrowRight');
+  out.hue = style(); out.hueNow = hue.getAttribute('aria-valuenow'); out.kept = W.getSelection().toString() === word;
+  const map = q('.tx-cmap [role=slider]'); map.focus(); key(map, 'ArrowDown');
+  out.map = style(); out.mapKept = W.getSelection().toString() === word;
+  key(map, 'Escape'); out.closed = !q('.tx-colors'); out.back = d.activeElement === ce || ce.contains(d.activeElement); out.escKept = W.getSelection().toString() === word;
+  return JSON.stringify(out); })()`);
+const wantKeyed = { hueFocus: true, hue: 'color: #FF0D00;', hueNow: '3', kept: true, map: 'color: #FC0D00;', mapKept: true, closed: true, back: true, escKept: true };
+for (const [k, v] of Object.entries(wantKeyed)) {
+  const ok = JSON.stringify(keyed[k]) === JSON.stringify(v);
+  results.push({ name: `Custom keys ${k}`, ok });
+  if (!ok) console.log(`Custom keys ${k}`.padEnd(14), `DIFF want ${JSON.stringify(v)}, ours ${JSON.stringify(keyed[k])}`);
+}
 const ACT = { quote: ['quote', { blockquote: 'blockquote', p: 'blockquote p' }], bullet: ['bullet', { ul: 'ul', li: 'ul li', p: 'ul li p', before: 'ul li p' }], numbered: ['numbered', { ol: 'ol', li: 'ol li', p: 'ol li p', before: 'ol li p' }], mono: ['style', { pre: 'pre', code: 'pre code' }] };
 for (const [name, [act, parts]] of Object.entries(ACT)) {
   fresh();

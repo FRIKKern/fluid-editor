@@ -53,6 +53,7 @@ function start(img, onSave, onFail, opener) {
     + '<div class="ie-panel" id="ie-panel" role="tabpanel"></div><canvas class="ie-canvas"></canvas><div class="ie-frame" hidden></div><div class="ie-under"></div>';
   document.body.append(root);
   const canvas = root.querySelector('.ie-canvas'), frame = root.querySelector('.ie-frame'), under = root.querySelector('.ie-under'), panel = root.querySelector('.ie-panel');
+  frame.tabIndex = 0; frame.setAttribute('role', 'group'); frame.setAttribute('aria-label', 'Crop frame');
 
   // Draw the picture as it stands, or only its crop, at a given size in pixels.
   function draw(c, outW, outH, cropped) {
@@ -257,6 +258,28 @@ function start(img, onSave, onFail, opener) {
     };
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   });
+  // The frame from the keyboard (J14): an arrow moves it 1 percent of the picture, 10 with Shift; Alt+Arrow grows or
+  // shrinks it from its right or bottom edge, a locked ratio kept. Each press is one undo step, inside the picture
+  // and never under the drag's 40 px floor; the thirds show while a key is held.
+  const ARROW = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  function nudge([ax, ay], by, size) {
+    const [W, H] = turned(NW, NH, st.rot), MX = 40 / box.w, MY = 40 / box.h;
+    step((s) => {
+      let [x, y, w, h] = s.box;
+      if (!size) { x = Math.max(0, Math.min(1 - w, x + ax * by)); y = Math.max(0, Math.min(1 - h, y + ay * by)); } else if (s.ratio === 'Custom') {
+        w = Math.max(Math.min(MX, w), Math.min(1 - x, w + ax * by)); h = Math.max(Math.min(MY, h), Math.min(1 - y, h + ay * by));
+      } else {
+        // Width in picture pixels, from whichever edge the key moves; the height follows the ratio.
+        const aspect = (w * W) / (h * H), want = ax ? (w + ax * by) * W : (h + ay * by) * H * aspect;
+        const most = Math.min((1 - x) * W, (1 - y) * H * aspect), least = Math.min(w * W, Math.max(MX * W, MY * H * aspect));
+        const px = Math.max(least, Math.min(most, want));
+        w = px / W; h = px / aspect / H;
+      }
+      s.box = [x, y, w, h];
+    });
+  }
+  frame.addEventListener('keyup', () => frame.classList.remove('is-drag'));
+  frame.addEventListener('blur', () => frame.classList.remove('is-drag'));
   // Keys stay in the editor: the page under it never sees them. Escape is Cancel (or Resume while it asks),
   // Cmd+Z and Cmd+Shift+Z step the editor's own undo; a text field keeps its own.
   const pressOn = (k) => root.querySelector(`[data-ie="${k}"]`)?.click();
@@ -284,6 +307,7 @@ function start(img, onSave, onFail, opener) {
       root.querySelector(`[data-ie-tab="${tab}"]`).focus();
       return;
     }
+    if (e.target === frame && !scrim && !mod && ARROW[e.key]) { e.preventDefault(); frame.classList.add('is-drag'); nudge(ARROW[e.key], e.shiftKey ? 0.1 : 0.01, e.altKey); return; }
     if (mod && !e.altKey && e.code === 'KeyZ' && !e.target.matches?.('input[type="text"]')) { e.preventDefault(); if (!root.querySelector('.ie-scrim')) pressOn(e.shiftKey ? 'redo' : 'undo'); return; }
     if (!root.contains(e.target) && !mod) e.preventDefault();
   };
