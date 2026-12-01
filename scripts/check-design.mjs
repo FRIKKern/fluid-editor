@@ -25,6 +25,7 @@ import { promoPopupHtml } from '../app/src/promo-popup.js';
 import { labelLineHtml } from '../app/src/line-label.js';
 import { lineHtml } from '../app/src/line-style.js';
 import { upright, uprightHtml } from '../app/src/line-vertical.js';
+import { markSize, markSvg } from '../app/src/line-arrows.js';
 import { addBlockMenuHtml } from '../app/src/menus.js';
 
 // A Line with words in it (line-label.js): a separator named by them, a line piece each side, one after Left words; words escaped; no words, the plain rule.
@@ -35,6 +36,16 @@ import { addBlockMenuHtml } from '../app/src/menus.js';
   if (parts(left) !== 1 || left.indexOf(label) > left.indexOf('fe-line-part')) throw new Error(`labelLineHtml Left: ${left}`);
   if (!labelLineHtml({ lineLabel: '<b>' }).includes('&lt;b&gt;') || labelLineHtml({ lineLabel: '<b>' }).includes('<b>')) throw new Error('labelLineHtml does not escape its words');
   if (lineHtml({ thickness: 1 }) !== '<hr>' || lineHtml({ thickness: 1, lineLabel: 'OR' }) !== labelLineHtml({ thickness: 1, lineLabel: 'OR' })) throw new Error('lineHtml with no words is not the plain rule, or with words not the labelled line');
+}
+
+// A Line's Start and End marks (line-arrows.js): an arrow three thicknesses long, never under 8 px; an arrowed line is an svg
+// with its mark, a 1px Solid line with no marks the plain rule; a dot as wide as the line's thickness each side; None draws nothing.
+{
+  if (markSize(1) !== 8 || markSize(4) !== 12) throw new Error(`markSize: ${markSize(1)}, ${markSize(4)}`);
+  const arrowed = lineHtml({ thickness: 2, lineEnd: 'arrow' });
+  if (arrowed === '<hr>' || !arrowed.includes('fe-line-mark') || !arrowed.includes('<path ') || !arrowed.includes('role="separator"')) throw new Error(`lineHtml with an End arrow: ${arrowed}`);
+  if (lineHtml({ thickness: 1 }) !== '<hr>') throw new Error('a 1px Solid line with no marks is not the plain rule');
+  if (!/<circle [^>]*r="3"/.test(markSvg('dot', 'end', { thickness: 3 })) || markSvg('none', 'start', { thickness: 3 }) !== '') throw new Error(`markSvg: ${markSvg('dot', 'end', { thickness: 3 })}`);
 }
 
 // An upright Line (line-vertical.js): an svg line from the top to the bottom, dashed as asked; lineHtml hands it over, a plain
