@@ -358,6 +358,8 @@ button.ss-palette { display: block; border: 0; text-align: left; cursor: pointer
 .ss-alpha { position: absolute; left: 16px; top: 79.5px; width: 288px; height: 22px; border-radius: 3px; background: linear-gradient(to right, rgba(var(--c), 0), rgb(var(--c))), repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 0 0 / 11px 11px; touch-action: none; }
 .ss-dotpop.is-custom .ss-hue { position: absolute; left: 16px; top: 314px; width: 288px; margin: 0; }
 .ss-dotpop.is-custom .ss-alpha { top: 342px; }
+.ss-dot-reset { position: absolute; left: 16px; top: 109px; width: 288px; height: 28px; padding: 0; border: 0; border-radius: 3px; background: #f2f2f2; font: 500 12px/28px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .5px; text-transform: uppercase; color: #0e0e0e; cursor: pointer; }
+.ss-dotpop.is-custom .ss-dot-reset { top: 422px; }
 .ss-dotpop .ss-hex { position: absolute; left: 16px; top: 370px; width: 288px; margin: 0; }
 .ss-dotpop .ss-format { width: 73px; }
 .ss-dotpop .ss-format + .ss-hex-in { margin-left: 6px; }

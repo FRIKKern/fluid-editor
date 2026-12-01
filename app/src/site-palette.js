@@ -61,20 +61,24 @@ export function paletteHtml(v, pal, five) {
 }
 
 // The small popover: the five palette circles, Custom color and the opacity track. Custom color adds the map, hue,
-// a sixth circle and the number boxes.
-export function dotPopHtml(value, dot, v) {
+// a sixth circle and the number boxes. A row this theme changed adds Reset row at the foot (ours), which puts it back
+// to the theme's own colour.
+const RESET_ROW = '<button type="button" class="ss-dot-reset" data-dot-reset>Reset row</button>';
+export function dotPopHtml(value, dot, v, changed = false) {
   const rgb = value.rgb || hslToRgb(v[value.role]), a = value.a ?? 1, hue = rgbToHslParts(rgb)[0];
   const circle = (c) => { const role = roleOfCircle(c), hex = hexOf(v[role]), on = !value.rgb && value.role === role; return `<label class="ss-circle${on ? ' is-on' : ''}"><input type="checkbox" data-dot-role="${role}" aria-label="Color ${hex}"${on ? ' checked' : ''}><span style="background:${hex}"></span></label>`; };
   const circles = CIRCLE_ROLES.map(circle).join('');
   const opacity = `<div class="ss-alpha" data-calpha style="--c:${rgb.join(',')}"><span class="ss-handle" role="slider" tabindex="0" aria-label="Opacity slider" aria-valuenow="${Number(a.toFixed(2))}" aria-valuemin="0" aria-valuemax="1" aria-valuetext="${Math.round(a * 100)}%" style="${onTrack(a)};background:rgba(${rgb.join(',')},${a})"></span></div>`;
-  if (!dot.custom) return `<div class="ss-circles">${circles}<button type="button" class="ss-plus" data-dot-custom aria-label="Custom color">${svg('<path d="M12 5v14M5 12h14"/>')}</button></div>${opacity}`;
+  const reset = changed ? RESET_ROW : '';
+  if (!dot.custom) return `<div class="ss-circles">${circles}<button type="button" class="ss-plus" data-dot-custom aria-label="Custom color">${svg('<path d="M12 5v14M5 12h14"/>')}</button></div>${opacity}${reset}`;
   const sixth = `<label class="ss-circle${value.rgb ? ' is-on' : ''}"><input type="checkbox" aria-label="Color rgb(${rgb.join(', ')})"${value.rgb ? ' checked' : ''} data-dot-custom><span style="background:${rgbToHex(rgb)}"></span></label>`;
   const alphaBox = `<label class="ss-hex-in ss-hex-a"><input type="text" data-calpha-in aria-label="Alpha" value="${Math.round(a * 100)}%"></label>`;
-  return `${mapHtml(rgb, hue)}<div class="ss-circles ss-circles-6">${circles}${sixth}</div>${hueHtml(hue)}${opacity}${formatRow(rgb, dot.format, dot.list, alphaBox)}`;
+  return `${mapHtml(rgb, hue)}<div class="ss-circles ss-circles-6">${circles}${sixth}</div>${hueHtml(hue)}${opacity}${formatRow(rgb, dot.format, dot.list, alphaBox)}${reset}`;
 }
-// Measured: both popovers center on their row.
-export const DOT_POP_HEIGHT = { small: 117, custom: 430 };
-export function dotPopTop(rowCenter, custom, windowHeight) {
-  const h = custom ? DOT_POP_HEIGHT.custom : DOT_POP_HEIGHT.small;
+// Measured: both popovers center on their row. Reset row adds its own height (ours).
+export const DOT_POP_HEIGHT = { small: 117, custom: 430, reset: 36 };
+export const dotPopHeight = (custom, changed = false) => (custom ? DOT_POP_HEIGHT.custom : DOT_POP_HEIGHT.small) + (changed ? DOT_POP_HEIGHT.reset : 0);
+export function dotPopTop(rowCenter, custom, windowHeight, changed = false) {
+  const h = dotPopHeight(custom, changed);
   return Math.max(8, Math.min(rowCenter - h / 2, windowHeight - h - 8));
 }

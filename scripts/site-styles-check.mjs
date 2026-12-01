@@ -307,6 +307,37 @@ evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-back]').click(
 const marks1 = evalJs(S, chipRead);
 add('Colors: Reset Color Theme on Dark 1 takes its mark away', marks1.view && marks1.dark.mark === '' && marks1.dark.label === '', JSON.stringify(marks1));
 
+// Reset row in a row's colour popover (ours): in Light 1, Heading 1 set to the Accent circle and Paragraph 1 to Dark;
+// Reset row on Heading 1 drops only its entry, the h1 draws its default colour, Changed lists only Paragraph 1, and Cmd+Z
+// brings the accent back. A row not changed has no Reset row.
+await openView('Colors');
+const H1 = ROW_NAMES.indexOf('Heading 1'), P1 = ROW_NAMES.indexOf('Paragraph 1');
+const resetRead = () => evalJs(S, `(() => { const f = document.querySelector('iframe'), d = f.contentDocument, W = f.contentWindow, s = d.createElement('section');
+  s.className = 'page-section'; s.dataset.sectionTheme = 'light'; s.style.cssText = 'position:absolute;left:-9999px';
+  s.innerHTML = '<h1>Head</h1><i style="color: hsla(var(--accent-hsl), 1)">x</i>';
+  d.querySelector('#page').append(s); const c = (q) => W.getComputedStyle(s.querySelector(q)).color;
+  const r = { h1: c('h1'), accent: c('i'), rows: Object.keys(fe.model.siteStyles?.themeRows?.['Light 1'] || {}), button: !!document.querySelector('#ss-dot-pop:not([hidden]) [data-dot-reset]') }; s.remove(); return JSON.stringify(r); })()`);
+const rowPress = (i) => evalJs(S, `(() => { document.querySelector('#site-styles .ss-theme-row[data-ss-row="${i}"]').click(); return 'true'; })()`);
+evalJs(S, `(() => { document.querySelector('#site-styles .ss-tr[data-ss-theme="Light 1"]').click(); return 'true'; })()`); await pause(300);
+rowPress(H1); await pause(250);
+const reset0 = resetRead();
+evalJs(S, `(() => { document.querySelector('#ss-dot-pop input[data-dot-role="accent"]').click(); return 'true'; })()`); await pause(250);
+rowPress(P1); await pause(250);
+evalJs(S, `(() => { document.querySelector('#ss-dot-pop input[data-dot-role="black"]').click(); return 'true'; })()`); await pause(250);
+rowPress(H1); await pause(250);
+const reset1 = resetRead();
+add('Reset row: an unchanged row has none, a changed row has it', !reset0.button && reset1.button && reset1.h1 === reset1.accent && same(reset1.rows.map(Number).sort((a, b) => a - b), [H1, P1].sort((a, b) => a - b)), `before ${JSON.stringify(reset0)}, set ${JSON.stringify(reset1)}`);
+evalJs(S, `(() => { document.querySelector('#ss-dot-pop [data-dot-reset]').click(); return 'true'; })()`); await pause(300);
+const reset2 = resetRead();
+add('Reset row: Heading 1 goes back alone, Paragraph 1 stays', same(reset2.rows, [String(P1)]) && reset2.h1 === reset0.h1 && !reset2.button, `before ${JSON.stringify(reset0)}, reset ${JSON.stringify(reset2)}`);
+evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-row-changed]').click(); return 'true'; })()`); await pause(300);
+const resetChanged = evalJs(S, `(() => JSON.stringify([...document.querySelectorAll('#site-styles .ss-theme-row')].map((e) => Number(e.dataset.ssRow))))()`);
+add('Reset row: Changed lists only Paragraph 1', same(resetChanged, [P1]), JSON.stringify(resetChanged));
+evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-row-changed]').click(); return 'true'; })()`); await pause(300);
+browser(S, 'press', 'Meta+z'); await pause(300);
+const reset3 = resetRead();
+add('Reset row: Cmd+Z brings the accent back', reset3.h1 === reset3.accent && reset3.rows.map(Number).includes(H1) && reset3.rows.map(Number).includes(P1), JSON.stringify(reset3));
+
 // The font list's Recently Used group (ours): Georgia, Verdana and then Times New Roman picked for Headings leave Times
 // In Use, so Paragraphs' list shows Verdana then Georgia under Recently Used; typed words in the search box hide the group.
 await openView('Fonts');

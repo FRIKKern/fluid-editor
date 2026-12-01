@@ -46,7 +46,7 @@ import { formColor } from './form-colors.js';
 import { fontListHtml, fontListKey, fontRowFocus, fontRowsHtml, fontListTop, recentFonts, watchFontRows } from './font-list.js';
 import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS } from './site-style-packs.js';
 import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, rgbToHslParts } from './color-math.js';
-import { dotPopHtml, dotPopTop, fromColor, pickScreenColor, swapEnds, DOT_POP_HEIGHT } from './site-palette.js';
+import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, pickScreenColor, swapEnds } from './site-palette.js';
 import { palettesFromPixels } from './palette-from-image.js';
 import { rowValue } from './theme-rows.js';
 import { PRESETS as PALETTE_PRESETS } from './theme-rows-data.js';
@@ -7855,13 +7855,24 @@ function setRow(i, value) {
   }
   model.siteStyles = { ...st, themeRows: { ...(st.themeRows || {}), [ssTheme]: { ...(st.themeRows?.[ssTheme] || {}), [i]: value } } };
 }
+// Reset row (ours): a theme row with its own value goes back to the table's role and opacity, one undo step.
+const rowChanged = (i) => !dot?.form && !!model.siteStyles?.themeRows?.[ssTheme]?.[i];
+function clearRow(i) {
+  const st = model.siteStyles || {}, rows = { ...(st.themeRows || {}) }, own = { ...(rows[ssTheme] || {}) };
+  delete own[i];
+  if (Object.keys(own).length) rows[ssTheme] = own; else delete rows[ssTheme];
+  const next = { ...st, themeRows: rows };
+  if (!Object.keys(rows).length) delete next.themeRows;
+  model.siteStyles = next;
+}
 function renderDotPop() {
   if (!dot) return;
-  dotPop.innerHTML = dotPopHtml(rowNow(dot.row), dot, palette());
+  const changed = rowChanged(dot.row);
+  dotPop.innerHTML = dotPopHtml(rowNow(dot.row), dot, palette(), changed);
   dotPop.classList.toggle('is-custom', dot.custom);
-  const h = dot.custom ? DOT_POP_HEIGHT.custom : DOT_POP_HEIGHT.small;
-  dotPop.style.height = `${h}px`;
-  dotPop.style.top = `${dotPopTop(dot.center, dot.custom, innerHeight)}px`;
+  dotPop.classList.toggle('has-reset', changed);
+  dotPop.style.height = `${dotPopHeight(dot.custom, changed)}px`;
+  dotPop.style.top = `${dotPopTop(dot.center, dot.custom, innerHeight, changed)}px`;
   dotPop.hidden = false;
 }
 function openDotPop(i, rowEl, form = null) {
@@ -7878,6 +7889,7 @@ function changeRow(label, change) {
   renderAll();
 }
 dotPop.addEventListener('click', (e) => {
+  if (e.target.closest('[data-dot-reset]')) { if (rowChanged(dot.row)) { dot.custom = false; changeRow('reset row', () => clearRow(dot.row)); } return; }
   const role = e.target.closest('input[data-dot-role]');
   if (role) { const v = rowNow(dot.row); changeRow('row color', () => setRow(dot.row, { role: role.dataset.dotRole, a: v.a ?? 1 })); return; }
   if (e.target.closest('[data-dot-custom]')) {
