@@ -51,7 +51,7 @@ import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, followDesktopEdit,
 import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with the find bar's marks
 import { tabArrows } from './tab-keys.js';
 import { strokeArrows, choiceArrows, cornerFieldTab, backgroundKeys, bgKeysFresh } from './stroke-keys.js';
-import { blockKeyAction } from './block-keys.js'; import { nextInOrder, tabFrom } from './block-tab.js'; import { selectAllPick } from './select-all.js';
+import { blockKeyAction } from './block-keys.js'; import { nextInOrder, tabFrom } from './block-tab.js'; import { selectAllPick } from './select-all.js'; import { sameKind, selectKindLabel } from './select-kind.js';
 import { zKeyStep, zEndOrder } from './z-keys.js'; import { keepLabel, labelOf, nameSteps, pushStep, undoHistoryMenu } from './step-labels.js';
 import { CODE_STARTER, detectMode } from './code-detect.js';
 import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, foldKey, foldAll, unfoldAll, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
@@ -9749,7 +9749,8 @@ function onContextMenu(e) {
   menuGroup = sel?.sid === sid && sel.more?.length && [sel.bid, ...sel.more].includes(blk.dataset.blockId) ? { sid, ids: [sel.bid, ...sel.more] } : null;
   if (sel?.bid !== blk.dataset.blockId || sel.more?.length) select({ sid, bid: blk.dataset.blockId });
   closeFloating();
-  contextMenu.innerHTML = contextMenuHtml({ canPaste: !!readClip(), canEarlier: hasEarlier(clipHistory(), readClip()), phone: bp === 'mobile', tile: tileName(B(sid, blk.dataset.blockId)), alone: S(sid).blocks.length < 2 });
+  const kin = sameKind(S(sid), blk.dataset.blockId, bp, tileName);
+  contextMenu.innerHTML = contextMenuHtml({ canPaste: !!readClip(), canEarlier: hasEarlier(clipHistory(), readClip()), phone: bp === 'mobile', tile: tileName(B(sid, blk.dataset.blockId)), alone: S(sid).blocks.length < 2, kindRow: selectKindLabel(tileName(B(sid, blk.dataset.blockId))), kindOff: kin.length < 2 });
   contextMenu.hidden = false;
   atPointer(contextMenu, e.clientX, e.clientY);
 
@@ -9805,6 +9806,7 @@ contextMenu.addEventListener('click', (e) => {
   if (openSubmenu(it)) return;
   const at = contextMenu.getBoundingClientRect();
   contextMenu.hidden = true; arrangeMenu.hidden = true; subClosed();
+  if (act === 'select-kind') { const ids = sameKind(S(sel.sid), sel.bid, bp, tileName); if (ids.length > 1) select({ sid: sel.sid, bid: ids[0], more: ids.slice(1) }); return; } // select-kind.js, no undo step
   if (act === 'position') { openPosition(sel.sid, menuGroup?.sid === sel.sid && menuGroup.ids.includes(sel.bid) ? menuGroup.ids : [sel.bid, ...(sel.more || [])]); return; }
   if (act === 'save-blocks') { saveBlocksAsSection(sel.sid, menuGroup?.sid === sel.sid && menuGroup.ids.includes(sel.bid) ? menuGroup.ids : [sel.bid, ...(sel.more || [])], at); return; }
   if (it.hasAttribute('data-unbuilt')) { note(`${it.getAttribute('aria-label')}: not built yet`); updateUi(); return; }

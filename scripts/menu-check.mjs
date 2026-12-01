@@ -317,6 +317,31 @@ const bm = evalJs(S, `(async () => {
 })()`);
 add('J14: in the block menu End, d, d and Home focus Save Blocks as Section, Duplicate, Delete, Copy', bm.open === 'Copy' && bm.end === 'Save Blocks as Section' && bm.d1 === 'Duplicate' && bm.d2 === 'Delete' && bm.home === 'Copy' && bm.closed, JSON.stringify(bm));
 
+// J14 (ours, select-kind.js): one section with Texts t1 on 2/2/4/8 and t2 on 6/2/8/8, an Image on 2/12/8/20 and a Text t3
+// hidden on desktop. The block menu on t1 has Select All Text Blocks; pressed, t1 leads a group with t2 and the group
+// toolbar shows (t3 and the Image stay out). On the Image, alone of its kind, Select All Images is grey.
+const sk = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const L = (a, hidden) => ({ desktop: { area: a, z: 1, ...(hidden ? { hidden: true } : {}) }, mobile: { area: [a[0], 2, a[2], 10], z: 1 } });
+  const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.rows = { desktop: 30, mobile: 30 };
+  s.blocks = [{ id: 't1', type: 'text', html: '<p>One</p>', layout: L([2, 2, 4, 8]) }, { id: 't2', type: 'text', html: '<p>Two</p>', layout: L([6, 2, 8, 8]) }, { id: 'i', type: 'image', alt: '', layout: L([2, 12, 8, 20]) }, { id: 't3', type: 'text', html: '<p>Three</p>', layout: L([10, 2, 12, 8], true) }];
+  fe.load(next); await sleep(200);
+  for (const id of ['context-menu', 'arrange-menu']) document.getElementById(id).hidden = true;
+  const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, cm = document.getElementById('context-menu');
+  d.querySelector('section[data-section-id="' + s.id + '"]').scrollIntoView({ block: 'center' }); await sleep(100);
+  const menuOn = async (id) => { const e = d.querySelector('.fe-block[data-block-id="' + id + '"]'), q = e.getBoundingClientRect(); e.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: q.left + 5, clientY: q.top + 5, button: 2 })); await sleep(80); const r = cm.querySelector('[data-cm="select-kind"]'); return r ? { label: r.getAttribute('aria-label'), off: r.disabled, row: r } : null; };
+  const onText = await menuOn('t1'), depth = fe.undoDepth;
+  onText?.row.click(); await sleep(150);
+  const bar = document.getElementById('block-toolbar');
+  const picked = { lead: fe.sel?.bid || null, all: [...d.querySelectorAll('[data-is-selected="true"]')].map((e) => e.dataset.blockId || e.dataset.kid).sort(), group: !!d.querySelector('.fe-indicator.is-group') && bar.classList.contains('is-group') && !bar.hidden, steps: fe.undoDepth - depth, closed: cm.hidden };
+  const onImage = await menuOn('i');
+  cm.hidden = true;
+  return JSON.stringify({ text: onText && { label: onText.label, off: onText.off }, picked, image: onImage && { label: onImage.label, off: onImage.off } });
+})()`);
+add('J14: the block menu on a Text has Select All Text Blocks', sk.text?.label === 'Select All Text Blocks' && !sk.text.off, JSON.stringify(sk.text));
+add('J14: Select All Text Blocks picks t1 with t2 as a group, the group toolbar shows, no undo step', sk.picked.lead === 't1' && sk.picked.all.join() === 't1,t2' && sk.picked.group && sk.picked.steps === 0 && sk.picked.closed, JSON.stringify(sk.picked));
+add('J14: on the only Image, Select All Images is grey', sk.image?.label === 'Select All Images' && sk.image.off, JSON.stringify(sk.image));
+
 // J14 (ours, block-position.js): one 10-row section with a Shape s on 2/3/5/9. The block menu's Position and Size reads Row 2,
 // Column 3, Width 6, Height 3; Column 10 and Height 4 then Enter place s on 2/10/6/16. Width 30 marks the Width field and s
 // stays; one undo gives 2/3/5/9.
