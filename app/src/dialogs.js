@@ -9,6 +9,7 @@ import { unitOf, unitRows } from './chart-units.js';
 import { GOAL_DEFAULTS, goalRows } from './chart-goal.js';
 import { VALUE_PICKS, PIE_PICKS, valuePickOf } from './chart-values-which.js';
 import { readTableText, padRows } from './chart-import-tables.js';
+import { cleanData } from './chart-cell-numbers.js';
 import { rowsColored, seriesColor, swatchHtml } from './chart-colors.js';
 // The + in the Chart's grid: a 12px cross, 1.6 thick, its middle 17.2 across and 21.1 down its 35.6 by 44 box (CAP-T12CHARTCELLS3.json headplus shot, by pixel).
 const PLUS = '<svg class="dl-plus-x" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 0v12M0 6h12"/></svg>';
@@ -91,7 +92,8 @@ const csvLine = (l) => {
   return cells;
 };
 // A Markdown, HTML, tab- or semicolon-separated table is read by chart-import-tables.js; rows of different lengths are padded.
-export const parseCsv = (text) => readTableText(text) ?? padRows(text.split(/\r?\n/).filter((l) => l.trim()).map(csvLine));
+// Value cells written as money, per cents or thousands are stored as plain numbers (chart-cell-numbers.js).
+export const parseCsv = (text) => cleanData(readTableText(text) ?? padRows(text.split(/\r?\n/).filter((l) => l.trim()).map(csvLine)));
 // Cells copied from a spreadsheet: lines of tab-separated values (or rows already read), laid over the data from the cell at [r, k] rightward and
 // downward. Past the grid's edge it grows as the two + do: a row of 0s with an empty label, a series of 0s with an empty name.
 export const pasteCells = (data, [r, k], text) => {
