@@ -60,6 +60,7 @@ import { sortLines, uniqueLines, reverseLines, joinLines } from '../app/src/code
 import { sectionOf, moveSection } from '../app/src/md-outline-move.js';
 import { dateRowsHtml, dateLimits, dateError, writeDateBound } from '../app/src/form-date-range.js';
 import { formFieldHtml } from '../app/src/form-fields.js';
+import { setFields, setsHtml, FIELD_SETS } from '../app/src/form-field-sets.js';
 import { transcriptLines, transcriptHtml } from '../app/src/audio-transcript.js';
 import { standinContentHtml } from '../app/src/standin-panels.js';
 import { pixelSize, badgeText } from '../app/src/badge-pixels.js';
@@ -824,6 +825,23 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (JSON.stringify(read) !== '[]') errors.push(`keptTrash of a store that throws: want [], got ${JSON.stringify(read)}`);
   const broken = { getItem: () => '{not json' };
   if (JSON.stringify(keptTrash('about', broken)) !== '[]') errors.push(`keptTrash of a store holding broken JSON: want [], got ${JSON.stringify(keptTrash('about', broken))}`);
+}
+// Add Field's more field sets (field-sets-more.js): each set's fields as their tiles make them, Name and Email required.
+{
+  const req = (f) => (f.parts ? f.parts.every((p) => p.endsWith('(required)')) : f.label.endsWith('(required)'));
+  const booking = setFields('booking');
+  const kinds = booking.map((f) => f.kind).join();
+  if (kinds !== 'name,email,phone,date,time,number,textarea') errors.push(`setFields('booking'): want name,email,phone,date,time,number,textarea, got ${kinds}`);
+  if (!req(booking[0]) || !req(booking[1]) || booking.slice(2).some(req)) errors.push('setFields(\'booking\'): want Name and Email required, the rest not');
+  if (!setFields('job').some((f) => f.kind === 'file')) errors.push('setFields(\'job\'): want a File Upload field');
+  if (!setFields('order').some((f) => f.kind === 'number' && Number(f.min) === 1)) errors.push('setFields(\'order\'): want a Number field whose min is 1');
+  const a = setFields('order'), b = setFields('order');
+  a[3].options.push('Item 4');
+  if (b[3].options.length !== 3) errors.push('setFields(\'order\'): two adds share one options list');
+  const html = setsHtml();
+  for (const t of ['Booking', 'Newsletter', 'Job application', 'Order']) if (!html.includes(`<span>${t}</span>`)) errors.push(`setsHtml: want a ${t} tile`);
+  const keys = [...html.matchAll(/data-ff="set:([\w-]+)"/g)].map((m) => m[1]);
+  if (keys.length !== FIELD_SETS.length || new Set(keys).size !== keys.length) errors.push(`setsHtml: want each set key once, got ${keys.join()}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));

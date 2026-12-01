@@ -4372,7 +4372,7 @@ blockPanel.addEventListener('click', (e) => {
   else if (act === 'set') {
     let at = 0;
     ffView = 'ff-list';
-    setForm((b) => { at = b.fields.length; b.fields.push(...setFields(arg)); }, 'Field set added');
+    setForm((b) => { at = b.fields.length; b.fields.push(...setFields(arg)); if (b.fields.slice(at).some((f) => f.kind === 'time')) model.siteStyles = seedZone(model.siteStyles); }, 'Field set added');
     blockPanel.querySelector(`[data-ff="edit:${at}"]`)?.scrollIntoView({ block: 'nearest' });
   }
   else if (act === 'delete' || act === 'del') { ffView = 'ff-list'; setForm((b) => b.fields.splice(n, 1), 'Field deleted', true); blockPanel.scrollTop = 0; }
