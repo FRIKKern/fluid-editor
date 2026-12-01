@@ -997,6 +997,8 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .search-status { min-height: 1.4em; font-size: 14px; line-height: 1.4; color: rgb(0, 0, 0); }
 .search-block.color-light .search-status { color: rgb(247, 247, 247); }
 .search-status:empty { min-height: 0; }
+.search-pages { margin: 4px 0 0; font-size: 14px; line-height: 1.4; color: inherit; }
+.search-pages a { color: inherit; text-decoration: underline; }
 mark.fe-find { background: rgb(255, 230, 120); color: inherit; }
 mark.fe-find.is-current { background: rgb(255, 170, 60); }
 /* Quick preview's dropdown under the box (ours, search-preview.js): up to 6 matches, the match in bold, its heading under it. */

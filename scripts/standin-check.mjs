@@ -839,6 +839,26 @@ viewport(S, 1600, 1400);
     canvasRo === true && found.readonly === false && found.n === 2 && found.words.every((w) => w.toLowerCase() === 'zebrafish') && found.status === '2 results' && found.role === 'status' && found.live === 'polite' && found.inView
     && gone.n === 0 && gone.status === '' && gone.text, JSON.stringify({ canvasRo, found, gone }));
 }
+// A published Search Field also looks through the site's other pages (ours, search-pages.js): on the same zebrafish page
+// 'story' is not on the demo, so the status reads 'No results', and an 'Also on' list links About and Services, each with
+// page= and find=story in its address. The About link opens About with as many mark.fe-find as its count, the first in view.
+{
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const sq = (body) => evalJs(S, `(async () => { const b = document.getElementById('block-sf1'), i = b && b.querySelector('.search-input'), st = b && b.querySelector('.search-status'); ${body} })()`);
+  sq(`scrollTo(0, 0); i.focus(); return 'true';`);
+  browser(S, 'fill', '#block-sf1 .search-input', 'story'); await pause(80);
+  sq(`i.focus(); return 'true';`);
+  browser(S, 'press', 'Enter'); await pause(1200);
+  const also = sq(`const l = b.querySelector('.search-pages'), links = l ? [...l.querySelectorAll('a')].map((a) => ({ text: a.textContent, href: a.getAttribute('href'), n: +a.dataset.count })) : []; return JSON.stringify({ status: st && st.textContent, text: l ? l.textContent : null, links });`);
+  const link = (name) => also.links.find((a) => a.text.startsWith(name + ' ('));
+  const hrefOk = (a, page) => !!a && new URLSearchParams(a.href.split('?')[1] || '').get('page') === page && new URLSearchParams(a.href.split('?')[1] || '').get('find') === 'story';
+  const about = link('About');
+  if (about) { goto(S, `${BASE}/${about.href}`); await pause(1500); }
+  const opened = about ? evalJs(S, `(() => { const m = [...document.querySelectorAll('mark.fe-find')], r = m[0] && m[0].getBoundingClientRect(); return JSON.stringify({ page: new URLSearchParams(location.search).get('page'), n: m.length, words: m.map((e) => e.textContent.toLowerCase()), inView: !!r && r.bottom > 0 && r.top < innerHeight && r.height > 0 }); })()`) : null;
+  add("Search Field, published: 'Also on' lists the other pages holding the words; a link opens that page with them marked",
+    also.status === 'No results' && /^Also on: /.test(also.text || '') && hrefOk(about, 'about') && hrefOk(link('Services'), 'services')
+    && !!opened && opened.page === 'about' && opened.n === about.n && opened.n > 0 && opened.words.every((w) => w === 'story') && opened.inView, JSON.stringify({ also, opened }));
+}
 // A published Search Field steps through its matches (ours): on the same zebrafish page, Enter says '2 results' and marks
 // the first; Enter again says '2 of 2' on the second; Shift+Enter '1 of 2'; Next result '2 of 2', Previous result '1 of 2';
 // Escape takes the marks, the buttons and the status away.

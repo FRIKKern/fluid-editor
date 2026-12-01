@@ -108,6 +108,14 @@ export function bindSearchFind(doc) {
       show(Math.min(Math.max(k, 0), n - 1));
       if (status) status.textContent = `${state.at + 1} of ${n}`;
     },
+    // A page opened from another page's 'Also on' list (search-pages.js, ?find=words) marks the words with no box of its
+    // own and shows the first; it says how many it marked.
+    mark: (query) => {
+      clear();
+      state = { query: query.toLowerCase(), marks: find(query), at: -1, steps: null };
+      if (state.marks.length) show(0);
+      return state.marks.length;
+    },
   };
   doc.addEventListener('keydown', (e) => {
     const input = inputOf(e);

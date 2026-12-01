@@ -32,6 +32,7 @@ import { BG_VIDEO_SCRIPT } from './src/bg-video.js';
 import { CODE_COPY_SCRIPT } from './src/code-copy.js';
 import { MENU_TABS_SCRIPT } from './src/menu-tabs.js';
 import { SEARCH_FIND_SCRIPT } from './src/search-find.js';
+import { bindSearchPages } from './src/search-pages.js';
 import { SEARCH_PREVIEW_SCRIPT } from './src/search-preview.js';
 import { ARCHIVE_PICKER_SCRIPT } from './src/archive-tile.js';
 import { AUDIO_SCRIPT } from './src/audio-block.js';
@@ -60,6 +61,8 @@ const pageModel = async (name) => {
   }
 };
 let model = saved || (slug ? await pageModel(slug) : demoModel());
+// The site's pages: the demo ('') and the files in app/src/pages.
+const PAGES = new Set(['home', 'services', 'about', 'contact']);
 // draw() puts the model on the page; a newer Save of this page draws it again (below). What it put in the head goes
 // first, and the header's own listeners are let go with an AbortController, so a redraw never binds them twice.
 let headNodes = [], headerOff = null;
@@ -76,7 +79,6 @@ const draw = () => {
   document.getElementById('footer-sections')?.remove();
   document.getElementById('page').insertAdjacentHTML('afterend', renderFooter(model));
   // A link to / or /<slug> of an imported page opens that page here; /contact alone is a missing file.
-  const PAGES = new Set(['home', 'services', 'about', 'contact']); // the files in app/src/pages
   // A form's After Submit redirect is its data-redirect, which its submit reads, so it follows too.
   for (const [el, attr] of [...document.querySelectorAll('a[href^="/"]')].map((a) => [a, 'href']).concat([...document.querySelectorAll('form[data-redirect^="/"]')].map((f) => [f, 'data-redirect']))) {
     const v = el.getAttribute(attr);
@@ -119,6 +121,19 @@ new Function(BG_VIDEO_SCRIPT)(); // a section's background video gets a Pause bu
 new Function(CODE_COPY_SCRIPT)(); // code shown as source gets a Copy button
 new Function(MENU_TABS_SCRIPT)(); // a Menu block's names switch which menu it shows
 new Function(SEARCH_FIND_SCRIPT)(); // a Search Field finds and marks words on the page
+// It also lists the site's other pages that hold the words, each from its last Save here when opened with ?saved.
+{
+  const LABELS = { '': 'Demo', home: 'Home', services: 'Services', about: 'About', contact: 'Contact' };
+  const modelOf = async (name) => {
+    if (keep) { try { const m = JSON.parse(localStorage.getItem(keyFor(name))); if (m && Array.isArray(m.sections)) return m; } catch {} }
+    return name ? pageModel(name) : demoModel();
+  };
+  const hrefOf = (name, q) => `page.html?${name ? `page=${name}&` : ''}${keep ? 'saved&' : ''}find=${encodeURIComponent(q)}`;
+  bindSearchPages(document, { pages: ['', ...PAGES].filter((n) => n !== (slug || '')).map((name) => ({ name, label: LABELS[name] })), modelOf, hrefOf });
+  // Opened from that list (?find=words), the page marks the words and shows the first, as a search here would.
+  const words = new URLSearchParams(location.search).get('find')?.trim();
+  if (words) window.__searchFind?.mark(words);
+}
 new Function(SEARCH_PREVIEW_SCRIPT)(); // with Quick preview on, typing lists its matches under the box
 new Function(ARCHIVE_PICKER_SCRIPT)(); // a Drop down Archive shows the picked group's posts
 new Function(AUDIO_SCRIPT)(); // an Audio block's player plays, seeks and takes Space and the arrows
