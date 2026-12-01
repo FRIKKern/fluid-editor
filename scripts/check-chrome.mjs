@@ -60,6 +60,7 @@ import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
 import { barsOf, underStatus } from '../app/src/phone-bars.js';
 import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
+import { keptDelay, leaveSave, delayListHtml } from '../app/src/autosave-delay.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -617,6 +618,19 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const away = resetPlan(fake({ step: '2', redirect: '/thanks' }));
   if (away !== null) errors.push(`resetPlan of a form with data-redirect: want null, got ${JSON.stringify(away)}`);
   try { new Function(SEND_ANOTHER_SCRIPT); } catch (e) { errors.push(`SEND_ANOTHER_SCRIPT does not parse: ${e.message}`); }
+}
+// Autosave's wait and leave save (autosave-delay.js, ours): a kept wait, a bad or blocked store gives 30 s, when leaving the
+// tab saves, and the list marks the picked wait.
+{
+  const holding = (v) => ({ getItem: () => v }), throwing = { getItem: () => { throw new Error('blocked'); } };
+  if (keptDelay(holding('60000')) !== 60000) errors.push(`keptDelay of a store holding '60000': want 60000, got ${keptDelay(holding('60000'))}`);
+  for (const [name, st] of [["'abc'", holding('abc')], ['nothing', holding(null)], ['a throwing store', throwing]]) if (keptDelay(st) !== 30000) errors.push(`keptDelay of ${name}: want the default 30000, got ${keptDelay(st)}`);
+  const ready = { on: true, leave: true, dirty: true, busy: false };
+  if (leaveSave(ready) !== true) errors.push(`leaveSave(${JSON.stringify(ready)}): want true`);
+  for (const k of [{ busy: true }, { dirty: false }, { on: false }, { leave: false }]) if (leaveSave({ ...ready, ...k }) !== false) errors.push(`leaveSave with ${JSON.stringify(k)}: want false`);
+  const list = delayListHtml(60000), checked = [...list.matchAll(/role="menuitemradio"[^>]*aria-checked="true"[^>]*>(?:<span[^>]*>[^<]*<\/span>)?([^<]+)</g)].map((m) => m[1]);
+  if (checked.join() !== 'After 1 minute') errors.push(`delayListHtml(60000): want 'After 1 minute' alone aria-checked true, got ${JSON.stringify(checked)}`);
+  for (const w of ['After 10 seconds', 'After 30 seconds', 'After 5 minutes', 'Save when I leave this tab']) if (!list.includes(w)) errors.push(`delayListHtml(60000) has no '${w}'`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
