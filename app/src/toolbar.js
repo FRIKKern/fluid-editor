@@ -143,7 +143,9 @@ const GICON = {
   align: '<path d="M5 4v16"/><rect x="8" y="6" width="11" height="4"/><rect x="8" y="14" width="7" height="4"/>',
 };
 export const GROUP_ALIGNS = [['left', 'Align Left'], ['hcenter', 'Align Horizontal Center'], ['right', 'Align Right'], ['top', 'Align Top'], ['vcenter', 'Align Vertical Center'], ['bottom', 'Align Bottom']];
-export function groupToolbarHtml(alignOpen, z = { shows: true, above: true, below: true }, phone = false) {
+// Ours after the six (group-distribute.js), on three or more blocks.
+export const GROUP_DISTRIBUTES = [['h', 'Distribute Horizontally'], ['v', 'Distribute Vertically']];
+export function groupToolbarHtml(alignOpen, z = { shows: true, above: true, below: true }, phone = false, count = 2) {
   const b = (act, label, icon, extra = '') => `<button type="button" class="tb-btn" data-tb="${act}" aria-label="${label}" title="${label}"${extra}>${icon}</button>`;
   const g = (k) => svg(GICON[k]);
   const zb = (act, label, icon, on) => b(act, label, svg(icon), on ? '' : ' aria-disabled="true"').replace('class="tb-btn"', `class="tb-btn${on ? '' : ' is-off'}"`);
@@ -159,5 +161,5 @@ export function groupToolbarHtml(alignOpen, z = { shows: true, above: true, belo
     '<span class="tb-sep" aria-hidden="true"></span>',
     ...(phone ? [] : [b('gduplicate', 'Duplicate', svg(ICON.duplicate))]),
     b('gremove', 'Remove', svg(ICON.remove)).replace('class="tb-btn"', 'class="tb-btn tb-remove"'),
-  ].join('') + (alignOpen ? `<div class="tb-pop" role="menu">${GROUP_ALIGNS.map(([k, l]) => `<button type="button" role="menuitem" data-tb="align:${k}" aria-label="${l}">${l}</button>`).join('')}</div>` : '');
+  ].join('') + (alignOpen ? `<div class="tb-pop" role="menu">${GROUP_ALIGNS.map(([k, l]) => `<button type="button" role="menuitem" data-tb="align:${k}" aria-label="${l}">${l}</button>`).join('')}${GROUP_DISTRIBUTES.map(([k, l]) => `<button type="button" role="menuitem" class="${count >= 3 ? '' : 'is-off'}" data-tb="distribute:${k}" aria-label="${l}"${count >= 3 ? '' : ' aria-disabled="true"'}>${l}</button>`).join('')}</div>` : '');
 }

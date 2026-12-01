@@ -19,6 +19,7 @@ import { autoList } from './text-autolist.js';
 import { LINK_ENDINGS } from './link-endings.js';
 import { cleanPaste, insertPaste, linkPaste, notePlainPaste, plainPaste } from './paste.js'; import { bindTextPaste } from './text-paste.js';
 import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js';
+import { distributeAreas } from './group-distribute.js';
 import { copySectionStyle, pasteSectionStyle } from './section-style-copy.js';
 import { sectionChromeHtml, EMPTY_PAGE_HTML, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
 const showActValue = (input, s) => { const v = input.type === 'text' && sectionActValue(s, input.dataset.act); if (typeof v === 'string') input.value = v; };
@@ -684,7 +685,7 @@ function placeGroupToolbar() {
   if (!g) { toolbar.hidden = true; return; }
   const z = groupZ(sel.sid, [sel.bid, ...sel.more]);
   const key = `group|${sel.bid}|${sel.more.join(',')}|${groupAlignOpen}|${z.shows}|${z.above}|${z.below}|${bp}`;
-  if (toolbar.dataset.key !== key) { toolbar.innerHTML = groupToolbarHtml(groupAlignOpen, z, bp === 'mobile'); toolbar.dataset.key = key; }
+  if (toolbar.dataset.key !== key) { toolbar.innerHTML = groupToolbarHtml(groupAlignOpen, z, bp === 'mobile', sel.more.length + 1); toolbar.dataset.key = key; }
   const phone = bp === 'mobile';
   const p = toolbarPosition(frame.getBoundingClientRect(), stage.getBoundingClientRect(), g.getBoundingClientRect(), phone);
   toolbar.style.left = `${p.left - (phone ? 1 : 7)}px`; // CAP-GROUPBAR.json
@@ -736,6 +737,7 @@ toolbar.addEventListener('click', (e) => {
     if (act === 'stack') stackBlocks();
     if (act === 'z+' || act === 'z-') groupZSwap(sid, ids, act === 'z+');
     if (act.startsWith('align:')) alignGroup(act.slice(6));
+    if (act.startsWith('distribute:')) distributeGroup(act.slice(11));
     if (act === 'gduplicate') ids.forEach((id, n) => duplicateBlock(sid, id, `-${n}`));
     if (act === 'gremove') { S(sid).blocks = S(sid).blocks.filter((o) => !ids.includes(o.id)); sel = null; }
     renderSectionDom(sid);
@@ -6753,6 +6755,15 @@ function alignGroup(kind) {
     if (kind === 'vcenter') r = Math.round((r0 + r1) / 2 - h / 2);
     l.area = [r, c, r + h, c + w];
   }
+}
+
+// Distribute Horizontally and Vertically (group-distribute.js): moves only, rows grow when needed; when it can't, the note says why.
+function distributeGroup(axis) {
+  const L = [sel.bid, ...(sel.more || [])].map((id) => lay(B(sel.sid, id)));
+  const r = distributeAreas(L.map((l) => l.area), axis);
+  if (!r.areas) { note(`Distribute ${axis === 'v' ? 'Vertically' : 'Horizontally'}: ${r.why}`); updateUi(); return; }
+  L.forEach((l, k) => { l.area = r.areas[k]; });
+  growRows(S(sel.sid));
 }
 
 // A child's handles (S3.json children): a drag fixes W, H or both, one undo step.
