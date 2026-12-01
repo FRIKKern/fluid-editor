@@ -51,6 +51,7 @@ import { playSiteAnim } from './src/site-anim.js';
 import { bindPhonePrefix } from './src/form-fields.js';
 import { bindFormDraft } from './src/form-draft.js';
 import { keyFor } from './src/model-key.js';
+import { readSavedPage, fillPictures } from './src/picture-store.js';
 import { withSiteFooter, FOOTER_KEY } from './src/site-footer.js';
 import { rowOn, bindTriggers, startPageMotion } from './src/animations.js';
 import { bindEditLink } from './src/page-edit-link.js';
@@ -60,7 +61,7 @@ const slug = new URLSearchParams(location.search).get('page');
 // ?saved renders the model the editor last saved in this browser (Exit opens it).
 // Each page has its own save (keyFor), so ?page=about&saved shows the About page's.
 const keep = new URLSearchParams(location.search).has('saved');
-const saved = (() => { if (!keep || !keyFor(slug)) return null; try { return JSON.parse(localStorage.getItem(keyFor(slug))); } catch { return null; } })();
+const saved = keep && keyFor(slug) ? await readSavedPage(keyFor(slug)) : null; // its pictures from the store (picture-store.js)
 // Only a bare page name is imported; an unknown or odd slug renders Page Not Found (page-missing.js).
 const pageModel = async (name) => {
   try {
@@ -144,7 +145,7 @@ new Function(SEARCH_FIND_SCRIPT)(); // a Search Field finds and marks words on t
 {
   const LABELS = { '': 'Demo', home: 'Home', services: 'Services', about: 'About', contact: 'Contact' };
   const modelOf = async (name) => {
-    if (keep) { try { const m = JSON.parse(localStorage.getItem(keyFor(name))); if (m && Array.isArray(m.sections)) return siteFooter(m); } catch {} }
+    if (keep) { const m = await readSavedPage(keyFor(name)); if (m && Array.isArray(m.sections)) return siteFooter(m); }
     return siteFooter(name ? await pageModel(name) : demoModel());
   };
   const hrefOf = (name, q) => `page.html?${name ? `page=${name}&` : ''}${keep ? 'saved&' : ''}find=${encodeURIComponent(q)}`;
@@ -176,10 +177,10 @@ phone.addEventListener('change', () => startPageMotion(document, rowsOf, { calm:
 // reload, at the same scroll place. A save of another page changes only the footer it saved; a stored value that is not a
 // page changes nothing.
 const key = keep && keyFor(slug);
-if (key) addEventListener('storage', (e) => {
+if (key) addEventListener('storage', async (e) => {
   if ((e.key !== key && e.key !== FOOTER_KEY) || e.storageArea !== localStorage) return;
   let next = e.key === key ? null : model; // a footer saved on another page redraws this one with it
-  if (e.key === key) try { next = JSON.parse(e.newValue); } catch {}
+  if (e.key === key) try { next = await fillPictures(JSON.parse(e.newValue)); } catch {}
   if (!next || typeof next !== 'object' || !Array.isArray(next.sections)) return;
   const x = scrollX, y = scrollY;
   model = siteFooter(next);

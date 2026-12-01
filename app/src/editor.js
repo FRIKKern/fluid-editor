@@ -133,6 +133,7 @@ import { bindPhoneWidth } from './phone-width.js'; import { bindPhoneOrder } fro
 import './code-keys.js'; import './code-pairs.js';
 import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
+import { stashPictures, fillPictures, failOf } from './picture-store.js';
 import { bindSsListKeys, ssRoving, ssFocusKeep, ssFocusBack } from './ss-list-keys.js';
 import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, pageHref } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { openPageSettings } from './page-settings.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles } from './export-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
 const $ = (id) => document.getElementById(id);
@@ -147,14 +148,14 @@ const pageStart = async (name) => {
     if (!keyFor(name)) throw new Error('not a page name');
     return { header: demoModel().header, ...(await import(`./pages/${name}.js`)).PAGE };
   } catch {
-    try { const kept = keyFor(name) && JSON.parse(localStorage.getItem(keyFor(name))); return kept?.sections ? { header: demoModel().header, ...kept } : null; } catch { return null; } // a page made in the Pages menu (page-list.js)
+    try { const kept = keyFor(name) && await fillPictures(JSON.parse(localStorage.getItem(keyFor(name)))); return kept?.sections ? { header: demoModel().header, ...kept } : null; } catch { return null; } // a page made in the Pages menu (page-list.js)
   }
 };
 let page = new URLSearchParams(location.search).get('page') || null;
 const pageModel = page && await pageStart(page);
 if (!pageModel) page = null; // an unknown or odd name edits the demo
 const startModel = () => (page ? structuredClone(pageModel) : demoModel());
-let model = withSiteFooter(load() ?? startModel()); // the footer as last saved on any page (site-footer.js)
+let model = withSiteFooter((await fillPictures(load())) ?? startModel()); // the footer as last saved on any page (site-footer.js); its pictures from the store (picture-store.js)
 let savedJson = JSON.stringify(model);
 let bp = 'desktop';
 setLiveView(bp); // the frame draws Blur and Background color for the view it shows (render.js liveStyle)
@@ -188,12 +189,16 @@ function load() {
     return null;
   }
 }
-function persist() {
+// The page as json, its pictures kept in the picture store and 'store:' references in its text (picture-store.js).
+// 'ok', else 'full' or 'blocked' as the browser said.
+async function persist(json) {
+  const out = await stashPictures(json);
+  if (out.fail) return out.fail;
   try {
-    localStorage.setItem(keyFor(page), JSON.stringify(model));
-    return true;
-  } catch {
-    return false;
+    localStorage.setItem(keyFor(page), out.json);
+    return 'ok';
+  } catch (e) {
+    return failOf(e);
   }
 }
 
@@ -10206,23 +10211,25 @@ undoHistoryMenu({ side: 'redo', button: $('redo'), stack: redoStack, off: () => 
   undoSteps: (n) => { for (let i = 0; i < n && redoStack.length; i++) redo(); updateUi(); } });
 function isDirty() { return JSON.stringify(model) !== savedJson || !!(editing && !editing.atMark && editing.ce.innerHTML !== B(editing.sid, editing.bid).html); } guardLeave(window, isDirty); // leave-guard.js
 // Save's path, for the button and for Autosave: true when the page is kept.
-function savePage() {
+// The page as it was when Save was pressed is what is kept, though the pictures are written first.
+async function savePage() {
   if (editing) finishTextEdit(); // The words still in the edit go in, as with Exit
   clearDraft(keyFor(page)); // Save keeps them now; first, so the draft takes no room Save needs (draft-keep.js)
-  let kept = persist();
-  while (!kept && dropOldestVersion(keyFor(page))) kept = persist(); // a full store: the oldest kept saves go first
-  if (kept) {
+  const json = JSON.stringify(model);
+  let kept = await persist(json);
+  while (kept === 'full' && dropOldestVersion(keyFor(page))) kept = await persist(json); // a full store: the oldest kept saves go first
+  if (kept === 'ok') {
     keepSiteFooter(model); // every page draws this footer from now on (site-footer.js)
-    savedJson = JSON.stringify(model);
+    savedJson = json;
     keepVersion(keyFor(page), savedJson); // the save menu lists it (save-versions.js)
     note('Saved to this browser');
   } else {
-    note('Save failed: storage is blocked');
+    note(kept === 'full' ? "This browser's storage is full: Download Page File in the developer menu keeps this page" : 'Save failed: storage is blocked');
   }
   updateUi();
-  return kept;
+  return kept === 'ok';
 }
-$('save').addEventListener('click', () => autoSave.saved(savePage()));
+$('save').addEventListener('click', async () => autoSave.saved(await savePage()));
 autoSave = bindAutoSave({ toggle: $('autosave'), saveButton: $('save'), save: savePage, dirty: isDirty, busy: () => !!editing || !!gesture || document.body.classList.contains('is-preview') }); // auto-save.js
 // Exit (Y3, parity/findings/EXIT.json): with unsaved changes the oracle asks "Exit Without
 // Saving?" with Save and Exit and no Cancel; Escape closes the question and keeps editing.
@@ -10251,7 +10258,7 @@ function goPage(href) {
 const previewLinks = bindPreviewLinks({ host: stage, current: () => page, open: (name) => goPage(pageHref(name)) });
 bindPageList($('pages-toggle'), $('page-list'), { current: page, go: goPage, blank: () => ({ version: 1, header: demoModel().header, sections: [blankSection(`section-${Date.now().toString(36)}`)] }), copy: () => structuredClone(model), settings: () => openPageSettings({ back: $('pages-toggle'), read: () => ({ title: pageTitle(), description: model.description || '', auto: pageDescription({ ...model, description: '' }), address: `${location.host}/${page || ''}`, pictures: pagePictures(model), social: model.socialImage || '', hideFromSearch: !!model.hideFromSearch, lang: pageLang(model) }),
   save: ({ title, description, socialImage, hideFromSearch, lang }) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.title = title; if (description) model.description = description; else delete model.description; if (socialImage) model.socialImage = socialImage; else delete model.socialImage; if (hideFromSearch) model.hideFromSearch = true; else delete model.hideFromSearch; if (lang && lang !== 'en') model.lang = lang; else delete model.lang; commit(before, 'Changed page settings'); showPageName(); } }) }); // page-list.js, page-settings.js
-$('exit-save').addEventListener('click', () => { showExitDialog(false); $('save').click(); if (JSON.stringify(model) === savedJson) leave(); });
+$('exit-save').addEventListener('click', async () => { showExitDialog(false); if (!$('save').disabled) autoSave.saved(await savePage()); if (JSON.stringify(model) === savedJson) leave(); });
 // A right press on Save lists the last saves by time; a pick puts that page on the canvas as one undo step, Save then on (save-versions.js).
 // A row pointed at draws its page in the canvas for a moment, the model and the selection put back before anything else runs.
 savesMenu({ button: $('save'), key: keyFor(page), off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), current: () => model, canvas: stage,

@@ -12,6 +12,7 @@ import { fileName, saveFile } from './page-file.js';
 import { missingModel } from './page-missing.js';
 import { embedFonts, fontsNote } from './export-fonts.js';
 import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js';
+import { fillPictures } from './picture-store.js';
 
 // Each page model's file: its title's name (as Export HTML names it) and the exported page. A name met twice gets -2, -3.
 // slugs[i] is page i's name ('home' for the demo): its header link to itself is marked aria-current.
@@ -29,7 +30,7 @@ export function siteFiles(models, siteCss, slugs = []) {
 // One page's model: the open one as given, else its last Save here, else its import (the demo for no name).
 async function pageModel(name, { current, open, store }) {
   if ((name ?? null) === (current ?? null)) return open;
-  try { const raw = store.getItem(keyFor(name)); if (raw) return withSiteFooter(JSON.parse(raw), store); } catch {}
+  try { const raw = store.getItem(keyFor(name)); if (raw) return withSiteFooter(await fillPictures(JSON.parse(raw)), store); } catch {} // pictures from the store (picture-store.js)
   if (!name) return withSiteFooter(demoModel(), store);
   return withSiteFooter({ header: demoModel().header, ...structuredClone((await import(`./pages/${name}.js`)).PAGE) }, store);
 }
