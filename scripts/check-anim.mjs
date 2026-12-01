@@ -22,6 +22,7 @@ import { hashTime } from '../app/src/video-chapters.js';
 import { VIDEO_SEEK_SCRIPT } from '../app/src/video-seek.js';
 import { playOrder } from '../app/src/anim-playall.js';
 import { frameTime, frameKey, frameSize } from '../app/src/video-scrub.js';
+import { shouldDock, dockHtml, AUDIO_DOCK_SCRIPT } from '../app/src/audio-dock.js';
 
 let fails = 0, total = 0;
 const is = (what, ok) => { total++; if (!ok) { fails++; console.log(`anim DIFF ${what}`); } };
@@ -182,6 +183,14 @@ is(`25.37 s is kept as 25.25 (${frameKey(25.37)})`, frameKey(25.37) === 25.25);
 is(`1920×1080 draws 160×90 (${JSON.stringify(frameSize(1920, 1080))})`, JSON.stringify(frameSize(1920, 1080)) === '{"w":160,"h":90}');
 is(`1080×1920 draws 90×160 (${JSON.stringify(frameSize(1080, 1920))})`, JSON.stringify(frameSize(1080, 1920)) === '{"w":90,"h":160}');
 is('the seek script parses with the picture script in it', (() => { try { new Function(VIDEO_SEEK_SCRIPT); return VIDEO_SEEK_SCRIPT.includes('vp-frame'); } catch { return false; } })());
+
+// A playing Audio scrolled wholly out of view docks at the window's foot (audio-dock.js); in view or paused it does not.
+is('a playing Audio above the window docks', shouldDock({ top: -300, bottom: -10 }, { h: 800 }, true) === true);
+is('a playing Audio in view does not dock', shouldDock({ top: 100, bottom: 160 }, { h: 800 }, true) === false);
+is('a paused Audio above the window does not dock', shouldDock({ top: -300, bottom: -10 }, { h: 800 }, false) === false);
+const dockBar = dockHtml({ title: 'Ep 1', artist: '' });
+is('the audio bar holds Back to audio and a button named Pause', dockBar.includes('Back to audio') && /<button[^>]*aria-label="Pause"/.test(dockBar) && dockBar.includes('Ep 1'));
+is('the audio dock script parses', (() => { try { new Function(AUDIO_DOCK_SCRIPT); return true; } catch { return false; } })());
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);
