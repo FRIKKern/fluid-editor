@@ -921,6 +921,46 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   evalJs(S, `(() => { if (document.body.classList.contains('is-preview')) document.getElementById('preview').click(); return 'true'; })()`); await pause(300);
 }
 
+// image hover (image-hover-fx.js, ours): Miscellaneous > Image Hover shows five tiles; Zoom is one undo step and one Cmd+Z puts
+// None back. In Preview a linked Image block's picture, hovered, is scaled 1.06 after the speed's time and not before;
+// Colour from grey draws it grey at rest; None leaves it as it is.
+{
+  await openView('Misc');
+  browser(S, 'click', '[data-ss-view="ImageHover"]'); await pause(300);
+  const ihRead = `(() => JSON.stringify({ title: document.querySelector('#site-styles .ss-title')?.textContent ?? null, style: fe.model.siteStyles?.imageHover?.style ?? null, on: document.querySelector('#site-styles .ss-ih.is-on')?.dataset.v ?? null, tiles: [...document.querySelectorAll('#site-styles .ss-ih')].map((b) => b.dataset.v).join(), depth: fe.undoDepth }))()`;
+  const zoom = '#site-styles [data-ss-set="imageHover.style"][data-v="Zoom"]';
+  const ih0 = evalJs(S, ihRead);
+  browser(S, 'click', zoom); await pause(300);
+  const ih1 = evalJs(S, ihRead);
+  add('image hover: the view shows None, Zoom, Lift, Colour from grey, Brighten; Zoom is one undo step', ih0.title === 'Image Hover' && ih0.tiles === 'None,Zoom,Lift,Colour from grey,Brighten' && ih0.on === 'None' && ih1.style === 'Zoom' && ih1.on === 'Zoom' && ih1.depth === ih0.depth + 1, JSON.stringify({ ih0, ih1 }));
+  evalJs(S, `(() => { document.activeElement?.blur(); return 'true'; })()`);
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const ih2 = evalJs(S, ihRead);
+  add('image hover: one Cmd+Z puts None back', ih2.style === null && ih2.on === 'None' && ih2.depth === ih0.depth, JSON.stringify(ih2));
+  // Preview: the first section holds one Image block with a picture and a link.
+  const place = (area) => ({ area, z: 1, justify: 'flex-start', align: 'flex-start' });
+  const pic = { id: 'ih1', type: 'image', alt: 'Sample', src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='%2336c'/%3E%3C/svg%3E", href: '#ih', layout: { desktop: place([1, 2, 7, 14]), mobile: place([1, 2, 13, 14]) } };
+  const show = (style) => evalJs(S, `(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); if (document.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await wait(300); }
+    const m = JSON.parse(JSON.stringify(fe.model)); m.siteStyles = { ...(m.siteStyles || {}), imageHover: { style: '${style}', speed: 'Medium' } }; m.sections[0].blocks = [${JSON.stringify(pic)}];
+    fe.load(m); await wait(400); document.getElementById('preview').click(); await wait(400); return 'true'; })()`);
+  const imgRead = `(() => { const f = document.getElementById('site-frame'), i = f.contentDocument.querySelector('#block-ih1 img'); if (!i) return JSON.stringify(null);
+    const c = f.contentWindow.getComputedStyle(i), r = i.getBoundingClientRect(), o = f.getBoundingClientRect(); return JSON.stringify({ t: c.transform, f: c.filter, x: Math.round(o.left + r.left + r.width / 2), y: Math.round(o.top + r.top + r.height / 2) }); })()`;
+  const feel = async (style) => {
+    await show(style); mouse(S, 'move', 2, 2); await pause(500);
+    const off = evalJs(S, imgRead);
+    if (off) { mouse(S, 'move', off.x, off.y); await pause(700); }
+    const on = evalJs(S, imgRead); mouse(S, 'move', 2, 2); await pause(200);
+    return { off, on };
+  };
+  const z = await feel('Zoom');
+  add('image hover: Zoom, a linked picture hovered in Preview is scaled 1.06, and not before', z.off?.t === 'none' && z.on?.t === 'matrix(1.06, 0, 0, 1.06, 0, 0)', JSON.stringify(z));
+  const g = await feel('Colour from grey');
+  add('image hover: Colour from grey, the picture is grey at rest and in colour hovered', g.off?.f === 'grayscale(1)' && g.on?.f === 'grayscale(0)', JSON.stringify(g));
+  const n = await feel('None');
+  add('image hover: None, a hovered picture stays as it is', n.off?.t === 'none' && n.on?.t === 'none' && n.off.f === 'none' && n.on.f === 'none', JSON.stringify(n));
+  evalJs(S, `(() => { if (document.body.classList.contains('is-preview')) document.getElementById('preview').click(); return 'true'; })()`); await pause(300);
+}
+
 // type sheet (ss-type-sheet.js, ours): Fonts > Type Sheet lists 14 text styles. Heading 1 draws in the Headings font and its
 // label is a canvas h1's size in px; a press opens Headings, Back returns to the sheet, and Heading 1 at 5rem grows its label.
 {
