@@ -81,9 +81,12 @@ if (isMainThread) {
   const pointTips = tips(render({ chartType: 'Line Chart', chartData: two }), 'circle');
   is(`Line Chart's points say their row, series and value (${pointTips.join(' | ')})`, pointTips.length === 4 && pointTips[1] === 'Las Vegas, 2024: 250');
   const sliceTips = tips(render({ chartType: 'Pie Chart' }), 'path');
-  is(`Pie's first slice says New York: 150 (${sliceTips.join(' | ')})`, sliceTips.length === rows.length && sliceTips[0] === 'New York: 150');
+  // A slice's words name its share of the disc: 150 of 550 is 27%.
+  is(`Pie's first slice says New York: 150 (27%) (${sliceTips.join(' | ')})`, sliceTips.length === rows.length && sliceTips[0] === 'New York: 150 (27%)' && sliceTips[1] === 'Las Vegas: 250 (45%)');
+  const pieName = render({ chartType: 'Pie Chart' }).match(/class="fe-chart-plot"[^>]*aria-label="([^"]*)"/)?.[1];
+  is(`Pie's plot says each share (${pieName})`, pieName === 'Pie Chart: New York 150 (27%), Las Vegas 250 (45%), San Francisco 150 (27%)');
   const wholeTips = tips(render({ chartType: 'Pie Chart', chartData: [['', 'v'], ['A', '5'], ['B', '0']] }), 'circle');
-  is(`a lone Pie slice's disc says A: 5 (${wholeTips[0]})`, wholeTips[0] === 'A: 5');
+  is(`a lone Pie slice's disc says A: 5 (100%) (${wholeTips[0]})`, wholeTips[0] === 'A: 5 (100%)');
 
   // An emptied Import/Export box stores no rows; the Chart still renders.
   for (const type of ['Bar Chart', 'Line Chart', 'Pie Chart']) {

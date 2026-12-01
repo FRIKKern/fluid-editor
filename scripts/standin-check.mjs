@@ -661,6 +661,20 @@ viewport(S, 1600, 1400);
   add('Chart: a legend press hides its series; again shows it', lg.n === 2 && lg.a.role === 'button' && lg.a.pressed.join() === 'true,true' && all(lg.a.s0, false) && all(lg.a.s1, false)
     && lg.b.pressed === 'false' && all(lg.b.s0, false) && all(lg.b.s1, true) && lg.c.pressed === 'true' && all(lg.c.s0, false) && all(lg.c.s1, false), JSON.stringify(lg));
 }
+// A published default Pie Chart's legend (ours, inferred): a press on Las Vegas hides its slice and the two left close the
+// disc, New York's path ending at the bottom (229.5 214.5, half the disc) with the words 'New York: 150 (50%)'; a second
+// press brings three slices back, New York at 27% again.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'chart1', type: 'shape', standin: 'chart', label: 'Chart', chartType: 'Pie Chart', chartLegend: true, layout: { desktop: { area: [1, 2, 21, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 21, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const pl = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const lis = [...document.querySelectorAll('#block-chart1 .chart-block-legend li')], plot = document.querySelector('#block-chart1 .fe-chart-plot'), ny = () => plot.querySelector('svg [data-series="0"]'), words = (m) => m.dataset.tip ?? m.querySelector(':scope > title')?.textContent, end = () => ny().getAttribute('d').trim().split(/[\\s,A-Za-z]+/).filter(Boolean).slice(-2).map(Number), state = () => ({ shown: [...plot.querySelectorAll('svg [data-series]')].filter((m) => getComputedStyle(m).display !== 'none').length, end: end(), ny: words(ny()), name: plot.getAttribute('aria-label') }); const a = state(); lis[1].click(); await sleep(50); const b = state(); lis[1].click(); await sleep(50); const c = state(); return JSON.stringify({ n: lis.length, a, b, c }); })()`);
+  const near = (p, q) => Math.abs(p[0] - q[0]) <= 0.01 && Math.abs(p[1] - q[1]) <= 0.01;
+  add('Chart: a Pie legend press closes the disc and says the shares left; again brings the slice back',
+    pl.n === 3 && pl.a.shown === 3 && pl.a.ny === 'New York: 150 (27%)'
+    && pl.b.shown === 2 && near(pl.b.end, [229.5, 214.5]) && pl.b.ny === 'New York: 150 (50%)' && pl.b.name === 'Pie Chart: New York 150 (50%), San Francisco 150 (50%)'
+    && pl.c.shown === 3 && !near(pl.c.end, [229.5, 214.5]) && pl.c.ny === 'New York: 150 (27%)', JSON.stringify(pl));
+}
 // A published three-row Bar Chart from the keyboard (ours, inferred): with its plot focused, ArrowRight shows a label over the
 // first bar whose text is that bar's words (its data-tip, lifted off its <title>) and puts it in the live region; ArrowRight again the second's; End the last's.
 {
