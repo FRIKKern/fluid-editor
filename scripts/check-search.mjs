@@ -9,6 +9,8 @@ import { siteFindRows } from '../app/src/find-pages.js';
 import { matchAt, loadCase } from '../app/src/find-case.js';
 import { lookText, replaceInPlaces, loadLookIn } from '../app/src/find-lookin.js';
 import { words } from '../app/src/section-layouts.js';
+import { templateHits, hitsHtml } from '../app/src/addsec-search.js';
+import { addSectionPanelHtml } from '../app/src/add-section.js';
 import { styleRowHits } from '../app/src/ss-search.js';
 import { pagerLinks, pagerHtml } from '../app/src/page-pager.js';
 import { SYMBOLS, symbolSearch } from '../app/src/text-symbols.js';
@@ -402,6 +404,24 @@ for (const [what, ok] of [
     ["fontListHtml(demo styles, 'p', 'lor') finds only fonts holding 'lor', Lora among them, with no samples", found.length > 0 && found.includes('Lora') && found.every((f) => f.toLowerCase().includes('lor')) && !fontListHtml(styles, 'p', 'lor').includes('ss-fl-pair')],
     ["fontListHtml(demo styles, 'p') draws one sample per Pairs with font, and the samples add no rows", (all.match(/class="ss-fl-pair /g) || []).length === paired.length && rowsOf(all).length === rowsOf(all.replace(/<span class="ss-fl-pair [^]*?<\/span><\/span>/g, '')).length],
   ]) { total++; if (!ok) errors.push(`Pairs with samples: ${what}`); }
+}
+// Add a Section's search (addsec-search.js, ours): templates across every category by name, category or block words,
+// case and accents ignored, and Saved sections by name, under Saved; no words finds nothing.
+{
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), keys = (q, saved = []) => templateHits(q, saved).filter((h) => h.key).map((h) => h.key);
+  const menu = templateHits('menu', [{ name: 'Menu card', section: { blocks: [] } }]), none = hitsHtml(templateHits('zzz', []));
+  const panel = addSectionPanelHtml('Intro', [], 'medium', null, 'faq'), tiles = [...panel.matchAll(/data-as-template="([^"]+)"/g)].map((m) => m[1]);
+  for (const [what, ok] of [
+    ["templateHits('faq', []) gives the three FAQs keys in their order", same(keys('faq'), ['faqs-accordion', 'faqs-side', 'faqs-button'])],
+    ["templateHits('MAP', []) holds 'contact-map'", keys('MAP').includes('contact-map')],
+    ["templateHits('team three', []) is ['team-three']", same(keys('team three'), ['team-three']) && templateHits('team three', []).length === 1],
+    ["templateHits('Fáq', []) ignores the accent", same(keys('Fáq'), ['faqs-accordion', 'faqs-side', 'faqs-button'])],
+    ["templateHits('zzz', []) is [], drawn as No sections match with Clear", same(templateHits('zzz', []), []) && none.includes('No sections match') && none.includes('data-as-clear')],
+    ["templateHits('menu', [Menu card]) lists that saved entry under Saved", menu.some((h) => h.cat === 'Saved' && h.saved?.name === 'Menu card') && hitsHtml(menu).includes('>Saved</h3>')],
+    ["templateHits('', []) is []", same(templateHits('', []), []) && same(templateHits('   ', []), [])],
+    ["Add a Section with 'faq' in Intro draws the box holding it and the three FAQs tiles alone, under FAQs", panel.includes('class="as-saved-search as-find" data-as-search') && panel.includes('value="faq"') && same(tiles, ['faqs-accordion', 'faqs-side', 'faqs-button']) && panel.includes('>FAQs</h3>')],
+    ['Add a Section without words draws the box and the category\'s own tiles', addSectionPanelHtml('Intro').includes('as-find') && addSectionPanelHtml('Intro').includes('data-as-template="intro-centered"')],
+  ]) { total++; if (!ok) errors.push(`Add a Section search: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
