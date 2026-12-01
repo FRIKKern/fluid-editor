@@ -39,6 +39,8 @@ import { marksOf } from '../app/src/menu-filter.js';
 import { autoLinks } from '../app/src/text-autolink.js';
 import { averageColour } from '../app/src/image-tint.js';
 import { exportProblems } from '../app/src/export-check.js';
+import { promoPopupHtml } from '../app/src/promo-popup.js';
+import { promoCodeOf } from '../app/src/promo-code.js';
 
 const verbose = process.argv.includes('--verbose');
 const root = new URL('../fixtures/', import.meta.url);
@@ -848,6 +850,21 @@ const tkRows = [
 const tkOk = tkRows.every(([got, want]) => got === want);
 console.log(`Text tokens fill {year} and {site}, keep {{year}} literal and {foo} and code as typed: ${tkOk ? 'yes' : `NO ${JSON.stringify(tkRows.filter(([g, w]) => g !== w))}`}`);
 if (!tkOk) process.exitCode = 1;
+
+// The Promotional Pop-up's discount code (promo-code.js): kept in capitals, other letters named; the pop-up shows it with a
+// Copy code button, and with Email sign-up and 'Show code after sign-up' only inside the thank-you message.
+const pcHtml = promoPopupHtml({ promoPopup: { on: true, title: 'Sale', code: 'SPRING20' } }, true);
+const pcAfter = promoPopupHtml({ promoPopup: { on: true, title: 'Sale', code: 'SPRING20', action: 'email', codeAfterSignUp: true } }, true);
+const pcThanks = pcAfter.match(/<div class="newsletter-form-submission-text"[\s\S]*?<\/form>/)?.[0] || '';
+const pcRows = [
+  [JSON.stringify(promoCodeOf({ code: ' spring-20 ' })), JSON.stringify({ code: 'SPRING-20' })],
+  [JSON.stringify(promoCodeOf({ code: 'no way!' })), JSON.stringify({ error: 'Use letters, digits, - and _' })],
+  [pcHtml.includes('SPRING20') && /<button[^>]*class="fe-promo-copy"[^>]*>Copy code<\/button>/.test(pcHtml), true],
+  [pcAfter.split('SPRING20').length - 1 === 1 && pcThanks.includes('SPRING20') && pcThanks.includes('Copy code'), true],
+];
+const pcOk = pcRows.every(([got, want]) => got === want);
+console.log(`A Promotional Pop-up's code shows with Copy code, after sign-up only inside the thank-you: ${pcOk ? 'yes' : `NO ${JSON.stringify(pcRows.filter(([g, w]) => g !== w))}`}`);
+if (!pcOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
