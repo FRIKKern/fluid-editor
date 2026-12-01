@@ -960,17 +960,17 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 @property --fe-sweep { syntax: '<angle>'; inherits: false; initial-value: 360deg; }
 .fe-chart-plot .fe-chart-bar { transform-box: fill-box; transform-origin: 50% 100%; }
 .fe-chart-wait .fe-chart-bar { transform: scaleY(0); }
-.fe-chart-wait .fe-chart-line { clip-path: inset(0 100% 0 0); }
+.fe-chart-wait .fe-chart-line, .fe-chart-wait .fe-chart-area { clip-path: inset(0 100% 0 0); }
 .fe-chart-wait .fe-chart-point { opacity: 0; }
 .fe-chart-in .fe-chart-bar { transition: transform .6s cubic-bezier(.2, .7, .3, 1); }
-.fe-chart-in .fe-chart-line { transition: clip-path .6s linear; }
+.fe-chart-in .fe-chart-line, .fe-chart-in .fe-chart-area { transition: clip-path .6s linear; }
 .fe-chart-in .fe-chart-point { transition: opacity .2s .45s; }
 .fe-chart-wait .fe-chart-pie, .fe-chart-in .fe-chart-pie { -webkit-mask-image: conic-gradient(#000 var(--fe-sweep), transparent 0); mask-image: conic-gradient(#000 var(--fe-sweep), transparent 0); }
 .fe-chart-wait .fe-chart-pie { --fe-sweep: 0deg; }
 .fe-chart-in .fe-chart-pie { transition: --fe-sweep .6s cubic-bezier(.2, .7, .3, 1); }
 @media (prefers-reduced-motion: reduce) {
   .fe-chart-wait .fe-chart-bar { transform: none; }
-  .fe-chart-wait .fe-chart-line { clip-path: none; }
+  .fe-chart-wait .fe-chart-line, .fe-chart-wait .fe-chart-area { clip-path: none; }
   .fe-chart-wait .fe-chart-point { opacity: 1; }
   .fe-chart-wait .fe-chart-pie { --fe-sweep: 360deg; }
 }
@@ -1235,7 +1235,7 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
      (titles as they are), every menu of a Menu block one under the other, On Appear blocks at rest. Print emulation fires
      no beforeprint, so it is CSS alone; !important outranks an appear block's inline start pose (animations.js). */
   .fe-chart-plot .fe-chart-bar { transform: none !important; }
-  .fe-chart-plot .fe-chart-line { clip-path: none !important; }
+  .fe-chart-plot .fe-chart-line, .fe-chart-plot .fe-chart-area { clip-path: none !important; }
   .fe-chart-plot .fe-chart-point { opacity: 1 !important; }
   .fe-chart-data-toggle { display: none; }
   .accordion-item__dropdown { display: block !important; height: auto !important; }
