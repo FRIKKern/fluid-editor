@@ -3150,8 +3150,10 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     document.getElementById('layers-panel').hidden = true; await sleep(100); // picked there; closed so its box covers no cell
     const k2 = box('k2'), m = fe.measure('z'), y = m.r.top + m.rows.slice(0, 8).reduce((t, h) => t + h + m.rg, 0) + m.rows[8] / 2, x = (m.colStart[2] + m.colEnd[2]) / 2;
     return JSON.stringify({ from: [o.left + k2.left + k2.width / 2, o.top + k2.top + k2.height / 2], to: [o.left + x, o.top + y] });`);
+  console.log('DIAG80 picked', JSON.stringify(evalJs(S, `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, k = d.querySelector('.stack-child-container[data-kid="k2"]'), r = k?.getBoundingClientRect(), o = f.getBoundingClientRect(); const top = r && d.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return JSON.stringify({ sel: fe.sel, layers: !!document.querySelector('#layers-panel li[data-layer="k2"]'), layerLis: [...document.querySelectorAll('#layers-panel li[data-layer]')].map((l) => l.dataset.layer), top: top && top.outerHTML.slice(0, 160), ring: [...d.querySelectorAll('.is-selected, [data-selected]')].map((e) => e.className).slice(0, 4) }); })()`)));
   moves(S, path(p2), { gapMs: 30, held: true }); await pause(500);
   const out = read();
+  console.log('DIAG80 out', JSON.stringify(evalJs(S, `(() => JSON.stringify({ sel: fe.sel, blocks: fe.model.sections[0].blocks.map((b) => [b.id, b.layout?.desktop?.area?.join('/'), (b.children || []).map((c) => c.id + ':' + c.layout?.desktop?.area?.join('/'))]) }))()`)));
   evalJs(S, `(() => { fe.select(null); localStorage.clear(); return '1'; })()`);
   const steps = [
     ['held between k1 and k2, a line shows in the stack', line === true],
