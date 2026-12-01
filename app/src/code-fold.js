@@ -426,3 +426,29 @@ export function foldKey(f, lang, open) {
   toggleFold(f, best.from, best.to);
   return true;
 }
+// Cmd+Alt+Shift+[ and ] (Ctrl elsewhere): shut every fold the text has, or open them all. Cmd+Alt+Shift+0 to 9 shut the folds
+// at that depth or deeper, 0 the top level, and open the shallower ones. The caret keeps its real letter, or goes to the near
+// side of a fold that hides it. Ours, not read on the oracle. False when nothing changed.
+export function foldAll(f, lang, depth = 0) {
+  const full = fullOf(f), ranges = [...foldRanges(full, lang).values()];
+  const deep = (r) => ranges.filter((o) => o !== r && o[0] <= r[0] && r[1] <= o[1]).length;
+  const want = ranges.filter((r) => deep(r) >= depth), skip = ranges.filter((r) => deep(r) < depth);
+  const st = states.get(f) ?? { full, folds: [], undo: noteEarly(f).undo, redo: [] }, was = st.folds;
+  const [s, e, dir] = realSel(f);
+  const kept = was.filter((q) => !skip.some((r) => r[0] === q.from && r[1] === q.to));
+  st.folds = [...kept, ...want.filter((r) => !kept.some((q) => q.from === r[0] && q.to === r[1])).map(([from, to]) => ({ from, to }))];
+  if (st.folds.length === was.length && st.folds.every((q, i) => q === was[i])) return false;
+  states.set(f, st);
+  reveal(st);
+  const near = (x) => st.tops.find((q) => q.from < x && x < q.to)?.from ?? x;
+  show(f, st, near(s), near(e), dir);
+  return true;
+}
+export function unfoldAll(f) {
+  const st = states.get(f);
+  if (!st?.folds.length) return false;
+  const [s, e, dir] = realSel(f);
+  st.folds = [];
+  show(f, st, s, e, dir);
+  return true;
+}

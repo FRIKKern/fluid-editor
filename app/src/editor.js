@@ -34,7 +34,7 @@ import { tabArrows } from './tab-keys.js';
 import { strokeArrows, cornerFieldTab, backgroundKeys, bgKeysFresh } from './stroke-keys.js';
 import { blockKeyAction } from './block-keys.js'; import { selectAllPick } from './select-all.js';
 import { zKeyStep, zEndOrder } from './z-keys.js'; import { keepLabel, labelOf, nameSteps, pushStep, undoHistoryMenu } from './step-labels.js';
-import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, foldKey, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
+import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, foldKey, foldAll, unfoldAll, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
 import { mdWrap, mdLines as mdLinesEdit, mdHeading, mdState, mdEnter, mdBackspace, mdKey, mdHeadingKey, mdLinkIn, mdSetLink, mdPasteLink, mdPasteTable, mdAddDefinition, mdChangeLink, mdRemoveLink } from './markdown-edit.js';
 import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, blockPanelPosition, CODE_PANEL_WIDTH, codeModalHtml, mdModalHtml, mdLinkSummaryHtml, linkBoxHtml, shapePickerHtml, shapeColorHtml, mapStylesHtml, DESIGN_FIELDS, designText, designRange, PAD_PCT, linkPopoverHtml, linkPopoverPosition, pinPopoverHtml, pinRangeValue , blendValue, clipLength, clipMeta, dataUrlBytes, picSize } from './block-panel.js';
 import { dialogOf, dialogHtml, DIALOG_DEFAULTS, chartOf, chartCsv, parseCsv } from './dialogs.js';
@@ -4635,10 +4635,17 @@ for (const root of [blockPanel, codeModal]) {
   root.addEventListener('keydown', (e) => {
     const f = lookField(e);
     // Cmd+Alt+[ folds at the caret and Cmd+Alt+] opens it (code-fold.js); Cmd+[ and Cmd+] stay indent (code-keys.js).
-    const shut = e.key === '[' || e.code === 'BracketLeft', open = e.key === ']' || e.code === 'BracketRight';
+    const shut = e.key === '[' || e.key === '{' || e.code === 'BracketLeft', open = e.key === ']' || e.key === '}' || e.code === 'BracketRight';
     if (f && (shut || open) && (e.metaKey || e.ctrlKey) && e.altKey && !e.shiftKey) {
       e.preventDefault(); e.stopPropagation();
       if (foldKey(f, f.closest('.bp-code').dataset.lang, open)) { paintCode(f); if (f.dataset.content === 'markdown') paintMdBar(f); }
+      return;
+    }
+    // Cmd+Alt+Shift+[ shuts every fold, Cmd+Alt+Shift+] opens them all, Cmd+Alt+Shift+0 to 9 shut those at that depth or deeper.
+    const depth = /^Digit(\d)$/.exec(e.code)?.[1] ?? (/^\d$/.test(e.key) ? e.key : null);
+    if (f && (shut || open || depth != null) && (e.metaKey || e.ctrlKey) && e.altKey && e.shiftKey) {
+      e.preventDefault(); e.stopPropagation();
+      if (depth == null && open ? unfoldAll(f) : foldAll(f, f.closest('.bp-code').dataset.lang, depth == null ? 0 : Number(depth))) { paintCode(f); if (f.dataset.content === 'markdown') paintMdBar(f); }
       return;
     }
     if (!f || !foldsOf(f)) return;
