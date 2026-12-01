@@ -28,6 +28,19 @@ import { upright, uprightHtml } from '../app/src/line-vertical.js';
 import { addBlockMenuHtml } from '../app/src/menus.js';
 import { peaksOf, wavePath, waveHtml } from '../app/src/audio-wave.js';
 import { audioHtml } from '../app/src/audio-block.js';
+import { fixedOn, fixedStyle, fixedRowHtml, FIXED_CSS } from '../app/src/section-bg-fixed.js';
+import { bgFocalStyle } from '../app/src/section-bg-look.js';
+
+// A section's Fixed background (section-bg-fixed.js): on for an Image picture, off under Slow Zoom and for a Video; the
+// section's rule fills the window from the focal point; the picture is marked data-fixed only with the switch; site.css clips it.
+{
+  const sec = { id: 's1', bgImage: 'a.jpg', bgFixed: true, bgFocal: [0.2, 0.8] }, css = fixedStyle(sec);
+  if (fixedOn({ bgImage: 'a.jpg', bgFixed: true }) !== true || fixedOn({ bgImage: 'a.jpg', bgFixed: true, bgZoom: true }) !== false || fixedOn({ bgKind: 'Video', bgFixed: true }) !== false) throw new Error('fixedOn is not on for an Image picture alone, or stays on under Slow Zoom');
+  if (!css.includes('position: fixed') || !css.includes('object-position: 20% 80%') || !css.includes('(hover: hover)')) throw new Error(`fixedStyle gives ${css}`);
+  if (!bgFocalStyle(sec).includes('data-fixed') || bgFocalStyle({ bgImage: 'a.jpg', bgFocal: [0.2, 0.8] }).includes('data-fixed')) throw new Error(`bgFocalStyle gives ${bgFocalStyle(sec)}`);
+  if (!fixedRowHtml({ ...sec, bgZoom: {} }).includes('disabled') || !fixedRowHtml(sec).includes('checked')) throw new Error('fixedRowHtml does not turn Fixed off under Slow Zoom');
+  if (!readFileSync(new URL('../app/src/site.css', import.meta.url), 'utf8').includes(FIXED_CSS)) throw new Error("site.css does not hold FIXED_CSS");
+}
 
 // A Line with words in it (line-label.js): a separator named by them, a line piece each side, one after Left words; words escaped; no words, the plain rule.
 {
