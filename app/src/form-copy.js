@@ -38,6 +38,8 @@ export function bindFormCopy(d) {
     return a;
   };
   const rowsOf = (f) => [...f.querySelectorAll('.form-item:not(.form-line)')].map((item) => [labelOf(item), answerOf(item)]).filter(([l, a]) => l || a);
+  // A form's Send to sends the same rows (form-send-to.js).
+  w.__feAnswers = rowsOf;
   const pad = (n) => String(n).padStart(2, '0');
   const textOf = (c) => `${c.name}\nSent: ${c.at.toLocaleString()}\n\n${c.rows.map(([l, a]) => `${l}: ${a}`).join('\n')}\n`;
   const fileOf = (c) => `${c.name.replace(/[\\/:*?"<>|]+/g, '-')} - ${c.at.getFullYear()}-${pad(c.at.getMonth() + 1)}-${pad(c.at.getDate())}.txt`;

@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { sectionCss, renderBlock, renderSection, renderPage, renderFooter, renderHeader, headerTheme, exportHtml, setLiveView, socialKind, socialHtml, standinHtml } from '../app/src/render.js';
 import { listTarget } from '../app/src/newsletter-send-to.js';
+import { sendTargetOf, mailtoBody, trapHtml, looksLikeBot } from '../app/src/form-send-to.js';
 import { pageLang } from '../app/src/page-seo.js';
 import { demoModel } from '../app/src/demo.js';
 import { siteFiles, zipFiles, crc32 } from '../app/src/export-site.js';
@@ -964,6 +965,29 @@ const pcRows = [
 const pcOk = pcRows.every(([got, want]) => got === want);
 console.log(`A Promotional Pop-up's code shows with Copy code, after sign-up only inside the thank-you: ${pcOk ? 'yes' : `NO ${JSON.stringify(pcRows.filter(([g, w]) => g !== w))}`}`);
 if (!pcOk) process.exitCode = 1;
+
+// A Form's Send to (form-send-to.js): https:// only; Email writes a mailto: of 'Label: value' lines under the Form Name; a
+// filled trap or a send under 2 seconds is a bot. Published and exported, the form carries where it sends and its trap; None, neither.
+const fsBlock = (more) => ({ id: 'fs1', type: 'form', layout: { desktop: { area: [1, 1, 8, 6] } }, formName: 'Contact', fields: [{ kind: 'text', label: 'Name' }], ...more });
+const fsModel = demoModel();
+fsModel.sections[0].blocks = [...fsModel.sections[0].blocks, fsBlock({ sendTo: 'service', sendAddress: 'https://forms.test/f/ab?x=1&y=2' })];
+const fsSent = renderBlock(fsBlock({ sendTo: 'service', sendAddress: 'https://forms.test/f/ab?x=1&y=2' }), demoModel()), fsNone = renderBlock(fsBlock({}), demoModel());
+const fsRows = [
+  [sendTargetOf({ sendTo: 'service', sendAddress: 'http://x.test' }), { error: 'Use an address starting with https://' }],
+  [sendTargetOf({ sendTo: 'service', sendAddress: ' https://forms.test/f/ab ' }), { action: 'https://forms.test/f/ab' }],
+  [sendTargetOf({ sendTo: 'service', sendAddress: '' }), null],
+  [sendTargetOf({ sendTo: 'email' }), { email: true }],
+  [sendTargetOf({}), null],
+  [mailtoBody('Contact', [['Name', 'Ada'], ['Email', 'a@x.io']]), 'mailto:?subject=Contact&body=Name%3A%20Ada%0AEmail%3A%20a%40x.io'],
+  [['name="_gotcha"', 'tabindex="-1"', 'autocomplete="off"'].every((s) => trapHtml().includes(s)), true],
+  [[looksLikeBot({ trap: '', ms: 1200 }), looksLikeBot({ trap: '', ms: 5000 }), looksLikeBot({ trap: 'x', ms: 5000 })], [true, false, true]],
+  [fsSent.includes(' data-send-to="service" data-send="https://forms.test/f/ab?x=1&amp;y=2"') && fsSent.includes('name="_gotcha"') && fsSent.includes('window.__feSend(f,sent,end)'), true],
+  [/data-send|_gotcha|__feSend/.test(fsNone), false],
+  [exportHtml(fsModel, '').includes('data-send="https://forms.test/f/ab?x=1&amp;y=2"'), true],
+];
+const fsOk = fsRows.every(([got, want]) => JSON.stringify(got) === JSON.stringify(want));
+console.log(`A Form's Send to posts to an https:// address or writes a mailto:, with a bot trap, and the export keeps it: ${fsOk ? 'yes' : `NO ${JSON.stringify(fsRows.filter(([g, w]) => JSON.stringify(g) !== JSON.stringify(w)))}`}`);
+if (!fsOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');

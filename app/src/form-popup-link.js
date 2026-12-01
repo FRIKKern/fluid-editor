@@ -1,5 +1,6 @@
 import { FORM_TEXTAREA_SCRIPT } from './form-textarea.js';
 import { FORM_COPY_SCRIPT } from './form-copy.js';
+import { FORM_SEND_SCRIPT } from './form-send-to.js';
 
 // A form shown as a popup (Lightbox on) opens from any link on the page whose address ends in #form-<block id>
 // (a nav item, a button, a text link), as its own Open Form button does: the link presses that button, so the
@@ -59,4 +60,4 @@ export function bindFormPopupLink(d) {
     n.querySelector('.form-lightbox-close')?.click();
   });
 }
-export const FORM_POPUP_LINK_SCRIPT = `(${bindFormPopupLink})(document);${FORM_TEXTAREA_SCRIPT}${FORM_COPY_SCRIPT}`;
+export const FORM_POPUP_LINK_SCRIPT = `(${bindFormPopupLink})(document);${FORM_TEXTAREA_SCRIPT}${FORM_COPY_SCRIPT}${FORM_SEND_SCRIPT}`;

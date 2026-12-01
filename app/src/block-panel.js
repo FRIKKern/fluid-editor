@@ -42,6 +42,7 @@ import { trimRowsHtml } from './video-trim.js';
 import { iconRowsHtml } from './button-icon.js';
 import { posterFieldsHtml } from './image-layout-poster.js';
 import { listFieldHtml } from './newsletter-send-to.js';
+import { formStorageHtml } from './form-send-to.js';
 import { faqRowHtml } from './faq-schema.js';
 
 const pi = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
@@ -589,7 +590,7 @@ const mapThumb = (id) => `<svg class="bp-map-thumb" viewBox="0 0 400 400" style=
 export const mapStylesHtml = (cur) => MAP_STYLES.map(([name, id]) => `<button type="button" role="option" aria-selected="${id === cur}" class="bp-map-opt${id === cur ? ' is-on' : ''}" data-map-pick="${id}">${mapThumb(id)}<span>${name}</span>${id === cur ? pi('<path d="M5 12l5 5 9-10"/>') : ''}</button>`).join('');
 // A form's Content tab (FORMADD.json). Form Name and Button Text are fields; Edit Form Fields and Edit Post-Submit open
 // their views. Manage Submissions, Export Form Submissions, Learn more, the owner's address (none shown, 0005), Additional
-// Storage and Google reCAPTCHA are shown faded.
+// Storage and Google reCAPTCHA are shown faded. Ours ends it with Send to (form-send-to.js): the oracle's Form has no Storage tab.
 function formContentHtml(c) {
   const f = (key, label, v) => `<label class="bp-form-f"><span>${label}</span><input type="text" aria-label="${label}" data-content="${key}" value="${esc(v)}"></label>`;
   const row = (label, v = '') => `<button type="button" class="bp-form-nav" aria-label="Navigate to ${label}" disabled data-unbuilt title="Not built yet"><span>${label}</span>${v ? `<em>${v}</em>` : ''}${pi('<path d="M9 6l6 6-6 6"/>')}</button>`;
@@ -601,7 +602,7 @@ function formContentHtml(c) {
     + '<div class="bp-form-note bp-form-more"><span data-unbuilt title="Not built yet">Learn more</span></div>'
     + head('Email Notification') + '<button type="button" class="bp-form-owner" disabled data-unbuilt title="Not built yet">Site owner\'s email</button>'
     + '<div class="bp-form-note">Receive an email for each form response.</div><div class="bp-form-note bp-form-trial">Email notifications are disabled during trial</div>'
-    + row('Additional Storage') + row('Google reCAPTCHA', 'On');
+    + row('Additional Storage') + row('Google reCAPTCHA', 'On') + formStorageHtml(c);
 }
 // A form's own Design rows (parity/findings/FORMADD.json). Form Style reaches every form on the site: the row opens
 // Site Styles at Forms, and its sample field takes the site's Field Shape.
