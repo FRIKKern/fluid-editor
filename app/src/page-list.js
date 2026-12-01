@@ -9,7 +9,9 @@
 // tagged Made here, each with a Remove that asks first (or Delete on its row); a site page has none. A name that clashes
 // with a listed page gets ' 2' (then ' 3'). With starters (page-starters.js, handed in by the editor), New Page first
 // lists Blank, About, Contact, Services and FAQ; a starter fills the name box with its free name and makes the page from
-// its sections, and Escape in the name box goes back to that list. Ours, not read on the oracle.
+// its sections, and Escape in the name box goes back to that list. A made page's Rename (or F2 on its row) turns the list
+// into the name box filled with its name: Enter renames it (rename, page-rename.js), Escape goes back, an empty name is refused
+// with a note. Links to the old address are then listed with Update links. Ours, not read on the oracle.
 import { keyFor } from './model-key.js';
 import { SITE_PAGES } from './link-suggest.js';
 
@@ -24,7 +26,7 @@ const MADE_KEY = 'fluid-editor:pages:v1';
 export const madePages = (store = globalThis.localStorage) => {
   try { const a = JSON.parse(store.getItem(MADE_KEY) || '[]'); return Array.isArray(a) ? a.filter((p) => p && p.name && keyFor(p.name) && typeof p.title === 'string') : []; } catch { return []; }
 };
-const keepMade = (pages, store) => { try { store.setItem(MADE_KEY, JSON.stringify(pages)); return true; } catch { return false; } };
+export const keepMade = (pages, store) => { try { store.setItem(MADE_KEY, JSON.stringify(pages)); return true; } catch { return false; } };
 const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'page';
 // The title as typed, else with ' 2', ' 3'... until neither it nor its address clashes with a listed or stored page.
 export const freeName = (typed, pages, stored = () => false) => {
@@ -46,15 +48,17 @@ export const removePage = (name, store = globalThis.localStorage) => {
   try { store.removeItem(keyFor(name)); store.removeItem(`${keyFor(name)}:draft`); } catch {}
 };
 
-const MADE_TAG = (title) => `<span class="pl-side"><span class="pl-edited pl-made">Made here</span><button type="button" tabindex="-1" class="pl-remove" data-remove aria-label="Remove ${esc(title)}">Remove</button></span>`;
+const MADE_TAG = (title) => `<span class="pl-side"><span class="pl-edited pl-made">Made here</span><button type="button" tabindex="-1" class="pl-remove" data-rename aria-label="Rename ${esc(title)}">Rename</button><button type="button" tabindex="-1" class="pl-remove" data-remove aria-label="Remove ${esc(title)}">Remove</button></span>`;
 export const pageListHtml = (current, edited = isEdited, made = madePages()) => [...sitePages(), ...made.map((p) => ({ ...p, made: true }))].map(({ name, title, made: m }) => `<li role="option" tabindex="-1" class="pl-page" data-page="${name ?? ''}"${(name ?? null) === (current ?? null) ? ' aria-current="page" aria-selected="true"' : ' aria-selected="false"'}><span class="pl-title">${esc(title)}</span>${m ? MADE_TAG(title) : edited(name) ? '<span class="pl-edited">Edited</span>' : ''}</li>`).join('')
   + '<li role="button" tabindex="-1" class="pl-page pl-settings" data-header-fixed>Site Header</li><li role="button" tabindex="-1" class="pl-page pl-settings" data-announce>Announcement Bar</li><li role="button" tabindex="-1" class="pl-page pl-settings" data-code>Code Injection</li><li role="button" tabindex="-1" class="pl-page pl-settings" data-settings>Page Settings</li><li role="button" tabindex="-1" class="pl-page pl-settings" data-cookies>Cookie Banner</li><li role="button" tabindex="-1" class="pl-page pl-settings" data-promo>Promotional Pop-up</li><li role="button" tabindex="-1" class="pl-page pl-settings" data-info>Mobile Information Bar</li><li role="button" tabindex="-1" class="pl-page pl-make" data-new>New Page</li><li role="button" tabindex="-1" class="pl-page pl-make" data-copy>Duplicate Page</li>';
 
-export function bindPageList(button, list, { current, go, settings, headerFixed, announce, cookies, promo, info, code, blank, copy, starters }) {
+export function bindPageList(button, list, { current, go, settings, headerFixed, announce, cookies, promo, info, code, blank, copy, starters, rename }) {
   const options = () => [...list.querySelectorAll('.pl-page')];
+  let moveTo = null, renamed = null; // the page being edited was renamed: closing the list opens it at its new address
   const close = (refocus) => {
     if (list.hidden) return;
     list.hidden = true; button.setAttribute('aria-expanded', 'false');
+    if (moveTo) { const href = moveTo; moveTo = null; location.assign(href); return; }
     if (refocus) button.focus();
   };
   const open = () => {
@@ -83,6 +87,28 @@ export function bindPageList(button, list, { current, go, settings, headerFixed,
     row.innerHTML = `<span class="pl-title">Remove ${esc(title)}?</span><span class="pl-side"><button type="button" class="pl-remove" data-remove-yes>Remove</button><button type="button" class="pl-remove" data-remove-no>Cancel</button></span>`;
     row.querySelector('[data-remove-no]').focus();
   };
+  const askRename = (row) => {
+    const from = row.dataset.page;
+    list.innerHTML = '<li class="pl-name-row"><input type="text" class="pl-name" aria-label="New page name" placeholder="Page name" maxlength="80"></li><li class="pl-name-row pl-note" role="status" hidden></li>';
+    const input = list.querySelector('.pl-name'), note = list.querySelector('.pl-note');
+    input.value = row.querySelector('.pl-title')?.textContent || ''; input.focus(); input.select();
+    input.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Escape') { e.preventDefault(); redraw(from); }
+      else if (e.key === 'Tab') close(false);
+      else if (e.key === 'Enter') {
+        e.preventDefault();
+        const typed = input.value.trim(), page = typed && rename?.rename(from, typed);
+        if (!page) { note.textContent = typed ? 'This page could not be renamed.' : 'A page needs a name.'; note.hidden = false; return; }
+        if (from === current) { current = page.name; moveTo = pageHref(page.name); }
+        const rows = page.name === from ? [] : rename.links(from);
+        if (!rows.length) { if (moveTo) close(false); else redraw(page.name); return; }
+        renamed = { from, to: page.name, rows };
+        list.innerHTML = `<li class="pl-name-row pl-note" role="status">${esc(rename.note(rows, from))}: ${rows.map((r) => esc(r.title)).join(', ')}</li><li role="button" tabindex="-1" class="pl-page pl-make" data-relink>Update links</li><li role="button" tabindex="-1" class="pl-page pl-make" data-relink-no>Leave them</li>`;
+        list.querySelector('[data-relink]').focus();
+      }
+    });
+  };
   // New Page's starters: Blank as before, or a starter's sections under the blank page's header, named as freeName would.
   const showStarters = (kind = 'blank') => { list.innerHTML = starters.list(); (list.querySelector(`[data-starter="${kind}"]`) || options()[0])?.focus(); };
   const pickStarter = (kind, name) => {
@@ -92,6 +118,12 @@ export function bindPageList(button, list, { current, go, settings, headerFixed,
   };
   const redraw = (name) => { list.innerHTML = pageListHtml(current); (list.querySelector(`[data-page="${name}"]`) || options()[0])?.focus(); };
   const pick = (opt) => {
+    if (opt.matches('[data-relink], [data-relink-no]')) {
+      const r = renamed; renamed = null;
+      if (r && opt.hasAttribute('data-relink')) rename.update(r.rows, r.from, r.to);
+      if (moveTo) close(false); else redraw(r?.to);
+      return;
+    }
     if (opt.hasAttribute('data-code')) { close(false); code?.(); return; }
     if (opt.hasAttribute('data-settings')) { close(false); settings?.(); return; }
     if (opt.hasAttribute('data-header-fixed')) { close(false); headerFixed?.(); return; }
@@ -110,6 +142,7 @@ export function bindPageList(button, list, { current, go, settings, headerFixed,
   button.addEventListener('click', () => (list.hidden ? open() : close(true)));
   list.addEventListener('click', (e) => {
     const row = e.target.closest('.pl-page'), name = row?.dataset.page;
+    if (e.target.closest('[data-rename]')) return askRename(row);
     if (e.target.closest('[data-remove]')) return askRemove(row);
     if (e.target.closest('[data-remove-no]')) return redraw(name);
     if (e.target.closest('[data-remove-yes]')) {
@@ -129,6 +162,7 @@ export function bindPageList(button, list, { current, go, settings, headerFixed,
     else if (e.key === 'Enter' || e.key === ' ') { if (at >= 0) { e.preventDefault(); e.stopPropagation(); pick(all[at]); } return; }
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); return; }
     else if ((e.key === 'Delete' || e.key === 'Backspace') && all[at]?.querySelector('[data-remove]')) { e.preventDefault(); e.stopPropagation(); askRemove(all[at]); return; }
+    else if (e.key === 'F2' && all[at]?.querySelector('[data-rename]')) { e.preventDefault(); e.stopPropagation(); askRename(all[at]); return; }
     else if (e.key === 'Tab') { close(false); return; }
     else return;
     e.preventDefault(); e.stopPropagation();

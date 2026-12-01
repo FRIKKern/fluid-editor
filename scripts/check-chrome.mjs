@@ -26,6 +26,9 @@ import { stepWords } from '../app/src/step-words.js';
 import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
 import { linkIssues, anchorsOf } from '../app/src/check-links.js';
+import { renamePage, updateLinks, linksTo } from '../app/src/page-rename.js';
+import { madePages } from '../app/src/page-list.js';
+import { keyFor } from '../app/src/model-key.js';
 import { DEMO } from '../app/src/demo-data.js';
 import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
 import { pageSettingsHtml } from '../app/src/page-settings.js';
@@ -665,6 +668,29 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave with dirty false: want false');
   const list = delayListHtml(60000), checked = [...list.matchAll(/aria-checked="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
   if (!/aria-checked="true"[^>]*>After 1 minute</.test(list) || !checked.includes('After 1 minute') || !list.includes('aria-checked="false" data-ms="30000">After 30 seconds')) errors.push(`delayListHtml(60000): want 'After 1 minute' alone of the waits aria-checked true, got ${list}`);
+}
+// A made page renamed from its Pages menu row (page-rename.js, ours): its model and earlier saves move to the new name's key,
+// an empty name is refused, and links to the old address on other pages follow with updateLinks.
+{
+  const kept = new Map(), store = { getItem: (k) => kept.get(k) ?? null, setItem: (k, x) => kept.set(k, String(x)), removeItem: (k) => kept.delete(k), key: (i) => [...kept.keys()][i] ?? null, get length() { return kept.size; } };
+  store.setItem('fluid-editor:pages:v1', JSON.stringify([{ name: 'about-us', title: 'About Us' }]));
+  store.setItem(keyFor('about-us'), JSON.stringify({ title: 'About Us', sections: [{ id: 's1', blocks: [{ id: 'b1', type: 'text', html: '<p>Hi</p>', note: 'check this' }] }] }));
+  store.setItem(`${keyFor('about-us')}:saves`, '[{"at":1,"model":{"sections":[]}}]');
+  if (renamePage('about-us', '   ', store) !== null || !kept.has(keyFor('about-us'))) errors.push('renamePage to an empty name: want it refused and the page kept');
+  const page = renamePage('about-us', 'Our Story', store);
+  if (page?.name !== 'our-story' || page?.title !== 'Our Story') errors.push(`renamePage('about-us', 'Our Story'): want our-story, got ${JSON.stringify(page)}`);
+  const moved = JSON.parse(store.getItem(keyFor('our-story')) || 'null');
+  if (moved?.title !== 'Our Story' || moved?.sections?.[0]?.blocks?.[0]?.note !== 'check this') errors.push(`renamePage: want the model with its note under our-story, titled Our Story, got ${JSON.stringify(moved)}`);
+  if (store.getItem(`${keyFor('our-story')}:saves`) !== '[{"at":1,"model":{"sections":[]}}]') errors.push('renamePage: want the earlier saves moved to our-story');
+  const left = [...kept.keys()].filter((k) => k.includes('about-us'));
+  if (left.length) errors.push(`renamePage: want no about-us key left, got ${left.join(', ')}`);
+  if (JSON.stringify(madePages(store)) !== '[{"name":"our-story","title":"Our Story"}]') errors.push(`renamePage: want the made list to read Our Story, got ${JSON.stringify(madePages(store))}`);
+  const linking = { sections: [{ blocks: [{ type: 'button', href: '/about-us' }, { type: 'text', html: '<p><a href="/about-us#team">Team</a> and <a href="/about-us-2">not it</a></p>' }] }] };
+  const out = updateLinks(linking, 'about-us', 'our-story'), [btn, text] = out.sections[0].blocks;
+  if (btn.href !== '/our-story' || !text.html.includes('href="/our-story#team"') || !text.html.includes('href="/about-us-2"')) errors.push(`updateLinks from about-us to our-story: want /our-story and /our-story#team, /about-us-2 kept, got ${JSON.stringify(out)}`);
+  if (linking.sections[0].blocks[0].href !== '/about-us') errors.push('updateLinks: want the model handed in left as it was');
+  const rows = linksTo('about-us', [{ name: null, title: 'Home', model: linking }, { name: 'contact', title: 'Contact', model: out }]);
+  if (JSON.stringify(rows) !== '[{"name":null,"title":"Home","count":2}]') errors.push(`linksTo('about-us'): want Home with 2 links, got ${JSON.stringify(rows)}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
