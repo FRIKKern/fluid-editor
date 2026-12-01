@@ -255,6 +255,20 @@ if (isMainThread) {
   is(`import: tableKindOf('a,b\\n1,2') is 'csv' (${tableKindOf('a,b\n1,2')})`, tableKindOf('a,b\n1,2') === 'csv');
   is(`import: parseCsv reads a Markdown table and a tab block (${j(parseCsv('| City | Sales |\n|---|---|\n| Oslo | 12 |'))})`, j(parseCsv('| City | Sales |\n|---|---|\n| Oslo | 12 |')) === j(md) && j(parseCsv('a\tb\n1\t2')) === j([['a', 'b'], ['1', '2']]));
 
+  // Chart Data cells read as people write numbers (chart-cell-numbers.js): money, per cents, thousands, k and M, brackets.
+  const { readNumber, unitOf: cellUnitOf, cleanData } = await import('../app/src/chart-cell-numbers.js');
+  for (const [text, comma, want] of [['$1,200', false, 1200], ['1.200,50', true, 1200.5], ['45%', false, 45], ['£3.5k', false, 3500], ['(30)', false, -30], ['n/a', false, null], ['12 €', false, 12], ['1 200', false, 1200], ['2M', false, 2000000], ['-$12', false, -12], ['', false, null]]) {
+    is(`numbers: readNumber(${j(text)}${comma ? ', true' : ''}) is ${want} (${readNumber(text, comma)})`, readNumber(text, comma) === want);
+  }
+  is(`numbers: unitOf('$12') is { prefix: '$' } (${j(cellUnitOf('$12'))})`, j(cellUnitOf('$12')) === j({ prefix: '$' }));
+  is(`numbers: unitOf('45%') is { suffix: '%' } (${j(cellUnitOf('45%'))})`, j(cellUnitOf('45%')) === j({ suffix: '%' }));
+  is(`numbers: unitOf('12') is null (${j(cellUnitOf('12'))})`, cellUnitOf('12') === null);
+  const cleaned = cleanData([['', 'A'], ['x', '$1,200']]);
+  is(`numbers: cleanData([['', 'A'], ['x', '$1,200']]) gives [['', 'A'], ['x', '1200']] (${j(cleaned)})`, j(cleaned) === j([['', 'A'], ['x', '1200']]));
+  const cleanKept = cleanData([['$', 'B'], ['$5', '1.50'], ['y', 'n/a'], ['z', '']]);
+  is(`numbers: cleanData keeps the header, the labels, a plain number, text and an empty cell (${j(cleanKept)})`, j(cleanKept) === j([['$', 'B'], ['$5', '1.50'], ['y', 'n/a'], ['z', '']]));
+  is(`numbers: parseCsv stores '$1,200' as 1200 (${j(parseCsv('City,Sales\nOslo,"$1,200"'))})`, j(parseCsv('City,Sales\nOslo,"$1,200"')) === j([['City', 'Sales'], ['Oslo', '1200']]));
+
   // Chart Data's totals line (chart-stats.js): a cell that is no number is left out and counted, an empty one left out.
   const { seriesStats, statsHtml } = await import('../app/src/chart-stats.js');
   const st = seriesStats([['', 'A', 'B'], ['x', '10', 'n/a'], ['y', '30', '4']]);

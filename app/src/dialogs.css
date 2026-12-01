@@ -80,6 +80,10 @@
 .dl-stat { position: absolute; top: 4px; width: 110px; padding: 0 11px; box-sizing: border-box; color: #767676; font-size: 11px; line-height: 14px; white-space: nowrap; }
 .dl-stat > span { display: block; overflow: hidden; text-overflow: ellipsis; }
 .dl-stat-bad { color: #b3261e; }
+/* A value cell that is no number, and the offer of a typed sign as the Chart's unit (chart-cell-numbers.js; ours, not read). */
+.dl-cell.is-nan { text-decoration: underline; text-decoration-color: #b3261e; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.dl-unit-offer { left: 0; height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 11px; color: #3e3e3e; font-size: 12px; white-space: nowrap; }
+.dl-unit-offer button { height: 26px; padding: 0 10px; border: 1px solid #d0d0d0; border-radius: 3px; background: #fff; color: inherit; font: inherit; cursor: pointer; }
 .dl-cell { height: 44px; padding: 0 11px; border: 0; background: none; color: #3e3e3e; font: inherit; }
 .dl-cell.is-head { border-bottom: 1px solid #d0d0d0; }
 .dl-cell.is-alt { background: #e4e4e4; }

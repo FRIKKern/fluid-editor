@@ -126,7 +126,7 @@ import { colorFromText, namedColor, namedHex } from './color-names.js';
 import { frameSeeAs } from './palette-cvd.js';
 import { bindImageHotspots } from './image-hotspots.js';
 import { addRecentColor } from './color-recent.js';
-import { bindChartSeriesColors } from './chart-color-pop.js'; import { colorsAfterEdit } from './chart-colors.js';
+import { bindChartSeriesColors } from './chart-color-pop.js'; import { colorsAfterEdit } from './chart-colors.js'; import { bindChartCellNumbers, cleanCell } from './chart-cell-numbers.js';
 import { bindImageCompare } from './image-compare.js';
 import { bindCompareHint, swingAt, SWING_MS } from './compare-hint.js';
 import { palettesFromPixels } from './palette-from-image.js';
@@ -2785,6 +2785,7 @@ bindChartTranspose(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data : nu
 bindChartGridKeys(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data : null), (data) => setDialogValue('chartData', data)); // arrows and Enter go cell to cell
 bindChartGridMove(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data : null), (data) => setDialogValue('chartData', data)); // a Chart row or series moved by its grip or Alt+Arrow
 bindChartGridStats(dialogEl, () => !!sel && chartOf(B(sel.sid, sel.bid)).type === 'Pie Chart'); // Chart Data's totals line under the grid
+bindChartCellNumbers(dialogEl, () => (sel ? [sel.bid, chartOf(B(sel.sid, sel.bid))] : null), (u) => setDialogValue(u.prefix ? 'chartPrefix' : 'chartSuffix', u.prefix ?? u.suffix)); // a cell that is no number marked; a typed sign offered as the unit
 const chartPaletteList = bindChartPaletteList(dialogEl, () => (sel ? { el: blockEl(sel.bid), palette: chartOf(B(sel.sid, sel.bid)).palette } : null), (name) => setDialogValue('chartPalette', name)); // Color Palette's list previews on the canvas
 const chartSeriesColors = bindChartSeriesColors(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)) : null), (colors) => setDialogValue('chartColors', colors), () => textSwatches().map(([l, , rgb]) => [l, toHex(colorParts(rgb).rgb).toUpperCase()])); // a series' own colour from its swatch
 bindChartCsvFile(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)) : null)); // Chart's Open .csv file and Download .csv
@@ -3003,7 +3004,8 @@ dialogEl.addEventListener('change', (e) => {
   if (cell && sel) {
     const [r, k] = cell.dataset.dlCell.split(',').map(Number), c = chartOf(B(sel.sid, sel.bid)), data = c.data.map((row) => [...row]);
     data[r][k] = cell.value;
-    setDialogValue('chartData', data, { chartColors: colorsAfterEdit(c, r, k, cell.value) }); // a renamed series keeps its colour
+    data[r][k] = cleanCell(data, r, k); // '$1,200' is stored as 1200 in the same undo step (chart-cell-numbers.js)
+    setDialogValue('chartData', data, { chartColors: colorsAfterEdit(c, r, k, data[r][k]) }); // a renamed series keeps its colour
     return;
   }
   const c = e.target.closest('[data-dl]');
