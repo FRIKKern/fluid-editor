@@ -9,7 +9,7 @@ import { escapeHtml, embedVideo, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, b
 import { embedPlayer } from './embed-players.js';
 import { imageShapeById } from './image-shapes.js';
 import { renewIds } from './block-ids.js';
-import { dropCopies, DRAG_COPY_LABEL } from './drag-copy.js';
+import { dropCopies, DRAG_COPY_LABEL } from './drag-copy.js'; import { heldGap, clearGap, newSectionAreas, dressLike, NEW_SECTION_LABEL } from './drop-new-section.js';
 import { dragAxis } from './drag-axis.js';
 import { keepsShape, ratioOf, shapeRows } from './resize-ratio.js';
 import { mirrorsPull, mirrorArea, mirrorSpan } from './resize-mirror.js';
@@ -1395,6 +1395,7 @@ function onUp(e) {
   const g = gesture;
   const s = S(g.sid);
   const b = B(g.sid, g.bid);
+  if (g.type === 'move' && g.gap && dropNewSection(g)) return; // on the line between sections: a new one holding it (drop-new-section.js)
   if (g.type === 'move' && g.alt) { dropDragCopies(g); return; }
   if (g.type === 'move' && g.across && landAcross(g, s, S(g.across.sid))) { dropAcross(g); return; }
   lay(b).area = g.target;
@@ -1451,6 +1452,22 @@ function dropAcross(g) {
   renderSectionDom(to);
   select({ sid: to, bid: g.bid, ...(g.more.length ? { more: g.more.map((o) => o.id) } : {}) });
   commit(g.before, `Moved ${g.bid} to another section`, true);
+}
+// Let go on the line between two sections: a blank section there, dressed as the one dragged from, holds the blocks (or an
+// Alt drag's copies) at their own columns from row 1, selected there, one undo step. False when a block is a stack's child.
+function dropNewSection(g) {
+  const from = S(g.sid), ids = [g.bid, ...g.more.map((o) => o.id)], areas = newSectionAreas(ids, from);
+  if (!areas) return false;
+  const to = dressLike(blankSection(newId()), from);
+  const pick = g.alt ? dropCopies(g.sid, ids.map((id) => ({ id, target: null })), { copy: (id, suffix) => { duplicateBlock(g.sid, id, suffix); return sel.bid; } }) : null;
+  const moved = pick ? [pick.bid, ...(pick.more || [])] : ids;
+  moveAcross(moved, new Map(moved.map((id, k) => [id, areas.get(ids[k])])), from, to);
+  model.sections.splice(model.sections.findIndex((s) => s.id === g.gap.after) + 1, 0, to);
+  endGesture();
+  renderAll();
+  select({ sid: to.id, bid: moved[0], ...(moved.length > 1 ? { more: moved.slice(1) } : {}) });
+  commit(g.before, NEW_SECTION_LABEL, true);
+  return true;
 }
 // Alt+Shift+PageUp (dir -1) and PageDown (1): the selection goes into the section above or below, at the same columns from
 // its first free rows (drag-across.js), selected there and scrolled into view, one undo step. Ours, not read on the oracle.
@@ -1697,7 +1714,7 @@ function beginMove(e) {
 
 function updateMove(e) {
   const g = gesture;
-  heldAcross(doc, g, e, bp, measure); // over another section's grid: its outline and ring, for a let go there (drag-across.js)
+  if (!heldGap(doc, g, e, bp, (sid) => sectionEditable(model, sid))) heldAcross(doc, g, e, bp, measure); // on the line between two sections: a new one (drop-new-section.js); over another section's grid: its outline and ring, for a let go there (drag-across.js)
   const fe = feEl(g.sid);
   const m = g.m;
   const top = fe.getBoundingClientRect().top;
@@ -2053,6 +2070,7 @@ function endGesture() {
   gesture = null;
   if (!g || g.type === 'pending') return;
   clearAcross(doc, g);
+  clearGap(doc, g);
   const fe = feEl(g.sid);
   fe.dataset.gridIsVisible = 'false';
   fe.style.gridAutoRows = '';

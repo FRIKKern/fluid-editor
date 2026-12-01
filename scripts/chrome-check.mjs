@@ -5,7 +5,7 @@
 // Our icons are drawn by us (O2), so the check compares boxes and colors, not pixels.
 // Writes parity/chrome-check.json. Usage: npm run chrome-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, reload, waitFor, viewport, pause, ensureVisible, requireSameEngine, mouse, cleanStart, browser, cdp, wheel } from './lib/cmux.mjs';
+import { evalJs, goto, reload, waitFor, viewport, pause, ensureVisible, requireSameEngine, mouse, moves, cleanStart, browser, cdp, wheel } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 
@@ -1799,6 +1799,43 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     ['with the switch off a move stays unsaved after 1 s', off.on === 'false' && unsaved.dirty],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF autosave: ${name}: ${JSON.stringify({ start, moved, saved, text, typing, finished, off, unsaved })}`); results.push({ name: `autosave: ${name}`, same: !!ok }); }
+}
+// A block dragged onto the line between two sections (drop-new-section.js; ours): a real mouse drag of 'a' from s1 to the line
+// above s2 and let go adds a section between them holding only 'a', from row 1 at its own columns, and s1 keeps only 'b';
+// one undo takes it back. The same drag with Escape before the let go changes nothing.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const setup = () => evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const sec = (id, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 8, mobile: 8 }, blocks });
+    const shape = (id, area) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area, z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'center', align: 'center' } } });
+    fe.load({ version: 1, title: 't', sections: [sec('s1', [shape('a', [2, 3, 4, 9]), shape('b', [6, 3, 8, 9])]), sec('s2', [])] }); await sleep(300); fe.select(null); await sleep(150);
+    const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, box = (q) => d.querySelector(q).getBoundingClientRect();
+    W.scrollTo(0, W.scrollY + box('section[data-section-id="s1"]').top - 20); await sleep(250);
+    const o = f.getBoundingClientRect(), a = box('.fe-block[data-block-id="a"]'), line = (box('section[data-section-id="s1"]').bottom + box('section[data-section-id="s2"]').top) / 2;
+    return JSON.stringify({ from: [o.left + a.left + a.width / 2, o.top + a.top + a.height / 2], to: o.top + line, inView: line > 60 && line < f.clientHeight - 80 }); })()`);
+  const read = () => evalJs(S, `JSON.stringify(fe.model.sections.map((s) => ({ id: s.id, blocks: s.blocks.map((b) => b.id + ' ' + b.layout.desktop.area.join('/')) })))`);
+  const path = (p) => Array.from({ length: 13 }, (_, k) => [p.from[0], p.from[1] + (p.to - p.from[1]) * k / 12]);
+  const p1 = await setup(), start = read();
+  moves(S, path(p1), { gapMs: 30, held: true, keep: true }); await pause(250);
+  const slot = evalJs(S, `!!document.getElementById('site-frame').contentDocument.querySelector('.fe-gap-slot')`);
+  mouse(S, 'up', ...path(p1).at(-1)); await pause(500);
+  const dropped = read();
+  evalJs(S, `(() => { fe.undo(); return 1; })()`); await pause(400);
+  const undone = read();
+  const p2 = await setup(), start2 = read();
+  moves(S, path(p2), { gapMs: 30, held: true, keep: true }); await pause(250);
+  browser(S, 'press', 'Escape'); await pause(200);
+  mouse(S, 'up', ...path(p2).at(-1)); await pause(500);
+  const escaped = read();
+  evalJs(S, `(() => { fe.select(null); localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['the line between s1 and s2 is in view', p1.inView && p2.inView],
+    ["held there, a 'New section' slot shows", slot === true],
+    ['let go: 3 sections, the second holding only a on 1/3/3/9', dropped.length === 3 && dropped[0].id === 's1' && dropped[2].id === 's2' && JSON.stringify(dropped[1].blocks) === JSON.stringify(['a 1/3/3/9'])],
+    ['s1 holds only b', JSON.stringify(dropped[0].blocks) === JSON.stringify(['b 6/3/8/9'])],
+    ['one undo: 2 sections, a back on 2/3/4/9', JSON.stringify(undone) === JSON.stringify(start)],
+    ['Escape before the let go changes nothing', JSON.stringify(escaped) === JSON.stringify(start2)],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF new section drop: ${name}: ${JSON.stringify({ p1, slot, start, dropped, undone, escaped })}`); results.push({ name: `new section drop: ${name}`, same: !!ok }); }
 }
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
