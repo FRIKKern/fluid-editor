@@ -7,6 +7,7 @@
 import { escapeHtml as esc, richHtml, PLAN_PARTS, planHeight } from './render.js';
 import { IMAGE_SHAPE_TABS, imageShapesOf } from './image-shapes.js';
 import { MENU_TEXT } from './standin-tiles.js';
+import { AUDIO_ACCEPT } from './audio-block.js';
 
 const pi = (p) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const CHEV = pi('<path d="M9 6l6 6-6 6"/>');
@@ -25,9 +26,10 @@ const navOut = (label, sub) => () => `<button type="button" class="bp-sp-nav" ar
 const card = (title, text) => () => `<button type="button" class="bp-sp-card" ${OUT}><span><b>${title}</b><em>${text}</em></span>${pi('<path d="M5 12h14M13 6l6 6-6 6"/>')}</button>`;
 const box = (text) => () => `<div class="bp-sp-box">${text}</div>`;
 const tile = () => () => `<div class="bp-sp-tile" ${OUT}></div>`;
-// Audio's rows: a two-way choice the panel's width, a faded upload box, side fields, a row that opens the Podcast view (VIEWS).
+// Audio's rows: a two-way choice the panel's width, the upload box, side fields, a row that opens the Podcast view (VIEWS).
 const pair = (key, opts, def) => (v) => seg(key, 'Audio Source', opts, def)(v).replace('class="bp-sp-seg"', 'class="bp-sp-seg is-wide"');
-const upload = (text) => () => `<button type="button" class="bp-sp-up" ${OUT}>${pi('<path d="M12 20V6M6 12l6-6 6 6M5 4h14"/>')}<span>${text}</span></button>`;
+// Upload File reads a sound file from this computer into the block (audio-block.js, editor.js); with one, the box names it.
+const upload = (text) => (v) => `<input type="file" accept="${AUDIO_ACCEPT}" hidden data-au-file><button type="button" class="bp-sp-up" data-au-act="add"${v.auName ? ` title="${esc(v.auName)}"` : ''}>${pi('<path d="M12 20V6M6 12l6-6 6 6M5 4h14"/>')}<span>${v.auName ? esc(v.auName) : text}</span></button>`;
 const side = (key, label) => (v) => `<div class="bp-sp-side"><span class="sp-label">${label}</span><input type="text" aria-label="${label}" data-sp-field="${key}" value="${esc(v[key] ?? '')}" autocomplete="off" spellcheck="false"></div>`;
 const view = (label) => () => `<button type="button" class="bp-sp-view" aria-label="Navigate to ${label}" data-sp-view="${label}"><span class="sp-label">${label}</span>${pi('<path d="M10 7l5 5-5 5"/>')}</button>`;
 const when = (test, row) => (v) => (test(v) ? row(v) : '');
@@ -114,7 +116,8 @@ export const STANDIN_PANELS = {
     design: [tile(), note('Form style affects all forms on your site.', ' bp-sp-fnote')],
   },
   Audio: {
-    // Upload File would put a file on the site, Add File Link's field loads an outside file (both 0005): the choice keeps its value.
+    // Upload File reads a file from this computer into the block, nothing uploaded; Add File Link's field loads an outside file
+    // (0005): the choice keeps its value.
     // Podcast opens a view of its own (VIEWS below).
     content: [pair('auSource', [['embedded', 'Upload File'], ['external', 'Add File Link']], 'embedded'), upload('Upload File'), head('Elements'), side('auTitle', 'Title'), side('auArtist', 'Artist'), toggle('auDownload', 'Download Link'), rule(), head('Metadata'), view('Podcast')],
     // Classic hides the Color row (CAP-T12PRESS-D.json).

@@ -2,6 +2,7 @@
 // standin-panels.js), as its leaf boxes read before and after each press (CAP-T12PRESS-A.json to -E.json, CAP-ROWSPRODUCT.json).
 // Only what two runs agree on is drawn; the rest is named where it is left. The tile's rows stay as they are (named misses in
 // T12): content past them is cut. Pictures are ours: no image of the oracle's is used (O2).
+import { audioHtml } from './audio-block.js';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const on = (v, key, def) => (v[key] ?? def) !== false;
 
@@ -89,7 +90,7 @@ function searchHtml(b, published) {
   return `<div class="search-block ${light ? 'color-light' : 'color-dark'}">${input}</div>`;
 }
 
-const TILES = { Product: ['sqs-block-product product-block-tile', productHtml], Menu: ['sqs-block-menu menu-block-tile', menuHtml], Archive: ['sqs-block-archive archive-block-tile', archiveHtml], 'Search Field': ['sqs-block-search search-block-tile', searchHtml] };
+const TILES = { Product: ['sqs-block-product product-block-tile', productHtml], Menu: ['sqs-block-menu menu-block-tile', menuHtml], Archive: ['sqs-block-archive archive-block-tile', archiveHtml], 'Search Field': ['sqs-block-search search-block-tile', searchHtml], Audio: ['sqs-block-audio audio-block-tile', audioHtml] };
 // A plain stand-in that draws its content: a Shape with the Add Block menu's name and no content type of its own.
 export const tileOf = (b) => (b.type === 'shape' && !b.standin && Object.hasOwn(TILES, b.label) ? b.label : null);
 // phone: the height the oracle's block draws on a phone, where it has one (render.js PHONE_HEIGHTS). published: page.html or

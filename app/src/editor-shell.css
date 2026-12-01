@@ -2240,6 +2240,10 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .bp-sp > .bp-sp-cap:first-child { margin-top: 14px; }
 .bp-sp > .bp-sp-seg.is-wide:first-child { margin-top: 21px; }
 .bp-sp-up + .bp-sp-head { margin-top: 24px; }
+.bp-sp-up[data-au-act] { cursor: pointer; }
+.bp-au-err { margin: 8px 0 0; color: #c4302b; font-size: 12px; line-height: 18px; }
+.bp-au-err + .bp-sp-head { margin-top: 24px; }
+.bp-sp-up > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bp-sp-row + .bp-sp-rule { margin-top: 10.5px; }
 .bp-sp-design:has(> .bp-sp-rule:last-child) + .bp-thead { margin-top: -4px; border-top: 0; }
 .bp-sp-phead { height: 16px; margin: 22px -22px 0; padding: 0 22px; font-size: 14px; line-height: 16px; font-weight: 500; color: #000; }

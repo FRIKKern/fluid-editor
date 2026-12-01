@@ -66,6 +66,7 @@ import { savedPresets, fromSaved } from './anim-presets.js';
 import { messageBox, cleanMessage } from './form-message.js';
 import { standinPanelOf, PLAN_PARTS, planHeight } from './standin-panels.js';
 import { tileOf } from './standin-tiles.js';
+import { readAudioFile, bindAudioPlayers } from './audio-block.js';
 import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveIn } from './scrolling-panel.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { bindLightbox } from './lightbox.js'; import { bindLightboxZoom } from './lightbox-zoom.js'; import { downloadPicture } from './image-download.js';
@@ -3497,6 +3498,28 @@ function setStandinValue(key, v) {
   if (tileOf(b)) renderSectionDom(sel.sid);
   commit(before, `${b.label} ${key} changed`);
 }
+// Audio's Upload File (audio-block.js): a sound file from this computer is read into the block, nothing uploaded; one undo
+// step. Over 20 MB, or not a sound file, a note says so and nothing is stored.
+blockPanel.addEventListener('click', (e) => { if (sel && e.target.closest('[data-au-act="add"]')) blockPanel.querySelector('input[data-au-file]')?.click(); });
+blockPanel.addEventListener('change', async (e) => {
+  const f = e.target.closest('input[data-au-file]');
+  if (!f || !sel) return;
+  e.stopImmediatePropagation();
+  const file = f.files[0], { sid, bid } = sel;
+  f.value = '';
+  blockPanel.querySelector('.bp-au-err')?.remove();
+  if (!file) return;
+  const got = await readAudioFile(file);
+  // The note stays under the box until the next file or the panel's next drawing.
+  if (got.error) { note(got.error); blockPanel.querySelector('[data-au-act]')?.insertAdjacentHTML('afterend', `<p class="bp-au-err" role="alert">${escapeHtml(got.error)}</p>`); updateUi(); return; }
+  const b = B(sid, bid);
+  if (!b) return;
+  const before = JSON.stringify(model);
+  b.sp = { ...b.sp, auSrc: got.src, auName: got.name, auLength: got.length };
+  renderSectionDom(sid);
+  commit(before, 'Audio file added');
+  renderBlockPanel();
+}, true);
 blockPanel.addEventListener('change', (e) => {
   const t = e.target.closest('input[data-sp-set], select[data-sp-set], input[data-sp-field], textarea[data-sp-field], .bp-rt[data-sp-field], input[data-sp-range]');
   if (!t || !sel) return;
@@ -9442,7 +9465,7 @@ function setPreview(on) {
   doc?.body.classList.toggle('is-preview', on);
   if (!on) { doc?.querySelectorAll('.cdk-image-lightbox, body > .form-lightbox').forEach((x) => x.remove()); doc?.documentElement.feUnlock?.(true); }
   if (!on) doc?.querySelectorAll('.followup-question-container').forEach((x) => { x.hidden = true; if (x.firstElementChild) x.firstElementChild.disabled = true; });
-  if (!on) { doc?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); doc?.querySelectorAll('.native-video-player video').forEach((v) => v.pause()); } // no controls while editing
+  if (!on) { doc?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); doc?.querySelectorAll('.native-video-player video, .audio-player audio').forEach((v) => v.pause()); } // no controls while editing
   $('preview').setAttribute('aria-pressed', String(on));
   $('page-state').textContent = on ? 'Previewing' : 'Page · Published';
   if (on) { closeFloating(); closeSectionPanel(); designOpen = null; animStopPreview(); if (editing) finishTextEdit(); select(null); syncAnimView(null); startPageMotion(doc, rowsOfBlock); playSiteAnim(doc, model.siteStyles); } // Site Styles Animations play here as on the page
@@ -9511,6 +9534,7 @@ function boot() {
   bindPictureDrop(doc, pictureEd);
   watchPageDrop(doc); // a page file dropped on the canvas opens it (page-file.js)
   bindVideoPlayer(doc, () => doc.body.classList.contains('is-preview'));
+  bindAudioPlayers(doc, () => !doc.body.classList.contains('is-preview')); // an Audio block plays in Preview only (audio-block.js)
   soloVideos(doc, () => doc.body.classList.contains('is-preview')); // one video with sound at a time, in Preview only
   bindTextPaste(doc, { off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), to: () => sel?.sid || hoverSid, section: S, came: () => { pasteWait = null; }, clip: pasteClipTo, picture: pictureEd, add: (sid, fill) => { const before = JSON.stringify(model); addBlock(sid, 'Text'); landedPast = false; fill(B(sid, sel.bid)); renderSectionDom(sid); commit(before, 'Pasted text'); } }); // text from another app (text-paste.js)
   new win.Function(IMAGE_EFFECT_SCRIPT)();

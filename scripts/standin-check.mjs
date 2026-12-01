@@ -814,6 +814,26 @@ viewport(S, 1600, 1400);
     && next.status === '2 of 2' && next.cur.join() === '1' && prev.status === '1 of 2' && prev.cur.join() === '0'
     && gone.n === 0 && !gone.prev && !gone.next && gone.status === '', JSON.stringify({ first, second, back, next, prev, gone }));
 }
+// An Audio block's Upload File (ours; audio-block.js): a short .wav is read into the block, nothing uploaded. The canvas tile
+// holds an <audio> whose src starts data:audio, the Title Song and a Download link; one fe.undo() takes the file back out; a
+// 30 MB file shows the note and stores nothing; Style Classic adds the classic class; the published page's player has a Play
+// button named Play Song.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const aq = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const p = document.getElementById('block-panel'), d = document.getElementById('site-frame').contentDocument, au = () => fe.model.sections[1].blocks[0]; const give = async (file) => { const i = p.querySelector('input[data-au-file]'); const dt = new DataTransfer(); dt.items.add(file); i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); await sleep(2600); }; ${body} })()`);
+  const place = (sp) => `const m = JSON.parse(JSON.stringify(fe.model)), s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'au1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Audio', sp: ${JSON.stringify(sp)}, layout: { desktop: { area: [1, 2, 4, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 4, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await sleep(350); fe.select(m.sections[1].id, 'au1'); await sleep(200); document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(300);`;
+  // A quarter second of 8 kHz 8-bit silence.
+  const wav = `const n = 2000, buf = new ArrayBuffer(44 + n), dv = new DataView(buf), str = (o, t) => [...t].forEach((c, k) => dv.setUint8(o + k, c.charCodeAt(0))); str(0, 'RIFF'); dv.setUint32(4, 36 + n, true); str(8, 'WAVE'); str(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); str(36, 'data'); dv.setUint32(40, n, true); new Uint8Array(buf, 44).fill(128); const file = new File([buf], 'song.wav', { type: 'audio/wav' });`;
+  const added = aq(`${place({ auTitle: 'Song', auDownload: true })} const depth = fe.undoDepth; ${wav} await give(file); const t = d.querySelector('#block-au1'), a = t && t.querySelector('audio'), dl = t && t.querySelector('a.audio-download'); const got = { src: a ? a.getAttribute('src').slice(0, 10) : null, song: !!t && t.textContent.includes('Song'), download: dl ? dl.textContent : null, steps: fe.undoDepth - depth, name: au().sp.auName }; const keep = JSON.parse(JSON.stringify(fe.model)); fe.undo(); await sleep(300); got.undone = !au().sp.auSrc && !d.querySelector('#block-au1 audio'); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(keep)); return JSON.stringify(got);`);
+  const big = aq(`${place({ auTitle: 'Song' })} const depth = fe.undoDepth; await give(new File([new Uint8Array(30 * 1024 * 1024)], 'big.wav', { type: 'audio/wav' })); const e = p.querySelector('.bp-au-err'); return JSON.stringify({ note: e ? e.textContent : null, stored: !!au().sp.auSrc, steps: fe.undoDepth - depth });`);
+  const classic = aq(`${place({ auTitle: 'Song', auStyle: 'legacy' })} const t = d.querySelector('#block-au1 .audio-player'); return JSON.stringify({ classic: !!t && t.classList.contains('audio-classic'), minimal: !!t && t.classList.contains('audio-minimal') });`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const pub = evalJs(S, `(() => { const b = document.getElementById('block-au1'), play = b && b.querySelector('button.audio-play'), a = b && b.querySelector('audio'); return JSON.stringify({ play: play ? play.getAttribute('aria-label') : null, src: a ? a.getAttribute('src').slice(0, 10) : null }); })()`);
+  add('Audio: a .wav plays from the block with Song and Download; one undo; 30 MB refused; Classic; published Play Song',
+    added.src === 'data:audio' && added.song && added.download === 'Download' && added.steps === 1 && added.name === 'song.wav' && added.undone
+    && big.note === 'That sound file is over 20 MB' && !big.stored && big.steps === 0 && classic.classic && !classic.minimal
+    && pub.play === 'Play Song' && pub.src === 'data:audio', JSON.stringify({ added, big, classic, pub }));
+}
 writeFileSync(new URL('../parity/standin-check.json', import.meta.url), `${JSON.stringify({ check: 'content that follows the width', pass, total, results }, null, 1)}\n`);
 console.log(`Stand-ins: ${pass} of ${total} checks match`);
 process.exit(total && pass === total ? 0 : 1);
