@@ -41,6 +41,7 @@ import { dateRowsHtml, dateLimits, dateError, writeDateBound } from '../app/src/
 import { formFieldHtml } from '../app/src/form-fields.js';
 import { transcriptLines, transcriptHtml } from '../app/src/audio-transcript.js';
 import { standinContentHtml } from '../app/src/standin-panels.js';
+import { fitLinks, moreHtml } from '../app/src/header-more.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -435,6 +436,14 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const [w, want] of [[768, 1024], [834, 1194], [1280, null]]) if (tabletSideways(w) !== want) errors.push(`tabletSideways(${w}): want ${want}, got ${tabletSideways(w)}`);
   const list = deskWidthListHtml(), at = list.indexOf('>Tablet 768<'), at1024 = list.indexOf('>1024 px<');
   if (at < 0 || at1024 < 0 || at > at1024) errors.push(`the Desktop width list has no 'Tablet 768' before '1024 px': ${list}`);
+}
+// A published header's links that do not fit go under More (ours, header-more.js): how many stay in the nav.
+{
+  for (const [widths, room, more, want] of [[[80, 90, 100, 70], 400, 60, 4], [[80, 90, 100, 70], 300, 60, 2], [[80, 90], 100, 60, 0], [[], 300, 60, 0]]) {
+    const got = fitLinks(widths, room, more);
+    if (got !== want) errors.push(`fitLinks(${JSON.stringify(widths)}, ${room}, ${more}): want ${want}, got ${got}`);
+  }
+  if (!/<div class="header-more" hidden><button class="header-more-button" type="button" aria-expanded="false"[^>]*>More<\/button><div class="header-more-menu"[^>]* hidden><\/div><\/div>/.test(moreHtml())) errors.push(`moreHtml: no hidden More button with aria-expanded="false" and an empty hidden menu, got ${moreHtml()}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));

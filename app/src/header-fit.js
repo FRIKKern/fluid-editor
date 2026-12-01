@@ -4,12 +4,17 @@
 // floor and pads the first section. This runs right after it each time: with the menu shown it adds up the row's
 // natural one-line width (side padding, title, every nav link and action with the gaps between) and, when that is
 // wider than the row, collapses the header and pads the first section again. The canvas runs it too (editor.js).
+// Before it collapses, header-more.js moves the links that do not fit into a More menu; only when even one link and
+// More do not fit does it collapse.
 // It names nothing outside itself: it is written into the page as text, and page.html passes an addEventListener
-// that a redraw aborts.
-export function bindHeaderFit(d, add) {
+// that a redraw aborts; more(header) is header-more.js's bindHeaderMore, written in beside it.
+import { fitLinks, moreHtml, bindHeaderMore } from './header-more.js';
+
+export function bindHeaderFit(d, add, more) {
   const header = d.getElementById('header'), w = d.defaultView;
   const inner = header && header.querySelector('.header-inner');
   if (!inner) return;
+  const folds = more ? more(header) : null;
   const px = (v) => parseFloat(v) || 0;
   // The width a flex box needs with nothing squeezed: its padding, each shown child's own width and the gaps.
   const natural = (box) => {
@@ -22,8 +27,11 @@ export function bindHeaderFit(d, add) {
     return need;
   };
   const check = () => {
-    if (!header.isConnected || header.classList.contains('is-collapsed')) return;
-    if (natural(inner) <= inner.getBoundingClientRect().width + 0.5) return;
+    if (!header.isConnected) return;
+    folds?.reset();
+    if (header.classList.contains('is-collapsed')) return;
+    const over = natural(inner) - inner.getBoundingClientRect().width;
+    if (over <= 0.5 || folds?.fold(over)) return;
     header.classList.add('is-collapsed');
     const first = d.querySelector('main#page .page-section');
     if (first) first.style.paddingTop = header.getBoundingClientRect().height + 'px';
@@ -33,4 +41,4 @@ export function bindHeaderFit(d, add) {
   d.fonts && d.fonts.ready.then(check);
 }
 
-export const HEADER_FIT_SCRIPT = `(${bindHeaderFit})(document, addEventListener);`;
+export const HEADER_FIT_SCRIPT = `(${bindHeaderFit})(document, addEventListener, (h) => (${bindHeaderMore})(h, ${fitLinks}, ${JSON.stringify(moreHtml())}, addEventListener));`;

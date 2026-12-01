@@ -4,7 +4,8 @@
 // holding the middle of the window marks its links aria-current="location" (site.css underlines it, in the phone menu
 // too). Above the first such section none is marked; a link that had aria-current="page" gets it back when its
 // section leaves. Following one of those links moves the mark once the scroll ends, not on each section it passes.
-// Links to other pages are left alone.
+// Links to other pages are left alone. The copies of the nav links in the header's More menu (header-more.js, class
+// header-more-item) are marked as their links are.
 // header-menu.js runs this after MENU_SCRIPT on every header draw; it names nothing outside itself (page.html passes
 // an addEventListener that a redraw aborts).
 export function bindNavSpy(d, add) {
@@ -15,7 +16,7 @@ export function bindNavSpy(d, add) {
   // [link, its section] for each header link to an element on this page; read each time, so a changed nav counts.
   const pairs = () => {
     const here = key(new URL(w.location.href)), out = [];
-    for (const a of header.querySelectorAll('.header-nav-item, .header-action')) {
+    for (const a of header.querySelectorAll('.header-nav-item, .header-more-item, .header-action')) {
       let u, id;
       try { u = new URL(a.href); id = decodeURIComponent(u.hash.slice(1)); } catch { continue; }
       const el = id && key(u) === here ? d.getElementById(id) : null;
@@ -38,7 +39,7 @@ export function bindNavSpy(d, add) {
   const release = () => { clearTimeout(held); held = 0; update(); };
   // A followed link: the mark waits for the scroll to end (scrollend, or 150 ms with no scroll where it has none).
   header.addEventListener('click', (e) => {
-    const a = e.target.closest?.('.header-nav-item, .header-action');
+    const a = e.target.closest?.('.header-nav-item, .header-more-item, .header-action');
     if (!a || !pairs().some(([x]) => x === a)) return;
     clearTimeout(held); held = setTimeout(release, 150);
   });

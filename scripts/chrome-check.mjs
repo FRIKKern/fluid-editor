@@ -732,12 +732,17 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone menu panel: ${name}: ${JSON.stringify({ before, opened, wheeled, outside, free, moving, calm })}`); results.push({ name: `phone menu panel: ${name}`, same: !!ok }); }
 }
 // The published header collapses when its row does not fit (header-fit.js, ours): the demo header stays open at 1000 and
-// collapses at 816 (the read floor, 817); a saved page whose header has eight nav links collapses at 1000 with the menu
-// button shown and no nav link past the window's right edge, and opens again at 1900.
+// collapses at 816 (the read floor, 817); a saved page whose header has eight nav links keeps its row at 1000 with the
+// last links under a More menu (header-more.js) and no nav link past the window's right edge; More opens a menu of
+// those links, Escape closes it with the focus on More; at 1900 every link is back and More is gone.
 { const KEY = 'fluid-editor:model:v2';
   const read = () => evalJs(S, `(() => { const h = document.getElementById('header'), b = h.querySelector('.header-burger');
     return JSON.stringify({ collapsed: h.classList.contains('is-collapsed'), burger: getComputedStyle(b).display !== 'none', w: innerWidth,
-      right: Math.max(0, ...[...h.querySelectorAll('.header-nav a')].map((a) => a.getBoundingClientRect().right)), links: h.querySelectorAll('.header-nav a').length }); })()`);
+      right: Math.max(0, ...[...h.querySelectorAll('.header-nav > a, .header-more')].map((a) => a.getBoundingClientRect().right)), links: h.querySelectorAll('.header-nav > a').length,
+      inNav: [...h.querySelectorAll('.header-nav > a')].filter((a) => a.getClientRects().length).length, more: !!h.querySelector('.header-more')?.getClientRects().length,
+      inMore: [...h.querySelectorAll('.header-more-item')].filter((a) => !a.hidden).map((a) => a.textContent),
+      open: h.querySelector('.header-more-button')?.getAttribute('aria-expanded') === 'true', menuShown: !!h.querySelector('.header-more-menu')?.getClientRects().length,
+      focusMore: !!document.activeElement?.matches('.header-more-button'), focusItem: !!document.activeElement?.matches('.header-more-item') }); })()`);
   const open = async (url, w) => { viewport(S, w, 900); goto(S, url); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(800); return read(); };
   const demoWide = await open(`${BASE}/page.html`, 1000);
   const demoFloor = await open(`${BASE}/page.html`, 816);
@@ -747,16 +752,23 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
       blocks: [{ id: 't0', type: 'text', html: '<h2>Eight links</h2>', layout: { desktop: { area: [3, 2, 7, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [3, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }] }] };
   evalJs(S, `(() => { localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(page))}); return '1'; })()`);
   const eightNarrow = await open(`${BASE}/page.html?saved`, 1000);
+  browser(S, 'click', '.header-more-button'); await pause(200);
+  const moreOpen = read();
+  browser(S, 'press', 'Escape'); await pause(200);
+  const moreEsc = read();
   viewport(S, 1900, 900); await pause(800);
   const eightWide = read();
   evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
   const steps = [
     ['the demo header at 1000 wide is not collapsed', !demoWide.collapsed],
     ['the demo header at 816 wide is collapsed (the read floor)', demoFloor.collapsed && demoFloor.burger],
-    ['eight nav links at 1000 wide: collapsed, the menu button shown, no nav link past the right edge', eightNarrow.links === 8 && eightNarrow.collapsed && eightNarrow.burger && eightNarrow.right <= eightNarrow.w],
-    ['widened to 1900 it is not collapsed', eightWide.links === 8 && !eightWide.collapsed && !eightWide.burger && eightWide.right <= eightWide.w],
+    ['eight nav links at 1000 wide: not collapsed, the last links under More, no nav link past the right edge', eightNarrow.links === 8 && !eightNarrow.collapsed && !eightNarrow.burger && eightNarrow.more
+      && eightNarrow.inNav > 0 && eightNarrow.inNav + eightNarrow.inMore.length === 8 && JSON.stringify(eightNarrow.inMore) === JSON.stringify(labels.slice(eightNarrow.inNav)) && eightNarrow.right <= eightNarrow.w],
+    ['More opens its menu of those links, aria-expanded true, the focus on its first link', moreOpen.open && moreOpen.menuShown && moreOpen.focusItem],
+    ['Escape closes it and gives the focus to More', !moreEsc.open && !moreEsc.menuShown && moreEsc.focusMore],
+    ['widened to 1900 it is not collapsed, every link in the nav and no More', eightWide.links === 8 && eightWide.inNav === 8 && !eightWide.more && !eightWide.collapsed && !eightWide.burger && eightWide.right <= eightWide.w],
   ];
-  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF header fit: ${name}: ${JSON.stringify({ demoWide, demoFloor, eightNarrow, eightWide })}`); results.push({ name: `header fit: ${name}`, same: !!ok }); }
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF header fit: ${name}: ${JSON.stringify({ demoWide, demoFloor, eightNarrow, moreOpen, moreEsc, eightWide })}`); results.push({ name: `header fit: ${name}`, same: !!ok }); }
 }
 // The page name renames the page (page-rename.js, ours): a press opens a box, Enter keeps 'Studio' as the title, Cmd+Z gives
 // the old name back, and Escape mid-rename keeps it. An empty name is refused.

@@ -1154,7 +1154,7 @@ export const MENU_SCRIPT = `(() => {
   const isOpen = () => header.classList.contains('is-menu-open');
   // While open, Tab goes round the menu's links and the button: the first link takes the focus on open,
   // and closing gives it back to the button (ours, J14).
-  const ring = () => [...header.querySelectorAll('.header-nav a, .header-actions a'), b];
+  const ring = () => [...header.querySelectorAll('.header-nav > a, .header-actions a'), b];
   set(false);
   b.addEventListener('click', () => { const open = !isOpen(); set(open); (open ? ring()[0] : b).focus(); });
   addEventListener('keydown', (e) => {
