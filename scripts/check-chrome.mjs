@@ -25,6 +25,7 @@ import { fileName } from '../app/src/page-file.js';
 import { stepWords } from '../app/src/step-words.js';
 import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
+import { weightIssues, headingLength } from '../app/src/check-weight.js';
 import { linkIssues, anchorsOf } from '../app/src/check-links.js';
 import { DEMO } from '../app/src/demo-data.js';
 import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
@@ -353,6 +354,25 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (phoneIssues({ sections: [layered] }, () => '').length) errors.push('phoneIssues: two blocks that overlap on desktop too are a layer, not a phone problem');
   const demo = phoneIssues(DEMO, () => '');
   if (demo.length) errors.push(`phoneIssues on the demo: want no rows, got ${demo.map((r) => `${r.bid} ${r.what}`).join('; ')}`);
+}
+// Check Page's weight rows (check-weight.js, ours): a picture over 1 MB as stored, a heading over 70 letters, a section with
+// no shown blocks and no background; a picture of unknown size and a section with only a background picture give none.
+{ const sizes = { big: 3.4e6, small: 400e3 }, sizeOf = (src) => sizes[src] ?? null;
+  const whats = (sections) => weightIssues({ sections }, sizeOf).map((r) => r.what);
+  const img = (src) => ({ id: 'i', type: 'image', src, layout: { desktop: { area: [1, 1, 3, 9] } } });
+  const heavy = whats([{ id: 'a', name: 'A', blocks: [img('big')] }]);
+  if (heavy.join('; ') !== 'Heavy picture (3.4 MB): shrink it in Edit image') errors.push(`weightIssues of a 3.4 MB picture: want the heavy row, got ${heavy.join('; ')}`);
+  for (const src of ['small', 'store:unread']) { const got = whats([{ id: 'a', name: 'A', blocks: [img(src)] }]); if (got.length) errors.push(`weightIssues of picture ${src}: want no rows, got ${got.join('; ')}`); }
+  const long = 'A'.repeat(90) + ' &amp; b'; // 94 letters once read
+  if (headingLength(`<p>x</p><h2 class="h">${long}</h2>`).join() !== '94') errors.push(`headingLength: want 94, got ${headingLength(`<h2>${long}</h2>`).join()}`);
+  const head = whats([{ id: 'a', name: 'A', blocks: [{ id: 't', type: 'text', html: `<h2>${long}</h2><h3>Short</h3>`, layout: {} }] }]);
+  if (head.join('; ') !== 'Long heading (94 letters)') errors.push(`weightIssues of a 94-letter h2: want the long heading row, got ${head.join('; ')}`);
+  const empty = weightIssues({ sections: [{ id: 'e', blocks: [] }] }, sizeOf);
+  if (empty.length !== 1 || empty[0].what !== 'Empty section' || empty[0].bid !== null || empty[0].sid !== 'e') errors.push(`weightIssues of a section with no blocks: want one Empty section row, got ${JSON.stringify(empty)}`);
+  const hidden = whats([{ id: 'e', name: 'E', blocks: [{ id: 'h', type: 'text', html: '', layout: { desktop: { hidden: true }, mobile: { hidden: true } } }] }]);
+  if (hidden.join('; ') !== 'Empty section') errors.push(`weightIssues of a section whose only block is hidden in both views: want Empty section, got ${hidden.join('; ')}`);
+  const backed = whats([{ id: 'b', bgImage: 'data:image/png;base64,xx', blocks: [] }]);
+  if (backed.length) errors.push(`weightIssues of a section with only a background picture: want no rows, got ${backed.join('; ')}`);
 }
 // Check Page's links that lead nowhere (check-links.js, ours): a #name not on the page, a site page that does not
 // exist, a mailto: with no address or no @, a tel: with under 3 digits; outside addresses are not listed.

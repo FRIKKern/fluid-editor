@@ -75,3 +75,12 @@ export async function readSavedPage(key) {
   try { m = key && JSON.parse(localStorage.getItem(key)); } catch { return null; }
   return m ? fillPictures(m) : null;
 }
+
+// A picture's size as stored, for Check Page's heavy pictures (check-weight.js): a data address's own length, a 'store:'
+// reference's entry once this tab has read it; null for one not read yet or an outside address.
+export function storedSize(src) {
+  const s = String(src || '');
+  if (s.startsWith('data:')) return s.length;
+  const m = /^store:([0-9a-f]{32})$/.exec(s), got = m && known.get(m[1]);
+  return got ? got.length : null;
+}
