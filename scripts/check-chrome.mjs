@@ -64,6 +64,8 @@ import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
 import { keptDelay, leaveSave, delayListHtml, DEFAULT_DELAY } from '../app/src/autosave-delay.js';
+import { stepBar, stepState, stepsSaid, FORM_STEP_BAR_SCRIPT } from '../app/src/form-step-bar.js';
+import { FORM_STEPS_SCRIPT } from '../app/src/form-steps.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -683,6 +685,28 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave with dirty false: want false');
   const list = delayListHtml(60000), checked = [...list.matchAll(/aria-checked="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
   if (!/aria-checked="true"[^>]*>After 1 minute</.test(list) || !checked.includes('After 1 minute') || !list.includes('aria-checked="false" data-ms="30000">After 30 seconds')) errors.push(`delayListHtml(60000): want 'After 1 minute' alone of the waits aria-checked true, got ${list}`);
+}
+// The bar of a form's steps (form-step-bar.js, ours): a done step is ticked and can be pressed, the current one is
+// aria-current="step", a coming one is grey with no button; the bar's name says where the form is.
+{
+  const bar = stepBar([{ title: 'You' }, { title: '' }, { title: 'Done' }], 1), items = bar.match(/<li[^>]*>.*?<\/li>/g) || [];
+  if (items.length !== 3) errors.push(`stepBar of 3 steps at 1: want 3 items, got ${items.length}: ${bar}`);
+  else {
+    if (!/data-state="done"/.test(items[0]) || !/<button[^>]*class="form-step-go"[^>]*data-go="0"/.test(items[0]) || !items[0].includes('>You<')) errors.push(`stepBar: want the first item done with a button back to step 0, got ${items[0]}`);
+    if (!/^<li[^>]*aria-current="step"/.test(items[1]) || !items[1].includes('class="form-step-name">Step 2<')) errors.push(`stepBar: want the second item aria-current="step" and named 'Step 2', got ${items[1]}`);
+    if (!/data-state="next"/.test(items[2]) || items[2].includes('<button') || !items[2].includes('>Done<')) errors.push(`stepBar: want the third item greyed (next) with no button, got ${items[2]}`);
+    if ((bar.match(/aria-current=/g) || []).length !== 1) errors.push(`stepBar: want one aria-current, got ${bar}`);
+  }
+  if (!bar.includes('aria-label="Step 2 of 3"')) errors.push(`stepBar: want the bar named 'Step 2 of 3', got ${bar}`);
+  if (!stepBar([{ title: 'A<b>' }, { title: '' }], 0).includes('A&lt;b&gt;')) errors.push('stepBar: want a title escaped');
+  if (stepState(0, 1) !== 'done') errors.push(`stepState(0, 1): want 'done', got ${stepState(0, 1)}`);
+  if (stepState(1, 1) !== 'current') errors.push(`stepState(1, 1): want 'current', got ${stepState(1, 1)}`);
+  if (stepState(2, 1) !== 'next') errors.push(`stepState(2, 1): want 'next', got ${stepState(2, 1)}`);
+  if (stepsSaid(1, 3, 'Details') !== 'Step 2 of 3: Details') errors.push(`stepsSaid(1, 3, 'Details'): want 'Step 2 of 3: Details', got ${stepsSaid(1, 3, 'Details')}`);
+  if (stepsSaid(0, 2, '') !== 'Step 1 of 2') errors.push(`stepsSaid(0, 2, ''): want 'Step 1 of 2', got ${stepsSaid(0, 2, '')}`);
+  for (const name of ['function stepBar', 'bindStepBar', 'const stepState', 'const stepsSaid']) if (!FORM_STEP_BAR_SCRIPT.includes(name)) errors.push(`FORM_STEP_BAR_SCRIPT lacks ${name}`);
+  if (!FORM_STEPS_SCRIPT.includes(FORM_STEP_BAR_SCRIPT)) errors.push('FORM_STEPS_SCRIPT does not run the bar of steps');
+  try { new Function(FORM_STEPS_SCRIPT); } catch (e) { errors.push(`FORM_STEPS_SCRIPT does not parse: ${e.message}`); }
 }
 if (errors.length) {
   console.error(errors.join('\n'));

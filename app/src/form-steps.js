@@ -5,6 +5,7 @@
 // error lines (form-errors.js, its hold of a send, here per step) and moves on only when they pass; the focus goes to
 // the new step's first field. Enter or Ctrl+Enter on an earlier step is a Next.
 import { escapeHtml as e } from './render.js';
+import { FORM_STEP_BAR_SCRIPT } from './form-step-bar.js';
 
 const titleOf = (f) => (f.label || '').replace(/\(required\)$/, '');
 
@@ -59,7 +60,7 @@ export function bindFormSteps(doc) {
       });
       const nav = doc.createElement('div'), look = (send(f)?.querySelector('.form-submit')?.className || '').replace('form-submit', '').trim();
       nav.className = 'form-step-nav';
-      nav.innerHTML = `<p class="form-step-count" aria-live="polite"></p><div class="form-step-buttons"><button type="button" class="form-step-back ${look}">Back</button><button type="button" class="form-step-next ${look}">Next</button></div>`;
+      nav.innerHTML = `<p class="form-step-count fe-sr" aria-live="polite"></p><div class="form-step-buttons"><button type="button" class="form-step-back ${look}">Back</button><button type="button" class="form-step-next ${look}">Next</button></div>`;
       f.insertBefore(nav, send(f));
       show(f, 0, false);
     }
@@ -107,4 +108,5 @@ export function bindFormSteps(doc) {
   // The page is drawn again on a newer Save, and a Lightbox form is cloned into the body: those are set up as they come.
   new win.MutationObserver(setup).observe(doc.documentElement, { childList: true, subtree: true });
 }
-export const FORM_STEPS_SCRIPT = `(${bindFormSteps})(document);`;
+// The bar of steps (form-step-bar.js) rides along; its 'Step 2 of 3' line is now for screen readers only.
+export const FORM_STEPS_SCRIPT = `(${bindFormSteps})(document);${FORM_STEP_BAR_SCRIPT}`;
