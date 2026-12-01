@@ -15,6 +15,11 @@ export function widthOptions(label, widths, name) {
   return `<div class="pw-options" role="listbox" aria-label="${label}">${widths.map((w) => `<button type="button" role="option" tabindex="-1" data-w="${w}">${name(w)}</button>`).join('')}</div>`;
 }
 
+// The width the person picked this session, else 375: Check Page takes its tap sizes there (phone-tap.js).
+export function pickedPhoneWidth() {
+  try { const w = Number(sessionStorage.getItem(KEY)); return PHONE_WIDTHS.includes(w) ? w : 375; } catch { return 375; }
+}
+
 function stored() {
   try { const w = Number(sessionStorage.getItem(KEY)); return PHONE_WIDTHS.includes(w) ? w : DEFAULT; } catch { return DEFAULT; }
 }

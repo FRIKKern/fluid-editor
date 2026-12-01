@@ -25,6 +25,7 @@ import { fileName } from '../app/src/page-file.js';
 import { stepWords } from '../app/src/step-words.js';
 import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
+import { tapSize } from '../app/src/phone-tap.js';
 import { DEMO } from '../app/src/demo-data.js';
 import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
 import { pageSettingsHtml } from '../app/src/page-settings.js';
@@ -344,6 +345,19 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (phoneIssues({ sections: [layered] }, () => '').length) errors.push('phoneIssues: two blocks that overlap on desktop too are a layer, not a phone problem');
   const demo = phoneIssues(DEMO, () => '');
   if (demo.length) errors.push(`phoneIssues on the demo: want no rows, got ${demo.map((r) => `${r.bid} ${r.what}`).join('; ')}`);
+}
+// Check Page's tap rows (phone-tap.js, ours): a Button one column and one row big on a 375 phone is too small to tap; over
+// 4 columns and 2 rows it is not; hidden on phones it is skipped; a full-width Button gets 300 px at least.
+{ const btn = (area, m = {}) => ({ id: 'b1', type: 'button', label: 'Go', layout: { mobile: { area, ...m }, desktop: { area: [1, 2, 3, 6] } } });
+  const sec = (b) => ({ sections: [{ id: 's1', gap: 11, rows: { mobile: 10, desktop: 8 }, blocks: [b] }] });
+  const small = phoneIssues(sec(btn([2, 2, 3, 3])), () => '');
+  if (!(small.length === 1 && small[0].what.startsWith('Too small to tap on phones') && small[0].view === 'mobile')) errors.push(`tap rows: a 1 by 1 phone Button wants one 'Too small to tap on phones' row, got ${small.map((r) => r.what).join('; ') || 'none'}`);
+  const big = phoneIssues(sec(btn([2, 2, 4, 6])), () => '');
+  if (big.length) errors.push(`tap rows: a 4 by 2 phone Button wants none, got ${big.map((r) => r.what).join('; ')}`);
+  const hid = phoneIssues(sec(btn([2, 2, 3, 3], { hidden: true })), () => '');
+  if (hid.length) errors.push(`tap rows: a Button hidden on phones wants none, got ${hid.map((r) => r.what).join('; ')}`);
+  const full = tapSize(btn([2, 2, 4, 10]), sec(null).sections[0], 375);
+  if (!(full && full.w >= 300)) errors.push(`tapSize of a full-width phone Button at 375: want 300 px wide at least, got ${full && Math.round(full.w)}`);
 }
 // Page Settings' SEO Title (page-seo-title.js, ours): empty, the Title — the site's name; set, its own words. The box sits
 // under Title, named SEO Title, with a 'n / 60' counter; the search preview cuts it past 60 characters.
