@@ -17,6 +17,7 @@ import { pageImages } from '../app/src/sitemap-images.js';
 import { sitemapXml } from '../app/src/export-sitemap.js';
 import { feedEntries, feedXml, feedLink } from '../app/src/site-feed.js';
 import { isoDuration, videoSchema } from '../app/src/video-schema.js';
+import { embedPlayer } from '../app/src/embed-players.js';
 import { pageSchemaHtml } from '../app/src/page-schema.js';
 import { hotListItems, hotListHtml, HOT_LIST_CSS } from '../app/src/hotspots-list.js';
 import { noteState, notesShown, notesCount, notesText, setNoteDone } from '../app/src/notes-done.js';
@@ -223,6 +224,20 @@ for (const [what, ok] of [
     ['a hidden section gives none', videoSchema({ ...yt, sections: [{ ...yt.sections[0], hidden: true }] }, undefined).length === 0],
     ['the page schema holds VideoObject', pageSchemaHtml(yt).includes('VideoObject')],
   ]) { total++; if (!ok) errors.push(`Video schema: ${what}`); }
+}
+// The Embed block's link table, six more services (embed-more.js, ours): Calendly, Typeform, Google Forms, Airtable,
+// Figma and Miro links become their own frames, each titled for its service; an unknown address gives none.
+{
+  const cal = embedPlayer('https://calendly.com/anna/30min');
+  for (const [what, ok] of [
+    ["a Calendly link is kind 'calendly', 700 px high, titled for Calendly", cal?.kind === 'calendly' && cal.height === 700 && /Calendly/.test(cal.title)],
+    ["a Typeform link's src holds 'typeform.com/to/AbC12'", String(embedPlayer('https://form.typeform.com/to/AbC12')?.src).includes('typeform.com/to/AbC12')],
+    ["a Google Form link's src holds 'embedded=true'", String(embedPlayer('https://docs.google.com/forms/d/e/XYZ/viewform')?.src).includes('embedded=true')],
+    ["an Airtable shared view plays at airtable.com/embed, 533 px", embedPlayer('https://airtable.com/appAbc/shrXyz')?.src === 'https://airtable.com/embed/appAbc/shrXyz' && embedPlayer('https://airtable.com/shrXyz')?.height === 533],
+    ["a Figma design link's src holds 'figma.com/embed'", String(embedPlayer('https://www.figma.com/design/KEY/Name')?.src).includes('figma.com/embed')],
+    ["a Miro board plays in its live embed, 16:9", embedPlayer('https://miro.com/app/board/uXjV1234=/')?.src === 'https://miro.com/app/live-embed/uXjV1234=/' && embedPlayer('https://miro.com/app/board/uXjV1234=/').height === null],
+    ['https://example.com/x gives null', embedPlayer('https://example.com/x') === null],
+  ]) { total++; if (!ok) errors.push(`Embed services: ${what}`); }
 }
 // An Image's hotspot notes as a numbered list under the picture (hotspots-list.js, ours): a point with no title or words
 // is left out, the others keep their point's number, a javascript: link becomes none; no points, no list.
