@@ -63,6 +63,7 @@ import { announcementHtml, bindAnnouncement, withSiteAnnouncement, ANNOUNCE_KEY 
 import { listenPage } from './src/page-listen.js';
 import { rowOn, bindTriggers, startPageMotion } from './src/animations.js';
 import { bindEditLink } from './src/page-edit-link.js';
+import { bindResumePlace } from './src/resume-place.js';
 import { SCALED_TEXT_SCRIPT } from './src/scaled-text.js';
 // ?page=home renders another imported trial-site page (app/src/pages/home.js).
 const slug = new URLSearchParams(location.search).get('page');
@@ -255,6 +256,7 @@ if (key) addEventListener('storage', async (e) => {
   addEventListener('pointerout', () => clearTimeout(wait));
   addEventListener('focusout', () => clearTimeout(wait));
 }
+bindResumePlace(document); // a fresh visit to a long page offers Continue where you left off (resume-place.js)
 // Opened from the editor (?saved), an Edit page button goes back to it at the section in view (page-edit-link.js).
 if (keep) bindEditLink(document, slug);
 document.documentElement.dataset.rendered = 'true';
