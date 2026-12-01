@@ -1009,6 +1009,39 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF sections list hidden: ${name}: ${JSON.stringify({ opened, shown, undone })}`); results.push({ name: `sections list hidden: ${name}`, same: !!ok }); }
 }
+// Each row of the Sections list holds one aria-hidden picture of its section, a grey box drawn in within 2 s as a
+// 96-wide canvas; a block moved in the first section draws again only the first row's picture (section-thumbs.js, ours).
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(() => { fe.setBp('desktop'); fe.select(null); return 1; })()`); await pause(200);
+  const pics = () => evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)), t0 = performance.now();
+    const rows = () => [...document.querySelectorAll('#section-outline .so-row')];
+    while (performance.now() - t0 < 2000 && !(rows().length && rows().every((r) => r.querySelector('.so-thumb canvas, .so-thumb img')?.width === 96))) await sleep(50);
+    return JSON.stringify({ ms: Math.round(performance.now() - t0), n: fe.model.sections.length, rows: rows().map((r) => { const t = r.querySelectorAll('.so-thumb'), p = t[0]?.querySelector('canvas, img');
+      return { sid: r.dataset.sid, thumbs: t.length, hidden: t[0]?.getAttribute('aria-hidden'), width: p?.width ?? null, at: p?.dataset.at ?? null }; }) }); })()`);
+  browser(S, 'click', '#sections-toggle'); await pause(100);
+  const first = pics();
+  browser(S, 'click', '#sections-toggle'); await pause(150);
+  const json = () => evalJs(S, `(() => JSON.stringify(fe.model.sections.map((s) => JSON.stringify(s))))()`);
+  const before = json();
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const s = fe.model.sections[0], b0 = s.blocks[0];
+    fe.select(s.id, b0.id); await sleep(200); const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="' + b0.id + '"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
+  browser(S, 'press', 'ArrowRight'); await pause(300);
+  const after = json();
+  evalJs(S, `(() => { fe.select(null); return 1; })()`); await pause(200);
+  browser(S, 'click', '#sections-toggle'); await pause(100);
+  const second = pics();
+  evalJs(S, `(() => { localStorage.clear(); sessionStorage.clear(); return '1'; })()`);
+  const a = typeof first === 'string' ? JSON.parse(first) : first, b = typeof second === 'string' ? JSON.parse(second) : second;
+  const was = typeof before === 'string' ? JSON.parse(before) : before, now = typeof after === 'string' ? JSON.parse(after) : after;
+  const drawn = (v) => v.rows.length === v.n && v.n >= 2 && v.rows.every((r) => r.thumbs === 1 && r.hidden === 'true' && r.width === 96 && r.at) && v.ms < 2000;
+  const steps = [
+    ['on the demo every row holds one aria-hidden .so-thumb, each a 96-wide picture within 2 s', drawn(a)],
+    ['ArrowRight moved a block of the first section and changed no other section', was[0] !== now[0] && was.slice(1).every((x, i) => x === now[i + 1])],
+    ['reopened, every row has its picture again within 2 s', drawn(b) && b.rows.map((r) => r.sid).join() === a.rows.map((r) => r.sid).join()],
+    ["only the first row's picture was drawn again", b.rows[0]?.at !== a.rows[0]?.at && b.rows.slice(1).every((r, i) => r.at === a.rows[i + 1].at)],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF sections list pictures: ${name}: ${JSON.stringify({ a, b, changed: was.map((x, i) => x !== now[i]) })}`); results.push({ name: `sections list pictures: ${name}`, same: !!ok }); }
+}
 // The browser tab reads '<page name> - Editor' and starts with '* ' while Save has changes to keep (page-rename.js, ours).
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const tab = () => evalJs(S, '(() => JSON.stringify(document.title))()');

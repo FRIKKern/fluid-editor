@@ -7,7 +7,8 @@
 // A section hidden on the published page (section-hide.js) is tagged Hidden, its name faded; each row's eye (shown on
 // hover and focus, kept while hidden; ArrowRight reaches it, ArrowLeft goes back) switches that flag as Edit Section's
 // switch does, one undo step (toggleHidden(sid)), the focus staying on the eye.
-// One hidden on mobile or desktop only (section-view-hide.js) is tagged so, its name kept.
+// One hidden on mobile or desktop only (section-view-hide.js) is tagged so, its name kept. Each row starts with a small
+// aria-hidden picture of its section, filled in by thumbs (section-thumbs.js); a hidden section's is faded.
 import { viewHideTag } from './section-view-hide.js';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -24,15 +25,16 @@ export const outlineHtml = (sections, words) => sections.map((s, i) => {
   const name = sectionName(s, words), n = blockCount(s), hid = !!s.hidden, view = hid ? '' : viewHideTag(s);
   const label = `${name}, ${n} ${n === 1 ? 'block' : 'blocks'}${hid ? ', hidden on the published page' : view ? `, ${view.toLowerCase()}` : ''}, ${i + 1} of ${sections.length}`;
   const eye = `<button type="button" class="so-eye" tabindex="-1" aria-pressed="${hid}" aria-label="${hid ? 'Show' : 'Hide'} ${esc(name)} on the published page">${hid ? EYE_OFF : EYE}</button>`;
-  return `<li class="so-row${hid ? ' is-hidden' : ''}" tabindex="-1" data-sid="${esc(s.id)}" aria-label="${esc(label)}"><span class="so-name">${esc(name)}</span>${hid ? '<span class="so-tag">Hidden</span>' : view ? `<span class="so-tag">${esc(view)}</span>` : ''}<span class="so-count">${n}</span>${eye}</li>`;
+  return `<li class="so-row${hid ? ' is-hidden' : ''}" tabindex="-1" data-sid="${esc(s.id)}" aria-label="${esc(label)}"><span class="so-thumb" aria-hidden="true"></span><span class="so-name">${esc(name)}</span>${hid ? '<span class="so-tag">Hidden</span>' : view ? `<span class="so-tag">${esc(view)}</span>` : ''}<span class="so-count">${n}</span>${eye}</li>`;
 }).join('');
 
-export function bindSectionOutline(button, list, { sections, words, move, show, toggleHidden }) {
+export function bindSectionOutline(button, list, { sections, words, move, show, toggleHidden, thumbs }) {
   const rows = () => [...list.querySelectorAll('.so-row')];
   const rowOf = (sid) => rows().find((r) => r.dataset.sid === sid) || null;
   let drag = null, dragged = false;
   const draw = (focusSid, onEye = false) => {
     list.innerHTML = outlineHtml(sections(), words);
+    thumbs?.(list);
     const row = focusSid !== undefined ? rowOf(focusSid) : null;
     if (focusSid !== undefined) ((onEye && row?.querySelector('.so-eye')) || row || rows()[0] || button).focus({ preventScroll: true });
   };
