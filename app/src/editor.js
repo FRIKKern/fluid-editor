@@ -119,6 +119,7 @@ import { rowOn, ownOf, animPhoneOrder, TABS, REST, newAnimation, poseKey, typed,
 import { animListHtml, animPickerHtml, animEditorHtml, animOptionsHtml, animClipMenuHtml, animStaggerHtml, staggerOf, barAt, POSE_RANGE } from './anim-panel.js';
 import { savedPresets, fromSaved } from './anim-presets.js';
 import { tiltMax } from './anim-tilt.js';
+import { repeatTyped } from './anim-loop-count.js';
 import { messageBox, cleanMessage } from './form-message.js';
 import { showPostHtml } from './form-post-html.js';
 import { standinPanelOf, PLAN_PARTS, planHeight } from './standin-panels.js';
@@ -3130,7 +3131,7 @@ blockPanel.addEventListener('change', (e) => {
   if (key === 'snap' || key === 'stay' || key === 'hoverPause') { animSet(key, input.checked); return; }
   if (key === 'custom') { const c = input.value.split(',').map(Number); if (c.length === 4 && c.every(Number.isFinite)) animSet(key, c.join(', ')); else { input.blur(); renderBlockPanel(); } return; }
   const cur = key.includes(':') ? a[key.split(':')[0]][parseInt(key.split(':')[1], 10)] : a[key] ?? defaultOf(a, key);
-  let v = typed(input.value, cur);
+  let v = key === 'repeat' ? repeatTyped(input.value) : typed(input.value, cur); // a Loop's Repeat (anim-loop-count.js)
   if (key === 'stagger' && v != null) v = `${splitStep({ stagger: v })}s`; // held to 0.01..0.5 s
   if (key === 'max' && v != null) v = `${tiltMax({ max: v })}°`; // Tilt's Max angle, held to 2..30
   input.blur();
