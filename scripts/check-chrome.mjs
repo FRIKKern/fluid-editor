@@ -30,6 +30,8 @@ import { pageSettingsHtml } from '../app/src/page-settings.js';
 import { sectionLinkOf, headingOf, COPY_LINK_ROW } from '../app/src/section-link-copy.js';
 import { fsMode, fsLabel } from '../app/src/map-fullscreen.js';
 import { MAP_ZOOM_SCRIPT } from '../app/src/map-zoom.js';
+import { fitLinks, moreHtml } from '../app/src/header-more.js';
+import { HEADER_FIT_SCRIPT } from '../app/src/header-fit.js';
 import { revertBlock, revertable } from '../app/src/block-revert.js';
 import { diffSections, boxPressable } from '../app/src/changes-view.js';
 import { deskWidthName, tabletSideways } from '../app/src/tablet-width.js';
@@ -443,6 +445,14 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const [doc, want] of [[{ fullscreenEnabled: true }, 'native'], [{ fullscreenEnabled: false }, 'overlay'], [{}, 'overlay']]) if (fsMode(doc) !== want) errors.push(`fsMode(${JSON.stringify(doc)}): want ${want}, got ${fsMode(doc)}`);
   if (fsLabel(false) !== 'Full screen' || fsLabel(true) !== 'Exit full screen') errors.push(`fsLabel: want 'Full screen' and 'Exit full screen', got '${fsLabel(false)}' and '${fsLabel(true)}'`);
   if (!MAP_ZOOM_SCRIPT(22).includes('bindMapFullscreen')) errors.push('MAP_ZOOM_SCRIPT does not run bindMapFullscreen');
+}
+// The published header's More menu (header-more.js): how many links stay in the nav; 0 means the phone menu.
+{
+  for (const [args, want] of [[[[80, 90, 100, 70], 400, 60], 4], [[[80, 90, 100, 70], 300, 60], 2], [[[80, 90], 100, 60], 0], [[[], 300, 60], 0]]) {
+    if (fitLinks(...args) !== want) errors.push(`fitLinks(${JSON.stringify(args).slice(1, -1)}): want ${want}, got ${fitLinks(...args)}`);
+  }
+  if (!/aria-expanded="false"/.test(moreHtml()) || !/class="header-more-menu"[^>]* hidden/.test(moreHtml())) errors.push(`moreHtml: want a closed More button and a hidden menu, got ${moreHtml()}`);
+  if (!HEADER_FIT_SCRIPT.includes('bindHeaderMore') || !HEADER_FIT_SCRIPT.includes('function fitLinks')) errors.push('HEADER_FIT_SCRIPT does not carry bindHeaderMore and fitLinks');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
