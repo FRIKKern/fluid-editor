@@ -1515,6 +1515,38 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF show grid numbers: ${name}: ${JSON.stringify({ desk, phone, held, off })}`); results.push({ name: `show grid numbers: ${name}`, same: !!ok }); }
 }
+// Show Hidden Blocks (hidden-show.js; ours): section s1 has a Shape 'a' on 2/2/4/6 hidden on desktop, s2 a Text 't' hidden
+// on mobile. A real press on the switch draws one faded box in s1 on a's area and none in s2; in Mobile view one in s2 and none
+// in s1. Back on desktop a click on the box's Display Block shows a there again and the box goes; one undo hides it again.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const L = (d, m, dh, mh) => ({ desktop: { area: d, z: 1, justify: 'center', align: 'center', ...(dh ? { hidden: true } : {}) }, mobile: { area: m, z: 1, justify: 'center', align: 'center', ...(mh ? { hidden: true } : {}) } });
+  const sec = (id, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 }, blocks });
+  const page = { version: 1, title: 't', sections: [sec('s1', [{ id: 'a', type: 'shape', label: 'a', fill: '#ccc', layout: L([2, 2, 4, 6], [1, 1, 3, 9], true, false) }]),
+    sec('s2', [{ id: 't', type: 'text', html: '<p>hidden on phones</p>', layout: L([1, 2, 3, 8], [1, 1, 3, 9], false, true) }])] };
+  evalJs(S, `(async () => { sessionStorage.removeItem('fe-show-hidden'); fe.setBp('desktop'); fe.load(${JSON.stringify(page)}); await new Promise((res) => setTimeout(res, 400)); return 1; })()`);
+  const read = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument;
+    const boxes = (sid) => [...d.querySelectorAll('section[data-section-id="' + sid + '"] .fluid-engine > .fe-hidden-box')].map((e) => ({ for: e.dataset.for, area: e.style.gridArea.replace(/ /g, '') }));
+    const a = fe.model.sections[0].blocks[0];
+    return JSON.stringify({ s1: boxes('s1'), s2: boxes('s2'), on: document.getElementById('hidden-toggle').getAttribute('aria-checked'), hidden: !!a.layout.desktop.hidden }); })()`);
+  const off = read();
+  browser(S, 'click', '#hidden-toggle'); await pause(300); const desk = read();
+  evalJs(S, `(() => { fe.setBp('mobile'); return 1; })()`); await pause(600); const phone = read();
+  evalJs(S, `(() => { fe.setBp('desktop'); return 1; })()`); await pause(600); const back = read();
+  const at = evalJs(S, `(() => { const btn = document.getElementById('site-frame').contentDocument.querySelector('.fe-hidden-box[data-for="a"] .fe-hidden-display'); if (!btn) return JSON.stringify(null); btn.click(); return JSON.stringify(btn.textContent); })()`); await pause(400); const shown = read();
+  evalJs(S, `(() => { fe.undo(); return 1; })()`); await pause(400); const undone = read();
+  browser(S, 'click', '#hidden-toggle'); await pause(300); const offAgain = read();
+  evalJs(S, `(() => { sessionStorage.removeItem('fe-show-hidden'); return 1; })()`);
+  const steps = [
+    ['off at first: no box', off.on === 'false' && !off.s1.length && !off.s2.length],
+    ["the switch draws one box in s1 on a's area and none in s2", desk.on === 'true' && desk.s1.length === 1 && desk.s1[0].for === 'a' && desk.s1[0].area === '2/2/4/6' && !desk.s2.length],
+    ['in Mobile view one box in s2 and none in s1', phone.s2.length === 1 && phone.s2[0].for === 't' && !phone.s1.length],
+    ['back on desktop the box in s1 again', back.s1.length === 1 && !back.s2.length],
+    ['Display Block shows a on desktop and the box is gone', at === 'Display Block' && !shown.hidden && !shown.s1.length],
+    ['one undo hides it again, its box back', undone.hidden && undone.s1.length === 1],
+    ['the switch again leaves no box', offAgain.on === 'false' && !offAgain.s1.length && !offAgain.s2.length],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF show hidden blocks: ${name}: ${JSON.stringify({ off, desk, phone, back, at, shown, undone, offAgain })}`); results.push({ name: `show hidden blocks: ${name}`, same: !!ok }); }
+}
 // The Removed note (undo-toast.js; ours): on the demo a real Backspace on a selected block shows a [role=status] .undo-toast
 // 'Removed 1 block' with an Undo button; a real press on Undo brings the block back and the note goes. Remove Section on the
 // first section shows 'Removed a section'; a real ArrowDown on a selected block after it hides the note.

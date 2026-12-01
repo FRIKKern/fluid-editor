@@ -1162,6 +1162,9 @@ body.is-preview .bs-menu { display: none !important; }
 .tb-autosave-mark { width: 8px; height: 8px; border-radius: 50%; background: #b7b7b7; }
 .tb-autosave.is-on .tb-autosave-mark { background: #2e9e4f; }
 .tb-autosave.is-failed .tb-autosave-mark { background: #d93025; }
+.bar-left .tb-hidden-toggle { width: 36px; height: 36px; margin-left: 8px; color: #8a8a8a; }
+.bar-left .tb-hidden-toggle.is-on { color: #0e0e0e; background: #ececec; }
+body.is-preview #hidden-toggle, body.styles-open #hidden-toggle { display: none; }
 .bar-right { display: flex; align-items: center; justify-content: flex-end; gap: 0; grid-column: 3; }
 .bar-right .tb-seg { gap: 0; padding: 0; border: 2px solid #f2f2f2; border-radius: 3px; background: #f2f2f2; }
 .bar-right .tb-seg-btn { width: 46px; height: 32px; border-radius: 2px; color: #666; }
