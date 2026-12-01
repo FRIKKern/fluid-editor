@@ -252,6 +252,47 @@ for (const [url, type] of [['https://example.com/cat.jpg', 'image'], ['https://y
   results.push({ name: 'paste in place', ok });
   console.log('in place'.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
 }
+// Where a copy lands, shown before the press (paste-ghost.js): a Shape s on 2/3/5/9; pointing at the toolbar's Duplicate
+// draws one dashed box on 3/4/6/10, and the press puts the copy there and leaves no box; s copied, a right press on the
+// empty cell at row 8, line 15 and pointing at Paste here draws a box on 8/15/11/21. Ours, not read on the oracle.
+{ goto(S, `${BASE}/index.html`); await pause(2000);
+  const got = evalJs(S, `(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    localStorage.removeItem('fe-block-clip'); localStorage.removeItem('fe-clip-history');
+    const L = (a) => ({ desktop: { area: a, z: 1, justify: 'center', align: 'center' }, mobile: { area: [a[0], 2, a[2], 10], z: 1, justify: 'center', align: 'center' } });
+    const next = JSON.parse(JSON.stringify(fe.model));
+    next.sections = [{ ...next.sections[1], id: 'pg', rows: { desktop: 20, mobile: 20 }, blocks: [{ id: 's', type: 'shape', fill: '#d9d4ca', radius: '0', layout: L([2, 3, 5, 9]) }] }];
+    fe.load(next); await sleep(400);
+    for (const id of ['context-menu', 'arrange-menu']) document.getElementById(id).hidden = true;
+    const f = document.getElementById('site-frame'); const d = f.contentDocument, W = f.contentWindow;
+    const boxes = () => [...d.querySelectorAll('.fe-paste-ghost')].map((g) => g.style.gridArea.replace(/\\s/g, ''));
+    const over = (el) => el?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+    const out = {};
+    fe.select('pg', 's'); await sleep(150);
+    const dup = document.querySelector('#block-toolbar [data-tb="duplicate"]');
+    over(dup); await sleep(60); out.dupBoxes = boxes();
+    dup?.click(); await sleep(200);
+    const blocks = fe.model.sections[0].blocks, copy = blocks.find((b) => b.id !== 's');
+    out.count = blocks.length; out.copyArea = copy ? copy.layout.desktop.area.join('/') : null; out.afterPress = boxes();
+    fe.undo(); await sleep(150);
+    fe.select('pg', 's'); await sleep(80);
+    d.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'c', code: 'KeyC', metaKey: true, bubbles: true, cancelable: true })); await sleep(60);
+    const g = d.querySelector('section[data-section-id="pg"] .fluid-engine');
+    g.scrollIntoView({ block: 'start' }); W.scrollBy(0, -400); await sleep(150); // clear of a fixed header
+    const cs = W.getComputedStyle(g), r = g.getBoundingClientRect(), cols = cs.gridTemplateColumns.split(' ').map(parseFloat), rows = cs.gridTemplateRows.split(' ').map(parseFloat), cg = parseFloat(cs.columnGap) || 0, rg = parseFloat(cs.rowGap) || 0;
+    const x = r.left + cols.slice(0, 14).reduce((a, w) => a + w + cg, 0) + cols[14] / 2, y = r.top + rows.slice(0, 7).reduce((a, h) => a + h + rg, 0) + rows[7] / 2;
+    const at = d.elementFromPoint(x, y); out.onBlock = !!at?.closest('.fe-block');
+    at?.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2 })); await sleep(120);
+    const here = document.querySelector('#context-menu:not([hidden]) [data-cm="sm-paste"]');
+    out.hereOn = !!here && !here.disabled;
+    over(here); await sleep(60); out.hereBoxes = boxes();
+    here?.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: document.body })); await sleep(60); out.leftBoxes = boxes();
+    document.getElementById('context-menu').hidden = true;
+    return JSON.stringify(out); })()`);
+  const ok = got.dupBoxes.join() === '3/4/6/10' && got.count === 2 && got.copyArea === '3/4/6/10' && got.afterPress.length === 0
+    && !got.onBlock && got.hereOn && got.hereBoxes.join() === '8/15/11/21' && got.leftBoxes.length === 0;
+  results.push({ name: 'copy lands where shown', ok });
+  console.log('copy ghost'.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
+}
 // Cmd+Shift+V in a Text being written pastes the plain words only; a plain Cmd+V after keeps the cleaned formatting
 // (paste.js plainPaste). Ours, not read on the oracle.
 for (const shift of [true, false]) {
