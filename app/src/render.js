@@ -62,6 +62,7 @@ import { pieSlices } from './pie-slices.js';
 import { BG_VIDEO_SCRIPT } from './bg-video.js';
 import { slidesBgHtml, BG_SLIDES_SCRIPT } from './section-bg-slides.js';
 import { kenBurnsCss, zoomOn, BG_ZOOM_SCRIPT } from './section-bg-kenburns.js';
+import { fixedStyle } from './section-bg-fixed.js';
 import { IMAGE_EFFECT_PAUSE_SCRIPT } from './image-effect-pause.js';
 import { darkModeScript } from './ss-dark-mode.js';
 import { bgFocalStyle, bgOverlayHtml } from './section-bg-look.js';
@@ -253,7 +254,7 @@ function blockLayoutCss(b) {
 }
 
 export function sectionCss(s) {
-  return sectionGridCss(s) + '\n' + s.blocks.map(blockCss).join('') + kenBurnsCss(s); // Slow Zoom (section-bg-kenburns.js)
+  return sectionGridCss(s) + '\n' + s.blocks.map(blockCss).join('') + kenBurnsCss(s) + fixedStyle(s); // Slow Zoom (section-bg-kenburns.js), Fixed (section-bg-fixed.js)
 }
 
 // The player address of a YouTube or Vimeo link, or null for any other link: the Embed block's

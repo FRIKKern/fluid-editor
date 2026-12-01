@@ -20,6 +20,20 @@ import { layoutOf, modal, layoutCss } from '../app/src/promo-layouts.js';
 import { promoPopupHtml } from '../app/src/promo-popup.js';
 import { labelLineHtml } from '../app/src/line-label.js';
 import { lineHtml } from '../app/src/line-style.js';
+import { fixedOn, fixedStyle } from '../app/src/section-bg-fixed.js';
+import { bgFocalStyle } from '../app/src/section-bg-look.js';
+
+// A section's Fixed background picture (section-bg-fixed.js): on for an Image with a picture, off under Slow Zoom and for a Video;
+// its rule pins the picture at its focal point, and only its picture is marked data-fixed.
+{
+  const sec = { id: 's1', bgImage: 'a.jpg', bgFixed: true, bgFocal: [0.2, 0.8] };
+  if (fixedOn({ bgImage: 'a.jpg', bgFixed: true }) !== true) throw new Error('fixedOn: an Image with a picture and Fixed is not on');
+  if (fixedOn({ bgImage: 'a.jpg', bgFixed: true, bgZoom: true }) !== false) throw new Error('fixedOn: Slow Zoom does not turn Fixed off');
+  if (fixedOn({ bgKind: 'Video', bgFixed: true }) !== false) throw new Error('fixedOn: a Video background is fixed');
+  const css = fixedStyle(sec);
+  if (!css.includes('position: fixed') || !css.includes('object-position: 20% 80%')) throw new Error(`fixedStyle: ${css}`);
+  if (!bgFocalStyle(sec).includes('data-fixed') || bgFocalStyle({ ...sec, bgFixed: false }).includes('data-fixed')) throw new Error(`bgFocalStyle data-fixed: ${bgFocalStyle(sec)}`);
+}
 
 // A Line with words in it (line-label.js): a separator named by them, a line piece each side, one after Left words; words escaped; no words, the plain rule.
 {
