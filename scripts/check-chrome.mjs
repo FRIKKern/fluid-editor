@@ -64,6 +64,7 @@ import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
 import { keptDelay, leaveSave, delayListHtml, DEFAULT_DELAY } from '../app/src/autosave-delay.js';
+import { setFields, setsHtml } from '../app/src/form-field-sets.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -683,6 +684,24 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave with dirty false: want false');
   const list = delayListHtml(60000), checked = [...list.matchAll(/aria-checked="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
   if (!/aria-checked="true"[^>]*>After 1 minute</.test(list) || !checked.includes('After 1 minute') || !list.includes('aria-checked="false" data-ms="30000">After 30 seconds')) errors.push(`delayListHtml(60000): want 'After 1 minute' alone of the waits aria-checked true, got ${list}`);
+}
+// Add Field's four more sets (field-sets-more.js, ours): Booking's seven kinds with Name and Email required, a CV upload
+// in Job application, Order's Quantity from 1; the Sets row names all four, no set key twice.
+{
+  const booking = setFields('booking'), kinds = booking.map((f) => f.kind);
+  if (kinds.join() !== 'name,email,phone,date,time,number,textarea') errors.push(`setFields('booking'): want kinds name,email,phone,date,time,number,textarea, got ${kinds.join()}`);
+  if (!booking[0]?.parts?.every((p) => p.endsWith('(required)')) || !booking[1]?.label?.endsWith('(required)')) errors.push(`setFields('booking'): want Name and Email required, got ${JSON.stringify(booking.slice(0, 2))}`);
+  if (booking.slice(2).some((f) => f.label.endsWith('(required)'))) errors.push('setFields(\'booking\'): want only Name and Email required');
+  if (!setFields('job').some((f) => f.kind === 'file')) errors.push(`setFields('job'): want a file field, got ${setFields('job').map((f) => f.kind).join()}`);
+  const qty = setFields('order').find((f) => f.kind === 'number');
+  if (Number(qty?.min) !== 1) errors.push(`setFields('order'): want a Number field whose min is 1, got ${JSON.stringify(qty)}`);
+  const [a, b] = [setFields('order'), setFields('order')];
+  a[3].options.push('Item 4');
+  if (b[3].options.length !== 3) errors.push('setFields(\'order\'): want each added Dropdown to keep its own options');
+  const row = setsHtml(), keys = [...row.matchAll(/data-ff="set:([^"]+)"/g)].map((m) => m[1]);
+  for (const t of ['Booking', 'Newsletter', 'Job application', 'Order']) if (!row.includes(`<span>${t}</span>`)) errors.push(`setsHtml(): want a ${t} tile`);
+  if (new Set(keys).size !== keys.length) errors.push(`setsHtml(): want no set key twice, got ${keys.join()}`);
+  if (row.match(/tabindex="0"/g)?.length !== 1) errors.push('setsHtml(): want the Sets row one Tab stop');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
