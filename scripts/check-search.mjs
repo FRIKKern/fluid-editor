@@ -43,6 +43,7 @@ import { htmlMarkdown } from '../app/src/export-markdown.js';
 import { quotesFor, QUOTE_SETS } from '../app/src/smart-quotes.js';
 import { smartEdit } from '../app/src/text-smartpunct.js';
 import { findTimes, toLocal, relDay } from '../app/src/local-times.js';
+import { isHtmlFile, htmlFileBody } from '../app/src/html-drop.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -496,6 +497,16 @@ for (const [what, ok] of [
     ["relDay('2026-12-02', 2026-12-03 noon, 'en') is 'yesterday'", relDay('2026-12-02', now, 'en') === 'yesterday'],
     ["relDay('2026-12-03', 2026-12-03 noon, 'en') is 'today'", relDay('2026-12-03', now, 'en') === 'today'],
   ]) { total++; if (!ok) errors.push(`Local times: ${what}`); }
+}
+// A dropped .html file (html-drop.js, ours): its main element's words come through, bold kept; the head's title, the
+// nav outside main, scripts and inline event attributes do not. .html and .htm are page files, any case; .txt is not.
+{
+  const body = htmlFileBody(null, '<html><head><title>T</title><script>x()</script></head><body><nav>Menu</nav><main><h2>Hi</h2><p onclick="x()">One <b>two</b></p></main></body></html>');
+  for (const [what, ok] of [
+    ["htmlFileBody holds the h2's words and 'two' bold", /<h2>Hi<\/h2>/.test(body) && /<(b|strong)>two<\/\1>/.test(body)],
+    ["htmlFileBody holds neither 'Menu', '<script', 'onclick' nor 'T'", !['Menu', '<script', 'onclick', 'T'].some((w) => body.includes(w))],
+    ["isHtmlFile({ name: 'page.HTM' }) is true and isHtmlFile({ name: 'a.txt' }) false", isHtmlFile({ name: 'page.HTM' }) === true && isHtmlFile({ name: 'a.txt' }) === false],
+  ]) { total++; if (!ok) errors.push(`HTML file drop: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
