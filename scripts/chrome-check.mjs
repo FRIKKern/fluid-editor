@@ -244,6 +244,29 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF step names: ${name}: ${JSON.stringify({ fresh, moved, undone })}`); results.push({ name: `step names: ${name}`, same: !!ok }); }
 }
+// Leaving the tab with changes Save has not kept makes the browser ask (leave-guard.js; ours): a beforeunload on the
+// window is cancelled only while the page is dirty. A real ArrowDown moves the block, Cmd+Z goes back to the saved page.
+{ const leaving = () => evalJs(S, `(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return JSON.stringify({ asks: e.defaultPrevented, dirty: fe.isDirty() }); })()`);
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [{ id: 't', type: 'text', html: '<p>leave</p>', layout: { desktop: { area: [3, 2, 7, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [3, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }] }] }); await sleep(250); return 1; })()`);
+  const loaded = leaving();
+  browser(S, 'click', '#save'); await pause(300); const saved = leaving();
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x));
+    fe.select('s', 't'); await sleep(200); const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="t"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
+  browser(S, 'press', 'ArrowDown'); await pause(300); const moved = leaving();
+  browser(S, 'press', 'Meta+z'); await pause(300); const undone = leaving();
+  browser(S, 'click', '#redo'); await pause(300); const redone = leaving();
+  browser(S, 'click', '#save'); await pause(300); const resaved = leaving();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`); // the next case opens a fresh editor
+  const steps = [
+    ['a loaded page not yet saved asks', loaded.asks && loaded.dirty],
+    ['after Save it does not ask', !saved.asks && !saved.dirty],
+    ['after a block move it asks', moved.asks && moved.dirty],
+    ['undone back to the saved page it does not ask', !undone.asks && !undone.dirty],
+    ['redone it asks, and after Save again it does not', redone.asks && !resaved.asks],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF leave question: ${name}: ${JSON.stringify({ loaded, saved, moved, undone, redone, resaved })}`); results.push({ name: `leave question: ${name}`, same: !!ok }); }
+}
 // The editor reopens in the view it was left in (model-key.js; ours, the oracle keeps its view per session): a real press
 // on Mobile, then a reload, opens Mobile with the phone-wide frame; a stored 'x' opens Desktop.
 { goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
