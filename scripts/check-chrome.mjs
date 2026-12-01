@@ -53,6 +53,8 @@ import { HEADER_FIT_SCRIPT } from '../app/src/header-fit.js';
 import { kindOf, allowed, keptChoices } from '../app/src/cookie-choices.js';
 import { cookieBannerHtml, COOKIE_BANNER_SCRIPT } from '../app/src/cookie-banner.js';
 import { fileKindOf, fileLinks, fileWords } from '../app/src/file-links.js';
+import { contentsEntries, contentsHtml } from '../app/src/print-contents.js';
+import { printSiteHtml } from '../app/src/print-site.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -529,6 +531,16 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const image = '<a class="sqs-block-image-link" href="/menu.pdf"><img alt="Menu"></a>';
   if (fileLinks(image) !== image) errors.push('fileLinks changed an Image link');
   if (fileWords('Menu', 'PDF') !== 'Menu, PDF file') errors.push(`fileWords('Menu', 'PDF'): want 'Menu, PDF file', got '${fileWords('Menu', 'PDF')}'`);
+}
+// Print Site's contents sheet (print-contents.js, ours): each page's title, its part's id and its first headings, a link
+// to each part, and no sheet for a site of one page.
+{
+  const entries = contentsEntries([{ title: 'Home', sections: [{ blocks: [{ type: 'text', html: '<h1>Welcome</h1><h2>Work</h2>' }] }] }, { title: 'About', sections: [] }]);
+  const want = [{ title: 'Home', id: 'print-1', heads: ['Welcome', 'Work'] }, { title: 'About', id: 'print-2', heads: [] }];
+  if (JSON.stringify(entries) !== JSON.stringify(want)) errors.push(`contentsEntries: want ${JSON.stringify(want)}, got ${JSON.stringify(entries)}`);
+  const sheet = contentsHtml(entries, { title: 'Site' }, new Date(2026, 11, 1));
+  if (!sheet.includes('href="#print-1"') || !sheet.includes('href="#print-2"')) errors.push(`contentsHtml: want links to #print-1 and #print-2, got ${sheet}`);
+  if (printSiteHtml([DEMO], '').includes('fe-print-contents')) errors.push('printSiteHtml of one page holds a contents sheet');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
