@@ -865,6 +865,34 @@ viewport(S, 1600, 1400);
     && next.status === '2 of 2' && next.cur.join() === '1' && prev.status === '1 of 2' && prev.cur.join() === '0'
     && gone.n === 0 && !gone.prev && !gone.next && gone.status === '', JSON.stringify({ first, second, back, next, prev, gone }));
 }
+// A published Search Field's Quick preview (ours, search-preview.js): on the same zebrafish page, 'zebr' typed shows within
+// 400 ms a listbox under the box of 2 options, each with a <b> reading 'zebr'; ArrowDown twice makes the second option
+// aria-selected and the box's aria-activedescendant; Enter marks the matches with the second is-current and in view. The same
+// page with Quick preview off (sfPreview false) shows no listbox while typing.
+{
+  const pq = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const b = document.getElementById('block-sf1'), i = b && b.querySelector('.search-input'), lb = () => document.querySelector('[role="listbox"]'), marks = () => [...document.querySelectorAll('mark.fe-find')]; ${body} })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  pq(`scrollTo(0, 0); i.focus(); return 'true';`);
+  browser(S, 'fill', '#block-sf1 .search-input', 'zebr'); await pause(400);
+  const listed = pq(`const l = lb(), ir = i.getBoundingClientRect(), lr = l && l.getBoundingClientRect(), opts = l ? [...l.querySelectorAll('[role="option"]')] : []; return JSON.stringify({ preview: b.querySelector('.search-block').dataset.preview, under: !!lr && lr.height > 0 && lr.top >= ir.bottom - 1 && Math.abs(lr.left - ir.left) < 2, controls: !!l && i.getAttribute('aria-controls') === l.id, expanded: i.getAttribute('aria-expanded'), n: opts.length, bold: opts.map((o) => o.querySelector('b')?.textContent) });`);
+  pq(`i.focus(); return 'true';`);
+  browser(S, 'press', 'ArrowDown'); await pause(80);
+  browser(S, 'press', 'ArrowDown'); await pause(80);
+  const moved = pq(`const opts = [...(lb()?.querySelectorAll('[role="option"]') || [])]; return JSON.stringify({ sel: opts.map((o) => o.getAttribute('aria-selected')), active: !!opts[1] && i.getAttribute('aria-activedescendant') === opts[1].id });`);
+  browser(S, 'press', 'Enter'); await pause(300);
+  const went = pq(`const m = marks(), r = m[1] && m[1].getBoundingClientRect(); return JSON.stringify({ n: m.length, cur: m.map((e, k) => e.classList.contains('is-current') ? k : -1).filter((k) => k >= 0), inView: !!r && r.bottom > 0 && r.top < innerHeight && r.height > 0, list: !!lb() });`);
+  browser(S, 'press', 'Escape'); await pause(150);
+  pq(`const m = JSON.parse(localStorage.getItem('fluid-editor:model:v2')); m.sections[1].blocks.find((x) => x.id === 'sf1').sp = { sfPreview: false }; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true';`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  pq(`scrollTo(0, 0); i.focus(); return 'true';`);
+  browser(S, 'fill', '#block-sf1 .search-input', 'zebr'); await pause(400);
+  const off = pq(`return JSON.stringify({ preview: b.querySelector('.search-block').dataset.preview, list: !!lb(), value: i.value });`);
+  add("Search Field, published: Quick preview lists 'zebr' twice under the box; ArrowDown twice and Enter go to the second; off, no list",
+    listed.preview === 'true' && listed.under && listed.controls && listed.expanded === 'true' && listed.n === 2 && listed.bold.every((t) => t === 'zebr')
+    && moved.sel.join() === 'false,true' && moved.active
+    && went.n === 2 && went.cur.join() === '1' && went.inView && !went.list
+    && off.preview === 'false' && !off.list && off.value === 'zebr', JSON.stringify({ listed, moved, went, off }));
+}
 // An Audio block's Upload File (ours; audio-block.js): a short .wav is read into the block, nothing uploaded. The canvas tile
 // holds an <audio> whose src starts data:audio, the Title Song and a Download link; one fe.undo() takes the file back out; a
 // 30 MB file shows the note and stores nothing; Style Classic adds the classic class; the published page's player has a Play
