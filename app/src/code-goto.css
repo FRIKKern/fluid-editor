@@ -11,3 +11,14 @@
 .code-swatch { position: absolute; left: 50%; bottom: 9px; z-index: 1; width: 16px; height: 16px; box-sizing: border-box; border: 1px solid rgba(0, 0, 0, .25); transform: translateX(-50%); cursor: pointer; }
 .code-swatch[hidden] { display: none; }
 .code-swatch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+/* Wrap and the text size (code-view-prefs.js) at the line's right; the Mode's name moves left of them. */
+.code-status { right: 213px; }
+.code-view-prefs { position: absolute; right: 33px; bottom: 6px; display: flex; align-items: center; gap: 4px; height: 22px; color: #6b6b6b; font: 400 12px/22px Poppins, sans-serif; }
+.code-view-prefs button { height: 22px; min-width: 22px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.code-view-prefs button:hover, .code-view-prefs button:focus-visible { color: #0e0e0e; outline: none; }
+.code-view-wrap { margin-right: 12px; }
+.code-view-wrap[aria-pressed="true"] { color: #0e0e0e; text-decoration: underline; text-underline-offset: 3px; }
+.code-view-size { min-width: 36px; text-align: center; font-variant-numeric: tabular-nums; }
+#code-modal .bp-code.is-view .bp-code-l { min-height: var(--code-row); }
+#code-modal .bp-code.is-view-wrap textarea, #code-modal .bp-code.is-view-wrap .bp-code-hl { white-space: var(--code-wrap); word-break: break-word; overflow-wrap: anywhere; }
+#code-modal .bp-code.is-view-wrap .bp-code-hl { width: 100%; }

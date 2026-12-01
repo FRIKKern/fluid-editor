@@ -40,6 +40,7 @@ import { contextMenuHtml } from '../app/src/menus.js';
 import { foldedRows } from '../app/src/layers-fold.js';
 import { foldAt, moreLabel } from '../app/src/accordion-more.js';
 import { ACCORDION_ALL_SCRIPT } from '../app/src/accordion-all.js';
+import { keptView, stepSize, viewStyle } from '../app/src/code-view-prefs.js';
 import { chipCounts, chipRows, chipsHtml } from '../app/src/layers-chips.js';
 import { mdWordCount, readingMinutes, countText } from '../app/src/md-count.js';
 import { sectionOf, moveSection } from '../app/src/md-outline-move.js';
@@ -515,6 +516,16 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const [n, keep, want] of [[24, 10, 10], [10, 10, null], [11, 10, 10]]) if (foldAt(n, keep) !== want) errors.push(`foldAt(${n}, ${keep}): want ${want}, got ${foldAt(n, keep)}`);
   for (const [hidden, open, want] of [[14, false, 'Show 14 more'], [14, true, 'Show fewer'], [1, false, 'Show 1 more']]) if (moreLabel(hidden, open) !== want) errors.push(`moreLabel(${hidden}, ${open}): want '${want}', got '${moreLabel(hidden, open)}'`);
   for (const name of ['function foldAt', 'function moreLabel', 'function unfoldFor', 'function bindAccordionMore']) if (!ACCORDION_ALL_SCRIPT.includes(name)) errors.push(`ACCORDION_ALL_SCRIPT does not write ${name} ahead of bindAccordionAll`);
+}
+// The Code Editor view's Wrap and text size (code-view-prefs.js, ours): a step stops at either end, the kept choice is read
+// back, a store that throws gives the default, and the style carries the wrap and the size.
+{
+  for (const [size, by, want] of [[13, 1, 14], [20, 1, 20], [11, -1, 11], [16, -1, 14]]) if (stepSize(size, by) !== want) errors.push(`stepSize(${size}, ${by}): want ${want}, got ${stepSize(size, by)}`);
+  const kept = keptView({ getItem: () => '{"wrap":true,"size":16}' }), shut = keptView({ getItem: () => { throw new Error('shut'); } });
+  if (JSON.stringify(kept) !== '{"wrap":true,"size":16}') errors.push(`keptView of a kept choice: want { wrap: true, size: 16 }, got ${JSON.stringify(kept)}`);
+  if (JSON.stringify(shut) !== '{"wrap":false,"size":13}') errors.push(`keptView of a store that throws: want { wrap: false, size: 13 }, got ${JSON.stringify(shut)}`);
+  const style = viewStyle({ wrap: true, size: 16 });
+  if (!style.includes('pre-wrap') || !style.includes('16px')) errors.push(`viewStyle({ wrap: true, size: 16 }): want pre-wrap and 16px, got '${style}'`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
