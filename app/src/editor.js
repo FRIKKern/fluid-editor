@@ -151,6 +151,7 @@ import { keepSectionInView, refocusChrome } from './section-moves.js';
 import { bindSectionDrag } from './section-drag.js';
 import { blockFind, isFindKey } from './find-blocks.js'; import { siteFind, takeFind } from './find-pages.js';
 import { bindPageCheck } from './page-check.js';
+import { selectWords } from './page-check-words.js';
 import { revealChange } from './undo-reveal.js';
 import { addOnly, onlyIn, ONLY_LABEL } from './phone-only.js';
 import { holdPanelPaging } from './panel-keys.js';
@@ -9139,7 +9140,7 @@ const findBar = blockFind(stage, {
   },
 });
 // Check Page (page-check.js): a row selects its block, brings it into view and opens the panel tab that fixes it.
-pageCheck = bindPageCheck($('dev-pop'), frame, { model: () => model, words: blockWords, blockEl, busy: () => !!gesture || document.body.classList.contains('is-preview'), fix: (r) => { const b = S(r.sid) && B(r.sid, r.bid); if (!b) return; if (editing) finishTextEdit(); if (r.view && r.view !== bp) setBp(r.view); select({ sid: r.sid, bid: r.bid }); if (blockEl(r.bid) && keepSectionInView(blockEl(r.bid), frame.contentWindow)) placeChrome(); placeToolbar(); if (!r.tab) { frame.focus({ preventScroll: true }); blockEl(r.bid)?.focus({ preventScroll: true }); return; } openEdit(b); designTab = r.tab; updateUi(); (blockPanel.querySelector(r.field) || blockPanel).focus({ preventScroll: true }); } });
+pageCheck = bindPageCheck($('dev-pop'), frame, { model: () => model, words: blockWords, blockEl, busy: () => !!gesture || document.body.classList.contains('is-preview'), fix: (r) => { const b = S(r.sid) && B(r.sid, r.bid); if (!b) return; if (editing) finishTextEdit(); if (r.view && r.view !== bp) setBp(r.view); select({ sid: r.sid, bid: r.bid }); if (blockEl(r.bid) && keepSectionInView(blockEl(r.bid), frame.contentWindow)) placeChrome(); placeToolbar(); if (r.select && b.type === 'text') { frame.focus({ preventScroll: true }); startTextEdit(r.sid, r.bid); if (editing) selectWords(editing.ce, r.select); return; } if (!r.tab) { frame.focus({ preventScroll: true }); blockEl(r.bid)?.focus({ preventScroll: true }); return; } openEdit(b); designTab = r.tab; updateUi(); (blockPanel.querySelector(r.field) || blockPanel).focus({ preventScroll: true }); } });
 // The Sections list (section-outline.js): a row's move takes the section to any place in one undo step, as Move Up and
 // Move Down do one place at a time, and brings it into view outlined; a press on a row shows its section the same way.
 const showSection = (sid) => {

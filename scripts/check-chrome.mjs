@@ -28,6 +28,7 @@ import { storeRefs, unusedHashes, storageWords } from '../app/src/picture-storag
 import { stepWords } from '../app/src/step-words.js';
 import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
+import { placeholderIn, repeatedWords, wordIssues } from '../app/src/page-check-words.js';
 import { linkIssues, anchorsOf } from '../app/src/check-links.js';
 import { weightIssues } from '../app/src/check-weight.js';
 import { keptTrash, keepTrash } from '../app/src/trash-keep.js';
@@ -409,6 +410,22 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (phoneIssues({ sections: [layered] }, () => '').length) errors.push('phoneIssues: two blocks that overlap on desktop too are a layer, not a phone problem');
   const demo = phoneIssues(DEMO, () => '');
   if (demo.length) errors.push(`phoneIssues on the demo: want no rows, got ${demo.map((r) => `${r.bid} ${r.what}`).join('; ')}`);
+}
+// Check Page words (page-check-words.js, ours): placeholder words left from a template or Lorem ipsum, and a word typed
+// twice in a row; numbers and a name capitalised twice are not counted. The demo has no rows.
+{ const want = [['Lorem ipsum dolor sit amet', 'Lorem ipsum'], ['Your title here', 'Your title here'], ['Fresh bread daily', null], ['Your heading here', 'Your heading here']];
+  for (const [t, w] of want) if (placeholderIn(t) !== w) errors.push(`placeholderIn(${t}): want ${w}, got ${placeholderIn(t)}`);
+  const rep = (t) => repeatedWords(t).join('; ');
+  if (rep('we bake the the bread') !== 'the the') errors.push(`repeatedWords(we bake the the bread): want the the, got ${rep('we bake the the bread')}`);
+  if (rep('Bora Bora and 10 10') !== '') errors.push(`repeatedWords(Bora Bora and 10 10): want nothing, got ${rep('Bora Bora and 10 10')}`);
+  if (rep('the.\nThe end') !== '') errors.push('repeatedWords: two words on two lines are not typed twice');
+  const sec = (blocks) => ({ sections: [{ id: 's1', name: 'Words', blocks }] });
+  const got = wordIssues(sec([{ id: 't1', type: 'text', html: '<p>Lorem ipsum</p>' }]), () => '');
+  if (got.length !== 1 || got[0].what !== 'Placeholder words: Lorem ipsum' || got[0].bid !== 't1' || got[0].group !== 'words') errors.push(`wordIssues on a Text reading Lorem ipsum: want one Placeholder words: Lorem ipsum row, got ${JSON.stringify(got)}`);
+  const btn = wordIssues(sec([{ id: 'b1', type: 'button', label: 'Button' }, { id: 'b2', type: 'button', label: 'Order now' }]), () => '').map((r) => `${r.bid} ${r.what}`).join('; ');
+  if (btn !== 'b1 Placeholder words: Button') errors.push(`wordIssues on a Button reading Button: want b1 Placeholder words: Button, got ${btn}`);
+  const demo = wordIssues(DEMO, () => '');
+  if (demo.length) errors.push(`wordIssues on the demo: want no rows, got ${demo.map((r) => `${r.bid} ${r.what}`).join('; ')}`);
 }
 // Check Page's links that lead nowhere (check-links.js, ours): a #name not on the page, a site page that does not
 // exist, a mailto: with no address or no @, a tel: with under 3 digits; outside addresses are not listed.
