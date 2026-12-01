@@ -4296,6 +4296,8 @@ blockPanel.addEventListener('change', (e) => {
 bindOptionPaste(blockPanel, (i, lines) => {
   if (!sel || !ffOpen()) return false;
   if (ffBefore) { commit(ffBefore, 'Field changed'); ffBefore = null; }
+  // The panel keeps an option box being typed in (renderBlockPanel), so the box lets go first and the new options are drawn.
+  blockPanel.querySelector('input[data-ff-opt]:focus')?.blur();
   setForm((b) => pasteOptions(ffField(b), i, lines), 'Options pasted');
   return true;
 });
