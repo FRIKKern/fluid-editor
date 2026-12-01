@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, requireSameEngine, cleanStart, browser, mouse, reload } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+import { STUB_JS } from './lib/clip-guard.mjs';
 const FIND = (n) => JSON.parse(readFileSync(new URL('../parity/findings/' + n + '.json', import.meta.url)));
 
 const design = FIND('SETTINGS').results;
@@ -1126,6 +1127,8 @@ const sectionClip = [];
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
   const ids = evalJs(S, `(async () => { localStorage.removeItem('fe-section-clip'); const d = await import('./src/demo.js'); const m = d.demoModel(); m.sections = m.sections.slice(0, 3); fe.setBp('desktop'); fe.load(m); await new Promise((r) => setTimeout(r, 400)); return JSON.stringify(fe.model.sections.map((x) => x.id)); })()`);
   const [A, B, C] = ids;
+  // The clipboard stub in the top window and the frame: cdp-run.mjs sends Meta+c, x and v only with it in place (clip-guard.mjs).
+  evalJs(S, STUB_JS);
   // Nothing selected, the section across the middle of the canvas, Alt+Shift+E: the focus on its chrome (chrome-keys.js).
   const reach = (sid) => evalJs(S, `(async () => { const sleep = (x) => new Promise((r) => setTimeout(r, x)); fe.select(null); await sleep(80);
     const f = document.getElementById('site-frame'), el = f.contentDocument.querySelector('section[data-section-id="' + ${JSON.stringify(sid)} + '"]');
