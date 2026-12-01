@@ -521,6 +521,16 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-lightbox-share svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .fe-lightbox-share-note { position: absolute; top: 51px; color: var(--lightbox-icon, #ccc); font: 12px/16px sans-serif; white-space: nowrap; }
 .cdk-image-lightbox[data-lightbox-theme="light"] :is(.fe-lightbox-share, .fe-lightbox-share-note) { color: #333; }
+/* Full screen (lightbox-full.js): left of Zoom, its place set there; the picture fits the whole screen, and the controls
+   fade out while is-idle (two seconds without a pointer move or a key) */
+.cdk-lightbox-full { position: absolute; top: 19px; right: 112px; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--lightbox-icon, #ccc); cursor: pointer; }
+.cdk-lightbox-full svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; }
+.cdk-image-lightbox[data-lightbox-theme="light"] .cdk-lightbox-full { color: #333; }
+.cdk-image-lightbox.is-full .sqs-lightbox-overlay { opacity: 1; }
+.cdk-image-lightbox.is-full .cdk-image-lightbox-padder { inset: 0 !important; } /* over has-gallery's and has-caption's bottoms */
+.cdk-image-lightbox.is-full > :not(.sqs-lightbox-overlay, .cdk-image-lightbox-padder) { transition: opacity .3s; }
+.cdk-image-lightbox.is-full.is-idle > :not(.sqs-lightbox-overlay, .cdk-image-lightbox-padder) { opacity: 0; pointer-events: none; }
+.cdk-image-lightbox.is-full.is-idle { cursor: none; }
 /* A picture of the user's own: Fit shows it whole in a box of its own aspect, the rest cover (IMAGEMODES.json) */
 .fluid-image-container.has-picture { background: none; }
 /* A picture's kept main colour fills its box while it loads, then fades out under it (image-tint.js, ours) */

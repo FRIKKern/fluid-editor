@@ -229,11 +229,11 @@ evalJs(S, `(async () => { const next = JSON.parse(JSON.stringify(fe.model)); con
 await pause(500);
 await act(`document.getElementById('preview').click()`, 500);
 const LB = `const lb = d.querySelector('.cdk-image-lightbox'), two = d.getElementById('block-${bid2}').querySelector('.fluid-image-container');`;
-const shown = () => R(`(() => { ${LB} if (!lb) return null; return { src: lb.querySelector('.cdk-image-lightbox-padder img').src, name: lb.getAttribute('aria-label'), second: lb.querySelector('.cdk-image-lightbox-padder img').src === two.querySelector('img').src, first: lb.querySelector('.cdk-image-lightbox-padder img').src === box.querySelector('img').src, buttons: [...lb.querySelectorAll('button')].map((b) => b.getAttribute('aria-label')) }; })()`);
+const shown = () => R(`(() => { ${LB} if (!lb) return null; return { src: lb.querySelector('.cdk-image-lightbox-padder img').src, name: lb.getAttribute('aria-label'), second: lb.querySelector('.cdk-image-lightbox-padder img').src === two.querySelector('img').src, first: lb.querySelector('.cdk-image-lightbox-padder img').src === box.querySelector('img').src, buttons: [...lb.querySelectorAll('button')].map((b) => b.getAttribute('aria-label')), full: !!(d.fullscreenEnabled || d.webkitFullscreenEnabled) }; })()`);
 await act(`box.click()`, 400);
 await act(`W.focus(); d.querySelector('.cdk-image-lightbox .sqs-lightbox-close')?.focus()`, 60);
 let lb = shown();
-add('Two pictures: Previous, Next, Captions, Zoom and Play by Close, then the strip', JSON.stringify(lb?.buttons) === '["Previous","Next","Captions","Zoom in","Play","Close","First room","Second room"]' && lb.first && lb.name === 'First room', JSON.stringify(lb));
+add('Two pictures: Previous, Next, Captions, Full screen (where the frame can), Zoom and Play by Close, then the strip', JSON.stringify(lb?.buttons) === (lb?.full ? '["Previous","Next","Captions","Full screen","Zoom in","Play","Close","First room","Second room"]' : '["Previous","Next","Captions","Zoom in","Play","Close","First room","Second room"]') && lb.first && lb.name === 'First room', JSON.stringify(lb));
 browser(S, 'press', 'ArrowRight'); await pause(300);
 lb = shown();
 add('Arrow Right shows the second picture', lb?.second && lb.name === 'Second room', JSON.stringify(lb));
