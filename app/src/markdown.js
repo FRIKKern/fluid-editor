@@ -187,7 +187,7 @@ function link(s, i, ctx) {
 }
 
 const HR = /^ {0,3}([-*_])(?: *\1){2,} *$/;
-const FENCE = /^ {0,3}(`{3,}|~{3,})[ ]*([^\s`]*)[^`]*$/;
+const FENCE = /^ {0,3}(`{3,}|~{3,})[ ]*([^\s`]*)([^`]*)$/;
 const HEADING = /^ {0,3}(#{1,6})(?:[ ]+(.*?))??(?:[ ]+#+)?[ ]*$/;
 const QUOTE = /^ {0,3}>/;
 const ITEM = /^( {0,3})([-+*]|\d{1,9}[.)])( +|$)/;
@@ -232,7 +232,9 @@ function blocks(lines, ctx, tight = false) {
       const close = new RegExp(`^ {0,3}${fence[1][0]}{${fence[1].length},} *$`), body = [];
       for (i++; i < lines.length && !close.test(lines[i]); i++) body.push(lines[i]);
       i++;
-      out.push(`<pre><code${fence[2] ? ` class="language-${attr(fence[2])}"` : ''}>${body.length ? `${code(body.join('\n'))}\n` : ''}</code></pre>\n`);
+      // A file name after the language (```js app.js) names the published Download's file (code-download.js).
+      const file = /^[\w-][\w.-]*\.[A-Za-z0-9]+$/.exec(fence[3].trim().split(/\s+/)[0])?.[0];
+      out.push(`<pre><code${fence[2] ? ` class="language-${attr(fence[2])}"` : ''}${file ? ` data-file="${attr(file)}"` : ''}>${body.length ? `${code(body.join('\n'))}\n` : ''}</code></pre>\n`);
       continue;
     }
     const h = HR.test(line) ? null : line.match(HEADING);
