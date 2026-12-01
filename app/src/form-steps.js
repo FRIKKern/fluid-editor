@@ -6,6 +6,7 @@
 // the new step's first field. Enter or Ctrl+Enter on an earlier step is a Next.
 import { escapeHtml as e } from './render.js';
 import { STEP_BAR_SCRIPT } from './form-step-bar.js';
+import { STEP_HISTORY_SCRIPT } from './form-step-history.js';
 
 const titleOf = (f) => (f.label || '').replace(/\(required\)$/, '');
 
@@ -84,6 +85,8 @@ export function bindFormSteps(doc) {
     if (d > 0) { const bad = check(steps[i]); if (bad) { bad.focus(); return; } }
     show(f, Math.max(0, Math.min(steps.length - 1, i + d)), true);
   };
+  // The browser history's Back and Forward (form-step-history.js) show steps through these.
+  win.__feFormSteps = { stepsIn, show, check };
   doc.addEventListener('click', (ev) => {
     const b = ev.target.closest?.('.form-step-next, .form-step-back'), f = b?.closest('form.fe-form.has-steps');
     if (!f) return;
@@ -108,5 +111,5 @@ export function bindFormSteps(doc) {
   // The page is drawn again on a newer Save, and a Lightbox form is cloned into the body: those are set up as they come.
   new win.MutationObserver(setup).observe(doc.documentElement, { childList: true, subtree: true });
 }
-// The bar of steps above the fields (form-step-bar.js) rides along.
-export const FORM_STEPS_SCRIPT = `(${bindFormSteps})(document);${STEP_BAR_SCRIPT}`;
+// The bar of steps above the fields (form-step-bar.js) and the steps' history entries (form-step-history.js) ride along.
+export const FORM_STEPS_SCRIPT = `(${bindFormSteps})(document);${STEP_BAR_SCRIPT}${STEP_HISTORY_SCRIPT}`;
