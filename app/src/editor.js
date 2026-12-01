@@ -176,6 +176,7 @@ import { bindPageFile, fileName, saveFile } from './page-file.js'; import { page
 import { openAnnouncementBar, keepSiteAnnouncement, withSiteAnnouncement } from './announcement-bar.js';
 import { openInfoBar, keepSiteInfo, withSiteInfo, infoSeed } from './info-bar.js';
 import { bindPageMap } from './page-map.js';
+import { bindReloadPlace, keepPlace, reopenPlace } from './reload-place.js';
 import { openCodeInjection, keepSiteCode, withSiteCode } from './code-injection.js';
 import { setIcon } from './button-icon.js';
 import { bindNotes, isNoteKey, setNote } from './block-notes.js';
@@ -1075,6 +1076,7 @@ function select(next) {
   if (!boxUp) leftRings = null;
   drawSelection();
   updateUi();
+  keepPlace(); // a reload selects it again (reload-place.js)
 }
 
 // ---------- geometry ----------
@@ -11218,6 +11220,9 @@ const previewReturn = { has: (sid, bid) => !!S(sid) && (bid == null || !!B(sid, 
   openEdit: (bid, p) => { const b = B(sel.sid, bid); dblPanel = null; kidSizeOpen = null; designOpen = bid; if (dialogOf(b)) dlgTab = p.dlgTab; else designTab = p.tab; updateUi(); },
   openSection: (sid, tab) => { openEditSection(sid); sectionTab = tab; renderSectionPanel(); placeChrome(); },
   openLayers: (sid) => { layersPanel.dataset.sid = sid; renderLayersPanel(); layersPanel.hidden = false; markChromeOpen(); } };
+// A reload reopens the place the tab was left at: the canvas's scroll and what was picked, as Preview gives it back (reload-place.js; ours).
+bindReloadPlace({ name: () => page, doc: () => doc, sectionEl, give: (k) => givePicked(k, previewReturn),
+  picked: () => (document.body.classList.contains('is-preview') ? previewKept : keepPicked({ sel, designOpen, designTab, dlgTab, editSid, sectionTab, layersSid: layersPanel.hidden ? null : layersPanel.dataset.sid })) });
 // Preview plays each row's With less motion (anim-reduced.js) when the browser asks for less motion, or Shift is held on the button.
 let previewLess = false;
 const lessMotion = () => previewLess || !!doc?.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -11413,6 +11418,7 @@ function boot() {
     if (e.target.closest('a')) { e.preventDefault(); if (document.body.classList.contains('is-preview')) previewLinks.press(e.target.closest('a')); } else if (e.target.closest('[data-empty-add]')) openAddSection(null, true, e.target.closest('[data-empty-add]')); // appended: no section to place it by
   });
   renderAll(); setBp(viewToReopen(page)); // a reload reopens the view the page was left in, as a press on it (model-key.js)
+  reopenPlace(); // and the canvas's place, the picked block and its panel (reload-place.js)
   // A reload that opens the page as the model its kept steps lead to gives them back, Undo's and Redo's, names and all (undo-keep.js).
   const keptSteps = keptUndo(keyFor(page), JSON.stringify(model));
   for (const [entry, name, mark] of keptSteps.undo) { pushStep(undoStack, entry, name); setMark(entry, mark); }

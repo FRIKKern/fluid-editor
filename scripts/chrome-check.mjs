@@ -460,6 +460,33 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF view on reload: ${name}: ${JSON.stringify({ before, kept, odd })}`); results.push({ name: `view on reload: ${name}`, same: !!ok }); }
 }
+// A reload reopens the place the tab was left at (reload-place.js; ours): on the demo the canvas scrolled to the fourth
+// section, a block there selected with its Edit panel on Design; a reload selects the same block, the panel on Design and
+// the section's top within 40 px of where it was. A fresh visit (not a reload) opens with nothing selected. No fourth section fails.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const read = () => evalJs(S, `(() => { const bp = document.getElementById('block-panel'), s = fe.model.sections[3], f = document.getElementById('site-frame');
+    const q = s && f.contentDocument.querySelector('section[data-section-id="' + s.id + '"]');
+    return JSON.stringify({ sel: fe.sel, panel: !bp.hidden, tab: bp.hidden ? null : bp.querySelector('[data-btab].is-on')?.dataset.btab ?? null, top: q ? Math.round(q.getBoundingClientRect().top) : null }); })()`);
+  const picked = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop'); fe.select(null);
+    const s = fe.model.sections[3], b = s?.blocks[0]; if (!b) return JSON.stringify(null);
+    const w = document.getElementById('site-frame').contentWindow, q = w.document.querySelector('section[data-section-id="' + s.id + '"]');
+    w.scrollTo({ top: w.scrollY + q.getBoundingClientRect().top - 80, behavior: 'instant' }); await sleep(400);
+    fe.select(s.id, b.id); await sleep(250); document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(300);
+    document.querySelector('#block-panel [data-btab="Design"]')?.click(); await sleep(300); return JSON.stringify({ sid: s.id, bid: b.id }); })()`);
+  const before = read();
+  reload(S); waitFor(S, '(() => !!window.fe)()', 20); await pause(1000);
+  const back = read();
+  goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(1000);
+  const fresh = read();
+  const same = (x) => !!picked && x.sel?.sid === picked.sid && x.sel?.bid === picked.bid;
+  const steps = [
+    ['a block of the fourth section is selected, its Edit panel on Design, the section in view', same(before) && before.panel && before.tab === 'Design' && before.top != null && before.top > 0 && before.top < 1000],
+    ['after a reload the same block is selected with its panel on Design', same(back) && back.panel && back.tab === 'Design'],
+    ["after a reload the fourth section's top is within 40 px of where it was", back.top != null && before.top != null && Math.abs(back.top - before.top) <= 40],
+    ['a fresh visit opens with nothing selected and no panel', !fresh.sel && !fresh.panel],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF reload place: ${name}: ${JSON.stringify({ picked, before, back, fresh })}`); results.push({ name: `reload place: ${name}`, same: !!ok }); }
+}
 // The Mobile view's width chip (phone-width.js; ours): it reads '428 px' over a 428-wide frame; picking 375 draws the frame
 // 375 wide and a phone block on columns 2 to 10 spans the frame's content (its width less 6vw each side), with the page and
 // the undo list untouched; Desktop hides the chip. No phone block on 2 to 10 fails the case.
