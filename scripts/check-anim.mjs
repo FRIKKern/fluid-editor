@@ -27,6 +27,7 @@ import { shouldDock, dockHtml, AUDIO_DOCK_SCRIPT } from '../app/src/audio-dock.j
 import { frameLooksBlank, nextTry, POSTER_TIMES, VIDEO_POSTER_SCRIPT } from '../app/src/video-poster.js';
 import { VIDEO_VIEW_SCRIPT } from '../app/src/video-view.js';
 import { hideOnScroll, bindInfoHide } from '../app/src/info-bar-hide.js';
+import { nearestCorner, cornerPlace, cornerStep, CORNERS, MINI_DRAG_SCRIPT } from '../app/src/video-mini-drag.js';
 
 let fails = 0, total = 0;
 const is = (what, ok) => { total++; if (!ok) { fails++; console.log(`anim DIFF ${what}`); } };
@@ -220,6 +221,16 @@ is('the poster script parses and the page runs it with the video view script', (
 for (const [args, want] of [[[100, 180, false, false], true], [[180, 150, false, false], false], [[100, 110, false, false], null],
   [[900, 1000, true, false], false], [[100, 300, false, true], false], [[60, 10, false, false], false]]) is(`hideOnScroll(${args}) is ${want}`, hideOnScroll(...args) === want);
 is('the info bar hide watcher parses as text', (() => { try { new Function(`const hideOnScroll = ${hideOnScroll}, w = ${bindInfoHide};`); return true; } catch { return false; } })());
+
+// The corner video player can be dragged to any corner (video-mini-drag.js): it snaps to the nearest, 16 px in, clear of bars.
+is(`nearestCorner(100, 80, 1280, 800) is top-left (${nearestCorner(100, 80, 1280, 800)})`, nearestCorner(100, 80, 1280, 800) === 'top-left');
+is(`nearestCorner(1200, 700, 1280, 800) is bottom-right (${nearestCorner(1200, 700, 1280, 800)})`, nearestCorner(1200, 700, 1280, 800) === 'bottom-right');
+endIs('cornerPlace bottom-right, 60 px kept clear at the bottom', cornerPlace('bottom-right', { w: 320, h: 180 }, { w: 1280, h: 800 }, { bottom: 60 }), { x: 944, y: 544 });
+endIs('cornerPlace top-left under a 40 px bar', cornerPlace('top-left', { w: 320, h: 180 }, { w: 1280, h: 800 }, { top: 40 }), { x: 16, y: 56 });
+is(`Alt+ArrowUp from bottom-left is top-left (${cornerStep('bottom-left', 'ArrowUp')})`, cornerStep('bottom-left', 'ArrowUp') === 'top-left');
+is('Alt+ArrowRight from top-left is top-right', cornerStep('top-left', 'ArrowRight') === 'top-right');
+is(`four corners (${CORNERS})`, CORNERS.length === 4 && CORNERS.every((c) => nearestCorner(c.endsWith('left') ? 1 : 1279, c.startsWith('top') ? 1 : 799, 1280, 800) === c));
+is('the corner drag script parses and the page runs it with the video view script', (() => { try { new Function(VIDEO_VIEW_SCRIPT); return VIDEO_VIEW_SCRIPT.includes(MINI_DRAG_SCRIPT) && MINI_DRAG_SCRIPT.includes('fe-video-corner'); } catch { return false; } })());
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);
