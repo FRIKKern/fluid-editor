@@ -174,6 +174,16 @@ body.is-preview .fe-phone-empty { display: none; }
 .page-section[data-fe-hidden] { outline: 2px dashed rgba(0, 0, 0, 0.35); outline-offset: -2px; }
 .page-section[data-fe-hidden] > .section-background, .page-section[data-fe-hidden] > .content-wrapper, .page-section[data-fe-hidden] > svg { opacity: 0.4; }
 .page-section[data-fe-hidden]::after { content: 'Hidden'; position: absolute; top: 6px; left: 6px; z-index: 5; padding: 2px 8px; border-radius: 3px; background: rgba(0, 0, 0, 0.7); color: #fff; font: 500 11px/16px system-ui, sans-serif; pointer-events: none; }
+/* Fold (section-fold.js, ours): outside Preview a folded section is a 44 px bar; its own parts are not drawn, so it takes no drops. */
+.fe-fold-bar { display: none; }
+body:not(.is-preview) .page-section[data-fe-folded] { height: 44px !important; min-height: 0 !important; padding: 0 !important; overflow: hidden; }
+body:not(.is-preview) .page-section[data-fe-folded] > :not(.fe-fold-bar) { display: none !important; }
+body:not(.is-preview) .page-section[data-fe-folded]::after { display: none; }
+body:not(.is-preview) .page-section[data-fe-folded] > .fe-fold-bar { display: flex; align-items: center; gap: 12px; box-sizing: border-box; height: 44px; padding: 0 16px; background: #f4f4f4; border-top: 1px solid #e2e2e2; border-bottom: 1px solid #e2e2e2; color: #313131; font: 500 13px/20px system-ui, sans-serif; }
+.fe-fold-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fe-fold-count { flex: none; color: #767676; }
+.fe-fold-open { flex: none; margin-left: auto; height: 28px; padding: 0 12px; border: 1px solid #d4d4d4; border-radius: 3px; background: #fff; color: #0e0e0e; font: inherit; cursor: pointer; }
+.fe-fold-open:hover { background: #f2f2f2; }
 /* The site footer under the page (footer-edit.js): its rule, and the part that takes no press while the other is edited. */
 .fe-footer-rule { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 22px; border-top: 1px solid #e7e7e7; background: #fafafa; color: #6b6b6b; font: 500 11px/16px system-ui, sans-serif; letter-spacing: 0.5px; text-transform: uppercase; }
 .fe-footer-rule button { padding: 6px 12px; border: 1px solid #e7e7e7; border-radius: 3px; background: #fff; color: #313131; font: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }

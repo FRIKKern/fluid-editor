@@ -495,6 +495,42 @@ const putBack = [];
   putBack.push({ ok, ...r });
   console.log('Put back'.padEnd(12), ok ? 'match' : `DIFF want the removed second section listed once under Removed after a later step, put back in one undo step with its blocks, Removed gone, one Undo taking it out; ours ${JSON.stringify(r)}`);
 }
+// Fold (section-fold.js, ours): on the demo the second section's Fold draws it as a 44 px bar with its name, as the Sections
+// list names it, and its block count, with the model and the undo depth as they were; Alt+press on the first section's Fold
+// folds every section but the first; Preview draws every section in full; out of Preview, the second's Unfold gives it its
+// height back.
+const fold = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const d = await import('./src/demo.js'); fe.load(d.demoModel()); await sleep(400);
+    const D = document.getElementById('site-frame').contentDocument, ids = fe.model.sections.map((x) => x.id), n = ids.length;
+    const el = (sid) => D.querySelector('section[data-section-id="' + sid + '"]'), h = (sid) => Math.round(el(sid).getBoundingClientRect().height * 10) / 10;
+    const hover = (sid) => { el(sid).scrollIntoView({ block: 'center', behavior: 'instant' }); for (const t of ['pointerover', 'pointermove']) el(sid).querySelector('.fluid-engine').dispatchEvent(new PointerEvent(t, { bubbles: true })); };
+    const tog = document.getElementById('sections-toggle'); tog.click(); await sleep(200);
+    const name = document.querySelector('#section-outline .so-row[data-sid="' + ids[1] + '"] .so-name')?.textContent ?? null; tog.click(); await sleep(150);
+    const count = fe.model.sections[1].blocks.length, full = ids.map(h), model0 = JSON.stringify(fe.model), depth0 = fe.undoDepth;
+    hover(ids[1]); await sleep(200);
+    const btn = document.querySelector('#section-chrome [data-sc="fold"]'); btn?.click(); await sleep(300);
+    const bar = el(ids[1]).querySelector('.fe-fold-bar');
+    const out = { n, name, count, full, btn: !!btn, folded: h(ids[1]), barName: bar?.querySelector('.fe-fold-name')?.textContent ?? null,
+      barCount: bar?.querySelector('.fe-fold-count')?.textContent ?? null, same: JSON.stringify(fe.model) === model0, depth: fe.undoDepth - depth0 };
+    hover(ids[0]); await sleep(200);
+    document.querySelector('#section-chrome [data-sc="fold"]')?.dispatchEvent(new MouseEvent('click', { altKey: true, bubbles: true, cancelable: true })); await sleep(300);
+    out.alt = ids.map(h); out.altSame = JSON.stringify(fe.model) === model0 && fe.undoDepth === depth0;
+    document.getElementById('preview').click(); await sleep(500);
+    out.preview = ids.map(h);
+    document.getElementById('preview').click(); await sleep(500);
+    el(ids[1]).querySelector('.fe-fold-open')?.click(); await sleep(300);
+    out.back = h(ids[1]); out.stillFolded = ids.slice(2).map(h);
+    return JSON.stringify(out); })()`);
+  const near = (a, b) => Math.abs(a - b) <= 1;
+  const ok = r.n >= 2 && r.btn && r.folded === 44 && !!r.name && r.barName === r.name && r.barCount === `${r.count} ${r.count === 1 ? 'block' : 'blocks'}` && r.same && r.depth === 0
+    && r.alt[0] > 44 && r.alt.slice(1).every((x) => x === 44) && r.altSame
+    && r.preview.every((x) => x > 44) && near(r.back, r.full[1]) && r.stillFolded.every((x) => x === 44);
+  n++; if (!ok) bad++;
+  fold.push({ ok, ...r });
+  console.log('Fold'.padEnd(12), ok ? 'match' : `DIFF want Fold to draw the second section as a 44 px bar with its name and block count and no model change nor undo step, Alt+Fold on the first to fold all others, Preview at full heights, Unfold giving the height back; ours ${JSON.stringify(r)}`);
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);

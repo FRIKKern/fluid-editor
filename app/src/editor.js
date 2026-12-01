@@ -46,6 +46,7 @@ import { footerEditing, FOOTER_ACTS, isFooterSection, sectionEditable, drawFoote
 import { animatedBlocks } from './section-anims.js';
 import { sectionChromeHtml, EMPTY_PAGE_HTML, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
 const showActValue = (input, s) => { const v = input.type === 'text' && sectionActValue(s, input.dataset.act); if (typeof v === 'string') input.value = v; };
+import { sectionFolds } from './section-fold.js';
 import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutsPickTop, sectionLook, layoutTheme, layoutShown, restep, words as blockWords } from './section-layouts.js';
 import { artSeg, artShuffled, clampArt } from './section-art-rows.js';
 import { linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
@@ -394,6 +395,7 @@ function undo(button = false) {
   model = JSON.parse(undoStack.pop());
   for (const s of model.sections) {
     const [json, key, left] = was.get(s.id) || [];
+    if (json !== JSON.stringify(s)) folds.open(s.id); // Undo opens a folded section it reaches into (section-fold.js)
     if (json == null || json === JSON.stringify(s) || !s.blocks.length) continue;
     const m = s.id === layoutsSid ? openedMix() : sectionMix(s);
     if (m && m.key === key) restep(s, m, left, wordsAt(s.id));
@@ -543,8 +545,11 @@ function phoneEmptyAct(sid, act) {
     chrome.querySelector('button[data-sc="add-block"]')?.click();
   }));
 }
+// Fold (section-fold.js): a folded section is drawn as a bar; its Unfold draws it again. The view only, no undo step.
+const folds = sectionFolds({ words: blockWords, unfolded: (sid) => { if (S(sid)) renderSectionDom(sid); placeChrome(); } });
 function decorate(sid) {
   markHiddenSection(sectionEl(sid), S(sid));
+  folds.draw(sectionEl(sid), S(sid));
   const fe = feEl(sid);
   fe.classList.add('is-editing');
   fe.setAttribute('role', 'grid');
@@ -8051,7 +8056,7 @@ function placeChrome() {
   { const ks = chromeKeys.sid(); if (ks && (chromeKeys.alone() ? !!sel || !S(ks) : ks !== sel?.sid)) chromeKeys.forget(); }
   const sid = chromeSid();
   const el = sid && doc && sectionEl(sid);
-  if (!el || gesture?.type === 'move' || gesture?.type === 'resize') { hideChrome(!el); return; }
+  if (!el || folds.has(sid) || gesture?.type === 'move' || gesture?.type === 'resize') { hideChrome(!el); return; } // a folded section has its bar only
   const k = model.sections.findIndex((x) => x.id === sid);
   const phone = bp === 'mobile';
   // A group leaves the section's chrome on screen (GROUPRESIZE.json); one selected block does not.
@@ -8397,6 +8402,7 @@ chrome.addEventListener('click', (e) => {
   if (act === 'add-section-above' || act === 'add-section-below') { if (e.altKey) quickAdd.add(sid, act.endsWith('below')); else openAddSection(sid, act.endsWith('below'), btn); return; } // Alt: a blank one at once (addsec-quick.js)
   // Save Section asks for the name first, the first words filled in (save-section-name.js).
   if (act === 'save') { openSaveName({ opener: btn, name: sectionName(S(sid), blockWords), save: (name) => { if (S(sid)) saveSection(sid, name); }, again: () => chrome.querySelector('button[data-sc="save"]') }); return; }
+  if (act === 'fold') { foldSection(sid, e.altKey); return; } // Alt: every other section (section-fold.js)
   if (act === 'layouts') { if (!btn.hasAttribute('data-unbuilt')) openLayouts(sid); else { note('View Layouts: not built for these blocks'); updateUi(); } return; }
   const before = JSON.stringify(model);
   if (act === 'up' && k > 0) [model.sections[k - 1], model.sections[k]] = [model.sections[k], model.sections[k - 1]];
@@ -8424,12 +8430,23 @@ chrome.addEventListener('click', (e) => {
   if (keepSectionInView(sectionEl(act === 'duplicate' ? hoverSid : sid), frame.contentWindow)) placeChrome();
   if (e.detail === 0) refocusChrome(chrome, act);
 });
+// Fold, or with Alt fold every other section (section-fold.js): nothing in the page changes. A selected block in a folded
+// section lets go, as does an Edit Section panel on it.
+function foldSection(sid, others) {
+  if (editing) finishTextEdit();
+  folds.fold(sid, others ? model.sections.map((s) => s.id) : null);
+  closeFloating();
+  if (sel && folds.has(sel.sid)) select(null);
+  if (editSid && folds.has(editSid)) closeSectionPanel();
+  for (const s of model.sections) folds.draw(sectionEl(s.id), s);
+  placeChrome();
+}
 // Find on the canvas (find-blocks.js): each match selected in turn, its section brought into view; Escape leaves the
 // focus on the selected block, so the arrows and the toolbar act on it. Its Replace and Replace All are one undo step each.
 const findBar = blockFind(stage, {
   model: () => model,
   words: blockWords,
-  select: (sid, bid) => { if (S(sid) && B(sid, bid)) select({ sid, bid }); },
+  select: (sid, bid) => { if (!S(sid) || !B(sid, bid)) return; if (folds.open(sid)) renderSectionDom(sid); select({ sid, bid }); }, // a folded section opens (section-fold.js)
   reveal: (sid) => { if (sectionEl(sid) && keepSectionInView(sectionEl(sid), frame.contentWindow)) placeChrome(); placeToolbar(); },
   back: () => { const b = sel && blockEl(sel.bid); frame.focus({ preventScroll: true }); b?.focus({ preventScroll: true }); },
   change: (fn) => { if (editing) finishTextEdit(); const before = JSON.stringify(model), label = fn(model); renderAll(); commit(before, label); },

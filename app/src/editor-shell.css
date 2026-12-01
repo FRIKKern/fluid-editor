@@ -163,6 +163,8 @@ body:has(#layers-panel:not([hidden])) .sc-layers { background: #e7e7e7; }
 .sc-wide { width: 164px; height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 8px; border: 1px solid #e7e7e7; border-radius: 3px; background: transparent; color: #0e0e0e; font: 500 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; box-sizing: border-box; flex: none; }
 .sc-wide:hover, .sc-sq:hover { background: #e7e7e7; }
 .sc-remove { color: #c32d38; }
+.sc-fold { position: absolute; top: 100%; right: 0; margin-top: 6px; height: 28px; padding: 0 12px; background: #fff; border: 1px solid #e7e7e7; border-radius: 6px; box-shadow: rgba(0, 0, 0, 0.12) 0 6px 24px 0, rgba(0, 0, 0, 0.08) 0 0 1px 0; color: #0e0e0e; font: 500 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; } /* section-fold.js */
+.sc-fold:hover { background: #e7e7e7; }
 .sc-row { display: flex; gap: 4px; padding: 0 0 0 5px; height: 36px; flex: none; margin: 5px 0; }
 .sc-row .sc-sq { flex: none; }
 .sc-sq { width: 36px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #e7e7e7; border-radius: 3px; background: transparent; color: #0e0e0e; cursor: pointer; box-sizing: border-box; }
