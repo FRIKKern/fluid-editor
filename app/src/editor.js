@@ -3542,7 +3542,7 @@ function setButtonView(key, v) {
 }
 // A text block's rows follow its box (BLOCKDESIGN.json): they grow when the text no longer fits, and
 // fall by what the fit fell. A block made taller by hand keeps the rest: 8 rows, fit 3 to 2, gives 7.
-const FIT_KEYS = new Set(['background', 'stroke', 'strokeSize', 'strokePx', 'pad', 'padY', 'padX', 'padT', 'padB', 'padL', 'padR', 'cols', 'colGap', 'dropCap', 'dropLines', 'callout']);
+const FIT_KEYS = new Set(['background', 'stroke', 'strokeSize', 'strokePx', 'pad', 'padY', 'padX', 'padT', 'padB', 'padL', 'padR', 'cols', 'colGap', 'dropCap', 'dropLines', 'dropStyle', 'callout']);
 function designChange(b, keys, change, fitBefore = null) {
   // A video's rows follow its height by the rule of a code block's, and what is below it goes along (CAP-T7DESIGN2.json, CAP-T7DESIGN3.json, CAP-T7ORDER.json).
   if (b.type === 'video' && keys.some((k) => FIT_KEYS.has(k))) {

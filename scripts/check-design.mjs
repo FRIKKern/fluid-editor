@@ -53,6 +53,8 @@ import { stopsOf, addStop, moveStop, removeStop, stopsCss } from '../app/src/sha
 import { gradientCss, gradientSvg } from '../app/src/shape-gradient.js';
 import { colsAt, fillCss } from '../app/src/text-columns-more.js';
 import { columnsCss, columnsRows } from '../app/src/text-columns.js';
+import { dropStyleCss, boxedInk } from '../app/src/drop-cap-style.js';
+import { dropCapCss, dropCapRows } from '../app/src/drop-cap.js';
 
 // Export tries pictures as WebP (export-webp.js): the smaller data: address wins either way round; a canvas that hands back
 // PNG for 'image/webp' cannot write it; the note names the count and the bytes, and shrinkNote carries it.
@@ -463,6 +465,20 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (!css.includes('column-count: 4') || !css.includes('column-fill: balance') || !/max-width: 899px\) \{[^}]*\{ column-count: 2; \}/.test(css)) throw new Error(`columnsCss of 4 columns gives ${css}`);
   if (!columnsCss({ type: 'text', id: 't4', design: { cols: '4', colBalance: false } }, 'desktop').includes('column-fill: auto')) throw new Error('Balance off does not fill auto');
   if (!columnsRows({ cols: '4' }).includes('data-v="4"') || !columnsRows({ cols: '4' }).includes('data-design="colBalance" aria-label="Balance" checked')) throw new Error('the Design rows lack 4 or Balance');
+}
+
+// A Drop Cap's Style (drop-cap-style.js): Plain adds nothing, Accent the accent, Boxed a box that reads, Outlined a stroke.
+{
+  const p = BASE_VARS, accent = 'hsl(3.87, 70.45%, 82.75%)';
+  if (dropStyleCss('plain', p) !== '' || dropStyleCss(undefined, p) !== '') throw new Error(`dropStyleCss plain gives ${dropStyleCss('plain', p)}`);
+  if (!dropStyleCss('accent', p).includes(`color: ${accent}`)) throw new Error(`dropStyleCss accent gives ${dropStyleCss('accent', p)}`);
+  const boxed = dropStyleCss('boxed', p);
+  if (!boxed.includes(`background: ${accent}`) || !boxed.includes('padding:')) throw new Error(`dropStyleCss boxed gives ${boxed}`);
+  if (!(contrast(boxedInk(p), p[2]) >= 4.5)) throw new Error(`the Boxed letter ${boxedInk(p)} does not read on its box`);
+  if (!dropStyleCss('outlined', p).includes('-webkit-text-stroke')) throw new Error(`dropStyleCss outlined gives ${dropStyleCss('outlined', p)}`);
+  const css = dropCapCss({ type: 'text', id: 'd1', design: { dropCap: true, dropStyle: 'boxed' } }, null);
+  if (!css.includes(boxed) || !/::first-letter \{[^}]*background: hsl/.test(css)) throw new Error(`dropCapCss of a Boxed drop cap gives ${css}`);
+  if (!dropCapRows({ dropCap: true, dropStyle: 'outlined' }).includes('data-dset="dropStyle" data-v="outlined" aria-label="Outlined drop cap">')) throw new Error('the Design rows lack Style');
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
