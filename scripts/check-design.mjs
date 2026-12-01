@@ -17,6 +17,7 @@ import { listMarkerCss, setListMarker } from '../app/src/list-markers.js';
 import { simulate, hardPairs } from '../app/src/palette-cvd.js';
 import { pixelateInto } from '../app/src/image-redact.js';
 import { formatFor, fileEnding } from '../app/src/image-format.js';
+import { presetOf, savePreset, applyPreset, readPresets } from '../app/src/image-presets.js';
 import { layoutOf, modal, layoutCss } from '../app/src/promo-layouts.js';
 import { promoPopupHtml } from '../app/src/promo-popup.js';
 import { labelLineHtml } from '../app/src/line-label.js';
@@ -169,6 +170,21 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (!bar.includes('role="region"') || bar.includes('aria-modal') || bar.includes('class="fe-promo-shade"') || !bar.includes('class="fe-promo fe-promo-bar"')) throw new Error('a Bar pop-up is not a region without aria-modal and shade');
   const card = promoPopupHtml({ promoPopup: { on: true, title: 'Sale' } });
   if (!card.includes('role="dialog" aria-modal="true"') || !card.includes('class="fe-promo-shade"') || !card.includes('class="fe-promo fe-promo-card"')) throw new Error('a Card pop-up is no longer a modal dialog');
+}
+
+// Edit image's Presets (image-presets.js): a preset keeps Adjust, Filter and Strength and no crop; a used name is replaced,
+// newest first; applying sets only the sliders there are now (an unknown one is left out, a missing one is 0) and keeps the crop;
+// a broken stored list, or a storage that throws, reads as none.
+{
+  const warm = presetOf({ adjust: { Brightness: 20, Contrast: 0 }, filter: 'Mono', strength: 80, box: [0, 0, 1, 1] }, 'Warm');
+  if (JSON.stringify(warm) !== JSON.stringify({ name: 'Warm', adjust: { Brightness: 20, Contrast: 0 }, filter: 'Mono', strength: 80 })) throw new Error(`presetOf gives ${JSON.stringify(warm)}`);
+  const again = { ...warm, strength: 40 }, list = savePreset([{ name: 'Cool', adjust: {} }, warm], again);
+  if (list.length !== 2 || list[0] !== again || list[1].name !== 'Cool') throw new Error(`savePreset with a used name gives ${JSON.stringify(list)}`);
+  const st = { adjust: { Brightness: 0, Contrast: 5 }, box: [0.1, 0.1, 0.5, 0.5], filter: 'Facet', strength: 50, marks: [] };
+  applyPreset(st, { adjust: { Brightness: 20, Gone: 5 } });
+  if (st.adjust.Brightness !== 20 || st.adjust.Contrast !== 0 || 'Gone' in st.adjust || String(st.box) !== '0.1,0.1,0.5,0.5' || st.filter !== null) throw new Error(`applyPreset gives ${JSON.stringify(st)}`);
+  const store = (v) => ({ getItem: () => v, setItem() {} });
+  if (readPresets(store('{oops')).length || readPresets(store('{"name":"x"}')).length || readPresets({ getItem() { throw new Error('refused'); } }).length) throw new Error('readPresets takes a broken list or a refusing storage');
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));

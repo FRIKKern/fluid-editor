@@ -5,6 +5,7 @@ import { ADJUST, RATIOS, SWAP_RATIO, applyColor, autoAdjust, boxForSize, coverSc
 import { FILTER_ORDER } from './image-filters.js';
 import { drawHistogram, histogramHtml } from './image-histogram.js';
 import { keep as keepEdits, recalled } from './image-recall.js';
+import { applyPreset, presetMenu } from './image-presets.js';
 import { encode, keepPick, outSize, savedPick, sizeListHtml, weightText } from './image-save-size.js';
 import { fileEnding, formatListHtml, formatNote, hasQuality, keepFormat, keptFormat, webpWorks } from './image-format.js';
 import { MARKUP_ICON, TOOLS, constrain, drawMarks, inksOf, markupPanelHtml, shapeOf, textSize } from './image-markup.js';
@@ -71,6 +72,8 @@ function start(img, onSave, onFail, opener, blockAspect, inks) {
     + '<div class="ie-panel" id="ie-panel" role="tabpanel"></div><canvas class="ie-canvas"></canvas><div class="ie-frame" hidden></div><div class="ie-under"></div>'
     + '<div class="ie-zoom" role="group" aria-label="Zoom"><output aria-live="polite"></output><button type="button" data-ie="zoom-fit">Fit</button><button type="button" data-ie="zoom-100">100%</button></div>';
   document.body.append(root);
+  // Presets (ours): applying one is one undo step named Apply Preset; it draws again even when nothing changed, to close the menu.
+  const presets = presetMenu({ root, state: () => st, redraw: () => render(), apply: (p) => { const n = past.length; step((s) => { applyPreset(s, p); }, 'Apply Preset'); if (past.length === n) render(); } });
   const canvas = root.querySelector('.ie-canvas'), frame = root.querySelector('.ie-frame'), under = root.querySelector('.ie-under'), panel = root.querySelector('.ie-panel'), zoomBox = root.querySelector('.ie-zoom');
   frame.tabIndex = 0; frame.setAttribute('role', 'group'); frame.setAttribute('aria-label', 'Crop frame');
 
@@ -226,7 +229,7 @@ function start(img, onSave, onFail, opener, blockAspect, inks) {
   function panelHtml() {
     const title = `<div class="ie-title">${TABS.find(([k]) => k === tab)[1]}</div>`;
     if (tab === 'markup') return title + markupPanelHtml(mk, inks);
-    if (tab === 'adjust') return title + '<button type="button" class="ie-auto" data-ie="auto">Auto</button>' + ADJUST.map(([n, min, max], i) => `<div class="ie-row" style="top:${141 + 77 * i}px"><span>${n}</span><input type="text" aria-label="${n}" data-ie-field="${n}" data-min="${min}" data-max="${max}" value="${st.adjust[n]}"><span class="ie-icon">${svg(ICON[n])}</span><input type="range" class="ie-range" aria-label="${n}" data-ie-range="${n}" min="${min}" max="${max}" step="1" value="${st.adjust[n]}" style="${fill(min, max, st.adjust[n])}"></div>`).join('') + resetHtml() + histogramHtml(RESET_TOP.adjust + 48);
+    if (tab === 'adjust') return title + presets.html() + '<button type="button" class="ie-auto" data-ie="auto">Auto</button>' + ADJUST.map(([n, min, max], i) => `<div class="ie-row" style="top:${141 + 77 * i}px"><span>${n}</span><input type="text" aria-label="${n}" data-ie-field="${n}" data-min="${min}" data-max="${max}" value="${st.adjust[n]}"><span class="ie-icon">${svg(ICON[n])}</span><input type="range" class="ie-range" aria-label="${n}" data-ie-range="${n}" min="${min}" max="${max}" step="1" value="${st.adjust[n]}" style="${fill(min, max, st.adjust[n])}"></div>`).join('') + resetHtml() + histogramHtml(RESET_TOP.adjust + 48);
     if (tab === 'crop') {
       const icon = (r) => { const big = 16, w = r >= 1 ? big : big * r, h = r >= 1 ? big / r : big; return `<svg class="ie-ratio" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><rect x="${10 - w / 2}" y="${10 - h / 2}" width="${w}" height="${h}"/></svg>`; };
       // The ratios are one Tab stop, held by the picked one; the arrows move along them (onKey).
@@ -302,6 +305,7 @@ function start(img, onSave, onFail, opener, blockAspect, inks) {
     if (!t || t.disabled) return;
     endWords(); // a press on any button keeps the words being typed first
     const d = t.dataset;
+    if (presets.press(t)) return;
     if (d.ieTab) { tab = d.ieTab; render(); return; }
     if (d.ieTool) { mk.tool = d.ieTool; render(); return; }
     if (d.ieInk) { mk.c = d.ieInk; render(); return; }
@@ -546,6 +550,7 @@ function start(img, onSave, onFail, opener, blockAspect, inks) {
     // Enter or Escape in a Text mark's box ends it, which keeps the words.
     if (e.target === words?.el && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); e.target.blur(); return; }
     const mod = e.metaKey || e.ctrlKey;
+    if (!root.querySelector('.ie-scrim') && presets.key(e)) return;
     if (e.key === 'Escape') { e.preventDefault(); pressOn(root.querySelector('.ie-scrim') ? 'resume' : 'cancel'); return; }
     const scrim = root.querySelector('.ie-scrim');
     if (e.key === 'Tab' && scrim) {
