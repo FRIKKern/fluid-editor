@@ -47,6 +47,7 @@ import { cleanPaste, insertPaste, linkPaste, notePlainPaste, plainPaste } from '
 import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js'; import { sizeOfArea } from './toolbar-size.js';
 import { distributeAreas, matchAreas } from './group-distribute.js';
 import { centerAreas } from './section-center.js';
+import { stepSections, placeWords } from './step-where.js';
 import { heldStack, showSlot, clearSlot, fitStack } from './stack-drag.js';
 import { dropCell, placeArea } from './picture-drop.js';
 import { isViewHideAct, markViewHidden } from './section-view-hide.js';
@@ -11130,7 +11131,9 @@ document.addEventListener('click', (e) => {
 }, true);
 $('undo').addEventListener('click', (e) => { const skip = !!undoClosedLink && e.detail > 0 && undoClosedLink === undoStepNow(); undoClosedLink = null; if (skip) { updateUi(); return; } undo(true); });
 $('redo').addEventListener('click', () => redo());
-showStepsAs((label) => stepWords(label, model)); // Undo, Redo and their lists name a step in plain words (step-words.js)
+// Undo, Redo and their lists name a step in plain words (step-words.js), and the section it happened in when that is not
+// the one in the middle of the canvas (step-where.js).
+showStepsAs((label) => label && stepWords(label, model) + placeWords(stepSections(label, model), model, doc ? pickSection({ doc, hoverSid: sel?.sid || null }) : sel?.sid || null));
 // A model drawn in the canvas for a moment, the model and the selection put back before anything else runs; renderAll() draws
 // the page again (the earlier-saves menu and the Undo and Redo history rows pointed at: save-versions.js, step-preview.js).
 const drawModel = (m) => { const keep = model, kept = sel; model = structuredClone(m); try { doc.getElementById('page').innerHTML = renderPage(model) || EMPTY_PAGE_HTML; fitHeader(); for (const s of model.sections) decorate(s.id); } finally { model = keep; sel = kept; } };

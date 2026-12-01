@@ -22,6 +22,8 @@ import { hotListItems, hotListHtml, HOT_LIST_CSS } from '../app/src/hotspots-lis
 import { noteState, notesShown, notesCount, notesText, setNoteDone } from '../app/src/notes-done.js';
 import { sectionMatches, markHtml, nextByLetter } from '../app/src/outline-filter.js';
 import { demoModel } from '../app/src/demo.js';
+import { stepSections, placeWords } from '../app/src/step-where.js';
+import { sectionTitle } from '../app/src/step-words.js';
 import { priceOf, menuFromText, looksLikeMenu } from '../app/src/menu-paste.js';
 import { toggleMark } from '../app/src/menu-marks.js';
 import { marksOf } from '../app/src/menu-filter.js';
@@ -430,6 +432,21 @@ for (const [what, ok] of [
     ["alertMarkdown('tip', 'Note well', 'Be on time') is a TIP alert with its title first", alertMarkdown('tip', 'Note well', 'Be on time') === '> [!TIP]\n> **Note well**\n> Be on time'],
     ["detailsMarkdown('Hours', 'Mon-Fri') holds '<summary>Hours</summary>' and the words", detailsMarkdown('Hours', 'Mon-Fri').includes('<summary>Hours</summary>') && detailsMarkdown('Hours', 'Mon-Fri').includes('\nMon-Fri\n')],
   ]) { total++; if (!ok) errors.push(`Export Markdown Text forms: ${what}`); }
+}
+// Undo, Redo and their history menus say where a step happened (step-where.js, ours): the section a block id or section id
+// in the stored label names, by its title, left out when it is the section in view; several read 'in 2 sections'.
+{
+  const model = demoModel(), [sA, sB] = model.sections, sidA = sA.id, sidB = sB.id, t = sB.blocks[0]?.id, nameB = sectionTitle(sB);
+  for (const [what, ok] of [
+    ["stepSections('Moved t to 2/3/5/9') gives the section holding block t", !!t && JSON.stringify(stepSections(`Moved ${t} to 2/3/5/9`, model)) === JSON.stringify([sidB])],
+    ["stepSections of a label naming a section's id gives it", JSON.stringify(stepSections(`Section ${sidA} customHeight set to 40`, model)) === JSON.stringify([sidA])],
+    ['a label naming no id on the page gives no section', stepSections('Duplicated a block', model).length === 0],
+    ["placeWords([sidB], model, sidA) is ' in ' and B's name", !!nameB && nameB.length <= 25 && placeWords([sidB], model, sidA) === ` in ${nameB}`],
+    ["placeWords([sidA], model, sidA) is ''", placeWords([sidA], model, sidA) === ''],
+    ["placeWords([sidA, sidB], model, null) is ' in 2 sections'", placeWords([sidA, sidB], model, null) === ' in 2 sections'],
+    ["placeWords([], model, null) is ''", placeWords([], model, null) === ''],
+    ["a section's own name goes first", placeWords([sidB], { sections: [sA, { ...sB, name: 'About' }] }, sidA) === ' in About'],
+  ]) { total++; if (!ok) errors.push(`Step place: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
