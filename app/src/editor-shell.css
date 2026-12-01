@@ -2299,3 +2299,6 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .bp-sp-vnote + .bp-sp-lf { margin-top: 6px; }
 /* OpenTable's Design tab is the transforms alone (CAP-T12PANELS-A.json). */
 .bp-sp-design:empty + .bp-thead { margin-top: -8px; }
+/* The Image Effect head's Copy effect and Paste effect button (ours): at the head's right, as Back is at its left. */
+.bp-ishape-head .bp-fx-more { position: absolute; right: 11px; top: 9.5px; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; background: none; color: #0e0e0e; cursor: pointer; }
+#shape-pop.is-fxclip button:disabled { color: #b8b8b8; cursor: default; background: #fff; }

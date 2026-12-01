@@ -10,6 +10,7 @@ import { dragAxis } from './drag-axis.js';
 import { markClipboard, readClip, writeClip } from './block-clip.js';
 import { removeSelection } from './block-cut.js';
 import { openImageEditor } from './image-editor.js';
+import { copyEffect, effectClipMenuHtml, pastedEffect } from './effect-panel.js';
 import { EFFECTS, IMAGE_EFFECT_SCRIPT, effectData, effectDefaults, isEffectDefault, paintEffectTiles, shuffleEffect } from './image-effects.js';
 import { socialLook, ACCORDION_STYLES, ACCORDION_ICON, ACCORDION_LINE, ACCORDION_PAD, ACCORDION_WIDTH, BLEND_MODES, renderPage, renderSection, renderHeader, headerTheme, HEADER_SCRIPT, MAP_SCRIPT, exportHtml, LAST_LINE, COLS, DESIGN_DEFAULTS, STROKE_PX, designBag, designFor, ACCORDION_DESCRIPTION, ACCORDION_SCRIPT, stackAxes, kidSize, kidSizeKey, DEFAULT_SOCIAL, socialKind, splitSocialLinks, mapOf, MAP_ZOOMS } from './render.js';
 import * as fmt from './text-format.js';
@@ -3050,10 +3051,14 @@ function setEffect(change, label) {
   blockPanel.scrollTop = top;
 }
 blockPanel.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-fx-nav],[data-fx-tile],[data-fx-shuffle],[data-fx-reset],[data-fx-group],[data-fx-seg],[data-fx-sel]');
+  const t = e.target.closest('[data-fx-nav],[data-fx-tile],[data-fx-shuffle],[data-fx-reset],[data-fx-group],[data-fx-seg],[data-fx-sel],[data-fx-more]');
   if (!t || !sel) return;
   const b = B(sel.sid, sel.bid), d = t.dataset;
-  if (d.fxNav) {
+  if ('fxMore' in d) {
+    if (shapeUi?.kind === 'fxclip') { closeShapePop(); return; }
+    shapeUi = { kind: 'fxclip', bid: sel.bid, custom: null, rect: t.getBoundingClientRect() };
+    renderShapePop();
+  } else if (d.fxNav) {
     if (d.fxNav === 'back') fxView = fxView === 'settings' ? 'list' : null; else fxView = d.fxNav;
     if (fxView !== 'settings') fxOpen = [];
     renderBlockPanel(); blockPanel.scrollTop = 0;
@@ -3816,7 +3821,7 @@ function renderShapePop() {
   if (shapeUi.section) { renderSectionPop(); return; }
   const b = B(sel.sid, sel.bid), P = blockPanel.getBoundingClientRect(), { kind } = shapeUi;
   blockPanel.querySelector('.bp-anchor')?.setAttribute('aria-expanded', String(kind === 'anchor'));
-  shapePop.className = kind === 'editmenu' ? 'is-editmenu' : kind === 'fxmenu' ? 'is-fxmenu' : kind === 'appear' ? 'is-appear' : kind === 'accmenu' ? 'is-accmenu' : kind === 'ffmenu' ? 'is-ffmenu' : kind === 'animopts' || kind === 'imagesel' ? 'is-animopts' : kind === 'style' ? 'is-style' : kind === 'more' ? 'is-more' : kind === 'mapstyle' ? 'is-mapstyle' : 'is-color';
+  shapePop.className = kind === 'editmenu' ? 'is-editmenu' : kind === 'fxmenu' ? 'is-fxmenu' : kind === 'appear' ? 'is-appear' : kind === 'accmenu' ? 'is-accmenu' : kind === 'ffmenu' ? 'is-ffmenu' : kind === 'animopts' || kind === 'imagesel' ? 'is-animopts' : kind === 'style' ? 'is-style' : kind === 'more' ? 'is-more' : kind === 'fxclip' ? 'is-more is-fxclip' : kind === 'mapstyle' ? 'is-mapstyle' : 'is-color';
   if (kind === 'anchor') {
     const { ox, oy } = designFor(b, bp), btn = blockPanel.querySelector('[data-shape-act="anchor"]')?.getBoundingClientRect();
     shapePop.className = 'is-anchor';
@@ -3873,6 +3878,11 @@ function renderShapePop() {
     popRole('listbox', { icon: 'Icon', scrollStyle: 'Scroll style', titleStyle: 'Title style' }[key] || 'Text style');
     shapePop.innerHTML = list.map(([k, l]) => `<button type="button" role="option" class="${k === cur ? 'is-cur' : ''}" data-acc-opt="${k}" aria-selected="${k === cur}">${key === 'icon' ? `<i>${icon(glyph[k])}</i>` : ''}<span>${l}</span>${k === cur ? icon('<path d="M5 12l5 5 9-10"/>') : ''}</button>`).join('');
     shapePop.style.cssText = `left:${shapeUi.rect.left}px;top:${Math.max(60, shapeUi.rect.top - at * 45)}px`;
+  } else if (kind === 'fxclip') {
+    // Copy effect and Paste effect, under the head's button, its right edge on the button's.
+    popRole('menu', 'Image Effect');
+    shapePop.innerHTML = effectClipMenuHtml(!!b.effect);
+    shapePop.style.cssText = `left:${shapeUi.rect.right - 144}px;top:${shapeUi.rect.bottom + 4}px`;
   } else if (kind === 'more') {
     popRole('listbox', 'Transforms');
     shapePop.innerHTML = `<button type="button" role="option" data-more="copy">Copy transforms</button><button type="button" role="option" data-more="paste"${transformClip ? '' : ' disabled'}>Paste transforms</button>`;
@@ -3946,6 +3956,13 @@ shapePop.addEventListener('click', (e) => {
     const { sid, bid } = sel, b = B(sid, bid), opener = blockPanel.querySelector('[data-image-act="edit"]');
     closeShapePop();
     openImageEditor({ src: b.src, opener, onFail: () => note('The picture could not be opened'), onSave: ({ src, aspect }) => { if (sel?.bid === bid) setShape((x) => { x.src = src; x.aspect = aspect; }, `image edit on ${bid}`); } });
+    return;
+  }
+  const fxc = e.target.closest('[data-fx-clip]');
+  if (fxc) {
+    closeShapePop();
+    if (fxc.dataset.fxClip === 'copy') copyEffect(B(sel.sid, sel.bid).effect);
+    else { const fx = pastedEffect(); if (fx) setEffect((b) => { b.effect = fx; }, 'Paste effect'); }
     return;
   }
   const fxo = e.target.closest('[data-fx-opt]');
