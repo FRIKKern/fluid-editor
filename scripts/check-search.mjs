@@ -4,11 +4,14 @@ import { readFileSync } from 'node:fs';
 import { addBlockMenuHtml } from '../app/src/menus.js';
 import { fontListHtml } from '../app/src/font-list.js';
 import { SEARCH_WORDS } from '../app/src/search-words.js';
+import { nearTypes } from '../app/src/add-block-fuzzy.js';
 import { siteFindRows } from '../app/src/find-pages.js';
 import { words } from '../app/src/section-layouts.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
-const shown = (q) => { const h = addBlockMenuHtml(types, q); return h.includes('am-none') ? ['No Results'] : [...h.matchAll(/data-add="([^"]+)"/g)].map((m) => m[1]); };
+// Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
+// against the oracle that block counts as its No Results, and is checked on its own below.
+const shown = (q) => { const h = addBlockMenuHtml(types, q); return h.includes('am-none') || h.includes('am-near') ? ['No Results'] : [...h.matchAll(/data-add="([^"]+)"/g)].map((m) => m[1]); };
 const errors = [];
 let total = 0;
 for (const f of ['CAP-U5WORDS', 'CAP-U5PHRASES', 'CAP-U5RULE']) {
@@ -36,6 +39,18 @@ for (const [what, ok] of [
   ['Text then Button: Recent first, its tiles Text, Button', heads(addBlockMenuHtml(types, '', ['Text', 'Button', 'Text', 'Nope']))[0] === 'Recent' && recentTiles(addBlockMenuHtml(types, '', ['Text', 'Button', 'Text', 'Nope'])).join() === 'Text,Button'],
   ['searching hides Recent', !addBlockMenuHtml(types, 'but', ['Button']).includes('Recent')],
 ]) { total++; if (!ok) errors.push(`Add Block Recent: ${what}`); }
+// Through a typo (ours): a near type shows under Showing results for, nearest first; a word under four letters is never
+// fuzzed; an exact or part hit shows alone, as before.
+const names = Object.keys(SEARCH_WORDS);
+const tilesOf = (q) => [...addBlockMenuHtml(types, q).matchAll(/data-add="([^"]+)"/g)].map((m) => m[1]);
+for (const [what, ok] of [
+  ['imgae shows Image under Showing results for', addBlockMenuHtml(types, 'imgae').includes('data-add="Image"') && addBlockMenuHtml(types, 'imgae').includes('Showing results for') && tilesOf('imgae')[0] === 'Image'],
+  ['te shows no Showing results for', !addBlockMenuHtml(types, 'te').includes('Showing results for')],
+  ['buton: Button first', nearTypes('buton', names, SEARCH_WORDS)[0] === 'Button'],
+  ['acordion shows Accordion first', tilesOf('acordion')[0] === 'Accordion' && addBlockMenuHtml(types, 'acordion').includes('Showing results for')],
+  ['image, an exact hit, shows no Showing results for', !addBlockMenuHtml(types, 'image').includes('Showing results for')],
+  ['zzzz still shows No Results', addBlockMenuHtml(types, 'zzzz').includes('am-none')],
+]) { total++; if (!ok) errors.push(`Add Block typo: ${what}`); }
 // Find's All pages (find-pages.js, ours): one row per other page holding the words, its count of matching blocks and the
 // first one's words round the match; an empty query gives none; any case matches, as findBlocks does.
 const text = (id, html) => ({ id, type: 'text', html });
