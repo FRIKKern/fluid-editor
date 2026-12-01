@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { markdownHtml, unwrapUnsafeLinks } from '../app/src/markdown.js';
 import { mdLinkIn, mdSetLink, mdChangeLink, mdPasteLink, mdPasteTable, mdCode, mdFence, mdTaskToggle } from '../app/src/markdown-edit.js';
 import { linkValue } from '../app/src/link-kinds.js';
+import { tidyTable, addTableRow } from '../app/src/md-table.js';
 import { safeHref, socialKind, socialHtml, renderSection, standinHtml } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
 
@@ -183,5 +184,23 @@ for (const [name, got, want] of [
 }
 n++;
 if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++; console.error(`mdFence read back: ${markdownHtml(fenced.value)}`); }
+// Shift+Alt+F in a table lines its pipes up, keeping the alignment colons, and the reader draws the same table; Alt+Enter
+// adds an empty row under the caret's, the caret in its first cell. Outside a table both are null.
+{
+  const raw = '|a|bb|\n|:-|-:|\n|ccc|d|', tidy = '| a   | bb  |\n| :-- | --: |\n| ccc | d   |', got = tidyTable(raw, 1, 1);
+  const at = tidy.indexOf('ccc') + 1, row = addTableRow(tidy, at, at), first = tidy.length + 3;
+  for (const [name, ok, seen] of [
+    ['table tidy', got?.value === tidy, got],
+    ['table tidy keeps the drawing', markdownHtml(raw) === markdownHtml(tidy) && markdownHtml(tidy).includes('<table>'), markdownHtml(tidy)],
+    ['table tidy caret in its cell', got?.start === 2 && tidyTable(raw, raw.indexOf('d'))?.start === tidy.indexOf('d'), got],
+    ['table tidy fills cells and edge pipes', tidyTable('a | b\n--|--\nc', 0)?.value === '| a   | b   |\n| --- | --- |\n| c   |     |', tidyTable('a | b\n--|--\nc', 0)],
+    ['table tidy outside a table', tidyTable('a\n\n|a|\n|-|', 0) === null && tidyTable('```\n|a|\n|-|\n```', 5) === null, null],
+    ['table row', row?.value.split('\n')[3] === '|     |     |' && row.start === first && row.end === first, row],
+    ['table row outside a table', addTableRow('a|b', 1) === null, null],
+  ]) {
+    n++;
+    if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
+}
 if (bad) { console.error(`Markdown: ${bad} of ${n} wrong`); process.exit(1); }
 console.log(`Markdown: ${n} of ${n} match`);
