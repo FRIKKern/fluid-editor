@@ -739,6 +739,29 @@ viewport(S, 1600, 1400);
     && JSON.stringify(sd.b.rows) === JSON.stringify([['One', '100'], ['Two', '150'], ['Three', '50']])
     && sd.c.text === 'Show data' && sd.c.expanded === 'false' && !sd.c.shown, JSON.stringify({ canvas, sd }));
 }
+// The open Show data table's three buttons (chart-table.js, ours): on a Bar Chart with a cell holding a comma, Show data shows
+// Download CSV, Copy table and Save as picture. Copy puts the rows tab-separated on a stubbed clipboard and reads Copied; the
+// CSV quotes the comma cell; the picture is a .png blob. Each says so in the status line.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'chart5', type: 'shape', standin: 'chart', label: 'Chart', chartType: 'Bar Chart', chartData: [['', 'A'], ['Q1', 3], ['Q2', '1,5']], layout: { desktop: { area: [1, 2, 21, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 21, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const tb = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const blk = document.querySelector('#block-chart5'), toggle = blk && blk.querySelector('.fe-chart-data-toggle'); if (!toggle) return JSON.stringify({ toggle: false });
+    toggle.click(); await sleep(50);
+    const shown = (e) => !!e && e.getClientRects().length > 0, tools = [...blk.querySelectorAll('[data-chart-act]')], by = (t) => tools.find((b) => b.textContent.trim() === t), note = () => blk.querySelector('.fe-chart-data-note')?.textContent || '';
+    const names = tools.filter(shown).map((b) => b.textContent.trim());
+    let copied = null; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { copied = t; } } });
+    by('Copy table').click(); await sleep(50); const copy = { copied, label: by('Copy table').textContent, note: note() };
+    const made = URL.createObjectURL, click = HTMLAnchorElement.prototype.click; let got = []; URL.createObjectURL = (x) => { got.push({ blob: x }); return made.call(URL, x); }; HTMLAnchorElement.prototype.click = function () { got[got.length - 1].name = this.download; };
+    try { by('Download CSV').click(); await sleep(50); by('Save as picture').click(); for (let i = 0; i < 40 && got.length < 2; i++) await sleep(100); } finally { URL.createObjectURL = made; HTMLAnchorElement.prototype.click = click; }
+    const csv = got[0] ? { text: await got[0].blob.text(), name: got[0].name } : null, png = got[1] ? { type: got[1].blob.type, name: got[1].name, size: got[1].blob.size } : null;
+    return JSON.stringify({ toggle: true, names, copy, csv, png, note: note() }); })()`);
+  add('Chart, published: Show data\'s Download CSV, Copy table and Save as picture', tb.toggle
+    && JSON.stringify(tb.names) === JSON.stringify(['Download CSV', 'Copy table', 'Save as picture'])
+    && tb.copy.copied === '\tA\nQ1\t3\nQ2\t1,5' && tb.copy.label === 'Copied' && /Copied/.test(tb.copy.note)
+    && !!tb.csv && tb.csv.text.split('\n').includes('Q2,"1,5"') && tb.csv.name === 'chart.csv'
+    && !!tb.png && /\.png$/.test(tb.png.name) && tb.png.type === 'image/png' && tb.png.size > 0 && /Saved .*\.png/.test(tb.note), JSON.stringify(tb));
+}
 // A published chart under the pointer (chart-hover.js, ours, inferred): on the same three-row Bar Chart the pointer at the
 // second bar's centre shows 'Two: 150' and no mark keeps a <title>; on a two-series Line Chart the pointer at the second
 // column's x, 20px above the axis, draws the guide at that column and reads 'Two: A 150, B 50'; out of the plot the label hides.

@@ -940,6 +940,10 @@ body.is-preview .image-lightbox img { cursor: pointer; }
    font, a wide table scrolls sideways on a phone. */
 .fe-chart-data-toggle { display: block; margin: 12px auto 0; padding: 4px 12px; border: 1px solid currentColor; border-radius: 2px; background: none; color: inherit; font: inherit; font-size: 14px; line-height: 1.4; cursor: pointer; }
 .fe-chart-table-wrap { overflow-x: auto; }
+.fe-chart-data-tools { margin: 12px 0 0; text-align: center; }
+.fe-chart-data-tools[hidden] { display: none; }
+.fe-chart-data-tools button { margin: 0 4px; padding: 4px 12px; border: 1px solid currentColor; border-radius: 2px; background: none; color: inherit; font: inherit; font-size: 14px; line-height: 1.4; cursor: pointer; }
+.fe-chart-data-note { min-height: 1.4em; margin: 6px 0 0; font-size: 14px; line-height: 1.4; }
 .fe-chart-table { margin: 12px auto 0; border-collapse: collapse; color: inherit; font-family: inherit; font-size: 16px; line-height: 1.4; }
 .fe-chart-table[hidden] { display: none; }
 .fe-chart-table caption { padding-bottom: 6px; font-weight: 600; }

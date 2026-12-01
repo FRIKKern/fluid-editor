@@ -73,7 +73,7 @@ const chartRows = (data) => (data.length ? data : [['']]);
 const holeOf = (b) => (dialogValue(b, 'chartType') === 'Pie Chart' && dialogValue(b, 'chartDonut') ? Math.min(80, Math.max(30, Number(dialogValue(b, 'chartHole')) || 50)) / 100 : 0);
 export const chartOf = (b) => ({ type: dialogValue(b, 'chartType'), flip: dialogValue(b, 'chartFlip'), title: dialogValue(b, 'chartTitle'), caption: dialogValue(b, 'chartCaption'), legend: dialogValue(b, 'chartLegend'), values: dialogValue(b, 'chartValues'), palette: dialogValue(b, 'chartPalette'), hole: holeOf(b), data: chartRows(dialogValue(b, 'chartData')) });
 // Plain CSV quoting: a cell holding a comma, a quote or edge spaces is written in quotes with its quotes doubled, so Update reads it back whole.
-const csvCell = (c) => (/[",]|^\s|\s$/.test(c) ? `"${c.replaceAll('"', '""')}"` : c);
+export const csvCell = (c) => (/[",]|^\s|\s$/.test(c) ? `"${c.replaceAll('"', '""')}"` : c);
 export const chartCsv = (data) => data.map((r) => r.map(csvCell).join(',')).join('\n');
 const CSV_CELL = /\s*(?:"((?:[^"]|"")*)"\s*|([^,]*))(,|$)/y;
 const csvLine = (l) => {
