@@ -52,6 +52,7 @@ import { fitLinks, moreHtml } from '../app/src/header-more.js';
 import { HEADER_FIT_SCRIPT } from '../app/src/header-fit.js';
 import { kindOf, allowed, keptChoices } from '../app/src/cookie-choices.js';
 import { cookieBannerHtml, COOKIE_BANNER_SCRIPT } from '../app/src/cookie-banner.js';
+import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -508,6 +509,16 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (!/<button type="button" data-cookie="manage">Manage<\/button>/.test(on) || !/class="fe-cookie-panel" role="dialog" aria-modal="true" aria-labelledby=/.test(on)) errors.push('cookieBannerHtml with manage on has no Manage button or no labelled panel');
   if (off.includes('data-cookie="manage"') || off.includes('fe-cookie-panel')) errors.push('cookieBannerHtml with manage off has a Manage button or a panel');
   for (const name of ['function kindOf', 'function allowed', 'function keptChoices', 'function bindChoices', 'const KINDS']) if (!COOKIE_BANNER_SCRIPT.includes(name)) errors.push(`COOKIE_BANNER_SCRIPT does not write ${name} ahead of bindCookieBanner`);
+}
+// The Cookie Banner dialog's Preview (cookie-preview.js, ours): the draft shown, marked a preview, in its Position; the
+// defaults stand in for empty fields.
+{
+  const popup = cookiePreviewHtml({ words: 'We use cookies', accept: 'OK', decline: 'No', position: 'popup' }, 'desktop');
+  for (const want of ['We use cookies', '>OK<', '>No<', 'data-preview', 'fe-cookie-popup']) if (!popup.includes(want)) errors.push(`cookiePreviewHtml of a popup draft has no ${want}`);
+  if (/ hidden>|class="fe-cookie-(?:foot|settings)"/.test(popup.replace(/<p class="fe-cookie-preview-note" role="status" hidden>/, ''))) errors.push('cookiePreviewHtml: the banner is hidden, or the preview carries the footer link');
+  if (!cookiePreviewHtml({ words: 'We use cookies', position: 'bar' }, 'desktop').includes('fe-cookie-bar')) errors.push('cookiePreviewHtml of a bar draft has no fe-cookie-bar');
+  const mobile = cookiePreviewHtml({}, 'mobile');
+  if (!mobile.includes('This site uses cookies') || !mobile.includes('data-view="mobile"')) errors.push('cookiePreviewHtml({}, \'mobile\') has not the default words or the mobile view');
 }
 // A published accordion of more than ten items folds after the tenth (accordion-more.js, ours): where it folds, nothing to fold
 // at ten, the button's words, and the published script carrying the helpers ahead of bindAccordionAll.
