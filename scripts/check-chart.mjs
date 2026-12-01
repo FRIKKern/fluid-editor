@@ -55,6 +55,21 @@ if (isMainThread) {
     is(`Pie ${JSON.stringify(data.slice(1))} draws one disc in ${pal[0]} (${marks.map((m) => `${m[1]} ${m[2]}`).join(', ')})`, marks.length === 1 && marks[0][1] === 'circle' && marks[0][2] === pal[0]);
   }
 
+  // Hover: each bar, point and slice holds a <title> with its row's label, its series' name when there are two or more, and its value.
+  const two = [['Label', '2024', '2025'], ['New York', '150', '160'], ['Las Vegas', '250', '90']];
+  const tips = (html, tag) => [...html.matchAll(new RegExp(`<${tag} [^>]*>\\s*<title>([^<]*)</title>`, 'g'))].map((m) => m[1]);
+  const barTips = tips(render({ chartType: 'Bar Chart', chartData: two }), 'rect');
+  is(`two-series Bar Chart's first bar says New York, 2024: 150 (${barTips[0]})`, barTips[0] === 'New York, 2024: 150');
+  is(`two-series Bar Chart's bars all have a title (${barTips.join(' | ')})`, barTips.length === 4 && barTips[3] === 'Las Vegas, 2025: 90');
+  const flipTips = tips(render({ chartType: 'Bar Chart', chartData: two, chartFlip: true }), 'rect');
+  is(`flipped Bar Chart's second bar is Las Vegas in 2024 (${flipTips[1]})`, flipTips[1] === 'Las Vegas, 2024: 250');
+  const pointTips = tips(render({ chartType: 'Line Chart', chartData: two }), 'circle');
+  is(`Line Chart's points say their row, series and value (${pointTips.join(' | ')})`, pointTips.length === 4 && pointTips[1] === 'Las Vegas, 2024: 250');
+  const sliceTips = tips(render({ chartType: 'Pie Chart' }), 'path');
+  is(`Pie's first slice says New York: 150 (${sliceTips.join(' | ')})`, sliceTips.length === rows.length && sliceTips[0] === 'New York: 150');
+  const wholeTips = tips(render({ chartType: 'Pie Chart', chartData: [['', 'v'], ['A', '5'], ['B', '0']] }), 'circle');
+  is(`a lone Pie slice's disc says A: 5 (${wholeTips[0]})`, wholeTips[0] === 'A: 5');
+
   // An emptied Import/Export box stores no rows; the Chart still renders.
   for (const type of ['Bar Chart', 'Line Chart', 'Pie Chart']) {
     let ok = true;

@@ -351,12 +351,15 @@ function chartHtml(b) {
       + edges.map((x) => vl(cx(x), up, B, 'grid') + vl(cx(x), B, B + past, 'axis')).join('');
   const axis = c.type === 'Pie Chart' ? '' : (isBar ? '' : lines) + ticks.map((t) => `<text x="${L - 10}" y="${y(t) + 5}" text-anchor="end" class="fe-chart-text">${t}</text>`).join('') + groups.map(([l], n) => `<text x="${line ? px(n) : L + band * (n + 0.5)}" y="${B + (line ? 19 : 24)}" text-anchor="middle" class="fe-chart-text">${escapeHtml(l)}</text>`).join('');
   const colour = (k) => pal[k % pal.length];
+  // Each bar, point and slice carries a <title>, so a pointer resting on it shows its row's label, its series' name when there
+  // are more than one, and its value ('New York, 2024: 150'). Flipped, a group is a series and its marks are the rows.
+  const tip = (g, m) => { const [r, k] = c.flip ? [m, g] : [g, m]; return `<title>${escapeHtml(`${c.data[r + 1]?.[0] || ''}${ns > 1 ? `, ${names[k] || ''}` : ''}: ${all[r]?.[k] ?? 0}`)}</title>`; };
   let marks = '';
   // A 0 is drawn as a 1px line on the baseline in its colour (CAP-T12CHARTCELLS3.json headplus shot: 54 wide, the second swatch),
   // along the baseline's middle (B + 0.5, as the baseline's box).
   // Two series' bars stand 2.5 apart in the band (the same shot, by pixel; one read).
   // The value axis starts at 0, so a negative value is drawn at the baseline as a 0 (inferred), never as a negative height.
-  const bar = (n, k, raw) => { const v = Math.max(0, raw), w = (band * 0.89 - 2.5 * (per - 1)) / per, x = L + band * n + band * 0.055 + k * (w + 2.5); return `<rect x="${x}" y="${y(v)}" width="${w}" height="${B - y(v)}" fill="${colour(k)}" class="fe-chart-bar"/>${v ? '' : `<path d="M${x} ${B + 0.5}H${x + w}" stroke="${colour(k)}" stroke-width="1" vector-effect="non-scaling-stroke" class="fe-chart-zero"/>`}`; };
+  const bar = (n, k, raw) => { const v = Math.max(0, raw), w = (band * 0.89 - 2.5 * (per - 1)) / per, x = L + band * n + band * 0.055 + k * (w + 2.5); return `<rect x="${x}" y="${y(v)}" width="${w}" height="${B - y(v)}" fill="${colour(k)}" class="fe-chart-bar">${tip(n, k)}</rect>${v ? '' : `<path d="M${x} ${B + 0.5}H${x + w}" stroke="${colour(k)}" stroke-width="1" vector-effect="non-scaling-stroke" class="fe-chart-zero"/>`}`; };
   if (c.type === 'Bar Chart') marks = groups.map(([, vs], n) => vs.map((v, k) => bar(n, k, v)).join('')).join('');
   // The line is a smooth curve through every point: at a point between two others it runs along the chord from the one before to
   // the one after, its handles a fifth of that chord long; at the ends it leaves straight (curve type inferred: fitted on the
@@ -366,14 +369,14 @@ function chartHtml(b) {
     const hand = (n, s) => (n === 0 || n === P.length - 1 ? P[n] : [P[n][0] + s * 0.2 * (at(n + 1)[0] - at(n - 1)[0]), P[n][1] + s * 0.2 * (at(n + 1)[1] - at(n - 1)[1])]);
     const d = P.map((p, n) => (n ? `C${hand(n - 1, 1).join(' ')} ${hand(n, -1).join(' ')} ${p.join(' ')}` : `M${p.join(' ')}`)).join('');
     // Each point has a 1px ring of half white over its colour (the line3 shot, by pixel: 121 to 192, 191 to 223, 229 to 242).
-    return `<path d="${d}" fill="none" stroke="${colour(k)}" stroke-width="2" class="fe-chart-line"/>${P.map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="4" fill="${colour(k)}" stroke="rgba(255, 255, 255, 0.5)" stroke-width="1" class="fe-chart-point"/>`).join('')}`;
+    return `<path d="${d}" fill="none" stroke="${colour(k)}" stroke-width="2" class="fe-chart-line"/>${P.map(([cx, cy], n) => `<circle cx="${cx}" cy="${cy}" r="4" fill="${colour(k)}" stroke="rgba(255, 255, 255, 0.5)" stroke-width="1" class="fe-chart-point">${tip(n, k)}</circle>`).join('')}`;
   }).join('');
   else {
     // Only rows above 0 are slices: a negative value would sweep backwards. A lone slice is the whole disc, since an arc that
     // ends where it starts draws nothing. A slice keeps its row's colour, as the legend does.
     const pos = rows.filter(([, v]) => v > 0), sum = pos.reduce((a, [, v]) => a + v, 0) || 1;
     let a = -Math.PI / 2;
-    marks = rows.map(([, v], n) => { if (!(v > 0)) return ''; if (pos.length === 1) return `<circle cx="229.5" cy="114.5" r="100" fill="${pal[n % pal.length]}"/>`; const a1 = a + (2 * Math.PI * v) / sum, big = a1 - a > Math.PI ? 1 : 0, p = (t) => `${229.5 + 100 * Math.cos(t)} ${114.5 + 100 * Math.sin(t)}`, d = `M229.5 114.5L${p(a)}A100 100 0 ${big} 1 ${p(a1)}Z`; a = a1; return `<path d="${d}" fill="${pal[n % pal.length]}"/>`; }).join('');
+    marks = rows.map(([, v], n) => { if (!(v > 0)) return ''; const t = `<title>${escapeHtml(`${rows[n][0] || ''}: ${v}`)}</title>`; if (pos.length === 1) return `<circle cx="229.5" cy="114.5" r="100" fill="${pal[n % pal.length]}">${t}</circle>`; const a1 = a + (2 * Math.PI * v) / sum, big = a1 - a > Math.PI ? 1 : 0, p = (t) => `${229.5 + 100 * Math.cos(t)} ${114.5 + 100 * Math.sin(t)}`, d = `M229.5 114.5L${p(a)}A100 100 0 ${big} 1 ${p(a1)}Z`; a = a1; return `<path d="${d}" fill="${pal[n % pal.length]}">${t}</path>`; }).join('');
   }
   // Flipped, the legend names the rows in their colours, and a one-series chart has none (CAP-T12CHARTSERIES.json, CAP-T12CHARTLEGEND2.json:
   // two and three series, the switch on; CAP-T12CHARTASK.json, CAP-T12CHARTLOOK.json: one series).
