@@ -22,6 +22,7 @@ import { CODE_COPY_SCRIPT } from './code-copy.js';
 import { MENU_TABS_SCRIPT } from './menu-tabs.js';
 import { SEARCH_FIND_SCRIPT } from './search-find.js';
 import { MOTION_SCRIPT } from './animations.js';
+import { ACCORDION_MOTION_SCRIPT } from './accordion-motion.js';
 
 export const COLS = { mobile: 8, desktop: 24 };
 // Column lines: 1 is the left edge of the left gutter track,
@@ -1229,7 +1230,8 @@ document.addEventListener('keydown', (e) => {
   };
   openFromHash();
   window.addEventListener('hashchange', openFromHash);
-}`;
+}
+${ACCORDION_MOTION_SCRIPT}`;
 
 // A published Map's Zoom in and Zoom out (ours, not read on the oracle): a press moves one step along MAP_ZOOMS and rescales the
 // drawn map about the view's centre, keeping a pan (map-pan.js placeMap). The saved zoom stays as it is; a button at its end

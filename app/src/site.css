@@ -445,6 +445,9 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .accordion-item__description.sqsrte-large, .accordion-item__description.sqsrte-small { margin-block: 16px; }
 .accordion-item__dropdown { display: none; }
 [data-is-open] > .accordion-item__dropdown { display: block; }
+/* A pressed item's dropdown slides (accordion-motion.js); while it shrinks shut it stays shown. Less motion: no arrow turn. */
+.accordion-item__dropdown[data-accordion-moving] { display: block; }
+@media (prefers-reduced-motion: reduce) { .arrow-container { transition: none; } }
 .accordion-item__description { box-sizing: border-box; width: var(--accordion-desc-width, 70%); max-width: 100%; white-space: pre-line; padding: var(--accordion-desc-pad, 0 0 30px); }
 :where(.accordion-item__description) { font-size: 16px; line-height: 22.4px; }
 .accordion-item__description.sqsrte-large, .accordion-item__description.sqsrte-small { line-height: 1.4; }
