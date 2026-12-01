@@ -34,6 +34,7 @@ import { pageMarkdown } from '../app/src/export-markdown.js';
 import { soundcloudPlayer } from '../app/src/soundcloud-block.js';
 import { vcard } from '../app/src/contact-card.js';
 import { infoBarHtml, openNow } from '../app/src/info-bar.js';
+import { marksOf } from '../app/src/menu-filter.js';
 
 const verbose = process.argv.includes('--verbose');
 const root = new URL('../fixtures/', import.meta.url);
@@ -740,6 +741,12 @@ const smOk = smXml.includes('<loc>https://ex.com/</loc><lastmod>2026-12-01</last
   && siteAddress('https://ex.com/') === 'https://ex.com' && siteAddress('') === '' && siteAddress('ftp://ex.com') === null && siteAddress('ex.com') === null;
 console.log(`Export Site with an address adds sitemap.xml, robots.txt and canonical links: ${smOk ? 'yes' : `NO ${smXml} | ${smPage}`}`);
 if (!smOk) process.exitCode = 1;
+
+// A Menu item's marks (menu-filter.js): bracketed or between slashes, each once, in order; plain words and slashes carry none.
+const mfOk = JSON.stringify(marksOf('Falafel wrap (V) (GF)')) === '["V","GF"]' && JSON.stringify(marksOf('Tea / no marks')) === '[]'
+  && JSON.stringify(marksOf('Soup /vg/ (add) (V) (V)')) === '["VG","V"]';
+console.log(`A Menu item's marks are read from its words: ${mfOk ? 'yes' : `NO ${JSON.stringify([marksOf('Falafel wrap (V) (GF)'), marksOf('Tea / no marks')])}`}`);
+if (!mfOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');

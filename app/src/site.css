@@ -1078,6 +1078,13 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .menu-layout-centered .menu-item-title { padding-right: 0; }
 .menu-layout-centered .menu-item-description { margin-right: 0; }
 .menu-layout-centered .menu-item-price-bottom { position: static; margin: 7px 0 9px; }
+/* Filter chips (ours; menu-filter.js): a row above the shown menu, one chip per mark, pressed filled; the count after them. */
+.menu-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 16px; font-size: 14px; line-height: 20px; }
+.menu-filter button { padding: 6px 14px; border: 1px solid currentColor; border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.menu-filter .menu-filter-chip[aria-pressed="true"] { background: rgba(0, 0, 0, 0.85); color: #fff; border-color: transparent; }
+.menu-filter .menu-filter-clear { border-style: dashed; }
+.menu-filter button[hidden] { display: none; }
+.menu-filter-count { opacity: 0.7; }
 /* Price Leaders (ours; menu-leaders.js): a priced item's name, leader and price in one row, the price on the name's last
    baseline; the leader fills the gap 9 above the row's foot (the title's baseline), in the item's text colour at 40 per
    cent, its right edge at the price's left. Both layouts and the phone draw it so. */
