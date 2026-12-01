@@ -319,6 +319,19 @@ input.sp-val { width: 32px; padding: 0; border: 0; background: none; font: inher
 .ss-tabs { display: flex; gap: 16px; height: 55px; box-shadow: 0 1px 0 #e7e7e7; margin-bottom: 11px; }
 .ss-tab { padding: 4px 0 0; border: 0; border-bottom: 2px solid transparent; background: none; font: inherit; font-size: 14px; color: #6f6f6f; cursor: pointer; }
 .ss-tab.is-on { border-bottom-color: #0e0e0e; color: #0e0e0e; }
+.ss-ctab { display: flex; align-items: center; margin-left: auto; padding: 4px 0 0; border: 0; border-bottom: 2px solid transparent; background: none; color: #6f6f6f; cursor: pointer; }
+.ss-ctab.is-on { border-bottom-color: #0e0e0e; color: #0e0e0e; }
+/* Edit Palette's Contrast tab (ours): text colours down the side, backgrounds across the top. */
+.ss-pc-grid { display: grid; grid-template-columns: 16px repeat(5, 1fr); gap: 3px; width: 276px; align-items: center; justify-items: center; }
+.ss-pc-dot { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 1px #d6d6d6; }
+.ss-pc-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 56px; padding: 0; border: 0; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); font: inherit; line-height: 1.15; cursor: pointer; }
+.ss-pc-cell.is-on { outline: 2px solid #0e0e0e; outline-offset: 1px; }
+.ss-pc-aa { font-size: 16px; font-weight: 500; }
+.ss-pc-r { font-size: 11px; }
+.ss-pc-m { font-size: 9px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.ss-pc-cell.is-fail .ss-pc-m { text-decoration: line-through; }
+.ss-pc-note { display: flex; align-items: center; gap: 8px; margin: 12px 0 18px; font-size: 12px; color: #444; }
+.ss-pc-fix { margin-left: auto; padding: 4px 12px; border: 1px solid #0e0e0e; border-radius: 3px; background: #fff; font: inherit; cursor: pointer; }
 .ss-pack { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 276px; height: 104px; margin-bottom: 16px; padding: 0; border: 0; border-radius: 3px; background: #f2f2f2; cursor: pointer; }
 .ss-pack:hover:not([data-unbuilt]) { background: #e7e7e7; }
 .ss-pack.is-on, .ss-pack.is-on:hover { background: #d4d4d4; }

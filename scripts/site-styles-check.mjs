@@ -284,6 +284,33 @@ add('Swap Light and Dark: one Cmd+Z puts all five back', JSON.stringify(swap2.fi
   add('Paste a palette: one undo gives the old palette', JSON.stringify(paste2.five) === JSON.stringify(paste0.five) && paste2.depth === paste0.depth, `before ${JSON.stringify(paste0)}, after the undo ${JSON.stringify(paste2)}`);
 }
 
+// Palette contrast (ours, palette-contrast.js): pairGrid of the default palette reads Dark on Light at 7 or more, AAA;
+// fixFor moves a 60% grey on white to 4.5 or more with its hue kept. In the page, Edit Palette > Contrast shows 25 cells and
+// Fix on a failing pair makes it pass as one undo step.
+{
+  const { pairGrid, fixFor } = await import('../app/src/palette-contrast.js');
+  const { VARS, BASE_VARS } = await import('../app/src/site-style-packs.js');
+  const { contrast } = await import('../app/src/color-math.js');
+  const v = Object.fromEntries(VARS.map((k, i) => [k, BASE_VARS[i]]));
+  const dl = pairGrid(v).flat().find((c) => c.text === 'black' && c.back === 'white');
+  add('palette contrast: the default Dark on Light reads 7 or more, AAA', !!dl && dl.ratio >= 7 && dl.mark === 'AAA', JSON.stringify(dl));
+  const fixed = fixFor('0,0%,60%', '0,0%,100%');
+  add('palette contrast: Fix gives 4.5 or more with the same hue', !!fixed && contrast(fixed, '0,0%,100%') >= 4.5 && parseFloat(fixed) === 0 && parseFloat(fixed.split(',')[2]) < 60, String(fixed));
+  evalJs(S, `(() => { document.querySelector('#site-styles [data-pal-tab="Contrast"]').click(); return 'true'; })()`); await pause(300);
+  const pcRead = `(() => { const fail = [...document.querySelectorAll('#site-styles [data-pal-pair].is-fail')].map((b) => b.dataset.palPair).filter((id) => { const [t, b] = id.split('|'); return t !== b; });
+    return JSON.stringify({ cells: document.querySelectorAll('#site-styles [data-pal-pair]').length, fail, marks: Object.fromEntries([...document.querySelectorAll('#site-styles [data-pal-pair]')].map((b) => [b.dataset.palPair, b.querySelector('.ss-pc-m').textContent])), depth: fe.undoDepth }); })()`;
+  const pc0 = evalJs(S, pcRead);
+  add('palette contrast: the Contrast tab shows 25 cells', pc0.cells === 25, JSON.stringify(pc0.cells));
+  const id = pc0.fail[0];
+  evalJs(S, `(() => { document.querySelector('#site-styles [data-pal-pair="${id}"]').click(); return 'true'; })()`); await pause(200);
+  evalJs(S, `(() => { document.querySelector('#site-styles [data-pal-fix]')?.click(); return 'true'; })()`); await pause(300);
+  const pc1 = evalJs(S, pcRead);
+  add('palette contrast: Fix makes a failing pair pass in one undo step', !!id && ['AA', 'AAA'].includes(pc1.marks[id]) && pc1.depth === pc0.depth + 1, JSON.stringify({ id, before: pc0.marks[id], after: pc1.marks[id], depth: [pc0.depth, pc1.depth] }));
+  evalJs(S, `(() => { fe.undo(); return 'true'; })()`); await pause(300);
+  const pc2 = evalJs(S, pcRead);
+  add('palette contrast: one undo puts the failing pair back', !!id && pc2.marks[id] === pc0.marks[id] && pc2.depth === pc0.depth, JSON.stringify({ id, before: pc0.marks[id], after: pc2.marks[id] }));
+}
+
 // Edit Color Theme's search box and Changed switch (ours): typed words keep the rows whose name holds them,
 // Changed keeps the rows this theme changed, and clearing both brings every row back.
 await openView('Colors');
