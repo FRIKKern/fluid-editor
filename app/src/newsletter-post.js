@@ -25,9 +25,10 @@ function signedJs(b) {
     + `p.querySelector('a').onclick=function(e){e.preventDefault();try{localStorage.removeItem(${k})}catch(x){}p.remove();f.classList.remove('is-submitted');var i=f.querySelector('input');if(i)i.focus()}})()`;
 }
 
-export function newsletterPostHtml(b) {
+// extra: more after the message, inside it (the Promotional Pop-up's code, promo-code.js).
+export function newsletterPostHtml(b, extra = '') {
   const align = ALIGNS.includes(b.post?.align) ? ` style="text-align:${b.post.align}"` : '';
-  return `<div class="newsletter-form-submission-text" role="status" tabindex="-1"${align}${thanksAttr(postOf(b))}>${unwrapUnsafeLinks(messageHtml(postOf(b).message))}</div>`
+  return `<div class="newsletter-form-submission-text" role="status" tabindex="-1"${align}${thanksAttr(postOf(b))}>${unwrapUnsafeLinks(messageHtml(postOf(b).message))}${extra}</div>`
     + (formRedirectAttr(b) ? '' : `<script>${signedJs(b)}</script>`) + listHiddenHtml(b);
 }
 

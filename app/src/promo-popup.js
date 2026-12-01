@@ -8,9 +8,10 @@
 // root's feScroll and feUnlock). It shows once per visitor per period, kept in this browser.
 import { newsletterFormTag, newsletterPostHtml } from './newsletter-post.js';
 import { THANKS } from './form-thanks.js';
+import { promoCodeOf, promoCodeHtml } from './promo-code.js';
 
 export const PROMO_KEY = 'fluid-editor:promo:v1';
-export const PROMO_DEFAULTS = { on: false, title: '', words: '', image: '', action: 'button', label: 'Learn more', href: '', post: { message: THANKS }, trigger: { seconds: 5 }, days: 7, pages: 'all', page: '' };
+export const PROMO_DEFAULTS = { on: false, title: '', words: '', image: '', action: 'button', label: 'Learn more', href: '', post: { message: THANKS }, trigger: { seconds: 5 }, days: 7, pages: 'all', page: '', code: '', codeAfterSignUp: false };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const safeLink = (u) => (/^(https?:\/\/|\/|#|mailto:|tel:)/i.test(String(u || '').trim()) ? String(u).trim() : '');
 const safePicture = (u) => (/^(https?:\/\/|\/|data:image\/)/i.test(String(u || '').trim()) ? String(u).trim() : '');
@@ -48,14 +49,14 @@ export function promoPopupHtml(model, script = false) {
   const pic = safePicture(p.image), href = safeLink(p.href), words = String(p.words || '').trim();
   const b = { id: 'promo-popup', post: { ...p.post } };
   const act = p.action === 'email'
-    ? `<div class="newsletter-form-wrapper newsletter-form-wrapper--layoutStack newsletter-form-wrapper--alignCenter">${newsletterFormTag(b)}<div class="newsletter-form-body"><div class="newsletter-form-fields-wrapper form-fields"><div class="newsletter-form-field-wrapper form-item field email required"><label class="newsletter-form-field-label title">Email Address</label><input class="newsletter-form-field-element field-element" type="email" placeholder="Email Address" aria-label="Email Address" autocomplete="email" required></div></div> <div class="newsletter-form-button-wrapper submit-wrapper"><button class="newsletter-form-button" type="submit"><span class="newsletter-form-button-label">Sign Up</span></button></div></div>${newsletterPostHtml(b)}</form></div>`
+    ? `<div class="newsletter-form-wrapper newsletter-form-wrapper--layoutStack newsletter-form-wrapper--alignCenter">${newsletterFormTag(b)}<div class="newsletter-form-body"><div class="newsletter-form-fields-wrapper form-fields"><div class="newsletter-form-field-wrapper form-item field email required"><label class="newsletter-form-field-label title">Email Address</label><input class="newsletter-form-field-element field-element" type="email" placeholder="Email Address" aria-label="Email Address" autocomplete="email" required></div></div> <div class="newsletter-form-button-wrapper submit-wrapper"><button class="newsletter-form-button" type="submit"><span class="newsletter-form-button-label">Sign Up</span></button></div></div>${newsletterPostHtml(b, promoCodeHtml(p, true))}</form></div>`
     : href ? `<a class="fe-promo-button" href="${esc(href)}">${esc(p.label || 'Learn more')}</a>` : '';
   const after = p.trigger.scroll != null ? `p:${p.trigger.scroll}` : `s:${p.trigger.seconds}`;
   const name = p.title.trim() ? ' aria-labelledby="fe-promo-title"' : ' aria-label="Pop-up"';
-  return `<div class="fe-promo" hidden data-after="${after}" data-days="${p.days}" data-mark="${markOf(`${p.title}|${words}|${p.action}`)}"><style>${CSS}</style><div class="fe-promo-shade"></div>`
+  return `<div class="fe-promo" hidden data-after="${after}" data-days="${p.days}" data-mark="${markOf(`${p.title}|${words}|${p.action}${p.code ? `|${p.code}` : ''}`)}"><style>${CSS}</style><div class="fe-promo-shade"></div>`
     + `<div class="fe-promo-box" role="dialog" aria-modal="true"${name}><button type="button" class="fe-promo-close" aria-label="Close">×</button>`
     + `${pic ? `<img class="fe-promo-pic" src="${esc(pic)}" alt="">` : ''}${p.title.trim() ? `<h2 class="fe-promo-title" id="fe-promo-title">${esc(p.title.trim())}</h2>` : ''}`
-    + `${words ? `<div class="fe-promo-words">${words.split(/\n+/).map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : ''}${act}</div></div>`
+    + `${words ? `<div class="fe-promo-words">${words.split(/\n+/).map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : ''}${promoCodeHtml(p)}${act}</div></div>`
     + (script ? `<script>${PROMO_SCRIPT}</script>` : '');
 }
 
@@ -130,20 +131,21 @@ export function openPromoPopup({ read, save, back }) {
   host.className = 'page-settings';
   host.innerHTML = `<div class="ps-shade" data-ps="cancel"></div><div class="ps-dialog" role="dialog" aria-modal="true" aria-labelledby="pp-head"><h2 class="ps-head" id="pp-head">Promotional Pop-up</h2>
 <label class="ps-switch"><input type="checkbox" data-k="on" role="switch"${now.on ? ' checked' : ''}>On</label>
-${field('title', 'Title', now.title)}<label class="ps-label">Words<textarea class="ps-desc" data-k="words" rows="3">${esc(now.words)}</textarea></label>${field('image', 'Picture link', now.image)}
+${field('title', 'Title', now.title)}<label class="ps-label">Words<textarea class="ps-desc" data-k="words" rows="3">${esc(now.words)}</textarea></label>${field('code', 'Code', now.code)}<span class="ps-hidden-note" data-for="code-error" role="alert" style="color:#c00" hidden></span>${field('image', 'Picture link', now.image)}
 ${pick('action', 'Action', [['button', 'Button'], ['email', 'Email sign-up']], now.action === 'email' ? 'email' : 'button')}
-${field('label', 'Button label', now.label)}${field('href', 'Button link', now.href)}<label class="ps-label" data-for="message">Message after sign-up<textarea class="ps-desc" data-k="message" rows="2">${esc(now.post?.message ?? THANKS)}</textarea></label>
+${field('label', 'Button label', now.label)}${field('href', 'Button link', now.href)}<label class="ps-switch" data-for="after"><input type="checkbox" data-k="after"${now.codeAfterSignUp ? ' checked' : ''}>Show code after sign-up</label><label class="ps-label" data-for="message">Message after sign-up<textarea class="ps-desc" data-k="message" rows="2">${esc(now.post?.message ?? THANKS)}</textarea></label>
 ${pick('when', 'Trigger', [['seconds', 'After a number of seconds'], ['scroll', 'After scrolling a share of the page']], scroll ? 'scroll' : 'seconds')}
 ${field('amount', 'Seconds, or % of the page', scroll ? now.trigger.scroll : now.trigger.seconds, 'number')}${field('days', 'Show again after (days)', now.days, 'number')}
 ${pick('pages', 'Pages', [['all', 'All pages'], ['this', 'This page only']], now.pages === 'this' ? 'this' : 'all')}
 <div class="ps-row"><button type="button" class="ps-cancel" data-ps="cancel">Cancel</button><button type="button" class="ps-save" data-ps="save">Save</button></div></div>`;
   document.body.append(host);
   const v = (k) => host.querySelector(`[data-k="${k}"]`);
-  const shown = () => { const email = v('action').value === 'email'; for (const k of ['label', 'href']) host.querySelector(`[data-for="${k}"]`).style.display = email ? 'none' : ''; host.querySelector('[data-for="message"]').style.display = email ? '' : 'none'; };
+  const shown = () => { const email = v('action').value === 'email'; for (const k of ['label', 'href']) host.querySelector(`[data-for="${k}"]`).style.display = email ? 'none' : ''; for (const k of ['message', 'after']) host.querySelector(`[data-for="${k}"]`).style.display = email ? '' : 'none'; };
   v('action').addEventListener('change', shown); shown();
   const close = (keep) => {
-    const n = +v('amount').value, when = v('when').value;
-    const next = { on: v('on').checked, title: v('title').value.trim(), words: v('words').value.trim(), image: v('image').value.trim(), action: v('action').value, label: v('label').value.trim() || PROMO_DEFAULTS.label, href: v('href').value.trim(), post: { message: v('message').value.trim() || THANKS },
+    const n = +v('amount').value, when = v('when').value, code = promoCodeOf({ code: v('code').value }), bad = host.querySelector('[data-for="code-error"]');
+    if (keep && code.error) { bad.textContent = code.error; bad.hidden = false; v('code').focus(); return; } // Save waits
+    const next = { on: v('on').checked, title: v('title').value.trim(), words: v('words').value.trim(), image: v('image').value.trim(), action: v('action').value, label: v('label').value.trim() || PROMO_DEFAULTS.label, href: v('href').value.trim(), post: { message: v('message').value.trim() || THANKS }, code: code.code || '', codeAfterSignUp: v('after').checked,
       trigger: when === 'scroll' ? { scroll: num(n, 50, 1, 100) } : { seconds: num(n, 5, 0, 3600) }, days: num(v('days').value, 7, 0, 3650), pages: v('pages').value };
     host.remove(); back?.focus?.();
     if (keep && JSON.stringify(next) !== JSON.stringify(Object.fromEntries(Object.keys(next).map((k) => [k, now[k]])))) save(next);
