@@ -53,6 +53,7 @@ import { stopsOf, addStop, moveStop, removeStop, stopsCss } from '../app/src/sha
 import { gradientCss, gradientSvg } from '../app/src/shape-gradient.js';
 import { colsAt, fillCss } from '../app/src/text-columns-more.js';
 import { columnsCss, columnsRows } from '../app/src/text-columns.js';
+import { stripTimes, nearestIndex, frameStep } from '../app/src/frame-strip.js';
 
 // Export tries pictures as WebP (export-webp.js): the smaller data: address wins either way round; a canvas that hands back
 // PNG for 'image/webp' cannot write it; the note names the count and the bytes, and shrinkNote carries it.
@@ -463,6 +464,15 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (!css.includes('column-count: 4') || !css.includes('column-fill: balance') || !/max-width: 899px\) \{[^}]*\{ column-count: 2; \}/.test(css)) throw new Error(`columnsCss of 4 columns gives ${css}`);
   if (!columnsCss({ type: 'text', id: 't4', design: { cols: '4', colBalance: false } }, 'desktop').includes('column-fill: auto')) throw new Error('Balance off does not fill auto');
   if (!columnsRows({ cols: '4' }).includes('data-v="4"') || !columnsRows({ cols: '4' }).includes('data-design="colBalance" aria-label="Balance" checked')) throw new Error('the Design rows lack 4 or Balance');
+}
+
+// Pick a frame's strip and frame keys (frame-strip.js): eight times in the middle of even stretches, none for no length;
+// the nearest time's index; one frame at the clip's rate, a 30th of a second when the rate is not known.
+{
+  if (JSON.stringify(stripTimes(80, 8)) !== '[5,15,25,35,45,55,65,75]') throw new Error(`stripTimes(80, 8) gives ${JSON.stringify(stripTimes(80, 8))}`);
+  if (stripTimes(0, 8).length !== 0 || stripTimes(Infinity, 8).length !== 0) throw new Error('stripTimes of no length gives times');
+  if (nearestIndex([5, 15, 25], 18) !== 1 || nearestIndex([5, 15, 25], 99) !== 2 || nearestIndex([], 3) !== -1) throw new Error(`nearestIndex([5, 15, 25], 18) gives ${nearestIndex([5, 15, 25], 18)}`);
+  if (frameStep(25) !== 0.04 || frameStep(undefined) !== 1 / 30 || frameStep(0) !== 1 / 30) throw new Error(`frameStep(25) gives ${frameStep(25)}`);
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
