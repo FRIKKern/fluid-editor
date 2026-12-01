@@ -7,6 +7,7 @@ import { SEARCH_WORDS } from '../app/src/search-words.js';
 import { nearTypes } from '../app/src/add-block-fuzzy.js';
 import { siteFindRows } from '../app/src/find-pages.js';
 import { matchAt, loadCase } from '../app/src/find-case.js';
+import { lookText, replaceInPlaces, loadLookIn } from '../app/src/find-lookin.js';
 import { words } from '../app/src/section-layouts.js';
 import { styleRowHits } from '../app/src/ss-search.js';
 import { pagerLinks, pagerHtml } from '../app/src/page-pager.js';
@@ -97,6 +98,20 @@ for (const [what, ok] of [
   ["Whole Word past an accented letter: 'café' in 'é café', [2]", at('é café', 'café', { wordOn: true }) === '[2]'],
   ['a storage that throws: both off', JSON.stringify(loadCase({ getItem() { throw new Error('no'); } })) === '{"caseOn":false,"wordOn":false}'],
 ]) { total++; if (!ok) errors.push(`Find Match Case and Whole Word: ${what}`); }
+// Find's Look in (find-lookin.js, ours): link addresses, alt text and button labels besides the words; Replace in an
+// address leaves the link's words as they were.
+{
+  const btn = { type: 'button', label: 'Shop', href: 'http://old.example/shop' };
+  const t = { type: 'text', html: '<p>Go <a href="http://old.example">x</a> old.example</p>' };
+  const n = replaceInPlaces(t, 'http://old.example', 'https://new.example', ['links']);
+  for (const [what, ok] of [
+    ["a Button's link address with ['links'] holds 'old.example'", lookText(btn, words, ['links']).includes('old.example')],
+    ["the same Button with ['words'] is 'Shop'", lookText(btn, words, ['words']) === 'Shop'],
+    ["an Image's alt text with ['alt'] is 'Red door'", lookText({ type: 'image', alt: 'Red door' }, words, ['alt']) === 'Red door'],
+    ["replaceInPlaces with ['links'] swaps a Text's address once and leaves its words", n === 1 && t.html === '<p>Go <a href="https://new.example">x</a> old.example</p>'],
+    ['a storage that throws: Words alone', JSON.stringify(loadLookIn({ getItem() { throw new Error('no'); } })) === '["words"]'],
+  ]) { total++; if (!ok) errors.push(`Find Look in: ${what}`); }
+}
 // Site Styles' Search styles (ss-search.js, ours): a row by its name, with the views that lead to it; every word must be in
 // the name; any case; nothing typed or nothing found gives no hits.
 const hitPaths = (q) => styleRowHits(q).map((h) => h.path);

@@ -1,0 +1,100 @@
+// The canvas Find bar's Look in menu (ours, not read on the oracle; find-blocks.js): besides a block's words, Find can look
+// in link addresses (every href in a Text, a Button's link, a linked Image's), Image alt text and Button labels, any mix.
+// Replace changes what was found where it was found, so an old domain swaps in every link at once. The pick is kept in this
+// browser with the bar's other switches (find-case.js).
+import { quoteOf } from './render.js';
+import { matchAt } from './find-case.js';
+
+export const LOOK_IN = [
+  { key: 'words', label: 'Words', said: '' },
+  { key: 'links', label: 'Link addresses', said: 'in a link address' },
+  { key: 'alt', label: 'Alt text', said: 'in alt text' },
+  { key: 'labels', label: 'Button labels', said: 'in a button label' },
+];
+
+// The words a block holds for Find; a stack's children are blocks of their own.
+export function findText(b, words) {
+  if (b.type === 'text' || b.textHtml != null) return words(b);
+  if (b.type === 'button') return b.label || '';
+  if (b.type === 'accordion') return (b.items || []).map((it) => it.title || '').join(' ');
+  if (b.standin === 'quote') { const q = quoteOf(b); return `${q.quote} ${q.source || ''}`; }
+  if (b.type === 'markdown') return b.text || '';
+  if (b.type === 'code') return b.html || '';
+  return '';
+}
+
+// An href attribute in a Text's HTML, its value read as text and written back escaped.
+const HREF = /(\bhref\s*=\s*)(?:"([^"]*)"|'([^']*)')/gi;
+const unescape = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const escape = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const hrefsIn = (html) => [...String(html || '').matchAll(HREF)].map((m) => unescape(m[2] ?? m[3] ?? ''));
+
+// Each place's text in block b, one place per line so a match never runs from one into the next.
+function placeText(b, words, key) {
+  if (key === 'words') return findText(b, words);
+  if (key === 'links') {
+    if (b.type === 'text') return hrefsIn(b.html).join('\n');
+    return b.type === 'button' || b.type === 'image' ? b.href || '' : '';
+  }
+  if (key === 'alt') return b.type === 'image' ? b.alt || '' : '';
+  if (key === 'labels') return b.type === 'button' ? b.label || '' : '';
+  return '';
+}
+export function lookText(b, words, places = ['words']) {
+  return places.map((k) => placeText(b, words, k)).filter(Boolean).join('\n');
+}
+
+// What to say under the box for a match in b: '' when its words hold it, else where it was found ('in a link address').
+export function foundWhere(b, words, places, needle, how = {}) {
+  if (places.includes('words') && matchAt(findText(b, words), needle, how).length) return '';
+  for (const p of LOOK_IN) if (p.key !== 'words' && places.includes(p.key) && matchAt(placeText(b, words, p.key), needle, how).length) return p.said;
+  return '';
+}
+
+function swap(text, needle, put, how) {
+  const at = matchAt(text, needle, how);
+  let out = text;
+  for (const i of [...at].reverse()) out = out.slice(0, i) + put + out.slice(i + needle.length);
+  return [out, at.length];
+}
+// Swaps needle for put in block b's link addresses, alt text and button label, as places picks (its words go through
+// find-blocks.js replaceIn); a label is left to the words when both are on, so it is not swapped twice. The count swapped.
+export function replaceInPlaces(b, needle, put, places, how = {}) {
+  if (!needle) return 0;
+  let done = 0;
+  const field = (k) => { const [v, n] = swap(b[k] || '', needle, put, how); if (n) { b[k] = v; done += n; } };
+  if (places.includes('links')) {
+    if (b.type === 'text' && b.html) {
+      b.html = b.html.replace(HREF, (all, pre, dq, sq) => {
+        const [v, n] = swap(unescape(dq ?? sq ?? ''), needle, put, how);
+        if (!n) return all;
+        done += n;
+        return `${pre}"${escape(v)}"`;
+      });
+    } else if (b.type === 'button' || b.type === 'image') field('href');
+  }
+  if (places.includes('alt') && b.type === 'image') field('alt');
+  if (places.includes('labels') && !places.includes('words') && b.type === 'button') field('label');
+  return done;
+}
+
+// The kept pick; a storage that is missing or throws, or a pick with nothing on, gives Words alone.
+const KEY = 'fluid-editor:find-lookin:v1';
+export function loadLookIn(store) {
+  try {
+    const v = JSON.parse((store ?? globalThis.localStorage)?.getItem(KEY) || 'null');
+    const out = Array.isArray(v) ? LOOK_IN.map((p) => p.key).filter((k) => v.includes(k)) : [];
+    return out.length ? out : ['words'];
+  } catch { return ['words']; }
+}
+export function saveLookIn(places, store) {
+  try { (store ?? globalThis.localStorage)?.setItem(KEY, JSON.stringify(places)); } catch {}
+}
+
+// The Look in button and its menu, for the bar's markup after its switches.
+export function lookInHtml(places) {
+  return '<span class="find-lookin"><button type="button" class="find-lookin-btn" aria-haspopup="menu" aria-expanded="false">Look in</button>'
+    + '<span class="find-lookin-menu" role="menu" aria-label="Look in" hidden>'
+    + LOOK_IN.map((p) => `<button type="button" role="menuitemcheckbox" data-find-look="${p.key}" aria-checked="${places.includes(p.key)}">${p.label}</button>`).join('')
+    + '</span></span>';
+}
