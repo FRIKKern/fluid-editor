@@ -64,6 +64,7 @@ import { renamePage, updateLinks } from '../app/src/page-rename.js';
 import { foldedRows } from '../app/src/layers-fold.js';
 import { foldAt, moreLabel } from '../app/src/accordion-more.js';
 import { ACCORDION_ALL_SCRIPT } from '../app/src/accordion-all.js';
+import { itemLink } from '../app/src/accordion-link.js';
 import { chipCounts, chipRows, chipsHtml } from '../app/src/layers-chips.js';
 import { mdWordCount, readingMinutes, countText } from '../app/src/md-count.js';
 import { stepSize, keptView, viewStyle } from '../app/src/code-view-prefs.js';
@@ -768,6 +769,15 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const [n, keep, want] of [[24, 10, 10], [10, 10, null], [11, 10, 10]]) if (foldAt(n, keep) !== want) errors.push(`foldAt(${n}, ${keep}): want ${want}, got ${foldAt(n, keep)}`);
   for (const [hidden, open, want] of [[14, false, 'Show 14 more'], [14, true, 'Show fewer'], [1, false, 'Show 1 more']]) if (moreLabel(hidden, open) !== want) errors.push(`moreLabel(${hidden}, ${open}): want '${want}', got '${moreLabel(hidden, open)}'`);
   for (const name of ['function foldAt', 'function moreLabel', 'function unfoldFor', 'function bindAccordionMore']) if (!ACCORDION_ALL_SCRIPT.includes(name)) errors.push(`ACCORDION_ALL_SCRIPT does not write ${name} ahead of bindAccordionAll`);
+}
+// Each published accordion item's Copy link button (accordion-link.js, ours): the page's address with its #part swapped for
+// the title button's id, and the published script parsing and carrying bindItemLinks.
+{
+  for (const [href, id, want] of [['https://a.io/faq?x=1#top', 'button-acc1-3', 'https://a.io/faq?x=1#button-acc1-3'], ['file:///s/faq.html', 'button-a-1', 'file:///s/faq.html#button-a-1']]) {
+    if (itemLink(href, id) !== want) errors.push(`itemLink('${href}', '${id}'): want '${want}', got '${itemLink(href, id)}'`);
+  }
+  try { new Function(ACCORDION_ALL_SCRIPT); } catch (e) { errors.push(`ACCORDION_ALL_SCRIPT does not parse: ${e.message}`); }
+  if (!ACCORDION_ALL_SCRIPT.includes('function bindItemLinks')) errors.push('ACCORDION_ALL_SCRIPT does not write bindItemLinks');
 }
 // A published link to a file says its kind (file-links.js, ours): the kind from the address before any ? or #, a
 // download under its own name on this site only, the kind shown after the words and the words a screen reader hears.

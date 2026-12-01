@@ -3,8 +3,9 @@
 // set to one open item at a time, and reads Collapse all once all are open. The next single press brings the open-one rule
 // back. Alt+Shift+ArrowDown and Alt+Shift+ArrowUp on a focused title do the same. accordion-motion.js slides each item, as
 // for a pressed title; the pressed button or focused title keeps its place on screen; the address is left alone. A list of
-// more than ten items folds after the tenth (accordion-more.js).
+// more than ten items folds after the tenth (accordion-more.js). Each item's title row gets a Copy link button (accordion-link.js).
 import { foldAt, moreLabel, unfoldFor, bindAccordionMore } from './accordion-more.js';
+import { itemLink, bindItemLinks } from './accordion-link.js';
 
 export function bindAccordionAll(doc) {
   const win = doc.defaultView;
@@ -15,6 +16,7 @@ export function bindAccordionAll(doc) {
   const buttonOf = (ul) => (ul.previousElementSibling?.classList.contains('accordion-all') ? ul.previousElementSibling : null);
   const scan = () => {
     const on = live();
+    bindItemLinks(doc, itemLink);
     for (const ul of doc.querySelectorAll('ul.accordion-items-container')) {
       let btn = buttonOf(ul);
       bindAccordionMore(ul);
@@ -90,5 +92,7 @@ ${foldAt}
 ${moreLabel}
 ${unfoldFor}
 ${bindAccordionMore}
+${itemLink}
+${bindItemLinks}
 (${bindAccordionAll})(document);
 })();`;
