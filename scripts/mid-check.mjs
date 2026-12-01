@@ -1506,6 +1506,33 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
     groupCases.push({ name: `selected on let go: ${name}`, diffs: got.flatMap((v, i) => (v === want[i] ? [] : [`step ${i}: oracle ${want[i]}, ours ${v}`])) });
   }
 }
+// Alt+Shift+ArrowUp and ArrowDown are Arrange's Move to front and Move to back, one undo step each; nothing on a block
+// already there, and Cmd+Z brings the z values back (ours, not read on the oracle).
+{ const got = evalJs(S, `(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const L = (area, z) => ({ desktop: { area, z, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [z * 2 - 1, 2, z * 2 + 2, 10], z, justify: 'flex-start', align: 'flex-start' } });
+    fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 }, blocks: [{ id: 'a', type: 'shape', fill: '#c00', radius: '0', layout: L([1, 2, 6, 8], 1) }, { id: 'b', type: 'shape', fill: '#0c0', radius: '0', layout: L([3, 4, 8, 10], 2) }, { id: 'c', type: 'shape', fill: '#00c', radius: '0', layout: L([4, 6, 9, 12], 3) }] }] });
+    await sleep(150);
+    const d = document.getElementById('site-frame').contentDocument, zs = () => fe.model.sections[0].blocks.map((b) => b.layout.desktop.z).join();
+    const key = async (o) => { d.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...o })); await sleep(80); };
+    const out = { was: zs() };
+    fe.select('s', 'a'); await sleep(80);
+    let depth = fe.undoDepth; await key({ key: 'ArrowUp', code: 'ArrowUp', altKey: true, shiftKey: true }); out.front = zs(); out.frontSteps = fe.undoDepth - depth;
+    depth = fe.undoDepth; await key({ key: 'ArrowUp', code: 'ArrowUp', altKey: true, shiftKey: true }); out.againSteps = fe.undoDepth - depth;
+    await key({ key: 'z', code: 'KeyZ', metaKey: true }); out.undone = zs();
+    fe.select('s', 'c'); await sleep(80);
+    depth = fe.undoDepth; await key({ key: 'ArrowDown', code: 'ArrowDown', altKey: true, shiftKey: true }); out.back = zs(); out.backSteps = fe.undoDepth - depth;
+    fe.select(null);
+    return JSON.stringify(out); })()`);
+  const a = got.front.split(',').map(Number);
+  groupCases.push({ name: 'Alt+Shift+Arrow: to the front, to the back', diffs: [
+    got.was !== '1,2,3' && `loaded z ${got.was}`,
+    a[0] !== Math.max(...a) && `Alt+Shift+ArrowUp: a's z is not the highest (${got.front})`, got.frontSteps !== 1 && `to the front took ${got.frontSteps} undo steps`,
+    got.againSteps !== 0 && `again at the front took ${got.againSteps} undo steps`, got.undone !== got.was && `Cmd+Z left z ${got.undone}, not ${got.was}`,
+    got.back.split(',').map(Number)[2] !== 1 && `Alt+Shift+ArrowDown: c's z is not the lowest (${got.back})`, got.backSteps !== 1 && `to the back took ${got.backSteps} undo steps`,
+  ].filter(Boolean) });
+}
 const groupFails = groupCases.filter((c) => c.diffs.length && !c.known);
 const groupKnown = groupCases.filter((c) => c.known);
 for (const c of groupFails) console.log(`DIFF ${c.name}\n  ${c.diffs.join('\n  ')}`);
