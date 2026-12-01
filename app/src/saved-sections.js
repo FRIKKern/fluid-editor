@@ -92,7 +92,8 @@ export function savedRename(panel, store) {
 export function savedTileKeys(panel, rename) {
   panel.addEventListener('keydown', (e) => {
     const at = e.target.closest?.('[data-as-saved]');
-    if (!at || e.metaKey || e.ctrlKey || e.altKey) return;
+    // A Saved tile among the search's hits moves with the other hits (addsec-search.js), and has no Remove or Rename there.
+    if (!at || at.closest('.as-hits') || e.metaKey || e.ctrlKey || e.altKey) return;
     const tiles = [...panel.querySelectorAll('[data-as-saved]')], i = tiles.indexOf(at), k = e.key;
     if (k === 'F2') { e.preventDefault(); rename.start(at.dataset.asSaved, true); return; }
     if (k === 'Delete' || k === 'Backspace') {
@@ -111,7 +112,7 @@ export function savedTileKeys(panel, rename) {
   });
 }
 // The tile in the next row down (or up) whose middle is nearest this one's: rows and columns read from the drawn boxes.
-function tileAcross(tiles, at, down) {
+export function tileAcross(tiles, at, down) {
   const a = at.getBoundingClientRect(), mid = (q) => q.left + q.width / 2;
   const rows = tiles.map((t) => [t, t.getBoundingClientRect()]).filter(([, q]) => (down ? q.top >= a.bottom - 1 : q.bottom <= a.top + 1));
   if (!rows.length) return null;

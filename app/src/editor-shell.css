@@ -1089,6 +1089,15 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .as-tpl { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; width: 100%; min-height: 0; overflow: hidden; padding: 16px; box-sizing: border-box; border: 0; color: #0e0e0e; font: 14px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: left; cursor: pointer; }
 .as-tpl:hover { background: #e7e7e7; }
 .as-tpl strong { font-weight: 500; }
+/* Add a Section's search (addsec-search.js, ours): the box atop the list, and its hits by category in place of the tiles,
+   from where the tiles start (358 in, 141 down), scrolling. On Saved the box keeps its place, empty. */
+.as-find { display: block; width: 100%; box-sizing: border-box; height: 34px; margin-bottom: 8px; padding: 0 10px; border: 1px solid #d6d6d6; border-radius: 3px; background: #fff; color: #0e0e0e; font: 14px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.as-find:focus { border-color: #0e0e0e; outline: none; }
+.as-find.is-off { visibility: hidden; }
+.as-hits { min-height: 0; overflow-y: auto; padding: 43px 0 24px 40px; }
+.as-hits .as-grid { position: static; }
+.as-hit-cat { margin: 0 0 12px; font-size: 16px; line-height: 22px; font-weight: 500; color: #0e0e0e; }
+.as-hits .as-grid + .as-hit-cat { margin-top: 28px; }
 body.is-preview .as-overlay { display: none !important; }
 
 /* Site Styles (parity/findings/SITESTYLES.json): the editor in a box 16px in from the window

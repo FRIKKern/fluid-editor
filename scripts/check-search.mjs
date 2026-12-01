@@ -36,6 +36,8 @@ import { markdownHtml } from '../app/src/markdown.js';
 import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
 import { pairsFor } from '../app/src/font-pairs.js';
 import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.js';
+import { templateHits, hitsHtml } from '../app/src/addsec-search.js';
+import { addSectionPanelHtml } from '../app/src/add-section.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -416,6 +418,26 @@ for (const [what, ok] of [
     ["readingLine of a 700-word page in 'no' is '4 min lesing'", readingLine(page(700), 'no') === '4 min lesing'],
     ["readingLine of a 700-word page with 12 pictures is '4 min read · 12 pictures', with 3 no count", readingLine(page(700, 12)) === '4 min read · 12 pictures' && readingLine(page(700, 3)) === '4 min read'],
   ]) { total++; if (!ok) errors.push(`Content Link reading line: ${what}`); }
+}
+// Add a Section's search (addsec-search.js, ours): templates by name, category or words across every category, case and
+// accents ignored, in their order; Saved sections by name, under Saved; no words, no hits. The panel draws the hits in place
+// of the category's tiles, and 'No sections match' with Clear when there are none.
+{
+  const keys = (q, saved = []) => templateHits(q, saved).filter((h) => h.key).map((h) => h.key);
+  const card = { id: 'm1', name: 'Menu card', section: { blocks: [] } }, menu = templateHits('menu', [card]);
+  const faqPanel = addSectionPanelHtml('Intro', [], 'medium', null, 'faq'), tilesIn = (h) => [...h.matchAll(/data-as-template="([^"]+)"/g)].map((m) => m[1]);
+  for (const [what, ok] of [
+    ["templateHits('faq', []) gives the three FAQs keys in their order", keys('faq').join(' ') === 'faqs-accordion faqs-side faqs-button'],
+    ["templateHits('MAP', []) holds 'contact-map'", keys('MAP').includes('contact-map')],
+    ["templateHits('team three', []) is ['team-three']", keys('team three').join(' ') === 'team-three' && templateHits('team three', []).length === 1],
+    ["templateHits('zzz', []) is []", templateHits('zzz', []).length === 0],
+    ["templateHits('menu', [Menu card]) lists that saved entry under Saved", menu.some((h) => h.cat === 'Saved' && h.entry === card)],
+    ["templateHits('', []) is []", templateHits('', []).length === 0 && templateHits('   ', []).length === 0],
+    ["templateHits('fáq', []) ignores the accent", keys('fáq').join(' ') === 'faqs-accordion faqs-side faqs-button'],
+    ["Add a Section on Intro with 'faq' draws the three FAQs tiles under FAQs, and no Intro tile", tilesIn(faqPanel).join(' ') === 'faqs-accordion faqs-side faqs-button' && faqPanel.includes('<h3 class="as-hit-cat">FAQs</h3>') && faqPanel.includes('value="faq"')],
+    ["Add a Section with 'zzz' says No sections match, with Clear", /No sections match[^]*data-as-clear/.test(addSectionPanelHtml('Intro', [], 'medium', null, 'zzz'))],
+    ['the Saved hit draws its tile under Saved', /<h3 class="as-hit-cat">Saved<\/h3>[^]*data-as-saved="m1"/.test(hitsHtml(menu))],
+  ]) { total++; if (!ok) errors.push(`Add a Section search: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
