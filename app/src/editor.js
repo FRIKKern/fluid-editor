@@ -90,7 +90,7 @@ import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js'
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
 import { formColor } from './form-colors.js';
 import { customFontFaces, fontFileName, fontFileRefusal, fontListHtml, fontListKey, fontRowFocus, fontRowsHtml, fontListTop, recentFonts, watchFontRows } from './font-list.js';
-import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS, TYPE_DEFAULTS } from './site-style-packs.js'; import { scaled, scaleRatio } from './type-scale.js'; import { playSiteAnim } from './site-anim.js'; import { packPreview, pickedStyles } from './pack-preview.js'; import { styleCompare } from './ss-compare.js'; import { blendPreview } from './blend-preview.js';
+import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS, TYPE_DEFAULTS } from './site-style-packs.js'; import { scaled, scaleRatio } from './type-scale.js'; import { playSiteAnim, siteAnimStyle } from './site-anim.js'; import { bindAnimMarks } from './anim-badges.js'; import { packPreview, pickedStyles } from './pack-preview.js'; import { styleCompare } from './ss-compare.js'; import { blendPreview } from './blend-preview.js';
 import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, rgbToHslParts } from './color-math.js';
 import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickScreenColor, savedPalettes, shufflePalette, swapEnds } from './site-palette.js';
 import { fixFor } from './palette-contrast.js';
@@ -631,6 +631,7 @@ function drawLabels(sid) {
   phoneNums.draw([sid]); // Phone order (phone-numbers.js): each shown block's place in the phone's order, Mobile view only
   changes.redraw([sid]); // Changes (changes-view.js): the rings of what differs from the last Save, in this view
   blockNotes.draw(sid); // Notes (block-notes.js): a yellow tab on each block with a note, and the open note's box
+  animMarks.redraw([sid]); // Animations (anim-badges.js): each animated block's trigger mark in this view
 }
 
 // Hover (U3): the same two rings as a selection, under it (10000 + z, Z5), with the block's pill.
@@ -1251,6 +1252,10 @@ const grid = bindShowGrid({ ids: () => model.sections.map((s) => s.id), fe: (sid
 // Show Hidden Blocks (hidden-show.js): Display Block on a box is Layers' eye, one undo step.
 const hiddenShow = bindShowHidden({ sections: () => model.sections, view: () => bp, fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null), name: (sid, bid) => (B(sid, bid) ? layerLabel(B(sid, bid)) : ''),
   show: (sid, bid) => { if (editing) finishTextEdit(); unhideBlock(sid, bid); }, preview: () => document.body.classList.contains('is-preview'), button: $('hidden-toggle') });
+// Animations (anim-badges.js): a press on a block's mark picks it and opens its Edit panel on the Animation tab.
+const animMarks = bindAnimMarks({ sections: () => model.sections, view: () => bp, fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null), lay: (b) => lay(b),
+  siteAnim: () => siteAnimStyle(model.siteStyles), name: (b) => layerLabel(b), preview: () => document.body.classList.contains('is-preview'), button: $('anim-marks-toggle'),
+  open: (sid, bid) => { const b = B(sid, bid); if (!b) return; if (editing) finishTextEdit(); closeSectionPanel(); select({ sid, bid }); openEdit(b); designTab = 'Animation'; updateUi(); if (!blockPanel.hidden) blockPanel.focus({ preventScroll: true }); } });
 // Changes (changes-view.js): the blocks that differ from the last Save, ringed; Revert Section on the chrome puts one section back.
 const changes = bindChanges({ saved: () => savedJson, sections: () => model.sections, view: () => bp, fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null),
   preview: () => document.body.classList.contains('is-preview'), button: $('changes-toggle'), changed: () => placeChrome() });
@@ -7391,6 +7396,7 @@ function updateUi() {
   renderBlockPanel();
   placeToolbar();
   changes.refresh(); // Changes: the rings follow every step and clear on Save (changes-view.js)
+  animMarks.redraw(); // Animations: the marks follow every step, Site Styles too (anim-badges.js; drawn again only on a change)
   blockNotes.refresh(); // the Notes list follows every step (block-notes.js)
   placeChrome();
   placePhoneLines();
@@ -10791,6 +10797,7 @@ function setPreview(on) {
   if (on) { closeFloating(); closeSectionPanel(); designOpen = null; animStopPreview(); if (editing) finishTextEdit(); select(null); syncAnimView(null); startPageMotion(doc, rowsOfBlock); playSiteAnim(doc, model.siteStyles); } // Site Styles Animations play here as on the page
   grid.redraw(); // Show Grid is off in Preview and back after it
   hiddenShow.redraw(); // and Show Hidden Blocks
+  animMarks.redraw(); // and the Animations marks (anim-badges.js)
 }
 let previewKept = null;
 const previewReturn = { has: (sid, bid) => !!S(sid) && (bid == null || !!B(sid, bid)), select,
