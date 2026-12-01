@@ -18,6 +18,18 @@ import { simulate, hardPairs } from '../app/src/palette-cvd.js';
 import { pixelateInto } from '../app/src/image-redact.js';
 import { layoutOf, modal, layoutCss } from '../app/src/promo-layouts.js';
 import { promoPopupHtml } from '../app/src/promo-popup.js';
+import { labelLineHtml } from '../app/src/line-label.js';
+import { lineHtml } from '../app/src/line-style.js';
+
+// A Line with words in it (line-label.js): a separator named by them, a line piece each side, one after Left words; words escaped; no words, the plain rule.
+{
+  const or = labelLineHtml({ id: 'l1', lineLabel: 'OR', thickness: 2 }), left = labelLineHtml({ id: 'l1', lineLabel: 'OR', lineLabelAt: 'left' });
+  const parts = (h) => h.split('fe-line-part').length - 1, label = '<span class="fe-line-label">OR</span>';
+  if (!or.includes('role="separator" aria-label="OR"') || parts(or) !== 2 || !or.includes(label)) throw new Error(`labelLineHtml OR: ${or}`);
+  if (parts(left) !== 1 || left.indexOf(label) > left.indexOf('fe-line-part')) throw new Error(`labelLineHtml Left: ${left}`);
+  if (!labelLineHtml({ lineLabel: '<b>' }).includes('&lt;b&gt;') || labelLineHtml({ lineLabel: '<b>' }).includes('<b>')) throw new Error('labelLineHtml does not escape its words');
+  if (lineHtml({ thickness: 1 }) !== '<hr>' || lineHtml({ thickness: 1, lineLabel: 'OR' }) !== labelLineHtml({ thickness: 1, lineLabel: 'OR' })) throw new Error('lineHtml with no words is not the plain rule, or with words not the labelled line');
+}
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
