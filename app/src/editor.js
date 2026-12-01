@@ -69,6 +69,7 @@ import { tabArrows } from './tab-keys.js';
 import { stepPreview } from './step-preview.js';
 import { bindKeyLift } from './key-lift.js';
 import { strokeArrows, choiceArrows, cornerFieldTab, backgroundKeys, bgKeysFresh, thickKeys } from './stroke-keys.js';
+import { bindReadingOrder } from './reading-order.js';
 import { blockKeyAction } from './block-keys.js'; import { nextInOrder, tabFrom } from './block-tab.js'; import { selectAllPick } from './select-all.js'; import { sameKind, selectKindLabel } from './select-kind.js';
 import { zKeyStep, zEndOrder, groupArrange, arrangeEnds } from './z-keys.js'; import { keepLabel, labelOf, nameSteps, pushStep, showStepsAs, undoHistoryMenu } from './step-labels.js'; import { stepWords } from './step-words.js'; import { holdSel, keepSel, passSel, selMoved } from './undo-select.js';
 import { CODE_STARTER, detectMode } from './code-detect.js';
@@ -660,6 +661,7 @@ function drawLabels(sid) {
     if (b.type === 'image' && needsAlt(b)) { const dot = doc.createElement('span'); dot.className = 'fe-label-noalt'; dot.title = 'No alt text'; g.append(dot); }
     fe.append(g);
   }
+  readOrder.draw([sid]); // Reading order (reading-order.js): each shown block's place in the page's order, jumps in red
   phoneNums.draw([sid]); // Phone order (phone-numbers.js): each shown block's place in the phone's order, Mobile view only
   changes.redraw([sid]); // Changes (changes-view.js): the rings of what differs from the last Save, in this view
   blockNotes.draw(sid); // Notes (block-notes.js): a yellow tab on each block with a note, and the open note's box
@@ -1311,6 +1313,21 @@ function revertSection(sid) {
   commit(before, `Reverted ${sid} to the last Save`, false, JSON.stringify(model));
   renderAll();
 }
+// Reading order (reading-order.js): Match Layout and Alt+Arrow on a number set the section's blocks order, one undo step. Only the
+// order changes, so the phone places stay as they are (base: the model after it).
+const readOrder = bindReadingOrder({ sections: () => model.sections, view: () => bp, fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null), button: $('reading-toggle'),
+  reorder: (sid, blocks, label) => {
+    const s = S(sid);
+    if (!s) return;
+    if (s.locked) { sayHeld(); updateUi(); return; }
+    if (editing) finishTextEdit();
+    const before = JSON.stringify(model);
+    s.blocks.splice(0, s.blocks.length, ...blocks);
+    const after = JSON.stringify(model);
+    if (after === before) return;
+    renderSectionDom(sid);
+    commit(before, label, false, after);
+  } });
 const phoneNums = bindPhoneOrder({ sections: () => model.sections, view: () => bp, fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null) });
 
 function layer(fe, cls, a, z) {

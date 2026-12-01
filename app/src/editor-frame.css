@@ -183,6 +183,14 @@ body.is-preview .fe-change-ring, body.is-preview .fe-change-removed { display: n
 .fe-phone-num { position: relative; pointer-events: none; z-index: 999996; }
 .fe-phone-num > span { position: absolute; top: 4px; left: 4px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: rgb(2, 122, 255); color: #fff; font: 600 11px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: center; }
 body.is-preview .fe-phone-num { display: none; }
+/* Reading order (reading-order.js): the page's order on each shown block, red where it jumps the layout; off in Preview. */
+.fe-read-num { position: relative; pointer-events: none; z-index: 999996; }
+.fe-read-n { pointer-events: auto; position: absolute; bottom: 4px; left: 4px; min-width: 20px; height: 20px; padding: 0 5px; border: 0; box-sizing: border-box; border-radius: 10px; background: #0e0e0e; color: #fff; font: 600 11px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: center; cursor: default; }
+.fe-read-n.is-jump { background: rgb(217, 48, 37); }
+.fe-read-n:focus-visible { outline: 2px solid rgb(2, 122, 255); outline-offset: 2px; }
+.fe-read-match-box { grid-area: 1 / 1 / 2 / -1; position: relative; pointer-events: none; z-index: 999997; }
+.fe-read-match { pointer-events: auto; position: absolute; top: 4px; right: 4px; padding: 0 8px; height: 22px; border: 1px solid #0e0e0e; border-radius: 11px; background: #fff; color: #0e0e0e; font: 500 11px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; }
+body.is-preview .fe-read-num, body.is-preview .fe-read-match-box { display: none; }
 .sqs-block-stack { position: relative; }
 /* A page with no sections: one Add Section button in the middle of the canvas (section-chrome.js EMPTY_PAGE_HTML), as the section edges' own. */
 .fe-empty-page { min-height: 70vh; display: grid; place-items: center; }
