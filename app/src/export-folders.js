@@ -6,6 +6,8 @@
 import { fileOf } from './export-preview.js';
 
 const FOLDERS_KEY = 'fluid-editor:export-folders:v1';
+// Whether Folders is ticked in this browser (Print Site names each page's address the same way, print-site.js).
+export const foldersKept = () => { try { return localStorage.getItem(FOLDERS_KEY) === '1'; } catch { return false; } };
 
 // A file's folder name: the first page is index.html, every other page but 404.html goes in a folder of its name.
 const placeOf = (name, first) => (name === first ? 'index.html'
@@ -43,7 +45,7 @@ export function bindFolders(button = document.getElementById('export-site')) {
   label.title = 'Export Site puts each page in a folder of its own (about/index.html), so it opens at /about/ on a static host';
   const box = document.createElement('input');
   box.type = 'checkbox'; box.id = 'export-folders';
-  try { box.checked = localStorage.getItem(FOLDERS_KEY) === '1'; } catch {}
+  box.checked = foldersKept();
   box.addEventListener('change', () => { try { if (box.checked) localStorage.setItem(FOLDERS_KEY, '1'); else localStorage.removeItem(FOLDERS_KEY); } catch {} });
   label.append(box, ' Folders');
   button.after(label);

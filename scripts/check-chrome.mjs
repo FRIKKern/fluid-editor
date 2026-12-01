@@ -38,6 +38,7 @@ import { sectionOf, moveSection } from '../app/src/md-outline-move.js';
 import { dateRowsHtml, dateLimits, dateError, writeDateBound } from '../app/src/form-date-range.js';
 import { formFieldHtml } from '../app/src/form-fields.js';
 import { transcriptLines, transcriptHtml } from '../app/src/audio-transcript.js';
+import { contentsEntries, contentsHtml } from '../app/src/print-contents.js';
 import { standinContentHtml } from '../app/src/standin-panels.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
@@ -426,6 +427,17 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const html = transcriptHtml({ auTranscript: '0:30 Hi <b>' });
   if (!/<button[^>]*data-t="30"/.test(html) || !html.includes('Hi &lt;b&gt;')) errors.push(`transcriptHtml: no time button with data-t="30" and the escaped words, got ${html}`);
   if (!/<textarea[^>]*aria-label="Transcript"[^>]*data-sp-field="auTranscript"/.test(standinContentHtml({ name: 'Audio', values: {} }))) errors.push('the Audio block\'s Content panel has no Transcript box');
+}
+// Print Site's contents sheet (ours, print-contents.js): one entry per page with its id and first headings, a link to each
+// page's part of the print, and no sheet for a site of one page.
+{
+  const entries = contentsEntries([{ title: 'Home', sections: [{ blocks: [{ type: 'text', html: '<h1>Welcome</h1><h2>Work</h2>' }] }] }, { title: 'About', sections: [] }]);
+  const want = [{ title: 'Home', id: 'print-1', heads: ['Welcome', 'Work'] }, { title: 'About', id: 'print-2', heads: [] }];
+  if (JSON.stringify(entries) !== JSON.stringify(want)) errors.push(`contentsEntries: got ${JSON.stringify(entries)}`);
+  const sheet = contentsHtml(entries, { title: 'Site' }, '1 December 2026');
+  if (!sheet.includes('href="#print-1"') || !sheet.includes('href="#print-2"')) errors.push(`contentsHtml: no links to #print-1 and #print-2, got ${sheet}`);
+  const { printSiteHtml } = await import('../app/src/print-site.js'); // as check-render.mjs loads it
+  if (printSiteHtml([DEMO], '').includes('fe-print-contents')) errors.push('printSiteHtml: a site of one page prints a contents sheet');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
