@@ -8,6 +8,8 @@ import { hslToRgb, contrast, rgbToHsl, hexToRgb } from '../app/src/color-math.js
 import { colorFromText } from '../app/src/color-names.js';
 import { paletteFromText } from '../app/src/site-palette.js';
 import { lockedShuffle } from '../app/src/palette-locks.js';
+import { paletteCss, paletteHexList, paletteJson } from '../app/src/palette-copy.js';
+import { VARS, BASE_VARS } from '../app/src/site-style-packs.js';
 import { wrapCss } from '../app/src/type-wrap.js';
 import { headerFixedCss, scrollBackState } from '../app/src/header-fixed.js';
 import { shadowCss } from '../app/src/button-shadow.js';
@@ -177,6 +179,19 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   const acc = lockedShuffle(v, seeded(9), ['accent']);
   if (!acc || acc.accent !== v.accent || acc.white === v.white) throw new Error(`lockedShuffle with Accent locked is not keepAccent: ${JSON.stringify(acc)}`);
   if (lockedShuffle(v, Math.random, ['white', 'lightAccent', 'accent', 'darkAccent', 'black']) !== null) throw new Error('lockedShuffle with all five locked does not give null');
+}
+
+// Edit Palette's Copy (palette-copy.js): the demo palette as CSS variables, a hex list light to dark and JSON; the hex list
+// pasted back into the Hex box gives the same five colours.
+{
+  const v = Object.fromEntries(VARS.map((k, i) => [k, BASE_VARS[i]]));
+  const css = paletteCss(v), list = paletteHexList(v), lines = list.split('\n'), json = JSON.parse(paletteJson(v));
+  if (!css.startsWith(':root {') || !css.includes('--accent: #') || (css.match(/--[a-z-]+: #[0-9a-f]{6};/g) || []).length !== 5) throw new Error(`paletteCss: ${css}`);
+  if (lines.length !== 5 || !lines.every((l) => /^#[0-9A-F]{6} /.test(l)) || !lines[0].endsWith(' Light') || !lines[4].endsWith(' Dark')) throw new Error(`paletteHexList: ${list}`);
+  if (Object.keys(json).join() !== 'light,lightAccent,accent,darkAccent,dark' || !Object.values(json).every((h) => /^#[0-9a-f]{6}$/.test(h))) throw new Error(`paletteJson: ${JSON.stringify(json)}`);
+  const hexes = (p) => Object.values(p).map((c) => String(hslToRgb(c))).sort().join(' ');
+  const back = paletteFromText(list);
+  if (!back || Object.keys(back).length !== 5 || hexes(back) !== hexes(Object.fromEntries(Object.keys(json).map((k, i) => [k, v[['white', 'lightAccent', 'accent', 'darkAccent', 'black'][i]]])))) throw new Error(`paletteFromText(paletteHexList) does not give the five colours back: ${JSON.stringify(back)}`);
 }
 
 // Line Breaks (type-wrap.js): Balanced headings write text-wrap: balance for h1 to h4, No lone last word writes pretty for p, Normal writes nothing.

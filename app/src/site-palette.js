@@ -6,6 +6,7 @@ import { CIRCLE_ROLES, roleOfCircle } from './theme-rows.js';
 import { contrastHtml } from './palette-contrast.js';
 import { seeAs } from './palette-cvd.js';
 import { ALL_LOCKED, allLocked, locksHtml } from './palette-locks.js';
+import { paletteCopyHtml } from './palette-copy.js';
 
 const svg = (d) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const CHEV_DOWN = '<path d="M6 9l6 6 6-6"/>';
@@ -132,7 +133,7 @@ export function paletteHtml(v, pal, five) {
   // See as (palette-cvd.js): on the Contrast tab the five swatches show as that eye sees them.
   if (pal.tab === 'Contrast' && pal.see && pal.see !== 'typical') five = Object.fromEntries(Object.entries(seeAs(v, pal.see)).map(([k, c]) => [k, `hsl(${c})`]));
   return `<div class="ss-swatches">${SWATCHES.map(([n, k]) => `<button type="button" class="ss-swatch${pal.swatch === k ? ' is-on' : ''}" role="checkbox" aria-checked="${pal.swatch === k}" data-pal-swatch="${k}" aria-label="${n} ${hexOf(v[k])}" style="background:${five[k]}"></button>`).join('')}${locksHtml(pal.locks)}</div>
-    ${mapHtml(rgb, hue)}${hueHtml(hue)}${formatRow(rgb, pal.format, pal.list)}<div class="ss-tabs" role="tablist" aria-label="Palette source">${tabs}</div>${body}${pal.tab === 'Presets' && savedPalettes.usable() ? '<button type="button" class="ss-swap" data-pal-save>Save current palette</button>' : ''}<button type="button" class="ss-swap" data-pal-swap>Swap Light and Dark</button>${allLocked(pal.locks) ? `<button type="button" class="ss-swap" data-pal-shuffle disabled aria-describedby="ss-lock-note">Shuffle</button><p class="ss-lock-note" id="ss-lock-note">${ALL_LOCKED}</p>` : '<button type="button" class="ss-swap" data-pal-shuffle title="Shift+press keeps the Accent; locked colours stay">Shuffle</button>'}`;
+    ${mapHtml(rgb, hue)}${hueHtml(hue)}${formatRow(rgb, pal.format, pal.list)}<div class="ss-tabs" role="tablist" aria-label="Palette source">${tabs}</div>${body}${pal.tab === 'Presets' && savedPalettes.usable() ? '<button type="button" class="ss-swap" data-pal-save>Save current palette</button>' : ''}<button type="button" class="ss-swap" data-pal-swap>Swap Light and Dark</button>${allLocked(pal.locks) ? `<button type="button" class="ss-swap" data-pal-shuffle disabled aria-describedby="ss-lock-note">Shuffle</button><p class="ss-lock-note" id="ss-lock-note">${ALL_LOCKED}</p>` : '<button type="button" class="ss-swap" data-pal-shuffle title="Shift+press keeps the Accent; locked colours stay">Shuffle</button>'}${paletteCopyHtml(v)}`;
 }
 
 // The small popover: the five palette circles, Custom color and the opacity track. Custom color adds the map, hue,
