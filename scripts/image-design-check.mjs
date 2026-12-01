@@ -507,6 +507,27 @@ goto(S, `${BASE}/page.html?saved`); await pause(1500);
 const cmpPage = cmpNow(`const root = document.getElementById('block-${bid}');`);
 add("compare: published, two imgs and a slider named 'Before and after' at 50", cmpPage.imgs === 2 && cmpPage.role === 'slider' && cmpPage.name === 'Before and after' && cmpPage.now === '50', JSON.stringify(cmpPage));
 
+// poster layout (image-layout-poster.js): an Image block with Layout Poster, Title 'Spring', Button 'Shop' linked to /shop
+// and Site Styles' Poster Text Alignment Center holds, on the canvas and the published page, the img and over it an h2
+// 'Spring', centred, and a link to /shop named 'Shop'; with Layout Inline no title is drawn.
+const posterSetup = (layout) => evalJs(S, `(() => { const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections.find((x) => x.id === '${sid}'); s.blocks = s.blocks.filter((b) => b.id === '${bid}'); const a = s.blocks[0]; const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#2d6'; g.fillRect(0, 0, 400, 300); Object.assign(a, { src: c.toDataURL('image/png'), posterTitle: 'Spring', posterButton: 'Shop', posterHref: '/shop' }); if (${JSON.stringify(layout)}) a.layout = ${JSON.stringify(layout)}; else delete a.layout; for (const k of ['lightbox', 'lightboxTheme', 'focal', 'href', 'lens', 'effect', 'hotspots', 'compare', 'compareSrc', 'mode']) delete a[k]; next.siteStyles = { ...(next.siteStyles || {}), imageBlocks: { ...(next.siteStyles?.imageBlocks || {}), poster: { TextAlignment: 'Center' } } }; fe.load(next); return 'true'; })()`);
+const posterNow = (js) => evalJs(S, `(() => { ${js} const t = root?.querySelector('.fe-poster h2'), a = root?.querySelector('.fe-poster a[href="/shop"]'); return JSON.stringify({ img: !!root?.querySelector('.fluid-image-container > img'), title: t?.textContent ?? null, align: t ? t.ownerDocument.defaultView.getComputedStyle(t).textAlign : null, link: a?.textContent ?? null, over: !!t && !!root.querySelector('.fluid-image-container > .fe-poster') }); })()`);
+goto(S, `${BASE}/index.html`); await pause(1600);
+posterSetup('poster'); await pause(600);
+const posterCanvas = posterNow(inFrame);
+add("poster layout: the canvas draws 'Spring' and 'Shop' over the picture", posterCanvas.img && posterCanvas.over && posterCanvas.title === 'Spring' && posterCanvas.link === 'Shop', JSON.stringify(posterCanvas));
+evalJs(S, `(() => { localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true'; })()`);
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+const posterPage = posterNow(`const root = document.getElementById('block-${bid}');`);
+add("poster layout: published, the img, an h2 'Spring' and a link to /shop", posterPage.img && posterPage.over && posterPage.title === 'Spring' && posterPage.link === 'Shop', JSON.stringify(posterPage));
+add('poster layout: Text Alignment Center centres the title', posterPage.align === 'center', JSON.stringify(posterPage));
+goto(S, `${BASE}/index.html`); await pause(1600);
+posterSetup(''); await pause(600);
+evalJs(S, `(() => { localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true'; })()`);
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+const inlinePage = posterNow(`const root = document.getElementById('block-${bid}');`);
+add('poster layout: Inline draws no title', inlinePage.img && inlinePage.title === null && inlinePage.link === null, JSON.stringify(inlinePage));
+
 writeFileSync(new URL('../parity/image-design-check.json', import.meta.url), `${JSON.stringify({ check: 'image Focal point, Corner, Overlay, Lightbox, Stretch', pass, total, results }, null, 1)}\n`);
 console.log(`Image design: ${pass} of ${total} checks match`);
 process.exit(total && pass === total ? 0 : 1);

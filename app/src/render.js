@@ -23,6 +23,7 @@ import { effectData, IMAGE_EFFECT_SCRIPT } from './image-effects.js';
 import { lensAttrs } from './image-magnify.js';
 import { hotspotsHtml } from './image-hotspots.js';
 import { compareHtml } from './image-compare.js';
+import { posterHtml, posterOn } from './image-layout-poster.js';
 import { ASPECTS, galleryOf, chartOf, CHART_PALETTES } from './dialogs.js';
 import { fullNumber, shortNumber } from './chart-numbers.js';
 import { valueMarks } from './chart-values.js';
@@ -654,7 +655,9 @@ function blockInner(b, model) {
       // in parity/findings/IMAGEMODES.json. Without a picture of the user's own (b.src, Content >
       // Replace) it is a neutral placeholder (QUALITY.md O2), and Fit uses b.aspect, or 3:2.
       const r = b.corners ? `border-radius:${b.corners.map((v) => `${v}px`).join(' ')};` : b.radius ? `border-radius:${b.radius};` : '';
-      const mode = (b.mode === 'fit' || b.mode === 'shape' ? ` image-mode-${b.mode}` : '') + (b.mode === 'shape' && b.stretch ? ' image-stretch' : '') + (b.lightbox ? ' image-lightbox' : '');
+      // Poster (image-layout-poster.js) fills the block whatever its mode, with its words over the picture and no picture link.
+      const poster = posterOn(b) && !!b.src;
+      const mode = (poster ? ' image-layout-poster' : (b.mode === 'fit' || b.mode === 'shape' ? ` image-mode-${b.mode}` : '') + (b.mode === 'shape' && b.stretch ? ' image-stretch' : '')) + (b.lightbox ? ' image-lightbox' : '');
       // A Shape from an imported page keeps the box it was saved with (IMAGEIMPORT.json); a new one stays square.
       const aspect = b.mode === 'fit' ? `--image-aspect:${Number(b.aspect) || 1.5};` : b.mode === 'shape' && b.shapeRatio ? `--image-aspect:${Number(b.shapeRatio)};` : '';
       const alt = escapeHtml(b.alt || '');
@@ -663,7 +666,7 @@ function blockInner(b, model) {
       const focal = b.focal ? ` style="object-position:${b.focal[0] * 100}% ${b.focal[1] * 100}%"` : '';
       const overlay = b.overlay || b.overlayColor || b.overlayBlend ? `<div class="fluidImageOverlay" style="opacity:${b.overlay ? 1 : 0};background-color:${escapeHtml(b.overlayColor || 'var(--image-overlay, rgba(0, 0, 0, 0.5))')};mix-blend-mode:${b.overlayBlend || 'normal'}"></div>` : '';
       // The chosen shape clips the picture's box and stretches with it (IMAGESHAPES.json). Circle is the CSS default.
-      const shape = b.mode === 'shape' && b.imageShape ? imageShapeById(b.imageShape) : null;
+      const shape = b.mode === 'shape' && b.imageShape && !poster ? imageShapeById(b.imageShape) : null;
       const clip = shape ? `clip-path:url(#fe-image-clip-${b.id});` : '';
       const clipDef = shape ? `<svg class="fe-image-clip" width="0" height="0" aria-hidden="true"><clipPath id="fe-image-clip-${b.id}" clipPathUnits="objectBoundingBox"><path d="${shape.d}"/></clipPath></svg>` : '';
       // Image Effect (IMAGEEFFECT.json): over the picture and under the overlay. The picture hides once it draws.
@@ -671,12 +674,12 @@ function blockInner(b, model) {
       // With Lightbox on the picture is a button: Tab reaches it, Enter or Space opens it (lightbox.js).
       const opens = b.lightbox ? ` tabindex="0" role="button" aria-label="${alt || 'Open image'}"` : '';
       // Zoom Lens (image-magnify.js): the page's lens finds the picture by its data-lens.
-      const inner = b.src ? `<div class="fluid-image-container has-picture" style="${r}${aspect}${clip}"${opens}${lensAttrs(b, !!safeHref(b.href))}><img src="${escapeHtml(b.src)}" alt="${alt}"${focal}${lazyAttrs()}>${effect}${overlay}${compareHtml(b, safeHref, focal)}${hotspotsHtml(b, safeHref)}</div>${clipDef}`
+      const inner = b.src ? `<div class="fluid-image-container has-picture" style="${r}${aspect}${clip}"${opens}${lensAttrs(b, !!safeHref(b.href))}><img src="${escapeHtml(b.src)}" alt="${alt}"${focal}${lazyAttrs()}>${effect}${overlay}${compareHtml(b, safeHref, focal)}${hotspotsHtml(b, safeHref)}${posterHtml(b, model?.siteStyles, safeHref)}</div>${clipDef}`
         : `<div class="fluid-image-container" style="${r}${aspect}${clip}"${alt ? ` role="img" aria-label="${alt}"` : ''}>${overlay}</div>${clipDef}`;
       // A new block has no picture yet (MEDIAEMPTY.json): the editor shows a white box with a +.
       if (b.empty) return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-image image-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="fluid-image-component-empty-state-node"><input class="fluid-image-input" type="file" accept="image/*" tabindex="-1" aria-hidden="true"><span class="fluid-image-add" aria-hidden="true"><svg viewBox="0 0 22 22" width="22" height="22"><path d="M11 3v16M3 11h16" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></div></div></div>`;
       // A link around a picture with no alt is named by where it goes.
-      const pic = safeHref(b.href) && !b.lightbox ? `<a class="sqs-block-image-link" href="${escapeHtml(safeHref(b.href))}"${alt ? '' : ` aria-label="${escapeHtml(b.href)}"`}${b.newTab ? ' target="_blank" rel="noopener noreferrer"' : ''}>${inner}</a>` : inner;
+      const pic = safeHref(b.href) && !b.lightbox && !poster ? `<a class="sqs-block-image-link" href="${escapeHtml(safeHref(b.href))}"${alt ? '' : ` aria-label="${escapeHtml(b.href)}"`}${b.newTab ? ' target="_blank" rel="noopener noreferrer"' : ''}>${inner}</a>` : inner;
       // The measured chain (parity/findings/BLOCKTYPES.json): an image holds the alignment wrapper.
       return `<div class="sqs-block image-block sqs-block-image sqs-stretched${mode}" data-block-type="1337" id="block-${b.id}"${b.lightbox && b.lightboxTheme === 'light' ? ' data-lightbox-theme="light"' : ''}><div class="sqs-block-content"><div class="fluid-image-component-root image-block-outer-wrapper design-layout-fluid image-position-center"><div class="fluid-image-animation-wrapper sqs-image sqs-block-alignment-wrapper">${pic}</div></div></div></div>`;
     }

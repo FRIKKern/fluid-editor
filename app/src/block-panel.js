@@ -11,6 +11,7 @@ import { IMAGE_SHAPE_TABS, imageShapesOf } from './image-shapes.js';
 import { lensRowsHtml } from './image-magnify.js';
 import { hotPinsHtml, hotRowsHtml } from './image-hotspots.js';
 import { compareRowsHtml } from './image-compare.js';
+import { posterRowsHtml, posterLayoutRowHtml } from './image-layout-poster.js';
 import { richHtml, ACCORDION_STYLES, escapeHtml as esc, DESIGN_DEFAULTS, BLEND_MODES, STROKE_PX, MAP_STYLES, MAP_ZOOMS, mapArt, mapVars, socialGlyph, socialKind, socialLinkLabel, SOCIAL_SIZES, SOCIAL_STYLES } from './render.js';
 import { linkKind, linkSummary, parseMail, parsePhone } from './link-kinds.js';
 import { copyBodyHtml } from './link-copy.js';
@@ -111,7 +112,7 @@ function imageContentHtml(c) {
     + text('filename', 'Alternate Filename', c.filename)
     + text('alt', 'Image alt text', c.alt)
     + altHintHtml(c)
-    + (c.src ? hotRowsHtml(c) + compareRowsHtml(c) : ''); // ours (image-hotspots.js, image-compare.js)
+    + (c.src ? hotRowsHtml(c) + compareRowsHtml(c) + posterRowsHtml(c) : ''); // ours (image-hotspots.js, image-compare.js, image-layout-poster.js)
 }
 
 // Content tab of a video (MEDIAEMPTY.json, VIDEOPLAYER.json). The file comes from this computer,
@@ -750,7 +751,7 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
         + '</div>'
         + `<div class="bp-thead"><span>Transforms</span>${MORE}</div>`
         + pairs.join('')
-        + (image.empty ? '' : sw('Zoom Lens', 'lens', image.lens) + (image.lens ? lensRowsHtml(image) : '')); // ours, under the oracle's rows (image-magnify.js)
+        + (image.empty ? '' : sw('Zoom Lens', 'lens', image.lens) + (image.lens ? lensRowsHtml(image) : '') + posterLayoutRowHtml(image.layout)); // ours, under the oracle's rows (image-magnify.js, image-layout-poster.js)
     }
     else if (stack) body = stackLayoutHtml(stack) + '<div class="bp-thead st-appearance"><span>Appearance</span></div>' + stackFillRow(d)
       + strokeRows(d, true) + stackCornerRow(d)
