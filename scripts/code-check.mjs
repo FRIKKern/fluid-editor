@@ -319,6 +319,9 @@ add('Find: the bar reads 1 of 3', f1.bar === '1 of 3' && f1.marks === 3, JSON.st
 browser(S, 'press', 'Enter'); await pause(120); browser(S, 'press', 'Enter'); await pause(150);
 const f3 = found();
 add('Find: Enter twice picks the third', f3.bar === '3 of 3' && f3.sel.join() === '8,9', JSON.stringify(f3));
+// Replace All (ours): every match swapped in one edit, the bar finds none, and one undo of the field gives the old code back.
+const f5 = evalJs(S, `(async () => { const t = document.querySelector('#code-modal textarea'), w = document.querySelector('#code-modal .code-find-with'), all = document.querySelector('#code-modal [data-find-replace="all"]'); if (!w || !all) return JSON.stringify(null); w.value = 'x'; all.click(); await new Promise((r) => setTimeout(r, 150)); const after = t.value, bar = document.querySelector('#code-modal .code-find-count').textContent; t.focus(); document.execCommand('undo'); await new Promise((r) => setTimeout(r, 150)); return JSON.stringify({ after, bar, undone: t.value, marks: document.querySelectorAll('#code-modal .bp-code-hl .c-find').length }); })()`);
+add('Find: Replace All swaps every match, one undo takes it back', f5?.after === 'x b x c x' && f5.bar === 'No results' && f5.undone === 'a b a c a', JSON.stringify(f5));
 browser(S, 'press', 'Escape'); await pause(150);
 const f4 = found();
 add('Find: Escape shuts the bar, not the view', f4.bar === null && f4.marks === 0 && f4.open, JSON.stringify(f4));

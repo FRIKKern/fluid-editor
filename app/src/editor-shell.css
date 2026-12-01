@@ -1255,6 +1255,9 @@ body.is-preview #reload-preview { display: inline-flex; }
 .code-find input { width: 180px; height: 30px; box-sizing: border-box; padding: 0 8px; border: 1px solid #d0d0d0; border-radius: 0; font: inherit; color: inherit; }
 .code-find input:focus { outline: none; border-color: #0e0e0e; }
 .code-find-count { min-width: 64px; color: #6b6b6b; }
+.code-find .code-find-with { width: 140px; }
+.code-find button { height: 30px; padding: 0 10px; border: 1px solid #d0d0d0; border-radius: 0; background: #fff; font: inherit; color: inherit; cursor: pointer; }
+.code-find button:hover, .code-find button:focus-visible { border-color: #0e0e0e; outline: none; }
 
 /* A shape's Design tab and popups (parity/findings/SHAPESTYLES.json). */
 .sh-head { margin: 13px 0 10px; font-weight: 500; }

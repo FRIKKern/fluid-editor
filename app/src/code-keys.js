@@ -29,8 +29,9 @@ export function indentLines(v, s, e, out) {
   return { value: v.slice(0, from) + next.join('\n') + v.slice(to), start: move(s), end: move(e) };
 }
 
-// Written as an edit of the field, so its input runs as typing does: a pause ends one step of the page's undo.
-function write(f, r, dir) {
+// Written as an edit of the field, so its input runs as typing does: a pause ends one step of the page's undo. Find's
+// Replace writes through here too (code-find.js).
+export function write(f, r, dir) {
   if (foldsOf(f)) { foldReplace(f, r); f.dispatchEvent(new Event('input', { bubbles: true })); return; }
   const v = f.value;
   let a = 0, b = v.length, c = r.value.length;
