@@ -605,8 +605,9 @@ function blockInner(b, model) {
       const aspect = b.mode === 'fit' ? `--image-aspect:${Number(b.aspect) || 1.5};` : b.mode === 'shape' && b.shapeRatio ? `--image-aspect:${Number(b.shapeRatio)};` : '';
       const alt = escapeHtml(b.alt || '');
       // Focal point and Overlay (parity/findings/IMAGEDESIGN.json): off, the overlay keeps its color and blend at opacity 0.
+      // Without a color of its own it takes the theme's Image Block Overlay Color row (overlay-colors.js).
       const focal = b.focal ? ` style="object-position:${b.focal[0] * 100}% ${b.focal[1] * 100}%"` : '';
-      const overlay = b.overlay || b.overlayColor || b.overlayBlend ? `<div class="fluidImageOverlay" style="opacity:${b.overlay ? 1 : 0};background-color:${escapeHtml(b.overlayColor || 'rgba(0, 0, 0, 0.5)')};mix-blend-mode:${b.overlayBlend || 'normal'}"></div>` : '';
+      const overlay = b.overlay || b.overlayColor || b.overlayBlend ? `<div class="fluidImageOverlay" style="opacity:${b.overlay ? 1 : 0};background-color:${escapeHtml(b.overlayColor || 'var(--image-overlay, rgba(0, 0, 0, 0.5))')};mix-blend-mode:${b.overlayBlend || 'normal'}"></div>` : '';
       // The chosen shape clips the picture's box and stretches with it (IMAGESHAPES.json). Circle is the CSS default.
       const shape = b.mode === 'shape' && b.imageShape ? imageShapeById(b.imageShape) : null;
       const clip = shape ? `clip-path:url(#fe-image-clip-${b.id});` : '';
@@ -622,7 +623,7 @@ function blockInner(b, model) {
       // A link around a picture with no alt is named by where it goes.
       const pic = safeHref(b.href) && !b.lightbox ? `<a class="sqs-block-image-link" href="${escapeHtml(safeHref(b.href))}"${alt ? '' : ` aria-label="${escapeHtml(b.href)}"`}${b.newTab ? ' target="_blank" rel="noopener noreferrer"' : ''}>${inner}</a>` : inner;
       // The measured chain (parity/findings/BLOCKTYPES.json): an image holds the alignment wrapper.
-      return `<div class="sqs-block image-block sqs-block-image sqs-stretched${mode}" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="fluid-image-component-root image-block-outer-wrapper design-layout-fluid image-position-center"><div class="fluid-image-animation-wrapper sqs-image sqs-block-alignment-wrapper">${pic}</div></div></div></div>`;
+      return `<div class="sqs-block image-block sqs-block-image sqs-stretched${mode}" data-block-type="1337" id="block-${b.id}"${b.lightbox && b.lightboxTheme === 'light' ? ' data-lightbox-theme="light"' : ''}><div class="sqs-block-content"><div class="fluid-image-component-root image-block-outer-wrapper design-layout-fluid image-position-center"><div class="fluid-image-animation-wrapper sqs-image sqs-block-alignment-wrapper">${pic}</div></div></div></div>`;
     }
     case 'accordion':
       // A Background on marks the block, so its dividers and icon take the theme's "on Background" rows (theme-rows.js).

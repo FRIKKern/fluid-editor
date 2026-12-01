@@ -1,4 +1,5 @@
-// The image Lightbox (IMAGEDESIGN.json): a press on the picture opens it over a black 0.95 page;
+// The image Lightbox (IMAGEDESIGN.json): a press on the picture opens it over a black 0.95 page
+// (white with Light Overlay, or the section theme's Lightbox rows);
 // the close button or a press beside the picture ends it. Preview passes its guard; the published
 // page and Export HTML run it as LIGHTBOX_SCRIPT, so it names nothing outside itself.
 // It is a modal dialog: the Close button takes the focus, Escape ends it, and the focus goes back
@@ -47,6 +48,11 @@ export function bindLightbox(d, live = () => true) {
   const show = (big, el) => {
     const img = el.querySelector('img'), pic = big.querySelector('.cdk-image-lightbox-padder img');
     big.feFit?.();
+    // Light Overlay (the block's data-lightbox-theme) shows it on white; the section theme's Lightbox rows
+    // (overlay-colors.js) reach it as the picture's --lightbox-bg and --lightbox-icon, since it sits outside the section.
+    big.dataset.lightboxTheme = el.closest('[data-lightbox-theme]')?.dataset.lightboxTheme || 'dark';
+    const cs = d.defaultView?.getComputedStyle(el);
+    for (const v of ['--lightbox-bg', '--lightbox-icon']) { const x = cs?.getPropertyValue(v).trim(); if (x) big.style.setProperty(v, x); else big.style.removeProperty(v); }
     pic.src = img.src; pic.alt = img.alt;
     big.setAttribute('aria-label', img.alt.trim() || 'Image');
     pic.style.setProperty('--lightbox-aspect', img.naturalWidth / img.naturalHeight || 1);

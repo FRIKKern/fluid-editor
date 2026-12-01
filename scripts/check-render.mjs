@@ -8,6 +8,7 @@ import { sectionCss, renderSection, renderPage, renderHeader, exportHtml, setLiv
 import { demoModel } from '../app/src/demo.js';
 import { KEY, keyFor } from '../app/src/model-key.js';
 import { parseSectionCss } from './lib/parse.mjs';
+import { themeRowsCss, ROW_GROUPS } from '../app/src/theme-rows.js';
 
 const verbose = process.argv.includes('--verbose');
 const root = new URL('../fixtures/', import.meta.url);
@@ -175,6 +176,19 @@ const siteAnimOk = /\{ transform: translateY\(40px\); \}/.test(slideHead) && /tr
   && [animPage({ style: 'None', speed: 'Fast' }, true), animPage(null, true)].every((h) => animMarks(h).every((x) => !x) && !h.includes('data-site-anim-skip'));
 console.log(`Site Styles Animations reach the exported page: ${siteAnimOk ? 'yes' : `NO ${JSON.stringify(animMarks(slidePage))}`}`);
 if (!siteAnimOk) process.exitCode = 1;
+
+// Light Overlay marks its Image block for the lightbox, and Light 1's Lightbox Background, Image Block Overlay Color and
+// Menu Overlay Background rows reach its sections' lightbox and image overlay and its collapsed open header.
+const lbHtml = renderPage({ sections: [{ ...base, blocks: [{ id: 'lb', layout, type: 'image', alt: '', src: 'lb.png', lightbox: true, lightboxTheme: 'light' }] }] });
+const rowAt = (group, name) => { let i = 0; for (const [g, rows] of ROW_GROUPS) { if (g === group) return i + rows.indexOf(name); i += rows.length; } return -1; };
+const red = { rgb: [255, 0, 0], a: 1 }, rowCssOf = (group, name) => themeRowsCss({ themeRows: { 'Light 1': { [rowAt(group, name)]: red } } });
+const lbCss = rowCssOf('Galleries', 'Lightbox Background'), ovCss = rowCssOf('Image Block', 'Overlay Color'), menuCss = rowCssOf('Menu Overlay', 'Background');
+const overlayRowsOk = /<div class="sqs-block image-block[^"]*image-lightbox" [^>]*id="block-lb" data-lightbox-theme="light">/.test(lbHtml)
+  && /\.page-section\[data-section-theme="light"\][^{]*\{[^}]*--lightbox-bg: rgba\(255, 0, 0, 1\)/.test(lbCss)
+  && /\.page-section\[data-section-theme="light"\][^{]*\{[^}]*--image-overlay: rgba\(255, 0, 0, 1\)/.test(ovCss)
+  && /\.site-header\[data-section-theme="light"\]\.is-collapsed\.is-menu-open \{ background: rgba\(255, 0, 0, 1\); \}/.test(menuCss);
+console.log(`Light Overlay and the Lightbox, Image Overlay and Menu Overlay rows reach the page: ${overlayRowsOk ? 'yes' : `NO ${JSON.stringify([lbCss, ovCss, menuCss])}`}`);
+if (!overlayRowsOk) process.exitCode = 1;
 
 // A form's First Input Highlight rests under reduced motion: wave, double and glow draw a still ring, their animations off.
 const siteCss = readFileSync(new URL('../app/src/site.css', import.meta.url), 'utf8');
