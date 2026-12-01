@@ -6,7 +6,7 @@ import { toolbarHtml } from '../app/src/toolbar.js';
 import { addBlockMenuHtml, layersPanelHtml } from '../app/src/menus.js';
 import { mixTiles, layoutTheme } from '../app/src/section-layouts.js';
 import { addSectionPanelHtml, savedAddHtml } from '../app/src/add-section.js';
-import { otherPagesHtml } from '../app/src/page-sections.js';
+import { otherPagesHtml, firstWords } from '../app/src/page-sections.js';
 import { savedSections, writeSaved, renameSaved, endRename, mergeSaved, removeSavedKeep, restoreSaved, savedSearch } from '../app/src/saved-sections.js';
 import { fontListTop } from '../app/src/font-list.js';
 import { phoneButtonHtml, PHONE_MENU_HTML } from '../app/src/phone-overrides.js';
@@ -19,6 +19,9 @@ import { DESIGN_DEFAULTS } from '../app/src/render.js';
 import { scrollingContentHtml } from '../app/src/scrolling-panel.js';
 import { fileName } from '../app/src/page-file.js';
 import { stepWords } from '../app/src/step-words.js';
+import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
+import { phoneIssues } from '../app/src/page-check-phone.js';
+import { DEMO } from '../app/src/demo-data.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -217,6 +220,42 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
     ['Moved w to 2/3/5/9', 'Moved the Text "Welcome to Fluid…"'], ['Moved x to 2/3/5/9', 'Moved a block'], ['Duplicated 2 blocks', 'Duplicated 2 blocks'], ['Hid on desktop with Cmd+Shift+H', 'Hid on desktop with Cmd+Shift+H']]) {
     if (stepWords(label, page) !== w) errors.push(`stepWords(${JSON.stringify(label)}): want ${w}, got ${stepWords(label, page)}`);
   }
+}
+// A section's own name (section-name.js) names it in Undo and in Other Pages; unnamed, its first words do.
+{ const page = { sections: [{ id: 'p', name: 'Pricing', blocks: [{ id: 'q', type: 'text', html: '<p>Plans and prices</p>' }] }, { id: 'u', blocks: [{ id: 'v', type: 'text', html: '<p>Plans and prices</p>' }] }] };
+  for (const [label, w] of [['Move Section Down p', 'Moved the section "Pricing" down'], ['Moved section p', 'Moved the section "Pricing"'], ['Renamed section p', 'Named the section "Pricing"'], ['Move Section Up u', 'Moved the section "Plans and prices" up']]) {
+    if (stepWords(label, page) !== w) errors.push(`stepWords(${JSON.stringify(label)}): want ${w}, got ${stepWords(label, page)}`);
+  }
+  if (firstWords(page.sections[0]) !== 'Pricing' || firstWords(page.sections[1]) !== 'Plans and prices') errors.push(`firstWords: want Pricing and Plans and prices, got ${firstWords(page.sections[0])} and ${firstWords(page.sections[1])}`);
+}
+// Pinned earlier saves (save-pins.js, ours): every pinned save outlives the ten kept, the oldest unpinned go first.
+{ const list = Array.from({ length: 12 }, (_, k) => ({ at: 12 - k, pin: k === 11 })), ats = (l) => l.map((v) => v.at).join(' ');
+  if (ats(trimSaves(list, 10)) !== '12 11 10 9 8 7 6 5 4 1') errors.push(`trimSaves of 12 with the oldest pinned: want 12 11 10 9 8 7 6 5 4 1, got ${ats(trimSaves(list, 10))}`);
+  const pinned = Array.from({ length: 11 }, (_, k) => ({ at: 11 - k, pin: true }));
+  if (trimSaves(pinned, 10).length !== 11) errors.push(`trimSaves of 11 pinned: want all 11, got ${trimSaves(pinned, 10).length}`);
+  const one = [{ at: 3 }, { at: 2 }, { at: 1, pin: true }];
+  if (dropOrder(one).join(' ') !== '1 0 2') errors.push(`dropOrder with the oldest pinned: want 1 0 2, got ${dropOrder(one).join(' ')}`);
+  const row = saveRowHtml({ at: 1, name: 'Before the redesign', pin: true }, 0, 'Today 14:32, 6 sections', '');
+  if (!row.includes('Before the redesign') || !row.includes('Today 14:32, 6 sections') || !row.includes('aria-checked="true"')) errors.push('the row of a named pinned save lacks its name, its time or its pin');
+}
+// Check Page's Phones rows (page-check-phone.js, ours): an overlap on phones only, a block hidden in both views, a block
+// below the section's phone rows; each opens Mobile view. Stack children have no place of their own: the demo, no rows.
+{ const at = (m, d, more = {}) => ({ layout: { mobile: { area: m, ...more.m }, desktop: { area: d, ...more.d } } });
+  const kid = { id: 'k1', type: 'text', ...at([1, 1, 3, 9], [1, 1, 3, 9]) };
+  const sec = { id: 's1', name: 'Phones', rows: { mobile: 6, desktop: 8 }, blocks: [
+    { id: 't1', type: 'text', ...at([1, 1, 3, 9], [1, 2, 3, 12]) },
+    { id: 'i1', type: 'image', ...at([2, 1, 4, 9], [1, 14, 3, 25]) },
+    { id: 'h1', type: 'text', ...at([4, 1, 5, 9], [4, 2, 5, 12], { m: { hidden: true }, d: { hidden: true } }) },
+    { id: 'c1', type: 'button', ...at([5, 1, 9, 9], [6, 2, 8, 12]) },
+    { id: 'st', type: 'stack', children: [kid, { ...kid, id: 'k2' }], ...at([10, 1, 11, 9], [9, 2, 10, 12]) },
+  ] };
+  const got = phoneIssues({ sections: [sec] }, () => '').map((r) => `${r.bid} ${r.what} ${r.view}`).join('; ');
+  const want = 'i1 Overlaps Text 1 on phones mobile; h1 Hidden in both views mobile; c1 Cut off on phones mobile; st Cut off on phones mobile';
+  if (got !== want) errors.push(`phoneIssues: want ${want}, got ${got}`);
+  const layered = { ...sec, blocks: [sec.blocks[0], { ...sec.blocks[1], ...at([2, 1, 4, 9], [2, 2, 3, 12]) }] };
+  if (phoneIssues({ sections: [layered] }, () => '').length) errors.push('phoneIssues: two blocks that overlap on desktop too are a layer, not a phone problem');
+  const demo = phoneIssues(DEMO, () => '');
+  if (demo.length) errors.push(`phoneIssues on the demo: want no rows, got ${demo.map((r) => `${r.bid} ${r.what}`).join('; ')}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));

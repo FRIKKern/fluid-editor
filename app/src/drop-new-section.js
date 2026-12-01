@@ -22,7 +22,10 @@ export function gapAt(rects, y) {
 // While held: the slot under the pointer, as { after: the section id it follows }, else null. open(sid): an editable section.
 export function heldGap(doc, g, e, view, open) {
   const secs = view === 'desktop' ? [...doc.querySelectorAll(SECTION)].filter((s) => open(s.dataset.sectionId)) : [];
-  const rects = secs.map((s) => s.getBoundingClientRect());
+  // The held block's section stands at its height before the drag: its grid follows the held block down (HOLD.json), which
+  // would push the line below it away from the pointer; held on the line, the grid goes back (updateMove).
+  const i = secs.findIndex((s) => s.dataset.sectionId === g.sid), grown = i < 0 || g.secH0 == null ? 0 : Math.max(0, secs[i].getBoundingClientRect().height - g.secH0);
+  const rects = secs.map((s, n) => { const r = s.getBoundingClientRect(); return n < i || !grown ? r : { left: r.left, width: r.width, top: n > i ? r.top - grown : r.top, bottom: r.bottom - grown }; });
   const k = gapAt(rects, e.clientY);
   if (k < 0) { clearGap(doc, g); return null; }
   let slot = doc.querySelector('.fe-gap-slot');

@@ -5,6 +5,7 @@ import { TRIGGERS, triggerName, PRESETS, TABS, OPTIONS, poseKey, hasPoseNote, ro
 import { escapeHtml as esc } from './render.js';
 import { reducedPlan } from './anim-reduced.js';
 import { easeGraphHtml } from './anim-ease.js';
+import { loopCountRows } from './anim-loop-count.js';
 import { savedPresets } from './anim-presets.js';
 import { scaleLinkHtml } from './scale-link.js';
 
@@ -129,7 +130,7 @@ function scrollRows(a) {
 const splitRows = (a) => line('Split', select('split', a.split || 'None')) + (a.split === 'Words' || a.split === 'Letters' ? line('Stagger', field('stagger', a.stagger || '0.05s', (a.stagger || '0.05s') !== '0.05s', '', 'Stagger')) : '');
 function timingHtml(a, text) {
   switch (a.trigger) {
-    case 'loop': return line('Type', select('type', a.type)) + easeRows(a) + line('Pause on hover', `<label class="sp-switch"><input type="checkbox" data-afield="hoverPause" aria-label="Pause on hover"${a.hoverPause ? ' checked' : ''}><span aria-hidden="true"></span></label>`);
+    case 'loop': return line('Type', select('type', a.type)) + easeRows(a) + loopCountRows(a, { field, line, select }) + line('Pause on hover', `<label class="sp-switch"><input type="checkbox" data-afield="hoverPause" aria-label="Pause on hover"${a.hoverPause ? ' checked' : ''}><span aria-hidden="true"></span></label>`);
     case 'scroll': return scrollRows(a);
     case 'appear': return easeRows(a) + line('When', select('when', a.when)) + line('Edge', edges('edge', a.edge)) + timingField(a, 'Passes Screen', 'screen') + (text ? splitRows(a) : '');
     case 'follow': return line('Motion', select('motion', a.motion)) + line('On', select('on', a.on)) + timingField(a, 'Smoothing', 'smoothing') + timingField(a, 'Radius', 'radius') + timingField(a, 'Bounce', 'bounce')

@@ -231,6 +231,38 @@ add('J08: Layers shows Removed (1) after a block is deleted and another moved', 
 add('J08: Put Back returns the block to its old cells, selected; the other stays moved', trash.back.a === '2/2/4/6' && trash.back.sel === 'a' && trash.back.b === '2/11/4/15' && !trash.back.row, JSON.stringify(trash.back));
 add('J08: Put Back is one undo step: one undo takes the block away again', trash.back.depth === trash.depth + 1 && trash.undone.a === null && trash.undone.b === '2/11/4/15', JSON.stringify({ depth: trash.depth, back: trash.back.depth, undone: trash.undone }));
 
+// J08 (ours): a stack's child deleted from its focused Layers row joins Removed; Put Back returns it into its stack at its
+// old place, selected, as one undo step. Column stack st holds Texts k1, k2, k3; k2's row and Delete; Removed (1); Put Back.
+const kid = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const L = (a) => ({ desktop: { area: a, z: 1 }, mobile: { area: [a[0], 2, a[2], 10], z: 1 } });
+  const text = (id, r) => ({ id, type: 'text', html: '<p>' + id + ' words</p>', layout: L([r, 16, r + 2, 24]) });
+  const next = JSON.parse(JSON.stringify(fe.model)); next.sections = [next.sections[1]]; const s = next.sections[0]; s.rows = { desktop: 30, mobile: 30 };
+  s.blocks = [{ id: 'st', type: 'stack', direction: 'column', gap: 20, children: [text('k1', 2), text('k2', 4), text('k3', 6)], layout: L([2, 16, 10, 24]) }];
+  fe.load(next); await sleep(200);
+  const d = document.getElementById('site-frame').contentDocument;
+  const kids = () => fe.model.sections[0].blocks.find((b) => b.id === 'st')?.children.map((c) => c.id).join(',') || null;
+  d.querySelector('section[data-section-id="' + s.id + '"]').scrollIntoView({ block: 'center' }); await sleep(100);
+  fe.select(s.id, 'st'); await sleep(60);
+  document.querySelector('button[data-sc="layers"]').click(); await sleep(150);
+  const panel = document.getElementById('layers-panel');
+  const toggle = () => panel.querySelector('[data-trash-toggle]');
+  const row = panel.querySelector('li[data-layer="k2"]'); row?.focus();
+  row?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })); await sleep(150);
+  const gone = { kids: kids(), row: toggle()?.textContent || null };
+  toggle()?.click(); await sleep(100);
+  const depth = fe.undoDepth;
+  panel.querySelector('[data-put-back="k2"]')?.click(); await sleep(150);
+  const back = { kids: kids(), sel: fe.sel?.bid || null, depth: fe.undoDepth };
+  fe.undo(); await sleep(150);
+  const undone = kids();
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  return JSON.stringify({ gone, depth, back, undone });
+})()`);
+add('J08: a Text deleted from a stack in Layers shows in Removed (1)', kid.gone.kids === 'k1,k3' && kid.gone.row === 'Removed (1)', JSON.stringify(kid.gone));
+add('J08: Put Back returns the stack\'s child into its stack at its old place, selected', kid.back.kids === 'k1,k2,k3' && kid.back.sel === 'k2', JSON.stringify(kid.back));
+add('J08: that Put Back is one undo step: one undo takes k2 out again', kid.back.depth === kid.depth + 1 && kid.undone === 'k1,k3', JSON.stringify({ depth: kid.depth, back: kid.back.depth, undone: kid.undone }));
+
 // Put Back lands on free rows: Shape a (2/2/4/6) deleted, then Shape c of another size (4/3/6/9) moved one row up onto
 // part of a's old cells; Put Back brings a back below, on its old columns, overlapping no block.
 const over = evalJs(S, `(async () => {
@@ -513,6 +545,44 @@ const ps = evalJs(S, `(async () => {
 add('J14: the block menu\'s Position and Size reads Row 2, Column 3, Width 6, Height 3', ps.row && ps.read === '2/3/6/3', JSON.stringify(ps));
 add('J14: Column 10 and Height 4, Enter: the Shape on 2/10/6/16 in one undo step', ps.row && ps.placed?.area === '2/10/6/16' && ps.placed.closed && ps.placed.steps === 1, JSON.stringify(ps.placed));
 add('J14: Width 30 marks the Width field and the Shape stays; one undo gives 2/3/5/9', ps.row && ps.wide?.area === '2/10/6/16' && ps.wide.marked && ps.wide.why !== '' && ps.wide.open && ps.wide.steps === 1 && ps.wide.closed && ps.undone === '2/3/5/9', JSON.stringify({ wide: ps.wide, undone: ps.undone }));
+
+// J14 (ours, block-position.js): the same Shape s on 2/3/5/9. In Position and Size, Half then Centre read Column 8, Width 12;
+// Enter puts s on 2/8/5/20. Open again, Full reads Column 2, Width 24. On the phone, Third is off.
+const pp = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  fe.setBp('desktop'); await sleep(300);
+  const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.blocks = []; s.rows = { desktop: 10, mobile: 10 }; fe.load(next); await sleep(200);
+  fe.addBlock(s.id, 'Shape'); await sleep(60);
+  const two = JSON.parse(JSON.stringify(fe.model)), b = two.sections[1].blocks[0]; b.id = 's'; b.layout.desktop.area = [2, 3, 5, 9]; two.sections[1].rows.desktop = 10; fe.load(two); await sleep(200);
+  for (const id of ['context-menu', 'arrange-menu']) document.getElementById(id).hidden = true;
+  const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow;
+  const area = () => fe.model.sections[1].blocks.find((o) => o.id === 's').layout.desktop.area.join('/');
+  const open = async () => {
+    const e = d.querySelector('.fe-block[data-block-id="s"]'); if (!e) return null; e.scrollIntoView({ block: 'center' }); await sleep(100); const q = e.getBoundingClientRect();
+    e.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: q.left + 5, clientY: q.top + 5, button: 2 })); await sleep(80);
+    const row = document.querySelector('#context-menu [data-cm="position"]'); if (!row) return null;
+    row.click(); await sleep(100);
+    return document.querySelector('[role="dialog"][aria-label="Position and Size"]');
+  };
+  const field = (box, k) => box.querySelector('input[data-pos="' + k + '"]');
+  const press = async (box, k) => { const p = box.querySelector('[data-pos-preset="' + k + '"]'); if (!p) return false; p.click(); await sleep(50); return true; };
+  const cw = (box) => field(box, 'column').value + '/' + field(box, 'width').value;
+  let box = await open(); if (!box) return JSON.stringify({ box: false });
+  const pressed = (await press(box, 'half')) && (await press(box, 'centre'));
+  const centred = cw(box);
+  field(box, 'width').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await sleep(150);
+  const placed = area(), closed = !box.isConnected;
+  box = await open(); const full = box && (await press(box, 'full')) ? cw(box) : null;
+  if (box) { box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(80); }
+  fe.setBp('mobile'); await sleep(400);
+  box = await open(); const third = box?.querySelector('[data-pos-preset="third"]'), halfM = box?.querySelector('[data-pos-preset="half"]');
+  const phone = { box: !!box, thirdOff: !!third && third.disabled, halfOn: !!halfM && !halfM.disabled };
+  if (box) { box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(80); }
+  fe.setBp('desktop'); await sleep(300);
+  return JSON.stringify({ box: true, pressed, centred, placed, closed, full, phone });
+})()`);
+add('J14: Position and Size, Half then Centre read Column 8, Width 12; Enter puts the Shape on 2/8/5/20', pp.box && pp.pressed && pp.centred === '8/12' && pp.placed === '2/8/5/20' && pp.closed, JSON.stringify(pp));
+add('J14: Position and Size, Full reads Column 2, Width 24; on the phone Third is off and Half on', pp.box && pp.full === '2/24' && pp.phone?.box && pp.phone.thirdOff && pp.phone.halfOn, JSON.stringify({ full: pp.full, phone: pp.phone }));
 
 // The section menu (ours, not read on the oracle): one 12-row section with a Text t on 2/3/5/9, selected and copied with Cmd+C;
 // a right press on the empty cell at row 7, line 15 opens a menu of 11 items with Paste here on; it puts the copy at 7/15/10/21,

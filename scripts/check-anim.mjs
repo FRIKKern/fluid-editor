@@ -3,6 +3,7 @@
 // Usage: node scripts/check-anim.mjs
 import { EASES, curve, seconds, newAnimation } from '../app/src/animations.js';
 import { animEditorHtml } from '../app/src/anim-panel.js';
+import { loopFinished, repeatTyped } from '../app/src/anim-loop-count.js';
 
 let fails = 0, total = 0;
 const is = (what, ok) => { total++; if (!ok) { fails++; console.log(`anim DIFF ${what}`); } };
@@ -20,6 +21,14 @@ const label = (tag) => /\baria-label="([^"]*)"/.exec(tag)?.[1] ?? '';
 is('the End tab has fields', inputs.length > 0);
 for (const tag of inputs) is(`field ${/data-afield="([^"]*)"/.exec(tag)[1]} has a name`, label(tag).trim() !== '');
 for (const name of ['Opacity', 'Scale X']) is(`a field named ${name}`, inputs.some((tag) => label(tag) === name));
+
+// A Loop's Repeat: a Continuous round is one Duration, a Ping Pong round there and back; Forever never ends.
+const loop = { type: 'Continuous', duration: '1s', delay: '0s', repeat: '3' }, pong = { ...loop, type: 'Ping Pong' };
+for (const [what, row, at, want] of [['Continuous x3', loop, 2.9, false], ['Continuous x3', loop, 3.01, true], ['Ping Pong x3', pong, 3.01, false],
+  ['Ping Pong x3', pong, 6.01, true], ['Forever', { ...loop, repeat: 'Forever' }, 1e6, false]]) is(`${what} finished at ${at}s is ${want}`, loopFinished(row, at) === want);
+for (const [raw, want] of [['3', '3'], ['0', null], ['abc', null], ['45', '20'], ['forever', 'Forever']]) is(`Repeat typed ${raw} is ${want}`, repeatTyped(raw) === want);
+const loopHtml = animEditorHtml({ ...newAnimation('loop'), repeat: '2' }, 'Timing');
+is('a Loop with Repeat 2 shows Repeat and End at', /aria-label="Repeat" value="2"/.test(loopHtml) && loopHtml.includes('End at'));
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);

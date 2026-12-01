@@ -8,6 +8,7 @@ import { near } from './lib/near.mjs';
 import { KEY } from '../app/src/model-key.js';
 import { lensAt } from '../app/src/image-magnify.js';
 import { pointOnPicture } from '../app/src/image-hotspots.js';
+import { splitAt } from '../app/src/image-compare.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/IMAGEDESIGN.json', import.meta.url)));
@@ -477,6 +478,34 @@ evalJs(S, `(() => { localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(
 goto(S, `${BASE}/page.html?saved`); await pause(1500);
 const onPage = hotOnPic(`const root = document.getElementById('block-${bid}');`);
 add('hotspots: published, a button named Lamp at 25%, 50%', onPage?.name === 'Lamp' && near(onPage.at, onPage.want, 2), JSON.stringify(onPage));
+
+// compare (image-compare.js): an Image block with Compare on and a second picture holds two imgs and a slider named
+// 'Before and after' at 50 on the canvas and the published page; in Preview a press on the handle and ArrowRight 10 times
+// set it to 60 with the After picture cut at 60%, and End to 100.
+add('compare: splitAt across a box', splitAt({ left: 100, width: 200 }, 220) === 60 && splitAt({ left: 0, width: 200 }, 900) === 100, '');
+goto(S, `${BASE}/index.html`); await pause(1600);
+evalJs(S, `(() => { const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections.find((x) => x.id === '${sid}'); s.blocks = s.blocks.filter((b) => b.id === '${bid}'); const a = s.blocks[0]; const pic = (ink) => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d'); g.fillStyle = ink; g.fillRect(0, 0, 400, 300); return c.toDataURL('image/png'); }; Object.assign(a, { src: pic('#2d6'), mode: 'fill', aspect: 400 / 300, compare: true, compareSrc: pic('#d26'), compareAlt: 'Later' }); for (const k of ['lightbox', 'lightboxTheme', 'focal', 'href', 'lens', 'effect', 'hotspots']) delete a[k]; fe.load(next); return 'true'; })()`);
+await pause(600);
+const cmpNow = (js) => evalJs(S, `(() => { ${js} const h = root?.querySelector('.fe-compare-handle'), after = root?.querySelector('img.fe-compare-after'); return JSON.stringify({ imgs: root?.querySelectorAll('img').length, role: h?.getAttribute('role'), name: h?.getAttribute('aria-label'), now: h?.getAttribute('aria-valuenow'), clip: after ? getComputedStyle(after).clipPath : null, focused: !!h && h.ownerDocument.activeElement === h }); })()`);
+const inFrame = `const root = document.getElementById('site-frame').contentDocument.getElementById('block-${bid}');`;
+const cmpCanvas = cmpNow(inFrame);
+add('compare: the canvas draws two pictures and the handle at the middle', cmpCanvas.imgs === 2 && cmpCanvas.role === 'slider' && cmpCanvas.now === '50', JSON.stringify(cmpCanvas));
+await act(`document.getElementById('preview').click()`, 500);
+await act(`blk.scrollIntoView({ block: 'center', behavior: 'instant' })`, 300);
+const hd = R(`(() => { const r = blk.querySelector('.fe-compare-handle').getBoundingClientRect(), f = fr.getBoundingClientRect(); return [f.left + r.left + r.width / 2, f.top + r.top + r.height / 2]; })()`);
+mouse(S, 'move', hd[0], hd[1]); await pause(30); mouse(S, 'down', hd[0], hd[1], { buttons: 1 }); await pause(30); mouse(S, 'up', hd[0], hd[1]); await pause(200);
+for (let k = 0; k < 10; k++) { browser(S, 'press', 'ArrowRight'); await pause(40); }
+await pause(200);
+const cmp60 = cmpNow(inFrame);
+add('compare: in Preview ArrowRight 10 times -> 60, After cut at 60%', cmp60.focused && cmp60.now === '60' && /60%/.test(cmp60.clip || ''), JSON.stringify(cmp60));
+browser(S, 'press', 'End'); await pause(200);
+const cmpEnd = cmpNow(inFrame);
+add('compare: End -> 100', cmpEnd.now === '100' && /100%/.test(cmpEnd.clip || ''), JSON.stringify(cmpEnd));
+await act(`document.getElementById('preview').click()`, 400);
+evalJs(S, `(() => { localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true'; })()`);
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+const cmpPage = cmpNow(`const root = document.getElementById('block-${bid}');`);
+add("compare: published, two imgs and a slider named 'Before and after' at 50", cmpPage.imgs === 2 && cmpPage.role === 'slider' && cmpPage.name === 'Before and after' && cmpPage.now === '50', JSON.stringify(cmpPage));
 
 writeFileSync(new URL('../parity/image-design-check.json', import.meta.url), `${JSON.stringify({ check: 'image Focal point, Corner, Overlay, Lightbox, Stretch', pass, total, results }, null, 1)}\n`);
 console.log(`Image design: ${pass} of ${total} checks match`);

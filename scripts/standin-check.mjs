@@ -1339,6 +1339,26 @@ viewport(S, 1600, 1400);
     before && before.opacity === '0' && before.text === 'Copy' && tc.button && tc.shown === '1'
     && tc.text === 'A\tB\n1\t2\n3\t4' && typeof tc.html === 'string' && tc.html.includes('<table') && tc.label === 'Copied', JSON.stringify({ before, tc }));
 }
+// A long published table pins its header and a wide one its first column (ours, inferred; table-sticky.js): a table of 40
+// rows scrolled so its 20th row is at the window's top has its thead at the window's top; a 12-column table in a narrow
+// block, scrolled sideways 200 px, keeps its first column at the scroll box's left and the box reads has-more-left; a
+// 3-row table's thead is not sticky.
+{
+  const md = (cols, rows) => `| ${cols.join(' | ')} |\n| ${cols.map(() => '---').join(' | ')} |\n${Array.from({ length: rows }, (_, r) => `| ${cols.map((c, k) => (k ? `${c} ${r + 1}` : `Row ${r + 1}`)).join(' | ')} |`).join('\n')}\n`;
+  const place = { justify: 'flex-start', align: 'flex-start', z: 1 };
+  const block = (id, text, area) => ({ id, type: 'markdown', text, layout: { desktop: { area, ...place }, mobile: { area, ...place } } });
+  const twelve = Array.from({ length: 12 }, (_, k) => `Column${k + 1}`);
+  const blocks = [block('mds1', md(['Name', 'City'], 40), [1, 2, 15, 10]), block('mds2', md(twelve, 3), [17, 2, 22, 4]), block('mds3', md(['A', 'B'], 3), [24, 2, 28, 10])];
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 60, mobile: 60 }; s.blocks = ${JSON.stringify(blocks)}; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const st = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const long = document.querySelector('#block-mds1 table'), wide = document.querySelector('#block-mds2 table'), short = document.querySelector('#block-mds3 table'); if (!long || !wide || !short) return JSON.stringify({ long: !!long, wide: !!wide, short: !!short }); const got = { tall: long.offsetHeight > innerHeight, longPos: getComputedStyle(long.tHead).position, shortPos: getComputedStyle(short.tHead).position }; const row = long.tBodies[0].rows[19]; scrollTo({ top: scrollY + row.getBoundingClientRect().top, behavior: 'instant' }); await sleep(200); got.rowTop = row.getBoundingClientRect().top; got.headTop = long.tHead.getBoundingClientRect().top; scrollTo({ top: 0, behavior: 'instant' }); await sleep(100); const box = wide.parentElement; got.before = box.className; box.scrollLeft = 200; await sleep(200); got.scrolled = box.scrollLeft; got.after = box.className; const left = box.getBoundingClientRect().left + box.clientLeft; got.headLeft = wide.tHead.rows[0].cells[0].getBoundingClientRect().left - left; got.cellLeft = wide.tBodies[0].rows[0].cells[0].getBoundingClientRect().left - left; got.secondLeft = wide.tBodies[0].rows[0].cells[1].getBoundingClientRect().left - left; return JSON.stringify(got); })()`);
+  add('Markdown table, published: a long table pins its header, a wide one its first column with a left shadow; short is plain',
+    st.tall && st.longPos === 'sticky' && Math.abs(st.rowTop) <= 1 && Math.abs(st.headTop) <= 1 && st.shortPos !== 'sticky'
+    && /\bfe-scrollbox\b/.test(st.before) && !/\bhas-more-left\b/.test(st.before) && /\bhas-more-right\b/.test(st.before)
+    && st.scrolled === 200 && /\bhas-more-left\b/.test(st.after) && Math.abs(st.headLeft) <= 1 && Math.abs(st.cellLeft) <= 1
+    && st.secondLeft < 0, JSON.stringify(st));
+}
 // A published Markdown checklist can be ticked by a visitor (ours, inferred; md-checklist.js): '1 of 3 done' and three enabled
 // boxes; a press on the first ticks it, strikes it and reads '2 of 3 done'; a reload keeps it; Reset ticks leaves only 'b'
 // ticked. The editor canvas keeps its boxes disabled.

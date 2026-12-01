@@ -4,7 +4,7 @@
 // Usage: node scripts/check-render.mjs [--verbose]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { sectionCss, renderSection, renderPage, renderFooter, renderHeader, headerTheme, exportHtml, setLiveView, socialKind, socialHtml } from '../app/src/render.js';
+import { sectionCss, renderBlock, renderSection, renderPage, renderFooter, renderHeader, headerTheme, exportHtml, setLiveView, socialKind, socialHtml } from '../app/src/render.js';
 import { pageLang } from '../app/src/page-seo.js';
 import { demoModel } from '../app/src/demo.js';
 import { siteFiles, zipFiles, crc32 } from '../app/src/export-site.js';
@@ -36,6 +36,7 @@ import { vcard } from '../app/src/contact-card.js';
 import { infoBarHtml, openNow } from '../app/src/info-bar.js';
 import { marksOf } from '../app/src/menu-filter.js';
 import { autoLinks } from '../app/src/text-autolink.js';
+import { averageColour } from '../app/src/image-tint.js';
 
 const verbose = process.argv.includes('--verbose');
 const root = new URL('../fixtures/', import.meta.url);
@@ -238,6 +239,15 @@ const seoOk = seoPage.startsWith('<!doctype html>\n<html lang="ar" dir="rtl">') 
   && plainPage.includes('<html lang="en">') && !plainPage.includes('name="robots"') && pageLang({ lang: 'xx' }) === 'en';
 console.log(`Export carries Hide from Search Engines and the page's Language: ${seoOk ? 'yes' : `NO ${seoPage.slice(0, 60)}`}`);
 if (!seoOk) process.exitCode = 1;
+
+// Scripts off (noscript.js, ours): the export's <head> holds one <noscript><style> that opens the accordion items; a video
+// with its own Play button is written with the browser's controls too, and the export's first script takes them off.
+const nsPage = exportHtml({ header: { title: 'x' }, title: 'x', sections: [{ ...base, blocks: [{ id: 'nsv', layout, type: 'video', video: { src: 'https://example.com/v.mp4' } }] }] }, '');
+const nsHead = nsPage.slice(0, nsPage.indexOf('</head>'));
+const nsOk = nsPage.split('<noscript><style>').length === 2 && nsHead.includes('<noscript><style>') && nsHead.includes('.accordion-item__dropdown { display: block !important')
+  && /<video controls data-noscript-controls src="https:\/\/example\.com\/v\.mp4"/.test(nsPage) && nsPage.includes("<script>for (const v of document.querySelectorAll('video[data-noscript-controls]'))");
+console.log(`Export reads with scripts off (one <noscript><style>, video controls): ${nsOk ? 'yes' : 'NO'}`);
+if (!nsOk) process.exitCode = 1;
 
 // Export puts an uploaded (blob:) video in the file as a data: address of its own type; one that cannot be read is left
 // out with no src and listed; an https video and the model itself stay as they were.
@@ -478,6 +488,24 @@ const missingOk = missing.sections.length === 1 && missing.sections[0].blocks[0]
 console.log(`A page address naming no page shows Page Not Found with the site's pages, and Export Site adds 404.html: ${missingOk ? 'yes' : `NO ${JSON.stringify({ missingLinks, missingFiles })}`}`);
 if (!missingOk) process.exitCode = 1;
 
+// Export Site with Folders (export-folders.js): the home page is index.html, every other page <page>/index.html; in
+// about/index.html the header link to Contact is ../contact/ (a ?find link keeps its query and #part) and site.css is
+// ../site.css; in index.html the link is contact/; off-site links and #parts stay as they are.
+const { folderFiles } = await import('../app/src/export-folders.js');
+const findNav = { ...navMore, nav: [...navMore.nav, { label: 'Find', href: '/contact?find=hours#s2' }] };
+const folderOut = folderFiles(siteFiles(allPages.map((m, i) => (i === 1 ? { ...m, header: findNav } : m)), siteCss));
+const folderText = (n) => folderOut.find((f) => f.name === n)?.text || '';
+const folderAbout = folderText('about/index.html'), folderHome = folderText('index.html');
+const folderNames = folderOut.map((f) => f.name).filter((n) => n.endsWith('.html'));
+const foldersOk = JSON.stringify(folderNames) === JSON.stringify(['index.html', 'about/index.html', 'contact/index.html', 'home/index.html', 'services/index.html'])
+  && /<a class="header-nav-item" href="\.\.\/contact\/"/.test(folderAbout) && !folderAbout.includes('href="/contact"')
+  && folderAbout.includes('href="../site.css"') && folderAbout.includes('src="../site.js"')
+  && folderAbout.includes('href="../contact/?find=hours#s2"')
+  && folderAbout.includes('href="https://example.com"') && folderAbout.includes('href="#s2"')
+  && /<a class="header-nav-item" href="contact\/"/.test(folderHome) && folderHome.includes('href="site.css"');
+console.log(`Export Site with Folders puts each page in its folder with relative links: ${foldersOk ? 'yes' : `NO ${JSON.stringify([folderNames, [...folderAbout.matchAll(/href="([^"]*)"/g)].map((m) => m[1])])}`}`);
+if (!foldersOk) process.exitCode = 1;
+
 // Export Site writes the site CSS and the page scripts once, as site.css and site.js, which every page links; each page
 // keeps only its own parts, so the pages are under a third of their size. Export HTML of one page still holds it all.
 const sharedOut = siteFiles(allPages, siteCss), sharedHtml = sharedOut.filter((f) => f.name.endsWith('.html'));
@@ -488,6 +516,17 @@ const sharedOk = sharedOut.some((f) => f.name === 'site.css' && f.text === siteC
   && htmlAfter * 3 < htmlBefore && exportHtml(allPages[0], siteCss).includes(siteCss);
 console.log(`Export Site links one shared site.css and site.js from every page: ${sharedOk ? 'yes' : `NO ${JSON.stringify({ names: sharedOut.map((f) => f.name), htmlBefore, htmlAfter })}`}`);
 if (!sharedOk) process.exitCode = 1;
+
+// Export Site as One file (export-onefile.js): the five pages in one .html, each in a <main data-page>, the first shown,
+// the site CSS once, the header and footer once, the header's link to About '#/about'.
+const { oneFileHtml } = await import('../app/src/export-onefile.js');
+const oneOut = oneFileHtml(allPages, siteCss, 'home');
+const oneMains = [...oneOut.matchAll(/<main data-page="([^"]*)"[^>]*>/g)];
+const oneOk = oneMains.length === 5 && oneMains.filter((m) => !/\shidden\b/.test(m[0])).length === 1 && !/\shidden\b/.test(oneMains[0][0])
+  && oneOut.split(siteCss).length === 2 && /<a class="header-nav-item" href="#\/about"/.test(oneOut) && !oneOut.includes('href="/about"')
+  && (oneOut.match(/<header class="site-header"/g) || []).length === 1 && (oneOut.match(/<footer class="sections"/g) || []).length <= 1;
+console.log(`Export Site as One file holds every page in its own main, the site CSS once, its links #/page: ${oneOk ? 'yes' : `NO ${JSON.stringify({ mains: oneMains.map((m) => m[0]), css: oneOut.split(siteCss).length - 1 })}`}`);
+if (!oneOk) process.exitCode = 1;
 
 // Print Site (print-site.js): the five pages in one document, in the Pages menu's order, each a .fe-print-page that starts
 // with an <h1> of its title and breaks onto a new sheet. A hidden section's words stay out; shown, the same section prints.
@@ -769,6 +808,14 @@ const alOk = JSON.stringify(alHits.map((h) => h.href)) === '["tel:+4712345678","
   && autoLinks('From 1999 to 2024, 2010 - 2020, on 01.05.2024, for €1 234 567 or 12345678').length === 0;
 console.log(`Plain-text phones, emails and web addresses become links: ${alOk ? 'yes' : `NO ${JSON.stringify(alHits)}`}`);
 if (!alOk) process.exitCode = 1;
+
+// A picture's kept main colour (image-tint.js): the average of its pixels, painted on the Image's box while it loads.
+const tintBlock = (tint) => renderBlock({ id: 'tint', type: 'image', src: 'a.jpg', ...(tint ? { tint } : {}), layout: { desktop: { area: [1, 1, 3, 3] } } }, demoModel());
+const tintBox = (html) => html.match(/<div class="fluid-image-container[^>]*>/)?.[0] || '';
+const tintOk = averageColour([255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255]) === 'rgb(128, 0, 128)'
+  && tintBox(tintBlock('rgb(10, 20, 30)')).includes('background-color:rgb(10, 20, 30)') && tintBox(tintBlock()) !== '' && !tintBox(tintBlock()).includes('background-color');
+console.log(`A picture's kept main colour fills its box while it loads: ${tintOk ? 'yes' : `NO ${tintBox(tintBlock('rgb(10, 20, 30)'))} | ${tintBox(tintBlock())}`}`);
+if (!tintOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');

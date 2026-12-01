@@ -8,6 +8,7 @@ import { infoBarHtml } from './info-bar.js';
 import { announcementHtml, ANNOUNCEMENT_SCRIPT } from './announcement-bar.js';
 import { soundcloudHtml } from './soundcloud-block.js';
 import { siteStylesHead } from './site-style-packs.js';
+import { NOSCRIPT_HEAD, nativeControls, NATIVE_CONTROLS_OFF_SCRIPT } from './noscript.js';
 import { withInjection } from './code-injection.js';
 import { shapeById } from './shapes.js';
 import { gradientCss, gradientSvg } from './shape-gradient.js';
@@ -21,9 +22,12 @@ import { imageShapeById } from './image-shapes.js';
 import { effectData, IMAGE_EFFECT_SCRIPT } from './image-effects.js';
 import { lensAttrs } from './image-magnify.js';
 import { hotspotsHtml } from './image-hotspots.js';
+import { compareHtml } from './image-compare.js';
+import { tintOnload, tintStyle, withTint } from './image-tint.js';
 import { ASPECTS, galleryOf, chartOf, CHART_PALETTES } from './dialogs.js';
 import { fullNumber, shortNumber } from './chart-numbers.js';
 import { valueMarks } from './chart-values.js';
+import { axisTitleBox, axisTitlesOf, axisTitlesSaid, axisTitlesSvg } from './chart-axis-titles.js';
 import { tileOf, tileHtml } from './standin-tiles.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { MAP_PAN_SCRIPT, placeMap } from './map-pan.js';
@@ -48,7 +52,9 @@ import { quoteStyleAttrs } from './quote-style.js';
 import { pieSlices } from './pie-slices.js';
 import { BG_VIDEO_SCRIPT } from './bg-video.js';
 import { slidesBgHtml, BG_SLIDES_SCRIPT } from './section-bg-slides.js';
+import { kenBurnsCss, zoomOn, BG_ZOOM_SCRIPT } from './section-bg-kenburns.js';
 import { IMAGE_EFFECT_PAUSE_SCRIPT } from './image-effect-pause.js';
+import { darkModeScript } from './ss-dark-mode.js';
 import { bgFocalStyle, bgOverlayHtml } from './section-bg-look.js';
 import { footerSectionsHtml } from './site-footer.js';
 import { CODE_COPY_SCRIPT } from './code-copy.js';
@@ -68,6 +74,7 @@ import { AUDIO_SCRIPT } from './audio-block.js';
 import { FORM_ERRORS_SCRIPT } from './form-errors.js';
 import { FORM_POPUP_LINK_SCRIPT } from './form-popup-link.js';
 import { bindFormDraft } from './form-draft.js';
+import { bindResumePlace } from './resume-place.js';
 import { MOTION_SCRIPT } from './animations.js';
 import { SITE_ANIM_SCRIPT, siteAnimStyle, siteAnimAttr } from './site-anim.js';
 import { ACCORDION_MOTION_SCRIPT } from './accordion-motion.js';
@@ -227,7 +234,7 @@ function blockLayoutCss(b) {
 }
 
 export function sectionCss(s) {
-  return sectionGridCss(s) + '\n' + s.blocks.map(blockCss).join('');
+  return sectionGridCss(s) + '\n' + s.blocks.map(blockCss).join('') + kenBurnsCss(s); // Slow Zoom (section-bg-kenburns.js)
 }
 
 // The player address of a YouTube or Vimeo link, or null for any other link: the Embed block's
@@ -390,7 +397,8 @@ function chartHtml(b) {
   const groups = c.flip ? names.map((nm, k) => [nm, all.map((r) => r[k])]) : rows.map(([l], n) => [l, all[n]]), per = Math.max(1, groups[0]?.[1].length ?? 1);
   // A Line Chart's plot is its own box, wider and taller than a Bar's, its points on the band lines: the first on the axis, the
   // last on the right edge (CAP-T12LINECHART.json line1 and line3 shots, by pixel: 352 by 184 from 48.5, 16.5 in the picture).
-  const line = c.type === 'Line Chart', [L, R, T, B] = line ? [48.5, 400.5, 16.5, 200.5] : [80, 450.5, 16, 184];
+  // X Axis Title and Y Axis Title take their room off the plot's bottom and left (chart-axis-titles.js); empty, the box is as here.
+  const line = c.type === 'Line Chart', [L, R, T, B] = axisTitleBox(c, line ? [48.5, 400.5, 16.5, 200.5] : [80, 450.5, 16, 184]);
   // A Line Chart's value axis (CAP-T12YSCALE.json, the rule in CAP-T12YSCALE-REFIT2-PREDICTED.json, frozen at 5 of 9; its line
   // part predicted 6 of 6 unseen lines): start and end on multiples of u, the power of 10 under the values' range, and the most
   // even split into at most 7 steps of 1, 2, 4, 5 or 8 times a power of 10 that both ends sit on, the end moving up by u until
@@ -419,7 +427,7 @@ function chartHtml(b) {
   const lines = c.type === 'Pie Chart' ? '' : hl(ex(L - 5), ex(R), yl(base), 'axis') + vl(cx(L), up, B + past, 'axis')
       + ticks.filter((t) => t > base).map((t) => hl(ex(L), ex(R), yl(t), 'grid') + hl(ex(L - 5), ex(L), yl(t), 'axis')).join('')
       + edges.map((x) => vl(cx(x), up, B, 'grid') + vl(cx(x), B, B + past, 'axis')).join('');
-  const axis = c.type === 'Pie Chart' ? '' : (isBar ? '' : lines) + ticks.map((t) => `<text x="${L - 10}" y="${y(t) + 5}" text-anchor="end" class="fe-chart-text">${shortNumber(t)}</text>`).join('') + groups.map(([l], n) => `<text x="${line ? px(n) : L + band * (n + 0.5)}" y="${B + (line ? 19 : 24)}" text-anchor="middle" class="fe-chart-text">${escapeHtml(l)}</text>`).join('');
+  const axis = c.type === 'Pie Chart' ? '' : (isBar ? '' : lines) + ticks.map((t) => `<text x="${L - 10}" y="${y(t) + 5}" text-anchor="end" class="fe-chart-text">${shortNumber(t)}</text>`).join('') + groups.map(([l], n) => `<text x="${line ? px(n) : L + band * (n + 0.5)}" y="${B + (line ? 19 : 24)}" text-anchor="middle" class="fe-chart-text">${escapeHtml(l)}</text>`).join('') + axisTitlesSvg(c, [L, R, T, B], B + (line ? 19 : 24), escapeHtml);
   const colour = (k) => pal[k % pal.length];
   // Each bar, point and slice carries a <title>: its row's label, its series' name when there are more than one, and its value
   // ('New York, 2024: 150'). Flipped, a group is a series and its marks are the rows. The published page moves it to a
@@ -465,13 +473,17 @@ function chartHtml(b) {
   // Tab reaches the plot; on the published page its arrow keys step through the marks (chart-keys.js).
   // A Pie names each row's value and its share, as its slices do ('Pie Chart: New York 150 (27%), ...').
   const said = c.data.slice(1).map((r, n) => (pie ? `${r[0] || ''} ${fullNumber(rows[n][1])}${slices[n] ? ` (${slices[n].share}%)` : ''}` : `${r[0] || ''} ${ns > 1 ? all[n].map((v, k) => `${names[k] || ''} ${fullNumber(v)}`).join(' ') : fullNumber(all[n][0])}`).trim()).join(', ');
-  const kind = `${c.type}${c.title ? `, ${c.title}` : ''}`, name = `${kind}${said ? `: ${said}` : ''}`;
+  const kind = `${c.type}${c.title ? `, ${c.title}` : ''}`, name = `${kind}${axisTitlesSaid(c)}${said ? `: ${said}` : ''}`;
   // Published (liveView off), the rows as typed wait in a template for the Show data button (chart-table.js): the header is the
   // series' names, each row starts with its label, the title is its caption. The canvas and Preview keep the chart alone.
   // data-rows holds the rows as typed, for the table's Download CSV and Copy table.
   // A value cell that is a plain number is written in full with separators (1,500,000); any other cell stays as typed.
   const width = c.data[0].length, cells = (r, head) => Array.from({ length: width }, (_, k) => escapeHtml(!head && k && /^\s*-?\d+(\.\d+)?\s*$/.test(r[k] ?? '') ? fullNumber(Number(r[k])) : r[k] ?? ''));
-  const data = liveView ? '' : `<template class="fe-chart-data" data-rows="${escapeHtml(JSON.stringify(c.data))}"><table class="fe-chart-table" id="chart-data-${escapeHtml(b.id)}">${c.title ? `<caption>${escapeHtml(c.title)}</caption>` : ''}<thead><tr>${cells(c.data[0], true).map((t) => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${c.data.slice(1).map((r) => `<tr>${cells(r).map((t, k) => (k ? `<td>${t}</td>` : `<th scope="row">${t}</th>`)).join('')}</tr>`).join('')}</tbody></table></template>`;
+  // The axis titles head the table: the X title names the labels' column in its corner, the Y title spans the values' columns
+  // in a row over the series' names. Without titles the head is as typed.
+  const axt = axisTitlesOf(c), head = cells(c.data[0], true), yHead = axt.y && width > 1 ? `<tr><td></td><th scope="colgroup" colspan="${width - 1}">${escapeHtml(axt.y)}</th></tr>` : '';
+  if (axt.x) head[0] = escapeHtml(axt.x);
+  const data = liveView ? '' : `<template class="fe-chart-data" data-rows="${escapeHtml(JSON.stringify(c.data))}"><table class="fe-chart-table" id="chart-data-${escapeHtml(b.id)}">${c.title ? `<caption>${escapeHtml(c.title)}</caption>` : ''}<thead>${yHead}<tr>${head.map((t) => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${c.data.slice(1).map((r) => `<tr>${cells(r).map((t, k) => (k ? `<td>${t}</td>` : `<th scope="row">${t}</th>`)).join('')}</tr>`).join('')}</tbody></table></template>`;
   return `${c.title ? `<h2 class="fe-chart-title">${escapeHtml(c.title)}</h2>` : ''}<div class="fe-chart"><div class="fe-chart-plot" role="img" tabindex="0" aria-label="${escapeHtml(name)}"${pie ? ` data-kind="${escapeHtml(kind)}"` : ''}>${isBar ? lines : ''}<svg viewBox="0 0 459 229" aria-hidden="true"${pie ? ` class="fe-chart-pie"${c.hole ? ` data-hole="${c.hole}"` : ''}` : ''}${line ? ` data-span="${T} ${B}"` : ''}>${axis}${marks}</svg></div></div>${legend}${c.caption ? `<div class="chart-block-caption"><figcaption>${escapeHtml(c.caption)}</figcaption></div>` : ''}${data}`;
 }
 export const QUOTE_TEXT = { quote: 'Whatever it is, the way you tell your story online can make all the difference.', source: 'Quote Source' };
@@ -667,8 +679,9 @@ function blockInner(b, model) {
       const effect = b.effect && b.src ? `<div class="imageEffectContainer" data-effect="${escapeHtml(effectData(b.effect))}"><canvas></canvas></div>` : '';
       // With Lightbox on the picture is a button: Tab reaches it, Enter or Space opens it (lightbox.js).
       const opens = b.lightbox ? ` tabindex="0" role="button" aria-label="${alt || 'Open image'}"` : '';
+      // Its kept main colour (image-tint.js) fills the box until the picture loads.
       // Zoom Lens (image-magnify.js): the page's lens finds the picture by its data-lens.
-      const inner = b.src ? `<div class="fluid-image-container has-picture" style="${r}${aspect}${clip}"${opens}${lensAttrs(b, !!safeHref(b.href))}><img src="${escapeHtml(b.src)}" alt="${alt}"${focal}${lazyAttrs()}>${effect}${overlay}${hotspotsHtml(b, safeHref)}</div>${clipDef}`
+      const inner = b.src ? `<div class="fluid-image-container has-picture" style="${r}${aspect}${clip}${tintStyle(b.tint)}"${opens}${lensAttrs(b, !!safeHref(b.href))}><img src="${escapeHtml(b.src)}" alt="${alt}"${focal}${lazyAttrs()}${tintOnload(b.tint, 'this.parentNode')}>${effect}${overlay}${compareHtml(b, safeHref, focal)}${hotspotsHtml(b, safeHref)}</div>${clipDef}`
         : `<div class="fluid-image-container" style="${r}${aspect}${clip}"${alt ? ` role="img" aria-label="${alt}"` : ''}>${overlay}</div>${clipDef}`;
       // A new block has no picture yet (MEDIAEMPTY.json): the editor shows a white box with a +.
       if (b.empty) return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-image image-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="fluid-image-component-empty-state-node"><input class="fluid-image-input" type="file" accept="image/*" tabindex="-1" aria-hidden="true"><span class="fluid-image-add" aria-hidden="true"><svg viewBox="0 0 22 22" width="22" height="22"><path d="M11 3v16M3 11h16" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></div></div></div>`;
@@ -1046,8 +1059,8 @@ const bgMedia = (s) => {
     const filter = s.bgFilter && FILTERS[s.bgFilter] ? FILTERS[s.bgFilter](s.bgFilterStrength || 0) : '';
     return `<video class="section-background-image section-background-video" muted loop autoplay playsinline src="${escapeHtml(s.bgVideo)}"${filter ? ` style="filter: ${filter};"` : ''}${s.bgSpeed && s.bgSpeed !== 1 ? ` onloadedmetadata="this.playbackRate=${+s.bgSpeed}"` : ''}></video>${s.bgFallback ? `<img class="section-background-image section-background-fallback" alt="" src="${escapeHtml(s.bgFallback)}"${lazyAttrs()}>` : ''}`;
   }
-  // The picture's focal point and overlay (section-bg-look.js).
-  return s.bgKind !== 'Video' && s.bgKind !== 'Art' && s.bgKind !== 'Gradient' && s.bgImage ? `<img class="section-background-image" alt="" src="${escapeHtml(s.bgImage)}"${bgFocalStyle(s)}${lazyAttrs()}>${bgOverlayHtml(s)}` : '';
+  // The picture's focal point and overlay (section-bg-look.js), its kept main colour while it loads (image-tint.js).
+  return s.bgKind !== 'Video' && s.bgKind !== 'Art' && s.bgKind !== 'Gradient' && s.bgImage ? `<img class="section-background-image" alt="" src="${escapeHtml(s.bgImage)}"${withTint(bgFocalStyle(s), s.bgTint)}${zoomOn(s) ? ' data-kb' : ''}${lazyAttrs()}${tintOnload(s.bgTint, 'this')}>${bgOverlayHtml(s)}` : '';
 };
 
 // A published page (page.html, Export) fetches the pictures below its first section as the visitor scrolls; the first
@@ -1408,18 +1421,20 @@ ${pageMetaHtml(model)}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;1,400&display=swap">
 <style>${siteCss}</style>
 ${siteStylesHead(model.siteStyles)}
+${NOSCRIPT_HEAD}
 </head>
 <body${siteAnimAttr(model.siteStyles)}>
 <a class="skip-link" href="#page">Skip to content</a>
 ${announcementHtml(model)}
 ${renderHeader(model.header, headerTheme(model), slug)}
 <main id="page" tabindex="-1">
-${renderPage(model)}
+${nativeControls(renderPage(model))}
 </main>
-${renderFooter(model)}
+${nativeControls(renderFooter(model))}
 ${cookieBannerHtml(model)}
 ${promoPopupHtml(model, true)}
 ${infoBarHtml(model.infoBar, true)}
+<script>${NATIVE_CONTROLS_OFF_SCRIPT}</script>
 <script>${HEADER_SCRIPT}
 ${MENU_SCRIPT}
 ${ACCORDION_SCRIPT}
@@ -1438,6 +1453,7 @@ ${CHART_MOTION_SCRIPT}
 ${QUOTE_APPEAR_SCRIPT}
 ${BG_VIDEO_SCRIPT}
 ${BG_SLIDES_SCRIPT}
+${BG_ZOOM_SCRIPT}
 ${CODE_COPY_SCRIPT}
 ${PAGE_A11Y_SCRIPT}
 ${MD_TABLE_SORT_SCRIPT}
@@ -1453,6 +1469,7 @@ ${FORM_POPUP_LINK_SCRIPT}
 ${SCALED_TEXT_SCRIPT}
 (${bindPhonePrefix})(document);
 (${bindFormDraft})(document);
+(${bindResumePlace})(document);${darkModeScript(model.siteStyles)}
 (() => { ${IMAGE_EFFECT_SCRIPT} })();
 ${IMAGE_EFFECT_PAUSE_SCRIPT}${model.listen ? `
 ${LISTEN_SCRIPT}` : ''}${announcementHtml(model) ? `

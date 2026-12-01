@@ -244,6 +244,28 @@ for (const shift of [true, false]) {
   total++; if (!diffs.length) pass++; else console.log(`DIFF ${shift ? 'Shift' : 'plain'} corner pull: ${diffs.join('; ')}`);
   results.push({ kind: shift ? 'Shift corner pull keeps the shape' : 'plain corner pull keeps the rows', leg: 'drop', ok: !diffs.length });
 }
+// Ours, not read on the oracle (group-ratio.js): a real mouse pull of a two-Shape group's south-east handle with Shift held,
+// box 2/2/4/12 (10 by 2) pulled 10 columns right, ends on line 22 with its rows doubled, 2/2/6/22 within one row; with Alt
+// held, box 2/8/4/18 pulled 5 columns right grows 5 on each side to 2/3/4/23. One undo puts each pull back.
+for (const [key, a, b, cols, want] of [['Shift', [2, 2, 4, 6], [2, 8, 4, 12], 10, [2, 2, 6, 22]], ['Alt', [2, 8, 4, 12], [2, 14, 4, 18], 5, [2, 3, 4, 23]]]) {
+  const shape = (id, area) => ({ id, type: 'shape', layout: { desktop: { area, z: 1 }, mobile: { area: [1, 2, 3, 10], z: 1 } }, content: {} });
+  const spot = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 20, mobile: 20 }, phoneFollows: false, blocks: ${JSON.stringify([shape('a', a), shape('b', b)])} }] });
+    await sleep(400); fe.select('s', 'a'); await sleep(150); const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, o = f.getBoundingClientRect(), m = fe.measure('s');
+    const p = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0 }, r = d.querySelector('.fe-block[data-block-id="b"]').getBoundingClientRect(), c = { ...p, shiftKey: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+    d.querySelector('.fe-block[data-block-id="b"]').dispatchEvent(new W.PointerEvent('pointerdown', { ...c, buttons: 1 })); d.dispatchEvent(new W.PointerEvent('pointerup', { ...c, buttons: 0 })); await sleep(150);
+    const h = d.querySelector('.fe-indicator.is-group .fe-handle[data-dir="se"]')?.getBoundingClientRect();
+    return JSON.stringify(h ? { x: o.left + h.left + h.width / 2, y: o.top + h.top + h.height / 2, col: m.colStart[2] - m.colStart[1] } : { none: true }); })()`);
+  if (!spot.none) { drag(S, [spot.x, spot.y], [spot.x + cols * spot.col, spot.y], { mods: [key] }); await pause(400); }
+  const got = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const box = () => { const as = fe.model.sections[0].blocks.map((x) => x.layout.desktop.area);
+      return [Math.min(...as.map((q) => q[0])), Math.min(...as.map((q) => q[1])), Math.max(...as.map((q) => q[2])), Math.max(...as.map((q) => q[3]))]; };
+    const at = () => fe.model.sections[0].blocks.map((x) => x.layout.desktop.area.join('/')).join(' ');
+    const out = { box: box() }; fe.undo(); await sleep(200); out.undone = at(); return JSON.stringify(out); })()`);
+  const [r0, c0, r1, c1] = got.box || [], was = `${a.join('/')} ${b.join('/')}`;
+  const diffs = [spot.none && 'no group handle', (r0 !== want[0] || c0 !== want[1] || c1 !== want[3]) && `box ${got.box?.join('/')}, want ${want.join('/')}`, Math.abs(r1 - want[2]) > (key === 'Shift' ? 1 : 0) && `box ends on row ${r1}, want ${want[2]}`, got.undone !== was && `one undo gives ${got.undone}, want ${was}`].filter(Boolean);
+  total++; if (!diffs.length) pass++; else console.log(`DIFF ${key} group corner pull: ${diffs.join('; ')}`);
+  results.push({ kind: key === 'Shift' ? 'Shift group corner pull keeps the shape' : 'Alt group corner pull sizes about the centre', leg: 'drop', ok: !diffs.length });
+}
 // Ours, not read on the oracle (drag-across.js): a real mouse drag of a Text from its middle to the point that puts its top
 // left on section b's cell at row 3, line 11, let go there, moves it into b on 3/11/6/17; one undo puts it back in a.
 { const blank = (id, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 8, mobile: 8 }, phoneFollows: false, blocks });
@@ -344,6 +366,28 @@ for (const mode of ['plain', 'held', 'late']) {
   const diffs = [String(area) !== want && `landed on ${area}, want ${want}`, (mode === 'plain') !== (yellow === true) && `yellow line ${yellow ? 'drawn' : 'not drawn'}`].filter(Boolean);
   total++; if (!diffs.length) pass++; else console.log(`DIFF ${mode} center drag: ${diffs.join('; ')}`);
   results.push({ kind: `center snap, Meta ${mode === 'plain' ? 'not held' : mode === 'held' ? 'held from the press' : 'pressed late'}`, leg: 'drop', ok: !diffs.length });
+}
+// Ours, not read on the oracle (drag-spacing.js): Shapes a on 2/2/4/6 and c on 2/14/4/18; a real mouse drag of b from 6/2/8/6
+// to 2/8/4/12, still held, marks two equal gaps reading '2 col' (a to b, b to c); one column further right, none; the let-go
+// leaves none, and b on 2/9/4/13.
+{ const shape = (id, area) => ({ id, type: 'shape', layout: { desktop: { area, z: 1 }, mobile: { area: [1, 2, 3, 10], z: 1 } }, content: {} });
+  const spot = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, phoneFollows: false, blocks: ${JSON.stringify([shape('a', [2, 2, 4, 6]), shape('c', [2, 14, 4, 18]), shape('b', [6, 2, 8, 6])])} }] });
+    await sleep(400); fe.select(null); const f = document.getElementById('site-frame'), o = f.getBoundingClientRect(), q = f.contentDocument.querySelector('.fe-block[data-block-id="b"]').getBoundingClientRect(), m = fe.measure('s');
+    return JSON.stringify({ x: o.left + q.left + q.width / 2, y: o.top + q.top + q.height / 2, col: m.colStart[2] - m.colStart[1], row: m.pitch }); })()`);
+  const path = Array.from({ length: 13 }, (_, k) => [spot.x + 6 * spot.col * k / 12, spot.y - 4 * spot.row * k / 12]);
+  moves(S, path, { gapMs: 25, held: true, keep: true }); await pause(300);
+  const read = `JSON.stringify({ marks: [...document.getElementById('site-frame').contentDocument.querySelectorAll('.fe-spacing-mark')].map((e) => e.textContent), at: document.getElementById('site-frame').contentDocument.querySelector('.fe-transform-indicator')?.style.gridArea.replace(/ /g, '') ?? null })`;
+  const held = evalJs(S, read);
+  const next = [path.at(-1)[0] + spot.col, path.at(-1)[1]];
+  mouse(S, 'move', ...next, { buttons: 1 }); await pause(300);
+  const moved = evalJs(S, read);
+  mouse(S, 'up', ...next); await pause(400);
+  const after = evalJs(S, read), area = evalJs(S, `fe.model.sections[0].blocks.find((b) => b.id === 'b').layout.desktop.area.join('/')`);
+  const diffs = [held.at !== '2/8/4/12' && `held on ${held.at}, want 2/8/4/12`, (held.marks.length !== 2 || held.marks.some((t) => t !== '2 col')) && `marks while held ${JSON.stringify(held.marks)}, want two '2 col'`,
+    moved.marks.length && `marks one column further ${JSON.stringify(moved.marks)} on ${moved.at}, want none`, after.marks.length && `${after.marks.length} marks left after the let-go`, String(area) !== '2/9/4/13' && `b on ${area}, want 2/9/4/13`].filter(Boolean);
+  total++; if (!diffs.length) pass++; else console.log(`DIFF equal gaps: ${diffs.join('; ')}`);
+  results.push({ kind: 'equal gaps marked while held', leg: 'held, moved and let go', ok: !diffs.length });
 }
 viewport(S, 1600, 1000);
 console.log(`Snap points: ${pass} of ${total} walks match`);

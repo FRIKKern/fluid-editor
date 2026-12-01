@@ -583,6 +583,47 @@ const fold = [];
   fold.push({ ok, ...r });
   console.log('Fold'.padEnd(12), ok ? 'match' : `DIFF want Fold to draw the second section as a 44 px bar with its name and block count and no model change nor undo step, Alt+Fold on the first to fold all others, Preview at full heights, Unfold giving the height back; ours ${JSON.stringify(r)}`);
 }
+// A section's own name (section-name.js, ours, not read on the oracle): on the demo the Sections list open, its second row
+// focused, F2 opens a box; 'Pricing' and Enter name the second section in one undo step: its row reads 'Pricing', its hover
+// tag too, and Save Section fills 'Pricing'. Saved, page.html?saved holds no more 'Pricing' than the page did before, and
+// one Undo takes the name away.
+const sectionNames = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const start = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop'); localStorage.removeItem('fe-saved-sections');
+    const d = await import('./src/demo.js'); fe.load(d.demoModel()); await sleep(400);
+    const ids = fe.model.sections.map((x) => x.id), was = JSON.stringify(fe.model).split('Pricing').length - 1;
+    document.getElementById('sections-toggle').click(); await sleep(200);
+    const row = document.querySelector('#section-outline .so-row[data-sid="' + ids[1] + '"]'); row?.focus();
+    return JSON.stringify({ ids, was, row: !!row && document.activeElement === row, depth: fe.undoDepth }); })()`);
+  browser(S, 'press', 'F2'); await pause(200);
+  const box = evalJs(S, `(() => { const b = document.querySelector('#section-outline .so-name-box'); return JSON.stringify({ box: !!b && document.activeElement === b }); })()`);
+  browser(S, 'fill', '#section-outline .so-name-box', 'Pricing'); await pause(100);
+  browser(S, 'press', 'Enter'); await pause(300);
+  const named = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const sid = ${JSON.stringify(start.ids[1])};
+    const rowName = document.querySelector('#section-outline .so-row[data-sid="' + sid + '"] .so-name')?.textContent ?? null, depth = fe.undoDepth;
+    document.getElementById('sections-toggle').click(); await sleep(150);
+    const D = document.getElementById('site-frame').contentDocument, el = D.querySelector('section[data-section-id="' + sid + '"]');
+    el.scrollIntoView({ block: 'center', behavior: 'instant' }); for (const t of ['pointerover', 'pointermove']) el.querySelector('.fluid-engine').dispatchEvent(new PointerEvent(t, { bubbles: true })); await sleep(250);
+    const tag = document.querySelector('#section-chrome .sc-name')?.textContent ?? null;
+    document.querySelector('#section-chrome [data-sc="save"]')?.click(); await sleep(250);
+    const fill = document.querySelector('[role=dialog][aria-label="Save Section"] input')?.value ?? null;
+    return JSON.stringify({ name: fe.model.sections[1].name ?? null, rowName, depth, tag, fill }); })()`);
+  browser(S, 'press', 'Escape'); await pause(200);
+  const after = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x));
+    document.getElementById('save').click(); await sleep(300); const dirty = fe.isDirty();
+    fe.undo(); await sleep(300);
+    return JSON.stringify({ dirty, undone: fe.model.sections[1].name ?? null }); })()`);
+  await pause(1500);
+  goto(S, `${BASE}/page.html?saved`); await pause(2200);
+  const pub = evalJs(S, `(() => JSON.stringify({ count: document.documentElement.outerHTML.split('Pricing').length - 1, sections: document.querySelectorAll('section[data-section-id]').length }))()`);
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const r = { start, box, named, after, pub };
+  const ok = start.ids.length >= 2 && start.row && box.box && named.name === 'Pricing' && named.rowName === 'Pricing' && named.depth === start.depth + 1
+    && named.tag === 'Pricing' && named.fill === 'Pricing' && !after.dirty && after.undone === null && pub.sections === start.ids.length && pub.count === start.was;
+  n++; if (!ok) bad++;
+  sectionNames.push({ ok, ...r });
+  console.log('Name'.padEnd(12), ok ? 'match' : `DIFF want F2 on the second Sections row, 'Pricing' and Enter to name it in one step, its row, hover tag and Save Section reading 'Pricing', none on the published page, one Undo taking it away; ours ${JSON.stringify(r)}`);
+}
 // A copied section gets a free Anchor Link (copySectionIds, block-ids.js, ours): 'a' anchored 'about' and 'b'; Duplicate
 // Section on a gives the copy 'about-2' and a keeps 'about'; again, 'about-3'; a saved with Save Section and added from
 // Add a Section > Saved comes in as 'about-4'. Saved, page.html?saved has one element with id 'about'.
@@ -996,6 +1037,59 @@ const bgSlides = [];
   bgSlides.push({ ok: !diffs.length, diffs, ...r });
   console.log('Slideshow bg'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
 }
+// Slow Zoom (ours, not read on the oracle: section-bg-kenburns.js). A section with an Image background and its focal point at
+// 30% 60%; Background > Slow Zoom on (In, 10%, 20 s to start) is one undo step, Out then In one each. The canvas picture has
+// no animation; the published section's (its page script run in a frame on screen) runs fe-kb-s0, whose keyframes reach
+// scale(1.1), turning about the focal point; for a visitor who asks for less motion it has none; Preview runs it.
+const bgZoom = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const cv = document.createElement('canvas'); cv.width = 64; cv.height = 48; const g = cv.getContext('2d'); g.fillStyle = '#c33'; g.fillRect(0, 0, 64, 48);
+    const shape = { id: 'b0', type: 'shape', label: 'b0', fill: '#ccc', layout: { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center' } } };
+    fe.load({ version: 1, title: 't', sections: [{ id: 's0', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, bgImage: cv.toDataURL(), bgFocal: [0.3, 0.6], blocks: [shape] }] }); await sleep(300);
+    const P = document.getElementById('section-panel'), q = (x) => P.querySelector(x), d = document.getElementById('site-frame').contentDocument;
+    fe.select('s0', 'b0'); await sleep(150); document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100);
+    document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(200);
+    q('[data-sact="tab"][data-v="Background"]').click(); await sleep(150);
+    const out = { steps: [] }, step = async (what, act, wait = 250) => { const depth = fe.undoDepth; await act(); await sleep(wait); out.steps.push([what, fe.undoDepth - depth]); };
+    out.switch = !!q('input[data-kb-act="on"]');
+    await step('on', () => q('input[data-kb-act="on"]')?.click());
+    out.zoom = JSON.stringify(fe.model.sections[0].bgZoom ?? null);
+    out.rows = ['input[type="range"][data-kb-act="amount"]', 'input[type="range"][data-kb-act="time"]'].map((x) => q(x)?.value ?? null);
+    await step('out', () => q('[data-kb-dir="out"]')?.click()); out.dirOut = fe.model.sections[0].bgZoom?.dir ?? null;
+    await step('in', () => q('[data-kb-dir="in"]')?.click()); out.dirIn = fe.model.sections[0].bgZoom?.dir ?? 'in';
+    const anim = (doc) => { const i = doc.querySelector('section[data-section-id="s0"] > .section-background > .section-background-image'); return i ? getComputedStyle(i).animationName : null; };
+    out.canvas = anim(d);
+    const html = (await import('./src/render.js')).renderPage(fe.model);
+    const pub = new DOMParser().parseFromString(html, 'text/html');
+    const { bindBgZoom } = await import('./src/section-bg-kenburns.js');
+    const frame = async (still) => { const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:' + (still ? 420 : 0) + 'px;top:0;width:400px;height:300px;z-index:99999;border:0'; document.body.append(f); await sleep(100);
+      const w = f.contentWindow; w.document.body.innerHTML = pub.querySelector('section[data-section-id="s0"]').outerHTML; if (still) w.matchMedia = () => ({ matches: true }); bindBgZoom(w.document); return f; };
+    const fa = await frame(false), fb = await frame(true); await sleep(400);
+    const img = fa.contentDocument.querySelector('.section-background-image'), cs = img && fa.contentWindow.getComputedStyle(img);
+    out.published = cs?.animationName ?? null; out.playState = cs?.animationPlayState ?? null;
+    out.origin = cs ? cs.transformOrigin.split(' ').map(parseFloat) : null; out.wantOrigin = img ? [0.3 * img.offsetWidth, 0.6 * img.offsetHeight] : null;
+    const kf = [...fa.contentDocument.styleSheets].flatMap((sh) => [...sh.cssRules]).find((x) => x.type === CSSRule.KEYFRAMES_RULE && x.name === 'fe-kb-s0');
+    out.reach = kf ? [...kf.cssRules].map((k) => k.style.transform) : null;
+    out.still = anim(fb.contentDocument);
+    fa.remove(); fb.remove();
+    document.getElementById('preview').click(); await sleep(600); out.preview = anim(d);
+    document.getElementById('preview').click(); await sleep(500);
+    const depth = fe.undoDepth; fe.undo(); fe.undo(); fe.undo(); await sleep(250); out.undone = [depth - fe.undoDepth, fe.model.sections[0].bgZoom ?? null];
+    return JSON.stringify(out); })()`);
+  const diffs = [!r.switch && 'no Slow Zoom switch on the Background tab', r.steps.some(([, k]) => k !== 1) && `each change one undo step, ours ${JSON.stringify(r.steps)}`,
+    r.zoom !== '{}' && `Slow Zoom on stored ${r.zoom}`, r.rows.join() !== '10,20' && `Amount and Time start at ${r.rows.join()}, want 10 and 20`,
+    (r.dirOut !== 'out' || r.dirIn !== 'in') && `Out then In stored ${r.dirOut} then ${r.dirIn}`,
+    r.canvas !== 'none' && `the canvas picture runs ${r.canvas}, want none`,
+    r.published !== 'fe-kb-s0' && `the published picture runs ${r.published}, want fe-kb-s0`, r.playState !== 'running' && `the published picture on screen is ${r.playState}`,
+    !(r.reach && r.reach.includes('scale(1.1)')) && `its keyframes are ${JSON.stringify(r.reach)}, want one at scale(1.1)`,
+    !(r.origin && r.wantOrigin && r.origin.every((v, k) => Math.abs(v - r.wantOrigin[k]) <= 1)) && `its transform-origin is ${JSON.stringify(r.origin)}, want the focal point ${JSON.stringify(r.wantOrigin)}`,
+    r.still !== 'none' && `reduced motion runs ${r.still}, want none`, r.preview !== 'fe-kb-s0' && `Preview runs ${r.preview}, want fe-kb-s0`,
+    (r.undone[0] !== 3 || r.undone[1] !== null) && `three undos took ${r.undone[0]} steps and left ${JSON.stringify(r.undone[1])}`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  bgZoom.push({ ok: !diffs.length, diffs, ...r });
+  console.log('Slow zoom'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+}
 // Cmd+C, Cmd+X and Cmd+V on a section's chrome (ours, not read on the oracle: section-clip.js). The demo cut to sections A, B,
 // C; A's chrome reached by Alt+Shift+E with nothing selected, a real Meta+c; C's chrome and Meta+v: 4 sections, the last a
 // copy of A with other ids and the same block count, one undo step; B's chrome and Meta+x: 3 sections without B, the Removed
@@ -1036,5 +1130,5 @@ const sectionClip = [];
   evalJs(S, `fe.select(null)`);
 }
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, sectionClip }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, sectionNames, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, bgZoom, sectionClip }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);

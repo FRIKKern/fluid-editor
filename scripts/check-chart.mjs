@@ -2,7 +2,8 @@
 // looped forever), a Pie's legend names its slices in their colours with Flip off and on, an
 // emptied Import/Export box still renders, and a cell holding a comma or a quote survives
 // Import/Export (parseCsv of chartCsv), a donut Pie draws ring bands, Show Values writes each mark's value, and a Line Chart's
-// Line, Points and Fill rows draw steps, a monotone curve, hidden points and a shaded area. The renders run in a worker, so an axis that never ends
+// Line, Points and Fill rows draw steps, a monotone curve, hidden points and a shaded area, and X and Y Axis Titles sit along
+// their axes. The renders run in a worker, so an axis that never ends
 // fails on a timeout instead of hanging the chain.
 // Usage: node scripts/check-chart.mjs
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
@@ -159,6 +160,21 @@ if (isMainThread) {
   const fillHtml = render({ chartType: 'Line Chart', chartData: two, chartLine: 'Curved', chartFill: true });
   is(`line style: Fill on holds a path with fill-opacity 0.2 for each series (${pathsOf(fillHtml, 'fe-chart-area').length})`, (fillHtml.match(/<path [^>]*fill-opacity="0.2"[^>]*class="fe-chart-area"/g) || []).length === 2 && pathsOf(fillHtml, 'fe-chart-area').every((d) => /V200.5H48.5Z$/.test(d)));
   is('line style: Points off keeps every point at r 0', circles(render({ chartType: 'Line Chart', chartData: two, chartPoints: false })).every((c) => c[2] === '0'));
+
+  // axis titles: the default Bar Chart with X Axis Title City and Y Axis Title People writes City under its band labels and
+  // People turned up the left; the plot shrinks so the labels move with it; empty titles draw as before; a Pie ignores both.
+  const titled = render({ chartXTitle: 'City', chartYTitle: 'People' }), plain = render({});
+  const xT = titled.match(/<text x="([^"]*)" y="([^"]*)" text-anchor="middle" class="fe-chart-axis-title" data-axis="x">City<\/text>/);
+  const bandYs = [...titled.matchAll(/y="([^"]*)" text-anchor="middle" class="fe-chart-text">/g)].map((m) => Number(m[1]));
+  const baseY = Number(titled.match(/class="fe-chart-rule fe-chart-axis" style="left:[^;]*;top:calc\(([\d.-]+) \*/)?.[1]);
+  is(`axis titles: City sits below the baseline (${baseY}) and the band labels (${bandYs.join(', ')}) at y ${xT?.[2]}`, !!xT && bandYs.length > 0 && Number(xT[2]) > baseY && bandYs.every((v) => Number(xT[2]) > v) && Number(xT[2]) < 229);
+  is('axis titles: People is turned with rotate(-90)', /<text transform="translate\([\d.]+ [\d.]+\) rotate\(-90\)" text-anchor="middle" class="fe-chart-axis-title" data-axis="y">People<\/text>/.test(titled));
+  const tickX = (html) => Number(html.match(/<text x="([^"]*)" y="[^"]*" text-anchor="end" class="fe-chart-text">/)?.[1]);
+  is(`axis titles: the value labels move right to make room (${tickX(plain)} to ${tickX(titled)})`, tickX(titled) > tickX(plain));
+  is('axis titles: the plot names them', /aria-label="Bar Chart, X axis City, Y axis People: /.test(titled));
+  is('axis titles: empty titles draw exactly as before', render({ chartXTitle: '', chartYTitle: '' }) === plain && !/fe-chart-axis-title/.test(plain));
+  const pieTitled = render({ chartType: 'Pie Chart', chartXTitle: 'City', chartYTitle: 'People' });
+  is('axis titles: a Pie Chart ignores them', pieTitled === render({ chartType: 'Pie Chart' }) && !/City|People/.test(pieTitled));
 
   // Import/Export: a comma, a quote or edge spaces in a cell come back whole; the default data's CSV is plain.
   const d = [['Label', 'Population'], ['Washington, D.C.', '5'], ['x, y', '1'], ['He said "hi"', '2'], [' padded ', '3']];

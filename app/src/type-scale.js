@@ -1,4 +1,5 @@
-// Type scale (ours): Site Styles' Headings has a Scale list in its Size group. A pick keeps Heading 4 and sets
+// Type scale (ours): Site Styles' Headings has a Scale list in its Size group, under Heading 4 so the read rows keep
+// their places (CAP-SITESTYLEROWS.json headings). A pick keeps Heading 4 and sets
 // Heading 3, 2 and 1 to it times the ratio, its square and its cube, rounded to 0.1 rem and held inside the
 // sliders' 0.1 to 10. The list shows the ratio the four sizes follow (within 0.05 rem), else None.
 export const SCALES = [['Minor Third', 1.2], ['Major Third', 1.25], ['Perfect Fourth', 1.333], ['Augmented Fourth', 1.414], ['Perfect Fifth', 1.5], ['Golden Ratio', 1.618]];

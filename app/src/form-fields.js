@@ -369,7 +369,7 @@ function followHtml(f, n, i, k) {
   const top = fuLine('Label', 'label', '', plainLabel(f.label));
   const description = fuLine('Description', 'description', 'Add description', f.description);
   const placeholder = fuLine('Placeholder', 'placeholder', 'Add placeholder', f.placeholder);
-  let rows;
+  let rows, ours = '';
   if (kind === 'hidden') {
     rows = `<div class="bp-ff-note bp-fu-hidden">Hidden fields can be used to track which URL your form traffic originates from. <span class="bp-ff-u" data-unbuilt title="Not built yet">Learn More.</span></div>${top}<div class="bp-fu-cap">Variable</div><span class="bp-fu-box bp-fu-var">${e(variableOf(f))}</span><div class="bp-ff-note bp-fu-tofill">To fill in this field, include the variable from the box above in the query string for this page.</div>${fuLine('Value', 'value', 'Default value', f.value)}`;
   } else {
@@ -387,10 +387,11 @@ function followHtml(f, n, i, k) {
       more = `${required(f)}${cap('Options').replace('bp-ff-cap', 'bp-ff-cap bp-ff-cap-opt')}${optionRows(f, n, true)}<button type="button" class="bp-soc-add bp-ffo-add" data-ff="opt-add">Add option</button>`;
     } else if (kind === 'address' || kind === 'date' || kind === 'time' || kind === 'x') more = required(f);
     else if (kind === 'rating') more = `${ratingRowsHtml(f, fuLine)}${required(f)}`;
-    else more = `${placeholder}${limitRowHtml(f, fuLine)}${required(f)}`;
+    // Ours (Character Limit) under Delete Field, so the oracle's Required and Delete Field keep their places, as in a field's view.
+    else { more = `${placeholder}${required(f)}`; ours = limitRowHtml(f, fuLine); }
     rows = `${top}${description}${more}`;
   }
-  return `<div class="bp-ff-note bp-fu-note">Follows-ups appear when visitors select one of your form field options.</div>${rows}<button type="button" class="bp-fu-act bp-ff-red" data-ff="fu-del:${n}:${i}:${k}">Delete Field</button>`;
+  return `<div class="bp-ff-note bp-fu-note">Follows-ups appear when visitors select one of your form field options.</div>${rows}<button type="button" class="bp-fu-act bp-ff-red" data-ff="fu-del:${n}:${i}:${k}">Delete Field</button>${ours}`;
 }
 function optionHtml(f, n, i) {
   const list = followOf(f, i);

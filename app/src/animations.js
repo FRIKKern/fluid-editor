@@ -5,6 +5,7 @@
 import { splitText } from './anim-split.js';
 import { pressFlip, pressHeld } from './anim-press-toggle.js';
 import { holdLoops, motionButton } from './anim-loop-pause.js';
+import { loopRounds, loopRoundsDone, loopFinished, END_AT } from './anim-loop-count.js';
 import { tiltAt, tiltMax } from './anim-tilt.js';
 import { reducedPlan, fadeRow } from './anim-reduced.js';
 export const TRIGGERS = [['hover', 'On Hover'], ['press', 'On Press'], ['loop', 'Loop'], ['scroll', 'On Scroll'], ['appear', 'On Appear'], ['follow', 'Follow']];
@@ -70,7 +71,7 @@ export const BLANK = {
 };
 export const EASES = ['Spring', 'Ease', 'In Out', 'In Back', 'Out Back', 'In Out Back', 'In', 'Out', 'Linear', 'Custom'];
 export const CROSSINGS = ['Cover', 'Contain', 'Entry', 'Exit', 'Entry Crossing', 'Exit Crossing'];
-export const OPTIONS = { type: ['Ping Pong', 'Continuous'], ease: EASES, when: ['Block', 'Section'], on: ['Block', 'Section'], action: ['Enters', 'Leaves', 'Scrolls', 'Passes', 'Custom'], reduced: ['Nothing', 'Fade', 'Play anyway'], motion: ['Repel', 'Attract', 'Tilt'], startCross: CROSSINGS, endCross: CROSSINGS, split: ['None', 'Words', 'Letters'] };
+export const OPTIONS = { type: ['Ping Pong', 'Continuous'], ease: EASES, when: ['Block', 'Section'], on: ['Block', 'Section'], action: ['Enters', 'Leaves', 'Scrolls', 'Passes', 'Custom'], reduced: ['Nothing', 'Fade', 'Play anyway'], motion: ['Repel', 'Attract', 'Tilt'], startCross: CROSSINGS, endCross: CROSSINGS, split: ['None', 'Words', 'Letters'], endAt: END_AT };
 // The tabs of the editor, by trigger. Hover and Press have no note under their End values.
 export const TABS = { hover: ['End', 'Timing'], press: ['End', 'Timing'], loop: ['End', 'Timing'], scroll: ['Start', 'End', 'Timing'], appear: ['Start', 'Timing'], follow: ['Range', 'Timing'] };
 export const poseKey = (tab) => (tab === 'Start' ? 'start' : tab === 'Timing' ? null : 'end');
@@ -122,7 +123,7 @@ export const rowDetail = (a) => (a.trigger === 'scroll' ? a.action : a.trigger =
 
 // What Reset to default value goes back to: the Start blank value, for presets too.
 export function defaultOf(a, key) {
-  const d = { startEdge: 'Top', endEdge: 'Bottom', topInset: '0%', bottomInset: '0%', bounce: '0.3', split: 'None', stagger: '0.05s', max: '10°', ...BLANK[a.trigger] };
+  const d = { startEdge: 'Top', endEdge: 'Bottom', topInset: '0%', bottomInset: '0%', bounce: '0.3', split: 'None', stagger: '0.05s', max: '10°', repeat: 'Forever', endAt: 'Rest', ...BLANK[a.trigger] };
   return key === 'endPasses' && a.action === 'Passes' ? '100%' : d[key];
 }
 
@@ -298,10 +299,16 @@ export function playPreview(el, a, done, stay) {
   if (a.trigger === 'appear' && splitOf(el, a)) { playSplit(splits.get(el), a, end); return; }
   if (a.trigger === 'appear') { s.pose = numbers(a.start); write(el, s); morph(el, REST_N, a, seconds(a), end); return; }
   if (a.trigger === 'scroll') { s.pose = numbers(a.start); write(el, s); morph(el, numbers(a.end), a, SCROLL_PREVIEW, end); return; }
+  if (a.trigger === 'loop' && loopRounds(a) !== Infinity) { previewRounds(el, a, loopRounds(a), end); return; } // Repeat (anim-loop-count.js)
   if (a.trigger === 'loop') { morph(el, numbers(a.end), a, seconds(a), a.type === 'Ping Pong' ? () => morph(el, REST_N, a, seconds(a), end) : end); return; }
   if (a.trigger === 'follow') { followPreview(el, a, end); return; }
   if (stay && (a.trigger === 'hover' || a.trigger === 'press')) { morph(el, numbers(a.end), a, seconds(a), end); return; }
   morph(el, numbers(a.end), a, seconds(a), () => { s.timer = setTimeout(() => morph(el, REST_N, a, seconds(a), end), HOLD); });
+}
+// A Loop with a Repeat count previews that many rounds: the Delay once, a Continuous round from rest each time.
+function previewRounds(el, a, n, end) {
+  const s = stateOf(el), ms = seconds(a), b = { ...a, delay: '0s' }, next = () => { if (n <= 1) { end(); return; } s.pose = { ...REST_N }; write(el, s); previewRounds(el, b, n - 1, end); };
+  morph(el, numbers(a.end), a, ms, a.type === 'Ping Pong' ? () => morph(el, REST_N, b, ms, next) : next);
 }
 // The End, Start or Range tab holds the block in that pose; a Tilt row's Range, turned right by its Max angle.
 export function holdPose(el, p, a) {
@@ -517,9 +524,12 @@ export function playTimedFrom(square, a, sec, tick) {
 // pause and resume hold it where it is: the time it was held is left out of its clock.
 function runLoop(el, a) {
   const s = stateOf(el), win = el.ownerDocument.defaultView, end = numbers(a.end), ms = seconds(a), both = a.type === 'Ping Pong';
-  let t0 = win.performance.now() + (parseFloat(a.delay) || 0) * 1000, held = 0;
+  const wait = parseFloat(a.delay) || 0;
+  let t0 = win.performance.now() + wait * 1000, held = 0;
   s.win = win;
   const frame = (now) => {
+    // Its Repeat played out (anim-loop-count.js), it holds at Rest or its End pose.
+    if (loopFinished(a, (now - t0) / 1000 + wait)) { s.pose = a.endAt === 'End pose' ? { ...end } : { ...REST_N }; write(el, s); s.raf = 0; return; }
     // A 0s Loop holds its End.
     const t = ((now - t0) / Math.max(ms, 1)) % (both ? 2 : 1);
     if (now >= t0) { s.pose = ms <= 0 ? { ...end } : t < 1 ? between(REST_N, end, curve(a, t)) : between(end, REST_N, curve(a, t - 1)); write(el, s); }
@@ -695,7 +705,7 @@ export const MOTION_SCRIPT = [
   `const SHARE = ${JSON.stringify(SHARE)}, FOLLOW_W = ${JSON.stringify(FOLLOW_W)}, FOLLOW_Z = ${JSON.stringify(FOLLOW_Z)};`,
   `const len = ${len}, css = ${css}, pct = ${pct}, rad = ${rad}, between = ${between}, seconds = ${seconds}, splitStep = ${splitStep};`,
   ...[rowOn, playing, bezier, spring, curve, scrollCurve, numbers, stateOf, write, stop, clear, morph, watched, startMatrix, appearSpan,
-    scrollSpan, scrollProgress, reducedPlan, fadeRow, splitText, splitOf, poseParts, playSplit, runLoop, holdLoops, motionButton, followPose, tiltAt, tiltMax, tiltPose, followSpring, chaser, followBox, stopPageMotion, startPageMotion, pressFlip, pressHeld, bindTriggers].map(String),
+    scrollSpan, scrollProgress, reducedPlan, fadeRow, splitText, splitOf, poseParts, playSplit, runLoop, loopRounds, loopRoundsDone, loopFinished, holdLoops, motionButton, followPose, tiltAt, tiltMax, tiltPose, followSpring, chaser, followBox, stopPageMotion, startPageMotion, pressFlip, pressHeld, bindTriggers].map(String),
   'const REST_N = numbers(REST), live = new WeakMap(), splits = new WeakMap();',
   'let motion = null;',
 ].join('\n');

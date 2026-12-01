@@ -3,10 +3,12 @@
 // words or no address, a link in a Text with no words or no address, a heading level skipped (an H1 then an H3), more than
 // one H1, and text under 4.5:1 against what it sits on (contrastOf, the rule behind Edit Color Theme's marks). A row names
 // the block and its section; pressing it selects the block, brings it into view and opens the panel tab that fixes it
-// (Image > Content with the alt field focused). refresh() redraws it after every step, undo and redo too. It changes nothing.
+// (Image > Content with the alt field focused). Under a Phones heading come the phone rows (page-check-phone.js), whose
+// press opens Mobile view first. refresh() redraws it after every step, undo and redo too. It changes nothing.
 import { needsAlt } from './alt-hint.js';
 import { contrastOf } from './theme-rows.js';
 import { sectionName } from './section-outline.js';
+import { phoneIssues } from './page-check-phone.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const kind = (b) => (b.type ? b.type[0].toUpperCase() + b.type.slice(1) : 'Block');
@@ -79,7 +81,7 @@ export function pageIssues(model, words, { doc, win, blockEl } = {}) {
       if (r != null && r < 4.5) row(`Hard-to-read text (${r.toFixed(1)}:1)`);
     }
   }
-  return out;
+  return out.concat(phoneIssues(model, words)); // the Phones rows last, under their own heading
 }
 
 export const isCheckKey = (e) => (e.metaKey || e.ctrlKey) && e.altKey && !e.shiftKey && e.code === 'KeyK';
@@ -103,7 +105,8 @@ export function bindPageCheck(menu, frame, ed) {
     const d = frame?.contentDocument;
     rows = pageIssues(ed.model(), ed.words, { doc: d, win: frame?.contentWindow, blockEl: ed.blockEl });
     panel.querySelector('.page-check-count').textContent = rows.length ? `${rows.length} ${rows.length === 1 ? 'issue' : 'issues'}` : 'No issues found';
-    list.innerHTML = rows.map((r, i) => `<li><button type="button" class="page-check-row" data-row="${i}"><span class="page-check-what">${esc(r.what)}</span><span class="page-check-where">${esc(r.block)} in ${esc(r.where)}</span></button></li>`).join('');
+    const phone = rows.findIndex((r) => r.view === 'mobile');
+    list.innerHTML = rows.map((r, i) => `${i === phone ? '<li class="page-check-group" role="presentation"><h3>Phones</h3></li>' : ''}<li><button type="button" class="page-check-row" data-row="${i}"><span class="page-check-what">${esc(r.what)}</span><span class="page-check-where">${esc(r.block)} in ${esc(r.where)}</span></button></li>`).join('');
   }
   function open() {
     if (!menu.hidden) { menu.hidden = true; toggle?.setAttribute('aria-expanded', 'false'); }

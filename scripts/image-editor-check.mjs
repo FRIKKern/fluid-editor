@@ -94,7 +94,9 @@ await press(`document.querySelector('[data-image-edit]')`, 700);
 // Adjust.
 const bar = R(`({ save: B(E.querySelector('[data-ie="save"]')), cancel: B(E.querySelector('[data-ie="cancel"]')), undo: B(E.querySelector('[data-ie="undo"]')), redo: B(E.querySelector('[data-ie="redo"]')), tabs: [...E.querySelectorAll('[data-ie-tab]')].map((t) => { const q = B(t); return [t.getAttribute('aria-label'), q[0] + q[2] / 2]; }), pic: B(C) })`);
 for (const k of ['save', 'cancel', 'undo', 'redo']) add(`Bar: ${k}`, near(bar[k], F.bar[k]), JSON.stringify(bar[k]));
-add('Tabs', JSON.stringify(bar.tabs.map((t) => t[0])) === JSON.stringify(F.bar.tabs) && near(bar.tabs.map((t) => t[1]), F.bar.tabCentres), JSON.stringify(bar.tabs));
+const oracleTabs = bar.tabs.filter((t) => t[0] !== 'Markup');
+add('Tabs', JSON.stringify(oracleTabs.map((t) => t[0])) === JSON.stringify(F.bar.tabs) && near(oracleTabs.map((t) => t[1]), F.bar.tabCentres), JSON.stringify(bar.tabs));
+add('markup: its tab (ours) sits left of Adjust', bar.tabs[0]?.[0] === 'Markup' && near([bar.tabs[0][1]], [F.bar.tabCentres[0] - 44]), JSON.stringify(bar.tabs[0]));
 add('Adjust: the picture', near(bar.pic, [312, 89, 655, 877], 2.5), JSON.stringify(bar.pic));
 const rows = R(`[...E.querySelectorAll('.ie-row')].map((r) => { const i = r.querySelector('input[type=range]'), q = B(i), l = B(r.querySelector('span')); return [i.getAttribute('aria-label'), +i.min, +i.max, l[1], q[0], q[1], q[3]]; })`);
 add('Adjust: seven rows', JSON.stringify(rows.map((r) => r.slice(0, 3))) === JSON.stringify(F.adjust.rows.map((r) => r.slice(0, 3))), JSON.stringify(rows));
@@ -446,6 +448,27 @@ const keptPick = R(`E.querySelector('[data-ie-out]')?.value`);
 add('save size: the next picture opens on Medium', keptPick === 'Medium', String(keptPick));
 await press(`E.querySelector('[data-ie="cancel"]')`, 300);
 evalJs(S, `(() => { localStorage.removeItem('fe.imageSaveSize'); return 'true'; })()`);
+
+// markup (ours): on a white 2400 by 1800 picture whose palette's Accent is red, the Box tool dragged from (100, 100) to
+// (200, 150) of the canvas at width 4 is one mark, one undo step named Box; Undo takes it off, and after Redo, Save draws
+// it into the saved picture: the middle of its top edge is red.
+evalJs(S, `(async () => { const c = document.createElement('canvas'); c.width = 2400; c.height = 1800; const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 2400, 1800); const { openImageEditor } = await import('./src/image-editor.js'); window.__markupSaved = null; openImageEditor({ src: c.toDataURL('image/png'), vars: ['0,0%,100%', '0,0%,0%', '0,100%,50%', '0,0%,90%', '0,0%,20%'], onSave({ src }) { window.__markupSaved = src; } }); await new Promise((res) => setTimeout(res, 700)); return 'true'; })()`); await pause(300);
+await press(`E.querySelector('[data-ie-tab="markup"]')`, 400);
+await press(`E.querySelector('[data-ie-tool="box"]')`, 250);
+await press(`E.querySelector('[data-ie-ink="hsl(0,100%,50%)"]')`, 250);
+await set('#image-editor [data-ie-width]', 4);
+const mc = R(`B(C)`);
+await drag(mc[0] + 100, mc[1] + 100, mc[0] + 200, mc[1] + 150);
+const marked = () => R(`(() => { const k = C.width / B(C)[2], d = C.getContext('2d').getImageData(Math.floor(150 * k), Math.floor(100 * k), 1, 1).data; return { marks: C.dataset.marks, undo: E.querySelector('[data-ie="undo"]').getAttribute('aria-label'), edge: [d[0], d[1], d[2]] }; })()`);
+const boxed = marked();
+add('markup: a red Box drag is one mark, one undo step', boxed.marks === '1' && boxed.undo === 'Undo Box' && near(boxed.edge, [255, 0, 0], 3), JSON.stringify(boxed));
+await press(`E.querySelector('[data-ie="undo"]')`, 300);
+const unboxed = marked();
+add('markup: editor Undo leaves no mark', unboxed.marks === '0' && near(unboxed.edge, [255, 255, 255], 3), JSON.stringify(unboxed));
+await press(`E.querySelector('[data-ie="redo"]')`, 300);
+await press(`E.querySelector('[data-ie="save"]')`, 900);
+const markSaved = evalJs(S, `(async () => { const src = window.__markupSaved; if (!src) return JSON.stringify(null); const i = new Image(); i.src = src; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const k = 2400 / ${mc[2]}, d = g.getImageData(Math.floor(150 * k), Math.floor(100 * k), 1, 1).data; return JSON.stringify({ w: c.width, px: [d[0], d[1], d[2]] }); })()`);
+add('markup: Save draws the Box, red at its top edge', R(`!E`) === true && markSaved?.w === 2400 && markSaved.px[0] > 200 && markSaved.px[1] < 60 && markSaved.px[2] < 60, JSON.stringify(markSaved));
 
 writeFileSync(new URL('../parity/image-editor-check.json', import.meta.url), `${JSON.stringify({ check: 'Edit menu and image editor', pass, total, results }, null, 1)}\n`);
 console.log(`Image editor: ${pass} of ${total} checks match`);
