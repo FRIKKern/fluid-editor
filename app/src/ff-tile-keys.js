@@ -2,10 +2,8 @@
 // (add-block-keys.js). The grid is one Tab stop: the focused tile holds tabindex 0, the rest -1. ArrowLeft and ArrowRight go
 // one tile back or on, ArrowUp and ArrowDown a row, Home and End to the first and the last tile; a typed letter goes to the
 // next kind whose name starts with it, round from the end. Enter or Space adds it as a press does, then added(tile) runs;
-// Escape is Back's press.
-const TILE = '.bp-ff-tile';
-
-export function ffTileKeys(panel, added = () => {}) {
+// Escape is Back's press. The Sets row above (form-field-sets.js) moves the same way with its own tile.
+export function ffTileKeys(panel, added = () => {}, TILE = '.bp-ff-tile') {
   const go = (b) => { if (b) { b.focus({ preventScroll: true }); b.scrollIntoView?.({ block: 'nearest' }); } };
   panel.addEventListener('focusin', (e) => {
     const t = e.target.closest?.(TILE);

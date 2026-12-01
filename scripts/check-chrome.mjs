@@ -50,6 +50,7 @@ import { sortLines, uniqueLines, reverseLines, joinLines } from '../app/src/code
 import { sectionOf, moveSection } from '../app/src/md-outline-move.js';
 import { dateRowsHtml, dateLimits, dateError, writeDateBound } from '../app/src/form-date-range.js';
 import { formFieldHtml } from '../app/src/form-fields.js';
+import { setFields, setsHtml, FIELD_SETS } from '../app/src/form-field-sets.js';
 import { transcriptLines, transcriptHtml } from '../app/src/audio-transcript.js';
 import { standinContentHtml } from '../app/src/standin-panels.js';
 import { pixelSize, badgeText } from '../app/src/badge-pixels.js';
@@ -683,6 +684,22 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave with dirty false: want false');
   const list = delayListHtml(60000), checked = [...list.matchAll(/aria-checked="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
   if (!/aria-checked="true"[^>]*>After 1 minute</.test(list) || !checked.includes('After 1 minute') || !list.includes('aria-checked="false" data-ms="30000">After 30 seconds')) errors.push(`delayListHtml(60000): want 'After 1 minute' alone of the waits aria-checked true, got ${list}`);
+}
+// Add Field's sets (form-field-sets.js, field-sets-more.js; ours): Booking makes its seven fields with Name and Email
+// required, Job application holds a File Upload, Order's Quantity starts at 1, and the Sets row names each set once.
+{
+  const req = (f) => (f.parts || [f.label]).every((l) => l.endsWith('(required)'));
+  const booking = setFields('booking'), kinds = booking.map((f) => f.kind).join();
+  if (kinds !== 'name,email,phone,date,time,number,textarea') errors.push(`setFields('booking'): want kinds name,email,phone,date,time,number,textarea, got ${kinds}`);
+  if (!booking[0] || !req(booking[0]) || !booking[1] || !req(booking[1]) || booking.slice(2).some(req)) errors.push(`setFields('booking'): want Name and Email required and no other, got ${JSON.stringify(booking.map((f) => f.parts || f.label))}`);
+  if (!setFields('job').some((f) => f.kind === 'file')) errors.push(`setFields('job'): want a 'file' field, got ${setFields('job').map((f) => f.kind).join()}`);
+  if (!setFields('order').some((f) => f.kind === 'number' && Number(f.min) === 1)) errors.push(`setFields('order'): want a Number field whose min is 1, got ${JSON.stringify(setFields('order').filter((f) => f.kind === 'number'))}`);
+  const row = setsHtml();
+  for (const t of ['Booking', 'Newsletter', 'Job application', 'Order']) if (!row.includes(`<span>${t}</span>`)) errors.push(`setsHtml(): no ${t} tile`);
+  const keys = [...row.matchAll(/data-ff="set:([^"]+)"/g)].map((m) => m[1]);
+  if (keys.length !== FIELD_SETS.length || new Set(keys).size !== keys.length) errors.push(`setsHtml(): want each set key once, got ${keys.join()}`);
+  const a = setFields('booking')[3], b = setFields('booking')[3];
+  if (a === b || a.label !== 'Date') errors.push('setFields(\'booking\'): want fresh fields on each call');
 }
 if (errors.length) {
   console.error(errors.join('\n'));

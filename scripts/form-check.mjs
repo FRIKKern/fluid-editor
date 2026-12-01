@@ -329,7 +329,7 @@ add('List: Duplicate is one undo step', rdUndo === 'Name,Email,Subject,Message',
 const sets = inPage(`const out = { n: b().fields.length }; await ff('add'); out.sets = [...P.querySelectorAll('.bp-ff-set > span')].map((e) => e.textContent).join(); await ff('set:contact'); await sleep(60); const f = b().fields; out.after = f.length; out.last = f.slice(-4).map((x) => x.label.replace('(required)', '')).join(); out.req = f.at(-4).parts.every((p) => p.endsWith('(required)')) && f.at(-3).label.endsWith('(required)') && !f.at(-2).label.endsWith('(required)'); out.list = !!P.querySelector('[data-ff="add"]'); const r = P.querySelector('[data-ff="edit:' + out.n + '"]').getBoundingClientRect(), q = P.getBoundingClientRect(); out.seen = r.top >= q.top && r.bottom <= q.bottom; document.activeElement?.blur(); return JSON.stringify(out);`);
 browser(S, 'press', 'Meta+z'); await pause(300);
 const setsUndo = inPage(`return JSON.stringify(b().fields.length);`);
-add('Field sets: Contact, Event Sign-up, Feedback', sets.sets === 'Contact,Event Sign-up,Feedback', sets.sets);
+add('Field sets: Contact, Event Sign-up, Feedback, Booking, Newsletter, Job application, Order', sets.sets === 'Contact,Event Sign-up,Feedback,Booking,Newsletter,Job application,Order', sets.sets);
 add('Field sets: Contact adds four at the end', sets.after === sets.n + 4 && sets.last === 'Name,Email,Phone,Message', JSON.stringify(sets));
 add('Field sets: Name and Email required', sets.req === true, JSON.stringify(sets));
 add('Field sets: back on the list, the first in sight', sets.list && sets.seen, JSON.stringify(sets));
