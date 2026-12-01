@@ -111,6 +111,7 @@ p { margin: 1rem 0; letter-spacing: var(--body-font-letter-spacing); }
 @media (prefers-reduced-motion: reduce) { .section-background-slide:not(:first-child) { display: none; } }
 /* A tint over the section's picture so text on it reads (section-bg-look.js). */
 .section-background-overlay { position: absolute; inset: 0; pointer-events: none; }
+.section-background:has(> [data-fixed]) { clip-path: inset(0); }
 /* A pattern of dots, lines, grid or stripes over all of the background (section-bg-pattern.js). */
 .section-background-pattern { position: absolute; inset: 0; pointer-events: none; }
 .section-background-fallback { display: none; }
