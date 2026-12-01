@@ -437,6 +437,17 @@ const ownLinkOk = JSON.stringify(currentHrefs) === JSON.stringify(['/about', '/c
 console.log(`Export Site marks each page's own header link and the header follows the first shown section: ${ownLinkOk ? 'yes' : `NO ${JSON.stringify(currentHrefs)} ${headerTheme(visibleSections(hiddenFirst))}`}`);
 if (!ownLinkOk) process.exitCode = 1;
 
+// Preview Export (export-preview.js): with each file named 'blob:x/<name>', about.html's header link to Contact and its
+// site.css link become those addresses; an off-site link and a #part stay as they are.
+const { linkFiles } = await import('../app/src/export-preview.js');
+const navMore = { ...demoModel().header, nav: [...demoModel().header.nav, { label: 'Away', href: 'https://example.com' }, { label: 'Two', href: '#s2' }] };
+const linkedOut = linkFiles(siteFiles([{ ...aboutPage, header: navMore }, { header: demoModel().header, ...contactPage }], siteCss, ['about', 'contact']), (n) => `blob:x/${n}`);
+const linkedAbout = linkedOut.find((f) => f.name === 'about.html')?.text || '';
+const linkedOk = /<a class="header-nav-item" href="blob:x\/contact\.html"/.test(linkedAbout) && !linkedAbout.includes('href="/contact"')
+  && linkedAbout.includes('href="blob:x/site.css"') && linkedAbout.includes('href="https://example.com"') && linkedAbout.includes('href="#s2"');
+console.log(`Preview Export points each page's links to the other files at their blob addresses: ${linkedOk ? 'yes' : `NO ${JSON.stringify([...linkedAbout.matchAll(/href="([^"]*)"/g)].map((m) => m[1]))}`}`);
+if (!linkedOk) process.exitCode = 1;
+
 // Export HTML with pictures (.zip): an Image's data: picture becomes images/<Alternate Filename> beside the page, which
 // points at it; Export HTML of the About page opened as about marks its own header link.
 const picFiles = exportFiles({ sections: [{ ...base, blocks: [{ id: 'xp1', layout, type: 'image', src: 'data:image/webp;base64,AAAA', filename: 'team photo' }] }] }, '');

@@ -105,28 +105,35 @@ export function zipNote(name, pages, size, saved) {
   return `Exported ${name}, ${pages} page${pages === 1 ? '' : 's'}, ${kb(size)}${saved > 0 ? ` (${kb(was)} with the site CSS and scripts in every page)` : ''}`;
 }
 
+// Every page's file as Export Site writes it, the open model as given: { files, saved, shrunk, sum } (pages first, then
+// site.css and site.js; shrunk and sum feed shrinkNote and fontsNote). Preview Export opens the same files (export-preview.js).
+export async function siteExport(open, current) {
+  const css = await (await fetch('src/site.css')).text();
+  // Each page's large data: pictures go in smaller (export-shrink.js); the pages themselves keep the originals.
+  const shrunk = { count: 0, before: 0, after: 0 }, models = [];
+  for (const m of [...await siteModels(current, open), missingModel('', { files: true })]) {
+    const { model: small, count, before, after } = await shrinkPictures(m, canvasRedraw);
+    models.push(small); shrunk.count += count; shrunk.before += before; shrunk.after += after;
+  }
+  const { files, saved } = siteBundle(models, css, sitePages().map(({ name }) => name || 'home'));
+  // Each page's fonts go inside it as Export HTML puts them (export-fonts.js); the note counts every font met.
+  const sum = { fonts: [], left: [], full: false };
+  for (const f of files.filter((x) => x.name.endsWith('.html'))) {
+    const got = await embedFonts(f.text, fetch);
+    f.text = got.html;
+    sum.fonts.push(...got.fonts.filter((n) => !sum.fonts.includes(n)));
+    sum.left.push(...got.left.filter((n) => !sum.left.includes(n)));
+    sum.full ||= got.full;
+  }
+  return { files, saved, shrunk, sum };
+}
+
 // read(): the open model, any open edit closed first. current: the open page's name (null for the demo).
 // told(text): the editor's own note of what happened.
 export function bindExportSite({ read, current, told }) {
   document.getElementById('export-site').addEventListener('click', async () => {
     const open = read(); // the words still in the edit go in the file
-    const css = await (await fetch('src/site.css')).text();
-    // Each page's large data: pictures go in smaller (export-shrink.js); the pages themselves keep the originals.
-    const shrunk = { count: 0, before: 0, after: 0 }, models = [];
-    for (const m of [...await siteModels(current, open), missingModel('', { files: true })]) {
-      const { model: small, count, before, after } = await shrinkPictures(m, canvasRedraw);
-      models.push(small); shrunk.count += count; shrunk.before += before; shrunk.after += after;
-    }
-    const { files, saved } = siteBundle(models, css, sitePages().map(({ name }) => name || 'home'));
-    // Each page's fonts go inside it as Export HTML puts them (export-fonts.js); the note counts every font met.
-    const sum = { fonts: [], left: [], full: false };
-    for (const f of files.filter((x) => x.name.endsWith('.html'))) {
-      const got = await embedFonts(f.text, fetch);
-      f.text = got.html;
-      sum.fonts.push(...got.fonts.filter((n) => !sum.fonts.includes(n)));
-      sum.left.push(...got.left.filter((n) => !sum.left.includes(n)));
-      sum.full ||= got.full;
-    }
+    const { files, saved, shrunk, sum } = await siteExport(open, current);
     const zip = zipFiles(files);
     const name = saveFile(zip, fileName(open.header?.title || 'site', 'zip'), 'application/zip');
     const text = `${zipNote(name, files.filter((f) => f.name.endsWith('.html')).length, zip.length, saved)}${shrinkNote(shrunk)}${fontsNote(sum)}`;

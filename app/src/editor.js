@@ -147,6 +147,7 @@ import { openInfoBar, keepSiteInfo, withSiteInfo, infoSeed } from './info-bar.js
 import { bindPageMap } from './page-map.js';
 import { bindNotes, isNoteKey, setNote } from './block-notes.js';
 import { bindLineStyle } from './line-style.js';
+import { bindExportPreview } from './export-preview.js';
 const $ = (id) => document.getElementById(id);
 const frame = $('site-frame');
 const panel = $('panel');
@@ -10528,6 +10529,7 @@ $('export-zip').addEventListener('click', async () => {
   updateUi();
 });
 bindExportSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); } }); // export-site.js
+bindExportPreview({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); } }); // export-preview.js
 
 // keep: a press on Desktop or Mobile, or Alt+Shift+M: the selected block, or the section in the middle, keeps its place in the
 // canvas; a selected block hidden in the other view lets go with a note (view-switch.js; ours).
