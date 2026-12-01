@@ -10,6 +10,7 @@ import { pageLang } from '../app/src/page-seo.js';
 import { demoModel } from '../app/src/demo.js';
 import { siteFiles, zipFiles, crc32 } from '../app/src/export-site.js';
 import { sitemapXml, robotsTxt, withCanonical, siteAddress } from '../app/src/export-sitemap.js';
+import { parseUrlMappings, redirectsFile, redirectPage, withRedirects } from '../app/src/url-mappings.js';
 import { exportFiles } from '../app/src/export-pictures.js';
 import { missingModel } from '../app/src/page-missing.js';
 import { sitePages } from '../app/src/page-list.js';
@@ -867,6 +868,20 @@ const smOk = smXml.includes('<loc>https://ex.com/</loc><lastmod>2026-12-01</last
   && siteAddress('https://ex.com/') === 'https://ex.com' && siteAddress('') === '' && siteAddress('ftp://ex.com') === null && siteAddress('ex.com') === null;
 console.log(`Export Site with an address adds sitemap.xml, robots.txt and canonical links: ${smOk ? 'yes' : `NO ${smXml} | ${smPage}`}`);
 if (!smOk) process.exitCode = 1;
+
+// Export Site's URL Mappings (url-mappings.js): good lines become _redirects and a noindex page per old path, which the
+// sitemap leaves out; a line with no /, a code other than 301 or 302, or an exported page's own address is named by line.
+const umGot = parseUrlMappings('/old-about -> /about 301\nabout -> /x\n/a -> /b 307', ['about.html']);
+const umPage = redirectPage('/about'), umZip = withRedirects([{ name: 'about.html', text: '' }], umGot.mappings);
+const umOk = JSON.stringify(umGot.mappings) === JSON.stringify([{ from: '/old-about', to: '/about', code: 301 }])
+  && umGot.errors.length === 2 && umGot.errors[0].startsWith('Line 2:') && umGot.errors[1].startsWith('Line 3:')
+  && redirectsFile(umGot.mappings) === '/old-about /about 301\n'
+  && umPage.includes('<meta http-equiv="refresh" content="0; url=/about">') && umPage.includes('content="noindex"')
+  && parseUrlMappings('/about/ -> /x 302', ['about.html']).errors[0]?.startsWith('Line 1:') && parseUrlMappings('/n -> https://ex.com/n 302').mappings[0]?.code === 302
+  && JSON.stringify(umZip.map((f) => f.name)) === '["about.html","_redirects","old-about.html"]' && withRedirects(umZip.slice(0, 1), []).length === 1
+  && !sitemapXml('https://ex.com', umZip).includes('old-about');
+console.log(`Export Site's URL Mappings write _redirects and a noindex page per old path: ${umOk ? 'yes' : `NO ${JSON.stringify(umGot)} | ${umPage}`}`);
+if (!umOk) process.exitCode = 1;
 
 // A Menu item's marks (menu-filter.js): bracketed or between slashes, each once, in order; plain words and slashes carry none.
 const mfOk = JSON.stringify(marksOf('Falafel wrap (V) (GF)')) === '["V","GF"]' && JSON.stringify(marksOf('Tea / no marks')) === '[]'
