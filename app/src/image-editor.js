@@ -42,13 +42,14 @@ export function openImageEditor({ src, onSave, onFail, opener = document.activeE
 function start(img, onSave, onFail, opener) {
   const NW = img.naturalWidth, NH = img.naturalHeight, FIRST = startState();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  let st = startState(), tab = 'adjust', past = [], future = [], before = null, queued = false, box = null, thumbKey = '', thumb = null;
+  let st = startState(), tab = 'adjust', past = [], future = [], before = null, queued = false, held = false, box = null, thumbKey = '', thumb = null;
   const root = document.createElement('div');
   root.id = 'image-editor';
   root.tabIndex = -1;
   root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Edit Image');
   root.innerHTML = `<div class="ie-bar"><button type="button" class="ie-save" data-ie="save">Save</button><button type="button" class="ie-cancel" data-ie="cancel">Cancel</button>`
     + `<button type="button" class="ie-hist" aria-label="Undo" data-ie="undo" disabled>${svg('<path d="M8 7L4 11l4 4M4 11h11a5 5 0 0 1 0 10h-3"/>')}</button><button type="button" class="ie-hist" aria-label="Redo" data-ie="redo" disabled>${svg('<path d="M16 7l4 4-4 4M20 11H9a5 5 0 0 0 0 10h3"/>')}</button>`
+    + `<button type="button" class="ie-hist ie-compare" aria-label="Compare" aria-pressed="false" data-ie="compare">${svg('<rect x="4" y="5" width="16" height="14" rx="1"/><path d="M12 3v18"/><path d="M12 5h8v14h-8z" fill="currentColor" stroke="none"/>')}</button>`
     + `<div class="ie-tabs" role="tablist">${TABS.map(([k, l, d]) => `<button type="button" role="tab" class="ie-tab" id="ie-tab-${k}" aria-label="${l}" aria-controls="ie-panel" data-ie-tab="${k}">${svg(d)}<span class="ie-tip">${l}</span></button>`).join('')}</div></div>`
     + '<div class="ie-panel" id="ie-panel" role="tabpanel"></div><canvas class="ie-canvas"></canvas><div class="ie-frame" hidden></div><div class="ie-under"></div>';
   document.body.append(root);
@@ -76,7 +77,13 @@ function start(img, onSave, onFail, opener) {
     const dw = Math.round(w * k), dh = Math.round(h * k);
     return { left: Math.round(22 + maxW / 2 - dw / 2), top: Math.round(89 + (maxH - dh) / 2), w: dw, h: dh, pictureWidth: (dw / b[2]) * dpr };
   }
+  // While Compare is held the canvas shows the picture as it came in; st itself never changes.
   function paint() {
+    const keep = st;
+    if (held) st = FIRST;
+    try { paintNow(); } finally { st = keep; }
+  }
+  function paintNow() {
     box = placed();
     const outW = Math.round(box.w * dpr), outH = Math.round(box.h * dpr), g = draw(canvas, outW, outH, tab !== 'crop');
     canvas.style.cssText = `left:${box.left}px;top:${box.top}px;width:${box.w}px;height:${box.h}px`;
@@ -88,7 +95,7 @@ function start(img, onSave, onFail, opener) {
   const soon = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; paint(); }); };
 
   function placeFrame() {
-    frame.hidden = tab !== 'crop';
+    frame.hidden = tab !== 'crop' || held;
     if (frame.hidden) return;
     const [x, y, w, h] = st.box, X = x * box.w, Y = y * box.h, W = w * box.w, H = h * box.h;
     frame.style.cssText = `left:${box.left}px;top:${box.top}px;width:${box.w}px;height:${box.h}px`;
@@ -158,6 +165,13 @@ function start(img, onSave, onFail, opener) {
   };
   // A window resize re-centres the picture, the crop frame and the bar under it.
   const onResize = () => { under.innerHTML = underHtml(); paint(); };
+
+  // Compare: held by the pointer, or by Space while it has the focus. No undo step, nothing saved.
+  const compare = root.querySelector('[data-ie="compare"]');
+  const hold = (on) => { if (held === on) return; held = on; compare.setAttribute('aria-pressed', String(on)); paint(); };
+  compare.addEventListener('pointerdown', (e) => { if (e.button) return; compare.setPointerCapture?.(e.pointerId); hold(true); });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) compare.addEventListener(t, () => hold(false));
+  compare.addEventListener('keyup', (e) => { if (e.key === ' ') hold(false); });
 
   root.addEventListener('click', (e) => {
     const t = e.target.closest('button');
@@ -307,6 +321,7 @@ function start(img, onSave, onFail, opener) {
       root.querySelector(`[data-ie-tab="${tab}"]`).focus();
       return;
     }
+    if (e.target === compare && e.key === ' ' && !scrim) { e.preventDefault(); hold(true); return; }
     if (e.target === frame && !scrim && !mod && ARROW[e.key]) { e.preventDefault(); frame.classList.add('is-drag'); nudge(ARROW[e.key], e.shiftKey ? 0.1 : 0.01, e.altKey); return; }
     if (mod && !e.altKey && e.code === 'KeyZ' && !e.target.matches?.('input[type="text"]')) { e.preventDefault(); if (!root.querySelector('.ie-scrim')) pressOn(e.shiftKey ? 'redo' : 'undo'); return; }
     if (!root.contains(e.target) && !mod) e.preventDefault();

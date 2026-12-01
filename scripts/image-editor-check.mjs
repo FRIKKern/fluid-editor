@@ -91,6 +91,17 @@ await press(`E.querySelector('[data-ie="undo"]')`, 300);
 add('A slider is one undo step', R(`+E.querySelector('input[type=range][aria-label="Brightness"]').value`) === 0 && state().redo && !state().undo, JSON.stringify(state()));
 await press(`E.querySelector('[data-ie="redo"]')`, 300);
 add('Redo brings it back', R(`+E.querySelector('input[type=range][aria-label="Brightness"]').value`) === bv);
+// Compare: held, the picture as it came in; let go, the edit again; no undo step either way.
+const cmp = R(`(() => { const r = B(E.querySelector('[data-ie="compare"]')); return [r[0] + r[2] / 2, r[1] + r[3] / 2]; })()`);
+mouse(S, 'move', cmp[0], cmp[1]); await pause(30); mouse(S, 'down', cmp[0], cmp[1], { buttons: 1 }); await pause(300);
+const held = pixel(0.25, 0.25), heldOn = R(`E.querySelector('[data-ie="compare"]').getAttribute('aria-pressed')`);
+mouse(S, 'up', cmp[0], cmp[1]); await pause(300);
+const back = pixel(0.25, 0.25);
+add('Compare held shows the picture unedited', near(held, [0xc0, 0x40, 0x30], 3) && heldOn === 'true', JSON.stringify([held, heldOn]));
+add('Let go, the edit is back', near(back, lit, 2), JSON.stringify(back));
+await press(`E.querySelector('[data-ie="undo"]')`, 300);
+add('Compare left no undo step', R(`+E.querySelector('input[type=range][aria-label="Brightness"]').value`) === 0 && !state().undo, JSON.stringify(state()));
+await press(`E.querySelector('[data-ie="redo"]')`, 300);
 await set('input[type=range][aria-label="Saturation"]', -100);
 const gray = pixel(0.25, 0.25);
 add('Saturation -100 goes to the brightest channel', gray[0] === gray[1] && gray[1] === gray[2] && gray[0] >= lit[0] - 1, JSON.stringify(gray));
