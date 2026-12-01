@@ -168,9 +168,12 @@ for (const [url, type] of [['https://example.com/cat.jpg', 'image'], ['https://y
     await new Promise((r) => setTimeout(r, 80));
     const f = document.getElementById('site-frame'); const d = f.contentDocument, W = f.contentWindow;
     let seen = null; const rec = (e) => { const dt = e.clipboardData; seen = dt ? [...dt.types].map((k) => [k, dt.getData(k)]) : []; };
+    // Chrome fires execCommand('copy')'s copy event only with a user activation: a real Cmd+C has one, an eval's keydown has
+    // not. The row stands in for that one step, the copy event with a DataTransfer of its own, never the system clipboard.
+    d.execCommand = (cmd, ...rest) => { if (!/^copy$/i.test(cmd)) return W.Document.prototype.execCommand.call(d, cmd, ...rest); d.dispatchEvent(new W.ClipboardEvent('copy', { clipboardData: new W.DataTransfer(), bubbles: true, cancelable: true })); return true; };
     d.addEventListener('copy', rec);
     d.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'c', code: 'KeyC', metaKey: true, bubbles: true, cancelable: true }));
-    d.removeEventListener('copy', rec);
+    d.removeEventListener('copy', rec); delete d.execCommand;
     const out = { seen: !!seen, plain: seen?.find(([k]) => k === 'text/plain')?.[1], mark: !!seen?.some(([k]) => k === 'application/x-fluid-editor-block') };
     const ids0 = fe.model.sections[2].blocks.map((b) => b.id);
     const dt = new W.DataTransfer(); for (const [k, v] of seen || []) dt.setData(k, v);
