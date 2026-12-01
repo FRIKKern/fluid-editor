@@ -21,6 +21,7 @@ import { chartMarkdown, menuMarkdown, frontMatter } from '../app/src/md-export-b
 import { pageMarkdown } from '../app/src/export-markdown.js';
 import { codeFileName, extOfMode } from '../app/src/code-download.js';
 import { mdBrokenAnchors, mdAnchorCount, mdAnchorRowsHtml } from '../app/src/md-anchor-check.js';
+import { labelCells, TABLE_CARDS_CSS } from '../app/src/table-cards.js';
 
 const F = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T10MD.json', import.meta.url)));
 let bad = 0, n = 0;
@@ -374,6 +375,24 @@ if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++
     ['linkKind of an event href is event', linkKind(href) === 'event', linkKind(href)],
     ['an event href passes the link guards', safeHref(href) === href && unwrapUnsafeLinks(`<a href="${href}">x</a>`).includes('href'), href],
     ['googleCalendarUrl holds the dates', googleCalendarUrl(e).includes('dates=20260312T190000Z%2F20260312T210000Z'), googleCalendarUrl(e)],
+  ]) {
+    n++;
+    if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
+}
+// A phone's table cards (table-cards.js): each body cell carries its header's words; other HTML is left as it is.
+{
+  const md = labelCells(markdownHtml('| Name | Price |\n| --- | --- |\n| Tea | 3 |'));
+  const amp = labelCells('<table><thead><tr><th><b>A&amp;B</b></th><th></th></tr></thead><tbody><tr><td>x</td><td>y</td></tr></tbody></table>');
+  const block = renderSection({ ...base, blocks: [{ id: 'm', layout, type: 'markdown', text: '| A |\n| --- |\n| 1 |' }] }, { sections: [] });
+  for (const [name, ok, seen] of [
+    ['labelCells: Name on Tea', md.includes('<td data-label="Name">Tea</td>'), md],
+    ['labelCells: Price on 3', md.includes('<td data-label="Price">3</td>'), md],
+    ['labelCells: a header\'s tags dropped, its entity kept', amp.includes('<td data-label="A&amp;B">x</td>'), amp],
+    ['labelCells: an empty header writes no label', amp.includes('<td>y</td>'), amp],
+    ['labelCells: no table, unchanged', labelCells('<p>no table</p>') === '<p>no table</p>', labelCells('<p>no table</p>')],
+    ['the Markdown block labels its cells', block.includes('<td data-label="A">1</td>'), block],
+    ['the cards draw below 768 px on screen only', TABLE_CARDS_CSS.startsWith('@media screen and (max-width:767px){'), TABLE_CARDS_CSS],
   ]) {
     n++;
     if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
