@@ -72,6 +72,14 @@ await act(`P.querySelector('.bp-focal').focus()`, 60);
 browser(S, 'press', 'ArrowRight'); await pause(300);
 add('Arrow Right moves it by 0.1', near(focalNow(), [beforeKey[0] + 0.1, beforeKey[1]], 0.001), JSON.stringify([beforeKey, focalNow()]));
 add('The block stayed selected', R(`!!P.querySelector('.bp-focal')`) === true);
+// Focal spots (ours, focal-presets.js): Middle first, then a press on Bottom right puts the point there, one undo step.
+const spotPressed = (name) => R(`P.querySelector('[data-focal-spot][aria-label="${name}"]')?.getAttribute('aria-pressed')`);
+await press(`P.querySelector('[data-focal-spot][aria-label="Middle"]')`);
+const spotFrom = focalNow();
+await press(`P.querySelector('[data-focal-spot][aria-label="Bottom right"]')`);
+add('focal spots: Bottom right', near(focalNow(), [1, 1], 0) && pos() === '100% 100%' && spotPressed('Bottom right') === 'true', JSON.stringify([focalNow(), pos(), spotPressed('Bottom right')]));
+browser(S, 'press', 'Meta+z'); await pause(350);
+add('focal spots: one Cmd+Z goes back', near(spotFrom, [0.5, 0.5], 0) && near(focalNow(), [0.5, 0.5], 0) && spotPressed('Middle') === 'true', JSON.stringify([spotFrom, focalNow(), spotPressed('Middle')]));
 
 // The rows of the Design tab, top by top.
 const labels = () => R(`[...P.querySelectorAll('.bp-modes button, .sp-label, .bp-thead > span, .bp-range-head .sp-label')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => { const r = e.getBoundingClientRect(); return [e.textContent.trim(), r.top - P0.top + r.height / 2]; })`);

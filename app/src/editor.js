@@ -54,6 +54,7 @@ import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, togg
 import { mdWrap, mdLines as mdLinesEdit, mdHeading, mdState, mdEnter, mdBackspace, mdKey, mdHeadingKey, mdCode, mdFence, mdCodeKey, mdLinkIn, mdSetLink, mdPasteLink, mdPasteTable, mdAddDefinition, mdChangeLink, mdRemoveLink } from './markdown-edit.js';
 import { APPEAR_FROM, APPEAR_MS, APPEAR_EASE } from './quote-appear.js';
 import { usedLinks } from './link-used.js';
+import { FOCAL_SPOTS, markSpots } from './focal-presets.js';
 import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, blockPanelPosition, CODE_MODES, CODE_PANEL_WIDTH, codeGuessHtml, codeModalHtml, embedModalHtml, mdModalHtml, mdLinkSummaryHtml, linkBoxHtml, shapePickerHtml, shapeColorHtml, mapStylesHtml, DESIGN_FIELDS, designText, designRange, PAD_PCT, linkPopoverHtml, linkPopoverPosition, pinPopoverHtml, pinRangeValue , blendValue, clipLength, clipMeta, dataUrlBytes, picSize } from './block-panel.js';
 import { soundcloudPlayer } from './soundcloud-block.js';
 import { dialogOf, dialogHtml, DIALOG_DEFAULTS, chartOf, chartCsv, parseCsv, bindChartGridSort, bindChartPaletteList } from './dialogs.js';
@@ -3403,8 +3404,17 @@ function writeFocal(before, xy) {
   const b = B(sel.sid, sel.bid);
   if (xy[0] === 0.5 && xy[1] === 0.5) delete b.focal; else b.focal = xy;
   renderSectionDom(sel.sid);
+  markSpots(blockPanel, xy);
   if (JSON.stringify(model) !== before) commit(before, `focal point on ${b.id}`);
 }
+// A focal spot under the picture (focal-presets.js): the ring's store path, one undo step.
+blockPanel.addEventListener('click', (e) => {
+  const spot = e.target.closest('[data-focal-spot]'), ring = blockPanel.querySelector('.bp-focal');
+  if (!spot || !ring || !sel) return;
+  const before = JSON.stringify(model), xy = [...FOCAL_SPOTS[spot.dataset.focalSpot].xy];
+  showFocal(ring, xy);
+  writeFocal(before, xy);
+});
 blockPanel.addEventListener('pointerdown', (e) => {
   const fr = e.target.closest('.bp-pic-frame');
   if (!fr || !sel || e.button) return;

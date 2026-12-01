@@ -705,6 +705,13 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .bp-focal { position: absolute; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; transform: translate(-50%, 50%); box-shadow: rgba(0, 0, 0, .16) 0 1px 1px 1px, rgba(0, 0, 0, .12) 0 1px 1px 1px inset; cursor: pointer; outline: none; }
 .bp-focal:focus-visible { outline: 2px solid #1a73e8; outline-offset: 2px; }
 .bp-focal[data-pressed]:focus-visible { outline: none; }
+/* Focal spots (focal-presets.js): a 3 by 3 grid under the picture's actions; the pressed spot is filled. */
+.bp-focal-spots { display: grid; grid-template-columns: repeat(3, 18px); gap: 4px; margin: 6px 11px 0; }
+.bp-focal-spot { width: 18px; height: 18px; padding: 0; border: 1px solid #c8c8c8; border-radius: 3px; background: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.bp-focal-spot span { width: 6px; height: 6px; border-radius: 50%; background: #c8c8c8; }
+.bp-focal-spot[aria-pressed="true"] { border-color: #0e0e0e; }
+.bp-focal-spot[aria-pressed="true"] span { background: #0e0e0e; }
+.bp-focal-spot:focus-visible { outline: 2px solid #1a73e8; outline-offset: 1px; }
 /* A section picture's pad wraps the thumbnail, so the focal ring's percentages are the picture's. */
 .sp-bg-frame { display: inline-block; line-height: 0; }
 .sp-bg-frame .bp-pic-img { width: auto; height: auto; max-width: 276px; max-height: 125px; }
