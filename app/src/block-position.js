@@ -78,8 +78,8 @@ function outside(e) { if (box && !box.el.contains(e.target)) closePositionBox(fa
 
 // rect: the block's place on the screen; fields: what it reads now; apply(fields): the reasons by field, or null once placed;
 // back(): the block, for the focus after Escape or Cancel.
-// view: 'desktop' or 'mobile', for the presets' columns.
-export function openPositionBox({ rect, fields, group = false, locked = '', apply, back, view = 'desktop' }) {
+// view: 'desktop' or 'mobile', for the presets' columns. focus: the field that takes the focus (the size chip's Width), else the first.
+export function openPositionBox({ rect, fields, group = false, locked = '', apply, back, view = 'desktop', focus }) {
   closePositionBox(false);
   const el = document.createElement('div');
   el.className = 'save-name pos-box';
@@ -135,5 +135,5 @@ export function openPositionBox({ rect, fields, group = false, locked = '', appl
   });
   document.addEventListener('pointerdown', outside, true);
   // After the menu's own click has given the focus back to the block.
-  setTimeout(() => { if (box?.el === el) (inputs[0] && !locked ? inputs[0] : el.querySelector('[data-pos-act="cancel"]')).focus({ preventScroll: true }); }, 0);
+  setTimeout(() => { if (box?.el === el) (inputs[0] && !locked ? inputs.find((i) => i.dataset.pos === focus) || inputs[0] : el.querySelector('[data-pos-act="cancel"]')).focus({ preventScroll: true }); }, 0);
 }

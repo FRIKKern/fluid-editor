@@ -42,7 +42,7 @@ import { typeMark, markUndo, typePlain } from './text-inlinemark.js';
 import { smartType, smartUndo, smartPunctOn, setSmartPunct } from './text-smartpunct.js';
 import { LINK_ENDINGS } from './link-endings.js';
 import { cleanPaste, insertPaste, linkPaste, notePlainPaste, plainPaste } from './paste.js'; import { bindTextPaste } from './text-paste.js';
-import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js';
+import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js'; import { sizeOfArea } from './toolbar-size.js';
 import { distributeAreas, matchAreas } from './group-distribute.js';
 import { centerAreas } from './section-center.js';
 import { heldStack, showSlot, clearSlot, fitStack } from './stack-drag.js';
@@ -902,8 +902,10 @@ function placeGroupToolbar() {
   const g = doc.querySelector('.fe-indicator.is-group');
   if (!g) { toolbar.hidden = true; return; }
   const z = groupZ(sel.sid, [sel.bid, ...sel.more]);
-  const key = `group|${sel.bid}|${sel.more.join(',')}|${groupAlignOpen}|${z.shows}|${z.above}|${z.below}|${bp}`;
-  if (toolbar.dataset.key !== key) { toolbar.innerHTML = groupToolbarHtml(groupAlignOpen, z, bp === 'mobile', sel.more.length + 1); toolbar.dataset.key = key; }
+  const gb = [sel.bid, ...sel.more].map((id) => B(sel.sid, id)).filter(Boolean);
+  const size = gb.length ? sizeOfArea(boxOf(gb.map((o) => lay(o).area)), bp) : null; // the size chip reads the group's box (toolbar-size.js)
+  const key = `group|${sel.bid}|${sel.more.join(',')}|${groupAlignOpen}|${z.shows}|${z.above}|${z.below}|${bp}|${size?.w}x${size?.h}`;
+  if (toolbar.dataset.key !== key) { toolbar.innerHTML = groupToolbarHtml(groupAlignOpen, z, bp === 'mobile', sel.more.length + 1, size); toolbar.dataset.key = key; }
   const phone = bp === 'mobile';
   const p = toolbarPosition(frame.getBoundingClientRect(), stage.getBoundingClientRect(), g.getBoundingClientRect(), phone);
   toolbar.style.left = `${p.left - (phone ? 1 : 7)}px`; // CAP-GROUPBAR.json
@@ -920,10 +922,11 @@ function placeToolbar() {
   const el = blockEl(sel.bid);
   if (!b || !el) { toolbar.hidden = true; return; }
   const z = zInfo(sel.sid, b);
-  const align = { current: lay(b).justify || 'flex-start', open: vAlignOpen === sel.bid, menu: barMenu, stackDir: stackAxes(b, bp).direction, hAlign: b.halign || 'center', hNamed: b.type === 'image', popover: barPopover() };
+  // A stack child picked from Layers has no grid place of its own, so no size chip (toolbar-size.js).
+  const inStack = !!parentStack(sel.sid, sel.bid);
+  const align = { current: lay(b).justify || 'flex-start', open: vAlignOpen === sel.bid, menu: barMenu, stackDir: stackAxes(b, bp).direction, hAlign: b.halign || 'center', hNamed: b.type === 'image', popover: barPopover(), size: inStack || !lay(b)?.area ? null : sizeOfArea(lay(b).area, bp) };
   const key = `${sel.bid}|${bp}|${JSON.stringify(z)}|${b.buttonStyle || ""}|${b.fit || ''}|${b.video?.src ? 1 : ''}|${JSON.stringify(align)}`;
   if (toolbar.dataset.key !== key) {
-    const inStack = !!parentStack(sel.sid, sel.bid);
     toolbar.innerHTML = toolbarHtml(toolbarItems(b.type === 'shape' && b.label ? 'stand-in' : b.type, bp, z, !!b.fit, inStack), z, align);
     markLinkBar();
     toolbar.dataset.key = key;
@@ -953,11 +956,16 @@ function openEdit(b, first = false) {
   if (!blockPanel.hidden) (first ? firstControl(blockPanel) : blockPanel).focus({ preventScroll: true });
 }
 toolbar.addEventListener('mousedown', (e) => e.preventDefault());
+// The size chip is a span with role button (toolbar-size.js): Enter or Space presses it, as on a button.
+toolbar.addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-tb="size"]')) { e.preventDefault(); e.stopPropagation(); e.target.click(); }
+});
 toolbar.addEventListener('click', (e) => {
-  const btn = e.target.closest('button[data-tb]');
+  const btn = e.target.closest('button[data-tb], [data-tb="size"]');
   if (!btn || !sel || btn.classList.contains('is-off')) return;
   const act = btn.dataset.tb;
   const { sid, bid } = sel;
+  if (act === 'size') { openPosition(sid, [bid, ...(sel.more || [])], 'width'); return; } // nothing written until Apply
   if (!/^(align|stackopts|halign|valign:.*|sopt:.*|halign:.*)$/.test(act) && vAlignOpen) { vAlignOpen = null; placeToolbar(); }
   if (sel.more?.length) {
     // The group toolbar.
@@ -10234,7 +10242,7 @@ function saveBlocksAsSection(sid, ids, at) {
 }
 // Position and Size from the block menu (block-position.js): the block, or the group's box, placed by typed cells in one
 // undo step; the section grows rows when needed. A Text's height may not go under its words.
-function openPosition(sid, ids) {
+function openPosition(sid, ids, focus) {
   normalize(sid);
   const now = () => ids.map((id) => B(sid, id));
   const blocks = now(), group = blocks.length > 1;
@@ -10243,7 +10251,7 @@ function openPosition(sid, ids) {
   const fr = frame.getBoundingClientRect(), rs = ids.map((id) => blockEl(id)?.getBoundingClientRect()).filter(Boolean);
   if (!rs.length) return;
   const rect = { left: fr.left + Math.min(...rs.map((r) => r.left)), right: fr.left + Math.max(...rs.map((r) => r.right)), top: fr.top + Math.min(...rs.map((r) => r.top)) };
-  openPositionBox({ rect, fields: fieldsOf(cur()), group, locked: anyLocked(blocks) ? LOCK_NOTE : '', back: () => blockEl(ids[0]), view: bp,
+  openPositionBox({ rect, fields: fieldsOf(cur()), group, locked: anyLocked(blocks) ? LOCK_NOTE : '', back: () => blockEl(ids[0]), view: bp, focus,
     apply: (typed) => {
       const bs = now();
       if (bs.some((b) => !b) || anyLocked(bs)) return null;
