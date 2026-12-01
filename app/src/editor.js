@@ -49,7 +49,7 @@ import { rowValue } from './theme-rows.js';
 import { PRESETS as PALETTE_PRESETS } from './theme-rows-data.js';
 import { demoModel } from './demo.js';
 import { rowOn, ownOf, animPhoneOrder, TABS, REST, newAnimation, poseKey, typed, scrubbed, commas, defaultOf, playPreview, holdPose, releasePose, playTile, playStage, bindTriggers, startPageMotion, stopPageMotion, PRESETS } from './animations.js';
-import { animListHtml, animPickerHtml, animEditorHtml, animOptionsHtml, barAt, POSE_RANGE } from './anim-panel.js';
+import { animListHtml, animPickerHtml, animEditorHtml, animOptionsHtml, animClipMenuHtml, barAt, POSE_RANGE } from './anim-panel.js';
 import { messageBox, cleanMessage } from './form-message.js';
 import { standinPanelOf, PLAN_PARTS, planHeight } from './standin-panels.js';
 import { tileOf } from './standin-tiles.js';
@@ -3790,7 +3790,7 @@ function renderShapePop() {
     const u = shapeUi, one = u.mode === 'row' ? ' animation' : ' animations', a = animRows()[anim.i];
     popRole('listbox', u.mode === 'sel' ? 'Animation options' : `Copy or paste${one}`);
     if (u.mode === 'sel') { shapePop.innerHTML = animOptionsHtml(u.key, a?.[u.key]); shapePop.style.cssText = `left:${u.rect.left - 9}px;top:${u.rect.top}px`; }
-    else { shapePop.innerHTML = `<button type="button" role="option" data-an-clip="copy">Copy${one}</button><button type="button" role="option" data-an-clip="paste"${animClip ? '' : ' disabled'}>Paste${one}</button>`; shapePop.style.cssText = `left:${u.rect.left - 54}px;top:${u.rect.top - 6}px`; }
+    else { shapePop.innerHTML = animClipMenuHtml(u.mode, !!animClip); shapePop.style.cssText = `left:${u.rect.left - 54}px;top:${u.rect.top - 6}px`; }
   } else if (kind === 'editmenu') {
     // Edit (IMAGEEDITOR.json). The two AI rows need an AI service behind them: not built.
     const icon = (d) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">${d}</svg>`, ai = '<em>AI</em>';
@@ -3945,9 +3945,9 @@ shapePop.addEventListener('click', (e) => {
   if (ao) { const k = shapeUi.key; closeShapePop(); animSet(k, ao.dataset.anOpt); return; }
   const ac = e.target.closest('[data-an-clip]');
   if (ac) {
-    const u = shapeUi;
-    closeShapePop();
+    const u = shapeUi; closeShapePop();
     if (ac.dataset.anClip === 'copy') { const rows = animRows(); animClip = JSON.parse(JSON.stringify(u.mode === 'row' ? [rows[u.i]] : rows)); transformClip = null; renderBlockPanel(); return; }
+    if (ac.dataset.anClip === 'duplicate') { animEdit('Duplicate animation', (l) => { if (l[u.i]) l.splice(u.i + 1, 0, JSON.parse(JSON.stringify(l[u.i]))); }); return; }
     // Paste on the list adds the copied rows; on a row it takes that row's place.
     const clip = JSON.parse(JSON.stringify(animClip));
     animEdit('Paste animation', (l) => { if (u.mode === 'row') l.splice(u.i, 1, ...clip); else l.push(...clip); });

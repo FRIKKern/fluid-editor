@@ -34,6 +34,13 @@ export function animListHtml(rows, phone, { order = rows.map((_, i) => i), own =
   }).join('')}</div>`;
 }
 
+// The copy and paste menu of the list (mode 'list') or of one row (mode 'row'). Only a row has
+// Duplicate animation, which puts a copy of it right after it.
+export function animClipMenuHtml(mode, hasClip) {
+  const one = mode === 'row' ? ' animation' : ' animations';
+  return `<button type="button" role="option" data-an-clip="copy">Copy${one}</button><button type="button" role="option" data-an-clip="paste"${hasClip ? '' : ' disabled'}>Paste${one}</button>${mode === 'row' ? '<button type="button" role="option" data-an-clip="duplicate">Duplicate animation</button>' : ''}`;
+}
+
 // The picker. The Custom tile comes only with a row that left its preset; the Edit button shows
 // on the chosen tile.
 export function animPickerHtml(trigger, row, menu) {

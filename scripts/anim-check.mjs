@@ -184,6 +184,21 @@ add('Remove: no question, the row goes', (await rows()).length === 0);
 q(`fe.undo(); await sleep(250); return 'true';`);
 add('Undo brings the row back', (await rows()).length === 1, rows());
 
+// Duplicate animation, on a row's menu only: a copy right after the row, one undo step, nothing opens.
+await fresh();
+await clickSel(act('add')); await pickTrigger('On Appear'); await clickRadio('appear-1', 80); await clickSel(`panel.querySelector('.an-back')`);
+const depth0 = q(`return JSON.stringify(fe.undoDepth);`);
+await clickSel(`panel.querySelector('.an-item .an-ra')`);
+add('Row actions: Duplicate animation third', q(`return JSON.stringify([...pop.querySelectorAll('button')][2]?.textContent === 'Duplicate animation');`));
+await clickSel(`pop.querySelector('[data-an-clip="duplicate"]')`);
+const dup = model();
+add('Duplicate: two Appear rows, deep-equal', dup.length === 2 && dup[0].trigger === 'appear' && JSON.stringify(dup[0]) === JSON.stringify(dup[1]), JSON.stringify(dup));
+add('Duplicate: one undo step, opens nothing', q(`return JSON.stringify(fe.undoDepth === ${depth0} + 1 && pop.hidden && panel.querySelectorAll('.an-item').length === 2 && !panel.querySelector('.an-editor, .an-picker'));`));
+q(`fe.undo(); await sleep(250); return 'true';`);
+add('One undo leaves one row', model().length === 1, JSON.stringify(model()));
+await clickSel(`panel.querySelector('[data-anim="listacts"]')`);
+add('List actions: no Duplicate', q(`return JSON.stringify(!!pop.querySelector('[data-an-clip="copy"]') && !pop.querySelector('[data-an-clip="duplicate"]'));`));
+
 // Typing, scrub and Reset on a field.
 await fresh();
 await clickSel(act('add')); await clickRadio('hover-1', 80); await clickSel(act('gear')); await clickTab('End');
