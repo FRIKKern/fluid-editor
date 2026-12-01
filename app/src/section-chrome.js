@@ -7,6 +7,7 @@ import { sectionLockHtml } from './section-lock.js';
 import { sectionGripHtml } from './section-drag.js';
 import { bgLookPadHtml, bgLookRowsHtml } from './section-bg-look.js';
 import { gradientRowsHtml } from './section-bg-gradient.js';
+import { patternRowsHtml } from './section-bg-pattern.js';
 import { slidesRowsHtml } from './section-bg-slides.js';
 import { ART, DIVIDER_FLIPS, DIVIDER_SHAPES, DIVIDER_SHAPE_NAMES, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artCss, artDefaults } from './render.js';
 
@@ -313,7 +314,7 @@ export function sectionPanelHtml(s, o) {
       pane = `<div class="sp-art-grid">${tile('none', 'None', '#f6f6f6')}${ART.map(([id, name]) => tile(id, name, artCss(id, s.bgArt?.name === id ? s.bgArt.colors : artDefaults(id)))).join('')}</div>`
         + '<p class="sp-help sp-art-note">Background art will only appear in browsers that support WebGL.</p>' + widthRow;
     }
-    body = `<div class="sp-kinds" role="radiogroup" aria-label="Background type">${['Image', 'Video', 'Art', 'Gradient', 'Slideshow'].map(kind).join('')}</div>${pane}`;
+    body = `<div class="sp-kinds" role="radiogroup" aria-label="Background type">${['Image', 'Video', 'Art', 'Gradient', 'Slideshow'].map(kind).join('')}</div>${pane}${patternRowsHtml(s)}`; // Pattern (section-bg-pattern.js) over every kind
   } else {
     const cur = (s.theme || '').replace(/^theme-/, '');
     body = `<a href="#" class="sp-theme-editor" data-sbg="themes">Color Theme Editor</a><div class="sp-themes">${o.themes.map(([label, v]) => { const c = o.themeColors[v] || {}; return `<button type="button" class="sp-theme${cur === v ? ' is-on' : ''}" data-sact="theme" data-v="${v}" aria-label="Aa${label}" aria-pressed="${cur === v}" style="background:${c.bg || '#fff'};color:${c.ink || '#000'}"><span class="sp-aa">Aa</span><span class="sp-tname">${label}</span></button>`; }).join('')}</div>`;

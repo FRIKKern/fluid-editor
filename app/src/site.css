@@ -111,6 +111,8 @@ p { margin: 1rem 0; letter-spacing: var(--body-font-letter-spacing); }
 @media (prefers-reduced-motion: reduce) { .section-background-slide:not(:first-child) { display: none; } }
 /* A tint over the section's picture so text on it reads (section-bg-look.js). */
 .section-background-overlay { position: absolute; inset: 0; pointer-events: none; }
+/* A pattern of dots, lines, grid or stripes over all of the background (section-bg-pattern.js). */
+.section-background-pattern { position: absolute; inset: 0; pointer-events: none; }
 .section-background-fallback { display: none; }
 @media (max-width: 767px) { .section-background-fallback { display: block; } .section-background-fallback ~ .section-background-video, .section-background-video:has(+ .section-background-fallback) { display: none; } }
 /* Reduced motion (ours, inferred): the Mobile Fallback Image stands in for the video at every width; with no fallback the video stays, paused. */
