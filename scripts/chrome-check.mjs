@@ -723,6 +723,30 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF sections list: ${name}: ${JSON.stringify({ opened, moved, undone, escaped })}`); results.push({ name: `sections list: ${name}`, same: !!ok }); }
 }
+// A hidden section's row in the Sections list is tagged Hidden and says so; its eye shows the section again in one
+// undo step, the canvas unfading at once, the focus kept on that eye (section-outline.js, ours).
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(async () => { fe.setBp('desktop');
+    const text = (id, w) => ({ id, type: 'text', html: '<p>' + w + '</p>', layout: { desktop: { area: [1, 2, 3, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } });
+    const sec = (id, w, more) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 6, mobile: 6 }, blocks: [text('t' + id, w)], ...more });
+    fe.load({ version: 1, title: 't', sections: [sec('a', 'Alpha'), sec('b', 'Beta', { hidden: true }), sec('c', 'Gamma')] }); await new Promise((r) => setTimeout(r, 300)); return 1; })()`);
+  const read = () => evalJs(S, `(() => { const row = document.querySelector('#section-outline .so-row[data-sid="b"]'), a = document.activeElement;
+    return JSON.stringify({ tag: row?.querySelector('.so-tag')?.textContent || '', label: row?.getAttribute('aria-label') || '', flag: fe.model.sections.find((s) => s.id === 'b')?.hidden ?? null,
+      canvas: document.getElementById('site-frame').contentDocument.querySelector('[data-section-id="b"]')?.hasAttribute('data-fe-hidden') ?? null,
+      eyeFocus: !!a?.classList?.contains('so-eye') && a.closest('.so-row')?.dataset.sid === 'b' }); })()`);
+  browser(S, 'click', '#sections-toggle'); await pause(200);
+  const opened = read();
+  browser(S, 'click', '#section-outline .so-row[data-sid="b"] .so-eye'); await pause(300);
+  const shown = read();
+  evalJs(S, `(() => { fe.undo(); return 1; })()`); await pause(300);
+  const undone = read();
+  const steps = [
+    ["b's row is tagged Hidden and its label says hidden", opened.tag === 'Hidden' && /hidden on the published page/.test(opened.label) && opened.canvas === true],
+    ["b's eye shows b: no flag, no data-fe-hidden on the canvas, focus on b's eye", shown.flag === null && shown.canvas === false && shown.tag === '' && shown.eyeFocus],
+    ['one undo hides b again', undone.flag === true && undone.canvas === true && undone.tag === 'Hidden'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF sections list hidden: ${name}: ${JSON.stringify({ opened, shown, undone })}`); results.push({ name: `sections list hidden: ${name}`, same: !!ok }); }
+}
 // The browser tab reads '<page name> - Editor' and starts with '* ' while Save has changes to keep (page-rename.js, ours).
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const tab = () => evalJs(S, '(() => JSON.stringify(document.title))()');

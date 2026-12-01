@@ -8148,6 +8148,16 @@ sectionOutline = bindSectionOutline($('sections-toggle'), $('section-outline'), 
     showSection(s.id);
   },
   show: showSection,
+  // A row's eye: Edit Section's Hide on Published Page switch (act 'hidden'), one undo step, the canvas fading at once.
+  toggleHidden: (sid) => {
+    const s = S(sid);
+    if (!s) return;
+    if (editing) finishTextEdit();
+    const before = JSON.stringify(model);
+    if (s.hidden) delete s.hidden; else s.hidden = true;
+    renderSectionDom(sid);
+    commit(before, `Section ${sid} hidden set to ${!!s.hidden}`);
+  },
 });
 // Enter in Search adds the first tile, and the arrows move across the tiles (add-block-keys.js).
 addBlockMenuKeys(addMenu);
