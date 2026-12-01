@@ -6,9 +6,10 @@
 // Runs in npm run check.
 import { readFileSync } from 'node:fs';
 import { markdownHtml, unwrapUnsafeLinks } from '../app/src/markdown.js';
-import { mdLinkIn } from '../app/src/markdown-edit.js';
+import { mdLinkIn, mdSetLink, mdChangeLink } from '../app/src/markdown-edit.js';
 import { linkValue } from '../app/src/link-kinds.js';
-import { safeHref, socialKind } from '../app/src/render.js';
+import { safeHref, socialKind, socialHtml, renderSection, standinHtml } from '../app/src/render.js';
+import { demoModel } from '../app/src/demo.js';
 
 const F = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T10MD.json', import.meta.url)));
 let bad = 0, n = 0;
@@ -117,5 +118,26 @@ const kept = '<p><a href="https://example.com/x">x</a> <a href="#top">y</a></p>'
 if (unwrapUnsafeLinks(kept) !== kept) { bad++; console.error(`Stored safe links: ${unwrapUnsafeLinks(kept)}`); }
 n++;
 if (linkValue('example.com/x') !== 'https://example.com/x') { bad++; console.error(`linkValue example.com/x: ${JSON.stringify(linkValue('example.com/x'))}`); }
+// Add Link and a changed link write an address with a space or a parenthesis so the page still reads it as a link to that address.
+const typedLink = (name, value, href) => { n++; const html = markdownHtml(value), want = `<a href="${href}">word</a>`; if (!html.includes(want)) { bad++; console.error(`${name}: ${JSON.stringify(value)} renders ${html}, want ${want}`); } };
+typedLink('mdSetLink with a space', mdSetLink('word', 0, 4, 'https://x.org/a b').value, 'https://x.org/a b');
+typedLink('mdChangeLink with a parenthesis', mdChangeLink('[word](https://x.org)', mdLinkIn('[word](https://x.org)', 1, 1), 'https://x.org/a)b').value, 'https://x.org/a)b');
+// A social link, a button and a Newsletter's Description and Disclaimer with a refused or empty address link nowhere: no href,
+// no new window, the words kept. A safe button link keeps its href and New Tab.
+const base = demoModel().sections[0], layout = base.blocks[0].layout;
+const icons = socialHtml({ id: 's' }, { socialLinks: [{ url: 'javascript:alert(1)' }, { url: '' }] }).match(/<a class="sqs-svg-icon--wrapper[^>]*>/g) || [];
+n++;
+if (icons.length !== 2 || icons.some((a) => /\shref=|target=/.test(a))) { bad++; console.error(`Social link with a refused or empty address: ${icons.join(' ')}`); }
+const buttonTag = (b) => renderSection({ ...base, blocks: [{ id: 'b', layout, type: 'button', label: 'Go', ...b }] }, { sections: [] }).match(/<a class="sqs-block-button-element[^>]*>/)?.[0] || '';
+for (const href of ['', 'javascript:alert(1)']) {
+  const a = buttonTag({ href, newTab: true });
+  n++;
+  if (!a || /\shref=|target=/.test(a)) { bad++; console.error(`Button with href ${JSON.stringify(href)}: ${a || 'no link drawn'}`); }
+}
+n++;
+if (!/ href="\/about" target="_blank"/.test(buttonTag({ href: '/about', newTab: true }))) { bad++; console.error(`Button /about with New Tab: ${buttonTag({ href: '/about', newTab: true })}`); }
+const nl = standinHtml({ id: 'n', standin: 'newsletter', nlDesc: '<p>a <a href="javascript:alert(1)">x</a></p>', nlDisc: '<p><a href="data:text/html,y">y</a> b</p>' });
+n++;
+if (/javascript:|data:/i.test(nl) || !nl.includes('a x</p>') || !nl.includes('<p>y b</p>')) { bad++; console.error(`Newsletter Description and Disclaimer with unsafe links: ${nl.match(/newsletter-form-header-description.*?<\/div>|newsletter-form-footnote.*?<\/div>/g)}`); }
 if (bad) { console.error(`Markdown: ${bad} of ${n} wrong`); process.exit(1); }
 console.log(`Markdown: ${n} of ${n} match`);

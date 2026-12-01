@@ -74,6 +74,84 @@ for (const [name, o] of Object.entries(F)) {
     if (!ok) console.log(`DIFF split ${name}\n  oracle ${r.html} | ${r.beforeCaret}\n  ours   ${plain(got.html)} | ${got.before}`);
   }
 }
+// Text from another app onto the page, no block copied and nothing being written: a new Text block, 6 columns wide,
+// holding the cleaned text, one undo step that Cmd+Z takes back (app/src/text-paste.js). Ours, not read on the oracle.
+{ goto(S, `${BASE}/index.html`); await pause(1500);
+  evalJs(S, `(() => { localStorage.removeItem('fe-block-clip'); return 'true'; })()`);
+  goto(S, `${BASE}/index.html`); await pause(2000);
+  const got = evalJs(S, `(() => { const s = fe.model.sections[2]; fe.select(s.id, s.blocks[0].id);
+    const n0 = s.blocks.length, d0 = fe.undoDepth;
+    const f = document.getElementById('site-frame'); const d = f.contentDocument, W = f.contentWindow;
+    const dt = new W.DataTransfer(); dt.setData('text/html', '<b>Hi</b> there'); dt.setData('text/plain', 'Hi there');
+    d.body.dispatchEvent(new W.ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    const now = fe.model.sections[2], b = now.blocks.find((x) => x.type === 'text' && x.html.includes('<strong>Hi</strong> there'));
+    const out = { added: now.blocks.length - n0, steps: fe.undoDepth - d0, wide: b ? b.layout.desktop.area[3] - b.layout.desktop.area[1] : 0, html: b?.html || '' };
+    fe.undo(); out.after = fe.model.sections[2].blocks.length - n0; out.gone = !fe.model.sections[2].blocks.some((x) => x.html?.includes('<strong>Hi</strong> there'));
+    return JSON.stringify(out); })()`);
+  const ok = got.added === 1 && got.steps === 1 && got.wide === 6 && got.html.includes('<strong>Hi</strong> there') && got.after === 0 && got.gone;
+  results.push({ name: 'onto the page', ok });
+  console.log('onto the page'.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
+}
+// After a block Copy, text copied later in another app still pastes as a Text block: only a paste carrying the block
+// Copy's mark pastes the block clip (block-clip.js, text-paste.js). Ours, not read on the oracle.
+{ goto(S, `${BASE}/index.html`); await pause(2000);
+  const got = evalJs(S, `(async () => { const s = fe.model.sections[2], src = s.blocks[0]; fe.select(s.id, src.id);
+    await new Promise((r) => setTimeout(r, 80));
+    const f = document.getElementById('site-frame'); const d = f.contentDocument, W = f.contentWindow;
+    d.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'c', code: 'KeyC', metaKey: true, bubbles: true, cancelable: true }));
+    const n0 = s.blocks.length, ids0 = s.blocks.map((b) => b.id);
+    const paste = (types) => { const dt = new W.DataTransfer(); for (const [k, v] of types) dt.setData(k, v);
+      d.body.dispatchEvent(new W.ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); };
+    paste([['text/plain', 'from elsewhere']]);
+    const one = fe.model.sections[2].blocks.filter((b) => !ids0.includes(b.id));
+    const out = { clip: !!localStorage.getItem('fe-block-clip'), added: one.length, text: one.length === 1 && one[0].type === 'text' && one[0].html.includes('from elsewhere') };
+    const ids1 = fe.model.sections[2].blocks.map((b) => b.id);
+    paste([['application/x-fluid-editor-block', '1'], ['text/plain', '']]);
+    const two = fe.model.sections[2].blocks.filter((b) => !ids1.includes(b.id));
+    out.marked = two.length; out.same = two.length === 1 && two[0].type === src.type && !two[0].html?.includes('from elsewhere');
+    out.total = fe.model.sections[2].blocks.length - n0;
+    return JSON.stringify(out); })()`);
+  const ok = got.clip && got.added === 1 && got.text && got.marked === 1 && got.same && got.total === 2;
+  results.push({ name: 'text after a block copy', ok });
+  console.log('after a copy'.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
+}
+// Cmd+Shift+V in a Text being written pastes the plain words only; a plain Cmd+V after keeps the cleaned formatting
+// (paste.js plainPaste). Ours, not read on the oracle.
+for (const shift of [true, false]) {
+  goto(S, `${BASE}/index.html`); await pause(2000);
+  const got = evalJs(S, `(() => { const s = fe.model.sections[2]; const b = s.blocks.find((x) => x.type === 'text' && x.html.includes('On desktop the smallest'));
+    fe.edit(s.id, b.id);
+    const f = document.getElementById('site-frame'); const d = f.contentDocument, W = f.contentWindow;
+    const ce = d.querySelector('.fe-block[data-block-id="' + b.id + '"] .sqs-html-content');
+    const r = d.createRange(); r.selectNodeContents(ce); const sel = W.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    const paste = (sh) => {
+      ce.dispatchEvent(new W.KeyboardEvent('keydown', { key: sh ? 'V' : 'v', code: 'KeyV', metaKey: true, shiftKey: sh, bubbles: true, cancelable: true }));
+      const dt = new W.DataTransfer(); dt.setData('text/html', '<b>bold</b> <a href="https://x.io">link</a>'); dt.setData('text/plain', 'bold link');
+      ce.dispatchEvent(new W.ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    };
+    ${shift ? '' : 'paste(true); r.selectNodeContents(ce); sel.removeAllRanges(); sel.addRange(r);'}
+    paste(${shift});
+    const out = { html: ce.innerHTML, text: ce.textContent }; fe.finishEdit(); return JSON.stringify(out); })()`);
+  const ok = got.text === 'bold link' && (shift ? !got.html.includes('<strong') && !got.html.includes('<a') : got.html.includes('<strong>bold</strong>'));
+  results.push({ name: shift ? 'plain Cmd+Shift+V' : 'Cmd+V after it', ok });
+  console.log((shift ? 'plain paste' : 'Cmd+V after').padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
+}
+// One web address pasted over selected words links them; a javascript: one adds no link. Ours, not read on the oracle.
+for (const [url, linked] of [['https://example.com', true], ['javascript:alert(1)', false]]) {
+  goto(S, `${BASE}/index.html`); await pause(2000);
+  const got = evalJs(S, `(() => { const s = fe.model.sections[2]; const b = s.blocks.find((x) => x.type === 'text' && x.html.includes('On desktop the smallest'));
+    fe.edit(s.id, b.id);
+    const f = document.getElementById('site-frame'); const d = f.contentDocument, W = f.contentWindow;
+    const ce = d.querySelector('.fe-block[data-block-id="' + b.id + '"] .sqs-html-content');
+    ce.innerHTML = '<p>see the docs</p>'; const t = ce.firstChild.firstChild; const r = d.createRange(); r.setStart(t, 8); r.setEnd(t, 12);
+    const sel = W.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    const dt = new W.DataTransfer(); dt.setData('text/plain', ${JSON.stringify(url)});
+    ce.dispatchEvent(new W.ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    const out = { html: ce.innerHTML, text: ce.textContent }; fe.finishEdit(); return JSON.stringify(out); })()`);
+  const ok = linked ? got.html.includes('<a href="https://example.com">docs</a>') && got.text === 'see the docs' : !got.html.includes('<a');
+  results.push({ name: `link ${url}`, ok });
+  console.log(`link ${linked ? 'https' : 'javascript'}`.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
+}
 // Into a heading, a list item, a quote and monospace and over a selection, typing after, with real keys and
 // presses. CAP-E5WHERE's selections held Shift, so they stop at its first pasteHere; CAP-E5WHERE2 has them.
 for (const name of FULL ? ['CAP-E5HEAD', 'CAP-E5HEAD2', 'CAP-E5WHERE', 'CAP-E5WHERE2'] : ['CAP-E5HEAD']) {

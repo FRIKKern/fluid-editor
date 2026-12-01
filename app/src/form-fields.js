@@ -91,6 +91,31 @@ export function moveOption(f, from, to) {
   f.options.splice(to, 0, o);
   if (f.follow) { f.follow.length = Math.max(f.follow.length, f.options.length); const [l] = f.follow.splice(from, 1); f.follow.splice(to, 0, l); }
 }
+// A copy right after the option, with no follow-ups of its own: the ones after it shift with their options.
+export function duplicateOption(f, i) {
+  f.options.splice(i + 1, 0, f.options[i]);
+  if (f.follow?.length > i + 1) f.follow.splice(i + 1, 0, []);
+}
+// Pasted lines: the option becomes the first, the rest come right after it with no follow-ups of their own.
+export function pasteOptions(f, i, lines) {
+  f.options.splice(i, 1, ...lines);
+  if (f.follow?.length > i + 1) f.follow.splice(i + 1, 0, ...lines.slice(1).map(() => []));
+}
+// An option's ... menu (followUp.menu). Duplicate, Move to Top and Move to Bottom are ours, not read on the oracle,
+// so they carry data-ff-ours; a follow-up's own option keeps the oracle's Delete Option alone. A move with nowhere to go is not offered.
+export function optionMenuHtml(f, i, inFollow) {
+  const row = (k, t, more = ' data-ff-ours') => `<button type="button" role="menuitem"${more} data-ff-pop="${k}">${t}</button>`;
+  const del = row('delete', 'Delete Option', ' class="is-red"'), last = (f.options || []).length - 1;
+  if (inFollow) return del;
+  return `${row('follow', 'Add follow-up question', '')}${row('dup', 'Duplicate')}${i > 0 ? row('top', 'Move to Top') : ''}${i < last ? row('bottom', 'Move to Bottom') : ''}${del}`;
+}
+export const OPTION_MENU_LABELS = { dup: 'Option duplicated', top: 'Option moved to top', bottom: 'Option moved to bottom', delete: 'Option deleted' };
+export function optionMenuAct(f, i, act) {
+  if (act === 'dup') duplicateOption(f, i);
+  else if (act === 'top') moveOption(f, i, 0);
+  else if (act === 'bottom') moveOption(f, i, f.options.length - 1);
+  else if (act === 'delete') deleteOption(f, i);
+}
 // They draw under the field, in option order, only for what a visitor picked. While editing none draws.
 // A hidden one sits in a disabled fieldset, so its required control does not hold the form's submit.
 const followJs = (skip) => `if(document.querySelector('.fluid-engine.is-editing')&&!document.body.classList.contains('is-preview'))return;if(event.target.closest('.followup-question-container'))return;var t=this.firstElementChild,s=t.querySelector('select'),a=t.querySelectorAll('input'),q=t.querySelectorAll('fieldset.item');this.querySelectorAll(':scope > .followup-question-container').forEach(function(x){var i=+x.dataset.fu;x.firstElementChild.disabled=x.hidden=!(q.length?q[i].querySelector('input:checked'):s?s.selectedIndex-${skip}===i:a[i].checked)})`;
@@ -174,13 +199,16 @@ const inkOn = (css) => {
   return 0.299 * r + 0.587 * g + 0.114 * b > 140 ? '#000' : '#fff';
 };
 const LB_OPEN = "if(document.querySelector('.fluid-engine.is-editing')&&!document.body.classList.contains('is-preview'))return;var n=this.parentNode.nextElementSibling.cloneNode(true);n.querySelectorAll('[id^=fe-field-]').forEach(function(x){x.id+='-lb'});n.querySelectorAll('[for^=fe-field-]').forEach(function(x){x.htmlFor+='-lb'});['aria-labelledby','aria-describedby'].forEach(function(a){n.querySelectorAll('['+a+'^=fe-field-]').forEach(function(x){x.setAttribute(a,x.getAttribute(a)+'-lb')})});n.classList.add('is-open');document.body.append(n);"
+  // The page under it does not scroll while it is open: the same lock as the image lightbox (lightbox.js).
+  + "var r=document.documentElement;if(r.feScroll)r.feScroll.n++;else{var b=innerWidth-r.clientWidth,k=r.feScroll={n:1,o:r.style.overflow,p:r.style.paddingRight,x:scrollX,y:scrollY};r.style.overflow='hidden';if(b>0)r.style.paddingRight=parseFloat(getComputedStyle(r).paddingRight)+b+'px';"
+  + "r.feUnlock=function(a){if(r.feScroll!==k||--k.n>0&&!a)return;r.style.overflow=k.o;r.style.paddingRight=k.p;delete r.feScroll;delete r.feUnlock;scrollTo(k.x,k.y)}}"
   // A dialog: the focus goes to its first field, Tab wraps inside it, Escape closes it, and closing
   // puts the focus back on the button that opened it.
   + "n.h=this;var L=function(){return [].filter.call(n.querySelectorAll('a[href],button,input,select,textarea,[tabindex]'),function(x){return !x.disabled&&x.tabIndex>=0&&x.getClientRects().length})};"
   + "var f=L(),g=f.filter(function(x){return !x.classList.contains('form-lightbox-close')})[0]||f[0];g&&g.focus();"
-  + "n.onkeydown=function(e){if(e.key==='Escape'){e.preventDefault();n.remove();n.h.focus();return}if(e.key!=='Tab')return;var t=L(),a=t[0],z=t[t.length-1],c=document.activeElement;"
+  + "n.onkeydown=function(e){if(e.key==='Escape'){e.preventDefault();n.remove();var u=document.documentElement.feUnlock;u&&u();n.h.focus();return}if(e.key!=='Tab')return;var t=L(),a=t[0],z=t[t.length-1],c=document.activeElement;"
   + "if(!a)return e.preventDefault();if(e.shiftKey?c===a||!n.contains(c):c===z){e.preventDefault();(e.shiftKey?z:a).focus()}}";
-const LB_CLOSE = "var l=this.closest('.form-lightbox');l.remove();l.h&&l.h.focus()";
+const LB_CLOSE = "var l=this.closest('.form-lightbox');l.remove();var u=document.documentElement.feUnlock;u&&u();l.h&&l.h.focus()";
 // Lightbox, its Button Text and Background Color, Button Alignment and Button Style are per view: the
 // phone follows desktop on each one until the phone changes that one, and then keeps it (FORMFIELDS.json,
 // phone). The form's own Button Text is one value for both views.
@@ -230,16 +258,19 @@ const ICONS = {
 };
 const BACK = '<path d="M15 6l-6 6 6 6"/>', ARROW = '<path d="M9 6l6 6-6 6"/>';
 const TRASH = '<path d="M5 7h14M9 7V4.5h6V7M6.5 7v13h11V7M10 10.5v6M14 10.5v6"/>';
+const COPY = '<rect x="8.5" y="8.5" width="11" height="11"/><path d="M15.5 8.5V4.5h-11v11h4"/>';
 const GRIP = '<span class="bp-acc-grip bp-ff-grip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>';
 const OGRIP = GRIP.replace('bp-ff-grip', 'bp-ffo-grip');
 const DOTS = '<circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/>';
 const nameOf = (f) => plainLabel(f.label) || tileOf(f)[0];
 const head = (title) => `<div class="bp-ishape-head" data-drag-panel><button type="button" class="bp-back bp-fx-back" data-ff="back">${ic(BACK)}Back</button><span class="bp-ff-title">${e(title)}</span></div>`;
 
+// A row says Required under its name, and its Duplicate (ours, not read on the oracle) shows on hover or focus,
+// over the end of the name, so the read row keeps its layout.
 function listHtml(fields) {
   const rows = fields.map((f, n) => {
     const name = e(plainLabel(f.label) || `Item ${n + 1}`); // an emptied label (FORMFIELDS.json, emptyLabel)
-    return `<div class="bp-ff-row" data-ff="edit:${n}">${GRIP}<span class="bp-ff-ic">${ic(ICONS[tileOf(f)[1]])}</span><span class="bp-ff-name">${name}</span><button type="button" class="bp-ff-del" aria-label="Delete ${name}" data-ff="delete:${n}">${ic(TRASH)}</button><button type="button" class="bp-ff-go" aria-label="Navigate to ${name}">${ic(ARROW, 16)}</button></div>`;
+    return `<div class="bp-ff-row" data-ff="edit:${n}">${GRIP}<span class="bp-ff-ic">${ic(ICONS[tileOf(f)[1]])}</span><span class="bp-ff-txt"><span class="bp-ff-name">${name}</span>${isRequired(f.label) ? '<span class="bp-ff-req">Required</span>' : ''}</span><button type="button" class="bp-ff-dup" aria-label="Duplicate ${name}" data-ff="dup:${n}">${ic(COPY)}</button><button type="button" class="bp-ff-del" aria-label="Delete ${name}" data-ff="delete:${n}">${ic(TRASH)}</button><button type="button" class="bp-ff-go" aria-label="Navigate to ${name}">${ic(ARROW, 16)}</button></div>`;
   }).join('');
   return `${head('Edit Form Fields')}<div class="bp-ff bp-ff-list">${rows}<button type="button" class="bp-soc-add bp-ff-add" data-ff="add">Add Field</button></div>`;
 }

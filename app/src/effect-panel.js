@@ -1,5 +1,5 @@
 // The Image Effect panel (parity/findings/IMAGEEFFECT.json): six tiles, then one effect's settings.
-import { EFFECTS, EFFECT_ORDER } from './image-effects.js';
+import { EFFECTS, EFFECT_ORDER, isEffectDefault } from './image-effects.js';
 
 const pi = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
 const BACK = `<button type="button" class="bp-back bp-fx-back" data-fx-nav="back">${pi('<path d="M15 6l-6 6 6 6"/>')}Back</button>`;
@@ -7,17 +7,31 @@ const SHUFFLE = pi('<path d="M3 7h3c5 0 7 10 12 10h3M3 17h3c1.8 0 3.2-1.3 4.5-3M
 const SLIDERS = pi('<path d="M4 7h10M18 7h2M4 12h2M10 12h10M4 17h10M18 17h2"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="17" r="2"/>');
 const DOTS = '<svg width="20" height="4" viewBox="0 0 20 4" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2" r="1.5"/><circle cx="10" cy="2" r="1.5"/><circle cx="18" cy="2" r="1.5"/></svg>';
 
-function tileHtml(kind, cur) {
+// Without WebGL no still can be drawn: each tile names its effect, and a warning at the top says why.
+// Ours, not read on the oracle.
+const NO_GL = 'This browser can\'t show image effects; they will show where WebGL works';
+function webglWorks() {
+  if (typeof document === 'undefined') return true;
+  const gl = document.createElement('canvas').getContext('webgl');
+  gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  return !!gl;
+}
+
+function tileHtml(kind, cur, gl) {
   const name = EFFECTS[kind].name;
-  if (kind !== cur) return `<button type="button" class="bp-fx-tile" aria-label="${name}" aria-pressed="false" data-fx-tile="${kind}"><canvas width="125" height="108" data-fx-still="${kind}"></canvas></button>`;
-  return `<div class="bp-fx-tile is-on" role="group" aria-label="${name}"><span class="bp-fx-crop"><canvas width="125" height="108" data-fx-still="${kind}"></canvas></span><button type="button" class="bp-fx-act" aria-label="Shuffle Settings" data-fx-shuffle>${SHUFFLE}</button><button type="button" class="bp-fx-act" aria-label="Edit Settings" data-fx-nav="settings">${SLIDERS}</button></div>`;
+  const still = gl ? `<canvas width="125" height="108" data-fx-still="${kind}"></canvas>` : `<span class="bp-fx-name">${name}</span>`;
+  if (kind !== cur) return `<button type="button" class="bp-fx-tile" aria-label="${name}" aria-pressed="false" data-fx-tile="${kind}">${still}</button>`;
+  return `<div class="bp-fx-tile is-on" role="group" aria-label="${name}"><span class="bp-fx-crop">${still}</span><button type="button" class="bp-fx-act" aria-label="Shuffle Settings" data-fx-shuffle>${SHUFFLE}</button><button type="button" class="bp-fx-act" aria-label="Edit Settings" data-fx-nav="settings">${SLIDERS}</button></div>`;
 }
 
 function listHtml(cur) {
-  return `<div class="bp-ishape-head">${BACK}<span>Image Effect</span></div><div class="bp-fx-body"><div class="bp-fx-grid">`
+  const gl = webglWorks();
+  return `<div class="bp-ishape-head">${BACK}<span>Image Effect</span></div><div class="bp-fx-body">`
+    + (gl ? '' : `<p class="bp-fx-warn" role="status">${NO_GL}</p>`)
+    + '<div class="bp-fx-grid">'
     + `<button type="button" class="bp-fx-tile bp-fx-none${cur ? '' : ' is-on'}" aria-label="None" aria-pressed="${!cur}" data-fx-tile="none">NONE</button>`
-    + EFFECT_ORDER.map((k) => tileHtml(k, cur)).join('')
-    + '</div><p class="bp-fx-note">Image effects will only appear in browsers that support WebGL.</p></div>';
+    + EFFECT_ORDER.map((k) => tileHtml(k, cur, gl)).join('')
+    + '</div>' + (gl ? '<p class="bp-fx-note">Image effects will only appear in browsers that support WebGL.</p>' : '') + '</div>';
 }
 
 function rangeHtml([, label, key, min, max], v) {
@@ -51,7 +65,9 @@ function settingsHtml(e, open) {
         + (on ? `<div class="bp-fx-rows">${rows.map((r) => rowHtml(r, e)).join('')}</div>` : '');
     }).join('')
     : `<div class="bp-fx-rows">${def.rows.map((r) => rowHtml(r, e)).join('')}</div>`;
-  return `<div class="bp-ishape-head">${BACK}</div><div class="bp-fx-body">${body}<button type="button" class="bp-fx-shuffle" data-fx-shuffle>Shuffle Settings</button></div>`;
+  return `<div class="bp-ishape-head">${BACK}</div><div class="bp-fx-body">${body}<button type="button" class="bp-fx-shuffle" data-fx-shuffle>Shuffle Settings</button>`
+    // Ours, not read on the oracle: back to the effect's defaults, greyed while it holds them.
+    + `<button type="button" class="bp-fx-reset" data-fx-reset${isEffectDefault(e) ? ' disabled' : ''}>Reset Settings</button></div>`;
 }
 
 export const effectPanelHtml = ({ fxView, effect, fxOpen }) => (fxView === 'settings' && effect ? settingsHtml(effect, fxOpen) : listHtml(effect?.kind));

@@ -160,6 +160,162 @@ browser(S, 'press', 'Meta+z'); await pause(300);
 const hue2 = evalJs(S, hueRead);
 add('Hue slider: one Cmd+Z puts the color back', hue2.now === hue0.now && hue2.swatch === hue0.swatch && hue2.accent === hue0.accent, `before ${JSON.stringify(hue0)}, after the undo ${JSON.stringify(hue2)}`);
 
+// Edit Palette's From Image (ours): a made 4-color PNG given to the file box shows palette rows, a row's press changes the
+// five swatches and the page's accent, and one Cmd+Z puts the old palette back.
+browser(S, 'click', '[data-pal-tab="From Image"]'); await pause(300);
+const swatchRead = `(() => JSON.stringify({ five: [...document.querySelectorAll('.ss-swatch')].map((b) => getComputedStyle(b).backgroundColor).join(' '), accent: getComputedStyle(document.querySelector('iframe').contentDocument.documentElement).getPropertyValue('--accent-hsl').trim() }))()`;
+const img0 = evalJs(S, swatchRead);
+evalJs(S, `(() => { const c = document.createElement('canvas'); c.width = 40; c.height = 40; const g = c.getContext('2d');
+  [['#f4efe6', 0, 0], ['#d9822b', 20, 0], ['#2b6cb0', 0, 20], ['#1a1a2e', 20, 20]].forEach(([f, x, y]) => { g.fillStyle = f; g.fillRect(x, y, 20, 20); });
+  const bin = atob(c.toDataURL('image/png').split(',')[1]), bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
+  const dt = new DataTransfer(); dt.items.add(new File([bytes], 'four.png', { type: 'image/png' }));
+  const input = document.querySelector('[data-pal-image]'); input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`);
+await pause(800);
+const imgRows = evalJs(S, `(() => JSON.stringify(document.querySelectorAll('[data-pal-img]').length))()`);
+add('From Image: a 4-color picture gives palette rows', imgRows >= 1 && imgRows <= 3, `${imgRows} rows`);
+evalJs(S, `(() => { document.querySelector('[data-pal-img]').click(); return 'true'; })()`); await pause(300);
+const img1 = evalJs(S, swatchRead);
+add('From Image: a row sets the five swatches and the page', img1.five !== img0.five && img1.accent !== img0.accent, `before ${JSON.stringify(img0)}, after ${JSON.stringify(img1)}`);
+browser(S, 'press', 'Meta+z'); await pause(300);
+const img2 = evalJs(S, swatchRead);
+add('From Image: one Cmd+Z puts the old palette back', img2.five === img0.five && img2.accent === img0.accent, `before ${JSON.stringify(img0)}, after the undo ${JSON.stringify(img2)}`);
+
+// Edit Palette's number boxes: an emptied Red changes nothing and the box shows the old number again; a typed Hue of -90
+// reads as 0. Every step taken here is undone after.
+const typed = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)), P = document.getElementById('site-styles'), d0 = fe.undoDepth;
+  const format = async (f) => { P.querySelector('[data-cformat-open]').click(); await sleep(150); P.querySelector('[data-cformat-pick="' + f + '"]').click(); await sleep(200); };
+  const box = (n) => P.querySelector('input[data-cformat][aria-label="' + n + '"]'), swatch = () => getComputedStyle(P.querySelector('.ss-swatch.is-on')).backgroundColor;
+  const type = async (pairs, at) => { for (const [n, v] of pairs) box(n).value = v; box(at).dispatchEvent(new Event('change', { bubbles: true })); await sleep(300); };
+  await format('RGB'); await type([['Red', '77']], 'Red'); const r1 = box('Red').value, s1 = swatch();
+  await type([['Red', '']], 'Red'); const r2 = box('Red').value, s2 = swatch();
+  await format('HSL'); await type([['Hue', '-90'], ['Saturation', '50'], ['Lightness', '50']], 'Hue'); const h = box('Hue').value;
+  while (fe.undoDepth > d0) { fe.undo(); await sleep(100); }
+  await format('Hex'); return JSON.stringify({ r1, r2, same: s1 === s2, h }); })()`);
+add('Edit Palette: an emptied Red keeps the color and shows the old number', typed.r2 === typed.r1 && typed.r1 !== '' && typed.same, JSON.stringify(typed));
+add('Edit Palette: a typed Hue of -90 reads as 0', Number(typed.h) === 0, JSON.stringify(typed));
+
+// Edit Palette's eyedropper (ours): with a stub EyeDropper that answers #336699, the button sets the Accent swatch, one Cmd+Z
+// puts it back; a cancelled pick changes nothing; without the API the button is not drawn.
+const eyeRead = `(() => { const P = document.getElementById('site-styles'); return JSON.stringify({ eye: !!P.querySelector('[data-ceye]'), accent: P.querySelector('[data-pal-swatch="accent"]').getAttribute('aria-label'), depth: fe.undoDepth }); })()`;
+const eyeSet = (body) => evalJs(S, `(async () => { ${body}; document.querySelector('#site-styles [data-pal-swatch="accent"]').click(); await new Promise((res) => setTimeout(res, 300)); return 'true'; })()`);
+const eyePress = async () => { evalJs(S, `(() => { document.querySelector('#site-styles [data-ceye]').click(); return 'true'; })()`); await pause(300); };
+eyeSet(`window.EyeDropper = class { open() { return Promise.resolve({ sRGBHex: '#336699' }); } }`);
+const eye0 = evalJs(S, eyeRead);
+await eyePress();
+const eye1 = evalJs(S, eyeRead);
+add('Eyedropper: the pick sets the Accent swatch', eye0.eye && eye1.accent === 'Accent #336699' && eye0.accent !== eye1.accent && eye1.depth === eye0.depth + 1, `before ${JSON.stringify(eye0)}, after ${JSON.stringify(eye1)}`);
+browser(S, 'press', 'Meta+z'); await pause(300);
+const eye2 = evalJs(S, eyeRead);
+add('Eyedropper: one Cmd+Z puts the Accent back', eye2.accent === eye0.accent && eye2.depth === eye0.depth, `before ${JSON.stringify(eye0)}, after the undo ${JSON.stringify(eye2)}`);
+eyeSet(`window.EyeDropper = class { open() { return Promise.reject(new DOMException('The user canceled the selection.', 'AbortError')); } }`);
+await eyePress();
+const eye3 = evalJs(S, eyeRead);
+add('Eyedropper: a cancelled pick changes nothing', eye3.accent === eye0.accent && eye3.depth === eye0.depth, JSON.stringify(eye3));
+eyeSet(`delete window.EyeDropper`);
+const eye4 = evalJs(S, eyeRead);
+add('Eyedropper: without the API there is no button', eye4.eye === false, JSON.stringify(eye4));
+
+// Edit Color Theme's search box and Changed switch (ours): typed words keep the rows whose name holds them,
+// Changed keeps the rows this theme changed, and clearing both brings every row back.
+await openView('Colors');
+evalJs(S, `(() => { document.querySelector('#site-styles .ss-tr[data-ss-theme]').click(); return 'true'; })()`); await pause(300);
+const rowNames = `(() => JSON.stringify([...document.querySelectorAll('#site-styles .ss-theme-row')].map((e) => e.textContent.trim())))()`;
+const allRows = evalJs(S, rowNames);
+browser(S, 'fill', '#site-styles .ss-rf-q', 'button'); await pause(300);
+const buttonRows = evalJs(S, rowNames);
+add('Theme rows search: every row shown holds the typed words', allRows.length === 313 && buttonRows.length > 0 && buttonRows.length < 313 && buttonRows.every((t) => t.toLowerCase().includes('button')), `${buttonRows.length} of ${allRows.length}: ${buttonRows.filter((t) => !t.toLowerCase().includes('button')).slice(0, 3)}`);
+const undoBefore = evalJs(S, `(() => JSON.stringify(document.getElementById('undo').disabled))()`);
+evalJs(S, `(() => { document.querySelector('#site-styles .ss-theme-row').click(); return 'true'; })()`); await pause(250);
+evalJs(S, `(() => { document.querySelector('#ss-dot-pop input[data-dot-role]:not(:checked)').click(); return 'true'; })()`); await pause(250);
+browser(S, 'fill', '#site-styles .ss-rf-q', ''); await pause(300);
+evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-row-changed]').click(); return 'true'; })()`); await pause(300);
+const changedRows = evalJs(S, rowNames);
+add('Theme rows Changed: exactly the one changed row shows', undoBefore === true && changedRows.length === 1 && changedRows[0] === buttonRows[0], JSON.stringify(changedRows));
+evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-row-changed]').click(); return 'true'; })()`); await pause(300);
+add('Theme rows: clearing both shows every row again', evalJs(S, rowNames).length === 313);
+
+// Edit Color Theme's Heading Links row (ours): Light 1's row set to the Accent circle colours a link in a Heading 2 of a
+// Light 1 section; the heading's own text and a paragraph link keep their colours.
+const { ROW_NAMES } = await import('../app/src/theme-rows.js');
+await openView('Colors');
+const linkRead = (rows) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const m = JSON.parse(JSON.stringify(fe.model));
+  m.siteStyles = { ...(m.siteStyles || {}), themeRows: ${JSON.stringify(rows)} }; fe.load(m); await sleep(400);
+  const f = document.querySelector('iframe'), d = f.contentDocument, W = f.contentWindow, s = d.createElement('section');
+  s.className = 'page-section'; s.dataset.sectionTheme = 'light'; s.style.cssText = 'position:absolute;left:-9999px';
+  s.innerHTML = '<div class="sqs-html-content"><h2>Head <a href="#">link</a></h2><p>Text <a href="#">link</a></p><i style="color: hsla(var(--accent-hsl), 1)">x</i></div>';
+  d.querySelector('#page').append(s); const c = (q) => W.getComputedStyle(s.querySelector(q)).color;
+  const r = { h2: c('h2'), h2a: c('h2 a'), pa: c('p a'), accent: c('i') }; s.remove(); return JSON.stringify(r); })()`);
+const linkBefore = linkRead({});
+const linkAfter = linkRead({ 'Light 1': { [ROW_NAMES.indexOf('Heading Links')]: { role: 'accent', a: 1 } } });
+add('Theme rows: Heading Links colours a heading\'s link', linkBefore.h2a !== linkAfter.accent && linkAfter.h2a === linkAfter.accent && linkAfter.h2 === linkBefore.h2 && linkAfter.pa === linkBefore.pa, `before ${JSON.stringify(linkBefore)}, after ${JSON.stringify(linkAfter)}`);
+
+// The Colors view's changed marks (ours): two rows of Dark 1 changed in Edit Color Theme put '2 changed' on Dark 1's
+// chip back in Colors, Light 1's chip has no mark, and Reset Color Theme on Dark 1 takes the mark away.
+await openView('Colors');
+const chipRead = `(() => { const c = (n) => { const e = document.querySelector('#site-styles .ss-tr[data-ss-theme="' + n + '"]'); return { mark: e.querySelector('.ss-tr-mark')?.textContent || '', label: e.getAttribute('aria-label') || '' }; }; return JSON.stringify({ view: !!document.querySelector('#site-styles .ss-palette'), dark: c('Dark 1'), light: c('Light 1') }); })()`;
+evalJs(S, `(() => { document.querySelector('#site-styles .ss-tr[data-ss-theme="Dark 1"]').click(); return 'true'; })()`); await pause(300);
+for (const i of [0, 1]) {
+  evalJs(S, `(() => { document.querySelector('#site-styles .ss-theme-row[data-ss-row="${i}"]').click(); return 'true'; })()`); await pause(250);
+  evalJs(S, `(() => { document.querySelector('#ss-dot-pop input[data-dot-role]:not(:checked)').click(); return 'true'; })()`); await pause(250);
+}
+evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-back]').click(); return 'true'; })()`); await pause(300);
+const marks0 = evalJs(S, chipRead);
+add('Colors: Dark 1 reads 2 changed, Light 1 has no mark', marks0.view && marks0.dark.mark === '2 changed' && marks0.dark.label.endsWith('with 2 changed rows') && marks0.light.mark === '' && marks0.light.label === '', JSON.stringify(marks0));
+evalJs(S, `(() => { document.querySelector('#site-styles .ss-tr[data-ss-theme="Dark 1"]').click(); return 'true'; })()`); await pause(300);
+evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-theme-reset]').click(); return 'true'; })()`); await pause(250);
+evalJs(S, `(() => { document.getElementById('ss-confirm-reset').click(); return 'true'; })()`); await pause(300);
+evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-back]').click(); return 'true'; })()`); await pause(300);
+const marks1 = evalJs(S, chipRead);
+add('Colors: Reset Color Theme on Dark 1 takes its mark away', marks1.view && marks1.dark.mark === '' && marks1.dark.label === '', JSON.stringify(marks1));
+
+// The font list's Recently Used group (ours): Georgia, Verdana and then Times New Roman picked for Headings leave Times
+// In Use, so Paragraphs' list shows Verdana then Georgia under Recently Used; typed words in the search box hide the group.
+await openView('Fonts');
+browser(S, 'click', '[data-ss-view="Headings"]'); await pause(300);
+browser(S, 'click', '[data-ss-fontrow="h"]'); await pause(300);
+for (const n of ['Georgia', 'Verdana', 'Times New Roman']) { evalJs(S, `(() => { document.querySelector('#ss-font-list [aria-label="${n}"]').click(); return 'true'; })()`); await pause(200); }
+browser(S, 'click', '[data-ss-fontrow="h"]'); await pause(200);
+browser(S, 'click', '[data-ss-back]'); await pause(300);
+browser(S, 'click', '[data-ss-view="Paragraphs"]'); await pause(300);
+browser(S, 'click', '[data-ss-fontrow="p"]'); await pause(300);
+const recentRead = `(() => { const h = [...document.querySelectorAll('#ss-font-list .ss-fl-h')].find((e) => e.textContent === 'Recently Used'); const rows = []; for (let e = h?.nextElementSibling; e && e.matches('.ss-fl-row'); e = e.nextElementSibling) rows.push(e.getAttribute('aria-label')); return JSON.stringify({ head: !!h, rows, stored: localStorage.getItem('fe-recent-fonts') !== null, inModel: JSON.stringify(fe.model).includes('fe-recent-fonts') }); })()`;
+const recent0 = evalJs(S, recentRead);
+add('Font list: Recently Used lists Verdana then Georgia', recent0.head && same(recent0.rows, ['Verdana', 'Georgia']) && recent0.stored && !recent0.inModel, JSON.stringify(recent0));
+browser(S, 'fill', '#ss-font-list input', 'a'); await pause(300);
+const recent1 = evalJs(S, recentRead);
+add('Font list: searching hides Recently Used', !recent1.head, JSON.stringify(recent1));
+
+// The font list's keys (ours): 'geor' in Headings' search box, then ArrowDown and Enter, picks Georgia, keeps the list open
+// with the focus on Georgia's row, and ArrowUp from that first row puts the focus back in the search box.
+await openView('Fonts');
+browser(S, 'click', '[data-ss-view="Headings"]'); await pause(300);
+browser(S, 'click', '[data-ss-fontrow="h"]'); await pause(300);
+browser(S, 'fill', '#ss-font-list input', 'geor'); await pause(300);
+evalJs(S, `(() => { document.querySelector('#ss-font-list input').focus(); return 'true'; })()`);
+const keyRead = `(() => { const a = document.activeElement, L = document.getElementById('ss-font-list'); return JSON.stringify({ open: !L.hidden, family: fe.model.siteStyles?.type?.h?.family || '', focus: a?.getAttribute('aria-label') || '', row: !!a?.matches('.ss-fl-row'), pressed: a?.getAttribute('aria-pressed'), stops: [...L.querySelectorAll('.ss-fl-row')].filter((r) => r.tabIndex === 0).length }); })()`;
+browser(S, 'press', 'ArrowDown'); await pause(150);
+browser(S, 'press', 'Enter'); await pause(300);
+const keys0 = evalJs(S, keyRead);
+add('Font list keys: ArrowDown then Enter picks Georgia, list stays open', keys0.family.startsWith('Georgia') && keys0.open && keys0.row && keys0.focus === 'Georgia' && keys0.pressed === 'true' && keys0.stops === 1, JSON.stringify(keys0));
+browser(S, 'press', 'ArrowUp'); await pause(150);
+const keys1 = evalJs(S, keyRead);
+add('Font list keys: ArrowUp from the first row goes to the search box', keys1.focus === 'Search all fonts' && keys1.open, JSON.stringify(keys1));
+
+// A slider row's value box (ours): in Headings' Line Height box, ArrowUp twice and Shift+ArrowUp once step it by the
+// slider's 0.1, ten steps with Shift; the box keeps its em, the model follows, and one Cmd+Z takes back only the last press.
+await openView('Fonts');
+browser(S, 'click', '[data-ss-view="Headings"]'); await pause(300);
+const lhBox = '#site-styles .ss-slide > input[type="text"][data-ss-set="type.h.lh"]';
+const lhRead = `(() => { const b = document.querySelector('${lhBox}'); return JSON.stringify({ box: b?.value, lh: fe.model.siteStyles?.type?.h?.lh ?? null, focus: document.activeElement === b }); })()`;
+evalJs(S, `(() => { document.querySelector('${lhBox}').focus(); return 'true'; })()`);
+const lh0 = evalJs(S, lhRead), v0 = parseFloat(lh0.box), r1 = (x) => Math.round(x * 10) / 10;
+for (const k of ['ArrowUp', 'ArrowUp', 'Shift+ArrowUp']) { browser(S, 'press', k); await pause(200); }
+const lh1 = evalJs(S, lhRead);
+add('Value box arrows: Line Height steps by 0.1, Shift by 1, keeps em', lh0.box === '1.3em' && lh1.box === `${r1(v0 + 1.2)}em` && lh1.lh === r1(v0 + 1.2) && lh1.focus, `before ${JSON.stringify(lh0)}, after ${JSON.stringify(lh1)}`);
+browser(S, 'press', 'Meta+z'); await pause(300);
+const lh2 = evalJs(S, lhRead);
+add('Value box arrows: one Cmd+Z takes back one press', lh2.box === `${r1(v0 + 0.2)}em` && lh2.lh === r1(v0 + 0.2), JSON.stringify(lh2));
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);

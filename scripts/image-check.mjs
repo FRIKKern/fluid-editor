@@ -69,6 +69,7 @@ const content = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res
   const blob = await new Promise((res) => c.toBlob(res, 'image/png')); const dt = new DataTransfer(); dt.items.add(new File([blob], 'red.png', { type: 'image/png' }));
   const inp = P.querySelector('[data-image-file]'); inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true })); await sleep(500);
   const img = fb().querySelector('.fluid-image-container img'); out.aspect = model().aspect; out.picture = !!img && img.naturalWidth === 400 && img.naturalHeight === 200; out.fill = img && d.defaultView.getComputedStyle(img).objectFit;
+  const thumb = P.querySelector('.bp-pic-img'); out.sizeLine = P.querySelector('.bp-pic-kind')?.textContent || ''; out.sizeWant = thumb ? thumb.naturalWidth + ' x ' + thumb.naturalHeight : null;
   P.querySelector('[data-btab="Design"]').click(); await sleep(100); P.querySelector('[data-image-mode="fit"]').click(); await sleep(200); out.fit = d.defaultView.getComputedStyle(fb().querySelector('.fluid-image-container img')).objectFit; const q = fb().querySelector('.fluid-image-container').getBoundingClientRect(); out.fitAspect = q.width / q.height; document.getElementById('undo').click(); await sleep(200);
   document.querySelector('#block-toolbar button[data-tb="edit"]').click(); await sleep(150); P.querySelector('[data-btab="Content"]').click(); await sleep(150);
   const a = P.querySelector('input[data-content="alt"]'); a.value = 'A red picture'; a.dispatchEvent(new Event('change', { bubbles: true })); await sleep(200); out.alt = fb().querySelector('.fluid-image-container img').alt;
@@ -78,6 +79,7 @@ const content = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res
   return JSON.stringify(out); })()`);
 add('Content tab rows', content.labels.join() === F.contentTab.join(), content.labels.join());
 add('Replace shows the picture', content.picture && content.fill === 'cover' && content.aspect === 2, JSON.stringify(content));
+add('Picture line: pixels and size', content.sizeWant === '400 x 200' && content.sizeLine.startsWith(`Image · ${content.sizeWant} · `) && /^\d+(\.\d)? (KB|MB)$/.test(content.sizeLine.split(' · ')[2] || ''), JSON.stringify([content.sizeLine, content.sizeWant]));
 add('Fit keeps the whole picture', content.fit === 'contain' && Math.abs(content.fitAspect - 2) < 0.02, JSON.stringify(content));
 add('Alt text on the picture', content.alt === 'A red picture', content.alt);
 add('Link wraps, block filled', content.href === '/services' && content.linkedFills, JSON.stringify(content));

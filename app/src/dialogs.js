@@ -81,6 +81,17 @@ const csvLine = (l) => {
   return cells;
 };
 export const parseCsv = (text) => text.split(/\r?\n/).filter((l) => l.trim()).map(csvLine);
+// Cells copied from a spreadsheet: lines of tab-separated values, laid over the data from the cell at [r, k] rightward and
+// downward. Past the grid's edge it grows as the two + do: a row of 0s with an empty label, a series of 0s with an empty name.
+export const pasteCells = (data, [r, k], text) => {
+  const block = text.replace(/\r?\n$/, '').split(/\r?\n/).map((l) => l.split('\t'));
+  const width = Math.max(data[0]?.length ?? 0, k + Math.max(...block.map((l) => l.length)));
+  const out = data.map((row) => [...row]);
+  while (out.length < r + block.length) out.push(['']);
+  out.forEach((row, i) => { while (row.length < width) row.push(i ? '0' : ''); });
+  block.forEach((l, i) => l.forEach((v, j) => { out[r + i][k + j] = v.trim(); }));
+  return out;
+};
 
 export const DIALOGS = {
   Instagram: {
@@ -134,7 +145,11 @@ export const DIALOGS = {
         { k: 'help', y: 122, h: 88, text: 'Your data is provided here in CSV (comma separated value) format. You can copy the text below and save it as a .csv file to export your data. To import a spreadsheet, first save it as a .csv file. Then open it with a text editor and copy and paste the content into the box below, overwriting the existing text.' },
         { k: 'label', y: 232, text: 'Chart Data' },
         { k: 'area', y: 254, h: 144, key: 'chartData' },
+        { k: 'note', y: 400 },
         { k: 'button', y: 427, text: 'Update', action: 'csv' },
+        // Not on the oracle: a file button for the help's save-as-.csv steps (chart-csv-file.js).
+        { k: 'button', y: 493, text: 'Open .csv file', action: 'csv-open', accept: '.csv,text/csv' },
+        { k: 'button', y: 559, text: 'Download .csv', action: 'csv-download' },
       ],
     },
   },
@@ -185,6 +200,7 @@ export const DIALOGS = {
 };
 export const dialogOf = (b) => (b?.type === 'shape' && b.label && DIALOGS[b.label]) || null;
 
+const CROSS = '<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 1l8 8M9 1l-8 8"/></svg>';
 const CHEVRON = '<svg class="dl-chev" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg>';
 const TICK = '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true"><path d="M6.5 11.3l3 3 6-6.6" stroke="#fff" stroke-width="1.5"/></svg>';
 const LAYOUT_ICONS = { Slideshow: '<rect x="2" y="2" width="28" height="16"/><rect x="2" y="22" width="7" height="6"/><rect x="12.5" y="22" width="7" height="6"/><rect x="23" y="22" width="7" height="6"/>', Carousel: '<rect x="8" y="4" width="16" height="22"/><path d="M2 4v22M30 4v22M5 4v22M27 4v22"/>', Grid: '<rect x="4" y="4" width="10" height="10"/><rect x="18" y="4" width="10" height="10"/><rect x="4" y="18" width="10" height="10"/><rect x="18" y="18" width="10" height="10"/>', Stacked: '<rect x="2" y="2" width="28" height="18"/><path d="M2 24h28M2 24v4M30 24v4"/>' };
@@ -240,9 +256,12 @@ function rowHtml(r, cw, b, pages) {
         return `\0${cells.length - 1}\0`;
       };
       const plus = (y, x, what) => `<button type="button" class="dl-plus" style="top:${y}px;left:${x}px" data-dl-add="${what}" aria-label="Add a ${what}"${dis}>${PLUS}+</button>`;
+      // Each data row's grip and each series' header hold a Remove (chart-grid.js), never on the last row or series.
+      const remove = (y, x, what, i, can) => (can && !off ? `<button type="button" class="dl-remove" style="top:${y + 11}px;left:${x}px" data-dl-remove="${what}:${i}" aria-label="${esc(`Remove ${what} ${what === 'row' ? row(i) : col(i)}`)}">${CROSS}</button>` : '');
       const rowsAt = [...d.slice(1).map((_, n) => 44 * (n + 1)), 44 * d.length + 2];
       const html = head.map((c, k) => cell(0, c, k >= 1 && k <= n ? d[0][k] ?? '' : '', ' is-head', k >= 1 && k <= n && `0,${k}`, 1, k + 1)).join('') + plus(0, plusAt, 'series')
-        + rowsAt.map((y, r) => body.map((c, k) => cell(y, c, k >= 1 && k <= n + 1 ? d[r + 1]?.[k - 1] ?? '' : '', r % 2 && d[r + 1] ? ' is-alt' : '', d[r + 1] && k >= 1 && k <= n + 1 && `${r + 1},${k - 1}`, r + 2, k + 1)).join('') + (d[r + 1] ? `<span class="dl-grip" style="top:${y}px"></span>` : plus(y, 55, 'row'))).join('');
+        + rowsAt.map((y, r) => body.map((c, k) => cell(y, c, k >= 1 && k <= n + 1 ? d[r + 1]?.[k - 1] ?? '' : '', r % 2 && d[r + 1] ? ' is-alt' : '', d[r + 1] && k >= 1 && k <= n + 1 && `${r + 1},${k - 1}`, r + 2, k + 1)).join('') + (d[r + 1] ? `<span class="dl-grip" style="top:${y}px"></span>${remove(y, 33, 'row', r + 1, d.length > 2)}` : plus(y, 55, 'row'))).join('')
+        + series.map(([x], k) => remove(0, x + 110 - 28, 'series', k + 1, n > 1)).join('');
       for (let again = true; again;) {
         const count = new Map();
         for (const c of cells) count.set(c.name, (count.get(c.name) || 0) + 1);
@@ -254,7 +273,8 @@ function rowHtml(r, cw, b, pages) {
     }
     case 'area': return `<div class="${cls}" ${at(r.y, r.h)}><textarea aria-label="Chart Data" data-dl-area="${r.key}"${dis}>${esc(chartCsv(v))}</textarea></div>`;
     // Update is off until the box's text differs from the data (CAP-T12CHARTCELLS.json, CAP-T12CHARTCONFIRM.json).
-    case 'button': return `<div class="${cls}" ${at(r.y, 44)}><button type="button"${r.action ? ` data-dl-action="${r.action}"` : ''}${dis || (r.action === 'csv' ? ' disabled' : '')}><div>${esc(r.text)}</div></button></div>`;
+    case 'button': return `<div class="${cls}" ${at(r.y, 44)}><button type="button"${r.action ? ` data-dl-action="${r.action}"` : ''}${dis || (r.action === 'csv' ? ' disabled' : '')}><div>${esc(r.text)}</div></button>${r.accept ? `<input type="file" hidden accept="${r.accept}" aria-label="${esc(r.text)}" data-dl-file="${r.action}">` : ''}</div>`;
+    case 'note': return `<div class="${cls}" ${at(r.y, 22)} role="status" data-dl-note></div>`;
     default: return '';
   }
 }

@@ -130,6 +130,24 @@ x = await pull('s', 0, -1); const o1 = P5['fill s up 1'];
 add('Phone Fill s up: 1 row, 50 high', area(x) === o1.block.mobile && near(x.block, [o1.block.box[2], o1.block.box[3]], 1), `${JSON.stringify(x)} ${o1.block.mobile}`);
 await deskView();
 
+// The link editor suggests the site's pages as an address is typed: 'ab' leaves About, ArrowDown and Enter put its link in.
+evalJs(S, `(async () => { ${sleep} const next = JSON.parse(window.__start); const one = next.sections[1].blocks.find((x) => x.id === '${id}'); delete one.href; delete one.newTab; fe.load(next); await sleep(300); return 'true'; })()`); await pause(100);
+const sug = evalJs(S, `(async () => { ${sleep} fe.select(${JSON.stringify(sid)}, ${J}); await sleep(200); document.querySelector('#block-toolbar [data-tb="link"]').click(); await sleep(200);
+  const P = document.getElementById('link-popover'), inp = P.querySelector('.lk-input'), list = P.querySelector('.lk-pages'), out = {};
+  inp.value = 'ab'; inp.dispatchEvent(new Event('input', { bubbles: true })); await sleep(80);
+  out.role = [inp.getAttribute('role'), list.getAttribute('role'), inp.getAttribute('aria-controls') === list.id && !!list.id];
+  out.options = [...list.querySelectorAll('[role="option"]')].filter((o) => !o.hidden && !o.closest('[hidden]') && !list.hidden).map((o) => o.querySelector('span').textContent);
+  inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true })); await sleep(60);
+  const act = inp.getAttribute('aria-activedescendant'); out.active = act ? document.getElementById(act)?.dataset.href : null;
+  inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await sleep(200);
+  out.value = inp.value; out.model = fe.model.sections[1].blocks.find((x) => x.id === ${J}).href || '';
+  out.a = document.getElementById('site-frame').contentDocument.querySelector('.fe-block-${id} a')?.getAttribute('href');
+  inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(60);
+  if (!P.hidden) inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(60);
+  return JSON.stringify(out); })()`);
+add('Link suggests About for ab', sug.role.join() === 'combobox,listbox,true' && sug.options.join() === 'About' && sug.active === '/about', JSON.stringify(sug));
+add('ArrowDown, Enter links the About page', sug.value === '/about' && sug.model === '/about' && sug.a === '/about', JSON.stringify(sug));
+
 console.log(`Button: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/button-check.json', import.meta.url), `${JSON.stringify({ check: 'button design tab as on the oracle', pass, total, results }, null, 2)}\n`);
 if (!total || pass !== total) process.exitCode = 1;

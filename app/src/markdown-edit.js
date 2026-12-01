@@ -115,6 +115,9 @@ export function mdEnter(v, s, e) {
   const mark = m[1] ? m[0] : m[2] ? `${Number(m[2]) + 1}. ` : quoteMark(v, from);
   return done(`${v.slice(0, s)}\n${mark}${v.slice(s)}`, s + 1 + mark.length);
 }
+// Cmd+B, Cmd+I and Cmd+K (Ctrl off a Mac) press the bar's Bold, Italic and Link (ours). e.code, as the letters move with the layout.
+const MD_KEYS = { KeyB: 'bold', KeyI: 'italic', KeyK: 'link' };
+export const mdKey = (e) => ((e.metaKey !== e.ctrlKey) && !e.altKey && !e.shiftKey && MD_KEYS[e.code]) || null;
 // Backspace right after an empty item's mark takes the whole mark.
 export function mdBackspace(v, s, e) {
   if (s !== e) return null;

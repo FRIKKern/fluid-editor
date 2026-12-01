@@ -3,7 +3,7 @@
 // the same frame sizes: section height, wrapper padding, grid height, gaps and theme colors.
 // Writes parity/section-check.json. Usage: npm run section-check (dev server on 5178).
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, requireSameEngine } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, requireSameEngine, cleanStart, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 const FIND = (n) => JSON.parse(readFileSync(new URL('../parity/findings/' + n + '.json', import.meta.url)));
 
@@ -89,6 +89,158 @@ for (const [label, o] of Object.entries(design).filter(([k, v]) => (k === 'base'
   themes.push({ label, theme: o.theme, ok });
   console.log(label.padEnd(12), (o.theme || 'default').padEnd(15), ok ? 'match' : `DIFF oracle ${o.bg} ${o.ink} ours ${r.bg} ${r.ink}`);
 }
+// Move Section Down from the keyboard (ours, not read on the oracle: section-moves.js). From the top of the page, the first
+// section's Move Down pressed four times by Enter: after each press the section is in the canvas's view and the focus is on
+// its Move Down button, on Move Up once it is the last. The page must have scrolled, else nothing was checked.
+const moves = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = (id) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center' } } });
+    const sec = (k) => ({ id: 's' + k, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 24, mobile: 24 }, blocks: [shape('b' + k)] });
+    fe.load({ version: 1, title: 't', sections: [0, 1, 2, 3, 4].map(sec) }); await sleep(300);
+    const f = document.getElementById('site-frame'); f.contentWindow.scrollTo({ top: 0, behavior: 'instant' }); await sleep(150);
+    fe.select('s0', 'b0'); await sleep(200);
+    const b = f.contentDocument.querySelector('.fe-block[data-block-id="b0"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
+  browser(S, 'press', 'Alt+Shift+e'); await pause(250);
+  evalJs(S, `(() => { document.querySelector('#section-chrome [data-sc="down"]').focus(); return 1; })()`);
+  const read = () => evalJs(S, `(() => { const f = document.getElementById('site-frame'), W = f.contentWindow, q = f.contentDocument.querySelector('section[data-section-id="s0"]').getBoundingClientRect(), h = W.innerHeight;
+    return JSON.stringify({ at: fe.model.sections.findIndex((x) => x.id === 's0'), inView: (q.top >= -1 && q.bottom <= h + 1) || (q.top <= 1 && q.bottom >= h - 1), top: Math.round(q.top), bottom: Math.round(q.bottom), h, scrollY: Math.round(W.scrollY), focus: document.activeElement?.dataset?.sc || document.activeElement?.tagName }); })()`);
+  const start = read();
+  for (let i = 1; i <= 4; i++) {
+    browser(S, 'press', 'Enter'); await pause(350);
+    const r = read(), want = i < 4 ? 'down' : 'up', ok = r.at === i && r.inView && r.focus === want;
+    n++; if (!ok) bad++;
+    moves.push({ press: i, ok, ...r });
+    console.log(`Move Down ${i}`.padEnd(12), ok ? 'match' : `DIFF want at ${i}, in view, focus ${want}; ours ${JSON.stringify(r)}`);
+  }
+  const scrolled = start.scrollY === 0 && moves.at(-1)?.scrollY > 0;
+  n++; if (!scrolled) bad++;
+  console.log('Move scroll'.padEnd(12), scrolled ? 'match' : `DIFF the canvas never scrolled: from ${start.scrollY} to ${moves.at(-1)?.scrollY}`);
+}
+// Copy Style and Paste Style (ours, not read on the oracle: section-style-copy.js). Section 1 set to Large with a divider in its
+// panel, Copy Style; section 2's panel: Paste is greyed until then, and after Paste its height and divider match and its blocks
+// are as they were, in one undo step that puts section 2 back.
+const styleCopy = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = (id) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center' } } });
+    const sec = (k) => ({ id: 's' + k, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 24, mobile: 24 }, blocks: [shape('b' + k)] });
+    fe.load({ version: 1, title: 't', sections: [0, 1].map(sec) }); await sleep(300);
+    const P = document.getElementById('section-panel'), q = (x) => P.querySelector(x);
+    const open = async (k) => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await sleep(100); fe.select('s' + k, 'b' + k); await sleep(150); document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(200); };
+    const S1 = () => fe.model.sections[1], look = (s) => JSON.stringify({ height: s.height, divider: !!s.divider }), blocks = () => JSON.stringify(S1().blocks);
+    await open(0); const greyed = !!q('[data-sact="pasteStyle"]')?.disabled;
+    q('[data-sact="height"][data-v="large"]').click(); await sleep(100); q('input[data-act="divider"]').click(); await sleep(150);
+    q('[data-sact="copyStyle"]').click(); await sleep(100);
+    await open(1); const was = JSON.stringify(S1()), blocksWas = blocks(), depth = fe.undoDepth;
+    q('[data-sact="pasteStyle"]').click(); await sleep(200);
+    const pasted = look(S1()), want = look(fe.model.sections[0]), steps = fe.undoDepth - depth, blocksSame = blocks() === blocksWas;
+    fe.undo(); await sleep(200);
+    return JSON.stringify({ greyed, want, pasted, steps, blocksSame, back: JSON.stringify(S1()) === was }); })()`);
+  const ok = r.greyed && r.want === JSON.stringify({ height: 'large', divider: true }) && r.pasted === r.want && r.steps === 1 && r.blocksSame && r.back;
+  n++; if (!ok) bad++;
+  styleCopy.push({ ok, ...r });
+  console.log('Paste Style'.padEnd(12), ok ? 'match' : `DIFF want Paste greyed first, Large with a divider pasted in one step, blocks kept, one undo back; ours ${JSON.stringify(r)}`);
+}
+// Fit beside Row Count (ours, not read on the oracle: section-chrome.js wireRowFit). A section of 24 rows with a block on rows
+// 1 to 6 and one on rows 9 to 19: the bottom block removed, Fit sets desktop's rows to 6, the box reads 6, the grid has 6 rows,
+// Fit is greyed, phone keeps its 24, in one undo step that gives back 24.
+const rowFit = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = (id, area) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area, z: 1, justify: 'center', align: 'center' }, mobile: { area, z: 1, justify: 'center', align: 'center' } } });
+    fe.load({ version: 1, title: 't', sections: [{ id: 's0', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 24, mobile: 24 }, blocks: [shape('b0', [1, 2, 7, 8]), shape('b1', [9, 2, 20, 8])] }] }); await sleep(300);
+    fe.select('s0', 'b1'); await sleep(150);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true })); await sleep(200);
+    const removed = fe.model.sections[0].blocks.length === 1;
+    fe.select('s0', 'b0'); await sleep(150); document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(250);
+    const P = document.getElementById('section-panel'), q = (x) => P.querySelector(x);
+    const grid = () => getComputedStyle(document.getElementById('site-frame').contentDocument.querySelector('section[data-section-id="s0"] .fluid-engine')).gridTemplateRows.trim().split(/\\s+/).length;
+    const fitWas = !!q('[data-fit-rows]') && !q('[data-fit-rows]').disabled, depth = fe.undoDepth;
+    q('[data-fit-rows]').click(); await sleep(250);
+    const box = q('input[data-act="rows"]')?.value, rows = { ...fe.model.sections[0].rows }, gridRows = grid(), steps = fe.undoDepth - depth, greyed = !!q('[data-fit-rows]')?.disabled;
+    fe.undo(); await sleep(250);
+    return JSON.stringify({ removed, fitWas, box, rows, gridRows, steps, greyed, back: fe.model.sections[0].rows.desktop, boxBack: q('input[data-act="rows"]')?.value }); })()`);
+  const ok = r.removed && r.fitWas && r.box === '6' && r.rows.desktop === 6 && r.rows.mobile === 24 && r.gridRows === 6 && r.steps === 1 && r.greyed && r.back === 24 && r.boxBack === '24';
+  n++; if (!ok) bad++;
+  rowFit.push({ ok, ...r });
+  console.log('Row Fit'.padEnd(12), ok ? 'match' : `DIFF want Fit to 6 rows (box, grid), greyed, phone 24, one step, undo to 24; ours ${JSON.stringify(r)}`);
+}
+// The row handle from the keyboard (ours, not read on the oracle: row-keys.js). A section of 10 rows whose block ends at row 6:
+// its row handle focused, ArrowDown twice gives 12 rows and aria-valuenow 12, its least 6; Home gives 6, and one undo gives 12
+// back, the two arrows one step of their own.
+const rowKeys = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const area = [1, 2, 7, 8], shape = { id: 'b0', type: 'shape', label: 'b0', fill: '#ccc', layout: { desktop: { area, z: 1, justify: 'center', align: 'center' }, mobile: { area, z: 1, justify: 'center', align: 'center' } } };
+    fe.load({ version: 1, title: 't', sections: [{ id: 's0', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 }, blocks: [shape] }] }); await sleep(300);
+    const D = document.getElementById('site-frame').contentDocument, el = D.querySelector('section[data-section-id="s0"] .fluid-engine');
+    for (const t of ['pointerover', 'pointermove']) el.dispatchEvent(new PointerEvent(t, { bubbles: true })); await sleep(200);
+    const h = () => document.querySelector('#section-chrome .sc-rows');
+    const handle = h(); if (!handle) return JSON.stringify({ handle: false });
+    handle.focus(); const focused = document.activeElement === handle, role = handle.getAttribute('role');
+    const key = async (k) => { h().dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); await sleep(60); };
+    await key('ArrowDown'); await key('ArrowDown');
+    const rows = fe.model.sections[0].rows.desktop, now = h().getAttribute('aria-valuenow'), min = h().getAttribute('aria-valuemin');
+    await key('Home'); await sleep(100);
+    const home = fe.model.sections[0].rows.desktop, nowHome = h()?.getAttribute('aria-valuenow');
+    fe.undo(); await sleep(200);
+    return JSON.stringify({ handle: true, focused, role, rows, now, min, home, nowHome, back: fe.model.sections[0].rows.desktop }); })()`);
+  const ok = r.handle && r.focused && r.role === 'slider' && r.rows === 12 && r.now === '12' && r.min === '6' && r.home === 6 && r.nowHome === '6' && r.back === 12;
+  n++; if (!ok) bad++;
+  rowKeys.push({ ok, ...r });
+  console.log('Row keys'.padEnd(12), ok ? 'match' : `DIFF want the handle a focusable slider, ArrowDown twice 12 rows (valuenow 12, min 6), Home 6, one undo back to 12; ours ${JSON.stringify(r)}`);
+}
+// Add Section on an empty page (ours, not read on the oracle: section-chrome.js EMPTY_PAGE_HTML). Both sections removed by their
+// own Remove: the canvas shows one button named Add Section; it opens Add a Section, and Add Blank gives one section of 8 rows in
+// one undo step. Undo empties the page again and the button is back.
+const emptyPage = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = (id) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center' } } });
+    const sec = (k) => ({ id: 's' + k, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 24, mobile: 24 }, blocks: [shape('b' + k)] });
+    fe.load({ version: 1, title: 't', sections: [0, 1].map(sec) }); await sleep(300);
+    const D = document.getElementById('site-frame').contentDocument, buttons = () => [...D.querySelectorAll('#page button')].filter((b) => b.getAttribute('aria-label') === 'Add Section' && b.textContent.trim() === 'Add Section');
+    for (const k of [0, 1]) { const el = D.querySelector('section[data-section-id="s' + k + '"] .fluid-engine'); for (const t of ['pointerover', 'pointermove']) el.dispatchEvent(new PointerEvent(t, { bubbles: true })); await sleep(150);
+      document.querySelector('#section-chrome [data-sc="remove"]')?.click(); await sleep(250); }
+    const emptied = fe.model.sections.length === 0, shown = buttons().length, depth = fe.undoDepth;
+    buttons()[0]?.click(); await sleep(250);
+    const P = document.getElementById('add-section-panel'), opened = !P.hidden;
+    P.querySelector('[data-as="blank"]')?.click(); await sleep(300);
+    const secs = fe.model.sections.map((x) => x.rows.desktop), steps = fe.undoDepth - depth, drawn = D.querySelectorAll('section.page-section').length, gone = buttons().length === 0;
+    fe.undo(); await sleep(250);
+    return JSON.stringify({ emptied, shown, opened, secs, steps, drawn, gone, back: fe.model.sections.length === 0 && buttons().length === 1 }); })()`);
+  const ok = r.emptied && r.shown === 1 && r.opened && r.secs.length === 1 && r.secs[0] === 8 && r.steps === 1 && r.drawn === 1 && r.gone && r.back;
+  n++; if (!ok) bad++;
+  emptyPage.push({ ok, ...r });
+  console.log('Empty page'.padEnd(12), ok ? 'match' : `DIFF want both removed, one Add Section button, Add a Section open, Add Blank gives one 8-row section in one step, undo brings the button back; ours ${JSON.stringify(r)}`);
+}
+// View Layouts from the keyboard (ours, not read on the oracle: layouts-keys.js). A Text and Image section, its panel open:
+// tile 1 focused, ArrowDown goes to the next built tile, Enter picks it: the section shows that layout, in one undo step, its
+// tile keeps the focus and is the one marked aria-current.
+const layoutKeys = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r0 = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const s = fe.model.sections[0]; fe.addBlock(s.id, 'Text'); fe.addBlock(s.id, 'Image'); await sleep(200);
+    const pool = fe.model.sections[0].blocks, of = (t) => JSON.parse(JSON.stringify(pool.find((b) => b.type === t)));
+    const m = JSON.parse(JSON.stringify(fe.model)), o = m.sections[0];
+    o.blocks = [{ ...of('text'), html: '<p>Paragraph words for a probe</p>', id: 'paaaaaaaaaaaaaaaaaaaaaaa' }, { ...of('image'), id: 'iaaaaaaaaaaaaaaaaaaaaaaa' }]; m.sections = [o];
+    fe.load(m); await sleep(300); fe.select(o.id, 'iaaaaaaaaaaaaaaaaaaaaaaa'); await sleep(200);
+    [...document.querySelectorAll('#section-chrome [data-sc="layouts"]')].find((b) => b.getBoundingClientRect().width > 0)?.click(); await sleep(300);
+    const P = document.getElementById('layouts-panel'), first = P.querySelector('.lo-tile[data-layout]:not(:disabled)');
+    first?.focus(); await sleep(100);
+    return JSON.stringify({ open: !P.hidden, first: first ? +first.dataset.layout : null, depth: fe.undoDepth }); })()`);
+  browser(S, 'press', 'ArrowDown'); await pause(250);
+  const moved = evalJs(S, `(() => JSON.stringify(document.activeElement?.dataset?.layout ?? null))()`);
+  browser(S, 'press', 'Enter'); await pause(500);
+  const r = evalJs(S, `(() => { const P = document.getElementById('layouts-panel'), a = document.activeElement;
+    return JSON.stringify({ focus: a?.closest?.('#layouts-panel') ? a.dataset.layout ?? null : a?.tagName, current: [...P.querySelectorAll('.lo-tile[aria-current="true"]')].map((t) => t.dataset.layout).join(), on: [...P.querySelectorAll('.lo-tile.is-on')].map((t) => t.dataset.layout).join(), depth: fe.undoDepth }); })()`);
+  const next = moved != null && String(moved) !== String(r0.first) ? String(moved) : null;
+  const ok = r0.open && r0.first === 0 && next === '1' && r.focus === next && r.current === next && r.on === next && r.depth - r0.depth === 1;
+  n++; if (!ok) bad++;
+  layoutKeys.push({ ok, ...r0, moved, ...r });
+  console.log('Layout keys'.padEnd(12), ok ? 'match' : `DIFF want tile 1 focused, ArrowDown to tile 2, Enter picks it: focus, aria-current and the mark on tile 2, one step; ours ${JSON.stringify({ ...r0, moved, ...r })}`);
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, rowKeys, emptyPage, layoutKeys }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);

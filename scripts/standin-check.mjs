@@ -562,6 +562,48 @@ viewport(S, 1600, 1400);
   add('Archive: Group by, Item date, Group count, Layout, Columns and Alignment keep their values; one undo step each; Dates ascending is off', ar.sp.arGroup === 'Year' && ar.sp.arDate === false && ar.sp.arCount === true && ar.sp.arLayout === 'List' && ar.sp.arColumns === 'false' && ar.sp.arAlign === 'center' && aru.sp.arAlign === undefined && aru.sp.arColumns === 'false' && off, JSON.stringify({ ar, aru, off }));
   if (process.env.SP_SHOT) screenshot(S, process.env.SP_SHOT);
 }
+// A published Map's zoom buttons (ours): in Preview, Zoom in moves one step along MAP_ZOOMS and the map group's scale doubles per
+// two steps, as render.js draws it; the block's saved zoom stays; at the ladder's end the button is aria-disabled.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const mz = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const d = document.getElementById('site-frame').contentDocument, pm = () => d.querySelector('#block-map1 .page-map'), scale = () => Number(pm().querySelector('.fe-map > g').getAttribute('transform').match(/scale\(([^)]+)\)/)[1]), btn = (l) => pm().querySelector('[aria-label="' + l + '"]'), saved = () => fe.model.sections[1].blocks.find((b) => b.id === 'map1').mapZoom; ${body} })()`);
+  const loadMap = (zoom) => mz(`const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'map1', type: 'map', mapControls: true, mapZoom: ${zoom}, layout: { desktop: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(next); await sleep(400); if (!document.body.classList.contains('is-preview')) document.getElementById('preview').click(); await sleep(350); return 'true';`);
+  loadMap(12);
+  const zin = mz(`const a = scale(); btn('Zoom in').click(); await sleep(50); const b = scale(); btn('Zoom in').click(); await sleep(50); return JSON.stringify({ a, b, c: scale(), saved: saved(), preview: d.body.classList.contains('is-preview') });`);
+  add('Map: Zoom in in Preview doubles per two steps; saved zoom stays', zin.preview && zin.a === 1 && Math.abs(zin.b - Math.SQRT2) < 1e-9 && zin.c === 2 && zin.saved === 12, JSON.stringify(zin));
+  loadMap(1);
+  const zout = mz(`const a = scale(), was = btn('Zoom out').getAttribute('aria-disabled'); btn('Zoom out').click(); await sleep(50); const b = scale(); btn('Zoom out').click(); await sleep(50); return JSON.stringify({ a, b, c: scale(), was, now: btn('Zoom out').getAttribute('aria-disabled'), inOn: btn('Zoom in').getAttribute('aria-disabled'), saved: saved() });`);
+  add('Map: Zoom out stops at the ladder\'s end, greyed there', zout.a === 2 ** (-11 / 2) && zout.b === 2 ** -6 && zout.c === 2 ** -6 && zout.was === null && zout.now === 'true' && zout.inOn === null && zout.saved === 1, JSON.stringify(zout));
+  mz(`if (document.body.classList.contains('is-preview')) document.getElementById('preview').click(); await sleep(300); return 'true';`);
+}
+// A published two-series Bar Chart's legend (ours, inferred): a press on the second item hides that series' bars and greys the
+// item (aria-pressed false), the first series' bars still show; a second press shows them again.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'chart1', type: 'shape', standin: 'chart', label: 'Chart', chartLegend: true, chartData: [['', 'A', 'B'], ['One', '100', '200'], ['Two', '150', '50']], layout: { desktop: { area: [1, 2, 21, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 21, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const lg = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const lis = [...document.querySelectorAll('.chart-block-legend li')], gone = (e) => { const c = getComputedStyle(e); return c.display === 'none' || c.opacity === '0'; }, state = (k) => [...document.querySelectorAll('.fe-chart-bar[data-series="' + k + '"]')].map(gone); const a = { pressed: lis.map((l) => l.getAttribute('aria-pressed')), role: lis[1]?.getAttribute('role'), s0: state(0), s1: state(1) }; lis[1].click(); await sleep(50); const b = { pressed: lis[1].getAttribute('aria-pressed'), s0: state(0), s1: state(1) }; lis[1].click(); await sleep(50); const c = { pressed: lis[1].getAttribute('aria-pressed'), s0: state(0), s1: state(1) }; return JSON.stringify({ n: lis.length, a, b, c }); })()`);
+  const all = (xs, v) => xs.length === 2 && xs.every((x) => x === v);
+  add('Chart: a legend press hides its series; again shows it', lg.n === 2 && lg.a.role === 'button' && lg.a.pressed.join() === 'true,true' && all(lg.a.s0, false) && all(lg.a.s1, false)
+    && lg.b.pressed === 'false' && all(lg.b.s0, false) && all(lg.b.s1, true) && lg.c.pressed === 'true' && all(lg.c.s0, false) && all(lg.c.s1, false), JSON.stringify(lg));
+}
+// A published Newsletter (ours, inferred): on page.html the email takes typing and Tab reaches it; Sign Up with it empty
+// leaves the form, the browser's own check refusing it; with a@b.co the fields go and 'Thank you!' shows in a status line
+// that has the focus. The editor canvas's field stays readonly.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const canvasRo = evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'nl1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Newsletter', standin: 'newsletter', layout: { desktop: { area: [1, 2, 13, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); const i = document.getElementById('site-frame').contentDocument.querySelector('.newsletter-form input[type=email]'); return JSON.stringify(i ? i.readOnly : null); })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const nq = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const f = document.querySelector('.newsletter-form'), em = f && f.querySelector('input[type=email]'), st = f && f.querySelector('.newsletter-form-submission-text'), shown = (e) => !!e && e.getClientRects().length > 0; ${body} })()`);
+  nq(`document.activeElement && document.activeElement.blur(); window.focus(); return 'true';`);
+  let tabbed = false;
+  for (let k = 0; k < 40 && !tabbed; k++) { browser(S, 'press', 'Tab'); await pause(60); tabbed = nq(`return JSON.stringify(!!em && document.activeElement === em);`); }
+  const empty = nq(`em.value = ''; f.querySelector('.newsletter-form-button').click(); await sleep(100); return JSON.stringify({ readonly: em.readOnly, fields: shown(em), status: shown(st), submitted: f.classList.contains('is-submitted') });`);
+  const done = nq(`em.value = 'a@b.co'; em.dispatchEvent(new Event('input', { bubbles: true })); f.querySelector('.newsletter-form-button').click(); await sleep(100); return JSON.stringify({ fields: shown(em), status: shown(st), text: st && st.textContent.trim(), role: st && st.getAttribute('role'), focus: !!st && document.activeElement === st });`);
+  add('Newsletter, published: Tab reaches the email; Sign Up checks it, then shows its thank-you with the focus; the canvas stays readonly',
+    canvasRo === true && tabbed && empty.readonly === false && empty.fields && !empty.status && !empty.submitted
+    && !done.fields && done.status && done.text === 'Thank you!' && done.role === 'status' && done.focus, JSON.stringify({ canvasRo, tabbed, empty, done }));
+}
 writeFileSync(new URL('../parity/standin-check.json', import.meta.url), `${JSON.stringify({ check: 'content that follows the width', pass, total, results }, null, 1)}\n`);
 console.log(`Stand-ins: ${pass} of ${total} checks match`);
 process.exit(total && pass === total ? 0 : 1);

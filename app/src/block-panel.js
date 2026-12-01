@@ -9,10 +9,12 @@ import { SHAPES, shapeById } from './shapes.js';
 import { IMAGE_SHAPE_TABS, imageShapesOf } from './image-shapes.js';
 import { richHtml, ACCORDION_STYLES, escapeHtml as esc, DESIGN_DEFAULTS, BLEND_MODES, STROKE_PX, MAP_STYLES, MAP_ZOOMS, mapArt, mapVars, socialGlyph, socialKind, SOCIAL_SIZES, SOCIAL_STYLES } from './render.js';
 import { linkKind, linkSummary, parseMail, parsePhone } from './link-kinds.js';
+import { SUGGEST_ID } from './link-suggest.js';
 import { HITS, resetBtn, ARROWS, barHtml, POSE_RANGE } from './anim-panel.js';
 import { effectPanelHtml } from './effect-panel.js';
 import { formFieldsPanelHtml } from './form-fields.js';
 import { lookBox } from './code-look.js';
+import { mdPreviewSwitchHtml } from './md-preview.js';
 import { scrollingContentHtml, scrollingDesignHtml } from './scrolling-panel.js';
 import { STANDIN_PANELS, standinTabs, standinContentHtml, standinDesignHtml, standinHelpHtml, standinViewHtml } from './standin-panels.js';
 
@@ -62,13 +64,24 @@ function buttonContentHtml(c) {
 // file from this computer; Edit opens the Edit menu, whose Edit image is the full-screen image editor
 // (image-editor.js). Only the menu's two AI rows, Edit with AI and Reshoot, are not built.
 const addBox = (title, note, act) => `<button type="button" class="bp-add-box"${act ? ` data-image-act="${act}"` : ' disabled data-unbuilt title="Not built yet"'} aria-label="${title}"><span class="bp-add-plus" aria-hidden="true">${pi('<path d="M12 5v14M5 12h14"/>')}</span><strong>${title}</strong><small>${note}</small></button>`;
+// The picture's pixel size and file size after its kind ('Image · 2400 x 1600 · 1.8 MB'), filled in by editor.js
+// once the thumbnail loads; on the kind's own line, so the card keeps its measured rows. A data URL gives its bytes from its length.
+export const dataUrlBytes = (src) => {
+  const m = /^data:[^,]*?(;base64)?,/.exec(src || '');
+  if (!m) return 0;
+  const body = src.slice(m[0].length);
+  if (!m[1]) { try { return new TextEncoder().encode(decodeURIComponent(body)).length; } catch { return body.length; } }
+  return Math.floor(body.length * 3 / 4) - (body.endsWith('==') ? 2 : body.endsWith('=') ? 1 : 0);
+};
+export const fileSize = (bytes) => bytes < 1048576 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
+export const picSize = (w, h, bytes) => [`${w} x ${h}`, ...(bytes > 0 ? [fileSize(bytes)] : [])].join(' · ');
 function imageContentHtml(c) {
   // A new image (MEDIAEMPTY.json): Add an Image takes a picture from this computer, nothing is uploaded.
   if (c.empty) return `${addBox('Add an Image', '20 MB max', 'replace')}<input class="bp-pic-file" type="file" accept="image/*" hidden data-image-file>${linkField(c.href, c.pages)}`;
   const text = (key, label, value) => `<div class="bp-field"><span class="bp-flabel">${label}</span><input class="bp-text" type="text" aria-label="${label}" data-content="${key}" value="${esc(value || '')}"></div>`;
   // The picture stands on a checker, 125 high, with the focal point's ring on it (IMAGEDESIGN.json).
   const h = c.src ? Math.min(125, 276 / (c.aspect || 1.5)) : 0, w = h * (c.aspect || 1.5), [fx, fy] = c.focal || [0.5, 0.5];
-  const pic = c.src ? `<div class="bp-pic-stage"><div class="bp-pic-frame" style="width:${w}px;height:${h}px"><img class="bp-pic-img" alt="" src="${esc(c.src)}"><div class="bp-focal" role="button" tabindex="0" aria-label="Focal point" style="left:${fx * 100}%;bottom:${(1 - fy) * 100}%"></div></div></div><div class="bp-pic-name">${esc(c.filename || '')}</div><div class="bp-pic-kind">Image</div>` : '';
+  const pic = c.src ? `<div class="bp-pic-stage"><div class="bp-pic-frame" style="width:${w}px;height:${h}px"><img class="bp-pic-img" alt="" src="${esc(c.src)}"><div class="bp-focal" role="button" tabindex="0" aria-label="Focal point" style="left:${fx * 100}%;bottom:${(1 - fy) * 100}%"></div></div></div><div class="bp-pic-name">${esc(c.filename || '')}</div><div class="bp-pic-kind">Image<span data-pic-size></span></div>` : '';
   const trash = pi('<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 10v6M14 10v6"/>');
   return `<div class="bp-pic">${pic}<div class="bp-pic-actions"><button type="button" data-image-act="replace">Replace</button><button type="button" data-image-act="edit"${c.src ? '' : ' disabled'}>Edit</button><button type="button" class="bp-link-remove" data-image-act="remove" aria-label="Remove"${c.src ? '' : ' disabled'}>${trash}<span class="bp-sr">Remove</span></button></div><input class="bp-pic-file" type="file" accept="image/*" hidden data-image-file></div>`
     + (c.lightbox ? '' : linkField(c.href, c.pages))
@@ -83,6 +96,11 @@ const VIDEO_SELECTS = {
   lazy: ['Lazy Loading', [['auto', 'Auto'], ['lazy', 'Enabled'], ['eager', 'Disabled']]],
   controls: ['Player controls', [['full', 'All'], ['minimal', 'Minimal'], ['none', 'None']]],
 };
+// The line under the clip's name: its length and, for a file added here, its size ('Video · 1:24 · 12.3 MB').
+// A clip stored without a length gets it when the preview's metadata loads (editor.js).
+export const clipLength = (secs) => { const s = Math.round(Number.isFinite(secs) ? secs : 0); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+export const clipSize = (bytes) => `${Math.max(0.1, Math.round(bytes / 104857.6) / 10).toFixed(1)} MB`;
+export const clipMeta = (v, length = v.length) => ['Video', length || '0:00', ...(v.size > 0 ? [clipSize(v.size)] : [])].join(' · ');
 function videoContentHtml(c) {
   const v = c.video || {};
   const select = (key, cur) => { const [label, opts] = VIDEO_SELECTS[key]; return `<div class="sp-row"><span class="sp-label">${label}</span><select class="bp-vselect" aria-label="${label}" data-video="${key}">${opts.map(([val, text]) => `<option value="${val}"${val === cur ? ' selected' : ''}>${text}</option>`).join('')}</select></div>`; };
@@ -91,7 +109,7 @@ function videoContentHtml(c) {
   const thumb = `<div class="sp-row"><span class="sp-label">Custom thumbnail</span><label class="sp-switch"><input type="checkbox" aria-label="Custom thumbnail" data-video="thumb"${v.thumb ? ' checked' : ''}><span aria-hidden="true"></span></label></div>`
     + (!v.thumb ? '' : v.thumbSrc ? `<div class="bp-pic"><img class="bp-pic-img" alt="" src="${esc(v.thumbSrc)}"></div>` : `<button type="button" class="bp-add-box" data-video-act="thumb" aria-label="Add an Image"><span class="bp-add-plus" aria-hidden="true">${pi('<path d="M12 5v14M5 12h14"/>')}</span><strong>Add an Image</strong><small>20 MB max</small></button><input type="file" accept="image/*" hidden data-video-thumb-file>`);
   const head = v.src
-    ? `<div class="bp-vid"><div class="bp-vid-prev"><video src="${esc(v.src)}" muted playsinline aria-hidden="true"></video><span class="bp-vid-play" aria-hidden="true">${pi('<path d="M8 5v14l11-7z"/>')}</span></div><div class="bp-vid-name">${esc(v.name || '')}</div><div class="bp-vid-meta">Video · ${esc(v.length || '0:00')}</div><div class="bp-vid-acts"><button type="button" data-video-act="add">Replace</button><button type="button" class="bp-vid-trash" data-video-act="remove" aria-label="Remove">${pi('<path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13M10 11v6M14 11v6"/>')}</button></div></div>`
+    ? `<div class="bp-vid"><div class="bp-vid-prev"><video src="${esc(v.src)}" muted playsinline preload="metadata" aria-hidden="true"></video><span class="bp-vid-play" aria-hidden="true">${pi('<path d="M8 5v14l11-7z"/>')}</span></div><div class="bp-vid-name">${esc(v.name || '')}</div><div class="bp-vid-meta"${v.length ? '' : ' data-video-len-pending'}>${esc(clipMeta(v))}</div><div class="bp-vid-acts"><button type="button" data-video-act="add">Replace</button><button type="button" class="bp-vid-trash" data-video-act="remove" aria-label="Remove">${pi('<path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13M10 11v6M14 11v6"/>')}</button></div></div>`
     : `<button type="button" class="bp-add-box" data-video-act="add" aria-label="Add a Video"><span class="bp-add-plus" aria-hidden="true">${pi('<path d="M12 5v14M5 12h14"/>')}</span><strong>Add a Video</strong><small>30 minutes max</small></button>`;
   const store = `<div class="bp-video-store"><span>Video Storage</span><span>30 min left</span><button type="button" class="bp-video-tip" aria-label="Open storage dialog" aria-expanded="false" data-video-tip>${pi('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8M12 16.5v.5"/>')}</button></div>`;
   const help = '<p class="bp-help">Lazy loading is an optimization that defers loading content until the block is near the visible portion of the page.</p>';
@@ -133,13 +151,14 @@ const MD_HEADINGS = ['Paragraph', 'Heading 1', 'Heading 2', 'Heading 3', 'Headin
 const mdButton = (key, label, role = 'checkbox') => `<button type="button" role="${role}"${role === 'checkbox' ? ' aria-checked="false"' : ''} class="bp-md-btn" aria-label="${label}" data-md="${key}">${pi(MD_ICONS[key])}</button>`;
 const mdBar = () => `<div class="bp-md-bar"><div class="bp-md-head"><button type="button" class="bp-md-heading" aria-label="Heading" aria-expanded="false" data-md="heading"><span>Paragraph</span>${pi('<path d="M6 9l6 6 6-6"/>')}</button><div class="bp-md-list" hidden>${MD_HEADINGS.map((h, n) => `<button type="button" data-md-level="${n}">${h}</button>`).join('')}</div></div><i class="bp-md-sep"></i>${mdButton('bold', 'Bold')}${mdButton('italic', 'Italic')}${mdButton('link', 'Link', 'button')}<i class="bp-md-sep"></i>${mdButton('bullet', 'Bulleted List')}${mdButton('number', 'Numbered List')}<i class="bp-md-sep"></i>${mdButton('quote', 'Quote')}</div>`;
 const markdownContentHtml = (c) => mdBar() + lookEditor('markdown', c.text, 'markdown', 'Add markdown…', true) + '<p class="bp-md-note">New to Markdown? <a href="help-markdown.html" target="_blank" rel="noopener">See the syntax cheatsheet</a>.</p>';
-export const mdModalHtml = (text) => `<div class="code-modal-scrim" data-code-modal="close"></div><div class="code-modal-box is-md" role="dialog" aria-modal="true" aria-label="Code Editor"><div class="code-modal-head"><button type="button" class="code-modal-close" data-code-modal="close">Close</button><span>Code Editor</span></div>${mdBar()}${lookEditor('markdown', text, 'markdown', 'Add markdown…')}</div>`;
+export const mdModalHtml = (text) => `<div class="code-modal-scrim" data-code-modal="close"></div><div class="code-modal-box is-md" role="dialog" aria-modal="true" aria-label="Code Editor"><div class="code-modal-head"><button type="button" class="code-modal-close" data-code-modal="close">Close</button><span>Code Editor</span>${mdPreviewSwitchHtml()}</div>${mdBar()}${lookEditor('markdown', text, 'markdown', 'Add markdown…')}</div>`;
 export const mdLinkSummaryHtml = (href) => `<div class="lk-md-sum"><span class="lk-md-icon">${LINK_ICONS.url}</span><span class="lk-md-href">${esc(href)}</span></div><div class="lk-md-acts"><button type="button" data-md-link="edit">Edit</button><button type="button" data-md-link="copy">Copy</button><button type="button" data-md-link="remove">Remove Link</button></div>`;
 
 // Content tab of an embed block (CODEEMBED.json): Embed as Link or Code Snippet. A link goes
 // through a lookup service of the host, which we do not have, so every link ends in its error
 // text, and Learn More opens our own note, not the host's help page. A snippet is written in the Embed data view, with Back. Custom thumbnail stays off, as it
-// does on the oracle for anything but a video.
+// does on the oracle for anything but a video; a YouTube or Vimeo link turns it on, and on it has the Video block's
+// Add an Image box (render.js embedVideo).
 function embedContentHtml(c, open) {
   if (open === 'embed-data') return `<div class="bp-sub"><button type="button" class="bp-back" data-embed="back">${pi('<path d="M15 6l-6 6 6 6"/>')}Back</button><span>Embed data</span></div>${codeEditor('embedHtml', c.html, 'Add code…')}`;
   const seg = (v, l) => `<button type="button" role="radio" class="bp-mode${c.as === v ? ' is-on' : ''}" aria-checked="${c.as === v}" data-embed="${v}">${l}</button>`;
@@ -148,7 +167,10 @@ function embedContentHtml(c, open) {
     : `<input class="bp-text" type="text" placeholder="https://…" aria-label="Embed URL" data-content="embedUrl" value="${esc(c.url || '')}">${c.invalid ? '<p class="bp-note">No embeddable content found</p>' : ''}`;
   return `<p class="bp-note">Paste the URL of the item you’re embedding, and we’ll attempt to locate the content and format it for your site. <a class="bp-learn" href="help-embed.html" target="_blank" rel="noopener">Learn More</a></p>`
     + `<div class="bp-field"><span class="sp-label">Embed as</span><div class="bp-modes bp-modes-2" role="radiogroup" aria-label="Embed as">${seg('link', 'Link')}${seg('code', 'Code Snippet')}</div></div>${source}`
-    + `<div class="sp-row"><span class="sp-label">Custom thumbnail</span><label class="sp-switch" data-unbuilt title="Only available for embedded videos."><input type="checkbox" disabled aria-label="Custom thumbnail"><span aria-hidden="true"></span></label></div><p class="bp-note">Only available for embedded videos.</p>`
+    + (c.video
+      ? `<div class="sp-row"><span class="sp-label">Custom thumbnail</span><label class="sp-switch"><input type="checkbox" aria-label="Custom thumbnail" data-embed-thumb${c.thumb ? ' checked' : ''}><span aria-hidden="true"></span></label></div>`
+        + (!c.thumb ? '' : c.thumbSrc ? `<div class="bp-pic"><img class="bp-pic-img" alt="" src="${esc(c.thumbSrc)}"></div>` : `<button type="button" class="bp-add-box" data-embed-act="thumb" aria-label="Add an Image"><span class="bp-add-plus" aria-hidden="true">${pi('<path d="M12 5v14M5 12h14"/>')}</span><strong>Add an Image</strong><small>20 MB max</small></button><input type="file" accept="image/*" hidden data-embed-thumb-file>`)
+      : `<div class="sp-row"><span class="sp-label">Custom thumbnail</span><label class="sp-switch" title="Only available for embedded videos."><input type="checkbox" disabled aria-label="Custom thumbnail"><span aria-hidden="true"></span></label></div><p class="bp-note">Only available for embedded videos.</p>`)
     + `<div class="bp-field"><span class="sp-label">Description</span><textarea class="bp-desc" aria-label="Description" placeholder="Add description here..." data-content="description">${esc(c.description || '')}</textarea></div>`;
 }
 
@@ -215,11 +237,18 @@ function accordionDesignHtml(c, open, d) {
     + row2('Blur', `<label class="sp-switch"><input type="checkbox" data-design="blur" aria-label="Blur" ${d.blur ? 'checked' : ''}><span aria-hidden="true"></span></label>`) + '</div>';
 }
 // An image's Shape picker (parity/findings/IMAGESHAPES.json): Back stays put, the tabs and tiles scroll.
+// With a picture, each tile shows it clipped to the shape, covering the tile at the focal point, the outline on top.
 const IMAGE_TILE = { '1:1': [63.4, 63.4], '2:3': [42.7, 64.3], '3:2': [72.1, 47.9] };
-function imageShapeHtml(cur, tab) {
+function imageShapePic(s, w, h, pic, inset) {
+  const a = pic.aspect || 1.5, [fx, fy] = pic.focal || [0.5, 0.5];
+  const [iw, ih] = a > w / h ? [h * a, h] : [w, w / a], id = `bp-ishape-clip-${s.tab.replace(':', '-')}-${s.id}`;
+  return `<clipPath id="${id}"><path d="${s.d}"/></clipPath><g transform="${inset}" clip-path="url(#${id})"><image class="bp-ishape-pic" href="${esc(pic.src)}" transform="scale(${1 / w} ${1 / h})" x="${(w - iw) * fx}" y="${(h - ih) * fy}" width="${iw}" height="${ih}" preserveAspectRatio="xMidYMid slice"/></g><path class="bp-ishape-line" vector-effect="non-scaling-stroke" transform="${inset}" d="${s.d}"/>`;
+}
+function imageShapeHtml(cur, tab, pic = {}) {
   const tile = (s) => {
-    const [w, h] = IMAGE_TILE[tab], on = s.id === cur;
-    return `<button type="button" class="bp-ishape-tile${on ? ' is-on' : ''}" aria-label="${s.label}" aria-pressed="${on}" data-image-shape="${s.id}"><svg width="${w + 2}" height="${h + 2}" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path class="bp-ishape-ring" vector-effect="non-scaling-stroke" d="${s.d}"/><path class="bp-ishape-fill" vector-effect="non-scaling-stroke" transform="translate(${1 / (w + 2)} ${1 / (h + 2)}) scale(${w / (w + 2)} ${h / (h + 2)})" d="${s.d}"/></svg></button>`;
+    const [w, h] = IMAGE_TILE[tab], on = s.id === cur, inset = `translate(${1 / (w + 2)} ${1 / (h + 2)}) scale(${w / (w + 2)} ${h / (h + 2)})`;
+    const body = pic.src ? imageShapePic(s, w, h, pic, inset) : '';
+    return `<button type="button" class="bp-ishape-tile${on ? ' is-on' : ''}" aria-label="${s.label}" aria-pressed="${on}" data-image-shape="${s.id}"><svg width="${w + 2}" height="${h + 2}" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path class="bp-ishape-ring" vector-effect="non-scaling-stroke" d="${s.d}"/><path class="bp-ishape-fill" vector-effect="non-scaling-stroke" transform="${inset}" d="${s.d}"/>${body}</svg></button>`;
   };
   return `<div class="bp-ishape-head"><button type="button" class="bp-back" data-image-nav="back">${pi('<path d="M15 6l-6 6 6 6"/>')}Back</button><span>Shape</span></div>`
     + `<div class="bp-ishape-tabs" role="tablist">${IMAGE_SHAPE_TABS.map((t) => `<button type="button" role="tab" aria-selected="${t === tab}" class="bp-ishape-tab${t === tab ? ' is-on' : ''}" data-image-tab="${t}">${t}</button>`).join('')}</div>`
@@ -261,10 +290,11 @@ export function linkBoxHtml(href, groups, origin) {
     + '<div class="lk-box-acts"><button type="button" data-link-box="edit">Edit</button><button type="button" data-link-box="copy">Copy</button><button type="button" data-link-box="remove">Remove Link</button></div>';
 }
 function urlBodyHtml(href, groups, newTab) {
-  const pages = groups.filter((g) => g.pages.length).map((g) => `<div class="lk-set"><div class="lk-group">${esc(g.name)}</div>${g.pages.map((pg) => `<button type="button" class="lk-page" data-href="${esc(pg.href)}" aria-label="${esc(`${pg.label}${pg.href}`)}">${PAGE_ROW_ICON}<span>${esc(pg.label)}</span><span class="lk-path">${esc(pg.href)}</span></button>`).join('')}</div>`).join('');
-  return `<div class="lk-row"><input class="lk-input" type="text" placeholder="Enter link, search, or add files" value="${esc(href || '')}"><button type="button" class="lk-clear" aria-label="Clear selected page">×</button></div>`
+  let n = 0;
+  const pages = groups.filter((g) => g.pages.length).map((g) => `<div class="lk-set" role="group" aria-label="${esc(g.name)}"><div class="lk-group" aria-hidden="true">${esc(g.name)}</div>${g.pages.map((pg) => `<button type="button" role="option" tabindex="-1" aria-selected="false" id="${SUGGEST_ID}-${n++}" class="lk-page" data-href="${esc(pg.href)}" aria-label="${esc(`${pg.label}${pg.href}`)}">${PAGE_ROW_ICON}<span>${esc(pg.label)}</span><span class="lk-path">${esc(pg.href)}</span></button>`).join('')}</div>`).join('');
+  return `<div class="lk-row"><input class="lk-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${SUGGEST_ID}" placeholder="Enter link, search, or add files" value="${esc(href || '')}"><button type="button" class="lk-clear" aria-label="Clear selected page">×</button></div>`
     + `<label class="lk-newtab">Open link in new tab<input type="checkbox" class="lk-box"${newTab ? ' checked' : ''}></label>`
-    + `<div class="lk-pages">${pages}</div>`;
+    + `<div class="lk-pages" id="${SUGGEST_ID}" role="listbox" aria-label="Pages">${pages}</div>`;
 }
 function emailBodyHtml(href) {
   const m = parseMail(href);
@@ -376,7 +406,7 @@ const colorRow = (label, act, color) => `<div class="sp-row"><span class="sp-lab
 const sml = (d, key, def, labels, rove = false, pick) => ['S', 'M', 'L'].map((k, n) => `<button type="button" role="radio" class="sp-seg sp-txt${(d[key] || def) === k ? ' is-on' : ''}" aria-checked="${(pick ?? (d[key] || def)) === k}"${rove ? ` tabindex="${(d[key] || def) === k ? 0 : -1}"` : ''} data-dset="${key}" data-v="${k}" aria-label="${labels ? labels[n] : k}">${k}</button>`).join('');
 const dots = (d, key, label, rove = false, pick) => `<button type="button" role="radio" class="sp-seg sp-txt${d[key] === 'custom' ? ' is-on' : ''}" aria-checked="${(pick ?? d[key]) === 'custom'}"${rove ? ` tabindex="${d[key] === 'custom' ? 0 : -1}"` : ''} data-dset="${key}" data-v="custom" aria-label="${label}">···</button>`;
 // With the custom one picked, the oracle keeps the size it started from checked, while the custom one holds the Tab stop and its
-// range shows (CAP-T12THICKPICK.json). d.strokeFrom is that size, while ours remembers it (thickFrom in editor.js).
+// range shows (CAP-T12THICKPICK.json). d.strokeFrom is that size, while ours remembers it (thickCustom in editor.js).
 const thickness = (d, def) => `<div class="sp-row"><span class="sp-label">Thickness</span><span class="sp-ctl" data-rove="thickness">${sml(d, 'strokeSize', def, null, true, d.strokeSize === 'custom' ? d.strokeFrom : undefined)}${dots(d, 'strokeSize', 'Custom thickness', true, d.strokeSize === 'custom' ? d.strokeFrom : undefined)}</span></div>`
   + (d.strokeSize === 'custom' ? `<div class="sp-row sh-range"><input type="range" min="0" max="50" step="1" data-design="strokePx" aria-label="Thickness" value="${d.strokePx ?? STROKE_PX[def]}"><input type="text" data-design="strokePx" aria-label="Thickness value" value="${d.strokePx ?? STROKE_PX[def]}px"></div>` : '');
 export const PAD_PCT = { S: 3, M: 6, L: 12 };
@@ -534,14 +564,15 @@ function formContentHtml(c) {
     + '<div class="bp-form-note">Receive an email for each form response.</div><div class="bp-form-note bp-form-trial">Email notifications are disabled during trial</div>'
     + row('Additional Storage') + row('Google reCAPTCHA', 'On');
 }
-// A form's own Design rows (parity/findings/FORMADD.json). Form Style reaches every form on the site:
-// shown as the oracle shows it, its list is not built and was read only.
+// A form's own Design rows (parity/findings/FORMADD.json). Form Style reaches every form on the site: the row opens
+// Site Styles at Forms, and its sample field takes the site's Field Shape.
 const FORM_HIGHLIGHTS = [['none', 'None', 'NONE'], ['wave', 'Wave', '<i class="bp-fih-line"></i>'], ['double', 'Double Wave', '<i class="bp-fih-line"></i><i class="bp-fih-line"></i>'], ['glow', 'Glow', '<i class="bp-fih-box"></i>']];
+const FIELD_RADIUS = { Square: '0', 'Rounded Rectangle': '3px', Pill: '10px' }; // the sample field's corner, Custom: 4px
 function formDesignHtml(c, open) {
   const seg = (v, icon) => `<button type="button" role="radio" class="sp-seg sp-txt${c.buttonAlign === v ? ' is-on' : ''}" aria-checked="${c.buttonAlign === v}" aria-label="${v}" data-form-set="buttonAlign" data-v="${v}">${pi(icon)}</button>`;
   const hi = FORM_HIGHLIGHTS.find(([k]) => k === c.highlight);
   const tiles = !c.fihOpen ? '' : `<div class="bp-fih-grid" role="radiogroup" aria-label="First Input Highlight">${FORM_HIGHLIGHTS.map(([k, n, inner]) => `<button type="button" role="radio" class="bp-fih-tile bp-fih-tile--${k}${k === c.highlight ? ' is-on' : ''}" aria-checked="${k === c.highlight}" aria-label="${n}" data-form-set="highlight" data-v="${k}">${inner}</button>`).join('')}</div>`;
-  return `<div class="bp-form-h">Form Style</div><div class="bp-form-style" data-unbuilt title="Not built yet"><span class="bp-form-style-in">Text</span><span class="bp-form-style-ok">${pi('<path d="M7 12.5l3.5 3.5L17 9"/>')}</span>${pi('<path d="M7 10l5 5 5-5"/>')}</div><div class="bp-form-note">Form style affects all forms on your site.</div>`
+  return `<div class="bp-form-h">Form Style</div><button type="button" class="bp-form-style" aria-label="Form Style: ${c.fieldShape}" data-ss-open="Forms"><span class="bp-form-style-in" style="border-radius:${FIELD_RADIUS[c.fieldShape] ?? '4px'}">Text</span><span class="bp-form-style-ok">${pi('<path d="M7 12.5l3.5 3.5L17 9"/>')}</span>${pi('<path d="M7 10l5 5 5-5"/>')}</button><div class="bp-form-note">Form style affects all forms on your site.</div>`
     + `<div class="bp-form-h">Button Style</div>${buttonStyleHtml(c.buttonStyle, open)}`
     + `<div class="bp-form-h">Button Alignment</div><div class="bp-seg4 bp-form-seg" role="radiogroup" aria-label="Button Alignment">${seg('left', '<path d="M5 5v14M19 12H9M13 8l-4 4 4 4"/>')}${seg('center', '<path d="M12 5v14M4 12h5M6.5 9.5L9 12l-2.5 2.5M20 12h-5M17.5 9.5L15 12l2.5 2.5"/>')}${seg('right', '<path d="M19 5v14M5 12h10M11 8l4 4-4 4"/>')}${seg('stretch', '<path d="M5 5v14M19 5v14M8 12h8M10.5 9.5L8 12l2.5 2.5M13.5 9.5L16 12l-2.5 2.5"/>')}</div>`
     + `<button type="button" class="bp-fih-row" data-fih-toggle aria-expanded="${!!c.fihOpen}"><span>First Input Highlight</span><em>${hi[1]}</em>${pi('<path d="M7 10l5 5 5-5"/>')}</button>${tiles}`
@@ -597,7 +628,7 @@ function mapDesignHtml(c, pairs) {
 }
 
 export function blockPanelHtml(d, tab, content = null, open = null, shape = null, image = null, stack = null, button = null, kid = null) {
-  if (image && open?.startsWith('image-shape:')) return imageShapeHtml(image.shapeId, open.slice(12));
+  if (image && open?.startsWith('image-shape:')) return imageShapeHtml(image.shapeId, open.slice(12), image);
   if (image && open === 'image-fx') return effectPanelHtml(image);
   if ((content?.kind === 'form' || content?.kind === 'newsletter') && open?.startsWith('ff-')) return formFieldsPanelHtml(content, open, linkField);
   if (content?.kind === 'standin' && open?.startsWith('sp-view:')) return standinViewHtml(content, open.slice(8));

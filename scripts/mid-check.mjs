@@ -255,6 +255,20 @@ const layerCase = (name, steps, remove) => {
   groupCases.push({ name: 'layers row look', diffs: [JSON.stringify(r.row) !== '[11,218,44]' && `row ${r.row}`, r.bg !== 'rgb(249, 249, 249)' && r.bg, r.radius !== '6px' && r.radius, JSON.stringify(r.icon) !== '[17,11,22,22]' && `icon ${r.icon}`, r.name !== 50 && `name ${r.name}`, r.font !== '14px' && r.font, !r.fill && 'shape icon not filled'].filter(Boolean) }); }
 layerCase('drags', LY.steps);
 layerCase('with a hole', LY.hole.steps, LY.hole.removed);
+// J14: Delete on a focused Layers row removes its block in one undo step, and the focus stays in the list (ours, not read).
+{ const r = evalJs(S, `(async () => { ${FRAME} const ids = s.blocks.map((b) => b.id);
+    d.querySelector('.fe-block[data-block-id="' + ids[0] + '"]').scrollIntoView({ block: 'center' }); await sleep(150); fe.select(s.id, ids[0]); await sleep(30);
+    document.querySelector('button[data-sc="layers"]').click(); await sleep(50);
+    const panel = document.getElementById('layers-panel'), rows = () => [...panel.querySelectorAll('li[data-layer]')].map((e) => e.dataset.layer);
+    const was = rows(), gone = was[1], depth = fe.undoDepth;
+    panel.querySelectorAll('li[data-layer]')[1].focus();
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })); await sleep(50);
+    const out = { gone: !fe.model.sections[${F.section}].blocks.some((b) => b.id === gone), rows: rows(), focus: document.activeElement.dataset?.layer || null, want: was[2] || null, left: was.length - 1, steps: fe.undoDepth - depth };
+    fe.undo(); await sleep(50);
+    out.back = fe.model.sections[${F.section}].blocks.some((b) => b.id === gone);
+    while (fe.canUndo) fe.undo();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return JSON.stringify(out); })()`);
+  groupCases.push({ name: 'Delete on a Layers row', diffs: [!r.gone && 'block not removed', r.rows.length !== r.left && `rows ${r.rows}`, r.focus !== r.want && `focus on ${r.focus}, not the new row 2 (${r.want})`, r.steps !== 1 && `${r.steps} undo steps`, !r.back && 'Undo did not bring it back'].filter(Boolean) }); }
 // X2, G5: where a held block sits (HOLD.json). Every sweep is one hold in a section of its own.
 const H = JSON.parse(readFileSync(new URL('../parity/findings/HOLD.json', import.meta.url)));
 const area = (x) => x.split(' / ').map(Number);
@@ -437,6 +451,10 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
   await view('mobile'); check('later desktop values flow too', look(), { op: '0.5', tf: M.r40, bg: 'rgb(255, 255, 255)', panel: '50,40,true,false' });
   await load('text'); await view('mobile'); evalJs(S, `(() => { document.querySelector('#block-panel [data-dset="stroke"][data-v="solid"]').click(); return 1; })()`); await pause(150); check('phone stroke', look(), { bw: '2px solid' }); await view('desktop'); check('desktop has no stroke', look(), { bw: '0px none' });
   await load('shape'); await view('mobile'); evalJs(S, `(async () => { document.querySelector('#block-panel [data-blend-toggle]').click(); await new Promise((r) => setTimeout(r, 80)); document.querySelector('#block-panel [data-blend="multiply"]').click(); return 1; })()`); await pause(200); check('phone blend', look(), { blend: 'multiply' }); await view('desktop'); check('desktop blend', look(), { blend: 'normal' }); await view('mobile'); check('phone blend again', look(), { blend: 'multiply' });
+  // Layers marks a block with phone values of its own, and the mark reaches Reset all overrides (ours, not read on the oracle).
+  await load('text'); await view('mobile'); await set('opacity', '50');
+  const lm = evalJs(S, `(async () => { const w = (r) => new Promise((x) => setTimeout(x, r)), panel = document.getElementById('layers-panel'), menu = document.getElementById('phone-menu'), own = () => !!fe.model.sections[0].blocks[0].designMobile; const mark = () => panel.querySelector('li[data-layer="k"] [aria-label="Has phone overrides"]'); document.querySelector('button[data-sc="layers"]').click(); await w(80); const out = { open: !panel.hidden, mark: !!mark(), own: own() }; mark()?.click(); await w(80); out.menu = !menu.hidden; menu.querySelector('[data-phone-act="reset"]').click(); await w(200); out.after = !!mark(); out.ownAfter = own(); out.rows = panel.querySelectorAll('li[data-layer]').length; return JSON.stringify(out); })()`);
+  groupCases.push({ name: 'per layout: Layers marks phone overrides and resets them', diffs: [!lm.open && 'Layers did not open', !(lm.mark && lm.own) && `no Has phone overrides mark: ${JSON.stringify(lm)}`, !lm.menu && 'the mark opened no menu', (lm.after || lm.ownAfter || lm.rows !== 1) && `after Reset all overrides: ${JSON.stringify(lm)}`].filter(Boolean) });
   await load('text'); evalJs(S, `fe.setBp('mobile')`); await pause(120);
   const sec = () => evalJs(S, `(() => { const f = document.getElementById('site-frame'), s = f.contentDocument.querySelector('section[data-section-id="s"]'), g = f.contentWindow.getComputedStyle(s.querySelector('.fluid-engine')); return JSON.stringify({ cls: [...s.classList].filter((x) => /section-height|vertical-align/.test(x)).join(' '), theme: s.getAttribute('data-section-theme'), gap: g.columnGap + ' ' + g.rowGap, rows: fe.model.sections[0].rows }); })()`);
   const rows0 = sec().rows; evalJs(S, `(() => { const f = document.getElementById('site-frame'), q = f.getBoundingClientRect(), b = f.contentDocument.querySelector('section[data-section-id="s"]').getBoundingClientRect(); return JSON.stringify(1); })()`);
@@ -489,6 +507,33 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
   const over = evalJs(S, `(() => { const f = document.getElementById('site-frame'), q = f.getBoundingClientRect(), b = f.contentDocument.querySelector('section[data-section-id="s"]').getBoundingClientRect(); return JSON.stringify([q.left + b.left + b.width * 0.7, q.top + b.top + 60]); })()`); mouse(S, 'move', over[0], over[1]); await pause(150);
   keys('KeyV'); await pause(150); want('after a reload, Cmd+V with nothing selected', last(0), ['1/2/3/8', '2/2/4/10', 2]);
   evalJs(S, `fe.select('s', 'l')`); await pause(80); keys('KeyV'); await pause(150); want('after a reload, Cmd+V on a selected block', last(0), ['2/3/4/9', '4/2/6/10', 3]);
+  // U11: a clip copied in another tab, already open here, is the one that pastes: the menu's Paste turns on and Cmd+V adds it.
+  const pasteOn = () => evalJs(S, `(async () => { const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow; const e = d.querySelector('.fe-block[data-block-id="l"]'), q = e.getBoundingClientRect(); e.querySelector('*').dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: q.left + 5, clientY: q.top + 5, button: 2 })); await new Promise((r) => setTimeout(r, 60)); const on = !document.querySelector('#context-menu [data-cm="paste"]').disabled; d.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await new Promise((r) => setTimeout(r, 60)); return JSON.stringify(on); })()`);
+  evalJs(S, `(() => { fe.select(null); localStorage.removeItem('fe-block-clip'); return 1; })()`); await pause(80); const offBefore = !pasteOn();
+  const other = { ...bl('x', 'line', [6, 3, 7, 7], [1, 2, 2, 10]), label: 'from another tab' };
+  evalJs(S, `(() => { const v = ${JSON.stringify(JSON.stringify([other]))}; localStorage.setItem('fe-block-clip', v); const W = document.getElementById('site-frame').contentWindow; W.dispatchEvent(new W.StorageEvent('storage', { key: 'fe-block-clip', newValue: v })); return 1; })()`); await pause(80);
+  const onAfter = pasteOn(); mouse(S, 'move', over[0], over[1]); await pause(150); keys('KeyV'); await pause(150);
+  const got = evalJs(S, `JSON.stringify(fe.model.sections[0].blocks.filter((b) => b.label === 'from another tab').map((b) => b.layout.desktop.area.join('/')))`);
+  groupCases.push({ name: 'U11 a clip from another open tab pastes', diffs: [!offBefore && 'Paste on with no clip', !onAfter && 'Paste off after the other tab copied', JSON.stringify(got) !== JSON.stringify(['6/3/7/7']) && `pasted ${JSON.stringify(got)}`].filter(Boolean) });
+  // Cmd+X cuts the selected block in one undo step; Cmd+V puts a copy back with a new id (ours: the oracle shows no Cut).
+  evalJs(S, `(async () => { fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [${JSON.stringify(sec('s', [{ ...bl('t', 'text', [1, 2, 3, 8], [1, 2, 3, 10]), html: '<p>cut me</p>' }, bl('l', 'line', [5, 2, 6, 6], [4, 2, 5, 10])]))}] }); await new Promise((r) => setTimeout(r, 150)); fe.select('s', 't'); return 1; })()`); await pause(100);
+  const texts = () => evalJs(S, `JSON.stringify({ t: fe.model.sections[0].blocks.filter((b) => b.type === 'text').map((b) => [b.id, b.html]), depth: fe.undoDepth })`);
+  const c0 = texts(); keys('KeyX'); await pause(150); const c1 = texts();
+  evalJs(S, 'fe.undo()'); await pause(150); const c2 = texts();
+  evalJs(S, `fe.select('s', 't')`); await pause(80); keys('KeyX'); await pause(150); evalJs(S, `fe.select('s', 'l')`); await pause(80); keys('KeyV'); await pause(150); const c3 = texts();
+  groupCases.push({ name: 'Cmd+X cuts a block, Cmd+V pastes it', diffs: [c1.t.length !== 0 && 'Cmd+X left the block', c1.depth - c0.depth !== 1 && `cut took ${c1.depth - c0.depth} undo steps`, JSON.stringify(c2.t) !== JSON.stringify([['t', '<p>cut me</p>']]) && `undo gave ${JSON.stringify(c2.t)}`,
+    (c3.t.length !== 1 || c3.t[0][0] === 't' || c3.t[0][1] !== '<p>cut me</p>') && `paste gave ${JSON.stringify(c3.t)}`].filter(Boolean) });
+  // U11: a pasted group moves together while any of its areas is taken, so its blocks keep their places relative to each other (ours).
+  evalJs(S, `(async () => { fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [${JSON.stringify(sec('s', [bl('a', 'line', [1, 1, 3, 4], [1, 2, 3, 10]), bl('b', 'line', [1, 5, 3, 8], [3, 2, 5, 10])]))}, ${JSON.stringify(sec('t', [bl('m', 'line', [1, 1, 3, 4], [1, 2, 3, 10])]))}] }); await new Promise((r) => setTimeout(r, 150)); return 1; })()`); await pause(100);
+  evalJs(S, `(async () => { const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow; const e = d.querySelector('.fe-block[data-block-id="b"]'), r = e.getBoundingClientRect(); const c = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, shiftKey: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }; fe.select('s', 'a'); await new Promise((x) => setTimeout(x, 60)); e.dispatchEvent(new W.PointerEvent('pointerdown', { ...c, buttons: 1 })); d.dispatchEvent(new W.PointerEvent('pointerup', { ...c, buttons: 0 })); await new Promise((x) => setTimeout(x, 60)); return 1; })()`); await pause(60);
+  keys('KeyC'); await pause(80);
+  const picked = evalJs(S, `JSON.stringify(JSON.parse(localStorage.getItem('fe-block-clip') || '[]').map((b) => b.id).sort())`);
+  const pasted = (i, old) => evalJs(S, `JSON.stringify(fe.model.sections[${i}].blocks.filter((b) => !${JSON.stringify(old)}.includes(b.id)).map((b) => b.layout.desktop.area.join('/')).sort())`);
+  keys('KeyV'); await pause(150); const g1 = pasted(0, ['a', 'b']);
+  evalJs(S, `fe.select('t', 'm')`); await pause(80); keys('KeyV'); await pause(150); const g2 = pasted(1, ['m']);
+  groupCases.push({ name: 'U11 a pasted group keeps its places', diffs: [JSON.stringify(picked) !== JSON.stringify(['a', 'b']) && `copied ${JSON.stringify(picked)}`,
+    JSON.stringify(g1) !== JSON.stringify(['2/2/4/5', '2/6/4/9']) && `pasted on the sources ${JSON.stringify(g1)}`,
+    JSON.stringify(g2) !== JSON.stringify(['2/2/4/5', '2/6/4/9']) && `pasted where one area is taken ${JSON.stringify(g2)}`].filter(Boolean) });
 }
 // E7: the link editor's list, Hidden Navigation and Open link in new tab (LINKBOX.json, CAP-LINK.json).
 { const bl = (id, type, extra) => ({ id, type, label: id, ...extra, layout: { desktop: { area: [1, 2, 3, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } });
@@ -1187,6 +1232,24 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
     for (const k of ['two', 'three', 'back']) if (keys[k]?.bar !== four) diffs.push(`${k}: bar ${keys[k]?.bar}, want ${four}`);
     if (keys.alone?.bar === four || !keys.alone?.bar) diffs.push(`alone: bar ${keys.alone?.bar}, want one block's`);
     groupCases.push({ name: 'group from the keyboard: Shift+Enter and Shift+Space add, Shift+Enter takes out', diffs }); }
+  // Cmd+A with one block selected picks every block of its section shown in this layout as a group (X8, J14, ours, not read on
+  // the oracle): the other three join, the group toolbar shows, the block hidden on desktop stays out, and no undo step.
+  { const at = (id, area, hidden) => { const b = shape(id, 2, 1); b.layout.desktop.area = area; if (hidden) b.layout.desktop.hidden = true; return b; };
+    const blocks = [at('l', [1, 2, 5, 8]), at('m', [1, 8, 5, 14]), at('r', [1, 14, 5, 20]), at('q', [6, 2, 10, 8]), at('h', [6, 8, 10, 14], true)];
+    const all = evalJs(S, `(async () => { const sleep = (x) => new Promise((r) => setTimeout(r, x)); fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 24 }, blocks: ${JSON.stringify(blocks)} }] }); await sleep(120); fe.select('s', 'm'); await sleep(80); const d = document.getElementById('site-frame').contentDocument; d.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', code: 'KeyA', metaKey: true, bubbles: true, cancelable: true })); await sleep(150); const out = { picked: [...d.querySelectorAll('.fe-block[data-is-selected="true"]')].map((b) => b.dataset.blockId).sort().join(), bar: [...document.querySelectorAll('#block-toolbar:not([hidden]) > .tb-btn')].map((b) => b.getAttribute('aria-label') + (b.classList.contains('is-off') ? ' off' : '')).join(), undo: fe.undoDepth }; fe.select(null); return JSON.stringify(out); })()`);
+    groupCases.push({ name: 'Cmd+A selects the section\'s shown blocks as a group', diffs: [all.picked !== 'l,m,q,r' && `selected ${all.picked}, want l,m,q,r (h hidden stays out)`, all.bar !== four && `bar ${all.bar}, want ${four}`, all.undo !== 0 && `${all.undo} undo steps, want none`].filter(Boolean) }); }
+  // Shift-click on a Layers row adds its block to the selection, and a second one takes it out (X8 with Z3, ours, not read on
+  // the oracle): row 1 clicked, row 2 Shift-clicked, both blocks picked, both rows on, the group toolbar shown; again, row 1 alone.
+  { const blocks = [shape('l', 2, 1), shape('m', 8, 1), shape('r', 14, 1)];
+    const ly = evalJs(S, `(async () => { const sleep = (x) => new Promise((r) => setTimeout(r, x)); fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 24 }, blocks: ${JSON.stringify(blocks)} }] }); await sleep(120); fe.select('s', 'l'); await sleep(50); document.querySelector('button[data-sc="layers"]').click(); await sleep(80);
+      const d = document.getElementById('site-frame').contentDocument, panel = document.getElementById('layers-panel'), row = (k) => panel.querySelectorAll('li[data-layer]')[k];
+      const look = () => ({ picked: [...d.querySelectorAll('.fe-block[data-is-selected="true"]')].map((b) => b.dataset.blockId).sort().join(), on: [...panel.querySelectorAll('li.is-on')].map((r) => r.dataset.layer).sort().join(), bar: [...document.querySelectorAll('#block-toolbar:not([hidden]) > .tb-btn')].map((b) => b.getAttribute('aria-label') + (b.classList.contains('is-off') ? ' off' : '')).join() });
+      const one = row(0).dataset.layer, two = row(1).dataset.layer; row(0).click(); await sleep(50);
+      row(1).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })); await sleep(80); const both = look();
+      row(1).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })); await sleep(80); const back = look();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); fe.select(null);
+      return JSON.stringify({ want: [one, two].sort().join(), one, both, back }); })()`);
+    groupCases.push({ name: 'Shift-click on a Layers row adds its block, again takes it out', diffs: [ly.both.picked !== ly.want && `selected ${ly.both.picked}, want ${ly.want}`, ly.both.on !== ly.want && `rows on ${ly.both.on}, want ${ly.want}`, ly.both.bar !== four && `bar ${ly.both.bar}, want ${four}`, ly.back.picked !== ly.one && `again: selected ${ly.back.picked}, want ${ly.one}`, ly.back.on !== ly.one && `again: rows on ${ly.back.on}, want ${ly.one}`].filter(Boolean) }); }
   // A pin doesn't count for a group, inside or outside it (CAP-X8PIN.json, CAP-X8PIN2.json; R2 and each other agree). The right one is pinned.
   { const pinIt = () => evalJs(S, `(() => { const b = fe.model.sections[0].blocks.find((x) => x.id === 'r'); b.layout.desktop.sticky = { anchor: 'top', offset: 0 }; fe.load(JSON.parse(JSON.stringify(fe.model))); return 1; })()`);
     for (const [file, read, ids] of [['CAP-X8PIN', 'R1 pin outside', ['l', 'm']], ['CAP-X8PIN', 'R1 pin inside', ['l', 'r']], ['CAP-X8PIN', 'R1 pin inside, middle and right', ['m', 'r']], ['CAP-X8PIN', 'R1 all three, pin inside', ['l', 'm', 'r']], ['CAP-X8PIN2', 'R1 pin outside', ['l', 'm']], ['CAP-X8PIN2', 'R1 pin inside', ['l', 'r']]]) {
@@ -1483,6 +1546,62 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
     const want = keys.map(on);
     groupCases.push({ name: `selected on let go: ${name}`, diffs: got.flatMap((v, i) => (v === want[i] ? [] : [`step ${i}: oracle ${want[i]}, ours ${v}`])) });
   }
+}
+// Alt+Shift+ArrowUp and ArrowDown are Arrange's Move to front and Move to back, one undo step each; nothing on a block
+// already there, and Cmd+Z brings the z values back (ours, not read on the oracle).
+{ const got = evalJs(S, `(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const L = (area, z) => ({ desktop: { area, z, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [z * 2 - 1, 2, z * 2 + 2, 10], z, justify: 'flex-start', align: 'flex-start' } });
+    fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 }, blocks: [{ id: 'a', type: 'shape', fill: '#c00', radius: '0', layout: L([1, 2, 6, 8], 1) }, { id: 'b', type: 'shape', fill: '#0c0', radius: '0', layout: L([3, 4, 8, 10], 2) }, { id: 'c', type: 'shape', fill: '#00c', radius: '0', layout: L([4, 6, 9, 12], 3) }] }] });
+    await sleep(150);
+    const d = document.getElementById('site-frame').contentDocument, zs = () => fe.model.sections[0].blocks.map((b) => b.layout.desktop.z).join();
+    const key = async (o) => { d.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...o })); await sleep(80); };
+    const out = { was: zs() };
+    fe.select('s', 'a'); await sleep(80);
+    let depth = fe.undoDepth; await key({ key: 'ArrowUp', code: 'ArrowUp', altKey: true, shiftKey: true }); out.front = zs(); out.frontSteps = fe.undoDepth - depth;
+    depth = fe.undoDepth; await key({ key: 'ArrowUp', code: 'ArrowUp', altKey: true, shiftKey: true }); out.againSteps = fe.undoDepth - depth;
+    await key({ key: 'z', code: 'KeyZ', metaKey: true }); out.undone = zs();
+    fe.select('s', 'c'); await sleep(80);
+    depth = fe.undoDepth; await key({ key: 'ArrowDown', code: 'ArrowDown', altKey: true, shiftKey: true }); out.back = zs(); out.backSteps = fe.undoDepth - depth;
+    fe.select(null);
+    return JSON.stringify(out); })()`);
+  const a = got.front.split(',').map(Number);
+  groupCases.push({ name: 'Alt+Shift+Arrow: to the front, to the back', diffs: [
+    got.was !== '1,2,3' && `loaded z ${got.was}`,
+    a[0] !== Math.max(...a) && `Alt+Shift+ArrowUp: a's z is not the highest (${got.front})`, got.frontSteps !== 1 && `to the front took ${got.frontSteps} undo steps`,
+    got.againSteps !== 0 && `again at the front took ${got.againSteps} undo steps`, got.undone !== got.was && `Cmd+Z left z ${got.undone}, not ${got.was}`,
+    got.back.split(',').map(Number)[2] !== 1 && `Alt+Shift+ArrowDown: c's z is not the lowest (${got.back})`, got.backSteps !== 1 && `to the back took ${got.backSteps} undo steps`,
+  ].filter(Boolean) });
+}
+// The undo history keeps the newest 500 steps (step-labels.js UNDO_LIMIT): 510 one-cell arrow moves, 10 to the right
+// then 500 back and forth; 500 undos give the page of step 10, and a 501st does nothing (ours, not read on the oracle).
+{ const got = evalJs(S, `(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 }, blocks: [{ id: 'a', type: 'shape', fill: '#c00', radius: '0', layout: { desktop: { area: [1, 2, 3, 4], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }] }] });
+    await sleep(150);
+    const d = document.getElementById('site-frame').contentDocument;
+    fe.select('s', 'a'); await sleep(80);
+    const snaps = [JSON.stringify(fe.model)];
+    for (let k = 1; k <= 510; k++) {
+      const key = k <= 10 || k % 2 === 1 ? 'ArrowRight' : 'ArrowLeft';
+      d.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, bubbles: true, cancelable: true }));
+      snaps.push(JSON.stringify(fe.model));
+      if (k % 50 === 0) await sleep(0);
+    }
+    const out = { depth: fe.undoDepth, moved: snaps[10] !== snaps[0] };
+    for (let k = 0; k < 500; k++) fe.undo();
+    await sleep(50);
+    out.at10 = JSON.stringify(fe.model) === snaps[10]; out.left = fe.canUndo;
+    fe.undo(); await sleep(50);
+    out.still10 = JSON.stringify(fe.model) === snaps[10];
+    fe.select(null);
+    return JSON.stringify(out); })()`);
+  groupCases.push({ name: 'undo history keeps the newest 500 steps', diffs: [
+    got.depth !== 500 && `510 moves left ${got.depth} undo steps, want 500`, !got.moved && 'the first 10 moves did not move the block',
+    !got.at10 && '500 undos did not give the page of step 10', got.left && 'an undo step left after 500 undos', !got.still10 && 'the 501st undo changed the page',
+  ].filter(Boolean) });
 }
 const groupFails = groupCases.filter((c) => c.diffs.length && !c.known);
 const groupKnown = groupCases.filter((c) => c.known);

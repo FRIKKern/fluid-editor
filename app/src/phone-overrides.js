@@ -78,3 +78,18 @@ export const phoneButtonHtml = (on) => `<button type="button" class="bp-phone-bt
 export const PHONE_MENU_HTML = '<li role="menuitem" tabindex="-1" data-phone-act="reset">Reset all overrides</li><li role="menuitem" tabindex="-1" data-phone-act="push">Push to desktop</li><li role="separator"></li><li role="menuitem" tabindex="-1" data-phone-act="go">Go to desktop</li>';
 // Bottom 11.5 under the button's top (139 tall as read) and 59.4 left of it, read at two places in the frame (CAP-L6MENU.json).
 export const phoneMenuPlace = (btn) => ({ left: btn.left - 59.4, top: Math.max(8, btn.top + 11.5 - 139) });
+// The menu under its button: the block panel's, or a Layers row's phone mark (ours, placed as the panel's).
+export function openPhoneMenu(menu, btn) {
+  const at = phoneMenuPlace(btn.getBoundingClientRect());
+  menu.style.left = `${at.left}px`;
+  menu.style.top = `${at.top}px`;
+  menu.hidden = false;
+  btn.setAttribute('aria-expanded', 'true');
+  menu.querySelector('[role=menuitem]').focus();
+}
+// A Layers row whose block has phone values of its own (hasOverrides) carries this mark in both views; on the phone
+// it is a button that opens the menu above (ours, not read on the oracle).
+const PHONE_MARK = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><rect x="4.5" y="1.5" width="7" height="13" rx="1.5"/><path d="M7 12.5h2"/></svg>';
+export const phoneMarkHtml = (id, phone) => (phone
+  ? `<button type="button" class="lp-phone" data-phone-mark="${id}" data-phone-btn aria-label="Has phone overrides" title="Has phone overrides" aria-haspopup="menu" aria-controls="phone-menu" aria-expanded="false">${PHONE_MARK}</button>`
+  : `<span class="lp-phone" role="img" aria-label="Has phone overrides" title="Has phone overrides">${PHONE_MARK}</span>`);

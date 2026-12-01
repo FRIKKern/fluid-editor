@@ -1064,26 +1064,74 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
 }
 // A loaded Text block that stores a strokePx but no strokeSize (a saved page can hold one; the panel does not make it) keeps the
 // stored value when custom Thickness is picked: the range shows it, the border draws it, and custom is checked (no size is left).
-// One that stores strokeSize S next to an older strokePx starts custom from S's own (CAP-T12THICKKEYS.json). Not on the oracle: a
+// One that stores strokeSize S next to an older strokePx shows custom at S's own and stores nothing (CAP-T12THICKUNDO.json). Not on the oracle: a
 // saved page keeps what it stored (task-9d1cce7d9f69dc8e).
 {
   const pick = (design) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); fe.select(null); const n = JSON.parse(JSON.stringify(fe.model)); const x = n.sections[1].blocks.at(-1); x.design = ${JSON.stringify(design)}; delete x.designMobile; fe.load(n); await sleep(350); const id = x.id, p = document.getElementById('block-panel'), fr = document.getElementById('site-frame'); fe.select(s.id, id); await sleep(200); if (p.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(250); p.querySelector('[data-btab="Design"]')?.click(); await sleep(200); const looks = () => { const r = [...p.querySelectorAll('[role=radio][data-dset="strokeSize"]')], rg = p.querySelector('input[type=range][data-design="strokePx"]'), tx = p.querySelector('input[type=text][data-design="strokePx"]'), m = fe.model.sections[1].blocks.find((o) => o.id === id), sq = fr.contentDocument.querySelector('.fe-block-' + id + ' .sqs-block'); return { checked: r.filter((e) => e.getAttribute('aria-checked') === 'true').map((e) => e.dataset.v), range: rg ? [rg.value, tx?.value ?? null] : [], model: [m.design?.strokeSize ?? null, m.design?.strokePx ?? null], border: sq ? fr.contentWindow.getComputedStyle(sq).borderTopWidth : null }; }; const before = looks(); p.querySelector('[data-dset="strokeSize"][data-v="custom"]').click(); await sleep(400); const after = looks(); document.activeElement?.blur?.(); fe.select(null); await sleep(200); return JSON.stringify({ before, after }); })()`);
   const kept = pick({ stroke: 'solid', strokePx: 9 }), fromS = pick({ stroke: 'solid', strokeSize: 'S', strokePx: 9 });
   const want = { before: { checked: ['S'], range: [], model: [null, 9], border: '2px' }, after: { checked: ['custom'], range: ['9', '9px'], model: ['custom', 9], border: '9px' } };
-  const wantS = { before: { checked: ['S'], range: [], model: ['S', 9], border: '2px' }, after: { checked: ['S'], range: ['2', '2px'], model: ['custom', 2], border: '2px' } };
+  const wantS = { before: { checked: ['S'], range: [], model: ['S', 9], border: '2px' }, after: { checked: ['S'], range: ['2', '2px'], model: ['S', 9], border: '2px' } };
   add('Thickness Text: a loaded strokePx with no strokeSize starts custom at the stored value', JSON.stringify(kept) === JSON.stringify(want) && JSON.stringify(fromS) === JSON.stringify(wantS), JSON.stringify([kept, fromS]));
 }
 // The same kept rule on a Shape (default M: its svg draws 6 until custom is picked), and on a loaded Text reached after an earlier
-// custom pick and two Undos (M, custom from M, Undo, Undo, custom): the stored value is kept and custom is checked, not the M an
-// older custom started from (thickFrom is cleared). Not on the oracle: a saved page keeps what it stored (task-69c3558be3a479b2).
+// custom pick and two Undos (M, custom from M: nothing stored, Undo takes M back with custom on at S's 2, the second has nothing
+// to undo, then custom): the stored value is kept and custom is checked, not the M an older custom started from. Not on the
+// oracle: a saved page keeps what it stored (task-69c3558be3a479b2).
 {
   const run = (type, design, steps) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, ${JSON.stringify(type)}, true); await sleep(400); fe.select(null); const n = JSON.parse(JSON.stringify(fe.model)); const x = n.sections[1].blocks.at(-1); x.design = ${JSON.stringify(design)}; delete x.designMobile; fe.load(n); await sleep(350); const id = x.id, p = document.getElementById('block-panel'), fr = document.getElementById('site-frame'); const open = async () => { if (p.hidden || p.dataset.bid !== id) { fe.select(s.id, id); await sleep(200); document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(250); } if (!p.querySelector('[data-btab="Design"].is-on')) { p.querySelector('[data-btab="Design"]')?.click(); await sleep(200); } }; fe.select(s.id, id); await sleep(200); await open(); const looks = () => { const r = [...p.querySelectorAll('[role=radio][data-dset="strokeSize"]')], rg = p.querySelector('input[type=range][data-design="strokePx"]'), tx = p.querySelector('input[type=text][data-design="strokePx"]'), m = fe.model.sections[1].blocks.find((o) => o.id === id), el = fr.contentDocument.querySelector('.fe-block-' + id + ' .sqs-block'), ink = el?.querySelector('.sqs-shape-block-container-system_desktop [stroke-width]'); return { checked: r.filter((e) => e.getAttribute('aria-checked') === 'true').map((e) => e.dataset.v), range: rg ? [rg.value, tx?.value ?? null] : [], model: [m.design?.strokeSize ?? null, m.design?.strokePx ?? null], border: ${JSON.stringify(type)} === 'Shape' ? ink?.getAttribute('stroke-width') ?? null : el ? fr.contentWindow.getComputedStyle(el).borderTopWidth : null }; }; const out = [looks()]; for (const st of ${JSON.stringify(steps)}) { if (st === 'undo') { fe.undo(); await sleep(350); } else { await open(); p.querySelector('[data-dset="strokeSize"][data-v="' + st + '"]').click(); await sleep(400); } await open(); out.push(looks()); } document.activeElement?.blur?.(); fe.select(null); await sleep(200); return JSON.stringify(out); })()`);
   const shape = run('Shape', { stroke: 'solid', strokePx: 9 }, ['custom']);
   const wantShape = [{ checked: ['M'], range: [], model: [null, 9], border: '6' }, { checked: ['custom'], range: ['9', '9px'], model: ['custom', 9], border: '9' }];
-  add('Thickness Shape: a loaded strokePx with no strokeSize starts custom at the stored value', JSON.stringify(shape) === JSON.stringify(wantShape), shape);
+  add('Thickness Shape: a loaded strokePx with no strokeSize starts custom at the stored value', JSON.stringify(shape) === JSON.stringify(wantShape), JSON.stringify(shape));
   const back = run('Text', { stroke: 'solid', strokePx: 9 }, ['M', 'custom', 'undo', 'undo', 'custom']);
-  const wantBack = [{ checked: ['S'], range: [], model: [null, 9], border: '2px' }, { checked: ['M'], range: [], model: ['M', 9], border: '6px' }, { checked: ['M'], range: ['6', '6px'], model: ['custom', 6], border: '6px' }, { checked: ['M'], range: [], model: ['M', 9], border: '6px' }, { checked: ['S'], range: [], model: [null, 9], border: '2px' }, { checked: ['custom'], range: ['9', '9px'], model: ['custom', 9], border: '9px' }];
-  add('Thickness Text: custom on a loaded strokePx after M, custom, Undo and Undo keeps the stored value, custom checked', JSON.stringify(back) === JSON.stringify(wantBack), back);
+  const wantBack = [{ checked: ['S'], range: [], model: [null, 9], border: '2px' }, { checked: ['M'], range: [], model: ['M', 9], border: '6px' }, { checked: ['M'], range: ['6', '6px'], model: ['M', 9], border: '6px' }, { checked: ['custom'], range: ['2', '2px'], model: [null, 9], border: '2px' }, { checked: ['custom'], range: ['2', '2px'], model: [null, 9], border: '2px' }, { checked: ['custom'], range: ['9', '9px'], model: ['custom', 9], border: '9px' }];
+  add('Thickness Text: custom on a loaded strokePx after M, custom, Undo and Undo keeps the stored value, custom checked', JSON.stringify(back) === JSON.stringify(wantBack), JSON.stringify(back));
+}
+// Custom Thickness from S, M or L is the panel's alone, as on the oracle (CAP-T12THICKUNDO.json, three sessions, each phase read
+// alike two or three times; task-88eede2f059e119c): no undo step, nothing stored; Cmd+Z and Cmd+Shift+Z keep it on, checked at the
+// width they give back; S, M or L, a Cmd+Z that takes the stroke away, or the panel opened again (desktop or phone) end it. Per
+// phase a new Text, Edit, Design, Solid by a press, then the oracle's steps: real presses on the choices, Cmd+Z and Cmd+Shift+Z
+// as real keys, Escape (the panel closed), the panel opened again, the phone view. Per step: the checked and the tabindex 0
+// choices, the range's value, Redo on, the panel open. G leaves out its Cmd+Z and Cmd+Shift+Z (two range keys are one step on
+// the oracle; not built for ours).
+{
+  const TU = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12THICKUNDO.json', import.meta.url))).runs;
+  const now = () => evalJs(S, `(() => { const p = document.getElementById('block-panel'), r = p.hidden ? [] : [...p.querySelectorAll('[role=radio][data-dset="strokeSize"]')], rg = p.hidden ? null : p.querySelector('input[type=range][data-design="strokePx"]'); return JSON.stringify([r.filter((e) => e.getAttribute('aria-checked') === 'true').map((e) => e.dataset.v), r.filter((e) => e.getAttribute('tabindex') === '0').map((e) => e.dataset.v), rg ? rg.value : null, !document.getElementById('redo').disabled, !p.hidden]); })()`);
+  const open = () => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)), p = document.getElementById('block-panel'); fe.select(window.__tu.sid, window.__tu.id); await sleep(250); if (p.hidden) document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); await sleep(300); if (!p.hidden && !p.querySelector('[data-btab="Design"].is-on')) { p.querySelector('[data-btab="Design"]')?.click(); await sleep(250); } return 'true'; })()`);
+  const close = async () => { browser(S, 'press', 'Escape'); await pause(600); evalJs(S, `(async () => { if (!document.getElementById('block-panel').hidden) { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); } return 'true'; })()`); };
+  const view = (v) => evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); fe.setBp(${JSON.stringify(v)}); await new Promise((r) => setTimeout(r, 600)); return 'true'; })()`);
+  const press = async (v) => { const r = evalJs(S, `(() => { const e = document.querySelector('#block-panel [data-dset="strokeSize"][data-v="${v}"]'); if (!e) return JSON.stringify(null); const q = e.getBoundingClientRect(); return JSON.stringify([q.left + q.width / 2, q.top + q.height / 2]); })()`); if (r) { mouse(S, 'move', r[0], r[1]); await pause(150); mouse(S, 'down', r[0], r[1], { buttons: 1 }); await pause(40); mouse(S, 'up', r[0], r[1]); } await pause(500); };
+  const range = () => evalJs(S, `(() => { const e = document.querySelector('#block-panel input[type=range][data-design="strokePx"]'); e?.focus(); return JSON.stringify(!!e); })()`);
+  const act = async (n) => {
+    if (n.startsWith('pressed ')) await press(n.slice(8));
+    else if (n === 'Cmd+Z' || n === 'Cmd+Shift+Z') { browser(S, 'press', n === 'Cmd+Z' ? 'Meta+z' : 'Meta+Shift+z'); await pause(1200); }
+    else if (n.startsWith('cleanup Escape')) await close();
+    else if (n === 'opened again' || n === 'opened a third time') await open();
+    else if (n === 'phone opened') { await view('mobile'); await open(); }
+    else if (n === 'desktop opened again') { await view('desktop'); await open(); }
+    else if (n === 'Tab') range();
+    else if (n === 'ArrowRight') { range(); browser(S, 'press', 'ArrowRight'); await pause(800); }
+  };
+  const PH = [
+    ['A undo', 'Thickness Text: custom from L, Cmd+Z and Cmd+Shift+Z keep custom checked at the width they give back'],
+    ['B undo M', 'Thickness Text: L, custom, M, Cmd+Z checks L; custom from M, then Cmd+Z twice keeps custom checked'],
+    ['C reopen', 'Thickness Text: custom from L stores nothing, the panel opened again checks L'],
+    ['D phone', 'Thickness Text: custom from L, the phone view and the desktop opened again check L'],
+    ['E undo steps', 'Thickness Text: custom from L is no undo step: Cmd+Z takes L back, then Solid, then the block'],
+    ['F custom from S', 'Thickness Text: custom from S, Cmd+Z takes the stroke away, Cmd+Shift+Z checks S'],
+    ['G range', 'Thickness Text: custom from L, the range moved checks custom, the panel opened again too'],
+  ];
+  for (const [P, title] of PH) {
+    const runs = Object.entries(TU).filter(([k]) => k.endsWith(` ${P}`)).map(([, v]) => v.filter(([n]) => !(P === 'G range' && n.startsWith('Cmd+'))));
+    evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); fe.setBp('desktop'); await sleep(400); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); const b = fe.model.sections[1].blocks.at(-1); window.__tu = { sid: s.id, id: b.id }; fe.select(null); await sleep(100); document.getElementById('site-frame').contentDocument.querySelectorAll('.page-section')[1].scrollIntoView(); await sleep(300); return 'true'; })()`);
+    await open();
+    evalJs(S, `(async () => { const p = document.getElementById('block-panel'); p.querySelector('[data-dset="stroke"][data-v="solid"]').click(); await new Promise((r) => setTimeout(r, 400)); p.querySelector('[data-dset="strokeSize"][data-v="S"]')?.focus(); return 'true'; })()`);
+    await pause(300);
+    const got = [];
+    for (const [n] of runs[0] || []) { await act(n); got.push([n, ...now()]); }
+    add(title, runs.length >= 2 && runs.every((w) => JSON.stringify(w) === JSON.stringify(got)), JSON.stringify([got, runs[0]]));
+    await close();
+  }
+  await view('desktop');
 }
 // A Video block panel's Corner row in the Tab order (CAP-T12VIDEOCORNER.json, sessions 1 and 2; task-7085544d67333449). From the
 // Design tab Tab goes to Add fill, the Stroke choice (No Stroke), the Corner field, the Uniform/Individual choice (one stop), then

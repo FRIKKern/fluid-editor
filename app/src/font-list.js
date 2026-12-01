@@ -19,18 +19,50 @@ export function fontInRow(styles, key) {
 }
 const inUse = (styles) => [...new Set([...pickedFonts(styles), ...['h', 'p'].map((k) => fontInRow(styles, k))])];
 
-const row = (f, now) => `<button type="button" class="ss-fl-row${f === now ? ' is-on' : ''}" data-ss-font="${f.replace(/"/g, '&quot;')}" aria-label="${fontName(f)}" aria-pressed="${f === now}"${isFontStack(f) ? ` style="font-family:${fontFamilyCss(f).replace(/"/g, '&quot;')}"` : ''}><span>${fontName(f)}</span>${f === now ? CHECK : ''}</button>`;
+const row = (f, now) => `<button type="button" class="ss-fl-row${f === now ? ' is-on' : ''}" data-ss-font="${f.replace(/"/g, '&quot;')}" aria-label="${fontName(f)}" aria-pressed="${f === now}" tabindex="-1"${isFontStack(f) ? ` style="font-family:${fontFamilyCss(f).replace(/"/g, '&quot;')}"` : ''}><span>${fontName(f)}</span>${f === now ? CHECK : ''}</button>`;
 const group = (head, names, now) => (names.length ? `<h3 class="ss-fl-h">${head}</h3>${names.map((f) => row(f, now)).join('')}` : '');
+
+// Recently Used (ours, not read on the oracle): the last five fonts picked from any font list in this browser, newest first.
+// Kept in browser storage under its own key, never in the page model; a storage that throws reads as empty.
+const RECENT_KEY = 'fe-recent-fonts', RECENT_MAX = 5;
+export const recentFonts = {
+  list() {
+    try { const v = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(v) ? v.filter((f) => typeof f === 'string').slice(0, RECENT_MAX) : []; } catch { return []; }
+  },
+  add(f) {
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify([f, ...recentFonts.list().filter((x) => x !== f)].slice(0, RECENT_MAX))); } catch {}
+  },
+};
 
 export function fontRowsHtml(styles, key, query = '') {
   const now = fontInRow(styles, key), q = query.trim().toLowerCase(), hit = (f) => !q || fontName(f).toLowerCase().includes(q);
-  const use = q ? '' : `${group('In Use', inUse(styles), now)}<p class="ss-fl-note">Fewer fonts, faster site. <span data-unbuilt>Learn More</span></p>`;
+  const used = inUse(styles), recent = recentFonts.list().filter((f) => !used.includes(f));
+  const use = q ? '' : `${group('In Use', used, now)}<p class="ss-fl-note">Fewer fonts, faster site. <span data-unbuilt>Learn More</span></p>${group('Recently Used', recent, now)}`;
   return use + FONT_GROUPS.map(([h, names]) => group(h, names.filter(hit), now)).join('') + group('Other', OTHER_FONTS.filter(hit), now);
 }
 
 export function fontListHtml(styles, key, query = '') {
   return `<div class="ss-fl-top"><label class="ss-fl-search"><input type="text" aria-label="Search all fonts" placeholder="Search all fonts" value="${query.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}"><button type="button" class="ss-fl-i" aria-label="Filter by language or script" data-unbuilt>${GLOBE}</button></label><button type="button" class="ss-fl-i ss-fl-up" aria-label="Upload and manage custom fonts" data-unbuilt>${UPLOAD}</button></div>
   <div class="ss-fl-scroll">${fontRowsHtml(styles, key, query)}</div>`;
+}
+// The keys in the list (ours, not read on the oracle). The rows are one Tab stop: the picked font's row holds it, else the
+// first. ArrowDown from the search box goes to the first row; ArrowUp, ArrowDown, Home and End move between rows (heads are
+// not rows); ArrowUp from the first row goes back to the search box; Enter or Space picks as a press does.
+export function fontRowFocus(host, row) {
+  const rows = [...host.querySelectorAll('.ss-fl-row')], on = row || rows.find((r) => r.classList.contains('is-on')) || rows[0];
+  for (const r of rows) r.tabIndex = r === on ? 0 : -1;
+  if (row) row.focus();
+}
+export function fontListKey(e, list) {
+  if (e.metaKey || e.ctrlKey || e.altKey) return false;
+  const rows = [...list.querySelectorAll('.ss-fl-row')], at = rows.indexOf(e.target), search = list.querySelector('.ss-fl-search input');
+  const go = (row) => { e.preventDefault(); if (row === search) search.focus(); else fontRowFocus(list, row); return true; };
+  if (e.target === search) return e.key === 'ArrowDown' && rows.length ? go(rows[0]) : false;
+  if (at < 0) return false;
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) e.target.click(); return true; }
+  if (e.key === 'ArrowUp' && at === 0) return go(search);
+  const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: rows.length - 1 }[e.key];
+  return to === undefined ? false : go(rows[Math.min(rows.length - 1, to)]);
 }
 // A name's own font, for its row only: just the letters it needs, when its row comes into view.
 const asked = new Set();
