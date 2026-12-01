@@ -31,6 +31,8 @@ import { pageSettingsHtml } from '../app/src/page-settings.js';
 import { sectionLinkOf, headingOf, COPY_LINK_ROW } from '../app/src/section-link-copy.js';
 import { fsMode, fsLabel } from '../app/src/map-fullscreen.js';
 import { previewModel, previewHtml } from '../app/src/promo-preview.js';
+import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
+import { COOKIE_DEFAULTS } from '../app/src/cookie-banner.js';
 import { MAP_ZOOM_SCRIPT } from '../app/src/map-zoom.js';
 import { revertBlock, revertable } from '../app/src/block-revert.js';
 import { diffSections, boxPressable } from '../app/src/changes-view.js';
@@ -472,6 +474,15 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const want of ['Sale', 'role="dialog"', 'data-preview']) if (!html.includes(want)) errors.push(`previewHtml of 'Sale' with an email sign-up has no ${want}`);
   if (/ hidden data-after=|<script|onsubmit=/.test(html)) errors.push('previewHtml: the preview is hidden, or its sign-up can send');
   if (!/<button[^>]*class="fe-promo-close"[^>]*aria-label="Close"/.test(previewHtml({ title: '' }, 'mobile'))) errors.push('previewHtml of an empty title has no Close button');
+}
+// The Cookie Banner dialog's Preview (cookie-preview.js): the draft shown at once in its Position, marked a preview.
+{
+  const popup = cookiePreviewHtml({ words: 'We use cookies', accept: 'OK', decline: 'No', position: 'popup' }, 'desktop');
+  for (const want of ['We use cookies', '>OK<', '>No<', 'data-preview', 'fe-cookie-popup']) if (!popup.includes(want)) errors.push(`cookiePreviewHtml of a popup has no ${want}`);
+  if (/ hidden|fe-cookie-settings/.test(popup)) errors.push('cookiePreviewHtml: the preview is hidden, or holds the Cookie settings link');
+  if (!cookiePreviewHtml({ words: 'We use cookies', position: 'bar' }, 'desktop').includes('fe-cookie-bar')) errors.push('cookiePreviewHtml with position bar has no fe-cookie-bar');
+  const plain = cookiePreviewHtml({}, 'mobile');
+  if (!plain.includes(COOKIE_DEFAULTS.words) || !plain.includes('data-view="mobile"')) errors.push('cookiePreviewHtml({}, mobile) has no default words or mobile view');
 }
 // The size badge's words (badge-pixels.js, ours): the grid size, then the ring's box in whole pixels, then for a move its place.
 {
