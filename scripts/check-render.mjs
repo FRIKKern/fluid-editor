@@ -4,7 +4,7 @@
 // Usage: node scripts/check-render.mjs [--verbose]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { sectionCss, renderSection, renderPage, renderHeader, exportHtml, setLiveView, socialKind, socialHtml } from '../app/src/render.js';
+import { sectionCss, renderSection, renderPage, renderHeader, headerTheme, exportHtml, setLiveView, socialKind, socialHtml } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
 import { siteFiles, zipFiles, crc32 } from '../app/src/export-site.js';
 import { KEY, keyFor } from '../app/src/model-key.js';
@@ -361,6 +361,16 @@ const siteZipOk = JSON.stringify(siteOut.map((f) => f.name)) === JSON.stringify(
   && zv.getUint32(14, true) === 0xd8932aac && crc32(new TextEncoder().encode('hi')) === 0xd8932aac;
 console.log(`Export Site zips every page as .html: ${siteZipOk ? 'yes' : `NO ${JSON.stringify(siteOut.map((f) => f.name))}`}`);
 if (!siteZipOk) process.exitCode = 1;
+
+// Each exported page marks its own header link aria-current (page.html does it by slug); the header theme follows the
+// first section shown, not a hidden one, as on page.html.
+const { PAGE: contactPage } = await import('../app/src/pages/contact.js');
+const ownOut = siteFiles([{ header: demoModel().header, ...aboutPage }, { header: demoModel().header, ...contactPage }], siteCss, ['about', 'contact']);
+const currentHrefs = ownOut.map((f) => [...f.text.matchAll(/<a class="header-nav-item" href="([^"]*)" aria-current="page"/g)].map((m) => m[1]).join(' '));
+const hiddenFirst = { sections: [{ theme: 'theme-dark', hidden: true, blocks: [] }, { theme: 'theme-light', blocks: [] }] };
+const ownLinkOk = JSON.stringify(currentHrefs) === JSON.stringify(['/about', '/contact']) && headerTheme(visibleSections(hiddenFirst)) === 'light';
+console.log(`Export Site marks each page's own header link and the header follows the first shown section: ${ownLinkOk ? 'yes' : `NO ${JSON.stringify(currentHrefs)} ${headerTheme(visibleSections(hiddenFirst))}`}`);
+if (!ownLinkOk) process.exitCode = 1;
 
 // Site Styles' Miscellaneous reaches a Menu's prices, a Product's price and an Archive's dates; with nothing set it writes none.
 const miscOut = siteStylesCss({ type: { misc: { family: 'Lora', weight: 700, tt: 'Uppercase', size: 1.5 } } });

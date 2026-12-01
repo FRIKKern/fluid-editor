@@ -1311,10 +1311,11 @@ export function pageMetaHtml(model, base) {
   return `<meta property="og:title" content="${title}">${d ? `\n<meta name="description" content="${d}">\n<meta property="og:description" content="${d}">` : ''}\n${pageIconHtml(model, base)}\n${pageSchemaHtml(model)}`;
 }
 
-export function exportHtml(model, siteCss) {
+// slug: the page's own name ('home' for the demo), whose header link the file marks aria-current, as page.html does.
+export function exportHtml(model, siteCss, slug = '') {
   const was = liveView;
   liveView = null;
-  try { return exportPage(visibleSections(model), siteCss); } finally { liveView = was; }
+  try { return exportPage(visibleSections(model), siteCss, slug); } finally { liveView = was; }
 }
 // Every block the page shows: its sections' and the site footer's. Animation rows are looked up here, on page.html and in the file.
 export function pageBlocks(model) {
@@ -1335,7 +1336,7 @@ startPageMotion(document, rowsOf, { calm: true });
 phone.addEventListener('change', () => startPageMotion(document, rowsOf, { calm: true }));
 })();`;
 }
-function exportPage(model, siteCss) {
+function exportPage(model, siteCss, slug) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -1349,7 +1350,7 @@ ${siteStylesHead(model.siteStyles)}
 </head>
 <body${siteAnimAttr(model.siteStyles)}>
 <a class="skip-link" href="#page">Skip to content</a>
-${renderHeader(model.header, headerTheme(model), model.slug || '')}
+${renderHeader(model.header, headerTheme(model), slug)}
 <main id="page" tabindex="-1">
 ${renderPage(model)}
 </main>

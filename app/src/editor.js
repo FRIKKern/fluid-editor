@@ -10009,7 +10009,7 @@ $('export').addEventListener('click', async () => {
   const css = await (await fetch('src/site.css')).text();
   // An uploaded video goes in the file as a data: address; one the tab no longer holds is left out and named (export-media.js).
   const { model: out, left } = await embedMedia(model, (src) => fetch(src).then((r) => r.blob()));
-  note(`Exported ${saveFile(exportHtml(out, css), fileName(model.title, 'html'), 'text/html')}${leftOutNote(left)}`);
+  note(`Exported ${saveFile(exportHtml(out, css, page || 'home'), fileName(model.title, 'html'), 'text/html')}${leftOutNote(left)}`);
   updateUi();
 });
 bindExportSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); } }); // export-site.js

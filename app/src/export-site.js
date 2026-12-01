@@ -11,14 +11,15 @@ import { sitePages } from './page-list.js';
 import { fileName, saveFile } from './page-file.js';
 
 // Each page model's file: its title's name (as Export HTML names it) and the exported page. A name met twice gets -2, -3.
-export function siteFiles(models, siteCss) {
+// slugs[i] is page i's name ('home' for the demo): its header link to itself is marked aria-current.
+export function siteFiles(models, siteCss, slugs = []) {
   const seen = new Set();
-  return models.map((m) => {
+  return models.map((m, i) => {
     const base = fileName(m.title, 'html').replace(/\.html$/, '');
     let name = `${base}.html`;
     for (let n = 2; seen.has(name); n++) name = `${base}-${n}.html`;
     seen.add(name);
-    return { name, text: exportHtml(m, siteCss) };
+    return { name, text: exportHtml(m, siteCss, slugs[i] || '') };
   });
 }
 
@@ -89,7 +90,7 @@ export function bindExportSite({ read, current, told }) {
   document.getElementById('export-site').addEventListener('click', async () => {
     const open = read(); // the words still in the edit go in the file
     const css = await (await fetch('src/site.css')).text();
-    const files = siteFiles(await siteModels(current, open), css);
+    const files = siteFiles(await siteModels(current, open), css, sitePages().map(({ name }) => name || 'home'));
     const name = saveFile(zipFiles(files), fileName(open.header?.title || 'site', 'zip'), 'application/zip');
     const text = `Exported ${files.length} pages to ${name}`;
     document.getElementById('page-file-note').textContent = text;
