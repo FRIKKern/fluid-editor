@@ -55,7 +55,7 @@ const showActValue = (input, s) => { const v = input.type === 'text' && sectionA
 import { sectionFolds } from './section-fold.js';
 import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutHeld, layoutsPickTop, sectionLook, layoutTheme, layoutShown, restep, words as blockWords } from './section-layouts.js';
 import { artSeg, artShuffled, clampArt } from './section-art-rows.js';
-import { linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
+import { copyHref, linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
 import { SITE_PAGES, activeOption, anchorClash, moveActive, sectionAnchors, syncSuggest } from './link-suggest.js';
 import { onLinkMenuKey } from './link-menu-keys.js';
 import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop } from './phone-order.js';
@@ -6197,6 +6197,7 @@ function applyLink(href) {
 function linkFormHref() {
   const v = (f) => linkPop.querySelector(`[data-f="${f}"]`).value;
   if (linkPop.dataset.kind === 'email') return mailHref({ to: v('to'), cc: v('cc'), bcc: v('bcc'), subject: v('subject'), body: v('body') });
+  if (linkPop.dataset.kind === 'copy') return copyHref(v('copy'), v('after'));
   return phoneHref(v('phone'), linkPop.querySelector('.lk-radio[aria-checked="true"]').dataset.mode);
 }
 // On a button the link follows the form; on text it waits for the close.
@@ -6308,8 +6309,8 @@ linkPop.addEventListener('click', (e) => {
     } else onLinkAction(act, boxAct);
     return;
   }
-  // A press on the box's row opens the link in a new tab (CAP-E7BOX2.json, read from the browser's tabs). Inferred for an email or a number.
-  if (e.target.closest('.lk-box-row')) { const b = B(sel.sid, sel.bid); if (b?.href) window.open(b.href, '_blank', 'noopener'); return; }
+  // A press on the box's row opens the link in a new tab (CAP-E7BOX2.json, read from the browser's tabs). Inferred for an email or a number; a Copy text has no page.
+  if (e.target.closest('.lk-box-row')) { const b = B(sel.sid, sel.bid); if (b?.href && linkKind(b.href) !== 'copy') window.open(b.href, '_blank', 'noopener'); return; }
   const mdAct = e.target.closest('[data-md-link]');
   if (mdAct) {
     const t = linkTarget, act = mdAct.dataset.mdLink;

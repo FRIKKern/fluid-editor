@@ -1,11 +1,15 @@
 import { safeUrl } from './markdown.js';
+import { copySummary } from './link-copy.js';
 
-// What a link is, read from its href (parity/findings/LINKMENU.json). URL, Email and Phone share
+export { copyHref } from './link-copy.js';
+
+// What a link is, read from its href (parity/findings/LINKMENU.json). URL, Email, Phone and Copy text (link-copy.js) share
 // one href on the block; the form in the link editor is rebuilt from it on reopening.
 export function linkKind(href) {
   const v = href || '';
   if (/^mailto:/i.test(v)) return 'email';
   if (/^(tel|sms):/i.test(v)) return 'phone';
+  if (/^copy:/i.test(v)) return 'copy';
   return 'url';
 }
 
@@ -39,9 +43,10 @@ export const phoneDigits = (v) => (String(v).trim().startsWith('+') ? '+' : '') 
 export const phoneHref = (number, mode) => (number ? `${mode === 'text' ? 'sms' : 'tel'}:${number}` : '');
 export const parsePhone = (href) => ({ number: (href || '').replace(/^(tel|sms):/i, ''), mode: /^sms:/i.test(href || '') ? 'text' : 'call' });
 
-// The panel's link row: a page as name and path, an email as To, +n and Email, a phone as number and Call or Text.
+// The panel's link row: a page as name and path, an email as To, +n and Email, a phone as number and Call or Text, a copy as Copy: text.
 export function linkSummary(href, groups = []) {
   const kind = linkKind(href);
+  if (kind === 'copy') return copySummary(href);
   if (kind === 'email') {
     const m = parseMail(href);
     const more = [m.cc, m.bcc].flatMap((v) => v.split(',')).filter((v) => v.trim()).length;
