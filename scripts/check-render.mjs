@@ -31,6 +31,7 @@ import { textHighlightCss } from '../app/src/text-highlight.js';
 import { visibleSections } from '../app/src/section-hide.js';
 import { embedMedia } from '../app/src/export-media.js';
 import { shrinkPictures } from '../app/src/export-shrink.js';
+import { pageScriptGaps } from '../app/src/page-script-parity.js';
 import { withPhoneCopies, phoneCopies, copyName } from '../app/src/export-srcset.js';
 import { embedFonts } from '../app/src/export-fonts.js';
 import { embedPlayer } from '../app/src/embed-players.js';
@@ -1137,6 +1138,19 @@ const omRows = [
 const omOk = omRows.every(([got, want]) => got === want);
 console.log(`Sections list menu: a row's entries in order, the ones that cannot act left out, seven menu items with Remove last: ${omOk ? 'yes' : `NO ${JSON.stringify(omRows.filter(([g, w]) => g !== w))}`}`);
 if (!omOk) process.exitCode = 1;
+
+// page.html runs every page script exportPage writes (page-script-parity.js, ours): a script only the file runs left a
+// published Product's + and - doing nothing. A script page.html neither runs nor replaces by name is listed.
+const psGaps = pageScriptGaps(readFileSync(new URL('../app/src/render.js', import.meta.url), 'utf8'), readFileSync(new URL('../app/page.html', import.meta.url), 'utf8'));
+const psRows = [
+  [psGaps.join(), ''],
+  [pageScriptGaps('${A_SCRIPT}${B_SCRIPT}', 'new Function(A_SCRIPT)()').join(), 'B_SCRIPT'],
+  [pageScriptGaps('${EMAIL_GUARD_SCRIPT}', 'restoreEmails(document);').join(), ''],
+  [pageScriptGaps('${NATIVE_CONTROLS_OFF_SCRIPT}', 'nativeControls(html)').join(), 'NATIVE_CONTROLS_OFF_SCRIPT'],
+];
+const psOk = psRows.every(([got, want]) => got === want);
+console.log(`page.html runs every page script exportPage writes: ${psOk ? 'yes' : `NO ${JSON.stringify(psRows.filter(([g, w]) => g !== w))}`}`);
+if (!psOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
