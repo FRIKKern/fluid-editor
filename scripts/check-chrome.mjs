@@ -37,6 +37,8 @@ import { fsMode, fsLabel } from '../app/src/map-fullscreen.js';
 import { canFull, fullLabel, escapeStep } from '../app/src/lightbox-full.js';
 import { LIGHTBOX_SCRIPT } from '../app/src/lightbox.js';
 import { previewModel, previewHtml } from '../app/src/promo-preview.js';
+import { contentsEntries, contentsHtml } from '../app/src/print-contents.js';
+import { printSiteHtml } from '../app/src/print-site.js';
 import { qualifies, countVisit } from '../app/src/promo-visits.js';
 import { PROMO_SCRIPT, promoOf } from '../app/src/promo-popup.js';
 import { MAP_ZOOM_SCRIPT } from '../app/src/map-zoom.js';
@@ -771,6 +773,16 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const out = updateLinks(model, 'about-us', 'our-story'), blocks = out.sections[0].blocks;
   if (blocks[0].href !== '/our-story') errors.push(`updateLinks of a Button to /about-us: want /our-story, got ${blocks[0].href}`);
   if (blocks[1].html !== '<p><a href="/our-story#team">Team</a> <a href="/about-usx">Other</a></p>') errors.push(`updateLinks of a Text link to /about-us#team: want /our-story#team (and /about-usx kept), got ${blocks[1].html}`);
+}
+// Print Site's contents sheet (print-contents.js, ours): one entry per page with its id and first headings, each a link to
+// its part; one page prints no sheet.
+{
+  const entries = contentsEntries([{ title: 'Home', sections: [{ blocks: [{ type: 'text', html: '<h1>Welcome</h1><h2>Work</h2>' }] }] }, { title: 'About', sections: [] }]);
+  const want = [{ title: 'Home', id: 'print-1', heads: ['Welcome', 'Work'] }, { title: 'About', id: 'print-2', heads: [] }];
+  if (JSON.stringify(entries) !== JSON.stringify(want)) errors.push(`contentsEntries: want ${JSON.stringify(want)}, got ${JSON.stringify(entries)}`);
+  const sheet = contentsHtml(entries, { title: 'Site' }, '1 December 2026');
+  if (!sheet.includes('<a href="#print-1">Home</a>') || !sheet.includes('<a href="#print-2">About</a>')) errors.push(`contentsHtml: want links to #print-1 and #print-2, got ${sheet}`);
+  if (printSiteHtml([{ title: 'Home', sections: [] }], '').includes('fe-print-contents')) errors.push('printSiteHtml of one page: want no contents sheet');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
