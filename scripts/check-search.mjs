@@ -47,6 +47,7 @@ import { smartEdit } from '../app/src/text-smartpunct.js';
 import { findTimes, toLocal, relDay } from '../app/src/local-times.js';
 import { templateHits } from '../app/src/addsec-search.js';
 import { addSectionPanelHtml } from '../app/src/add-section.js';
+import { pictureDescription, isCameraFiller } from '../app/src/picture-meta.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -551,6 +552,30 @@ for (const [what, ok] of [
     ["the panel with 'zzz' says No sections match with a Clear button", none.includes('No sections match') && none.includes('data-as-clear')],
     ['the panel with no words draws the box and the category tiles', /data-as-search[^>]*value=""/.test(addSectionPanelHtml('Intro')) && addSectionPanelHtml('Intro').includes('data-as-template="intro-') && !addSectionPanelHtml('Intro').includes('as-hits')],
   ]) { total++; if (!ok) errors.push(`Add a Section search: ${what}`); }
+}
+// A dropped or pasted picture's alt text from the description saved inside the file (picture-meta.js, ours): a JPEG's
+// EXIF ImageDescription or its XMP dc:description; camera filler is not a description; a file with neither gives ''.
+{
+  const seg = (marker, body) => [0xff, marker, (body.length + 2) >> 8, (body.length + 2) & 255, ...body];
+  const jpeg = (...segs) => new Uint8Array([0xff, 0xd8, ...segs.flat(), 0xff, 0xd9]);
+  const bytes = (s) => [...Buffer.from(s, 'utf8')];
+  const exif = (text) => { // 'Exif\0\0', a little-endian TIFF header, IFD0 with one ImageDescription entry, then the text
+    const t = [...bytes(text), 0], b = Buffer.alloc(26);
+    b.write('II', 0); b.writeUInt16LE(42, 2); b.writeUInt32LE(8, 4); b.writeUInt16LE(1, 8);
+    b.writeUInt16LE(0x010e, 10); b.writeUInt16LE(2, 12); b.writeUInt32LE(t.length, 14); b.writeUInt32LE(26, 18); b.writeUInt32LE(0, 22);
+    return seg(0xe1, [...bytes('Exif\0\0'), ...b, ...t]);
+  };
+  const xmp = (inner) => seg(0xe1, bytes(`http://ns.adobe.com/xap/1.0/\0<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/">${inner}</rdf:Description></rdf:RDF></x:xmpmeta>`));
+  for (const [what, ok] of [
+    ["a JPEG with an Exif ImageDescription 'Harbour at dawn' gives 'Harbour at dawn'", pictureDescription(jpeg(exif('Harbour at dawn'))) === 'Harbour at dawn'],
+    ["a JPEG with an XMP dc:description 'Red door' gives 'Red door'", pictureDescription(jpeg(xmp('<dc:description><rdf:Alt><rdf:li xml:lang="x-default">Red door</rdf:li></rdf:Alt></dc:description>'))) === 'Red door'],
+    ['the XMP description comes before the Exif one', pictureDescription(jpeg(exif('Harbour at dawn'), xmp('<dc:description><rdf:Alt><rdf:li>Red door</rdf:li></rdf:Alt></dc:description>'))) === 'Red door'],
+    ["isCameraFiller('OLYMPUS DIGITAL CAMERA') is true", isCameraFiller('OLYMPUS DIGITAL CAMERA') === true],
+    ["isCameraFiller('SONY DSC') and a bare file name are true, 'Harbour at dawn' is false", isCameraFiller('SONY DSC') && isCameraFiller('IMG_2041.JPG') && !isCameraFiller('Harbour at dawn')],
+    ["an Exif 'OLYMPUS DIGITAL CAMERA' gives ''", pictureDescription(jpeg(exif('OLYMPUS DIGITAL CAMERA         '))) === ''],
+    ["a JPEG with neither gives ''", pictureDescription(jpeg()) === '' && pictureDescription(new Uint8Array([1, 2, 3])) === ''],
+    ['a long description is cut at 125 letters at a word', (() => { const d = pictureDescription(jpeg(exif('word '.repeat(60)))); return d.length <= 125 && d.length > 100 && !d.endsWith(' '); })()],
+  ]) { total++; if (!ok) errors.push(`Picture description: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);

@@ -4,6 +4,7 @@ import { LAST_LINE } from './render.js';
 import { keepTint } from './image-tint.js';
 import { isPageDrop } from './page-file.js';
 import { isTextDrop } from './text-drop.js';
+import { readDescription } from './picture-meta.js';
 
 const PICTURE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 export const MAX_PICTURE = 20 * 1024 * 1024;
@@ -67,8 +68,11 @@ export function bindPictureDrop(doc, ed) {
       ed.replace(sid, bid, (b) => { Object.assign(b, { src: pic.src, aspect: pic.aspect, filename: file.name }); keepTint(b, 'tint', pic.tint); delete b.empty; });
       return;
     }
+    // The new Image's alt text: the description saved inside the file, when it has one (picture-meta.js).
+    const alt = await readDescription(file);
     ed.add(sid, (b, s, bp) => {
       Object.assign(b, { src: pic.src, aspect: pic.aspect, filename: file.name }); keepTint(b, 'tint', pic.tint);
+      if (alt) b.alt = alt;
       delete b.empty;
       if (bp !== 'desktop') return;
       b.layout.desktop.area = placeArea(cell, b.layout.desktop.area, LAST_LINE.desktop, s.rows.desktop);
@@ -84,13 +88,14 @@ async function dropMany(ed, sid, files, cell) {
   const pics = [], skipped = [];
   for (const file of files) {
     const no = pictureRefusal(file), pic = !no && await ed.read(file);
-    if (pic) pics.push({ file, pic });
+    if (pic) pics.push({ file, pic, alt: await readDescription(file) });
     else skipped.push(`${file.name} ${no === 'That picture is over 20 MB' ? 'is over 20 MB' : 'is not a picture'}`);
   }
   if (!pics.length) { ed.refuse(`Nothing added, ${skipped.join(', ')}`); return; }
   const place = placeInRow(cell);
-  ed.addMany(sid, pics.map(({ file, pic }) => (b, s, bp) => {
+  ed.addMany(sid, pics.map(({ file, pic, alt }) => (b, s, bp) => {
     Object.assign(b, { src: pic.src, aspect: pic.aspect, filename: file.name }); keepTint(b, 'tint', pic.tint);
+    if (alt) b.alt = alt;
     delete b.empty;
     if (bp === 'desktop') place(b, s);
   }));
@@ -119,8 +124,10 @@ export async function pastePicture(ed, sid, file, place) {
   if (no) { ed.refuse(no); return; }
   const pic = await ed.read(file);
   if (!pic) { ed.refuse('That file is not a picture'); return; }
+  const alt = await readDescription(file);
   ed.add(sid, (b, s) => {
     Object.assign(b, { src: pic.src, aspect: pic.aspect, filename: file.name }); keepTint(b, 'tint', pic.tint);
+    if (alt) b.alt = alt;
     delete b.empty;
     place(b, s);
   });
