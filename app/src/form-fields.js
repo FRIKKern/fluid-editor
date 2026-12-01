@@ -10,6 +10,7 @@ import { NUMBER_BOUNDS, numberRowsHtml, numberInputAttrs, writeNumberBound } fro
 import { DATE_BOUNDS, dateRowsHtml, dateAttrs, dateBoundText, writeDateBound } from './form-date-range.js';
 import { LIMIT_KEY, limitAttr, limitCountHtml, limitRowHtml, writeLimit } from './form-limit.js';
 import { breakHtml, breakViewHtml } from './form-steps.js';
+import { sortOrder, sortOptions, sortRowsHtml } from './form-option-sort.js';
 import { DEFAULT_ZONE_LINE } from './form-timezone.js';
 import { halfClass, widthRowHtml, writeWidth } from './form-width.js';
 import { RATING_KEY, STAR_ICON, newRating, ratingHtml, ratingRowsHtml, writeStars } from './form-rating.js';
@@ -147,16 +148,18 @@ export function pasteOptions(f, i, lines) {
   f.options.splice(i, 1, ...lines);
   if (f.follow?.length > i + 1) f.follow.splice(i + 1, 0, ...lines.slice(1).map(() => []));
 }
-// An option's ... menu (followUp.menu). Duplicate, Move to Top and Move to Bottom are ours, not read on the oracle,
+// An option's ... menu (followUp.menu). Duplicate, Move to Top, Move to Bottom and the sorts are ours, not read on the oracle,
 // so they carry data-ff-ours; a follow-up's own option keeps the oracle's Delete Option alone. A move with nowhere to go is not offered.
 export function optionMenuHtml(f, i, inFollow) {
   const row = (k, t, more = ' data-ff-ours') => `<button type="button" role="menuitem"${more} data-ff-pop="${k}">${t}</button>`;
   const del = row('delete', 'Delete Option', ' class="is-red"'), last = (f.options || []).length - 1;
   if (inFollow) return del;
-  return `${row('follow', 'Add follow-up question', '')}${row('dup', 'Duplicate')}${i > 0 ? row('top', 'Move to Top') : ''}${i < last ? row('bottom', 'Move to Bottom') : ''}${del}`;
+  return `${row('follow', 'Add follow-up question', '')}${row('dup', 'Duplicate')}${i > 0 ? row('top', 'Move to Top') : ''}${i < last ? row('bottom', 'Move to Bottom') : ''}${sortRowsHtml(f)}${del}`;
 }
-export const OPTION_MENU_LABELS = { dup: 'Option duplicated', top: 'Option moved to top', bottom: 'Option moved to bottom', delete: 'Option deleted' };
+export const OPTION_MENU_LABELS = { dup: 'Option duplicated', top: 'Option moved to top', bottom: 'Option moved to bottom', 'sort-az': 'Options sorted', 'sort-za': 'Options sorted', delete: 'Option deleted' };
+// A sort gives back where option i went, for the focus.
 export function optionMenuAct(f, i, act) {
+  if (act === 'sort-az' || act === 'sort-za') { const at = sortOrder(f, act.slice(5)).indexOf(i); sortOptions(f, act.slice(5)); return at; }
   if (act === 'dup') duplicateOption(f, i);
   else if (act === 'top') moveOption(f, i, 0);
   else if (act === 'bottom') moveOption(f, i, f.options.length - 1);

@@ -4810,7 +4810,7 @@ shapePop.addEventListener('click', (e) => {
     const i = Number(shapeUi.key.split(':')[1]), [, n] = ffView.split(':');
     closeShapePop();
     if (fp.dataset.ffPop === 'follow') { ffReturn = ffView; showFf(`ff-fuadd:${n}:${i}`); }
-    else { const act = fp.dataset.ffPop; setForm((b) => optionMenuAct(ffField(b), i, act), OPTION_MENU_LABELS[act], act === 'delete'); }
+    else { const act = fp.dataset.ffPop; let at; setForm((b) => { at = optionMenuAct(ffField(b), i, act); }, OPTION_MENU_LABELS[act], act === 'delete'); if (at >= 0) blockPanel.querySelector(`[data-ff-opt="${at}"]`)?.focus(); }
     return;
   }
   if (shapeUi?.section) {
