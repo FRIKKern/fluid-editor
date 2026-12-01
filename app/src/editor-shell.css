@@ -1050,6 +1050,11 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .as-saved-list { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .as-saved-search { display: block; width: 100%; box-sizing: border-box; height: 34px; margin-bottom: 14px; padding: 0 10px; border: 1px solid #d6d6d6; border-radius: 3px; background: #fff; color: #0e0e0e; font: 14px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; }
 .as-saved-search:focus { border-color: #0e0e0e; outline: none; }
+/* Add a Section's search over the category list, and its hits in place of the tiles (addsec-search.js; ours). */
+.as-find { margin-bottom: 8px; }
+.as-hits { overflow-y: auto; min-height: 0; padding-bottom: 24px; }
+.as-hits .as-grid { position: static; margin-bottom: 28px; }
+.as-hits .as-saved-list { margin-bottom: 28px; }
 .as-saved-tile { position: relative; }
 .as-page-title { margin: 0 0 12px; font-size: 16px; font-weight: 500; color: #0e0e0e; }
 .as-other-pages .as-saved-list { margin-bottom: 28px; }

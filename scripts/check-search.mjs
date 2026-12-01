@@ -36,6 +36,8 @@ import { markdownHtml } from '../app/src/markdown.js';
 import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
 import { pairsFor } from '../app/src/font-pairs.js';
 import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.js';
+import { templateHits, hitsHtml } from '../app/src/addsec-search.js';
+import { addSectionPanelHtml } from '../app/src/add-section.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -416,6 +418,23 @@ for (const [what, ok] of [
     ["readingLine of a 700-word page in 'no' is '4 min lesing'", readingLine(page(700), 'no') === '4 min lesing'],
     ["readingLine of a 700-word page with 12 pictures is '4 min read · 12 pictures', with 3 no count", readingLine(page(700, 12)) === '4 min read · 12 pictures' && readingLine(page(700, 3)) === '4 min read'],
   ]) { total++; if (!ok) errors.push(`Content Link reading line: ${what}`); }
+}
+// Add a Section's search (addsec-search.js, ours): templates by name, category or words, case ignored, every typed word
+// held; Saved sections by name, under Saved; nothing for no words. The panel draws the hits in place of the tiles.
+{
+  const keys = (q, saved = []) => templateHits(q, saved).map((h) => h.key ?? `saved:${h.entry.name}`).join(' ');
+  const menu = templateHits('menu', [{ name: 'Menu card', section: { blocks: [] } }]);
+  const panel = addSectionPanelHtml('Intro', [], 'medium', null, '', null, [], 'faq');
+  for (const [what, ok] of [
+    ["templateHits('faq', []) gives the three FAQs keys in their order", keys('faq') === 'faqs-accordion faqs-side faqs-button'],
+    ["templateHits('MAP', []) holds 'contact-map'", keys('MAP').split(' ').includes('contact-map')],
+    ["templateHits('team three', []) is ['team-three']", keys('team three') === 'team-three'],
+    ["templateHits('zzz', []) is []", templateHits('zzz', []).length === 0],
+    ["templateHits('menu', [Menu card]) lists that saved entry under Saved", menu[0]?.cat === 'Saved' && menu[0]?.entry?.name === 'Menu card' && hitsHtml(menu).includes('>Saved</h3>')],
+    ["templateHits('', []) is []", templateHits('', []).length === 0 && templateHits('   ', []).length === 0],
+    ["the panel with 'faq' draws the three FAQs tiles and no Intro tile", (panel.match(/data-as-template="faqs-/g) || []).length === 3 && !panel.includes('data-as-template="intro-') && panel.includes('data-as-find')],
+    ["hitsHtml([]) says No sections match with a Clear button", hitsHtml([]).includes('No sections match') && hitsHtml([]).includes('data-as-find-clear')],
+  ]) { total++; if (!ok) errors.push(`Add a Section search: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);

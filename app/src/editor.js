@@ -101,7 +101,7 @@ import { addBlockMenuHtml, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, co
 import { textBarHtml, textBarPosition } from './text-bar.js';
 import { toggleStates, syncToggles } from './text-toggles.js';
 import { currentList, setListMarker, setListAccent, listMarkerCss } from './list-markers.js';
-import { addSectionPanelHtml, blankSection } from './add-section.js'; import { templateSection, templateName } from './section-templates.js'; import { starterModel, starterListHtml } from './page-starters.js'; import { sectionTrash } from './section-trash.js'; import { loadOtherPages } from './page-sections.js';
+import { addSectionPanelHtml, blankSection } from './add-section.js'; import { hitKeys } from './addsec-search.js'; import { templateSection, templateName } from './section-templates.js'; import { starterModel, starterListHtml } from './page-starters.js'; import { sectionTrash } from './section-trash.js'; import { loadOtherPages } from './page-sections.js';
 import { savedSections, writeSaved, removeSavedKeep, restoreSaved, savedRename, savedSearch, savedTileKeys, mergeSaved, SAVED_FILE_MAX } from './saved-sections.js';
 import { openSaveName } from './save-section-name.js'; import { sameName, replaceSaved, nextName } from './saved-replace.js'; import { openPositionBox, areaFrom, fieldsOf } from './block-position.js'; import { sectionOfBlocks } from './group-save.js';
 import { SUB as SS_SUB, siteStylesHtml, stylePopoverHtml, stylePopoverPosition, packFontLinks, slideKey } from './site-styles.js';
@@ -10328,6 +10328,9 @@ function readOtherPages() {
 const rename = savedRename(addSectionPanel);
 savedTileKeys(addSectionPanel, rename);
 const search = savedSearch(addSectionPanel, () => renderAddSection());
+// The search above the category list (addsec-search.js): its words kept through a redraw; its hits' tiles take the arrow keys.
+const sectionFind = savedSearch(addSectionPanel, () => renderAddSection(), '[data-as-find]');
+hitKeys(addSectionPanel);
 // The last Remove in Saved, kept for its Undo note: { entry, index }. The note goes after 8 s, on the next Remove
 // (which takes its place) or when the panel closes.
 let unsaved = null, unsavedTimer = 0;
@@ -10411,16 +10414,17 @@ function renderAddSection(pressed) {
   const top = nav ? nav.scrollTop : 0;
   const had = addSectionPanel.contains(document.activeElement) ? document.activeElement : pressed;
   const key = had?.dataset.asSearch != null ? '[data-as-search]'
+    : had?.dataset.asFind != null || had?.dataset.asFindClear != null ? '[data-as-find]'
     : had?.dataset.asCat != null ? `[data-as-cat="${CSS.escape(had.dataset.asCat)}"]`
     : had?.dataset.asView != null ? `[data-as-view="${CSS.escape(had.dataset.asView)}"]`
     : had?.dataset.asUnsave != null ? '[data-as-undo]'
     : had?.dataset.asFile != null ? `[data-as-file="${CSS.escape(had.dataset.asFile)}"]:not(:disabled)` : null;
   const gone = sectionsRemoved.list(model.sections);
   if (addSectionCat === 'Removed' && !gone.length) addSectionCat = 'Intro';
-  addSectionPanel.innerHTML = addSectionPanelHtml(addSectionCat, savedSections(), addSectionSize, unsaved ? unsaved.entry?.name || 'Blank section' : null, search.query, otherPages, gone);
+  addSectionPanel.innerHTML = addSectionPanelHtml(addSectionCat, savedSections(), addSectionSize, unsaved ? unsaved.entry?.name || 'Blank section' : null, search.query, otherPages, gone, sectionFind.query);
   addSectionPanel.querySelector('.as-nav').scrollTop = top;
   if (had) (addSectionPanel.querySelector(key) || addSectionPanel.querySelector('.as-close')).focus({ preventScroll: true });
-  search.restore();
+  search.restore(); sectionFind.restore();
 }
 function openAddSection(sid, below, opener, replace = false, footer = false) {
   closeFloating(); closeSectionPanel();
@@ -10428,7 +10432,7 @@ function openAddSection(sid, below, opener, replace = false, footer = false) {
   addSectionOpener = opener || null;
   addSectionCat = 'Intro';
   addSectionSize = 'medium';
-  dropUnsaved(); search.reset(); readOtherPages();
+  dropUnsaved(); search.reset(); sectionFind.reset(); readOtherPages();
   addSectionPanel.innerHTML = '';
   renderAddSection();
   addSectionPanel.hidden = false;
@@ -10444,12 +10448,13 @@ function closeAddSection(back = true) {
 }
 addSectionPanel.addEventListener('click', (e) => {
   if (e.target === addSectionPanel) { closeAddSection(); return; }
-  const a = e.target.closest('[data-as], [data-as-cat], [data-as-view], [data-as-saved], [data-as-page-section], [data-as-unsave], [data-as-undo], [data-as-rename], [data-as-file], [data-as-removed], [data-as-template], .as-item, .as-classic');
+  const a = e.target.closest('[data-as], [data-as-cat], [data-as-view], [data-as-saved], [data-as-page-section], [data-as-unsave], [data-as-undo], [data-as-rename], [data-as-file], [data-as-removed], [data-as-template], [data-as-find-clear], .as-item, .as-classic');
   if (!a) return;
   e.preventDefault();
   if (a.dataset.as === 'close') { closeAddSection(); return; }
   if (a.dataset.asView) { addSectionSize = a.dataset.asView; renderAddSection(a); return; }
-  if (a.dataset.asCat) { addSectionCat = a.dataset.asCat; renderAddSection(a); return; }
+  if (a.dataset.asCat) { addSectionCat = a.dataset.asCat; sectionFind.reset(); renderAddSection(a); return; }
+  if (a.dataset.asFindClear != null) { sectionFind.reset(); renderAddSection(a); return; }
   if (a.dataset.asUnsave) {
     dropUnsaved();
     unsaved = removeSavedKeep(a.dataset.asUnsave);
@@ -10527,7 +10532,7 @@ addSectionPanel.addEventListener('keydown', (e) => {
   // Other keys stay here too: Cmd+Z would undo the page behind, Delete take its block, Cmd+Shift+P hide the dialog in Preview.
   if (e.key !== 'Tab' && e.key !== 'Enter' && e.key !== ' ') { e.stopPropagation(); if (e.metaKey || e.ctrlKey) e.preventDefault(); return; }
   if (e.key !== 'Tab') return;
-  const all = [...addSectionPanel.querySelectorAll('button, a[href], [data-as-search]')].filter((x) => !x.disabled), at = all.indexOf(document.activeElement);
+  const all = [...addSectionPanel.querySelectorAll('button, a[href], [data-as-search], [data-as-find]')].filter((x) => !x.disabled), at = all.indexOf(document.activeElement);
   if (!all.length) return;
   if (at < 0 || (e.shiftKey ? at === 0 : at === all.length - 1)) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0].focus(); }
 });

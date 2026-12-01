@@ -58,8 +58,12 @@ export function templateSection(key, newId) {
 }
 
 // A category's tiles: each the template's block map and its name; a press or Enter adds it.
-export function templateTilesHtml(cat, size) {
+export function templateTileHtml(key) {
+  const name = templateName(key);
   let n = 0;
-  const tiles = SECTION_TEMPLATES.filter((t) => t[1] === cat).map(([key, , name]) => `<button type="button" class="as-tile as-tile-wide as-tpl" data-as-template="${esc(key)}" aria-label="Add ${esc(name)}">${savedMapSvg(templateSection(key, () => `map-${n++}`))}<strong>${esc(name)}</strong></button>`).join('');
+  return name == null ? '' : `<button type="button" class="as-tile as-tile-wide as-tpl" data-as-template="${esc(key)}" aria-label="Add ${esc(name)}">${savedMapSvg(templateSection(key, () => `map-${n++}`))}<strong>${esc(name)}</strong></button>`;
+}
+export function templateTilesHtml(cat, size) {
+  const tiles = SECTION_TEMPLATES.filter((t) => t[1] === cat).map(([key]) => templateTileHtml(key)).join('');
   return `<div class="as-templates"><div class="as-grid is-${size}">${tiles}</div></div>`;
 }
