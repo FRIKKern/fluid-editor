@@ -167,7 +167,7 @@ import { newField, changeFieldKind, writeFieldText, writeFieldSet, postOf, follo
 import { setFields } from './form-field-sets.js';
 import { bindPreviewDevice } from './preview-device.js';
 import { bindPhoneWidth } from './phone-width.js'; import { bindDeskWidth } from './desk-width.js'; import { bindPhoneOrder } from './phone-numbers.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
-import './code-keys.js'; import './code-pairs.js';
+import './code-keys.js'; import './code-pairs.js'; import './key-hints.js';
 import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { bindMarks, markRows, setMark } from './history-marks.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
 import { stashPictures, fillPictures, failOf } from './picture-store.js';

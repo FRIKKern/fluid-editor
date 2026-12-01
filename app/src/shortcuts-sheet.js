@@ -54,6 +54,7 @@ export const SHORTCUTS = [
   ['Page', 'Save', 'Mod+S'],
   ['Page', 'Preview', 'Mod+Shift+P'],
   ['Page', 'Show grid', "Mod+'"],
+  ['Page', 'Show hidden blocks', 'Mod+Shift+.'],
   ['Page', 'Desktop or Mobile view', 'Alt+Shift+M'],
   ['Keyboard reach', 'Toolbar', 'Alt+F10'],
   ['Keyboard reach', 'Block actions menu', 'Shift+F10'],
@@ -68,7 +69,7 @@ export const keysOf = (keys, mac = MAC) => {
   return keys.split('+').map((k) => names[k] ?? k);
 };
 // The keydown a row presses, or null: one key set only, never a held one. Mod+Shift+D gives Cmd (Ctrl) Shift D on KeyD.
-const CODES = { '[': 'BracketLeft', ']': 'BracketRight', '/': 'Slash', "'": 'Quote', '\\': 'Backslash' };
+const CODES = { '.': 'Period', '[': 'BracketLeft', ']': 'BracketRight', '/': 'Slash', "'": 'Quote', '\\': 'Backslash' };
 export function pressOf(row, mac = MAC) {
   if (row.hold) return null;
   const parts = row.keys.split('+'), key = parts.pop();
