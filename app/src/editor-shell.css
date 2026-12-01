@@ -1443,6 +1443,9 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .lo-list li { width: 283px; margin-bottom: 16px; }
 .lo-tile { position: relative; display: block; width: 283px; padding: 0; border: 0; border-radius: 6px; box-shadow: 0 0 0 1px #e7e7e7; overflow: hidden; cursor: pointer; }
 .lo-tile.is-on { box-shadow: 0 0 0 1px #0e0e0e; }
+/* The layout the section now shows (aria-current), and the tile the keys are on. Ours, not read. */
+.lo-tile[aria-current="true"] { outline: 2px solid #0e0e0e; outline-offset: 2px; }
+.lo-tile:focus-visible { outline: 2px solid #2f6fed; outline-offset: 2px; }
 /* A tile whose layout wasn't read (Archive, Scrolling: CAP-U10LIST-*.json) shows, faded, and takes no press. */
 .lo-tile.lo-unbuilt { cursor: default; opacity: 0.4; }
 /* A tile with its own divider: no box line at the bottom; the edge's line stands in for it. */

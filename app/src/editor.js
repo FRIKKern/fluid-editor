@@ -63,6 +63,7 @@ import { blockMenuKeys } from './menu-keys.js';
 import { sectionChromeKeys, isChromeKey } from './chrome-keys.js';
 import { blockToolbarKeys, isBarKey } from './bar-keys.js';
 import { addBlockMenuKeys } from './add-block-keys.js';
+import { layoutsPanelKeys } from './layouts-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, openPhoneMenu } from './phone-overrides.js';
 import { newField, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, optionMenuHtml, optionMenuAct, OPTION_MENU_LABELS, formView, setFormView, bindPhonePrefix } from './form-fields.js';
 import './code-keys.js';
@@ -7195,7 +7196,7 @@ function renderLayouts() {
     t.remove();
     return out;
   };
-  layoutsPanel.innerHTML = layoutsPanelHtml(layoutsMix, layoutsPicked, look);
+  layoutsPanel.innerHTML = layoutsPanelHtml(layoutsMix, layoutsPicked, look, S(layoutsSid) && layoutsMix.list.length ? layoutShown(S(layoutsSid), layoutsMix, layoutsLast) : null);
 }
 // Undo and Redo leave the panel open, even with every block gone: it then lists nothing (CAP-U10UNDOPAST.json).
 // The mark goes unless the section shows the last pick (CAP-U10WALK2.json). A section that shows no layout starts over.
@@ -7313,6 +7314,8 @@ layoutsPanel.addEventListener('click', (e) => {
   renderLayouts();
   layoutsPanel.querySelector('.lo-list').scrollTop = top;
 });
+// The tiles from the keyboard (layouts-keys.js); after the click above, so a key pick keeps the focus on its tile.
+layoutsPanelKeys(layoutsPanel);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && layoutsSid) { e.preventDefault(); closeLayouts(); } });
 // A press outside closes it, Undo and Redo don't, and the section's own buttons only close it: they take no press while it is open.
 document.addEventListener('mousedown', (e) => {

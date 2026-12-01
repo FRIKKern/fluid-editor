@@ -190,6 +190,32 @@ const emptyPage = [];
   emptyPage.push({ ok, ...r });
   console.log('Empty page'.padEnd(12), ok ? 'match' : `DIFF want both removed, one Add Section button, Add a Section open, Add Blank gives one 8-row section in one step, undo brings the button back; ours ${JSON.stringify(r)}`);
 }
+// View Layouts from the keyboard (ours, not read on the oracle: layouts-keys.js). A Text and Image section, its panel open:
+// tile 1 focused, ArrowDown goes to the next built tile, Enter picks it: the section shows that layout, in one undo step, its
+// tile keeps the focus and is the one marked aria-current.
+const layoutKeys = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r0 = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const s = fe.model.sections[0]; fe.addBlock(s.id, 'Text'); fe.addBlock(s.id, 'Image'); await sleep(200);
+    const pool = fe.model.sections[0].blocks, of = (t) => JSON.parse(JSON.stringify(pool.find((b) => b.type === t)));
+    const m = JSON.parse(JSON.stringify(fe.model)), o = m.sections[0];
+    o.blocks = [{ ...of('text'), html: '<p>Paragraph words for a probe</p>', id: 'paaaaaaaaaaaaaaaaaaaaaaa' }, { ...of('image'), id: 'iaaaaaaaaaaaaaaaaaaaaaaa' }]; m.sections = [o];
+    fe.load(m); await sleep(300); fe.select(o.id, 'iaaaaaaaaaaaaaaaaaaaaaaa'); await sleep(200);
+    [...document.querySelectorAll('#section-chrome [data-sc="layouts"]')].find((b) => b.getBoundingClientRect().width > 0)?.click(); await sleep(300);
+    const P = document.getElementById('layouts-panel'), first = P.querySelector('.lo-tile[data-layout]:not(:disabled)');
+    first?.focus(); await sleep(100);
+    return JSON.stringify({ open: !P.hidden, first: first ? +first.dataset.layout : null, depth: fe.undoDepth }); })()`);
+  browser(S, 'press', 'ArrowDown'); await pause(250);
+  const moved = evalJs(S, `(() => JSON.stringify(document.activeElement?.dataset?.layout ?? null))()`);
+  browser(S, 'press', 'Enter'); await pause(500);
+  const r = evalJs(S, `(() => { const P = document.getElementById('layouts-panel'), a = document.activeElement;
+    return JSON.stringify({ focus: a?.closest?.('#layouts-panel') ? a.dataset.layout ?? null : a?.tagName, current: [...P.querySelectorAll('.lo-tile[aria-current="true"]')].map((t) => t.dataset.layout).join(), on: [...P.querySelectorAll('.lo-tile.is-on')].map((t) => t.dataset.layout).join(), depth: fe.undoDepth }); })()`);
+  const next = moved != null && String(moved) !== String(r0.first) ? String(moved) : null;
+  const ok = r0.open && r0.first === 0 && next === '1' && r.focus === next && r.current === next && r.on === next && r.depth - r0.depth === 1;
+  n++; if (!ok) bad++;
+  layoutKeys.push({ ok, ...r0, moved, ...r });
+  console.log('Layout keys'.padEnd(12), ok ? 'match' : `DIFF want tile 1 focused, ArrowDown to tile 2, Enter picks it: focus, aria-current and the mark on tile 2, one step; ours ${JSON.stringify({ ...r0, moved, ...r })}`);
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, emptyPage }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, emptyPage, layoutKeys }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);
