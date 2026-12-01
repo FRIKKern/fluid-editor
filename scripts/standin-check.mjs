@@ -762,6 +762,23 @@ viewport(S, 1600, 1400);
   add('Menu, published: DRINKS shows the wine in place of the meals', canvasMenus === 1 && mt.a.names.join() === 'MEALS,DRINKS' && mt.a.role === 'tab' && mt.a.sel.join() === 'true,false' && mt.a.items.includes('LE PAYSAN')
     && mt.sel.join() === 'false,true' && mt.on && mt.items.some((t) => t.startsWith('Sauvignon Blanc')) && !mt.items.includes('LE PAYSAN'), JSON.stringify({ canvasMenus, mt }));
 }
+// An Archive's Group by and Drop down (ours, archive-tile.js): Author draws the sample authors, not month names, and the same
+// total of posts as Month; Drop down draws one select with an option per group and no post list. On page.html picking the
+// second group shows its posts and only those.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const arDraw = (sp) => evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'ar1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Archive', sp: ${JSON.stringify(sp)}, layout: { desktop: { area: [1, 2, 22, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 22, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); const b = document.getElementById('site-frame').contentDocument.getElementById('block-ar1'); return JSON.stringify({ names: [...b.querySelectorAll('.archive-group-name-link')].map((e) => e.firstChild.textContent.trim()), posts: b.querySelectorAll('.archive-item').length, selects: b.querySelectorAll('select').length, options: [...b.querySelectorAll('select option')].map((o) => [o.value, o.textContent]), lists: b.querySelectorAll('.archive-group-list').length }); })()`);
+  const month = arDraw({}), author = arDraw({ arGroup: 'Author' }), drop = arDraw({ arGroup: 'Author', arLayout: 'Drop down' });
+  const months = /^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/;
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const pub = evalJs(S, `(async () => { const b = document.getElementById('block-ar1'), sel = b.querySelector('select'), seen = () => [...b.querySelectorAll('.archive-item-link')].filter((e) => e.getClientRects().length > 0).map((e) => e.textContent); const before = seen(); sel.value = sel.options[2].value; sel.dispatchEvent(new Event('change', { bubbles: true })); await new Promise((res) => setTimeout(res, 50)); return JSON.stringify({ before, picked: sel.options[2].textContent, after: seen() }); })()`);
+  const authors = ['Ada Lind', 'Jonas Berg', 'Mira Holt'];
+  add('Archive: Author groups by author; Drop down picks a group and shows its posts alone',
+    month.names.length > 1 && month.names.every((n) => months.test(n)) && month.posts > 0
+    && author.names.join() === authors.join() && author.posts === month.posts
+    && drop.selects === 1 && drop.lists === 0 && drop.options[0][1] === 'Select an author' && drop.options.filter(([v]) => v !== '').map(([, t]) => t).join() === authors.join()
+    && pub.before.length === 0 && pub.picked === 'Jonas Berg' && pub.after.join() === 'Cursus Amet,Elit Condimentum', JSON.stringify({ month, author, drop, pub }));
+}
 // A published Newsletter (ours, inferred): on page.html the email takes typing and Tab reaches it; Sign Up with it empty
 // leaves the form, the browser's own check refusing it; with a@b.co the fields go and 'Thank you!' shows in a status line
 // that has the focus. The editor canvas's field stays readonly.

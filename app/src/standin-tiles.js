@@ -4,6 +4,7 @@
 // T12): content past them is cut. Pictures are ours: no image of the oracle's is used (O2).
 import { audioHtml } from './audio-block.js';
 import { imageShapeById } from './image-shapes.js';
+import { archiveHtml } from './archive-tile.js';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const on = (v, key, def) => (v[key] ?? def) !== false;
 
@@ -78,21 +79,7 @@ function menuHtml(b, published) {
 // The default text, as the panel's box holds it (CAP-ROWSMENU.json).
 export const MENU_TEXT = 'MEALS\n=========\n\nSandwiches\n----------\n\nLE PAYSAN\nSmoked Turkey, Brie & apple chutney\n$14\n\nSOHO MEDITERRANEAN SANDWICH\nHummus, grilled vegetables & halloumi cheese\n$15\n\nSTEAK SANDWICH\nSteak w/ onions, bacon & cheddar\n$18\n\n\nPasta\n------\n\nGRAMIGNA\nmacaroni, pork sausage, swiss chard, black pepper\n$20\n\nGARGANELLI\npasta quills, cream, peas, truffle butter, prosciutto\n$22\n\nSPALLINA\ndouble ravioli, squacquerone cheese, rabbit, porcini\n$24\n\n\nDRINKS\n=========\n\nWine\n----\n\nSauvignon Blanc, Kim Crawford, Imalborough\n$12.00 glass /  $45.00 bottle\n\nMeursault, Mat Rot, Burgundy, France\n$13 glass / $80 bottle';
 
-// Archive: the site's posts grouped by month or year, as read (CAP-T12PRESS-B.json, CAP-ROWSARCHIVE.json, the same groups, items
-// and boxes). Index: each group's name, then its items with their dates; Item date off takes the dates and closes the items up
-// (22.4 apart to 11.2); Group count adds the count after the name (in brackets, inferred from its width). List: the names
-// alone, in two columns 60 apart, or one with Columns off. Alignment aligns the text. In Index, Columns off makes the name an
-// inline link, as read. Not read: Author, Category and Tag (drawn as Month), Drop down (drawn as Index), the status box's look.
-const ARCHIVE = {
-  Month: [['January 2026', [['Aenean eu leo Quam', 'Jan  5, 2026'], ['Cursus Amet', 'Jan 28, 2026']]], ['February 2026', [['Pellentesque Risus Ridiculus', 'Feb 12, 2026']]], ['April 2025', [['Porta', 'Apr 17, 2025'], ['Elit Condimentum', 'Apr 22, 2025']]], ['September 2025', [['Etiam Ultricies', 'Sep 26, 2025']]], ['March 2024', [['Vulputate Commodo Ligula', 'Mar 11, 2024']]]],
-  Year: [['2026', [['Pellentesque Risus Ridiculus', 'Feb 12, 2026'], ['Cursus Amet', 'Jan 28, 2026'], ['Aenean eu leo Quam', 'Jan  5, 2026']]], ['2025', [['Etiam Ultricies', 'Sep 26, 2025'], ['Elit Condimentum', 'Apr 22, 2025'], ['Porta', 'Apr 17, 2025']]], ['2024', [['Vulputate Commodo Ligula', 'Mar 11, 2024']]]],
-};
-function archiveHtml(b) {
-  const v = b.sp || {}, groups = ARCHIVE[v.arGroup] || ARCHIVE.Month, date = v.arDate !== false, list = v.arLayout === 'List';
-  const cls = `archive-block archive-layout-${list ? 'list' : 'index'}${(v.arColumns ?? 'true') === 'true' ? ' archive-columns' : ''}${date ? ' archive-dates' : ''}`;
-  const group = ([name, items]) => `<li class="archive-group"><div class="archive-group-name"><a class="archive-group-name-link">${esc(name)}${v.arCount ? ` <span class="archive-group-count">${items.length}</span>` : ''}</a></div>${list ? '' : `<ul class="archive-group-list">${items.map(([t, d]) => `<li class="archive-item"><a class="archive-item-link">${esc(t)}</a>${date ? `<span class="archive-item-date-after">${esc(d)}</span>` : ''}</li>`).join('')}</ul>`}</li>`;
-  return `<div class="${cls}" style="text-align:${['left', 'center', 'right'].includes(v.arAlign) ? v.arAlign : 'left'}"><ul class="archive-groups">${groups.map(group).join('')}</ul></div>`;
-}
+// Archive: archive-tile.js.
 
 // Search Field: its input, full width and 51 high, placeholder Search at 16px (CAP-T12PRESS-D.json, CAP-ROWSSEARCHFIELD.json).
 // Theme Light turns the block's class to color-light and the input's text rgb(247, 247, 247) from rgb(0, 0, 0). Search specific

@@ -29,6 +29,7 @@ import { CODE_COPY_SCRIPT } from './code-copy.js';
 import { MENU_TABS_SCRIPT } from './menu-tabs.js';
 import { HEADER_MENU_SCRIPT } from './header-menu.js';
 import { SEARCH_FIND_SCRIPT } from './search-find.js';
+import { ARCHIVE_PICKER_SCRIPT } from './archive-tile.js';
 import { AUDIO_SCRIPT } from './audio-block.js';
 import { FORM_ERRORS_SCRIPT } from './form-errors.js';
 import { FORM_POPUP_LINK_SCRIPT } from './form-popup-link.js';
@@ -1355,6 +1356,7 @@ ${BG_VIDEO_SCRIPT}
 ${CODE_COPY_SCRIPT}
 ${MENU_TABS_SCRIPT}
 ${SEARCH_FIND_SCRIPT}
+${ARCHIVE_PICKER_SCRIPT}
 ${AUDIO_SCRIPT}
 ${FORM_ERRORS_SCRIPT}
 ${FORM_POPUP_LINK_SCRIPT}

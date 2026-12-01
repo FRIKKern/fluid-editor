@@ -976,6 +976,9 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .archive-layout-list .archive-group { padding-bottom: 0; break-inside: avoid; }
 .archive-layout-list .archive-group-name { font-size: 16px; line-height: 22.4px; }
 .archive-layout-list.archive-columns .archive-groups { column-count: 2; column-gap: 60px; }
+.archive-select { font: inherit; font-size: 16px; line-height: 22.4px; padding: 8px 12px; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 0; max-width: 100%; }
+.archive-layout-dropdown.archive-columns .archive-group-list { column-count: 2; column-gap: 60px; }
+.archive-layout-dropdown .archive-item { break-inside: avoid; }
 /* Search Field (CAP-T12PRESS-D.json, read at 459.3 wide): the input full width, 51 high, 16px, its text rgb(0, 0, 0) on Dark and
    rgb(247, 247, 247) on Light, on no fill. Its border, padding and placeholder colour are not read: ours are none and inherited. */
 .search-input { box-sizing: border-box; display: block; appearance: none; width: 100%; height: 51px; margin: 0; padding: 0; border: 0; background: rgba(0, 0, 0, 0); font: inherit; font-size: 16px; line-height: normal; font-weight: 400; color: rgb(0, 0, 0); }
