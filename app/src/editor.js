@@ -26,6 +26,7 @@ import { runPropsKey, sayProps } from './props-keys.js';
 import { copyDesign, pasteDesign, takesDesign, designNote, isDesignPasteKey } from './design-clip.js';
 import { removeSelection } from './block-cut.js'; import { blockTrash, placeBack } from './block-trash.js';
 import { undoToast } from './undo-toast.js';
+import { revertBlock, revertable } from './block-revert.js';
 import { isPlaceKey, PLACE_STEP } from './paste-place.js';
 import { isLockKey, anyLocked, toggleLocked, lockHeldKey, blocksStack, dragIds, sayLocked, phoneMoveHeld, LOCK_ICON, LOCK_NOTE } from './block-lock.js';
 import { setSectionOf, toggleSectionLock, SECTION_LOCK_NOTE } from './section-lock.js';
@@ -1342,7 +1343,8 @@ const animMarks = bindAnimMarks({ sections: () => model.sections, view: () => bp
   open: (sid, bid) => { const b = B(sid, bid); if (!b) return; if (editing) finishTextEdit(); closeSectionPanel(); select({ sid, bid }); openEdit(b); designTab = 'Animation'; updateUi(); if (!blockPanel.hidden) blockPanel.focus({ preventScroll: true }); } });
 // Changes (changes-view.js): the blocks that differ from the last Save, ringed; Revert Section on the chrome puts one section back.
 const changes = bindChanges({ saved: () => savedJson, sections: () => model.sections, view: () => bp, fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null),
-  preview: () => document.body.classList.contains('is-preview'), button: $('changes-toggle'), changed: () => placeChrome() });
+  preview: () => document.body.classList.contains('is-preview'), button: $('changes-toggle'), changed: () => placeChrome(),
+  selected: (sid) => (sel?.sid === sid ? sel.bid : null), restore: (sid, bid) => revertBlockAt(sid, bid) });
 // Notes (block-notes.js): words for the editors kept with a block as b.note, never published; each change one undo step.
 const blockNotes = bindNotes({ model: () => model, block: (sid, bid) => S(sid) && B(sid, bid), fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null),
   area: (b) => (lay(b) && !lay(b).hidden ? lay(b).area : null), name: (sid, bid) => (B(sid, bid) ? layerLabel(B(sid, bid)) : ''), sectionName: (sid) => sectionName(S(sid), blockWords),
@@ -1360,6 +1362,21 @@ function revertSection(sid) {
   back.blocks = back.blocks.filter((b) => !elsewhere.has(b.id));
   model.sections[k] = back;
   commit(before, `Reverted ${sid} to the last Save`, false, JSON.stringify(model));
+  renderAll();
+}
+// Revert Block (block-revert.js): one ringed block, or a removed one, back as at the last Save in this view, one undo step
+// named for the block. As with Revert Section, the phone order does not run on it.
+function revertBlockAt(sid, bid) {
+  const k = model.sections.findIndex((o) => o.id === sid), back = changes.savedSection(sid);
+  if (k < 0 || !bid) return;
+  if (B(sid, bid) && anyLocked([B(sid, bid)])) { note(sayLocked()); updateUi(); return; }
+  const next = revertBlock(model.sections, back ? [back] : [], sid, bid, bp);
+  if (next === model.sections) return;
+  if (editing) finishTextEdit();
+  const b = next[k].blocks.find((x) => x.id === bid) || B(sid, bid), before = JSON.stringify(model);
+  model.sections[k] = next[k];
+  if (sel?.sid === sid && [sel.bid, ...(sel.more || [])].some((id) => !B(sid, id))) sel = null;
+  commit(before, `Reverted ${b ? layerLabel(b) : 'Block'}`, false, JSON.stringify(model));
   renderAll();
 }
 // Reading order (reading-order.js): Match Layout and Alt+Arrow on a number set the section's blocks order, one undo step. Only the
@@ -8940,6 +8957,7 @@ chrome.addEventListener('click', (e) => {
   // S2, R1 and R2 alike; read again in rowC's End reads). Not read: Edit Section pressed by a key; a ring on the panel (ours draws none).
   if (act === 'edit') { openEditSection(sid); return; }
   if (act === 'revert-section') { revertSection(sid); return; } // Changes (changes-view.js)
+  if (act === 'revert-block') { revertBlockAt(sid, sel?.sid === sid ? sel.bid : null); return; } // block-revert.js
   // Add Block and Layers open over the section's top left (oracle screenshots: the Add Block
   // panel at the Layers box plus 5px, the Layers panel under the Layers button).
   const pill = chrome.querySelector('[data-sc-part="layers"]').getBoundingClientRect(), st = stage.getBoundingClientRect();
@@ -10652,7 +10670,7 @@ function onContextMenu(e) {
   if (sel?.bid !== blk.dataset.blockId || sel.more?.length) select({ sid, bid: blk.dataset.blockId });
   closeFloating();
   const kin = sameKind(S(sid), blk.dataset.blockId, bp, tileName);
-  contextMenu.innerHTML = contextMenuHtml({ canPaste: !!readClip(), canEarlier: hasEarlier(clipHistory(), readClip()), phone: bp === 'mobile', tile: tileName(B(sid, blk.dataset.blockId)), alone: S(sid).blocks.length < 2, kindRow: selectKindLabel(tileName(B(sid, blk.dataset.blockId))), kindOff: kin.length < 2, convert: convertTargets(B(sid, blk.dataset.blockId)).length > 0 });
+  contextMenu.innerHTML = contextMenuHtml({ canPaste: !!readClip(), canEarlier: hasEarlier(clipHistory(), readClip()), phone: bp === 'mobile', tile: tileName(B(sid, blk.dataset.blockId)), alone: S(sid).blocks.length < 2, kindRow: selectKindLabel(tileName(B(sid, blk.dataset.blockId))), kindOff: kin.length < 2, convert: convertTargets(B(sid, blk.dataset.blockId)).length > 0, revert: revertable(changes.diff(), sid, blk.dataset.blockId) });
   contextMenu.hidden = false;
   atPointer(contextMenu, e.clientX, e.clientY);
 
@@ -10780,6 +10798,7 @@ contextMenu.addEventListener('click', (e) => {
   if (act === 'select-kind') { const ids = sameKind(S(sel.sid), sel.bid, bp, tileName); if (ids.length > 1) select({ sid: sel.sid, bid: ids[0], more: ids.slice(1) }); return; } // select-kind.js, no undo step
   if (act === 'position') { openPosition(sel.sid, menuIds()); return; }
   if (act === 'save-blocks') { saveBlocksAsSection(sel.sid, menuIds(), at); return; }
+  if (act === 'revert-block') { revertBlockAt(sel.sid, sel.bid); return; } // block-revert.js
   if (it.hasAttribute('data-unbuilt')) { note(`${it.getAttribute('aria-label')}: not built yet`); updateUi(); return; }
   if (act === 'copy') { copyBlocks(); return; }
   if (blocksStack(act) && anyLocked(selBlocks())) { note(sayLocked()); return; }

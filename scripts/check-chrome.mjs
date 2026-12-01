@@ -26,6 +26,9 @@ import { DEMO } from '../app/src/demo-data.js';
 import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
 import { pageSettingsHtml } from '../app/src/page-settings.js';
 import { sectionLinkOf, headingOf, COPY_LINK_ROW } from '../app/src/section-link-copy.js';
+import { revertBlock, revertable } from '../app/src/block-revert.js';
+import { diffSections } from '../app/src/changes-view.js';
+import { contextMenuHtml } from '../app/src/menus.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -301,6 +304,24 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (bare.url !== 'index.html#section-3') errors.push(`sectionLinkOf with no heading on the home page: want index.html#section-3, got ${bare.url}`);
   if (headingOf({ blocks: [{ html: '<p>x</p>' }, { html: '<h2>Meet <em>the</em> team</h2>' }] }) !== 'Meet the team') errors.push("headingOf does not read the section's first heading");
   if (!COPY_LINK_ROW.includes('data-cm="sm-link"') || !/item\('sm-edit', 'Edit Section'\),\s*COPY_LINK_ROW,/.test(readFileSync(new URL('../app/src/section-menu.js', import.meta.url), 'utf8'))) errors.push('the section menu has no Copy Link to Section row after Edit Section');
+}
+// Revert Block (ours, block-revert.js): one ringed block back as at the last Save in the view shown, the others as they are.
+{
+  const t1 = (text, area) => ({ id: 't1', type: 'text', html: `<p>${text}</p>`, layout: { desktop: { area, z: 1 } } });
+  const i1 = { id: 'i1', type: 'image', layout: { desktop: { area: [3, 6, 5, 10], z: 2 } } }, b9 = { id: 'b9', type: 'button', layout: { desktop: { area: [6, 1, 7, 4], z: 3 } } };
+  const saved = [{ id: 's', blocks: [t1('a', [1, 1, 2, 5]), i1] }], now = [{ id: 's', blocks: [t1('b', [3, 1, 4, 5]), b9] }], keep = JSON.stringify(now);
+  const one = revertBlock(now, saved, 's', 't1', 'desktop'), t = one[0].blocks.find((b) => b.id === 't1');
+  if (t?.html !== '<p>a</p>' || JSON.stringify(t.layout.desktop.area) !== '[1,1,2,5]' || !one[0].blocks.some((b) => b.id === 'b9')) errors.push(`revertBlock t1: want text a at [1,1,2,5] and b9 kept, got ${JSON.stringify(one[0].blocks)}`);
+  if (JSON.stringify(now) !== keep) errors.push('revertBlock changed the sections it was given');
+  const two = revertBlock(one, saved, 's', 'b9', 'desktop');
+  if (two[0].blocks.some((b) => b.id === 'b9')) errors.push('revertBlock b9 (added since): it is still there');
+  const all = revertBlock(two, saved, 's', 'i1', 'desktop');
+  if (JSON.stringify(all[0].blocks.map((b) => b.id)) !== '["t1","i1"]') errors.push(`revertBlock i1 (removed since): want t1 then i1, got ${all[0].blocks.map((b) => b.id)}`);
+  const left = diffSections(saved, all, 'desktop').s.count;
+  if (left !== 0) errors.push(`Changes after reverting every block: want 0, got ${left}`);
+  const d = diffSections(saved, now, 'desktop');
+  if (!revertable(d, 's', 't1') || !revertable(d, 's', 'b9') || revertable(diffSections(saved, all, 'desktop'), 's', 't1')) errors.push('revertable: Revert Block is offered for a ringed block alone');
+  if (!contextMenuHtml({ canPaste: false, revert: true }).includes('data-cm="revert-block"') || contextMenuHtml({ canPaste: false }).includes('revert-block')) errors.push('the block menu has Revert Block only for a ringed block');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
