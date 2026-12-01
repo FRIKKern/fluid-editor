@@ -7,6 +7,8 @@ import { loopFinished, repeatTyped } from '../app/src/anim-loop-count.js';
 import { slowedRow, speedChipHtml } from '../app/src/anim-slowmo.js';
 import { countdownText, endedAt, COUNTDOWN_SCRIPT } from '../app/src/announce-countdown.js';
 import { announcementHtml } from '../app/src/announcement-bar.js';
+import { staggerDelays, staggerRowHtml } from '../app/src/site-anim-stagger.js';
+import { SITE_ANIM_SCRIPT, siteAnimAttr } from '../app/src/site-anim.js';
 import { parseCount, countText, countTargets, countUpRows, COUNT_UP_SCRIPT } from '../app/src/count-up.js';
 
 let fails = 0, total = 0;
@@ -65,6 +67,16 @@ const abEnd = (now) => announcementHtml({ announcement: { on: true, message: 'Sp
 is('a bar past its end is left off the page', abEnd(Date.UTC(2026, 0, 2)) === '');
 is(`a bar before its end shows the time left (${abEnd(Date.UTC(2025, 11, 29, 20, 44, 45))})`, /data-ends="\d+"/.test(abEnd(Date.UTC(2025, 11, 29, 20, 44, 45))) && abEnd(Date.UTC(2025, 11, 29, 20, 44, 45)).includes('Spring sale ends in <span class="fe-countdown" aria-hidden="true">2d 03h 15m</span>'));
 is('the countdown script parses as source', (() => { try { new Function(COUNTDOWN_SCRIPT); return true; } catch { return false; } })());
+
+// Site Styles' Stagger (site-anim-stagger.js): blocks entering together wait in reading order, capped at 1.2s; Off waits none.
+const sd = staggerDelays([{ top: 0, left: 300 }, { top: 0, left: 0 }, { top: 200, left: 0 }], 0.2);
+is(`a row then the next, left to right, at 0.2s (${sd})`, JSON.stringify(sd) === JSON.stringify([0.2, 0, 0.4]));
+const ten = Array.from({ length: 10 }, (_, i) => ({ top: 0, left: i * 100 }));
+is(`ten in a row at 0.3s end at 1.2s (${staggerDelays(ten, 0.3).at(-1)})`, staggerDelays(ten, 0.3).at(-1) === 1.2);
+is('a 0 step waits none', staggerDelays(ten, 0).every((d) => d === 0));
+is('Stagger 0.2s is on the page body', siteAnimAttr({ anim: { style: 'Fade', stagger: '0.2s' } }) === ' data-site-anim="fade" data-site-anim-stagger="0.2"' && siteAnimAttr({ anim: { style: 'Fade', stagger: 'Off' } }) === ' data-site-anim="fade"');
+is('the Stagger row shows with a style, 0.2s on', /aria-checked="true" data-ss-set="anim\.stagger" data-v="0\.2s"/.test(staggerRowHtml({ anim: { style: 'Fade', stagger: '0.2s' } })) && staggerRowHtml({ anim: { style: 'None' } }) === '');
+is('the site animation script parses as source', (() => { try { new Function(SITE_ANIM_SCRIPT); return true; } catch { return false; } })());
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);
