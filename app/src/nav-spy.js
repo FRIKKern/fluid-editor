@@ -1,4 +1,5 @@
 // The published header marks the link to the section in view (ours: a common one-page-site pattern). A header link
+// (a nav item or an action, as a 'Contact' button to #contact)
 // whose address is this page with a #name (#services, /#about on the home page, page.html?page=home#team after
 // page.html's rewrite) points at the element of that id; the one holding the middle of the window marks its links
 // aria-current="location" (site.css underlines it, in the phone menu too). Above the first such section none is
@@ -14,7 +15,7 @@ export function bindNavSpy(d, add) {
   // [link, its section] for each header link to an element on this page; read each time, so a changed nav counts.
   const pairs = () => {
     const here = key(new URL(w.location.href)), out = [];
-    for (const a of header.querySelectorAll('.header-nav-item')) {
+    for (const a of header.querySelectorAll('.header-nav-item, .header-action')) {
       let u, id;
       try { u = new URL(a.href); id = decodeURIComponent(u.hash.slice(1)); } catch { continue; }
       const el = id && key(u) === here ? d.getElementById(id) : null;
@@ -37,7 +38,7 @@ export function bindNavSpy(d, add) {
   const release = () => { clearTimeout(held); held = 0; update(); };
   // A followed link: the mark waits for the scroll to end (scrollend, or 150 ms with no scroll where it has none).
   header.addEventListener('click', (e) => {
-    const a = e.target.closest?.('.header-nav-item');
+    const a = e.target.closest?.('.header-nav-item, .header-action');
     if (!a || !pairs().some(([x]) => x === a)) return;
     clearTimeout(held); held = setTimeout(release, 150);
   });

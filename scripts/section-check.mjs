@@ -432,6 +432,27 @@ const navSpy = [];
   navSpy.push({ ok, ...r });
   console.log('Nav spy'.padEnd(12), ok ? 'match' : `DIFF want no mark at the top, '#s3' aria-current location with s3 at the middle, '#s2' marked after pressing it; ours ${JSON.stringify(r)}`);
 }
+// An action to a section is marked as a nav link is (nav-spy.js): the nav link '#s2' and the action '#s3' over three
+// 1200 px sections; at the top neither is marked, with s3 at the window's middle the action is "location", '#s2' none.
+const navSpyAction = [];
+{ viewport(S, 1600, 1000); goto(S, `${BASE}/page.html`); await pause(2200);
+  const marks = (js = '') => evalJs(S, `(() => { ${js} const c = (q) => document.querySelector('#header ' + q)?.getAttribute('aria-current') ?? null;
+    return JSON.stringify({ nav: c('.header-nav-item[href="#s2"]'), action: c('.header-action[href="#s3"]'), y: Math.round(scrollY) }); })()`);
+  const setUp = evalJs(S, `(() => { const nav = document.querySelector('#header .header-nav'), acts = document.querySelector('#header .header-actions'), main = document.getElementById('page');
+    if (!nav || !acts || !main) return JSON.stringify({ ok: false });
+    nav.innerHTML = '<a class="header-nav-item" href="#s2">Two</a>'; acts.innerHTML = '<a class="header-action" href="#s3">Book now</a>';
+    main.innerHTML = [1, 2, 3].map((k) => '<section class="page-section" id="s' + k + '" style="height:1200px;padding:0;margin:0"></section>').join('');
+    scrollTo({ top: 0, behavior: 'instant' }); return JSON.stringify({ ok: true }); })()`);
+  await pause(500);
+  const top = marks();
+  marks(`const s3 = document.getElementById('s3').getBoundingClientRect(); scrollTo({ top: scrollY + s3.top + 600 - innerHeight / 2, behavior: 'instant' });`); await pause(500);
+  const third = marks();
+  const r = { setUp: setUp.ok, top, third };
+  const ok = setUp.ok && top.nav === null && top.action === null && third.action === 'location' && third.nav === null;
+  n++; if (!ok) bad++;
+  navSpyAction.push({ ok, ...r });
+  console.log('Spy action'.padEnd(12), ok ? 'match' : `DIFF want no mark at the top, the action '#s3' aria-current location with s3 at the middle, '#s2' none; ours ${JSON.stringify(r)}`);
+}
 // Quick add (addsec-quick.js, ours): on the demo, the second section hovered, Alt+press on its bottom Add Section adds a
 // blank third section with no Add a Section dialog, Add Block open on it with the focus in Search; Undo takes it back.
 // Then, the pointer over the first section, Alt+Shift+N adds a blank second one.
@@ -840,5 +861,5 @@ const gradientBg = [];
   console.log('Gradient bg'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
 }
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, navSpyAction, quickAdd, putBack, fold, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);
