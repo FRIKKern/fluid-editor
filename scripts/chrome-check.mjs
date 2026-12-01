@@ -421,7 +421,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     for (const o of ${JSON.stringify(list)}) await key(o); return '1'; })()`);
   const read = () => (evalJs(S, `(() => { const m = document.getElementById('undo-history'), r = document.getElementById('redo');
     return JSON.stringify({ depth: fe.undoDepth, redoOn: !r.disabled, redoTitle: r.title, json: JSON.stringify(fe.model), open: !!m && !m.hidden,
-      menu: m ? [...m.children].map((c) => c.getAttribute('role') === 'separator' ? '|' + c.textContent.trim() : c.textContent.trim()) : [] }); })()`));
+      menu: m ? [...m.children].filter((c) => !c.matches('.undo-filter')).map((c) => c.getAttribute('role') === 'separator' ? '|' + c.textContent.trim() : c.textContent.trim()) : [] }); })()`));
   const start = pick();
   const z = { key: 'z', code: 'KeyZ', metaKey: true }, shiftZ = { key: 'Z', code: 'KeyZ', metaKey: true, shiftKey: true };
   keys([{ key: 'ArrowDown', code: 'ArrowDown' }, { key: 'd', code: 'KeyD', metaKey: true }, { key: 'H', code: 'KeyH', metaKey: true, shiftKey: true }]);

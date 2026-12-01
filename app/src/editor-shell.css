@@ -627,6 +627,9 @@ button.ss-palette { display: block; border: 0; text-align: left; cursor: pointer
 .cm-item:hover:not(:disabled), .cm-item.is-sub { background: #f2f2f2; }
 .cm-item:disabled { color: #b7b7b7; cursor: default; }
 .cm-item kbd { font: 11px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; padding: 2px 4px; background: #f2f2f2; border-radius: 3px; color: #6f6f6f; }
+/* The Undo and Redo history (step-labels.js): a row's time and place after its name, out of its text; rows keep their height when the list scrolls. */
+#undo-history > *, #redo-history > * { flex-shrink: 0; }
+#undo-history [data-ago]::after, #redo-history [data-ago]::after { content: attr(data-ago); flex: none; margin-left: auto; padding-left: 12px; font-size: 11px; color: #8a8a8a; white-space: nowrap; }
 .cm-item.pu-row { justify-content: flex-start; max-width: 280px; } .pu-row > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pu-icon { display: flex; flex: none; color: #6f6f6f; } /* the Cmd+right press list (pick-under.js) */
 .cm-more { margin-left: auto; color: #3e3e3e; }
 

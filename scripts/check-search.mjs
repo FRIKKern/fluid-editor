@@ -18,6 +18,7 @@ import { isoDuration, videoSchema } from '../app/src/video-schema.js';
 import { pageSchemaHtml } from '../app/src/page-schema.js';
 import { hotListItems, hotListHtml, HOT_LIST_CSS } from '../app/src/hotspots-list.js';
 import { noteState, notesShown, notesCount, notesText, setNoteDone } from '../app/src/notes-done.js';
+import { filterSteps, agoText, placeText } from '../app/src/history-filter.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -196,6 +197,19 @@ for (const [what, ok] of [
       && setNoteDone(b, true) === null && setNoteDone(b, false) === 'Note reopened' && noteState(b) === 'open' && !('noteDone' in b)],
     ['a block with no note has no state and takes no tick', noteState({}) === '' && setNoteDone({}, true) === null],
   ]) { total++; if (!ok) errors.push(`Done notes: ${what}`); }
+}
+// The Undo history's Filter box (history-filter.js, ours): every typed word must be in a step's name, any case, over the
+// whole list; an empty box keeps all; each row's time reads 'now', '2 min', '2 h'.
+{
+  const names = ['Moved Image 1', 'Heading changed', 'Moved Text 2'], f = (q) => JSON.stringify(filterSteps(names, q));
+  for (const [what, ok] of [
+    ["'moved' keeps steps 0 and 2", f('moved') === JSON.stringify([{ i: 0, name: 'Moved Image 1' }, { i: 2, name: 'Moved Text 2' }])],
+    ["'moved text' keeps only step 2", f('moved text') === JSON.stringify([{ i: 2, name: 'Moved Text 2' }])],
+    ["'' keeps all three", filterSteps(names, '').map((r) => r.i).join() === '0,1,2'],
+    ["'HEADING' keeps step 1, 'nothing' none", f('HEADING') === JSON.stringify([{ i: 1, name: 'Heading changed' }]) && f('nothing') === '[]'],
+    ["agoText: 30 s 'now', 150 s '2 min', 2 h '2 h'", agoText(30000) === 'now' && agoText(150000) === '2 min' && agoText(7200000) === '2 h'],
+    ["placeText: '12 steps back', '1 step ahead'", placeText(12) === '12 steps back' && placeText(1, 'redo') === '1 step ahead'],
+  ]) { total++; if (!ok) errors.push(`History filter: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
