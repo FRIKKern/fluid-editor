@@ -117,6 +117,8 @@ const moves = [];
   n++; if (!scrolled) bad++;
   console.log('Move scroll'.padEnd(12), scrolled ? 'match' : `DIFF the canvas never scrolled: from ${start.scrollY} to ${moves.at(-1)?.scrollY}`);
 }
+// Edit Section is reached as a keyboard user does with a block selected: Alt+Shift+E brings the section's card, which a
+// selected block hides (sectionChromeHtml), then its Edit Section.
 // Copy Style and Paste Style (ours, not read on the oracle: section-style-copy.js). Section 1 set to Large with a divider in its
 // panel, Copy Style; section 2's panel: Paste is greyed until then, and after Paste its height and divider match and its blocks
 // are as they were, in one undo step that puts section 2 back.
@@ -127,7 +129,7 @@ const styleCopy = [];
     const sec = (k) => ({ id: 's' + k, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 24, mobile: 24 }, blocks: [shape('b' + k)] });
     fe.load({ version: 1, title: 't', sections: [0, 1].map(sec) }); await sleep(300);
     const P = document.getElementById('section-panel'), q = (x) => P.querySelector(x);
-    const open = async (k) => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await sleep(100); fe.select('s' + k, 'b' + k); await sleep(150); document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(200); };
+    const open = async (k) => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await sleep(100); fe.select('s' + k, 'b' + k); await sleep(150); document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100); document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(200); };
     const S1 = () => fe.model.sections[1], look = (s) => JSON.stringify({ height: s.height, divider: !!s.divider }), blocks = () => JSON.stringify(S1().blocks);
     await open(0); const greyed = !!q('[data-sact="pasteStyle"]')?.disabled;
     q('[data-sact="height"][data-v="large"]').click(); await sleep(100); q('input[data-act="divider"]').click(); await sleep(150);
@@ -153,7 +155,7 @@ const rowFit = [];
     fe.select('s0', 'b1'); await sleep(150);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true })); await sleep(200);
     const removed = fe.model.sections[0].blocks.length === 1;
-    fe.select('s0', 'b0'); await sleep(150); document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(250);
+    fe.select('s0', 'b0'); await sleep(150); document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100); document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(250);
     const P = document.getElementById('section-panel'), q = (x) => P.querySelector(x);
     const grid = () => getComputedStyle(document.getElementById('site-frame').contentDocument.querySelector('section[data-section-id="s0"] .fluid-engine')).gridTemplateRows.trim().split(/\\s+/).length;
     const fitWas = !!q('[data-fit-rows]') && !q('[data-fit-rows]').disabled, depth = fe.undoDepth;
@@ -178,7 +180,7 @@ const restack = [];
     fe.load({ version: 1, title: 't', sections: [sec('s0', false, [shape('B', [1, 14, 4, 26], [1, 2, 4, 10]), shape('A', [1, 2, 4, 14], [6, 2, 9, 10])]), sec('s1', true, [shape('C', [1, 2, 4, 14], [1, 2, 4, 10])])] }); await sleep(300);
     fe.setBp('mobile'); await sleep(400);
     const P = document.getElementById('section-panel'), q = (x) => P.querySelector(x);
-    const open = async (sid, bid) => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await sleep(100); fe.select(sid, bid); await sleep(150); document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(250); };
+    const open = async (sid, bid) => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await sleep(100); fe.select(sid, bid); await sleep(150); document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100); document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(250); };
     const sec0 = () => fe.model.sections[0], at = (id) => sec0().blocks.find((b) => b.id === id).layout.mobile.area.join('/');
     await open('s0', 'A');
     const btn = q('[data-sact="restack"]'), shown = !!btn && /Restack from Desktop/.test(btn.textContent), depth = fe.undoDepth;
@@ -255,7 +257,7 @@ const layoutKeys = [];
     const m = JSON.parse(JSON.stringify(fe.model)), o = m.sections[0];
     o.blocks = [{ ...of('text'), html: '<p>Paragraph words for a probe</p>', id: 'paaaaaaaaaaaaaaaaaaaaaaa' }, { ...of('image'), id: 'iaaaaaaaaaaaaaaaaaaaaaaa' }]; m.sections = [o];
     fe.load(m); await sleep(300); fe.select(o.id, 'iaaaaaaaaaaaaaaaaaaaaaaa'); await sleep(200);
-    [...document.querySelectorAll('#section-chrome [data-sc="layouts"]')].find((b) => b.getBoundingClientRect().width > 0)?.click(); await sleep(300);
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100); [...document.querySelectorAll('#section-chrome [data-sc="layouts"]')].find((b) => b.getBoundingClientRect().width > 0)?.click(); await sleep(300);
     const P = document.getElementById('layouts-panel'), first = P.querySelector('.lo-tile[data-layout]:not(:disabled)');
     first?.focus(); await sleep(100);
     return JSON.stringify({ open: !P.hidden, first: first ? +first.dataset.layout : null, depth: fe.undoDepth }); })()`);
@@ -283,7 +285,7 @@ const layoutPreview = [];
     const m = JSON.parse(JSON.stringify(fe.model)), o = m.sections[0];
     o.blocks = [{ ...of('text'), html: '<p>Paragraph words for a probe</p>', id: 'paaaaaaaaaaaaaaaaaaaaaaa' }, { ...of('image'), id: 'iaaaaaaaaaaaaaaaaaaaaaaa' }]; m.sections = [o];
     fe.load(m); await sleep(300);
-    [...document.querySelectorAll('#section-chrome [data-sc="layouts"]')].find((b) => b.getBoundingClientRect().width > 0)?.click(); await sleep(300);
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100); [...document.querySelectorAll('#section-chrome [data-sc="layouts"]')].find((b) => b.getBoundingClientRect().width > 0)?.click(); await sleep(300);
     const P = document.getElementById('layouts-panel'), t = P.querySelector('.lo-tile[data-layout="1"]:not(:disabled)');
     t?.scrollIntoView({ block: 'nearest' }); await sleep(100);
     const b = t?.getBoundingClientRect(), x = b ? b.left + b.width / 2 : 0, y = b ? b.top + b.height / 2 : 0;
@@ -309,7 +311,7 @@ const bgDrop = [];
   const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
     const sec = () => fe.model.sections[1], P = document.getElementById('section-panel'), q = (x) => P.querySelector(x);
     fe.select(sec().id, sec().blocks[0].id); await sleep(200);
-    document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(300);
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100); document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(300);
     q('[data-sact="tab"][data-v="Background"]').click(); await sleep(200);
     q('[data-sact="bgKind"][data-v="Image"]')?.click(); await sleep(200);
     const c = document.createElement('canvas'); c.width = 40; c.height = 30; c.getContext('2d').fillRect(0, 0, 40, 30);
@@ -377,6 +379,122 @@ const editLink = [];
   editLink.push({ ok, ...r });
   console.log('Edit link'.padEnd(12), ok ? 'match' : `DIFF want an Edit page button on About&saved at its third section, href index.html?page=about&section=<id>, the editor with that section within 40 px of the canvas top, none without saved; ours ${JSON.stringify(r)}`);
 }
+// The site footer is one for the whole site (site-footer.js, ours). On Home, Edit Footer, a footer text block's words
+// changed and saved; About then draws the new words in the editor's model and canvas, on page.html?page=about&saved and
+// in Export Site's About model. A footer block nobody changed is no proof: the words are new.
+const siteFooter = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?page=home`); await pause(2500);
+  const WORDS = 'Footer words saved on Home';
+  const set = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const d = document.getElementById('site-frame').contentDocument;
+    d.querySelector('[data-footer-edit]')?.click(); await sleep(400);
+    const sec = fe.model.footer?.find((s) => s.blocks.some((b) => b.type === 'text')), b = sec?.blocks.find((x) => x.type === 'text');
+    if (!b || !fe.edit(sec.id, b.id)) return JSON.stringify({ edited: false });
+    await sleep(400); const ce = d.querySelector('[contenteditable="true"]'); if (ce) ce.innerHTML = '<p>${WORDS}</p>';
+    fe.finishEdit(); fe.select(null); await sleep(300); const save = document.getElementById('save'), on = !save.disabled; save.click(); await sleep(300);
+    return JSON.stringify({ edited: !!ce, bid: b.id, html: fe.model.footer.find((s) => s.id === sec.id).blocks.find((x) => x.id === b.id).html, saveOn: on, dirty: fe.isDirty() }); })()`);
+  await pause(1500);
+  goto(S, `${BASE}/index.html?page=about`); await pause(2500);
+  const editor = evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument;
+    return JSON.stringify({ model: JSON.stringify(fe.model.footer || []).includes(${JSON.stringify(WORDS)}), canvas: (d.getElementById('footer-sections')?.textContent || '').includes(${JSON.stringify(WORDS)}), page: fe.model.sections.length > 0 }); })()`);
+  goto(S, `${BASE}/page.html?page=about&saved`); await pause(2200);
+  const pub = evalJs(S, `(() => JSON.stringify({ footer: (document.getElementById('footer-sections')?.textContent || '').includes(${JSON.stringify(WORDS)}), title: document.title }))()`);
+  evalJs(S, `(() => { window.__siteFooter = null; Promise.all([import('./src/export-site.js'), import('./src/page-list.js')]).then(([x, l]) => x.siteModels('home', { title: 'open' }).then((ms) => {
+    const i = l.sitePages().findIndex((p) => p.name === 'about'); window.__siteFooter = { about: i >= 0 && JSON.stringify(ms[i].footer || []).includes(${JSON.stringify(WORDS)}) }; })); return 'true'; })()`);
+  await pause(1500);
+  const exp = evalJs(S, `(() => JSON.stringify(window.__siteFooter || { about: null }))()`);
+  const r = { set, editor, pub, exp };
+  const ok = set.edited && set.saveOn && !set.dirty && set.html.includes(WORDS) && editor.page && editor.model && editor.canvas && pub.footer && exp.about === true;
+  n++; if (!ok) bad++;
+  siteFooter.push({ ok, ...r });
+  console.log('Site footer'.padEnd(12), ok ? 'match' : `DIFF want a footer text saved on Home drawn on About in the editor's model and canvas, page.html?page=about&saved and Export Site; ours ${JSON.stringify(r)}`);
+}
+// The published header marks the link to the section in view (nav-spy.js, ours). page.html's nav made '#s2' and '#s3',
+// its page three 1200 px sections s1-s3: at the top neither link is marked; scrolled so s3 holds the window's middle,
+// '#s3' is aria-current="location" and '#s2' has none; pressing '#s2' marks it once the scroll ends.
+const navSpy = [];
+{ viewport(S, 1600, 1000); goto(S, `${BASE}/page.html`); await pause(2200);
+  const marks = (js = '') => evalJs(S, `(() => { ${js} const c = (h) => document.querySelector('#header .header-nav-item[href="' + h + '"]')?.getAttribute('aria-current') ?? null;
+    return JSON.stringify({ s2: c('#s2'), s3: c('#s3'), y: Math.round(scrollY) }); })()`);
+  const setUp = evalJs(S, `(() => { const nav = document.querySelector('#header .header-nav'), main = document.getElementById('page'); if (!nav || !main) return JSON.stringify({ ok: false });
+    nav.innerHTML = '<a class="header-nav-item" href="#s2">Two</a><a class="header-nav-item" href="#s3">Three</a>';
+    main.innerHTML = [1, 2, 3].map((k) => '<section class="page-section" id="s' + k + '" style="height:1200px;padding:0;margin:0"></section>').join('');
+    scrollTo({ top: 0, behavior: 'instant' }); return JSON.stringify({ ok: true }); })()`);
+  await pause(500);
+  const top = marks();
+  marks(`const s3 = document.getElementById('s3').getBoundingClientRect(); scrollTo({ top: scrollY + s3.top + 600 - innerHeight / 2, behavior: 'instant' });`); await pause(500);
+  const third = marks();
+  marks(`document.querySelector('#header .header-nav-item[href="#s2"]').click();`); await pause(2000);
+  const pressed = marks(`const s2 = document.getElementById('s2').getBoundingClientRect(); window.__s2mid = s2.top <= innerHeight / 2 && s2.bottom > innerHeight / 2;`);
+  const s2mid = evalJs(S, `(() => JSON.stringify({ v: !!window.__s2mid }))()`).v;
+  const r = { setUp: setUp.ok, top, third, pressed, s2mid };
+  const ok = setUp.ok && top.s2 === null && top.s3 === null && third.s3 === 'location' && third.s2 === null && s2mid && pressed.s2 === 'location' && pressed.s3 === null;
+  n++; if (!ok) bad++;
+  navSpy.push({ ok, ...r });
+  console.log('Nav spy'.padEnd(12), ok ? 'match' : `DIFF want no mark at the top, '#s3' aria-current location with s3 at the middle, '#s2' marked after pressing it; ours ${JSON.stringify(r)}`);
+}
+// Quick add (addsec-quick.js, ours): on the demo, the second section hovered, Alt+press on its bottom Add Section adds a
+// blank third section with no Add a Section dialog, Add Block open on it with the focus in Search; Undo takes it back.
+// Then, the pointer over the first section, Alt+Shift+N adds a blank second one.
+const quickAdd = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const d = await import('./src/demo.js'); fe.load(d.demoModel()); await sleep(400);
+    const f = document.getElementById('site-frame'), D = f.contentDocument, n = fe.model.sections.length, ids = fe.model.sections.map((x) => x.id);
+    const hover = (sid) => D.querySelector('section[data-section-id="' + sid + '"]').dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+    D.querySelector('section[data-section-id="' + ids[1] + '"]').scrollIntoView({ block: 'center', behavior: 'instant' }); await sleep(150);
+    hover(ids[1]); await sleep(150);
+    const btn = document.querySelector('#section-chrome [data-sc="add-section-below"]');
+    btn?.dispatchEvent(new MouseEvent('click', { altKey: true, bubbles: true, cancelable: true })); await sleep(300);
+    const m = document.getElementById('add-block-menu'), a = document.activeElement, third = fe.model.sections[2];
+    const out = { n, btn: !!btn, after: fe.model.sections.length, thirdNew: !!third && !ids.includes(third.id), thirdBlocks: third?.blocks.length ?? null,
+      dialog: !document.getElementById('add-section-panel').hidden, menu: !m.hidden && m.dataset.sid === third?.id, search: !!a && m.contains(a) && a.tagName === 'INPUT' };
+    fe.undo(); await sleep(200); out.undone = fe.model.sections.length;
+    hover(ids[0]); await sleep(150);
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyN', key: 'N', altKey: true, shiftKey: true, bubbles: true, cancelable: true })); await sleep(300);
+    const second = fe.model.sections[1];
+    out.key = fe.model.sections.length; out.secondNew = !!second && !ids.includes(second.id) && second.blocks.length === 0;
+    return JSON.stringify(out); })()`);
+  const ok = r.n >= 2 && r.btn && r.after === r.n + 1 && r.thirdNew && r.thirdBlocks === 0 && !r.dialog && r.menu && r.search && r.undone === r.n && r.key === r.n + 1 && r.secondNew;
+  n++; if (!ok) bad++;
+  quickAdd.push({ ok, ...r });
+  console.log('Quick add'.padEnd(12), ok ? 'match' : `DIFF want Alt+press to add a blank third section with Add Block open in Search and no dialog, Undo back to N, Alt+Shift+N a blank second; ours ${JSON.stringify(r)}`);
+}
+// Removed (section-trash.js, ours): on the demo the second section removed with its Remove button, then a block in the first
+// moved with ArrowRight; Add Section below the first lists Removed, with one tile naming the removed section as the Sections
+// list does; its press gives N sections again, the second with its block count, Removed gone, and one Undo takes it out.
+const putBack = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const d = await import('./src/demo.js'); fe.load(d.demoModel()); await sleep(400);
+    const f = document.getElementById('site-frame'), D = f.contentDocument, n = fe.model.sections.length, gone = fe.model.sections[1], count = gone.blocks.length;
+    const tog = document.getElementById('sections-toggle'); tog.click(); await sleep(200);
+    const name = document.querySelector('#section-outline .so-row[data-sid="' + gone.id + '"] .so-name')?.textContent ?? null; tog.click(); await sleep(150);
+    const hover = (sid) => { const el = D.querySelector('section[data-section-id="' + sid + '"]'); el.scrollIntoView({ block: 'center', behavior: 'instant' }); for (const t of ['pointerover', 'pointermove']) el.querySelector('.fluid-engine').dispatchEvent(new PointerEvent(t, { bubbles: true })); };
+    hover(gone.id); await sleep(200);
+    document.querySelector('#section-chrome [data-sc="remove"]')?.click(); await sleep(300);
+    const removed = fe.model.sections.length === n - 1 && !fe.model.sections.some((x) => x.id === gone.id);
+    const first = fe.model.sections[0], bid = first.blocks[0].id, was = JSON.stringify(first.blocks[0].layout.desktop.area), depth0 = fe.undoDepth;
+    fe.select(first.id, bid); await sleep(100);
+    D.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })); await sleep(250);
+    const moved = fe.undoDepth === depth0 + 1 && JSON.stringify(fe.model.sections[0].blocks.find((b) => b.id === bid).layout.desktop.area) !== was;
+    fe.select(null); hover(first.id); await sleep(200);
+    document.querySelector('#section-chrome [data-sc="add-section-below"]')?.click(); await sleep(300);
+    const P = document.getElementById('add-section-panel'), entry = P.querySelector('[data-as-cat="Removed"]');
+    entry?.click(); await sleep(200);
+    const tiles = [...P.querySelectorAll('[data-as-removed]')], tileName = tiles[0]?.querySelector('strong')?.textContent ?? null, depth = fe.undoDepth;
+    tiles[0]?.click(); await sleep(400);
+    const after = fe.model.sections.length, second = fe.model.sections[1], steps = fe.undoDepth - depth;
+    const back = second?.id === gone.id && second.blocks.length === count, closed = P.hidden;
+    hover(first.id); await sleep(150);
+    document.querySelector('#section-chrome [data-sc="add-section-below"]')?.click(); await sleep(300);
+    const listed = !!P.querySelector('[data-as-cat="Removed"]'); P.querySelector('[data-as="close"]')?.click(); await sleep(150);
+    fe.undo(); await sleep(300);
+    return JSON.stringify({ n, name, removed, moved, entry: !!entry, tiles: tiles.length, tileName, after, back, steps, closed, listed, undone: fe.model.sections.length, outAgain: !fe.model.sections.some((x) => x.id === gone.id) }); })()`);
+  const ok = r.n >= 2 && !!r.name && r.removed && r.moved && r.entry && r.tiles === 1 && r.tileName === r.name && r.after === r.n && r.back && r.steps === 1 && r.closed && !r.listed && r.undone === r.n - 1 && r.outAgain;
+  n++; if (!ok) bad++;
+  putBack.push({ ok, ...r });
+  console.log('Put back'.padEnd(12), ok ? 'match' : `DIFF want the removed second section listed once under Removed after a later step, put back in one undo step with its blocks, Removed gone, one Undo taking it out; ours ${JSON.stringify(r)}`);
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);

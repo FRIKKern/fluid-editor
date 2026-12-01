@@ -1,0 +1,18 @@
+// Field sets in Edit Form Fields' Add Field (ours, not read on the oracle): a tile that adds a few fields at once,
+// each made as its own tile makes it (newField). Name and Email come in required.
+import { escapeHtml as e } from './render.js';
+import { newField } from './form-fields.js';
+
+const REQ = '(required)';
+const named = (tile, label, more = {}) => () => ({ ...newField(tile), ...(label ? { label } : {}), ...more });
+const name = () => { const f = newField('Name'); return { ...f, parts: f.parts.map((p) => p + REQ) }; };
+const email = named('Email', `Email${REQ}`);
+export const FIELD_SETS = [
+  ['contact', 'Contact', [name, email, named('Phone'), named('Text Area', 'Message')]],
+  ['event', 'Event Sign-up', [name, email, named('Number', 'Guests'), named('Date')]],
+  ['feedback', 'Feedback', [name, email, named('Radio', 'How did we do?', { options: ['Great', 'Good', 'Could be better'] }), named('Text Area', 'Comments')]],
+];
+// The set's new fields, in order; none for a name not in the list.
+export const setFields = (key) => (FIELD_SETS.find((s) => s[0] === key)?.[2] || []).map((make) => make());
+// The Sets row above the field tiles.
+export const setsHtml = () => `<div class="bp-ff-sets" role="group" aria-labelledby="bp-ff-sets-cap"><div class="bp-ff-sets-cap" id="bp-ff-sets-cap">Sets</div><div class="bp-ff-sets-row">${FIELD_SETS.map(([k, t, list]) => `<button type="button" class="bp-ff-set" data-ff="set:${k}"><span>${e(t)}</span><small>${list.length} fields</small></button>`).join('')}</div></div>`;

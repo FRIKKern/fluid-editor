@@ -20,6 +20,9 @@ export function rgbToHslParts([r, g, b]) {
 export const rgbToHsl = (rgb) => { const [h, s, l] = rgbToHslParts(rgb); return `${trim(h)},${trim(s)}%,${trim(l)}%`; };
 export const rgbToHex = (rgb) => `#${rgb.map((v) => v.toString(16).padStart(2, '0')).join('')}`.toUpperCase();
 export const hexOf = (value) => rgbToHex(hslToRgb(value));
+// WCAG contrast of two 'h,s%,l%' colours, 1 to 21.
+const lum = (rgb) => rgb.map((x) => { const c = x / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }).reduce((t, x, i) => t + x * [0.2126, 0.7152, 0.0722][i], 0);
+export const contrast = (a, b) => { const x = lum(hslToRgb(a)), y = lum(hslToRgb(b)); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 // What the oracle takes: # and three or six digits. Anything else changes nothing.
 export function hexToRgb(text) {
   const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(text).trim());

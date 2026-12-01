@@ -259,10 +259,11 @@ export function mdPasteLink(v, s, e, plain) {
 }
 // Cells copied from a spreadsheet (two or more lines, tabs between cells) paste as a table (ours): the first line is the
 // header, every row padded to the widest line, a | in a cell escaped. It goes on its own lines, after a blank one when text
-// is above it, over any selection. One line, or no tab, is null: the paste goes in as text.
+// is above it, over any selection. One line, or a line with no tab (tab-indented code, a nested list), is null: the paste
+// goes in as text.
 export function mdPasteTable(v, s, e, plain) {
   const lines = (plain || '').replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n');
-  if (lines.length < 2 || !lines.some((l) => l.includes('\t'))) return null;
+  if (lines.length < 2 || !lines.every((l) => l.includes('\t'))) return null;
   const rows = lines.map((l) => l.split('\t').map((c) => c.trim().replace(/\|/g, '\\|'))), width = Math.max(...rows.map((r) => r.length));
   const line = (r) => `| ${[...r, ...Array(width - r.length).fill('')].join(' | ')} |`;
   const table = [line(rows[0]), line(Array(width).fill('---')), ...rows.slice(1).map(line)].join('\n') + '\n';
@@ -291,4 +292,19 @@ export function mdRemoveLink(v, link) {
     }
   }
   return { value, start: at, end: at };
+}
+
+// A press on task box k in the Preview (ours): the k-th "- [ ] " line outside fences ticks, or a ticked one unticks.
+// Item k of the drawing is item k of the source, as the Preview's press-to-source mapping reads it.
+const TASK = /^((?:\s*>)*\s*(?:[-+*]|\d{1,9}[.)]) +)\[([ xX])\] /;
+export function mdTaskToggle(text, k) {
+  const lines = String(text).split('\n'), kinds = markdownLineKinds(lines.map((l) => l.replace(/\r$/, '')));
+  let seen = -1;
+  for (let n = 0; n < lines.length; n++) {
+    const m = kinds[n] !== 'code' && TASK.exec(lines[n]);
+    if (!m || ++seen !== k) continue;
+    lines[n] = `${m[1]}[${m[2] === ' ' ? 'x' : ' '}] ${lines[n].slice(m[0].length)}`;
+    return lines.join('\n');
+  }
+  return String(text);
 }

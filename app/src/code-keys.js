@@ -1,6 +1,7 @@
 import { foldsOf, fullOf, realOf, foldReplace, showRange } from './code-fold.js';
 import { matchOf } from './code-look.js';
 import { formatRange } from './code-format.js';
+import { tidyTable, addTableRow } from './md-table.js';
 
 // Cmd+] and Cmd+[ (Ctrl on other systems) in a Code or Markdown block's editor or an Embed block's Embed data, in the panel and in the Code Editor view:
 // two spaces more, or up to two fewer, at the start of each line the selection touches (or the caret's line). Ours, not
@@ -183,13 +184,16 @@ globalThis.document?.addEventListener('keydown', (e) => {
     return;
   }
   // Shift+Alt+F lays the code out again for its Mode (code-format.js): the caret's whole text, or the lines a selection
-  // touches. The folds over them open first; one edit, so one undo takes it back. Not in a Markdown block's field.
-  if (f && e.code === 'KeyF' && e.altKey && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.isComposing && f.dataset.content === 'code') {
-    e.preventDefault(); e.stopPropagation();
+  // touches. The folds over them open first; one edit, so one undo takes it back. In a Markdown block's field it lines up
+  // the table around the caret (md-table.js), and outside a table does nothing of ours; Alt+Enter in a table row adds one.
+  const md = f?.dataset.content === 'markdown';
+  if (f && e.code === 'KeyF' && e.altKey && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.isComposing && (md || f.dataset.content === 'code')) {
     const v = fullOf(f), s = realOf(f, f.selectionStart), end = realOf(f, f.selectionEnd);
-    const r = formatRange(v, s, end, f.closest('.bp-code')?.dataset.lang);
+    const r = md ? tidyTable(v, s, end) : formatRange(v, s, end, f.closest('.bp-code')?.dataset.lang);
+    if (!r) return;
+    e.preventDefault(); e.stopPropagation();
     if (r.value === v) return;
-    if (foldsOf(f)) showRange(f, ...(s === end ? [0, v.length] : touched(v, s, end)));
+    if (foldsOf(f)) showRange(f, ...(md || s === end ? [0, v.length] : touched(v, s, end)));
     write(f, r);
     return;
   }
@@ -207,6 +211,14 @@ globalThis.document?.addEventListener('keydown', (e) => {
     if (r.value === v) return;
     if (foldsOf(f)) showRange(f, ...touched(v, s, end)); // the folds over the lines open first
     write(f, r, dir);
+    return;
+  }
+  if (md && e.key === 'Enter' && e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.isComposing) {
+    const v = fullOf(f), r = addTableRow(v, realOf(f, f.selectionStart));
+    if (!r) return;
+    e.preventDefault(); e.stopPropagation();
+    if (foldsOf(f)) showRange(f, 0, v.length);
+    write(f, r);
     return;
   }
   if (f && e.key === 'Enter' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.isComposing) {

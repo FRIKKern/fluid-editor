@@ -21,6 +21,10 @@
 .dl-note { color: #797979; font-size: 11px; line-height: 22px; }
 .dl-help .dl-learn { line-height: 14px; }
 .dl-label { font-weight: 500; }
+/* Chart Data's Swap Rows and Series (ours): a text button at the label row's right end, off while there is nothing to turn. */
+.dl-swap { position: absolute; top: 0; right: 0; height: 22px; padding: 0 4px; border: 0; border-radius: 2px; background: none; color: #3e3e3e; font: inherit; font-size: 11px; font-weight: 400; text-decoration: underline; cursor: pointer; }
+.dl-swap:focus-visible { outline: 2px solid #3e3e3e; outline-offset: 0; }
+.dl-swap:disabled { color: #b4b4b4; text-decoration: none; cursor: default; }
 .dl-heading { font-weight: 500; letter-spacing: .5px; text-transform: uppercase; }
 .dl-select { background: #e4e4e4; }
 .dl-select:focus-within { outline: 2px solid #3e3e3e; outline-offset: -2px; }
@@ -39,6 +43,8 @@
 .dl-pal-sw i { display: block; width: 22px; height: 22px; }
 .dl-field input { width: 100%; height: 100%; box-sizing: border-box; padding: 0 11px; border: 0; outline: 0; background: #fff; color: #3e3e3e; font: inherit; }
 .dl-field input::placeholder { color: #c4c4c4; }
+/* A refused address (SoundCloud's box): a red ring inside the box (ours). */
+.dl-field input[aria-invalid] { box-shadow: inset 0 0 0 1px rgb(204, 51, 51); }
 .dl-code { position: absolute; top: 12px; right: 13px; color: #a1a1a1; }
 .dl-box { position: absolute; top: 0; left: 0; width: 22px; height: 22px; padding: 0; border: 1px solid #d0d0d0; border-radius: 50%; background: none; cursor: pointer; }
 .dl-box.is-on { border-color: #3e3e3e; background: #3e3e3e; }

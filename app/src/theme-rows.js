@@ -7,6 +7,7 @@ import { hslToRgb } from './color-math.js';
 import { overlayRow } from './overlay-colors.js';
 import { newsletterRow } from './newsletter-colors.js';
 import { blockRow } from './block-colors.js';
+import { surfaceRow } from './block-surface-colors.js';
 
 export { ROW_GROUPS };
 export const ROW_NAMES = ROW_GROUPS.flatMap(([, rows]) => rows);
@@ -54,8 +55,9 @@ const VARS = { [at('Section Background')]: '--section-bg', [at('Primary Button B
 const PARTS = { [at('Heading 1')]: 'h1', [at('Heading 2')]: 'h2', [at('Heading 3')]: 'h3', [at('Heading 4')]: 'h4', [at('Paragraph 1')]: '.sqsrte-large', [at('Paragraph 2')]: 'p:not(.sqsrte-large):not(.sqsrte-small)', [at('Paragraph 3')]: '.sqsrte-small', [at('Text Links')]: 'p a', [at('Heading Links')]: 'h1 a, h2 a, h3 a, h4 a' };
 // The Text group's own rows: Background Color and Stroke Color are the theme's fill and stroke for a Text block with
 // Background or Stroke on (site.css, render.js); the "on Background" rows colour its words. A block's own colour wins.
+// The two Text Highlight rows are drawn for every theme in text-highlight.js.
 const ON_BG = '.sqs-block-html.sqs-background-enabled';
-const TEXT = { [at('Background Color')]: '--text-bg', [at('Stroke Color')]: '--text-stroke', [at('Text Highlight')]: '.sqsrte-text-highlight', [at('Text Highlight on Background')]: `${ON_BG} .sqsrte-text-highlight`, [at('Text Links on Background')]: `${ON_BG} a`, [at('Paragraph 1 on Background')]: `${ON_BG} .sqsrte-large`, [at('Paragraph 2 on Background')]: `${ON_BG} p:not(.sqsrte-large):not(.sqsrte-small)`, [at('Paragraph 3 on Background')]: `${ON_BG} .sqsrte-small` };
+const TEXT = { [at('Background Color')]: '--text-bg', [at('Stroke Color')]: '--text-stroke', [at('Text Links on Background')]: `${ON_BG} a`, [at('Paragraph 1 on Background')]: `${ON_BG} .sqsrte-large`, [at('Paragraph 2 on Background')]: `${ON_BG} p:not(.sqsrte-large):not(.sqsrte-small)`, [at('Paragraph 3 on Background')]: `${ON_BG} .sqsrte-small` };
 for (const n of [1, 2, 3, 4]) TEXT[at(`Heading ${n} on Background`)] = `${ON_BG} h${n}`;
 // The Accordion block's dividers and icon (site.css falls back to the text color); the "on Background" twins
 // hold for a block whose Background is on.
@@ -75,14 +77,14 @@ export function themeRowsCss(styles) {
       if (VARS[i]) vars += ` ${VARS[i]}: ${c};`;
       else if (PARTS[i]) css += `${on(PARTS[i])} { color: ${c}; }\n`;
       else if (TEXT[i]?.startsWith('--')) vars += ` ${TEXT[i]}: ${c};`;
-      else if (TEXT[i]) css += `${on(TEXT[i])} { ${TEXT[i].endsWith('highlight') ? 'background-color' : 'color'}: ${c}; }\n`;
+      else if (TEXT[i]) css += `${on(TEXT[i])} { color: ${c}; }\n`;
       else if (ACCORDION[i]) { const [name, part] = ACCORDION[i]; if (part) css += `${on(part)} { ${name}: ${c}; }\n`; else vars += ` ${name}: ${c};`; }
       else if (i === STROKE) css += `${on('.section-divider-stroke path')} { stroke: ${c}; }\n`;
       else if (i === INSET) css += `${sel.map((s) => `${s}.background-width--inset`).join(', ')} { background: ${c}; }\n`;
       // The header takes the first section's theme (CAP-HEADERTHEME.json), so its rows follow that theme.
       else if (i === TITLE) css += `${head(' .header-title')} { color: ${c}; }\n`;
       else if (i === NAV) css += `${head(' .header-nav-item')}, ${head(' .header-action')} { color: ${c}; }\n`;
-      else { const [v, r] = overlayRow(i, c, head), [bv, br] = blockRow(i, c, on); vars += v + bv; css += r + newsletterRow(i, c, on) + br; }
+      else { const [v, r] = overlayRow(i, c, head), [bv, br] = blockRow(i, c, on); vars += v + bv; css += r + newsletterRow(i, c, on) + br + surfaceRow(i, c, on); }
     }
     if (vars) css += `${sel.join(', ')} {${vars} }\n`;
   }

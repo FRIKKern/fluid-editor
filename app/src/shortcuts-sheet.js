@@ -52,6 +52,7 @@ export const SHORTCUTS = [
   ['Page', 'Save', 'Mod+S'],
   ['Page', 'Preview', 'Mod+Shift+P'],
   ['Page', 'Show grid', "Mod+'"],
+  ['Page', 'Desktop or Mobile view', 'Alt+Shift+M'],
   ['Keyboard reach', 'Toolbar', 'Alt+F10'],
   ['Keyboard reach', 'Block actions menu', 'Shift+F10'],
   ['Keyboard reach', "Section's buttons", 'Alt+Shift+E'],

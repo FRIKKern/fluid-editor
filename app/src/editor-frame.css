@@ -14,6 +14,11 @@ html { scroll-behavior: auto; }
 
 .fe-grid-row { position: absolute; inset: 0; pointer-events: none; opacity: 0.65; }
 .fe-grid-row.is-fresh, .fe-center-line { animation: fe-fade-in 0.1s ease-in; }
+/* Show Grid's numbers (grid-numbers.js): each in its own track, the columns above the first row, the rows in the left margin. */
+.fe-grid-num { position: absolute; pointer-events: none; user-select: none; color: #B7B7B7; font: 400 10px/1 -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; white-space: nowrap; }
+.fe-grid-num.is-col { left: 0; bottom: calc(100% + 3px); }
+.fe-grid-num.is-row { right: 4px; top: 2px; }
+.fe-grid-num.is-held { font-weight: 700; }
 @keyframes fe-fade-in { from { opacity: 0; } }
 
 /* Selection (U3, parity/findings/TOOLBARGEO.json): two 1px rings outside the block, #027aff inside and #6ca4f4 outside. */
@@ -87,7 +92,7 @@ body.is-preview .fluid-engine .sqs-block-markdown .sqs-blockStatus { color: inhe
 /* A new video's placeholder (MEDIAEMPTY.json): 0.65 of its width tall, so the block's rows follow its width. */
 .fluid-engine .sqs-block-video-placeholder--empty { display: block; position: relative; width: 100%; aspect-ratio: 1 / 0.65; background-color: #313131; background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.4) 33%, rgba(0, 0, 0, 0)); }
 /* The player's controls don't show while editing: opacity 0, no pointer events (CAP-T7SETTINGS.json). */
-body:not(.is-preview) .fluid-engine.is-editing .fe-embed-video iframe, body:not(.is-preview) .fluid-engine.is-editing .fe-embed-thumb { pointer-events: none; } /* an embedded video takes presses in preview only */
+body:not(.is-preview) .fluid-engine.is-editing .fe-embed-video iframe, body:not(.is-preview) .fluid-engine.is-editing .fe-soundcloud, body:not(.is-preview) .fluid-engine.is-editing .fe-embed-thumb { pointer-events: none; } /* an embedded video takes presses in preview only */
 body:not(.is-preview) .fluid-engine.is-editing .vp-play, body:not(.is-preview) .fluid-engine.is-editing .vp-bar, body:not(.is-preview) .fluid-engine.is-editing .vp-menu { opacity: 0; pointer-events: none; }
 .fluid-engine .sqs-block-video-placeholder__ui { position: absolute; left: calc(50% - 13px); top: calc(50% - 13.3px); width: 26px; height: 26.6px; color: #fff; }
 .fluid-engine .sqs-block-video-placeholder__icon, .fluid-engine .sqs-block-video-placeholder__icon svg { display: block; width: 100%; height: 100%; }
@@ -143,11 +148,24 @@ body.is-preview .fe-indicator, body.is-preview .fe-grid-row, body.is-preview .fe
 /* A hidden block's place, while its Layers row is pointed at or focused (layers-point.js). */
 .fe-layer-ghost { pointer-events: none; z-index: 999998; border: 1px dashed rgb(2, 122, 255); background: rgba(2, 122, 255, 0.06); }
 body.is-preview .fe-layer-ghost { display: none; }
+/* Show Hidden Blocks (hidden-show.js): a block hidden in this view as a faded dashed box; only its button takes the pointer. */
+.fe-hidden-box { position: relative; pointer-events: none; z-index: 999997; box-sizing: border-box; border: 1px dashed rgba(14, 14, 14, 0.45); background: rgba(14, 14, 14, 0.04); opacity: 0.85; }
+.fe-hidden-tag { position: absolute; top: 4px; left: 4px; display: flex; align-items: center; gap: 6px; max-width: calc(100% - 8px); padding: 2px 4px 2px 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.9); color: #555; font: 400 12px/18px "Helvetica Neue", Helvetica, Arial, sans-serif; white-space: nowrap; overflow: hidden; }
+.fe-hidden-tag > span { overflow: hidden; text-overflow: ellipsis; }
+.fe-hidden-display { pointer-events: auto; flex: none; padding: 0 6px; border: 1px solid #d4d4d4; border-radius: 3px; background: #fff; color: #0e0e0e; font: inherit; cursor: pointer; }
+.fe-hidden-display:hover { background: #f2f2f2; }
+body.is-preview .fe-hidden-box { display: none; }
 .sqs-block-stack { position: relative; }
 /* A page with no sections: one Add Section button in the middle of the canvas (section-chrome.js EMPTY_PAGE_HTML), as the section edges' own. */
 .fe-empty-page { min-height: 70vh; display: grid; place-items: center; }
 .fe-empty-add { width: 111.1px; height: 36px; border: 1px solid rgb(72, 148, 255); border-radius: 6px; background: rgb(2, 122, 255); color: #fff; font: 500 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; }
 body.is-preview .fe-empty-page { visibility: hidden; }
+/* A section with nothing to show on a phone (phone-empty.js): a small note in its middle, Mobile view only. */
+.fe-phone-empty { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: calc(100% - 32px); padding: 12px 16px; border-radius: 8px; background: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.04); color: #313131; font: 400 13px/18px "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: center; }
+.fe-phone-empty-text { margin: 0; }
+.fe-phone-empty-btn { height: 36px; padding: 0 14px; border: 1px solid rgb(72, 148, 255); border-radius: 6px; background: rgb(2, 122, 255); color: #fff; font: 500 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; }
+.fe-phone-empty-btn:focus-visible { outline: 2px solid rgb(2, 122, 255); outline-offset: 2px; }
+body.is-preview .fe-phone-empty { display: none; }
 /* A block an Undo or Redo changed flashes a short outline (undo-reveal.js); none with less motion asked for. */
 .fe-block.is-undo-flash, .stack-child-container.is-undo-flash { animation: fe-undo-flash 0.6s ease-out; }
 @keyframes fe-undo-flash { from { outline: 2px solid rgb(2, 122, 255); outline-offset: 2px; } to { outline: 2px solid rgba(2, 122, 255, 0); outline-offset: 2px; } }

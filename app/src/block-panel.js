@@ -13,15 +13,19 @@ import { linkKind, linkSummary, parseMail, parsePhone } from './link-kinds.js';
 import { SUGGEST_ID } from './link-suggest.js';
 import { HITS, resetBtn, ARROWS, barHtml, POSE_RANGE } from './anim-panel.js';
 import { scaleLinkHtml } from './scale-link.js';
+import { shadowRowsHtml } from './shadow-rows.js';
 import { effectPanelHtml } from './effect-panel.js';
+import { focalSpotsHtml } from './focal-presets.js';
 import { formFieldsPanelHtml } from './form-fields.js';
 import { lookBox } from './code-look.js';
 import { codeStatusHtml } from './code-goto.js';
 import { mdPreviewSwitchHtml } from './md-preview.js';
+import { mdOutlineHtml } from './md-outline.js';
 import { codeFileHtml } from './code-file.js';
 import { altHintHtml } from './alt-hint.js';
 import { scrollingContentHtml, scrollingDesignHtml } from './scrolling-panel.js';
 import { STANDIN_PANELS, standinTabs, standinContentHtml, standinDesignHtml, standinHelpHtml, standinViewHtml } from './standin-panels.js';
+import { dialHtml } from './rotate-dial.js';
 
 const pi = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
 
@@ -89,7 +93,7 @@ function imageContentHtml(c) {
   const h = c.src ? Math.min(125, 276 / (c.aspect || 1.5)) : 0, w = h * (c.aspect || 1.5), [fx, fy] = c.focal || [0.5, 0.5];
   const pic = c.src ? `<div class="bp-pic-stage"><div class="bp-pic-frame" style="width:${w}px;height:${h}px"><img class="bp-pic-img" alt="" src="${esc(c.src)}"><div class="bp-focal" role="button" tabindex="0" aria-label="Focal point" style="left:${fx * 100}%;bottom:${(1 - fy) * 100}%"></div></div></div><div class="bp-pic-name">${esc(c.filename || '')}</div><div class="bp-pic-kind">Image<span data-pic-size></span></div>` : '';
   const trash = pi('<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 10v6M14 10v6"/>');
-  return `<div class="bp-pic">${pic}<div class="bp-pic-actions"><button type="button" data-image-act="replace">Replace</button><button type="button" data-image-act="edit"${c.src ? '' : ' disabled'}>Edit</button>${c.src ? '<button type="button" data-image-act="download">Download</button>' : ''}<button type="button" class="bp-link-remove" data-image-act="remove" aria-label="Remove"${c.src ? '' : ' disabled'}>${trash}<span class="bp-sr">Remove</span></button></div><input class="bp-pic-file" type="file" accept="image/*" hidden data-image-file></div>`
+  return `<div class="bp-pic">${pic}<div class="bp-pic-actions"><button type="button" data-image-act="replace">Replace</button><button type="button" data-image-act="edit"${c.src ? '' : ' disabled'}>Edit</button>${c.src ? '<button type="button" data-image-act="download">Download</button>' : ''}<button type="button" class="bp-link-remove" data-image-act="remove" aria-label="Remove"${c.src ? '' : ' disabled'}>${trash}<span class="bp-sr">Remove</span></button></div><input class="bp-pic-file" type="file" accept="image/*" hidden data-image-file>${c.src ? focalSpotsHtml(c.focal) : ''}</div>`
     + (c.lightbox ? '' : linkField(c.href, c.pages))
     + text('filename', 'Alternate Filename', c.filename)
     + text('alt', 'Image alt text', c.alt)
@@ -161,7 +165,7 @@ const MD_HEADINGS = ['Paragraph', 'Heading 1', 'Heading 2', 'Heading 3', 'Headin
 const mdButton = (key, label, role = 'checkbox') => `<button type="button" role="${role}"${role === 'checkbox' ? ' aria-checked="false"' : ''} class="bp-md-btn" aria-label="${label}" data-md="${key}">${pi(MD_ICONS[key])}</button>`;
 const mdBar = () => `<div class="bp-md-bar"><div class="bp-md-head"><button type="button" class="bp-md-heading" aria-label="Heading" aria-expanded="false" data-md="heading"><span>Paragraph</span>${pi('<path d="M6 9l6 6 6-6"/>')}</button><div class="bp-md-list" hidden>${MD_HEADINGS.map((h, n) => `<button type="button" data-md-level="${n}">${h}</button>`).join('')}</div></div><i class="bp-md-sep"></i>${mdButton('bold', 'Bold')}${mdButton('italic', 'Italic')}${mdButton('link', 'Link', 'button')}<i class="bp-md-sep"></i>${mdButton('bullet', 'Bulleted List')}${mdButton('number', 'Numbered List')}<i class="bp-md-sep"></i>${mdButton('quote', 'Quote')}</div>`;
 const markdownContentHtml = (c) => mdBar() + lookEditor('markdown', c.text, 'markdown', 'Add markdown…', true) + '<p class="bp-md-note">New to Markdown? <a href="help-markdown.html" target="_blank" rel="noopener">See the syntax cheatsheet</a>.</p>';
-export const mdModalHtml = (text) => `<div class="code-modal-scrim" data-code-modal="close"></div><div class="code-modal-box is-md" role="dialog" aria-modal="true" aria-label="Code Editor"><div class="code-modal-head"><button type="button" class="code-modal-close" data-code-modal="close">Close</button><span>Code Editor</span>${codeFileHtml()}${mdPreviewSwitchHtml()}</div>${mdBar()}${lookEditor('markdown', text, 'markdown', 'Add markdown…')}${codeStatusHtml('Markdown')}</div>`;
+export const mdModalHtml = (text) => `<div class="code-modal-scrim" data-code-modal="close"></div><div class="code-modal-box is-md" role="dialog" aria-modal="true" aria-label="Code Editor"><div class="code-modal-head"><button type="button" class="code-modal-close" data-code-modal="close">Close</button><span>Code Editor</span>${mdOutlineHtml()}${codeFileHtml()}${mdPreviewSwitchHtml()}</div>${mdBar()}${lookEditor('markdown', text, 'markdown', 'Add markdown…')}${codeStatusHtml('Markdown')}</div>`;
 export const mdLinkSummaryHtml = (href) => `<div class="lk-md-sum"><span class="lk-md-icon">${LINK_ICONS.url}</span><span class="lk-md-href">${esc(href)}</span></div><div class="lk-md-acts"><button type="button" data-md-link="edit">Edit</button><button type="button" data-md-link="copy">Copy</button><button type="button" data-md-link="remove">Remove Link</button></div>`;
 
 // Content tab of an embed block (CODEEMBED.json): Embed as Link or Code Snippet. A link goes
@@ -288,8 +292,8 @@ const CHEVRON = '<svg class="lk-chevron" width="12" height="8" viewBox="0 0 12 8
 const CHECK = '<svg class="lk-check" width="14" height="12" viewBox="0 0 14 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 6.5l4 4 8-9"/></svg>';
 function linkHeadHtml(kind) {
   const name = LINK_KINDS.find(([k]) => k === kind)[1];
-  const rows = LINK_KINDS.map(([k, label]) => `<button type="button" class="lk-kind" data-kind="${k}"${k === 'file' ? ' disabled data-unbuilt' : ''}>${LINK_ICONS[k]}<span>${label}</span>${k === kind ? CHECK : ''}</button>`).join('');
-  return `<div class="lk-head"><button type="button" class="lk-pill" aria-expanded="false">${LINK_ICONS[kind]}<span>${name}</span>${CHEVRON}</button>`
+  const rows = LINK_KINDS.map(([k, label]) => `<button type="button" class="lk-kind" data-kind="${k}" tabindex="-1"${k === 'file' ? ' disabled data-unbuilt' : ''}>${LINK_ICONS[k]}<span>${label}</span>${k === kind ? CHECK : ''}</button>`).join('');
+  return `<div class="lk-head"><button type="button" class="lk-pill" aria-haspopup="true" aria-expanded="false">${LINK_ICONS[kind]}<span>${name}</span>${CHEVRON}</button>`
     + `<div class="lk-menu" hidden>${rows}<div class="lk-sep" role="separator"></div><button type="button" class="lk-learn">${LINK_ICONS.info}<span>Learn more</span></button></div></div>`;
 }
 // The box a linked Button opens from its toolbar (CAP-E7REOPEN2.json): the link as the panel's row shows it, then Edit, Copy and
@@ -669,7 +673,7 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
     for (let i = 0; i < DESIGN_FIELDS.length; i++) {
       const f = DESIGN_FIELDS[i];
       if (f[5] === 'X') { pairs.push(`<div class="bp-trow"><span class="sp-label">${f[1]}</span><span class="bp-pair">${box(f)}${f[0] === 'sx' ? scaleLinkHtml('design', !!d.scaleLinked) : ''}${box(DESIGN_FIELDS[i + 1])}</span></div>`); i++; }
-      else pairs.push(`<div class="bp-trow"><span class="sp-label">${f[1]}</span>${box(f)}</div>`);
+      else pairs.push(`<div class="bp-trow"><span class="sp-label">${f[1]}</span>${f[0] === 'rotate' ? dialHtml(Number(d.rotate) || 0) : ''}${box(f)}</div>`);
     }
     pairs.push(`<div class="bp-trow"><span class="sp-label">Anchor</span><button type="button" class="bp-anchor" data-shape-act="anchor" aria-label="Position" aria-haspopup="true">${anchorGlyph(d.ox, d.oy)}</button></div>`);
     if (content?.kind === 'social') body = socialDesignHtml(content, d, open, pairs.join(''));
@@ -702,7 +706,7 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
         + row('Color', `<button type="button" class="bp-swatch sh-swatch-btn" data-shape-act="color" aria-label="Color"><i style="background:${esc(shape.color)}"></i></button>`)
         + blendRow(d.blend || 'normal', open === 'blend', true)
         + strokeRows({ ...d, strokeColor: d.strokeColor || shape.strokeInk }, false, true)
-        + row('Drop Shadow', sw('shadow', d.shadow, 'Drop Shadow'))
+        + row('Drop Shadow', sw('shadow', d.shadow, 'Drop Shadow')) + shadowRowsHtml(d)
         + blurRows(d, true)
         + '</div>'
         + `<div class="bp-thead"><span>Transforms</span>${MORE}</div>`

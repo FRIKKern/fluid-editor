@@ -6,8 +6,9 @@
 // Runs in npm run check.
 import { readFileSync } from 'node:fs';
 import { markdownHtml, unwrapUnsafeLinks } from '../app/src/markdown.js';
-import { mdLinkIn, mdSetLink, mdChangeLink, mdPasteLink, mdPasteTable, mdCode, mdFence } from '../app/src/markdown-edit.js';
+import { mdLinkIn, mdSetLink, mdChangeLink, mdPasteLink, mdPasteTable, mdCode, mdFence, mdTaskToggle } from '../app/src/markdown-edit.js';
 import { linkValue } from '../app/src/link-kinds.js';
+import { tidyTable, addTableRow } from '../app/src/md-table.js';
 import { safeHref, socialKind, socialHtml, renderSection, standinHtml } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
 
@@ -156,15 +157,15 @@ n++;
 if (!tableHtml.includes('<table') || (tableHtml.split('<tbody>')[1] || '').split('<tr').length - 1 !== 2) { bad++; console.error(`mdPasteTable read back: ${tableHtml}`); }
 n++;
 if (!mdPasteTable('x', 1, 1, 'a\tb\nc\td')?.value.startsWith('x\n\n| a | b |')) { bad++; console.error(`mdPasteTable after text: ${JSON.stringify(mdPasteTable('x', 1, 1, 'a\tb\nc\td'))}`); }
-const padded = mdPasteTable('', 0, 0, 'a\tb\tc\nd');
+const padded = mdPasteTable('', 0, 0, 'a\tb\tc\nd\te');
 n++;
-if (padded?.value !== '| a | b | c |\n| --- | --- | --- |\n| d |  |  |\n') { bad++; console.error(`mdPasteTable pads short rows: ${JSON.stringify(padded)}`); }
-for (const [name, clip] of [['one line', 'one\ttwo'], ['no tab', 'one\ntwo']]) {
+if (padded?.value !== '| a | b | c |\n| --- | --- | --- |\n| d | e |  |\n') { bad++; console.error(`mdPasteTable pads short rows: ${JSON.stringify(padded)}`); }
+for (const [name, clip] of [['one line', 'one\ttwo'], ['no tab', 'one\ntwo'], ['tab-indented code', 'if (a) {\n\treturn 1;\n}'], ['a nested list', '- a\n\t- b']]) {
   n++;
   if (mdPasteTable('', 0, 0, clip) !== null) { bad++; console.error(`mdPasteTable with ${name}: ${JSON.stringify(mdPasteTable('', 0, 0, clip))}`); }
 }
 // Cmd+E: a selection in backticks, out again right inside a span, a longer run around a tick, a pair round a caret.
-// Cmd+Alt+C: the touched lines between ``` lines, and back; the reader draws them as code.
+// Cmd+Alt+C: the touched lines between ``` lines, and back; the reader draws them as code. A task box press flips its line.
 const fenced = mdFence('one\ntwo', 0, 7);
 for (const [name, got, want] of [
   ['mdCode wraps', mdCode('a b c', 2, 3), { value: 'a `b` c', start: 3, end: 4 }],
@@ -174,11 +175,32 @@ for (const [name, got, want] of [
   ['mdFence', fenced, { value: '```\none\ntwo\n```', start: 4, end: 11 }],
   ['mdFence back', mdFence(fenced.value, 4, 11), { value: 'one\ntwo', start: 0, end: 7 }],
   ['mdFence on an empty line', mdFence('a\n\nb', 2, 2), { value: 'a\n```\n\n```\nb', start: 6, end: 6 }],
+  // A task box pressed in the Preview: box k is the k-th task line outside fences, and a press flips it.
+  ['task toggle', mdTaskToggle('- [ ] a\n```\n- [ ] b\n```\n- [x] c', 1), '- [ ] a\n```\n- [ ] b\n```\n- [ ] c'],
+  ['task toggle back', mdTaskToggle('- [ ] a\n```\n- [ ] b\n```\n- [ ] c', 0), '- [x] a\n```\n- [ ] b\n```\n- [ ] c'],
 ]) {
   n++;
   if (JSON.stringify(got) !== JSON.stringify(want)) { bad++; console.error(`${name}: ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); }
 }
 n++;
 if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++; console.error(`mdFence read back: ${markdownHtml(fenced.value)}`); }
+// Shift+Alt+F in a table lines its pipes up, keeping the alignment colons, and the reader draws the same table; Alt+Enter
+// adds an empty row under the caret's, the caret in its first cell. Outside a table both are null.
+{
+  const raw = '|a|bb|\n|:-|-:|\n|ccc|d|', tidy = '| a   | bb  |\n| :-- | --: |\n| ccc | d   |', got = tidyTable(raw, 1, 1);
+  const at = tidy.indexOf('ccc') + 1, row = addTableRow(tidy, at, at), first = tidy.length + 3;
+  for (const [name, ok, seen] of [
+    ['table tidy', got?.value === tidy, got],
+    ['table tidy keeps the drawing', markdownHtml(raw) === markdownHtml(tidy) && markdownHtml(tidy).includes('<table>'), markdownHtml(tidy)],
+    ['table tidy caret in its cell', got?.start === 2 && tidyTable(raw, raw.indexOf('d'))?.start === tidy.indexOf('d'), got],
+    ['table tidy fills cells and edge pipes', tidyTable('a | b\n--|--\nc', 0)?.value === '| a   | b   |\n| --- | --- |\n| c   |     |', tidyTable('a | b\n--|--\nc', 0)],
+    ['table tidy outside a table', tidyTable('a\n\n|a|\n|-|', 0) === null && tidyTable('```\n|a|\n|-|\n```', 5) === null, null],
+    ['table row', row?.value.split('\n')[3] === '|     |     |' && row.start === first && row.end === first, row],
+    ['table row outside a table', addTableRow('a|b', 1) === null, null],
+  ]) {
+    n++;
+    if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
+}
 if (bad) { console.error(`Markdown: ${bad} of ${n} wrong`); process.exit(1); }
 console.log(`Markdown: ${n} of ${n} match`);

@@ -1,3 +1,5 @@
+import { NAV_SPY_SCRIPT } from './nav-spy.js';
+
 // The published phone menu as a panel over the page (ours, J14: the oracle's open phone menu was not read beyond its
 // button names). MENU_SCRIPT (render.js) opens and closes it; this runs right after it and adds three things:
 // - the panel slides down under the header row over 0.25 s (the header grows from that row to its full height); a
@@ -7,6 +9,7 @@
 // - a press anywhere outside the header closes it, goes no further, and gives the focus back to the button.
 // MENU_SCRIPT's set() calls header.feMenuMoved(open) after each change, so the lock is let go before a menu link's
 // #anchor scrolls. It names nothing outside itself: page.html passes an addEventListener that a redraw aborts.
+// nav-spy.js, appended, marks the header link to the section in view.
 export function bindHeaderMenu(d, add) {
   const header = d.getElementById('header'), b = header && header.querySelector('.header-burger'), w = d.defaultView, r = d.documentElement;
   // A redraw while the old header was open leaves its lock on the root; this header starts closed.
@@ -48,4 +51,4 @@ export function bindHeaderMenu(d, add) {
     b.click(); // MENU_SCRIPT's own toggle: Close Menu becomes Open Menu, and the button takes the focus
   }, true);
 }
-export const HEADER_MENU_SCRIPT = `(${bindHeaderMenu})(document, addEventListener);`;
+export const HEADER_MENU_SCRIPT = `(${bindHeaderMenu})(document, addEventListener);\n${NAV_SPY_SCRIPT}`;

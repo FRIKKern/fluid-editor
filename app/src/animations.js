@@ -448,6 +448,36 @@ export function scrubStage(square, a, by) {
 }
 export function restStage(square) { stageAt.delete(square); clear(square); }
 const between = (from, to, p) => Object.fromEntries(Object.keys(from).map((k) => [k, from[k] + (to[k] - from[k]) * p]));
+// The editor's scrub bar on On Hover, On Press, Loop and On Appear (ours, not read): the square at a time of the row, from
+// the start of its Delay to the end of its Duration, on its ease, its scale squared as playStage's. On Appear goes from its
+// Start to rest, the others from rest to their End. Nothing is stored. timedSpan is that run in seconds.
+export const timedSpan = (a) => Math.round((Math.max(0, parseFloat(a.delay) || 0) + seconds(a) / 1000) * 100) / 100;
+function timedPose(t, sec) {
+  const d = Math.max(0, parseFloat(t.delay) || 0), ms = seconds(t), u = sec < d ? 0 : ms > 0 ? ((sec - d) * 1000) / ms : 1, p = curve(t, u);
+  const [from, to] = t.trigger === 'appear' ? [numbers(t.start || REST), REST_N] : [REST_N, numbers(t.end || REST)];
+  return p === 0 ? { ...from } : p === 1 ? { ...to } : between(from, to, p);
+}
+export function scrubTimed(square, a, sec) {
+  const s = stateOf(square);
+  stop(s);
+  stageAt.set(square, sec); // the mouse coming onto the stage leaves it where the bar put it
+  square.setAttribute('data-m-id', 'm-scrub-preview');
+  s.pose = timedPose(squared(a), sec);
+  write(square, s);
+}
+// Space on the bar plays the row on from there (from the start when it is at the end); tick hears each time.
+export function playTimedFrom(square, a, sec, tick) {
+  const span = timedSpan(a), win = square.ownerDocument.defaultView, from = sec >= span ? 0 : sec, t0 = win.performance.now() - from * 1000;
+  const frame = (now) => {
+    const at = Math.min(span, (now - t0) / 1000);
+    scrubTimed(square, a, at);
+    tick?.(at);
+    const s = stateOf(square);
+    s.win = win;
+    if (at < span) s.raf = win.requestAnimationFrame(frame);
+  };
+  frame(win.performance.now());
+}
 // Continuous starts over; Ping Pong runs to its End and back, each way one Duration.
 // pause and resume hold it where it is: the time it was held is left out of its clock.
 function runLoop(el, a) {

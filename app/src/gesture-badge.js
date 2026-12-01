@@ -32,3 +32,34 @@ export function showSizeBadge(ring, t, move) {
 export function clearSizeBadge(fe) {
   for (const el of fe?.querySelectorAll('.fe-size-badge') || []) el.remove();
 }
+
+// Ours, not read on the oracle: after a keyboard move or resize (Arrow, Cmd+Arrow, Cmd+Shift+Arrow) the same badge shows on
+// the selection's ring for FLASH_MS after the last key, a run of presses updating the one badge, and the polite live region
+// says the place in words, 'Column 6, row 2, 6 columns by 3 rows' (J14). Nothing stored.
+export const FLASH_MS = 1200;
+let flash = null;
+
+// The polite live region, made once at load so its first fill is heard.
+export function keyPlaceRegion(doc) {
+  let el = doc.querySelector('.fe-key-say');
+  if (el) return el;
+  el = doc.createElement('div');
+  el.className = 'fe-key-say';
+  el.setAttribute('role', 'status');
+  el.setAttribute('aria-live', 'polite');
+  el.style.cssText = 'position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;';
+  doc.body.append(el);
+  return el;
+}
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+export const placeWords = (t) => `Column ${t[1] - 1}, row ${t[0]}, ${plural(t[3] - t[1], 'column')} by ${plural(t[2] - t[0], 'row')}`;
+
+export function flashSizeBadge(ring, t, move, live) {
+  if (live) live.textContent = placeWords(t);
+  if (flash) { clearTimeout(flash.timer); if (flash.el.parentElement !== ring) flash.el.remove(); }
+  if (!ring) { flash = null; return; }
+  showSizeBadge(ring, t, move);
+  const el = ring.querySelector(':scope > .fe-size-badge');
+  flash = { el, timer: setTimeout(() => { el.remove(); flash = null; }, FLASH_MS) };
+}

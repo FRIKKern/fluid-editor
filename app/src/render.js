@@ -2,34 +2,47 @@
 // Squarespace publishes for Fluid Engine sections, captured 2026-11-03.
 // Runs in the browser and in Node.
 import { embedPlayer } from './embed-players.js';
+import { soundcloudHtml } from './soundcloud-block.js';
 import { siteStylesHead } from './site-style-packs.js';
 import { shapeById } from './shapes.js';
+import { shadowCss } from './shadow-rows.js';
 import { markdownHtml, markdownParts, safeUrl, unwrapUnsafeLinks } from './markdown.js';
 import { GLYPHS, IN_PLACE, socialKind } from './social-networks.js';
 import { bindPhonePrefix, formFieldHtml, formLightboxHtml, formPostHtml, formRedirectAttr, formSubmitJs, formView, FIELD_PURPOSE, otherFieldIds, purposeAttr, phoneAlign, phoneStyle } from './form-fields.js';
 import { imageShapeById } from './image-shapes.js';
 import { effectData, IMAGE_EFFECT_SCRIPT } from './image-effects.js';
 import { ASPECTS, galleryOf, chartOf, CHART_PALETTES } from './dialogs.js';
+import { fullNumber, shortNumber } from './chart-numbers.js';
+import { valueMarks } from './chart-values.js';
 import { tileOf, tileHtml } from './standin-tiles.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { MAP_PAN_SCRIPT, placeMap } from './map-pan.js';
 import { mapNameAttrs, mapPinHtml } from './map-place.js';
+import { pageSchemaHtml } from './page-schema.js';
 import { LIGHTBOX_SCRIPT } from './lightbox.js';
 import { LIGHTBOX_GALLERY_SCRIPT } from './lightbox-gallery.js';
 import { VIDEO_VIEW_SCRIPT } from './video-view.js';
 import { VIDEO_SEEK_SCRIPT } from './video-seek.js';
+import { VIDEO_RESUME_SCRIPT } from './video-resume.js';
 import { soloVideos } from './video-solo.js';
 import { videoKey } from './video-keys.js';
 import { CHART_LEGEND_SCRIPT } from './chart-legend.js';
 import { CHART_KEYS_SCRIPT } from './chart-keys.js';
 import { CHART_MOTION_SCRIPT } from './chart-motion.js';
+import { appearAttr, QUOTE_APPEAR_SCRIPT } from './quote-appear.js';
 import { pieSlices } from './pie-slices.js';
 import { BG_VIDEO_SCRIPT } from './bg-video.js';
+import { IMAGE_EFFECT_PAUSE_SCRIPT } from './image-effect-pause.js';
 import { bgFocalStyle, bgOverlayHtml } from './section-bg-look.js';
 import { CODE_COPY_SCRIPT } from './code-copy.js';
+import { MD_TABLE_SORT_SCRIPT } from './md-table-sort.js';
+import { PAGE_A11Y_SCRIPT } from './page-a11y.js';
 import { MENU_TABS_SCRIPT } from './menu-tabs.js';
 import { HEADER_MENU_SCRIPT } from './header-menu.js';
+import { HEADER_FIT_SCRIPT } from './header-fit.js';
+import { SCALED_TEXT_SCRIPT } from './scaled-text.js';
 import { SEARCH_FIND_SCRIPT } from './search-find.js';
+import { QUOTE_LINK_SCRIPT } from './quote-link.js';
 import { SEARCH_PREVIEW_SCRIPT } from './search-preview.js';
 import { ARCHIVE_PICKER_SCRIPT } from './archive-tile.js';
 import { AUDIO_SCRIPT } from './audio-block.js';
@@ -41,6 +54,7 @@ import { SITE_ANIM_SCRIPT, siteAnimStyle, siteAnimAttr } from './site-anim.js';
 import { ACCORDION_MOTION_SCRIPT } from './accordion-motion.js';
 import { newTabLinks } from './new-tab-links.js';
 import { stillOf } from './embed-still.js';
+import { fitFrames } from './embed-fit.js';
 import { captionAttrs, captionHtml } from './block-caption.js';
 import { pageIconHtml } from './page-icon.js';
 import { visibleSections } from './section-hide.js';
@@ -55,10 +69,10 @@ const f1 = (n) => Number(n).toFixed(1);
 const areaText = (a) => a.join('/');
 
 // A form with Lightbox on in one view only draws both, and each view hides the one it doesn't show.
-const formBody = (b, form) => {
+const formBody = (b, form, title) => {
   const d = formView(b).lightbox, m = formView(b, 'mobile').lightbox;
-  if (d === m) return d ? formLightboxHtml(b, form) : form;
-  return `<div class="form-views form-views--${d ? 'desktop' : 'phone'}-lightbox">${formLightboxHtml(b, otherFieldIds(form))}${form}</div>`;
+  if (d === m) return d ? formLightboxHtml(b, form, title) : form;
+  return `<div class="form-views form-views--${d ? 'desktop' : 'phone'}-lightbox">${formLightboxHtml(b, otherFieldIds(form), title)}${form}</div>`;
 };
 export function escapeHtml(s) {
   return String(s)
@@ -220,7 +234,7 @@ function withoutScripts(html) {
 function codeOutput(b) {
   const mode = b.codeMode || 'html';
   if (b.showSource || (mode !== 'html' && mode !== 'markdown')) return `<pre class="source-code">${escapeHtml(b.html)}</pre>`;
-  if (mode !== 'markdown') return withoutScripts(b.html);
+  if (mode !== 'markdown') return fitFrames(withoutScripts(b.html));
   let found = false;
   const parts = markdownParts(b.html, { scriptNote: SCRIPT_NOTE, onScript: () => { found = true; } });
   return (found ? SCRIPT_STATUS : '') + parts.join('');
@@ -379,19 +393,20 @@ function chartHtml(b) {
   const lines = c.type === 'Pie Chart' ? '' : hl(ex(L - 5), ex(R), yl(base), 'axis') + vl(cx(L), up, B + past, 'axis')
       + ticks.filter((t) => t > base).map((t) => hl(ex(L), ex(R), yl(t), 'grid') + hl(ex(L - 5), ex(L), yl(t), 'axis')).join('')
       + edges.map((x) => vl(cx(x), up, B, 'grid') + vl(cx(x), B, B + past, 'axis')).join('');
-  const axis = c.type === 'Pie Chart' ? '' : (isBar ? '' : lines) + ticks.map((t) => `<text x="${L - 10}" y="${y(t) + 5}" text-anchor="end" class="fe-chart-text">${t}</text>`).join('') + groups.map(([l], n) => `<text x="${line ? px(n) : L + band * (n + 0.5)}" y="${B + (line ? 19 : 24)}" text-anchor="middle" class="fe-chart-text">${escapeHtml(l)}</text>`).join('');
+  const axis = c.type === 'Pie Chart' ? '' : (isBar ? '' : lines) + ticks.map((t) => `<text x="${L - 10}" y="${y(t) + 5}" text-anchor="end" class="fe-chart-text">${shortNumber(t)}</text>`).join('') + groups.map(([l], n) => `<text x="${line ? px(n) : L + band * (n + 0.5)}" y="${B + (line ? 19 : 24)}" text-anchor="middle" class="fe-chart-text">${escapeHtml(l)}</text>`).join('');
   const colour = (k) => pal[k % pal.length];
   // Each bar, point and slice carries a <title>: its row's label, its series' name when there are more than one, and its value
   // ('New York, 2024: 150'). Flipped, a group is a series and its marks are the rows. The published page moves it to a
   // data-tip that its own label shows under the pointer and the arrow keys (chart-hover.js, chart-keys.js).
-  const tip = (g, m) => { const [r, k] = c.flip ? [m, g] : [g, m]; return `<title>${escapeHtml(`${c.data[r + 1]?.[0] || ''}${ns > 1 ? `, ${names[k] || ''}` : ''}: ${all[r]?.[k] ?? 0}`)}</title>`; };
-  const slices = c.type === 'Pie Chart' ? pieSlices(rows.map(([, v]) => v)) : [];
+  const tip = (g, m) => { const [r, k] = c.flip ? [m, g] : [g, m]; return `<title>${escapeHtml(`${c.data[r + 1]?.[0] || ''}${ns > 1 ? `, ${names[k] || ''}` : ''}: ${fullNumber(all[r]?.[k] ?? 0)}`)}</title>`; };
+  const slices = c.type === 'Pie Chart' ? pieSlices(rows.map(([, v]) => v), c.hole) : [];
   let marks = '';
   // A 0 is drawn as a 1px line on the baseline in its colour (CAP-T12CHARTCELLS3.json headplus shot: 54 wide, the second swatch),
   // along the baseline's middle (B + 0.5, as the baseline's box).
   // Two series' bars stand 2.5 apart in the band (the same shot, by pixel; one read).
   // The value axis starts at 0, so a negative value is drawn at the baseline as a 0 (inferred), never as a negative height.
-  const bar = (n, k, raw) => { const v = Math.max(0, raw), w = (band * 0.89 - 2.5 * (per - 1)) / per, x = L + band * n + band * 0.055 + k * (w + 2.5); return `<rect x="${x}" y="${y(v)}" width="${w}" height="${B - y(v)}" fill="${colour(k)}" class="fe-chart-bar" data-series="${k}">${tip(n, k)}</rect>${v ? '' : `<path d="M${x} ${B + 0.5}H${x + w}" stroke="${colour(k)}" stroke-width="1" vector-effect="non-scaling-stroke" class="fe-chart-zero" data-series="${k}"/>`}`; };
+  const barAt = (n, k) => { const w = (band * 0.89 - 2.5 * (per - 1)) / per; return [L + band * n + band * 0.055 + k * (w + 2.5), w]; };
+  const bar = (n, k, raw) => { const v = Math.max(0, raw), [x, w] = barAt(n, k); return `<rect x="${x}" y="${y(v)}" width="${w}" height="${B - y(v)}" fill="${colour(k)}" class="fe-chart-bar" data-series="${k}">${tip(n, k)}</rect>${v ? '' : `<path d="M${x} ${B + 0.5}H${x + w}" stroke="${colour(k)}" stroke-width="1" vector-effect="non-scaling-stroke" class="fe-chart-zero" data-series="${k}"/>`}`; };
   if (c.type === 'Bar Chart') marks = groups.map(([, vs], n) => vs.map((v, k) => bar(n, k, v)).join('')).join('');
   // The line is a smooth curve through every point: at a point between two others it runs along the chord from the one before to
   // the one after, its handles a fifth of that chord long; at the ends it leaves straight (curve type inferred: fitted on the
@@ -403,14 +418,16 @@ function chartHtml(b) {
     // Each point has a 1px ring of half white over its colour (the line3 shot, by pixel: 121 to 192, 191 to 223, 229 to 242).
     // It also names its column, its line when there are more than one, and its value, for the column label under the pointer.
     const who = per > 1 ? ` data-name="${escapeHtml((c.flip ? c.data[k + 1]?.[0] : names[k]) || '')}"` : '';
-    return `<path d="${d}" fill="none" stroke="${colour(k)}" stroke-width="2" class="fe-chart-line" data-series="${k}"/>${P.map(([cx, cy], n) => `<circle cx="${cx}" cy="${cy}" r="4" fill="${colour(k)}" stroke="rgba(255, 255, 255, 0.5)" stroke-width="1" class="fe-chart-point" data-series="${k}" data-col="${escapeHtml(groups[n][0] || '')}"${who} data-v="${groups[n][1][k]}">${tip(n, k)}</circle>`).join('')}`;
+    return `<path d="${d}" fill="none" stroke="${colour(k)}" stroke-width="2" class="fe-chart-line" data-series="${k}"/>${P.map(([cx, cy], n) => `<circle cx="${cx}" cy="${cy}" r="4" fill="${colour(k)}" stroke="rgba(255, 255, 255, 0.5)" stroke-width="1" class="fe-chart-point" data-series="${k}" data-col="${escapeHtml(groups[n][0] || '')}"${who} data-v="${groups[n][1][k]}" data-w="${fullNumber(groups[n][1][k])}">${tip(n, k)}</circle>`).join('')}`;
   }).join('');
   else {
     // The slices come from pieSlices (pie-slices.js), which the published legend redraws with. A lone slice is the whole disc,
-    // a circle. A slice keeps its row's colour, as the legend does, and its words name its share ('New York: 150 (27%)');
+    // a circle (a donut's, a ring path). A slice keeps its row's colour, as the legend does, and its words name its share ('New York: 150 (27%)');
     // it carries its label and value, so the legend can say the shares again among the slices left.
-    marks = rows.map(([l, v], n) => { const s = slices[n]; if (!s) return ''; const t = `<title>${escapeHtml(`${l || ''}: ${v} (${s.share}%)`)}</title>`, at = `fill="${pal[n % pal.length]}" class="fe-chart-slice" data-series="${n}" data-label="${escapeHtml(l || '')}" data-v="${v}"`; return slices.filter(Boolean).length === 1 ? `<circle cx="229.5" cy="114.5" r="100" ${at}>${t}</circle>` : `<path d="${s.d}" ${at}>${t}</path>`; }).join('');
+    marks = rows.map(([l, v], n) => { const s = slices[n]; if (!s) return ''; const t = `<title>${escapeHtml(`${l || ''}: ${fullNumber(v)} (${s.share}%)`)}</title>`, at = `fill="${pal[n % pal.length]}" class="fe-chart-slice" data-series="${n}" data-label="${escapeHtml(l || '')}" data-v="${v}" data-w="${fullNumber(v)}"`; return slices.filter(Boolean).length === 1 && !c.hole ? `<circle cx="229.5" cy="114.5" r="100" ${at}>${t}</circle>` : `<path d="${s.d}" ${at}>${t}</path>`; }).join('');
   }
+  // Show Values writes each mark's value on the chart (chart-values.js); off, the chart is drawn as before.
+  marks += valueMarks(c, { T, y, groups, barAt, px, rows: rows.map(([, v]) => v) });
   // Flipped, the legend names the rows in their colours, and a one-series chart has none (CAP-T12CHARTSERIES.json, CAP-T12CHARTLEGEND2.json:
   // two and three series, the switch on; CAP-T12CHARTASK.json, CAP-T12CHARTLOOK.json: one series).
   // A Pie's slices are its rows, so its legend names the rows whatever Flip is set to (inferred: one item per slice in its colour).
@@ -420,13 +437,15 @@ function chartHtml(b) {
   // a value per series named by its series when there are more than one ('Bar Chart: New York 150, Las Vegas 250').
   // Tab reaches the plot; on the published page its arrow keys step through the marks (chart-keys.js).
   // A Pie names each row's value and its share, as its slices do ('Pie Chart: New York 150 (27%), ...').
-  const said = c.data.slice(1).map((r, n) => (pie ? `${r[0] || ''} ${rows[n][1]}${slices[n] ? ` (${slices[n].share}%)` : ''}` : `${r[0] || ''} ${ns > 1 ? all[n].map((v, k) => `${names[k] || ''} ${v}`).join(' ') : all[n][0]}`).trim()).join(', ');
+  const said = c.data.slice(1).map((r, n) => (pie ? `${r[0] || ''} ${fullNumber(rows[n][1])}${slices[n] ? ` (${slices[n].share}%)` : ''}` : `${r[0] || ''} ${ns > 1 ? all[n].map((v, k) => `${names[k] || ''} ${fullNumber(v)}`).join(' ') : fullNumber(all[n][0])}`).trim()).join(', ');
   const kind = `${c.type}${c.title ? `, ${c.title}` : ''}`, name = `${kind}${said ? `: ${said}` : ''}`;
   // Published (liveView off), the rows as typed wait in a template for the Show data button (chart-table.js): the header is the
   // series' names, each row starts with its label, the title is its caption. The canvas and Preview keep the chart alone.
-  const width = c.data[0].length, cells = (r) => Array.from({ length: width }, (_, k) => escapeHtml(r[k] ?? ''));
-  const data = liveView ? '' : `<template class="fe-chart-data"><table class="fe-chart-table" id="chart-data-${escapeHtml(b.id)}">${c.title ? `<caption>${escapeHtml(c.title)}</caption>` : ''}<thead><tr>${cells(c.data[0]).map((t) => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${c.data.slice(1).map((r) => `<tr>${cells(r).map((t, k) => (k ? `<td>${t}</td>` : `<th scope="row">${t}</th>`)).join('')}</tr>`).join('')}</tbody></table></template>`;
-  return `${c.title ? `<h2 class="fe-chart-title">${escapeHtml(c.title)}</h2>` : ''}<div class="fe-chart"><div class="fe-chart-plot" role="img" tabindex="0" aria-label="${escapeHtml(name)}"${pie ? ` data-kind="${escapeHtml(kind)}"` : ''}>${isBar ? lines : ''}<svg viewBox="0 0 459 229" aria-hidden="true"${pie ? ' class="fe-chart-pie"' : ''}${line ? ` data-span="${T} ${B}"` : ''}>${axis}${marks}</svg></div></div>${legend}${c.caption ? `<div class="chart-block-caption"><figcaption>${escapeHtml(c.caption)}</figcaption></div>` : ''}${data}`;
+  // data-rows holds the rows as typed, for the table's Download CSV and Copy table.
+  // A value cell that is a plain number is written in full with separators (1,500,000); any other cell stays as typed.
+  const width = c.data[0].length, cells = (r, head) => Array.from({ length: width }, (_, k) => escapeHtml(!head && k && /^\s*-?\d+(\.\d+)?\s*$/.test(r[k] ?? '') ? fullNumber(Number(r[k])) : r[k] ?? ''));
+  const data = liveView ? '' : `<template class="fe-chart-data" data-rows="${escapeHtml(JSON.stringify(c.data))}"><table class="fe-chart-table" id="chart-data-${escapeHtml(b.id)}">${c.title ? `<caption>${escapeHtml(c.title)}</caption>` : ''}<thead><tr>${cells(c.data[0], true).map((t) => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${c.data.slice(1).map((r) => `<tr>${cells(r).map((t, k) => (k ? `<td>${t}</td>` : `<th scope="row">${t}</th>`)).join('')}</tr>`).join('')}</tbody></table></template>`;
+  return `${c.title ? `<h2 class="fe-chart-title">${escapeHtml(c.title)}</h2>` : ''}<div class="fe-chart"><div class="fe-chart-plot" role="img" tabindex="0" aria-label="${escapeHtml(name)}"${pie ? ` data-kind="${escapeHtml(kind)}"` : ''}>${isBar ? lines : ''}<svg viewBox="0 0 459 229" aria-hidden="true"${pie ? ` class="fe-chart-pie"${c.hole ? ` data-hole="${c.hole}"` : ''}` : ''}${line ? ` data-span="${T} ${B}"` : ''}>${axis}${marks}</svg></div></div>${legend}${c.caption ? `<div class="chart-block-caption"><figcaption>${escapeHtml(c.caption)}</figcaption></div>` : ''}${data}`;
 }
 export const QUOTE_TEXT = { quote: 'Whatever it is, the way you tell your story online can make all the difference.', source: 'Quote Source' };
 export const quoteOf = (b) => ({ quote: b.quote ?? QUOTE_TEXT.quote, source: b.source ?? QUOTE_TEXT.source });
@@ -487,11 +506,12 @@ const STANDIN = {
   // shows as a space (CAP-T12QUOTEROWS.json). An empty Source takes the figcaption away.
   quote: (b) => {
     const q = quoteOf(b), lines = (t) => escapeHtml(t).replace(/\n/g, '<br>');
-    return `<figure class="sqs-quote-block-contents"><blockquote><span>“</span>${lines(q.quote)}<span>”</span></blockquote>${q.source ? `<figcaption class="source">— ${escapeHtml(q.source)}</figcaption>` : ''}</figure>`;
+    return `<figure class="sqs-quote-block-contents"${appearAttr(b)}><blockquote><span>“</span>${lines(q.quote)}<span>”</span></blockquote>${q.source ? `<figcaption class="source">— ${escapeHtml(q.source)}</figcaption>` : ''}</figure>`;
   },
   newsletter: (b) => newsletterHtml(b),
   chart: (b) => chartHtml(b),
-  soundcloud: () => '<div class="fe-status"><div class="fe-status-title">SoundCloud Block</div><div class="fe-status-message">Enter a SoundCloud track, playlist, or profile URL.</div></div>',
+  // A SoundCloud address draws its player, waiting below the published page's first section as pictures do (lazyAttrs).
+  soundcloud: (b) => soundcloudHtml(b.scUrl, lazyPics) ?? '<div class="fe-status"><div class="fe-status-title">SoundCloud Block</div><div class="fe-status-message">Enter a SoundCloud track, playlist, or profile URL.</div></div>',
   // Aspect Ratio, Crop Images, Show Title and Open Links in New Window (CAP-ROWSINSTAGRAM.json, CAP-ROWSFLICKR.json): a
   // cropped tile takes the ratio; an uncropped one shows its picture whole, 16:9 as the oracle's sample pictures read
   // (56.1 high in 99.8). A title is 14px, centred, 22.4 high and 7 below its picture. Our tiles link nowhere.
@@ -634,7 +654,7 @@ function blockInner(b, model) {
       let fx = b.highlight;
       const ctl = (html) => { if (!fx) return html; const k = fx; fx = null; return `<span class="form-fx-box">${html}<span class="form-input-effects"><span class="form-fx form-fx--${k}"></span></span></span>`; };
       const form = `<div class="form-wrapper">${formPostHtml(b)}<form class="fe-form"${formRedirectAttr(b)} onsubmit="${formSubmitJs(b).replace(/"/g, '&quot;')}">${(b.fields || []).map((f) => formFieldHtml(f, ctl)).join('')}<div class="form-button-wrapper form-button-wrapper--align-${formView(b).buttonAlign}${phoneAlign('form-button-wrapper', b)}"><button class="form-submit sqs-button-element--${formView(b).buttonStyle}${phoneStyle(b)}" type="submit">${e(b.button || 'Send')}</button></div></form></div>`;
-      return `<div class="sqs-block form-block sqs-block-form" id="block-${b.id}"><div class="sqs-block-content">${formBody(b, form)}</div></div>`;
+      return `<div class="sqs-block form-block sqs-block-form" id="block-${b.id}"><div class="sqs-block-content">${formBody(b, form, model?.title)}</div></div>`;
     }
     case 'scrolling': {
       // Scrolling text (T12): the oracle draws the line along a wave path; its height is
@@ -675,7 +695,7 @@ function blockInner(b, model) {
         return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-embed embed-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-embed-container"><div class="fe-embed-video"${found.height ? ` style="aspect-ratio:auto;height:${found.height}px"` : ''}${captionAttrs(b)}>${inner}</div>${captionHtml(b)}</div></div></div>`;
       }
       const status = `<div class="sqs-blockStatus"${b.embedInvalid ? ' data-state="invalid"' : ''}><div class="sqs-blockStatus-box"><div class="sqs-blockStatus-box-title">Embed Block</div><div class="sqs-blockStatus-box-message">${b.embedInvalid ? 'Enter a valid embed URL or code.' : 'Add an embed URL or code.'}</div></div></div>`;
-      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-embed embed-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-embed-container">${!b.html ? status : captionAttrs(b) ? `<div${captionAttrs(b)}>${withoutScripts(b.html)}</div>${captionHtml(b)}` : withoutScripts(b.html)}</div></div></div>`;
+      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-embed embed-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-embed-container">${!b.html ? status : captionAttrs(b) ? `<div${captionAttrs(b)}>${fitFrames(withoutScripts(b.html))}</div>${captionHtml(b)}` : fitFrames(withoutScripts(b.html))}</div></div></div>`;
     }
     case 'video':
       {
@@ -749,7 +769,7 @@ export function liveStyle(b, bp, rule = null) {
   // A Shape's blur is on its contents, a Text's on the block (CAP-T15BLUR.json).
   if (d.blur) (b.type === 'shape' ? inner : block).push(`${b.type !== 'shape' && d.blurKind !== 'element' ? 'backdrop-filter' : 'filter'}: blur(${d.blurPx ?? 15}px)`);
   // A Text's Background on is a class on its box, its white from site.css; a picked color is in the attribute (CAP-T15WHERE-A.json, -B).
-  if (d.background && (b.type !== 'text' || d.bgColor || d.bgClear)) inner.push(`background-color: ${d.bgClear ? 'transparent' : d.bgColor || (b.type === 'social' ? 'var(--social-bg, rgb(255, 255, 255))' : 'rgb(255, 255, 255)')}`);
+  if (d.background && (b.type !== 'text' || d.bgColor || d.bgClear)) inner.push(`background-color: ${d.bgClear ? 'transparent' : d.bgColor || (b.type === 'social' ? 'var(--social-bg, rgb(255, 255, 255))' : 'var(--block-bg, rgb(255, 255, 255))')}`);
   // A Text's Stroke and Corner are on its box's attribute too (CAP-T15WHERE-A.json, text stroke, text corner 12); its padding is not.
   if (b.type === 'text' && (d.stroke || d.background)) {
     if (d.stroke) inner.push(`border: ${d.strokeSize === 'custom' ? d.strokePx ?? 2 : STROKE_PX[d.strokeSize || 'S']}px ${d.stroke} ${d.strokeColor || 'var(--text-stroke, rgb(0, 0, 0))'}`);
@@ -788,7 +808,7 @@ function designRule(b, d, phone, live = false) {
       opacity: var(--opacity, 1);
       transform: var(--block-transform);
       transform-origin: var(--origin-x) var(--origin-y);${b.type === 'shape' || live ? '' : d.blur ? `\n      ${d.blurKind === 'element' ? 'filter' : 'backdrop-filter'}: blur(${d.blurPx ?? 15}px);${phone && off ? ` ${d.blurKind === 'element' ? 'backdrop-filter' : 'filter'}: none;` : ''}` : off ? '\n      backdrop-filter: none; filter: none;' : ''}
-    }${contentsBlur}${live ? '' : d.background ? `\n    .fe-block-${b.id}${b.type === 'stack' ? ' >' : ''} .sqs-block { background-color: ${d.bgClear ? 'transparent' : d.bgColor || (b.type === 'text' ? 'var(--text-bg, rgb(255, 255, 255))' : b.type === 'social' ? 'var(--social-bg, rgb(255, 255, 255))' : 'rgb(255, 255, 255)')}; }` : clear ? `\n    .fe-block-${b.id}${b.type === 'stack' ? ' >' : ''} .sqs-block { background-color: transparent; }` : ''}${ink}
+    }${contentsBlur}${live ? '' : d.background ? `\n    .fe-block-${b.id}${b.type === 'stack' ? ' >' : ''} .sqs-block { background-color: ${d.bgClear ? 'transparent' : d.bgColor || (b.type === 'text' ? 'var(--text-bg, rgb(255, 255, 255))' : b.type === 'social' ? 'var(--social-bg, rgb(255, 255, 255))' : 'var(--block-bg, rgb(255, 255, 255))')}; }` : clear ? `\n    .fe-block-${b.id}${b.type === 'stack' ? ' >' : ''} .sqs-block { background-color: transparent; }` : ''}${ink}
   `;
 }
 export function designCss(b, live = false, rule = null) {
@@ -852,7 +872,7 @@ export const STROKE_PAD = { S: '3%', M: '6%', L: '12%' };
 function blendRule(b, g, phone, live = false) {
   const base = b.design || {};
   // Drop Shadow on a shape (SHAPEDESIGN.json): drop-shadow(2px 2px 3px) on the block contents,
-  // in the text color as no color is given.
+  // in the text color as no color is given; its rows set the offsets, blur and colour (shadow-rows.js).
   // Stroke on a text block (parity/findings/STROKE.json): a solid or dashed black border on
   // .sqs-block, 2, 6 or 15px, and padding inside it of 3, 6 or 12% (6% unless set). Corner is
   // ours: the block's corner radius (not measured).
@@ -867,10 +887,10 @@ function blendRule(b, g, phone, live = false) {
   const vPad = !vBoxed ? '0' : g.padFour ? `${g.padT ?? vY}% ${g.padR ?? vX}% ${g.padB ?? vY}% ${g.padL ?? vX}%` : `${vY}% ${vX}%`;
   const video = g.corner || g.corners || vBoxed || phone ? `${vAt} .sqs-block, ${vAt} .sqs-block-content { border-radius: ${radius}; } ${vAt} .intrinsic { border-radius: ${radius}; padding: ${vPad}; background-color: ${g.background && !g.bgClear ? g.bgColor || 'rgb(255, 255, 255)' : 'transparent'}; border: ${g.stroke ? `${g.strokePx ?? 6}px ${g.stroke} ${g.strokeColor || 'rgb(255, 255, 255)'}` : '0'}; }` : '';
   const tl = live && b.type === 'text'; // the frame draws a Text's stroke and corner from its box's attribute (liveStyle)
-  const stroke = b.type === 'video' ? video : b.type === 'shape' ? '' : (g.stroke ? tl ? '' : `${on} { border: ${w}px ${g.stroke} ${g.strokeColor || (b.type === 'social' ? 'var(--social-stroke, rgb(0, 0, 0))' : 'rgb(0, 0, 0)')}; border-radius: ${b.type === 'stack' ? `${g.corner || 0}px` : radius}; }` : phone && base.stroke && !tl ? `${on} { border: 0; }` : '')
+  const stroke = b.type === 'video' ? video : b.type === 'shape' ? '' : (g.stroke ? tl ? '' : `${on} { border: ${w}px ${g.stroke} ${g.strokeColor || (b.type === 'social' ? 'var(--social-stroke, rgb(0, 0, 0))' : 'var(--block-stroke, rgb(0, 0, 0))')}; border-radius: ${b.type === 'stack' ? `${g.corner || 0}px` : radius}; }` : phone && base.stroke && !tl ? `${on} { border: 0; }` : '')
     + (boxed ? `${g.stroke || tl ? '' : ` ${on} { border-radius: ${radius}; }`} .fe-block-${b.id} { border-radius: ${radius}; } .fe-block-${b.id} ${inner} { padding: ${pad}; }`
       : phone && b.type !== 'shape' && b.type !== 'stack' && (base.stroke || base.background) ? ` .fe-block-${b.id} ${inner} { padding: 0; }${tl ? '' : ` ${on} { border-radius: 0; }`} .fe-block-${b.id} { border-radius: 0; }` : '');
-  const drop = g.shadow ? `.fe-block-${b.id} .sqs-block { filter: drop-shadow(2px 2px 3px); }` : phone && base.shadow ? `.fe-block-${b.id} .sqs-block { filter: none; }` : '';
+  const drop = g.shadow ? `.fe-block-${b.id} .sqs-block { filter: ${shadowCss(g.shadowColor === FOLLOW_DESKTOP ? { ...g, shadowColor: base.shadowColor } : g)}; }` : phone && base.shadow ? `.fe-block-${b.id} .sqs-block { filter: none; }` : '';
   const shadow = drop + (stroke ? ` ${stroke}` : '');
   const m = g.blend && g.blend !== 'normal' ? g.blend : phone && base.blend && base.blend !== 'normal' ? 'normal' : null;
   if (!m) return shadow;
@@ -1048,8 +1068,8 @@ export const HEADER_SCRIPT = `(() => {
   const fit = () => {
     header.classList.remove('is-collapsed');
     const inner = header.querySelector('.header-inner');
-    // The oracle switched at 817px for this title and menu (measured); its rule for
-    // other content is not known, so the width is stored on the header.
+    // The oracle switched at 817px for this title and menu (measured): the width is stored on
+    // the header as a floor; header-fit.js, appended, collapses it wider too when the row does not fit.
     if (window.innerWidth < Number(header.dataset.collapseBelow || 817)) header.classList.add('is-collapsed');
     const first = document.querySelector('main#page .page-section');
     if (first) first.style.paddingTop = header.getBoundingClientRect().height + 'px';
@@ -1057,7 +1077,8 @@ export const HEADER_SCRIPT = `(() => {
   fit();
   addEventListener('resize', fit);
   document.fonts && document.fonts.ready.then(fit);
-})();`;
+})();
+${HEADER_FIT_SCRIPT}`;
 
 // On a published page the collapsed header's button shows and hides the menu (CAP-COVERAGE.json names it
 // 'Open Menu' and 'Close Menu'); Escape closes it too. The editor frame does not run this.
@@ -1292,15 +1313,17 @@ export function pageDescription(model) {
 }
 // The head tags that carry it, with the title as og:title; an empty page gets no description tags. Beside them the tab
 // icon and link-preview picture (page-icon.js); `base`, page.html's own address, makes a site-path picture absolute.
+// Last, the structured data search engines read (page-schema.js). A page marked noindex (page-missing.js) asks them to skip it.
 export function pageMetaHtml(model, base) {
   const title = escapeHtml(model.title || 'Page'), d = escapeHtml(pageDescription(model));
-  return `<meta property="og:title" content="${title}">${d ? `\n<meta name="description" content="${d}">\n<meta property="og:description" content="${d}">` : ''}\n${pageIconHtml(model, base)}`;
+  return `<meta property="og:title" content="${title}">${model.noindex ? '\n<meta name="robots" content="noindex">' : ''}${d ? `\n<meta name="description" content="${d}">\n<meta property="og:description" content="${d}">` : ''}\n${pageIconHtml(model, base)}\n${pageSchemaHtml(model)}`;
 }
 
-export function exportHtml(model, siteCss) {
+// slug: the page's own name ('home' for the demo), whose header link the file marks aria-current, as page.html does.
+export function exportHtml(model, siteCss, slug = '') {
   const was = liveView;
   liveView = null;
-  try { return exportPage(visibleSections(model), siteCss); } finally { liveView = was; }
+  try { return exportPage(visibleSections(model), siteCss, slug); } finally { liveView = was; }
 }
 // Every block the page shows: its sections' and the site footer's. Animation rows are looked up here, on page.html and in the file.
 export function pageBlocks(model) {
@@ -1321,7 +1344,7 @@ startPageMotion(document, rowsOf, { calm: true });
 phone.addEventListener('change', () => startPageMotion(document, rowsOf, { calm: true }));
 })();`;
 }
-function exportPage(model, siteCss) {
+function exportPage(model, siteCss, slug) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -1335,7 +1358,7 @@ ${siteStylesHead(model.siteStyles)}
 </head>
 <body${siteAnimAttr(model.siteStyles)}>
 <a class="skip-link" href="#page">Skip to content</a>
-${renderHeader(model.header, headerTheme(model), model.slug || '')}
+${renderHeader(model.header, headerTheme(model), slug)}
 <main id="page" tabindex="-1">
 ${renderPage(model)}
 </main>
@@ -1346,6 +1369,7 @@ ${ACCORDION_SCRIPT}
 ${VIDEO_SCRIPT}
 ${VIDEO_VIEW_SCRIPT}
 ${VIDEO_SEEK_SCRIPT}
+${VIDEO_RESUME_SCRIPT}
 ${LIGHTBOX_SCRIPT}
 ${LIGHTBOX_GALLERY_SCRIPT}
 ${SHAPE_SCRIPT}
@@ -1354,18 +1378,24 @@ ${MAP_SCRIPT}
 ${CHART_LEGEND_SCRIPT}
 ${CHART_KEYS_SCRIPT}
 ${CHART_MOTION_SCRIPT}
+${QUOTE_APPEAR_SCRIPT}
 ${BG_VIDEO_SCRIPT}
 ${CODE_COPY_SCRIPT}
+${PAGE_A11Y_SCRIPT}
+${MD_TABLE_SORT_SCRIPT}
 ${MENU_TABS_SCRIPT}
 ${SEARCH_FIND_SCRIPT}
+${QUOTE_LINK_SCRIPT}
 ${SEARCH_PREVIEW_SCRIPT}
 ${ARCHIVE_PICKER_SCRIPT}
 ${AUDIO_SCRIPT}
 ${FORM_ERRORS_SCRIPT}
 ${FORM_POPUP_LINK_SCRIPT}
+${SCALED_TEXT_SCRIPT}
 (${bindPhonePrefix})(document);
 (${bindFormDraft})(document);
-(() => { ${IMAGE_EFFECT_SCRIPT} })();${motionScript(model)}${siteAnimStyle(model.siteStyles) ? `
+(() => { ${IMAGE_EFFECT_SCRIPT} })();
+${IMAGE_EFFECT_PAUSE_SCRIPT}${motionScript(model)}${siteAnimStyle(model.siteStyles) ? `
 ${SITE_ANIM_SCRIPT}` : ''}</script>
 </body>
 </html>

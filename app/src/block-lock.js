@@ -22,6 +22,11 @@ export function lockHeldKey(e) {
   return null;
 }
 
+// Stack and Unstack move and resize every block they take, so a lock holds them too: the act ('stack' from the block menu, the
+// group toolbar or the panel, 'sopt:unstack' from a stack's toolbar) or the key (Shift+S).
+const STACK_ACTS = new Set(['stack', 'sopt:unstack']);
+export const blocksStack = (x) => typeof x === 'string' ? STACK_ACTS.has(x) : !!x && x.shiftKey && !x.metaKey && !x.ctrlKey && !x.altKey && x.code === 'KeyS';
+
 // The ids a press would drag: the pressed block, and the selection it belongs to.
 export function dragIds(g, sel) {
   const ids = [g.bid];

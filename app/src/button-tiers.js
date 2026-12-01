@@ -49,15 +49,23 @@ const tierColors = (v) => {
   return v.fill ? { bg: BG, ink: INK, edge: INK } : { bg: 'transparent', ink: BG, edge: BG };
 };
 
-// The rules for the types that were changed: after the pack's, and stronger.
+// Where each type draws: a Button block of that type, a form's Send and Open Form buttons at that Button Style, and,
+// as Primary, the Newsletter's Sign Up. Site Styles' rows and Fonts > Buttons both take this list.
+const formButtons = (tier) => [`.fe-form .form-submit.sqs-button-element--${tier}`, `.lightbox-handle.sqs-button-element--${tier}`, ...(tier === 'primary' ? ['.newsletter-form-button'] : [])];
+export const tierSelector = (tier, scope = '') => [...formButtons(tier), `.sqs-button-element--${tier}.sqs-block-button-element`].map((s) => scope + s).join(', ');
+
+// The rules for the types that were changed: after the pack's, and stronger. A form's buttons take their type's
+// colours as a Button block does (site.css sets those only on the Button block), and always fit their text.
 export function tierCss(styles, pack) {
   let css = '';
   for (const tier of TIERS) {
     if (!styles?.buttons?.[tier]) continue;
     const v = tierValues(styles, pack, tier), c = tierColors(v), [t, r, b, l] = tierPadding(v), el = `.sqs-button-element--${tier}.sqs-block-button-element`;
+    const forms = formButtons(tier).map((s) => `.page-section ${s}`).join(', ');
     const border = v.shape === 'Underline' ? `border: none; border-bottom: ${v.outline}px solid ${c.edge};` : `border: ${v.outline}px solid ${c.edge};`;
-    css += `.page-section ${el} { border-radius: ${tierRadius(v)}; ${border} background: ${c.bg}; color: ${c.ink}; padding: 0 ${r} 0 ${l}; }\n`;
-    css += `.page-section .sqs-block-button-container:not(.sqs-stretched) > ${el} { padding: ${t} ${r} ${b} ${l}; }\n`;
+    if (tier !== 'primary') css += `${forms} { --tier-bg: var(--button-bg-${tier}, var(--button-bg)); --tier-ink: var(--button-ink-${tier}, var(--button-ink)); }\n`;
+    css += `${tierSelector(tier, '.page-section ')} { border-radius: ${tierRadius(v)}; ${border} background: ${c.bg}; color: ${c.ink}; padding: 0 ${r} 0 ${l}; }\n`;
+    css += `.page-section .sqs-block-button-container:not(.sqs-stretched) > ${el}, ${forms} { padding: ${t} ${r} ${b} ${l}; }\n`;
   }
   return css;
 }

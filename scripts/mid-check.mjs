@@ -530,6 +530,23 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
     (moved.locked || moved.area !== '2/4/5/10') && `unlocked, ArrowRight gave ${JSON.stringify(moved)}`,
     (!back.locked || back.area !== '2/3/5/9') && `two undos gave ${JSON.stringify(back)}`].filter(Boolean) });
 }
+// A lock holds Stack too (ours, block-lock.js): Shift+S, the block menu's Stack and the group toolbar's Stack leave a group holding
+// a locked block where it was and show the lock note; unlocked, Shift+S makes the stack.
+{ const bl = (id, type, d, m, extra = {}) => ({ id, type, label: id, layout: { desktop: { area: d, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: m, z: 1, justify: 'flex-start', align: 'flex-start' } }, ...extra });
+  const blocks = [bl('t', 'text', [2, 3, 5, 9], [1, 2, 3, 10], { html: '<p>Lock me</p>', locked: true }), bl('k', 'shape', [6, 3, 8, 9], [3, 2, 5, 10], { fill: '#ccc' })];
+  evalJs(S, `(async () => { fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 6 }, blocks: ${JSON.stringify(blocks)} }] }); await new Promise((r) => setTimeout(r, 150)); return 1; })()`); await pause(100);
+  // t selected, then a Shift-press on k: the group; the lock note hidden again before each try.
+  const group = () => evalJs(S, `(async () => { fe.select('s', 't'); const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, r = d.querySelector('.fe-block[data-block-id="k"]').getBoundingClientRect(), o = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, shiftKey: true, clientX: r.left + 20, clientY: r.top + 10 }; d.elementFromPoint(r.left + 20, r.top + 10).dispatchEvent(new W.PointerEvent('pointerdown', o)); d.dispatchEvent(new W.PointerEvent('pointerup', o)); const n = document.querySelector('.lock-note'); if (n) n.hidden = true; await new Promise((r) => setTimeout(r, 120)); return 1; })()`);
+  const read = () => evalJs(S, `(() => { const s = fe.model.sections[0], t = s.blocks.find((b) => b.id === 't'), n = document.querySelector('.lock-note'); return JSON.stringify({ stacks: s.blocks.filter((b) => b.type === 'stack').length, area: t ? t.layout.desktop.area.join('/') : null, note: !!n && !n.hidden }); })()`);
+  const held = (name, r) => groupCases.push({ name: `a lock holds ${name}`, diffs: [r.stacks !== 0 && `${r.stacks} stack made`, r.area !== '2/3/5/9' && `t on ${r.area}`, !r.note && 'no lock note'].filter(Boolean) });
+  const press = async (key) => { cdp(S, { op: 'press', key }); await pause(150); };
+  await group(); await press('Shift+S'); held('Shift+S', read());
+  await group(); evalJs(S, `(async () => { const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, e = d.querySelector('.fe-block[data-block-id="t"]'), q = e.getBoundingClientRect(); e.querySelector('*').dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: q.left + 5, clientY: q.top + 5, button: 2 })); await new Promise((r) => setTimeout(r, 60)); document.querySelector('#context-menu [data-cm="stack"]').click(); await new Promise((r) => setTimeout(r, 120)); return 1; })()`); held("the block menu's Stack", read());
+  await group(); evalJs(S, `(async () => { document.querySelector('#block-toolbar [data-tb="stack"]').click(); await new Promise((r) => setTimeout(r, 120)); return 1; })()`); held("the group toolbar's Stack", read());
+  evalJs(S, `fe.select('s', 't')`); await pause(60); await press('Meta+Shift+l'); await group(); await press('Shift+S'); const free = read();
+  groupCases.push({ name: 'unlocked, Shift+S stacks', diffs: [free.stacks !== 1 && `${free.stacks} stacks`, free.area !== null && 't still on its own'].filter(Boolean) });
+  evalJs(S, `fe.select(null)`);
+}
 // Y4: Copy and Paste keep the oracle's places (CAP-COPYPASTE.json, CAP-SYNTHCLIP.json): one row down and one column right, on top.
 { const bl = (id, type, d, m) => ({ id, type, label: id, layout: { desktop: { area: d, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: m, z: 1, justify: 'flex-start', align: 'flex-start' } } });
   const sec = (id, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 8, mobile: 6 }, blocks });
@@ -1291,6 +1308,59 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
       const after = areas(), depth = fe.undoDepth; fe.undo(); await sleep(80); const back = areas(); fe.select(null); return JSON.stringify({ off, after, depth, back }); })()`);
     const want = 'l 1/2/3/5, m 1/12/3/14, r 1/20/3/24', start = 'l 1/2/3/5, m 1/7/3/9, r 1/20/3/24';
     groupCases.push({ name: 'Distribute Horizontally spaces three blocks evenly, one undo step', diffs: [dh.off && 'Distribute Horizontally off or missing', dh.after !== want && `areas ${dh.after}, want ${want}`, dh.depth !== 1 && `${dh.depth} undo steps, want 1`, dh.back !== start && `undo: ${dh.back}, want ${start}`].filter(Boolean) }); }
+  // Match Width, then Match Height, on three Shapes (X8, ours, not on the oracle): each takes the first-picked block's 6
+  // columns from its own left edge (the last one ends at the grid's right side), then its 2 rows; one undo gives the widths back.
+  { const at = (id, area) => { const b = shape(id, 2, 1); b.layout.desktop.area = area; return b; };
+    const blocks = [at('a', [1, 2, 3, 8]), at('b', [1, 10, 4, 13]), at('c', [1, 20, 6, 22])];
+    const mw = evalJs(S, `(async () => { const sleep = (x) => new Promise((r) => setTimeout(r, x)); fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 24 }, blocks: ${JSON.stringify(blocks)} }] }); await sleep(120); fe.select('s', 'a'); await sleep(80); const d = document.getElementById('site-frame').contentDocument; d.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', code: 'KeyA', metaKey: true, bubbles: true, cancelable: true })); await sleep(150);
+      const areas = () => fe.model.sections[0].blocks.map((b) => b.id + ' ' + b.layout.desktop.area.join('/')).join(', ');
+      const pick = async (k) => { document.querySelector('#block-toolbar [data-tb="align-menu"]').click(); await sleep(80); const item = document.querySelector('#block-toolbar [data-tb="match:' + k + '"]'); item?.click(); await sleep(120); return !!item; };
+      const hasW = await pick('w'), width = areas(); const hasH = await pick('h'), height = areas(), depth = fe.undoDepth; fe.undo(); await sleep(80); const back = areas(); fe.select(null); return JSON.stringify({ hasW, hasH, width, height, depth, back }); })()`);
+    const wantW = 'a 1/2/3/8, b 1/10/4/16, c 1/20/6/26', wantH = 'a 1/2/3/8, b 1/10/3/16, c 1/20/3/26';
+    groupCases.push({ name: 'Match Width and Match Height give the first-picked block\'s size, one undo step each', diffs: [!mw.hasW && 'Match Width missing', !mw.hasH && 'Match Height missing', mw.width !== wantW && `after Match Width ${mw.width}, want ${wantW}`, mw.height !== wantH && `after Match Height ${mw.height}, want ${wantH}`, mw.depth !== 2 && `${mw.depth} undo steps, want 2`, mw.back !== wantW && `undo: ${mw.back}, want ${wantW}`].filter(Boolean) }); }
+  // Swap Places on two Shapes (X8, ours, not on the oracle): each takes the other's top left and keeps its own size, the
+  // section's rows grow for the taller one landing lower; with three selected the row is off; one undo gives the first areas back.
+  { const at = (id, area) => { const b = shape(id, 2, 1); b.layout.desktop.area = area; return b; };
+    const run = (blocks, ids) => evalJs(S, `(async () => { const sleep = (x) => new Promise((r) => setTimeout(r, x)); fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 24 }, blocks: ${JSON.stringify(blocks)} }] }); await sleep(120); fe.select('s', ${JSON.stringify(ids[0])}); await sleep(50);
+      const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow; for (const id of ${JSON.stringify(ids.slice(1))}) { const r = d.querySelector('.fe-block[data-block-id="' + id + '"]').getBoundingClientRect(), o = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, shiftKey: true, clientX: r.left + 10, clientY: r.top + 10 }; d.elementFromPoint(r.left + 10, r.top + 10).dispatchEvent(new W.PointerEvent('pointerdown', o)); d.dispatchEvent(new W.PointerEvent('pointerup', o)); await sleep(80); }
+      const areas = () => fe.model.sections[0].blocks.map((b) => b.id + ' ' + b.layout.desktop.area.join('/')).join(', ');
+      const picked = [...d.querySelectorAll('.fe-block[data-is-selected="true"]')].map((b) => b.dataset.blockId).sort().join();
+      document.querySelector('#block-toolbar [data-tb="align-menu"]').click(); await sleep(80); const item = document.querySelector('#block-toolbar [data-tb="swap"]'); const off = !item || item.classList.contains('is-off'); item?.click(); await sleep(120);
+      const after = areas(), depth = fe.undoDepth; fe.undo(); await sleep(80); const back = areas(); fe.select(null); return JSON.stringify({ picked, off, after, depth, back }); })()`);
+    const diffs = [];
+    for (const [a, b, want] of [[[2, 2, 4, 6], [6, 14, 9, 22], 'a 6/14/8/18, b 2/2/5/10'], [[2, 2, 4, 6], [2, 20, 4, 26], 'a 2/20/4/24, b 2/2/4/8']]) {
+      const start = `a ${a.join('/')}, b ${b.join('/')}`, got = run([at('a', a), at('b', b)], ['a', 'b']);
+      if (got.picked !== 'a,b') diffs.push(`${start}: selected ${got.picked}, want a,b`);
+      if (got.off) diffs.push(`${start}: Swap Places off or missing`);
+      if (got.after !== want) diffs.push(`${start}: areas ${got.after}, want ${want}`);
+      if (got.depth !== 1) diffs.push(`${start}: ${got.depth} undo steps, want 1`);
+      if (got.back !== start) diffs.push(`${start}: undo gives ${got.back}`);
+    }
+    const three = run([at('a', [1, 2, 3, 5]), at('b', [1, 8, 3, 11]), at('c', [1, 14, 3, 17])], ['a', 'b', 'c']);
+    if (three.picked !== 'a,b,c') diffs.push(`three: selected ${three.picked}, want a,b,c`);
+    if (!three.off) diffs.push('three: Swap Places on, want off');
+    if (three.depth !== 0) diffs.push(`three: ${three.depth} undo steps, want none`);
+    groupCases.push({ name: 'Swap Places trades two blocks\' top lefts, sizes kept, one undo step; off on three', diffs }); }
+  // Center in Section (section-center.js, ours, not read on the oracle): the group's box, or one block, moves so its middle sits
+  // on line 14, rows and sizes kept, one undo step; a 5-wide block lands half a column left of the middle.
+  { const at = (id, area) => { const b = shape(id, 2, 1); b.layout.desktop.area = area; return b; };
+    const run = (blocks, ids, how) => evalJs(S, `(async () => { const sleep = (x) => new Promise((r) => setTimeout(r, x)); fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 24 }, blocks: ${JSON.stringify(blocks)} }] }); await sleep(120); fe.select('s', ${JSON.stringify(ids[0])}); await sleep(50);
+      const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow; for (const id of ${JSON.stringify(ids.slice(1))}) { const r = d.querySelector('.fe-block[data-block-id="' + id + '"]').getBoundingClientRect(), o = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, shiftKey: true, clientX: r.left + 10, clientY: r.top + 10 }; d.elementFromPoint(r.left + 10, r.top + 10).dispatchEvent(new W.PointerEvent('pointerdown', o)); d.dispatchEvent(new W.PointerEvent('pointerup', o)); await sleep(80); }
+      const areas = () => fe.model.sections[0].blocks.map((b) => b.id + ' ' + b.layout.desktop.area.join('/')).join(', ');
+      let item;
+      if (${JSON.stringify(how)} === 'group') { document.querySelector('#block-toolbar [data-tb="align-menu"]').click(); await sleep(80); item = document.querySelector('#block-toolbar [data-tb="center-section"]'); }
+      else { const e = d.querySelector('.fe-block[data-block-id="${ids[0]}"]'), q = e.getBoundingClientRect(); e.querySelector('*').dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: q.left + 5, clientY: q.top + 5, button: 2 })); await sleep(60); item = document.querySelector('#context-menu [data-cm="center-section"]'); }
+      item?.click(); await sleep(120);
+      const after = areas(), depth = fe.undoDepth; fe.undo(); await sleep(80); const back = areas(); fe.select(null); return JSON.stringify({ row: !!item, after, depth, back }); })()`);
+    const diffs = [];
+    for (const [blocks, ids, how, want] of [[[['a', [2, 2, 4, 6]], ['b', [5, 4, 7, 10]]], ['a', 'b'], 'group', 'a 2/10/4/14, b 5/12/7/18'], [[['a', [2, 3, 5, 9]]], ['a'], 'menu', 'a 2/11/5/17'], [[['a', [2, 2, 4, 7]]], ['a'], 'menu', 'a 2/11/4/16']]) {
+      const start = blocks.map(([id, a]) => `${id} ${a.join('/')}`).join(', '), got = run(blocks.map(([id, a]) => at(id, a)), ids, how);
+      if (!got.row) diffs.push(`${start}: no Center in Section row (${how})`);
+      if (got.after !== want) diffs.push(`${start}: areas ${got.after}, want ${want}`);
+      if (got.depth !== 1) diffs.push(`${start}: ${got.depth} undo steps, want 1`);
+      if (got.back !== start) diffs.push(`${start}: undo gives ${got.back}`);
+    }
+    groupCases.push({ name: 'Center in Section puts a group\'s box or one block on the middle line, one undo step', diffs }); }
   // Shift-click on a Layers row adds its block to the selection, and a second one takes it out (X8 with Z3, ours, not read on
   // the oracle): row 1 clicked, row 2 Shift-clicked, both blocks picked, both rows on, the group toolbar shown; again, row 1 alone.
   { const blocks = [shape('l', 2, 1), shape('m', 8, 1), shape('r', 14, 1)];
@@ -1644,6 +1714,25 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
     one !== 't' && `first Cmd+click: selected ${one}, want t`, two !== 'big' && `second Cmd+click: selected ${two}, want big`,
     three !== 't' && `third Cmd+click: selected ${three}, want t`, end.areas !== areas && `areas ${end.areas}, want ${areas}`,
     end.depth !== 0 && `${end.depth} undo steps, want 0`, end.editing && 'a Cmd+click opened the text',
+  ].filter(Boolean) });
+}
+// Cmd+right press where blocks overlap lists every block under the pointer, top first, to pick from (pick-under.js, ours, not
+// read on the oracle): a Text over an Image over a full-width Shape; a real right press with Meta held on the Text's middle
+// opens a [role=menu] of three rows, t, i, big; ArrowDown twice and Enter select big. It only selects: no area moves, no step.
+{ const bl = (id, area, z, more) => ({ id, ...more, layout: { desktop: { area, z, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z, justify: 'flex-start', align: 'flex-start' } } });
+  const blocks = [bl('big', [1, 2, 10, 26], 1, { type: 'shape', fill: '#ccc', radius: '0', label: 'big' }), bl('t', [3, 4, 6, 12], 3, { type: 'text', html: '<p>Over the shape</p>' }), bl('i', [2, 3, 8, 14], 2, { type: 'image', src: '', empty: true })];
+  evalJs(S, `(async () => { fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 }, blocks: ${JSON.stringify(blocks)} }] }); await new Promise((r) => setTimeout(r, 150)); document.getElementById('site-frame').contentWindow.scrollTo(0, 0); fe.select(null); return 1; })()`);
+  await pause(120);
+  const p = evalJs(S, `(() => { const f = document.getElementById('site-frame'), q = f.getBoundingClientRect(), r = f.contentDocument.querySelector('.fe-block[data-block-id="t"]').getBoundingClientRect(); return JSON.stringify([q.left + r.left + r.width / 2, q.top + r.top + r.height / 2]); })()`);
+  mouse(S, 'move', p[0], p[1], { mods: ['Meta'] }); await pause(30); mouse(S, 'down', p[0], p[1], { button: 'right', buttons: 2, mods: ['Meta'] }); await pause(30); mouse(S, 'up', p[0], p[1], { button: 'right', mods: ['Meta'] }); await pause(150);
+  const list = evalJs(S, `(() => { const m = document.getElementById('context-menu'); return JSON.stringify(m.hidden || m.getAttribute('role') !== 'menu' ? null : [...m.querySelectorAll('[role="menuitem"]')].map((b) => b.dataset.pu)); })()`);
+  for (const k of ['ArrowDown', 'ArrowDown', 'Enter']) { cdp(S, { op: 'press', key: k }); await pause(120); }
+  const end = evalJs(S, `(() => { const out = { picked: [...document.getElementById('site-frame').contentDocument.querySelectorAll('.fe-block[data-is-selected="true"]')].map((b) => b.dataset.blockId).sort().join(), shut: document.getElementById('context-menu').hidden, areas: fe.model.sections[0].blocks.map((b) => b.id + ' ' + b.layout.desktop.area.join('/')).join(', '), depth: fe.undoDepth }; fe.select(null); return JSON.stringify(out); })()`);
+  const areas = 'big 1/2/10/26, t 3/4/6/12, i 2/3/8/14';
+  groupCases.push({ name: 'Cmd+right press lists the blocks underneath to pick from', diffs: [
+    (list || []).join() !== 't,i,big' && `the list: ${list ? list.join() : 'no [role=menu] open'}, want t,i,big`,
+    end.picked !== 'big' && `ArrowDown twice and Enter selected ${end.picked || 'nothing'}, want big`, !end.shut && 'the list is still open',
+    end.areas !== areas && `areas ${end.areas}, want ${areas}`, end.depth !== 0 && `${end.depth} undo steps, want 0`,
   ].filter(Boolean) });
 }
 // The undo history keeps the newest 500 steps (step-labels.js UNDO_LIMIT): 510 one-cell arrow moves, 10 to the right

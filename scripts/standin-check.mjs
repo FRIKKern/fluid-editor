@@ -628,13 +628,41 @@ viewport(S, 1600, 1400);
   const mc = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const pm = document.querySelector('#block-map1 .page-map'), card = () => pm.querySelector('.fe-map-card'), shown = () => !!card() && !card().hidden && card().getBoundingClientRect().height > 0; ${body} })()`);
   const p0 = mc(`pm.scrollIntoView({ block: 'center' }); await sleep(200); return JSON.stringify({ label: pm.getAttribute('aria-label'), pin: pm.querySelector('button.fe-map-pin')?.getAttribute('aria-label') ?? null, shown: shown() });`);
   browser(S, 'click', '#block-map1 button.fe-map-pin'); await pause(200);
-  const p1 = mc(`const a = card()?.querySelector('a'); return JSON.stringify({ shown: shown(), text: card()?.textContent ?? '', href: a?.getAttribute('href') ?? '', target: a?.getAttribute('target') ?? '', link: a?.textContent ?? '' });`);
+  const p1 = mc(`const a = card()?.querySelector('.fe-map-dir-menu a'); return JSON.stringify({ shown: shown(), text: card()?.textContent ?? '', href: a?.getAttribute('href') ?? '', target: a?.getAttribute('target') ?? '', link: card()?.querySelector('.fe-map-dir')?.textContent ?? '' });`);
   browser(S, 'press', 'Escape'); await pause(100);
   const p2 = mc(`const other = document.querySelector('#block-map2 .page-map'); return JSON.stringify({ shown: shown(), plain: other.getAttribute('aria-label'), plainCard: !!other.querySelector('.fe-map-card') });`);
   add('Map, published: its place names it; a press on the pin shows the card with Get directions; Escape folds it; an empty map keeps "Map"',
     p0.label === 'Map: Harbor Cafe, 1 Pier Rd, Oslo, Norway' && p0.pin === 'Harbor Cafe' && !p0.shown
     && p1.shown && p1.text.includes('Harbor Cafe') && p1.link === 'Get directions' && p1.href.includes('1%20Pier%20Rd') && p1.target === '_blank'
     && !p2.shown && p2.plain === 'Map' && !p2.plainCard, JSON.stringify({ p0, p1, p2 }));
+}
+// A published Map card's Copy address and directions menu (ours; map-place.js): Kafe at 1 Main St, Oslo; Copy address puts
+// the three lines on a stubbed clipboard and reads Copied; Get directions lists Google Maps, Apple Maps and OpenStreetMap
+// directions links, ArrowDown walks them and Escape goes back to its button with the card open; after picking Apple Maps
+// the menu opens with Apple Maps first on reload.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'map1', type: 'map', mapZoom: 12, mapName: 'Kafe', mapAddress: '1 Main St', mapCity: 'Oslo', layout: { desktop: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); localStorage.removeItem('fluid-editor:map-directions'); return 'true'; })()`);
+  const open = () => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { window.feCopied = t; return Promise.resolve(); } } }); addEventListener('click', (e) => { if (e.target.closest?.('a[target]')) e.preventDefault(); }, true); const pm = document.querySelector('#block-map1 .page-map'); pm.scrollIntoView({ block: 'center' }); await sleep(200); pm.querySelector('button.fe-map-pin').click(); await sleep(50); return 'true'; })()`);
+  const dc = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const card = document.querySelector('#block-map1 .fe-map-card'), list = card.querySelector('.fe-map-dir-menu'), btn = card.querySelector('.fe-map-dir'), items = () => [...list.querySelectorAll('a')].map((a) => ({ name: a.textContent, href: a.getAttribute('href'), target: a.getAttribute('target') })), at = () => document.activeElement?.textContent ?? ''; ${body} })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500); open();
+  const d0 = dc(`const c = card.querySelector('.fe-map-copy'); c.click(); await sleep(50); const a = { copied: window.feCopied ?? null, label: c.textContent }; await sleep(2100); return JSON.stringify({ ...a, after: c.textContent, open: !list.hidden });`);
+  const d1 = dc(`btn.focus(); return JSON.stringify({ focus: document.activeElement === btn });`);
+  browser(S, 'press', 'ArrowDown'); await pause(80);
+  const d2 = dc(`return JSON.stringify({ open: !list.hidden, expanded: btn.getAttribute('aria-expanded'), items: items(), at: at() });`);
+  browser(S, 'press', 'ArrowDown'); await pause(80);
+  const d3 = dc(`return JSON.stringify({ at: at() });`);
+  browser(S, 'press', 'Escape'); await pause(80);
+  const d4 = dc(`const r = { open: !list.hidden, back: document.activeElement === btn, card: !card.hidden }; btn.click(); await sleep(50); list.querySelector('a[data-svc="apple"]').click(); await sleep(50); return JSON.stringify({ ...r, closed: list.hidden });`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500); open();
+  const d5 = dc(`btn.click(); await sleep(50); return JSON.stringify({ first: items()[0]?.name ?? '', n: items().length });`);
+  const hrefs = d2.items?.map((i) => i.href) ?? [];
+  add('Map card: Copy address, the directions menu and its last pick first',
+    d0.copied === 'Kafe\n1 Main St\nOslo' && d0.label === 'Copied' && d0.after === 'Copy address' && !d0.open && d1.focus
+    && d2.open && d2.expanded === 'true' && d2.items.map((i) => i.name).join() === 'Google Maps,Apple Maps,OpenStreetMap' && d2.items.every((i) => i.target === '_blank')
+    && hrefs[0].startsWith('https://www.google.com/maps/dir/') && hrefs[1].startsWith('https://maps.apple.com/?daddr=') && hrefs[2].startsWith('https://www.openstreetmap.org/directions')
+    && d2.at === 'Google Maps' && d3.at === 'Apple Maps' && !d4.open && d4.back && d4.card && d4.closed
+    && d5.first === 'Apple Maps' && d5.n === 3, JSON.stringify({ d0, d1, d2, d3, d4, d5 }));
 }
 // A published Map zooms about a point (ours, inferred; map-zoom.js): with it focused, + is one step (scale √2) and the saved
 // zoom stays 12; a Ctrl wheel of -100 at 100px right of the centre is one more (scale 2) and the map point under that pointer
@@ -711,6 +739,29 @@ viewport(S, 1600, 1400);
     && JSON.stringify(sd.b.rows) === JSON.stringify([['One', '100'], ['Two', '150'], ['Three', '50']])
     && sd.c.text === 'Show data' && sd.c.expanded === 'false' && !sd.c.shown, JSON.stringify({ canvas, sd }));
 }
+// The open Show data table's three buttons (chart-table.js, ours): on a Bar Chart with a cell holding a comma, Show data shows
+// Download CSV, Copy table and Save as picture. Copy puts the rows tab-separated on a stubbed clipboard and reads Copied; the
+// CSV quotes the comma cell; the picture is a .png blob. Each says so in the status line.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'chart5', type: 'shape', standin: 'chart', label: 'Chart', chartType: 'Bar Chart', chartData: [['', 'A'], ['Q1', 3], ['Q2', '1,5']], layout: { desktop: { area: [1, 2, 21, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 21, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const tb = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const blk = document.querySelector('#block-chart5'), toggle = blk && blk.querySelector('.fe-chart-data-toggle'); if (!toggle) return JSON.stringify({ toggle: false });
+    toggle.click(); await sleep(50);
+    const shown = (e) => !!e && e.getClientRects().length > 0, tools = [...blk.querySelectorAll('[data-chart-act]')], by = (t) => tools.find((b) => b.textContent.trim() === t), note = () => blk.querySelector('.fe-chart-data-note')?.textContent || '';
+    const names = tools.filter(shown).map((b) => b.textContent.trim());
+    let copied = null; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { copied = t; } } });
+    by('Copy table').click(); await sleep(50); const copy = { copied, label: by('Copy table').textContent, note: note() };
+    const made = URL.createObjectURL, click = HTMLAnchorElement.prototype.click; let got = []; URL.createObjectURL = (x) => { got.push({ blob: x }); return made.call(URL, x); }; HTMLAnchorElement.prototype.click = function () { got[got.length - 1].name = this.download; };
+    try { by('Download CSV').click(); await sleep(50); by('Save as picture').click(); for (let i = 0; i < 40 && got.length < 2; i++) await sleep(100); } finally { URL.createObjectURL = made; HTMLAnchorElement.prototype.click = click; }
+    const csv = got[0] ? { text: await got[0].blob.text(), name: got[0].name } : null, png = got[1] ? { type: got[1].blob.type, name: got[1].name, size: got[1].blob.size } : null;
+    return JSON.stringify({ toggle: true, names, copy, csv, png, note: note() }); })()`);
+  add('Chart, published: Show data\'s Download CSV, Copy table and Save as picture', tb.toggle
+    && JSON.stringify(tb.names) === JSON.stringify(['Download CSV', 'Copy table', 'Save as picture'])
+    && tb.copy.copied === '\tA\nQ1\t3\nQ2\t1,5' && tb.copy.label === 'Copied' && /Copied/.test(tb.copy.note)
+    && !!tb.csv && tb.csv.text.split('\n').includes('Q2,"1,5"') && tb.csv.name === 'chart.csv'
+    && !!tb.png && /\.png$/.test(tb.png.name) && tb.png.type === 'image/png' && tb.png.size > 0 && /Saved .*\.png/.test(tb.note), JSON.stringify(tb));
+}
 // A published chart under the pointer (chart-hover.js, ours, inferred): on the same three-row Bar Chart the pointer at the
 // second bar's centre shows 'Two: 150' and no mark keeps a <title>; on a two-series Line Chart the pointer at the second
 // column's x, 20px above the axis, draws the guide at that column and reads 'Two: A 150, B 50'; out of the plot the label hides.
@@ -752,15 +803,64 @@ viewport(S, 1600, 1400);
   add('Chart, published: bars rise once scrolled into view', !!before && !!after && before.top > before.h && !before.reduced && before.sy !== null && before.sy < 1
     && after.top < after.h && after.sy === 1 && !!calm?.reduced && calm.sy === 1, JSON.stringify({ before, calm, after }));
 }
-// A published Menu with the default text (ours, inferred: the oracle's second menu was not read): its names are tabs; a press
-// on DRINKS shows the wine in place of the meals and marks DRINKS aria-selected. The canvas writes the first menu alone.
+// A published Quote's Effects > Appear (quote-appear.js, ours, inferred): in the third section, below the fold, a Slide Up
+// quote's figure waits at opacity 0; scrolled into view, 1.5 s later it is at opacity 1 and transform none. A None quote is at
+// opacity 1 before any scroll. Under emulated reduced motion the Slide Up quote is at opacity 1 before any scroll.
 {
   goto(S, `${BASE}/index.html`); await pause(1800);
-  const canvasMenus = evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'menu1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Menu', layout: { desktop: { area: [1, 2, 29, 14], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 29, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return JSON.stringify(document.getElementById('site-frame').contentDocument.querySelectorAll('#block-menu1 .menus > .menu').length); })()`);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); m.sections[1].rows = { desktop: 120, mobile: 120 }; const s = m.sections[2]; s.rows = { desktop: 12, mobile: 24 }; const q = (id, appear, c) => ({ id, type: 'shape', standin: 'quote', label: 'Quote', appear, layout: { desktop: { area: [1, c, 9, c + 6], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 9, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }); s.blocks = [q('qslide', 'Slide Up', 2), q('qnone', 'None', 8)]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const read = `(() => { const f = (id) => document.querySelector('#block-' + id + ' figure'), a = f('qslide'), n = f('qnone'); if (!a || !n) return JSON.stringify(null); const s = getComputedStyle(a); return JSON.stringify({ top: a.getBoundingClientRect().top, h: innerHeight, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, mark: a.dataset.appear, op: +s.opacity, t: s.transform, none: +getComputedStyle(n).opacity, noneMark: n.hasAttribute('data-appear') }); })()`;
+  const before = evalJs(S, read);
+  const calm = String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-reduced-motion', value: 'reduce' }], js: read })) : null;
+  evalJs(S, `(() => { document.querySelector('#block-qslide figure').scrollIntoView({ block: 'center', behavior: 'instant' }); return 'true'; })()`);
+  await pause(1500);
+  const after = evalJs(S, read);
+  add('Quote, published: Slide Up plays once scrolled into view; None at once', !!before && !!after && before.top > before.h && !before.reduced
+    && before.mark === 'Slide Up' && before.op === 0 && before.none === 1 && !before.noneMark
+    && after.top < after.h && after.op === 1 && after.t === 'none' && !!calm?.reduced && calm.op === 1, JSON.stringify({ before, calm, after }));
+}
+// A published Menu with the default text (ours, inferred: the oracle's second menu was not read): its names are tabs; a press
+// on DRINKS shows the wine in place of the meals and marks DRINKS aria-selected. The canvas shows the first menu alone.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const canvasMenus = evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'menu1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Menu', layout: { desktop: { area: [1, 2, 29, 14], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 29, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return JSON.stringify(document.getElementById('site-frame').contentDocument.querySelectorAll('#block-menu1 .menus > .menu:not([hidden])').length); })()`);
   goto(S, `${BASE}/page.html?saved`); await pause(1500);
   const mt = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const b = document.getElementById('block-menu1'), tabs = [...b.querySelectorAll('.menu-select-labels')], seen = () => [...b.querySelectorAll('.menu-item-title')].filter((e) => e.getClientRects().length > 0).map((e) => e.textContent); const a = { names: tabs.map((t) => t.textContent), role: tabs[1]?.getAttribute('role'), sel: tabs.map((t) => t.getAttribute('aria-selected')), items: seen() }; tabs[1].click(); await sleep(50); return JSON.stringify({ a, sel: tabs.map((t) => t.getAttribute('aria-selected')), on: tabs[1].classList.contains('is-on'), items: seen() }); })()`);
   add('Menu, published: DRINKS shows the wine in place of the meals', canvasMenus === 1 && mt.a.names.join() === 'MEALS,DRINKS' && mt.a.role === 'tab' && mt.a.sel.join() === 'true,false' && mt.a.items.includes('LE PAYSAN')
     && mt.sel.join() === 'false,true' && mt.on && mt.items.some((t) => t.startsWith('Sauvignon Blanc')) && !mt.items.includes('LE PAYSAN'), JSON.stringify({ canvasMenus, mt }));
+}
+// The shown menu goes in the address (menu-tabs.js): on page.html pressing Happy Hour writes #block-menu1-happy-hour with no
+// new history entry; a fresh load at that address (another query, so no same-page jump) shows Happy Hour, and a hashchange
+// to Dinner's address shows Dinner.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'menu1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Menu', sp: { mnText: 'Dinner\\n======\\nSoup\\n$5\\n\\nHappy Hour\\n==========\\nSpritz\\n$7' }, layout: { desktop: { area: [1, 2, 29, 14], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 29, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  const read = `const b = document.getElementById('block-menu1'), tabs = [...b.querySelectorAll('.menu-select-labels')], now = () => ({ hash: location.hash, sel: tabs.map((t) => t.getAttribute('aria-selected')), items: [...b.querySelectorAll('.menu-item-title')].filter((e) => e.getClientRects().length > 0).map((e) => e.textContent) });`;
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const press = evalJs(S, `(async () => { ${read} const a = now(), h0 = history.length; tabs[1].click(); await new Promise((res) => setTimeout(res, 50)); return JSON.stringify({ a, b: now(), same: history.length === h0 }); })()`);
+  goto(S, `${BASE}/page.html?saved&again#block-menu1-happy-hour`); await pause(1500);
+  const opened = evalJs(S, `(async () => { ${read} const a = now(); location.hash = '#block-menu1-dinner'; await new Promise((res) => setTimeout(res, 200)); return JSON.stringify({ a, b: now() }); })()`);
+  add('Menu, published: the shown menu goes in the address and an address opens its menu', !!press && press.a.items.join() === 'Soup' && press.b.hash === '#block-menu1-happy-hour' && press.same && press.b.items.join() === 'Spritz'
+    && !!opened && opened.a.sel.join() === 'false,true' && opened.a.items.join() === 'Spritz' && opened.b.sel.join() === 'true,false' && opened.b.items.join() === 'Soup', JSON.stringify({ press, opened }));
+}
+// Preview runs the published page's scripts too (preview-scripts.js): a press on the canvas Menu's DRINKS in Preview shows the
+// wine, as page.html does above; out of Preview the same press selects the block and switches nothing. At the Mobile view the
+// header's button opens the phone menu in Preview, leaving Preview closes it, and while editing the button does nothing.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const pv = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const f = document.getElementById('site-frame'), d = f.contentDocument, isPv = () => document.body.classList.contains('is-preview'), tabs = () => [...d.querySelectorAll('#block-menu1 .menu-select-labels')], seen = () => [...d.querySelectorAll('#block-menu1 .menu-item-title')].filter((e) => e.getClientRects().length > 0).map((e) => e.textContent), at = (e) => { e.scrollIntoView({ block: 'center', behavior: 'instant' }); const o = f.getBoundingClientRect(), r = e.getBoundingClientRect(); return [o.left + r.left + r.width / 2, o.top + r.top + r.height / 2]; }, preview = async (on) => { if (isPv() !== on) document.getElementById('preview').click(); await sleep(400); }; ${body} })()`);
+  const press = async ([x, y]) => { mouse(S, 'move', x, y); await pause(60); mouse(S, 'down', x, y, { buttons: 1 }); await pause(40); mouse(S, 'up', x, y); await pause(300); };
+  pv(`const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'menu1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Menu', layout: { desktop: { area: [1, 2, 29, 14], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 29, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await sleep(400); await preview(true); return 'true';`);
+  await press(pv(`return JSON.stringify(at(tabs()[1]));`));
+  const inPv = pv(`return JSON.stringify({ preview: isPv(), sel: tabs().map((t) => t.getAttribute('aria-selected')), items: seen() });`);
+  pv(`await preview(false); return 'true';`);
+  await press(pv(`return JSON.stringify(at(tabs()[1]));`));
+  const edit = pv(`return JSON.stringify({ preview: isPv(), role: tabs()[1].getAttribute('role'), on: tabs()[1].classList.contains('is-on'), items: seen(), sel: d.querySelector('.fe-block[data-is-selected="true"]')?.dataset.blockId ?? null });`);
+  const phone = pv(`fe.select(null); fe.setBp('mobile'); await sleep(600); await preview(true); const h = d.getElementById('header'), b = h && h.querySelector('.header-burger'); if (!b) return JSON.stringify(null); const shown = b.getClientRects().length > 0; b.click(); await sleep(400); const open = { menu: h.classList.contains('is-menu-open'), expanded: b.getAttribute('aria-expanded'), nav: h.querySelector('.header-nav').getClientRects().length > 0 }; await preview(false); const left = h.classList.contains('is-menu-open'); b.click(); await sleep(300); const editing = h.classList.contains('is-menu-open'); fe.setBp('desktop'); await sleep(400); return JSON.stringify({ shown, open, left, editing });`);
+  add('Menu in Preview: DRINKS shows the wine; editing, a press selects; phone menu opens', inPv.preview && inPv.sel.join() === 'false,true' && inPv.items.some((t) => t.startsWith('Sauvignon Blanc')) && !inPv.items.includes('LE PAYSAN')
+    && !edit.preview && edit.role === null && !edit.on && edit.items.includes('LE PAYSAN') && !edit.items.some((t) => t.startsWith('Sauvignon Blanc')) && edit.sel === 'menu1'
+    && !!phone && phone.shown && phone.open.menu && phone.open.expanded === 'true' && phone.open.nav && !phone.left && !phone.editing, JSON.stringify({ inPv, edit, phone }));
 }
 // An Archive's Group by and Drop down (ours, archive-tile.js): Author draws the sample authors, not month names, and the same
 // total of posts as Month; Drop down draws one select with an option per group and no post list. On page.html picking the
@@ -784,7 +884,7 @@ viewport(S, 1600, 1400);
 // that has the focus. The editor canvas's field stays readonly.
 {
   goto(S, `${BASE}/index.html`); await pause(1800);
-  const canvasRo = evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'nl1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Newsletter', standin: 'newsletter', layout: { desktop: { area: [1, 2, 13, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); const i = document.getElementById('site-frame').contentDocument.querySelector('.newsletter-form input[type=email]'); return JSON.stringify(i ? i.readOnly : null); })()`);
+  const canvasRo = evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'nl1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Newsletter', standin: 'newsletter', layout: { desktop: { area: [1, 2, 13, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.removeItem('fe-newsletter-signed:nl1'); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); const i = document.getElementById('site-frame').contentDocument.querySelector('.newsletter-form input[type=email]'); return JSON.stringify(i ? i.readOnly : null); })()`);
   goto(S, `${BASE}/page.html?saved`); await pause(1500);
   const nq = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const f = document.querySelector('.newsletter-form'), em = f && f.querySelector('input[type=email]'), st = f && f.querySelector('.newsletter-form-submission-text'), shown = (e) => !!e && e.getClientRects().length > 0; ${body} })()`);
   nq(`document.activeElement && document.activeElement.blur(); window.focus(); return 'true';`);
@@ -802,7 +902,7 @@ viewport(S, 1600, 1400);
 {
   const nlPost = async (post) => {
     goto(S, `${BASE}/index.html`); await pause(1800);
-    evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'nl1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Newsletter', standin: 'newsletter', post: ${JSON.stringify(post)}, layout: { desktop: { area: [1, 2, 13, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+    evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'nl1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Newsletter', standin: 'newsletter', post: ${JSON.stringify(post)}, layout: { desktop: { area: [1, 2, 13, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.removeItem('fe-newsletter-signed:nl1'); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
     goto(S, `${BASE}/page.html?saved`); await pause(1500);
     return (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const f = document.querySelector('#block-nl1 .newsletter-form'), em = f && f.querySelector('input[type=email]'), st = f && f.querySelector('.newsletter-form-submission-text'); ${body} })()`);
   };
@@ -819,6 +919,31 @@ viewport(S, 1600, 1400);
   add('Newsletter, published: Post-Submit message and alignment, or its redirect; the email shows a focus ring',
     tabbed && ((ring.outline !== 'none' && ring.width !== '0px') || ring.shadow !== 'none') && msg.text === 'Welcome aboard' && msg.focus && msg.align === 'right'
     && /page\.html$/.test(landed.path) && /^\?page=about(&|$)/.test(landed.q),JSON.stringify({ tabbed, ring, msg, landed }));
+}
+// A published Newsletter remembers a sign-up (ours, inferred; newsletter-post.js): after Sign Up with a@b.co shows 'Thank you!',
+// a reload shows 'Thank you!' and a 'Sign up again' link in place of the email field; the link brings the field back.
+// A Newsletter with a redirect keeps nothing: after its Sign Up, a reload shows its fields.
+{
+  const nlAt = async (post) => {
+    goto(S, `${BASE}/index.html`); await pause(1800);
+    evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'nl1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Newsletter', standin: 'newsletter', ${post ? `post: ${JSON.stringify(post)}, ` : ''}layout: { desktop: { area: [1, 2, 13, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.removeItem('fe-newsletter-signed:nl1'); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+    goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  };
+  const kq = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const f = document.querySelector('#block-nl1 .newsletter-form'), em = f && f.querySelector('input[type=email]'), st = f && f.querySelector('.newsletter-form-submission-text'), a = f && f.querySelector('.newsletter-form-again a'), shown = (e) => !!e && e.getClientRects().length > 0; ${body} })()`);
+  const signUp = `em.value = 'a@b.co'; f.querySelector('.newsletter-form-button').click(); await sleep(700); return JSON.stringify({ text: shown(st) ? st.textContent.trim() : null });`;
+  await nlAt(null);
+  const sent = kq(signUp);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const back = kq(`return JSON.stringify({ text: shown(st) ? st.textContent.trim() : null, link: shown(a) ? a.textContent.trim() : null, email: shown(em) });`);
+  const again = kq(`a && a.click(); await sleep(100); return JSON.stringify({ email: shown(em), status: shown(st), link: !!f.querySelector('.newsletter-form-again') });`);
+  await nlAt({ redirect: true, href: '/about' });
+  kq(`em.value = 'a@b.co'; f.querySelector('.newsletter-form-button').click(); return 'true';`);
+  await pause(1500);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const redir = kq(`return JSON.stringify({ email: shown(em), status: shown(st), link: !!a });`);
+  add('Newsletter, published: a sign-up shows its thank-you and Sign up again on later visits; the link brings the form back; a redirect keeps nothing',
+    sent.text === 'Thank you!' && back.text === 'Thank you!' && back.link === 'Sign up again' && !back.email
+    && again.email && !again.status && !again.link && redir.email && !redir.status && !redir.link, JSON.stringify({ sent, back, again, redir }));
 }
 // A published Search Field (ours: the oracle's search opens a results page, out of scope): on page.html a word that is on the
 // page twice, typed and Enter, is marked twice, the status line reads '2 results' and the first mark is in view; Escape takes
@@ -913,6 +1038,61 @@ viewport(S, 1600, 1400);
     && went.n === 2 && went.cur.join() === '1' && went.inView && !went.list
     && off.preview === 'false' && !off.list && off.value === 'zebr', JSON.stringify({ listed, moved, went, off }));
 }
+// A published Search Field's recent searches (ours, search-recent.js): on a page with 'alpha' and 'beta', / focuses the box;
+// 'alpha' then 'beta' searched and the box emptied lists ['beta', 'alpha']; ArrowDown and Enter mark 'beta', '1 of 1'; after
+// a reload the list still reads ['beta', 'alpha']; Clear empties it and the stored list.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const at = (area) => `{ desktop: { area: ${JSON.stringify(area)}, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: ${JSON.stringify(area)}, z: 1, justify: 'flex-start', align: 'flex-start' } }`;
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'sf1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Search Field', layout: ${at([1, 2, 9, 10])} }, { id: 'sft', type: 'text', html: '<p>The alpha word comes first and the beta word comes next.</p>', layout: ${at([12, 2, 18, 20])} }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); localStorage.removeItem('fluid-editor:search-recent'); return 'true'; })()`);
+  const rq = (body) => evalJs(S, `(async () => { const b = document.getElementById('block-sf1'), i = b && b.querySelector('.search-input'), st = b && b.querySelector('.search-status'), marks = () => [...document.querySelectorAll('mark.fe-find')], lb = () => document.querySelector('.search-recent[role="listbox"]'), items = () => [...document.querySelectorAll('.search-recent .search-recent-item')].map((o) => o.textContent); ${body} })()`);
+  const slash = async () => { rq(`scrollTo(0, 0); document.activeElement && document.activeElement.blur(); return 'true';`); browser(S, 'press', '/'); await pause(150); };
+  const search = async (word) => { browser(S, 'fill', '#block-sf1 .search-input', word); await pause(80); rq(`i.focus(); return 'true';`); browser(S, 'press', 'Enter'); await pause(250); };
+  const empty = async () => { rq(`i.focus(); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); return 'true';`); await pause(150); };
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  await slash();
+  const focused = rq(`return JSON.stringify({ focused: document.activeElement === i, list: !!lb() });`);
+  await search('alpha');
+  await search('beta');
+  await empty();
+  const listed = rq(`const l = lb(); return JSON.stringify({ items: items(), expanded: i.getAttribute('aria-expanded'), controls: !!l && i.getAttribute('aria-controls') === l.id, clear: !!(l && l.querySelector('.search-recent-clear')) });`);
+  browser(S, 'press', 'ArrowDown'); await pause(80);
+  browser(S, 'press', 'Enter'); await pause(300);
+  const ran = rq(`return JSON.stringify({ value: i.value, words: marks().map((e) => e.textContent.toLowerCase()), status: st && st.textContent, list: !!lb() });`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  await slash();
+  const kept = rq(`return JSON.stringify({ focused: document.activeElement === i, items: items() });`);
+  const cleared = rq(`const c = document.querySelector('.search-recent-clear'); if (c) c.click(); await new Promise((res) => setTimeout(res, 150)); return JSON.stringify({ items: items(), list: !!lb(), stored: localStorage.getItem('fluid-editor:search-recent') });`);
+  add("Search Field, published: / focuses the box; empty, it lists the recent searches newest first; ArrowDown and Enter run one; Clear empties it",
+    focused.focused && listed.items.join() === 'beta,alpha' && listed.expanded === 'true' && listed.controls && listed.clear
+    && ran.value === 'beta' && ran.words.join() === 'beta' && ran.status === '1 of 1' && !ran.list
+    && kept.focused && kept.items.join() === 'beta,alpha' && cleared.items.length === 0 && !cleared.list && cleared.stored === null, JSON.stringify({ focused, listed, ran, kept, cleared }));
+}
+// A published Search Field reads text one press away (ours, search-find.js): with an accordion whose second, closed item's
+// description holds 'refund', refund and Enter say '1 result', open that item and show its mark; Escape closes it again. On
+// the default two-menu Menu block, sauvignon picks the DRINKS tab; Escape puts MEALS back.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const at = (area) => `{ desktop: { area: ${JSON.stringify(area)}, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: ${JSON.stringify(area)}, z: 1, justify: 'flex-start', align: 'flex-start' } }`;
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'sf1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Search Field', layout: ${at([1, 2, 9, 10])} }, { id: 'acc1', type: 'accordion', items: [{ title: 'Shipping', description: 'We ship within two days.' }, { title: 'Returns', description: 'A refund is paid within a week.' }], layout: ${at([12, 2, 24, 14])} }, { id: 'menu1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Menu', layout: ${at([1, 16, 29, 30])} }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const sq = (body) => evalJs(S, `(async () => { const b = document.getElementById('block-sf1'), i = b && b.querySelector('.search-input'), st = b && b.querySelector('.search-status'), marks = () => [...document.querySelectorAll('mark.fe-find')], lis = [...document.querySelectorAll('#block-acc1 .accordion-item')], tabs = [...document.querySelectorAll('#block-menu1 .menu-select-labels')], menus = [...document.querySelectorAll('#block-menu1 .menus > .menu')], inView = (e) => { const r = e && e.getBoundingClientRect(); return !!r && r.height > 0 && r.bottom > 0 && r.top < innerHeight; }; ${body} })()`);
+  const look = `return JSON.stringify({ status: st && st.textContent, n: marks().length, words: marks().map((e) => e.textContent.toLowerCase()), open: lis.map((l) => l.hasAttribute('data-is-open')), expanded: lis.map((l) => l.querySelector('.accordion-item__click-target').getAttribute('aria-expanded')), sel: tabs.map((t) => t.getAttribute('aria-selected')), hidden: menus.map((e) => e.hidden), inView: inView(marks()[0]) });`;
+  const search = async (word) => { sq(`scrollTo(0, 0); i.focus(); return 'true';`); browser(S, 'fill', '#block-sf1 .search-input', word); await pause(80); sq(`i.focus(); return 'true';`); browser(S, 'press', 'Enter'); await pause(300); return sq(look); };
+  const before = sq(look);
+  const refund = await search('refund');
+  browser(S, 'press', 'Escape'); await pause(150);
+  const refundGone = sq(look);
+  const wine = await search('sauvignon');
+  browser(S, 'press', 'Escape'); await pause(150);
+  const wineGone = sq(look);
+  add("Search Field, published: a match in a closed accordion item or another Menu tab is counted and shown; Escape puts them back",
+    before.open.join() === 'false,false' && before.sel.join() === 'true,false'
+    && refund.status === '1 result' && refund.n === 1 && refund.words[0] === 'refund' && refund.open.join() === 'false,true' && refund.expanded.join() === 'false,true' && refund.inView
+    && refundGone.n === 0 && refundGone.open.join() === 'false,false' && refundGone.expanded.join() === 'false,false'
+    && wine.status === '1 result' && wine.n === 1 && wine.sel.join() === 'false,true' && wine.hidden.join() === 'true,false' && wine.inView
+    && wineGone.n === 0 && wineGone.sel.join() === 'true,false' && wineGone.hidden.join() === 'false,true', JSON.stringify({ before, refund, refundGone, wine, wineGone }));
+}
 // An Audio block's Upload File (ours; audio-block.js): a short .wav is read into the block, nothing uploaded. The canvas tile
 // holds an <audio> whose src starts data:audio, the Title Song and a Download link; one fe.undo() takes the file back out; a
 // 30 MB file shows the note and stores nothing; Style Classic adds the classic class; the published page's player has a Play
@@ -932,6 +1112,54 @@ viewport(S, 1600, 1400);
     added.src === 'data:audio' && added.song && added.download === 'Download' && added.steps === 1 && added.name === 'song.wav' && added.undone
     && big.note === 'That sound file is over 20 MB' && !big.stored && big.steps === 0 && classic.classic && !classic.minimal
     && pub.play === 'Play Song' && pub.src === 'data:audio', JSON.stringify({ added, big, classic, pub }));
+}
+// A published Audio block fills the system's now-playing controls (ours; media-session.js): its play button sets the
+// title, artist and 'playing'; the registered pause action pauses its <audio>; a second Audio started after takes the title.
+{
+  const n = 8000, w = Buffer.alloc(44 + n, 128);
+  w.write('RIFF', 0); w.writeUInt32LE(36 + n, 4); w.write('WAVEfmt ', 8); w.writeUInt32LE(16, 16); w.writeUInt16LE(1, 20); w.writeUInt16LE(1, 22);
+  w.writeUInt32LE(8000, 24); w.writeUInt32LE(8000, 28); w.writeUInt16LE(1, 32); w.writeUInt16LE(8, 34); w.write('data', 36); w.writeUInt32LE(n, 40);
+  const src = `data:audio/wav;base64,${w.toString('base64')}`;
+  const block = (id, sp, row) => ({ id, type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Audio', sp: { ...sp, auSrc: src, auLength: 1 }, layout: { desktop: { area: [row, 2, row + 3, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [row, 2, row + 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } });
+  const blocks = [block('ms1', { auTitle: 'Night Song', auArtist: 'Ana' }, 1), block('ms2', { auTitle: 'Day Song', auArtist: 'Bo' }, 6)];
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = ${JSON.stringify(blocks)}; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const ms = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const s = navigator.mediaSession, a1 = document.querySelector('#block-ms1 audio'), a2 = document.querySelector('#block-ms2 audio'); if (!s || !a1 || !a2) return JSON.stringify({ session: !!s, a1: !!a1, a2: !!a2 }); a1.muted = a2.muted = true; const look = () => ({ title: s.metadata && s.metadata.title, artist: s.metadata && s.metadata.artist, state: s.playbackState }); document.querySelector('#block-ms1 button.audio-play').click(); await sleep(400); const one = { ...look(), playing: !a1.paused }; window.__mediaActions.pause(); await sleep(200); const paused = { ...look(), paused: a1.paused }; document.querySelector('#block-ms2 button.audio-play').click(); await sleep(400); const two = { ...look(), playing: !a2.paused }; a2.pause(); return JSON.stringify({ one, paused, two }); })()`);
+  add('Audio, published: now-playing title, artist, Pause action, follows the next',
+    ms.one && ms.one.title === 'Night Song' && ms.one.artist === 'Ana' && ms.one.state === 'playing' && ms.one.playing
+    && ms.paused.paused && ms.paused.state === 'paused' && ms.two.title === 'Day Song' && ms.two.artist === 'Bo' && ms.two.state === 'playing' && ms.two.playing, JSON.stringify(ms));
+}
+// A published Markdown table sorts by a press on a header (ours, inferred; md-table-sort.js): Price's '3', '12', '1,5' sort as
+// numbers, Jam first; a second press turns them down, a third gives the written order back with no aria-sort.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'md1', type: 'markdown', text: '| Item | Price |\\n| --- | --- |\\n| Tea | 3 |\\n| Cake | 12 |\\n| Jam | 1,5 |\\n', layout: { desktop: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const ts = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const t = document.querySelector('#block-md1 table'), ths = t ? [...t.querySelectorAll('thead th')] : [], btns = ths.map((h) => h.querySelector('button')), status = document.querySelector('#block-md1 .md-sort-status'), look = () => ({ items: [...t.querySelectorAll('tbody tr')].map((r) => r.cells[0].textContent.trim()), sort: ths[1].getAttribute('aria-sort'), status: status && status.textContent, live: status && status.getAttribute('aria-live') }); if (!t || btns.some((b) => !b)) return JSON.stringify({ buttons: btns.filter(Boolean).length }); const a = look(); btns[1].click(); await sleep(50); const b = look(); btns[1].click(); await sleep(50); const c = look(); btns[1].click(); await sleep(50); const d = look(); return JSON.stringify({ buttons: btns.length, names: btns.map((x) => x.textContent.trim()), a, b, c, d }); })()`);
+  add('Markdown table, published: a header press sorts up, down, then back',
+    ts.buttons === 2 && ts.names.join() === 'Item,Price' && ts.a.items.join() === 'Tea,Cake,Jam' && ts.a.sort === null
+    && ts.b.items.join() === 'Jam,Tea,Cake' && ts.b.sort === 'ascending' && ts.b.status === 'Sorted by Price, up' && ts.b.live === 'polite'
+    && ts.c.items.join() === 'Cake,Tea,Jam' && ts.c.sort === 'descending' && ts.c.status === 'Sorted by Price, down'
+    && ts.d.items.join() === 'Tea,Cake,Jam' && ts.d.sort === null && ts.d.status === '', JSON.stringify(ts));
+}
+// A published Markdown checklist can be ticked by a visitor (ours, inferred; md-checklist.js): '1 of 3 done' and three enabled
+// boxes; a press on the first ticks it, strikes it and reads '2 of 3 done'; a reload keeps it; Reset ticks leaves only 'b'
+// ticked. The editor canvas keeps its boxes disabled.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const canvas = evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'mdt1', type: 'markdown', text: '- [ ] a\\n- [x] b\\n- [ ] c\\n', layout: { desktop: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((r) => setTimeout(r, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); const boxes = [...document.getElementById('site-frame').contentDocument.querySelectorAll('[data-block-id="mdt1"] input[type=checkbox], #block-mdt1 input[type=checkbox]')]; return JSON.stringify({ n: boxes.length, disabled: boxes.every((b) => b.disabled) }); })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const look = `const boxes = [...document.querySelectorAll('#block-mdt1 input[type=checkbox]')], c = document.querySelector('#block-mdt1 .md-check-count'); const look = () => ({ n: boxes.length, enabled: boxes.every((b) => !b.disabled), on: boxes.map((b) => b.checked ? b.closest('li').textContent.trim() : '').filter(Boolean).join(), done: boxes.map((b) => b.closest('li').classList.contains('md-check-done')).join(), count: c && c.textContent });`;
+  const first = evalJs(S, `(async () => { ${look} const a = look(); if (!boxes.length) return JSON.stringify({ a }); boxes[0].click(); await new Promise((r) => setTimeout(r, 50)); return JSON.stringify({ a, b: look() }); })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const again = evalJs(S, `(async () => { ${look} const a = look(); const r = document.querySelector('#block-mdt1 .md-check-reset'); if (r) r.click(); await new Promise((res) => setTimeout(res, 50)); return JSON.stringify({ a, b: look(), reset: r && r.textContent }); })()`);
+  add('Markdown checklist, published: ticks, keeps them on reload, Reset ticks; canvas stays disabled',
+    canvas.n === 3 && canvas.disabled
+    && first.a.n === 3 && first.a.enabled && first.a.on === 'b' && first.a.count === '1 of 3 done'
+    && first.b.on === 'a,b' && first.b.done === 'true,true,false' && first.b.count === '2 of 3 done'
+    && again.a.on === 'a,b' && again.a.count === '2 of 3 done' && again.reset === 'Reset ticks'
+    && again.b.on === 'b' && again.b.count === '1 of 3 done', JSON.stringify({ canvas, first, again }));
 }
 writeFileSync(new URL('../parity/standin-check.json', import.meta.url), `${JSON.stringify({ check: 'content that follows the width', pass, total, results }, null, 1)}\n`);
 console.log(`Stand-ins: ${pass} of ${total} checks match`);

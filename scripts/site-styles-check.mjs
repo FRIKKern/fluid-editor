@@ -235,6 +235,34 @@ browser(S, 'press', 'Meta+z'); await pause(300);
 const swap2 = evalJs(S, swapRead);
 add('Swap Light and Dark: one Cmd+Z puts all five back', JSON.stringify(swap2.five) === JSON.stringify(swap0.five) && swap2.bg === swap0.bg && swap2.depth === swap0.depth, `before ${JSON.stringify(swap0)}, after the undo ${JSON.stringify(swap2)}`);
 
+// Palette shuffle (ours): shufflePalette with a seeded rand gives the same five twice, Dark on Light at 7:1 or more and Accent
+// on Light at 3:1 or more. In the page, Shuffle changes all five swatches in one undo step, Shift+press keeps the Accent,
+// and one Cmd+Z after the plain press puts the five back.
+{
+  const { shufflePalette } = await import('../app/src/site-palette.js');
+  const { contrast } = await import('../app/src/color-math.js');
+  const seeded = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const base = { white: '0,0%,100%', lightAccent: '0,0%,90%', accent: '210,60%,40%', darkAccent: '0,0%,20%', black: '0,0%,0%' };
+  const a = shufflePalette(base, seeded(7)), b = shufflePalette(base, seeded(7));
+  add('palette shuffle: a seeded rand gives the same five twice', !!a && JSON.stringify(a) === JSON.stringify(b) && Object.keys(a).length === 5, JSON.stringify({ a, b }));
+  add('palette shuffle: Dark on Light 7:1, Accent on Light 3:1', !!a && contrast(a.black, a.white) >= 7 && contrast(a.accent, a.white) >= 3, JSON.stringify(a));
+  const k = shufflePalette(base, seeded(11), true);
+  add('palette shuffle: keepAccent keeps the Accent', k?.accent === base.accent, JSON.stringify(k));
+  const shufRead = `(() => JSON.stringify({ five: [...document.querySelectorAll('#site-styles [data-pal-swatch]')].map((b) => b.getAttribute('aria-label')), depth: fe.undoDepth }))()`;
+  const press = async (shift) => { evalJs(S, `(() => { document.querySelector('#site-styles [data-pal-shuffle]').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: ${shift} })); return 'true'; })()`); await pause(300); };
+  const sh0 = evalJs(S, shufRead);
+  await press(false);
+  const sh1 = evalJs(S, shufRead);
+  add('palette shuffle: Shuffle changes all five swatches in one undo step', sh1.five.length === 5 && sh1.five.every((l, i) => l !== sh0.five[i]) && sh1.depth === sh0.depth + 1, `before ${JSON.stringify(sh0)}, after ${JSON.stringify(sh1)}`);
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const sh2 = evalJs(S, shufRead);
+  add('palette shuffle: one Cmd+Z puts the five back', JSON.stringify(sh2.five) === JSON.stringify(sh0.five) && sh2.depth === sh0.depth, `before ${JSON.stringify(sh0)}, after the undo ${JSON.stringify(sh2)}`);
+  await press(true);
+  const sh3 = evalJs(S, shufRead);
+  add('palette shuffle: Shift+press keeps the Accent swatch', sh3.five[2] === sh0.five[2] && sh3.depth === sh0.depth + 1, `before ${JSON.stringify(sh0)}, after ${JSON.stringify(sh3)}`);
+  browser(S, 'press', 'Meta+z'); await pause(300);
+}
+
 // Paste a palette (ours): five colours make the palette by lightness and saturation; one colour is no palette. Pasted into
 // Edit Palette's Hex box, the five swatches take them as one undo step.
 {
@@ -375,6 +403,26 @@ add('Font list: Recently Used lists Verdana then Georgia', recent0.head && same(
 browser(S, 'fill', '#ss-font-list input', 'a'); await pause(300);
 const recent1 = evalJs(S, recentRead);
 add('Font list: searching hides Recently Used', !recent1.head, JSON.stringify(recent1));
+
+// font pairs (ours): Headings set to Libre Baskerville puts 'Pairs with Libre Baskerville' in Paragraphs' list, holding
+// Almarai, the paragraph font its pack gives it; a press on that row sets the Paragraphs row to Almarai.
+const { pairsFor } = await import('../app/src/font-pairs.js');
+const pairs0 = pairsFor({ type: { h: { family: 'Libre Baskerville' } } }, 'p');
+add('Font pairs: pairsFor gives Almarai for Libre Baskerville', pairs0.with === 'Libre Baskerville' && pairs0.fonts.includes('Almarai'), JSON.stringify(pairs0));
+await openView('Fonts');
+browser(S, 'click', '[data-ss-view="Headings"]'); await pause(300);
+browser(S, 'click', '[data-ss-fontrow="h"]'); await pause(300);
+evalJs(S, `(() => { document.querySelector('#ss-font-list [aria-label="Libre Baskerville"]').click(); return 'true'; })()`); await pause(200);
+browser(S, 'click', '[data-ss-fontrow="h"]'); await pause(200);
+browser(S, 'click', '[data-ss-back]'); await pause(300);
+browser(S, 'click', '[data-ss-view="Paragraphs"]'); await pause(300);
+browser(S, 'click', '[data-ss-fontrow="p"]'); await pause(300);
+const pairsRead = `(() => { const h = [...document.querySelectorAll('#ss-font-list h3.ss-fl-h')].find((e) => e.textContent === 'Pairs with Libre Baskerville'); const rows = []; for (let e = h?.nextElementSibling; e && e.matches('.ss-fl-row'); e = e.nextElementSibling) rows.push(e.getAttribute('aria-label')); return JSON.stringify({ head: !!h, rows, row: document.querySelector('#site-styles [data-ss-fontrow="p"]')?.textContent || '' }); })()`;
+const pairs1 = evalJs(S, pairsRead);
+add('Font pairs: Paragraphs list holds Pairs with Libre Baskerville, Almarai', pairs1.head && pairs1.rows.includes('Almarai'), JSON.stringify(pairs1));
+evalJs(S, `(() => { const h = [...document.querySelectorAll('#ss-font-list h3.ss-fl-h')].find((e) => e.textContent === 'Pairs with Libre Baskerville'); let e = h?.nextElementSibling; while (e && e.matches('.ss-fl-row') && e.getAttribute('aria-label') !== 'Almarai') e = e.nextElementSibling; e?.click(); return 'true'; })()`); await pause(300);
+const pairs2 = evalJs(S, pairsRead);
+add('Font pairs: a press on Almarai sets the Paragraphs row', pairs2.row === 'Almarai', JSON.stringify(pairs2));
 
 // The font list's keys (ours): 'geor' in Headings' search box, then ArrowDown and Enter, picks Georgia, keeps the list open
 // with the focus on Georgia's row, and ArrowUp from that first row puts the focus back in the search box.
@@ -565,6 +613,78 @@ const pv = evalJs(S, `(async () => { const sleep = (ms) => new Promise((r) => se
 add('Pack preview: hovering a palette tile draws its accent, model and undo unchanged', pv.r1.accent !== pv.r0.accent && pv.r1.accent === pv.r3.accent && pv.r1.styles === pv.r0.styles && pv.r1.depth === pv.r0.depth, JSON.stringify(pv));
 add('Pack preview: moving off puts the old accent back', pv.r2.accent === pv.r0.accent && pv.r2.styles === pv.r0.styles, JSON.stringify(pv));
 add('Pack preview: a press stores the palette in one undo step, one undo restores the old', pv.r3.palette === pv.id && pv.r3.depth === pv.r0.depth + 1 && pv.r4.styles === pv.r0.styles && pv.r4.accent === pv.r0.accent, JSON.stringify(pv));
+
+// List keys (ss-list-keys.js; ours): Enter on Weight opens it with the focus on the current weight; ArrowDown then Enter stores
+// the next and gives the focus back to Weight; '7' in the open list goes to 700. A button type's Padding picks by ArrowRight.
+await openView('Fonts');
+browser(S, 'click', '[data-ss-view="Headings"]'); await pause(300);
+const lkFocus = `JSON.stringify({ sel: document.activeElement?.dataset.ssSelect || '', v: document.activeElement?.dataset.v || '', on: document.activeElement?.getAttribute('aria-selected'), now: document.querySelector('[data-ss-select="type.h.weight"]')?.textContent.trim(), stored: String(fe.model.siteStyles?.type?.h?.weight ?? '') })`;
+evalJs(S, `(() => { document.querySelector('[data-ss-select="type.h.weight"]').focus(); return 'true'; })()`);
+browser(S, 'press', 'Enter'); await pause(200);
+const lk1 = evalJs(S, `(() => ${lkFocus})()`);
+add('List keys: Enter on Weight focuses the current weight', lk1.v !== '' && lk1.on === 'true' && lk1.v === lk1.now, JSON.stringify(lk1));
+browser(S, 'press', 'ArrowDown'); await pause(100);
+browser(S, 'press', 'Enter'); await pause(300);
+const lk2 = evalJs(S, `(() => ${lkFocus})()`), lkNext = String(Number(lk1.v) === 900 ? 100 : Number(lk1.v) + 100);
+add('List keys: ArrowDown then Enter stores the next weight, the focus on Weight', lk2.stored === lkNext && lk2.sel === 'type.h.weight', JSON.stringify({ lk1, lk2 }));
+browser(S, 'press', 'Enter'); await pause(200);
+browser(S, 'press', '7'); await pause(100);
+const lk3 = evalJs(S, `(() => ${lkFocus})()`);
+add('List keys: typing 7 in the open Weight list focuses 700', lk3.v === '700', JSON.stringify(lk3));
+browser(S, 'press', 'Escape'); await pause(200);
+await openView('Buttons');
+browser(S, 'click', '[data-ss-view="ButtonTier"][data-ss-tier="primary"]'); await pause(300);
+const lkPad = evalJs(S, `(() => { const g = document.querySelector('#site-styles [role="radiogroup"][aria-label="Padding"]'), items = [...g.querySelectorAll('button')], at = items.findIndex((b) => b.getAttribute('aria-checked') === 'true');
+  items[at].focus(); return JSON.stringify({ next: items[(at + 1) % items.length].dataset.v, stops: items.filter((b) => b.tabIndex === 0).length }); })()`);
+browser(S, 'press', 'ArrowRight'); await pause(300);
+const lk4 = evalJs(S, `(() => JSON.stringify({ pad: fe.model.siteStyles?.buttons?.primary?.pad ?? '', focus: document.activeElement?.dataset.v || '' }))()`);
+add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop', lk4.pad === lkPad.next && lk4.focus === lkPad.next && lkPad.stops === 1, JSON.stringify({ lkPad, lk4 }));
+
+// type scale (ours): Headings' Scale list keeps Heading 4 and sets Heading 3, 2 and 1 by the ratio, its square and cube,
+// rounded to 0.1 rem, as one undo step; a hand change of one size shows None again.
+{
+  const { scaled } = await import('../app/src/type-scale.js');
+  const want = { s3: 2.1, s2: 2.8, s1: 3.8 }, got = scaled(1.6, 1.333);
+  add('type scale: scaled(1.6, 1.333) is 2.1, 2.8, 3.8', JSON.stringify(got) === JSON.stringify(want), JSON.stringify(got));
+  await openView('Fonts');
+  browser(S, 'click', '[data-ss-view="Headings"]'); await pause(300);
+  const scRead = `(() => { const P = document.getElementById('site-styles'), f = document.querySelector('iframe'), h1 = f.contentDocument.querySelector('h1');
+    return JSON.stringify({ sizes: [1, 2, 3, 4].map((n) => Math.round(Number(P.querySelector('input[type="range"][data-ss-set="type.h.s' + n + '"]')?.value) * 10) / 10), scale: P.querySelector('[data-ss-select="type.h.scale"]')?.textContent.trim() ?? null, h1: h1 ? parseFloat(f.contentWindow.getComputedStyle(h1).fontSize) : null, depth: fe.undoDepth }); })()`;
+  const sc0 = evalJs(S, scRead);
+  browser(S, 'click', '[data-ss-select="type.h.scale"]'); await pause(200);
+  browser(S, 'click', '[data-ss-set="type.h.scale"][data-v="Perfect Fourth (1.333)"]'); await pause(300);
+  const sc1 = evalJs(S, scRead);
+  add('type scale: Perfect Fourth sets Heading 1 to 3 to 3.8, 2.8, 2.1 in one undo step', JSON.stringify(sc0.sizes) === '[4,3.5,2.5,1.6]' && JSON.stringify(sc1.sizes) === '[3.8,2.8,2.1,1.6]' && sc1.scale === 'Perfect Fourth (1.333)' && sc1.depth === sc0.depth + 1, JSON.stringify({ sc0, sc1 }));
+  add('type scale: a page h1 follows Heading 1', sc0.h1 > 0 && sc1.h1 > 0 && Math.abs(sc1.h1 / sc0.h1 - 3.8 / 4) < 0.02, JSON.stringify({ before: sc0.h1, after: sc1.h1 }));
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const sc2 = evalJs(S, scRead);
+  add('type scale: one Cmd+Z gives 4, 3.5, 2.5 back', JSON.stringify(sc2.sizes) === '[4,3.5,2.5,1.6]' && sc2.scale === 'None' && sc2.depth === sc0.depth, JSON.stringify(sc2));
+  browser(S, 'click', '[data-ss-select="type.h.scale"]'); await pause(200);
+  browser(S, 'click', '[data-ss-set="type.h.scale"][data-v="Perfect Fourth (1.333)"]'); await pause(300);
+  evalJs(S, `(() => { const b = document.querySelector('#site-styles .ss-slide > input[type="text"][data-ss-set="type.h.s2"]'); b.value = '3rem'; b.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`); await pause(300);
+  const sc3 = evalJs(S, scRead);
+  add('type scale: Heading 2 set to 3 by hand shows None', sc3.sizes[1] === 3 && sc3.scale === 'None', JSON.stringify(sc3));
+}
+
+// spacing guide (ours): Page Width with the focus draws two dashed lines on the canvas at the content's edges with the
+// width between them; they go with the focus and are never in the published page.
+{
+  const { contentBox } = await import('../app/src/ss-spacing-guide.js');
+  const { renderPage } = await import('../app/src/render.js');
+  await openView('Misc');
+  browser(S, 'click', '[data-ss-view="Spacing"]'); await pause(300);
+  const sgRead = `(() => { const d = document.querySelector('iframe').contentDocument, xs = [...d.querySelectorAll('.fe-space-guide')].map((e) => e.getBoundingClientRect().left);
+    return JSON.stringify({ vw: d.defaultView.innerWidth, xs, label: d.querySelector('.fe-space-guide-label')?.textContent ?? null, pe: d.getElementById('fe-space-guides') ? getComputedStyle(d.getElementById('fe-space-guides')).pointerEvents : null }); })()`;
+  evalJs(S, `(() => { const r = document.querySelector('#site-styles input[type="range"][data-ss-set="space.width"]'); r.focus(); r.value = '1000'; r.dispatchEvent(new Event('input', { bubbles: true })); return 'true'; })()`); await pause(200);
+  const sg1 = evalJs(S, sgRead), want = Math.round(contentBox(sg1.vw, 1000, 4).width);
+  add('spacing guide: focused Page Width 1000 draws two lines its width apart', sg1.xs.length === 2 && Math.abs(Math.abs(sg1.xs[1] - sg1.xs[0]) - want) <= 1 && sg1.pe === 'none', JSON.stringify({ sg1, want }));
+  add('spacing guide: the label reads the width', sg1.label === `${want}px`, JSON.stringify(sg1));
+  evalJs(S, `(() => { document.querySelector('#site-styles input[type="range"][data-ss-set="space.width"]').blur(); return 'true'; })()`); await pause(200);
+  const sg2 = evalJs(S, sgRead);
+  add('spacing guide: blurring the slider takes the lines away', sg2.xs.length === 0 && sg2.label === null, JSON.stringify(sg2));
+  const html = renderPage(evalJs(S, `JSON.stringify(fe.model)`));
+  add('spacing guide: the published page holds no guide', typeof html === 'string' && html.length > 0 && !html.includes('fe-space-guide'), String(html.length));
+}
 
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);

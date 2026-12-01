@@ -3,6 +3,7 @@
 // embedPlayer(url) gives { src, kind, height } or null: kind 'video' (YouTube, Vimeo: the Custom thumbnail
 // works for these alone), else the service's name; height in px, or null for a 16:9 frame.
 import { embedVideo } from './render.js';
+import { soundcloudPlayer } from './soundcloud-block.js';
 
 const ok = (id) => /^[\w-]+$/.test(id || '');
 
@@ -29,10 +30,9 @@ export function embedPlayer(url) {
     }
     return null;
   }
-  // SoundCloud: a track page (artist/track) plays in its widget.
-  if (host === 'soundcloud.com' && path.length === 2 && ok(path[0]) && ok(path[1])) {
-    return { src: `https://w.soundcloud.com/player/?url=${encodeURIComponent(`https://soundcloud.com/${path[0]}/${path[1]}`)}`, kind: 'soundcloud', height: 166 };
-  }
+  // SoundCloud: a track, playlist or profile plays in its widget (soundcloud-block.js).
+  const sc = host === 'soundcloud.com' && soundcloudPlayer(u.href);
+  if (sc) return { ...sc, kind: 'soundcloud' };
   if (host === 'loom.com' && (path[0] === 'share' || path[0] === 'embed') && ok(path[1])) {
     return { src: `https://www.loom.com/embed/${path[1]}`, kind: 'loom', height: null };
   }

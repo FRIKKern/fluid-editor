@@ -222,7 +222,8 @@ try {
   if (cmd.op === 'mouse') {
     const p = await toPage(cmd.x, cmd.y);
     const pressed = cmd.type === 'down' || cmd.type === 'up';
-    await mouseEvent({ move: 'mouseMoved', down: 'mousePressed', up: 'mouseReleased' }[cmd.type], p, { button: pressed ? 'left' : cmd.buttons ? 'left' : 'none', buttons: cmd.type === 'down' || (cmd.type === 'move' && cmd.buttons) ? 1 : 0, clickCount: pressed ? 1 : 0, mods: cmd.mods });
+    const btn = cmd.button || 'left'; // 'right': a right press
+    await mouseEvent({ move: 'mouseMoved', down: 'mousePressed', up: 'mouseReleased' }[cmd.type], p, { button: pressed ? btn : cmd.buttons ? btn : 'none', buttons: cmd.type === 'down' || (cmd.type === 'move' && cmd.buttons) ? (btn === 'right' ? 2 : 1) : 0, clickCount: pressed ? 1 : 0, mods: cmd.mods });
   }
   // Plain moves through each point in one process, gapMs apart: the time between them is the gap, not a node start
   // each (marks-check's way back has to beat the chrome's 200 ms timer). Prints the ms from the first move to the last.

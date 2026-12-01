@@ -6,9 +6,12 @@
 // Image block at the first free place its size fits (picture-drop.js pastePicture). Text that is one web address is read
 // first: a picture's address (.png .jpg .jpeg .gif .webp .svg) adds an Image block showing it, a YouTube or Vimeo link a
 // Video block playing it, each at the first free place its new size fits; any other address stays a Text with the link.
+// Plain text with Markdown marks ('# ', '- ', '1. ', '> ', **bold**) becomes a Text with real headings, lists, quotes
+// and bold, read by the Markdown block's rules and cleaned as a paste (paste-md.js).
 import { pastesClip } from './block-clip.js';
 import { pastePicture } from './picture-drop.js';
 import { cleanPaste } from './paste.js';
+import { mdToText } from './paste-md.js';
 import { safeUrl } from './markdown.js';
 import { LAST_LINE, embedVideo, escapeHtml } from './render.js';
 
@@ -74,7 +77,7 @@ export function bindTextPaste(doc, ed) {
       }, name);
       return;
     }
-    const html = cleanPaste(doc, dt.getData('text/html'), dt.getData('text/plain')).map((n) => n.outerHTML).join('');
+    const html = cleanPaste(doc, dt.getData('text/html') || mdToText(dt.getData('text/plain')), dt.getData('text/plain')).map((n) => n.outerHTML).join('');
     if (!html) return;
     e.preventDefault();
     const rows = s.rows.desktop, area = freeArea(s.blocks);

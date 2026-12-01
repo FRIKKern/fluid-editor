@@ -1,7 +1,7 @@
 // The Chart block in plain Node: a Line Chart's value axis ends (rows 30 and 120, 3 and 12 once
 // looped forever), a Pie's legend names its slices in their colours with Flip off and on, an
 // emptied Import/Export box still renders, and a cell holding a comma or a quote survives
-// Import/Export (parseCsv of chartCsv). The renders run in a worker, so an axis that never ends
+// Import/Export (parseCsv of chartCsv), a donut Pie draws ring bands, and Show Values writes each mark's value. The renders run in a worker, so an axis that never ends
 // fails on a timeout instead of hanging the chain.
 // Usage: node scripts/check-chart.mjs
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
@@ -88,12 +88,57 @@ if (isMainThread) {
   const wholeTips = tips(render({ chartType: 'Pie Chart', chartData: [['', 'v'], ['A', '5'], ['B', '0']] }), 'circle');
   is(`a lone Pie slice's disc says A: 5 (100%) (${wholeTips[0]})`, wholeTips[0] === 'A: 5 (100%)');
 
+  // Big numbers: the axis shortens them (1.5M, never six zeros) and each bar's words write them in full with separators;
+  // small values keep their ticks and words; the two formats on their own.
+  const { fullNumber, shortNumber } = await import('../app/src/chart-numbers.js');
+  const axisTexts = (html) => [...html.matchAll(/text-anchor="end" class="fe-chart-text">([^<]*)</g)].map((m) => m[1]);
+  const bigHtml = render({ chartType: 'Bar Chart', chartData: [['Label', 'People'], ['One', '1500000'], ['Two', '2500000']] });
+  const bigAxis = axisTexts(bigHtml), bigTips = tips(bigHtml, 'rect');
+  is(`a Bar Chart of millions shortens its axis (${bigAxis.join(', ')})`, bigAxis.some((t) => t === '1M' || t === '1.5M') && !bigAxis.some((t) => /000000/.test(t)));
+  is(`a Bar Chart of millions writes each bar in full (${bigTips.join(' | ')})`, bigTips[0] === 'One: 1,500,000' && bigTips[1] === 'Two: 2,500,000');
+  const smallHtml = render({ chartType: 'Bar Chart', chartData: [['Label', 'People'], ['One', '150'], ['Two', '250']] });
+  is(`a Bar Chart of 150 and 250 ticks as before (${axisTexts(smallHtml).join(', ')})`, axisTexts(smallHtml).join(',') === '0,100,200,300');
+  is(`a Bar Chart of 150 and 250 says its values as typed (${tips(smallHtml, 'rect').join(' | ')})`, tips(smallHtml, 'rect').join('|') === 'One: 150|Two: 250');
+  is(`shortNumber(1500) is 1.5K (${shortNumber(1500)})`, shortNumber(1500) === '1.5K');
+  is(`fullNumber(2.75) is 2.75 (${fullNumber(2.75)})`, fullNumber(2.75) === '2.75');
+
   // An emptied Import/Export box stores no rows; the Chart still renders.
   for (const type of ['Bar Chart', 'Line Chart', 'Pie Chart']) {
     let ok = true;
     try { render({ chartType: type, chartData: [] }); } catch { ok = false; }
     is(`${type} with no rows renders`, ok);
   }
+
+  // donut: with a hole each slice is a band of two arcs, radii 100 and 50 for hole 0.5; a lone slice is a full ring with no
+  // line to the centre; no hole draws exactly as before; a Pie Chart with Donut on has no point at the centre, 229.5 114.5.
+  const { pieSlices } = await import('../app/src/pie-slices.js');
+  const radii = (d) => [...d.matchAll(/A([\d.]+) /g)].map((m) => Number(m[1]));
+  const band = pieSlices([150, 400], 0.5);
+  is(`donut: each slice of pieSlices([150, 400], 0.5) holds arcs of radii 100 and 50 (${band.map((s) => radii(s.d).join('/')).join(', ')})`, band.length === 2 && band.every((s) => radii(s.d).join(',') === '100,50'));
+  const ring = pieSlices([1], 0.5)[0].d;
+  is(`donut: pieSlices([1], 0.5) is a full ring with no line to the centre (${ring})`, radii(ring).join(',') === '100,100,50,50' && !/L/.test(ring) && !ring.includes('229.5 114.5'));
+  // The drawing before the hole, kept here as it was, so no hole must match it to the character.
+  const old = (vs) => {
+    const sum = vs.reduce((t, v) => t + (v > 0 ? v : 0), 0), p = (t) => `${229.5 + 100 * Math.cos(t)} ${114.5 + 100 * Math.sin(t)}`;
+    let a = -Math.PI / 2;
+    return vs.map((v) => { const a1 = a + (2 * Math.PI * v) / sum, d = `M229.5 114.5L${p(a)}A100 100 0 ${a1 - a > Math.PI ? 1 : 0} 1 ${p(a1)}Z`; a = a1; return { d, share: Math.round((100 * v) / sum) }; });
+  };
+  is('donut: pieSlices([150, 400]) with no hole draws as before', JSON.stringify(pieSlices([150, 400])) === JSON.stringify(old([150, 400])));
+  const donutSvg = render({ chartType: 'Pie Chart', chartDonut: true }).match(/<svg[^>]*>(.*?)<\/svg>/s)?.[0] ?? '';
+  const ds = [...donutSvg.matchAll(/<path d="([^"]*)"/g)].map((m) => m[1]);
+  is(`donut: a Pie Chart with Donut on draws ${rows.length} ring slices and no point at 229.5 114.5`, ds.length === rows.length && ds.every((d) => !d.includes('229.5 114.5')) && /data-hole="0.5"/.test(donutSvg));
+  const loneDonut = render({ chartType: 'Pie Chart', chartDonut: true, chartData: [['', 'v'], ['A', '5']] });
+  is('donut: a lone slice with Donut on is a ring path, not a disc', !/<circle /.test(loneDonut) && /class="fe-chart-slice"/.test(loneDonut));
+
+  // show values: Show Values writes each bar's value on it; off, the chart is drawn as before; a Pie writes each slice's share.
+  const valueTexts = (html) => [...html.matchAll(/<text [^>]*class="fe-chart-value"[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
+  const valuesOn = render({ chartType: 'Bar Chart', chartValues: true }), valuesOff = render({ chartType: 'Bar Chart', chartValues: false });
+  is(`show values: the default Bar Chart writes 150, 250, 150 (${valueTexts(valuesOn).join(', ')})`, valueTexts(valuesOn).join(',') === '150,250,150');
+  is(`show values: off writes none and draws as before (${valueTexts(valuesOff).length})`, valueTexts(valuesOff).length === 0 && valuesOff === render({ chartType: 'Bar Chart' }) && valuesOn.replace(/<text [^>]*class="fe-chart-value"[^>]*>[^<]*<\/text>/g, '') === valuesOff);
+  const pieValueTexts = valueTexts(render({ chartType: 'Pie Chart', chartValues: true, chartData: [['', 'v'], ['A', '150'], ['B', '400']] }));
+  is(`show values: a Pie of 150 and 400 writes 27% and 73% (${pieValueTexts.join(', ')})`, pieValueTexts.join(',') === '27%,73%');
+  const lineValueTexts = valueTexts(render({ chartType: 'Line Chart', chartValues: true, chartData: [['Label', 'A'], ['a', '1500'], ['b', '250']] }));
+  is(`show values: a Line Chart writes 1.5K and 250 (${lineValueTexts.join(', ')})`, lineValueTexts.join(',') === '1.5K,250');
 
   // Import/Export: a comma, a quote or edge spaces in a cell come back whole; the default data's CSV is plain.
   const d = [['Label', 'Population'], ['Washington, D.C.', '5'], ['x, y', '1'], ['He said "hi"', '2'], [' padded ', '3']];

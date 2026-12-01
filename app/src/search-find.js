@@ -1,18 +1,81 @@
+import { SEARCH_RECENT_SCRIPT } from './search-recent.js';
 // A published Search Field finds words on its own page (ours: the oracle's search opens a results page, out of scope).
 // Enter marks every match of the box's words in the page's sections with <mark class="fe-find">, scrolls to the first and
 // says '3 results' or 'No results' in the polite status line under the box. With matches, Previous result and Next result
 // buttons come beside the status; Enter, F3 or Next go to the next match and Shift+Enter, Shift+F3 or Previous to the one
 // before, both wrapping round, and the status reads '2 of 3'. Escape, or emptying the box, takes the marks and the buttons
 // away. Quick preview's dropdown (search-preview.js) reads the matches through win.__searchFind. The editor canvas keeps the box inert (standin-tiles.js searchHtml): only the published page (page.html,
-// exportPage) runs this.
+// exportPage) runs this. Text one press away is read too: a closed accordion item's description and a Menu block's other
+// menus. Stepping to a match there opens that item (one at a time, as a press on its title) or picks that menu's tab;
+// clearing the marks puts every item and tab back as the visitor left them. Other hidden text (a closed popup, a part a
+// phone layout hides) is not read.
 export function bindSearchFind(doc) {
   const win = doc.defaultView;
   if (win.__searchFind) return;
-  let state = null; // { query, marks, at }
+  let state = null; // { query, marks, at, steps, undo }
+  const setOpen = (li, on) => {
+    if (on) li.setAttribute('data-is-open', 'true'); else li.removeAttribute('data-is-open');
+    li.querySelector('.accordion-item__click-target')?.setAttribute('aria-expanded', String(on));
+  };
+  const itemsOf = (ul) => [...ul.children].filter((li) => li.matches('.accordion-item'));
+  const pickMenu = (block, k) => {
+    const tabs = [...block.querySelectorAll('.menu-selects .menu-select-labels')], menus = [...block.querySelectorAll('.menus > .menu')];
+    tabs.forEach((t, i) => {
+      t.classList.toggle('is-on', i === k);
+      if (t.hasAttribute('role')) { t.setAttribute('aria-selected', String(i === k)); t.tabIndex = i === k ? 0 : -1; }
+    });
+    menus.forEach((m, i) => { m.hidden = i !== k; });
+  };
+  // The hidden containers that are read: closed tells it is shut, anchor is the part that must be drawn for it to count,
+  // group is what save snapshots (its restore runs on clear) and open shows it.
+  const REVEAL = [
+    {
+      at: '.accordion-item > .accordion-item__dropdown',
+      closed: (c) => !c.parentElement.hasAttribute('data-is-open'),
+      anchor: (c) => c.parentElement.querySelector('.accordion-item__click-target'),
+      group: (c) => c.parentElement.parentElement,
+      save: (ul) => { const was = itemsOf(ul).filter((li) => li.hasAttribute('data-is-open')); return () => { for (const li of itemsOf(ul)) setOpen(li, was.includes(li)); }; },
+      open: (c) => {
+        const li = c.parentElement, ul = li.parentElement;
+        if (ul.dataset.shouldAllowMultipleOpenItems !== 'true') for (const o of itemsOf(ul)) if (o !== li) setOpen(o, false);
+        setOpen(li, true);
+      },
+    },
+    {
+      at: '.menu-block .menus > .menu',
+      closed: (c) => c.hidden,
+      anchor: (c) => c.closest('.menu-block'),
+      group: (c) => c.closest('.menu-block'),
+      save: (block) => { const k = [...block.querySelectorAll('.menus > .menu')].findIndex((m) => !m.hidden); return () => pickMenu(block, k); },
+      open: (c) => pickMenu(c.closest('.menu-block'), [...c.parentElement.children].indexOf(c)),
+    },
+  ];
+  // An undrawn element is read when the first hidden thing above it is a shut container of the table whose anchor is drawn.
+  const revealable = (el, root) => {
+    for (let e = el; e && e !== root; e = e.parentElement) {
+      const row = REVEAL.find((r) => e.matches(r.at));
+      if (row && row.closed(e)) return row.anchor(e)?.getClientRects().length > 0;
+      if (e.hidden || win.getComputedStyle(e).display === 'none') return false;
+    }
+    return false;
+  };
+  const reveal = (mark) => {
+    const shut = [];
+    for (let e = mark.parentElement; e; e = e.parentElement) {
+      const row = REVEAL.find((r) => e.matches(r.at));
+      if (row && row.closed(e)) shut.unshift([row, e]);
+    }
+    for (const [row, c] of shut) {
+      const group = row.group(c), undo = (state.undo ||= new Map());
+      if (!undo.has(group)) undo.set(group, row.save(group));
+      row.open(c);
+    }
+  };
   const statusOf = (input) => input.closest('.search-block')?.querySelector('.search-status');
   const clear = () => {
     if (!state) return;
     state.steps?.remove();
+    if (state.undo) for (const put of [...state.undo.values()].reverse()) put();
     for (const m of state.marks) {
       const parent = m.parentNode;
       if (!parent) continue;
@@ -21,14 +84,15 @@ export function bindSearchFind(doc) {
     }
     state = null;
   };
-  // The page's shown text nodes that hold the needle, in page order (the box itself and its dropdown are not read).
+  // The page's shown text nodes that hold the needle, in page order (the box itself and its dropdown are not read), and
+  // those one press away (REVEAL).
   const nodesWith = (needle) => {
     const root = doc.getElementById('page') || doc.body, nodes = [];
     const walker = doc.createTreeWalker(root, win.NodeFilter.SHOW_TEXT, {
       acceptNode: (n) => {
         const p = n.parentElement;
         if (!p || p.closest('script, style, textarea, select, .search-block, mark.fe-find')) return win.NodeFilter.FILTER_REJECT;
-        if (!p.getClientRects().length) return win.NodeFilter.FILTER_REJECT; // a hidden menu or panel is not read
+        if (!p.getClientRects().length && !revealable(p, root)) return win.NodeFilter.FILTER_REJECT; // other hidden text is not read
         return n.nodeValue.toLowerCase().includes(needle) ? win.NodeFilter.FILTER_ACCEPT : win.NodeFilter.FILTER_REJECT;
       },
     });
@@ -53,6 +117,7 @@ export function bindSearchFind(doc) {
   const show = (k) => {
     state.marks.forEach((m, i) => m.classList.toggle('is-current', i === k));
     state.at = k;
+    reveal(state.marks[k]);
     state.marks[k].scrollIntoView({ block: 'center', inline: 'nearest' });
   };
   // One step forward (+1) or back (-1) through the marks, wrapping round; the status says where the visitor is.
@@ -78,6 +143,8 @@ export function bindSearchFind(doc) {
     (status || input).after(box);
     return box;
   };
+  // A search with matches is told to its listeners (search-recent.js keeps it among the visitor's recent searches).
+  const found = (query) => doc.dispatchEvent(new win.CustomEvent('fe-search-found', { detail: query }));
   const inputOf = (e) => {
     const t = e.target;
     if (t && t.matches?.('.search-block .search-step')) return t.closest('.search-block').querySelector('.search-input');
@@ -101,7 +168,7 @@ export function bindSearchFind(doc) {
       if (!live(query)) {
         clear();
         state = { query: query.toLowerCase(), marks: find(query), at: -1, steps: null };
-        if (state.marks.length) state.steps = stepsFor(input, status);
+        if (state.marks.length) { state.steps = stepsFor(input, status); found(query); }
       }
       const n = state.marks.length;
       if (!n) { if (status) status.textContent = 'No results'; return; }
@@ -140,7 +207,7 @@ export function bindSearchFind(doc) {
     state = { query: query.toLowerCase(), marks: find(query), at: -1, steps: null };
     const n = state.marks.length;
     if (status) status.textContent = n ? `${n} result${n === 1 ? '' : 's'}` : 'No results';
-    if (n) { show(0); state.steps = stepsFor(input, status); }
+    if (n) { show(0); state.steps = stepsFor(input, status); found(query); }
   });
   doc.addEventListener('input', (e) => {
     const input = inputOf(e);
@@ -150,4 +217,4 @@ export function bindSearchFind(doc) {
     if (status) status.textContent = '';
   });
 }
-export const SEARCH_FIND_SCRIPT = `(${bindSearchFind})(document);`;
+export const SEARCH_FIND_SCRIPT = `(${bindSearchFind})(document);${SEARCH_RECENT_SCRIPT}`;
