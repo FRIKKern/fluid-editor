@@ -19,6 +19,7 @@ import { feedEntries, feedXml, feedLink } from '../app/src/site-feed.js';
 import { isoDuration, videoSchema } from '../app/src/video-schema.js';
 import { pageSchemaHtml } from '../app/src/page-schema.js';
 import { hotListItems, hotListHtml, HOT_LIST_CSS } from '../app/src/hotspots-list.js';
+import { findable, revealFor, FIND_REVEAL_SCRIPT } from '../app/src/find-reveal.js';
 import { noteState, notesShown, notesCount, notesText, setNoteDone } from '../app/src/notes-done.js';
 import { sectionMatches, markHtml, nextByLetter } from '../app/src/outline-filter.js';
 import { demoModel } from '../app/src/demo.js';
@@ -416,6 +417,18 @@ for (const [what, ok] of [
     ["readingLine of a 700-word page in 'no' is '4 min lesing'", readingLine(page(700), 'no') === '4 min lesing'],
     ["readingLine of a 700-word page with 12 pictures is '4 min read · 12 pictures', with 3 no count", readingLine(page(700, 12)) === '4 min read · 12 pictures' && readingLine(page(700, 3)) === '4 min read'],
   ]) { total++; if (!ok) errors.push(`Content Link reading line: ${what}`); }
+}
+// The browser's own Find on a published page (find-reveal.js, ours): a closed accordion item is pressed open, a folded Read
+// more unfolds, a menu not shown gets its tab pressed; the closed accordion and menu parts carry hidden="until-found".
+{
+  for (const [what, ok] of [
+    ["revealFor({ kind: 'accordion', open: false }) is 'press', open: true null", revealFor({ kind: 'accordion', open: false }) === 'press' && revealFor({ kind: 'accordion', open: true }) === null],
+    ["revealFor({ kind: 'readmore', open: false }) is 'unfold', open: true null", revealFor({ kind: 'readmore', open: false }) === 'unfold' && revealFor({ kind: 'readmore', open: true }) === null],
+    ["revealFor({ kind: 'menu', shown: false }) is 'tab', shown: true null", revealFor({ kind: 'menu', shown: false }) === 'tab' && revealFor({ kind: 'menu', shown: true }) === null],
+    ["findable({ hidden: true, kind: 'accordion' }) gives 'until-found', and for a menu", findable({ hidden: true, kind: 'accordion' }) === 'until-found' && findable({ hidden: true, kind: 'menu' }) === 'until-found'],
+    ['an open part and a Read more fold carry none', findable({ hidden: false, kind: 'accordion' }) === null && findable({ hidden: true, kind: 'readmore' }) === null],
+    ['the page script passes findable and revealFor in as arguments and listens for beforematch', FIND_REVEAL_SCRIPT.includes('function findable(') && FIND_REVEAL_SCRIPT.includes('function revealFor(') && FIND_REVEAL_SCRIPT.includes("'beforematch'")],
+  ]) { total++; if (!ok) errors.push(`Find reveal: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
