@@ -1608,6 +1608,30 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF show hidden blocks: ${name}: ${JSON.stringify({ off, desk, phone, back, at, shown, undone, offAgain })}`); results.push({ name: `show hidden blocks: ${name}`, same: !!ok }); }
 }
+// Phone order (phone-numbers.js; ours): one section with Shapes 'a' (phone 5/2/7/10), 'b' (1/2/3/10) and 'c' (3/2/5/10, hidden
+// on mobile). In Mobile view the Phone order switch draws two numbers, b 1 and a 2; a's Move Up turns them round; desktop has none.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const L = (m, mh) => ({ desktop: { area: [1, 2, 3, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: m, z: 1, justify: 'center', align: 'center', ...(mh ? { hidden: true } : {}) } });
+  const shape = (id, m, mh) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: L(m, mh) });
+  const page = { version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 12 }, blocks: [shape('a', [5, 2, 7, 10]), shape('b', [1, 2, 3, 10]), shape('c', [3, 2, 5, 10], true)] }] };
+  evalJs(S, `(async () => { sessionStorage.removeItem('fluid-editor:phone-order:v1'); fe.setBp('desktop'); fe.load(${JSON.stringify(page)}); await new Promise((res) => setTimeout(res, 400)); fe.setBp('mobile'); return 1; })()`); await pause(600);
+  const read = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument;
+    const nums = Object.fromEntries([...d.querySelectorAll('.fluid-engine > .fe-phone-num')].map((e) => [e.dataset.for, e.textContent]));
+    return JSON.stringify({ nums, on: document.querySelector('.phone-width .pw-order')?.getAttribute('aria-checked') ?? null }); })()`);
+  const off = read();
+  browser(S, 'click', '.phone-width .pw-order'); await pause(300); const on = read();
+  evalJs(S, `(() => { fe.select('s', 'a'); return 1; })()`); await pause(400);
+  browser(S, 'click', '#block-toolbar [data-tb="up"]'); await pause(400); const moved = read();
+  evalJs(S, `(() => { fe.setBp('desktop'); return 1; })()`); await pause(500); const desk = read();
+  evalJs(S, `(() => { sessionStorage.removeItem('fluid-editor:phone-order:v1'); localStorage.removeItem('fluid-editor:view:v1'); return 1; })()`);
+  const steps = [
+    ['off at first: no number', off.on === 'false' && !Object.keys(off.nums).length],
+    ['the switch numbers two blocks: b 1, a 2, hidden c none', on.on === 'true' && Object.keys(on.nums).length === 2 && on.nums.b === '1' && on.nums.a === '2'],
+    ["a's Move Up: a 1, b 2", Object.keys(moved.nums).length === 2 && moved.nums.a === '1' && moved.nums.b === '2'],
+    ['desktop has no number', !Object.keys(desk.nums).length],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone order: ${name}: ${JSON.stringify({ off, on, moved, desk })}`); results.push({ name: `phone order: ${name}`, same: !!ok }); }
+}
 // The Removed note (undo-toast.js; ours): on the demo a real Backspace on a selected block shows a [role=status] .undo-toast
 // 'Removed 1 block' with an Undo button; a real press on Undo brings the block back and the note goes. Remove Section on the
 // first section shows 'Removed a section'; a real ArrowDown on a selected block after it hides the note.
