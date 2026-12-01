@@ -8086,7 +8086,40 @@ layersPanel.addEventListener('click', (e) => {
   if (li && B(layersPanel.dataset.sid, li.dataset.layer) && lay(B(layersPanel.dataset.sid, li.dataset.layer)).hidden) return;
   if (li) { select({ sid: layersPanel.dataset.sid, bid: li.dataset.layer }); renderLayersPanel(); }
 });
-layersPanel.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('li[data-layer]')) { e.preventDefault(); e.stopPropagation(); e.target.click(); } }); // a focused row answers Enter and Space as a click (J14)
+// One list of rows (the section's blocks, or one stack's children) in a new order, front first: the blocks are
+// numbered 1 to n, the front row highest.
+function orderLayers(sid, kidOf, order) {
+  if (kidOf) { const st = B(sid, kidOf); st.children.sort((p, q) => order.indexOf(p.id) - order.indexOf(q.id)); }
+  else order.forEach((id, k) => { lay(B(sid, id)).z = order.length - k; });
+}
+// A focused row answers Enter and Space as a click. ArrowUp and ArrowDown go to the row above or below, Home and End to
+// the first and last. Alt+ArrowUp or Alt+ArrowDown moves the row's block one place toward the front or back among its own,
+// as a drag does: one undo step, and the focus stays on the row (J08 with J14; ours, not read on the oracle).
+layersPanel.addEventListener('keydown', (e) => {
+  const li = e.target;
+  if (!li.matches('li[data-layer]')) return;
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); li.click(); return; }
+  if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+  const all = [...layersPanel.querySelectorAll('li[data-layer]')];
+  if (!e.altKey) {
+    const at = all.indexOf(li), to = { ArrowUp: at - 1, ArrowDown: at + 1, Home: 0, End: all.length - 1 }[e.key];
+    if (to == null) return;
+    e.preventDefault(); e.stopPropagation();
+    all[Math.max(0, Math.min(all.length - 1, to))].focus();
+    return;
+  }
+  if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+  e.preventDefault(); e.stopPropagation();
+  const order = all.filter((r) => r.dataset.kidOf === li.dataset.kidOf).map((r) => r.dataset.layer);
+  const at = order.indexOf(li.dataset.layer), to = at + (e.key === 'ArrowUp' ? -1 : 1);
+  if (to < 0 || to >= order.length) return;
+  order.splice(to, 0, order.splice(at, 1)[0]);
+  const sid = layersPanel.dataset.sid, before = JSON.stringify(model);
+  orderLayers(sid, li.dataset.kidOf, order);
+  renderSectionDom(sid);
+  commit(before, 'Reordered layers');
+  renderLayersPanel();
+});
 // Dragging a row (Z3, parity/findings/LAYERS.json): it follows the pointer over a blue slot, the other
 // rows make way when its edge crosses their center, and the drop numbers the blocks 1 to n, the front
 // row highest. One undo step.
@@ -8162,8 +8195,7 @@ layersPanel.addEventListener('pointerdown', (e) => {
     rowDragged = true;
     const before = JSON.stringify(model);
     const order = [...list.children].filter((r) => r.dataset.kidOf === li.dataset.kidOf).map((r) => r.dataset.layer);
-    if (li.dataset.kidOf) { const st = B(sid, li.dataset.kidOf); st.children.sort((p, q) => order.indexOf(p.id) - order.indexOf(q.id)); }
-    else order.forEach((id, k) => { lay(B(sid, id)).z = order.length - k; });
+    orderLayers(sid, li.dataset.kidOf, order);
     const moved = order[from] !== li.dataset.layer;
     if (moved) { renderSectionDom(sid); commit(before, 'Reordered layers'); }
     else model = JSON.parse(before);
