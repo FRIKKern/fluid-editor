@@ -93,7 +93,7 @@ import { bindPhoneWidth } from './phone-width.js'; import { bindOptionPaste } fr
 import './code-keys.js'; import './code-pairs.js';
 import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo } from './undo-keep.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
-import { bindPageFile, fileName, saveFile } from './page-file.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindPageList } from './page-list.js'; import { openPageSettings } from './page-settings.js'; import { bindExportSite } from './export-site.js'; import { bindSectionOutline, sectionName } from './section-outline.js';
+import { bindPageFile, fileName, saveFile } from './page-file.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindPageList } from './page-list.js'; import { openPageSettings } from './page-settings.js'; import { bindExportSite } from './export-site.js'; import { bindSectionOutline, sectionName } from './section-outline.js';
 const $ = (id) => document.getElementById(id);
 const frame = $('site-frame');
 const panel = $('panel');
@@ -2314,6 +2314,7 @@ dialogEl.addEventListener('scroll', () => dialogEl.style.setProperty('--dl-scrol
 bindChartGridRemove(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data.map((row) => [...row]) : null), (data) => setDialogValue('chartData', data)); // a Chart row's or series' Remove
 bindChartGridSort(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data : null), (data) => setDialogValue('chartData', data)); // a Chart header's Sort
 bindChartGridKeys(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data : null), (data) => setDialogValue('chartData', data)); // arrows and Enter go cell to cell
+bindChartGridMove(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data : null), (data) => setDialogValue('chartData', data)); // a Chart row or series moved by its grip or Alt+Arrow
 const chartPaletteList = bindChartPaletteList(dialogEl, () => (sel ? { el: blockEl(sel.bid), palette: chartOf(B(sel.sid, sel.bid)).palette } : null), (name) => setDialogValue('chartPalette', name)); // Color Palette's list previews on the canvas
 bindChartCsvFile(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)) : null)); // Chart's Open .csv file and Download .csv
 let dlgTab = null; // the open tab of T12's dialog

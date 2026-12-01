@@ -72,7 +72,9 @@
 .dl-cell.is-alt { background: #e4e4e4; }
 /* A focused cell: white, no ring (CAP-T12CHARTCELLS3.json focused: outline none, bg rgb(255, 255, 255)). */
 .dl-cell:focus { outline: none; background: #fff; }
-.dl-grip { left: 41px; width: 6px; height: 12px; margin-top: 16px; background: radial-gradient(circle, #b4b4b4 .8px, transparent 1px) 0 0 / 3px 3px; pointer-events: none; }
+.dl-grip { left: 41px; width: 6px; height: 12px; margin-top: 16px; background: radial-gradient(circle, #b4b4b4 .8px, transparent 1px) 0 0 / 3px 3px; cursor: grab; }
+/* Where a dragged row will land (chart-grid.js bindChartGridMove, ours). */
+.dl-drop { left: 33px; width: 506px; height: 2px; background: #3e3e3e; pointer-events: none; }
 /* The + is a 35.6 by 44 box, its 24px glyph centred (CAP-T12DCHART.json). */
 .dl-plus { display: flex; align-items: center; justify-content: center; width: 35.6px; height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 0; cursor: pointer; } /* the box keeps its "+" as the read has it; the cross draws it */
 /* A row's or series' Remove (chart-grid.js, not on the oracle): a 22 box over the grip or at the header's right end, shown

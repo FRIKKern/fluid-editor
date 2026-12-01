@@ -93,3 +93,60 @@ export function bindChartGridKeys(dialogEl, read, write) {
     go(at);
   });
 }
+
+// A data row or a series moves to another place (ours, not read on the oracle). The header row and the label column stay
+// put; a move off either end, or onto itself, gives the data back as it was.
+const moveAt = (list, from, to) => { const out = [...list], [x] = out.splice(from, 1); out.splice(to, 0, x); return out; };
+export const moveChartRow = (data, from, to) => (from >= 1 && to >= 1 && from < data.length && to < data.length && from !== to ? moveAt(data, from, to) : data);
+export const moveChartSeries = (data, from, to) => (from >= 1 && to >= 1 && from < data[0].length && to < data[0].length && from !== to ? data.map((row) => moveAt(row, from, to)) : data);
+
+// Alt+ArrowUp or Alt+ArrowDown in a data row's cell moves the row one place, Alt+ArrowLeft or Alt+ArrowRight in a series'
+// header moves the column, as Accordion and form rows move: one undo step (write), the focus kept in the moved cell. A row's
+// grip (or its Remove over it) dragged past 4px shows a line where the row will land; letting go moves it there.
+export function bindChartGridMove(dialogEl, read, write) {
+  const focus = (at) => dialogEl.querySelector(`[data-dl-cell="${at}"]`)?.focus({ preventScroll: true });
+  dialogEl.addEventListener('keydown', (e) => {
+    const cell = !e.isComposing && e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey && !dialogEl.querySelector('.dl-confirm') && e.target.closest?.('[data-dl-cell]');
+    if (!cell) return;
+    const [r, c] = cell.dataset.dlCell.split(',').map(Number), k = e.key;
+    const rows = (k === 'ArrowUp' || k === 'ArrowDown') && r >= 1, cols = (k === 'ArrowLeft' || k === 'ArrowRight') && r === 0 && c >= 1;
+    if (!rows && !cols) return;
+    e.preventDefault(); e.stopPropagation();
+    const step = k === 'ArrowUp' || k === 'ArrowLeft' ? -1 : 1;
+    cell.blur(); // a typed value is kept before the move
+    const data = read();
+    const next = data && (rows ? moveChartRow(data, r, r + step) : moveChartSeries(data, c, c + step));
+    if (!next || next === data) { focus(`${r},${c}`); return; }
+    write(next);
+    focus(rows ? `${r + step},${c}` : `0,${c + step}`);
+  });
+
+  let drag = null, swallow = false;
+  const line = () => drag.grid.querySelector('.dl-drop') || drag.grid.appendChild(Object.assign(document.createElement('span'), { className: 'dl-drop' }));
+  const end = () => { drag?.grid.querySelector('.dl-drop')?.remove(); drag = null; };
+  dialogEl.addEventListener('pointerdown', (e) => {
+    const h = e.button === 0 && e.target.closest?.('[data-dl-grip], [data-dl-remove^="row:"]'), grid = h?.closest('.dl-grid');
+    const from = h && Number(h.dataset.dlGrip ?? h.dataset.dlRemove.split(':')[1]);
+    if (!grid || !dialogEl.querySelector(`[data-dl-cell="${from},0"]`)) return;
+    drag = { grid, from, y: e.clientY, on: false, to: from };
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!drag || (!drag.on && Math.abs(e.clientY - drag.y) <= 4)) return;
+    drag.on = true;
+    const n = dialogEl.querySelectorAll('[data-dl-cell$=",0"]').length; // the header and each data row
+    const gap = Math.min(n, Math.max(1, Math.round((e.clientY - drag.grid.getBoundingClientRect().top) / 44)));
+    drag.to = gap > drag.from ? gap - 1 : gap;
+    line().style.top = `${44 * gap - 1}px`;
+  });
+  window.addEventListener('pointerup', () => {
+    if (!drag) return;
+    const { on, from, to } = drag;
+    end();
+    if (!on) return;
+    swallow = true; setTimeout(() => { swallow = false; }); // the click that ends a drag is not a Remove
+    const data = read(), next = data && moveChartRow(data, from, to);
+    if (next && next !== data) write(next);
+  });
+  window.addEventListener('pointercancel', end);
+  dialogEl.addEventListener('click', (e) => { if (swallow) { swallow = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+}

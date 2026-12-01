@@ -539,6 +539,32 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   add('Chart grid keys: ArrowRight from the middle of the text moves the caret only', JSON.stringify(mid) === JSON.stringify(['1,0', 4]), JSON.stringify(mid));
 }
 {
+  // Rows and series move (chart-grid.js, ours): Alt+ArrowDown in New York's label moves it below Las Vegas, the focus with it;
+  // one undo puts it back. Alt+ArrowRight in Population's header, with a second series added, moves it to column 2. Row 3's
+  // grip dragged above row 1 puts San Francisco first. moveChartRow leaves the header row where it is.
+  const { moveChartRow } = await import('../app/src/chart-grid.js');
+  const pure = moveChartRow([['L'], ['a'], ['b']], 1, 0);
+  add('Chart move: moveChartRow never moves a row above the header', JSON.stringify(pure) === JSON.stringify([['L'], ['a'], ['b']]), JSON.stringify(pure));
+  const { id } = await fresh('Chart');
+  const B = `fe.model.sections[1].blocks.find((o) => o.id === '${id}')`;
+  const labels = `[1, 2, 3].map((i) => dl.querySelector('[data-dl-cell="' + i + ',0"]')?.value ?? null)`;
+  q(`const c = dl.querySelector('[data-dl-cell="1,0"]'); c.focus(); return 'true';`);
+  browser(S, 'press', 'Alt+ArrowDown'); await pause(400);
+  const down = q(`return JSON.stringify([${labels}, document.activeElement.dataset.dlCell ?? null]);`);
+  add('Chart move: Alt+ArrowDown moves New York below Las Vegas, the focus with it', JSON.stringify(down) === JSON.stringify([['Las Vegas', 'New York', 'San Francisco'], '2,0']), JSON.stringify(down));
+  const back = q(`document.activeElement?.blur(); fe.undo(); await sleep(400); return JSON.stringify(${labels});`);
+  add('Chart move: one undo puts New York back first', JSON.stringify(back) === JSON.stringify(['New York', 'Las Vegas', 'San Francisco']), JSON.stringify(back));
+  q(`dl.querySelector('[data-dl-add="series"]')?.click(); await sleep(300); const c = dl.querySelector('[data-dl-cell="0,1"]'); c.focus(); c.setSelectionRange(0, 0); return 'true';`);
+  browser(S, 'press', 'Alt+ArrowRight'); await pause(400);
+  const right = q(`return JSON.stringify([${B}.chartData?.[0] ?? null, document.activeElement.dataset.dlCell ?? null]);`);
+  add('Chart move: Alt+ArrowRight moves Population to column 2', JSON.stringify(right) === JSON.stringify([['Label', '', 'Population'], '0,2']), JSON.stringify(right));
+  const pts = q(`document.activeElement?.blur(); const g = dl.querySelector('[data-dl-grip="3"]')?.getBoundingClientRect(), c = dl.querySelector('[data-dl-cell="1,0"]')?.getBoundingClientRect(); if (!g || !c) return 'null';
+    return JSON.stringify([[g.left + g.width / 2, g.top + g.height / 2], [g.left + g.width / 2, c.top + 4]]);`);
+  if (pts) { drag(S, pts[0], pts[1]); await pause(400); }
+  const dragged = pts && q(`return JSON.stringify([${labels}, dl.querySelectorAll('[data-dl-cell$=",0"]').length, !dl.querySelector('.dl-drop')]);`);
+  add('Chart move: row 3 dragged by its grip above row 1 puts San Francisco first', JSON.stringify(dragged) === JSON.stringify([['San Francisco', 'New York', 'Las Vegas'], 4, true]), JSON.stringify(dragged));
+}
+{
   // The Keyboard Shortcuts sheet (shortcuts-sheet.js, ours): ? on the canvas opens a named modal dialog with the editor's
   // shortcuts and the focus; Escape shuts it and the focus goes back where it was. ? typed in a Text being written is a ?.
   goto(S, `${BASE}/index.html`); await pause(1600);

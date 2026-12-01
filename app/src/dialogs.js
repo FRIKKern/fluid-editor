@@ -301,7 +301,7 @@ function rowHtml(r, cw, b, pages) {
       const sort = (y, x, c) => (d.length > 2 && !off ? `<button type="button" class="dl-sort" style="top:${y + 11}px;left:${x}px" data-dl-sort="${c}" aria-label="${esc(`Sort ${col(c)} ${chartSortsDown(d, c) ? 'descending' : 'ascending'}`)}">${SORT}</button>` : '');
       const rowsAt = [...d.slice(1).map((_, n) => 44 * (n + 1)), 44 * d.length + 2];
       const html = head.map((c, k) => cell(0, c, k >= 1 && k <= n ? d[0][k] ?? '' : '', ' is-head', k >= 1 && k <= n && `0,${k}`, 1, k + 1)).join('') + plus(0, plusAt, 'series')
-        + rowsAt.map((y, r) => body.map((c, k) => cell(y, c, k >= 1 && k <= n + 1 ? d[r + 1]?.[k - 1] ?? '' : '', r % 2 && d[r + 1] ? ' is-alt' : '', d[r + 1] && k >= 1 && k <= n + 1 && `${r + 1},${k - 1}`, r + 2, k + 1)).join('') + (d[r + 1] ? `<span class="dl-grip" style="top:${y}px"></span>${remove(y, 33, 'row', r + 1, d.length > 2)}` : plus(y, 55, 'row'))).join('')
+        + rowsAt.map((y, r) => body.map((c, k) => cell(y, c, k >= 1 && k <= n + 1 ? d[r + 1]?.[k - 1] ?? '' : '', r % 2 && d[r + 1] ? ' is-alt' : '', d[r + 1] && k >= 1 && k <= n + 1 && `${r + 1},${k - 1}`, r + 2, k + 1)).join('') + (d[r + 1] ? `<span class="dl-grip" style="top:${y}px"${off ? '' : ` data-dl-grip="${r + 1}"`}></span>${remove(y, 33, 'row', r + 1, d.length > 2)}` : plus(y, 55, 'row'))).join('')
         + series.map(([x], k) => remove(0, x + 110 - 28, 'series', k + 1, n > 1)).join('')
         + [[33 + 132, 0], ...series.map(([x], k) => [x + 110 - (n > 1 ? 28 : 0), k + 1])].map(([x, c]) => sort(0, x - 28, c)).join('');
       for (let again = true; again;) {
