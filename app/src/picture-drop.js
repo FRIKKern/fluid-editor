@@ -4,6 +4,7 @@ import { LAST_LINE } from './render.js';
 import { keepTint } from './image-tint.js';
 import { isPageDrop } from './page-file.js';
 import { isTextDrop } from './text-drop.js';
+import { readDescription } from './picture-meta.js';
 
 const PICTURE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 export const MAX_PICTURE = 20 * 1024 * 1024;
@@ -60,7 +61,8 @@ export function bindPictureDrop(doc, ed) {
     const no = pictureRefusal(file);
     if (no) { ed.refuse(no); return; }
     const bid = imageOf(e, sid);
-    const pic = await ed.read(file);
+    // The description saved in the file is a new Image's alt text; a replaced Image keeps its own.
+    const [pic, alt] = await Promise.all([ed.read(file), bid ? '' : readDescription(file)]);
     if (!pic) { ed.refuse('That file is not a picture'); return; }
     // On an Image block: its picture replaced, its place, size, crop shape, design and link kept.
     if (bid && ed.isImage(sid, bid)) {
@@ -70,6 +72,7 @@ export function bindPictureDrop(doc, ed) {
     ed.add(sid, (b, s, bp) => {
       Object.assign(b, { src: pic.src, aspect: pic.aspect, filename: file.name }); keepTint(b, 'tint', pic.tint);
       delete b.empty;
+      if (alt) b.alt = alt;
       if (bp !== 'desktop') return;
       b.layout.desktop.area = placeArea(cell, b.layout.desktop.area, LAST_LINE.desktop, s.rows.desktop);
       s.rows.desktop = Math.max(s.rows.desktop, ...s.blocks.map((o) => o.layout.desktop.area[2] - 1));
@@ -84,14 +87,15 @@ async function dropMany(ed, sid, files, cell) {
   const pics = [], skipped = [];
   for (const file of files) {
     const no = pictureRefusal(file), pic = !no && await ed.read(file);
-    if (pic) pics.push({ file, pic });
+    if (pic) pics.push({ file, pic, alt: await readDescription(file) });
     else skipped.push(`${file.name} ${no === 'That picture is over 20 MB' ? 'is over 20 MB' : 'is not a picture'}`);
   }
   if (!pics.length) { ed.refuse(`Nothing added, ${skipped.join(', ')}`); return; }
   const place = placeInRow(cell);
-  ed.addMany(sid, pics.map(({ file, pic }) => (b, s, bp) => {
+  ed.addMany(sid, pics.map(({ file, pic, alt }) => (b, s, bp) => {
     Object.assign(b, { src: pic.src, aspect: pic.aspect, filename: file.name }); keepTint(b, 'tint', pic.tint);
     delete b.empty;
+    if (alt) b.alt = alt;
     if (bp === 'desktop') place(b, s);
   }));
   if (skipped.length) ed.refuse(`${pics.length} added, ${skipped.join(', ')}`);
@@ -117,11 +121,12 @@ export function placeInRow(cell) {
 export async function pastePicture(ed, sid, file, place) {
   const no = pictureRefusal(file);
   if (no) { ed.refuse(no); return; }
-  const pic = await ed.read(file);
+  const [pic, alt] = await Promise.all([ed.read(file), readDescription(file)]);
   if (!pic) { ed.refuse('That file is not a picture'); return; }
   ed.add(sid, (b, s) => {
     Object.assign(b, { src: pic.src, aspect: pic.aspect, filename: file.name }); keepTint(b, 'tint', pic.tint);
     delete b.empty;
+    if (alt) b.alt = alt;
     place(b, s);
   });
 }

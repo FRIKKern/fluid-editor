@@ -36,6 +36,7 @@ import { markdownHtml } from '../app/src/markdown.js';
 import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
 import { pairsFor } from '../app/src/font-pairs.js';
 import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.js';
+import { pictureDescription, isCameraFiller } from '../app/src/picture-meta.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -416,6 +417,23 @@ for (const [what, ok] of [
     ["readingLine of a 700-word page in 'no' is '4 min lesing'", readingLine(page(700), 'no') === '4 min lesing'],
     ["readingLine of a 700-word page with 12 pictures is '4 min read · 12 pictures', with 3 no count", readingLine(page(700, 12)) === '4 min read · 12 pictures' && readingLine(page(700, 3)) === '4 min read'],
   ]) { total++; if (!ok) errors.push(`Content Link reading line: ${what}`); }
+}
+// A dropped or pasted picture's alt text from the description saved inside it (picture-meta.js, ours): XMP first,
+// then EXIF ImageDescription, then IPTC Caption; camera filler is not used.
+{
+  const bytes = (str) => [...new TextEncoder().encode(str)], seg = (marker, b) => [0xff, marker, (b.length + 2) >> 8, (b.length + 2) & 255, ...b];
+  const jpeg = (...segs) => new Uint8Array([0xff, 0xd8, ...segs.flat(), 0xff, 0xd9]);
+  const desc = bytes('Harbour at dawn\0'); // big-endian TIFF: IFD0 at 8 with one ASCII ImageDescription, its words at 26
+  const tiff = [0x4d, 0x4d, 0, 0x2a, 0, 0, 0, 8, 0, 1, 0x01, 0x0e, 0, 2, 0, 0, 0, desc.length, 0, 0, 0, 26, 0, 0, 0, 0, ...desc];
+  const xmp = 'http://ns.adobe.com/xap/1.0/\0<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF><rdf:Description>'
+    + '<dc:description><rdf:Alt><rdf:li xml:lang="x-default">Red door</rdf:li></rdf:Alt></dc:description></rdf:Description></rdf:RDF></x:xmpmeta>';
+  const jfif = seg(0xe0, bytes('JFIF\0\x01\x01\0\0\x01\0\x01\0\0'));
+  for (const [what, ok] of [
+    ["an APP1 Exif ImageDescription 'Harbour at dawn' gives 'Harbour at dawn'", pictureDescription(jpeg(jfif, seg(0xe1, [...bytes('Exif\0\0'), ...tiff]))) === 'Harbour at dawn'],
+    ["an XMP dc:description 'Red door' gives 'Red door'", pictureDescription(jpeg(jfif, seg(0xe1, bytes(xmp)))) === 'Red door'],
+    ["isCameraFiller('OLYMPUS DIGITAL CAMERA') and 'SONY DSC' are filler, 'Red door' is not", isCameraFiller('OLYMPUS DIGITAL CAMERA') && isCameraFiller('SONY DSC') && !isCameraFiller('Red door')],
+    ["bytes with neither give ''", pictureDescription(jpeg(jfif)) === ''],
+  ]) { total++; if (!ok) errors.push(`Picture description: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
