@@ -23,6 +23,7 @@ import { effectData, IMAGE_EFFECT_SCRIPT } from './image-effects.js';
 import { lensAttrs } from './image-magnify.js';
 import { hotspotsHtml } from './image-hotspots.js';
 import { compareHtml } from './image-compare.js';
+import { posterHtml } from './image-layout-poster.js'; // the Poster layout's Title, Subtitle and Button
 import { tintOnload, tintStyle, withTint } from './image-tint.js';
 import { ASPECTS, galleryOf, chartOf, CHART_PALETTES } from './dialogs.js';
 import { fullNumber, shortNumber } from './chart-numbers.js';
@@ -689,7 +690,7 @@ function blockInner(b, model) {
       // A link around a picture with no alt is named by where it goes.
       const pic = safeHref(b.href) && !b.lightbox ? `<a class="sqs-block-image-link" href="${escapeHtml(safeHref(b.href))}"${alt ? '' : ` aria-label="${escapeHtml(b.href)}"`}${b.newTab ? ' target="_blank" rel="noopener noreferrer"' : ''}>${inner}</a>` : inner;
       // The measured chain (parity/findings/BLOCKTYPES.json): an image holds the alignment wrapper.
-      return `<div class="sqs-block image-block sqs-block-image sqs-stretched${mode}" data-block-type="1337" id="block-${b.id}"${b.lightbox && b.lightboxTheme === 'light' ? ' data-lightbox-theme="light"' : ''}><div class="sqs-block-content"><div class="fluid-image-component-root image-block-outer-wrapper design-layout-fluid image-position-center"><div class="fluid-image-animation-wrapper sqs-image sqs-block-alignment-wrapper">${pic}</div></div></div></div>`;
+      return `<div class="sqs-block image-block sqs-block-image sqs-stretched${mode}" data-block-type="1337" id="block-${b.id}"${b.lightbox && b.lightboxTheme === 'light' ? ' data-lightbox-theme="light"' : ''}><div class="sqs-block-content"><div class="fluid-image-component-root image-block-outer-wrapper design-layout-fluid image-position-center${b.layout === 'poster' ? ' design-layout-poster' : ''}"><div class="fluid-image-animation-wrapper sqs-image sqs-block-alignment-wrapper"${b.layout === 'poster' ? ' style="position:relative;height:100%"' : ''}>${pic}${posterHtml(b, model?.siteStyles, escapeHtml, safeHref)}</div></div></div></div>`;
     }
     case 'accordion':
       // A Background on marks the block, so its dividers and icon take the theme's "on Background" rows (theme-rows.js).
