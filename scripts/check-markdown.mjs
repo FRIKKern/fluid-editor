@@ -21,6 +21,7 @@ import { xIntent } from '../app/src/quote-share.js';
 import { chartMarkdown, menuMarkdown, frontMatter } from '../app/src/md-export-blocks.js';
 import { pageMarkdown } from '../app/src/export-markdown.js';
 import { formMarkdown } from '../app/src/md-export-form.js';
+import { linkMarkdown } from '../app/src/md-export-links.js';
 import { markdownCopies, llmsTxt, withMarkdownCopies } from '../app/src/export-llms.js';
 import { codeFileName, extOfMode } from '../app/src/code-download.js';
 import { lineRange, CODE_LINES_SCRIPT } from '../app/src/code-lines.js';
@@ -499,6 +500,23 @@ for (const [name, ok, seen] of [
   for (const [name, ok, seen] of [
     ['Export Markdown form questions: the name, then each question numbered', ['**Booking**', '1. Name (required)', '2. Email *email*', '3. Size *pick one*', '   - S'].every((t) => md.includes(t)), md],
     ['Export Markdown form questions: the page writes the form, nothing left out', page.includes('1. Name (required)') && !page.includes('is on the web page only') && !left.length, { page, left }],
+  ]) {
+    n++;
+    if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
+}
+// Export Markdown event and copy links (md-export-links.js, ours): an Add to calendar link is its label, day, place and a Google
+// Calendar link; a Copy text link its label and the text in inline code; others stay links. Buttons and Text links alike.
+{
+  const ev = eventHref({ title: 'Launch', start: '2026-03-12T19:00:00Z', end: '2026-03-12T21:00:00Z', location: 'Oslo' });
+  const party = linkMarkdown('Party', ev), copy = linkMarkdown('Discount code', 'copy:SPRING10'), site = linkMarkdown('Site', 'https://a.io');
+  const page = pageMarkdown({ title: 'P', sections: [{ id: 's', blocks: [{ id: 'b', type: 'button', label: 'Party', href: ev },
+    { id: 't', type: 'text', html: `<p>Join <a href="${ev}">the launch</a> or <a href="copy:SPRING10">Discount code</a>.</p>` }] }] });
+  for (const [name, ok, seen] of [
+    ['Export Markdown event and copy links: an event as words', ['**Party**', 'Thursday 12 March 2026, 19:00-21:00 UTC', 'Oslo', 'calendar.google.com'].every((t) => party.includes(t)) && !party.includes('event:'), party],
+    ['Export Markdown event and copy links: a copy text', copy === 'Discount code: `SPRING10`', copy],
+    ['Export Markdown event and copy links: other links as before', site === '[Site](https://a.io)', site],
+    ['Export Markdown event and copy links: the page has no event: or copy: link', !page.includes('(event:') && !page.includes('(copy:') && page.includes('**the launch**') && page.includes('Discount code: `SPRING10`'), page],
   ]) {
     n++;
     if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
