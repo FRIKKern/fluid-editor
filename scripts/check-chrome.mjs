@@ -64,6 +64,7 @@ import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
 import { keptDelay, leaveSave, delayListHtml, DEFAULT_DELAY } from '../app/src/autosave-delay.js';
+import { setFields, setsHtml } from '../app/src/form-field-sets.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -683,6 +684,23 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave with dirty false: want false');
   const list = delayListHtml(60000), checked = [...list.matchAll(/aria-checked="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
   if (!/aria-checked="true"[^>]*>After 1 minute</.test(list) || !checked.includes('After 1 minute') || !list.includes('aria-checked="false" data-ms="30000">After 30 seconds')) errors.push(`delayListHtml(60000): want 'After 1 minute' alone of the waits aria-checked true, got ${list}`);
+}
+// Add Field's field sets (field-sets-more.js, ours): Booking's kinds in order with Name and Email required, Job
+// application's CV a File Upload, Order's Quantity from 1, each field its own settings; the Sets row has all seven, no key twice.
+{
+  const booking = setFields('booking'), kinds = booking.map((f) => f.kind).join();
+  if (kinds !== 'name,email,phone,date,time,number,textarea') errors.push(`setFields('booking') kinds: want name,email,phone,date,time,number,textarea, got ${kinds}`);
+  if (!booking[0]?.parts.every((p) => p.endsWith('(required)')) || !booking[1]?.label.endsWith('(required)') || booking[2]?.label.endsWith('(required)')) errors.push(`setFields('booking'): want Name and Email required, the rest not: ${JSON.stringify(booking.slice(0, 3))}`);
+  const cv = setFields('job').find((f) => f.kind === 'file');
+  if (!cv || cv.label !== 'CV' || !cv.fileTypes?.[1]) errors.push(`setFields('job'): want a File Upload 'CV' taking Documents, got ${JSON.stringify(cv)}`);
+  const order = setFields('order'), qty = order.find((f) => f.kind === 'number');
+  if (Number(qty?.min) !== 1) errors.push(`setFields('order'): want a Number field whose min is 1, got ${JSON.stringify(qty)}`);
+  order.find((f) => f.kind === 'select').options.push('More');
+  if (setFields('order').find((f) => f.kind === 'select').options.length !== 3) errors.push("setFields('order'): a second Order shares the first one's Item options");
+  const row = setsHtml(), keys = [...row.matchAll(/data-ff="set:([\w-]+)"/g)].map((m) => m[1]);
+  for (const t of ['Contact', 'Event Sign-up', 'Feedback', 'Booking', 'Newsletter', 'Job application', 'Order']) if (!row.includes(`<span>${t}</span>`)) errors.push(`setsHtml(): no ${t} tile`);
+  if (keys.length !== 7 || new Set(keys).size !== keys.length) errors.push(`setsHtml(): want seven set keys, none twice, got ${keys.join()}`);
+  if ((row.match(/tabindex="0"/g) || []).length !== 1) errors.push('setsHtml(): want the Sets row as one Tab stop');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
