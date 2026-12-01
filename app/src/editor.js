@@ -41,6 +41,7 @@ import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutsPickTop, s
 import { artSeg, artShuffled, clampArt } from './section-art-rows.js';
 import { linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
 import { SITE_PAGES, activeOption, anchorClash, moveActive, sectionAnchors, syncSuggest } from './link-suggest.js';
+import { onLinkMenuKey } from './link-menu-keys.js';
 import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop } from './phone-order.js';
 import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with the find bar's marks
 import { tabArrows } from './tab-keys.js';
@@ -5892,6 +5893,12 @@ function writeLinkForm() {
   const v = linkFormHref();
   liveLink((b) => { if (v) b.href = v; else delete b.href; delete b.newTab; });
 }
+// The kind menu opens over the page list, which closes (LINKMENU.json).
+function openLinkMenu() {
+  linkPop.querySelector('.lk-menu').hidden = false;
+  linkPop.querySelector('.lk-pill').setAttribute('aria-expanded', 'true');
+  showLinkList(false);
+}
 // Another kind starts empty. Back on URL the box is on, and a link that was there leaves target
 // behind it (LINKMENU.json).
 function switchLinkKind(kind) {
@@ -5922,6 +5929,7 @@ function onLinkBoxKey(e) {
 }
 linkPop.addEventListener('keydown', (e) => {
   if (linkPop.classList.contains('is-box')) onLinkBoxKey(e);
+  if (onLinkMenuKey(e, linkPop, { open: openLinkMenu, pick: switchLinkKind })) return;
   // ArrowDown and ArrowUp walk the page list, opening it if it was closed; Enter then picks the page.
   if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target.matches('.lk-input') && !e.altKey && !e.metaKey) {
     e.preventDefault(); e.stopPropagation();
@@ -5994,9 +6002,10 @@ linkPop.addEventListener('click', (e) => {
   }
   const menu = linkPop.querySelector('.lk-menu');
   const pill = e.target.closest('.lk-pill');
-  menu.hidden = pill ? !menu.hidden : true;
-  linkPop.querySelector('.lk-pill').setAttribute('aria-expanded', String(!menu.hidden));
-  if (pill) { if (!menu.hidden) showLinkList(false); return; }
+  if (pill && menu.hidden) { openLinkMenu(); return; }
+  menu.hidden = true;
+  linkPop.querySelector('.lk-pill').setAttribute('aria-expanded', 'false');
+  if (pill) return;
   // Learn more opens the oracle's help article in a new tab, and the editor closes. Ours has no such page.
   if (e.target.closest('.lk-learn')) { closeLinkPopover(); return; }
   const kind = e.target.closest('.lk-kind');

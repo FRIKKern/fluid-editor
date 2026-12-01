@@ -288,8 +288,8 @@ const CHEVRON = '<svg class="lk-chevron" width="12" height="8" viewBox="0 0 12 8
 const CHECK = '<svg class="lk-check" width="14" height="12" viewBox="0 0 14 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 6.5l4 4 8-9"/></svg>';
 function linkHeadHtml(kind) {
   const name = LINK_KINDS.find(([k]) => k === kind)[1];
-  const rows = LINK_KINDS.map(([k, label]) => `<button type="button" class="lk-kind" data-kind="${k}"${k === 'file' ? ' disabled data-unbuilt' : ''}>${LINK_ICONS[k]}<span>${label}</span>${k === kind ? CHECK : ''}</button>`).join('');
-  return `<div class="lk-head"><button type="button" class="lk-pill" aria-expanded="false">${LINK_ICONS[kind]}<span>${name}</span>${CHEVRON}</button>`
+  const rows = LINK_KINDS.map(([k, label]) => `<button type="button" class="lk-kind" data-kind="${k}" tabindex="-1"${k === 'file' ? ' disabled data-unbuilt' : ''}>${LINK_ICONS[k]}<span>${label}</span>${k === kind ? CHECK : ''}</button>`).join('');
+  return `<div class="lk-head"><button type="button" class="lk-pill" aria-haspopup="true" aria-expanded="false">${LINK_ICONS[kind]}<span>${name}</span>${CHEVRON}</button>`
     + `<div class="lk-menu" hidden>${rows}<div class="lk-sep" role="separator"></div><button type="button" class="lk-learn">${LINK_ICONS.info}<span>Learn more</span></button></div></div>`;
 }
 // The box a linked Button opens from its toolbar (CAP-E7REOPEN2.json): the link as the panel's row shows it, then Edit, Copy and

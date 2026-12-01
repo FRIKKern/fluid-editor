@@ -171,6 +171,26 @@ add('# lists the page anchors under This page', anc.options.join() === '#service
 add('ArrowDown, Enter links #services', anc.model === '#services' && anc.a === '#services', JSON.stringify(anc));
 add('A used Anchor Link is refused', anc.kept === 'contact-us' && anc.box === 'contact-us' && anc.msg === 'services is used by another section', JSON.stringify(anc));
 
+// The link editor's kind menu from the keyboard: Enter on the pill opens it on URL, ArrowDown skips File to Email, Enter
+// switches to Email with the focus in its field; Escape closes the menu alone, the typed address kept, the focus on the pill.
+evalJs(S, `(async () => { ${sleep} fe.select(null); const next = JSON.parse(window.__start); const one = next.sections[1].blocks.find((x) => x.id === '${id}'); delete one.href; delete one.newTab; fe.load(next); await sleep(300); return 'true'; })()`); await pause(100);
+const km = evalJs(S, `(async () => { ${sleep} fe.select(${JSON.stringify(sid)}, ${J}); await sleep(200); document.querySelector('#block-toolbar [data-tb="link"]').click(); await sleep(200);
+  const P = document.getElementById('link-popover'), q = (s) => P.querySelector(s), out = {};
+  const key = (k) => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+  const at = () => { const a = document.activeElement; return a.matches('.lk-kind') ? a.dataset.kind : a.matches('.lk-pill') ? 'pill' : a.dataset.f || (a.matches('.lk-input') ? 'link' : a.tagName); };
+  q('.lk-pill').focus(); key('Enter'); await sleep(60); out.open = [at(), !q('.lk-menu').hidden, q('.lk-pill').getAttribute('aria-expanded')];
+  key('ArrowDown'); await sleep(40); out.down = at();
+  key('Enter'); await sleep(150); out.picked = [P.dataset.kind, at(), !P.hidden, q('.lk-menu').hidden];
+  const to = q('[data-f="to"]'); to.value = 'a@b.co'; to.dispatchEvent(new Event('input', { bubbles: true })); await sleep(60);
+  q('.lk-pill').focus(); key('Enter'); await sleep(60); out.reopen = at();
+  key('Escape'); await sleep(60); out.esc = [q('.lk-menu').hidden, !P.hidden, at(), q('[data-f="to"]')?.value, q('.lk-pill').getAttribute('aria-expanded')];
+  for (let n = 0; n < 2 && !P.hidden; n++) { key('Escape'); await sleep(60); }
+  return JSON.stringify(out); })()`);
+add('Link kind menu: Enter on the pill opens on URL', km.open.join() === 'url,true,true', JSON.stringify(km));
+add('Link kind menu: ArrowDown skips File', km.down === 'email', JSON.stringify(km));
+add('Link kind menu: Enter picks Email, focus in To', km.picked.join() === 'email,to,true,true', JSON.stringify(km));
+add('Link kind menu: Escape closes the menu alone', km.reopen === 'email' && km.esc.join() === 'true,true,pill,a@b.co,false', JSON.stringify(km));
+
 console.log(`Button: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/button-check.json', import.meta.url), `${JSON.stringify({ check: 'button design tab as on the oracle', pass, total, results }, null, 2)}\n`);
 if (!total || pass !== total) process.exitCode = 1;
