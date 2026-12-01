@@ -31,6 +31,7 @@ import { upright, uprightHtml } from '../app/src/line-vertical.js';
 import { addBlockMenuHtml } from '../app/src/menus.js';
 import { peaksOf, wavePath, waveHtml } from '../app/src/audio-wave.js';
 import { audioHtml } from '../app/src/audio-block.js';
+import { bgVideoLink, linkedBgHtml } from '../app/src/section-bg-video-link.js';
 import { fixedOn, fixedStyle, fixedRowHtml, FIXED_CSS } from '../app/src/section-bg-fixed.js';
 import { bgFocalStyle } from '../app/src/section-bg-look.js';
 import { CALLOUTS, calloutOf, calloutCss, calloutHtml } from '../app/src/text-callout.js';
@@ -300,6 +301,17 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   const c = styleChanges({ colors: { accent: '#3b5bdb' } }, { colors: { accent: '#e8590c' } });
   if (c.length !== 1 || !c[0].words.includes('#3b5bdb') || !c[0].words.includes('#e8590c') || (changesHtml(c).match(/class="ss-chg-sw"/g) || []).length !== 2) throw new Error(`a colour change gives ${JSON.stringify(c)}`);
   if (styleChanges({ type: { h: { s1: 4 } } }, { type: { h: { s1: 4.5 } } })[0]?.words !== 'Heading 1 Size: 4 rem → 4.5 rem') throw new Error('Heading 1 Size is not named with its unit');
+}
+
+// A section's background video as a YouTube or Vimeo link (section-bg-video-link.js): muted, looped, from its t= time.
+{
+  const yt = bgVideoLink('https://youtu.be/abc123?t=30');
+  if (!yt || !['youtube-nocookie.com/embed/abc123', 'mute=1', 'loop=1', 'playlist=abc123', 'start=30'].every((w) => yt.includes(w))) throw new Error(`bgVideoLink of a youtu.be link with t=30 gives ${yt}`);
+  const vm = bgVideoLink('https://vimeo.com/76979871');
+  if (!vm || !vm.includes('background=1')) throw new Error(`bgVideoLink of a Vimeo link gives ${vm}`);
+  if (bgVideoLink('https://example.com/a.mp4') !== null) throw new Error('bgVideoLink takes a link that is not YouTube or Vimeo');
+  const html = linkedBgHtml({ bgKind: 'Video', bgVideoLink: 'https://youtu.be/abc123', bgFallback: 'still.jpg' });
+  if (!/<img[^>]*src="still\.jpg"/.test(html) || !/<iframe[^>]*title="Background video"/.test(html)) throw new Error(`linkedBgHtml with a fallback picture gives ${html}`);
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
