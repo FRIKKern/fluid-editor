@@ -28,6 +28,8 @@ import { phoneIssues } from '../app/src/page-check-phone.js';
 import { DEMO } from '../app/src/demo-data.js';
 import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
 import { pageSettingsHtml } from '../app/src/page-settings.js';
+import { contentsEntries, contentsHtml } from '../app/src/print-contents.js';
+import { printSiteHtml } from '../app/src/print-site.js';
 import { sectionLinkOf, headingOf, COPY_LINK_ROW } from '../app/src/section-link-copy.js';
 import { fsMode, fsLabel } from '../app/src/map-fullscreen.js';
 import { previewModel, previewHtml } from '../app/src/promo-preview.js';
@@ -489,6 +491,21 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   }
   if (!/<button class="header-more-button"[^>]*aria-expanded="false"[^>]*>More<\/button>/.test(moreHtml())) errors.push('moreHtml has no closed More button');
   if (!HEADER_FIT_SCRIPT.includes('bindHeaderMore') || !HEADER_FIT_SCRIPT.includes('function fitLinks')) errors.push('HEADER_FIT_SCRIPT does not run bindHeaderMore with fitLinks');
+}
+// Print Site's contents sheet (print-contents.js, ours): each page's title, its part and up to three first headings;
+// the sheet links every part, and a site of one page prints none.
+{
+  const pages = [{ title: 'Home', sections: [{ blocks: [{ type: 'text', html: '<h1>Welcome</h1><h2>Work</h2>' }] }] }, { title: 'About', sections: [] }];
+  const got = contentsEntries(pages), want = [{ title: 'Home', id: 'print-1', heads: ['Welcome', 'Work'] }, { title: 'About', id: 'print-2', heads: [] }];
+  if (JSON.stringify(got) !== JSON.stringify(want)) errors.push(`contentsEntries: want ${JSON.stringify(want)}, got ${JSON.stringify(got)}`);
+  const html = contentsHtml(got, { title: 'Studio' }, '1 Dec 2026');
+  for (const href of ['href="#print-1"', 'href="#print-2"']) if (!html.includes(href)) errors.push(`contentsHtml has no link ${href}`);
+  const four = contentsEntries([{ title: 'Md', sections: [{ hidden: true, blocks: [{ type: 'text', html: '<h1>Off</h1>' }] }, { blocks: [{ type: 'markdown', text: '# One\n\n## Two & more\n\n### Three\n\n#### Four' }] }] }]);
+  if (JSON.stringify(four[0].heads) !== JSON.stringify(['One', 'Two & more', 'Three'])) errors.push(`contentsEntries of a Markdown block: want its first three headings and none from a hidden section, got ${JSON.stringify(four[0].heads)}`);
+  if (printSiteHtml([pages[0]], '').includes('fe-print-contents')) errors.push('printSiteHtml of one page holds a contents sheet');
+  const two = printSiteHtml(pages, '');
+  if (!(two.indexOf('fe-print-contents') >= 0 && two.indexOf('fe-print-contents') < two.indexOf('id="print-1"') && two.includes('id="print-2"'))) errors.push('printSiteHtml of two pages does not start with the contents sheet before parts print-1 and print-2');
+  if (printSiteHtml(pages, '', pages[0], { contents: false }).includes('fe-print-contents')) errors.push('printSiteHtml with contents off holds a contents sheet');
 }
 if (errors.length) {
   console.error(errors.join('\n'));

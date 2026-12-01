@@ -3,19 +3,25 @@
 // in export-site.js). They go into one hidden frame, one after another, each on a new sheet under an <h1> of its title and
 // with the site footer, then the frame's print dialog opens, so the whole site prints or saves as one PDF. The published
 // page's print rules (site.css @media print) apply; hidden sections stay out (section-hide.js). No page scripts run in it.
+// A site of more than one page starts with a contents sheet (print-contents.js), unless its box beside the button is off.
 import { printPageHtml, escapeHtml } from './render.js';
 import { siteStylesHead } from './site-style-packs.js';
-import { htmlLangAttrs } from './page-seo.js';
-import { siteModels } from './export-site.js';
+import { htmlLangAttrs, pageLang } from './page-seo.js';
+import { siteModels, pageNames } from './export-site.js';
+import { keptAddress, pageAddress } from './export-sitemap.js';
+import { folderFiles } from './export-folders.js';
+import { contentsEntries, contentsHtml, CONTENTS_CSS, bindContentsBox } from './print-contents.js';
 
 // Each page starts a sheet; the first needs no break of its own.
 export const PRINT_CSS = '.fe-print-page { break-before: page; }\n.fe-print-page:first-child { break-before: auto; }\n'
   + '.fe-print-title { margin: 0; padding: 24px 4%; font: 600 28px/1.2 sans-serif; color: #000; background: #fff; }';
 
 // One document holding every page model given, in order. `open` (the open page) gives the language, the site title the
-// print dialog names the file by, and the Site Styles every page is drawn with.
-export function printSiteHtml(models, siteCss, open = models[0] || {}) {
-  const pages = models.map((m) => `<section class="fe-print-page">\n<h1 class="fe-print-title">${escapeHtml(m.title || 'Page')}</h1>\n${printPageHtml(m)}\n</section>`).join('\n');
+// print dialog names the file by, and the Site Styles every page is drawn with. contents: whether more than one page
+// starts with the contents sheet, dated `date`, page i's address addresses[i] when there is one.
+export function printSiteHtml(models, siteCss, open = models[0] || {}, { contents = true, date = '', addresses = [] } = {}) {
+  const sheet = contents && models.length > 1 ? contentsHtml(contentsEntries(models, addresses), { title: open.header?.title }, date) : '';
+  const pages = (sheet ? [sheet] : []).concat(models.map((m, i) => `<section class="fe-print-page" id="print-${i + 1}">\n<h1 class="fe-print-title">${escapeHtml(m.title || 'Page')}</h1>\n${printPageHtml(m)}\n</section>`)).join('\n');
   return `<!doctype html>
 <html ${htmlLangAttrs(open)}>
 <head>
@@ -24,7 +30,7 @@ export function printSiteHtml(models, siteCss, open = models[0] || {}) {
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;1,400&display=swap">
 <style>${siteCss}</style>
 ${siteStylesHead(open.siteStyles)}
-<style>${PRINT_CSS}</style>
+<style>${PRINT_CSS}${sheet ? `\n${CONTENTS_CSS}` : ''}</style>
 </head>
 <body>
 ${pages}
@@ -43,10 +49,21 @@ export function picturesReady(doc, ms = 10000) {
   return Promise.race([Promise.all([...pics, doc.fonts?.ready]), new Promise((done) => (doc.defaultView || globalThis).setTimeout(done, ms))]);
 }
 
+// Each page's full address when Export Site has the site's address (export-sitemap.js), laid out as its Folders box says.
+function printAddresses(models) {
+  const base = keptAddress();
+  if (!base) return [];
+  const names = pageNames(models);
+  const laid = document.getElementById('export-folders')?.checked ? folderFiles(names.map((name) => ({ name }))).map((f) => f.name) : names;
+  return laid.map((n) => pageAddress(base, n));
+}
+
 // read(): the open model, any open edit closed first. current: the open page's name (null for the demo).
 // told(text): the editor's own note of what happened, 'Printing 5 pages'.
 export function bindPrintSite({ read, current, told }) {
-  document.getElementById('print-site').addEventListener('click', async () => {
+  const button = document.getElementById('print-site');
+  const contents = bindContentsBox(button);
+  button.addEventListener('click', async () => {
     const open = read(); // the words still in the edit are printed
     const [css, models] = await Promise.all([fetch('src/site.css').then((r) => r.text()), siteModels(current, open)]);
     const text = `Printing ${models.length} page${models.length === 1 ? '' : 's'}`;
@@ -65,7 +82,7 @@ export function bindPrintSite({ read, current, told }) {
       x.contentWindow.focus();
       x.contentWindow.print();
     }, { once: true });
-    x.srcdoc = printSiteHtml(models, css, open);
+    x.srcdoc = printSiteHtml(models, css, open, { contents: contents(), date: new Date().toLocaleDateString(pageLang(open)), addresses: printAddresses(models) });
     document.body.append(x);
   });
 }
