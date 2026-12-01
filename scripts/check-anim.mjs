@@ -20,6 +20,7 @@ import { backToTopHtml, backToTopShown, scrollTopMs, BACK_TO_TOP_SCRIPT } from '
 import { timeLink, copyRowHtml, VIDEO_TIME_LINK_SCRIPT } from '../app/src/video-time-link.js';
 import { hashTime } from '../app/src/video-chapters.js';
 import { VIDEO_SEEK_SCRIPT } from '../app/src/video-seek.js';
+import { playOrder } from '../app/src/anim-playall.js';
 
 let fails = 0, total = 0;
 const is = (what, ok) => { total++; if (!ok) { fails++; console.log(`anim DIFF ${what}`); } };
@@ -156,6 +157,20 @@ is('no time yet is the plain link', timeLink('https://a.test/page', 'block-v1', 
 is('the page reads the link back as 65 s', hashTime(vlink.split('&').pop().slice(2)) === 65 && vlink.split('&').pop() === 't=65');
 is('the Settings row reads Copy link at 1:05, or Copy link with no time', copyRowHtml('1:05').includes('>Copy link at 1:05<') && copyRowHtml('').includes('>Copy link<') && copyRowHtml('1:05').includes('role="menuitem"'));
 is('the time link script parses and runs with the video seek script', (() => { try { new Function(VIDEO_TIME_LINK_SCRIPT); return VIDEO_SEEK_SCRIPT.includes(VIDEO_TIME_LINK_SCRIPT); } catch { return false; } })());
+
+// Play all (anim-playall.js): the On Appear blocks in page order, section by section, top row first; an On Hover block
+// and a switched-off row play nothing; the Site Styles stagger puts the second block of a section a step later.
+const blk = (id, row, animations) => ({ id, layout: { desktop: { area: [row, 1, row + 1, 5] } }, animations });
+const appear = () => newAnimation('appear', 'appear-1');
+const order = playOrder([
+  { id: 's1', blocks: [blk('b3', 3, [appear()]), blk('hov', 2, [newAnimation('hover', 'hover-1')]), blk('b1', 1, [appear()]), blk('off', 4, [{ ...appear(), off: true }])] },
+  { id: 's2', blocks: [blk('c1', 1, [appear()])] },
+], 'desktop', 0.1);
+is(`Play all plays b1, b3, then c1 (${order.map((x) => x.id)})`, order.map((x) => x.id).join() === 'b1,b3,c1');
+is(`with stagger 0.1 the second block starts 0.1 s after the first, a new section at 0 (${order.map((x) => x.at)})`, order.map((x) => x.at).join() === '0,0.1,0');
+is('each plays its On Appear row', order.every((x) => x.rows.length === 1 && x.rows[0].trigger === 'appear' && x.site === ''));
+const siteOrder = playOrder([{ id: 's1', blocks: [blk('plain', 1, []), blk('own', 2, [appear()]), blk('offOnly', 3, [{ ...appear(), off: true }])] }], 'desktop', 0, 'fade');
+is(`Site Styles plays only on a block with no rows of its own (${siteOrder.map((x) => `${x.id}:${x.site}`)})`, siteOrder.map((x) => `${x.id}:${x.site}`).join() === 'plain:fade,own:');
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);

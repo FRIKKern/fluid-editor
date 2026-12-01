@@ -1327,6 +1327,9 @@ body.is-preview .notes-list { display: none; }
 body.is-preview #hidden-toggle, body.styles-open #hidden-toggle { display: none; }
 .bar-left .tb-anim-marks { margin-left: 8px; } /* Animations (anim-badges.js, ours) */
 body.is-preview #anim-marks-toggle { display: none; }
+.bar-left .tb-anim-play { height: 28px; margin-left: 6px; padding: 0 10px; border: 1px solid #d4d4d4; border-radius: 14px; background: transparent; color: #0e0e0e; font: 500 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; } /* Play all (anim-playall.js, ours) */
+.bar-left .tb-anim-play:hover { background: #f2f2f2; }
+.bar-left .tb-anim-play[hidden], body.is-preview .tb-anim-play { display: none; }
 .bar-right { display: flex; align-items: center; justify-content: flex-end; gap: 0; grid-column: 3; }
 .bar-right .tb-seg { gap: 0; padding: 0; border: 2px solid #f2f2f2; border-radius: 3px; background: #f2f2f2; }
 .bar-right .tb-seg-btn { width: 46px; height: 32px; border-radius: 2px; color: #666; }
