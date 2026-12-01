@@ -25,6 +25,7 @@ import { scrollingContentHtml } from '../app/src/scrolling-panel.js';
 import { fileName, isPageModel } from '../app/src/page-file.js';
 import { versionFileName, downloadVersion } from '../app/src/save-download.js';
 import { stepWords } from '../app/src/step-words.js';
+import { stepBar, stepState, stepsSaid } from '../app/src/form-step-bar.js';
 import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
 import { linkIssues, anchorsOf } from '../app/src/check-links.js';
@@ -771,6 +772,22 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const out = updateLinks(model, 'about-us', 'our-story'), blocks = out.sections[0].blocks;
   if (blocks[0].href !== '/our-story') errors.push(`updateLinks of a Button to /about-us: want /our-story, got ${blocks[0].href}`);
   if (blocks[1].html !== '<p><a href="/our-story#team">Team</a> <a href="/about-usx">Other</a></p>') errors.push(`updateLinks of a Text link to /about-us#team: want /our-story#team (and /about-usx kept), got ${blocks[1].html}`);
+}
+// A form's bar of steps (form-step-bar.js, ours): three named items, the second current and named 'Step 2', the first done
+// and pressable, the third greyed with no button; the bar's name reads 'Step 2 of 3: Details'.
+{
+  const bar = stepBar([{ title: 'You' }, { title: '' }, { title: 'Done' }], 1), items = bar.match(/<li [^]*?<\/li>/g) || [];
+  if (items.length !== 3) errors.push(`stepBar of three steps: want three items, got ${items.length}: ${bar}`);
+  else {
+    if (!/class="form-step-item is-done"/.test(items[0]) || !/<button type="button" class="form-step-go" data-step="0"/.test(items[0]) || !items[0].includes('>You<')) errors.push(`stepBar: want the first step done, pressable and named You, got ${items[0]}`);
+    if (!/is-now" aria-current="step"/.test(items[1]) || !items[1].includes('form-step-name">Step 2<') || items[1].includes('<button')) errors.push(`stepBar: want the second step current (aria-current="step") and named 'Step 2', got ${items[1]}`);
+    if (!/class="form-step-item is-next"/.test(items[2]) || items[2].includes('<button') || !items[2].includes('>Done<') || items[2].includes('aria-current')) errors.push(`stepBar: want the third step greyed, named Done, with no button, got ${items[2]}`);
+  }
+  if ((bar.match(/aria-current="step"/g) || []).length !== 1) errors.push(`stepBar: want exactly one aria-current="step", got ${bar}`);
+  if (stepBar([{ title: '<b>' }], 0).includes('<b>')) errors.push('stepBar: a title is not escaped');
+  if (stepState(0, 1) !== 'done' || stepState(1, 1) !== 'now' || stepState(2, 1) !== 'next') errors.push(`stepState(0|1|2, 1): want done, now, next, got ${[0, 1, 2].map((i) => stepState(i, 1)).join(', ')}`);
+  if (stepsSaid(1, 3, 'Details') !== 'Step 2 of 3: Details') errors.push(`stepsSaid(1, 3, 'Details'): want 'Step 2 of 3: Details', got '${stepsSaid(1, 3, 'Details')}'`);
+  if (stepsSaid(0, 3, '') !== 'Step 1 of 3') errors.push(`stepsSaid(0, 3, ''): want 'Step 1 of 3', got '${stepsSaid(0, 3, '')}'`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));

@@ -824,6 +824,28 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-form.has-steps [hidden] { display: none !important; }
 .fe-form .form-step:focus { outline: none; }
 .fe-form .form-step-count { margin: 0 0 12px; font-size: 14px; line-height: 1.4; opacity: .7; }
+/* The bar of steps (form-step-bar.js): done ones ticked and filled, the current one ringed, coming ones greyed, a thin
+   line under them; the count line it names speaks only to screen readers. On phones the current step's title alone. */
+.fe-form:has(> .form-step-bar) .form-step-count { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.fe-form > .form-step-bar { margin: 0 0 24px; font-size: 14px; line-height: 1.3; }
+.fe-form .form-step-list { display: flex; gap: 12px; margin: 0 0 10px; padding: 0; list-style: none; }
+.fe-form .form-step-item { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.fe-form .form-step-go { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.fe-form .form-step-go:hover .form-step-name { text-decoration: underline; }
+.fe-form .form-step-go:focus-visible { outline: 2px solid var(--form-ring, currentColor); outline-offset: 2px; border-radius: 4px; }
+.fe-form .form-step-mark { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 1.5px solid currentColor; border-radius: 50%; font-size: 12px; box-sizing: border-box; }
+.fe-form .form-step-item.is-done .form-step-mark { background: color-mix(in srgb, currentColor 18%, transparent); }
+.fe-form .form-step-item.is-now { font-weight: 600; }
+.fe-form .form-step-item.is-now .form-step-mark { border-width: 2px; }
+.fe-form .form-step-item.is-next { opacity: .45; }
+.fe-form .form-step-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fe-form .form-step-line { height: 2px; background: color-mix(in srgb, currentColor 20%, transparent); border-radius: 1px; }
+.fe-form .form-step-line-fill { display: block; height: 100%; background: currentColor; border-radius: 1px; transition: width .2s; }
+.fe-form .form-step-bar-count { display: none; margin: 0 0 8px; opacity: .7; }
+@media (max-width: 767px) {
+  .fe-form .form-step-item:not(.is-now) { display: none; }
+  .fe-form .form-step-bar-count { display: block; }
+}
 .fe-form .form-step-buttons { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 12px; }
 /* Per view (parity/findings/FORMFIELDS.json, phone). */
 .lb-word--phone, .form-views--desktop-lightbox > .form-wrapper, .form-views--phone-lightbox > .lightbox-handle-wrapper { display: none; }
