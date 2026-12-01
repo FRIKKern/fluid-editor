@@ -11,6 +11,7 @@ import { newsletterFormTag, newsletterPostHtml } from './newsletter-post.js';
 import { THANKS } from './form-thanks.js';
 import { promoCodeOf, promoCodeHtml } from './promo-code.js';
 import { layoutOf, modal, layoutCss, layoutRowHtml } from './promo-layouts.js';
+import { showPreview } from './promo-preview.js';
 
 export const PROMO_KEY = 'fluid-editor:promo:v1';
 export const PROMO_DEFAULTS = { on: false, title: '', words: '', image: '', action: 'button', label: 'Learn more', href: '', post: { message: THANKS }, trigger: { seconds: 5 }, days: 7, pages: 'all', page: '', code: '', codeAfterSignUp: false, layout: 'card' };
@@ -145,20 +146,25 @@ ${field('label', 'Button label', now.label)}${field('href', 'Button link', now.h
 ${pick('when', 'Trigger', [['seconds', 'After a number of seconds'], ['scroll', 'After scrolling a share of the page']], scroll ? 'scroll' : 'seconds')}
 ${field('amount', 'Seconds, or % of the page', scroll ? now.trigger.scroll : now.trigger.seconds, 'number')}${field('days', 'Show again after (days)', now.days, 'number')}
 ${pick('pages', 'Pages', [['all', 'All pages'], ['this', 'This page only']], now.pages === 'this' ? 'this' : 'all')}
-<div class="ps-row"><button type="button" class="ps-cancel" data-ps="cancel">Cancel</button><button type="button" class="ps-save" data-ps="save">Save</button></div></div>`;
+<div class="ps-row"><button type="button" class="ps-cancel" data-ps="cancel">Cancel</button><button type="button" class="ps-cancel" data-ps="preview">Preview</button><button type="button" class="ps-save" data-ps="save">Save</button></div></div>`;
   document.body.append(host);
   const v = (k) => host.querySelector(`[data-k="${k}"]`);
   const shown = () => { const email = v('action').value === 'email'; for (const k of ['label', 'href']) host.querySelector(`[data-for="${k}"]`).style.display = email ? 'none' : ''; for (const k of ['message', 'after']) host.querySelector(`[data-for="${k}"]`).style.display = email ? '' : 'none'; };
   v('action').addEventListener('change', shown); shown();
+  const draft = (code) => { const n = +v('amount').value, when = v('when').value; return { on: v('on').checked, title: v('title').value.trim(), words: v('words').value.trim(), image: v('image').value.trim(), action: v('action').value, label: v('label').value.trim() || PROMO_DEFAULTS.label, href: v('href').value.trim(), post: { message: v('message').value.trim() || THANKS }, code: code.code || '', codeAfterSignUp: v('after').checked,
+      trigger: when === 'scroll' ? { scroll: num(n, 50, 1, 100) } : { seconds: num(n, 5, 0, 3600) }, days: num(v('days').value, 7, 0, 3650), pages: v('pages').value, layout: layoutOf({ layout: v('layout').value }) }; };
   const close = (keep) => {
-    const n = +v('amount').value, when = v('when').value, code = promoCodeOf({ code: v('code').value }), bad = host.querySelector('[data-for="code-error"]');
+    const code = promoCodeOf({ code: v('code').value }), bad = host.querySelector('[data-for="code-error"]');
     if (keep && code.error) { bad.textContent = code.error; bad.hidden = false; v('code').focus(); return; } // Save waits
-    const next = { on: v('on').checked, title: v('title').value.trim(), words: v('words').value.trim(), image: v('image').value.trim(), action: v('action').value, label: v('label').value.trim() || PROMO_DEFAULTS.label, href: v('href').value.trim(), post: { message: v('message').value.trim() || THANKS }, code: code.code || '', codeAfterSignUp: v('after').checked,
-      trigger: when === 'scroll' ? { scroll: num(n, 50, 1, 100) } : { seconds: num(n, 5, 0, 3600) }, days: num(v('days').value, 7, 0, 3650), pages: v('pages').value, layout: layoutOf({ layout: v('layout').value }) };
+    const next = draft(code);
     host.remove(); back?.focus?.();
     if (keep && JSON.stringify(next) !== JSON.stringify(Object.fromEntries(Object.keys(next).map((k) => [k, now[k]])))) save(next);
   };
-  host.addEventListener('click', (e) => { const b = e.target.closest('[data-ps]'); if (b) close(b.dataset.ps === 'save'); });
+  host.addEventListener('click', (e) => { const b = e.target.closest('[data-ps]'); if (b?.dataset.ps === 'preview') preview(b); else if (b) close(b.dataset.ps === 'save'); });
+  const preview = (b) => { // the unsaved pop-up over the canvas (promo-preview.js); its end brings the dialog back
+    host.style.display = 'none';
+    showPreview(document.getElementById('site-frame')?.contentDocument?.body || document.body, draft(promoCodeOf({ code: v('code').value })), () => { host.style.display = ''; b.focus(); });
+  };
   host.addEventListener('keydown', (e) => {
     e.stopPropagation(); // the dialog's keys are its own
     if (e.key === 'Escape') { e.preventDefault(); close(false); return; }
