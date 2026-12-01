@@ -9,6 +9,7 @@ import { loopCountRows } from './anim-loop-count.js';
 import { savedPresets } from './anim-presets.js';
 import { rowName } from './anim-name.js';
 import { scaleLinkHtml } from './scale-link.js'; import { speedChipHtml } from './anim-slowmo.js';
+import { ghostsHtml, ghostLabel, ghostSwitchHtml, ghostRowHtml } from './anim-ghost.js';
 
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const ICONS = {
@@ -203,7 +204,8 @@ if (typeof document !== 'undefined') {
     scrubTimed(scrubSq(bar), timedRow, +bar.value);
   });
 }
-const scrubHtml = (a) => (TIMED.includes(a.trigger) ? `<div class="an-scrub"><input type="range" data-an-scrub min="0" max="${timedSpan(a)}" step="${STEP}" value="0" aria-label="Scrub animation" aria-valuetext="0s"><output data-an-scrub-at aria-hidden="true">0s</output></div>` : '');
+// The stage ghosts' switch (anim-ghost.js) sits at the end of the scrub bar, or alone where there is none.
+const scrubHtml = (a) => (TIMED.includes(a.trigger) ? `<div class="an-scrub"><input type="range" data-an-scrub min="0" max="${timedSpan(a)}" step="${STEP}" value="0" aria-label="Scrub animation" aria-valuetext="0s"><output data-an-scrub-at aria-hidden="true">0s</output>${ghostSwitchHtml()}</div>` : ghostRowHtml());
 // The foot has Save as preset beside Preview (ours, not read). It asks for a name in the foot: Enter or Save keeps the row
 // under that trigger (anim-presets.js), Escape or Cancel leaves it. naming is the name being typed, or null.
 export function animEditorHtml(a, tab, naming = null, linked = false, text = false) {
@@ -214,7 +216,7 @@ export function animEditorHtml(a, tab, naming = null, linked = false, text = fal
   const foot = naming != null ? `<input type="text" class="an-pname" data-anim-name aria-label="Preset name" value="${esc(naming)}" autocomplete="off" spellcheck="false"><button type="button" class="an-footbtn" data-anim="savename">Save</button><button type="button" class="an-footbtn" data-anim="cancelname">Cancel</button>`
     : `<button type="button" class="an-footbtn" data-anim="play">${a.trigger === 'scroll' ? 'Scroll to preview' : 'Preview'}</button>${speedChipHtml(a)}<button type="button" class="an-footbtn" data-anim="saveas">Save as preset</button>`;
   return `<div class="an-view an-editor">${BACK}<div class="an-head">${triggerName(a.trigger)}</div>
-    <div class="an-stage"><span class="an-sq"></span></div>${scrubHtml(a)}
+    <div class="an-stage" style="position:relative" role="img" aria-label="${esc(ghostLabel(a))}">${ghostsHtml(a)}<span class="an-sq"></span></div>${scrubHtml(a)}
     <div class="an-tabs an-t${tabs.length}" role="tablist">${tabs.map((t) => `<button type="button" role="tab" class="an-tab${t === tab ? ' is-on' : ''}" aria-selected="${t === tab}" data-anim="tab" data-v="${t}">${t}</button>`).join('')}</div>
     <div class="an-rows">${key && a.trigger === 'follow' && a.motion === 'Tilt' ? tiltHtml(a) : key ? poseHtml(a, key, linked) : timingHtml(a, text)}</div>${key ? '' : `<div class="an-less-rows">${line('With less motion', select('reduced', LESS[reducedPlan(a)]))}</div>`}
     <div class="an-foot is-two${naming != null ? ' is-naming' : ''}">${foot}</div></div>`;
