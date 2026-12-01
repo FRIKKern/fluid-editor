@@ -69,12 +69,37 @@ function formatRow(rgb, format, open, extra = '') {
   return `<div class="ss-hex is-${format}"><button type="button" class="ss-format" role="combobox" aria-label="Color format" aria-expanded="${!!open}" data-cformat-open><span>${format}</span>${svg(CHEV_DOWN)}</button>${inputs}${extra}${eyeHtml()}${open ? `<div class="ss-format-list" role="listbox">${Object.keys(FORMATS).map((f) => `<button type="button" role="option" aria-selected="${f === format}" data-cformat-pick="${f}">${f}</button>`).join('')}</div>` : ''}</div>`;
 }
 
+// Saved palettes (ours, not read on the oracle): Save current palette keeps the five colours as they stand, newest first,
+// twelve at most. Kept in browser storage under their own key, never in the page, so every page and site edited here sees
+// them; a storage that throws reads as none and Save is hidden.
+const SAVED_KEY = 'fe-saved-palettes', SAVED_MAX = 12;
+const fiveOf = (p) => Object.fromEntries(SWATCHES.map(([, k]) => [k, p[k]]));
+const samePal = (a, b) => SWATCHES.every(([, k]) => a[k] === b[k]);
+export const savedPalettes = {
+  usable() { try { localStorage.getItem(SAVED_KEY); return true; } catch { return false; } },
+  list() {
+    try { const v = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]'); return Array.isArray(v) ? v.filter((p) => p && SWATCHES.every(([, k]) => typeof p[k] === 'string')).slice(0, SAVED_MAX) : []; } catch { return []; }
+  },
+  write(list) { try { localStorage.setItem(SAVED_KEY, JSON.stringify(list.slice(0, SAVED_MAX))); } catch {} },
+  add(p) { const five = fiveOf(p); savedPalettes.write([five, ...savedPalettes.list().filter((x) => !samePal(x, five))]); },
+  remove(i) { savedPalettes.write(savedPalettes.list().filter((_, j) => j !== i)); },
+};
+const savedHtml = (v) => {
+  const rows = savedPalettes.list().map((p, i) => {
+    const on = samePal(p, v);
+    return `<div class="ss-pal-saved${on ? ' is-on' : ''}"><button type="button" class="ss-pal-mine" data-pal-saved="${i}" aria-label="Saved palette ${i + 1}${on ? ', in use' : ''}"${on ? ' aria-current="true"' : ''}>${strip(SWATCHES.map(([, k]) => `hsl(${p[k]})`))}</button><button type="button" class="ss-pal-rm" data-pal-saved-rm="${i}" aria-label="Remove saved palette ${i + 1}">Remove</button></div>`;
+  }).join('');
+  return rows ? `<div class="ss-from-l ss-pal-saved-h">Saved</div>${rows}` : '';
+};
+
 const DROP = '<svg class="ss-drop-i" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="M16 24V9M10 15l6-6 6 6"/></svg><span class="ss-drop-t">Drop an image here, or click to browse.</span>';
 export function paletteHtml(v, pal, five) {
   const now = v[pal.swatch], rgb = hslToRgb(now), hue = parseFloat(now);
   const tabs = ['Presets', 'From Image', 'From Color'].map((t) => `<button type="button" class="ss-tab${pal.tab === t ? ' is-on' : ''}" role="tab" aria-selected="${pal.tab === t}" data-pal-tab="${t}" aria-label="${t}">${t}</button>`).join('');
   let body = '';
-  if (pal.tab === 'Presets') body = PRESETS.map((p, i) => `<button type="button" class="ss-pal-row" data-pal-preset="${i}" aria-label="Palette with accent ${p[2]}">${strip(p)}</button>`).join('');
+  // The Saved group heads the Presets tab once it holds a row; its Save button sits under the tab body, as Swap does, so
+  // with none saved the presets keep the oracle's places.
+  if (pal.tab === 'Presets') body = savedHtml(v) + PRESETS.map((p, i) => `<button type="button" class="ss-pal-row" data-pal-preset="${i}" aria-label="Palette with accent ${p[2]}">${strip(p)}</button>`).join('');
   else if (pal.tab === 'From Color') body = FROM_COLOR.map(([name], i) => { const t = fromColor(v.accent, i); return `<div class="ss-from-l">${name}</div><button type="button" class="ss-pal-row" data-pal-from="${i}" aria-label="${name}">${strip([v.white, t.lightAccent, v.accent, t.darkAccent, v.black].map((c) => `hsl(${c})`))}</button>`; }).join('');
   else {
     // From Image (ours): a press picks a file and a drop takes one; the palette rows follow the picture, as From Color's do.
@@ -82,7 +107,7 @@ export function paletteHtml(v, pal, five) {
     body = `<label class="ss-drop${img ? ' has-img' : ''}" data-pal-drop>${img ? `<img class="ss-drop-img" alt="" src="${img.src}">` : DROP}<input type="file" accept="image/*" hidden data-pal-image aria-label="Image for a palette"></label>${(img?.rows || []).map((p, i) => `<div class="ss-from-l">Image palette ${i + 1}</div><button type="button" class="ss-pal-row" data-pal-img="${i}" aria-label="Image palette ${i + 1}">${strip(SWATCHES.map(([, k]) => `hsl(${p[k]})`))}</button>`).join('')}`;
   }
   return `<div class="ss-swatches">${SWATCHES.map(([n, k]) => `<button type="button" class="ss-swatch${pal.swatch === k ? ' is-on' : ''}" role="checkbox" aria-checked="${pal.swatch === k}" data-pal-swatch="${k}" aria-label="${n} ${hexOf(v[k])}" style="background:${five[k]}"></button>`).join('')}</div>
-    ${mapHtml(rgb, hue)}${hueHtml(hue)}${formatRow(rgb, pal.format, pal.list)}<div class="ss-tabs" role="tablist" aria-label="Palette source">${tabs}</div>${body}<button type="button" class="ss-swap" data-pal-swap>Swap Light and Dark</button>`;
+    ${mapHtml(rgb, hue)}${hueHtml(hue)}${formatRow(rgb, pal.format, pal.list)}<div class="ss-tabs" role="tablist" aria-label="Palette source">${tabs}</div>${body}${pal.tab === 'Presets' && savedPalettes.usable() ? '<button type="button" class="ss-swap" data-pal-save>Save current palette</button>' : ''}<button type="button" class="ss-swap" data-pal-swap>Swap Light and Dark</button>`;
 }
 
 // The small popover: the five palette circles, Custom color and the opacity track. Custom color adds the map, hue,

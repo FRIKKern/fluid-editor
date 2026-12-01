@@ -57,7 +57,7 @@ import { formColor } from './form-colors.js';
 import { customFontFaces, fontFileName, fontFileRefusal, fontListHtml, fontListKey, fontRowFocus, fontRowsHtml, fontListTop, recentFonts, watchFontRows } from './font-list.js';
 import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS } from './site-style-packs.js'; import { playSiteAnim } from './site-anim.js';
 import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, rgbToHslParts } from './color-math.js';
-import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickScreenColor, swapEnds } from './site-palette.js';
+import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickScreenColor, savedPalettes, swapEnds } from './site-palette.js';
 import { addRecentColor } from './color-recent.js';
 import { palettesFromPixels } from './palette-from-image.js';
 import { rowValue, copyThemeRows } from './theme-rows.js';
@@ -8061,6 +8061,18 @@ siteStyles.addEventListener('click', (e) => {
   if (tab) { pal.tab = tab.dataset.palTab; renderSsPanel(); return; }
   const preset = e.target.closest('[data-pal-preset]');
   if (preset) { const p = PALETTE_PRESETS[Number(preset.dataset.palPreset)]; setPalette(Object.fromEntries(['white', 'lightAccent', 'accent', 'darkAccent', 'black'].map((k, i) => [k, rgbToHsl(hexToRgb(p[i]))])), preset.getAttribute('aria-label')); return; }
+  // Saved palettes (ours): Save keeps the five as they stand and focuses the new row at the group's top; a saved row sets
+  // the palette in one undo step, as a preset does; Remove drops the row only, the page is not changed.
+  if (e.target.closest('[data-pal-save]')) { savedPalettes.add(palette()); renderSsPanel(); siteStyles.querySelector('[data-pal-saved="0"]')?.focus(); return; }
+  const savedRm = e.target.closest('[data-pal-saved-rm]');
+  if (savedRm) {
+    const i = Number(savedRm.dataset.palSavedRm);
+    savedPalettes.remove(i); renderSsPanel();
+    (siteStyles.querySelector(`[data-pal-saved="${i}"]`) || siteStyles.querySelector(`[data-pal-saved="${i - 1}"]`) || siteStyles.querySelector('[data-pal-save]'))?.focus();
+    return;
+  }
+  const saved = e.target.closest('[data-pal-saved]');
+  if (saved) { const p = savedPalettes.list()[Number(saved.dataset.palSaved)]; if (p) setPalette(p, 'saved palette'); return; }
   const from = e.target.closest('[data-pal-from]');
   if (from) { setPalette(fromColor(palette().accent, Number(from.dataset.palFrom)), from.getAttribute('aria-label')); return; }
   if (e.target.closest('[data-pal-swap]')) { setPalette(swapEnds(palette()), 'Swap Light and Dark'); return; }
