@@ -1287,7 +1287,8 @@ add('After a pick: the first block keeps its row', (await model()).length === 1)
   viewport(S, 1600, 1000);
   await fresh();
   await clickSel(act('add')); await pickTrigger('Loop'); await clickRadio('loop-1', 300); await clickSel(act('gear')); await clickTab('Timing');
-  await clickSel(`panel.querySelector('input[data-afield="hoverPause"]').closest('label')`);
+  // Pause on hover ends the Loop's Timing rows, under Repeat (anim-loop-count.js): scrolled to, as a hand would, before the press.
+  await clickSel(`(() => { const e = panel.querySelector('input[data-afield="hoverPause"]').closest('label'); e.scrollIntoView({ block: 'nearest', behavior: 'instant' }); return e; })()`);
   const on = model()[0]?.hoverPause === true;
   add('loop pause: the Timing switch sets Pause on hover', on, JSON.stringify(model()));
   q(`document.getElementById('preview').click(); await sleep(1000); return 'true';`);
@@ -1348,7 +1349,8 @@ add('After a pick: the first block keeps its row', (await model()).length === 1)
   viewport(S, 1600, 1000);
   await fresh();
   await clickSel(act('add')); await pickTrigger('On Appear'); await clickRadio('appear-1', 300); await clickSel(act('gear')); await clickTab('Timing');
-  await clickSel(`panel.querySelector('.an-sel[data-key="reduced"]')`); await clickSel(`[...pop.querySelectorAll('[data-an-opt]')].find((e) => e.textContent === 'Fade')`);
+  // With less motion ends the Timing tab, past the panel's 500px on a Text's On Appear: scrolled to, as a hand would, before the press.
+  await clickSel(`(() => { const e = panel.querySelector('.an-sel[data-key="reduced"]'); e?.scrollIntoView({ block: 'nearest', behavior: 'instant' }); return e; })()`); await clickSel(`[...pop.querySelectorAll('[data-an-opt]')].find((e) => e.textContent === 'Fade')`);
   add('less motion: Timing keeps With less motion Fade, and the preset', model()[0]?.reduced === 'Fade' && model()[0]?.preset === 'appear-1', JSON.stringify(model()[0]));
   for (let n = 0; n < 3 && !q(`return JSON.stringify(!!panel.querySelector('.an-list'));`); n++) await clickSel(`panel.querySelector('.an-back')`);
   add('less motion: the list row shows its mark', q(`return JSON.stringify(!!panel.querySelector('.an-item .an-less'));`));
