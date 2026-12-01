@@ -371,6 +371,27 @@ cap = capNow();
 add('Page: CC shows it again', cap?.text === 'Harbour at dawn' && cap.cc === 'true', JSON.stringify(cap));
 browser(S, 'press', 'Escape'); await pause(600);
 
+// Only pictures drawn now: three Lightbox pictures with the second hidden on mobile. At 390px wide the first reads
+// '1 of 2', Next shows the third and the strip has 2 thumbnails; at 1280px wide the same page reads '1 of 3'.
+evalJs(S, `(() => { const m = JSON.parse(localStorage.getItem(${JSON.stringify(KEY)})), s = m.sections.find((x) => x.id === '${sid}'), a = s.blocks.find((b) => b.id === '${bid}'); s.blocks = s.blocks.filter((b) => b.id !== '${bid}lb3'); const c = document.createElement('canvas'); c.width = 30; c.height = 40; const g = c.getContext('2d'); g.fillStyle = '#26d'; g.fillRect(0, 0, 30, 40); s.blocks.push({ ...JSON.parse(JSON.stringify(a)), id: '${bid}lb3', alt: 'Third room', src: c.toDataURL('image/png') }); s.blocks.find((b) => b.id === '${bid2}').layout.mobile.hidden = true; localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(m)); return 'true'; })()`);
+const drawnNow = () => H(`(() => { const a = document.querySelector('.cdk-image-lightbox'); if (!a) return null; const third = document.getElementById('block-${bid}lb3')?.querySelector('img'); return { count: a.querySelector('.cdk-lightbox-count')?.textContent, third: !!third && a.querySelector('.cdk-image-lightbox-padder img').src === third.src, thumbs: a.querySelectorAll('.cdk-lightbox-strip .cdk-lightbox-thumb').length }; })()`);
+viewport(S, 390, 844);
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+evalJs(S, `(() => { document.getElementById('block-${bid}').querySelector('.fluid-image-container').click(); return 'true'; })()`); await pause(500);
+const phone1 = drawnNow();
+browser(S, 'press', 'ArrowRight'); await pause(300);
+const phone2 = drawnNow();
+add('Phone: a picture hidden on mobile is not counted', phone1?.count === '1 of 2' && phone1.thumbs === 2, JSON.stringify(phone1));
+add('Phone: Next skips it to the third picture', phone2?.count === '2 of 2' && phone2.third, JSON.stringify(phone2));
+browser(S, 'press', 'Escape'); await pause(600);
+viewport(S, 1280, 900);
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+evalJs(S, `(() => { document.getElementById('block-${bid}').querySelector('.fluid-image-container').click(); return 'true'; })()`); await pause(500);
+const desk = drawnNow();
+add('Desktop: the same page counts all three', desk?.count === '1 of 3' && desk.thumbs === 3, JSON.stringify(desk));
+browser(S, 'press', 'Escape'); await pause(600);
+viewport(S, 1600, 1000);
+
 writeFileSync(new URL('../parity/image-design-check.json', import.meta.url), `${JSON.stringify({ check: 'image Focal point, Corner, Overlay, Lightbox, Stretch', pass, total, results }, null, 1)}\n`);
 console.log(`Image design: ${pass} of ${total} checks match`);
 process.exit(total && pass === total ? 0 : 1);

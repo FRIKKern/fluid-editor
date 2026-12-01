@@ -5,7 +5,7 @@
 // It is a modal dialog: the Close button takes the focus, Escape ends it, and the focus goes back
 // to the picture that opened it. Tab reaches the picture and Enter or Space opens it too. While it is
 // open, Tab and Shift+Tab stay on its buttons; the dialog is named by the picture's alt, else 'Image'.
-// With more than one Lightbox picture on the page, Previous and Next sit beside Close, and the arrow
+// With more than one Lightbox picture drawn on the page, Previous and Next sit beside Close, and the arrow
 // keys do the same: they show the page's other Lightbox pictures in page order, wrapping round, and
 // closing gives the focus to the picture last shown. A counter under Close reads the place, '2 of 5',
 // as a polite live region, so a screen reader hears each step. On a touch screen a swipe of 50px
@@ -45,7 +45,9 @@ export function bindLightbox(d, live = () => true) {
     if (from?.isConnected) { if (!from.hasAttribute('tabindex')) from.tabIndex = -1; from.focus(); }
     from = null;
   };
-  const all = () => [...d.querySelectorAll('.image-lightbox .fluid-image-container')].filter((c) => c.querySelector('img'));
+  // Only pictures drawn now: a block hidden in this layout (Hide on mobile, a closed accordion item) is in the markup
+  // with no boxes, so the steps and the count skip it; read on each step, so a rotation is followed.
+  const all = () => [...d.querySelectorAll('.image-lightbox .fluid-image-container')].filter((c) => c.querySelector('img') && c.getClientRects().length > 0);
   const show = (big, el) => {
     const img = el.querySelector('img'), pic = big.querySelector('.cdk-image-lightbox-padder img');
     big.feFit?.();

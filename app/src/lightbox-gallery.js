@@ -10,7 +10,8 @@ import { LIGHTBOX_CAPTION_SCRIPT } from './lightbox-caption.js'; // the caption 
 export function bindLightboxGallery(d) {
   const EVERY = 4000, PLAY = 'M8 5l11 7-11 7z', PAUSE = 'M9 5v14M15 5v14';
   let timer = 0, want = -1;
-  const pics = () => [...d.querySelectorAll('.image-lightbox .fluid-image-container')].map((c) => c.querySelector('img')).filter(Boolean);
+  // The same pictures lightbox.js steps through: only those drawn now, so the strip matches the '2 of 5' counter.
+  const pics = () => [...d.querySelectorAll('.image-lightbox .fluid-image-container')].filter((c) => c.getClientRects().length > 0).map((c) => c.querySelector('img')).filter(Boolean);
   const at = (box) => parseInt(box.querySelector('.cdk-lightbox-count')?.textContent, 10) - 1;
   const play = (box) => box.querySelector('.cdk-lightbox-play');
   const mark = (box, on) => {
