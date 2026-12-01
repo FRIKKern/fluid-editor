@@ -9833,9 +9833,15 @@ $('bp-desktop').addEventListener('click', () => setBp('desktop'));
 $('bp-mobile').addEventListener('click', () => setBp('mobile'));
 // A picked phone width redraws the canvas; its body's ResizeObserver moves the chrome, this catches the rest (phone-width.js).
 const phoneWidth = bindPhoneWidth({ stage, redraw: () => requestAnimationFrame(() => { placeChrome(); placePhoneLines(); drawSelection(); placeToolbar(); placeBlockPanel(); }) });
-// A press on the peek opens the Mobile view at its section.
-phonePeek = bindPhonePeek({ stage, toggle: $('phone-peek-toggle'), model: () => model, sid: () => sel?.sid || editSid || hoverSid, view: () => bp,
-  open: (sid) => { setBp('mobile'); requestAnimationFrame(() => requestAnimationFrame(() => { sectionEl(sid)?.scrollIntoView({ block: 'start' }); placeChrome(); })); } });
+// A press on a block in the peek opens the Mobile view with that block selected and in view; elsewhere, at its section.
+phonePeek = bindPhonePeek({ stage, toggle: $('phone-peek-toggle'), model: () => model, sid: () => sel?.sid || editSid || hoverSid, bid: () => sel?.bid, view: () => bp,
+  canvas: () => frame.contentDocument,
+  open: (sid, bid) => {
+    setBp('mobile');
+    const pick = !!bid && !!S(sid) && !!B(sid, bid);
+    if (pick) select({ sid, bid });
+    requestAnimationFrame(() => requestAnimationFrame(() => { (pick ? blockEl(bid) : sectionEl(sid))?.scrollIntoView({ block: pick ? 'center' : 'start' }); placeChrome(); if (pick) drawSelection(); }));
+  } });
 document.addEventListener('keydown', onKey);
 
 // ---------- boot ----------
@@ -9863,7 +9869,7 @@ function watchEmptyText() {
 function boot() {
   watchEmptyText();
   frame.contentDocument.addEventListener('keyup', (e) => { if (!editing?.caretGone) return; win.getSelection().removeAllRanges(); if (!e.metaKey && !e.ctrlKey) editing.caretGone = false; });
-  frame.contentWindow.addEventListener('scroll', () => { letGoOutOfView(); placeToolbar(); placeChrome(); placeLayouts(); placeBlockPanel(); placePhoneLines(); placeThemeChips(); placeBarPopovers(); if (editing) renderTextBar(); }, { passive: true });
+  frame.contentWindow.addEventListener('scroll', () => { phonePeek?.follow(); letGoOutOfView(); placeToolbar(); placeChrome(); placeLayouts(); placeBlockPanel(); placePhoneLines(); placeThemeChips(); placeBarPopovers(); if (editing) renderTextBar(); }, { passive: true });
   // The canvas changes width when the layout switches; place the overlays again once it has.
   // Watch the canvas page itself: it reflows after the canvas element changes width. Not View Layouts: a pick reflows the
   // page too, and pickMovesLayouts has placed the panel for it already; the window's resize below places it.
@@ -9951,6 +9957,7 @@ function boot() {
   window.fe = {
     get model() { return model; },
     get bp() { return bp; },
+    get sel() { return sel ? { sid: sel.sid, bid: sel.bid } : null; }, // the selected block, for the checks
     get gesture() { return gesture; },
     get canUndo() { return undoStack.length > 0; },
     get undoDepth() { return undoStack.length; },

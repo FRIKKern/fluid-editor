@@ -452,6 +452,41 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone peek: ${name}: ${JSON.stringify({ picked, moved, phone })}`); results.push({ name: `phone peek: ${name}`, same: !!ok }); }
 }
+// Phone peek, the whole page (phone-peek.js; ours): a block selected in the demo's third section, the peek holds every
+// shown section and one .peek-ring, on that block at its phone area; the canvas at its top brings the peek's first section
+// into its view; a real press on the block's place in the peek opens the Mobile view with that block selected.
+{ goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(() => { sessionStorage.removeItem('fluid-editor:phone-peek:v1'); fe.setBp('desktop'); document.getElementById('phone-peek-toggle').click(); return '1'; })()`); await pause(600);
+  const pick = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const s = fe.model.sections[2], b = s && s.blocks.find((x) => !x.layout.mobile.hidden);
+    if (!b) return JSON.stringify({}); fe.select(s.id, b.id); await sleep(300);
+    const f = document.getElementById('site-frame'); f.contentDocument.querySelector('.fe-block[data-block-id="' + b.id + '"]').scrollIntoView({ block: 'center' }); await sleep(500);
+    return JSON.stringify({ sid: s.id, bid: b.id }); })()`);
+  const read = () => evalJs(S, `(() => { const box = document.querySelector('.phone-peek'), f = box && box.querySelector('iframe'), d = f && f.contentDocument, k = 200 / 375;
+    const rings = d ? [...d.querySelectorAll('.peek-ring')] : [], ring = rings[0], cs = ring && f.contentWindow.getComputedStyle(ring), b = ${JSON.stringify(pick.bid || '')};
+    const blk = b && d && d.querySelector('.fe-block[data-block-id="' + b + '"]'), q = blk && blk.getBoundingClientRect(), fr = f && f.getBoundingClientRect(), br = box && box.getBoundingClientRect();
+    const first = d && d.querySelector('#page > section'), fq = first && first.getBoundingClientRect(), H = f ? f.contentWindow.innerHeight : 0;
+    return JSON.stringify({ ids: d ? [...d.querySelectorAll('#page > section[data-section-id]')].map((x) => x.dataset.sectionId) : [], shown: fe.model.sections.filter((x) => !x.hidden).map((x) => x.id),
+      rings: rings.length, ringId: ring?.dataset.blockId || null, ringArea: cs ? [cs.gridRowStart, cs.gridColumnStart, cs.gridRowEnd, cs.gridColumnEnd].map(Number) : null,
+      phone: b ? (fe.model.sections.flatMap((x) => x.blocks).find((x) => x.id === b) || {}).layout?.mobile.area : null,
+      firstInView: !!fq && fq.bottom > 0 && fq.top < H,
+      at: q && fr ? [Math.round(fr.left + (q.left + q.width / 2) * k), Math.round(Math.max(br.top + 4, Math.min(br.bottom - 4, fr.top + (q.top + q.height / 2) * k)))] : null }); })()`);
+  const ringed = read();
+  evalJs(S, `(() => { document.getElementById('site-frame').contentWindow.scrollTo(0, 0); return '1'; })()`); await pause(500);
+  const top = read();
+  evalJs(S, `(() => { const b = ${JSON.stringify(pick.bid || '')}, el = b && document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="' + b + '"]'); el?.scrollIntoView({ block: 'center' }); fe.select(null); return '1'; })()`); await pause(500);
+  const back = read();
+  if (back.at) { mouse(S, 'move', ...back.at); await pause(40); mouse(S, 'down', ...back.at, { buttons: 1 }); await pause(30); mouse(S, 'up', ...back.at); await pause(600); }
+  const opened = evalJs(S, `(() => JSON.stringify({ bp: fe.bp, sel: fe.sel ? fe.sel.bid : null }))()`);
+  evalJs(S, `(() => { fe.setBp('desktop'); fe.select(null); sessionStorage.removeItem('fluid-editor:phone-peek:v1'); localStorage.clear(); return '1'; })()`);
+  const same = (a, b) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
+  const steps = [
+    ['the peek frame holds every shown section of the demo, in order', ringed.shown.length > 2 && same(ringed.ids, ringed.shown)],
+    ["one .peek-ring, on the selected block at its phone area", !!pick.bid && ringed.rings === 1 && ringed.ringId === pick.bid && same(ringed.ringArea, ringed.phone)],
+    ["the canvas at its top brings the peek's first section into its view", top.firstInView],
+    ["a press on the block's place in the peek opens the Mobile view with that block selected", !!back.at && opened.bp === 'mobile' && opened.sel === pick.bid],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone peek page: ${name}: ${JSON.stringify({ pick, ringed, top, back, opened })}`); results.push({ name: `phone peek page: ${name}`, same: !!ok }); }
+}
 // The published phone menu (J14, ours): opening it puts the focus on its first link, Tab goes round its links and the
 // Close Menu button while open, and Escape gives the focus back to the button.
 { viewport(S, 375, 812); goto(S, `${BASE}/page.html`); await pause(1500);
