@@ -1980,6 +1980,36 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF show hidden blocks: ${name}: ${JSON.stringify({ off, desk, phone, back, at, shown, undone, offAgain })}`); results.push({ name: `show hidden blocks: ${name}`, same: !!ok }); }
 }
+// Animations (anim-badges.js; ours): Shapes 'a' with one On Appear row (switched off on the phone only), 'b' with On Hover
+// and Loop rows, 'c' with none. The switch marks a 'On Appear' and b '2', c not; a press on a's mark selects a with its
+// Edit panel on the Animation tab; in Mobile view a has no mark and b keeps its '2'.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const L = (d, m) => ({ desktop: { area: d, z: 1, justify: 'center', align: 'center' }, mobile: { area: m, z: 1, justify: 'center', align: 'center' } });
+  const REST = ['100%', '0°', '100%', '100%', '0px', '0px', '0°', '0°'];
+  const appear = { trigger: 'appear', preset: 'custom', ease: 'Out', duration: '0.4s', delay: '0s', when: 'Block', screen: '0%', edge: 'Top', start: REST, end: REST, phone: { off: true } };
+  const hover = { trigger: 'hover', preset: 'custom', ease: 'Out', duration: '0.4s', delay: '0s', end: REST };
+  const loop = { trigger: 'loop', preset: 'custom', type: 'Continuous', ease: 'Out', duration: '0.4s', delay: '0s', end: REST };
+  const shape = (id, d, m, animations) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: L(d, m), ...(animations ? { animations } : {}) });
+  const page = { version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 12 }, blocks: [
+    shape('a', [2, 2, 5, 8], [1, 1, 4, 9], [appear]), shape('b', [2, 9, 5, 15], [5, 1, 8, 9], [hover, loop]), shape('c', [2, 16, 5, 22], [9, 1, 12, 9])] }] };
+  evalJs(S, `(async () => { sessionStorage.removeItem('fe-anim-marks'); fe.setBp('desktop'); fe.load(${JSON.stringify(page)}); await new Promise((res) => setTimeout(res, 400)); return 1; })()`);
+  const read = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument;
+    const marks = Object.fromEntries([...d.querySelectorAll('.fluid-engine > .fe-anim-mark-box')].map((e) => [e.dataset.for, e.querySelector('.fe-anim-mark')?.textContent ?? null]));
+    const p = document.getElementById('block-panel'), t = p.querySelector('[data-btab="Animation"]');
+    return JSON.stringify({ marks, on: document.getElementById('anim-marks-toggle').getAttribute('aria-checked'), sel: fe.sel?.bid ?? null, panel: !p.hidden, tab: t?.getAttribute('aria-selected') ?? null }); })()`);
+  const off = read();
+  evalJs(S, `(() => { document.getElementById('anim-marks-toggle').click(); return 1; })()`); await pause(300); const desk = read();
+  const pressed = evalJs(S, `(() => { const btn = document.getElementById('site-frame').contentDocument.querySelector('.fe-anim-mark-box[data-for="a"] .fe-anim-mark'); if (!btn) return JSON.stringify(null); btn.click(); return JSON.stringify(btn.textContent); })()`); await pause(500); const opened = read();
+  evalJs(S, `(() => { fe.select(null); fe.setBp('mobile'); return 1; })()`); await pause(600); const phone = read();
+  evalJs(S, `(() => { fe.setBp('desktop'); sessionStorage.removeItem('fe-anim-marks'); localStorage.removeItem('fluid-editor:view:v1'); return 1; })()`); await pause(400);
+  const steps = [
+    ['off at first: no mark', off.on === 'false' && !Object.keys(off.marks).length],
+    ["the switch marks a 'On Appear' and b '2', c not", desk.on === 'true' && desk.marks.a === 'On Appear' && desk.marks.b === '2' && !('c' in desk.marks)],
+    ["a press on a's mark selects a with its Edit panel on the Animation tab", pressed === 'On Appear' && opened.sel === 'a' && opened.panel && opened.tab === 'true'],
+    ['in Mobile view, its row off on the phone, a has no mark and b keeps its 2', !('a' in phone.marks) && phone.marks.b === '2' && !('c' in phone.marks)],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF animation marks: ${name}: ${JSON.stringify({ off, desk, pressed, opened, phone })}`); results.push({ name: `animation marks: ${name}`, same: !!ok }); }
+}
 // Phone order (phone-numbers.js; ours): one section with Shapes 'a' (phone 5/2/7/10), 'b' (1/2/3/10) and 'c' (3/2/5/10, hidden
 // on mobile). In Mobile view the Phone order switch draws two numbers, b 1 and a 2; a's Move Up turns them round; desktop has none.
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
