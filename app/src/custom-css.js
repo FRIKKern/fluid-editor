@@ -15,8 +15,9 @@ export function customCss(styles) {
 }
 export const customCssHead = (styles) => { const css = customCss(styles); return css ? `<style data-fe-site-styles data-fe-custom-css>${css}</style>` : ''; };
 
-// The view: a lead, the code box coloured as a CSS Code block is, the note a refused box shows and its problems (css-lint.js).
+// The view: a lead, Pick a block (css-pick.js), the code box coloured as a CSS Code block is, the note a refused box shows and its problems (css-lint.js).
 export function customCssHtml(styles) {
   return `<p class="ss-lead">CSS written here applies to every page, after the site's styles.</p>
+    <button type="button" class="ss-css-pick" data-css-pick aria-pressed="false">Pick a block</button>
     ${lookBox('data-ss-css', styles?.css || '', 'css', { label: 'Custom CSS', cls: ' ss-css-box' })}<p class="ss-css-note" role="status"></p><div class="ss-css-lint" aria-live="polite">${cssLintHtml(styles?.css)}</div>`;
 }

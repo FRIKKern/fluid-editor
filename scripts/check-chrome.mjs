@@ -29,6 +29,8 @@ import { phoneIssues } from '../app/src/page-check-phone.js';
 import { linkIssues, anchorsOf } from '../app/src/check-links.js';
 import { weightIssues } from '../app/src/check-weight.js';
 import { DEMO } from '../app/src/demo-data.js';
+import { blockSelector, sectionSelector, ruleAt } from '../app/src/css-pick.js';
+import { customCssHtml } from '../app/src/custom-css.js';
 import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
 import { pageSettingsHtml } from '../app/src/page-settings.js';
 import { sectionLinkOf, headingOf, COPY_LINK_ROW } from '../app/src/section-link-copy.js';
@@ -755,6 +757,18 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const out = updateLinks(model, 'about-us', 'our-story'), blocks = out.sections[0].blocks;
   if (blocks[0].href !== '/our-story') errors.push(`updateLinks of a Button to /about-us: want /our-story, got ${blocks[0].href}`);
   if (blocks[1].html !== '<p><a href="/our-story#team">Team</a> <a href="/about-usx">Other</a></p>') errors.push(`updateLinks of a Text link to /about-us#team: want /our-story#team (and /about-usx kept), got ${blocks[1].html}`);
+}
+// Custom CSS's Pick a block (css-pick.js, ours): a block's and a section's selectors as the published page carries them;
+// the rule goes in on lines of its own with the caret on its empty line; the view holds the button.
+{
+  if (blockSelector('a1b2') !== '#block-a1b2') errors.push(`blockSelector('a1b2'): want '#block-a1b2', got ${blockSelector('a1b2')}`);
+  if (sectionSelector('s9') !== 'section[data-section-id="s9"]') errors.push(`sectionSelector('s9'): want 'section[data-section-id="s9"]', got ${sectionSelector('s9')}`);
+  const r = ruleAt('p{}', 3, '#block-x'), want = 'p{}\n#block-x {\n  \n}', line = r.value.slice(0, r.caret).split('\n').length;
+  if (r.value !== want) errors.push(`ruleAt('p{}', 3, '#block-x'): want ${JSON.stringify(want)}, got ${JSON.stringify(r.value)}`);
+  if (line !== 3 || r.value.split('\n')[2].trim() !== '' || r.caret !== 'p{}\n#block-x {\n  '.length) errors.push(`ruleAt('p{}', 3, '#block-x'): want the caret on the rule's empty line, got ${r.caret} (line ${line})`);
+  const mid = ruleAt('a{}\nb{}', 4, '#block-y');
+  if (mid.value !== 'a{}\n#block-y {\n  \n}\nb{}') errors.push(`ruleAt between two rules: want the rule on lines of its own, got ${JSON.stringify(mid.value)}`);
+  if (!customCssHtml(DEMO.siteStyles).includes('Pick a block')) errors.push("customCssHtml of the demo styles: want a 'Pick a block' button");
 }
 if (errors.length) {
   console.error(errors.join('\n'));
