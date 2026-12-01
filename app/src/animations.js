@@ -269,7 +269,8 @@ function morph(el, to, a, ms, then) {
 export const seconds = (a) => { const d = parseFloat(a.duration); return (Number.isFinite(d) ? Math.max(d, 0) : 0.4) * 1000; };
 // Split Words or Letters on an On Appear row of a Text block (ours, not read): each part takes the row's Start pose and
 // ease in turn, the Stagger (0.01 to 0.5 s) apart, as Apply to section staggers blocks; the block's own box stays still.
-export const splitStep = (a) => { const v = parseFloat(a.stagger); return Number.isFinite(v) ? Math.min(0.5, Math.max(0.01, v)) : 0.05; };
+// A Preview slowed by anim-slowmo.js (a.slow) stretches the held Stagger by as much.
+export const splitStep = (a) => { const k = a.slow || 1, v = parseFloat(a.stagger) * k; return (Number.isFinite(v) ? Math.min(0.5, Math.max(0.01, v)) : 0.05) / k; };
 function splitOf(el, a) {
   const box = a.trigger === 'appear' && (a.split === 'Words' || a.split === 'Letters') && el.querySelector('.sqs-block-html .sqs-html-content');
   if (!box) return null;
