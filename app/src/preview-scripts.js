@@ -2,7 +2,7 @@
 // (J13): a Menu block's names switch its menus, a Search Field finds words, a chart's legend and keys work, code gets its
 // Copy button, a form names what is missing, a #form-<id> link opens its popup, the collapsed header's button opens
 // the phone menu, a Quick preview Search Field lists its matches, a Drop down Archive shows the picked group's posts, a
-// video's Seek bar names the time under the pointer, a moving Image Effect gets its Pause button, and a video opening on black shows a clear frame (video-poster.js). The first Preview runs each once in the canvas. Every listener they add while they run, on the
+// video's Seek bar names the time under the pointer, a moving Image Effect gets its Pause button, a video opening on black shows a clear frame (video-poster.js), and a Markdown or Text block's pictures open in the lightbox (lightbox-inline.js). The first Preview runs each once in the canvas. Every listener they add while they run, on the
 // document, the window or an element, and every MutationObserver they make, goes through a guard that ignores it while
 // the editor is not previewing (as page.html's add wrapper lets a redraw drop the header's), so editing is untouched.
 // Leaving Preview closes the phone menu and the editor draws the canvas again, which puts the rest away.
@@ -23,10 +23,11 @@ import { ARCHIVE_PICKER_SCRIPT } from './archive-tile.js';
 import { VIDEO_SEEK_SCRIPT } from './video-seek.js';
 import { IMAGE_EFFECT_PAUSE_SCRIPT } from './image-effect-pause.js';
 import { VIDEO_POSTER_SCRIPT } from './video-poster.js';
+import { INLINE_LIGHTBOX_SCRIPT } from './lightbox-inline.js';
 import { backToTopHtml, BACK_TO_TOP_SCRIPT } from './back-to-top.js';
 
 export const PREVIEW_SCRIPTS = [MENU_TABS_SCRIPT, SEARCH_FIND_SCRIPT, CHART_LEGEND_SCRIPT, CHART_KEYS_SCRIPT, CHART_MOTION_SCRIPT, BG_VIDEO_SCRIPT, BG_SLIDES_SCRIPT, BG_ZOOM_SCRIPT, CODE_COPY_SCRIPT, FORM_ERRORS_SCRIPT, FORM_POPUP_LINK_SCRIPT, SEARCH_PREVIEW_SCRIPT,
-  ARCHIVE_PICKER_SCRIPT, VIDEO_SEEK_SCRIPT, IMAGE_EFFECT_PAUSE_SCRIPT, BACK_TO_TOP_SCRIPT, VIDEO_POSTER_SCRIPT];
+  ARCHIVE_PICKER_SCRIPT, VIDEO_SEEK_SCRIPT, IMAGE_EFFECT_PAUSE_SCRIPT, BACK_TO_TOP_SCRIPT, VIDEO_POSTER_SCRIPT, INLINE_LIGHTBOX_SCRIPT];
 
 // win: the canvas's window; live: true while the editor is previewing.
 export function bindPreviewScripts(win, live) {

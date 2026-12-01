@@ -58,6 +58,7 @@ import { HEADER_FIT_SCRIPT } from '../app/src/header-fit.js';
 import { kindOf, allowed, keptChoices } from '../app/src/cookie-choices.js';
 import { cookieBannerHtml, bindCookieBanner, COOKIE_BANNER_SCRIPT } from '../app/src/cookie-banner.js';
 import { fileKindOf, fileLinks, fileWords } from '../app/src/file-links.js';
+import { lightboxable, inlineName, INLINE_LIGHTBOX_SCRIPT } from '../app/src/lightbox-inline.js';
 import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
 import { barsOf, underStatus } from '../app/src/phone-bars.js';
 import { stateKey, restoreState } from '../app/src/page-state.js';
@@ -683,6 +684,18 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave with dirty false: want false');
   const list = delayListHtml(60000), checked = [...list.matchAll(/aria-checked="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
   if (!/aria-checked="true"[^>]*>After 1 minute</.test(list) || !checked.includes('After 1 minute') || !list.includes('aria-checked="false" data-ms="30000">After 30 seconds')) errors.push(`delayListHtml(60000): want 'After 1 minute' alone of the waits aria-checked true, got ${list}`);
+}
+// Pictures in a Markdown or Text block open in the lightbox (lightbox-inline.js, ours): 160px across or more, not in a
+// link, not decorative; the wrapper is named by the alt.
+{
+  const cat = { alt: 'Cat', inLink: false, decorative: false };
+  if (lightboxable(cat, { width: 400 }) !== true) errors.push('lightboxable(Cat, { width: 400 }): want true');
+  if (lightboxable(cat, { width: 120 }) !== false) errors.push('lightboxable(Cat, { width: 120 }): want false');
+  if (lightboxable({ ...cat, inLink: true }, { width: 400 }) !== false) errors.push('lightboxable of a picture in a link: want false');
+  if (lightboxable({ alt: '', inLink: false, decorative: true }, { width: 400 }) !== false) errors.push("lightboxable of a decorative picture (alt ''): want false");
+  if (inlineName('Cat') !== 'Open image: Cat') errors.push(`inlineName('Cat'): want 'Open image: Cat', got ${JSON.stringify(inlineName('Cat'))}`);
+  if (inlineName('') !== 'Open image') errors.push(`inlineName(''): want 'Open image', got ${JSON.stringify(inlineName(''))}`);
+  try { new Function(INLINE_LIGHTBOX_SCRIPT); } catch (e) { errors.push(`INLINE_LIGHTBOX_SCRIPT does not parse: ${e.message}`); }
 }
 if (errors.length) {
   console.error(errors.join('\n'));
