@@ -21,6 +21,7 @@ import { layoutOf, modal, layoutCss } from '../app/src/promo-layouts.js';
 import { promoPopupHtml } from '../app/src/promo-popup.js';
 import { labelLineHtml } from '../app/src/line-label.js';
 import { lineHtml } from '../app/src/line-style.js';
+import { markSize, markSvg } from '../app/src/line-arrows.js';
 
 // A Line with words in it (line-label.js): a separator named by them, a line piece each side, one after Left words; words escaped; no words, the plain rule.
 {
@@ -30,6 +31,16 @@ import { lineHtml } from '../app/src/line-style.js';
   if (parts(left) !== 1 || left.indexOf(label) > left.indexOf('fe-line-part')) throw new Error(`labelLineHtml Left: ${left}`);
   if (!labelLineHtml({ lineLabel: '<b>' }).includes('&lt;b&gt;') || labelLineHtml({ lineLabel: '<b>' }).includes('<b>')) throw new Error('labelLineHtml does not escape its words');
   if (lineHtml({ thickness: 1 }) !== '<hr>' || lineHtml({ thickness: 1, lineLabel: 'OR' }) !== labelLineHtml({ thickness: 1, lineLabel: 'OR' })) throw new Error('lineHtml with no words is not the plain rule, or with words not the labelled line');
+}
+
+// A Line's end marks (line-arrows.js): an arrow three thicknesses long, never under 8; a marked line is drawn, not the plain rule.
+{
+  if (markSize(1) !== 8 || markSize(4) !== 12) throw new Error(`markSize: ${markSize(1)}, ${markSize(4)}`);
+  const arrow = lineHtml({ thickness: 2, lineEnd: 'arrow' });
+  if (arrow === '<hr>' || !arrow.includes('fe-line-mark') || !arrow.includes('<path') || !arrow.includes('role="separator"')) throw new Error(`lineHtml End Arrow: ${arrow}`);
+  if (lineHtml({ thickness: 1 }) !== '<hr>') throw new Error('a 1px Solid line with no marks is not the plain rule');
+  if (!/<circle[^>]* r="3"/.test(markSvg('dot', 'end', { thickness: 3 }))) throw new Error(`markSvg dot: ${markSvg('dot', 'end', { thickness: 3 })}`);
+  if (markSvg('none', 'start', { thickness: 3 }) !== '') throw new Error('markSvg none is not empty');
 }
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
