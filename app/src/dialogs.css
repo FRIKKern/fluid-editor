@@ -65,6 +65,10 @@
 .dl-grip { left: 41px; width: 6px; height: 12px; margin-top: 16px; background: radial-gradient(circle, #b4b4b4 .8px, transparent 1px) 0 0 / 3px 3px; pointer-events: none; }
 /* The + is a 35.6 by 44 box, its 24px glyph centred (CAP-T12DCHART.json). */
 .dl-plus { display: flex; align-items: center; justify-content: center; width: 35.6px; height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 0; cursor: pointer; } /* the box keeps its "+" as the read has it; the cross draws it */
+/* A row's or series' Remove (chart-grid.js, not on the oracle): a 22 box over the grip or at the header's right end, shown
+   while its row or column is hovered or focused. */
+.dl-remove { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 2px; background: #fff; color: #3e3e3e; cursor: pointer; opacity: 0; }
+.dl-remove:hover, .dl-remove:focus-visible, .dl-remove.is-hover, .dl-remove.is-focus { opacity: 1; }
 .dl-plus-x { flex: none; transform: translate(-0.6px, -0.9px); }
 .dl-area textarea { width: 100%; height: 100%; box-sizing: border-box; padding: 11px; border: 0; background: #fff; color: #3e3e3e; font: inherit; resize: vertical; }
 .dl-button button { width: 100%; height: 100%; padding: 11px; border: 0; background: #3e3e3e; color: #fff; font: 500 11px/22px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .5px; text-transform: uppercase; }

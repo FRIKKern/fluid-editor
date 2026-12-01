@@ -453,6 +453,27 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   add('Chart Open .csv file: the file fills the box, Update on; Confirm makes it the data', JSON.stringify([got[1], got[2]]) === JSON.stringify([['Label,Sales\nQ1,3\nQ2,9', false], [['Label', 'Sales'], ['Q1', '3'], ['Q2', '9']]]), JSON.stringify([got[1], got[2]]));
   add('Chart Download .csv: the blob is chartCsv of the data, chart.csv', got[3] === 'Label,Sales\nQ1,3\nQ2,9' && got[4] === 'chart.csv', JSON.stringify(got.slice(3)));
 }
+{
+  // A data row's Remove and a series' Remove (chart-grid.js, not on the oracle): Remove row on Las Vegas drops it and San
+  // Francisco takes row 2 with the focus; one Cmd+Z puts it back. Remove series on Population, with a second series added, leaves that one; with one row or one
+  // series left there is no Remove for it.
+  const { id } = await fresh('Chart');
+  const B = `fe.model.sections[1].blocks.find((o) => o.id === '${id}')`;
+  const row = q(`const x = dl.querySelector('[data-dl-remove="row:2"]'); if (!x) return 'null'; x.click(); await sleep(300); const b = ${B};
+    return JSON.stringify([b.chartData ?? null, dl.querySelector('[data-dl-cell="2,0"]')?.value ?? null, document.activeElement.dataset.dlCell ?? null]);`);
+  add('Chart Remove row: row 2 goes, row 3 takes its place and the focus', JSON.stringify(row) === JSON.stringify([[['Label', 'Population'], ['New York', '150'], ['San Francisco', '150']], 'San Francisco', '2,0']), JSON.stringify(row));
+  q(`document.activeElement?.blur(); return 'true';`);
+  browser(S, 'press', 'Meta+z'); await pause(400);
+  const back = q(`const b = ${B}; return JSON.stringify([b.chartData ?? null, dl.querySelector('[data-dl-cell="2,0"]')?.value ?? null]);`);
+  add('Chart Remove row: one Cmd+Z puts the row back', JSON.stringify(back) === JSON.stringify([null, 'Las Vegas']), JSON.stringify(back));
+  const ser = q(`const none = !dl.querySelector('[data-dl-remove^="series:"]'); dl.querySelector('[data-dl-add="series"]')?.click(); await sleep(300); const two = dl.querySelectorAll('[data-dl-remove^="series:"]').length;
+    dl.querySelector('[data-dl-remove="series:1"]')?.click(); await sleep(300); const b = ${B};
+    return JSON.stringify([none, two, b.chartData ?? null, document.activeElement.dataset.dlCell ?? null, dl.querySelectorAll('[data-dl-remove^="series:"]').length]);`);
+  add('Chart Remove series: two series leave one, and one has no Remove', JSON.stringify(ser) === JSON.stringify([true, 2, [['Label', ''], ['New York', '0'], ['Las Vegas', '0'], ['San Francisco', '0']], '0,1', 0]), JSON.stringify(ser));
+  const last = q(`for (let k = 0; k < 2; k++) { dl.querySelector('[data-dl-remove="row:1"]')?.click(); await sleep(300); } const b = ${B};
+    return JSON.stringify([b.chartData ?? null, dl.querySelectorAll('[data-dl-remove^="row:"]').length]);`);
+  add('Chart Remove row: down to one row, which has no Remove', JSON.stringify(last) === JSON.stringify([[['Label', ''], ['San Francisco', '0']], 0]), JSON.stringify(last));
+}
 writeFileSync(new URL('../parity/dialog-check.json', import.meta.url), `${JSON.stringify({ pass, total, results }, null, 1)}\n`);
 console.log(`\n${pass} of ${total}`);
 process.exit(total && pass === total ? 0 : 1);

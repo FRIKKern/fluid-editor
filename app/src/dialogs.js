@@ -200,6 +200,7 @@ export const DIALOGS = {
 };
 export const dialogOf = (b) => (b?.type === 'shape' && b.label && DIALOGS[b.label]) || null;
 
+const CROSS = '<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 1l8 8M9 1l-8 8"/></svg>';
 const CHEVRON = '<svg class="dl-chev" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg>';
 const TICK = '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true"><path d="M6.5 11.3l3 3 6-6.6" stroke="#fff" stroke-width="1.5"/></svg>';
 const LAYOUT_ICONS = { Slideshow: '<rect x="2" y="2" width="28" height="16"/><rect x="2" y="22" width="7" height="6"/><rect x="12.5" y="22" width="7" height="6"/><rect x="23" y="22" width="7" height="6"/>', Carousel: '<rect x="8" y="4" width="16" height="22"/><path d="M2 4v22M30 4v22M5 4v22M27 4v22"/>', Grid: '<rect x="4" y="4" width="10" height="10"/><rect x="18" y="4" width="10" height="10"/><rect x="4" y="18" width="10" height="10"/><rect x="18" y="18" width="10" height="10"/>', Stacked: '<rect x="2" y="2" width="28" height="18"/><path d="M2 24h28M2 24v4M30 24v4"/>' };
@@ -255,9 +256,12 @@ function rowHtml(r, cw, b, pages) {
         return `\0${cells.length - 1}\0`;
       };
       const plus = (y, x, what) => `<button type="button" class="dl-plus" style="top:${y}px;left:${x}px" data-dl-add="${what}" aria-label="Add a ${what}"${dis}>${PLUS}+</button>`;
+      // Each data row's grip and each series' header hold a Remove (chart-grid.js), never on the last row or series.
+      const remove = (y, x, what, i, can) => (can && !off ? `<button type="button" class="dl-remove" style="top:${y + 11}px;left:${x}px" data-dl-remove="${what}:${i}" aria-label="${esc(`Remove ${what} ${what === 'row' ? row(i) : col(i)}`)}">${CROSS}</button>` : '');
       const rowsAt = [...d.slice(1).map((_, n) => 44 * (n + 1)), 44 * d.length + 2];
       const html = head.map((c, k) => cell(0, c, k >= 1 && k <= n ? d[0][k] ?? '' : '', ' is-head', k >= 1 && k <= n && `0,${k}`, 1, k + 1)).join('') + plus(0, plusAt, 'series')
-        + rowsAt.map((y, r) => body.map((c, k) => cell(y, c, k >= 1 && k <= n + 1 ? d[r + 1]?.[k - 1] ?? '' : '', r % 2 && d[r + 1] ? ' is-alt' : '', d[r + 1] && k >= 1 && k <= n + 1 && `${r + 1},${k - 1}`, r + 2, k + 1)).join('') + (d[r + 1] ? `<span class="dl-grip" style="top:${y}px"></span>` : plus(y, 55, 'row'))).join('');
+        + rowsAt.map((y, r) => body.map((c, k) => cell(y, c, k >= 1 && k <= n + 1 ? d[r + 1]?.[k - 1] ?? '' : '', r % 2 && d[r + 1] ? ' is-alt' : '', d[r + 1] && k >= 1 && k <= n + 1 && `${r + 1},${k - 1}`, r + 2, k + 1)).join('') + (d[r + 1] ? `<span class="dl-grip" style="top:${y}px"></span>${remove(y, 33, 'row', r + 1, d.length > 2)}` : plus(y, 55, 'row'))).join('')
+        + series.map(([x], k) => remove(0, x + 110 - 28, 'series', k + 1, n > 1)).join('');
       for (let again = true; again;) {
         const count = new Map();
         for (const c of cells) count.set(c.name, (count.get(c.name) || 0) + 1);
