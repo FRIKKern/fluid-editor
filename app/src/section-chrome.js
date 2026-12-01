@@ -1,6 +1,7 @@
 import { artRowsHtml, artImagesTop, artImagesRows } from './section-art-rows.js';
 import { sectionStyleCopyHtml } from './section-style-copy.js';
 import { sectionHideHtml } from './section-hide.js';
+import { sectionViewHideHtml } from './section-view-hide.js';
 import { sectionAnimsHtml } from './section-anims.js';
 import { sectionLockHtml } from './section-lock.js';
 import { sectionGripHtml } from './section-drag.js';
@@ -270,7 +271,7 @@ export function sectionPanelHtml(s, o) {
       + head('Anchor Link')
       + `<div class="sp-anchor"><span>#</span><input type="text" data-act="anchor" aria-label="Anchor Link" placeholder="Add name" value="${(s.anchor || '').replace(/"/g, '&quot;')}"></div>`
       + sectionStyleCopyHtml(o.styleCopied)
-      + sectionHideHtml(!!s.hidden)
+      + sectionHideHtml(!!s.hidden, sectionViewHideHtml(s))
       + sectionAnimsHtml(o.anims || []);
   } else if (o.tab === 'Background') {
     // Gradient is ours (section-bg-gradient.js).

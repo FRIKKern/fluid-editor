@@ -570,6 +570,38 @@ const anchorCopy = [];
   anchorCopy.push({ ok, ...r });
   console.log('Anchor copy'.padEnd(12), ok ? 'match' : `DIFF want Duplicate Section to give the copy 'about-2' then 'about-3' with a keeping 'about', a saved copy added as 'about-4', and one id 'about' on the published page; ours ${JSON.stringify(r)}`);
 }
+// Hide on Mobile (ours, not read on the oracle: section-view-hide.js). Sections 'a' and 'b'; in Mobile view Edit Section on b,
+// Hide on Mobile on: b.hideMobile, b's canvas section tagged in Mobile view and not in Desktop, one undo step that clears it.
+// On again and saved: page.html?saved shows a only at 375 px wide and both at 1280 px.
+const viewHide = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); await pause(2500);
+  const ed = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x));
+    const shape = (id) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center' } } });
+    const sec = (id) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 }, blocks: [shape(id + 'x')] });
+    fe.setBp('mobile'); fe.load({ version: 1, title: 't', sections: [sec('a'), sec('b')] }); await sleep(400);
+    const P = document.getElementById('section-panel'), D = () => document.getElementById('site-frame').contentDocument;
+    const tag = (sid) => D().querySelector('section[data-section-id="' + sid + '"]')?.dataset.feViewHidden ?? null, B = () => fe.model.sections[1];
+    const open = async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await sleep(100); fe.select('b', 'bx'); await sleep(150); document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100); document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(200); };
+    await open(); const depth = fe.undoDepth, sw = P.querySelector('input[data-act="hideMobile"]'); sw?.click(); await sleep(250);
+    const on = { hideMobile: B().hideMobile === true, steps: fe.undoDepth - depth, mobileTag: tag('b'), aTag: tag('a') };
+    fe.setBp('desktop'); await sleep(250); on.desktopTag = tag('b'); fe.setBp('mobile'); await sleep(250);
+    fe.undo(); await sleep(250); const undone = { hideMobile: B().hideMobile ?? null, tag: tag('b'), depth: fe.undoDepth === depth };
+    await open(); P.querySelector('input[data-act="hideMobile"]')?.click(); await sleep(250);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); fe.select(null); await sleep(100);
+    document.getElementById('save').click(); await sleep(300);
+    return JSON.stringify({ switch: !!sw, on, undone, saved: B().hideMobile === true && !fe.isDirty() }); })()`);
+  await pause(1500);
+  const shown = () => evalJs(S, `(() => JSON.stringify([...document.querySelectorAll('section[data-section-id]')].filter((s) => getComputedStyle(s).display !== 'none').map((s) => s.dataset.sectionId)))()`);
+  viewport(S, 375, 812); goto(S, `${BASE}/page.html?saved`); await pause(2200); const phone = shown();
+  viewport(S, 1280, 800); goto(S, `${BASE}/page.html?saved`); await pause(2200); const desk = shown();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`); viewport(S, 1600, 1000);
+  const r = { ...ed, phone, desk };
+  const ok = r.switch && r.on.hideMobile && r.on.steps === 1 && r.on.mobileTag === 'Hidden on mobile' && r.on.aTag === null && r.on.desktopTag === null
+    && r.undone.hideMobile === null && r.undone.tag === null && r.undone.depth && r.saved && phone.join() === 'a' && desk.join() === 'a,b';
+  n++; if (!ok) bad++;
+  viewHide.push({ ok, ...r });
+  console.log('Hide mobile'.padEnd(12), ok ? 'match' : `DIFF want b hidden on mobile in one step, tagged in Mobile view only, one undo clearing it, and page.html showing a only at 375 px and a, b at 1280 px; ours ${JSON.stringify(r)}`);
+}
 // A locked section (ours, section-lock.js): the lock beside Edit Section holds its blocks as a block lock does (ArrowRight,
 // Backspace, a real drag) and holds the section (Remove, Move Down), saying 'Section locked'; unlocked, ArrowRight moves the
 // block again. Lock and unlock are one undo step each.
@@ -808,5 +840,5 @@ const gradientBg = [];
   console.log('Gradient bg'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
 }
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);
