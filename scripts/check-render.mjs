@@ -22,6 +22,7 @@ import { formCss } from '../app/src/form-rows.js';
 import { assignCss } from '../app/src/assign-styles.js';
 import { ASSIGN_GROUPS } from '../app/src/assign-names.js';
 import { textHighlightCss } from '../app/src/text-highlight.js';
+import { readingStats } from '../app/src/page-stats.js';
 import { visibleSections } from '../app/src/section-hide.js';
 import { embedMedia } from '../app/src/export-media.js';
 import { shrinkPictures } from '../app/src/export-shrink.js';
@@ -807,6 +808,24 @@ const alOk = JSON.stringify(alHits.map((h) => h.href)) === '["tel:+4712345678","
   && autoLinks('From 1999 to 2024, 2010 - 2020, on 01.05.2024, for €1 234 567 or 12345678').length === 0;
 console.log(`Plain-text phones, emails and web addresses become links: ${alOk ? 'yes' : `NO ${JSON.stringify(alHits)}`}`);
 if (!alOk) process.exitCode = 1;
+
+// Page stats and Reading time (page-stats.js): words, minutes at 230 a minute rounded up, pictures and links come from
+// blocks shown on desktop; with Reading time on, '3 min read' sits once right after the first heading, and off, nowhere.
+const rtWords = (k) => Array.from({ length: k }, (_, i) => `word${i}`).join(' ');
+const rtHidden = { ...layout, desktop: { ...layout.desktop, hidden: true } };
+const rtModel = { sections: [{ ...base, blocks: [
+  { id: 'rt-text', layout, type: 'text', html: `<h2>Reading time</h2><p>${rtWords(458)}</p>` },
+  { id: 'rt-go', layout, type: 'button', label: 'Go', href: '/a' },
+  { id: 'rt-pic', layout, type: 'image', alt: '', src: 'https://e/p.jpg' },
+  { id: 'rt-empty', layout, type: 'image', alt: '' },
+  { id: 'rt-hid', layout: rtHidden, type: 'text', html: `<p>${rtWords(100)}</p>` },
+] }] };
+const rtStats = readingStats(rtModel), rtOn = renderPage({ ...rtModel, readingTime: true }), rtOff = renderPage(rtModel);
+const rtOk = JSON.stringify(rtStats) === '{"words":461,"minutes":3,"pictures":1,"links":1}'
+  && (rtOn.match(/3 min read/g) || []).length === 1 && /<\/h2><p class="[^"]*fe-reading-time[^"]*">3 min read<\/p>/.test(rtOn)
+  && !rtOff.includes('min read') && readingStats({ sections: [] }).minutes === 1;
+console.log(`Page stats count shown words, pictures and links, and Reading time puts 'n min read' under the first heading: ${rtOk ? 'yes' : `NO ${JSON.stringify(rtStats)}`}`);
+if (!rtOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
