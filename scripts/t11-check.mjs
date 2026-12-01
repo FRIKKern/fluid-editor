@@ -4,6 +4,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { renderSection } from '../app/src/render.js';
+import { demoModel } from '../app/src/demo.js';
+import { drawFrom } from '../app/src/line-draw.js';
+import { COUNT_UP_SCRIPT } from '../app/src/count-up.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/T11.json', import.meta.url)));
@@ -63,6 +66,13 @@ lineSet('lineStyle', 'solid'); lineSet('lineEnds', 'square');
 q(`const next = JSON.parse(JSON.stringify(fe.model)); delete next.sections[1].blocks.find((x) => x.id === '${id}').thickness; fe.load(next); await sleep(300); return 'true';`);
 const solid = stroke();
 add('Line style: Solid draws the 1px rule as before', solid.hr === true && !q(`const b = fe.model.sections[1].blocks.find((x) => x.id === '${id}'); return JSON.stringify(!!(b.lineStyle || b.lineEnds));`), JSON.stringify(solid));
+
+// Draw in (line-draw.js), node-side: the published svg is marked only with the row on; words always draw from the middle.
+const ldBase = demoModel().sections[0], ldLine = (b) => renderSection({ ...ldBase, blocks: [{ id: 'ld', layout: ldBase.blocks[0].layout, type: 'line', ...b }] }, { sections: [] });
+add('Draw in: From start marks the published line', ldLine({ lineDraw: 'start' }).includes('data-draw="start"'), '');
+add('Draw in: unset marks nothing', !ldLine({}).includes('data-draw'), '');
+add('Draw in: From middle is middle, words draw from the middle', drawFrom('middle', false) === 'middle' && drawFrom('start', true) === 'middle' && drawFrom('off', false) === '', '');
+add('Draw in: the page script parses and holds bindLineDraw', (() => { try { new Function(COUNT_UP_SCRIPT); return COUNT_UP_SCRIPT.includes('bindLineDraw'); } catch { return false; } })(), '');
 
 // Social Links
 ({ id } = await fresh('Social Links'));

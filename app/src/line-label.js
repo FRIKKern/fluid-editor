@@ -2,6 +2,7 @@
 // The line runs out on both sides of the words, or one side for Left and Right, one em off them; the words wrap when long, and
 // each piece keeps 24px at least. Dashed, Dotted and Round ends draw on every piece (lineStroke). It still reads as a separator.
 import { lineStroke } from './line-style.js';
+import { drawAttr } from './line-draw.js';
 
 export const LABEL_AT = [['center', 'Center'], ['left', 'Left'], ['right', 'Right']];
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -18,7 +19,7 @@ export function labelLineHtml(b) {
   const words = String(b.lineLabel ?? '').trim(), s = lineStroke(b), at = b.lineLabelAt || 'center';
   const part = partHtml(s), label = `<span class="fe-line-label">${esc(words)}</span>`;
   const inner = at === 'left' ? label + part : at === 'right' ? part + label : part + label + part;
-  return `<div class="fe-line fe-line-labelled" role="separator" aria-label="${esc(words)}" style="display:flex;align-items:center;gap:1em;text-align:center;overflow-wrap:anywhere;line-height:var(--body-font-line-height, 1.5em)">${inner}</div>`;
+  return `<div class="fe-line fe-line-labelled" role="separator" aria-label="${esc(words)}"${drawAttr(b, true)} style="display:flex;align-items:center;gap:1em;text-align:center;overflow-wrap:anywhere;line-height:var(--body-font-line-height, 1.5em)">${inner}</div>`;
 }
 
 // The Label and Label Position rows of the Line's Design tab, under Style and Ends.

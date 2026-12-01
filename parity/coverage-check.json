@@ -5,7 +5,7 @@
  "counts": {
   "unread": 5,
   "namedNotOurs": 58,
-  "oursOnly": 306,
+  "oursOnly": 308,
   "proseOnlyOracle": 7,
   "proseOnlyOurs": 17,
   "tabs": 2,
@@ -1690,6 +1690,13 @@
   },
   {
    "where": "Line > Design",
+   "name": "Draw in",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
+   "where": "Line > Design",
    "name": "More actions",
    "kinds": [
     "button"
@@ -1759,6 +1766,13 @@
   {
    "where": "Line phone > Design",
    "name": "Label Position",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
+   "where": "Line phone > Design",
+   "name": "Draw in",
    "kinds": [
     "choice"
    ]
