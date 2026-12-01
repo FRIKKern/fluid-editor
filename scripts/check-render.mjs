@@ -139,6 +139,18 @@ const skipOk = skipAt > skipHtml.indexOf('<body>') && skipAt < skipHtml.search(/
 console.log(`Exported page has a Skip to content link: ${skipOk ? 'yes' : 'NO'}`);
 if (!skipOk) process.exitCode = 1;
 
+// Site Styles Animations: Slide at Fast puts a 40px slide over 0.5s in the head, data-site-anim on the body and the
+// observer script in the page; None or no pick puts in none of them; a block with its own animation rows is skipped.
+const animPage = (anim, rows) => exportHtml({ header: { title: 'x' }, title: 'x', siteStyles: anim ? { anim } : undefined, sections: [{ ...base, blocks: [{ id: 't', layout, type: 'text', html: '<p>Hi</p>' }, { id: 'm', layout, type: 'text', html: '<p>Moves</p>', ...(rows ? { animations: [{ trigger: 'appear' }] } : {}) }] }] }, '');
+const slidePage = animPage({ style: 'Slide', speed: 'Fast' }, true), slideHead = slidePage.slice(0, slidePage.indexOf('</head>'));
+const animMarks = (html) => [/<body data-site-anim="/.test(html), html.includes('__siteAnimOff'), /translateY\(40px\)/.test(html)];
+const siteAnimOk = /\{ transform: translateY\(40px\); \}/.test(slideHead) && /transition: [^;]*0\.5s/.test(slideHead)
+  && slidePage.includes('<body data-site-anim="slide">') && slidePage.includes('__siteAnimOff')
+  && /data-block-id="m" data-site-anim-skip/.test(slidePage) && !/data-block-id="t" data-site-anim-skip/.test(slidePage)
+  && [animPage({ style: 'None', speed: 'Fast' }, true), animPage(null, true)].every((h) => animMarks(h).every((x) => !x) && !h.includes('data-site-anim-skip'));
+console.log(`Site Styles Animations reach the exported page: ${siteAnimOk ? 'yes' : `NO ${JSON.stringify(animMarks(slidePage))}`}`);
+if (!siteAnimOk) process.exitCode = 1;
+
 // A form's First Input Highlight rests under reduced motion: wave, double and glow draw a still ring, their animations off.
 const siteCss = readFileSync(new URL('../app/src/site.css', import.meta.url), 'utf8');
 const reduced = [...siteCss.matchAll(/@media \(prefers-reduced-motion: reduce\) \{/g)].map((m) => {

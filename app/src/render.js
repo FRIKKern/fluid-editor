@@ -25,6 +25,7 @@ import { MENU_TABS_SCRIPT } from './menu-tabs.js';
 import { SEARCH_FIND_SCRIPT } from './search-find.js';
 import { FORM_ERRORS_SCRIPT } from './form-errors.js';
 import { MOTION_SCRIPT } from './animations.js';
+import { SITE_ANIM_SCRIPT, siteAnimStyle, siteAnimAttr } from './site-anim.js';
 import { ACCORDION_MOTION_SCRIPT } from './accordion-motion.js';
 
 export const COLS = { mobile: 8, desktop: 24 };
@@ -888,7 +889,7 @@ export function renderBlock(b, model) {
   // A block with animations says so on its .sqs-block (ANIMFLOW.json).
   let inner = b.animations?.length ? blockInner(b, model).replace('<div class="sqs-block ', '<div data-has-block-animations="" class="sqs-block ') : blockInner(b, model);
   if (live?.inner) inner = inner.replace(/^<div /, `<div style="${live.inner}" `);
-  return `<div class="fe-block fe-block-${b.id}" data-block-id="${b.id}"${live?.block ? ` style="${live.block}"` : ''}>${inner}${design}</div>`;
+  return `<div class="fe-block fe-block-${b.id}" data-block-id="${b.id}"${b.animations?.length && siteAnimStyle(model?.siteStyles) ? ' data-site-anim-skip' : ''}${live?.block ? ` style="${live.block}"` : ''}>${inner}${design}</div>`;
 }
 
 // Section divider (P5), measured on the oracle (parity/findings/DIVIDER.json, CAP-DIVSHAPES.json):
@@ -1314,7 +1315,7 @@ ${pageMetaHtml(model)}
 <style>${siteCss}</style>
 ${siteStylesHead(model.siteStyles)}
 </head>
-<body>
+<body${siteAnimAttr(model.siteStyles)}>
 <a class="skip-link" href="#page">Skip to content</a>
 ${renderHeader(model.header, headerTheme(model), model.slug || '')}
 <main id="page" tabindex="-1">
@@ -1340,7 +1341,8 @@ ${MENU_TABS_SCRIPT}
 ${SEARCH_FIND_SCRIPT}
 ${FORM_ERRORS_SCRIPT}
 (${bindPhonePrefix})(document);
-(() => { ${IMAGE_EFFECT_SCRIPT} })();${motionScript(model)}</script>
+(() => { ${IMAGE_EFFECT_SCRIPT} })();${motionScript(model)}${siteAnimStyle(model.siteStyles) ? `
+${SITE_ANIM_SCRIPT}` : ''}</script>
 </body>
 </html>
 `;
