@@ -36,6 +36,7 @@ import { markdownHtml } from '../app/src/markdown.js';
 import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
 import { pairsFor } from '../app/src/font-pairs.js';
 import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.js';
+import { embedPlayer } from '../app/src/embed-players.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -416,6 +417,19 @@ for (const [what, ok] of [
     ["readingLine of a 700-word page in 'no' is '4 min lesing'", readingLine(page(700), 'no') === '4 min lesing'],
     ["readingLine of a 700-word page with 12 pictures is '4 min read · 12 pictures', with 3 no count", readingLine(page(700, 12)) === '4 min read · 12 pictures' && readingLine(page(700, 3)) === '4 min read'],
   ]) { total++; if (!ok) errors.push(`Content Link reading line: ${what}`); }
+}
+// The Embed block's six more services (embed-more.js, ours): a share link becomes the service's own frame, titled for screen readers.
+{
+  const cal = embedPlayer('https://calendly.com/anna/30min');
+  for (const [what, ok] of [
+    ["embedPlayer('https://calendly.com/anna/30min') gives kind 'calendly', height 700 and a title naming Calendly", cal?.kind === 'calendly' && cal.height === 700 && /Calendly/.test(cal.title)],
+    ["embedPlayer('https://form.typeform.com/to/AbC12') gives a src holding 'typeform.com/to/AbC12'", !!embedPlayer('https://form.typeform.com/to/AbC12')?.src.includes('typeform.com/to/AbC12')],
+    ["embedPlayer('https://docs.google.com/forms/d/e/XYZ/viewform') gives a src holding 'embedded=true'", !!embedPlayer('https://docs.google.com/forms/d/e/XYZ/viewform')?.src.includes('embedded=true')],
+    ["embedPlayer('https://airtable.com/shrAbc123') gives src 'https://airtable.com/embed/shrAbc123', 533 high", embedPlayer('https://airtable.com/shrAbc123')?.src === 'https://airtable.com/embed/shrAbc123' && embedPlayer('https://airtable.com/shrAbc123').height === 533],
+    ["embedPlayer('https://www.figma.com/design/KEY/Name') gives a src holding 'figma.com/embed', 16:9", !!embedPlayer('https://www.figma.com/design/KEY/Name')?.src.includes('figma.com/embed') && embedPlayer('https://www.figma.com/design/KEY/Name').height === null],
+    ["embedPlayer('https://miro.com/app/board/uXjVO1a2b3c=/') gives a src holding 'miro.com/app/live-embed/uXjVO1a2b3c='", !!embedPlayer('https://miro.com/app/board/uXjVO1a2b3c=/')?.src.includes('miro.com/app/live-embed/uXjVO1a2b3c=')],
+    ["embedPlayer('https://example.com/x') is null", embedPlayer('https://example.com/x') === null],
+  ]) { total++; if (!ok) errors.push(`Embed more services: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);

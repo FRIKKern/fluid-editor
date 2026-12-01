@@ -4,10 +4,13 @@
 // works for these alone), else the service's name; height in px, or null for a 16:9 frame.
 import { embedVideo } from './render.js';
 import { soundcloudPlayer } from './soundcloud-block.js';
+import { morePlayer } from './embed-more.js';
 
 const ok = (id) => /^[\w-]+$/.test(id || '');
 
 export function embedPlayer(url) {
+  const more = morePlayer(url); // Calendly, Typeform, Google Forms, Airtable, Figma, Miro (embed-more.js)
+  if (more) return more;
   const video = embedVideo(url);
   if (video) return { src: video, kind: 'video', height: null };
   let u;
