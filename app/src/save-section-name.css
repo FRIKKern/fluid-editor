@@ -6,3 +6,6 @@
 .save-name-row { display: flex; justify-content: flex-end; gap: 8px; }
 .save-name-row button { height: 30px; padding: 0 14px; border: 1px solid #0e0e0e; background: #fff; color: #0e0e0e; font: 500 12px/28px Poppins, sans-serif; cursor: pointer; }
 .save-name-row .save-name-save { background: #0e0e0e; color: #fff; }
+.save-name-ask { margin: 0; color: #0e0e0e; overflow-wrap: anywhere; }
+.save-name-ask + .save-name-row { flex-wrap: wrap; }
+.save-name-ask + .save-name-row button { padding: 0 10px; }

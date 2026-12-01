@@ -967,6 +967,48 @@ const sectionClip = [];
   console.log('Section clip'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
   evalJs(S, `fe.select(null)`);
 }
+// Save Section under a taken name (saved-replace.js, ours): on the demo, an empty Saved; the first section saved as 'Hero';
+// the second saved as 'Hero' makes the box offer Replace and Keep Both, and Replace leaves one 'Hero' holding the second
+// section's blocks, in the same place, with an Undo note that brings the first back; the third saved as 'Hero' with Keep
+// Both gives 'Hero' and 'Hero 2'.
+const savedReplace = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); localStorage.removeItem('fe-saved-sections');
+    const dm = await import('./src/demo.js'); fe.setBp('desktop'); fe.load(dm.demoModel()); await sleep(400);
+    const D = document.getElementById('site-frame').contentDocument, secs = fe.model.sections;
+    const list = () => JSON.parse(localStorage.getItem('fe-saved-sections') || '[]');
+    const box = () => document.querySelector('[role=dialog][aria-label="Save Section"]');
+    const save = async (i, name) => { const el = D.querySelector('section[data-section-id="' + secs[i].id + '"]'); el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      for (const t of ['pointerover', 'pointermove']) el.querySelector('.fluid-engine').dispatchEvent(new PointerEvent(t, { bubbles: true })); await sleep(200);
+      document.querySelector('#section-chrome [data-sc="save"]')?.click(); await sleep(200);
+      const f = box()?.querySelector('input'); if (!f) return false; f.value = name; f.dispatchEvent(new Event('input', { bubbles: true }));
+      f.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await sleep(200); return true; };
+    const ask = () => { const g = box(); return { open: !!g, text: g?.querySelector('.save-name-ask')?.textContent || '', buttons: g ? [...g.querySelectorAll('button')].map((b) => b.textContent) : [] }; };
+    const toast = () => [...document.querySelectorAll('#stage .undo-toast')].find((t) => !t.hidden);
+    if (secs.length < 3) return JSON.stringify({ sections: secs.length });
+    const first = await save(0, 'Hero'), one = list().map((x) => x.name), oneId = list()[0]?.id;
+    const second = await save(1, 'Hero'), asked = ask();
+    box()?.querySelector('[data-save-name="replace"]')?.click(); await sleep(200);
+    const after = list(), note = toast()?.textContent || '';
+    toast()?.querySelector('button')?.click(); await sleep(200);
+    const undone = list();
+    await save(1, 'Hero'); box()?.querySelector('[data-save-name="replace"]')?.click(); await sleep(200);
+    const third = await save(2, 'Hero'); box()?.querySelector('[data-save-name="both"]')?.click(); await sleep(200);
+    const both = list().map((x) => x.name), depth = fe.undoDepth;
+    localStorage.removeItem('fe-saved-sections');
+    return JSON.stringify({ sections: secs.length, first, one, second, asked, after: after.map((x) => ({ name: x.name, n: x.section.blocks.length })), want: secs[1].blocks.length,
+      firstN: secs[0].blocks.length, note, undone: undone.map((x) => ({ id: x.id, n: x.section.blocks.length })), oneId, third, both, closed: !box(), depth }); })()`);
+  const diffs = r.sections < 3 ? [`the demo has ${r.sections} sections`] : [
+    !(r.first && r.one.join() === 'Hero') && `the first save gave ${JSON.stringify(r.one)}`,
+    !(r.second && r.asked.open && /A saved section is called Hero/.test(r.asked.text) && r.asked.buttons.includes('Replace') && r.asked.buttons.includes('Keep Both')) && `the second 'Hero' did not ask: ${JSON.stringify(r.asked)}`,
+    !(r.after.length === 1 && r.after[0].name === 'Hero' && r.after[0].n === r.want) && `Replace left ${JSON.stringify(r.after)}, want one Hero of ${r.want} blocks`,
+    !/Updated saved section: Hero/.test(r.note) && `the note after Replace read '${r.note}'`,
+    !(r.undone.length === 1 && r.undone[0].id === r.oneId && r.undone[0].n === r.firstN) && `Undo in the note gave ${JSON.stringify(r.undone)}`,
+    !(r.third && r.both.join() === 'Hero,Hero 2' && r.closed) && `Keep Both gave ${JSON.stringify(r.both)}`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  savedReplace.push({ ok: !diffs.length, diffs, ...r });
+  console.log('Saved replace'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, bgSlides, sectionClip }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, bgSlides, sectionClip, savedReplace }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);
