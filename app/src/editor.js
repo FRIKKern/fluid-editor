@@ -5391,7 +5391,8 @@ function accordionEscape() {
 // a line that grows takes the rows that hold it, running over by up to 0.13 of a row (a 60 line keeps 2 rows of 59, as a
 // stand-in's phone height does); a fall from a line that ran over its rows keeps them, down to the rows that hold the new line;
 // a fall from a line that fit moves the foot up by the fall, also a fall of one step, and snaps it down (180 to 150 leaves 5
-// rows for a line that needs 6). The give on that snap is read between 0.03 and 0.17 of a row (180 to 90 to 30 keeps 2 rows).
+// rows for a line that needs 6). The give on that snap is read between 0.03 and 0.114 of a row: 180 to 90 to 30 keeps 2 rows
+// for 1.971, and Large, 90, Small leaves 3 rows for 3.886 (CAP-T12PHONESIZE.json KD and KP, R1 and R2 alike); 0.07 here.
 // The desktop rows stay. After such a fall Speed, Fade edges and Item Spacing keep the phone rows and Medium text size refits
 // them (CAP-T12PHONE3.json, R1 and R2 alike); Text Style, Direction and Pause on hover keep them too (CAP-T12BLOCKS.json, plans
 // A, B and C, R1 and R2 alike). Not read in the phone view: the items.
@@ -5402,7 +5403,7 @@ const scrollContent = (b) => blockEl(b.id)?.querySelector('.sqs-block-content')?
 // shows 1/2/6/10 at 150 on the way back, 1/2/6/10 at 120 and 1/2/4/10 at 90, 80 ms after each move, and 90 stays 1/2/4/10
 // held 2.5 s and after the let go (CAP-T12HELD.json H, R1 and R2 alike; the same let go in CAP-T12WAVEDRAG.json B and C,
 // CAP-T12PHONEDRAG.json, a fast drag 180 to 0 leaves 1 row). Not read: a touch drag held, a view switch while held.
-const phoneFall = (m, rows0, c0, h0, fall, fit) => (c0 > h0 + 0.5 ? Math.min(rows0, fit) : Math.max(1, Math.floor((h0 - fall) / m.pitch + 0.13)));
+const phoneFall = (m, rows0, c0, h0, fall, fit) => (c0 > h0 + 0.5 ? Math.min(rows0, fit) : Math.max(1, Math.floor((h0 - fall) / m.pitch + 0.07)));
 function setScrolling(change, label, before = JSON.stringify(model), live = false, keep = false) {
   const b = B(sel.sid, sel.bid), w0 = waveIn(b, bp), c0 = scrollContent(b), a0 = lay(b).area, rows0 = a0[2] - a0[0], prev = JSON.stringify(model);
   change(b);
@@ -5410,7 +5411,10 @@ function setScrolling(change, label, before = JSON.stringify(model), live = fals
   const m = formPitch(b), w = waveIn(b, bp), phone = bp === 'mobile' && w !== w0, a = lay(b).area, fall = c0 - scrollContent(b);
   // A Text Size press that makes the line fall in the phone view takes the phone fall rule too: Large (1/2/5/10, a 128 px
   // line) to Medium (68 px) takes the foot up by the fall and snaps it down, to 1/2/3/10, not the 1/2/4/10 that holds the
-  // line (CAP-T12PHONEHOLD.json XV, R1 and R2 alike, and PV). Not read: another phone Text Size fall, Text Size's more there.
+  // line (CAP-T12PHONEHOLD.json XV, R1 and R2 alike, and PV). The other falls take it too: Medium or Large to Small leave
+  // 1/2/2/10, a block made 1/2/6/10 by hand 1/2/4/10, a line over its rows keeps them (Large, Medium, Small: 1/2/3/10), a
+  // twin holds the follower, and after Wave 90 (a drag or a press) Small leaves 1/2/4/10 (CAP-T12PHONESIZE.json, R1 and R2
+  // alike). Not read: Text Size's more in the phone view.
   const sizeFall = bp === 'mobile' && w === w0 && fall > 0 && /^Text size /.test(label);
   const fit = phone || sizeFall ? Math.max(1, Math.ceil(contentRows(b, m, false, false, true) - 0.13)) : contentRows(b, m), h0 = rows0 * m.pitch - m.rg;
   let need = fit;

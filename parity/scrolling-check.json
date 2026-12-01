@@ -1,7 +1,7 @@
 {
  "check": "a new Scrolling block's Design rows and their undo",
- "pass": 1947,
- "total": 1947,
+ "pass": 1991,
+ "total": 1991,
  "results": [
   {
    "what": "Wave Intensity 150: area",
@@ -7641,6 +7641,182 @@
   },
   {
    "what": "Jump XV: mobile>open>Large text size>go>place 1 2/2/4/10>place 2 5/2/7/10>open>Medium text size>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KM: mobile>open",
+   "ok": true
+  },
+  {
+   "what": "Jump KM: mobile>open>Medium text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KM: mobile>open>Medium text size>Small text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KM: mobile>open>Medium text size>Small text size>go",
+   "ok": true
+  },
+  {
+   "what": "Jump KM: mobile>open>Medium text size>Small text size>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KM: mobile>open>Medium text size>Small text size>go>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KL: mobile>open",
+   "ok": true
+  },
+  {
+   "what": "Jump KL: mobile>open>Large text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KL: mobile>open>Large text size>Small text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KL: mobile>open>Large text size>Small text size>go",
+   "ok": true
+  },
+  {
+   "what": "Jump KL: mobile>open>Large text size>Small text size>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KL: mobile>open>Large text size>Small text size>go>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KC: mobile>open",
+   "ok": true
+  },
+  {
+   "what": "Jump KC: mobile>open>Large text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KC: mobile>open>Large text size>Medium text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KC: mobile>open>Large text size>Medium text size>Small text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KC: mobile>open>Large text size>Medium text size>Small text size>go",
+   "ok": true
+  },
+  {
+   "what": "Jump KF: mobile>open>Medium text size>go>place 0 1/2/4/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump KF: mobile>open>Medium text size>go>place 0 1/2/4/10>open>Small text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KF: mobile>open>Medium text size>go>place 0 1/2/4/10>open>Small text size>go",
+   "ok": true
+  },
+  {
+   "what": "Jump KF: mobile>open>Medium text size>go>place 0 1/2/4/10>open>Small text size>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KT: mobile>open>Large text size>go>place 1 1/2/5/10>place 2 5/2/7/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump KT: mobile>open>Large text size>go>place 1 1/2/5/10>place 2 5/2/7/10>open>Small text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KT: mobile>open>Large text size>go>place 1 1/2/5/10>place 2 5/2/7/10>open>Small text size>go",
+   "ok": true
+  },
+  {
+   "what": "Jump KT: mobile>open>Large text size>go>place 1 1/2/5/10>place 2 5/2/7/10>open>Small text size>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KD: mobile>open",
+   "ok": true
+  },
+  {
+   "what": "Jump KD: mobile>open>Large text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KD: mobile>open>Large text size>drag out 0>90 held 1 30 +80",
+   "ok": true
+  },
+  {
+   "what": "Jump KD: mobile>open>Large text size>drag out 0>90 held 2 60 +80",
+   "ok": true
+  },
+  {
+   "what": "Jump KD: mobile>open>Large text size>drag out 0>90 held 3 90 +80",
+   "ok": true
+  },
+  {
+   "what": "Jump KD: mobile>open>Large text size>drag out 0>90",
+   "ok": true
+  },
+  {
+   "what": "Jump KD: mobile>open>Large text size>drag out 0>90>Small text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KD: mobile>open>Large text size>drag out 0>90>Small text size>go",
+   "ok": true
+  },
+  {
+   "what": "Jump KD: mobile>open>Large text size>drag out 0>90>Small text size>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KD: mobile>open>Large text size>drag out 0>90>Small text size>go>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KD: mobile>open>Large text size>drag out 0>90>Small text size>go>Z>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KP: mobile>open",
+   "ok": true
+  },
+  {
+   "what": "Jump KP: mobile>open>Large text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KP: mobile>open>Large text size>90",
+   "ok": true
+  },
+  {
+   "what": "Jump KP: mobile>open>Large text size>90>Small text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KP: mobile>open>Large text size>90>Small text size>go",
+   "ok": true
+  },
+  {
+   "what": "Jump KP: mobile>open>Large text size>90>Small text size>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KP: mobile>open>Large text size>90>Small text size>go>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KP: mobile>open>Large text size>90>Small text size>go>Z>Z>Z",
    "ok": true
   },
   {
