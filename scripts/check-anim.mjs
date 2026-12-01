@@ -14,6 +14,8 @@ import { scheduleOf, shownAt, scheduleAttrs, SCHEDULE_SCRIPT } from '../app/src/
 import { parseCount, countText, countTargets, countUpRows, COUNT_UP_SCRIPT } from '../app/src/count-up.js';
 import { timelineBars, timelineHtml } from '../app/src/anim-timeline.js';
 import { readEase, easeCss } from '../app/src/ease-paste.js';
+import { endOf } from '../app/src/video-end.js';
+import { trimAttrs } from '../app/src/video-trim.js';
 import { backToTopHtml, backToTopShown, scrollTopMs, BACK_TO_TOP_SCRIPT } from '../app/src/back-to-top.js';
 
 let fails = 0, total = 0;
@@ -132,6 +134,15 @@ for (const [text, want] of [['cubic-bezier(.42,0,.58,1)', { c: [0.42, 0, 0.58, 1
   is(`readEase('${text}') is ${JSON.stringify(want)} (${JSON.stringify(got)})`, JSON.stringify(got) === JSON.stringify(want));
 }
 is(`easeCss is cubic-bezier(0.42, 0, 0.58, 1) (${easeCss([0.42, 0, 0.58, 1])})`, easeCss([0.42, 0, 0.58, 1]) === 'cubic-bezier(0.42, 0, 0.58, 1)');
+
+// A Video's End Screen (video-end.js): a button needs words and a safe link, else it is Replay alone; Loop has no end;
+// the <video> names its end screen only when it has one.
+const endIs = (what, got, want) => is(`${what} is ${JSON.stringify(want)} (${JSON.stringify(got)})`, JSON.stringify(got) === JSON.stringify(want));
+endIs('endOf a button to /about', endOf({ endScreen: 'button', endLabel: 'Next', endHref: '/about' }), { kind: 'button', label: 'Next', href: '/about' });
+endIs('endOf a button to javascript:', endOf({ endScreen: 'button', endLabel: 'X', endHref: 'javascript:alert(1)' }), { kind: 'replay' });
+endIs('endOf a looping video', endOf({ loop: true, endScreen: 'replay' }), null);
+is('trimAttrs of a video with endScreen replay holds data-end-screen="replay"', trimAttrs({ endScreen: 'replay' }).includes('data-end-screen="replay"'));
+is('trimAttrs of a video without an end screen holds none', !trimAttrs({ start: 2 }).includes('data-end-'));
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);
