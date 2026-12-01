@@ -452,7 +452,7 @@ function start(img, onSave, onFail, opener, blockAspect, inks) {
     }, 'Crop Frame');
   }
   // Markup: a drag draws the picked tool's mark, shown as it goes and one undo step when let go; Shift keeps an Arrow
-  // to 45 degree steps and a Box or Circle square. A cancelled drag, or one too short for its shape, leaves nothing.
+  // to 45 degree steps and a Box, Circle or Blur box square. A cancelled drag, or one too short for its shape, leaves nothing.
   const NAMES = Object.fromEntries(TOOLS.map(([k, n]) => [k, n]));
   let words = null; // the Text box being typed in: { el, mark }
   function endWords() {
@@ -482,7 +482,8 @@ function start(img, onSave, onFail, opener, blockAspect, inks) {
       return;
     }
     const old = JSON.parse(JSON.stringify(st)), p0 = toPic(...a), p1 = toPic(a[0] + 1, a[1]);
-    const mark = { k, c: mk.c, w: mk.w * Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), p: k === 'pen' ? [p0] : [] };
+    // A Blur box's width is in the picture's own pixels, not the screen's: its squares are twice the Width across.
+    const mark = { k, c: mk.c, w: k === 'blur' ? mk.w : mk.w * Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), p: k === 'pen' ? [p0] : [] };
     let last = a, far = 0;
     st.marks.push(mark);
     const move = (m) => {
