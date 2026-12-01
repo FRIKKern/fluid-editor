@@ -33,6 +33,7 @@ import { MOTION_SCRIPT } from './animations.js';
 import { SITE_ANIM_SCRIPT, siteAnimStyle, siteAnimAttr } from './site-anim.js';
 import { ACCORDION_MOTION_SCRIPT } from './accordion-motion.js';
 import { newTabLinks } from './new-tab-links.js';
+import { stillOf } from './embed-still.js';
 import { pageIconHtml } from './page-icon.js';
 import { newsletterFormTag, newsletterPostHtml } from './newsletter-post.js';
 
@@ -671,8 +672,11 @@ function blockInner(b, model) {
         // mark over it, and a press swaps the player in (bindVideoPlayer). Inferred: the oracle's was not read.
         // Below the published page's first section the player waits until it nears the view, as pictures do (lazyAttrs).
         const frame = `<iframe src="${escapeHtml(player)}" title="Embedded video"${lazyPics ? ' loading="lazy"' : ''} allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
-        const inner = b.embedThumb && b.embedThumbSrc
-          ? `<button type="button" class="fe-embed-thumb" aria-label="Play" data-embed-player="${escapeHtml(frame.replace(player, `${player}${player.includes('?') ? '&' : '?'}autoplay=1`))}"><img src="${escapeHtml(b.embedThumbSrc)}" alt=""${lazyAttrs()}><span class="fe-embed-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></button>`
+        // Published with no Custom thumbnail, a YouTube video shows its own still the same way (embed-still.js);
+        // the editor's canvas and Preview keep the frame.
+        const pic = b.embedThumb && b.embedThumbSrc ? b.embedThumbSrc : !liveView && stillOf(player);
+        const inner = pic
+          ? `<button type="button" class="fe-embed-thumb" aria-label="${pic === b.embedThumbSrc ? 'Play' : 'Play video'}" data-embed-player="${escapeHtml(frame.replace(player, `${player}${player.includes('?') ? '&' : '?'}autoplay=1`))}"><img src="${escapeHtml(pic)}" alt=""${lazyAttrs()}><span class="fe-embed-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></button>`
           : frame;
         return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-embed embed-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-embed-container"><div class="fe-embed-video">${inner}</div></div></div></div>`;
       }

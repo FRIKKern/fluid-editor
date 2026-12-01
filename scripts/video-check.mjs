@@ -598,6 +598,29 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
   add('Embed, https://example.com: the switch stays off', other.disabled === true && !other.checked && other.tip && other.invalid && !other.thumb, JSON.stringify(other));
 }
 
+// Published, a YouTube embed with no Custom thumbnail shows its still and loads the player on a press (app/src/embed-still.js);
+// Vimeo keeps its frame, and the editor's Preview keeps the YouTube frame. Ours, inferred.
+{
+  const st = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); if (document.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await sleep(350); }
+    const was = JSON.parse(JSON.stringify(fe.model)), next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1];
+    const lay = (y) => ({ desktop: { area: [1, y, 13, y + 12], z: 50, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, y, 9, y + 8], z: 50, justify: 'flex-start', align: 'flex-start' } });
+    s.blocks = [{ id: 'still-yt', type: 'embed', layout: lay(2), embedUrl: 'https://youtu.be/dQw4w9WgXcQ' }, { id: 'still-vm', type: 'embed', layout: lay(16), embedUrl: 'https://vimeo.com/76979871' }]; s.rows = { desktop: 40, mobile: 40 };
+    localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(next));
+    const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; });
+    const d = fr.contentDocument; for (let i = 0; i < 30 && !d.querySelector('#block-still-vm'); i++) await sleep(100);
+    const yt = d.querySelector('#block-still-yt'), btn = yt?.querySelector('button[aria-label="Play video"]');
+    const out = { found: !!yt, frame: !!yt?.querySelector('iframe'), img: btn?.querySelector('img')?.getAttribute('src') || null, vimeo: d.querySelector('#block-still-vm iframe')?.getAttribute('src') || null };
+    btn?.click(); await sleep(200); out.played = yt?.querySelector('iframe')?.getAttribute('src') || null; out.left = !!yt?.querySelector('.fe-embed-thumb'); fr.remove();
+    fe.load(next); await sleep(400); document.getElementById('preview').click(); await sleep(350);
+    out.preview = document.getElementById('site-frame').contentDocument.querySelector('.fe-block-still-yt iframe')?.getAttribute('src') || null;
+    document.getElementById('preview').click(); await sleep(350); fe.load(was); await sleep(400);
+    return JSON.stringify(out); })()`);
+  add('Published YouTube embed: no player, a Play video button over its still', st.found && !st.frame && st.img === 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg', JSON.stringify(st));
+  add('Published YouTube embed: a press loads the player, autoplaying', /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/.test(st.played || '') && /autoplay=1/.test(st.played || '') && !st.left, JSON.stringify(st));
+  add('Published Vimeo embed: its frame at once', /player\.vimeo\.com\/video\/76979871/.test(st.vimeo || ''), JSON.stringify(st));
+  add('Preview: the YouTube embed holds its frame', /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/.test(st.preview || ''), JSON.stringify(st));
+}
+
 // A section's Video background gets a Pause button on the published page (app/src/bg-video.js; ours, not read on the oracle).
 {
   const bg = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); if (document.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await sleep(350); }
@@ -618,13 +641,13 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
   add('Background video: Play plays it again', bg.replayed === true && bg.third === 'Pause' && bg.unpressed === 'false', JSON.stringify(bg));
 }
 
-// Below the published page's first section a Video block and an Embed video link wait to load (preload none or metadata,
+// Below the published page's first section a Video block and an Embed video link (Vimeo: a YouTube one shows its still) wait to load (preload none or metadata,
 // loading=lazy); the same blocks in section 1, and every copy on the editor's canvas, load at once.
 {
   const lz = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); if (document.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await sleep(350); }
     const next = JSON.parse(JSON.stringify(fe.model)); while (next.sections.length < 3) next.sections.push({ ...JSON.parse(JSON.stringify(next.sections[1])), id: 'lz' + next.sections.length, blocks: [] });
     const layout = JSON.parse(JSON.stringify(next.sections.flatMap((s) => s.blocks).find((b) => b.layout)?.layout));
-    const vid = (id) => ({ id, type: 'video', layout, video: { src: 'clip.mp4', controls: 'full' } }), emb = (id) => ({ id, type: 'embed', layout, embedUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' });
+    const vid = (id) => ({ id, type: 'video', layout, video: { src: 'clip.mp4', controls: 'full' } }), emb = (id) => ({ id, type: 'embed', layout, embedUrl: 'https://vimeo.com/76979871' });
     next.sections[0].blocks.push(vid('lzv1'), emb('lze1')); next.sections[1].blocks.push(vid('lzv2')); next.sections[2].blocks.push(emb('lze3'));
     const read = (d) => ({ v1: d.querySelector('#block-lzv1 video')?.getAttribute('preload'), e1: d.querySelector('#block-lze1 iframe')?.getAttribute('loading'), v2: d.querySelector('#block-lzv2 video')?.getAttribute('preload'), e3: d.querySelector('#block-lze3 iframe')?.getAttribute('loading'), found: ['lzv1', 'lze1', 'lzv2', 'lze3'].every((i) => d.querySelector('#block-' + i + ' video, #block-' + i + ' iframe')) });
     localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(next));
