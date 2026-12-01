@@ -41,6 +41,7 @@ import { dateRowsHtml, dateLimits, dateError, writeDateBound } from '../app/src/
 import { formFieldHtml } from '../app/src/form-fields.js';
 import { transcriptLines, transcriptHtml } from '../app/src/audio-transcript.js';
 import { standinContentHtml } from '../app/src/standin-panels.js';
+import { keptDelay, leaveSave, delayListHtml } from '../app/src/autosave-delay.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -435,6 +436,16 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const [w, want] of [[768, 1024], [834, 1194], [1280, null]]) if (tabletSideways(w) !== want) errors.push(`tabletSideways(${w}): want ${want}, got ${tabletSideways(w)}`);
   const list = deskWidthListHtml(), at = list.indexOf('>Tablet 768<'), at1024 = list.indexOf('>1024 px<');
   if (at < 0 || at1024 < 0 || at > at1024) errors.push(`the Desktop width list has no 'Tablet 768' before '1024 px': ${list}`);
+}
+// Autosave's wait and leave save (ours, autosave-delay.js): the kept wait, when leaving the tab saves, the picked row.
+{
+  const store = (v) => ({ getItem: () => v }), broken = { getItem: () => { throw new Error('blocked'); } }, def = keptDelay(store(null));
+  if (keptDelay(store('60000')) !== 60000) errors.push(`keptDelay of '60000': want 60000, got ${keptDelay(store('60000'))}`);
+  if (keptDelay(store('abc')) !== def || keptDelay(broken) !== def || def !== 30000) errors.push(`keptDelay of 'abc' or a store that throws: want the default 30000, got ${keptDelay(store('abc'))} and ${keptDelay(broken)}`);
+  if (leaveSave({ on: true, leave: true, dirty: true, busy: false }) !== true) errors.push('leaveSave: unsaved changes and nothing busy does not save');
+  if (leaveSave({ on: true, leave: true, dirty: true, busy: true }) !== false || leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave: saves while busy, or with nothing to save');
+  const html = delayListHtml(60000), checked = html.match(/role="menuitemradio"[^>]*aria-checked="true"[^>]*>([^<]*)</g) || [];
+  if (checked.length !== 1 || !checked[0].endsWith('>After 1 minute<')) errors.push(`delayListHtml(60000): want only 'After 1 minute' aria-checked true, got ${html}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));

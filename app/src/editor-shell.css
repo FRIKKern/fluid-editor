@@ -1317,6 +1317,14 @@ body.is-preview .bs-menu { display: none !important; }
 .tb-autosave-mark { width: 8px; height: 8px; border-radius: 50%; background: #b7b7b7; }
 .tb-autosave.is-on .tb-autosave-mark { background: #2e9e4f; }
 .tb-autosave.is-failed .tb-autosave-mark { background: #d93025; }
+/* Its chevron and list (autosave-delay.js): the waits, then 'Save when I leave this tab'. */
+.bar-left .tb-autosave-more { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 28px; margin-left: 2px; padding: 0; border: 0; background: transparent; color: #0e0e0e; cursor: pointer; }
+.as-menu { position: fixed; z-index: 70; display: flex; flex-direction: column; min-width: 200px; padding: 6px 0; background: #fff; border-radius: 3px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18); font: 400 13px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.as-menu[hidden] { display: none; }
+.as-row { display: flex; align-items: center; height: 32px; padding: 0 14px 0 30px; border: 0; background: transparent; color: #0e0e0e; font: inherit; text-align: left; white-space: nowrap; cursor: pointer; position: relative; }
+.as-row:hover, .as-row:focus-visible { background: #f2f2f2; outline: none; }
+.as-row[aria-checked="true"]::before { content: '✓'; position: absolute; left: 12px; }
+.as-sep { height: 1px; margin: 6px 0; background: #e7e7e7; }
 .bar-left .tb-hidden-toggle { width: 36px; height: 36px; margin-left: 8px; color: #8a8a8a; }
 .bar-left .tb-hidden-toggle.is-on { color: #0e0e0e; background: #ececec; }
 .bar-left .tb-changes { margin-left: 8px; } /* Changes (changes-view.js, ours) */
