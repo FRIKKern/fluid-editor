@@ -60,6 +60,7 @@ import { cookieBannerHtml, bindCookieBanner, COOKIE_BANNER_SCRIPT } from '../app
 import { fileKindOf, fileLinks, fileWords } from '../app/src/file-links.js';
 import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
 import { barsOf, underStatus } from '../app/src/phone-bars.js';
+import { gridCols, gridMove, LIGHTBOX_GRID_SCRIPT } from '../app/src/lightbox-grid.js';
 import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
@@ -683,6 +684,16 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave with dirty false: want false');
   const list = delayListHtml(60000), checked = [...list.matchAll(/aria-checked="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
   if (!/aria-checked="true"[^>]*>After 1 minute</.test(list) || !checked.includes('After 1 minute') || !list.includes('aria-checked="false" data-ms="30000">After 30 seconds')) errors.push(`delayListHtml(60000): want 'After 1 minute' alone of the waits aria-checked true, got ${list}`);
+}
+// The open lightbox's grid of every picture (lightbox-grid.js, ours): columns of about 180px, at least one; the arrows
+// move by row and column and stay put with no tile there; Home and End go to the ends; its script parses.
+{
+  for (const [got, want, what] of [
+    [gridCols(1000, 180), 5, 'gridCols(1000, 180)'], [gridCols(300, 180), 1, 'gridCols(300, 180)'],
+    [gridMove(2, 'ArrowDown', 5, 12), 7, "gridMove(2, 'ArrowDown', 5, 12)"], [gridMove(9, 'ArrowDown', 5, 12), 9, "gridMove(9, 'ArrowDown', 5, 12)"],
+    [gridMove(0, 'ArrowLeft', 5, 12), 0, "gridMove(0, 'ArrowLeft', 5, 12)"], [gridMove(4, 'End', 5, 12), 11, "gridMove(4, 'End', 5, 12)"],
+  ]) if (got !== want) errors.push(`${what}: want ${want}, got ${got}`);
+  try { new Function(LIGHTBOX_GRID_SCRIPT); } catch (e) { errors.push(`LIGHTBOX_GRID_SCRIPT does not parse: ${e.message}`); }
 }
 if (errors.length) {
   console.error(errors.join('\n'));

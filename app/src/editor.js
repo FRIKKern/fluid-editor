@@ -139,6 +139,7 @@ import { bindImageMagnify } from './image-magnify.js';
 import { readAudioFile, bindAudioPlayers } from './audio-block.js';
 import { bindTranscripts } from './audio-transcript.js';
 import { wireMenuPatterns } from './menu-patterns.js';
+import { bindLightboxGrid } from './lightbox-grid.js';
 import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveIn } from './scrolling-panel.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { bindLightbox } from './lightbox.js'; import { bindLightboxZoom } from './lightbox-zoom.js'; import { bindLightboxMorph } from './lightbox-morph.js'; import { bindLightboxGallery } from './lightbox-gallery.js'; import { bindLightboxCaption } from './lightbox-caption.js'; import { downloadPicture } from './image-download.js'; import { needsAlt, bindAltHint } from './alt-hint.js';
@@ -11552,6 +11553,7 @@ function boot() {
   bindLightboxMorph(doc, () => doc.body.classList.contains('is-preview'));
   bindLightboxGallery(doc);
   bindLightboxCaption(doc);
+  bindLightboxGrid(doc); // All pictures: the open lightbox's grid of every picture
   bindPhonePrefix(doc);
   // Edit Footer and Done Editing Footer: the selection and the hovered section let go, the canvas drawn again (footer-edit.js).
   bindFooterEdit(doc, () => { if (editing) finishTextEdit(); hoverSid = null; select(null); renderAll(); placeChrome(); });
