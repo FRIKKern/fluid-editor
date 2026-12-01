@@ -749,7 +749,7 @@ export function liveStyle(b, bp, rule = null) {
   // A Shape's blur is on its contents, a Text's on the block (CAP-T15BLUR.json).
   if (d.blur) (b.type === 'shape' ? inner : block).push(`${b.type !== 'shape' && d.blurKind !== 'element' ? 'backdrop-filter' : 'filter'}: blur(${d.blurPx ?? 15}px)`);
   // A Text's Background on is a class on its box, its white from site.css; a picked color is in the attribute (CAP-T15WHERE-A.json, -B).
-  if (d.background && (b.type !== 'text' || d.bgColor || d.bgClear)) inner.push(`background-color: ${d.bgClear ? 'transparent' : d.bgColor || (b.type === 'social' ? 'var(--social-bg, rgb(255, 255, 255))' : 'rgb(255, 255, 255)')}`);
+  if (d.background && (b.type !== 'text' || d.bgColor || d.bgClear)) inner.push(`background-color: ${d.bgClear ? 'transparent' : d.bgColor || (b.type === 'social' ? 'var(--social-bg, rgb(255, 255, 255))' : 'var(--block-bg, rgb(255, 255, 255))')}`);
   // A Text's Stroke and Corner are on its box's attribute too (CAP-T15WHERE-A.json, text stroke, text corner 12); its padding is not.
   if (b.type === 'text' && (d.stroke || d.background)) {
     if (d.stroke) inner.push(`border: ${d.strokeSize === 'custom' ? d.strokePx ?? 2 : STROKE_PX[d.strokeSize || 'S']}px ${d.stroke} ${d.strokeColor || 'var(--text-stroke, rgb(0, 0, 0))'}`);
@@ -788,7 +788,7 @@ function designRule(b, d, phone, live = false) {
       opacity: var(--opacity, 1);
       transform: var(--block-transform);
       transform-origin: var(--origin-x) var(--origin-y);${b.type === 'shape' || live ? '' : d.blur ? `\n      ${d.blurKind === 'element' ? 'filter' : 'backdrop-filter'}: blur(${d.blurPx ?? 15}px);${phone && off ? ` ${d.blurKind === 'element' ? 'backdrop-filter' : 'filter'}: none;` : ''}` : off ? '\n      backdrop-filter: none; filter: none;' : ''}
-    }${contentsBlur}${live ? '' : d.background ? `\n    .fe-block-${b.id}${b.type === 'stack' ? ' >' : ''} .sqs-block { background-color: ${d.bgClear ? 'transparent' : d.bgColor || (b.type === 'text' ? 'var(--text-bg, rgb(255, 255, 255))' : b.type === 'social' ? 'var(--social-bg, rgb(255, 255, 255))' : 'rgb(255, 255, 255)')}; }` : clear ? `\n    .fe-block-${b.id}${b.type === 'stack' ? ' >' : ''} .sqs-block { background-color: transparent; }` : ''}${ink}
+    }${contentsBlur}${live ? '' : d.background ? `\n    .fe-block-${b.id}${b.type === 'stack' ? ' >' : ''} .sqs-block { background-color: ${d.bgClear ? 'transparent' : d.bgColor || (b.type === 'text' ? 'var(--text-bg, rgb(255, 255, 255))' : b.type === 'social' ? 'var(--social-bg, rgb(255, 255, 255))' : 'var(--block-bg, rgb(255, 255, 255))')}; }` : clear ? `\n    .fe-block-${b.id}${b.type === 'stack' ? ' >' : ''} .sqs-block { background-color: transparent; }` : ''}${ink}
   `;
 }
 export function designCss(b, live = false, rule = null) {
@@ -867,7 +867,7 @@ function blendRule(b, g, phone, live = false) {
   const vPad = !vBoxed ? '0' : g.padFour ? `${g.padT ?? vY}% ${g.padR ?? vX}% ${g.padB ?? vY}% ${g.padL ?? vX}%` : `${vY}% ${vX}%`;
   const video = g.corner || g.corners || vBoxed || phone ? `${vAt} .sqs-block, ${vAt} .sqs-block-content { border-radius: ${radius}; } ${vAt} .intrinsic { border-radius: ${radius}; padding: ${vPad}; background-color: ${g.background && !g.bgClear ? g.bgColor || 'rgb(255, 255, 255)' : 'transparent'}; border: ${g.stroke ? `${g.strokePx ?? 6}px ${g.stroke} ${g.strokeColor || 'rgb(255, 255, 255)'}` : '0'}; }` : '';
   const tl = live && b.type === 'text'; // the frame draws a Text's stroke and corner from its box's attribute (liveStyle)
-  const stroke = b.type === 'video' ? video : b.type === 'shape' ? '' : (g.stroke ? tl ? '' : `${on} { border: ${w}px ${g.stroke} ${g.strokeColor || (b.type === 'social' ? 'var(--social-stroke, rgb(0, 0, 0))' : 'rgb(0, 0, 0)')}; border-radius: ${b.type === 'stack' ? `${g.corner || 0}px` : radius}; }` : phone && base.stroke && !tl ? `${on} { border: 0; }` : '')
+  const stroke = b.type === 'video' ? video : b.type === 'shape' ? '' : (g.stroke ? tl ? '' : `${on} { border: ${w}px ${g.stroke} ${g.strokeColor || (b.type === 'social' ? 'var(--social-stroke, rgb(0, 0, 0))' : 'var(--block-stroke, rgb(0, 0, 0))')}; border-radius: ${b.type === 'stack' ? `${g.corner || 0}px` : radius}; }` : phone && base.stroke && !tl ? `${on} { border: 0; }` : '')
     + (boxed ? `${g.stroke || tl ? '' : ` ${on} { border-radius: ${radius}; }`} .fe-block-${b.id} { border-radius: ${radius}; } .fe-block-${b.id} ${inner} { padding: ${pad}; }`
       : phone && b.type !== 'shape' && b.type !== 'stack' && (base.stroke || base.background) ? ` .fe-block-${b.id} ${inner} { padding: 0; }${tl ? '' : ` ${on} { border-radius: 0; }`} .fe-block-${b.id} { border-radius: 0; }` : '');
   const drop = g.shadow ? `.fe-block-${b.id} .sqs-block { filter: drop-shadow(2px 2px 3px); }` : phone && base.shadow ? `.fe-block-${b.id} .sqs-block { filter: none; }` : '';

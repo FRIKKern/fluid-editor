@@ -7,6 +7,7 @@ import { hslToRgb } from './color-math.js';
 import { overlayRow } from './overlay-colors.js';
 import { newsletterRow } from './newsletter-colors.js';
 import { blockRow } from './block-colors.js';
+import { surfaceRow } from './block-surface-colors.js';
 
 export { ROW_GROUPS };
 export const ROW_NAMES = ROW_GROUPS.flatMap(([, rows]) => rows);
@@ -82,7 +83,7 @@ export function themeRowsCss(styles) {
       // The header takes the first section's theme (CAP-HEADERTHEME.json), so its rows follow that theme.
       else if (i === TITLE) css += `${head(' .header-title')} { color: ${c}; }\n`;
       else if (i === NAV) css += `${head(' .header-nav-item')}, ${head(' .header-action')} { color: ${c}; }\n`;
-      else { const [v, r] = overlayRow(i, c, head), [bv, br] = blockRow(i, c, on); vars += v + bv; css += r + newsletterRow(i, c, on) + br; }
+      else { const [v, r] = overlayRow(i, c, head), [bv, br] = blockRow(i, c, on); vars += v + bv; css += r + newsletterRow(i, c, on) + br + surfaceRow(i, c, on); }
     }
     if (vars) css += `${sel.join(', ')} {${vars} }\n`;
   }

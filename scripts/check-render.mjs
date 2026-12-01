@@ -284,6 +284,18 @@ const blockRowsOk = new RegExp(`${dk}\\.sqs-block-horizontalrule hr \\{ backgrou
 console.log(`Edit Color Theme's Line, Menu, Quote, Scrolling and Shape rows colour those blocks: ${blockRowsOk ? 'yes' : `NO ${JSON.stringify([dkLine, dkPrice, dkSource, dkScroll, dkShape])}`}`);
 if (!blockRowsOk) process.exitCode = 1;
 
+// A block with Background or Stroke on and no colour of its own takes its type's Background Color and Stroke Color rows
+// (each found inside its group) for the section's theme; an unchanged theme sets neither, so it stays white and black.
+const accCss = renderSection({ ...base, blocks: [{ id: 'acc', layout, type: 'accordion', items: [], design: { background: true } }] }, { sections: [] });
+const surf = { rgb: [1, 2, 3], a: 1 }, surfRow = (group, name) => themeRowsCss({ themeRows: { 'Dark 1': { [rowAt(group, name)]: surf } } });
+const accBg = surfRow('Accordion Block', 'Background Color'), stackStroke = surfRow('Stack', 'Stroke Color');
+const surfaceRowsOk = accCss.includes('background-color: var(--block-bg, rgb(255, 255, 255))')
+  && /\.page-section\[data-section-theme="dark"\] \.sqs-block-accordion \{ --block-bg: rgba\(1, 2, 3, 1\); \}/.test(accBg)
+  && /\.page-section\[data-section-theme="dark"\] \.stack-block \{ --block-stroke: rgba\(1, 2, 3, 1\); \}/.test(stackStroke)
+  && !/--block-bg|--block-stroke/.test(themeRowsCss({ themeRows: { 'Dark 1': {} } }) + themeRowsCss({}) + surfRow('Text', 'Background Color'));
+console.log(`Edit Color Theme's block Background and Stroke rows colour blocks with Background or Stroke on: ${surfaceRowsOk ? 'yes' : `NO ${JSON.stringify([accCss.match(/background-color:[^;]*/)?.[0], accBg, stackStroke])}`}`);
+if (!surfaceRowsOk) process.exitCode = 1;
+
 // A form's First Input Highlight rests under reduced motion: wave, double and glow draw a still ring, their animations off.
 const siteCss = readFileSync(new URL('../app/src/site.css', import.meta.url), 'utf8');
 const reduced = [...siteCss.matchAll(/@media \(prefers-reduced-motion: reduce\) \{/g)].map((m) => {
