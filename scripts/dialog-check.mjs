@@ -475,6 +475,31 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   add('Chart Remove row: down to one row, which has no Remove', JSON.stringify(last) === JSON.stringify([[['Label', ''], ['San Francisco', '0']], 0]), JSON.stringify(last));
 }
 {
+  // The Data grid moves like a spreadsheet (chart-grid.js, ours): ArrowDown from New York's 150 goes to Las Vegas's, its text
+  // selected; Enter goes down, and Enter on the last row adds a row of 0s and lands in its first value cell. ArrowRight goes
+  // on from a caret at the end of the text and stays put from one in the middle.
+  const { id } = await fresh('Chart');
+  const at = () => q(`const a = document.activeElement; return JSON.stringify([a.dataset.dlCell ?? null, a.selectionStart === 0 && a.selectionEnd === a.value.length]);`);
+  q(`const c = dl.querySelector('[data-dl-cell="1,1"]'); c.focus(); c.select(); return 'true';`);
+  browser(S, 'press', 'ArrowDown'); await pause(300);
+  const down = at();
+  browser(S, 'press', 'Enter'); await pause(300);
+  const enter = at();
+  browser(S, 'press', 'Enter'); await pause(400);
+  const added = q(`const b = fe.model.sections[1].blocks.find((o) => o.id === '${id}'); return JSON.stringify([(b.chartData ?? []).length, b.chartData?.at(-1) ?? null, document.activeElement.dataset.dlCell ?? null]);`);
+  add('Chart grid keys: ArrowDown goes to the cell below, its text selected', JSON.stringify(down) === JSON.stringify(['2,1', true]), JSON.stringify(down));
+  add('Chart grid keys: Enter goes down a cell', JSON.stringify(enter?.[0]) === JSON.stringify('3,1'), JSON.stringify(enter));
+  add('Chart grid keys: Enter on the last row adds a row of 0s and lands in its first value cell', JSON.stringify(added) === JSON.stringify([5, ['', '0'], '4,1']), JSON.stringify(added));
+  q(`const c = dl.querySelector('[data-dl-cell="4,0"]'); c.focus(); c.setSelectionRange(c.value.length, c.value.length); return 'true';`);
+  browser(S, 'press', 'ArrowRight'); await pause(300);
+  const right = at();
+  q(`const c = dl.querySelector('[data-dl-cell="1,0"]'); c.focus(); c.setSelectionRange(3, 3); return 'true';`);
+  browser(S, 'press', 'ArrowRight'); await pause(300);
+  const mid = q(`const a = document.activeElement; return JSON.stringify([a.dataset.dlCell ?? null, a.selectionStart]);`);
+  add('Chart grid keys: ArrowRight from the end of the text goes to the next cell', JSON.stringify(right?.[0]) === JSON.stringify('4,1'), JSON.stringify(right));
+  add('Chart grid keys: ArrowRight from the middle of the text moves the caret only', JSON.stringify(mid) === JSON.stringify(['1,0', 4]), JSON.stringify(mid));
+}
+{
   // The Keyboard Shortcuts sheet (shortcuts-sheet.js, ours): ? on the canvas opens a named modal dialog with the editor's
   // shortcuts and the focus; Escape shuts it and the focus goes back where it was. ? typed in a Text being written is a ?.
   goto(S, `${BASE}/index.html`); await pause(1600);

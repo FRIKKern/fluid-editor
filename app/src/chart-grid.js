@@ -48,3 +48,48 @@ export function bindChartGridRemove(dialogEl, read, write) {
   dialogEl.addEventListener('focusin', show('is-focus'));
   dialogEl.addEventListener('focusout', show('is-focus'));
 }
+
+// The grid moves like a spreadsheet (ours, not read on the oracle). ArrowUp and ArrowDown go to the cell above or below,
+// its text selected; ArrowLeft and ArrowRight go to the cell before or after, as Tab does, only from a caret at the start
+// or end of the text. Enter keeps the typed value and goes down, Shift+Enter up; Enter on the last row adds a row of 0s,
+// as the row + does (one undo step), and lands in its first value cell. Cmd+Home and Cmd+End go to the row's first and
+// last cell. Disabled cells and the + are skipped. A change redraws the grid, so the cell is found again by its place.
+export function bindChartGridKeys(dialogEl, read, write) {
+  const cells = () => [...dialogEl.querySelectorAll('[data-dl-cell]:not(:disabled)')];
+  const go = (at, scroll) => {
+    const to = dialogEl.querySelector(`[data-dl-cell="${at}"]:not(:disabled)`);
+    if (!to) return false;
+    to.focus({ preventScroll: true }); to.select?.();
+    if (scroll) dialogEl.scrollTop = dialogEl.scrollHeight;
+    return true;
+  };
+  dialogEl.addEventListener('keydown', (e) => {
+    const cell = !e.isComposing && !e.altKey && !dialogEl.querySelector('.dl-confirm') && e.target.closest?.('[data-dl-cell]');
+    if (!cell) return;
+    const [r, c] = cell.dataset.dlCell.split(',').map(Number), mod = e.metaKey || e.ctrlKey, k = e.key;
+    let at = null;
+    if ((k === 'ArrowUp' || k === 'ArrowDown') && !mod && !e.shiftKey) at = `${r + (k === 'ArrowUp' ? -1 : 1)},${c}`;
+    else if ((k === 'ArrowLeft' || k === 'ArrowRight') && !mod && !e.shiftKey) {
+      const { selectionStart: s, selectionEnd: en, value } = cell;
+      if (s !== en || s !== (k === 'ArrowLeft' ? 0 : value.length)) return;
+      const all = cells();
+      at = all[all.indexOf(cell) + (k === 'ArrowLeft' ? -1 : 1)]?.dataset.dlCell ?? null;
+    } else if ((k === 'Home' || k === 'End') && mod && !e.shiftKey) {
+      const row = cells().filter((x) => x.dataset.dlCell.startsWith(`${r},`));
+      at = row[k === 'Home' ? 0 : row.length - 1]?.dataset.dlCell ?? null;
+    } else if (k === 'Enter' && !mod) {
+      e.preventDefault();
+      cell.blur(); // keeps the typed value: its change writes it before the move
+      const data = read();
+      if (!data) return;
+      if (e.shiftKey || r < data.length - 1) { if (!go(`${r + (e.shiftKey ? -1 : 1)},${c}`)) go(`${r},${c}`); return; }
+      write([...data.map((row) => [...row]), ['', ...Array(data[0].length - 1).fill('0')]]);
+      go(`${data.length},1`, true);
+      return;
+    }
+    if (!at || !dialogEl.querySelector(`[data-dl-cell="${at}"]:not(:disabled)`)) return;
+    e.preventDefault();
+    cell.blur();
+    go(at);
+  });
+}
