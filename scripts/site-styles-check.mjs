@@ -714,6 +714,44 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   add('animation sample: Slow plays longer than Fast', slow.tf !== 'none' && fast.tf === 'none', JSON.stringify({ at, slow, fast }));
 }
 
+// link styles (ours): Site Styles > Links sets how a Text block's link looks: Underline On hover takes the line away until
+// a hover, Thickness 3 draws it 3px; a Button keeps its own decoration; each change is one Cmd+Z; the published page has it.
+{
+  const { renderPage } = await import('../app/src/render.js');
+  goto(S, `${BASE}/index.html`); await pause(800);
+  evalJs(S, `(() => { localStorage.clear(); return 'true'; })()`);
+  goto(S, `${BASE}/index.html`); await pause(1500);
+  browser(S, 'click', '#site-styles-toggle'); await pause(300);
+  browser(S, 'click', '.ss-links-row'); await pause(300);
+  // A Text block's link and a Button, added to the canvas for each read; the hover rule is the sheet rule whose selector,
+  // without :hover, takes the link.
+  const lsRead = `(() => { const f = document.querySelector('iframe'), d = f.contentDocument, W = f.contentWindow, s = d.createElement('section');
+    s.className = 'page-section'; s.dataset.sectionTheme = 'light'; s.style.cssText = 'position:absolute;left:-9999px';
+    s.innerHTML = '<div class="sqs-block html-block sqs-block-html"><div class="sqs-html-content"><p>Text <a href="#">link</a></p></div></div><div class="sqs-block button-block sqs-block-button"><a class="sqs-block-button-element" href="#">Button</a></div>';
+    d.querySelector('#page').append(s); const a = s.querySelector('p a'), b = s.querySelector('.sqs-block-button-element'), c = W.getComputedStyle(a), cb = W.getComputedStyle(b);
+    let hover = null; for (const sh of d.styleSheets) { let rules; try { rules = sh.cssRules; } catch { continue; } for (const r of rules) { if (!r.selectorText?.includes(':hover') || !r.style.textDecorationLine) continue; const plain = r.selectorText.split(',').filter((x) => x.includes(':hover')).map((x) => x.replace(':hover', '')).join(','); if (a.matches(plain)) hover = r.style.textDecorationLine; } }
+    const r = { line: c.textDecorationLine, thick: c.textDecorationThickness, hover, btn: cb.textDecorationLine + ' ' + cb.textDecorationThickness, title: document.querySelector('#site-styles .ss-title')?.textContent, depth: fe.undoDepth };
+    s.remove(); return JSON.stringify(r); })()`;
+  const ls0 = evalJs(S, lsRead);
+  browser(S, 'click', '[data-ss-select="links.underline"]'); await pause(200);
+  browser(S, 'click', '[data-ss-set="links.underline"][data-v="On hover"]'); await pause(300);
+  const ls1 = evalJs(S, lsRead);
+  add('link styles: the Links view opens from Site Styles', ls0.title === 'Links', JSON.stringify(ls0));
+  add('link styles: Underline On hover takes the line away, a hover puts it back', ls0.line === 'underline' && ls1.line === 'none' && ls1.hover === 'underline' && ls1.depth === ls0.depth + 1, JSON.stringify({ ls0, ls1 }));
+  evalJs(S, `(() => { const b = document.querySelector('#site-styles .ss-slide > input[type="text"][data-ss-set="links.thick"]'); b.value = '3px'; b.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`); await pause(300);
+  const ls2 = evalJs(S, lsRead);
+  add('link styles: Thickness 3 draws the line 3px', ls2.thick === '3px' && ls2.depth === ls1.depth + 1, JSON.stringify(ls2));
+  add('link styles: a Button keeps its decoration', ls2.btn === ls0.btn, JSON.stringify({ before: ls0.btn, after: ls2.btn }));
+  const lsHtml = renderPage(evalJs(S, `JSON.stringify(fe.model)`));
+  add('link styles: the published page has the link look', typeof lsHtml === 'string' && lsHtml.includes('text-decoration-thickness: 3px') && lsHtml.includes('a:not(.sqs-block-button-element):hover'), String(lsHtml?.length));
+  evalJs(S, `(() => { document.activeElement?.blur(); return 'true'; })()`); // Cmd+Z in the value box would undo its text
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const ls3 = evalJs(S, lsRead);
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const ls4 = evalJs(S, lsRead);
+  add('link styles: one Cmd+Z per change', ls3.thick === ls1.thick && ls3.line === 'none' && ls4.line === 'underline' && ls4.depth === ls0.depth, JSON.stringify({ ls3, ls4 }));
+}
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);

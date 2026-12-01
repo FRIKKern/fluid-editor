@@ -976,6 +976,7 @@ body.styles-open .bar { border-radius: 8px 8px 0 0; }
 .ss-row { display: flex; gap: 6px; margin-bottom: 11px; }
 .ss-more { width: 44px; height: 104px; border: 0; border-radius: 3px; background: #f2f2f2; color: #0e0e0e; display: inline-flex; align-items: center; justify-content: center; }
 .ss-misc { display: flex; justify-content: space-between; align-items: center; width: 276px; margin-top: 40px; padding: 0; border: 0; background: none; font: 14px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; }
+.ss-misc.ss-links-row { margin-top: 16px; }
 body.is-preview .site-styles { display: none !important; }
 /* The top bar in Site Styles: no Site Styles or Preview button; the device toggle ends 24px from the editor's right edge. */
 body.styles-open #site-styles-toggle, body.styles-open #preview, body.styles-open #reload-preview { display: none; }

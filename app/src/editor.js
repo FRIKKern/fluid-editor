@@ -8754,6 +8754,8 @@ siteStyles.addEventListener('click', (e) => {
   }
   const step = e.target.closest('[data-ss-base]');
   if (step) { setBaseSize(baseSize(model.siteStyles) + Number(step.dataset.ssBase)); return; }
+  // Reset Links (link-styles.js, ours): the theme's link look back, one undo step.
+  if (e.target.closest('[data-ss-links-reset]')) { if (model.siteStyles?.links) setSiteStyleKeys('Reset Links', (st) => { delete st.links; return st; }); return; }
   const r = e.target.closest('[data-ss-reset]');
   if (r) showStyleConfirm(r.dataset.ssReset);
 });
