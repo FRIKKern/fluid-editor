@@ -1023,6 +1023,19 @@ viewport(S, 1600, 1400);
     && big.note === 'That sound file is over 20 MB' && !big.stored && big.steps === 0 && classic.classic && !classic.minimal
     && pub.play === 'Play Song' && pub.src === 'data:audio', JSON.stringify({ added, big, classic, pub }));
 }
+// A published Markdown table sorts by a press on a header (ours, inferred; md-table-sort.js): Price's '3', '12', '1,5' sort as
+// numbers, Jam first; a second press turns them down, a third gives the written order back with no aria-sort.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'md1', type: 'markdown', text: '| Item | Price |\\n| --- | --- |\\n| Tea | 3 |\\n| Cake | 12 |\\n| Jam | 1,5 |\\n', layout: { desktop: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const ts = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const t = document.querySelector('#block-md1 table'), ths = t ? [...t.querySelectorAll('thead th')] : [], btns = ths.map((h) => h.querySelector('button')), status = document.querySelector('#block-md1 .md-sort-status'), look = () => ({ items: [...t.querySelectorAll('tbody tr')].map((r) => r.cells[0].textContent.trim()), sort: ths[1].getAttribute('aria-sort'), status: status && status.textContent, live: status && status.getAttribute('aria-live') }); if (!t || btns.some((b) => !b)) return JSON.stringify({ buttons: btns.filter(Boolean).length }); const a = look(); btns[1].click(); await sleep(50); const b = look(); btns[1].click(); await sleep(50); const c = look(); btns[1].click(); await sleep(50); const d = look(); return JSON.stringify({ buttons: btns.length, names: btns.map((x) => x.textContent.trim()), a, b, c, d }); })()`);
+  add('Markdown table, published: a header press sorts up, down, then back',
+    ts.buttons === 2 && ts.names.join() === 'Item,Price' && ts.a.items.join() === 'Tea,Cake,Jam' && ts.a.sort === null
+    && ts.b.items.join() === 'Jam,Tea,Cake' && ts.b.sort === 'ascending' && ts.b.status === 'Sorted by Price, up' && ts.b.live === 'polite'
+    && ts.c.items.join() === 'Cake,Tea,Jam' && ts.c.sort === 'descending' && ts.c.status === 'Sorted by Price, down'
+    && ts.d.items.join() === 'Tea,Cake,Jam' && ts.d.sort === null && ts.d.status === '', JSON.stringify(ts));
+}
 writeFileSync(new URL('../parity/standin-check.json', import.meta.url), `${JSON.stringify({ check: 'content that follows the width', pass, total, results }, null, 1)}\n`);
 console.log(`Stand-ins: ${pass} of ${total} checks match`);
 process.exit(total && pass === total ? 0 : 1);
