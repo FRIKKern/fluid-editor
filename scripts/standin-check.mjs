@@ -587,6 +587,16 @@ viewport(S, 1600, 1400);
   add('Chart: a legend press hides its series; again shows it', lg.n === 2 && lg.a.role === 'button' && lg.a.pressed.join() === 'true,true' && all(lg.a.s0, false) && all(lg.a.s1, false)
     && lg.b.pressed === 'false' && all(lg.b.s0, false) && all(lg.b.s1, true) && lg.c.pressed === 'true' && all(lg.c.s0, false) && all(lg.c.s1, false), JSON.stringify(lg));
 }
+// A published Menu with the default text (ours, inferred: the oracle's second menu was not read): its names are tabs; a press
+// on DRINKS shows the wine in place of the meals and marks DRINKS aria-selected. The canvas writes the first menu alone.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const canvasMenus = evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'menu1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Menu', layout: { desktop: { area: [1, 2, 29, 14], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 29, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return JSON.stringify(document.getElementById('site-frame').contentDocument.querySelectorAll('#block-menu1 .menus > .menu').length); })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const mt = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const b = document.getElementById('block-menu1'), tabs = [...b.querySelectorAll('.menu-select-labels')], seen = () => [...b.querySelectorAll('.menu-item-title')].filter((e) => e.getClientRects().length > 0).map((e) => e.textContent); const a = { names: tabs.map((t) => t.textContent), role: tabs[1]?.getAttribute('role'), sel: tabs.map((t) => t.getAttribute('aria-selected')), items: seen() }; tabs[1].click(); await sleep(50); return JSON.stringify({ a, sel: tabs.map((t) => t.getAttribute('aria-selected')), on: tabs[1].classList.contains('is-on'), items: seen() }); })()`);
+  add('Menu, published: DRINKS shows the wine in place of the meals', canvasMenus === 1 && mt.a.names.join() === 'MEALS,DRINKS' && mt.a.role === 'tab' && mt.a.sel.join() === 'true,false' && mt.a.items.includes('LE PAYSAN')
+    && mt.sel.join() === 'false,true' && mt.on && mt.items.some((t) => t.startsWith('Sauvignon Blanc')) && !mt.items.includes('LE PAYSAN'), JSON.stringify({ canvasMenus, mt }));
+}
 // A published Newsletter (ours, inferred): on page.html the email takes typing and Tab reaches it; Sign Up with it empty
 // leaves the form, the browser's own check refusing it; with a@b.co the fields go and 'Thank you!' shows in a status line
 // that has the focus. The editor canvas's field stays readonly.

@@ -49,13 +49,15 @@ export function menuParse(text) {
   }
   return menus;
 }
-function menuHtml(b) {
+function menuHtml(b, published) {
   const v = b.sp || {}, menus = menuParse(v.mnText ?? MENU_TEXT), sign = `<span class="currency-sign">${esc(CURRENCY[v.mnCurrency] || '$')}</span>`;
   const tabs = menus.length > 1 ? `<div class="menu-selects">${menus.map((m, i) => `<label class="menu-select-labels${i ? '' : ' is-on'}">${esc(m.title)}</label>`).join(' ')}</div>` : '';
   const item = (it) => `<div class="menu-item"><div class="menu-item-title">${esc(it.title)}</div>${it.desc.length ? `<div class="menu-item-description">${it.desc.map(esc).join('<br>')}</div>` : ''}${it.price != null ? `<div class="menu-item-price-bottom">${sign}${esc(it.price)}</div>` : ''}</div>`;
-  const first = menus[0] || { sections: [] };
-  const sections = first.sections.map((s) => `<div class="menu-section">${s.title ? `<div class="menu-section-title">${esc(s.title)}</div>` : ''}<div class="menu-items">${s.items.map(item).join('')}</div></div>`).join('');
-  return `<div class="menu-block menu-layout-${(v.mnLayout ?? 'Multi-Column') === 'Centered' ? 'centered' : 'columns'}">${tabs}<div class="menus"><div class="menu">${sections}</div></div></div>`;
+  const sections = (m) => m.sections.map((s) => `<div class="menu-section">${s.title ? `<div class="menu-section-title">${esc(s.title)}</div>` : ''}<div class="menu-items">${s.items.map(item).join('')}</div></div>`).join('');
+  // The canvas draws the first menu alone, as read; the published page writes every menu, the others hidden, for its names
+  // to switch between (menu-tabs.js).
+  const shown = published ? menus : menus.slice(0, 1), all = shown.length ? shown : [{ sections: [] }];
+  return `<div class="menu-block menu-layout-${(v.mnLayout ?? 'Multi-Column') === 'Centered' ? 'centered' : 'columns'}">${tabs}<div class="menus">${all.map((m, i) => `<div class="menu"${i ? ' hidden' : ''}>${sections(m)}</div>`).join('')}</div></div>`;
 }
 // The default text, as the panel's box holds it (CAP-ROWSMENU.json).
 export const MENU_TEXT = 'MEALS\n=========\n\nSandwiches\n----------\n\nLE PAYSAN\nSmoked Turkey, Brie & apple chutney\n$14\n\nSOHO MEDITERRANEAN SANDWICH\nHummus, grilled vegetables & halloumi cheese\n$15\n\nSTEAK SANDWICH\nSteak w/ onions, bacon & cheddar\n$18\n\n\nPasta\n------\n\nGRAMIGNA\nmacaroni, pork sausage, swiss chard, black pepper\n$20\n\nGARGANELLI\npasta quills, cream, peas, truffle butter, prosciutto\n$22\n\nSPALLINA\ndouble ravioli, squacquerone cheese, rabbit, porcini\n$24\n\n\nDRINKS\n=========\n\nWine\n----\n\nSauvignon Blanc, Kim Crawford, Imalborough\n$12.00 glass /  $45.00 bottle\n\nMeursault, Mat Rot, Burgundy, France\n$13 glass / $80 bottle';
@@ -87,5 +89,6 @@ function searchHtml(b) {
 const TILES = { Product: ['sqs-block-product product-block-tile', productHtml], Menu: ['sqs-block-menu menu-block-tile', menuHtml], Archive: ['sqs-block-archive archive-block-tile', archiveHtml], 'Search Field': ['sqs-block-search search-block-tile', searchHtml] };
 // A plain stand-in that draws its content: a Shape with the Add Block menu's name and no content type of its own.
 export const tileOf = (b) => (b.type === 'shape' && !b.standin && Object.hasOwn(TILES, b.label) ? b.label : null);
-// phone: the height the oracle's block draws on a phone, where it has one (render.js PHONE_HEIGHTS).
-export const tileHtml = (b, phone) => { const [cls, draw] = TILES[b.label]; return `<div class="sqs-block fe-drawn-tile ${cls}" data-block-type="1337" id="block-${esc(b.id)}"${phone ? ` style="--phone-h:${Number(phone)}px"` : ''}><div class="sqs-block-content">${draw(b)}</div></div>`; };
+// phone: the height the oracle's block draws on a phone, where it has one (render.js PHONE_HEIGHTS). published: page.html or
+// Export (render.js liveView off), where a Menu writes every menu.
+export const tileHtml = (b, phone, published) => { const [cls, draw] = TILES[b.label]; return `<div class="sqs-block fe-drawn-tile ${cls}" data-block-type="1337" id="block-${esc(b.id)}"${phone ? ` style="--phone-h:${Number(phone)}px"` : ''}><div class="sqs-block-content">${draw(b, published)}</div></div>`; };

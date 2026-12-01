@@ -15,6 +15,7 @@ import { VIDEO_VIEW_SCRIPT } from './video-view.js';
 import { CHART_LEGEND_SCRIPT } from './chart-legend.js';
 import { BG_VIDEO_SCRIPT } from './bg-video.js';
 import { CODE_COPY_SCRIPT } from './code-copy.js';
+import { MENU_TABS_SCRIPT } from './menu-tabs.js';
 import { MOTION_SCRIPT } from './animations.js';
 
 export const COLS = { mobile: 8, desktop: 24 };
@@ -537,7 +538,7 @@ function blockInner(b, model) {
       }
     case 'shape': {
       if (b.standin) return standinHtml(b);
-      if (tileOf(b)) return tileHtml(b, b.phoneHeight ? phoneH(b) : null);
+      if (tileOf(b)) return tileHtml(b, b.phoneHeight ? phoneH(b) : null, !liveView);
       const kind = shapeById(b.shape), rect = !kind.d, stretched = b.stretch !== false;
       const label = b.label ? `<span class="sqs-shape-label">${escapeHtml(b.label)}</span>` : '';
       // Stroke (SHAPESTYLES.json): black, 2, 6 or 15px unless set, dashes of 5 with a gap of the width
@@ -1322,6 +1323,7 @@ ${MAP_SCRIPT}
 ${CHART_LEGEND_SCRIPT}
 ${BG_VIDEO_SCRIPT}
 ${CODE_COPY_SCRIPT}
+${MENU_TABS_SCRIPT}
 (${bindPhonePrefix})(document);
 (() => { ${IMAGE_EFFECT_SCRIPT} })();${motionScript(model)}</script>
 </body>
