@@ -4,3 +4,12 @@
 .bp-sp-mpat:hover { background: #f6f6f6; }
 .bp-sp-mpat:focus-visible { outline: 2px solid #0e0e0e; outline-offset: 1px; }
 .bp-sp-mcount { margin: 8px 0 0; color: #666; font-size: 12px; line-height: 16px; }
+/* The Marks row (menu-marks.js): a small label, then a button per mark; pressed filled, off faded. */
+.bp-sp-mmarks { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+.bp-sp-mmlabel { margin-right: 4px; color: #666; font-size: 12px; }
+.bp-sp-mmark { flex: 1; min-width: 0; height: 28px; padding: 0 4px; border: 1px solid #e7e7e7; border-radius: 2px; background: none; color: #0e0e0e; font: inherit; font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.bp-sp-mmark:hover { background: #f6f6f6; }
+.bp-sp-mmark:focus-visible { outline: 2px solid #0e0e0e; outline-offset: 1px; }
+.bp-sp-mmark[aria-pressed="true"] { border-color: #0e0e0e; background: #0e0e0e; color: #fff; }
+.bp-sp-mmarks.is-off .bp-sp-mmark { opacity: 0.4; cursor: default; }
+.bp-sp-mmarks.is-off .bp-sp-mmark:hover { background: none; }

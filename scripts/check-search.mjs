@@ -21,6 +21,8 @@ import { noteState, notesShown, notesCount, notesText, setNoteDone } from '../ap
 import { sectionMatches, markHtml, nextByLetter } from '../app/src/outline-filter.js';
 import { demoModel } from '../app/src/demo.js';
 import { priceOf, menuFromText, looksLikeMenu } from '../app/src/menu-paste.js';
+import { toggleMark } from '../app/src/menu-marks.js';
+import { marksOf } from '../app/src/menu-filter.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -233,6 +235,21 @@ for (const [what, ok] of [
     ['looksLikeMenu of priced lines is true', looksLikeMenu('Pizzas\nMargherita 12') === true],
     ['looksLikeMenu of text in the pattern is false', looksLikeMenu('Pizzas\n------\n\nMargherita\n$12') === false],
   ]) { total++; if (!ok) errors.push(`Menu paste: ${what}`); }
+}
+// Menu marks (menu-marks.js, ours): a press puts the mark in brackets at the end of the caret's item's name line, or takes
+// it off; a heading takes none; the filter chips read what it writes (menu-filter.js).
+{
+  const t = 'Pizzas\n--------\n\nMargherita\nTomato, basil\n$12';
+  const v = toggleMark(t, 30, 'V'), gf = v && toggleMark(v.text, v.caret, 'GF'), off = gf && toggleMark(gf.text, gf.caret, 'V');
+  for (const [what, ok] of [
+    ["V with the caret on Margherita's description writes 'Margherita (V)'", v?.text === 'Pizzas\n--------\n\nMargherita (V)\nTomato, basil\n$12'],
+    ["GF on that writes 'Margherita (V, GF)'", gf?.text.includes('\nMargherita (V, GF)\n')],
+    ["V again writes 'Margherita (GF)'", off?.text.includes('\nMargherita (GF)\n')],
+    ['the caret stays where it was in the item', off?.text.slice(off.caret).startsWith('mato, basil')],
+    ['a caret on a section heading takes no mark', toggleMark(t, 2, 'V') === null],
+    ["marksOf of 'Margherita (GF)' reads GF", JSON.stringify(marksOf(off?.text.split('\n')[3])) === '["GF"]'],
+    ["marksOf of 'Margherita (V, GF)' reads V and GF", JSON.stringify(marksOf('Margherita (V, GF)')) === '["V","GF"]'],
+  ]) { total++; if (!ok) errors.push(`Menu marks: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
