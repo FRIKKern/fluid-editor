@@ -17,7 +17,9 @@ export const cleanName = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().slic
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const PIN = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 1h4l-.6 4L9.5 7H6.6L6 11l-.6-4H2.5l2.1-2z" fill="currentColor"/></svg>';
-// One row of the earlier saves menu: the save (its name over its time, else its time) and its pin button beside it.
+const DOWN = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v6.5M3 5l3 3 3-3M2 10.5h8" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>';
+// One row of the earlier saves menu: the save (its name over its time, else its time), its pin button and its Download
+// button (save-download.js) beside it.
 export function saveRowHtml(v, k, time, diff) {
   const name = cleanName(v.name), line = 'max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
   const title = [name, time, diff].filter(Boolean).join(': ');
@@ -27,7 +29,8 @@ export function saveRowHtml(v, k, time, diff) {
     + (name ? `<span class="save-name" style="${line};font-weight:500">${esc(name)}</span>` : '')
     + `<span class="save-time" style="${line}${name ? ';font-size:11px;color:#6b6b6b' : ''}">${v.pin ? `<span class="save-pinned" title="Pinned" style="display:inline-flex;vertical-align:-1px;margin-right:4px">${PIN}</span>` : ''}${esc(time)}</span>`
     + (diff ? `<span class="save-diff" style="font-size:11px;color:#6b6b6b">${esc(diff)}</span>` : '')
-    + `</button><button type="button" class="cm-item save-pin" role="menuitemcheckbox" tabindex="-1" aria-checked="${!!v.pin}" data-pin="${k}" aria-label="${pinLabel}" title="${v.pin ? 'Unpin' : 'Pin'}" style="flex:none;width:32px;height:auto;justify-content:center;padding:0;color:${v.pin ? '#0e0e0e' : '#9a9a9a'}">${PIN}</button></div>`;
+    + `</button><button type="button" class="cm-item save-pin" role="menuitemcheckbox" tabindex="-1" aria-checked="${!!v.pin}" data-pin="${k}" aria-label="${pinLabel}" title="${v.pin ? 'Unpin' : 'Pin'}" style="flex:none;width:32px;height:auto;justify-content:center;padding:0;color:${v.pin ? '#0e0e0e' : '#9a9a9a'}">${PIN}</button>`
+    + `<button type="button" class="cm-item save-download" tabindex="-1" data-download="${k}" aria-label="Download this save" title="Download as a page file" style="flex:none;width:32px;height:auto;justify-content:center;padding:0;color:#6b6b6b">${DOWN}</button></div>`;
 }
 
 // F2 on a row: its name becomes a text box in its place. Enter or a press away keeps the new name, Escape the old one;

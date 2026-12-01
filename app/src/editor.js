@@ -11210,7 +11210,7 @@ $('exit-save').addEventListener('click', async () => { showExitDialog(false); if
 // A right press on Save lists the last saves by time; a pick puts that page on the canvas as one undo step, Save then on (save-versions.js).
 // A row pointed at draws its page in the canvas for a moment, the model and the selection put back before anything else runs.
 savesMenu({ button: $('save'), key: keyFor(page), off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), current: () => model, canvas: stage,
-  preview: drawModel,
+  preview: drawModel, told: note, // a row's Download: save-download.js
   unpreview: () => renderAll(),
   restore: (m, at) => {
     const before = JSON.stringify(model), label = `Went back to the save of ${clockOf(at)}`;

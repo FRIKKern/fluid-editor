@@ -6,9 +6,11 @@
 // Each row also says what differs from the page now ('2 sections, 5 blocks changed'). A row pointed at, or reached with the
 // arrow keys, draws that page on the canvas (preview(model)) under a banner 'Showing the save of 14:32'; leaving the row,
 // Escape or closing the menu draws the page as it is again (unpreview()), no undo step and the selection kept.
-// A save can be named (F2 on its row) and pinned (the row's pin button): save-pins.js.
+// A save can be named (F2 on its row) and pinned (the row's pin button): save-pins.js. Its Download button, or Shift+Enter
+// on the row, writes it as a page file: save-download.js; told(text) says what was written.
 import { changedParts } from './undo-reveal.js';
 import { trimSaves, dropOrder, cleanName, saveRowHtml, renameRow } from './save-pins.js';
+import { downloadVersion } from './save-download.js';
 export const SAVES_KEPT = 10;
 const savesKey = (key) => `${key}:saves`;
 function readSaves(key) {
@@ -68,7 +70,7 @@ export function changesOf(saved, now) {
 }
 
 // off(): no menu (Preview, a text edit open). No save kept: none. A disabled Save (nothing to save) still opens it.
-export function savesMenu({ button, key, off, restore, current, preview, unpreview, canvas }) {
+export function savesMenu({ button, key, off, restore, current, preview, unpreview, canvas, told }) {
   const menu = document.createElement('div');
   Object.assign(menu, { className: 'cm-menu', id: 'save-versions', hidden: true });
   menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Earlier saves');
@@ -113,6 +115,9 @@ export function savesMenu({ button, key, off, restore, current, preview, unprevi
     menu.style.left = `${Math.round(Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)))}px`; menu.style.top = `${Math.round(r.bottom + 4)}px`;
     rows()[0].focus();
   };
+  const download = async (v) => { const r = v && await downloadVersion(key, v.at, v.model.title); if (r) told?.(`Downloaded ${r.name}${r.missing ? `, ${r.missing} picture${r.missing === 1 ? '' : 's'} left out: not in this browser` : ''}`); };
+  // The row a target stands for: a row, or the row beside a Download button (pointing at it previews that save too).
+  const rowFor = (el) => el?.closest?.('[role="menuitem"]') || el?.closest?.('[data-download]')?.parentElement?.querySelector('[role="menuitem"]') || null;
   const pick = (row) => { const v = shown[Number(row.dataset.save)]; close(false); if (v) restore(v.model, v.at); button.focus(); };
   button.addEventListener('contextmenu', (e) => { e.preventDefault(); open(); });
   button.addEventListener('keydown', (e) => {
@@ -123,6 +128,7 @@ export function savesMenu({ button, key, off, restore, current, preview, unprevi
   menu.addEventListener('click', (e) => {
     const pin = e.target.closest('[data-pin]'), v = pin && shown[Number(pin.dataset.pin)];
     if (v) { mark(v, { pin: !v.pin }); return; }
+    const dl = e.target.closest('[data-download]'); if (dl) { download(shown[Number(dl.dataset.download)]); return; }
     const row = e.target.closest('[role="menuitem"]'); if (row) pick(row);
   });
   menu.addEventListener('keydown', (e) => {
@@ -130,14 +136,15 @@ export function savesMenu({ button, key, off, restore, current, preview, unprevi
     const go = (row) => { row?.focus(); show(row); };
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') go(list[(at + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length]);
     else if (e.key === 'Home' || e.key === 'End') go(e.key === 'Home' ? list[0] : list.at(-1));
+    else if (e.key === 'Enter' && e.shiftKey) { if (list[at]) download(shown[Number(list[at].dataset.save)]); }
     else if (e.key === 'Enter' || e.key === ' ') { if (list[at]) pick(list[at]); }
     else if (e.key === 'F2') { const v = list[at] && shown[Number(list[at].dataset.save)]; if (v) { hide(); renameRow(list[at], v.name, (name, back) => { if (name != null && name !== cleanName(v.name)) mark(v, { name }, back); }); } }
     else if (e.key === 'Escape' || e.key === 'Tab') close(true);
     else return;
     e.preventDefault(); e.stopPropagation();
   });
-  menu.addEventListener('mouseover', (e) => { const row = e.target.closest('[role="menuitem"]'); if (row) show(row); });
-  menu.addEventListener('mouseout', (e) => { const to = e.relatedTarget?.closest?.('[role="menuitem"]'); if (!to || !menu.contains(to)) hide(); });
+  menu.addEventListener('mouseover', (e) => { const row = rowFor(e.target); if (row) show(row); });
+  menu.addEventListener('mouseout', (e) => { const to = rowFor(e.relatedTarget); if (!to || !menu.contains(to)) hide(); });
   menu.addEventListener('focusout', (e) => { if (!redrawing && !menu.contains(e.relatedTarget)) close(false); });
   return { menu, close: () => close(false) };
 }
