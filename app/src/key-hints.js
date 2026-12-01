@@ -1,9 +1,11 @@
 // Key hints (ours, not read on the oracle): holding Cmd (Ctrl off a Mac) for 0.7 s with no other key, no text being written
 // and no field focused puts a small key label on every shown button that has a shortcut: the block and group toolbars'
-// Duplicate, Remove, Move Forward and Backward, the top bar's Undo, Redo, Save, Preview and Show Hidden. Letting go hides
+// Duplicate, Remove, Move Forward and Backward, the top bar's Undo, Redo, Save, Preview and Show Hidden, and MORE_HINTS
+// (key-hints-more.js). While writing in a Text the held key labels the text bar's buttons too. Letting go hides
 // them; another key hides them and does its work as usual. The keys come from the Keyboard Shortcuts sheet's rows, so the
 // two always match. The labels are aria-hidden: the buttons' own names and tips already say the keys.
-import { SHORTCUTS, keysOf, isSheetOpen } from './shortcuts-sheet.js';
+import { SHORTCUTS, isSheetOpen } from './shortcuts-sheet.js';
+import { MORE_HINTS, hintIn } from './key-hints-more.js';
 
 const WAIT = 700;
 // [the buttons, the sheet row's label, which of 'Shift+↑ ↓' (0 or 1) when the row holds two keys]
@@ -17,16 +19,11 @@ export const HINTS = [
   ['#save', 'Save'],
   ['#preview', 'Preview'],
   ['#hidden-toggle', 'Show hidden blocks'],
+  ...MORE_HINTS,
 ];
 const MAC = /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || '');
 // A row's keys as one short label: 'Mod+D' → '⌘D' on a Mac, 'Ctrl+D' elsewhere; Delete is ⌫ on a Mac.
-export function hintOf(label, pick, mac = MAC) {
-  const row = SHORTCUTS.find((r) => r.label === label);
-  if (!row) return null;
-  const keys = keysOf(row.keys, mac).map((k) => (mac && k === 'Delete' ? '⌫' : k));
-  if (pick != null) keys.push(keys.pop().split(' ')[pick]);
-  return keys.join(mac ? '' : '+');
-}
+export const hintOf = (label, pick, mac = MAC) => hintIn(SHORTCUTS, label, pick, mac);
 
 const layer = document.createElement('div');
 layer.className = 'key-hints';
@@ -47,7 +44,7 @@ function show() {
       const r = btn.getBoundingClientRect(), tag = document.createElement('span');
       tag.className = 'key-hint';
       tag.textContent = text;
-      tag.dataset.for = btn.id || btn.dataset.tb;
+      tag.dataset.for = btn.id || btn.dataset.tb || btn.dataset.sc || btn.dataset.fmt || btn.dataset.cm;
       tag.style.left = `${Math.round(r.left + r.width / 2)}px`;
       tag.style.top = `${Math.round(r.bottom - 6)}px`;
       layer.append(tag);
@@ -64,9 +61,11 @@ export function hideHints() {
 export const hintsShown = () => !layer.hidden;
 
 const typing = (t) => !!t?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]') || !!t?.isContentEditable;
+// Writing in a Text with its text bar up still takes the labels: they then show on the text bar's buttons.
+const writing = (t) => !!t?.ownerDocument && t.ownerDocument !== document && !document.getElementById('text-bar')?.hidden;
 const isMod = (e) => e.key === 'Meta' || e.key === 'Control';
 function onDown(e) {
-  if (isMod(e) && !e.repeat && !e.shiftKey && !e.altKey && !(e.key === 'Meta' ? e.ctrlKey : e.metaKey) && !typing(e.target) && !isSheetOpen()) {
+  if (isMod(e) && !e.repeat && !e.shiftKey && !e.altKey && !(e.key === 'Meta' ? e.ctrlKey : e.metaKey) && (!typing(e.target) || writing(e.target)) && !isSheetOpen()) {
     hideHints();
     timer = setTimeout(show, WAIT);
     return;

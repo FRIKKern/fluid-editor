@@ -19,6 +19,7 @@ import { LAYOUTS } from '../app/src/section-layouts-data.js';
 import { TYPE_LAYOUTS, MIX_LAYOUTS, MIX_TILES } from '../app/src/section-layouts-types.js';
 import { accordionContentHtml, blockPanelHtml, shapeColorHtml, linkPopoverHtml } from '../app/src/block-panel.js';
 import { textBarHtml, messageBarHtml } from '../app/src/text-bar.js';
+import { MORE_HINTS, hintIn } from '../app/src/key-hints-more.js';
 import { siteStylesHtml } from '../app/src/site-styles.js';
 import { DESIGN_DEFAULTS } from '../app/src/render.js';
 import { scrollingContentHtml } from '../app/src/scrolling-panel.js';
@@ -869,6 +870,23 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const t of ['Booking', 'Newsletter', 'Job application', 'Order']) if (!html.includes(`<span>${t}</span>`)) errors.push(`setsHtml: want a ${t} tile`);
   const keys = [...html.matchAll(/data-ff="set:([\w-]+)"/g)].map((m) => m[1]);
   if (keys.length !== FIELD_SETS.length || new Set(keys).size !== keys.length) errors.push(`setsHtml: want each set key once, got ${keys.join()}`);
+}
+// More key hints (key-hints-more.js, ours): each names a Keyboard Shortcuts sheet row, Bold reads ⌘B on a Mac and Ctrl+B
+// elsewhere, and none labels a button key-hints.js's own HINTS rows label already. Both lists are read from their sources
+// (shortcuts-sheet.js and key-hints.js need a page to load).
+{
+  const src = readFileSync(new URL('../app/src/shortcuts-sheet.js', import.meta.url), 'utf8');
+  const str = String.raw`(?:'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)")`;
+  const rows = [...src.matchAll(new RegExp(String.raw`^  \[${str}, ${str}, ${str}`, 'gm'))].map((m) => ({ group: m[1] ?? m[2], label: (m[3] ?? m[4]).replace(/\\(.)/g, '$1'), keys: (m[5] ?? m[6]).replace(/\\(.)/g, '$1') }));
+  if (rows.length < 40) errors.push(`key hints: read only ${rows.length} SHORTCUTS rows`);
+  if (MORE_HINTS.length < 5) errors.push(`key hints: MORE_HINTS holds ${MORE_HINTS.length} rows`);
+  for (const [sel, label] of MORE_HINTS) if (!rows.some((r) => r.label === label)) errors.push(`key hints: ${sel} names '${label}', not a SHORTCUTS row`);
+  const bold = [hintIn(rows, 'Bold', undefined, true), hintIn(rows, 'Bold', undefined, false)];
+  if (bold.join() !== '⌘B,Ctrl+B') errors.push(`key hints: Bold reads ${bold.join(' and ')}, want ⌘B and Ctrl+B`);
+  const hs = readFileSync(new URL('../app/src/key-hints.js', import.meta.url), 'utf8');
+  const own = [...hs.slice(hs.indexOf('export const HINTS'), hs.indexOf('...MORE_HINTS')).matchAll(/^  \['([^']+)'/gm)].flatMap((m) => m[1].split(', '));
+  if (own.length < 9 || !hs.includes('  ...MORE_HINTS,')) errors.push(`key hints: HINTS read ${own.length} selectors, or does not spread MORE_HINTS`);
+  for (const [sel] of MORE_HINTS) for (const one of sel.split(', ')) if (own.includes(one)) errors.push(`key hints: ${one} is in HINTS already`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
