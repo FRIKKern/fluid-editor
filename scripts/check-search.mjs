@@ -39,6 +39,8 @@ import { pairsFor } from '../app/src/font-pairs.js';
 import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.js';
 import { tableMarkdown, alertMarkdown, detailsMarkdown } from '../app/src/md-export-text.js';
 import { htmlMarkdown } from '../app/src/export-markdown.js';
+import { inlineMark } from '../app/src/text-inlinemark.js';
+import { moreMark } from '../app/src/inline-marks-more.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -445,6 +447,17 @@ for (const [what, ok] of [
     ["alertMarkdown('tip', 'Note well', 'Be on time') is a TIP alert with its title first", alertMarkdown('tip', 'Note well', 'Be on time') === '> [!TIP]\n> **Note well**\n> Be on time'],
     ["detailsMarkdown('Hours', 'Mon-Fri') holds '<summary>Hours</summary>' and the words", detailsMarkdown('Hours', 'Mon-Fri').includes('<summary>Hours</summary>') && detailsMarkdown('Hours', 'Mon-Fri').includes('\nMon-Fri\n')],
   ]) { total++; if (!ok) errors.push(`Export Markdown Text forms: ${what}`); }
+}
+// Typed ==words== and `words` in a Text (inline-marks-more.js, ours): Text Highlight and inline code, with **bold** as it was.
+{
+  const is = (got, kind, words) => got?.kind === kind && got?.words === words;
+  for (const [what, ok] of [
+    ["moreMark('see ==this==') is a highlight of 'this'", is(moreMark('see ==this=='), 'highlight', 'this')],
+    ["moreMark('run `npm i`') is code 'npm i'", is(moreMark('run `npm i`'), 'code', 'npm i')],
+    ["moreMark('a == b ==') is null", moreMark('a == b ==') === null],
+    ["moreMark('==  x==') is null", moreMark('==  x==') === null],
+    ["inlineMark('**bold**') is still bold", inlineMark('**bold**')?.name === 'bold' && inlineMark('**bold**')?.words === 'bold'],
+  ]) { total++; if (!ok) errors.push(`Typed marks: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
