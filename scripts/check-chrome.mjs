@@ -56,6 +56,8 @@ import { cookieBannerHtml, bindCookieBanner, COOKIE_BANNER_SCRIPT } from '../app
 import { fileKindOf, fileLinks, fileWords } from '../app/src/file-links.js';
 import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
 import { barsOf, underStatus } from '../app/src/phone-bars.js';
+import { canFull, fullLabel, escapeStep } from '../app/src/lightbox-full.js';
+import { LIGHTBOX_SCRIPT } from '../app/src/lightbox.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -573,6 +575,14 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const hit = underStatus([high], 390).map((b) => b.id).join(','), none = underStatus([low], 390);
   if (hit !== 'b1') errors.push(`underStatus of a first-section block at 0 px at 390: want b1, got '${hit}'`);
   if (none.length) errors.push(`underStatus of a first-section block at 80 px at 390: want [], got ${JSON.stringify(none)}`);
+}
+// The open lightbox's Full screen (lightbox-full.js, ours): a button only where the browser can make it full screen,
+// named Full screen or Exit full screen; Escape leaves full screen before it closes; the page script binds it.
+{
+  if (canFull({ fullscreenEnabled: true }) !== true || canFull({}) !== false) errors.push(`canFull: want true with fullscreenEnabled and false without, got ${canFull({ fullscreenEnabled: true })} and ${canFull({})}`);
+  if (fullLabel(false) !== 'Full screen' || fullLabel(true) !== 'Exit full screen') errors.push(`fullLabel: want 'Full screen' and 'Exit full screen', got '${fullLabel(false)}' and '${fullLabel(true)}'`);
+  if (escapeStep(true, true) !== 'leave-full' || escapeStep(false, true) !== 'close') errors.push(`escapeStep: want 'leave-full' full screen and 'close' not, got '${escapeStep(true, true)}' and '${escapeStep(false, true)}'`);
+  if (!LIGHTBOX_SCRIPT.includes('bindLightboxFull')) errors.push('LIGHTBOX_SCRIPT does not hold bindLightboxFull');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
