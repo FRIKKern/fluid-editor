@@ -19,8 +19,8 @@ export function siteAddress(typed) {
   } catch { return null; }
 }
 
-// A page file's full address: index.html is the site's root.
-export const pageAddress = (base, name) => `${base}/${name === 'index.html' ? '' : name}`;
+// A page file's full address: index.html is the site's root, about/index.html is base/about/ (Folders, export-folders.js).
+export const pageAddress = (base, name) => `${base}/${name.replace(/(^|\/)index\.html$/, '$1')}`;
 const hidden = (text) => typeof text === 'string' && /<meta name="robots" content="[^"]*noindex/.test(text);
 const lastmod = (t) => (typeof t === 'number' && Number.isFinite(t) ? new Date(t).toISOString() : typeof t === 'string' && t ? t : '');
 

@@ -478,6 +478,24 @@ const missingOk = missing.sections.length === 1 && missing.sections[0].blocks[0]
 console.log(`A page address naming no page shows Page Not Found with the site's pages, and Export Site adds 404.html: ${missingOk ? 'yes' : `NO ${JSON.stringify({ missingLinks, missingFiles })}`}`);
 if (!missingOk) process.exitCode = 1;
 
+// Export Site with Folders (export-folders.js): the home page is index.html, every other page <page>/index.html; in
+// about/index.html the header link to Contact is ../contact/ (a ?find link keeps its query and #part) and site.css is
+// ../site.css; in index.html the link is contact/; off-site links and #parts stay as they are.
+const { folderFiles } = await import('../app/src/export-folders.js');
+const findNav = { ...navMore, nav: [...navMore.nav, { label: 'Find', href: '/contact?find=hours#s2' }] };
+const folderOut = folderFiles(siteFiles(allPages.map((m, i) => (i === 1 ? { ...m, header: findNav } : m)), siteCss));
+const folderText = (n) => folderOut.find((f) => f.name === n)?.text || '';
+const folderAbout = folderText('about/index.html'), folderHome = folderText('index.html');
+const folderNames = folderOut.map((f) => f.name).filter((n) => n.endsWith('.html'));
+const foldersOk = JSON.stringify(folderNames) === JSON.stringify(['index.html', 'about/index.html', 'contact/index.html', 'home/index.html', 'services/index.html'])
+  && /<a class="header-nav-item" href="\.\.\/contact\/"/.test(folderAbout) && !folderAbout.includes('href="/contact"')
+  && folderAbout.includes('href="../site.css"') && folderAbout.includes('src="../site.js"')
+  && folderAbout.includes('href="../contact/?find=hours#s2"')
+  && folderAbout.includes('href="https://example.com"') && folderAbout.includes('href="#s2"')
+  && /<a class="header-nav-item" href="contact\/"/.test(folderHome) && folderHome.includes('href="site.css"');
+console.log(`Export Site with Folders puts each page in its folder with relative links: ${foldersOk ? 'yes' : `NO ${JSON.stringify([folderNames, [...folderAbout.matchAll(/href="([^"]*)"/g)].map((m) => m[1])])}`}`);
+if (!foldersOk) process.exitCode = 1;
+
 // Export Site writes the site CSS and the page scripts once, as site.css and site.js, which every page links; each page
 // keeps only its own parts, so the pages are under a third of their size. Export HTML of one page still holds it all.
 const sharedOut = siteFiles(allPages, siteCss), sharedHtml = sharedOut.filter((f) => f.name.endsWith('.html'));
