@@ -489,6 +489,9 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .cdk-image-lightbox[data-lightbox-theme="light"] :is(.fe-lightbox-share, .fe-lightbox-share-note) { color: #333; }
 /* A picture of the user's own: Fit shows it whole in a box of its own aspect, the rest cover (IMAGEMODES.json) */
 .fluid-image-container.has-picture { background: none; }
+/* A picture's kept main colour fills its box while it loads, then fades out under it (image-tint.js, ours) */
+.fluid-image-container[style*="background-color"], .section-background-image[style*="background-color"] { transition: background-color .4s ease; }
+@media (prefers-reduced-motion: reduce) { .fluid-image-container[style*="background-color"], .section-background-image[style*="background-color"] { transition: none; } }
 .fluid-image-container { position: relative; }
 /* Out of flow: a picture never adds rows, in any mode (parity/findings/BLOCKTYPES.json). */
 .fluid-image-container img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
