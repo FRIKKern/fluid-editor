@@ -951,9 +951,12 @@ function sectionHtml(s, model) {
 // The header takes the first section's theme (parity/findings/CAP-HEADERTHEME.json).
 export const headerTheme = (model) => (model.sections?.[0]?.theme || '').replace(/^theme-/, '');
 // The menu button names the nav it opens (aria-controls), so assistive tech links the two.
-export function renderHeader(h, theme = '') {
+// The page a nav link opens: /about is about, / is home; any other link is none.
+const navPage = (href) => { const m = /^\/([a-z0-9-]*)\/?(?=[?#]|$)/.exec(href || ''); return m ? m[1] || 'home' : null; };
+// current is the slug of the page shown ('home' for the bare page); its nav link carries aria-current.
+export function renderHeader(h, theme = '', current = '') {
   if (!h) return '';
-  const nav = (h.nav || []).map((n) => `<a class="header-nav-item" href="${escapeHtml(safeHref(n.href) || '#')}">${escapeHtml(n.label)}</a>`).join('');
+  const nav = (h.nav || []).map((n) => `<a class="header-nav-item" href="${escapeHtml(safeHref(n.href) || '#')}"${current && navPage(n.href) === current ? ' aria-current="page"' : ''}>${escapeHtml(n.label)}</a>`).join('');
   const actions = (h.actions || []).map((n) => `<a class="header-action" href="${escapeHtml(safeHref(n.href) || '#')}">${escapeHtml(n.label)}</a>`).join('');
   return `<header class="site-header" id="header" data-section-theme="${escapeHtml(theme)}" data-collapse-below="${h.collapseBelow || 817}"><div class="header-inner"><a class="header-title" href="/">${escapeHtml(h.title)}</a><nav class="header-nav" id="header-nav" aria-label="Main">${nav}</nav><div class="header-actions">${actions}</div><button class="header-burger" type="button" aria-label="Open Menu" aria-controls="header-nav"><span></span><span></span></button></div></header>`;
 }
@@ -1204,7 +1207,7 @@ function exportPage(model, siteCss) {
 ${siteStylesHead(model.siteStyles)}
 </head>
 <body>
-${renderHeader(model.header, headerTheme(model))}
+${renderHeader(model.header, headerTheme(model), model.slug || '')}
 <main id="page">
 ${renderPage(model)}
 </main>

@@ -4,7 +4,7 @@
 // Usage: node scripts/check-render.mjs [--verbose]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { sectionCss, renderSection, renderPage } from '../app/src/render.js';
+import { sectionCss, renderSection, renderPage, renderHeader } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
 import { KEY, keyFor } from '../app/src/model-key.js';
 import { parseSectionCss } from './lib/parse.mjs';
@@ -111,6 +111,13 @@ const blankLinks = relLinks.filter((a) => /target="_blank"/.test(a));
 const relOk = blankLinks.length >= 6 && blankLinks.every((a) => a.includes('rel="noopener noreferrer"'));
 console.log(`New-window links carry rel="noopener noreferrer": ${relOk ? 'yes' : `NO ${JSON.stringify(blankLinks.filter((a) => !a.includes('rel="noopener noreferrer"')))}`}`);
 if (!relOk) process.exitCode = 1;
+
+// The header's nav link to the page on screen carries aria-current="page"; with no page named, none does.
+const navAt = (cur) => (renderHeader(demoModel().header, '', cur).match(/<a class="header-nav-item"[^>]*>/g) || []);
+const curLinks = navAt('about').filter((a) => a.includes('aria-current="page"'));
+const navOk = curLinks.length === 1 && curLinks[0].includes('href="/about"') && navAt().length > 0 && navAt().every((a) => !a.includes('aria-current'));
+console.log(`Header nav marks the current page: ${navOk ? 'yes' : `NO ${JSON.stringify(curLinks)}`}`);
+if (!navOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
