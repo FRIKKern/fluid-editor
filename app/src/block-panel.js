@@ -8,7 +8,7 @@ import { mapAria, hueAria } from './color-math.js';
 import { recentEyeHtml, recentRowHtml } from './color-recent.js';
 import { SHAPES, shapeById } from './shapes.js';
 import { IMAGE_SHAPE_TABS, imageShapesOf } from './image-shapes.js';
-import { richHtml, ACCORDION_STYLES, escapeHtml as esc, DESIGN_DEFAULTS, BLEND_MODES, STROKE_PX, MAP_STYLES, MAP_ZOOMS, mapArt, mapVars, socialGlyph, socialKind, SOCIAL_SIZES, SOCIAL_STYLES } from './render.js';
+import { richHtml, ACCORDION_STYLES, escapeHtml as esc, DESIGN_DEFAULTS, BLEND_MODES, STROKE_PX, MAP_STYLES, MAP_ZOOMS, mapArt, mapVars, socialGlyph, socialKind, socialLinkLabel, SOCIAL_SIZES, SOCIAL_STYLES } from './render.js';
 import { linkKind, linkSummary, parseMail, parsePhone } from './link-kinds.js';
 import { SUGGEST_ID } from './link-suggest.js';
 import { HITS, resetBtn, ARROWS, barHtml, POSE_RANGE } from './anim-panel.js';
@@ -542,7 +542,7 @@ export function shapeColorHtml(c) {
 const GRIP = '<span class="bp-acc-grip bp-soc-grip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>';
 function socialContentHtml(c, open) {
   if (open?.startsWith('soc-row:')) {
-    const n = Number(open.slice(8)), l = c.links[n], k = socialKind(l.url) || { name: l.url };
+    const n = Number(open.slice(8)), l = c.links[n], k = socialLinkLabel(l.url) || { name: l.url };
     return `<div class="bp-sub"><button type="button" class="bp-back" data-social="back">${pi('<path d="M15 6l-6 6 6 6"/>')}Back</button><span>${esc(k.name)}</span></div>`
       + `<label class="bp-soccap bp-soccap-top" for="bp-soc-url">Profile Link</label><input class="bp-socf" id="bp-soc-url" type="text" aria-label="Profile Link" data-soc-url="${n}" value="${esc(l.url)}">`
       + (c.err ? `<div class="bp-soc-err" role="alert">${esc(c.err)}</div>` : '')
@@ -550,7 +550,7 @@ function socialContentHtml(c, open) {
       + `<button type="button" class="bp-soc-del" data-social="delete:${n}">Delete Social Link</button>`;
   }
   const rows = c.links.map((l, n) => {
-    const k = socialKind(l.url) || { net: 'url', name: l.url };
+    const k = socialLinkLabel(l.url) || { net: 'url', name: l.url };
     return `<div class="bp-soc-row" data-social="open:${n}">${GRIP}<span class="bp-soc-ic">${socialGlyph(k.net === 'facebook' ? 'facebookRound' : k.net)}</span><span class="bp-soc-name">${esc(k.name)}</span><span class="bp-soc-state">${l.hidden ? 'hidden' : 'visible'}</span><button type="button" class="bp-soc-go" aria-label="Navigate to ${esc(k.name)}">${pi('<path d="M9 6l6 6-6 6"/>')}</button></div>`;
   }).join('');
   return rows + (open === 'soc-add'
