@@ -799,6 +799,14 @@ function letGoOutOfView() {
   if (editing && !editing.soft) { editing.barGone = true; win.getSelection().removeAllRanges(); renderTextBar(); }
   select(null);
 }
+// Shift-click, Shift+Enter and Shift+Space: the block joins the selection, or leaves it if in it. In another section, or
+// with nothing picked, it starts a new selection (X8).
+function shiftPick(sid, bid) {
+  if (!sel || sel.sid !== sid) { select({ sid, bid }); return; }
+  const ids = [sel.bid, ...(sel.more || [])];
+  const next = ids.includes(bid) ? ids.filter((x) => x !== bid) : [...ids, bid];
+  select(next.length ? { sid, bid: next[0], more: next.slice(1) } : null);
+}
 function select(next) {
   // A Scrolling item's Text left by a press on the canvas: its step is taken before the selection moves (scrolling-panel.js).
   if (document.activeElement?.matches?.('#block-panel [data-scr-text]')) document.activeElement.blur();
@@ -1146,12 +1154,7 @@ function onDown(e) {
   const sid = blk.closest('section').dataset.sectionId;
   const bid = blk.dataset.blockId;
   // Shift-click adds or removes a block from the selection, as on the oracle (X8).
-  if (e.shiftKey && sel && sel.sid === sid) {
-    const ids = [sel.bid, ...(sel.more || [])];
-    const next = ids.includes(bid) ? ids.filter((x) => x !== bid) : [...ids, bid];
-    select(next.length ? { sid, bid: next[0], more: next.slice(1) } : null);
-    return;
-  }
+  if (e.shiftKey && sel && sel.sid === sid) { shiftPick(sid, bid); return; }
   const wasSelected = !pressedAfterEscape && sel && sel.sid === sid && sel.bid === bid && !sel.more?.length;
   pressedAfterEscape = false;
   const keep = sel && sel.sid === sid && [sel.bid, ...(sel.more || [])].includes(bid) && sel.more?.length;
@@ -1885,7 +1888,9 @@ function onKey(e) {
   if (blockKey) {
     e.preventDefault();
     const sid = e.target.closest('section').dataset.sectionId, bid = e.target.dataset.blockId;
-    if (blockKey === 'open') startTextEdit(sid, bid); else select({ sid, bid });
+    if (blockKey === 'open') startTextEdit(sid, bid);
+    else if (blockKey === 'toggle') shiftPick(sid, bid);
+    else select({ sid, bid });
     return;
   }
   // Cmd+Shift+H hides the selection on desktop (the oracle's right-click menu shows the shortcut).

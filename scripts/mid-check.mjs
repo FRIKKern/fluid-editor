@@ -1178,6 +1178,15 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
   await load(over); gb('middle and right, middle over left', 'middle and right, middle over left', bar('m', 'r'));
   await load(over); gb('all three, one overlap', 'all three, one overlap', bar('l', 'm', 'r'));
   await load(apart, true); gb('phone two', 'phone two', bar('l', 'm'));
+  // From the keyboard alone (J14, ours, not read on the oracle): Enter on one block, Shift+Enter on another adds it as a
+  // Shift-click does, Shift+Space too; Shift+Enter on a member takes it out.
+  { await load(apart);
+    const keys = evalJs(S, `(async () => { const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, sleep = (x) => new Promise((r) => setTimeout(r, x)); fe.select(null); await sleep(80); const blk = (id) => d.querySelector('.fe-block[data-block-id="' + id + '"]'); const press = async (id, key, shiftKey) => { f.focus(); blk(id).focus(); blk(id).dispatchEvent(new W.KeyboardEvent('keydown', { key, code: key === ' ' ? 'Space' : 'Enter', shiftKey, bubbles: true, cancelable: true })); await sleep(150); }; const read = () => ({ picked: [...d.querySelectorAll('.fe-block[data-is-selected="true"]')].map((b) => b.dataset.blockId).sort().join(), bar: [...document.querySelectorAll('#block-toolbar:not([hidden]) > .tb-btn')].map((b) => b.getAttribute('aria-label') + (b.classList.contains('is-off') ? ' off' : '')).join() }); const out = {}; await press('l', 'Enter', false); out.one = read(); await press('m', 'Enter', true); out.two = read(); await press('r', ' ', true); out.three = read(); await press('r', 'Enter', true); out.back = read(); await press('m', 'Enter', true); out.alone = read(); fe.select(null); return JSON.stringify(out); })()`);
+    const want = { one: 'l', two: 'l,m', three: 'l,m,r', back: 'l,m', alone: 'l' };
+    const diffs = Object.entries(want).filter(([k, v]) => keys[k]?.picked !== v).map(([k, v]) => `${k}: selected ${keys[k]?.picked}, want ${v}`);
+    for (const k of ['two', 'three', 'back']) if (keys[k]?.bar !== four) diffs.push(`${k}: bar ${keys[k]?.bar}, want ${four}`);
+    if (keys.alone?.bar === four || !keys.alone?.bar) diffs.push(`alone: bar ${keys.alone?.bar}, want one block's`);
+    groupCases.push({ name: 'group from the keyboard: Shift+Enter and Shift+Space add, Shift+Enter takes out', diffs }); }
   // A pin doesn't count for a group, inside or outside it (CAP-X8PIN.json, CAP-X8PIN2.json; R2 and each other agree). The right one is pinned.
   { const pinIt = () => evalJs(S, `(() => { const b = fe.model.sections[0].blocks.find((x) => x.id === 'r'); b.layout.desktop.sticky = { anchor: 'top', offset: 0 }; fe.load(JSON.parse(JSON.stringify(fe.model))); return 1; })()`);
     for (const [file, read, ids] of [['CAP-X8PIN', 'R1 pin outside', ['l', 'm']], ['CAP-X8PIN', 'R1 pin inside', ['l', 'r']], ['CAP-X8PIN', 'R1 pin inside, middle and right', ['m', 'r']], ['CAP-X8PIN', 'R1 all three, pin inside', ['l', 'm', 'r']], ['CAP-X8PIN2', 'R1 pin outside', ['l', 'm']], ['CAP-X8PIN2', 'R1 pin inside', ['l', 'r']]]) {
