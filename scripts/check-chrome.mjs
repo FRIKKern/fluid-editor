@@ -60,6 +60,7 @@ import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
 import { barsOf, underStatus } from '../app/src/phone-bars.js';
 import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
+import { callHref, contactButtonsHtml } from '../app/src/map-call.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -617,6 +618,18 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const away = resetPlan(fake({ step: '2', redirect: '/thanks' }));
   if (away !== null) errors.push(`resetPlan of a form with data-redirect: want null, got ${JSON.stringify(away)}`);
   try { new Function(SEND_ANOTHER_SCRIPT); } catch (e) { errors.push(`SEND_ANOTHER_SCRIPT does not parse: ${e.message}`); }
+}
+// A published Map card's Call and Email (map-call.js, ours): the tel: address, the two links and Call's name, none for a
+// card with neither, and the inert links (no focus) when not live.
+{
+  if (callHref('+47 12 34 56 78') !== 'tel:+4712345678') errors.push(`callHref('+47 12 34 56 78'): want 'tel:+4712345678', got '${callHref('+47 12 34 56 78')}'`);
+  if (callHref('') !== '') errors.push(`callHref(''): want '', got '${callHref('')}'`);
+  const both = contactButtonsHtml({ phone: '+47 12 34 56 78', email: 'hi@a.test' }, true);
+  for (const w of ['href="tel:+4712345678"', 'href="mailto:hi@a.test"', 'aria-label="Call +47 12 34 56 78"']) if (!both.includes(w)) errors.push(`contactButtonsHtml(phone and email, live): want ${w}, got ${both}`);
+  if (both.includes('tabindex')) errors.push(`contactButtonsHtml(phone and email, live): want no tabindex, got ${both}`);
+  if (contactButtonsHtml({}, true) !== '') errors.push(`contactButtonsHtml({}, true): want '', got ${contactButtonsHtml({}, true)}`);
+  const inert = contactButtonsHtml({ phone: '+47 12 34 56 78', email: 'hi@a.test' }, false);
+  if ((inert.match(/tabindex="-1"/g) || []).length !== 2) errors.push(`contactButtonsHtml(phone and email, not live): want both links tabindex="-1", got ${inert}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));

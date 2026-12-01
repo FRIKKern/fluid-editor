@@ -7,6 +7,7 @@
 // folds it away. placeMap (map-pan.js) moves the card with the pin. With every field empty the map is as before.
 // Save contact, beside Get directions, saves <Business Name>.vcf (contact-card.js): the name, the address split into
 // street, city, region, postcode and country, the Social Links' phone and email, and the page's address.
+// With that phone or email, Call (tel:) and Email (mailto:) links follow Save contact (map-call.js).
 // With a Business Name and the site's Hours set, a line under the address reads Open now or Closed with the next time,
 // and an Hours button opens the week, today marked (map-hours.js); the line follows the clock each minute while open.
 //
@@ -14,11 +15,12 @@
 //     button.fe-map-pin  aria-label <name>  aria-expanded       the pin svg inside
 //     (in the card, under the address) div.fe-map-hours: span.fe-map-hours-now, button Hours, ul week[hidden]
 //     div.fe-map-card[hidden]  role dialog                       close button, <b>name</b>, address lines,
-//       button.fe-map-copy  button.fe-map-dir[aria-haspopup=menu]  button.fe-map-save[data-vcard][data-file]
+//       button.fe-map-copy  button.fe-map-dir[aria-haspopup=menu]  button.fe-map-save[data-vcard][data-file]  a.fe-map-call  a.fe-map-email
 //       ul.fe-map-dir-menu[hidden] role menu  a[role=menuitem][data-svc]
 import { vcard, vcardName } from './contact-card.js';
 import { socialKind } from './social-networks.js';
 import { mapHoursHtml, siteHours, MAP_HOURS_TEXT } from './map-hours.js';
+import { contactButtonsHtml } from './map-call.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const placeOf = (b) => {
@@ -71,7 +73,7 @@ export function mapPinHtml(b, live, pinSvg, model) {
     + `${p.name ? `<b>${esc(p.name)}</b>` : ''}${p.lines.map((l) => `<span>${esc(l)}</span>`).join('')}${p.name ? mapHoursHtml(siteHours(model), id) : ''}`
     + `<div class="fe-map-card-acts"><button type="button" class="fe-map-copy">Copy address</button>`
     + `<button type="button" class="fe-map-dir" aria-haspopup="menu" aria-expanded="false" aria-controls="${id}-dir">Get directions</button>`
-    + `<button type="button" class="fe-map-save" data-vcard="${esc(JSON.stringify(contactOf(b, model)))}" data-file="${esc(vcardName(contactOf(b, model)))}">Save contact</button></div>`
+    + `<button type="button" class="fe-map-save" data-vcard="${esc(JSON.stringify(contactOf(b, model)))}" data-file="${esc(vcardName(contactOf(b, model)))}">Save contact</button>${contactButtonsHtml(contactOf(b, model), live)}</div>`
     + `<ul class="fe-map-dir-menu" id="${id}-dir" role="menu" aria-label="Get directions" hidden>${items}</ul></div>`;
 }
 
