@@ -132,6 +132,31 @@ add('It keeps the picture\'s 4:3 aspect', Math.abs(pasted.aspect - 4 / 3) < 0.01
 add('Selected, one undo step', pasted.selected && pasted.steps === 1 && pasted.undone, JSON.stringify(pasted));
 add('A pasted .txt file adds nothing', pasted.txtAdded === 0 && pasted.txtSteps === 0, JSON.stringify(pasted));
 
+// Ours, not on the oracle: a link or picture dragged from another tab and dropped on the first section at row 3, line 4
+// adds a block there: a picture's address an Image showing it, a YouTube address a Video, any other address a Button
+// labelled with the link's words linking there, each one undo step; a javascript: address adds nothing (app/src/link-drop.js).
+const linked = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const d = document.getElementById('site-frame').contentDocument;
+  const s = fe.model.sections[0], sec = d.querySelectorAll('.page-section')[0], grid = sec.querySelector('.fluid-engine'); fe.select(null); sec.scrollIntoView(); await sleep(200);
+  const m = fe.measure(s.id), x = m.colStart[3] + 3, y = m.r.top + m.rows[0] + m.rg + m.rows[1] + m.rg + 3;
+  const sect = () => fe.model.sections.find((o) => o.id === s.id), out = {};
+  const drop = async (data) => { const ids = sect().blocks.map((o) => o.id), depth = fe.undoDepth, dt = new DataTransfer(); for (const [k, v] of Object.entries(data)) dt.setData(k, v);
+    const over = new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: x, clientY: y }); grid.dispatchEvent(over);
+    grid.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: x, clientY: y })); await sleep(500);
+    const added = sect().blocks.filter((o) => !ids.includes(o.id)), b = added[0];
+    const got = { taken: over.defaultPrevented, added: added.length, steps: fe.undoDepth - depth, type: b?.type, src: b?.src, videoUrl: b?.videoUrl, label: b?.label, href: b?.href, area: b?.layout.desktop.area.slice(0, 2) };
+    if (added.length) { fe.undo(); await sleep(250); got.undone = sect().blocks.length === ids.length; }
+    return got; };
+  out.image = await drop({ 'text/uri-list': 'https://example.com/a.png' });
+  out.video = await drop({ 'text/uri-list': 'https://www.youtube.com/watch?v=abc123' });
+  out.button = await drop({ 'text/uri-list': 'https://example.com/shop', 'text/html': '<a href="https://example.com/shop">Shop now</a>' });
+  out.bad = await drop({ 'text/uri-list': 'javascript:alert(1)' });
+  return JSON.stringify(out); })()`);
+const at34 = (g) => JSON.stringify(g.area) === '[3,4]';
+add('A dropped picture address adds an Image at 3/4', linked.image.taken && linked.image.added === 1 && linked.image.type === 'image' && linked.image.src === 'https://example.com/a.png' && at34(linked.image) && linked.image.steps === 1 && linked.image.undone, JSON.stringify(linked.image));
+add('A dropped YouTube address adds a Video', linked.video.added === 1 && linked.video.type === 'video' && linked.video.videoUrl === 'https://www.youtube.com/watch?v=abc123' && at34(linked.video) && linked.video.steps === 1, JSON.stringify(linked.video));
+add('A dropped link adds a Button with its words', linked.button.added === 1 && linked.button.type === 'button' && linked.button.label === 'Shop now' && linked.button.href === 'https://example.com/shop' && at34(linked.button) && linked.button.steps === 1, JSON.stringify(linked.button));
+add('A dropped javascript: address adds nothing', linked.bad.added === 0 && linked.bad.steps === 0, JSON.stringify(linked.bad));
+
 // Every saved image on the oracle, drawn from the imported page at the same frame width.
 viewport(S, 1242, 923);
 for (const [page, { images }] of Object.entries(F.pages)) {
