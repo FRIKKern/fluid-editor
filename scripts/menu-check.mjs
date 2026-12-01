@@ -65,6 +65,39 @@ add('85: on the newest block Move forward and Move to front grey', JSON.stringif
 add('U11: Arrange stays lit while its submenu is open, then not on Duplicate', top.lit === 'rgb(242, 242, 242)' && top.after === 'rgba(0, 0, 0, 0)', `${top.lit}, then ${top.after} (CAP-U11LIT.json)`);
 add('85 inferred: on the bottom block Move backward and Move to back grey', JSON.stringify(bottom.arrange) === JSON.stringify(['Move forward', 'Move to front', 'Move backward (grey)', 'Move to back (grey)']), JSON.stringify(bottom.arrange));
 
+// J14 (ours, not read on the oracle): Shapes a, b and c on 2/2/6/10 with z 1, 2 and 3. With a and b selected, the block menu
+// on a, Arrange, Move to front: both go above c, b still above a, in one undo step; the group at the front greys Move to front.
+const ga = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const L = (z) => ({ desktop: { area: [2, 2, 6, 10], z }, mobile: { area: [2, 2, 6, 10], z } });
+  const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.rows = { desktop: 30, mobile: 30 };
+  s.blocks = ['a', 'b', 'c'].map((id, k) => ({ id, type: 'shape', layout: L(k + 1) }));
+  fe.load(next); await sleep(200);
+  for (const id of ['context-menu', 'arrange-menu']) document.getElementById(id).hidden = true;
+  const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, cm = document.getElementById('context-menu'), am = document.getElementById('arrange-menu');
+  d.querySelector('section[data-section-id="' + s.id + '"]').scrollIntoView({ block: 'center' }); await sleep(100);
+  const block = (id) => d.querySelector('.fe-block[data-block-id="' + id + '"]');
+  const zs = () => Object.fromEntries(fe.model.sections[1].blocks.map((b) => [b.id, b.layout.desktop.z]));
+  const group = async () => {
+    fe.select(s.id, 'a'); await sleep(60);
+    const r = block('b').getBoundingClientRect(), c = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, shiftKey: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+    block('b').dispatchEvent(new W.PointerEvent('pointerdown', { ...c, buttons: 1 })); d.dispatchEvent(new W.PointerEvent('pointerup', { ...c, buttons: 0 })); await sleep(100);
+    const q = block('a').getBoundingClientRect();
+    block('a').dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: q.left + 5, clientY: q.top + 5, button: 2 })); await sleep(80);
+    cm.querySelector('[data-cm="arrange"]').dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); await sleep(60);
+    return am.querySelector('[data-cm="z-front"]');
+  };
+  const depth = fe.undoDepth, row = await group(), off = !!row?.disabled;
+  row?.click(); await sleep(150);
+  const moved = { z: zs(), steps: fe.undoDepth - depth, closed: cm.hidden && am.hidden };
+  const again = await group(), front = { off: !!again?.disabled, back: !!am.querySelector('[data-cm="z-back"]')?.disabled };
+  cm.hidden = true; am.hidden = true;
+  fe.undo(); await sleep(150);
+  return JSON.stringify({ off, moved, front, undone: zs() });
+})()`);
+add('J14: Arrange > Move to front on a group of two puts both above the third, keeping their order, in one undo step', !ga.off && ga.moved.z.c < ga.moved.z.a && ga.moved.z.a < ga.moved.z.b && ga.moved.steps === 1 && ga.moved.closed, JSON.stringify({ off: ga.off, moved: ga.moved }));
+add('J14: with the group at the front Move to front is grey and Move to back is not; one undo gives 1, 2 and 3', ga.front.off && !ga.front.back && JSON.stringify(ga.undone) === '{"a":1,"b":2,"c":3}', JSON.stringify({ front: ga.front, undone: ga.undone }));
+
 // J08 with J14 (ours, not read on the oracle): two blocks on one area, Layers open, the second (back) row focused, Alt+ArrowUp.
 // The rows swap, the block that was behind paints on top, the focus stays on its row, one undo step, and one Cmd+Z puts
 // both back. ArrowDown, Home and End then move the focus through the rows.

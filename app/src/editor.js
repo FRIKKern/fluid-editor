@@ -53,7 +53,7 @@ import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with t
 import { tabArrows } from './tab-keys.js';
 import { strokeArrows, choiceArrows, cornerFieldTab, backgroundKeys, bgKeysFresh } from './stroke-keys.js';
 import { blockKeyAction } from './block-keys.js'; import { nextInOrder, tabFrom } from './block-tab.js'; import { selectAllPick } from './select-all.js'; import { sameKind, selectKindLabel } from './select-kind.js';
-import { zKeyStep, zEndOrder } from './z-keys.js'; import { keepLabel, labelOf, nameSteps, pushStep, undoHistoryMenu } from './step-labels.js';
+import { zKeyStep, zEndOrder, groupArrange, arrangeEnds } from './z-keys.js'; import { keepLabel, labelOf, nameSteps, pushStep, undoHistoryMenu } from './step-labels.js';
 import { CODE_STARTER, detectMode } from './code-detect.js';
 import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, foldKey, foldAll, unfoldAll, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
 import { mdWrap, mdLines as mdLinesEdit, mdHeading, mdState, mdEnter, mdBackspace, mdKey, mdHeadingKey, mdCode, mdFence, mdCodeKey, mdLinkIn, mdSetLink, mdPasteLink, mdPasteTable, mdAddDefinition, mdChangeLink, mdRemoveLink } from './markdown-edit.js';
@@ -9748,6 +9748,8 @@ layersPanel.addEventListener('pointerdown', (e) => {
   doc.addEventListener('keydown', onEscape, true);
 });
 let menuGroup = null;
+// The blocks the block menu acts on: the group it opened on, else the selection.
+const menuIds = () => (menuGroup?.sid === sel.sid && menuGroup.ids.includes(sel.bid) ? menuGroup.ids : [sel.bid, ...(sel.more || [])]);
 function onContextMenu(e) {
   if (document.body.classList.contains('is-preview')) return;
   if (isPickUnder(e) && !gesture && pickList.open(e)) return; // Cmd+right press: the blocks under the pointer (pick-under.js)
@@ -9820,8 +9822,8 @@ contextMenu.addEventListener('click', (e) => {
   const at = contextMenu.getBoundingClientRect();
   contextMenu.hidden = true; arrangeMenu.hidden = true; subClosed();
   if (act === 'select-kind') { const ids = sameKind(S(sel.sid), sel.bid, bp, tileName); if (ids.length > 1) select({ sid: sel.sid, bid: ids[0], more: ids.slice(1) }); return; } // select-kind.js, no undo step
-  if (act === 'position') { openPosition(sel.sid, menuGroup?.sid === sel.sid && menuGroup.ids.includes(sel.bid) ? menuGroup.ids : [sel.bid, ...(sel.more || [])]); return; }
-  if (act === 'save-blocks') { saveBlocksAsSection(sel.sid, menuGroup?.sid === sel.sid && menuGroup.ids.includes(sel.bid) ? menuGroup.ids : [sel.bid, ...(sel.more || [])], at); return; }
+  if (act === 'position') { openPosition(sel.sid, menuIds()); return; }
+  if (act === 'save-blocks') { saveBlocksAsSection(sel.sid, menuIds(), at); return; }
   if (it.hasAttribute('data-unbuilt')) { note(`${it.getAttribute('aria-label')}: not built yet`); updateUi(); return; }
   if (act === 'copy') { copyBlocks(); return; }
   const before = JSON.stringify(model);
@@ -9832,7 +9834,7 @@ contextMenu.addEventListener('click', (e) => {
   if (act === 'delete' && anyLocked(selBlocks())) { note(sayLocked()); return; }
   if (act === 'delete') { const ids = [sel.bid, ...(sel.more || [])]; S(sid).blocks = S(sid).blocks.filter((b) => !ids.includes(b.id)); sel = null; }
   if (act === 'stack') stackBlocks();
-  if (act.startsWith('z-')) arrange(sid, sel.bid, act.slice(2));
+  if (act.startsWith('z-')) arrangeIds(sid, menuIds(), act.slice(2));
   if (act === 'hide-desktop' || act === 'hide-mobile') hideBlocks(sid, [sel.bid, ...(sel.more || [])], act === 'hide-desktop' ? 'desktop' : 'mobile');
   renderSectionDom(sid);
   commit(before, `${it.getAttribute('aria-label')} from the block menu`);
@@ -9882,6 +9884,10 @@ function arrange(sid, bid, how) {
   order.splice(at, 0, b);
   order.forEach((x, n) => { lay(x).z = n + 1; });
 }
+// Arrange on a selection: a group moves whole and keeps its own order (z-keys.js groupArrange).
+function arrangeIds(sid, ids, how) {
+  groupArrange(S(sid).blocks, ids, how, (b) => lay(b).z).forEach((m) => (m.ids ? groupZSwap(sid, m.ids, m.how === 'forward') : arrange(sid, m.id, m.how)));
+}
 const arrangeMenu = $('arrange-menu');
 // The section menu's Copy to Page and Move to Page (section-menu.js); bound before Arrange's click, which a page row skips.
 const toPage = bindSectionPages({ menu: contextMenu, sub: arrangeMenu, stage, current: page, section: S, newId, say: (t) => { note(t); updateUi(); },
@@ -9903,9 +9909,8 @@ function openSubmenu(it) {
   // Paste Earlier Copy, on the block menu and the section menu (which may have no block selected): the last copies.
   if (earlier && it.disabled) return false;
   if (!earlier && !sel) return false;
-  const zs = act === 'arrange' && S(sel.sid).blocks.map((o) => lay(o).z), z = act === 'arrange' && lay(B(sel.sid, sel.bid)).z;
   const html = earlier ? earlierMenuHtml(clipHistory(), blockWords)
-    : act === 'arrange' ? arrangeMenuHtml({ top: z >= Math.max(...zs), bottom: z <= Math.min(...zs) })
+    : act === 'arrange' ? arrangeMenuHtml(arrangeEnds(S(sel.sid).blocks, menuIds(), (o) => lay(o).z))
       : act === 'copy-props' ? copyPropsMenuHtml({ hasAnimations: animRows().length > 0 })
         : act === 'paste-props' ? pastePropsMenuHtml({ canTransforms: !!transformClip, canAnimations: !!animClip }) : null;
   if (!html) return false;
@@ -9954,7 +9959,7 @@ arrangeMenu.addEventListener('click', (e) => {
   }
   const before = JSON.stringify(model);
   if (act === 'ppaste-transforms') pasteTransforms(sel.sid, [sel.bid]);
-  else arrange(sel.sid, sel.bid, act.slice(2));
+  else arrangeIds(sel.sid, menuIds(), act.slice(2));
   renderSectionDom(sel.sid);
   commit(before, `${it.getAttribute('aria-label')} from the block menu`);
 });
