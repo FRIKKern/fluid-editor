@@ -132,6 +132,15 @@ if (isMainThread) {
   is(`donut: a Pie Chart with Donut on draws ${rows.length} ring slices and no point at 229.5 114.5`, ds.length === rows.length && ds.every((d) => !d.includes('229.5 114.5')) && /data-hole="0.5"/.test(donutSvg));
   const loneDonut = render({ chartType: 'Pie Chart', chartDonut: true, chartData: [['', 'v'], ['A', '5']] });
   is('donut: a lone slice with Donut on is a ring path, not a disc', !/<circle /.test(loneDonut) && /class="fe-chart-slice"/.test(loneDonut));
+  // donut middle: the hole writes the rows' total and Total under it; no hole or a total of 0 writes nothing (pie-center.js).
+  const { centerMarks, centerWords } = await import('../app/src/pie-center.js');
+  const mid = centerMarks({ type: 'Pie Chart', hole: 0.5 }, [150, 400]), midTexts = [...mid.matchAll(/<text x="([^"]*)"[^>]*>([^<]*)<\/text>/g)].map((m) => [m[1], m[2]]);
+  is(`donut middle: centerMarks of 150 and 400 with hole 0.5 reads 550 at x 229.5 and Total (${JSON.stringify(midTexts)})`, midTexts.some(([x, t]) => x === '229.5' && t === '550') && midTexts.some(([, t]) => t === 'Total'));
+  is('donut middle: no hole writes nothing', centerMarks({ type: 'Pie Chart', hole: 0 }, [150, 400]) === '');
+  is('donut middle: a total of 0 writes nothing', centerMarks({ type: 'Pie Chart', hole: 0.5 }, [0, 0]) === '');
+  is(`donut middle: centerWords('New York', 150, 27) is 'New York 150, 27%' (${centerWords('New York', 150, 27)})`, centerWords('New York', 150, 27) === 'New York 150, 27%');
+  const midSvg = render({ chartType: 'Pie Chart', chartDonut: true, chartData: [['', 'v'], ['A', '1500'], ['B', '500']] });
+  is('donut middle: a donut Pie of 1500 and 500 writes 2K in its middle', /<g class="fe-chart-center"[^>]*><text x="229\.5"[^>]*>2K<\/text>/.test(midSvg));
 
   // show values: Show Values writes each bar's value on it; off, the chart is drawn as before; a Pie writes each slice's share.
   const valueTexts = (html) => [...html.matchAll(/<text [^>]*class="fe-chart-value"[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);

@@ -18,6 +18,7 @@ export function bindChartHover(doc, parts) {
   };
   const seen = (m) => win.getComputedStyle(m).display !== 'none';
   const grown = new Set();
+  const mark = (el) => el.dispatchEvent(new win.CustomEvent('fe-chart-mark', { bubbles: true })); // a donut's middle (pie-center.js)
   let on = null;
   const clear = () => {
     for (const m of grown) m.setAttribute('r', m.dataset.r);
@@ -26,6 +27,7 @@ export function bindChartHover(doc, parts) {
     const tip = on.querySelector(':scope > .fe-chart-tip'), guide = on.querySelector('.fe-chart-guide');
     if (tip) tip.hidden = true;
     if (guide) guide.setAttribute('display', 'none');
+    mark(on);
     on = null;
   };
   const show = (plot, text, r) => {
@@ -78,8 +80,8 @@ export function bindChartHover(doc, parts) {
     clear();
     if (!plot) return;
     if (column(plot, x, y)) return;
-    const mark = target.closest('[data-tip]');
-    if (mark && plot.contains(mark) && seen(mark)) show(plot, mark.dataset.tip, mark.getBoundingClientRect());
+    const m = target.closest('[data-tip]');
+    if (m && plot.contains(m) && seen(m)) { show(plot, m.dataset.tip, m.getBoundingClientRect()); mark(m); }
   };
   doc.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') point(e.clientX, e.clientY, e.target); });
   doc.addEventListener('pointerout', (e) => {
