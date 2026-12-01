@@ -29,6 +29,8 @@ import { nearPages, editDistance, wordsOf, missingSearchHtml } from '../app/src/
 import { missingModel } from '../app/src/page-missing.js';
 import { rowKeys, rowMatches, printSheetHtml } from '../app/src/shortcuts-os.js';
 import { filterSteps, agoText } from '../app/src/history-filter.js';
+import { alertKind } from '../app/src/md-alerts.js';
+import { markdownHtml } from '../app/src/markdown.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -333,6 +335,18 @@ for (const [what, ok] of [
     ["agoText(150000) is '2 min'", agoText(150000) === '2 min'],
     ["agoText(7200000) is '2 h'", agoText(7200000) === '2 h'],
   ]) { total++; if (!ok) errors.push(`Undo history filter: ${what}`); }
+}
+// A Markdown quote's GitHub alert marker (md-alerts.js, ours): [!TIP] and its kin, any case, draw as a Text callout;
+// an unknown marker and a plain quote stay quotes.
+{
+  const tip = markdownHtml('> [!TIP]\n> Bring water');
+  for (const [what, ok] of [
+    ["alertKind('[!Warning]') is 'warning'", alertKind('[!Warning]') === 'warning'],
+    ["alertKind('[!FOO]') is null", alertKind('[!FOO]') === null],
+    ["markdownHtml('> [!TIP]\\n> Bring water') is a tip callout titled Tip holding <p>Bring water</p>, no <blockquote>", tip.includes('fe-callout-tip') && tip.includes('<span>Tip</span>') && tip.includes('<p>Bring water</p>') && !tip.includes('<blockquote>') && !tip.includes('[!TIP]')],
+    ["markdownHtml('> [!FOO]\\n> x') stays a quote with its words", /<blockquote>[^]*\[!FOO\]/.test(markdownHtml('> [!FOO]\n> x'))],
+    ["markdownHtml('> plain words') holds <blockquote>", markdownHtml('> plain words').includes('<blockquote>') && !markdownHtml('> plain words').includes('fe-callout')],
+  ]) { total++; if (!ok) errors.push(`Markdown alerts: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
