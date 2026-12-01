@@ -10,6 +10,7 @@ import { wrapCss } from '../app/src/type-wrap.js';
 import { headerFixedCss, scrollBackState } from '../app/src/header-fixed.js';
 import { shadowCss } from '../app/src/button-shadow.js';
 import { cssProblems } from '../app/src/css-lint.js';
+import { checkoutOf, checkoutHref, buyRowHtml } from '../app/src/product-buy.js';
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
@@ -66,6 +67,17 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (colon.length !== 1 || colon[0].line !== 1 || !colon[0].text.includes('needs a colon')) throw new Error(`cssProblems misses a colon: ${JSON.stringify(colon)}`);
   const semi = cssProblems('a {\n  color: red\n  margin: 0;\n}');
   if (JSON.stringify(semi) !== JSON.stringify([{ line: 3, text: 'a declaration before this one needs a semicolon' }])) throw new Error(`cssProblems misses a semicolon: ${JSON.stringify(semi)}`);
+}
+
+// A Product's Checkout Link (product-buy.js): the quantity joins the address's own query, a non-https address is refused,
+// and the published row is a Buy now link with live quantity buttons.
+{
+  const link = { pdCheckout: 'https://buy.example.com/abc' };
+  if (checkoutHref(link, 3) !== 'https://buy.example.com/abc?quantity=3') throw new Error(`checkoutHref gives ${checkoutHref(link, 3)}`);
+  if (checkoutHref({ pdCheckout: 'https://buy.example.com/abc?x=1' }, 1) !== 'https://buy.example.com/abc?x=1&quantity=1') throw new Error('checkoutHref loses the address\'s own query');
+  if (JSON.stringify(checkoutOf({ pdCheckout: 'http://x' })) !== JSON.stringify({ error: 'Use an address starting with https://' })) throw new Error('checkoutOf takes an http address');
+  const row = buyRowHtml({ id: 'p' }, { ...link, pdCart: true });
+  if (!row.includes('<a class="product-buy" href="https://buy.example.com/abc?quantity=1">Buy now</a>') || row.includes('tabindex="-1"') || !row.includes('increase-button')) throw new Error(`buyRowHtml gives ${row}`);
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));

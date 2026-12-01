@@ -77,6 +77,7 @@ import { SEARCH_FIND_SCRIPT } from './search-find.js';
 import { QUOTE_LINK_SCRIPT } from './quote-link.js';
 import { SEARCH_PREVIEW_SCRIPT } from './search-preview.js';
 import { ARCHIVE_PICKER_SCRIPT } from './archive-tile.js';
+import { PRODUCT_BUY_SCRIPT } from './product-buy.js';
 import { AUDIO_SCRIPT } from './audio-block.js';
 import { FORM_ERRORS_SCRIPT } from './form-errors.js';
 import { FORM_POPUP_LINK_SCRIPT } from './form-popup-link.js';
@@ -1480,6 +1481,7 @@ ${QUOTE_LINK_SCRIPT}
 ${QUOTE_SHARE_SCRIPT}
 ${SEARCH_PREVIEW_SCRIPT}
 ${ARCHIVE_PICKER_SCRIPT}
+${PRODUCT_BUY_SCRIPT}
 ${AUDIO_SCRIPT}
 ${FORM_ERRORS_SCRIPT}
 ${FORM_POPUP_LINK_SCRIPT}

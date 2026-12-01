@@ -7,6 +7,7 @@
 import { escapeHtml as esc, richHtml, PLAN_PARTS, planHeight } from './render.js';
 import { IMAGE_SHAPE_TABS, imageShapesOf } from './image-shapes.js';
 import { MENU_TEXT } from './standin-tiles.js';
+import { checkoutOf } from './product-buy.js';
 import { AUDIO_ACCEPT } from './audio-block.js';
 import { MENU_PATTERNS, menuCount } from './menu-patterns.js';
 import { leaderRows } from './menu-leaders.js';
@@ -169,7 +170,7 @@ export const STANDIN_PANELS = {
   Product: {
     // Create new product makes a product in the store (0005). Its rows follow neither the switches nor its content box by the
     // frozen rule (CAP-T12PRESS-A.json, -E.json): the switches and Ratio keep its rows (named misses).
-    content: [phead('Product'), newOut('Create new product'), phead('Elements'), erow('pdImage', 'Image', true), erow('pdTitle', 'Title', true), erow('pdPrice', 'Price', true), erow('pdDesc', 'Description', false), erow('pdCart', 'Add to Cart Button', false), erow('pdQuick', 'Product Quick View', false), note('On hover, a button will appear that lets<br>customers dynamically access product details<br>without leaving the page.', ' bp-sp-qnote')],
+    content: [phead('Product'), newOut('Create new product'), phead('Elements'), erow('pdImage', 'Image', true), erow('pdTitle', 'Title', true), erow('pdPrice', 'Price', true), erow('pdDesc', 'Description', false), erow('pdCart', 'Add to Cart Button', false), when((v) => v.pdCart, field('pdCheckout', 'Checkout Link', '')), when((v) => v.pdCart && checkoutOf(v)?.error, (v) => `<p class="bp-sp-note bp-sp-err" role="alert">${checkoutOf(v).error}</p>`), when((v) => v.pdCart && checkoutOf(v)?.url, field('pdBuyLabel', 'Button Label', 'Buy now')), erow('pdQuick', 'Product Quick View', false), note('On hover, a button will appear that lets<br>customers dynamically access product details<br>without leaving the page.', ' bp-sp-qnote')],
     design: [phead('Image'), picker('pdShape'), when((v) => (v.pdShape ?? 'rectangle') === 'rectangle', corner('pdCorner', 'pdRadius')), select('pdRatio', 'Ratio', ['1:1', '3:2', '2:3', '4:3', '3:4', '16:9', 'Original'], 'Original'), focal(), balign('pdAlign', 'Block Alignment')], look: true, transforms: true,
   },
 };
