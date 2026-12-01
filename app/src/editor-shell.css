@@ -67,6 +67,8 @@ body.is-preview .fold-host { display: none; }
 /* Phone peek (phone-peek.js): a 375-wide phone frame scaled into a 200-wide column at the canvas's right edge. */
 .phone-peek { position: absolute; top: 12px; right: 12px; z-index: 13; width: 200px; height: calc(812px * var(--peek-scale)); overflow: hidden; background: #fff; border-radius: 6px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.12); cursor: pointer; }
 .phone-peek[hidden], body.is-preview .phone-peek { display: none; }
+/* The Undo history's Mark box (history-marks.js): a row while open; hidden it takes no room and no presses. */
+#history-mark:not([hidden]) { display: flex; }
 .phone-peek-frame { display: block; border: 0; transform: scale(var(--peek-scale)); transform-origin: 0 0; pointer-events: none; }
 .phone-peek-cover { position: absolute; inset: 0; }
 

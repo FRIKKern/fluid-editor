@@ -330,6 +330,11 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF step names: ${name}: ${JSON.stringify({ fresh, moved, undone })}`); results.push({ name: `step names: ${name}`, same: !!ok }); }
 }
+// The Undo history's Mark box (history-marks.js; ours) takes no room while hidden: when its own flex beat the hidden
+// attribute it stood over the top bar and took every press on Save (63cdffce).
+{ const mk = evalJs(S, `(() => { const b = document.getElementById('history-mark'), s = document.getElementById('save').getBoundingClientRect(), h = document.elementFromPoint(s.left + s.width / 2, s.top + s.height / 2); return JSON.stringify({ there: !!b, hidden: !!b && b.hidden, display: b && getComputedStyle(b).display, save: !!h && !!h.closest('#save') }); })()`);
+  const ok = mk.there && mk.hidden && mk.display === 'none' && mk.save;
+  total++; if (ok) pass++; else console.log(`DIFF history mark: hidden it takes no room and Save takes its press: ${JSON.stringify(mk)}`); results.push({ name: 'history mark: hidden it takes no room and Save takes its press', same: !!ok }); }
 // Leaving the tab with changes Save has not kept makes the browser ask (leave-guard.js; ours): a beforeunload on the
 // window is cancelled only while the page is dirty. A real ArrowDown moves the block, Cmd+Z goes back to the saved page.
 { const leaving = () => evalJs(S, `(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return JSON.stringify({ asks: e.defaultPrevented, dirty: fe.isDirty() }); })()`);
@@ -1359,8 +1364,8 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
 }
 // Scripts off (noscript.js, ours): Export HTML of a page with a three-item accordion, a two-menu Menu, an On Appear shape below
 // the fold and a video, opened with scripts off, shows every description, both menus, the shape at opacity 1 and the video
-// with the browser's controls and without its own Play button. Opened with scripts on (a data: page, so only what needs no
-// storage is read), the items are closed, one menu shows and the video's browser controls are off. Headless Chrome only.
+// with the browser's controls and without its own Play button. Opened with scripts on, the items are closed, one menu shows
+// and the video's browser controls are off. Headless Chrome only.
 { const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
   const sec = (i, blocks) => ({ id: `ns${i}`, theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 30, mobile: 30 }, blocks });
   const REST = ['100%', '0°', '100%', '100%', '0px', '0px', '0°', '0°'], START = ['0%', '0°', '100%', '100%', '0px', '40px', '0°', '0°'];
@@ -1373,7 +1378,10 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   goto(S, `${BASE}/index.html`); waitFor(S, `(() => document.readyState === 'complete')()`, 20);
   const made = evalJs(S, `(async () => { const { exportHtml } = await import('./src/render.js'), css = await (await fetch('src/site.css')).text();
     return JSON.stringify({ html: exportHtml(${JSON.stringify(page)}, css) }); })()`);
-  const url = `data:text/html;charset=utf-8;base64,${Buffer.from(made?.html || '').toString('base64')}`;
+  // The page is served from app/ as a file: as a data: address (site.css in it) it was over Linux's 128 KB for one argument
+  // to cdp-run (spawnSync E2BIG), which ended the whole check.
+  writeFileSync(new URL('../app/noscript-check.html', import.meta.url), made?.html || '');
+  const url = `${BASE}/noscript-check.html`;
   const js = `(() => { const v = document.querySelector('#page video'), play = document.querySelector('#page .vp-play'), p = document.querySelector('.fe-block[data-block-id="nsp"]');
     return JSON.stringify({ tabs: !!document.querySelector('.menu-block [role="tablist"]'),
       desc: [...document.querySelectorAll('#page .accordion-item__description')].map((d) => Math.round(d.getBoundingClientRect().height)),
@@ -1382,7 +1390,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   const off = String(S).startsWith('cdp:') && made?.html ? JSON.parse(cdp(S, { op: 'noscript', url, js })) : null;
   goto(S, url); await pause(500);
   const on = evalJs(S, js);
-  goto(S, `${BASE}/index.html`); // off the data: page, whose storage the next case would need
+  goto(S, `${BASE}/index.html`); // back to the editor for the next case
   const steps = [
     ['the page opened with scripts off (the Menu tabs were not upgraded; headless Chrome only)', !!off && off.tabs === false],
     ['all 3 accordion descriptions show', !!off && off.desc.length === 3 && off.desc.every((x) => x > 0)],
