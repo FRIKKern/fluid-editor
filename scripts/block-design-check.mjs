@@ -1420,6 +1420,30 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   browser(S, 'press', 'Escape'); await pause(400);
   evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
+// Blend preview (blend-preview.js; ours, not read on the oracle): a Shape over a picture on a new section, a real press on Edit,
+// then on the Blend Mode toggle. The pointer on Multiply for 300 ms: the block's computed mix-blend-mode is multiply while the
+// model's blend is still none and the undo stack as it was; the pointer off the list: normal again; a press on Multiply: stored.
+{
+  const c = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Image', true); await sleep(400); fe.addBlock(s.id, 'Shape', true); await sleep(400); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); document.getElementById('site-frame').contentDocument.querySelectorAll('.page-section')[1].scrollIntoView(); await sleep(300); fe.select(s.id, b.id); await sleep(300); const r = document.querySelector('#block-toolbar [data-tb="edit"]').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+  const press = async (p, wait) => { mouse(S, 'move', p[0], p[1]); await pause(150); mouse(S, 'down', p[0], p[1], { buttons: 1 }); await pause(40); mouse(S, 'up', p[0], p[1]); await pause(wait); };
+  await press(c, 1000);
+  const t = evalJs(S, `(() => { const r = document.querySelector('#block-panel [data-blend-toggle]')?.getBoundingClientRect(); return JSON.stringify(r ? [r.left + r.width / 2, r.top + r.height / 2] : null); })()`);
+  if (t) await press(t, 800);
+  const now = () => evalJs(S, `(() => { const b = fe.model.sections[1].blocks.at(-1), el = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="' + b.id + '"]'); return JSON.stringify({ type: b.type, shown: el ? getComputedStyle(el).mixBlendMode : null, blend: b.design?.blend ?? null, steps: fe.undoDepth, open: document.querySelectorAll('#block-panel [role=listbox]').length }); })()`);
+  const m = evalJs(S, `(() => { const o = document.querySelector('#block-panel [data-blend="multiply"]'); if (!o) return JSON.stringify(null); const r = o.getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+  const before = now();
+  let on = null, off = null, picked = null;
+  if (m) {
+    mouse(S, 'move', m[0], m[1]); await pause(300); on = now();
+    mouse(S, 'move', 4, 4); await pause(300); off = now();
+    await press(m, 800); picked = now();
+  }
+  add('Blend preview: pointing at Multiply shows it, nothing stored', !!on && before.type === 'shape' && before.shown === 'normal' && on.shown === 'multiply' && on.blend === null && on.steps === before.steps && on.open === 1, JSON.stringify([before, on]));
+  add('Blend preview: off the list puts it back, no undo step', !!off && off.shown === 'normal' && off.blend === null && off.steps === before.steps, JSON.stringify(off));
+  add('Blend preview: a press on Multiply stores it', !!picked && picked.blend === 'multiply' && picked.shown === 'multiply', JSON.stringify(picked));
+  browser(S, 'press', 'Escape'); await pause(400);
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nBlock design: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);
