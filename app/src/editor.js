@@ -6822,6 +6822,7 @@ function onDesignChange(e) {
     const val = parseFloat(input.value.replace(/,/g, '').replace(/^(-?[\d.]*)(?:%|px|°|s)(?=[\d.])/, '$1'));
     if (k in SHADOW_LIMITS) { if (!Number.isFinite(val)) return; const [lo, hi] = SHADOW_LIMITS[k]; d[k] = Math.max(lo, Math.min(hi, Math.round(val))); }
     else if (k === 'colGap') { const g = colGapOf(val); if (g == null) return; d[k] = g; } // a Text's Gap, 8 to 96 (text-columns.js)
+    else if (k === 'colBalance') { if (input.checked) delete d[k]; else d[k] = false; } // a Text's Balance, on unless set off
     else if (k === 'moreLines' || k === 'moreText') { const v = readMoreValue(k, input.value); if (v === undefined) return; if (v === null) delete d[k]; else d[k] = v; } // a Text's Read more (text-readmore.js)
     else if (k === 'countSecs') { const v = countSecsValue(input.value); if (v === undefined) return; if (v === null) delete d[k]; else d[k] = v; } // a Text's Count Up Duration (count-up.js)
     else if (k === 'calloutTitle') { const v = calloutTitleValue(input.value, d.callout); if (v === null) delete d[k]; else d[k] = v; } // a Text's Callout title (text-callout.js)
