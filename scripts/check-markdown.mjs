@@ -18,6 +18,7 @@ import { xIntent } from '../app/src/quote-share.js';
 import { chartMarkdown, menuMarkdown, frontMatter } from '../app/src/md-export-blocks.js';
 import { pageMarkdown } from '../app/src/export-markdown.js';
 import { codeFileName, extOfMode } from '../app/src/code-download.js';
+import { mdBrokenAnchors, mdAnchorCount, mdAnchorRowsHtml } from '../app/src/md-anchor-check.js';
 
 const F = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T10MD.json', import.meta.url)));
 let bad = 0, n = 0;
@@ -308,6 +309,23 @@ if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++
     ['codeFileName: no language', codeFileName({ lang: '' }) === 'code.txt', codeFileName({ lang: '' })],
     ['codeFileName: a Code block in JavaScript', codeFileName({ lang: 'javascript' }) === 'code.js', codeFileName({ lang: 'javascript' })],
     ['extOfMode css', extOfMode('css') === 'css', extOfMode('css')],
+  ]) {
+    n++;
+    if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
+}
+// The Preview's broken in-page links (md-anchor-check.js): a #name on no heading of the text and no id of the page.
+{
+  const found = mdBrokenAnchors('# Prices\n\n[a](#prices) [b](#team) [c](https://x.y#z) [d](#about)', ['about']).map(({ line, target }) => ({ line, target }));
+  const fenced = mdBrokenAnchors('Text\n\n```\n[x](#y)\n```\n\n`[x](#y)`');
+  const setext = mdBrokenAnchors('Our Team!\n---\n\nSee [us](#our-team) and [top](#).');
+  const rows = mdAnchorRowsHtml([{ line: 3, words: 'b<i>', target: 'team' }]);
+  for (const [name, ok, seen] of [
+    ['mdBrokenAnchors: #team has no heading or section', JSON.stringify(found) === JSON.stringify([{ line: 3, target: 'team' }]), found],
+    ['mdBrokenAnchors: a link in a code fence or code span is not listed', !fenced.length, fenced],
+    ['mdBrokenAnchors: a Setext heading is found; a bare # is the top', !setext.length, setext],
+    ['mdAnchorCount: 1 and 2', mdAnchorCount(1) === '1 broken link' && mdAnchorCount(2) === '2 broken links', [mdAnchorCount(1), mdAnchorCount(2)]],
+    ['mdAnchorRowsHtml: line, escaped words, target', rows.includes('data-md-anchor-line="3"') && rows.includes('Line 3') && rows.includes('b&lt;i&gt;') && rows.includes('#team'), rows],
   ]) {
     n++;
     if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
