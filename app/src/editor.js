@@ -96,7 +96,7 @@ import { bindPhoneWidth } from './phone-width.js'; import { bindPhonePeek } from
 import './code-keys.js'; import './code-pairs.js';
 import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo } from './undo-keep.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
-import { bindPageFile, fileName, saveFile } from './page-file.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindPageList } from './page-list.js'; import { openPageSettings } from './page-settings.js'; import { bindExportSite } from './export-site.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindLayersRename } from './layers-rename.js';
+import { bindPageFile, fileName, saveFile } from './page-file.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindPageList } from './page-list.js'; import { openPageSettings } from './page-settings.js'; import { bindExportSite } from './export-site.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js';
 const $ = (id) => document.getElementById(id);
 const frame = $('site-frame');
 const panel = $('panel');
@@ -369,6 +369,7 @@ function undo(button = false) {
   revealUndone(now);
   keepDraft(keyFor(page), JSON.stringify(model), savedJson); // undone to the saved page: no draft (draft-keep.js)
   keepSteps();
+  redrawCodeModal(); // an open Code Editor view shows the block undone (code-file.js)
   if (ed || bare) select(null); else backToField(held);
 }
 function redo() {
@@ -392,6 +393,7 @@ function redo() {
   refitUndone(undoStack.at(-1));
   syncLayouts();
   revealUndone(undoStack.at(-1));
+  redrawCodeModal();
   if (ed) { select(null); return; }
   // A block that comes back comes back selected (CAP-Y2KEYS.json).
   const back = model.sections.flatMap((o) => o.blocks.filter((x) => !had.has(x.id)).map((x) => ({ sid: o.id, bid: x.id })));
@@ -4649,12 +4651,34 @@ document.body.append(codeModal);
 let codeDraft = null;
 function openCodeModal(b) {
   if (b.type === 'markdown') flushMdStep();
+  drawCodeModal(b);
+  codeModal.hidden = false;
+}
+// The view drawn from the block: on opening, and after Undo or Redo while it is open.
+function drawCodeModal(b) {
   codeDraft = b.type === 'markdown' ? { html: b.text || '' } : { html: b.html, mode: b.codeMode || 'html', showSource: !!b.showSource };
   codeModal.innerHTML = b.type === 'markdown' ? mdModalHtml(codeDraft.html) : codeModalHtml(codeDraft);
-  codeModal.hidden = false;
-  codeModal.querySelector('textarea').focus();
-  paintCode(codeModal.querySelector('textarea'));
-  if (b.type === 'markdown') paintMdBar(codeModal.querySelector('textarea'));
+  const f = codeModal.querySelector('textarea');
+  f.focus();
+  paintCode(f);
+  if (b.type === 'markdown') paintMdBar(f);
+}
+const redrawCodeModal = () => { const b = !codeModal.hidden && sel && B(sel.sid, sel.bid); if (b && (b.type === 'code' || b.type === 'markdown')) drawCodeModal(b); };
+// Open file in the view (code-file.js): what was typed there first reaches the block as its own step, then the file's
+// text (and, on a Code block, its Mode) as one more, so one Undo gives the field before.
+function openCodeFile(text, mode) {
+  const b = sel && B(sel.sid, sel.bid), d = codeDraft;
+  if (!b || !d) return;
+  const md = b.type === 'markdown';
+  for (const next of [d, { html: text, mode: mode || d.mode, showSource: mode && !['html', 'markdown'].includes(mode) ? true : d.showSource }]) {
+    if (md ? next.html === (b.text || '') : next.html === b.html && next.mode === (b.codeMode || 'html') && next.showSource === !!b.showSource) continue;
+    const before = JSON.stringify(model), was = rowsNow(b);
+    if (md) b.text = next.html; else { b.html = next.html; if (next.mode === 'html') delete b.codeMode; else b.codeMode = next.mode; if (next.showSource) b.showSource = true; else delete b.showSource; }
+    renderSectionDom(sel.sid);
+    fitRows(b, was);
+    commit(before, md ? 'Markdown changed' : 'Code changed');
+  }
+  drawCodeModal(b);
 }
 function closeCodeModal() {
   const d = codeDraft, b = sel && B(sel.sid, sel.bid);
@@ -4697,6 +4721,7 @@ codeModal.addEventListener('keydown', (e) => {
   if (!all.length) return;
   if (at < 0 || (e.shiftKey ? at === 0 : at === all.length - 1)) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0].focus(); }
 });
+bindCodeFile(codeModal, { field: () => codeModal.querySelector('.code-modal-box textarea'), text: fullOf, mode: () => (codeDraft?.mode ?? 'markdown'), markdown: () => !codeDraft?.mode, title: () => pageTitle(), open: openCodeFile });
 codeModal.addEventListener('input', (e) => {
   if (!e.target.matches('textarea')) return;
   codeDraft.html = fullOf(e.target);
