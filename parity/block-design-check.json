@@ -1,6 +1,6 @@
 {
-  "pass": 311,
-  "total": 311,
+  "pass": 313,
+  "total": 313,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -1204,6 +1204,14 @@
     },
     {
       "what": "Thickness Text: a loaded strokePx with no strokeSize starts custom at the stored value",
+      "ok": true
+    },
+    {
+      "what": "Thickness Shape: a loaded strokePx with no strokeSize starts custom at the stored value",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: custom on a loaded strokePx after M, custom, Undo and Undo keeps the stored value, custom checked",
       "ok": true
     },
     {
