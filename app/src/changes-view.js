@@ -2,7 +2,9 @@
 // view shown (desktop or Mobile, each compares its own places): green for a block added since, blue for one moved or resized,
 // amber for one whose words or settings changed (amber wins when both). A block removed since shows as a dashed red box where
 // it was saved. The section chrome's card says how many changes its section has, with Revert Section, which puts the section
-// back as saved (the editor makes that one undo step). Editor layers only: off in Preview, never on the published page.
+// back as saved (the editor makes that one undo step), and Revert Block for a selected ringed block (block-revert.js). Editor layers only: off in Preview, never on the published page.
+
+import { ringed, restorePill } from './block-revert.js';
 
 const KEY = 'fe-show-changes';
 let on = (() => { try { return sessionStorage.getItem(KEY) === '1'; } catch { return false; } })();
@@ -41,8 +43,9 @@ export function diffSections(saved, now, view) {
 export const changesWords = (d) => (d.count ? `${d.count} change${d.count === 1 ? '' : 's'}` : 'Changed');
 
 // saved(): the page's json at the last Save; sections(): the model's sections; view(): 'desktop' or 'mobile'; fe(sid): the
-// section's grid element, or null; preview(): the canvas is previewed; button: the top bar switch; changed(): after a toggle.
-export function bindChanges({ saved, sections, view, fe, preview, button, changed = () => {} }) {
+// section's grid element, or null; preview(): the canvas is previewed; button: the top bar switch; changed(): after a toggle;
+// selected(): the selected block's id or null; revertBlock(sid, bid): Revert Block, and a press on a removed box's Restore.
+export function bindChanges({ saved, sections, view, fe, preview, button, changed = () => {}, selected = () => null, revertBlock = null }) {
   let savedText = null, savedSecs = [], last = null, lastKey = null;
   const savedOf = () => { const t = saved(); if (t !== savedText) { savedText = t; try { savedSecs = JSON.parse(t).sections || []; } catch { savedSecs = []; } } return savedSecs; };
   const diff = () => {
@@ -61,23 +64,25 @@ export function bindChanges({ saved, sections, view, fe, preview, button, change
       const c = d?.[sid], s = all.find((x) => x.id === sid);
       if (!c || !s) continue;
       const doc = host.ownerDocument, ring = (cls, id, area) => {
-        if (!Array.isArray(area)) return;
+        if (!Array.isArray(area)) return null;
         const el = doc.createElement('div');
         el.className = cls;
         el.dataset.for = id;
         el.style.gridArea = area.join(' / ');
         host.append(el);
+        return el;
       };
       const area = (id) => { const l = s.blocks.find((b) => b.id === id)?.layout?.[view()]; return l && !l.hidden ? l.area : null; };
       for (const id of c.added) ring('fe-change-ring is-added', id, area(id));
       for (const id of c.moved) ring('fe-change-ring is-moved', id, area(id));
       for (const id of c.edited) ring('fe-change-ring is-edited', id, area(id));
-      for (const id of c.removed) ring('fe-change-removed', id, c.removedAt[id]);
+      for (const id of c.removed) { const el = ring('fe-change-removed', id, c.removedAt[id]); if (el && revertBlock) restorePill(el, sid, id, revertBlock); }
     }
   };
   // The count and Revert Section on the section chrome's card, when its section differs from the last Save.
   const chrome = (card, sid) => {
-    const c = card && diff()?.[sid], key = c?.changed ? `${sid}|${changesWords(c)}|${c.saved}` : '', had = card?.querySelector(':scope > .sc-changes');
+    const d = card && diff(), c = d?.[sid], bid = c?.saved && revertBlock && ringed(d, sid, selected()) ? selected() : '';
+    const key = c?.changed ? `${sid}|${changesWords(c)}|${c.saved}|${bid}` : '', had = card?.querySelector(':scope > .sc-changes');
     if (had?.dataset.key === key) return; // kept: a press on Revert Section lands on the button it went down on
     had?.remove();
     if (!key) return;
@@ -89,6 +94,7 @@ export function bindChanges({ saved, sections, view, fe, preview, button, change
     words.textContent = changesWords(c);
     row.append(words);
     if (c.saved) row.insertAdjacentHTML('beforeend', '<button type="button" class="sc-revert" data-sc="revert-section" aria-label="Revert Section" title="Put this section back as it was at the last Save">Revert Section</button>');
+    if (bid) row.insertAdjacentHTML('beforeend', '<button type="button" class="sc-revert" data-sc="revert-block" aria-label="Revert Block" title="Put the selected block back as it was at the last Save">Revert Block</button>');
     card.append(row);
   };
   // After a step, a Save or a view switch: drawn again only when the page, the Save or the view differ from the last drawing.
@@ -106,5 +112,5 @@ export function bindChanges({ saved, sections, view, fe, preview, button, change
   };
   mark();
   button?.addEventListener('click', () => toggle());
-  return { redraw: paint, refresh, chrome, savedSection, toggle, diff };
+  return { redraw: paint, refresh, chrome, savedSection, toggle, diff, savedSections: savedOf };
 }

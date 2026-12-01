@@ -22,6 +22,8 @@ import { stepWords } from '../app/src/step-words.js';
 import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
 import { DEMO } from '../app/src/demo-data.js';
+import { diffSections } from '../app/src/changes-view.js';
+import { revertBlock } from '../app/src/block-revert.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -256,6 +258,19 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (phoneIssues({ sections: [layered] }, () => '').length) errors.push('phoneIssues: two blocks that overlap on desktop too are a layer, not a phone problem');
   const demo = phoneIssues(DEMO, () => '');
   if (demo.length) errors.push(`phoneIssues on the demo: want no rows, got ${demo.map((r) => `${r.bid} ${r.what}`).join('; ')}`);
+}
+// Revert Block (block-revert.js, ours): an edited block takes back its saved words and place, an added one goes, a removed
+// one comes back; the page fully reverted has no changes left against the Save.
+{ const at = (area) => ({ desktop: { area } });
+  const saved = [{ id: 's', blocks: [{ id: 't1', type: 'text', html: '<p>a</p>', layout: at([1, 1, 2, 5]) }, { id: 'i1', type: 'image', layout: at([3, 1, 5, 5]) }] }];
+  const now = [{ id: 's', blocks: [{ id: 't1', type: 'text', html: '<p>b</p>', layout: at([3, 1, 4, 5]) }, { id: 'b9', type: 'button', layout: at([5, 1, 6, 5]) }] }];
+  const nowText = JSON.stringify(now), one = revertBlock(now, saved, 's', 't1', 'desktop'), t1 = one[0].blocks.find((b) => b.id === 't1');
+  if (t1?.html !== '<p>a</p>' || t1.layout.desktop.area.join() !== '1,1,2,5' || !one[0].blocks.some((b) => b.id === 'b9')) errors.push(`revertBlock t1: want text a at 1,1,2,5 and b9 kept, got ${JSON.stringify(one[0].blocks)}`);
+  if (JSON.stringify(now) !== nowText) errors.push('revertBlock changed the sections it was given');
+  if (revertBlock(now, saved, 's', 'b9', 'desktop')[0].blocks.some((b) => b.id === 'b9')) errors.push('revertBlock b9: an added block is not removed');
+  if (!revertBlock(now, saved, 's', 'i1', 'desktop')[0].blocks.some((b) => b.id === 'i1')) errors.push('revertBlock i1: a removed block is not back');
+  const all = ['t1', 'b9', 'i1'].reduce((p, id) => revertBlock(p, saved, 's', id, 'desktop'), now), left = diffSections(saved, all, 'desktop').s.count;
+  if (left !== 0) errors.push(`revertBlock of every changed block: want 0 changes left, got ${left}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));

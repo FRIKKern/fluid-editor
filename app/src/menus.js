@@ -8,6 +8,7 @@
 // Our icons are our own (O2). Items marked data-unbuilt are shown but not built yet.
 import { SEARCH_WORDS } from './search-words.js';
 import { phoneMarkHtml } from './phone-overrides.js';
+import { REVERT_ROW } from './block-revert.js';
 
 const svg = (d, w = 16) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const TYPE_ICON = {
@@ -113,7 +114,7 @@ export function pastePropsMenuHtml({ canTransforms, canAnimations, canDesign = f
 // On a phone the oracle's menu has no Copy Properties or Paste Properties (parity/findings/LINKBOX.json), and on
 // desktop these 16 tiles have neither (CAP-MENUS.json). Arrange is grey on a block alone in its section (27 of 27).
 export const NO_PROPERTIES = new Set(['Accordion', 'Pricing Plan', 'Donation', 'Newsletter', 'Calendar', 'Menu', 'Chart', 'Markdown', 'Page Link', 'Tag Cloud', 'RSS', 'Instagram', 'Tock', 'SoundCloud', 'Flickr', 'Bandsintown']);
-export function contextMenuHtml({ canPaste, canEarlier = false, phone = false, tile = '', alone = false, kindRow = '', kindOff = true, convert = false }) {
+export function contextMenuHtml({ canPaste, canEarlier = false, phone = false, tile = '', alone = false, kindRow = '', kindOff = true, convert = false, revert = false }) {
   const item = (act, label, keys = '', opts = {}) => `<button type="button" class="cm-item" role="menuitem" data-cm="${act}" aria-label="${label}"${opts.off ? ' disabled' : ''}${opts.unbuilt ? ' data-unbuilt' : ''}${opts.ours ? ' data-ours' : ''}${opts.more ? ' aria-haspopup="menu" aria-expanded="false"' : ''}><span>${label}</span>${keys ? `<kbd>${keys}</kbd>` : ''}${opts.more ? '<span class="cm-more">›</span>' : ''}</button>`;
   return [
     item('copy', 'Copy', `${K.cmd} C`),
@@ -136,6 +137,7 @@ export function contextMenuHtml({ canPaste, canEarlier = false, phone = false, t
     item('center-section', 'Center in Section', '', { ours: true }), // section-center.js
     item('position', 'Position and Size', '', { ours: true }), // block-position.js
     item('save-blocks', 'Save Blocks as Section', '', { ours: true }),
+    ...(revert ? [REVERT_ROW] : []), // block-revert.js: a block ringed by Changes
   ].join('');
 }
 

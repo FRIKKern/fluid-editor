@@ -50,7 +50,7 @@ import { dropCell, placeArea } from './picture-drop.js';
 import { isViewHideAct, markViewHidden } from './section-view-hide.js';
 import { swapAreas } from './group-swap.js';
 import { copySectionStyle, pasteSectionStyle } from './section-style-copy.js';
-import { markHiddenSection } from './section-hide.js'; import { bindShowGrid, boldNumbers, gridShown, isGridKey, paintNumbers } from './grid-toggle.js'; import { bindGapDrag } from './gap-drag.js'; import { bindShowHidden, isHiddenKey } from './hidden-show.js'; import { bindChanges } from './changes-view.js';
+import { markHiddenSection } from './section-hide.js'; import { bindShowGrid, boldNumbers, gridShown, isGridKey, paintNumbers } from './grid-toggle.js'; import { bindGapDrag } from './gap-drag.js'; import { bindShowHidden, isHiddenKey } from './hidden-show.js'; import { bindChanges } from './changes-view.js'; import { revertBlock, ringed } from './block-revert.js';
 import { overlayColorOf, writeOverlayColor, writeOverlayOpacity, wireBgFocal } from './section-bg-look.js';
 import { newSectionGradient, roleCss, stopRole, defaultStop, wireBgGradient } from './section-bg-gradient.js';
 import { wireBgSlides } from './section-bg-slides.js';
@@ -1323,7 +1323,20 @@ const animMarks = bindAnimMarks({ sections: () => model.sections, view: () => bp
   open: (sid, bid) => { const b = B(sid, bid); if (!b) return; if (editing) finishTextEdit(); closeSectionPanel(); select({ sid, bid }); openEdit(b); designTab = 'Animation'; updateUi(); if (!blockPanel.hidden) blockPanel.focus({ preventScroll: true }); } });
 // Changes (changes-view.js): the blocks that differ from the last Save, ringed; Revert Section on the chrome puts one section back.
 const changes = bindChanges({ saved: () => savedJson, sections: () => model.sections, view: () => bp, fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null),
-  preview: () => document.body.classList.contains('is-preview'), button: $('changes-toggle'), changed: () => placeChrome() });
+  preview: () => document.body.classList.contains('is-preview'), button: $('changes-toggle'), changed: () => placeChrome(),
+  selected: () => (sel && !sel.more?.length ? sel.bid : null), revertBlock: (sid, bid) => revertOne(sid, bid) });
+// Revert Block (block-revert.js): one ringed block, or a removed one, as at the last Save in the view shown, one undo step.
+function revertOne(sid, bid) {
+  const next = revertBlock(model.sections, changes.savedSections(), sid, bid, bp);
+  if (next === model.sections) return;
+  if (editing) finishTextEdit();
+  const before = JSON.stringify(model), back = !B(sid, bid) && !!next.find((s) => s.id === sid)?.blocks.some((b) => b.id === bid);
+  model.sections = next;
+  if (sel?.sid === sid && !B(sid, sel.bid)) sel = null;
+  commit(before, `Reverted ${bid}`, false, JSON.stringify(model));
+  renderAll();
+  if (back) select({ sid, bid });
+}
 // Notes (block-notes.js): words for the editors kept with a block as b.note, never published; each change one undo step.
 const blockNotes = bindNotes({ model: () => model, block: (sid, bid) => S(sid) && B(sid, bid), fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null),
   area: (b) => (lay(b) && !lay(b).hidden ? lay(b).area : null), name: (sid, bid) => (B(sid, bid) ? layerLabel(B(sid, bid)) : ''), sectionName: (sid) => sectionName(S(sid), blockWords),
@@ -8918,6 +8931,7 @@ chrome.addEventListener('click', (e) => {
   // S2, R1 and R2 alike; read again in rowC's End reads). Not read: Edit Section pressed by a key; a ring on the panel (ours draws none).
   if (act === 'edit') { openEditSection(sid); return; }
   if (act === 'revert-section') { revertSection(sid); return; } // Changes (changes-view.js)
+  if (act === 'revert-block') { if (sel?.sid === sid) revertOne(sid, sel.bid); return; } // block-revert.js
   // Add Block and Layers open over the section's top left (oracle screenshots: the Add Block
   // panel at the Layers box plus 5px, the Layers panel under the Layers button).
   const pill = chrome.querySelector('[data-sc-part="layers"]').getBoundingClientRect(), st = stage.getBoundingClientRect();
@@ -10600,7 +10614,7 @@ function onContextMenu(e) {
   if (sel?.bid !== blk.dataset.blockId || sel.more?.length) select({ sid, bid: blk.dataset.blockId });
   closeFloating();
   const kin = sameKind(S(sid), blk.dataset.blockId, bp, tileName);
-  contextMenu.innerHTML = contextMenuHtml({ canPaste: !!readClip(), canEarlier: hasEarlier(clipHistory(), readClip()), phone: bp === 'mobile', tile: tileName(B(sid, blk.dataset.blockId)), alone: S(sid).blocks.length < 2, kindRow: selectKindLabel(tileName(B(sid, blk.dataset.blockId))), kindOff: kin.length < 2, convert: convertTargets(B(sid, blk.dataset.blockId)).length > 0 });
+  contextMenu.innerHTML = contextMenuHtml({ canPaste: !!readClip(), canEarlier: hasEarlier(clipHistory(), readClip()), phone: bp === 'mobile', tile: tileName(B(sid, blk.dataset.blockId)), alone: S(sid).blocks.length < 2, kindRow: selectKindLabel(tileName(B(sid, blk.dataset.blockId))), kindOff: kin.length < 2, convert: convertTargets(B(sid, blk.dataset.blockId)).length > 0, revert: ringed(changes.diff(), sid, blk.dataset.blockId) });
   contextMenu.hidden = false;
   atPointer(contextMenu, e.clientX, e.clientY);
 
@@ -10706,6 +10720,7 @@ contextMenu.addEventListener('click', (e) => {
   if (act === 'select-kind') { const ids = sameKind(S(sel.sid), sel.bid, bp, tileName); if (ids.length > 1) select({ sid: sel.sid, bid: ids[0], more: ids.slice(1) }); return; } // select-kind.js, no undo step
   if (act === 'position') { openPosition(sel.sid, menuIds()); return; }
   if (act === 'save-blocks') { saveBlocksAsSection(sel.sid, menuIds(), at); return; }
+  if (act === 'revert-block') { revertOne(sel.sid, sel.bid); return; } // block-revert.js
   if (it.hasAttribute('data-unbuilt')) { note(`${it.getAttribute('aria-label')}: not built yet`); updateUi(); return; }
   if (act === 'copy') { copyBlocks(); return; }
   if (blocksStack(act) && anyLocked(selBlocks())) { note(sayLocked()); return; }

@@ -180,6 +180,7 @@ body.is-preview .fe-anim-mark-box { display: none; }
 .fe-change-ring.is-edited { box-shadow: 0 0 0 2px rgb(224, 161, 0); }
 .fe-change-removed { border: 2px dashed rgb(217, 48, 37); background: rgba(217, 48, 37, 0.05); }
 body.is-preview .fe-change-ring, body.is-preview .fe-change-removed { display: none; }
+.fe-change-restore { pointer-events: auto; position: absolute; top: 4px; right: 4px; padding: 0 6px; border: 0; border-radius: 9px; background: rgb(217, 48, 37); color: #fff; font: 500 11px/18px "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; }
 /* Phone order (phone-numbers.js): a round number at the top left of each block the phone shows; never takes the pointer. */
 .fe-phone-num { position: relative; pointer-events: none; z-index: 999996; }
 .fe-phone-num > span { position: absolute; top: 4px; left: 4px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: rgb(2, 122, 255); color: #fff; font: 600 11px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: center; }

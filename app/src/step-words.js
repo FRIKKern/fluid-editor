@@ -52,6 +52,7 @@ const PATTERNS = [
   [/^Moved (\S+) back$/, (m, at) => `Sent ${at.block(m[1])} to the back`],
   [/^Edited text in (\S+)$/, (m, at) => `Edited ${at.block(m[1])}`],
   [/^Pinned (\S+)$/, (m, at) => `Pinned ${at.block(m[1])}`],
+  [/^Reverted (\S+)$/, (m, at) => `Reverted ${at.block(m[1])}`], // block-revert.js
   [/^Moved section (\S+)$/, (m, at) => `Moved ${at.section(m[1])}`],
   [/^Move Section (Up|Down) (\S+)$/, (m, at) => `Moved ${at.section(m[2])} ${m[1].toLowerCase()}`],
   [/^Renamed section (\S+)$/, (m, at) => `Named ${at.section(m[1])}`],
