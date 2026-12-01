@@ -516,6 +516,23 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const [hidden, open, want] of [[14, false, 'Show 14 more'], [14, true, 'Show fewer'], [1, false, 'Show 1 more']]) if (moreLabel(hidden, open) !== want) errors.push(`moreLabel(${hidden}, ${open}): want '${want}', got '${moreLabel(hidden, open)}'`);
   for (const name of ['function foldAt', 'function moreLabel', 'function unfoldFor', 'function bindAccordionMore']) if (!ACCORDION_ALL_SCRIPT.includes(name)) errors.push(`ACCORDION_ALL_SCRIPT does not write ${name} ahead of bindAccordionAll`);
 }
+// Print Site's contents sheet (print-contents.js, ours): each page's title, its id in the print and its first headings; the
+// sheet links to each part; a site of one page prints no sheet.
+{
+  const { contentsEntries, contentsHtml } = await import('../app/src/print-contents.js');
+  const { printSiteHtml } = await import('../app/src/print-site.js');
+  const models = [{ title: 'Home', sections: [{ blocks: [{ type: 'text', html: '<h1>Welcome</h1><h2>Work</h2>' }] }] }, { title: 'About', sections: [] }];
+  const entries = contentsEntries(models), want = [{ title: 'Home', id: 'print-1', heads: ['Welcome', 'Work'] }, { title: 'About', id: 'print-2', heads: [] }];
+  if (JSON.stringify(entries) !== JSON.stringify(want)) errors.push(`contentsEntries: want ${JSON.stringify(want)}, got ${JSON.stringify(entries)}`);
+  const sheet = contentsHtml(entries, { header: { title: 'Site' } });
+  if (!sheet.includes('href="#print-1"') || !sheet.includes('href="#print-2"')) errors.push('contentsHtml does not link to #print-1 and #print-2');
+  const md = contentsEntries([{ sections: [{ blocks: [{ type: 'markdown', text: '# One\n\n## Two\n\n### Three\n\n#### Four' }] }, { hidden: true, blocks: [{ type: 'text', html: '<h1>Hid</h1>' }] }] }])[0].heads;
+  if (JSON.stringify(md) !== '["One","Two","Three"]') errors.push(`contentsEntries of a Markdown block: want its first three headings, got ${JSON.stringify(md)}`);
+  if (printSiteHtml([models[0]], '').includes('fe-print-contents')) errors.push('printSiteHtml of one page holds a contents sheet');
+  const two = printSiteHtml(models, '');
+  if (!two.includes('<nav class="fe-print-contents"') || two.indexOf('fe-print-contents"') > two.indexOf('id="print-1"') || !two.includes('id="print-2"')) errors.push('printSiteHtml of two pages does not put the contents sheet first, before parts print-1 and print-2');
+  if (printSiteHtml(models, '', models[0], { contents: false }).includes('<nav class="fe-print-contents"')) errors.push('printSiteHtml with contents off holds a contents sheet');
+}
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
