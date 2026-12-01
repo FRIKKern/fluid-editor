@@ -3,8 +3,10 @@
 // so a screen reader says more than 'frame'. A Code or Markdown block's pre, or a Markdown table, wider than its block
 // becomes a named region (tabindex 0, 'Code' or 'Table') that scrolls sideways, so the keyboard can reach its hidden
 // part; one that fits takes nothing. Below 768 px a wide Markdown table shows its rows as cards instead (table-cards.js).
-// The check runs when the page is drawn, redrawn and resized. The editor never runs this.
+// The check runs when the page is drawn, redrawn and resized. The editor never runs this. The same script also gives a
+// printed page a QR code of its address at the end (print-qr.js).
 import { TABLE_CARDS_CSS } from './table-cards.js';
+import { PRINT_QR_SCRIPT } from './print-qr.js';
 
 export function bindPageA11y(doc, cardsCss) {
   const win = doc.defaultView;
@@ -77,4 +79,4 @@ export function bindPageA11y(doc, cardsCss) {
   // A redraw of the page (page.html draws a newer Save in place) brings new blocks.
   new win.MutationObserver(later).observe(doc.body, { childList: true, subtree: true });
 }
-export const PAGE_A11Y_SCRIPT = `(${bindPageA11y})(document, ${JSON.stringify(TABLE_CARDS_CSS)});`;
+export const PAGE_A11Y_SCRIPT = `(${bindPageA11y})(document, ${JSON.stringify(TABLE_CARDS_CSS)});\n${PRINT_QR_SCRIPT}`;
