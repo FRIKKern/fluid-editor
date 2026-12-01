@@ -1043,6 +1043,9 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 @media print { .vp-resume { display: none !important; } }
 /* Full controls: the played time and the length beside Seek, 0:12 / 1:05. Ours, not read on the oracle. */
 .vp-time { flex: none; font: 12px/1 sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Published: the time is a button that turns to the time left, -2:37 (video-time-left.js). Ours, inferred. */
+button.vp-time { padding: 2px 3px; margin: -2px -3px; border: 0; border-radius: 3px; background: none; color: inherit; cursor: pointer; }
+button.vp-time:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 /* The controls hide while it plays, unless the pointer is over it (CAP-T7SETTINGS.json). Pause stays
    in the tab order and shows on keyboard focus; the bar stays while one of its controls has focus. */
 .is-playing .vp-play:not(:focus-visible) { opacity: 0; pointer-events: none; }
