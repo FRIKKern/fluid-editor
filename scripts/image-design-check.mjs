@@ -435,7 +435,7 @@ const lensNow = () => R(`(() => { const l = d.querySelector('.fe-lens'), i = blk
 let at = await lensSetup('');
 mouse(S, 'move', at[0] - 20, at[1]); await pause(60); mouse(S, 'move', at[0], at[1]); await pause(300);
 let ln = lensNow();
-const sized = ln.on && near(String(ln.size).split(' ').map(parseFloat), ln.want, 0.01) && near(ln.mid, [at[0], at[1]], 1) && ln.w === 180; // the style writes 512.531px for 512.53125
+const sized = ln.on && /^[\d.]+px [\d.]+px$/.test(String(ln.size)) && near(String(ln.size).split(' ').map(parseFloat), ln.want, 0.001) && near(ln.mid, [at[0], at[1]], 1) && ln.w === 180; // the style writes 512.531px for 512.53125
 add('zoom lens: 2x in Preview, twice the picture under the pointer', at[4] === '2' && sized && near(ln.pos, [88 - ln.want[0] / 2, 88 - ln.want[1] / 2], 1), JSON.stringify({ at, ln }));
 mouse(S, 'move', at[2], at[3]); await pause(300);
 ln = lensNow();
