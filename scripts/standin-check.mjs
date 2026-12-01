@@ -830,6 +830,20 @@ viewport(S, 1600, 1400);
   add('Menu, published: DRINKS shows the wine in place of the meals', canvasMenus === 1 && mt.a.names.join() === 'MEALS,DRINKS' && mt.a.role === 'tab' && mt.a.sel.join() === 'true,false' && mt.a.items.includes('LE PAYSAN')
     && mt.sel.join() === 'false,true' && mt.on && mt.items.some((t) => t.startsWith('Sauvignon Blanc')) && !mt.items.includes('LE PAYSAN'), JSON.stringify({ canvasMenus, mt }));
 }
+// The shown menu goes in the address (menu-tabs.js): on page.html pressing Happy Hour writes #block-menu1-happy-hour with no
+// new history entry; a fresh load at that address (another query, so no same-page jump) shows Happy Hour, and a hashchange
+// to Dinner's address shows Dinner.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'menu1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Menu', sp: { mnText: 'Dinner\\n======\\nSoup\\n$5\\n\\nHappy Hour\\n==========\\nSpritz\\n$7' }, layout: { desktop: { area: [1, 2, 29, 14], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 29, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  const read = `const b = document.getElementById('block-menu1'), tabs = [...b.querySelectorAll('.menu-select-labels')], now = () => ({ hash: location.hash, sel: tabs.map((t) => t.getAttribute('aria-selected')), items: [...b.querySelectorAll('.menu-item-title')].filter((e) => e.getClientRects().length > 0).map((e) => e.textContent) });`;
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const press = evalJs(S, `(async () => { ${read} const a = now(), h0 = history.length; tabs[1].click(); await new Promise((res) => setTimeout(res, 50)); return JSON.stringify({ a, b: now(), same: history.length === h0 }); })()`);
+  goto(S, `${BASE}/page.html?saved&again#block-menu1-happy-hour`); await pause(1500);
+  const opened = evalJs(S, `(async () => { ${read} const a = now(); location.hash = '#block-menu1-dinner'; await new Promise((res) => setTimeout(res, 200)); return JSON.stringify({ a, b: now() }); })()`);
+  add('Menu, published: the shown menu goes in the address and an address opens its menu', !!press && press.a.items.join() === 'Soup' && press.b.hash === '#block-menu1-happy-hour' && press.same && press.b.items.join() === 'Spritz'
+    && !!opened && opened.a.sel.join() === 'false,true' && opened.a.items.join() === 'Spritz' && opened.b.sel.join() === 'true,false' && opened.b.items.join() === 'Soup', JSON.stringify({ press, opened }));
+}
 // Preview runs the published page's scripts too (preview-scripts.js): a press on the canvas Menu's DRINKS in Preview shows the
 // wine, as page.html does above; out of Preview the same press selects the block and switches nothing. At the Mobile view the
 // header's button opens the phone menu in Preview, leaving Preview closes it, and while editing the button does nothing.

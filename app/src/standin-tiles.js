@@ -69,9 +69,10 @@ export function menuParse(text) {
 }
 function menuHtml(b) {
   const v = b.sp || {}, menus = menuParse(v.mnText ?? MENU_TEXT), sign = `<span class="currency-sign">${esc(CURRENCY[v.mnCurrency] || '$')}</span>`;
-  const tabs = menus.length > 1 ? `<div class="menu-selects">${menus.map((m, i) => `<label class="menu-select-labels${i ? '' : ' is-on'}">${esc(m.title)}</label>`).join(' ')}</div>` : '';
+  const tabs = menus.length > 1 ? `<div class="menu-selects">${menus.map((m, i) => `<label class="menu-select-labels${i ? '' : ' is-on'}" id="${esc(`block-${b.id}-${String(m.title).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || i + 1}`)}">${esc(m.title)}</label>`).join(' ')}</div>` : '';
   const item = (it) => `<div class="menu-item"><div class="menu-item-title">${esc(it.title)}</div>${it.desc.length ? `<div class="menu-item-description">${it.desc.map(esc).join('<br>')}</div>` : ''}${it.price != null ? `<div class="menu-item-price-bottom">${sign}${esc(it.price)}</div>` : ''}</div>`;
   const sections = (m) => m.sections.map((s) => `<div class="menu-section">${s.title ? `<div class="menu-section-title">${esc(s.title)}</div>` : ''}<div class="menu-items">${s.items.map(item).join('')}</div></div>`).join('');
+  // Each name's id, block-<block>-<name slugged>, is the address that opens the page at that menu (menu-tabs.js).
   // The canvas shows the first menu alone, as read; every menu is written, the others hidden, for its names to switch
   // between on the published page and in Preview (menu-tabs.js, preview-scripts.js).
   const all = menus.length ? menus : [{ sections: [] }];
