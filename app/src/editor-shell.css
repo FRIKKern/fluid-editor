@@ -517,6 +517,7 @@ button.ss-palette { display: block; border: 0; text-align: left; cursor: pointer
 .cm-item:hover:not(:disabled), .cm-item.is-sub { background: #f2f2f2; }
 .cm-item:disabled { color: #b7b7b7; cursor: default; }
 .cm-item kbd { font: 11px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; padding: 2px 4px; background: #f2f2f2; border-radius: 3px; color: #6f6f6f; }
+.cm-item.pu-row { justify-content: flex-start; max-width: 280px; } .pu-row > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pu-icon { display: flex; flex: none; color: #6f6f6f; } /* the Cmd+right press list (pick-under.js) */
 .cm-more { margin-left: auto; color: #3e3e3e; }
 
 /* Top bar like the oracle's (gap review screenshots): a dark 56 by 38 Save, plain Exit, icon

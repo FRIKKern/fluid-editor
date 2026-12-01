@@ -1656,6 +1656,25 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
     end.depth !== 0 && `${end.depth} undo steps, want 0`, end.editing && 'a Cmd+click opened the text',
   ].filter(Boolean) });
 }
+// Cmd+right press where blocks overlap lists every block under the pointer, top first, to pick from (pick-under.js, ours, not
+// read on the oracle): a Text over an Image over a full-width Shape; a real right press with Meta held on the Text's middle
+// opens a [role=menu] of three rows, t, i, big; ArrowDown twice and Enter select big. It only selects: no area moves, no step.
+{ const bl = (id, area, z, more) => ({ id, ...more, layout: { desktop: { area, z, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z, justify: 'flex-start', align: 'flex-start' } } });
+  const blocks = [bl('big', [1, 2, 10, 26], 1, { type: 'shape', fill: '#ccc', radius: '0', label: 'big' }), bl('t', [3, 4, 6, 12], 3, { type: 'text', html: '<p>Over the shape</p>' }), bl('i', [2, 3, 8, 14], 2, { type: 'image', src: '', empty: true })];
+  evalJs(S, `(async () => { fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 }, blocks: ${JSON.stringify(blocks)} }] }); await new Promise((r) => setTimeout(r, 150)); document.getElementById('site-frame').contentWindow.scrollTo(0, 0); fe.select(null); return 1; })()`);
+  await pause(120);
+  const p = evalJs(S, `(() => { const f = document.getElementById('site-frame'), q = f.getBoundingClientRect(), r = f.contentDocument.querySelector('.fe-block[data-block-id="t"]').getBoundingClientRect(); return JSON.stringify([q.left + r.left + r.width / 2, q.top + r.top + r.height / 2]); })()`);
+  mouse(S, 'move', p[0], p[1], { mods: ['Meta'] }); await pause(30); mouse(S, 'down', p[0], p[1], { button: 'right', buttons: 2, mods: ['Meta'] }); await pause(30); mouse(S, 'up', p[0], p[1], { button: 'right', mods: ['Meta'] }); await pause(150);
+  const list = evalJs(S, `(() => { const m = document.getElementById('context-menu'); return JSON.stringify(m.hidden || m.getAttribute('role') !== 'menu' ? null : [...m.querySelectorAll('[role="menuitem"]')].map((b) => b.dataset.pu)); })()`);
+  for (const k of ['ArrowDown', 'ArrowDown', 'Enter']) { cdp(S, { op: 'press', key: k }); await pause(120); }
+  const end = evalJs(S, `(() => { const out = { picked: [...document.getElementById('site-frame').contentDocument.querySelectorAll('.fe-block[data-is-selected="true"]')].map((b) => b.dataset.blockId).sort().join(), shut: document.getElementById('context-menu').hidden, areas: fe.model.sections[0].blocks.map((b) => b.id + ' ' + b.layout.desktop.area.join('/')).join(', '), depth: fe.undoDepth }; fe.select(null); return JSON.stringify(out); })()`);
+  const areas = 'big 1/2/10/26, t 3/4/6/12, i 2/3/8/14';
+  groupCases.push({ name: 'Cmd+right press lists the blocks underneath to pick from', diffs: [
+    (list || []).join() !== 't,i,big' && `the list: ${list ? list.join() : 'no [role=menu] open'}, want t,i,big`,
+    end.picked !== 'big' && `ArrowDown twice and Enter selected ${end.picked || 'nothing'}, want big`, !end.shut && 'the list is still open',
+    end.areas !== areas && `areas ${end.areas}, want ${areas}`, end.depth !== 0 && `${end.depth} undo steps, want 0`,
+  ].filter(Boolean) });
+}
 // The undo history keeps the newest 500 steps (step-labels.js UNDO_LIMIT): 510 one-cell arrow moves, 10 to the right
 // then 500 back and forth; 500 undos give the page of step 10, and a 501st does nothing (ours, not read on the oracle).
 { const got = evalJs(S, `(async () => {

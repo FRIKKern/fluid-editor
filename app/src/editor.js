@@ -95,7 +95,7 @@ import { wireMenuPatterns } from './menu-patterns.js';
 import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveIn } from './scrolling-panel.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { bindLightbox } from './lightbox.js'; import { bindLightboxZoom } from './lightbox-zoom.js'; import { bindLightboxMorph } from './lightbox-morph.js'; import { bindLightboxGallery } from './lightbox-gallery.js'; import { bindLightboxCaption } from './lightbox-caption.js'; import { downloadPicture } from './image-download.js'; import { needsAlt, bindAltHint } from './alt-hint.js';
-import { recentBlocks } from './recent-blocks.js'; import { isPickUnder, pickUnder } from './pick-under.js';
+import { recentBlocks } from './recent-blocks.js'; import { isPickUnder, pickUnder, blocksUnder, bindPickList } from './pick-under.js';
 import { bindPictureDrop } from './picture-drop.js'; import { bindLinkDrop } from './link-drop.js'; import { bindSectionBgDrop } from './section-bg-drop.js'; import { heldAcross, clearAcross, landAcross, moveAcross, acrossKey, keyAreas } from './drag-across.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { dblClickAct, editTab, firstControl } from './dblclick-edit.js'; import { bindAddBlockDrag } from './add-block-drag.js'; import { guardLeave } from './leave-guard.js'; import { bindAutoSave } from './auto-save.js';
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { keepSectionInView, refocusChrome } from './section-moves.js';
@@ -9738,6 +9738,7 @@ layersPanel.addEventListener('pointerdown', (e) => {
 let menuGroup = null;
 function onContextMenu(e) {
   if (document.body.classList.contains('is-preview')) return;
+  if (isPickUnder(e) && !gesture && pickList.open(e)) return; // Cmd+right press: the blocks under the pointer (pick-under.js)
   const blk = e.target.closest('.fe-block');
   if (!blk && !gesture) { openSectionMenu(e); return; }
   if (!blk || gesture) return;
@@ -9946,6 +9947,14 @@ arrangeMenu.addEventListener('click', (e) => {
   commit(before, `${it.getAttribute('aria-label')} from the block menu`);
 });
 // The block menu's keys: the rule is in menu-keys.js.
+// Cmd+right press where blocks overlap: a list of every block under the pointer to pick from (pick-under.js, ours).
+const pickList = bindPickList({ menu: contextMenu, ring: setHover, place: atPointer, close: closeFloating, pick: (sid, bid) => { if (B(sid, bid)) select({ sid, bid }); },
+  under: (e) => {
+    const sid = e.target.closest?.('section')?.dataset.sectionId, s = sid && S(sid);
+    if (!s || !sectionEl(sid)) return null;
+    const ids = blocksUnder({ els: e.target.ownerDocument.elementsFromPoint(e.clientX, e.clientY), fe: feEl(sid), blocks: s.blocks, lay });
+    return { sid, rows: ids.map((id) => { const b = B(sid, id); return { id, type: tileName(b), words: b.layerName || (b.type === 'text' ? blockWords(b) : '') }; }) };
+  } });
 const menuKeys = blockMenuKeys({ menu: contextMenu, sub: arrangeMenu, openSub: (it) => !it.disabled && (toPage.open(it) || openSubmenu(it)) });
 
 function onHover(e) {
