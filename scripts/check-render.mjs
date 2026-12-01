@@ -10,6 +10,7 @@ import { siteFiles, zipFiles, crc32 } from '../app/src/export-site.js';
 import { KEY, keyFor } from '../app/src/model-key.js';
 import { parseSectionCss } from './lib/parse.mjs';
 import { themeRowsCss, ROW_GROUPS } from '../app/src/theme-rows.js';
+import { siteStylesCss } from '../app/src/site-style-packs.js';
 
 const verbose = process.argv.includes('--verbose');
 const root = new URL('../fixtures/', import.meta.url);
@@ -214,6 +215,16 @@ const siteZipOk = JSON.stringify(siteOut.map((f) => f.name)) === JSON.stringify(
   && zv.getUint32(14, true) === 0xd8932aac && crc32(new TextEncoder().encode('hi')) === 0xd8932aac;
 console.log(`Export Site zips every page as .html: ${siteZipOk ? 'yes' : `NO ${JSON.stringify(siteOut.map((f) => f.name))}`}`);
 if (!siteZipOk) process.exitCode = 1;
+
+// Site Styles' Miscellaneous reaches a Menu's prices, a Product's price and an Archive's dates; with nothing set it writes none.
+const miscOut = siteStylesCss({ type: { misc: { family: 'Lora', weight: 700, tt: 'Uppercase', size: 1.5 } } });
+const miscRule = (sel) => [...miscOut.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(([, s]) => s.split(',').some((x) => x.trim().startsWith(sel))).map(([, , b]) => b).join(' ');
+const miscOk = ['.menu-item-price-bottom', '.product-price', '.archive-item-date'].every((sel) => {
+  const b = miscRule(sel);
+  return /font-family:\s*"Lora"/.test(b) && /font-weight:\s*700/.test(b) && /text-transform:\s*uppercase/.test(b) && /font-size:[^;]*var\(--meta-size-value/.test(b);
+}) && !/menu-item-price-bottom|product-price|archive-item-date/.test(siteStylesCss({}));
+console.log(`Miscellaneous font reaches prices and dates: ${miscOk ? 'yes' : 'NO'}`);
+if (!miscOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
