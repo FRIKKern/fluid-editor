@@ -2344,6 +2344,41 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF preview export: ${name}: ${JSON.stringify(v)}`); results.push({ name: `preview export: ${name}`, same: !!ok }); }
 }
+// Cmd+drag on an empty part of a section draws a box for a new block (draw-add.js, ours): on one 10-row section with no blocks, a
+// real Meta-held drag from the cell on row 2, column 3 to the one on row 5, column 10 shows a box reading '8 × 4' and on the let
+// go opens Add Block; Shape picked lands on 2/3/6/11 in one undo step. A plain drag over the same cells adds nothing, opens nothing.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const setup = () => evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 }, blocks: [] }] }); await sleep(300);
+    const f = document.getElementById('site-frame'); f.contentWindow.scrollTo(0, 0); fe.select(null); await sleep(200);
+    const o = f.getBoundingClientRect(), m = fe.measure('s'), y = (r) => m.r.top + m.rows.slice(0, r - 1).reduce((t, h) => t + h + m.rg, 0) + m.rows[r - 1] / 2, x = (c) => (m.colStart[c - 1] + m.colEnd[c - 1]) / 2;
+    return JSON.stringify({ from: [o.left + x(3), o.top + y(2)], to: [o.left + x(10), o.top + y(5)] }); })()`);
+  const read = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, menu = document.getElementById('add-block-menu');
+    return JSON.stringify({ box: d.querySelector('.fe-draw-box')?.textContent || null, open: !menu.hidden, blocks: fe.model.sections[0].blocks.map((b) => b.type + ' ' + b.layout.desktop.area.join('/')), depth: fe.undoDepth }); })()`);
+  const json = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
+  const drawn = async (p, mods) => {
+    mouse(S, 'move', ...p.from, { mods }); mouse(S, 'down', ...p.from, { mods });
+    for (let k = 1; k <= 12; k++) { mouse(S, 'move', p.from[0] + (p.to[0] - p.from[0]) * k / 12, p.from[1] + (p.to[1] - p.from[1]) * k / 12, { buttons: 1, mods }); await pause(25); }
+    await pause(150); const held = json(read());
+    mouse(S, 'up', ...p.to, { mods }); await pause(400);
+    return held;
+  };
+  const p1 = json(await setup());
+  const held = await drawn(p1, ['Meta']), opened = json(read());
+  evalJs(S, `(() => { document.querySelector('#add-block-menu button[data-add="Shape"]')?.click(); return 1; })()`); await pause(500);
+  const added = json(read());
+  const p2 = json(await setup());
+  const plainHeld = await drawn(p2, []), plain = json(read());
+  evalJs(S, `(() => { fe.select(null); localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ["held with Meta: a box reading '8 × 4'", held.box === '8 × 4' && !held.open],
+    ['let go: the box gone, Add Block open, nothing added yet', opened.box === null && opened.open && opened.blocks.length === 0],
+    ['Shape picked: one Shape on 2/3/6/11, Add Block closed', JSON.stringify(added.blocks) === JSON.stringify(['shape 2/3/6/11']) && !added.open],
+    ['that is one undo step', added.depth - opened.depth === 1],
+    ['a plain drag over the same cells draws no box, adds nothing and opens nothing', plainHeld.box === null && plain.blocks.length === 0 && !plain.open],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF draw add: ${name}: ${JSON.stringify({ p1, held, opened, added, plainHeld, plain })}`); results.push({ name: `draw add: ${name}`, same: !!ok }); }
+}
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);
