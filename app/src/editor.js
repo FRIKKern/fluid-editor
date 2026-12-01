@@ -9806,6 +9806,7 @@ function boot() {
   for (const [entry, name] of keptSteps) pushStep(undoStack, entry, name);
   if (keptSteps.length) updateUi();
   // Changes a closed tab left unsaved come back with Restore as one undo step: Cmd+Z goes back to the saved page (draft-keep.js).
+  { const at = new URLSearchParams(location.search).get('section'); if (at && S(at)) requestAnimationFrame(() => requestAnimationFrame(() => sectionEl(at)?.scrollIntoView({ block: 'start', behavior: 'instant' }))); } // ?section=id, from a published page's Edit button (page-edit-link.js)
   offerDraft(keyFor(page), savedJson, (m) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); select(null); model = m; ruleForget(); renderAll(); pushStep(undoStack, before, 'Restored unsaved changes'); redoStack.length = 0; keepSteps(); note('Restored unsaved changes'); updateUi(); });
   // Expose state for automated checks (cmux / Playwright).
   // Replay mode (?replay) always hides the inspector so the canvas width matches the oracle frame.

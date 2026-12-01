@@ -42,6 +42,7 @@ import { bindPhonePrefix } from './src/form-fields.js';
 import { bindFormDraft } from './src/form-draft.js';
 import { keyFor } from './src/model-key.js';
 import { rowOn, bindTriggers, startPageMotion } from './src/animations.js';
+import { bindEditLink } from './src/page-edit-link.js';
 // ?page=home renders another imported trial-site page (app/src/pages/home.js).
 const slug = new URLSearchParams(location.search).get('page');
 // ?saved renders the model the editor last saved in this browser (Exit opens it).
@@ -199,6 +200,8 @@ if (key) addEventListener('storage', (e) => {
   addEventListener('pointerout', () => clearTimeout(wait));
   addEventListener('focusout', () => clearTimeout(wait));
 }
+// Opened from the editor (?saved), an Edit page button goes back to it at the section in view (page-edit-link.js).
+if (keep) bindEditLink(document, slug);
 document.documentElement.dataset.rendered = 'true';
 </script>
 </body>

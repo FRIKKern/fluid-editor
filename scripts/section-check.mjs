@@ -355,6 +355,28 @@ const scrollPlace = [];
   scrollPlace.push({ ok, ...r });
   console.log('Scroll place'.padEnd(12), ok ? 'match' : `DIFF want the demo back at 1500 after About and Back, About at 0 on Forward, a reload at 900 kept, a #id landing on its block; ours ${JSON.stringify(r)}`);
 }
+// The saved published page's Edit page button (ours: page-edit-link.js). About opened as Exit opens it (&saved), scrolled so
+// its third section is at the top: the button shows, named for the editor, its href is the editor at that section; followed,
+// the editor's canvas has that section's top within 40 px of its top. About without &saved has no button.
+const editLink = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/page.html?page=about&saved`); await pause(2200);
+  const pub = evalJs(S, `(() => { const sec = document.querySelectorAll('#page section[data-section-id]')[2]; if (!sec) return JSON.stringify({ sid: null });
+    sec.scrollIntoView({ block: 'start', behavior: 'instant' }); return JSON.stringify({ sid: sec.dataset.sectionId }); })()`); await pause(500);
+  const btn = evalJs(S, `(() => { const a = document.querySelector('a.fe-edit-page'); if (!a) return JSON.stringify({ shown: false });
+    const r = a.getBoundingClientRect(); return JSON.stringify({ shown: r.width > 0 && r.height > 0, label: a.getAttribute('aria-label'), href: a.getAttribute('href'), abs: a.href, last: document.body.lastElementChild === a }); })()`);
+  let ed = { top: null };
+  if (btn.abs) { goto(S, btn.abs); await pause(2000);
+    ed = evalJs(S, `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, sec = d && d.querySelector('section[data-section-id=' + JSON.stringify(${JSON.stringify(pub.sid || '')}) + ']');
+      return JSON.stringify({ page: new URLSearchParams(location.search).get('page'), top: sec ? Math.round(sec.getBoundingClientRect().top) : null }); })()`); }
+  goto(S, `${BASE}/page.html?page=about`); await pause(2200);
+  const plain = evalJs(S, `(() => JSON.stringify({ button: !!document.querySelector('a.fe-edit-page') }))()`);
+  const r = { sid: pub.sid, ...btn, editor: ed, plainButton: plain.button };
+  const ok = !!pub.sid && btn.shown && btn.label === 'Edit this page in the editor' && btn.last && btn.href === `index.html?page=about&section=${pub.sid}`
+    && ed.page === 'about' && ed.top != null && Math.abs(ed.top) <= 40 && !plain.button;
+  n++; if (!ok) bad++;
+  editLink.push({ ok, ...r });
+  console.log('Edit link'.padEnd(12), ok ? 'match' : `DIFF want an Edit page button on About&saved at its third section, href index.html?page=about&section=<id>, the editor with that section within 40 px of the canvas top, none without saved; ours ${JSON.stringify(r)}`);
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);
