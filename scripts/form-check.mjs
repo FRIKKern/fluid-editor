@@ -501,6 +501,13 @@ const omUndo1 = omOpts();
 browser(S, 'press', 'Meta+z'); await pause(300);
 const omUndo2 = omOpts();
 add('Option menu: Duplicate and Move to Top are one undo step each', omUndo1 === 'C,A,B' && omUndo2 === 'A,B,C', `${omUndo1} | ${omUndo2}`);
+// Several lines pasted into an option box: one option per line, empty ones dropped, as one undo step.
+fuHome();
+const op = inPage(`await ff('add'); await ff('tile:Dropdown'); await sleep(100); const n = b().fields.length - 1; await ff('edit:' + n); await sleep(60); const dt = new DataTransfer(); dt.setData('text/plain', 'Small\\nMedium\\n\\nLarge'); const i = P.querySelectorAll('[data-ff-opt]')[0]; i.focus(); i.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); await sleep(100); const a = document.activeElement; const out = { opts: b().fields[n].options.join(), focus: a && a.dataset.ffOpt, rows: P.querySelectorAll('[data-ff-opt]').length }; a?.blur(); return JSON.stringify(out);`);
+add('Paste of several lines into Option 1: Small, Medium, Large, Option 2, the focus on Large', op.opts === 'Small,Medium,Large,Option 2' && op.focus === '2' && op.rows === 4, JSON.stringify(op));
+browser(S, 'press', 'Meta+z'); await pause(300);
+const opUndo = inPage(`return JSON.stringify(b().fields.at(-1).options.join());`);
+add('Options pasted is one undo step', opUndo === 'Option 1,Option 2', opUndo);
 
 // The phone (FORMFIELDS.json, phone): a new form, every kind, and what is per view.
 const PH = FF.phone, sleepJs = 'const sleep = (ms) => new Promise((res) => setTimeout(res, ms));';

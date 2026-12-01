@@ -96,6 +96,11 @@ export function duplicateOption(f, i) {
   f.options.splice(i + 1, 0, f.options[i]);
   if (f.follow?.length > i + 1) f.follow.splice(i + 1, 0, []);
 }
+// Pasted lines: the option becomes the first, the rest come right after it with no follow-ups of their own.
+export function pasteOptions(f, i, lines) {
+  f.options.splice(i, 1, ...lines);
+  if (f.follow?.length > i + 1) f.follow.splice(i + 1, 0, ...lines.slice(1).map(() => []));
+}
 // An option's ... menu (followUp.menu). Duplicate, Move to Top and Move to Bottom are ours, not read on the oracle,
 // so they carry data-ff-ours; a follow-up's own option keeps the oracle's Delete Option alone. A move with nowhere to go is not offered.
 export function optionMenuHtml(f, i, inFollow) {

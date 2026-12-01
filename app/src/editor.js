@@ -69,7 +69,8 @@ import { textBarKeys } from './text-bar-keys.js'; import { textListKey } from '.
 import { addBlockMenuKeys } from './add-block-keys.js';
 import { layoutsPanelKeys } from './layouts-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, openPhoneMenu } from './phone-overrides.js';
-import { newField, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, optionMenuHtml, optionMenuAct, OPTION_MENU_LABELS, formView, setFormView, bindPhonePrefix } from './form-fields.js';
+import { newField, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, optionMenuHtml, optionMenuAct, OPTION_MENU_LABELS, pasteOptions, formView, setFormView, bindPhonePrefix } from './form-fields.js';
+import { bindOptionPaste } from './option-paste.js';
 import './code-keys.js';
 import { keyFor, keepView, viewToReopen } from './model-key.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
@@ -3586,6 +3587,13 @@ blockPanel.addEventListener('change', (e) => {
   }
   const t = e.target.closest('[data-ff-set]');
   if (t) setForm((b) => writeFieldSet(ffField(b), t.dataset.ffSet, t.checked), 'Field changed');
+});
+// Several lines pasted into an option box: one option per line, one undo step; what was typed before keeps its own.
+bindOptionPaste(blockPanel, (i, lines) => {
+  if (!sel || !ffOpen()) return false;
+  if (ffBefore) { commit(ffBefore, 'Field changed'); ffBefore = null; }
+  setForm((b) => pasteOptions(ffField(b), i, lines), 'Options pasted');
+  return true;
 });
 // Several pasted addresses are added at once as one undo step; the ones not known stay in the box.
 function addSocialLink(field) {
