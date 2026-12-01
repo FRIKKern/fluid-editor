@@ -89,7 +89,7 @@ function lineFrom(pane, el, full) {
 }
 // The caret at the start of that line, a fold over the line opened, the line in sight and the focus on the source; its
 // band flashes once.
-function goTo(box, line) {
+export function goTo(box, line) {
   const f = box.querySelector('.bp-code textarea[data-content="markdown"]'), full = fullOf(f), at = offsetOf(full, line + 1);
   f.focus();
   showRange(f, at, full.indexOf('\n', at) < 0 ? full.length : full.indexOf('\n', at));

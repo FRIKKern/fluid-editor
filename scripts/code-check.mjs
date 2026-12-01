@@ -882,6 +882,20 @@ await key('Escape'); await pause(150);
   add('Preview: pressing a block under a fold opens it', folded === 1 && open?.folds === 0 && open.x === 7 && open.focus, JSON.stringify({ folded, open }));
   await pressAt('.code-modal-close'); await pause(250);
 }
+// md outline: the Outline in the Markdown view lists the headings, none from inside a fence, each at its level; a press on
+// one puts the caret at the start of its line and leaves the text as it was (ours, not read on the oracle).
+{
+  const OUT = '# One\ntext\n## Two\n```\n# not\n```\nThree\n-----';
+  await freshMd(); await setMd(OUT);
+  await pressAt('#block-panel .bp-code-expand'); await pause(200);
+  await pressAt('#code-modal [data-md-outline]'); await pause(150);
+  const rows = evalJs(S, `(() => JSON.stringify([...document.querySelectorAll('#code-modal .md-outline [data-md-outline-line]')].map((r) => [r.textContent, Number(r.dataset.level)])))()`);
+  add('md outline: 3 rows One, Two, Three at levels 1, 2, 2', JSON.stringify(rows) === JSON.stringify([['One', 1], ['Two', 2], ['Three', 2]]), JSON.stringify(rows));
+  await pressAt('#code-modal .md-outline [data-md-outline-line]:nth-child(3)'); await pause(150);
+  const went = evalJs(S, `(() => JSON.stringify({ at: document.querySelector('#code-modal .code-status-at')?.textContent, text: document.querySelector('#code-modal ${MD_FIELD}').value, shut: !!document.querySelector('#code-modal .md-outline')?.hidden, focus: document.activeElement === document.querySelector('#code-modal ${MD_FIELD}') }))()`);
+  add('md outline: pressing Three puts the caret at Ln 7, Col 1, the text unchanged', went?.at === 'Ln 7, Col 1' && went.text === OUT && went.shut && went.focus, JSON.stringify(went));
+  await pressAt('.code-modal-close'); await pause(250);
+}
 // The editors' look, against CAP-T10LOOK: every coloured span of the same text, the number column, the band, the selection.
 const LOOK = read('CAP-T10LOOK'), LOOK_TEXT = '# h1\n## h2\nplain **bold** *ital* `code` [a](/x) ~~del~~\n* item\n1. item\n> quote\n---\n```js\nfence\n```\n<b>html</b>\n![i](/y)\n[r]: /z';
 const lookIn = (root = '#block-panel') => evalJs(S, `(() => {
