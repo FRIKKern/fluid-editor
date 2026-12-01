@@ -10,6 +10,7 @@ import { mdLinkIn, mdSetLink, mdChangeLink, mdPasteLink, mdPasteTable, mdCode, m
 import { linkValue } from '../app/src/link-kinds.js';
 import { tidyTable, addTableRow } from '../app/src/md-table.js';
 import { mdShiftHeadings } from '../app/src/md-heading-shift.js';
+import { htmlToMarkdown, mdPasteRich } from '../app/src/md-html-paste.js';
 import { safeHref, socialKind, socialHtml, renderSection, standinHtml } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
 
@@ -211,6 +212,36 @@ if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++
     ['table tidy outside a table', tidyTable('a\n\n|a|\n|-|', 0) === null && tidyTable('```\n|a|\n|-|\n```', 5) === null, null],
     ['table row', row?.value.split('\n')[3] === '|     |     |' && row.start === first && row.end === first, row],
     ['table row outside a table', addTableRow('a|b', 1) === null, null],
+  ]) {
+    n++;
+    if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
+}
+// Rich text pasted into a Markdown field arrives as Markdown (md-html-paste.js): marks, links, lists, quotes, code, tables and
+// pictures; script, style and comments go, an unsafe address gives way to its words, and HTML with no formatting is null.
+{
+  const cases = [
+    ['<h2>Hi</h2><p><b>bold</b> and <a href="https://a.b">link</a></p><ul><li>one</li><li>two</li></ul>', '## Hi\n\n**bold** and [link](https://a.b)\n\n- one\n- two'],
+    ['<a href="javascript:x">x</a><script>y</script>', 'x'],
+    ['<ol><li>a<ul><li>b</li></ul></li><li>c</li></ol>', '1. a\n   - b\n2. c'],
+    ['<blockquote><p>q</p></blockquote>', '> q'],
+    ['<table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>', '| A | B |\n| --- | --- |\n| 1 | 2 |'],
+    ['<meta charset="utf-8"><b style="font-weight:normal;" id="x"><p dir="ltr"><span style="font-weight:700;">Bold</span><span> words</span></p></b>', '**Bold** words'],
+    ['<p>a<br>b <img src="https://x/y.png" alt="Y"></p><img src="javascript:z" alt="n">', 'a\\\nb ![Y](https://x/y.png)'],
+    ['<p>use <code>x*y</code></p><pre><code>a\n```\nb</code></pre>', 'use `x*y`\n\n````\na\n```\nb\n````'],
+    ['<!-- c --><style>p{}</style><p class="x">t</p>', 't'],
+    ['<p>a_b *c*</p>', 'a\\_b \\*c\\*'],
+  ];
+  for (const [html, want] of cases) {
+    const got = htmlToMarkdown(html);
+    n++;
+    if (got !== want) { bad++; console.error(`htmlToMarkdown ${JSON.stringify(html)}:\n  got  ${JSON.stringify(got)}\n  want ${JSON.stringify(want)}`); }
+  }
+  const inline = mdPasteRich('see ', 4, 4, '<b>this</b>'), block = mdPasteRich('x', 1, 1, '<ul><li>a</li></ul>');
+  for (const [name, ok, seen] of [
+    ['rich paste inline', inline?.value === 'see **this**' && inline.start === 12 && inline.end === 12, inline],
+    ['rich paste on its own lines', block?.value === 'x\n\n- a', block],
+    ['rich paste with no formatting', mdPasteRich('', 0, 0, '<span>just words</span>') === null && mdPasteRich('', 0, 0, '') === null, null],
   ]) {
     n++;
     if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
