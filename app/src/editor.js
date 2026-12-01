@@ -62,7 +62,7 @@ import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { keepSectionInView, refocusChrome } from './section-moves.js';
 import { holdPanelPaging } from './panel-keys.js';
 import { blockMenuKeys } from './menu-keys.js';
-import { sectionChromeKeys, isChromeKey } from './chrome-keys.js';
+import { sectionChromeKeys, isChromeKey, pickSection } from './chrome-keys.js';
 import { rowHandleKeys, markRowHandle } from './row-keys.js';
 import { blockToolbarKeys, isBarKey } from './bar-keys.js';
 import { textBarKeys } from './text-bar-keys.js'; import { textMenuKeys } from './text-menu-keys.js'; import { textListKey } from './text-list-keys.js';
@@ -1924,7 +1924,11 @@ function onKey(e) {
   if (inField && (e.key === 'Backspace' || e.key === 'Delete' || ARROWS[e.key] || (!mod && e.key.length === 1))) return;
   if (inField && mod && !e.altKey && (e.code === 'KeyD' || (e.shiftKey && e.code === 'KeyH'))) { if (sel && !gesture) e.preventDefault(); return; }
   if (ARROWS[e.key] && linkPop.contains(e.target)) return;
-  if (sel && !gesture && !inField && isChromeKey(e) && !document.body.classList.contains('is-preview')) { e.preventDefault(); chromeKeys.open(sel.sid); return; }
+  if (!gesture && !inField && isChromeKey(e) && !document.body.classList.contains('is-preview')) {
+    // With nothing selected: the section in the middle of the canvas, else the focused or the hovered one (chrome-keys.js).
+    const sid = sel ? sel.sid : doc && pickSection({ doc, hoverSid });
+    if (sid && S(sid) && sectionEl(sid)) { e.preventDefault(); chromeKeys.open(sid, !sel); return; }
+  }
   if (sel && !gesture && !inField && isBarKey(e) && !toolbar.hidden && !document.body.classList.contains('is-preview')) { e.preventDefault(); barKeys.open(); return; }
   const blockKey = !gesture && !document.body.classList.contains('is-preview') && blockKeyAction(e, sel, (bid) => B(e.target.closest('section').dataset.sectionId, bid)?.type);
   if (blockKey) {
@@ -6999,7 +7003,13 @@ const sectionPanel = $('section-panel');
 const addMenu = $('add-block-menu');
 let hoverSid = null;
 // Alt+Shift+E shows a selected block's section chrome, card too, for the keys (chrome-keys.js).
-const chromeKeys = sectionChromeKeys({ chrome, place: () => placeChrome(), block: () => sel && blockEl(sel.bid) });
+// Opened with none selected, Escape focuses the section's first block shown in this view, else the canvas.
+const chromeKeys = sectionChromeKeys({ chrome, place: () => placeChrome(), block: (sid) => {
+  if (sel) return blockEl(sel.bid);
+  const b = [...(sectionEl(sid)?.querySelectorAll('.fe-block') || [])].find((x) => x.getClientRects().length);
+  if (!b) frame.focus({ preventScroll: true });
+  return b || null;
+} });
 // The row handle from the keyboard (row-keys.js): the same rule as its drag below, need from the blocks.
 const rowNeed = (s) => Math.max(1, ...s.blocks.map((b) => lay(b).area[2] - 1));
 const rowKeys = rowHandleKeys({
@@ -7101,7 +7111,7 @@ for (const host of [panel, sectionPanel]) {
     commit(before, 'Section background image added');
   });
 }
-function chromeSid() { return editSid || sel?.sid || hoverSid; }
+function chromeSid() { return editSid || sel?.sid || (chromeKeys.alone() && chromeKeys.sid()) || hoverSid; }
 // Which of the section's panels is open: Layers, Add Block, Edit Section's or View Layouts'.
 function chromeOpen(sid) {
   if (!layersPanel.hidden && layersPanel.dataset.sid === sid) return 'layers';
@@ -7166,6 +7176,8 @@ function hideChrome(fade) {
 }
 function placeChrome() {
   followCopies();
+  // Keys opened alone end once a block is selected or their section is gone; opened on a block, once it is let go.
+  { const ks = chromeKeys.sid(); if (ks && (chromeKeys.alone() ? !!sel || !S(ks) : ks !== sel?.sid)) chromeKeys.forget(); }
   const sid = chromeSid();
   const el = sid && doc && sectionEl(sid);
   if (!el || gesture?.type === 'move' || gesture?.type === 'resize') { hideChrome(!el); return; }
@@ -7173,7 +7185,6 @@ function placeChrome() {
   const phone = bp === 'mobile';
   // A group leaves the section's chrome on screen (GROUPRESIZE.json); one selected block does not.
   // A press past 10 px counts as the block selected, though it is selected only on let go (CAP-U9FADE4.json, CAP-SELECTLETGO.json).
-  if (chromeKeys.sid() && chromeKeys.sid() !== sel?.sid) chromeKeys.forget();
   const keyed = chromeKeys.sid() === sid;
   const armed = gesture?.type === 'pending' && gesture.armed && gesture.pick?.sid === sid && !gesture.pick.more?.length;
   const blockSelected = !editSid && !marquee && !keyed && ((sel?.sid === sid && !sel.more?.length && !(pressFresh && (!gesture || gesture.type === 'pending'))) || armed);

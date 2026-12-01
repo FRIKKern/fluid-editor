@@ -169,6 +169,34 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF section chrome keys: ${name}: ${JSON.stringify({ before, shown, tab, back, esc, enter })}`); results.push({ name: `section chrome keys: ${name}`, same: !!ok }); }
 }
+// With no block selected, Alt+Shift+E takes the section across the canvas middle, here a blank one no block key can
+// reach: Edit Section focused; Escape leaves the focus on the canvas; Enter opens Edit Section for it (chrome-keys.js).
+{ const read = () => evalJs(S, `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, a = document.activeElement, c = document.getElementById('section-chrome');
+    const q = d.querySelector('section[data-section-id="e"]')?.getBoundingClientRect();
+    return JSON.stringify({ card: !c.hidden && !!c.querySelector('[data-sc-part="card"]'), on: c.hidden ? null : c.dataset.key?.split('|')[0], mid: !!q && q.top <= W.innerHeight / 2 && q.bottom > W.innerHeight / 2,
+      focus: c.contains(a) ? a.dataset.sc : a === f ? 'frame:' + (d.activeElement?.dataset?.blockId || d.activeElement?.tagName) : a?.tagName,
+      selected: !!d.querySelector('.fe-block[data-is-selected="true"]'), panel: !document.getElementById('section-panel').hidden }); })()`);
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const sec = (id, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks });
+    const shape = (id) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center' } } });
+    fe.load({ version: 1, title: 't', sections: [sec('s', [shape('a')]), sec('r', [shape('b')]), sec('e', []), sec('t', [shape('c')]), sec('u', [shape('d')])] }); await sleep(250);
+    const f = document.getElementById('site-frame'), W = f.contentWindow, q = f.contentDocument.querySelector('section[data-section-id="e"]').getBoundingClientRect();
+    W.scrollTo(0, W.scrollY + q.top + q.height / 2 - W.innerHeight / 2); await sleep(250);
+    fe.select('s', 'a'); await sleep(200); f.focus(); return 1; })()`);
+  for (let i = 0; i < 3 && read().selected; i++) { browser(S, 'press', 'Escape'); await pause(150); }
+  const before = read();
+  browser(S, 'press', 'Alt+Shift+e'); await pause(250); const shown = read();
+  browser(S, 'press', 'Escape'); await pause(300); const esc = read();
+  browser(S, 'press', 'Alt+Shift+e'); await pause(250); browser(S, 'press', 'Enter'); await pause(250); const enter = read();
+  evalJs(S, `(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); fe.select(null); return 1; })()`);
+  const steps = [
+    ['the blank section across the canvas middle, nothing selected', before.mid && !before.selected],
+    ['Alt+Shift+E shows its chrome, Edit Section focused', shown.card && shown.on === 'e' && shown.focus === 'edit' && !shown.selected],
+    ['Escape leaves the focus on the canvas', /^frame:/.test(esc.focus || '') && !esc.card && !esc.selected],
+    ['Enter opens Edit Section for it', enter.panel && enter.on === 'e'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF section chrome keys, none selected: ${name}: ${JSON.stringify({ before, shown, esc, enter })}`); results.push({ name: `section chrome keys, none selected: ${name}`, same: !!ok }); }
+}
 // Alt+F10 on a selected Text block focuses its toolbar's first button; ArrowRight goes to the second, ArrowLeft back, End
 // to the last and ArrowRight round to the first; Escape gives the focus back to the block, still selected (J14; ours, not
 // read on the oracle: bar-keys.js). Real key presses.
