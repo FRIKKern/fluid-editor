@@ -79,7 +79,7 @@ import { bindOptionPaste } from './option-paste.js';
 import './code-keys.js';
 import { keyFor, keepView, viewToReopen } from './model-key.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
-import { bindPageFile, fileName, saveFile } from './page-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js';
+import { bindPageFile, fileName, saveFile } from './page-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindPageList } from './page-list.js';
 const $ = (id) => document.getElementById(id);
 const frame = $('site-frame');
 const panel = $('panel');
@@ -8957,17 +8957,26 @@ $('save').addEventListener('click', () => {
 // Exit (Y3, parity/findings/EXIT.json): with unsaved changes the oracle asks "Exit Without
 // Saving?" with Save and Exit and no Cancel; Escape closes the question and keeps editing.
 // Exit discards the changes. Ours then opens the published page with the saved model.
-const leave = () => { location.href = page ? `page.html?page=${page}&saved` : 'page.html?saved'; };
+// A pick in the Pages menu (page-list.js) leaves for that page instead, after the same question when Save has changes to keep.
+let leaveTo = null;
+const leave = () => { location.href = leaveTo ?? (page ? `page.html?page=${page}&saved` : 'page.html?saved'); };
 function showExitDialog(on) {
   $('exit-dialog').hidden = $('exit-overlay').hidden = !on;
   $(on ? 'exit-save' : 'exit').focus(); // The question holds the keys; closing it gives them back to Exit
 }
 $('exit').addEventListener('click', () => {
+  leaveTo = null;
   if (editing) finishTextEdit();
   if (JSON.stringify(model) === savedJson) return leave();
   showExitDialog(true);
 });
 $('exit-overlay').addEventListener('click', () => showExitDialog(false));
+bindPageList($('pages-toggle'), $('page-list'), { current: page, go: (href) => {
+  leaveTo = href;
+  if (editing) finishTextEdit();
+  if (JSON.stringify(model) === savedJson) return leave();
+  showExitDialog(true);
+} }); // page-list.js
 $('exit-save').addEventListener('click', () => { showExitDialog(false); $('save').click(); if (JSON.stringify(model) === savedJson) leave(); });
 $('exit-discard').addEventListener('click', () => { model = JSON.parse(savedJson); leave(); });
 // The question is modal: no key reaches the editor or its panels behind it. Escape closes only the question,

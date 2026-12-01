@@ -1074,6 +1074,16 @@ body.is-preview #preview .tb-close { display: block; }
 .page-drop-layer { position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.86); border: 2px dashed rgb(49, 49, 49); box-sizing: border-box; font: 500 16px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; color: rgb(49, 49, 49); pointer-events: none; }
 .page-drop-layer[hidden] { display: none; }
 .page-name-box { display: block; margin: 0 auto; width: 240px; box-sizing: border-box; padding: 0 4px; border: 1px solid #c8c8c8; border-radius: 2px; font: 500 12px/14px "Helvetica Neue", Helvetica, Arial, sans-serif; color: rgb(49, 49, 49); text-align: center; pointer-events: auto; }
+/* The Pages menu (page-list.js, ours): a chevron right of the name, its list under the bar's middle. */
+.page-list-toggle { position: absolute; left: 100%; top: 10px; width: 20px; height: 20px; margin-left: 4px; padding: 0; border: 0; border-radius: 3px; background: none; color: rgb(49, 49, 49); display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; }
+.page-list-toggle:hover, .page-list-toggle[aria-expanded="true"] { background: #f2f2f2; }
+.page-list { position: absolute; left: 50%; top: 52px; transform: translateX(-50%); z-index: 70; min-width: 240px; margin: 0; padding: 6px 0; list-style: none; background: #fff; border-radius: 3px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18); text-align: left; pointer-events: auto; }
+.page-list[hidden] { display: none; }
+.bar-center:has(.page-list:not([hidden])) { z-index: 70; } /* its transform holds the list's z-index in */
+.pl-page { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 16px; font: 400 14px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; cursor: pointer; outline: none; }
+.pl-page:hover, .pl-page:focus { background: #f2f2f2; }
+.pl-page[aria-current="page"] { font-weight: 500; }
+.pl-edited { font-size: 12px; color: #6f6f6f; }
 .page-state { font: 12px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #6f6f6f; margin-top: 2.3px; }
 /* Our developer menu would push the right group left: it is out of the bar until Ctrl+Shift+D. */
 .dev-menu { display: none; position: absolute; right: 4px; top: 60px; z-index: 70; margin: 0; }

@@ -389,6 +389,40 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page rename: ${name}: ${JSON.stringify({ old, opened, renamed, undone, escaped, empty })}`); results.push({ name: `page rename: ${name}`, same: !!ok }); }
 }
+// The Pages menu (page-list.js, ours): the chevron lists the five pages, the demo first and current; a page stored in this
+// browser is tagged Edited; About opens ?page=about; with a change Save has not kept, a pick asks the Exit question and stays.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const list = () => evalJs(S, `(() => JSON.stringify({ open: !document.getElementById('page-list').hidden, pages: [...document.querySelectorAll('#page-list [role=option]')].map((o) => ({ title: o.querySelector('.pl-title').textContent, current: o.getAttribute('aria-current'), edited: !!o.querySelector('.pl-edited') })), focus: document.activeElement?.id || document.activeElement?.className, search: location.search, exit: !document.getElementById('exit-dialog').hidden, name: document.querySelector('.page-name').textContent.trim() }))()`);
+  browser(S, 'click', '#pages-toggle'); await pause(200);
+  const first = list();
+  browser(S, 'press', 'Escape'); await pause(200);
+  const escaped = list();
+  evalJs(S, `(() => { localStorage.setItem('fluid-editor:model:v2:about', JSON.stringify({ version: 1, title: 'About', sections: [] })); return '1'; })()`);
+  browser(S, 'click', '#pages-toggle'); await pause(200);
+  const stored = list();
+  evalJs(S, `(() => { localStorage.removeItem('fluid-editor:model:v2:about'); return '1'; })()`);
+  browser(S, 'click', '#page-list [data-page="about"]'); await pause(1500); waitFor(S, '(() => !!window.fe && !!document.querySelector(".page-name"))()', 20); await pause(800);
+  const about = list();
+  goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop'); const s = fe.model.sections[0], b0 = s.blocks[0];
+    fe.select(s.id, b0.id); await sleep(200); const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="' + b0.id + '"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
+  browser(S, 'press', 'ArrowDown'); await pause(300);
+  browser(S, 'click', '#pages-toggle'); await pause(200);
+  browser(S, 'click', '#page-list [data-page="home"]'); await pause(800);
+  const dirty = list();
+  browser(S, 'press', 'Escape'); await pause(200);
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const titles = ['How Fluid Engine works', 'About', 'Contact', 'Home', 'Services'];
+  const steps = [
+    ['the button lists the five pages in order', first.open && JSON.stringify(first.pages.map((p) => p.title)) === JSON.stringify(titles)],
+    ['the demo is current', first.pages[0]?.current === 'page' && first.pages.slice(1).every((p) => !p.current)],
+    ['Escape closes and gives the focus to the button', !escaped.open && escaped.focus === 'pages-toggle'],
+    ['a page stored here is tagged Edited', stored.pages[1]?.edited && !stored.pages[2]?.edited],
+    ['About opens the editor on ?page=about', about.search === '?page=about' && about.name === 'About'],
+    ['a pick with unsaved changes asks the Exit question and stays', dirty.exit && dirty.search === ''],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF pages menu: ${name}: ${JSON.stringify({ first, escaped, stored, about, dirty })}`); results.push({ name: `pages menu: ${name}`, same: !!ok }); }
+}
 // The browser tab reads '<page name> - Editor' and starts with '* ' while Save has changes to keep (page-rename.js, ours).
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const tab = () => evalJs(S, '(() => JSON.stringify(document.title))()');
