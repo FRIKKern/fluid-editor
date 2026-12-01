@@ -104,5 +104,6 @@ const TILES = { Product: ['sqs-block-product product-block-tile', productHtml], 
 // draws once its dialog has given it a page (page-link.js); till then it stays the grey stand-in.
 export const tileOf = (b) => (b.type === 'shape' && !b.standin && Object.hasOwn(TILES, b.label) && (b.label !== 'Page Link' || b.linkPage) ? b.label : null);
 // phone: the height the oracle's block draws on a phone, where it has one (render.js PHONE_HEIGHTS). published: page.html or
-// Export (render.js liveView off), where a Menu writes every menu.
-export const tileHtml = (b, phone, published) => { const [cls, draw] = TILES[b.label]; return `<div class="sqs-block fe-drawn-tile ${cls}" data-block-type="1337" id="block-${esc(b.id)}"${phone ? ` style="--phone-h:${Number(phone)}px"` : ''}><div class="sqs-block-content">${draw(b, published)}</div></div>`; };
+// Export (render.js liveView off), where a Menu writes every menu. model: the page
+// the tile is on (a Page Link's words follow its language).
+export const tileHtml = (b, phone, published, model) => { const [cls, draw] = TILES[b.label]; return `<div class="sqs-block fe-drawn-tile ${cls}" data-block-type="1337" id="block-${esc(b.id)}"${phone ? ` style="--phone-h:${Number(phone)}px"` : ''}><div class="sqs-block-content">${draw(b, published, model)}</div></div>`; };
