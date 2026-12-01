@@ -3,8 +3,8 @@
 // (28px, 33px in), a 253px list of 34px rows (Add Blank, Saved, then the template groups
 // Introduce, Sell and Showcase with their categories, the current one dark and underlined),
 // view buttons and Close at the top right. Add Blank works. The oracle's section templates are
-// Squarespace content (O2): Introduce's categories, Images, Portfolio, Testimonials and Services hold templates of our own
-// (section-templates.js, section-showcase.js); the other categories hold empty tiles marked as not built. Saved
+// Squarespace content (O2): Introduce's categories, Images, Portfolio, Testimonials, Services, Videos, Menus, Charts,
+// Group Events and Donations hold templates of our own (section-templates.js, section-showcase.js, section-templates-more.js); the other categories hold empty tiles marked as not built. Saved
 // lists the sections kept with Save Section, in this browser, each with Rename and Remove (saved-sections.js);
 // Download and Open file under the tiles carry the list to another browser as saved-sections.json;
 // the oracle's Saved was not opened. Other Pages, under Saved, copies a section from another page (page-sections.js).
