@@ -87,13 +87,14 @@ export function savedRename(panel, store) {
 
 // Saved's tiles from the keyboard (ours): on a tile's add button, ArrowLeft and ArrowRight go to the tile before or after,
 // ArrowUp and ArrowDown to the nearest tile in the row above or below as the grid draws them, Home and End to the first and
-// last. Delete or Backspace presses the tile's Remove (its Undo note) and gives the focus to the tile now in its place; F2
+// last; the same arrows go between the search's hits (addsec-search.js). Delete or Backspace presses the tile's Remove (its Undo note) and gives the focus to the tile now in its place; F2
 // opens its rename box, whose Enter or Escape gives the focus back to the tile. Enter adds, as the button's press does.
 export function savedTileKeys(panel, rename) {
   panel.addEventListener('keydown', (e) => {
-    const at = e.target.closest?.('[data-as-saved]');
+    const at = e.target.closest?.('[data-as-saved], .as-hit');
     if (!at || e.metaKey || e.ctrlKey || e.altKey) return;
-    const tiles = [...panel.querySelectorAll('[data-as-saved]')], i = tiles.indexOf(at), k = e.key;
+    const hit = at.matches('.as-hit'), tiles = [...panel.querySelectorAll(hit ? '.as-hit' : '[data-as-saved]')], i = tiles.indexOf(at), k = e.key;
+    if (hit && (k === 'F2' || k === 'Delete' || k === 'Backspace')) return;
     if (k === 'F2') { e.preventDefault(); rename.start(at.dataset.asSaved, true); return; }
     if (k === 'Delete' || k === 'Backspace') {
       e.preventDefault();

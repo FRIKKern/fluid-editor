@@ -10398,12 +10398,14 @@ function closeAddSection(back = true) {
 }
 addSectionPanel.addEventListener('click', (e) => {
   if (e.target === addSectionPanel) { closeAddSection(); return; }
-  const a = e.target.closest('[data-as], [data-as-cat], [data-as-view], [data-as-saved], [data-as-page-section], [data-as-unsave], [data-as-undo], [data-as-rename], [data-as-file], [data-as-removed], [data-as-template], .as-item, .as-classic');
+  const a = e.target.closest('[data-as], [data-as-cat], [data-as-view], [data-as-saved], [data-as-page-section], [data-as-unsave], [data-as-undo], [data-as-rename], [data-as-file], [data-as-removed], [data-as-template], [data-as-search-clear], .as-item, .as-classic');
   if (!a) return;
   e.preventDefault();
   if (a.dataset.as === 'close') { closeAddSection(); return; }
   if (a.dataset.asView) { addSectionSize = a.dataset.asView; renderAddSection(a); return; }
-  if (a.dataset.asCat) { addSectionCat = a.dataset.asCat; renderAddSection(a); return; }
+  // Picking a category clears the search (addsec-search.js); so does Clear under No sections match, which gives the box the focus.
+  if (a.dataset.asCat) { addSectionCat = a.dataset.asCat; search.reset(); renderAddSection(a); return; }
+  if (a.dataset.asSearchClear != null) { search.reset(); renderAddSection(); addSectionPanel.querySelector('[data-as-search]')?.focus({ preventScroll: true }); return; }
   if (a.dataset.asUnsave) {
     dropUnsaved();
     unsaved = removeSavedKeep(a.dataset.asUnsave);

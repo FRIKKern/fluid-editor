@@ -10,6 +10,7 @@ import { matchAt, loadCase } from '../app/src/find-case.js';
 import { words } from '../app/src/section-layouts.js';
 import { styleRowHits } from '../app/src/ss-search.js';
 import { pagerLinks, pagerHtml } from '../app/src/page-pager.js';
+import { templateHits, hitsHtml } from '../app/src/addsec-search.js';
 import { SYMBOLS, symbolSearch } from '../app/src/text-symbols.js';
 import { emojiMatches, emojiAt } from '../app/src/md-emoji.js';
 import { pageImages } from '../app/src/sitemap-images.js';
@@ -266,6 +267,24 @@ for (const [what, ok] of [
     ['a site page link gives its title, equal ones once', JSON.stringify(altSuggestions({ title: 'Menu', href: '/menu' }, () => 'Menu')) === '["Menu"]'],
     ["another site's link gives its address's last part", JSON.stringify(altSuggestions({ href: 'https://example.com/fresh-bread' })) === '["Fresh bread"]'],
   ]) { total++; if (!ok) errors.push(`Alt words: ${what}`); }
+}
+// Add a Section's search (addsec-search.js, ours): templates by name, category and words in every category, case and
+// accents ignored, Saved sections by name under Saved; nothing for an empty query, a note with Clear for no hit.
+{
+  const keys = (q, saved = []) => templateHits(q, saved).filter((h) => h.key).map((h) => h.key);
+  const menu = templateHits('menu', [{ name: 'Menu card', section: { blocks: [] } }]);
+  for (const [what, ok] of [
+    ["'faq' gives the three FAQs templates in their order", JSON.stringify(keys('faq')) === '["faqs-accordion","faqs-side","faqs-button"]'],
+    ["'MAP' holds contact-map", keys('MAP').includes('contact-map')],
+    ["'team three' gives team-three alone", JSON.stringify(templateHits('team three', []).map((h) => h.key)) === '["team-three"]'],
+    ["'quote' finds the Testimonials templates", keys('quote').length >= 3 && templateHits('quote', []).every((h) => h.cat === 'Testimonials')],
+    ["'FÁQ' ignores the accent", keys('FÁQ').length === 3],
+    ["'zzz' gives nothing", JSON.stringify(templateHits('zzz', [])) === '[]'],
+    ["'menu' lists the saved Menu card under Saved", menu.length === 1 && menu[0].cat === 'Saved' && menu[0].name === 'Menu card'],
+    ["'' gives nothing", JSON.stringify(templateHits('', [])) === '[]'],
+    ['the FAQs hits draw under one FAQs heading', (hitsHtml(templateHits('faq', [])).match(/as-hit-group">FAQs</g) || []).length === 1 && (hitsHtml(templateHits('faq', [])).match(/data-as-template=/g) || []).length === 3],
+    ['no hit says No sections match with Clear', hitsHtml([]).includes('No sections match') && hitsHtml([]).includes('data-as-search-clear')],
+  ]) { total++; if (!ok) errors.push(`Add a Section search: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
