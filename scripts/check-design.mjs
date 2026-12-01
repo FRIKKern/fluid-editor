@@ -30,6 +30,7 @@ import { layoutOf, modal, layoutCss } from '../app/src/promo-layouts.js';
 import { promoPopupHtml } from '../app/src/promo-popup.js';
 import { labelLineHtml } from '../app/src/line-label.js';
 import { lineHtml } from '../app/src/line-style.js';
+import { markSize, markSvg } from '../app/src/line-arrows.js';
 import { upright, uprightHtml } from '../app/src/line-vertical.js';
 import { addBlockMenuHtml } from '../app/src/menus.js';
 import { peaksOf, wavePath, waveHtml } from '../app/src/audio-wave.js';
@@ -77,6 +78,17 @@ import { contrastOf } from '../app/src/theme-rows.js';
   if (parts(left) !== 1 || left.indexOf(label) > left.indexOf('fe-line-part')) throw new Error(`labelLineHtml Left: ${left}`);
   if (!labelLineHtml({ lineLabel: '<b>' }).includes('&lt;b&gt;') || labelLineHtml({ lineLabel: '<b>' }).includes('<b>')) throw new Error('labelLineHtml does not escape its words');
   if (lineHtml({ thickness: 1 }) !== '<hr>' || lineHtml({ thickness: 1, lineLabel: 'OR' }) !== labelLineHtml({ thickness: 1, lineLabel: 'OR' })) throw new Error('lineHtml with no words is not the plain rule, or with words not the labelled line');
+}
+
+// A Line's end marks (line-arrows.js): an arrow three thicknesses, never under 8px; an End Arrow draws a mark path in the
+// svg line, short by its length, even at 1px; no marks, the plain rule; a Dot's radius follows the thickness; None draws nothing.
+{
+  if (markSize(1) !== 8 || markSize(4) !== 12) throw new Error(`markSize gives ${markSize(1)} and ${markSize(4)}`);
+  const arrow = lineHtml({ thickness: 2, lineEnd: 'arrow' });
+  if (arrow === '<hr>' || !arrow.includes('fe-line-mark') || !/<path /.test(arrow) || !arrow.includes('width:calc(100% - 8px)')) throw new Error(`lineHtml with an End Arrow: ${arrow}`);
+  if (lineHtml({ thickness: 1 }) !== '<hr>' || lineHtml({ thickness: 1, lineEnd: 'arrow' }) === '<hr>') throw new Error('a 1px line with no marks is not the plain rule, or with an arrow is');
+  const dot = markSvg('dot', 'end', { thickness: 3 });
+  if (!/<circle [^>]*r="3"/.test(dot) || markSvg('none', 'start', { thickness: 3 }) !== '') throw new Error(`markSvg Dot gives ${dot}, None ${markSvg('none', 'start', { thickness: 3 })}`);
 }
 
 // An Audio block's waveform (audio-wave.js): the loudest sample of each stretch, scaled to 1, silence zeros; a bar per peak,
