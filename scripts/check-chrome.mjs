@@ -38,6 +38,8 @@ import { deskWidthName, tabletSideways } from '../app/src/tablet-width.js';
 import { deskWidthListHtml } from '../app/src/desk-width.js';
 import { contextMenuHtml } from '../app/src/menus.js';
 import { foldedRows } from '../app/src/layers-fold.js';
+import { contentsEntries, contentsHtml } from '../app/src/print-contents.js';
+import { printSiteHtml } from '../app/src/print-site.js';
 import { foldAt, moreLabel } from '../app/src/accordion-more.js';
 import { ACCORDION_ALL_SCRIPT } from '../app/src/accordion-all.js';
 import { chipCounts, chipRows, chipsHtml } from '../app/src/layers-chips.js';
@@ -588,6 +590,21 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (opened() !== '2' || items[1].btn.attrs['aria-expanded'] !== 'true' || items[0].btn.attrs['aria-expanded'] !== 'false') errors.push(`restoreState of { open: ['block-a1:2'] }: want item 2 alone open, got '${opened()}'`);
   try { restoreState(page, { open: ['block-gone:1'] }); } catch (e) { errors.push(`restoreState naming block-gone threw ${e.message}`); }
   if (opened() !== '2') errors.push(`restoreState of { open: ['block-gone:1'] } changed the page: open now '${opened()}'`);
+}
+// Print Site's contents sheet (print-contents.js, ours): each page's title, its part's id and its first headings; the
+// sheet links each part; one page prints no sheet, two print it first, before the pages that carry those ids.
+{
+  const two = [{ title: 'Home', sections: [{ blocks: [{ type: 'text', html: '<h1>Welcome</h1><h2>Work</h2>' }] }] }, { title: 'About', sections: [] }];
+  const entries = contentsEntries(two), want = [{ title: 'Home', id: 'print-1', heads: ['Welcome', 'Work'] }, { title: 'About', id: 'print-2', heads: [] }];
+  if (JSON.stringify(entries) !== JSON.stringify(want)) errors.push(`contentsEntries of Home and About: want ${JSON.stringify(want)}, got ${JSON.stringify(entries)}`);
+  const sheet = contentsHtml(entries, { title: 'Site' }, new Date(2026, 11, 1));
+  if (!sheet.includes('href="#print-1"') || !sheet.includes('href="#print-2"')) errors.push(`contentsHtml of Home and About: want links to #print-1 and #print-2, got ${sheet}`);
+  const md = contentsEntries([{ title: 'Notes', sections: [{ hidden: true, blocks: [{ type: 'text', html: '<h2>Kept off</h2>' }] }, { blocks: [{ type: 'markdown', text: '# One\n\n## Two & more\n\n### Three\n\n#### Four' }] }] }]);
+  if (JSON.stringify(md[0].heads) !== JSON.stringify(['One', 'Two & more', 'Three'])) errors.push(`contentsEntries of a Markdown block under a hidden section: want ['One', 'Two & more', 'Three'], got ${JSON.stringify(md[0].heads)}`);
+  const one = printSiteHtml([two[0]], ''), both = printSiteHtml(two, ''), off = printSiteHtml(two, '', two[0], { contents: false });
+  if (one.includes('fe-print-contents')) errors.push('printSiteHtml of one page: want no fe-print-contents sheet');
+  if (!/<section class="fe-print-contents">[\s\S]*id="print-1"[\s\S]*id="print-2"/.test(both)) errors.push('printSiteHtml of two pages: want the contents sheet first, then parts print-1 and print-2');
+  if (off.includes('<section class="fe-print-contents">')) errors.push('printSiteHtml of two pages with contents: false: want no contents sheet');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
