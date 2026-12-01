@@ -50,6 +50,7 @@ import { quoteStyleAttrs } from './quote-style.js';
 import { pieSlices } from './pie-slices.js';
 import { BG_VIDEO_SCRIPT } from './bg-video.js';
 import { slidesBgHtml, BG_SLIDES_SCRIPT } from './section-bg-slides.js';
+import { kenBurnsCss, zoomOn, BG_ZOOM_SCRIPT } from './section-bg-kenburns.js';
 import { IMAGE_EFFECT_PAUSE_SCRIPT } from './image-effect-pause.js';
 import { bgFocalStyle, bgOverlayHtml } from './section-bg-look.js';
 import { footerSectionsHtml } from './site-footer.js';
@@ -229,7 +230,7 @@ function blockLayoutCss(b) {
 }
 
 export function sectionCss(s) {
-  return sectionGridCss(s) + '\n' + s.blocks.map(blockCss).join('');
+  return sectionGridCss(s) + '\n' + s.blocks.map(blockCss).join('') + kenBurnsCss(s); // Slow Zoom (section-bg-kenburns.js)
 }
 
 // The player address of a YouTube or Vimeo link, or null for any other link: the Embed block's
@@ -1049,7 +1050,7 @@ const bgMedia = (s) => {
     return `<video class="section-background-image section-background-video" muted loop autoplay playsinline src="${escapeHtml(s.bgVideo)}"${filter ? ` style="filter: ${filter};"` : ''}${s.bgSpeed && s.bgSpeed !== 1 ? ` onloadedmetadata="this.playbackRate=${+s.bgSpeed}"` : ''}></video>${s.bgFallback ? `<img class="section-background-image section-background-fallback" alt="" src="${escapeHtml(s.bgFallback)}"${lazyAttrs()}>` : ''}`;
   }
   // The picture's focal point and overlay (section-bg-look.js).
-  return s.bgKind !== 'Video' && s.bgKind !== 'Art' && s.bgKind !== 'Gradient' && s.bgImage ? `<img class="section-background-image" alt="" src="${escapeHtml(s.bgImage)}"${bgFocalStyle(s)}${lazyAttrs()}>${bgOverlayHtml(s)}` : '';
+  return s.bgKind !== 'Video' && s.bgKind !== 'Art' && s.bgKind !== 'Gradient' && s.bgImage ? `<img class="section-background-image" alt="" src="${escapeHtml(s.bgImage)}"${bgFocalStyle(s)}${zoomOn(s) ? ' data-kb' : ''}${lazyAttrs()}>${bgOverlayHtml(s)}` : '';
 };
 
 // A published page (page.html, Export) fetches the pictures below its first section as the visitor scrolls; the first
@@ -1442,6 +1443,7 @@ ${CHART_MOTION_SCRIPT}
 ${QUOTE_APPEAR_SCRIPT}
 ${BG_VIDEO_SCRIPT}
 ${BG_SLIDES_SCRIPT}
+${BG_ZOOM_SCRIPT}
 ${CODE_COPY_SCRIPT}
 ${PAGE_A11Y_SCRIPT}
 ${MD_TABLE_SORT_SCRIPT}
