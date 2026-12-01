@@ -2616,7 +2616,7 @@ function renderBlockPanel() {
     : b.type === 'map' ? { kind: 'map', ...mapOf(b), mapName: b.mapName, mapAddress: b.mapAddress, mapCity: b.mapCity, mapCountry: b.mapCountry }
     : b.type === 'form' ? { kind: 'form', fieldShape: formValues(model.siteStyles).shape, formName: b.formName || `${pageTitle()} Form`, button: b.button || 'Send', ...formView(b, bp), highlight: b.highlight || 'none', fihOpen, lightboxBg: shapeColorOf(b, 'lightboxBg'), fields: b.fields || [], post: postOf(b), pages: siteLinkGroups() }
     : b.type === 'embed' ? { kind: 'embed', html: b.html, as: b.embedAs || 'link', url: b.embedUrl, invalid: b.embedInvalid, description: b.description, video: b.embedAs !== 'code' && !!embedVideo(b.embedUrl), thumb: !!b.embedThumb, thumbSrc: b.embedThumbSrc }
-    : b.standin === 'quote' ? { kind: 'quote', ...quoteOf(b), appear: b.appear }
+    : b.standin === 'quote' ? { kind: 'quote', ...quoteOf(b), appear: b.appear, quoteStyle: b.quoteStyle }
     : b.standin === 'newsletter' ? { kind: 'newsletter', ...newsletterOf(b), post: postOf(b), pages: siteLinkGroups() }
     : b.type === 'scrolling' ? { kind: 'scrolling', ...scrollOf(b, bp), sizeMore: scrMore === b.id, href: b.href, linkHeld: scrollLinkHeld(b), pages: siteLinkGroups(), item: scrView?.bid === b.id && designTab === 'Content' ? scrView.n : null }
     : standinPanelOf(b) ? { kind: 'standin', name: b.label, values: b.sp || {} } : null;
@@ -3917,6 +3917,17 @@ blockPanel.addEventListener('change', (e) => {
 blockPanel.addEventListener('click', (e) => {
   const t = e.target.closest('button[data-nl-set]');
   if (t && sel) setNewsletter(t.dataset.nlSet, t.dataset.v);
+});
+// A Quote's Style (quote-style.js): one undo step a change; the block's rows follow the quote's new height.
+blockPanel.addEventListener('click', (e) => {
+  const t = e.target.closest('button[data-quote-style]');
+  if (!t || !sel) return;
+  const b = B(sel.sid, sel.bid), v = t.dataset.quoteStyle;
+  if ((b.quoteStyle || '') === v) return;
+  standinFlush?.();
+  const before = JSON.stringify(model);
+  refitStandin(b, () => { if (v) b.quoteStyle = v; else delete b.quoteStyle; });
+  commit(before, 'Quote style');
 });
 // What a form's rows answer to: the form or its message, and any padding and stroke round it.
 function formHeight(b) {

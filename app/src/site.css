@@ -940,6 +940,16 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .sqs-quote-block-contents { margin: 16px 0; }
 .sqs-quote-block-contents blockquote { margin: 0; font-size: 24.4px; line-height: 34.16px; }
 .sqs-quote-block-contents .source { font-size: 16px; line-height: 16px; font-weight: 500; text-align: right; }
+/* A Quote's Style (quote-style.js; ours, not read on the oracle). The words keep their text styles and theme colours. Large
+   marks: a big opening mark in the theme's accent above the words, in place of the small marks. Side bar: a 4px bar in the
+   Quote Text colour down the left, the words set in from it. Card: the quote on the block's Background colour, rounded
+   and padded, the source under a short rule. */
+.quote-style-marks blockquote::before { content: "\201C"; display: block; height: .55em; margin-bottom: 8px; color: hsla(var(--accent-hsl), 1); font-family: Georgia, "Times New Roman", serif; font-size: 3.6em; line-height: 1; }
+.quote-style-marks blockquote > span { display: none; }
+.quote-style-bar blockquote { padding-left: 20px; border-left: 4px solid currentColor; }
+.quote-style-bar .source { padding-left: 24px; }
+.quote-style-card { padding: 28px 32px; border-radius: 12px; background-color: var(--quote-card-bg, var(--block-bg, rgb(255, 255, 255))); }
+.quote-style-card .source::before { content: ""; display: block; width: 40px; height: 1px; margin: 18px 0 14px auto; background: currentColor; opacity: .5; }
 .fe-chart { padding: 15px 0 5.75px; }
 .fe-chart svg { position: relative; display: block; width: 100%; aspect-ratio: 2 / 1; height: auto; overflow: visible; }
 .fe-chart-plot { position: relative; container-type: inline-size; }

@@ -1593,6 +1593,32 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   browser(S, 'press', 'Escape'); await pause(400);
   evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
+// Quote style (quote-style.js; ours, not read on the oracle): a new Quote, its Design tab's Style row. Side bar -> the
+// blockquote has a 4px left border; Large marks -> a ::before holding \201C; Card -> the figure is rounded and padded;
+// Plain -> as before, no class, no bar, no mark. Each pick is one undo step, and one Cmd+Z takes one back.
+{
+  const sleepJs = 'const sleep = (ms) => new Promise((res) => setTimeout(res, ms));';
+  const qs = evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); fe.setBp('desktop'); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 30, mobile: 30 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Quote', true); await sleep(400); return JSON.stringify({ sid: s.id, id: fe.model.sections[1].blocks.at(-1).id }); })()`);
+  const look = () => evalJs(S, `(() => { const W = document.getElementById('site-frame').contentWindow, f = W.document.querySelector('.fe-block-${qs.id} .sqs-quote-block-contents'), bq = f?.querySelector('blockquote'); if (!bq) return JSON.stringify(null); const c = W.getComputedStyle(f), b = W.getComputedStyle(bq), m = W.getComputedStyle(bq, '::before'); return JSON.stringify({ cls: f.className, bar: b.borderLeftWidth, barStyle: b.borderLeftStyle, mark: m.content, radius: parseFloat(c.borderTopLeftRadius), pad: parseFloat(c.paddingTop), style: fe.model.sections[1].blocks.find((o) => o.id === '${qs.id}').quoteStyle ?? null }); })()`);
+  const pick = (label) => evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.select('${qs.sid}', '${qs.id}'); await sleep(150); const panel = document.getElementById('block-panel'); if (panel.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(200); panel.querySelector('[data-btab="Design"]')?.click(); await sleep(150); const e = panel.querySelector('[role=radiogroup][aria-label="Style"] [aria-label="${label}"]'); if (!e) return JSON.stringify(null); const was = fe.undoDepth; e.click(); await sleep(400); const on = panel.querySelector('[role=radiogroup][aria-label="Style"] [aria-checked="true"]')?.getAttribute('aria-label') ?? null; return JSON.stringify({ steps: fe.undoDepth - was, on }); })()`);
+  const plain0 = look();
+  add('Quote style: Plain at the start, no bar, no mark', plain0 && plain0.cls === 'sqs-quote-block-contents' && plain0.bar === '0px' && (plain0.mark === 'none' || plain0.mark === 'normal') && plain0.radius === 0 && plain0.style === null, JSON.stringify(plain0));
+  const bp = pick('Side bar'), bar = look();
+  add('Quote style: Side bar draws a 4px bar on the left, one step', bp?.steps === 1 && bp.on === 'Side bar' && bar?.bar === '4px' && bar.barStyle === 'solid' && bar.style === 'bar', JSON.stringify([bp, bar]));
+  const mp = pick('Large marks'), marks = look();
+  add('Quote style: Large marks draws a \\201C mark, one step', mp?.steps === 1 && mp.on === 'Large marks' && marks?.mark === '"“"' && marks.bar === '0px' && marks.style === 'marks', JSON.stringify([mp, marks]));
+  const cp = pick('Card'), card = look();
+  add('Quote style: Card is rounded and padded, one step', cp?.steps === 1 && card?.radius > 0 && card.pad > 0 && card.style === 'card', JSON.stringify([cp, card]));
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); await new Promise((r) => setTimeout(r, 150)); return 'true'; })()`);
+  browser(S, 'press', 'Meta+z'); await pause(450);
+  const back = look();
+  add('Quote style: one Cmd+Z takes Card back to Large marks', back?.style === 'marks' && back.radius === 0, JSON.stringify(back));
+  const pub = evalJs(S, `(async () => { const { exportHtml } = await import('./src/render.js'); return JSON.stringify(exportHtml(fe.model, '').includes('class="sqs-quote-block-contents quote-style-marks"')); })()`);
+  add('Quote style: the published page HTML holds the style', pub === true, JSON.stringify(pub));
+  const pp = pick('Plain'), plain = look();
+  add('Quote style: Plain is the quote as before, one step', pp?.steps === 1 && plain?.cls === 'sqs-quote-block-contents' && plain.bar === '0px' && plain.radius === 0 && plain.style === null && plain.mark === plain0.mark, JSON.stringify([pp, plain]));
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nBlock design: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);
