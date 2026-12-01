@@ -16,6 +16,7 @@ import { checkoutOf, checkoutHref, buyRowHtml } from '../app/src/product-buy.js'
 import { listMarkerCss, setListMarker } from '../app/src/list-markers.js';
 import { simulate, hardPairs } from '../app/src/palette-cvd.js';
 import { pixelateInto } from '../app/src/image-redact.js';
+import { peaksOf, wavePath, waveHtml } from '../app/src/audio-wave.js';
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
@@ -129,6 +130,17 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   const part = pixelateInto(pic(), 4, 4, [2, 2, 10, 10], 2);
   if (String([...part.slice(0, 4)]) !== '0,0,0,255') throw new Error(`pixelateInto [2, 2, 10, 10] changes pixel (0, 0): ${[...part.slice(0, 4)]}`);
   if (String(pixelateInto(pic(), 4, 4, [1, 1, 0, 3], 2)) !== String(pic())) throw new Error('pixelateInto a zero width box changes the picture');
+}
+
+// An uploaded sound's waveform (audio-wave.js): the loudest sample in each stretch, scaled to the loudest; silence is zeros;
+// a bar per peak, half its slot wide, centred; no peaks draws nothing, one peak an svg with one path.
+{
+  const got = (x) => JSON.stringify(x);
+  if (got(peaksOf(Float32Array.from([0, 0.5, -1, 0.25]), 2)) !== '[0.5,1]') throw new Error(`peaksOf gives ${got(peaksOf(Float32Array.from([0, 0.5, -1, 0.25]), 2))}`);
+  if (got(peaksOf(new Float32Array(10), 5)) !== '[0,0,0,0,0]') throw new Error(`peaksOf silence gives ${got(peaksOf(new Float32Array(10), 5))}`);
+  if (wavePath([1, 0.5], 4, 10) !== 'M0 0h1v10h-1zM2 2.5h1v5h-1z') throw new Error(`wavePath gives ${wavePath([1, 0.5], 4, 10)}`);
+  const one = waveHtml({ auPeaks: [0.5] });
+  if (waveHtml({ auPeaks: [] }) !== '' || !/<svg[^>]*>.*<\/svg>/.test(one) || (one.match(/<path/g) || []).length !== 1) throw new Error(`waveHtml gives ${got(waveHtml({ auPeaks: [] }))} and ${one}`);
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));

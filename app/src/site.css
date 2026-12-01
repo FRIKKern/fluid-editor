@@ -1199,8 +1199,8 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
 .search-recent-clear { font-size: 12px; opacity: 0.6; border-top: 1px solid rgba(0, 0, 0, 0.08); }
 /* Audio (ours, audio-block.js; the oracle's player look is not read): Minimal is one bar, Classic a taller card with the
    Title and Artist above the controls. Color Dark is dark ink on a light ground, Light the reverse. */
-.audio-player { box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; border-radius: 6px; font-size: 14px; line-height: 1.3; background: rgb(242, 242, 242); color: rgb(17, 17, 17); --audio-track: rgba(0, 0, 0, .18); }
-.audio-player.color-light { background: rgb(28, 28, 28); color: rgb(247, 247, 247); --audio-track: rgba(255, 255, 255, .25); }
+.audio-player { box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; border-radius: 6px; font-size: 14px; line-height: 1.3; --audio-bg: rgb(242, 242, 242); background: var(--audio-bg); color: rgb(17, 17, 17); --audio-track: rgba(0, 0, 0, .18); }
+.audio-player.color-light { --audio-bg: rgb(28, 28, 28); background: var(--audio-bg); color: rgb(247, 247, 247); --audio-track: rgba(255, 255, 255, .25); }
 .audio-player:focus-visible, .audio-player :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .audio-player.audio-classic { flex-direction: column; align-items: stretch; gap: 10px; min-height: 120px; padding: 18px 20px; }
 .audio-play { flex: 0 0 auto; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: currentColor; cursor: pointer; }
@@ -1221,6 +1221,16 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
 .audio-seek::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; border-radius: 50%; background: currentColor; }
 .audio-seek::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: currentColor; }
 .audio-seek:disabled { cursor: default; }
+/* An uploaded sound's waveform (audio-wave.js) over the seek input: the bars are holes in a path in the player's ground, so
+   this gradient colours them, the played part in the accent, the stretch to the pointer lighter, the rest in the ink. The
+   input under it keeps the keys, the pointer and its focus ring. */
+.audio-wave-box { position: relative; flex: 1 1 auto; display: flex; align-items: center; min-width: 40px; height: 32px; }
+.audio-wave-box .audio-seek { height: 100%; background: transparent; }
+.audio-wave-box .audio-seek::-webkit-slider-thumb { opacity: 0; }
+.audio-wave-box .audio-seek::-moz-range-thumb { opacity: 0; }
+.audio-wave-box:hover { --hv: var(--h, 0%); }
+.audio-wave { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to right, hsla(var(--accent-hsl, 270, 90%, 68%), 1) var(--p, 0%), color-mix(in srgb, currentColor 45%, transparent) var(--p, 0%), color-mix(in srgb, currentColor 45%, transparent) max(var(--p, 0%), var(--hv, 0%)), currentColor max(var(--p, 0%), var(--hv, 0%))); }
+.audio-wave svg { display: block; width: 100%; height: 100%; fill: var(--audio-bg); }
 .audio-time { flex: 0 0 auto; font-variant-numeric: tabular-nums; font-size: 12px; white-space: nowrap; }
 .audio-download { flex: 0 0 auto; color: inherit; font-size: 12px; text-decoration: underline; }
 .audio-classic .audio-download { align-self: flex-start; }
