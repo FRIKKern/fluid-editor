@@ -215,12 +215,12 @@ if (!/data-as-file="download"(?! disabled)/.test(addSectionPanelHtml('Saved', me
   if (order !== 'u1 u2') errors.push(`Saved Remove: after Undo the list is ${order}, want u1 u2`);
   if (restoreSaved(kept, two) || savedSections(two).length !== 2) errors.push('Saved Remove: a second Undo adds the entry twice');
 }
-// Saved's search: with five saved, 'hero' keeps Hero A and Hero B, 'zzz' says No saved sections match, and Escape
+// Saved's search (the list's one box): with five saved, 'hero' keeps Hero A and Hero B, 'zzz' says No saved sections match, and Escape
 // in the box clears it (all five again) without going on to the panel, which would close; in an empty box it goes on.
 {
   const five = ['Hero A', 'Hero B', 'Team', 'Contact', 'FAQ'].map((name, i) => ({ id: `q${i}`, name, section: { blocks: [] } }));
   const shown = (q) => [...addSectionPanelHtml('Saved', five, 'medium', null, q).matchAll(/<strong>([^<]*)<\/strong>/g)].map((m) => m[1]);
-  if (!addSectionPanelHtml('Saved', five).includes('data-as-search') || addSectionPanelHtml('Saved', five.slice(0, 4)).includes('data-as-search')) errors.push('Saved search: no box with five saved, or a box with four');
+  if ((addSectionPanelHtml('Saved', five).match(/data-as-search/g) || []).length !== 1 || !addSectionPanelHtml('Intro', five.slice(0, 4)).includes('data-as-search')) errors.push('Add a Section search: not one box in Saved, or none in Intro');
   if (shown('hero').join(', ') !== 'Hero A, Hero B') errors.push(`Saved search: 'hero' shows ${shown('hero').join(', ')}, want Hero A, Hero B`);
   if (shown('  HERO   b ').join(', ') !== 'Hero B') errors.push(`Saved search: '  HERO   b ' shows ${shown('  HERO   b ').join(', ')}, want Hero B`);
   const none = addSectionPanelHtml('Saved', five, 'medium', null, 'zzz');

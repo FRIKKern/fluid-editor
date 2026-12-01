@@ -92,7 +92,8 @@ export function savedRename(panel, store) {
 export function savedTileKeys(panel, rename) {
   panel.addEventListener('keydown', (e) => {
     const at = e.target.closest?.('[data-as-saved]');
-    if (!at || e.metaKey || e.ctrlKey || e.altKey) return;
+    // A found tile in Add a Section's search moves among all the found tiles (addsec-search.js).
+    if (!at || at.closest('[data-as-hits]') || e.metaKey || e.ctrlKey || e.altKey) return;
     const tiles = [...panel.querySelectorAll('[data-as-saved]')], i = tiles.indexOf(at), k = e.key;
     if (k === 'F2') { e.preventDefault(); rename.start(at.dataset.asSaved, true); return; }
     if (k === 'Delete' || k === 'Backspace') {
@@ -111,7 +112,7 @@ export function savedTileKeys(panel, rename) {
   });
 }
 // The tile in the next row down (or up) whose middle is nearest this one's: rows and columns read from the drawn boxes.
-function tileAcross(tiles, at, down) {
+export function tileAcross(tiles, at, down) {
   const a = at.getBoundingClientRect(), mid = (q) => q.left + q.width / 2;
   const rows = tiles.map((t) => [t, t.getBoundingClientRect()]).filter(([, q]) => (down ? q.top >= a.bottom - 1 : q.bottom <= a.top + 1));
   if (!rows.length) return null;
@@ -120,7 +121,8 @@ function tileAcross(tiles, at, down) {
   return rows.filter(([, q]) => Math.abs(q.top - top) < 1).reduce((b, c) => (near(c[1]) < near(b[1]) ? c : b))[0];
 }
 
-// Saved's search box keeps its own text and caret here, so a redraw of the panel (a Remove, an Undo, a Rename's
+// Add a Section's search box (in Saved it keeps Saved's tiles that match, elsewhere it finds sections across every
+// category, addsec-search.js) keeps its own text and caret here, so a redraw of the panel (a Remove, an Undo, a Rename's
 // end) brings them back: redraw() draws the panel with search.query, then search.restore() puts the caret back.
 // Escape in a box with text clears it; in an empty box it goes on to the panel, which closes.
 export function savedSearch(panel, redraw) {
