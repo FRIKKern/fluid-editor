@@ -7,6 +7,7 @@ import { SEARCH_WORDS } from '../app/src/search-words.js';
 import { nearTypes } from '../app/src/add-block-fuzzy.js';
 import { siteFindRows } from '../app/src/find-pages.js';
 import { words } from '../app/src/section-layouts.js';
+import { styleRowHits } from '../app/src/ss-search.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -64,5 +65,14 @@ for (const [what, ok] of [
   ['an empty query gives no rows', rowsFor('').length === 0 && rowsFor('   ').length === 0],
   ['HOURS finds what hours finds', JSON.stringify(rowsFor('HOURS')) === JSON.stringify(rowsFor('hours'))],
 ]) { total++; if (!ok) errors.push(`Find All pages: ${what}`); }
+// Site Styles' Search styles (ss-search.js, ours): a row by its name, with the views that lead to it; every word must be in
+// the name; any case; nothing typed or nothing found gives no hits.
+const hitPaths = (q) => styleRowHits(q).map((h) => h.path);
+for (const [what, ok] of [
+  ['letter spacing: Headings and Paragraphs, all under Fonts', hitPaths('letter spacing').includes('Fonts > Headings > Letter Spacing') && hitPaths('letter spacing').includes('Fonts > Paragraphs > Letter Spacing') && hitPaths('letter spacing').every((p) => p.startsWith('Fonts > '))],
+  ['page width: Spacing, space.width first', styleRowHits('page width')[0]?.view === 'Spacing' && styleRowHits('page width')[0]?.key === 'space.width'],
+  ['LETTER SPACING finds what letter spacing finds', JSON.stringify(hitPaths('LETTER SPACING')) === JSON.stringify(hitPaths('letter spacing'))],
+  ['zzzz and an empty box: no hits', styleRowHits('zzzz').length === 0 && styleRowHits('').length === 0 && styleRowHits('  ').length === 0],
+]) { total++; if (!ok) errors.push(`Search styles: ${what}`); }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
