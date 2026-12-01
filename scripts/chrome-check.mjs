@@ -415,6 +415,26 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF print: ${name}: ${JSON.stringify({ before, r })}`); results.push({ name: `print: ${name}`, same: !!ok }); }
 }
+// Reduced motion (site.css, ours): at desktop width a section's Video background with a Mobile Fallback Image shows the
+// picture instead of the video when the visitor asks for less motion; without the emulation the video shows. Headless Chrome only.
+{ const KEY = 'fluid-editor:model:v2';
+  const page = { version: 1, title: 'Calm', header: { title: 'Calm', nav: [], actions: [] }, sections: [{ id: 'rm0', theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 },
+    bgKind: 'Video', bgVideo: 'clip.mp4', bgFallback: 'still.jpg', blocks: [] }] };
+  viewport(S, 1280, 800);
+  evalJs(S, `(() => { localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(page))}); return '1'; })()`);
+  goto(S, `${BASE}/page.html?saved`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(500);
+  const js = `(() => { const shown = (sel) => { const e = document.querySelector(sel); return e ? getComputedStyle(e).display : 'missing'; };
+    return JSON.stringify({ reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, width: innerWidth, video: shown('.section-background-video'), fallback: shown('.section-background-fallback') }); })()`;
+  const before = JSON.parse(evalJs(S, js));
+  const r = String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-reduced-motion', value: 'reduce' }], js })) : null;
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['without reduced motion the video shows and the fallback is hidden', !before.reduced && before.width >= 768 && before.video !== 'none' && before.video !== 'missing' && before.fallback === 'none'],
+    ['reduced motion is emulated at desktop width (headless Chrome only)', !!r?.reduced && r.width >= 768],
+    ['under reduced motion the fallback picture shows and the video is display none', !!r && r.fallback !== 'none' && r.fallback !== 'missing' && r.video === 'none'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF reduced motion: ${name}: ${JSON.stringify({ before, r })}`); results.push({ name: `reduced motion: ${name}`, same: !!ok }); }
+}
 // The Undo history (step-labels.js, ours): three named steps (a keyboard move, Cmd+D, Cmd+Shift+H); a right press on Undo
 // lists them newest first, the keys move and Escape gives the focus back; the third row undoes all three, and three Redos
 // walk forward to the hidden block again.
