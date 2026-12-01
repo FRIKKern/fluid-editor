@@ -1688,6 +1688,11 @@ body.is-preview #reload-preview { display: inline-flex; }
 .bp-frame-clip { height: 155px; background: #e4e4e4; }
 .bp-frame-clip video { display: block; width: 100%; height: 100%; object-fit: contain; }
 .bp-frame-scrub { display: block; width: 100%; margin: 8px 0 0; }
+.bp-frame-strip { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; margin: 4px 0; }
+.bp-frame-strip:empty { display: none; }
+.bp-frame-cell { display: block; padding: 0; border: 0; background: #e4e4e4; cursor: pointer; outline-offset: 0; }
+.bp-frame-cell canvas { display: block; width: 100%; height: auto; }
+.bp-frame-cell[aria-current] { outline: 2px solid #0e0e0e; }
 .bp-frame-time { font-size: 12px; line-height: 16px; color: #6f6f6f; font-variant-numeric: tabular-nums; }
 .bp-frame-acts { display: flex; justify-content: space-between; align-items: center; height: 40px; }
 .bp-frame-acts button { padding: 0; border: 0; background: none; color: #0e0e0e; font-size: 12px; font-weight: 500; letter-spacing: .5px; text-transform: uppercase; cursor: pointer; }
