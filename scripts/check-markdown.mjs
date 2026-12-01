@@ -20,6 +20,7 @@ import { demoModel } from '../app/src/demo.js';
 import { xIntent } from '../app/src/quote-share.js';
 import { chartMarkdown, menuMarkdown, frontMatter } from '../app/src/md-export-blocks.js';
 import { pageMarkdown } from '../app/src/export-markdown.js';
+import { formMarkdown } from '../app/src/md-export-form.js';
 import { markdownCopies, llmsTxt, withMarkdownCopies } from '../app/src/export-llms.js';
 import { codeFileName, extOfMode } from '../app/src/code-download.js';
 import { lineRange, CODE_LINES_SCRIPT } from '../app/src/code-lines.js';
@@ -488,6 +489,20 @@ for (const [name, ok, seen] of [
 ]) {
   n++;
   if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+}
+// Export Markdown form questions (md-export-form.js, ours): a Form is its name in bold, then its questions numbered, each
+// with (required) and its kind; a Radio's choices under it. On the page it is no longer left out.
+{
+  const esc = (t) => String(t ?? '').replace(/([\\`*_[\]])/g, '\\$1');
+  const form = { id: 'f', type: 'form', formName: 'Booking', fields: [{ label: 'Name', required: true }, { label: 'Email', kind: 'email' }, { label: 'Size', kind: 'radio', options: ['S', 'M'] }] };
+  const md = formMarkdown(form, esc), left = [], page = pageMarkdown({ title: 'P', sections: [{ id: 's', blocks: [form] }] }, left);
+  for (const [name, ok, seen] of [
+    ['Export Markdown form questions: the name, then each question numbered', ['**Booking**', '1. Name (required)', '2. Email *email*', '3. Size *pick one*', '   - S'].every((t) => md.includes(t)), md],
+    ['Export Markdown form questions: the page writes the form, nothing left out', page.includes('1. Name (required)') && !page.includes('is on the web page only') && !left.length, { page, left }],
+  ]) {
+    n++;
+    if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
 }
 if (bad) { console.error(`Markdown: ${bad} of ${n} wrong`); process.exit(1); }
 console.log(`Markdown: ${n} of ${n} match`);
