@@ -38,6 +38,8 @@ import { pairsFor } from '../app/src/font-pairs.js';
 import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.js';
 import { tableMarkdown, alertMarkdown, detailsMarkdown } from '../app/src/md-export-text.js';
 import { htmlMarkdown } from '../app/src/export-markdown.js';
+import { quotesFor, QUOTE_SETS } from '../app/src/smart-quotes.js';
+import { smartEdit } from '../app/src/text-smartpunct.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -430,6 +432,21 @@ for (const [what, ok] of [
     ["alertMarkdown('tip', 'Note well', 'Be on time') is a TIP alert with its title first", alertMarkdown('tip', 'Note well', 'Be on time') === '> [!TIP]\n> **Note well**\n> Be on time'],
     ["detailsMarkdown('Hours', 'Mon-Fri') holds '<summary>Hours</summary>' and the words", detailsMarkdown('Hours', 'Mon-Fri').includes('<summary>Hours</summary>') && detailsMarkdown('Hours', 'Mon-Fri').includes('\nMon-Fri\n')],
   ]) { total++; if (!ok) errors.push(`Export Markdown Text forms: ${what}`); }
+}
+// Typed quotes curl the page language's way (smart-quotes.js, text-smartpunct.js; ours): « » with no-break spaces in
+// French, „ “ in German, 「」 in Japanese, English for a language without its own; ' after a letter stays the apostrophe.
+{
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  for (const [what, ok] of [
+    ["quotesFor('fr').double is ['«\\u00a0', '\\u00a0»']", same(quotesFor('fr').double, ['«\u00a0', '\u00a0»'])],
+    ["quotesFor('de').double is ['„', '“']", same(quotesFor('de').double, ['„', '“'])],
+    ["quotesFor('ja').double is ['「', '」']", same(quotesFor('ja').double, ['「', '」'])],
+    ["quotesFor('xx') and quotesFor() are the English set", quotesFor('xx') === QUOTE_SETS.en && quotesFor() === QUOTE_SETS.en],
+    ["smartEdit(' ', '\"', 'de').text is '„'", smartEdit(' ', '"', 'de')?.text === '„'],
+    ["smartEdit('Haus', '\"', 'de').text is '“'", smartEdit('Haus', '"', 'de')?.text === '“'],
+    ["smartEdit('don', \"'\", 'fr').text is '’'", smartEdit('don', "'", 'fr')?.text === '’'],
+    ["smartEdit('', '\"') is still the English '“'", smartEdit('', '"')?.text === '“'],
+  ]) { total++; if (!ok) errors.push(`Smart quotes by language: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
