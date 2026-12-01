@@ -61,6 +61,7 @@ import { onLinkMenuKey } from './link-menu-keys.js';
 import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop } from './phone-order.js';
 import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with the find bar's marks
 import { tabArrows } from './tab-keys.js';
+import { bindKeyLift } from './key-lift.js';
 import { strokeArrows, choiceArrows, cornerFieldTab, backgroundKeys, bgKeysFresh, thickKeys } from './stroke-keys.js';
 import { blockKeyAction } from './block-keys.js'; import { nextInOrder, tabFrom } from './block-tab.js'; import { selectAllPick } from './select-all.js'; import { sameKind, selectKindLabel } from './select-kind.js';
 import { zKeyStep, zEndOrder, groupArrange, arrangeEnds } from './z-keys.js'; import { keepLabel, labelOf, nameSteps, pushStep, showStepsAs, undoHistoryMenu } from './step-labels.js'; import { stepWords } from './step-words.js';
@@ -187,6 +188,7 @@ let phonePeek = null; // the Desktop view's phone peek, bound below (phone-peek.
 let sel = null; // { sid, bid }
 let editing = null; // text edit session
 let gesture = null; // move or resize session
+let keyLift = null; // Space lifts the selection for keyboard moving, bound with the frame (key-lift.js)
 // A press with nothing selected, not yet let go and not past the drag's 10 px: Add Section stays (CAP-U9FADE4D.json).
 let pressFresh = false;
 const undoStack = [];
@@ -261,6 +263,7 @@ function note(text) {
 // base: what the phone order compares with, when a text's save while typing already laid the section out (textSave).
 // placed: a section whose phone places the edit set itself (a View Layouts pick), so it doesn't follow desktop then.
 function commit(before, label, force = false, base = before, placed = null) {
+  if (keyLift?.holding()) { updateUi(); return; } // an arrow on a lifted block: its drop makes the one step (key-lift.js)
   const foot = footAt !== null && JSON.stringify(model) === footAt; footAt = null;
   const alone = waveAlone !== null && JSON.stringify(model) === waveAlone ? sel?.sid : null; waveAlone = null;
   if (!force && JSON.stringify(model) === before) return;
@@ -10960,6 +10963,8 @@ function boot() {
     chrome.querySelector('button[data-sc="add-block"]')?.click();
   });
   doc.addEventListener('keydown', regionKey, true); // F6 from the canvas (region-keys.js)
+  keyLift = bindKeyLift(doc, { sel: () => sel, busy: () => !!gesture || !!editing || document.body.classList.contains('is-preview'), locked: () => anyLocked(selBlocks()), heldLock: () => note(sayLocked()), parentStack, model: () => JSON.stringify(model), commit, say: (t) => { keySay.textContent = t; },
+    restore: (sid, before) => { const i = model.sections.findIndex((s) => s.id === sid), was = JSON.parse(before).sections.find((s) => s.id === sid); if (i < 0 || !was) return; model.sections[i] = was; renderSectionDom(sid); updateUi(); } }, [document]); // before onKey (key-lift.js)
   doc.addEventListener('keydown', onKey); doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && document.body.classList.contains('is-preview')) setPreview(false); }); // a press on the previewed page moves keys here
   doc.addEventListener('click', (e) => {
     if (e.target.closest('a')) { e.preventDefault(); if (document.body.classList.contains('is-preview')) previewLinks.press(e.target.closest('a')); } else if (e.target.closest('[data-empty-add]')) openAddSection(null, true, e.target.closest('[data-empty-add]')); // appended: no section to place it by
