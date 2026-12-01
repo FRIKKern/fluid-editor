@@ -147,9 +147,11 @@ add('Product stacked with a Text: H Hug 150 tall, then W Hug 300 wide', hTyped &
 
 // Recent in Add Block (ours, not read on the oracle): with the stored list cleared, a Button then a Text added from the menu
 // open it again with a Recent group first, its tiles Text then Button; 'but' typed in Search shows no Recent head.
+// Add Block is opened as a person does: nothing selected and the pointer over the section, since a selected block takes
+// it off the chrome (U9, section-chrome.js), and each tile added leaves its new block selected.
 const recent = qs(`localStorage.removeItem('fe-recent-blocks'); const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.blocks = []; s.rows = { desktop: 30, mobile: 30 }; fe.load(next); await sleep(300);
   fe.addBlock(s.id, 'Text'); await sleep(80); fe.select(s.id, fe.model.sections[1].blocks[0].id); await sleep(80);
-  const menu = document.getElementById('add-block-menu'), open = async () => { document.querySelector('button[data-sc="add-block"]').click(); await sleep(150); };
+  const menu = document.getElementById('add-block-menu'), open = async () => { fe.select(null); await sleep(80); const f = document.getElementById('site-frame'); f.contentDocument.querySelector('section[data-section-id="' + s.id + '"]').dispatchEvent(new f.contentWindow.PointerEvent('pointermove', { bubbles: true })); await sleep(80); document.querySelector('button[data-sc="add-block"]').click(); await sleep(150); };
   for (const t of ['Button', 'Text']) { await open(); menu.querySelector('button[data-add="' + t + '"]').click(); await sleep(300); }
   await open();
   const head = menu.querySelector('.am-head')?.textContent, tiles = [...menu.querySelector('.am-grid').querySelectorAll('button[data-add]')].map((b) => b.dataset.add);
