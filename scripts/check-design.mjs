@@ -55,6 +55,7 @@ import { colsAt, fillCss } from '../app/src/text-columns-more.js';
 import { columnsCss, columnsRows } from '../app/src/text-columns.js';
 import { dropStyleCss, dropPalette } from '../app/src/drop-cap-style.js';
 import { dropCapCss, dropCapRows } from '../app/src/drop-cap.js';
+import { SOCIAL_SIZES, socialBox, socialFocal, socialNote, socialOut } from '../app/src/crop-social.js';
 
 // Export tries pictures as WebP (export-webp.js): the smaller data: address wins either way round; a canvas that hands back
 // PNG for 'image/webp' cannot write it; the note names the count and the bytes, and shrinkNote carries it.
@@ -482,6 +483,23 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (!css.includes(boxed) || !css.includes('initial-letter: 3')) throw new Error(`dropCapCss of a Boxed drop cap gives ${css}`);
   if (dropCapCss({ type: 'text', id: 'dc', design: { dropCap: true } }, null).includes('background')) throw new Error('a Plain drop cap draws a box');
   if (!dropCapRows({ dropCap: true, dropStyle: 'outlined' }).includes('data-dset="dropStyle" data-v="outlined" aria-label="Outlined style"')) throw new Error('the Design rows lack Style');
+}
+
+// Edit image's Social sizes (crop-social.js): a pick is the biggest box of its shape, round the focal point and inside
+// the picture; a crop big enough saves at the size, a smaller one at its own size, which the note says.
+{
+  const size = (n) => SOCIAL_SIZES.find((z) => z.name === n), post = size('Instagram post'), x = size('X header');
+  if (SOCIAL_SIZES.length !== 6) throw new Error(`Social sizes has ${SOCIAL_SIZES.length} sizes, want 6`);
+  const b = socialBox(post, 4000, 3000);
+  if (Math.abs((b[2] * 4000) / (b[3] * 3000) - 0.8) > 0.01) throw new Error(`socialBox of Instagram post on 4000 x 3000 gives ${b}`);
+  const xb = socialBox(x, 1500, 1500);
+  if (Math.abs((xb[2] * 1500) / (xb[3] * 1500) - 3) > 0.01) throw new Error(`socialBox of X header on 1500 x 1500 gives ${xb}`);
+  const left = socialBox(post, 4000, 3000, [0, 0.5]);
+  if (left[0] !== 0 || Math.abs(left[2] - b[2]) > 1e-9) throw new Error(`socialBox round a focal point at the left edge gives ${left}`);
+  if (JSON.stringify(socialFocal([0.2, 0.1], 90)) !== JSON.stringify([0.9, 0.2])) throw new Error(`socialFocal turned 90 gives ${socialFocal([0.2, 0.1], 90)}`);
+  if (!socialNote(post, [820, 1025]).includes('will be saved at 820 x 1025')) throw new Error(`socialNote of a small crop gives '${socialNote(post, [820, 1025])}'`);
+  if (socialNote(post, [2000, 2500]) !== '') throw new Error(`socialNote of a big crop gives '${socialNote(post, [2000, 2500])}'`);
+  if (JSON.stringify(socialOut(post, [2000, 2500])) !== '[1080,1350]' || JSON.stringify(socialOut(post, [820.4, 1025.3])) !== '[820,1025]') throw new Error('socialOut does not save at the size, or at a smaller crop\'s own');
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
