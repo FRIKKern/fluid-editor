@@ -41,6 +41,7 @@ import { tableMarkdown, alertMarkdown, detailsMarkdown } from '../app/src/md-exp
 import { htmlMarkdown } from '../app/src/export-markdown.js';
 import { quotesFor, QUOTE_SETS } from '../app/src/smart-quotes.js';
 import { smartEdit } from '../app/src/text-smartpunct.js';
+import { pictureDescription, isCameraFiller } from '../app/src/picture-meta.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -462,6 +463,27 @@ for (const [what, ok] of [
     ["smartEdit('don', \"'\", 'fr').text is '’'", smartEdit('don', "'", 'fr')?.text === '’'],
     ["smartEdit('', '\"') is still the English '“'", smartEdit('', '"')?.text === '“'],
   ]) { total++; if (!ok) errors.push(`Smart quotes by language: ${what}`); }
+}
+// A dropped or pasted picture's alt text from the description saved in the file (picture-meta.js; ours): an EXIF
+// ImageDescription, an XMP dc:description, camera filler skipped, nothing found ''.
+{
+  const ascii = (t) => [...t].map((c) => c.charCodeAt(0));
+  const jpeg = (seg) => new Uint8Array([0xff, 0xd8, ...seg, 0xff, 0xd9]);
+  const app = (m, body) => [0xff, m, (body.length + 2) >> 8, (body.length + 2) & 255, ...body];
+  // TIFF, little-endian: one entry, ImageDescription (0x010E) ASCII, its letters at offset 26.
+  const tiff = (t) => { const d = ascii(`${t}\0`); return [...ascii('II'), 42, 0, 8, 0, 0, 0, 1, 0, 0x0e, 0x01, 2, 0, d.length, 0, 0, 0, 26, 0, 0, 0, 0, 0, 0, 0, ...d]; };
+  const exif = jpeg(app(0xe1, [...ascii('Exif\0\0'), ...tiff('Harbour at dawn')]));
+  const xmp = jpeg(app(0xe1, ascii('http://ns.adobe.com/xap/1.0/\0<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF><rdf:Description><dc:description><rdf:Alt><rdf:li xml:lang="x-default">Red door</rdf:li></rdf:Alt></dc:description></rdf:Description></rdf:RDF></x:xmpmeta>')));
+  const filler = jpeg(app(0xe1, [...ascii('Exif\0\0'), ...tiff('OLYMPUS DIGITAL CAMERA')]));
+  for (const [what, ok] of [
+    ["a JPEG with an Exif ImageDescription 'Harbour at dawn' gives 'Harbour at dawn'", pictureDescription(exif) === 'Harbour at dawn'],
+    ["a JPEG with an XMP dc:description 'Red door' gives 'Red door'", pictureDescription(xmp) === 'Red door'],
+    ["isCameraFiller('OLYMPUS DIGITAL CAMERA'), 'SONY DSC' and 'IMG_2041.JPG' are true", isCameraFiller('OLYMPUS DIGITAL CAMERA') && isCameraFiller('SONY DSC') && isCameraFiller('IMG_2041.JPG')],
+    ["isCameraFiller('Harbour at dawn') is false", !isCameraFiller('Harbour at dawn')],
+    ['bytes with neither give an empty string', pictureDescription(jpeg([])) === '' && pictureDescription(new Uint8Array(40)) === ''],
+    ['a camera-filler description gives an empty string', pictureDescription(filler) === ''],
+    ['a long description is cut to 125 letters at a word', ((d) => d.length > 0 && d.length <= 125 && !d.endsWith(' '))(pictureDescription(jpeg(app(0xe1, ascii(`<x:xmpmeta><dc:title>${'word '.repeat(40)}</dc:title></x:xmpmeta>`)))))],
+  ]) { total++; if (!ok) errors.push(`Picture description: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
