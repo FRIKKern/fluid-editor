@@ -26,6 +26,9 @@ import { stepWords } from '../app/src/step-words.js';
 import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
 import { linkIssues, anchorsOf } from '../app/src/check-links.js';
+import { renamePage, updateLinks, linksTo } from '../app/src/page-rename.js';
+import { makePage, madePages } from '../app/src/page-list.js';
+import { keyFor } from '../app/src/model-key.js';
 import { DEMO } from '../app/src/demo-data.js';
 import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
 import { pageSettingsHtml } from '../app/src/page-settings.js';
@@ -369,6 +372,28 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (linkIssues('https://example.com', ctx) !== null) errors.push("linkIssues('https://example.com') is not null");
   const anchors = anchorsOf({ sections: [{ anchor: 'pricing', blocks: [{ id: 'b1', html: '<h2 id="team">Team</h2>' }] }] });
   if (!['pricing', 'team', 'b1'].every((a) => anchors.includes(a))) errors.push(`anchorsOf misses a section anchor, heading id or block id: got ${anchors.join(' ')}`);
+}
+// A made page is renamed from its Pages menu row (page-rename.js, ours): its model and earlier saves move to the new
+// name's key and its address follows the name; an empty name is refused; Update links points /old and /old#part at /new.
+{ const mem = new Map(), store = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => { mem.set(k, String(v)); }, removeItem: (k) => { mem.delete(k); } };
+  const made = makePage('About Us', { version: 1, sections: [{ id: 's1', blocks: [{ id: 'b1', type: 'text', html: '<p>Hi</p>', note: 'check' }] }] }, store);
+  if (made?.name !== 'about-us') errors.push(`makePage('About Us') in a memory store: want about-us, got ${made?.name}`);
+  store.setItem(`${keyFor('about-us')}:saves`, JSON.stringify([{ at: 1, model: { sections: [] } }]));
+  const page = renamePage('about-us', 'Our Story', store), kept = JSON.parse(store.getItem(keyFor('our-story')) || 'null');
+  if (page?.name !== 'our-story' || page?.title !== 'Our Story') errors.push(`renamePage('about-us', 'Our Story'): want our-story, got ${JSON.stringify(page)}`);
+  if (kept?.sections?.[0]?.blocks?.[0]?.note !== 'check' || kept?.title !== 'Our Story') errors.push(`renamePage: the model under our-story lost its sections or title: ${JSON.stringify(kept)}`);
+  if (JSON.parse(store.getItem(`${keyFor('our-story')}:saves`) || '[]')[0]?.at !== 1) errors.push('renamePage: the earlier saves did not move to our-story');
+  if ([...mem.keys()].some((k) => k.includes('about-us'))) errors.push(`renamePage: a key still names about-us: ${[...mem.keys()].join(' ')}`);
+  if (madePages(store).map((p) => p.name).join() !== 'our-story') errors.push(`renamePage: the made pages are ${JSON.stringify(madePages(store))}`);
+  if (renamePage('our-story', '  ', store) !== null || !store.getItem(keyFor('our-story'))) errors.push('renamePage to an empty name: want null and the page kept');
+  if (renamePage('about', 'Story', store) !== null) errors.push("renamePage of a site page ('about'): want null");
+  const linking = { sections: [{ id: 's2', blocks: [{ id: 'b2', type: 'button', label: 'Read', href: '/about-us' }, { id: 'b3', type: 'text', html: '<p><a href="/about-us#team">Team</a> <a href="/about-usual">x</a></p>' }] }] };
+  const out = updateLinks(linking, 'about-us', 'our-story'), [btn, txt] = out.sections[0].blocks;
+  if (btn.href !== '/our-story') errors.push(`updateLinks of a Button to /about-us: want /our-story, got ${btn.href}`);
+  if (!txt.html.includes('href="/our-story#team"') || !txt.html.includes('href="/about-usual"')) errors.push(`updateLinks of a Text link to /about-us#team: want /our-story#team and /about-usual kept, got ${txt.html}`);
+  if (linking.sections[0].blocks[0].href !== '/about-us') errors.push('updateLinks changed the model it was given');
+  const counts = linksTo('about-us', [{ name: 'home', title: 'Home', model: linking }, { name: 'contact', title: 'Contact', model: out }]);
+  if (counts.length !== 1 || counts[0].name !== 'home' || counts[0].count !== 2) errors.push(`linksTo('about-us'): want home with 2, got ${JSON.stringify(counts)}`);
 }
 // Page Settings' SEO Title (page-seo-title.js, ours): empty, the Title — the site's name; set, its own words. The box sits
 // under Title, named SEO Title, with a 'n / 60' counter; the search preview cuts it past 60 characters.

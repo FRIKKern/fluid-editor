@@ -1414,6 +1414,8 @@ body.is-preview #preview .tb-close { display: block; }
 .pl-remove:hover, .pl-remove:focus-visible { background: #f2f2f2; }
 .pl-settings { border-bottom: 1px solid #ececec; }
 .pl-name-row { padding: 6px 12px; }
+.pl-note { font: 400 12px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #c0392b; white-space: nowrap; }
+.pl-note:empty { display: none; }
 .pl-name { box-sizing: border-box; width: 100%; padding: 6px 8px; border: 1px solid #d4d4d4; border-radius: 3px; font: 400 14px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; }
 /* The Sections list (section-outline.js, ours): a button first in the bar's right group, its rows under it. */
 .so-menu { position: relative; display: flex; }
