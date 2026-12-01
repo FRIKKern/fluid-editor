@@ -36,6 +36,7 @@ import { markdownHtml } from '../app/src/markdown.js';
 import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
 import { pairsFor } from '../app/src/font-pairs.js';
 import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.js';
+import { isHtmlFile, htmlFileBody } from '../app/src/html-drop.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -416,6 +417,18 @@ for (const [what, ok] of [
     ["readingLine of a 700-word page in 'no' is '4 min lesing'", readingLine(page(700), 'no') === '4 min lesing'],
     ["readingLine of a 700-word page with 12 pictures is '4 min read · 12 pictures', with 3 no count", readingLine(page(700, 12)) === '4 min read · 12 pictures' && readingLine(page(700, 3)) === '4 min read'],
   ]) { total++; if (!ok) errors.push(`Content Link reading line: ${what}`); }
+}
+// A dropped .html or .htm file (html-drop.js, ours): its main element, else its article, else its body, with the head, its
+// title, scripts, styles, forms, frames and event attributes cut before the paste cleanup reads it (no doc here, so the cut html).
+{
+  const page = '<html><head><title>T</title><script>x()</script></head><body><nav>Menu</nav><main><h2>Hi</h2><p onclick="x()">One <b>two</b></p></main></body></html>';
+  const html = htmlFileBody(null, page), noMain = htmlFileBody(null, '<body><p>Body <i>words</i></p><form><input name="q">Find</form><iframe src="/x">f</iframe></body>');
+  for (const [what, ok] of [
+    ["htmlFileBody of a page holds its main's h2 words and 'two' bold", /<h2>Hi<\/h2>/.test(html) && /<(b|strong)>two<\/\1>/.test(html)],
+    ["htmlFileBody of a page holds neither 'Menu', '<script', 'onclick' nor 'T'", !['Menu', '<script', 'onclick', 'T'].some((w) => html.includes(w))],
+    ['htmlFileBody with no main takes the body, without its form or frame', noMain.includes('Body <i>words</i>') && !/form|Find|iframe|>f</.test(noMain)],
+    ["isHtmlFile({ name: 'page.HTM' }) is true and isHtmlFile({ name: 'a.txt' }) false", isHtmlFile({ name: 'page.HTM' }) && !isHtmlFile({ name: 'a.txt' })],
+  ]) { total++; if (!ok) errors.push(`HTML file drop: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
