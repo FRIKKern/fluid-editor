@@ -31,7 +31,7 @@ const act = (name) => click(`panel.querySelector('[data-shape-act="${name}"]')`)
 const onoff = (key) => click(`panel.querySelector('input[data-design="${key}"]')`);
 const type = (sel, v) => { q(`const e = ${sel}; e.value = '${v}'; e.dispatchEvent(new Event('change', { bubbles: true })); await sleep(260); return 'true';`); };
 const labels = () => q(`return JSON.stringify([...panel.querySelectorAll('.sp-label, .bp-subhead, .bp-thead > span:first-child')].map((e) => e.textContent.trim()));`);
-const rowsOk = (want) => { const got = labels().filter((x) => !['Opacity', 'Rotate', 'Scale', 'Offset', 'Skew', 'Anchor', 'Columns', 'Drop Cap', 'Lines', 'Font'].includes(x)); return [want.join() === got.join(), got.join()]; };
+const rowsOk = (want) => { const got = labels().filter((x) => !['Opacity', 'Rotate', 'Scale', 'Offset', 'Skew', 'Anchor', 'Columns', 'Drop Cap', 'Lines', 'Font', 'Callout'].includes(x)); return [want.join() === got.join(), got.join()]; };
 
 openDesign();
 let r = read();
@@ -1617,6 +1617,24 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   add('Quote style: the published page HTML holds the style', pub === true, JSON.stringify(pub));
   const pp = pick('Plain'), plain = look();
   add('Quote style: Plain is the quote as before, one step', pp?.steps === 1 && plain?.cls === 'sqs-quote-block-contents' && plain.bar === '0px' && plain.radius === 0 && plain.style === null && plain.mark === plain0.mark, JSON.stringify([pp, plain]));
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
+// Callout (text-callout.js; ours, not read on the oracle): a Text with Callout Warning on the Design tab, one undo step ->
+// the canvas draws the box; the published block has role=note, a band with computed border-left-width 4px and a title
+// 'Warning' before the words; the title's contrast on the box is at least 4.5 by contrastOf; None -> as before, one step.
+{
+  const sleepJs = 'const sleep = (ms) => new Promise((res) => setTimeout(res, ms));';
+  const co = evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); fe.setBp('desktop'); await sleep(400); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 30, mobile: 30 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); const m = JSON.parse(JSON.stringify(fe.model)), b = m.sections[1].blocks.at(-1); b.html = '<p>Back up the site before you change its domain.</p>'; fe.load(m); await sleep(400); return JSON.stringify({ sid: s.id, id: b.id }); })()`);
+  const pick = (v) => evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.select('${co.sid}', '${co.id}'); await sleep(150); const panel = document.getElementById('block-panel'); if (panel.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(200); panel.querySelector('[data-btab="Design"]')?.click(); await sleep(150); const e = panel.querySelector('[data-dset="callout"][data-v="${v}"]'); if (!e) return JSON.stringify(null); const was = fe.undoDepth; e.click(); await sleep(400); return JSON.stringify({ steps: fe.undoDepth - was, callout: fe.model.sections[1].blocks.find((o) => o.id === '${co.id}').design?.callout ?? null }); })()`);
+  const canvas = () => evalJs(S, `(() => { const W = document.getElementById('site-frame').contentWindow, box = W.document.querySelector('.fe-block-${co.id} .fe-callout'); return JSON.stringify(box ? { role: box.getAttribute('role'), band: W.getComputedStyle(box).borderLeftWidth } : null); })()`);
+  const published = () => evalJs(S, `(async () => { ${sleepJs} const { exportHtml } = await import('./src/render.js'); const { contrastOf } = await import('./src/theme-rows.js'); const x = document.createElement('iframe'); x.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; const done = new Promise((res) => { x.onload = res; }); x.srcdoc = exportHtml(fe.model, ''); document.body.append(x); await done; await sleep(300); const W = x.contentWindow, blk = x.contentDocument.querySelector('.fe-block-${co.id}'), box = blk?.querySelector('.fe-callout'), words = blk?.querySelector('.sqs-html-content'); const rgb = (c) => ({ rgb: c.match(/[\\d.]+/g).slice(0, 3).map(Number) }); let out = { words: !!words, box: null }; if (box) { const t = box.querySelector('.fe-callout-title'), c = W.getComputedStyle(box); out.box = { role: box.getAttribute('role'), band: c.borderLeftWidth, bandStyle: c.borderLeftStyle, title: t?.textContent.trim() ?? null, first: !!t && !!words && !!(t.compareDocumentPosition(words) & 4), named: box.getAttribute('aria-labelledby') === t?.id, ratio: t ? contrastOf(rgb(W.getComputedStyle(t).color), rgb(c.backgroundColor), {}) : 0 }; } x.remove(); return JSON.stringify(out); })()`);
+  const before = published();
+  const w = pick('warning'), onCanvas = canvas(), pub = published();
+  add('Callout: Warning is one undo step, drawn on the canvas', w?.steps === 1 && w.callout === 'warning' && onCanvas?.role === 'note' && onCanvas.band === '4px', JSON.stringify([w, onCanvas]));
+  add('Callout: published, a note with a 4px band, Warning first', pub.box?.role === 'note' && pub.box.band === '4px' && pub.box.bandStyle === 'solid' && pub.box.title === 'Warning' && pub.box.first && pub.box.named, JSON.stringify(pub));
+  add('Callout: the title reads at 4.5 or more on the box', pub.box?.ratio >= 4.5, JSON.stringify(pub.box?.ratio));
+  const n = pick(''), after = published();
+  add('Callout: None is the Text as before, one step', before.words && before.box === null && n?.steps === 1 && n.callout === null && after.words && after.box === null && canvas() === null, JSON.stringify([before, n, after]));
   evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
