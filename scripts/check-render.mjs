@@ -35,6 +35,7 @@ import { fillTokens } from '../app/src/text-tokens.js';
 import { soundcloudPlayer } from '../app/src/soundcloud-block.js';
 import { vcard } from '../app/src/contact-card.js';
 import { infoBarHtml, openNow } from '../app/src/info-bar.js';
+import { waHref, smsHref } from '../app/src/info-bar-chat.js';
 import { marksOf } from '../app/src/menu-filter.js';
 import { autoLinks } from '../app/src/text-autolink.js';
 import { averageColour } from '../app/src/image-tint.js';
@@ -767,6 +768,18 @@ const ibOk = ibOn.includes('href="tel:+471234"') && ibOn.includes('href="mailto:
   && exportHtml({ title: 'Info', header: { title: 'Site', nav: [] }, infoBar: { on: true, phone: '1' }, sections: [{ ...base, blocks: [] }] }, '').includes('class="fe-info-bar');
 console.log(`A Mobile Information Bar holds Call, Email and Hours, and reads Open now from the clock: ${ibOk ? 'yes' : `NO ${ibOn}`}`);
 if (!ibOk) process.exitCode = 1;
+
+// Its WhatsApp and Text buttons (info-bar-chat.js): wa.me takes the digits after the country code and the message as
+// ?text=; a number without + gives none; Apple's sms: takes &body=. Past four buttons, the rest go under More.
+const ibChat = infoBarHtml({ on: true, phone: '+4712345678', whatsapp: 'same', sms: true });
+const ibFull = infoBarHtml({ on: true, phone: '+4712345678', whatsapp: 'same', sms: true, email: 'a@b.co', address: 'Oslo' });
+const ibChatOk = waHref('+47 123 45 678', 'Hi there') === 'https://wa.me/4712345678?text=Hi%20there' && waHref('123', '') === null
+  && smsHref('+4712345678', 'Hi', true) === 'sms:+4712345678&body=Hi' && smsHref('+4712345678', 'Hi') === 'sms:+4712345678?body=Hi'
+  && ibChat.includes('href="https://wa.me/4712345678"') && /<a[^>]*href="sms:\+4712345678"[^>]*>Text<\/a>/.test(ibChat) && !ibChat.includes('data-info-more')
+  && /data-info-more[^>]*>More<\/button><div class="fe-info-list" id="fe-info-more-list" hidden><a[^>]*mailto:a@b\.co[^>]*>Email<\/a><a[^>]*>Directions<\/a><\/div>/.test(ibFull)
+  && infoBarHtml({ on: true, phone: '1234', whatsapp: 'same' }).includes('wa.me') === false;
+console.log(`A Mobile Information Bar offers WhatsApp and Text, the rest under More past four: ${ibChatOk ? 'yes' : `NO ${ibChat} | ${ibFull}`}`);
+if (!ibChatOk) process.exitCode = 1;
 
 // Code Injection (code-injection.js): Export HTML writes Site Header then This Page Header just before </head> and Site
 // Footer just before </body>; with all three empty the file is the same as without. A page read back takes the site's two
