@@ -64,6 +64,7 @@ import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
 import { keptDelay, leaveSave, delayListHtml, DEFAULT_DELAY } from '../app/src/autosave-delay.js';
+import { MORE_HINTS, hintIn } from '../app/src/key-hints-more.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -683,6 +684,26 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave with dirty false: want false');
   const list = delayListHtml(60000), checked = [...list.matchAll(/aria-checked="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
   if (!/aria-checked="true"[^>]*>After 1 minute</.test(list) || !checked.includes('After 1 minute') || !list.includes('aria-checked="false" data-ms="30000">After 30 seconds')) errors.push(`delayListHtml(60000): want 'After 1 minute' alone of the waits aria-checked true, got ${list}`);
+}
+// More key hints (key-hints-more.js, ours): every MORE_HINTS row names a Keyboard Shortcuts sheet row, Bold reads ⌘B on a
+// Mac and Ctrl+B elsewhere, and no MORE_HINTS button is in key-hints.js's HINTS already. Both modules that hold the rows need
+// a page to load, so their rows are read as text.
+{
+  const src = (f) => readFileSync(new URL(`../app/src/${f}`, import.meta.url), 'utf8');
+  const str = String.raw`(?:'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)")`;
+  const rows = [...src('shortcuts-sheet.js').matchAll(new RegExp(String.raw`^  \[${str}, ${str}, ${str}`, 'gm'))].map((m) => ({ label: m[3] ?? m[4], keys: (m[5] ?? m[6]).replace(/\\(.)/g, '$1') }));
+  const hints = src('key-hints.js').match(/export const HINTS = \[([\s\S]*?)\n\];/)?.[1] ?? '';
+  const sels = [...hints.matchAll(/^  \['([^']+)'/gm)].map((m) => m[1]);
+  if (rows.length < 40) errors.push(`More key hints: SHORTCUTS read as text gave ${rows.length} rows, want 40 or more`);
+  if (sels.length < 9 || !hints.includes('...MORE_HINTS')) errors.push(`More key hints: HINTS read as text gave ${sels.length} selectors and ${hints.includes('...MORE_HINTS') ? '' : 'no '}...MORE_HINTS`);
+  if (!MORE_HINTS.length) errors.push('More key hints: MORE_HINTS is empty');
+  for (const [sel, label] of MORE_HINTS) {
+    if (!rows.some((r) => r.label === label)) errors.push(`More key hints: ${sel} names '${label}', not a row in SHORTCUTS`);
+    if (sels.includes(sel)) errors.push(`More key hints: ${sel} is in HINTS already`);
+  }
+  if (hintIn(rows, 'Bold', undefined, true) !== '⌘B') errors.push(`hintIn(rows, 'Bold', undefined, true): want '⌘B', got ${JSON.stringify(hintIn(rows, 'Bold', undefined, true))}`);
+  if (hintIn(rows, 'Bold', undefined, false) !== 'Ctrl+B') errors.push(`hintIn(rows, 'Bold', undefined, false): want 'Ctrl+B', got ${JSON.stringify(hintIn(rows, 'Bold', undefined, false))}`);
+  if (hintIn(rows, 'One step forward or backward', 1, true) !== '⇧↓') errors.push(`hintIn(rows, 'One step forward or backward', 1, true): want '⇧↓', got ${JSON.stringify(hintIn(rows, 'One step forward or backward', 1, true))}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
