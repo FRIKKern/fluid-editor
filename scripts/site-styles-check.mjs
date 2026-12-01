@@ -777,7 +777,7 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
 // link styles (ours): Site Styles > Links sets how a Text block's link looks: Underline On hover takes the line away until
 // a hover, Thickness 3 draws it 3px; a Button keeps its own decoration; each change is one Cmd+Z; the published page has it.
 {
-  const { renderPage } = await import('../app/src/render.js');
+  const { exportHtml } = await import('../app/src/render.js');
   goto(S, `${BASE}/index.html`); await pause(800);
   evalJs(S, `(() => { localStorage.clear(); return 'true'; })()`);
   goto(S, `${BASE}/index.html`); await pause(1500);
@@ -802,7 +802,7 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   const ls2 = evalJs(S, lsRead);
   add('link styles: Thickness 3 draws the line 3px', ls2.thick === '3px' && ls2.depth === ls1.depth + 1, JSON.stringify(ls2));
   add('link styles: a Button keeps its decoration', ls2.btn === ls0.btn, JSON.stringify({ before: ls0.btn, after: ls2.btn }));
-  const lsHtml = renderPage(evalJs(S, `JSON.stringify(fe.model)`));
+  const lsHtml = exportHtml(evalJs(S, `JSON.stringify(fe.model)`), ''); // the whole file: renderPage writes the sections only, no head
   add('link styles: the published page has the link look', typeof lsHtml === 'string' && lsHtml.includes('text-decoration-thickness: 3px') && lsHtml.includes('a:not(.sqs-block-button-element):hover'), String(lsHtml?.length));
   evalJs(S, `(() => { document.activeElement?.blur(); return 'true'; })()`); // Cmd+Z in the value box would undo its text
   browser(S, 'press', 'Meta+z'); await pause(300);
