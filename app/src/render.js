@@ -29,6 +29,7 @@ import { CHART_MOTION_SCRIPT } from './chart-motion.js';
 import { appearAttr, QUOTE_APPEAR_SCRIPT } from './quote-appear.js';
 import { pieSlices } from './pie-slices.js';
 import { BG_VIDEO_SCRIPT } from './bg-video.js';
+import { IMAGE_EFFECT_PAUSE_SCRIPT } from './image-effect-pause.js';
 import { bgFocalStyle, bgOverlayHtml } from './section-bg-look.js';
 import { CODE_COPY_SCRIPT } from './code-copy.js';
 import { PAGE_A11Y_SCRIPT } from './page-a11y.js';
@@ -1375,7 +1376,8 @@ ${FORM_ERRORS_SCRIPT}
 ${FORM_POPUP_LINK_SCRIPT}
 (${bindPhonePrefix})(document);
 (${bindFormDraft})(document);
-(() => { ${IMAGE_EFFECT_SCRIPT} })();${motionScript(model)}${siteAnimStyle(model.siteStyles) ? `
+(() => { ${IMAGE_EFFECT_SCRIPT} })();
+${IMAGE_EFFECT_PAUSE_SCRIPT}${motionScript(model)}${siteAnimStyle(model.siteStyles) ? `
 ${SITE_ANIM_SCRIPT}` : ''}</script>
 </body>
 </html>
