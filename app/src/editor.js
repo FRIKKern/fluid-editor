@@ -119,6 +119,7 @@ import { scaleLinked, designTwin, poseTwin, scaleStep } from './scale-link.js';
 import { bindRotateDial } from './rotate-dial.js';
 import { colGapOf } from './text-columns.js';
 import { blockMenuKeys } from './menu-keys.js'; import { sectionMenuHtml, cellShift, bindSectionPages } from './section-menu.js';
+import { insertRows, removeRow, removeEmptyRows, emptyRows, rowBlocker, bindRowCount } from './row-insert.js';
 import { sectionChromeKeys, isChromeKey, pickSection } from './chrome-keys.js';
 import { bindQuickAdd, isQuickAddKey, quickAddSection } from './addsec-quick.js';
 import { isViewKey, readPlace, givePlace } from './view-switch.js';
@@ -10093,13 +10094,14 @@ function onContextMenu(e) {
 // A right press on an empty spot of a section's grid, on desktop: the section menu there (section-menu.js), in the block
 // menu's place, so its keys are the block menu's.
 function openSectionMenu(e) {
-  if (bp !== 'desktop') return;
   const spot = emptySpot(e, (sid) => (S(sid) && sectionEl(sid) ? measure(feEl(sid)) : null));
   if (!spot) return;
   e.preventDefault();
   closeFloating();
-  contextMenu.innerHTML = sectionMenuHtml({ canPaste: !!readClip(), canEarlier: hasEarlier(clipHistory(), readClip()) });
-  Object.assign(contextMenu.dataset, { sid: spot.sid, cell: spot.cell.join(), x: e.clientX, y: e.clientY });
+  const s = S(spot.sid), blocker = rowBlocker(s.blocks, spot.cell[0], bp);
+  const rows = { blocker: blocker && tileName(blocker), empties: emptyRows(s.blocks, s.rows[bp], bp).length };
+  contextMenu.innerHTML = sectionMenuHtml({ canPaste: !!readClip(), canEarlier: hasEarlier(clipHistory(), readClip()), phone: bp !== 'desktop', rows });
+  Object.assign(contextMenu.dataset, { sid: spot.sid, cell: spot.cell.join(), x: e.clientX, y: e.clientY, typed: '' });
   contextMenu.setAttribute('aria-label', 'Section actions');
   contextMenu.hidden = false;
   atPointer(contextMenu, e.clientX, e.clientY);
@@ -10125,6 +10127,30 @@ function sectionMenuAct(act) {
     const all = selectAllPick({ metaKey: true, code: 'KeyA' }, { sel: sel?.sid === sid ? sel : null, hoverSid: sid, section: S, view: bp, busy: false });
     if (all) select(all);
   } else if (act === 'sm-edit') openEditSection(sid);
+  else if (act.startsWith('sm-row') || act === 'sm-rows-empty') rowsAct(sid, act, cell[0], +(contextMenu.querySelector('[data-cm="sm-row-in"]')?.dataset.n || 1));
+}
+// Insert Row Here, Remove Row Here and Remove Empty Rows (row-insert.js) on this view's layout, one undo step each.
+function rowsAct(sid, act, row, n) {
+  const s = S(sid);
+  if (s.locked) { sayHeld(); updateUi(); return; }
+  const before = JSON.stringify(model);
+  let areas, by, label;
+  if (act === 'sm-row-in') { areas = insertRows(s.blocks, row, n, bp); by = n; label = n > 1 ? `Inserted ${n} rows at row ${row}` : `Inserted a row at row ${row}`; }
+  else if (act === 'sm-row-out') {
+    const out = removeRow(s.blocks, row, bp);
+    if (out.blocker) { note(`${tileName(out.blocker)} sits in row ${row}`); updateUi(); return; }
+    areas = out.areas; by = -1; label = `Removed row ${row}`;
+  } else {
+    const out = removeEmptyRows(s.blocks, s.rows[bp], bp);
+    areas = out.areas; by = -out.count; label = `Removed ${out.count} empty rows`;
+  }
+  // A locked block keeps its place (block-lock.js), so rows that would move one are not opened or closed.
+  if (anyLocked(s.blocks.filter((b, i) => !same(lay(b).area, areas[i])))) { note(sayLocked()); updateUi(); return; }
+  s.blocks.forEach((b, i) => { lay(b).area = areas[i]; });
+  s.rows[bp] = Math.max(1, s.rows[bp] + by);
+  growRows(s);
+  renderSectionDom(sid);
+  commit(before, label);
 }
 contextMenu.addEventListener('mousedown', (e) => e.preventDefault());
 contextMenu.addEventListener('click', (e) => {
@@ -10659,6 +10685,7 @@ function boot() {
   frame.contentDocument.addEventListener('pointerdown', () => { closeFloating(); closeSectionPanel(); }, true);
   frame.contentDocument.addEventListener('contextmenu', onContextMenu);
   menuKeys.watch(frame.contentDocument);
+  bindRowCount([document, frame.contentDocument], { menu: contextMenu, open: () => !contextMenu.hidden && !!contextMenu.dataset.sid }); // a number typed before Insert Row Here (row-insert.js)
   chromeKeys.watch(frame.contentDocument);
   // Add Block and Layers give the focus back to the section button that opened them, as Edit Section does.
   const panelBack = () => { const p = !addMenu.hidden ? addMenu : !layersPanel.hidden ? layersPanel : null; return p && p.dataset.sid === chromeSid() ? (p === addMenu ? 'add-block' : 'layers') : null; };

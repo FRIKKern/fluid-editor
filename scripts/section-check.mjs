@@ -660,6 +660,58 @@ const sectionDrag = [];
   console.log('Section drag'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
   evalJs(S, `fe.select(null)`);
 }
+// Insert Row Here and Remove Row Here (ours, not read on the oracle: row-insert.js). One 10-row section with Shapes a on
+// 2/2/4/8, b on 6/2/9/8 and c on 3/12/8/18; a right press on the empty cell at row 5, line 22: Insert Row Here leaves a,
+// moves b to 7/2/10/8, grows c to 3/12/9/18 and gives 11 rows; Remove Row Here there puts them back; on row 6, where b
+// starts, Remove Row Here is off and names it (B sits in this row); 3 typed before the press inserts 3 rows; Remove Empty Rows on a
+// section with empty rows 4 to 6 moves b up by 3. One undo step each, each undone by one fe.undo().
+const rowInsert = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = (id, area) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area, z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 4, 10], z: 1, justify: 'center', align: 'center' } } });
+    const load = async (rows, blocks) => { fe.load({ version: 1, title: 't', sections: [{ id: 's0', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: rows, mobile: 30 }, blocks }] }); await sleep(300); };
+    const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, menu = document.getElementById('context-menu');
+    const look = () => { const s = fe.model.sections[0]; return { ...Object.fromEntries(s.blocks.map((b) => [b.id, b.layout.desktop.area.join('/')])), rows: s.rows.desktop, depth: fe.undoDepth }; };
+    const open = async (row, line) => {
+      for (const id of ['context-menu', 'arrange-menu']) document.getElementById(id).hidden = true;
+      const g = d.querySelector('section[data-section-id="s0"] .fluid-engine'); g.scrollIntoView({ block: 'center' }); await sleep(150);
+      const cs = W.getComputedStyle(g), q = g.getBoundingClientRect(), cols = cs.gridTemplateColumns.split(' ').map(parseFloat), rows = cs.gridTemplateRows.split(' ').map(parseFloat), cg = parseFloat(cs.columnGap) || 0, rg = parseFloat(cs.rowGap) || 0;
+      const x = q.left + cols.slice(0, line - 1).reduce((a, w) => a + w + cg, 0) + cols[line - 1] / 2, y = q.top + rows.slice(0, row - 1).reduce((a, h) => a + h + rg, 0) + rows[row - 1] / 2;
+      const at = d.elementFromPoint(x, y);
+      at.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2 })); await sleep(100);
+      return { onBlock: !!at.closest('.fe-block'), open: !menu.hidden };
+    };
+    const row = (label) => [...menu.querySelectorAll('[role="menuitem"]')].find((i) => i.getAttribute('aria-label') === label);
+    const press = async (label) => { const it = row(label); if (!it || it.disabled) return false; it.click(); await sleep(200); return true; };
+    const out = {};
+    await load(10, [shape('a', [2, 2, 4, 8]), shape('b', [6, 2, 9, 8]), shape('c', [3, 12, 8, 18])]);
+    out.start = look(); out.spot = await open(5, 22); out.inserted = await press('Insert Row Here') && look();
+    out.spot2 = await open(5, 22); out.removed = await press('Remove Row Here') && look();
+    fe.undo(); await sleep(200); out.undo1 = look(); fe.undo(); await sleep(200); out.undo2 = look();
+    await open(6, 22); const off = row('Remove Row Here'); out.blocked = { off: !!off?.disabled, title: off?.getAttribute('title') ?? null };
+    menu.hidden = true; await open(5, 22);
+    d.dispatchEvent(new W.KeyboardEvent('keydown', { key: '3', bubbles: true, cancelable: true })); await sleep(60);
+    out.typed = row('Insert Rows Here: 3') ? await press('Insert Rows Here: 3') && look() : null;
+    fe.undo(); await sleep(200); out.undo3 = look();
+    await load(9, [shape('a', [1, 2, 4, 8]), shape('b', [7, 2, 10, 8]), shape('c', [1, 12, 4, 18])]);
+    out.empty0 = look(); await open(5, 22); out.emptied = await press('Remove Empty Rows') && look();
+    fe.undo(); await sleep(200); out.undo4 = look();
+    return JSON.stringify(out); })()`);
+  const at = (o, a, b, c, rows) => !!o && o.a === a && o.b === b && o.c === c && o.rows === rows;
+  const A = '2/2/4/8', B = '6/2/9/8', C = '3/12/8/18', d0 = r.start.depth;
+  const diffs = [(r.spot.onBlock || !r.spot.open) && `the right press at row 5, line 22 gave ${JSON.stringify(r.spot)}`,
+    !at(r.inserted, A, '7/2/10/8', '3/12/9/18', 11) && `Insert Row Here gave ${JSON.stringify(r.inserted)}`, r.inserted && r.inserted.depth - d0 !== 1 && `Insert Row Here took ${r.inserted.depth - d0} undo steps`,
+    !at(r.removed, A, B, C, 10) && `Remove Row Here gave ${JSON.stringify(r.removed)}`, r.removed && r.removed.depth - d0 !== 2 && `Remove Row Here took ${r.removed.depth - d0 - 1} undo steps`,
+    !at(r.undo1, A, '7/2/10/8', '3/12/9/18', 11) && `undo 1 gave ${JSON.stringify(r.undo1)}`, !at(r.undo2, A, B, C, 10) && `undo 2 gave ${JSON.stringify(r.undo2)}`,
+    (!r.blocked.off || r.blocked.title !== 'B sits in this row') && `Remove Row Here on row 6 gave ${JSON.stringify(r.blocked)}`,
+    !at(r.typed, A, '9/2/12/8', '3/12/11/18', 13) && `3 typed then Insert Rows Here: 3 gave ${JSON.stringify(r.typed)}`, !at(r.undo3, A, B, C, 10) && `undo 3 gave ${JSON.stringify(r.undo3)}`,
+    !at(r.emptied, '1/2/4/8', '4/2/7/8', '1/12/4/18', 6) && `Remove Empty Rows gave ${JSON.stringify(r.emptied)}`, r.emptied && r.emptied.depth - r.empty0.depth !== 1 && `Remove Empty Rows took ${r.emptied.depth - r.empty0.depth} undo steps`,
+    !at(r.undo4, '1/2/4/8', '7/2/10/8', '1/12/4/18', 9) && `undo 4 gave ${JSON.stringify(r.undo4)}`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  rowInsert.push({ ok: !diffs.length, diffs, ...r });
+  console.log('Row insert'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+  evalJs(S, `fe.select(null)`);
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, sectionLock, sectionDrag }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, sectionLock, sectionDrag, rowInsert }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);

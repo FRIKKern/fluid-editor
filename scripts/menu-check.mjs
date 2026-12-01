@@ -477,7 +477,7 @@ add('J14: Column 10 and Height 4, Enter: the Shape on 2/10/6/16 in one undo step
 add('J14: Width 30 marks the Width field and the Shape stays; one undo gives 2/3/5/9', ps.row && ps.wide?.area === '2/10/6/16' && ps.wide.marked && ps.wide.why !== '' && ps.wide.open && ps.wide.steps === 1 && ps.wide.closed && ps.undone === '2/3/5/9', JSON.stringify({ wide: ps.wide, undone: ps.undone }));
 
 // The section menu (ours, not read on the oracle): one 12-row section with a Text t on 2/3/5/9, selected and copied with Cmd+C;
-// a right press on the empty cell at row 7, line 15 opens a menu of 8 items with Paste here on; it puts the copy at 7/15/10/21,
+// a right press on the empty cell at row 7, line 15 opens a menu of 11 items with Paste here on; it puts the copy at 7/15/10/21,
 // and one undo takes it back.
 const sm = evalJs(S, `(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -504,7 +504,7 @@ const sm = evalJs(S, `(async () => {
   out.undone = fe.model.sections[1].blocks.length;
   return JSON.stringify(out);
 })()`);
-add('Section menu: a right press on an empty cell, Paste here at 7/15, undone', !sm.onBlock && sm.items.length === 8 && sm.pasteOn && sm.count === 2 && sm.area === '7/15/10/21' && sm.closed && sm.undone === 1, JSON.stringify(sm));
+add('Section menu: a right press on an empty cell, Paste here at 7/15, undone', !sm.onBlock && sm.items.length === 11 && sm.pasteOn && sm.count === 2 && sm.area === '7/15/10/21' && sm.closed && sm.undone === 1, JSON.stringify(sm));
 
 // The Properties keys (ours, not on the oracle: its menu shows no keys for these rows, CAP-COPYANIM.json): two Shapes a and b,
 // a with a Rotate of 30. Cmd+Alt+C on a, Cmd+Alt+V on b: b turns 30 in one undo step; Cmd+Alt+H hides b on mobile.
