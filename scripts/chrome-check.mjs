@@ -1093,6 +1093,36 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF hash on load: ${name}: ${JSON.stringify({ id, hit, miss })}`); results.push({ name: `hash on load: ${name}`, same: !!ok }); }
 }
+// A link to another page of the site shows that page's card (link-peek.js, ours): on page.html (the demo) a Text link to
+// /about held 600 ms shows a .fe-link-peek with the About page's title and pageDescription; leaving takes it away, Escape
+// too; links to https://example.com and #s2 show none.
+{ viewport(S, 1280, 800);
+  goto(S, `${BASE}/page.html`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(300);
+  const r = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+    const { pageDescription } = await import('./src/render.js'); const about = (await import('./src/pages/about.js')).PAGE;
+    const host = document.querySelector('main#page .fe-block .sqs-html-content, main#page .fe-block') || document.querySelector('main#page');
+    const mk = (href, text) => { const a = document.createElement('a'); a.href = href; a.textContent = text; host.append(' ', a); return a; };
+    const about1 = mk('/about', 'About us'), ext = mk('https://example.com', 'Elsewhere'), sec = mk('#s2', 'Below');
+    const over = (a) => a.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+    const out = (a) => a.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: document.body }));
+    const card = () => document.querySelector('.fe-link-peek');
+    over(about1); await sleep(600);
+    const c = card(), shown = c ? { title: c.querySelector('.fe-link-peek-title')?.textContent, text: c.querySelector('.fe-link-peek-text')?.textContent || '', tied: about1.getAttribute('aria-describedby') === c.id, focus: document.activeElement === document.body } : null;
+    out(about1); await sleep(50); const gone = !card() && !about1.hasAttribute('aria-describedby');
+    over(ext); await sleep(600); const extNone = !card(); out(ext);
+    over(sec); await sleep(600); const secNone = !card(); out(sec);
+    over(about1); await sleep(600); const again = !!card();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(50); const esc = !card(); out(about1);
+    return JSON.stringify({ shown, want: { title: about.title, text: pageDescription(about) }, gone, extNone, secNone, again, esc }); })()`);
+  const steps = [
+    ['/about held 600 ms shows the About title and description, tied by aria-describedby', !!r.shown && r.shown.title === r.want.title && !!r.want.text && r.shown.text === r.want.text && r.shown.tied],
+    ['moving the pointer off removes it', r.gone === true],
+    ['https://example.com shows none', r.extNone === true],
+    ['#s2 shows none', r.secNone === true],
+    ['Escape closes it while hovering', r.again === true && r.esc === true],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF link peek: ${name}: ${JSON.stringify(r)}`); results.push({ name: `link peek: ${name}`, same: !!ok }); }
+}
 // The Undo history (step-labels.js, ours): three named steps (a keyboard move, Cmd+D, Cmd+Shift+H); a right press on Undo
 // lists them newest first, the keys move and Escape gives the focus back; the third row undoes all three, and three Redos
 // walk forward to the hidden block again.

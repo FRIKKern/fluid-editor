@@ -1044,6 +1044,11 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .search-status:empty { min-height: 0; }
 .search-pages { margin: 4px 0 0; font-size: 14px; line-height: 1.4; color: inherit; }
 .search-pages a { color: inherit; text-decoration: underline; }
+/* A link to another page of the site shows that page's card under it (ours, link-peek.js). */
+.fe-link-peek { position: absolute; z-index: 1000; display: flex; flex-direction: column; gap: 4px; width: 280px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 12px; background: rgb(255, 255, 255); color: rgb(0, 0, 0); border-radius: 8px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18); font-size: 14px; line-height: 1.4; pointer-events: none; }
+.fe-link-peek-pic { width: 100%; height: 120px; object-fit: cover; border-radius: 4px; }
+.fe-link-peek-title { font-weight: 500; font-size: 15px; }
+.fe-link-peek-text { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 mark.fe-find { background: rgb(255, 230, 120); color: inherit; }
 mark.fe-find.is-current { background: rgb(255, 170, 60); }
 /* Quick preview's dropdown under the box (ours, search-preview.js): up to 6 matches, the match in bold, its heading under it. */

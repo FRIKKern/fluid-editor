@@ -39,6 +39,7 @@ import { PAGE_A11Y_SCRIPT } from './src/page-a11y.js';
 import { MENU_TABS_SCRIPT } from './src/menu-tabs.js';
 import { SEARCH_FIND_SCRIPT } from './src/search-find.js';
 import { bindSearchPages } from './src/search-pages.js';
+import { bindLinkPeek } from './src/link-peek.js';
 import { SEARCH_PREVIEW_SCRIPT } from './src/search-preview.js';
 import { ARCHIVE_PICKER_SCRIPT } from './src/archive-tile.js';
 import { AUDIO_SCRIPT } from './src/audio-block.js';
@@ -143,6 +144,7 @@ new Function(SEARCH_FIND_SCRIPT)(); // a Search Field finds and marks words on t
   };
   const hrefOf = (name, q) => `page.html?${name ? `page=${name}&` : ''}${keep ? 'saved&' : ''}find=${encodeURIComponent(q)}`;
   bindSearchPages(document, { pages: ['', ...PAGES].filter((n) => n !== (slug || '')).map((name) => ({ name, label: LABELS[name] })), modelOf, hrefOf });
+  bindLinkPeek(document, { pages: ['', ...PAGES], here: slug || '', modelOf, labels: LABELS }); // a link to another page shows its card
   // Opened from that list (?find=words), the page marks the words and shows the first, as a search here would.
   const words = new URLSearchParams(location.search).get('find')?.trim();
   if (words) window.__searchFind?.mark(words);
