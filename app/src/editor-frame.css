@@ -138,6 +138,9 @@ body.is-preview .fe-indicator, body.is-preview .fe-grid-row, body.is-preview .fe
 .stack-gap-handle.is-row i { width: 5px; height: 24px; }
 .stack-child-container { position: relative; }
 .fe-indicator.is-kid { position: absolute; inset: 0; }
+/* A hidden block's place, while its Layers row is pointed at or focused (layers-point.js). */
+.fe-layer-ghost { pointer-events: none; z-index: 999998; border: 1px dashed rgb(2, 122, 255); background: rgba(2, 122, 255, 0.06); }
+body.is-preview .fe-layer-ghost { display: none; }
 .sqs-block-stack { position: relative; }
 /* A page with no sections: one Add Section button in the middle of the canvas (section-chrome.js EMPTY_PAGE_HTML), as the section edges' own. */
 .fe-empty-page { min-height: 70vh; display: grid; place-items: center; }

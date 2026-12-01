@@ -85,7 +85,7 @@ import { addBlockMenuKeys } from './add-block-keys.js';
 import { layoutsPanelKeys } from './layouts-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, openPhoneMenu } from './phone-overrides.js';
 import { newField, changeFieldKind, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, optionMenuHtml, optionMenuAct, OPTION_MENU_LABELS, pasteOptions, formView, setFormView, bindPhonePrefix } from './form-fields.js';
-import { bindOptionPaste } from './option-paste.js';
+import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
 import './code-keys.js'; import './code-pairs.js';
 import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
@@ -511,6 +511,8 @@ function drawHover() {
   if (!b) return;
   const ind = doc.createElement('div');
   ind.className = 'fe-indicator is-hover';
+  // A stack's child (pointed at from its Layers row): the ring on the child's own box.
+  if (parentStack(sid, hoverBid)) { ind.classList.add('is-kid'); el.append(ind); return; }
   setArea(ind, lay(b).area);
   ind.style.zIndex = String(10000 + lay(b).z);
   feEl(sid).append(ind);
@@ -8966,6 +8968,9 @@ layersPanel.addEventListener('keydown', (e) => {
 // rows make way when its edge crosses their center, and the drop numbers the blocks 1 to n, the front
 // row highest. One undo step.
 let rowDragged = false; // the click that ends a drag selects nothing
+// A row pointed at or focused rings its block on the canvas, a hidden block's a dashed ghost (layers-point.js).
+bindLayersPoint(layersPanel, { setHover, measure, view: () => win,
+  at: (sid, bid) => { const b = S(sid) && B(sid, bid); return b ? { fe: feEl(sid), area: parentStack(sid, bid) ? null : lay(b).area, hidden: !!lay(b).hidden, el: blockEl(bid) } : null; } });
 layersPanel.addEventListener('pointerdown', (e) => {
   rowDragged = false;
   const li = e.target.closest('li[data-layer]');

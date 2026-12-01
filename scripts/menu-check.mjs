@@ -99,6 +99,33 @@ add('J14: the moved row keeps the focus, and the move is one undo step', keys.mo
 add('J08: one Cmd+Z puts the rows and the stacking back', JSON.stringify(keys.back.rows) === '[1,0]' && keys.back.top === 1 && keys.back.depth === keys.was.depth, JSON.stringify(keys.back));
 add('J14: ArrowDown, Home and End move the focus through the Layers rows', keys.down === 0 && keys.home === 1 && keys.end === 0, JSON.stringify({ down: keys.down, home: keys.home, end: keys.end }));
 
+// J08 (ours, not read on the oracle): a focused Layers row rings its block on the canvas; a hidden block's row shows a dashed
+// ghost on its area. Escape closes Layers and leaves neither, and no undo step is made.
+const point = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const L = (a, hidden) => ({ desktop: { area: a, z: 1, ...(hidden ? { hidden: true } : {}) }, mobile: { area: [a[0], 2, a[2], 10], z: 1 } });
+  const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.rows = { desktop: 30, mobile: 30 };
+  s.blocks = [{ id: 'a', type: 'shape', layout: L([2, 3, 5, 9]) }, { id: 'b', type: 'shape', layout: L([6, 3, 9, 9], true) }];
+  fe.load(next); await sleep(200);
+  const f = document.getElementById('site-frame'), d = f.contentDocument;
+  d.querySelector('section[data-section-id="' + s.id + '"]').scrollIntoView({ block: 'center' }); await sleep(100);
+  // Layers opens on the selected block's section; then nothing is selected, so a's ring is the hover's, not the selection's.
+  fe.select(s.id, 'a'); await sleep(60);
+  document.querySelector('button[data-sc="layers"]').click(); await sleep(100);
+  fe.select(null); await sleep(60);
+  const panel = document.getElementById('layers-panel');
+  const row = (id) => panel.querySelector('li[data-layer="' + id + '"]');
+  const marks = () => ({ rings: [...d.querySelectorAll('.fe-indicator.is-hover')].map((e) => e.style.gridArea), ghosts: [...d.querySelectorAll('.fe-layer-ghost')].map((e) => e.style.gridArea) });
+  const open = !panel.hidden && !!row('a') && !!row('b');
+  row('a').focus(); await sleep(80); const onA = marks();
+  row('b').focus(); await sleep(80); const onB = marks();
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(80);
+  return JSON.stringify({ open, onA, onB, after: marks(), closed: panel.hidden, depth: fe.undoDepth });
+})()`);
+add('J08: a focused Layers row rings its block on the canvas', point.open && JSON.stringify(point.onA) === '{"rings":["2 / 3 / 5 / 9"],"ghosts":[]}', JSON.stringify({ open: point.open, onA: point.onA }));
+add('J08: a hidden block\'s focused row shows a dashed ghost on its area', JSON.stringify(point.onB) === '{"rings":[],"ghosts":["6 / 3 / 9 / 9"]}', JSON.stringify(point.onB));
+add('J08: Escape closes Layers and leaves no ring or ghost, and no undo step', point.closed && JSON.stringify(point.after) === '{"rings":[],"ghosts":[]}' && point.depth === 0, JSON.stringify({ closed: point.closed, after: point.after, depth: point.depth }));
+
 // J14 (ours, not read on the oracle): Add Block from the keyboard. 'butt' typed in Search, then Enter, adds a Button and
 // closes the menu; opened again, ArrowDown from Search focuses the first tile and ArrowRight the second. A 'v' typed on a
 // tile goes back to Search holding 'v', and Backspace on a tile goes back and empties it.
