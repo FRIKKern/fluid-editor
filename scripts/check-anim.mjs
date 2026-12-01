@@ -30,6 +30,8 @@ import { VIDEO_VIEW_SCRIPT } from '../app/src/video-view.js';
 import { hideOnScroll, bindInfoHide } from '../app/src/info-bar-hide.js';
 import { swingAt, SWING_MS } from '../app/src/compare-hint.js';
 import { IMAGE_COMPARE_SCRIPT } from '../app/src/image-compare.js';
+import { resumeWorth, keptPlaces } from '../app/src/audio-resume.js';
+import { AUDIO_NEXT_SCRIPT } from '../app/src/audio-next.js';
 
 let fails = 0, total = 0;
 const is = (what, ok) => { total++; if (!ok) { fails++; console.log(`anim DIFF ${what}`); } };
@@ -242,6 +244,15 @@ is(`swingAt(0.75) is between 30 and 40 (${swingAt(0.75)})`, swingAt(0.75) > 30 &
 for (let i = 0; i <= 20; i++) is(`swingAt(${i / 20}) stays within 30 and 70 (${swingAt(i / 20)})`, swingAt(i / 20) >= 30 && swingAt(i / 20) <= 70);
 is(`SWING_MS is 1200 (${SWING_MS})`, SWING_MS === 1200);
 is('IMAGE_COMPARE_SCRIPT holds bindCompareHint and parses', (() => { try { new Function(IMAGE_COMPARE_SCRIPT); return IMAGE_COMPARE_SCRIPT.includes('bindCompareHint'); } catch { return false; } })());
+
+// A published Audio block left part way offers to resume on the next visit (audio-resume.js): past 15 s, before the last 15, for 30 days.
+is('resumeWorth(8, 1800) is false', resumeWorth(8, 1800) === false);
+is('resumeWorth(760, 1800) is true', resumeWorth(760, 1800) === true);
+is('resumeWorth(1790, 1800) is false', resumeWorth(1790, 1800) === false);
+is('keptPlaces drops a place older than 30 days', Object.keys(keptPlaces('{"p|a1":{"t":760,"at":0}}', 31 * 86400000)).length === 0);
+is('keptPlaces keeps a place from yesterday', keptPlaces('{"p|a1":{"t":760,"at":0}}', 86400000)['p|a1']?.t === 760);
+is('keptPlaces reads broken text as none', Object.keys(keptPlaces('{', 0)).length === 0);
+is('AUDIO_NEXT_SCRIPT parses and holds bindAudioResume', (() => { try { new Function(AUDIO_NEXT_SCRIPT); return AUDIO_NEXT_SCRIPT.includes('bindAudioResume'); } catch { return false; } })());
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);
