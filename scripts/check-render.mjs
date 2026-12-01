@@ -27,6 +27,7 @@ import { textHighlightCss } from '../app/src/text-highlight.js';
 import { visibleSections } from '../app/src/section-hide.js';
 import { embedMedia } from '../app/src/export-media.js';
 import { shrinkPictures } from '../app/src/export-shrink.js';
+import { withPhoneCopies, phoneCopies, copyName } from '../app/src/export-srcset.js';
 import { embedFonts } from '../app/src/export-fonts.js';
 import { embedPlayer } from '../app/src/embed-players.js';
 import { pageSchemaHtml } from '../app/src/page-schema.js';
@@ -291,6 +292,18 @@ const shrinkOk = srcOf(picBig) === redrawn && picBig.count === 1 && picBig.befor
   && srcOf(picWorse) === bigPic && picWorse.count === 0 && JSON.stringify(picIn) === picWas;
 console.log(`Export shrinks a large data: picture and leaves the rest: ${shrinkOk ? 'yes' : `NO ${JSON.stringify([picBig, picSmall, picWeb, picWorse].map((r) => [srcOf(r).length, r.count, r.before, r.after]))}`}`);
 if (!shrinkOk) process.exitCode = 1;
+
+// Export gives a large picture a phone copy: its <img> names the 1200 px copy and itself in srcset, sizes 100vw; an <img>
+// with no copy stays as written; a picture 900 px wide gets none; the copy's file is cat-1200.jpg beside cat.jpg.
+const phoneHtml = withPhoneCopies('<img src="data:image/jpeg;base64,AAA" alt="">', { 'data:image/jpeg;base64,AAA': { src: 'data:image/jpeg;base64,BB', width: 2400 } });
+const phonePlain = '<img src="data:image/jpeg;base64,CCC" alt="">';
+const phoneNone = await phoneCopies(shrinkModel(bigPic), async () => ({ width: 900, shrink: async () => smallPic }));
+const phoneSome = await phoneCopies(shrinkModel(bigPic), async () => ({ width: 2400, shrink: async () => smallPic }));
+const phoneOk = phoneHtml.includes('srcset="data:image/jpeg;base64,BB 1200w, data:image/jpeg;base64,AAA 2400w"') && phoneHtml.includes('sizes="100vw"')
+  && withPhoneCopies(phonePlain, { 'data:image/jpeg;base64,AAA': { src: 'data:image/jpeg;base64,BB', width: 2400 } }) === phonePlain
+  && Object.keys(phoneNone).length === 0 && phoneSome[bigPic]?.src === smallPic && phoneSome[bigPic]?.width === 2400 && copyName('cat.jpg') === 'cat-1200.jpg';
+console.log(`Export gives a large picture a 1200 px phone copy in its srcset: ${phoneOk ? 'yes' : `NO ${JSON.stringify([phoneHtml, Object.keys(phoneNone).length, Object.keys(phoneSome).length])}`}`);
+if (!phoneOk) process.exitCode = 1;
 
 // Export puts the page's fonts in the file: a font-service link becomes its Latin @font-face rules with each font file as
 // a data: address; with the service unreachable the link stays and its family is named.

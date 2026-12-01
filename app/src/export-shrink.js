@@ -3,7 +3,10 @@
 // stack's children too) that is wider than MAX_WIDTH px or larger than MAX_BYTES is redrawn at most MAX_WIDTH wide, as
 // JPEG at 85% quality, or PNG when it has see-through parts. The smaller file goes in the export; a redraw that comes
 // back larger leaves the original. Web addresses, SVG and GIF (vector, moving) stay as they are. The editor's model and
-// its Save keep the originals. `redraw(src)` resolves to { width, shrink() }: the editor passes canvasRedraw, a check fakes it.
+// its Save keep the originals. `redraw(src)` resolves to { width, shrink(maxWidth) }: the editor passes canvasRedraw, a check
+// fakes it. Each picture still wider than 1200 px also gets a phone copy in the returned model's phoneCopies (export-srcset.js).
+import { phoneCopies } from './export-srcset.js';
+
 export const MAX_WIDTH = 2400, MAX_BYTES = 600 * 1024;
 
 const RASTER = /^data:image\/(png|jpe?g|webp|bmp);base64,/i;
@@ -14,15 +17,15 @@ export function dataBytes(src) {
   return Math.floor((b64.length * 3) / 4) - (b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0);
 }
 
-// The browser's redraw: { width } of the picture, and shrink() to a data: address at most MAX_WIDTH wide.
+// The browser's redraw: { width } of the picture, and shrink(max) to a data: address at most max (MAX_WIDTH) wide.
 export async function canvasRedraw(src) {
   const img = new Image();
   img.src = src;
   await img.decode();
   return {
     width: img.naturalWidth,
-    shrink: async () => {
-      const w = Math.min(MAX_WIDTH, img.naturalWidth), h = Math.max(1, Math.round((img.naturalHeight * w) / img.naturalWidth));
+    shrink: async (max = MAX_WIDTH) => {
+      const w = Math.min(max, img.naturalWidth), h = Math.max(1, Math.round((img.naturalHeight * w) / img.naturalWidth));
       const canvas = document.createElement('canvas');
       canvas.width = w; canvas.height = h;
       const ctx = canvas.getContext('2d');
@@ -58,9 +61,12 @@ export async function shrinkPictures(model, redraw) {
     return done.get(node);
   };
   for (const key of ['sections', 'footer']) if (copy[key]) await walk(copy[key]);
-  return { model: copy, ...sum };
+  copy.phoneCopies = await phoneCopies(copy, redraw);
+  return { model: copy, ...sum, phones: Object.keys(copy.phoneCopies).length };
 }
 
 const size = (b) => (b >= 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`);
-// The words after 'Exported page.html' when pictures were made smaller: ', 4 pictures made smaller: 18.2 MB to 2.1 MB'.
-export const shrinkNote = ({ count, before, after }) => (count ? `, ${count} picture${count === 1 ? '' : 's'} made smaller: ${size(before)} to ${size(after)}` : '');
+// The words after 'Exported page.html' when pictures were made smaller: ', 4 pictures made smaller: 18.2 MB to 2.1 MB',
+// then ', 6 phone copies' when large pictures got one.
+export const shrinkNote = ({ count, before, after, phones = 0 }) => (count ? `, ${count} picture${count === 1 ? '' : 's'} made smaller: ${size(before)} to ${size(after)}` : '')
+  + (phones ? `, ${phones} phone cop${phones === 1 ? 'y' : 'ies'}` : '');
