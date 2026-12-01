@@ -46,6 +46,7 @@ import { smartEdit } from '../app/src/text-smartpunct.js';
 import { findTimes, toLocal, relDay } from '../app/src/local-times.js';
 import { templateHits } from '../app/src/addsec-search.js';
 import { addSectionPanelHtml } from '../app/src/add-section.js';
+import { isHtmlFile, htmlFileBody } from '../app/src/html-drop.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -532,6 +533,19 @@ for (const [what, ok] of [
     ["the panel with 'zzz' says No sections match with a Clear button", none.includes('No sections match') && none.includes('data-as-clear')],
     ['the panel with no words draws the box and the category tiles', /data-as-search[^>]*value=""/.test(addSectionPanelHtml('Intro')) && addSectionPanelHtml('Intro').includes('data-as-template="intro-') && !addSectionPanelHtml('Intro').includes('as-hits')],
   ]) { total++; if (!ok) errors.push(`Add a Section search: ${what}`); }
+}
+// A dropped .html file (html-drop.js, ours): its main is kept, its head, title, scripts, menus outside main and on* attributes go.
+{
+  const body = htmlFileBody(null, '<html><head><title>T</title><script>x()</script></head><body><nav>Menu</nav><main><h2>Hi</h2><p onclick="x()">One <b>two</b></p></main></body></html>');
+  const art = htmlFileBody(null, '<body><header>Site</header><article><p>Words</p><form><input name="q"><button>Go</button></form><iframe src="x"></iframe></article></body>');
+  for (const [what, ok] of [
+    ['the page holds its h2 with its words', /<h2>Hi<\/h2>/.test(body)],
+    ["the page holds 'two' bold", /<b>two<\/b>/.test(body)],
+    ["the page holds no 'Menu', '<script', 'onclick' or title 'T'", !body.includes('Menu') && !body.includes('<script') && !body.includes('onclick') && !body.includes('T')],
+    ['a page with no main keeps its article, without its form or frame', art.includes('Words') && !art.includes('Site') && !art.includes('Go') && !art.includes('<form') && !art.includes('<iframe')],
+    ["isHtmlFile({ name: 'page.HTM' }) is true", isHtmlFile({ name: 'page.HTM' }) === true],
+    ["isHtmlFile({ name: 'a.txt' }) is false", isHtmlFile({ name: 'a.txt' }) === false],
+  ]) { total++; if (!ok) errors.push(`HTML drop: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
