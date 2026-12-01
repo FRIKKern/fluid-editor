@@ -36,6 +36,7 @@ import { markdownHtml } from '../app/src/markdown.js';
 import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
 import { pairsFor } from '../app/src/font-pairs.js';
 import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.js';
+import { stepSections, placeWords } from '../app/src/step-where.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -416,6 +417,20 @@ for (const [what, ok] of [
     ["readingLine of a 700-word page in 'no' is '4 min lesing'", readingLine(page(700), 'no') === '4 min lesing'],
     ["readingLine of a 700-word page with 12 pictures is '4 min read · 12 pictures', with 3 no count", readingLine(page(700, 12)) === '4 min read · 12 pictures' && readingLine(page(700, 3)) === '4 min read'],
   ]) { total++; if (!ok) errors.push(`Content Link reading line: ${what}`); }
+}
+// Where a step happened (step-where.js, ours): Undo and Redo add the section a step touched when it is not the one in view.
+{
+  const model = demoModel(), [a, b] = model.sections, t = b.blocks[0].id;
+  b.name = 'About';
+  for (const [what, ok] of [
+    ["stepSections('Moved t to 2/3/5/9') gives the section holding block t", JSON.stringify(stepSections(`Moved ${t} to 2/3/5/9`, model)) === JSON.stringify([b.id])],
+    ["stepSections of a section's own step gives that section", JSON.stringify(stepSections(`Section ${a.id} gap set to 4`, model)) === JSON.stringify([a.id])],
+    ["placeWords([sidB], model, sidA) is ' in About'", placeWords([b.id], model, a.id) === ' in About'],
+    ["placeWords([sidA], model, sidA) is ''", placeWords([a.id], model, a.id) === ''],
+    ["placeWords([sidA, sidB], model, null) is ' in 2 sections'", placeWords([a.id, b.id], model, null) === ' in 2 sections'],
+    ["placeWords([], model, null) is ''", placeWords([], model, null) === ''],
+    ['an unnamed section goes by its first words, cut at 24 letters', /^ in .{1,25}$/.test(placeWords([a.id], model, null))],
+  ]) { total++; if (!ok) errors.push(`Step place: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
