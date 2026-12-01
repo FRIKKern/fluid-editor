@@ -9,6 +9,7 @@ import { mixTiles, layoutTheme } from '../app/src/section-layouts.js';
 import { addSectionPanelHtml, savedAddHtml } from '../app/src/add-section.js';
 import { templateSection, hasTemplates } from '../app/src/section-templates.js';
 import { SHOWCASE_TEMPLATES } from '../app/src/section-showcase.js';
+import { starterModel, starterListHtml } from '../app/src/page-starters.js';
 import { otherPagesHtml, firstWords } from '../app/src/page-sections.js';
 import { savedSections, writeSaved, renameSaved, endRename, mergeSaved, removeSavedKeep, restoreSaved, savedSearch } from '../app/src/saved-sections.js';
 import { fontListTop } from '../app/src/font-list.js';
@@ -137,6 +138,21 @@ try {
     const hit = (p, q) => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3];
     if (bl.some((x, i) => bl.some((y, j) => j > i && hit(x.layout.desktop.area, y.layout.desktop.area)))) errors.push(`templateSection ${key}: two blocks overlap on desktop`);
   }
+}
+// Page starters (New Page in the Pages menu): Contact is a form section and a map section, FAQ holds an accordion, Blank
+// has no sections, an unknown kind is null, every id is new, and the list offers About, Contact, Services and FAQ.
+{
+  let n = 0;
+  const id = () => `p${n++}`, contact = starterModel('contact', id), faq = starterModel('faq', id);
+  const has = (m, type) => (m?.sections || []).filter((s) => s.blocks.some((b) => b.type === type)).length;
+  if (contact?.sections?.length !== 2 || has(contact, 'form') !== 1 || has(contact, 'map') !== 1) errors.push('starterModel contact: not two sections, one with a form and one with a map');
+  if (!has(faq, 'accordion')) errors.push('starterModel faq: no accordion');
+  const ids = [contact, faq].flatMap((m) => (m?.sections || []).flatMap((s) => [s.id, ...s.blocks.map((b) => b.id)]));
+  if (new Set(ids).size !== ids.length) errors.push('starterModel: two sections or blocks share an id');
+  if (starterModel('blank', id)?.sections?.length !== 0) errors.push('starterModel blank: has sections, or no model');
+  if (starterModel('nope', id) !== null) errors.push('starterModel: an unknown kind is not null');
+  const list = starterListHtml();
+  for (const name of ['Blank', 'About', 'Contact', 'Services', 'FAQ']) if (!list.includes(`>${name}</li>`)) errors.push(`New Page starters: no ${name} row`);
 }
 // Rename in Saved: a saved section renamed Hero A reads Hero A when the panel is drawn again; Escape on a second
 // rename, or an empty name, keeps Hero A. A browser's storage stands in as a map.
