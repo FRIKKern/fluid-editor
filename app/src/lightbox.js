@@ -30,7 +30,7 @@ export function bindLightbox(d, live = () => true) {
       if (r.feScroll !== k || (--k.n > 0 && !all)) return;
       r.style.overflow = k.o; r.style.paddingRight = k.p;
       delete r.feScroll; delete r.feUnlock;
-      w.scrollTo(k.x, k.y);
+      w.scrollTo({ left: k.x, top: k.y, behavior: 'instant' });
     };
   };
   const close = (box, popped) => {

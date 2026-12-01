@@ -126,7 +126,7 @@ if (key) addEventListener('storage', (e) => {
   // A new block video under reduced motion does not autoplay, as on the first draw (VIDEO_SCRIPT).
   if (calm.matches) for (const v of document.querySelectorAll('video[autoplay]')) { v.removeAttribute('autoplay'); v.autoplay = false; v.pause(); }
   startPageMotion(document, rowsOf, { calm: true });
-  scrollTo(x, y);
+  scrollTo({ left: x, top: y, behavior: 'instant' });
 });
 document.documentElement.dataset.rendered = 'true';
 </script>

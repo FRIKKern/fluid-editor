@@ -227,7 +227,7 @@ add('Undo brings A\'s effect back', sortJ(effect()) === sortJ(orig) && evalJs(S,
 evalJs(S, `(() => { document.getElementById('save').click(); return 'true'; })()`);
 await pause(600);
 goto(S, `${BASE}/page.html?saved`); await pause(1200);
-evalJs(S, `(() => { document.querySelector('.imageEffectContainer').scrollIntoView(); return 'true'; })()`); await pause(500);
+evalJs(S, `(() => { document.querySelector('.imageEffectContainer').scrollIntoView({ behavior: 'instant' }); return 'true'; })()`); await pause(500);
 const page = evalJs(S, `(() => { const box = document.querySelector('.imageEffectContainer.is-on'); if (!box) return JSON.stringify(null); const c = box.querySelector('canvas'), g = c.getContext('webgl'), p = new Uint8Array(4); g.readPixels(c.width >> 1, c.height >> 1, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p); return JSON.stringify({ w: c.width, a: p[3], img: getComputedStyle(box.parentElement.querySelector('img')).visibility, k: JSON.parse(box.dataset.effect).k }); })()`);
 add('The page draws it, the picture hidden', page && page.w > 0 && page.a === 255 && page.img === 'hidden' && page.k === 3, JSON.stringify(page));
 

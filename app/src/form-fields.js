@@ -209,7 +209,7 @@ const LB_OPEN = "if(document.querySelector('.fluid-engine.is-editing')&&!documen
   + "if(!n){n=this.feLb=this.parentNode.nextElementSibling.cloneNode(true);n.querySelectorAll('[id^=fe-field-]').forEach(function(x){x.id+='-lb'});n.querySelectorAll('[for^=fe-field-]').forEach(function(x){x.htmlFor+='-lb'});['aria-labelledby','aria-describedby'].forEach(function(a){n.querySelectorAll('['+a+'^=fe-field-]').forEach(function(x){x.setAttribute(a,x.getAttribute(a)+'-lb')})});document.body.append(n)}n.classList.add('is-open');"
   // The page under it does not scroll while it is open: the same lock as the image lightbox (lightbox.js).
   + "var r=document.documentElement;if(r.feScroll)r.feScroll.n++;else{var b=innerWidth-r.clientWidth,k=r.feScroll={n:1,o:r.style.overflow,p:r.style.paddingRight,x:scrollX,y:scrollY};r.style.overflow='hidden';if(b>0)r.style.paddingRight=parseFloat(getComputedStyle(r).paddingRight)+b+'px';"
-  + "r.feUnlock=function(a){if(r.feScroll!==k||--k.n>0&&!a)return;r.style.overflow=k.o;r.style.paddingRight=k.p;delete r.feScroll;delete r.feUnlock;scrollTo(k.x,k.y)}}"
+  + "r.feUnlock=function(a){if(r.feScroll!==k||--k.n>0&&!a)return;r.style.overflow=k.o;r.style.paddingRight=k.p;delete r.feScroll;delete r.feUnlock;scrollTo({left:k.x,top:k.y,behavior:'instant'})}}"
   // A dialog: the focus goes to its first field, Tab wraps inside it, Escape closes it, and closing
   // puts the focus back on the button that opened it.
   + "n.h=this;var L=function(){return [].filter.call(n.querySelectorAll('a[href],button,input,select,textarea,[tabindex]'),function(x){return !x.disabled&&x.tabIndex>=0&&x.getClientRects().length})};"

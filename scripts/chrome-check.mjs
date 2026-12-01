@@ -421,7 +421,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   const write = (key, value) => evalJs(S, `(async () => { let f = document.getElementById('other-tab');
     if (!f) { f = document.createElement('iframe'); f.id = 'other-tab'; f.hidden = true; document.body.append(f); await new Promise((r) => setTimeout(r, 100)); }
     f.contentWindow.localStorage.setItem(${JSON.stringify(key)}, ${JSON.stringify(value)}); await new Promise((r) => setTimeout(r, 1000)); return '1'; })()`);
-  evalJs(S, `(async () => { scrollTo(0, 400); await new Promise((r) => setTimeout(r, 200)); return '1'; })()`);
+  evalJs(S, `(async () => { scrollTo({ top: 400, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 200)); return '1'; })()`);
   const before = read();
   write(KEY, JSON.stringify(page('New heading'))); const after = read();
   write(`${KEY}:about`, JSON.stringify(page('About heading'))); const other = read();
@@ -478,6 +478,22 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     ['under reduced motion the fallback picture shows and the video is display none', !!r && r.fallback !== 'none' && r.fallback !== 'missing' && r.video === 'none'],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF reduced motion: ${name}: ${JSON.stringify({ before, r })}`); results.push({ name: `reduced motion: ${name}`, same: !!ok }); }
+}
+// In-page links glide (site.css, ours, inferred): the published page's root scrolls smoothly, a visitor asking for less
+// motion gets the jump, and the editor's frame keeps the jump (editor-frame.css). Headless Chrome only for the emulation.
+{ viewport(S, 1280, 800);
+  goto(S, `${BASE}/page.html`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(300);
+  const js = `(() => JSON.stringify({ reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, scroll: getComputedStyle(document.documentElement).scrollBehavior }))()`;
+  const page = JSON.parse(evalJs(S, js));
+  const r = String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-reduced-motion', value: 'reduce' }], js })) : null;
+  goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe && !!document.getElementById(\'site-frame\')?.contentDocument?.querySelector(\'.page-section\'))()', 20); await pause(300);
+  const frame = evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument; return d.defaultView.getComputedStyle(d.documentElement).scrollBehavior; })()`);
+  const steps = [
+    ['on the published page the root scrolls smooth', !page.reduced && page.scroll === 'smooth'],
+    ['under reduced motion it is auto (headless Chrome only)', !!r?.reduced && r.scroll === 'auto'],
+    ["in the editor's frame it is auto", frame === 'auto'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF in-page glide: ${name}: ${JSON.stringify({ page, r, frame })}`); results.push({ name: `in-page glide: ${name}`, same: !!ok }); }
 }
 // The Undo history (step-labels.js, ours): three named steps (a keyboard move, Cmd+D, Cmd+Shift+H); a right press on Undo
 // lists them newest first, the keys move and Escape gives the focus back; the third row undoes all three, and three Redos

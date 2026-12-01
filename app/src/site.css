@@ -673,6 +673,9 @@ body.is-preview .image-lightbox img { cursor: pointer; }
   .fe-form .form-fx--wave::before, .fe-form .form-fx--double::before, .fe-form .form-fx--double::after { display: none; animation: none; }
   .fe-form .form-fx--glow::before { animation: none; opacity: 1; }
 }
+/* A link to #anchor on the same page glides there (ours, inferred); asked for less motion it jumps.
+   The editor's frame and its Preview keep the jump (editor-frame.css). */
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 .fe-form .form-submit { height: 66.6px; padding: 20.8px 56px; border: 0; border-radius: 300px; background: #000; color: #fff; font: inherit; font-weight: 500; letter-spacing: .02em; }
 
 /* Line block (T11) */
