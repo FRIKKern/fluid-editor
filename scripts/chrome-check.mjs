@@ -958,7 +958,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     fe.select(s.id, b.id); return JSON.stringify({ sid: s.id, bid: b.id }); })()`));
   const at = () => JSON.parse(evalJs(S, `(() => { const m = document.getElementById('save-versions'), b = fe.model.sections.find((x) => x.id === '${start.sid}').blocks.find((x) => x.id === '${start.bid}');
     return JSON.stringify({ area: b ? b.layout.desktop.area.join('/') : null, depth: fe.undoDepth, save: !document.getElementById('save').disabled,
-      open: !!m && !m.hidden, rows: m ? [...m.querySelectorAll('[role=menuitem]')].map((r) => r.textContent.trim()) : [] }); })()`));
+      open: !!m && !m.hidden, rows: m ? [...m.querySelectorAll('[role=menuitem]')].map((r) => r.firstElementChild.textContent.trim()) : [] }); })()`));
   const save = () => evalJs(S, `(() => { document.getElementById('save').click(); return '1'; })()`);
   browser(S, 'press', 'ArrowDown'); await pause(300); save(); await pause(300);
   const first = at();
@@ -979,6 +979,39 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     ['one Undo gives the moved area back', undone.area === second.area && undone.depth === second.depth],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF save versions: ${name}: ${JSON.stringify({ start, first, second, opened, picked, undone })}`); results.push({ name: `save versions: ${name}`, same: !!ok }); }
+}
+// A save pointed at in Save's menu (save-versions.js, ours): a real ArrowDown, Save, another ArrowDown, Save, Cmd+D; a right press on Save and
+// the pointer on the second row draw the first save on the canvas, the block back at its first place and the copy gone,
+// under 'Showing the save of'; the model keeps the copy. Escape draws the page as it is again, no undo step taken.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const start = JSON.parse(evalJs(S, `(() => { const s = fe.model.sections[0], b = s.blocks[0]; fe.normalize(s.id); document.activeElement?.blur?.();
+    fe.select(s.id, b.id); return JSON.stringify({ sid: s.id, bid: b.id }); })()`));
+  const at = () => JSON.parse(evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, m = document.getElementById('save-versions'), n = document.getElementById('save-preview-banner');
+    const el = d.querySelector('.fe-block[data-block-id="${start.bid}"]'), q = el && el.getBoundingClientRect();
+    return JSON.stringify({ place: q ? [q.left, q.top].map(Math.round).join(',') : null, drawn: d.querySelectorAll('.fe-block').length,
+      blocks: fe.model.sections.reduce((t, s) => t + s.blocks.length, 0), depth: fe.undoDepth, open: !!m && !m.hidden,
+      banner: n && !n.hidden ? n.textContent : '', diff: m ? [...m.querySelectorAll('.save-diff')].map((r) => r.textContent) : [] }); })()`));
+  const save = () => evalJs(S, `(() => { document.getElementById('save').click(); return '1'; })()`);
+  browser(S, 'press', 'ArrowDown'); await pause(300); save(); await pause(300);
+  const first = at();
+  evalJs(S, `(() => { fe.select('${start.sid}', '${start.bid}'); return '1'; })()`); await pause(100);
+  browser(S, 'press', 'ArrowDown'); await pause(300); save(); await pause(300);
+  evalJs(S, `(async () => { fe.select('${start.sid}', '${start.bid}'); await new Promise((r) => setTimeout(r, 100));
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'd', code: 'KeyD', metaKey: true, bubbles: true, cancelable: true })); return '1'; })()`); await pause(400);
+  const now = at();
+  evalJs(S, `(() => { document.getElementById('save').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); return '1'; })()`); await pause(150);
+  evalJs(S, `(() => { const r = document.querySelectorAll('#save-versions [role=menuitem]')[1]; r?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); return '1'; })()`); await pause(400);
+  const pointed = at();
+  evalJs(S, `(() => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); return '1'; })()`); await pause(400);
+  const back = at();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['the move and the copy are on the canvas', !!first.place && now.place !== first.place && now.drawn === first.drawn + 1 && now.blocks === first.blocks + 1],
+    ['each row says what differs from the page now', pointed.diff.length === 2 && pointed.diff.every((t) => /^\d+ sections?, \d+ blocks? changed$/.test(t))],
+    ['the second row pointed at draws the first save, the model keeps the copy', pointed.open && pointed.place === first.place && pointed.drawn === first.drawn && pointed.blocks === now.blocks && pointed.banner.startsWith('Showing the save of ')],
+    ['Escape draws the page as it is again, no undo step', !back.open && !back.banner && back.place === now.place && back.drawn === now.drawn && back.depth === now.depth && pointed.depth === now.depth],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF save preview: ${name}: ${JSON.stringify({ start, first, now, pointed, back })}`); results.push({ name: `save preview: ${name}`, same: !!ok }); }
 }
 // Undo and Redo bring a change made off screen back into view and flash the blocks it touched (undo-reveal.js, ours): a real
 // ArrowDown moves a block of the first section, the frame goes to the page's bottom, Cmd+Z scrolls the section back and the
