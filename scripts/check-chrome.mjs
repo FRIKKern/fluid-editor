@@ -53,6 +53,8 @@ import { HEADER_FIT_SCRIPT } from '../app/src/header-fit.js';
 import { kindOf, allowed, keptChoices } from '../app/src/cookie-choices.js';
 import { cookieBannerHtml, COOKIE_BANNER_SCRIPT } from '../app/src/cookie-banner.js';
 import { fileKindOf, fileLinks, fileWords } from '../app/src/file-links.js';
+import { gridCols, gridMove } from '../app/src/lightbox-grid.js';
+import { LIGHTBOX_GALLERY_SCRIPT } from '../app/src/lightbox-gallery.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -529,6 +531,15 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const image = '<a class="sqs-block-image-link" href="/menu.pdf"><img alt="Menu"></a>';
   if (fileLinks(image) !== image) errors.push('fileLinks changed an Image link');
   if (fileWords('Menu', 'PDF') !== 'Menu, PDF file') errors.push(`fileWords('Menu', 'PDF'): want 'Menu, PDF file', got '${fileWords('Menu', 'PDF')}'`);
+}
+// The open lightbox's grid of every picture (lightbox-grid.js, ours): columns at about 180 px, never none; the arrows
+// move by row and column and stay put where no tile lies; Home and End go to the ends; the published script carries it.
+{
+  for (const [w, tile, want] of [[1000, 180, 5], [300, 180, 1], [100, 180, 1]]) if (gridCols(w, tile) !== want) errors.push(`gridCols(${w}, ${tile}): want ${want}, got ${gridCols(w, tile)}`);
+  for (const [i, key, want] of [[2, 'ArrowDown', 7], [9, 'ArrowDown', 9], [0, 'ArrowLeft', 0], [4, 'End', 11], [7, 'ArrowUp', 2], [11, 'ArrowRight', 11], [6, 'Home', 0]]) {
+    if (gridMove(i, key, 5, 12) !== want) errors.push(`gridMove(${i}, '${key}', 5, 12): want ${want}, got ${gridMove(i, key, 5, 12)}`);
+  }
+  for (const name of ['function gridCols', 'function gridMove', 'function bindLightboxGrid']) if (!LIGHTBOX_GALLERY_SCRIPT.includes(name)) errors.push(`LIGHTBOX_GALLERY_SCRIPT does not write ${name}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
