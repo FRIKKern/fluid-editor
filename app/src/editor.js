@@ -92,6 +92,7 @@ import { APPEAR_FROM, APPEAR_MS, APPEAR_EASE } from './quote-appear.js';
 import { usedLinks } from './link-used.js';
 import { FOCAL_SPOTS, markSpots } from './focal-presets.js';
 import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, blockPanelPosition, CODE_MODES, CODE_PANEL_WIDTH, codeGuessHtml, codeModalHtml, embedModalHtml, mdModalHtml, mdLinkSummaryHtml, linkBoxHtml, shapePickerHtml, shapeColorHtml, mapStylesHtml, DESIGN_FIELDS, designText, designRange, PAD_PCT, linkPopoverHtml, linkPopoverPosition, pinPopoverHtml, pinRangeValue , blendValue, clipLength, clipMeta, dataUrlBytes, picSize } from './block-panel.js';
+import { profileProblem, noteHtml } from './social-profile.js';
 import { soundcloudPlayer } from './soundcloud-block.js';
 import { dialogOf, dialogHtml, DIALOG_DEFAULTS, chartOf, chartCsv, parseCsv, bindChartGridSort, bindChartPaletteList } from './dialogs.js';
 import { bindLayersFilter } from './layers-filter.js';
@@ -4473,6 +4474,9 @@ blockPanel.addEventListener('click', (e) => {
   if (set) { const { socSet: k, v } = set.dataset; setSocial((b) => { if (bp === 'mobile') (b.socialMobile ||= {})[k] = v; else if (v) b[k] = v; else delete b[k]; }, `${k} ${v}`); return; }
   const z = e.target.closest('[data-map-zoom]');
   if (z) { const d = Number(z.dataset.mapZoom); setMap((b) => { b.mapZoom = Math.max(0, Math.min(MAP_ZOOMS.length - 1, mapOf(b).zoom + d)); }, 'Map zoom'); return; }
+  // Use <profile> under a post's address writes the profile as one undo step.
+  const use = e.target.closest('[data-soc-use]');
+  if (use) { const n = Number(use.dataset.socUse), v = use.dataset.v; socErr = ''; changeSocialList((l) => { l[n].url = v; delete l[n].aria; }, 'Social link set to profile'); return; }
   const a = e.target.closest('[data-social]');
   if (!a || e.target.closest('.bp-soc-grip')) return;
   const [act, arg] = a.dataset.social.split(':');
@@ -4481,6 +4485,12 @@ blockPanel.addEventListener('click', (e) => {
   else if (act === 'add') { socView = 'soc-add'; socErr = ''; renderBlockPanel(); blockPanel.querySelector('[data-soc-add]')?.focus(); }
   else if (act === 'delete') showSocialConfirm(Number(arg));
 });
+// The post-not-profile note follows the Profile Link box as it is typed or pasted; a press on Use keeps the box focused.
+blockPanel.addEventListener('input', (e) => {
+  const f = e.target.closest?.('[data-soc-url]'), note = f && blockPanel.querySelector('[data-soc-note]');
+  if (note) note.outerHTML = noteHtml(profileProblem(f.value), Number(f.dataset.socUrl));
+});
+blockPanel.addEventListener('mousedown', (e) => { if (e.target.closest('[data-soc-use]')) e.preventDefault(); });
 // A one-line box drops line breaks, so a pasted list keeps them as commas for Enter to split on.
 blockPanel.addEventListener('paste', (e) => {
   const f = e.target.closest?.('[data-soc-add]'), text = e.clipboardData?.getData('text/plain') || '';
