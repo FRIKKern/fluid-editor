@@ -22,7 +22,7 @@ npm run check
 
 ## After a merge
 
-The `browser-checks` workflow runs the headless checks on main after every push, one job per check. A red job means main is red: its summary gives the check's count in CI next to the count stored in `parity/`, and its log is attached. It never runs on, or blocks, a PR. A PR runs two of them, chrome-check and t11-check, on Linux (`pr-browser-checks`, about 10 min a push): a red one holds the PR. To run some by hand: `gh workflow run browser-checks -f checks=text-check,mid-check`.
+The `browser-checks` workflow runs the headless checks on main after every push, one job per check. A red job means main is red: its summary gives the check's count in CI next to the count stored in `parity/`, and its log is attached. It never runs on, or blocks, a PR. A PR runs chrome-check and t11-check on Linux, and each check whose own script (or a module only it imports) the PR edits, up to 6 more jobs (`pr-browser-checks`, about 10 min a push for most): a red one holds the PR, so a row you add runs before it merges. The plan job's summary says which ran and which stay on main (macOS-only checks, coverage-check, any over the 6). To run some by hand: `gh workflow run browser-checks -f checks=text-check,mid-check`.
 
 ## Decisions
 
