@@ -199,6 +199,33 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF toolbar keys: ${name}: ${JSON.stringify({ before, first, second, left, last, round, esc })}`); results.push({ name: `toolbar keys: ${name}`, same: !!ok }); }
 }
+// Download Page File gives the model as JSON; Open Page File with an edited copy shows the edit as one undo step, unsaved,
+// and Cmd+Z puts the old page back; a file holding {} is refused and changes nothing (page-file.js; ours, not on the oracle).
+{ const block = (html) => ({ id: 't', type: 'text', html, layout: { desktop: { area: [3, 2, 7, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [3, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } });
+  const start = { version: 1, title: 'Page File Test', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [block('<p>before</p>')] }] };
+  const shown = `document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="t"]')?.textContent.trim()`;
+  const give = (body, name) => `const input = document.getElementById('page-file-input'), dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(body)}], '${name}', { type: 'application/json' })); input.files = dt.files; input.dispatchEvent(new Event('change')); await new Promise((r) => setTimeout(r, 400));`;
+  const down = evalJs(S, `(async () => { fe.setBp('desktop'); fe.load(${JSON.stringify(start)}); await new Promise((r) => setTimeout(r, 250));
+    const click = HTMLAnchorElement.prototype.click; let got = null; HTMLAnchorElement.prototype.click = function () { got = { name: this.download, href: this.href }; };
+    try { document.getElementById('page-download').click(); } finally { HTMLAnchorElement.prototype.click = click; }
+    const text = got ? await (await fetch(got.href)).text() : '';
+    return JSON.stringify({ name: got?.name, text, model: JSON.stringify(fe.model) }); })()`);
+  const edited = JSON.parse(down.text || '{}'); if (edited.sections) edited.sections[0].blocks[0].html = '<p>after</p>';
+  const opened = evalJs(S, `(async () => { ${give(JSON.stringify(edited), 'edited.json')} document.activeElement?.blur?.();
+    return JSON.stringify({ shown: ${shown}, depth: fe.undoDepth, unsaved: !document.getElementById('save').disabled }); })()`);
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const undone = evalJs(S, `(() => JSON.stringify({ shown: ${shown}, html: fe.model.sections[0]?.blocks[0]?.html, depth: fe.undoDepth }))()`);
+  const refused = evalJs(S, `(async () => { const was = JSON.stringify(fe.model), depth = fe.undoDepth; ${give('{}', 'empty.json')}
+    return JSON.stringify({ same: JSON.stringify(fe.model) === was && fe.undoDepth === depth && ${shown} === 'before', note: document.getElementById('page-file-note').textContent }); })()`);
+  const steps = [
+    ['Download Page File names the file from the title', down.name === 'page-file-test.json'],
+    ['Download Page File gives JSON equal to the model', !!down.text && JSON.stringify(JSON.parse(down.text)) === down.model],
+    ['Open Page File shows the edit as one unsaved undo step', opened.shown === 'after' && opened.depth === 1 && opened.unsaved],
+    ['Cmd+Z puts the old page back', undone.shown === 'before' && undone.html === '<p>before</p>' && undone.depth === 0],
+    ['a file holding {} is refused with a note and the page is unchanged', refused.same && /not a page file/.test(refused.note)],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page file: ${name}: ${JSON.stringify({ down: { name: down.name, same: down.text === down.model }, opened, undone, refused })}`); results.push({ name: `page file: ${name}`, same: !!ok }); }
+}
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);

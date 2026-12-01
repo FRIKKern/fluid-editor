@@ -59,6 +59,7 @@ import { newField, writeFieldText, writeFieldSet, postOf, followOf, addFollow, d
 
 import { keyFor } from './model-key.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
+import { bindPageFile, fileName, saveFile } from './page-file.js';
 const $ = (id) => document.getElementById(id);
 const frame = $('site-frame');
 const panel = $('panel');
@@ -8602,26 +8603,22 @@ function frameBarKeys() {
   frame.addEventListener('load', () => frame.contentDocument.addEventListener('keydown', onBarKey));
   frame.contentDocument?.addEventListener('keydown', onBarKey);
 }
-$('reset').addEventListener('click', () => {
+// The open page goes, as one undo step, for its start (Reset demo: an imported page goes back to its import) or an opened
+// page file (page-file.js).
+function replacePage(next, label) {
   if (editing) finishTextEdit(); // else its close writes the typed text into the demo block with the same id
   closeFloating(); closeSectionPanel();
   const before = JSON.stringify(model);
-  model = startModel(); // the open page only: an imported page goes back to its import
+  model = next;
   ruleForget();
-  sel = null;
-  renderAll();
-  commit(before, page ? 'Reset to the imported page' : 'Reset to the demo page');
-});
+  sel = null; renderAll(); commit(before, label);
+}
+$('reset').addEventListener('click', () => replacePage(startModel(), page ? 'Reset to the imported page' : 'Reset to the demo page'));
+bindPageFile({ read: () => { if (editing) finishTextEdit(); return model; }, replace: (next) => replacePage(next, 'Opened a page file'), told: (t) => { note(t); updateUi(); } });
 $('export').addEventListener('click', async () => {
   if (editing) finishTextEdit(); // The words still in the edit go in the file
   const css = await (await fetch('src/site.css')).text();
-  const blob = new Blob([exportHtml(model, css)], { type: 'text/html' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `${String(model.title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'page'}.html`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  note(`Exported ${a.download}`);
+  note(`Exported ${saveFile(exportHtml(model, css), fileName(model.title, 'html'), 'text/html')}`);
   updateUi();
 });
 
