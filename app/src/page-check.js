@@ -9,6 +9,7 @@ import { needsAlt } from './alt-hint.js';
 import { contrastOf } from './theme-rows.js';
 import { sectionName } from './section-outline.js';
 import { phoneIssues } from './page-check-phone.js';
+import { pickedPhoneWidth } from './phone-width.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const kind = (b) => (b.type ? b.type[0].toUpperCase() + b.type.slice(1) : 'Block');
@@ -51,7 +52,7 @@ function lowestContrast(el, sectionEl, win) {
 }
 
 // The rows: { sid, bid, what, where, tab, field }, in page order. doc and blockEl give the drawn page for contrast.
-export function pageIssues(model, words, { doc, win, blockEl } = {}) {
+export function pageIssues(model, words, { doc, win, blockEl, phoneWidth } = {}) {
   const out = [];
   let level = 0, h1 = 0;
   for (const s of model.sections || []) {
@@ -81,7 +82,7 @@ export function pageIssues(model, words, { doc, win, blockEl } = {}) {
       if (r != null && r < 4.5) row(`Hard-to-read text (${r.toFixed(1)}:1)`);
     }
   }
-  return out.concat(phoneIssues(model, words)); // the Phones rows last, under their own heading
+  return out.concat(phoneIssues(model, words, phoneWidth ?? 375)); // the Phones rows last, under their own heading
 }
 
 export const isCheckKey = (e) => (e.metaKey || e.ctrlKey) && e.altKey && !e.shiftKey && e.code === 'KeyK';
@@ -103,7 +104,7 @@ export function bindPageCheck(menu, frame, ed) {
   function refresh() {
     if (panel.hidden || ed.busy()) return;
     const d = frame?.contentDocument;
-    rows = pageIssues(ed.model(), ed.words, { doc: d, win: frame?.contentWindow, blockEl: ed.blockEl });
+    rows = pageIssues(ed.model(), ed.words, { doc: d, win: frame?.contentWindow, blockEl: ed.blockEl, phoneWidth: pickedPhoneWidth() });
     panel.querySelector('.page-check-count').textContent = rows.length ? `${rows.length} ${rows.length === 1 ? 'issue' : 'issues'}` : 'No issues found';
     const phone = rows.findIndex((r) => r.view === 'mobile');
     list.innerHTML = rows.map((r, i) => `${i === phone ? '<li class="page-check-group" role="presentation"><h3>Phones</h3></li>' : ''}<li><button type="button" class="page-check-row" data-row="${i}"><span class="page-check-what">${esc(r.what)}</span><span class="page-check-where">${esc(r.block)} in ${esc(r.where)}</span></button></li>`).join('');
