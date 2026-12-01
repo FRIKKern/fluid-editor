@@ -752,6 +752,23 @@ viewport(S, 1600, 1400);
   add('Chart, published: bars rise once scrolled into view', !!before && !!after && before.top > before.h && !before.reduced && before.sy !== null && before.sy < 1
     && after.top < after.h && after.sy === 1 && !!calm?.reduced && calm.sy === 1, JSON.stringify({ before, calm, after }));
 }
+// A published Quote's Effects > Appear (quote-appear.js, ours, inferred): in the third section, below the fold, a Slide Up
+// quote's figure waits at opacity 0; scrolled into view, 1.5 s later it is at opacity 1 and transform none. A None quote is at
+// opacity 1 before any scroll. Under emulated reduced motion the Slide Up quote is at opacity 1 before any scroll.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); m.sections[1].rows = { desktop: 120, mobile: 120 }; const s = m.sections[2]; s.rows = { desktop: 12, mobile: 24 }; const q = (id, appear, c) => ({ id, type: 'shape', standin: 'quote', label: 'Quote', appear, layout: { desktop: { area: [1, c, 9, c + 6], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 9, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }); s.blocks = [q('qslide', 'Slide Up', 2), q('qnone', 'None', 8)]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const read = `(() => { const f = (id) => document.querySelector('#block-' + id + ' figure'), a = f('qslide'), n = f('qnone'); if (!a || !n) return JSON.stringify(null); const s = getComputedStyle(a); return JSON.stringify({ top: a.getBoundingClientRect().top, h: innerHeight, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, mark: a.dataset.appear, op: +s.opacity, t: s.transform, none: +getComputedStyle(n).opacity, noneMark: n.hasAttribute('data-appear') }); })()`;
+  const before = evalJs(S, read);
+  const calm = String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-reduced-motion', value: 'reduce' }], js: read })) : null;
+  evalJs(S, `(() => { document.querySelector('#block-qslide figure').scrollIntoView({ block: 'center', behavior: 'instant' }); return 'true'; })()`);
+  await pause(1500);
+  const after = evalJs(S, read);
+  add('Quote, published: Slide Up plays once scrolled into view; None at once', !!before && !!after && before.top > before.h && !before.reduced
+    && before.mark === 'Slide Up' && before.op === 0 && before.none === 1 && !before.noneMark
+    && after.top < after.h && after.op === 1 && after.t === 'none' && !!calm?.reduced && calm.op === 1, JSON.stringify({ before, calm, after }));
+}
 // A published Menu with the default text (ours, inferred: the oracle's second menu was not read): its names are tabs; a press
 // on DRINKS shows the wine in place of the meals and marks DRINKS aria-selected. The canvas writes the first menu alone.
 {

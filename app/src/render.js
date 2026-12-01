@@ -24,6 +24,7 @@ import { videoKey } from './video-keys.js';
 import { CHART_LEGEND_SCRIPT } from './chart-legend.js';
 import { CHART_KEYS_SCRIPT } from './chart-keys.js';
 import { CHART_MOTION_SCRIPT } from './chart-motion.js';
+import { appearAttr, QUOTE_APPEAR_SCRIPT } from './quote-appear.js';
 import { pieSlices } from './pie-slices.js';
 import { BG_VIDEO_SCRIPT } from './bg-video.js';
 import { bgFocalStyle, bgOverlayHtml } from './section-bg-look.js';
@@ -488,7 +489,7 @@ const STANDIN = {
   // shows as a space (CAP-T12QUOTEROWS.json). An empty Source takes the figcaption away.
   quote: (b) => {
     const q = quoteOf(b), lines = (t) => escapeHtml(t).replace(/\n/g, '<br>');
-    return `<figure class="sqs-quote-block-contents"><blockquote><span>“</span>${lines(q.quote)}<span>”</span></blockquote>${q.source ? `<figcaption class="source">— ${escapeHtml(q.source)}</figcaption>` : ''}</figure>`;
+    return `<figure class="sqs-quote-block-contents"${appearAttr(b)}><blockquote><span>“</span>${lines(q.quote)}<span>”</span></blockquote>${q.source ? `<figcaption class="source">— ${escapeHtml(q.source)}</figcaption>` : ''}</figure>`;
   },
   newsletter: (b) => newsletterHtml(b),
   chart: (b) => chartHtml(b),
@@ -1356,6 +1357,7 @@ ${MAP_SCRIPT}
 ${CHART_LEGEND_SCRIPT}
 ${CHART_KEYS_SCRIPT}
 ${CHART_MOTION_SCRIPT}
+${QUOTE_APPEAR_SCRIPT}
 ${BG_VIDEO_SCRIPT}
 ${CODE_COPY_SCRIPT}
 ${MENU_TABS_SCRIPT}
