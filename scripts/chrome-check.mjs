@@ -495,6 +495,24 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF in-page glide: ${name}: ${JSON.stringify({ page, r, frame })}`); results.push({ name: `in-page glide: ${name}`, same: !!ok }); }
 }
+// page.html opened with #id lands on that element once drawn (page.html): the third section's id, or its first block's
+// when the demo gives the section none. A ?query makes each a full load; #nope stays at the top.
+{ viewport(S, 1280, 800);
+  const ready = `(() => document.documentElement.dataset.rendered === 'true')()`;
+  goto(S, `${BASE}/page.html`); waitFor(S, ready, 20);
+  const id = evalJs(S, `(() => { const s = document.querySelectorAll('main#page .page-section')[2]; return s ? (s.id || s.querySelector('[id]')?.id || '') : ''; })()`);
+  const at = () => JSON.parse(evalJs(S, `(() => { const el = document.getElementById(${JSON.stringify(id)}), end = document.documentElement.scrollHeight - innerHeight;
+    return JSON.stringify({ top: el ? el.getBoundingClientRect().top : null, y: scrollY, atEnd: scrollY >= end - 2 }); })()`));
+  goto(S, `${BASE}/page.html?hash=1#${encodeURIComponent(id)}`); waitFor(S, ready, 20); await pause(300);
+  const hit = id ? at() : null;
+  goto(S, `${BASE}/page.html?hash=2#nope`); waitFor(S, ready, 20); await pause(300);
+  const miss = JSON.parse(evalJs(S, `(() => JSON.stringify({ y: scrollY }))()`));
+  const steps = [
+    ['#<third section> opens scrolled to it', !!hit && hit.y > 0 && (Math.abs(hit.top) <= 2 || hit.atEnd)],
+    ['#nope stays at the top', miss.y === 0],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF hash on load: ${name}: ${JSON.stringify({ id, hit, miss })}`); results.push({ name: `hash on load: ${name}`, same: !!ok }); }
+}
 // The Undo history (step-labels.js, ours): three named steps (a keyboard move, Cmd+D, Cmd+Shift+H); a right press on Undo
 // lists them newest first, the keys move and Escape gives the focus back; the third row undoes all three, and three Redos
 // walk forward to the hidden block again.

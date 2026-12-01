@@ -128,6 +128,14 @@ if (key) addEventListener('storage', (e) => {
   startPageMotion(document, rowsOf, { calm: true });
   scrollTo({ left: x, top: y, behavior: 'instant' });
 });
+// Opened with #id (a link from another site, a bookmark), the page lands on that element as a static page would: the
+// browser looked for it before draw() filled <main>. An accordion title opens itself (ACCORDION_SCRIPT); a bad escape is ignored.
+{
+  let id = '';
+  try { id = decodeURIComponent(location.hash.slice(1)); } catch {}
+  const el = id && document.getElementById(id);
+  if (el && !el.classList.contains('accordion-item__click-target')) el.scrollIntoView({ block: 'start', behavior: 'instant' });
+}
 document.documentElement.dataset.rendered = 'true';
 </script>
 </body>
