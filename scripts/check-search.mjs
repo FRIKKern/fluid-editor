@@ -18,6 +18,8 @@ import { isoDuration, videoSchema } from '../app/src/video-schema.js';
 import { pageSchemaHtml } from '../app/src/page-schema.js';
 import { hotListItems, hotListHtml, HOT_LIST_CSS } from '../app/src/hotspots-list.js';
 import { noteState, notesShown, notesCount, notesText, setNoteDone } from '../app/src/notes-done.js';
+import { sectionMatches, markHtml, nextByLetter } from '../app/src/outline-filter.js';
+import { demoModel } from '../app/src/demo.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -196,6 +198,25 @@ for (const [what, ok] of [
       && setNoteDone(b, true) === null && setNoteDone(b, false) === 'Note reopened' && noteState(b) === 'open' && !('noteDone' in b)],
     ['a block with no note has no state and takes no tick', noteState({}) === '' && setNoteDone({}, true) === null],
   ]) { total++; if (!ok) errors.push(`Done notes: ${what}`); }
+}
+// The Sections list's Filter box and type-ahead (outline-filter.js, ours): a section matches when its words hold every typed
+// word, case and accents ignored; the typed words show bold in a name; a typed letter goes to the next name starting with it.
+{
+  const s0 = demoModel().sections[0], word = words(s0.blocks.find((b) => b.type === 'text') || {}).split(' ').filter(Boolean).pop();
+  const cafe = { id: 'x', blocks: [{ id: 'y', type: 'text', html: '<p>Our café</p>' }] };
+  for (const [what, ok] of [
+    [`the demo's first section holds '${word}', a word of its first Text block`, !!word && sectionMatches(s0, words, word)],
+    ["the demo's first section does not hold 'zzqq'", !sectionMatches(s0, words, 'zzqq')],
+    ["'CAFE' finds a section holding 'café'", sectionMatches(cafe, words, 'CAFE')],
+    ['every typed word must be held', !sectionMatches(cafe, words, 'cafe zzqq') && sectionMatches(cafe, words, 'our cafe')],
+    ['no words: every section matches', sectionMatches(s0, words, '  ')],
+    ["a section with no words is found as 'blank'", sectionMatches({ id: 'e', blocks: [] }, words, 'blank')],
+    ["markHtml bolds 'Café' for 'cafe'", markHtml('Café menu', 'cafe') === '<b>Café</b> menu'],
+    ['markHtml escapes the name', markHtml('A & <b>', 'a') === '<b>A</b> &amp; &lt;b&gt;'],
+    ["after Contact, 'c' goes to Credits", nextByLetter(['About', 'Contact', 'Credits'], 1, 'c') === 2],
+    ["after Credits, 'c' goes round to Contact", nextByLetter(['About', 'Contact', 'Credits'], 2, 'C') === 1],
+    ["no name starts with 'z': -1", nextByLetter(['About'], 0, 'z') === -1],
+  ]) { total++; if (!ok) errors.push(`Sections filter: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
