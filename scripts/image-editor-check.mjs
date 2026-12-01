@@ -10,6 +10,7 @@ import { histogram } from '../app/src/image-histogram.js';
 import { autoAdjust, filterPixel, startState, toneOf, saturationFactor, ratioBox, boxForSize, savedSize, dragBox } from '../app/src/image-edit.js';
 import { fitSize } from '../app/src/image-save-size.js';
 import { WARMTH_ROWS } from '../app/src/image-warmth.js';
+import { VIGNETTE_ROWS } from '../app/src/image-vignette.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/IMAGEEDITOR.json', import.meta.url)));
@@ -100,15 +101,16 @@ add('Tabs', JSON.stringify(oracleTabs.map((t) => t[0])) === JSON.stringify(F.bar
 add('markup: its tab (ours) sits left of Adjust', bar.tabs[0]?.[0] === 'Markup' && near([bar.tabs[0][1]], [F.bar.tabCentres[0] - 44]), JSON.stringify(bar.tabs[0]));
 add('Adjust: the picture', near(bar.pic, [312, 89, 655, 877], 2.5), JSON.stringify(bar.pic));
 const rows = R(`[...E.querySelectorAll('.ie-row')].map((r) => { const i = r.querySelector('input[type=range]'), q = B(i), l = B(r.querySelector('span')); return [i.getAttribute('aria-label'), +i.min, +i.max, l[1], q[0], q[1], q[3]]; })`);
-// The oracle's seven rows, then Warmth and Tint (ours) on the same pitch, which push Reset down by as many rows.
+// The oracle's seven rows, then Warmth, Tint, Vignette and Grain (ours) on the same pitch, which push Reset down by as many rows.
+const OURS = [...WARMTH_ROWS, ...VIGNETTE_ROWS];
 const readRows = F.adjust.rows.length, pitch = F.adjust.rows[1][3] - F.adjust.rows[0][3], topOf = (i) => (i < readRows ? F.adjust.rows[i][3] : F.adjust.rows[readRows - 1][3] + pitch * (i - readRows + 1));
-add('Adjust: seven rows, then Warmth and Tint', JSON.stringify(rows.map((r) => r.slice(0, 3))) === JSON.stringify([...F.adjust.rows.map((r) => r.slice(0, 3)), ...WARMTH_ROWS]), JSON.stringify(rows));
+add('Adjust: seven rows, then Warmth, Tint, Vignette and Grain', JSON.stringify(rows.map((r) => r.slice(0, 3))) === JSON.stringify([...F.adjust.rows.map((r) => r.slice(0, 3)), ...OURS]), JSON.stringify(rows));
 add('Adjust: row tops', rows.every((r, i) => Math.abs(r[3] - topOf(i)) <= 1 && Math.abs(r[4] - F.adjust.range[0]) <= 2 && r[6] === F.adjust.range[2]), JSON.stringify(rows));
 add('Reset is off, Undo and Redo off', JSON.stringify(state()) === '{"undo":false,"redo":false,"reset":false}', JSON.stringify(state()));
 const histNames = () => R(`[E.querySelector('[data-ie="undo"]'), E.querySelector('[data-ie="redo"]')].map((b) => b.getAttribute('aria-label') + '|' + b.title)`);
 add('With nothing to undo the buttons read Undo and Redo', JSON.stringify(histNames()) === '["Undo|Undo","Redo|Redo"]', JSON.stringify(histNames()));
-const resetAt = [F.adjust.reset[0], F.adjust.reset[1] + pitch * WARMTH_ROWS.length, ...F.adjust.reset.slice(2)];
-add('Reset box, under Warmth and Tint', near(R(`B(E.querySelector('[data-ie="reset"]'))`), resetAt), JSON.stringify(R(`B(E.querySelector('[data-ie="reset"]'))`)));
+const resetAt = [F.adjust.reset[0], F.adjust.reset[1] + pitch * OURS.length, ...F.adjust.reset.slice(2)];
+add('Reset box, under Grain', near(R(`B(E.querySelector('[data-ie="reset"]'))`), resetAt), JSON.stringify(R(`B(E.querySelector('[data-ie="reset"]'))`)));
 add('Picture drawn', near(pixel(0.25, 0.25), [0xc0, 0x40, 0x30], 3), JSON.stringify(pixel(0.25, 0.25)));
 // histogram: on Adjust it is drawn from the painted pixels, so Brightness +50 moves its mean up; one undo puts it back.
 const histMean = () => R(`(() => { const h = E.querySelector('canvas.ie-histo'); return h ? +h.dataset.mean : null; })()`);
@@ -148,7 +150,7 @@ await set('input[type=range][aria-label="Blur"]', 50);
 add('Blur softens the edge between colours', (() => { const m = pixel(0.5, 0.25); return m[2] > 80 && m[0] > 80; })(), JSON.stringify(pixel(0.5, 0.25)));
 await press(`E.querySelector('[data-ie="reset"]')`, 300);
 const cleared = R(`[...E.querySelectorAll('.ie-row input[type=range]')].map((i) => +i.value)`);
-add('Reset clears the sliders, and stays on the undo list', cleared.length === readRows + WARMTH_ROWS.length && cleared.every((v) => v === 0) && state().undo && !state().reset, `${JSON.stringify(cleared)} ${JSON.stringify(state())}`);
+add('Reset clears the sliders, and stays on the undo list', cleared.length === readRows + OURS.length && cleared.every((v) => v === 0) && state().undo && !state().reset, `${JSON.stringify(cleared)} ${JSON.stringify(state())}`);
 evalJs(S, `(() => { const f = document.querySelector('#image-editor input[type=text][aria-label="Contrast"]'); f.value = '500'; f.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`); await pause(300);
 add('A field keeps to its range', R(`+E.querySelector('input[type=range][aria-label="Contrast"]').value`) === 100);
 const field = (n) => R(`E.querySelector('input[type=text][aria-label="${n}"]').value`);
@@ -481,8 +483,8 @@ add('markup: Save draws the Box, red at its top edge', R(`!E`) === true && markS
 // A short window (1280 by 800): Adjust's panel scrolls, so its last slider and Reset come in view below the bar.
 viewport(S, 1280, 800); await pause(400);
 evalJs(S, `(async () => { const c = document.createElement('canvas'); c.width = 800; c.height = 600; const g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, 800, 600); const { openImageEditor } = await import('./src/image-editor.js'); openImageEditor({ src: c.toDataURL('image/png') }); await new Promise((res) => setTimeout(res, 700)); return 'true'; })()`); await pause(300);
-const short = R(`(() => { const p = E.querySelector('.ie-panel'); p.scrollTop = p.scrollHeight; const r = B(E.querySelector('[data-ie="reset"]')), t = B(E.querySelector('input[type=range][aria-label="Tint"]')), bar = B(E.querySelector('.ie-bar')); return { h: innerHeight, bar: bar[1] + bar[3], reset: [r[1], r[1] + r[3]], tint: [t[1], t[1] + t[3]] }; })()`);
-add('short window: Adjust scrolls to Tint and Reset', short.h <= 800 && short.reset[1] <= short.h && short.reset[0] >= short.bar && short.tint[1] <= short.h && short.tint[0] >= short.bar, JSON.stringify(short));
+const short = R(`(() => { const p = E.querySelector('.ie-panel'); p.scrollTop = p.scrollHeight; const r = B(E.querySelector('[data-ie="reset"]')), t = B(E.querySelector('input[type=range][aria-label="Grain"]')), bar = B(E.querySelector('.ie-bar')); return { h: innerHeight, bar: bar[1] + bar[3], reset: [r[1], r[1] + r[3]], tint: [t[1], t[1] + t[3]] }; })()`);
+add('short window: Adjust scrolls to Grain and Reset', short.h <= 800 && short.reset[1] <= short.h && short.reset[0] >= short.bar && short.tint[1] <= short.h && short.tint[0] >= short.bar, JSON.stringify(short));
 await press(`E.querySelector('[data-ie="cancel"]')`, 300);
 viewport(S, 1600, 1000); await pause(300);
 

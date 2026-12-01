@@ -4,14 +4,15 @@
 import { ADJUST } from './image-edit.js';
 import { FILTERS } from './image-filters.js';
 import { WARMTH_ROWS } from './image-warmth.js';
+import { VIGNETTE_ROWS } from './image-vignette.js';
 
 const KEY = 'fe.imageLastEdits';
 const num = (v, min, max) => (Number.isFinite(v) ? Math.max(min, Math.min(max, Math.round(v))) : null);
-// Only the keys that travel, each inside its range; anything off reads as null. Edits kept before Warmth and Tint read them as 0.
+// Only the keys that travel, each inside its range; anything off reads as null. Edits kept before Warmth, Tint, Vignette and Grain read them as 0.
 export function pick(st) {
   if (!st || typeof st !== 'object' || !st.adjust || typeof st.adjust !== 'object') return null;
   const adjust = {};
-  for (const [n, min, max] of ADJUST) { const v = num(st.adjust[n] ?? (WARMTH_ROWS.some(([w]) => w === n) ? 0 : null), min, max); if (v === null) return null; adjust[n] = v; }
+  for (const [n, min, max] of ADJUST) { const v = num(st.adjust[n] ?? ([...WARMTH_ROWS, ...VIGNETTE_ROWS].some(([w]) => w === n) ? 0 : null), min, max); if (v === null) return null; adjust[n] = v; }
   const filter = st.filter && Object.hasOwn(FILTERS, st.filter) ? st.filter : null;
   const strength = num(st.strength, 0, 100);
   return strength === null ? null : { adjust, filter, strength };

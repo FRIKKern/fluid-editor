@@ -29,6 +29,8 @@ const ICON = {
   Shadows: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/><path d="M12 8h7M12 12h8M12 16h7"/>',
   Warmth: '<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/><path d="M18 6h3M18 10h3"/>',
   Tint: '<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/><path d="M12 9v11"/>',
+  Vignette: '<rect x="3" y="5" width="18" height="14" rx="2"/><ellipse cx="12" cy="12" rx="5" ry="3.5"/>',
+  Grain: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h.01M11 11h.01M15 9h.01M9 14h.01M13 15h.01M17 13h.01" stroke-width="2.5" stroke-linecap="round"/>',
 };
 const CROP_ROWS = [
   ['Original', 11, 130, 40], ['2:3', 11, 176, 44], ['3:4', 11, 225, 44], ['4:5', 11, 275, 44], ['9:16', 11, 324, 44], ['Custom', 11, 374, 40],
@@ -38,7 +40,7 @@ const CROP_ACTS = [
   ['Flip X', 11, 452, '<path d="M12 4v16M3 7l6 5-6 5zM21 7l-6 5 6 5z"/>', 'flipX'], ['Flip Y', 171, 452, '<path d="M4 12h16M7 3l5 6 5-6zM7 21l5-6 5 6z"/>', 'flipY'],
   ['-90°', 11, 502, '<path d="M5 5v5h5M5.5 10a8 8 0 1 1-.5 4"/>', 'left'], ['90°', 171, 502, '<path d="M19 5v5h-5M18.5 10a8 8 0 1 0 .5 4"/>', 'right'],
 ];
-// Adjust's Reset sits under its rows: read at 707 under seven, two rows (Warmth and Tint, ours) lower now.
+// Adjust's Reset sits under its rows: read at 707 under seven, four rows (Warmth, Tint, Vignette and Grain, ours) lower now.
 const RESET_TOP = { adjust: 707 + 77 * (ADJUST.length - 7), crop: 589 };
 const fill = (min, max, v) => { const at = (x) => ((x - min) / (max - min)) * 100, z = at(Math.max(min, Math.min(max, 0))); return `--from:${Math.min(z, at(v))}%;--to:${Math.max(z, at(v))}%`; };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);

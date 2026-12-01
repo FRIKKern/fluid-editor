@@ -24,8 +24,9 @@ import { simulate, hardPairs } from '../app/src/palette-cvd.js';
 import { pixelateInto } from '../app/src/image-redact.js';
 import { formatFor, fileEnding } from '../app/src/image-format.js';
 import { warmPixel } from '../app/src/image-warmth.js';
+import { vignetteFactor, grainAt, edgePixel } from '../app/src/image-vignette.js';
 import { presetOf, savePreset, applyPreset, readPresets } from '../app/src/image-presets.js';
-import { applyColor, startState, filterPixel } from '../app/src/image-edit.js';
+import { ADJUST, applyColor, startState, filterPixel } from '../app/src/image-edit.js';
 import { FILTER_ORDER } from '../app/src/image-filters.js';
 import { MORE_FILTERS } from '../app/src/image-filters-more.js';
 import { layoutOf, modal, layoutCss } from '../app/src/promo-layouts.js';
@@ -327,6 +328,23 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   st.adjust.Warmth = 100;
   applyColor(px, 1, 1, st, 1);
   if (!(px[0] > 128 && px[1] === 128 && px[2] < 128)) throw new Error(`applyColor Warmth 100 on grey: ${[...px]}`);
+}
+
+// Edit image's Vignette and Grain (image-vignette.js): at -100 the middle is untouched and a corner more than halfway to
+// black; half toward black halves grey; the grain is the same on every call and none at 0; the rows follow Tint;
+// applyColor at Vignette -100 draws a 9 by 9 grey's corner darker than its middle.
+{
+  if (vignetteFactor(50, 50, 100, 100, -100) !== 1) throw new Error(`vignetteFactor middle: ${vignetteFactor(50, 50, 100, 100, -100)}`);
+  if (!(vignetteFactor(0, 0, 100, 100, -100) < 0.5)) throw new Error(`vignetteFactor corner: ${vignetteFactor(0, 0, 100, 100, -100)}`);
+  if (!(vignetteFactor(0, 0, 100, 100, 100) > 1)) throw new Error(`vignetteFactor corner at 100: ${vignetteFactor(0, 0, 100, 100, 100)}`);
+  if (String(edgePixel(200, 200, 200, 0.5)) !== '100,100,100') throw new Error(`edgePixel 0.5: ${edgePixel(200, 200, 200, 0.5)}`);
+  if (grainAt(10, 7, 50) !== grainAt(10, 7, 50) || grainAt(10, 7, 0) !== 0) throw new Error(`grainAt: ${grainAt(10, 7, 50)} ${grainAt(10, 7, 0)}`);
+  const names = ADJUST.map(([n]) => n), at = names.indexOf('Tint');
+  if (names[at + 1] !== 'Vignette' || names[at + 2] !== 'Grain') throw new Error(`ADJUST after Tint: ${names.slice(at)}`);
+  const st = startState(), px = new Uint8ClampedArray(9 * 9 * 4).fill(128);
+  st.adjust.Vignette = -100;
+  applyColor(px, 9, 9, st, 9);
+  if (!(px[0] < px[(4 * 9 + 4) * 4] && px[(4 * 9 + 4) * 4] === 128)) throw new Error(`applyColor Vignette -100: corner ${px[0]}, middle ${px[(4 * 9 + 4) * 4]}`);
 }
 
 // Edit image's six more filters (image-filters-more.js): three curves of 33 points each, never falling, within 0 to 255;
