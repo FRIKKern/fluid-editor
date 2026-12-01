@@ -6,7 +6,7 @@
 // Runs in npm run check.
 import { readFileSync } from 'node:fs';
 import { markdownHtml, unwrapUnsafeLinks } from '../app/src/markdown.js';
-import { mdLinkIn, mdSetLink, mdChangeLink, mdPasteLink } from '../app/src/markdown-edit.js';
+import { mdLinkIn, mdSetLink, mdChangeLink, mdPasteLink, mdPasteTable } from '../app/src/markdown-edit.js';
 import { linkValue } from '../app/src/link-kinds.js';
 import { safeHref, socialKind, socialHtml, renderSection, standinHtml } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
@@ -146,6 +146,22 @@ if (pasted?.value !== 'see [docs](https://x.io)' || pasted.start !== 24 || paste
 for (const [name, v, s, e, clip] of [['across a line', 'see\ndocs', 2, 6, 'https://x.io'], ['a caret', 'see docs', 4, 4, 'https://x.io'], ['a plain word', 'see docs', 4, 8, 'word'], ['two addresses', 'see docs', 4, 8, 'https://x.io https://y.io'], ['javascript:', 'see docs', 4, 8, 'javascript:alert(1)'], ['data:', 'see docs', 4, 8, 'data:text/html,x']]) {
   n++;
   if (mdPasteLink(v, s, e, clip) !== null) { bad++; console.error(`mdPasteLink with ${name}: ${JSON.stringify(mdPasteLink(v, s, e, clip))}`); }
+}
+// Spreadsheet cells pasted become a table: header, | --- |, a row per line, a | in a cell escaped, read back as a <table>.
+const table = mdPasteTable('', 0, 0, 'Name\tAge\nAda\t36\nBo|b\t7\n');
+n++;
+if (table?.value !== '| Name | Age |\n| --- | --- |\n| Ada | 36 |\n| Bo\\|b | 7 |\n') { bad++; console.error(`mdPasteTable: ${JSON.stringify(table)}`); }
+const tableHtml = markdownHtml(table?.value || '');
+n++;
+if (!tableHtml.includes('<table') || (tableHtml.split('<tbody>')[1] || '').split('<tr').length - 1 !== 2) { bad++; console.error(`mdPasteTable read back: ${tableHtml}`); }
+n++;
+if (!mdPasteTable('x', 1, 1, 'a\tb\nc\td')?.value.startsWith('x\n\n| a | b |')) { bad++; console.error(`mdPasteTable after text: ${JSON.stringify(mdPasteTable('x', 1, 1, 'a\tb\nc\td'))}`); }
+const padded = mdPasteTable('', 0, 0, 'a\tb\tc\nd');
+n++;
+if (padded?.value !== '| a | b | c |\n| --- | --- | --- |\n| d |  |  |\n') { bad++; console.error(`mdPasteTable pads short rows: ${JSON.stringify(padded)}`); }
+for (const [name, clip] of [['one line', 'one\ttwo'], ['no tab', 'one\ntwo']]) {
+  n++;
+  if (mdPasteTable('', 0, 0, clip) !== null) { bad++; console.error(`mdPasteTable with ${name}: ${JSON.stringify(mdPasteTable('', 0, 0, clip))}`); }
 }
 if (bad) { console.error(`Markdown: ${bad} of ${n} wrong`); process.exit(1); }
 console.log(`Markdown: ${n} of ${n} match`);

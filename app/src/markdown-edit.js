@@ -219,6 +219,21 @@ export function mdPasteLink(v, s, e, plain) {
   if (s >= e || v.slice(s, e).includes('\n') || !/^[a-z][a-z0-9+.-]*:\S+$/i.test(href) || !safeUrl(href)) return null;
   return mdSetLink(v, s, e, href);
 }
+// Cells copied from a spreadsheet (two or more lines, tabs between cells) paste as a table (ours): the first line is the
+// header, every row padded to the widest line, a | in a cell escaped. It goes on its own lines, after a blank one when text
+// is above it, over any selection. One line, or no tab, is null: the paste goes in as text.
+export function mdPasteTable(v, s, e, plain) {
+  const lines = (plain || '').replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n');
+  if (lines.length < 2 || !lines.some((l) => l.includes('\t'))) return null;
+  const rows = lines.map((l) => l.split('\t').map((c) => c.trim().replace(/\|/g, '\\|'))), width = Math.max(...rows.map((r) => r.length));
+  const line = (r) => `| ${[...r, ...Array(width - r.length).fill('')].join(' | ')} |`;
+  const table = [line(rows[0]), line(Array(width).fill('---')), ...rows.slice(1).map(line)].join('\n') + '\n';
+  const before = v.slice(0, s), after = v.slice(e);
+  const lead = !before.trim() || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n';
+  const tail = after && !after.startsWith('\n') ? '\n' : '';
+  const at = before.length + lead.length + table.length;
+  return { value: before + lead + table + tail + after, start: at, end: at };
+}
 export function mdChangeLink(v, link, href) {
   // A reference's address is its definition's, so every reference to it changes (CAP-T10FIX7.json, CAP-T10FORM.json).
   if (link.label != null) { const d = defLine(v, link.label); return { value: v.slice(0, d.url) + href + v.slice(d.urlEnd), start: link.end, end: link.end }; }
