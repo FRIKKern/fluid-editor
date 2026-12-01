@@ -3,6 +3,10 @@
 // rules kept, and every font file they name written in as a data: address, in a <style> where the <link> stood. A link
 // whose stylesheet or files cannot be fetched stays a link and is named; so do links that would take the fonts past
 // MAX_FONT_BYTES in all. `get(url)` resolves to a Response; the editor passes fetch, a check fakes it.
+// Only the @font-face rules for weights and styles the page's own CSS uses go in (export-font-weights.js); the files of
+// the rest are fetched just to count the bytes saved, and one that cannot be fetched counts nothing.
+import { usedStyles, keepRule, stylesNote } from './export-font-weights.js';
+
 export const MAX_FONT_BYTES = 8 * 1024 * 1024;
 
 const LINK = /<link\b[^>]*\brel="stylesheet"[^>]*\bhref="(https:\/\/fonts\.googleapis\.com\/[^"]*)"[^>]*>/g;
@@ -41,15 +45,25 @@ async function fetched(get, url, as) {
   return as === 'text' ? r.text() : new Uint8Array(await r.arrayBuffer());
 }
 
-// One link's rules with their files inside, and their size in bytes.
-async function inlineLink(href, get) {
-  const rules = latinRules(await fetched(get, href, 'text'));
-  if (!rules.length) throw new Error('no Latin fonts');
+const URL_IN = /url\(\s*['"]?(https?:\/\/[^'")\s]+)['"]?\s*\)/g;
+// The bytes of the files the left-out rules name.
+async function droppedBytes(rules, get) {
+  let n = 0;
+  for (const rule of rules) for (const [, url] of rule.matchAll(URL_IN)) n += await fetched(get, url, 'bytes').then((d) => d.length, () => 0);
+  return n;
+}
+
+// One link's rules used by the page (all when it uses none of them) with their files inside, their size in bytes, how
+// many styles went in of how many, and the bytes of those left out.
+async function inlineLink(href, get, used) {
+  const all = latinRules(await fetched(get, href, 'text'));
+  if (!all.length) throw new Error('no Latin fonts');
+  const picked = all.filter((r) => keepRule(r, used)), rules = picked.length ? picked : all;
   let bytes = 0;
   const out = [];
   for (const rule of rules) {
     let next = rule;
-    for (const [whole, url] of rule.matchAll(/url\(\s*['"]?(https?:\/\/[^'")\s]+)['"]?\s*\)/g)) {
+    for (const [whole, url] of rule.matchAll(URL_IN)) {
       const data = await fetched(get, url, 'bytes');
       bytes += data.length;
       const ext = (/\.(\w+)(?:[?#]|$)/.exec(url) || [])[1]?.toLowerCase();
@@ -57,28 +71,30 @@ async function inlineLink(href, get) {
     }
     out.push(next);
   }
-  return { css: out.join('\n'), bytes };
+  const saved = rules.length < all.length ? await droppedBytes(all.filter((r) => !rules.includes(r)), get) : 0;
+  return { css: out.join('\n'), bytes, kept: rules.length, all: all.length, saved };
 }
 
 // The HTML with its font-service links replaced by data: @font-face rules. fonts: the families put inside; left: those
-// kept as links; full: true when a link stayed because the fonts would pass MAX_FONT_BYTES.
+// kept as links; full: true when a link stayed because the fonts would pass MAX_FONT_BYTES; kept of all: the styles put
+// inside of those the links offer; saved: the bytes of the styles left out.
 export async function embedFonts(html, get) {
-  const fonts = [], left = [];
-  let total = 0, full = false, out = html;
+  const fonts = [], left = [], used = usedStyles(html);
+  let total = 0, full = false, out = html, kept = 0, all = 0, saved = 0;
   const done = new Map(); // a stylesheet linked twice is read once; its second link just goes
   for (const link of fontLinks(html)) {
     if (done.has(link.href)) { if (done.get(link.href)) out = out.replace(link.tag, ''); continue; }
     let got = null;
-    try { got = await inlineLink(link.href, get); } catch { got = null; }
+    try { got = await inlineLink(link.href, get, used); } catch { got = null; }
     if (got && total + got.bytes > MAX_FONT_BYTES) { full = true; got = null; }
     done.set(link.href, got);
-    if (got) { total += got.bytes; fonts.push(...link.families); out = out.replace(link.tag, () => `<style data-fe-fonts>\n${got.css}\n</style>`); }
+    if (got) { total += got.bytes; kept += got.kept; all += got.all; saved += got.saved; fonts.push(...link.families); out = out.replace(link.tag, () => `<style data-fe-fonts>\n${got.css}\n</style>`); }
     else left.push(...link.families);
   }
-  return { html: out, fonts: [...new Set(fonts)], left: [...new Set(left)], full };
+  return { html: out, fonts: [...new Set(fonts)], left: [...new Set(left)], full, kept, all, saved };
 }
 
-// The words after 'Exported page.html': how many fonts went in, and those left as links.
-export const fontsNote = ({ fonts, left, full }) =>
-  (fonts.length ? ` with ${fonts.length} font${fonts.length === 1 ? '' : 's'} inside` : '')
+// The words after 'Exported page.html': how many fonts went in, how many of their styles, and those left as links.
+export const fontsNote = ({ fonts, left, full, kept, all, saved }) =>
+  (fonts.length ? ` with ${fonts.length} font${fonts.length === 1 ? '' : 's'} inside${stylesNote(kept, all, saved)}` : '')
   + (left.length ? `; fonts left as links: ${left.join(', ')}${full ? ' (the fonts would pass 8 MB in all)' : ''}` : '');

@@ -134,13 +134,14 @@ export async function siteExport(open, current) {
   const { css, models, shrunk } = await siteExportModels(open, current);
   const { files, saved } = siteBundle(models, css, sitePages().map(({ name }) => name || 'home'));
   // Each page's fonts go inside it as Export HTML puts them (export-fonts.js); the note counts every font met.
-  const sum = { fonts: [], left: [], full: false };
+  const sum = { fonts: [], left: [], full: false, kept: 0, all: 0, saved: 0 };
   for (const f of files.filter((x) => x.name.endsWith('.html'))) {
     const got = await embedFonts(f.text, fetch);
     f.text = got.html;
     sum.fonts.push(...got.fonts.filter((n) => !sum.fonts.includes(n)));
     sum.left.push(...got.left.filter((n) => !sum.left.includes(n)));
     sum.full ||= got.full;
+    sum.kept += got.kept; sum.all += got.all; sum.saved += got.saved; // styles kept of those offered (export-font-weights.js)
   }
   return { files, saved, shrunk, sum };
 }

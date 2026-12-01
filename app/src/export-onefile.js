@@ -98,10 +98,11 @@ export function bindOneFile(button, { read, current, told }) {
   one.addEventListener('click', async () => {
     const open = read();
     const { css, models, shrunk } = await siteExportModels(open, current);
-    const { html, fonts, left, full } = await embedFonts(oneFileHtml(models, css, sitePages()[0]?.name || 'home'), fetch);
+    const got = await embedFonts(oneFileHtml(models, css, sitePages()[0]?.name || 'home'), fetch);
+    const { html } = got;
     const name = saveFile(html, fileName(open.header?.title || 'site', 'html'), 'text/html');
     const kb = Math.max(1, Math.round(new TextEncoder().encode(html).length / 1024)).toLocaleString('en-US');
-    const text = `Exported ${name}, ${models.length - 1} pages in one file, ${kb} KB${shrinkNote(shrunk)}${fontsNote({ fonts, left, full })}`;
+    const text = `Exported ${name}, ${models.length - 1} pages in one file, ${kb} KB${shrinkNote(shrunk)}${fontsNote(got)}`;
     document.getElementById('page-file-note').textContent = text;
     told(text);
   });

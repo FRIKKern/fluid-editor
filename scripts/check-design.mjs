@@ -38,6 +38,8 @@ import { audioHtml } from '../app/src/audio-block.js';
 import { bgVideoLink, linkedBgHtml } from '../app/src/section-bg-video-link.js';
 import { fixedOn, fixedStyle, fixedRowHtml, FIXED_CSS } from '../app/src/section-bg-fixed.js';
 import { bgFocalStyle } from '../app/src/section-bg-look.js';
+import { usedStyles, keepRule, stylesNote } from '../app/src/export-font-weights.js';
+import { embedFonts } from '../app/src/export-fonts.js';
 import { CALLOUTS, calloutOf, calloutCss, calloutHtml } from '../app/src/text-callout.js';
 import { MORE_CALLOUTS } from '../app/src/callout-more.js';
 import { contrastOf } from '../app/src/theme-rows.js';
@@ -352,6 +354,23 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (bgVideoLink('https://example.com/a.mp4') !== null) throw new Error('bgVideoLink takes a link that is not YouTube or Vimeo');
   const html = linkedBgHtml({ bgKind: 'Video', bgVideoLink: 'https://youtu.be/abc123', bgFallback: 'still.jpg' });
   if (!/<img[^>]*src="still\.jpg"/.test(html) || !/<iframe[^>]*title="Background video"/.test(html)) throw new Error(`linkedBgHtml with a fallback picture gives ${html}`);
+}
+
+// Export HTML puts in only the font styles the page uses (export-font-weights.js): the page's CSS asks Poppins for 400,
+// 400 italic and 500, so a 700 rule stays out and the note counts what was kept.
+{
+  const used = usedStyles('<style>h1{font-family:Poppins;font-weight:500}p{font-family:Poppins}em{font-style:italic}</style>');
+  if (JSON.stringify(used) !== JSON.stringify({ Poppins: ['400', '400i', '500'] })) throw new Error(`usedStyles gives ${JSON.stringify(used)}`);
+  const face = (w) => `@font-face{font-family:'Poppins';font-style:normal;font-weight:${w};src:url(a)}`;
+  if (keepRule(face(700), { Poppins: ['400', '500'] }) !== false) throw new Error('keepRule keeps a Poppins 700 the page does not use');
+  if (keepRule(face(500), { Poppins: ['400', '500'] }) !== true) throw new Error('keepRule drops a Poppins 500 the page uses');
+  if (stylesNote(3, 8, 412000) !== ', fonts: 3 of 8 styles kept (412 KB less)') throw new Error(`stylesNote(3, 8, 412000) gives ${stylesNote(3, 8, 412000)}`);
+  const sheet = [400, 500, 700].map((w) => `/* latin */\n@font-face { font-family: 'Poppins'; font-style: normal; font-weight: ${w}; src: url(https://x/${w}.woff2) format('woff2'); }`).join('\n');
+  const get = async (url) => (url.startsWith('https://fonts.googleapis.com/') ? { ok: true, text: async () => sheet } : { ok: true, arrayBuffer: async () => new Uint8Array(1000).buffer });
+  const page = '<head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700"><style>body{font-family:Poppins}h1{font-weight:500}</style></head>';
+  const got = await embedFonts(page, get);
+  const weights = [...got.html.matchAll(/font-weight: (\d+)/g)].map((m) => m[1]).join();
+  if (weights !== '400,500' || got.kept !== 2 || got.all !== 3 || got.saved !== 1000) throw new Error(`embedFonts of a page using Poppins 400 and 500 writes weights ${weights}, ${got.kept} of ${got.all}, ${got.saved} bytes saved`);
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
