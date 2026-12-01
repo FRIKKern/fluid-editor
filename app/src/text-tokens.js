@@ -3,6 +3,9 @@
 // title (its SEO Title when set). {{year}} writes a literal {year}; an unknown name such as {foo} stays as typed, and so does
 // a token inside <code> or <pre>. The canvas keeps the typed token, since its edit reads the drawn text back as the block's.
 // An exported page writes the year it was exported; TOKEN_SCRIPT brings it up to date when the visitor's clock is later.
+// {days until DATE} and {countdown DATE} are text-until.js's.
+import { fillUntil, UNTIL_SCRIPT } from './text-until.js';
+
 const NAMES = ['year', 'site', 'page'];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const tidy = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
@@ -22,7 +25,7 @@ export function fillTokens(html, ctx) {
       return tag;
     }
     if (inCode || !text.includes('{')) return text;
-    return text.replace(TOKEN, (t, lit, name) => {
+    return fillUntil(text, ctx?.now).replace(TOKEN, (t, lit, name) => {
       if (lit) return `{${lit}}`;
       const v = tidy(ctx?.[name]);
       if (!v) return t;
@@ -32,4 +35,5 @@ export function fillTokens(html, ctx) {
 }
 
 // The published page's and the file's: a year older than the visitor's clock is brought up to date.
-export const TOKEN_SCRIPT = `for (const s of document.querySelectorAll('[data-token="year"]')) { const y = new Date().getFullYear(); if (y > Number(s.textContent)) s.textContent = String(y); }`;
+export const TOKEN_SCRIPT = `for (const s of document.querySelectorAll('[data-token="year"]')) { const y = new Date().getFullYear(); if (y > Number(s.textContent)) s.textContent = String(y); }
+${UNTIL_SCRIPT}`;

@@ -41,6 +41,7 @@ import { pageIconHtml } from '../app/src/page-icon.js';
 import { shareTagsHtml } from '../app/src/share-tags.js';
 import { pageMarkdown } from '../app/src/export-markdown.js';
 import { fillTokens } from '../app/src/text-tokens.js';
+import { untilWords, countdownWords } from '../app/src/text-until.js';
 import { soundcloudPlayer } from '../app/src/soundcloud-block.js';
 import { vcard } from '../app/src/contact-card.js';
 import { infoBarHtml, openNow } from '../app/src/info-bar.js';
@@ -961,6 +962,25 @@ const tkRows = [
 const tkOk = tkRows.every(([got, want]) => got === want);
 console.log(`Text tokens fill {year} and {site}, keep {{year}} literal and {foo} and code as typed: ${tkOk ? 'yes' : `NO ${JSON.stringify(tkRows.filter(([g, w]) => g !== w))}`}`);
 if (!tkOk) process.exitCode = 1;
+
+// {days until DATE} and {countdown DATE} (text-until.js): days as words, the last day as a clock, filled in a span the page
+// script keeps current; {{...}} a literal, a bad date as typed.
+const tuRows = [
+  [untilWords('2027-05-17', new Date(2027, 3, 5)), 'in 42 days'],
+  [untilWords('2027-05-17', new Date(2027, 4, 16, 23)), 'tomorrow'],
+  [untilWords('2027-05-17', new Date(2027, 4, 17, 9)), 'today'],
+  [untilWords('2027-05-17', new Date(2027, 4, 20)), '3 days ago'],
+  [countdownWords('2027-05-17T18:00:00Z', Date.parse('2027-05-15T12:00:00Z')), '2 days 6 hours'],
+  [countdownWords('2027-05-17T18:00:00Z', Date.parse('2027-05-17T17:59:30Z')), '00:00:30'],
+  [countdownWords('2027-05-17T18:00:00Z', Date.parse('2027-05-17T18:00:01Z')), 'Started'],
+  [fillTokens('<p>{days until 2027-05-17}</p>', tkCtx).includes('data-token="until"'), true],
+  [fillTokens('<p>{countdown 2027-05-17T18:00:00Z}</p>', { ...tkCtx, now: Date.parse('2027-05-17T17:00:00Z') }).includes('aria-label="1 hour 0 minutes left"><span aria-hidden="true">01:00:00</span>'), true],
+  [fillTokens('<p>{{days until 2027-05-17}}</p>', tkCtx), '<p>{days until 2027-05-17}</p>'],
+  [fillTokens('<p>{days until 2027-02-30}</p>', tkCtx), '<p>{days until 2027-02-30}</p>'],
+];
+const tuOk = tuRows.every(([got, want]) => got === want);
+console.log(`Text tokens write {days until} and {countdown} as days and a clock, keep {{...}} literal and a bad date as typed: ${tuOk ? 'yes' : `NO ${JSON.stringify(tuRows.filter(([g, w]) => g !== w))}`}`);
+if (!tuOk) process.exitCode = 1;
 
 // A Newsletter's mailing list form address (newsletter-send-to.js): each service's field names, https:// only, empty is none;
 // published, Sign Up posts the fields there in a hidden frame, and without an address nothing is sent.
