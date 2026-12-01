@@ -519,6 +519,37 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF print: ${name}: ${JSON.stringify({ before, r })}`); results.push({ name: `print: ${name}`, same: !!ok }); }
 }
+// Print shows what was not scrolled to or opened (site.css @media print, ours): a Bar Chart in the third section, not scrolled
+// to, prints drawn (first bar none or scale 1); a three-item accordion, all closed, prints every description; a two-menu Menu
+// prints both menus. With print off again the chart still waits and the items are closed. Headless Chrome only.
+{ const KEY = 'fluid-editor:model:v2';
+  const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
+  const sec = (i, blocks) => ({ id: `pf${i}`, theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 30, mobile: 30 }, blocks });
+  const page = { version: 1, title: 'Print all', header: { title: 'Print all', nav: [], actions: [] }, sections: [
+    sec(0, [{ id: 'pfa', type: 'accordion', items: [1, 2, 3].map((n) => ({ title: `Item ${n}`, description: `Answer ${n}` })), layout: at([1, 2, 12, 12]) }]),
+    sec(1, [{ id: 'pfm', type: 'shape', label: 'Menu', layout: at([1, 2, 30, 12]) }]),
+    sec(2, [{ id: 'pfc', type: 'shape', standin: 'chart', label: 'Chart', chartData: [['', 'A'], ['One', '100'], ['Two', '150']], layout: at([1, 2, 20, 12]) }])] };
+  viewport(S, 1280, 800);
+  evalJs(S, `(() => { localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(page))}); return '1'; })()`);
+  goto(S, `${BASE}/page.html?saved`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(800);
+  const js = `(() => { const p = document.querySelector('#block-pfc .fe-chart-plot'), bar = p && p.querySelector('.fe-chart-bar'), t = bar ? getComputedStyle(bar).transform : null, m = t && /^matrix\\((.*)\\)$/.exec(t);
+    return JSON.stringify({ print: matchMedia('print').matches, top: p ? Math.round(p.getBoundingClientRect().top) : null, h: innerHeight, sy: !bar ? null : t === 'none' ? 1 : m ? +m[1].split(',')[3] : null,
+      desc: [...document.querySelectorAll('#page .accordion-item__description')].map((d) => Math.round(d.getBoundingClientRect().height)),
+      menus: [...document.querySelectorAll('#page .menu-block .menus > .menu')].map((x) => { const e = x.querySelector('.menu-item-title'); return !!e && e.getBoundingClientRect().height > 0; }) }); })()`;
+  const before = JSON.parse(evalJs(S, js));
+  const r = String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'print', js })) : null;
+  const after = JSON.parse(evalJs(S, js));
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['on screen the chart is below the fold and waits, the items are closed, one menu shows', !before.print && before.top > before.h && before.sy !== null && before.sy < 1 && before.desc.length === 3 && before.desc.every((x) => x === 0) && before.menus.join() === 'true,false'],
+    ['print media is emulated (headless Chrome only)', !!r?.print],
+    ["the chart's first bar prints at full height", r?.sy === 1],
+    ['every accordion description prints', !!r && r.desc.length === 3 && r.desc.every((x) => x > 0)],
+    ['both menus print', !!r && r.menus.join() === 'true,true'],
+    ['with print off again the chart still waits and the items are closed', !after.print && after.sy !== null && after.sy < 1 && after.desc.every((x) => x === 0) && after.menus.join() === 'true,false'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF print all: ${name}: ${JSON.stringify({ before, r, after })}`); results.push({ name: `print all: ${name}`, same: !!ok }); }
+}
 // Reduced motion (site.css, ours): at desktop width a section's Video background with a Mobile Fallback Image shows the
 // picture instead of the video when the visitor asks for less motion, and hides the video's Pause button; without the emulation
 // the video and its button show. Headless Chrome only.

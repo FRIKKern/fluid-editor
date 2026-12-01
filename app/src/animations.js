@@ -225,6 +225,7 @@ function clear(el) {
   live.delete(el);
   el.style.removeProperty('transform'); el.style.removeProperty('translate'); el.style.removeProperty('opacity');
   el.removeAttribute('data-m-id');
+  el.removeAttribute('data-appear-wait');
 }
 // Go from where the element is to a pose over the row's Duration and Delay.
 function morph(el, to, a, ms, then) {
@@ -547,6 +548,8 @@ export function startPageMotion(doc, rowsOf, { calm = false } = {}) {
     const s = stateOf(el);
     s.pose = numbers(a.start);
     write(el, s);
+    // Marked while it waits: a printed page shows it at rest (site.css @media print).
+    if (a.trigger === 'appear') el.setAttribute('data-appear-wait', '');
   }
   const check = () => {
     const y = win.scrollY, view = win.innerHeight;
