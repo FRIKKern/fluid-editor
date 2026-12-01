@@ -50,6 +50,7 @@ import { findTimes, toLocal, relDay } from '../app/src/local-times.js';
 import { templateHits } from '../app/src/addsec-search.js';
 import { stemOf, formsMatch, quotedExact, hitsIn } from '../app/src/search-stem.js';
 import { addSectionPanelHtml } from '../app/src/add-section.js';
+import { pictureDescription, isCameraFiller } from '../app/src/picture-meta.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -595,6 +596,27 @@ for (const [what, ok] of [
     ["hitsIn('Two cities', 'city') marks cities whole", forms('Two cities', 'city') === 'cities~'],
     ["hitsIn('booked', '\"booking\"') finds nothing (quoted)", forms('booked', '"booking"') === ''],
   ]) { total++; if (!ok) errors.push(`Search Field forms: ${what}`); }
+}
+// A dropped picture's alt text from the description inside the file (picture-meta.js): EXIF ImageDescription, an XMP
+// dc:description, camera filler ignored, nothing found gives ''. The JPEGs are made here, SOI + one APP segment + EOI.
+{
+  const seg = (mark, body) => [0xff, mark, (body.length + 2) >> 8, (body.length + 2) & 255, ...body];
+  const jpeg = (...segs) => new Uint8Array([0xff, 0xd8, ...segs.flat(), 0xff, 0xd9]);
+  const bytesOf = (s) => [...new TextEncoder().encode(s)];
+  const desc = bytesOf('Harbour at dawn\0');
+  // Little-endian TIFF: header, IFD0 at 8 with one entry, ImageDescription (0x010E, ASCII) at 26.
+  const tiff = [0x49, 0x49, 42, 0, 8, 0, 0, 0, 1, 0, 0x0e, 0x01, 2, 0, desc.length, 0, 0, 0, 26, 0, 0, 0, 0, 0, 0, 0, ...desc];
+  const exif = jpeg(seg(0xe1, [...bytesOf('Exif\0\0'), ...tiff]));
+  const xmp = jpeg(seg(0xe1, bytesOf('http://ns.adobe.com/xap/1.0/\0<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF><rdf:Description><dc:description><rdf:Alt><rdf:li>Red door</rdf:li></rdf:Alt></dc:description></rdf:Description></rdf:RDF></x:xmpmeta>')));
+  const none = jpeg(seg(0xe0, bytesOf('JFIF\0\x01\x01\0\0\x01\0\x01\0\0')));
+  for (const [what, ok] of [
+    ["a JPEG's Exif ImageDescription 'Harbour at dawn' gives 'Harbour at dawn'", pictureDescription(exif) === 'Harbour at dawn'],
+    ["an XMP dc:description 'Red door' gives 'Red door'", pictureDescription(xmp) === 'Red door'],
+    ["isCameraFiller('OLYMPUS DIGITAL CAMERA') is true", isCameraFiller('OLYMPUS DIGITAL CAMERA') === true],
+    ["isCameraFiller('SONY DSC') is true", isCameraFiller('SONY DSC') === true],
+    ["isCameraFiller('Harbour at dawn') is false", isCameraFiller('Harbour at dawn') === false],
+    ['a JPEG with neither gives an empty description', pictureDescription(none) === ''],
+  ]) { total++; if (!ok) errors.push(`Picture description: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
