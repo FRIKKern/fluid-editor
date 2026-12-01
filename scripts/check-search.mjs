@@ -16,6 +16,7 @@ import { pageImages } from '../app/src/sitemap-images.js';
 import { sitemapXml } from '../app/src/export-sitemap.js';
 import { isoDuration, videoSchema } from '../app/src/video-schema.js';
 import { pageSchemaHtml } from '../app/src/page-schema.js';
+import { looksLikeMenu, priceOf, menuFromText } from '../app/src/menu-paste.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -164,6 +165,21 @@ for (const [what, ok] of [
     ['a hidden section gives none', videoSchema({ ...yt, sections: [{ ...yt.sections[0], hidden: true }] }, undefined).length === 0],
     ['the page schema holds VideoObject', pageSchemaHtml(yt).includes('VideoObject')],
   ]) { total++; if (!ok) errors.push(`Video schema: ${what}`); }
+}
+// Plain menu text pasted into a Menu block (menu-paste.js, ours): a priced line is an item, the lines under it its
+// description, a line with no price heading priced lines a section; words with no price stay as typed.
+{
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  for (const [what, ok] of [
+    ["priceOf('Margherita ..... $12')", same(priceOf('Margherita ..... $12'), { name: 'Margherita', price: '$12' })],
+    ["priceOf('Margherita – 12,50 €')", same(priceOf('Margherita – 12,50 €'), { name: 'Margherita', price: '12,50 €' })],
+    ["priceOf('Margherita 12.50')", same(priceOf('Margherita 12.50'), { name: 'Margherita', price: '12.50' })],
+    ["priceOf('Pizzas') is null", priceOf('Pizzas') === null],
+    ['a section, an item with a description, an item', menuFromText('Pizzas\nMargherita 12\nTomato, basil\nMarinara 10') === 'Pizzas\n--------\n\nMargherita\nTomato, basil\n12\n\nMarinara\n10'],
+    ['words with no price are not a menu', looksLikeMenu('just words\nmore') === false],
+    ['priced lines are a menu', looksLikeMenu('Pizzas\nMargherita 12') === true],
+    ['text in the pattern already is not', looksLikeMenu('Pizzas\n--------\n\nMargherita\n$12') === false],
+  ]) { total++; if (!ok) errors.push(`Menu paste: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);

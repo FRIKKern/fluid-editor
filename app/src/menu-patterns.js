@@ -2,6 +2,8 @@
 // Formatting Help's pattern at the end of the caret's line, with the blank lines it needs before and after, and gives
 // the new name's range so it can be selected. A count line under them says what the tile reads (menuParse).
 import { menuParse } from './standin-tiles.js';
+import { plainPaste } from './paste.js';
+import { looksLikeMenu, menuFromText } from './menu-paste.js';
 
 // [label, the name to select, the lines after it, blank lines before it]. Pages and sections sit two blank lines below
 // what comes before, items one, as in the default text.
@@ -46,5 +48,21 @@ export function wireMenuPatterns(panel, set) {
     if (now.value !== r.text) now.value = r.text;
     now.focus();
     now.setSelectionRange(r.start, r.end);
+  });
+  // Plain menu text pasted (menu-paste.js) is written in the pattern, one step; Cmd+Shift+V pastes it as it is.
+  panel.addEventListener('paste', (e) => {
+    const ta = e.target.closest?.('textarea[data-sp-field="mnText"]'), plain = e.clipboardData?.getData('text/plain');
+    if (!ta || plainPaste() || !looksLikeMenu(plain)) return;
+    e.preventDefault();
+    const typed = ta.value, menu = menuFromText(plain), section = /^[^\n]*\n-+(\n|$)/.test(menu);
+    const head = typed.slice(0, ta.selectionStart).replace(/\s+$/, ''), tail = typed.slice(ta.selectionEnd).replace(/^\s+/, '');
+    const before = head ? head + (section ? '\n\n\n' : '\n\n') : '', text = before + menu + (tail ? '\n\n' + tail : '');
+    if (typed !== ta.defaultValue) set(typed);
+    set(text);
+    const now = panel.querySelector('textarea[data-sp-field="mnText"]');
+    if (!now) return;
+    if (now.value !== text) now.value = text;
+    now.focus();
+    now.setSelectionRange(before.length + menu.length, before.length + menu.length);
   });
 }
