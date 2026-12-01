@@ -524,7 +524,8 @@ export function stopPageMotion() {
 }
 // The published page passes calm: a visitor who asked for less motion gets no Loop or Follow,
 // and On Appear blocks stand at rest. Preview passes nothing and keeps playing.
-// On the published page (calm) Loop and Follow also rest while the tab is hidden and go on from where they were.
+// On the published page (calm) Loop and Follow also rest while the tab is hidden and go on from where they were,
+// and a Loop rests while its block is off screen: it goes on only when the tab shows and the block is in view.
 export function startPageMotion(doc, rowsOf, { calm = false } = {}) {
   stopPageMotion();
   const win = doc.defaultView, els = new Set(), appear = [], scroll = [], follow = [], loops = [];
@@ -536,7 +537,7 @@ export function startPageMotion(doc, rowsOf, { calm = false } = {}) {
     if (!a || (still && a.trigger !== 'scroll')) continue;
     els.add(el);
     if (a.trigger === 'follow') { follow.push({ el, a, c: chaser(el, a), away: [1, 0] }); continue; }
-    if (a.trigger === 'loop') { loops.push(runLoop(el, a)); continue; }
+    if (a.trigger === 'loop') { loops.push({ el, r: runLoop(el, a), off: false }); continue; }
     (a.trigger === 'appear' ? appear : scroll).push({ el, a, from: numbers(a.start), to: a.trigger === 'scroll' ? numbers(a.end) : REST_N });
     const s = stateOf(el);
     s.pose = numbers(a.start);
@@ -565,10 +566,24 @@ export function startPageMotion(doc, rowsOf, { calm = false } = {}) {
   win.addEventListener('scroll', check, { passive: true });
   win.addEventListener('resize', check);
   if (follow.length) doc.addEventListener('pointermove', moved);
-  const shown = () => { for (const r of [...loops, ...follow.map((f) => f.c)]) if (doc.hidden) r.pause(); else r.resume(); };
-  if (calm) { doc.addEventListener('visibilitychange', shown); if (doc.hidden) shown(); }
+  const shown = () => {
+    for (const l of loops) if (doc.hidden || l.off) l.r.pause(); else l.r.resume();
+    for (const f of follow) if (doc.hidden) f.c.pause(); else f.c.resume();
+  };
+  let seen = null;
+  if (calm) {
+    doc.addEventListener('visibilitychange', shown);
+    if (doc.hidden) shown();
+    if (loops.length && win.IntersectionObserver) {
+      seen = new win.IntersectionObserver((entries) => {
+        for (const e of entries) { const l = loops.find((x) => x.el === e.target); if (l) l.off = !e.isIntersecting; }
+        shown();
+      });
+      for (const l of loops) seen.observe(l.el);
+    }
+  }
   check();
-  motion = { els, off: () => { win.removeEventListener('scroll', check); win.removeEventListener('resize', check); doc.removeEventListener('pointermove', moved); doc.removeEventListener('visibilitychange', shown); } };
+  motion = { els, off: () => { win.removeEventListener('scroll', check); win.removeEventListener('resize', check); doc.removeEventListener('pointermove', moved); doc.removeEventListener('visibilitychange', shown); seen?.disconnect(); } };
 }
 // The same motion for an exported .html file: the player above as one script, from its own source.
 // It defines rowOn, bindTriggers and startPageMotion where it runs.

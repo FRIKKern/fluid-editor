@@ -559,7 +559,7 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
   // The same Spin on the published page rests while the tab is hidden and turns again when it shows.
   q(`localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true';`);
   goto(S, `${BASE}/page.html?saved`); await pause(1500);
-  const hid = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const e = document.querySelector('.fe-block[data-block-id="${id}"]'), t = () => getComputedStyle(e).transform; let h = false; Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); const flip = (v) => { h = v; document.dispatchEvent(new Event('visibilitychange')); }; await sleep(300); flip(true); await sleep(50); const a = t(); await sleep(500); const b = t(); flip(false); await sleep(500); return JSON.stringify({ a, b, c: t() }); })()`);
+  const hid = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const e = document.querySelector('.fe-block[data-block-id="${id}"]'), t = () => getComputedStyle(e).transform; e.scrollIntoView({ block: 'center' }); let h = false; Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); const flip = (v) => { h = v; document.dispatchEvent(new Event('visibilitychange')); }; await sleep(300); flip(true); await sleep(50); const a = t(); await sleep(500); const b = t(); flip(false); await sleep(500); return JSON.stringify({ a, b, c: t() }); })()`);
   add('Loop: a hidden tab holds it on the published page', hid.a !== 'none' && hid.a === hid.b, JSON.stringify(hid));
   add('Loop: it turns again when the tab shows', hid.c !== hid.b, JSON.stringify(hid));
   // The same Spin on a block in the site footer plays on the published page, and the exported file carries its rows.
@@ -568,9 +568,20 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
     // The tab is on page.html here: the editor's save is the model.
     evalJs(S, `(() => { const was = localStorage.getItem(${JSON.stringify(KEY)}), m = JSON.parse(was), sec = m.sections[1], b = sec.blocks.find((x) => x.id === ${JSON.stringify(id)}); m.footer = [...(m.footer || []), { ...sec, id: 'anim-foot', blocks: [{ ...b, id: ${JSON.stringify(fid)} }] }]; for (const s of m.sections) s.blocks = s.blocks.map((x) => (x.id === ${JSON.stringify(id)} ? { ...x, animations: [] } : x)); sessionStorage.setItem('anim-foot-was', was); localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(m)); return 'true'; })()`);
     goto(S, `${BASE}/page.html?saved`); await pause(1000);
-    const foot = evalJs(S, `(async () => { const e = document.querySelector('#footer-sections .fe-block[data-block-id="${fid}"]'); const was = sessionStorage.getItem('anim-foot-was'); if (!e) { if (was) localStorage.setItem(${JSON.stringify(KEY)}, was); return JSON.stringify({ none: true }); } const c = getComputedStyle(e); const { exportHtml } = await import('./src/render.js'); const m = /const ROWS = (\\{.*?\\}), phone =/s.exec(exportHtml(JSON.parse(localStorage.getItem(${JSON.stringify(KEY)})), '')); const out = { transform: c.transform, opacity: c.opacity, file: Object.keys(m ? JSON.parse(m[1]) : {}) }; if (was) localStorage.setItem(${JSON.stringify(KEY)}, was); return JSON.stringify(out); })()`);
+    const foot = evalJs(S, `(async () => { const e = document.querySelector('#footer-sections .fe-block[data-block-id="${fid}"]'); const was = sessionStorage.getItem('anim-foot-was'); if (!e) { if (was) localStorage.setItem(${JSON.stringify(KEY)}, was); return JSON.stringify({ none: true }); } e.scrollIntoView({ block: 'center' }); await new Promise((res) => setTimeout(res, 400)); const c = getComputedStyle(e); const { exportHtml } = await import('./src/render.js'); const m = /const ROWS = (\\{.*?\\}), phone =/s.exec(exportHtml(JSON.parse(localStorage.getItem(${JSON.stringify(KEY)})), '')); const out = { transform: c.transform, opacity: c.opacity, file: Object.keys(m ? JSON.parse(m[1]) : {}) }; if (was) localStorage.setItem(${JSON.stringify(KEY)}, was); return JSON.stringify(out); })()`);
     add('Loop: a footer block plays on the published page', !foot.none && (foot.transform !== 'none' || foot.opacity !== '1'), JSON.stringify(foot));
     add('Loop: Export HTML carries a footer block\'s rows', !!foot.file?.includes(fid), JSON.stringify(foot));
+  }
+  // The same Spin in the last section of a short window holds while off screen and turns once scrolled into view.
+  {
+    const lid = `${id}-last`;
+    viewport(S, 1600, 300); await pause(400);
+    evalJs(S, `(() => { const was = localStorage.getItem(${JSON.stringify(KEY)}), m = JSON.parse(was), b = m.sections[1].blocks.find((x) => x.id === ${JSON.stringify(id)}); m.sections.at(-1).blocks.push({ ...b, id: ${JSON.stringify(lid)} }); sessionStorage.setItem('anim-last-was', was); localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(m)); return 'true'; })()`);
+    goto(S, `${BASE}/page.html?saved`); await pause(1500);
+    const off = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const was = sessionStorage.getItem('anim-last-was'); if (was) localStorage.setItem(${JSON.stringify(KEY)}, was); const e = document.querySelector('.fe-block[data-block-id="${lid}"]'); if (!e) return JSON.stringify({ none: true }); const t = () => getComputedStyle(e).transform; scrollTo(0, 0); await sleep(300); const below = e.getBoundingClientRect().top > innerHeight; const a = t(); await sleep(300); const b = t(); e.scrollIntoView({ block: 'center' }); await sleep(300); const c = t(); await sleep(300); return JSON.stringify({ below, a, b, c, d: t() }); })()`);
+    viewport(S, 1600, 1000); await pause(400);
+    add('Loop: off screen it holds on the published page', !off.none && off.below && off.a === off.b, JSON.stringify(off));
+    add('Loop: scrolled into view it turns again', !off.none && off.c !== off.d, JSON.stringify(off));
   }
   // Float: 2 s to its End, 2 s back.
   await fresh();
