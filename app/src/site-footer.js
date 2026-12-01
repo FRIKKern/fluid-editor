@@ -18,7 +18,9 @@ export function withSiteFooter(model, store = globalThis.localStorage) {
   try { links = store.getItem(PAGE_LINKS_KEY); } catch {}
   try { footer = JSON.parse(store.getItem(FOOTER_KEY)); } catch {}
   const out = Array.isArray(footer) ? { ...model, footer } : model;
-  return links === null ? out : { ...out, pageLinks: links === '1' };
+  // A model that already reads the same is left as it is (no pageLinks: false added), so the page opens as the model
+  // it was saved as and its kept undo steps still match it (undo-keep.js).
+  return links === null || (links === '1') === !!model.pageLinks ? out : { ...out, pageLinks: links === '1' };
 }
 
 // The footer's sections, each drawn by the `renderSection` handed in (render.js) with an index past the page's

@@ -92,7 +92,9 @@ export function withSiteHeaderFixed(model, store = globalThis.localStorage) {
   if (!model?.header) return model;
   let m = null;
   try { m = store.getItem(HEADER_FIXED_KEY); } catch {}
-  return m && FIXED_MODES.some(([k]) => k === m) ? { ...model, header: { ...model.header, fixed: m } } : model;
+  // A header already in that mode is left as it is (no fixed: 'off' added), so the page opens as the model it was saved
+  // as and its kept undo steps still match it (undo-keep.js).
+  return m && FIXED_MODES.some(([k]) => k === m) && m !== modeOf(model.header.fixed) ? { ...model, header: { ...model.header, fixed: m } } : model;
 }
 
 // The editor's dialog (page-settings.css). read(): the header's mode; save(mode) only when it changed.
