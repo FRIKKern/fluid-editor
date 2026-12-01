@@ -2902,6 +2902,15 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .find-blocks button:hover, .find-blocks-toggle[aria-expanded="true"] { border-color: #0e0e0e; }
 .find-blocks .find-case { padding: 0 7px; } .find-blocks .find-case[aria-pressed="true"] { background: #0e0e0e; border-color: #0e0e0e; color: #fff; }
 .find-case-ab { padding: 0 2px; border: 1px solid currentColor; line-height: 12px; }
+/* Recent searches (find-recent.js, ours): a clock at the box's right edge and the last ten searches under the box. */
+.find-blocks .find-blocks-q { padding-right: 30px; }
+.find-recent { position: relative; display: inline-flex; margin-left: -36px; }
+.find-blocks .find-recent-btn { display: inline-flex; align-items: center; height: 24px; padding: 0 6px; border: 0; background: transparent; color: #6b6b6b; }
+.find-blocks .find-recent-btn:hover, .find-blocks .find-recent-btn[aria-expanded="true"] { color: #0e0e0e; }
+.find-recent-list:not([hidden]) { position: absolute; top: 30px; right: 0; z-index: 2; display: flex; flex-direction: column; width: 200px; max-height: 300px; overflow-y: auto; padding: 4px 0; background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15); }
+.find-blocks .find-recent-row { flex: none; border: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.find-blocks .find-recent-row:focus { outline: none; background: #f0f0f0; }
+.find-recent-none { padding: 0 8px; color: #6b6b6b; white-space: nowrap; }
 /* Look in (find-lookin.js, ours): a menu of the places Find looks in, any mix ticked. */
 .find-lookin { position: relative; }
 .find-lookin-menu:not([hidden]) { position: absolute; top: 30px; left: 0; z-index: 2; display: flex; flex-direction: column; min-width: 150px; padding: 4px 0; background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15); }
