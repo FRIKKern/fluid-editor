@@ -46,6 +46,7 @@ import { textBarHtml, textBarPosition } from './text-bar.js';
 import { toggleStates, syncToggles } from './text-toggles.js';
 import { addSectionPanelHtml, blankSection } from './add-section.js';
 import { savedSections, writeSaved, removeSavedKeep, restoreSaved, savedRename, savedSearch, mergeSaved, SAVED_FILE_MAX } from './saved-sections.js';
+import { openSaveName } from './save-section-name.js';
 import { SUB as SS_SUB, siteStylesHtml, stylePopoverHtml, stylePopoverPosition, packFontLinks, slideKey } from './site-styles.js';
 import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js';
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
@@ -7735,7 +7736,8 @@ chrome.addEventListener('click', (e) => {
     return;
   }
   if (act === 'add-section-above' || act === 'add-section-below') { openAddSection(sid, act.endsWith('below'), btn); return; }
-  if (act === 'save') { saveSection(sid); return; }
+  // Save Section asks for the name first, the first words filled in (save-section-name.js).
+  if (act === 'save') { openSaveName({ opener: btn, name: sectionName(S(sid), blockWords), save: (name) => { if (S(sid)) saveSection(sid, name); }, again: () => chrome.querySelector('button[data-sc="save"]') }); return; }
   if (act === 'layouts') { if (!btn.hasAttribute('data-unbuilt')) openLayouts(sid); else { note('View Layouts: not built for these blocks'); updateUi(); } return; }
   const before = JSON.stringify(model);
   if (act === 'up' && k > 0) [model.sections[k - 1], model.sections[k]] = [model.sections[k], model.sections[k - 1]];
@@ -8732,9 +8734,9 @@ const search = savedSearch(addSectionPanel, () => renderAddSection());
 // (which takes its place) or when the panel closes.
 let unsaved = null, unsavedTimer = 0;
 function dropUnsaved() { clearTimeout(unsavedTimer); unsaved = null; }
-function saveSection(sid) {
+function saveSection(sid, typed) {
   const s = S(sid);
-  const name = sectionName(s, blockWords); // a stack's blocks count too (section-outline.js)
+  const name = typed?.trim() || sectionName(s, blockWords); // a stack's blocks count too (section-outline.js)
   note(writeSaved([...savedSections(), { id: newId(), name, section: JSON.parse(JSON.stringify(s)) }]) ? `Saved section: ${name}` : 'This browser has no room to save the section');
   updateUi();
 }

@@ -415,6 +415,35 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page rename: ${name}: ${JSON.stringify({ old, opened, renamed, undone, escaped, empty })}`); results.push({ name: `page rename: ${name}`, same: !!ok }); }
 }
+// Save Section asks for the name first (save-section-name.js, ours): on the demo's first section, hovered, a press opens a
+// dialog named Save Section, its box holding the section's first words; 'Hero band' and Enter keep the section under that
+// name; a second press and Escape save nothing and give the focus back to the button.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const hoverAndPress = () => evalJs(S, `(async () => { const f = document.getElementById('site-frame'); const d = f.contentDocument, W = f.contentWindow; const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+    const sec = d.querySelectorAll('section.page-section')[0]; W.scrollTo(0, 0); await sleep(200);
+    const q = sec.getBoundingClientRect(); sec.dispatchEvent(new W.PointerEvent('pointermove', { bubbles: true, clientX: q.left + 500, clientY: q.bottom - 40 })); await sleep(200);
+    const b = document.querySelector('#section-chrome [data-sc="save"]'); if (!b) return 0; b.click(); await sleep(200); return 1; })()`);
+  const read = () => evalJs(S, `(() => { const g = document.querySelector('[role=dialog][aria-label="Save Section"]'), i = g?.querySelector('input'), a = document.activeElement;
+    const sec = document.getElementById('site-frame').contentDocument.querySelectorAll('section.page-section')[0];
+    const words = (sec?.textContent || '').replace(/[ \\t\\n\\r\\f]+/g, ' ');
+    const list = JSON.parse(localStorage.getItem('fe-saved-sections') || '[]');
+    return JSON.stringify({ dialog: !!g, value: i ? i.value : null, selected: !!i && a === i && i.selectionStart === 0 && i.selectionEnd === i.value.length, fromSection: !!i && i.value.split(' ').every((w) => words.includes(w)),
+      count: list.length, last: list.length ? list[list.length - 1].name : null, focus: a?.dataset?.sc || a?.tagName }); })()`);
+  const before = read();
+  const pressed = hoverAndPress(); const opened = read();
+  evalJs(S, `(() => { const i = document.querySelector('[role=dialog][aria-label="Save Section"] input'); if (!i) return '0'; i.value = 'Hero band'; i.dispatchEvent(new Event('input', { bubbles: true })); return '1'; })()`);
+  browser(S, 'press', 'Enter'); await pause(300); const saved = read();
+  hoverAndPress(); const again = read();
+  browser(S, 'press', 'Escape'); await pause(300); const escaped = read();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['Save Section opens a dialog named Save Section', !!pressed && !before.dialog && opened.dialog],
+    ['its box holds the section\'s first five words, selected', !!opened.value && opened.value !== 'Blank section' && opened.value.split(' ').length <= 5 && opened.fromSection && opened.selected],
+    ['Hero band and Enter keep the section under that name', !saved.dialog && saved.count === before.count + 1 && saved.last === 'Hero band'],
+    ['Escape saves nothing and gives the focus back to Save Section', again.dialog && !escaped.dialog && escaped.count === saved.count && escaped.focus === 'save'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF save section name: ${name}: ${JSON.stringify({ before, opened, saved, again, escaped })}`); results.push({ name: `save section name: ${name}`, same: !!ok }); }
+}
 // The Pages menu (page-list.js, ours): the chevron lists the five pages, the demo first and current; a page stored in this
 // browser is tagged Edited; About opens ?page=about; with a change Save has not kept, a pick asks the Exit question and stays.
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
