@@ -69,6 +69,7 @@ import { fitFrames } from './embed-fit.js';
 import { captionAttrs, captionHtml } from './block-caption.js';
 import { pageIconHtml } from './page-icon.js';
 import { visibleSections } from './section-hide.js';
+import { viewHideClass } from './section-view-hide.js';
 import { newsletterFormTag, newsletterPostHtml } from './newsletter-post.js';
 import { columnsCss } from './text-columns.js';
 import { dropCapCss } from './drop-cap.js';
@@ -1056,6 +1057,7 @@ function sectionHtml(s, model) {
     s.divider ? 'has-section-divider' : '',
     s.flat && !s.gutter && s.height !== 'custom' ? 'section-pad--flat' : '',
     s.gutter ? 'section-pad--gutter' : '',
+    liveView ? '' : viewHideClass(s), // Hide on Mobile / Desktop: site.css hides it at that width; the canvas keeps it to edit
   ].filter(Boolean).join(' ');
   const themeName = (s.theme || '').replace(/^theme-/, '');
   const vars = [s.height === 'custom' ? `--custom-height: ${s.flat ? 0 : s.customHeight ?? 0};` : '', s.divider && dividerBand(s) !== 6 ? `--divider-h: ${dividerBand(s)}vw;` : ''].filter(Boolean).join(' ');

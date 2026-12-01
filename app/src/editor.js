@@ -41,6 +41,7 @@ import { cleanPaste, insertPaste, linkPaste, notePlainPaste, plainPaste } from '
 import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js';
 import { distributeAreas, matchAreas } from './group-distribute.js';
 import { centerAreas } from './section-center.js';
+import { isViewHideAct, markViewHidden } from './section-view-hide.js';
 import { swapAreas } from './group-swap.js';
 import { copySectionStyle, pasteSectionStyle } from './section-style-copy.js';
 import { markHiddenSection } from './section-hide.js'; import { bindShowGrid, boldNumbers, gridShown, isGridKey, paintNumbers } from './grid-toggle.js'; import { bindShowHidden, isHiddenKey } from './hidden-show.js'; import { bindChanges } from './changes-view.js';
@@ -576,6 +577,7 @@ function phoneEmptyAct(sid, act) {
 const folds = sectionFolds({ words: blockWords, unfolded: (sid) => { if (S(sid)) renderSectionDom(sid); placeChrome(); } });
 function decorate(sid) {
   markHiddenSection(sectionEl(sid), S(sid));
+  markViewHidden(sectionEl(sid), S(sid), bp); // Hide on Mobile / Desktop (section-view-hide.js)
   folds.draw(sectionEl(sid), S(sid));
   const fe = feEl(sid);
   fe.classList.add('is-editing');
@@ -7988,6 +7990,8 @@ function onSectionChange(e) {
     if (input.checked) s.divider = true; else { delete s.divider; for (const k of ['dividerStroke', 'dividerThickness', 'dividerShape', 'dividerWidth', 'dividerHeight', 'dividerFlip', 'dividerFlipY', 'dividerAlign', 'dividerColor']) delete s[k]; }
   } else if (act === 'hidden') {
     if (input.checked) s.hidden = true; else delete s.hidden;
+  } else if (isViewHideAct(act)) {
+    if (input.checked) s[act] = true; else delete s[act];
   } else if (act === 'fill') {
     if (input.checked) { s.height = 'medium'; delete s.customHeight; } else { s.height = 'custom'; delete s.customHeight; }
     delete s.flat;
@@ -10675,6 +10679,7 @@ function setBp(next, keep = false) {
   bp = next; keepView(page, bp); // a reload opens this view again (model-key.js)
   setLiveView(bp);
   for (const s of model.sections) if (s.blocks.some((b) => b.designMobile)) renderSectionDom(s.id);
+  for (const s of model.sections) markViewHidden(sectionEl(s.id), s, bp); // faded in the view it is hidden in
   $('bp-desktop').classList.toggle('is-on', bp === 'desktop');
   $('bp-mobile').classList.toggle('is-on', bp === 'mobile');
   $('bp-desktop').setAttribute('aria-checked', String(bp === 'desktop'));

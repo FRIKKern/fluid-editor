@@ -7,6 +7,8 @@
 // A section hidden on the published page (section-hide.js) is tagged Hidden, its name faded; each row's eye (shown on
 // hover and focus, kept while hidden; ArrowRight reaches it, ArrowLeft goes back) switches that flag as Edit Section's
 // switch does, one undo step (toggleHidden(sid)), the focus staying on the eye.
+// One hidden on mobile or desktop only (section-view-hide.js) is tagged so, its name kept.
+import { viewHideTag } from './section-view-hide.js';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // A stack's blocks count too; entities read as text; a no-break space stays (Save Section's name).
@@ -19,10 +21,10 @@ export const blockCount = (s) => s.blocks.length;
 const EYE = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M1.5 10S4.5 4.5 10 4.5 18.5 10 18.5 10 15.5 15.5 10 15.5 1.5 10 1.5 10Z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
 const EYE_OFF = EYE.replace('</svg>', '<path d="M3 3l14 14" stroke="currentColor" stroke-width="1.4"/></svg>');
 export const outlineHtml = (sections, words) => sections.map((s, i) => {
-  const name = sectionName(s, words), n = blockCount(s), hid = !!s.hidden;
-  const label = `${name}, ${n} ${n === 1 ? 'block' : 'blocks'}${hid ? ', hidden on the published page' : ''}, ${i + 1} of ${sections.length}`;
+  const name = sectionName(s, words), n = blockCount(s), hid = !!s.hidden, view = hid ? '' : viewHideTag(s);
+  const label = `${name}, ${n} ${n === 1 ? 'block' : 'blocks'}${hid ? ', hidden on the published page' : view ? `, ${view.toLowerCase()}` : ''}, ${i + 1} of ${sections.length}`;
   const eye = `<button type="button" class="so-eye" tabindex="-1" aria-pressed="${hid}" aria-label="${hid ? 'Show' : 'Hide'} ${esc(name)} on the published page">${hid ? EYE_OFF : EYE}</button>`;
-  return `<li class="so-row${hid ? ' is-hidden' : ''}" tabindex="-1" data-sid="${esc(s.id)}" aria-label="${esc(label)}"><span class="so-name">${esc(name)}</span>${hid ? '<span class="so-tag">Hidden</span>' : ''}<span class="so-count">${n}</span>${eye}</li>`;
+  return `<li class="so-row${hid ? ' is-hidden' : ''}" tabindex="-1" data-sid="${esc(s.id)}" aria-label="${esc(label)}"><span class="so-name">${esc(name)}</span>${hid ? '<span class="so-tag">Hidden</span>' : view ? `<span class="so-tag">${esc(view)}</span>` : ''}<span class="so-count">${n}</span>${eye}</li>`;
 }).join('');
 
 export function bindSectionOutline(button, list, { sections, words, move, show, toggleHidden }) {
