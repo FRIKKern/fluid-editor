@@ -225,6 +225,10 @@ groupCases.push({ name: 'group Duplicate selects every copy', ...(() => {
   const diffs = Object.entries(got).flatMap(([how, g]) => [g.n !== 4 && `${how}: ${g.n} blocks, want 4`, (!g.copies || g.on !== g.copies) && `${how}: selected ${g.on}, copies ${g.copies}`, !(g.copies.split(',').includes(g.first) && g.first.endsWith('-0')) && `${how}: first selected ${g.first}, want a's copy`].filter(Boolean));
   return { diffs: Object.keys(got).length === 3 ? diffs : [`ran ${Object.keys(got)}`] };
 })() });
+// The group Cmd+Arrow and Duplicate cases load a one-section page of their own: the demo page again for what follows.
+goto(S, `${BASE}/index.html?replay`);
+waitFor(S, '(() => !!window.fe)()', 20);
+await pause(800);
 // X13: the marquee, on the same section. Empty space is left of the blocks and below the paragraph.
 const marqueeRun = (startY, moves, withP = false) => evalJs(S, `(async () => { ${FRAME}
   const clear = () => { for (const t of [document, d]) t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); };
