@@ -11,6 +11,7 @@ import { missingModel } from '../app/src/page-missing.js';
 import { sitePages } from '../app/src/page-list.js';
 import { KEY, keyFor } from '../app/src/model-key.js';
 import { parseSectionCss } from './lib/parse.mjs';
+import { chapterTimes, hashTime } from '../app/src/video-chapters.js';
 import { themeRowsCss, ROW_GROUPS } from '../app/src/theme-rows.js';
 import { siteStylesCss } from '../app/src/site-style-packs.js';
 import { tierCss } from '../app/src/button-tiers.js';
@@ -464,6 +465,17 @@ const capOk = capRight(capVideo, 'Our studio, 2024') && capRight(capEmbed, 'Map 
   && capOf({ type: 'video', video: { src: 'clip.mp4' }, description: '<b>x</b>' }).includes('>&lt;b&gt;x&lt;/b&gt;</p>');
 console.log(`A Video or Embed Description draws as its caption: ${capOk ? 'yes' : 'NO'}`);
 if (!capOk) process.exitCode = 1;
+
+// Times in a published Video's Description (video-chapters.js): m:ss at a line's start names a chapter, a time alone in
+// brackets has no name, and the caption draws each as a button; an Embed's Description keeps its times as text.
+const chText = '0:00 Intro\n1:30 Chorus\nsee (2:05)', ch = chapterTimes(chText);
+const chCap = capOf({ type: 'video', video: { src: 'clip.mp4' }, description: chText });
+const chOk = JSON.stringify(ch.map((c) => c.t)) === '[0,90,125]' && JSON.stringify(ch.map((c) => c.name)) === '["Intro","Chorus",""]'
+  && (chCap.match(/<button type="button" class="fe-chapter"/g) || []).length === 3 && chCap.includes('data-t="90" data-name="Chorus"')
+  && !capOf({ type: 'embed', html: '<p>x</p>', description: chText }).includes('fe-chapter')
+  && hashTime('90') === 90 && hashTime('1m30s') === 90 && hashTime('x') === null;
+console.log(`A Video Description's times draw as buttons that jump there: ${chOk ? 'yes' : 'NO'}`);
+if (!chOk) process.exitCode = 1;
 
 // An Embed block's share link from Spotify, Loom or a YouTube playlist becomes that service's own player,
 // by its address alone; any other link stays no player.

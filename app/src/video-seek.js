@@ -6,6 +6,8 @@
 // label; None has no bar and gets the double-click only. Ours, inferred: not read on the oracle. The page and Export
 // HTML run it as VIDEO_SEEK_SCRIPT, so it names nothing outside itself but the time format it is handed.
 
+import { VIDEO_CHAPTERS_SCRIPT } from './video-chapters.js';
+
 // A time as the player writes it: 0:42, 1:05:09.
 export const vpTime = (x) => { x = Math.floor(x); const h = Math.floor(x / 3600), m = Math.floor(x / 60) % 60, sec = String(x % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`; };
 
@@ -42,6 +44,7 @@ export function bindVideoSeek(document, fmt) {
     if (!Number.isFinite(d) || !d) { tip.hidden = true; return; }
     const r = s.getBoundingClientRect(), along = Math.max(0, Math.min(1, (e.clientX - r.left - THUMB / 2) / Math.max(1, r.width - THUMB)));
     tip.textContent = fmt(along * d);
+    tip.dataset.t = along * d; // video-chapters.js names the chapter there
     tip.style.left = `${s.offsetLeft + THUMB / 2 + along * (s.offsetWidth - THUMB)}px`;
     tip.hidden = false;
   }, true);
@@ -71,4 +74,5 @@ export function bindVideoSeek(document, fmt) {
     if (document.fullscreenElement === p) document.exitFullscreen?.(); else p.requestFullscreen?.()?.catch?.(() => {});
   }, true);
 }
-export const VIDEO_SEEK_SCRIPT = `(${bindVideoSeek})(document, ${vpTime});`;
+// Times in a Video's Description run with it: one script, so the page and Export HTML name nothing new.
+export const VIDEO_SEEK_SCRIPT = `(${bindVideoSeek})(document, ${vpTime});\n${VIDEO_CHAPTERS_SCRIPT}`;

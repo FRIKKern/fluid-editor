@@ -822,6 +822,9 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .sqs-embed-container img[width], .sqs-code-container img[width], .sqs-block-markdown img[width] { height: auto; }
 /* A Video or Embed block's Description, under its player (block-caption.js): Paragraph 3, line breaks kept; the player keeps its box. Ours. */
 .fe-block-caption { flex: none; margin: 12px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+/* A time in a Video's Description (video-chapters.js): a small button that jumps the video there. Ours. */
+.fe-chapter { margin: 0; padding: 0 4px; border: 0; border-radius: 3px; background: rgba(0, 0, 0, .07); color: inherit; font: inherit; font-variant-numeric: tabular-nums; text-decoration: underline; cursor: pointer; }
+.fe-chapter:hover { background: rgba(0, 0, 0, .14); }
 /* Embed and video placeholders (T7, T10): the editor shows them, the published page does not. */
 .sqs-embed-container .sqs-blockStatus, .sqs-code-container .sqs-blockStatus, .sqs-block-markdown .sqs-blockStatus, .removed-script, .sqs-block-video-placeholder--empty, .fluid-image-component-empty-state-node { display: none; }
 .sqs-block-code .sqs-code-container > :first-child, .sqs-block-markdown .sqs-block-content > :first-child { margin-top: 0; } /* the first paragraph sits at the top of the block (CAP-T10PULL.json) */
@@ -858,8 +861,8 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 /* Published: Seek draws the played part, the loaded part lighter, and the rest (video-seek.js adds .vp-loads); a label
    above it shows the time under the pointer. Ours, not read on the oracle. The thumb is 12 wide, as video-seek.js counts. */
 .vp-seek.vp-loads { -webkit-appearance: none; appearance: none; background: none; cursor: pointer; }
-.vp-seek.vp-loads::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, #fff var(--vp-played, 0%), rgba(255, 255, 255, .55) 0 var(--vp-loaded, 0%), rgba(255, 255, 255, .25) 0); }
-.vp-seek.vp-loads::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, #fff var(--vp-played, 0%), rgba(255, 255, 255, .55) 0 var(--vp-loaded, 0%), rgba(255, 255, 255, .25) 0); }
+.vp-seek.vp-loads::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--vp-ticks, linear-gradient(transparent, transparent)), linear-gradient(to right, #fff var(--vp-played, 0%), rgba(255, 255, 255, .55) 0 var(--vp-loaded, 0%), rgba(255, 255, 255, .25) 0); }
+.vp-seek.vp-loads::-moz-range-track { height: 4px; border-radius: 2px; background: var(--vp-ticks, linear-gradient(transparent, transparent)), linear-gradient(to right, #fff var(--vp-played, 0%), rgba(255, 255, 255, .55) 0 var(--vp-loaded, 0%), rgba(255, 255, 255, .25) 0); }
 .vp-seek.vp-loads::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 12px; height: 12px; margin-top: -4px; border: 0; border-radius: 50%; background: #fff; }
 .vp-seek.vp-loads::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; }
 .vp-tip { position: absolute; bottom: calc(100% + 6px); transform: translateX(-50%); padding: 3px 6px; border-radius: 3px; background: rgba(0, 0, 0, .75); color: #fff; font: 12px/1 sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }

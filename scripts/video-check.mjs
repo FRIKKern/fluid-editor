@@ -791,6 +791,31 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
   add('Corner player: scrolled back it returns playing', m.again === true && m.back?.paused === false && m.back.home === true && !m.back.dock, JSON.stringify(m));
 }
 
+// Times in a published Video's Description jump the video there (app/src/video-chapters.js; ours): a 100 s clip whose
+// Description is '0:00 Intro', '1:30 Chorus', 'see (2:05)': a press on '1:30' seeks to 90 s and plays; 2:05, past the
+// end, is plain text once the length is known; the two named lines draw chapter ticks on Seek.
+{
+  const ch = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); if (document.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await sleep(350); }
+    const n = 8000 * 100, wav = new DataView(new ArrayBuffer(44 + n)), put = (o, t) => [...t].forEach((c, i) => wav.setUint8(o + i, c.charCodeAt(0)));
+    put(0, 'RIFF'); wav.setUint32(4, 36 + n, true); put(8, 'WAVEfmt '); wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true); wav.setUint32(24, 8000, true); wav.setUint32(28, 8000, true); wav.setUint16(32, 1, true); wav.setUint16(34, 8, true); put(36, 'data'); wav.setUint32(40, n, true); for (let i = 0; i < n; i++) wav.setUint8(44 + i, 128);
+    const src = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(new Blob([wav.buffer], { type: 'audio/wav' })); });
+    for (const k of Object.keys(localStorage)) if (k.startsWith('fe-video-place:')) localStorage.removeItem(k);
+    const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[0], layout = JSON.parse(JSON.stringify(next.sections.flatMap((x) => x.blocks).find((b) => b.layout)?.layout));
+    s.blocks = [{ id: 'chapv', type: 'video', layout, description: '0:00 Intro\\n1:30 Chorus\\nsee (2:05)', video: { src, controls: 'full', autoPlay: false, loop: false, muted: true } }]; s.rows = { desktop: 40, mobile: 40 };
+    localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(next));
+    const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; });
+    const d = fr.contentDocument; let v = null; for (let i = 0; i < 40 && !(v = d.querySelector('#block-chapv video')); i++) await sleep(100); if (!v) { fr.remove(); return JSON.stringify(null); }
+    for (let i = 0; i < 40 && !(v.duration > 0); i++) await sleep(100); await sleep(100);
+    const out = { d: v.duration, buttons: [...d.querySelectorAll('#block-chapv .fe-chapter')].map((b) => b.textContent), ticks: !!d.querySelector('#block-chapv .vp-seek')?.style.getPropertyValue('--vp-ticks') };
+    const go = [...d.querySelectorAll('#block-chapv .fe-chapter')].find((b) => b.textContent === '1:30');
+    if (go) { go.click(); for (let i = 0; i < 100 && (v.paused || v.seeking); i++) await sleep(30); out.at = v.currentTime; out.paused = v.paused; }
+    fr.remove(); return JSON.stringify(out); })()`);
+  const c = ch || {};
+  add('Chapters: a 100 s clip, 0:00 and 1:30 are buttons, 2:05 text', near(c.d, 100, 1) && JSON.stringify(c.buttons) === '["0:00","1:30"]', JSON.stringify(c));
+  add('Chapters: pressing 1:30 seeks to 90 s and plays', c.paused === false && c.at >= 90 && c.at < 91, JSON.stringify(c));
+  add('Chapters: two named lines draw ticks on Seek', c.ticks === true, JSON.stringify(c));
+}
+
 // Stored settings keep the panel's Mute (plain Node): Mute off with Autoplay on is stored off, though the player plays muted;
 // with Autoplay off too, the player's button is named Mute.
 const vbase = demoModel().sections[0], vlayout = vbase.blocks[0].layout;
