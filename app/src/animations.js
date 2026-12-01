@@ -181,6 +181,11 @@ const SCROLL_BEZIER = { In: [0.214, 0, 0.739, 0], Out: [0.22, 0.597, 0.359, 1], 
 function scrollCurve(a, t) {
   return SCROLL_BEZIER[a.ease] ? bezier(SCROLL_BEZIER[a.ease], t) : curve(a, t);
 }
+// Custom starts from the ease it leaves, its own four numbers; a Spring or Linear has none and keeps what it had, or 0, 0, 1, 1.
+export function customStart(a) {
+  const c = (a.trigger === 'scroll' && SCROLL_BEZIER[a.ease]) || BEZIER[a.ease];
+  return c ? c.join(', ') : a.custom ?? '0, 0, 1, 1';
+}
 // A small drawing of an ease for its select: the curve itself.
 export function easeGlyph(a) {
   if (a.ease === 'Custom') return '';

@@ -53,7 +53,7 @@ import { palettesFromPixels } from './palette-from-image.js';
 import { rowValue } from './theme-rows.js';
 import { PRESETS as PALETTE_PRESETS } from './theme-rows-data.js';
 import { demoModel } from './demo.js';
-import { rowOn, ownOf, animPhoneOrder, TABS, REST, newAnimation, poseKey, typed, scrubbed, commas, defaultOf, playPreview, holdPose, releasePose, playTile, playStage, bindTriggers, startPageMotion, stopPageMotion, PRESETS } from './animations.js';
+import { rowOn, ownOf, animPhoneOrder, TABS, REST, newAnimation, poseKey, typed, scrubbed, commas, defaultOf, playPreview, holdPose, releasePose, playTile, playStage, bindTriggers, startPageMotion, stopPageMotion, PRESETS, customStart } from './animations.js';
 import { animListHtml, animPickerHtml, animEditorHtml, animOptionsHtml, animClipMenuHtml, barAt, POSE_RANGE } from './anim-panel.js';
 import { messageBox, cleanMessage } from './form-message.js';
 import { standinPanelOf, PLAN_PARTS, planHeight } from './standin-panels.js';
@@ -2598,9 +2598,9 @@ function animPut(l, i, key, v) {
 function animWrite(a, key, v) {
   a.preset = 'custom';
   if (key.includes(':')) { const [k, n] = key.split(':'); a[k] = [...a[k]]; a[k][parseInt(n, 10)] = v; return; }
+  if (key === 'ease' && v === 'Custom') a.custom = customStart(a); // from the ease it leaves
   a[key] = v;
   if (key === 'ease' && v === 'Spring') a.bounce ??= '0.3';
-  if (key === 'ease' && v === 'Custom') a.custom ??= '0, 0, 1, 1';
 }
 // After a change the stage square stays still, on every trigger; the mouse on the stage plays it (CAP-T15STAGE2.json, CAP-T15STAGE6-*.json).
 function animSet(key, v) {

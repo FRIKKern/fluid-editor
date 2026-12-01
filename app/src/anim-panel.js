@@ -3,6 +3,7 @@
 // as measured on a 320 by 500 panel. Icons are our own (O2).
 import { TRIGGERS, triggerName, PRESETS, TABS, OPTIONS, poseKey, hasPoseNote, rowDetail, defaultOf, easeGlyph, REST, commas, scrubStage, restStage } from './animations.js';
 import { escapeHtml as esc } from './render.js';
+import { easeGraphHtml } from './anim-ease.js';
 
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONS = {
@@ -85,7 +86,7 @@ function poseHtml(a, key) {
 function timingField(a, label, key) { return line(label, field(key, a[key], a[key] !== defaultOf(a, key), '', label)); }
 function easeRows(a, withTimes = true) {
   let h = line('Ease', select('ease', a.ease, easeGlyph(a)));
-  if (a.ease === 'Custom') h += `<div class="an-f an-cease"><span class="an-cbox"><i>(</i><input type="text" data-afield="custom" aria-label="Custom Ease" value="${esc(a.custom || '0, 0, 1, 1')}" autocomplete="off" spellcheck="false"><i>)</i></span></div>`;
+  if (a.ease === 'Custom') h += `<div class="an-f an-cease"><span class="an-cbox"><i>(</i><input type="text" data-afield="custom" aria-label="Custom Ease" value="${esc(a.custom || '0, 0, 1, 1')}" autocomplete="off" spellcheck="false"><i>)</i></span></div>${easeGraphHtml(a.custom)}`;
   if (!withTimes) return h;
   if (a.ease === 'Spring') h += timingField(a, 'Bounce', 'bounce');
   return h + timingField(a, 'Duration', 'duration') + timingField(a, 'Delay', 'delay');

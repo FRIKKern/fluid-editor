@@ -441,6 +441,25 @@ for (const [t, label] of [['hover', 'On Hover'], ['press', 'On Press'], ['loop',
   await clickSel(`panel.querySelector('.an-item:last-child .an-rm')`);
 }
 
+// The Custom ease's graph (ours, not read): from In Out it starts on In Out's four numbers; a drag on a handle is one undo
+// step and a key on a focused handle moves it 0.01.
+await fresh();
+await clickSel(act('add')); await clickRadio('hover-1', 600); await clickSel(act('gear')); await clickTab('Timing');
+await pick('In Out'); await pick('Custom');
+const cbox = () => q(`return JSON.stringify(panel.querySelector('input[data-afield="custom"]').value);`);
+add('Custom from In Out: In Out\'s numbers, and a graph with two handles', cbox() === '0.816, 0.037, 0.184, 0.966' && q(`return JSON.stringify(panel.querySelectorAll('.an-cgraph .an-ch').length === 2);`), cbox());
+{ const [h, to] = q(`const h = panel.querySelector('.an-ch[data-ch="0"]').getBoundingClientRect(), g = panel.querySelector('.an-cgraph svg').getBoundingClientRect(); return JSON.stringify([[h.left + h.width / 2, h.top + h.height / 2], [g.left + g.width / 2, g.top]]);`);
+  const depth = q(`return JSON.stringify(fe.undoDepth);`);
+  mouse(S, 'move', h[0], h[1]); await pause(60); mouse(S, 'down', h[0], h[1], { buttons: 1 }); await pause(40);
+  for (let k = 1; k <= 6; k++) { mouse(S, 'move', h[0] + (to[0] - h[0]) * k / 6, h[1] + (to[1] - h[1]) * k / 6, { buttons: 1 }); await pause(30); }
+  mouse(S, 'up', to[0], to[1]); await pause(300);
+  add('Custom graph: a drag of the first handle to the middle-top stores 0.5, 1', cbox() === '0.5, 1, 0.184, 0.966' && model()[0].custom === '0.5, 1, 0.184, 0.966' && q(`return JSON.stringify(fe.undoDepth);`) === depth + 1, `${cbox()} / ${model()[0].custom}`); }
+q(`fe.undo(); await sleep(250); return 'true';`);
+add('Custom graph: one undo takes the drag back', cbox() === '0.816, 0.037, 0.184, 0.966' && model()[0].custom === '0.816, 0.037, 0.184, 0.966', `${cbox()} / ${model()[0].custom}`);
+q(`panel.querySelector('.an-ch[data-ch="1"]').focus(); return 'true';`);
+browser(S, 'press', 'ArrowRight'); await pause(250);
+add('Custom graph: ArrowRight on the second handle moves its x 0.01', cbox() === '0.816, 0.037, 0.194, 0.966' && model()[0].custom === '0.816, 0.037, 0.194, 0.966', cbox());
+
 // Preview: frames against the oracle's, for each ease.
 const sample = (play, ms, sel = `d.querySelector('.fe-block[data-block-id="${id}"]')`) => q(`const el = ${sel}, win = el.ownerDocument.defaultView, out = []; const t0 = win.performance.now(); ${play} await new Promise((res) => { const tick = () => { const t = win.performance.now() - t0; const s = win.getComputedStyle(el); out.push([Math.round(t), s.transform, s.opacity, el.getAttribute('data-m-id') ? 1 : 0]); if (t < ${ms}) win.requestAnimationFrame(tick); else res(); }; win.requestAnimationFrame(tick); }); return JSON.stringify(out);`);
 const scale = (s) => { const m = /matrix\(([\d.e-]+)/.exec(s); return m ? Number(m[1]) : 1; };
