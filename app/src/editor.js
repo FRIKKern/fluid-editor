@@ -74,7 +74,7 @@ import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveI
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { bindLightbox } from './lightbox.js'; import { bindLightboxZoom } from './lightbox-zoom.js'; import { downloadPicture } from './image-download.js';
 import { recentBlocks } from './recent-blocks.js'; import { isPickUnder, pickUnder } from './pick-under.js';
-import { bindPictureDrop } from './picture-drop.js'; import { bindSectionBgDrop } from './section-bg-drop.js'; import { heldAcross, clearAcross, landAcross } from './drag-across.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { guardLeave } from './leave-guard.js';
+import { bindPictureDrop } from './picture-drop.js'; import { bindSectionBgDrop } from './section-bg-drop.js'; import { heldAcross, clearAcross, landAcross } from './drag-across.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { bindAddBlockDrag } from './add-block-drag.js'; import { guardLeave } from './leave-guard.js';
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { keepSectionInView, refocusChrome } from './section-moves.js';
 import { blockFind, isFindKey } from './find-blocks.js';
@@ -7867,18 +7867,37 @@ addMenu.addEventListener('click', (e) => {
     return;
   }
   const b = e.target.closest('button[data-add]');
-  if (!b) return;
+  if (b) addPicked(b.dataset.add, addMenu.dataset.sid, addMenu.dataset.cell?.split(',').map(Number));
+});
+// A tile picked, or dropped at a cell (add-block-drag.js): the block added, one undo step.
+function addPicked(type, sid, cell) {
   const before = JSON.stringify(model);
-  const sid = addMenu.dataset.sid, cell = addMenu.dataset.cell;
-  addBlock(sid, b.dataset.add); recentBlocks.add(b.dataset.add);
-  // Opened by a double-click on an empty spot: the block at that cell on desktop (dblclick-add.js).
-  if (cell && bp === 'desktop') { placeAtCell(B(sid, sel.bid), S(sid), cell.split(',').map(Number)); landedPast = false; }
+  addBlock(sid, type); recentBlocks.add(type);
+  // Opened by a double-click on an empty spot, or dropped there: the block at that cell on desktop (dblclick-add.js).
+  if (cell && bp === 'desktop') { placeAtCell(B(sid, sel.bid), S(sid), cell); landedPast = false; }
   delete addMenu.dataset.cell;
   addMenu.hidden = true;
   renderSectionDom(sid);
   refocusSelected(true);
   frameToLanded(sel.bid);
-  commit(before, `Added ${b.dataset.add} to ${sid}`);
+  commit(before, `Added ${type} to ${sid}`);
+}
+// A tile dragged onto a section lands at the cell where it is let go, on desktop (add-block-drag.js).
+const unAddGrid = (sid) => { const fe = S(sid) && sectionEl(sid) && feEl(sid); if (!fe || gesture) return; fe.dataset.gridIsVisible = 'false'; for (const el of fe.querySelectorAll('.fe-grid-row, .fe-add-ring')) el.remove(); };
+bindAddBlockDrag(addMenu, {
+  on: () => bp === 'desktop' && !gesture && !document.body.classList.contains('is-preview'),
+  frame,
+  grid: (sid) => (S(sid) && sectionEl(sid) ? measure(feEl(sid)) : null),
+  rows: (sid) => S(sid).rows.desktop,
+  size: (type) => ADD_TYPES.find((t) => t[0] === type).slice(1, 3),
+  show: (sid) => showGrid(sid, S(sid).rows.desktop),
+  ring: (sid, [r, c]) => {
+    const fe = feEl(sid);
+    fe.querySelector('.fe-add-ring')?.remove();
+    Object.assign(layer(fe, 'fe-add-ring', [r, c, r + 1, c + 1], 9999).style, { outline: '2px solid #3b82f6', outlineOffset: '-1px', borderRadius: '3px', pointerEvents: 'none' });
+  },
+  hide: unAddGrid,
+  add: (type, sid, cell) => { if (editing) finishTextEdit(); addPicked(type, sid, cell); },
 });
 // A double-click on an empty spot of a section's grid, on desktop and not in Preview: Add Block opens at the pointer, and
 // the block picked lands at that cell (dblclick-add.js). Escape or a press away closes it, adding nothing.

@@ -2,7 +2,7 @@
 // again by real presses on the tile's panel, and the tile's boxes are compared with the leaf boxes read after each press
 // (parity/findings/CAP-T12PRESS-A.json to -E.json). Writes parity/tiles-check.json. FLUID_SURFACE=cdp:<port> npm run tiles-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, mouse } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
@@ -174,6 +174,24 @@ const spotAdd = qs(`const next = JSON.parse(JSON.stringify(fe.model)), s = next.
   fe.undo(); await sleep(300);
   return JSON.stringify({ opened, onBlock: !!at.closest('.fe-block'), type: b && b.type, area, added, after: count() });`);
 add('Double-click on an empty spot: Add Block there, Text at row 4 column 6, undone', spotAdd?.opened && !spotAdd.onBlock && spotAdd.type === 'text' && spotAdd.area?.[0] === 4 && spotAdd.area[1] === 6 && spotAdd.added === 1 && spotAdd.after === 0, JSON.stringify(spotAdd));
+
+// A tile dragged onto a section (ours, not read on the oracle, add-block-drag.js): one blank 12-row section, its Add Block
+// open; the Button tile dragged with the real mouse to the cell at row 5, line 9 and let go adds a Button there, selected;
+// one undo leaves the section empty.
+const dragAt = qs(`const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.blocks = []; s.rows = { desktop: 12, mobile: 12 }; next.sections = [s]; fe.load(next); await sleep(300); fe.select(null); await sleep(80);
+  const f = document.getElementById('site-frame'), W = f.contentWindow, g = f.contentDocument.querySelector('section[data-section-id="' + s.id + '"] .fluid-engine');
+  g.scrollIntoView({ block: 'center' }); await sleep(150);
+  const fr = f.getBoundingClientRect(), ox = fr.left + f.clientLeft, oy = fr.top + f.clientTop;
+  const cs = W.getComputedStyle(g), r = g.getBoundingClientRect(), cols = cs.gridTemplateColumns.split(' ').map(parseFloat), rows = cs.gridTemplateRows.split(' ').map(parseFloat), cg = parseFloat(cs.columnGap) || 0, rg = parseFloat(cs.rowGap) || 0;
+  const to = [ox + r.left + cols.slice(0, 8).reduce((a, w) => a + w + cg, 0) + cols[8] / 2, oy + r.top + rows.slice(0, 4).reduce((a, h) => a + h + rg, 0) + rows[4] / 2];
+  return JSON.stringify({ sid: s.id, to, over: [ox + r.left + 20, oy + r.top + 20] });`);
+mouse(S, 'move', dragAt.over[0], dragAt.over[1]); await pause(250);
+const tile = qs(`document.querySelector('button[data-sc="add-block"]').click(); await sleep(200); const menu = document.getElementById('add-block-menu'), t = menu.querySelector('button[data-add="Button"]');
+  if (menu.hidden || menu.dataset.sid !== ${JSON.stringify(dragAt.sid)} || !t) return 'null'; const r = t.getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]);`);
+if (tile) { drag(S, tile, dragAt.to, { steps: 16 }); await pause(400); }
+const dropped = qs(`const s = fe.model.sections[0], b = s.blocks[0], one = { count: s.blocks.length, type: b && b.type, area: b && b.layout.desktop.area, selected: !!b && document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-is-selected="true"]')?.dataset.blockId === b.id, menuHidden: document.getElementById('add-block-menu').hidden };
+  fe.undo(); await sleep(300); return JSON.stringify({ ...one, after: fe.model.sections[0].blocks.length });`);
+add('Add Block: Button tile dragged to row 5 line 9 lands there, undone', tile && dropped?.count === 1 && dropped.type === 'button' && dropped.area?.[0] === 5 && dropped.area[1] === 9 && dropped.selected && dropped.after === 0, JSON.stringify({ tile, dropped }));
 
 writeFileSync(new URL('../parity/tiles-check.json', import.meta.url), `${JSON.stringify({ check: 'what the plain stand-in tiles draw', pass, total, results }, null, 1)}\n`);
 console.log(`Tiles: ${pass} of ${total} checks match`);
