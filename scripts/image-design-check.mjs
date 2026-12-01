@@ -7,6 +7,7 @@ import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { KEY } from '../app/src/model-key.js';
 import { lensAt } from '../app/src/image-magnify.js';
+import { pointOnPicture } from '../app/src/image-hotspots.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/IMAGEDESIGN.json', import.meta.url)));
@@ -444,6 +445,38 @@ mouse(S, 'move', at[0] - 20, at[1]); await pause(60); mouse(S, 'move', at[0], at
 ln = lensNow();
 add('zoom lens: a linked image shows no lens', at[4] === null && ln.on === false, JSON.stringify({ at, ln }));
 await act(`document.getElementById('preview').click()`, 400);
+
+// hotspots (image-hotspots.js): pointOnPicture follows a cover crop; one hotspot at 25%, 50% titled 'Lamp' is a button named
+// 'Lamp' at 25% across and 50% down the picture on the published page; in Preview a press opens its card with 'Lamp',
+// Escape closes it and gives the focus back to the button; the canvas draws the point and opens nothing.
+const pp = pointOnPicture([0.5, 0.5], { bw: 300, bh: 300, pw: 400, ph: 300, fit: 'cover' }, 0.25, 0.5);
+add('hotspots: pointOnPicture through a cover crop', pp.left === 50 && pp.top === 150 && pp.shown, JSON.stringify(pp));
+goto(S, `${BASE}/index.html`); await pause(1600);
+evalJs(S, `(() => { const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections.find((x) => x.id === '${sid}'); s.blocks = s.blocks.filter((b) => b.id === '${bid}'); const a = s.blocks[0]; const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#2d6'; g.fillRect(0, 0, 400, 300); Object.assign(a, { src: c.toDataURL('image/png'), mode: 'fit', aspect: 400 / 300, hotspots: [{ x: 0.25, y: 0.5, title: 'Lamp', text: 'A brass lamp' }] }); for (const k of ['lightbox', 'lightboxTheme', 'focal', 'href', 'lens', 'effect']) delete a[k]; fe.load(next); return 'true'; })()`);
+await pause(600);
+const hotOnPic = (js) => evalJs(S, `(() => { ${js} const b = root.querySelector('button.fe-hot'), i = root.querySelector('img'); if (!b || !i) return JSON.stringify(null); const r = b.getBoundingClientRect(), p = i.getBoundingClientRect(); return JSON.stringify({ name: b.getAttribute('aria-label'), at: [r.left + r.width / 2, r.top + r.height / 2], want: [p.left + p.width * 0.25, p.top + p.height * 0.5] }); })()`);
+const onCanvas = hotOnPic(`const root = document.getElementById('site-frame').contentDocument.getElementById('block-${bid}');`);
+add('hotspots: the canvas draws the point', onCanvas?.name === 'Lamp' && near(onCanvas.at, onCanvas.want, 2), JSON.stringify(onCanvas));
+await act(`blk.scrollIntoView({ block: 'center', behavior: 'instant' })`, 300);
+const pinAt = () => R(`(() => { const r = blk.querySelector('button.fe-hot').getBoundingClientRect(), f = fr.getBoundingClientRect(); return [f.left + r.left + r.width / 2, f.top + r.top + r.height / 2]; })()`);
+const hotCard = () => R(`(() => { const p = blk.querySelector('button.fe-hot'), c = blk.querySelector('.fe-hot-card'); return { open: !!c && !c.hidden, text: c?.textContent || '', expanded: p?.getAttribute('aria-expanded'), focused: d.activeElement === p, preview: document.body.classList.contains('is-preview') }; })()`);
+let hp = pinAt();
+mouse(S, 'move', hp[0], hp[1]); await pause(30); mouse(S, 'down', hp[0], hp[1], { buttons: 1 }); await pause(30); mouse(S, 'up', hp[0], hp[1]); await pause(300);
+add('hotspots: the canvas opens no card', hotCard().open === false, JSON.stringify(hotCard()));
+await act(`document.getElementById('preview').click()`, 500);
+await act(`blk.scrollIntoView({ block: 'center', behavior: 'instant' })`, 300);
+hp = pinAt();
+mouse(S, 'move', hp[0], hp[1]); await pause(30); mouse(S, 'down', hp[0], hp[1], { buttons: 1 }); await pause(30); mouse(S, 'up', hp[0], hp[1]); await pause(300);
+const hotOpen = hotCard();
+add('hotspots: in Preview a press opens the card', hotOpen.open && hotOpen.text.includes('Lamp') && hotOpen.expanded === 'true', JSON.stringify(hotOpen));
+browser(S, 'press', 'Escape'); await pause(300);
+const hotShut = hotCard();
+add('hotspots: Escape closes it, the focus on the button', !hotShut.open && hotShut.expanded === 'false' && hotShut.focused && hotShut.preview, JSON.stringify(hotShut));
+await act(`document.getElementById('preview').click()`, 400);
+evalJs(S, `(() => { localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true'; })()`);
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+const onPage = hotOnPic(`const root = document.getElementById('block-${bid}');`);
+add('hotspots: published, a button named Lamp at 25%, 50%', onPage?.name === 'Lamp' && near(onPage.at, onPage.want, 2), JSON.stringify(onPage));
 
 writeFileSync(new URL('../parity/image-design-check.json', import.meta.url), `${JSON.stringify({ check: 'image Focal point, Corner, Overlay, Lightbox, Stretch', pass, total, results }, null, 1)}\n`);
 console.log(`Image design: ${pass} of ${total} checks match`);
