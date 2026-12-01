@@ -998,6 +998,11 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
 .skip-link:focus { left: 8px; top: 8px; outline: 2px solid currentColor; outline-offset: 2px; }
 #page:focus { outline: none; }
 
+/* A link that opens a new tab (new-tab-links.js, ours): its words for screen readers are visually hidden, and a
+   text link shows a small arrow after its words. */
+.fe-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fe-new-tab-arrow::after { content: "\2197"; display: inline-block; margin-left: .15em; font-size: .75em; line-height: 1; vertical-align: .15em; text-decoration: none; }
+
 /* Print and Save as PDF give the content alone (ours; the oracle's print look was not read): no phone menu button,
    skip link, video play button, control bar or Settings menu, and no open lightbox or form popup. The Scrolling
    block's moving drawing gives way to its words on one line. Section backgrounds print only where the browser does. */

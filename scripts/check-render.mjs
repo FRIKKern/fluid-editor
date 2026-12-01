@@ -4,7 +4,7 @@
 // Usage: node scripts/check-render.mjs [--verbose]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { sectionCss, renderSection, renderPage, renderHeader, exportHtml } from '../app/src/render.js';
+import { sectionCss, renderSection, renderPage, renderHeader, exportHtml, setLiveView } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
 import { KEY, keyFor } from '../app/src/model-key.js';
 import { parseSectionCss } from './lib/parse.mjs';
@@ -111,6 +111,31 @@ const blankLinks = relLinks.filter((a) => /target="_blank"/.test(a));
 const relOk = blankLinks.length >= 6 && blankLinks.every((a) => a.includes('rel="noopener noreferrer"'));
 console.log(`New-window links carry rel="noopener noreferrer": ${relOk ? 'yes' : `NO ${JSON.stringify(blankLinks.filter((a) => !a.includes('rel="noopener noreferrer"')))}`}`);
 if (!relOk) process.exitCode = 1;
+
+// A published link that opens a new tab says so to screen readers (WCAG G201): a hidden span reads
+// '(opens in a new tab)', or its aria-label ends that way; a text link also shows the arrow. A link without
+// target has neither, and the editor canvas (liveView on) is left as it is.
+const NEW_TAB = '(opens in a new tab)';
+const tabModel = { header: { title: 'x' }, sections: [{ ...base, blocks: [...relModel.sections[0].blocks,
+  { id: 'rp', layout, type: 'text', html: '<p><a href="/plain">two</a></p>' },
+  { id: 'rm', layout, type: 'scrolling', items: ['Hello'], href: 'https://example.com/m', newTab: true },
+] }] };
+const tabLinks = (html) => html.match(/<a\b[^>]*>[\s\S]*?<\/a>/g) || [];
+const says = (a) => /<span class="fe-sr">\s*\(opens in a new tab\)<\/span><\/a>$/.test(a) || /aria-label="[^"]*\(opens in a new tab\)"/.test(a);
+const pubLinks = tabLinks(renderPage(tabModel)), pubBlank = pubLinks.filter((a) => /target="_blank"/.test(a));
+const insta = pubLinks.find((a) => a.includes('instagram'));
+const plain = pubLinks.find((a) => a.includes('href="/plain"'));
+setLiveView('desktop');
+const canvasHtml = renderPage(tabModel);
+setLiveView(null);
+const tabOk = pubBlank.length >= 6 && pubBlank.every(says)
+  && /aria-label="[^"]*\(opens in a new tab\)"/.test(insta || '')
+  && pubLinks.some((a) => a.includes('href="/about"') && a.includes('fe-new-tab-arrow'))
+  && !!plain && !plain.includes(NEW_TAB) && !plain.includes('fe-new-tab-arrow')
+  && exportHtml(tabModel, '').includes(NEW_TAB)
+  && !canvasHtml.includes(NEW_TAB) && !canvasHtml.includes('fe-new-tab-arrow');
+console.log(`New-tab links say so to screen readers: ${tabOk ? 'yes' : `NO ${JSON.stringify(pubBlank.filter((a) => !says(a)))}`}`);
+if (!tabOk) process.exitCode = 1;
 
 // The header's nav link to the page on screen carries aria-current="page"; with no page named, none does.
 const navAt = (cur) => (renderHeader(demoModel().header, '', cur).match(/<a class="header-nav-item"[^>]*>/g) || []);

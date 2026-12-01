@@ -27,6 +27,7 @@ import { FORM_ERRORS_SCRIPT } from './form-errors.js';
 import { MOTION_SCRIPT } from './animations.js';
 import { SITE_ANIM_SCRIPT, siteAnimStyle, siteAnimAttr } from './site-anim.js';
 import { ACCORDION_MOTION_SCRIPT } from './accordion-motion.js';
+import { newTabLinks } from './new-tab-links.js';
 
 export const COLS = { mobile: 8, desktop: 24 };
 // Column lines: 1 is the left edge of the left gutter track,
@@ -986,7 +987,8 @@ const lazyAttrs = () => (lazyPics ? ' loading="lazy" decoding="async"' : '');
 export function renderSection(s, model, index = 0) {
   const was = lazyPics;
   lazyPics = !liveView && index > 0;
-  try { return sectionHtml(s, model); } finally { lazyPics = was; }
+  // The published page's new-tab links say so to screen readers; the editor canvas stays as it is.
+  try { return liveView ? sectionHtml(s, model) : newTabLinks(sectionHtml(s, model)); } finally { lazyPics = was; }
 }
 function sectionHtml(s, model) {
   // Section settings (P3, P4, P5): height S/M/L, vertical alignment, content width, background width.
