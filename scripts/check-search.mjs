@@ -36,6 +36,7 @@ import { markdownHtml } from '../app/src/markdown.js';
 import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
 import { pairsFor } from '../app/src/font-pairs.js';
 import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.js';
+import { pictureDescription, isCameraFiller } from '../app/src/picture-meta.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -416,6 +417,26 @@ for (const [what, ok] of [
     ["readingLine of a 700-word page in 'no' is '4 min lesing'", readingLine(page(700), 'no') === '4 min lesing'],
     ["readingLine of a 700-word page with 12 pictures is '4 min read · 12 pictures', with 3 no count", readingLine(page(700, 12)) === '4 min read · 12 pictures' && readingLine(page(700, 3)) === '4 min read'],
   ]) { total++; if (!ok) errors.push(`Content Link reading line: ${what}`); }
+}
+// A dropped picture's alt text from the description saved inside the file (picture-meta.js, ours): XMP dc:description,
+// else EXIF ImageDescription; camera filler skipped; nothing found gives ''.
+{
+  const seg = (mark, body) => [0xff, mark, (body.length + 2) >> 8, (body.length + 2) & 255, ...body];
+  const jpeg = (...segs) => new Uint8Array([0xff, 0xd8, ...segs.flat(), 0xff, 0xd9]);
+  const bytesOf = (t) => [...new TextEncoder().encode(t)];
+  const exif = (text) => {
+    const d = [...bytesOf(text), 0], ifd = [1, 0, 0x0e, 0x01, 2, 0, d.length, 0, 0, 0, 26, 0, 0, 0, 0, 0, 0, 0];
+    return seg(0xe1, [...bytesOf('Exif\0\0'), ...bytesOf('II*\0'), 8, 0, 0, 0, ...ifd, ...d]);
+  };
+  const xmp = (inner) => seg(0xe1, [...bytesOf('http://ns.adobe.com/xap/1.0/\0'), ...bytesOf(`<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF><rdf:Description>${inner}</rdf:Description></rdf:RDF></x:xmpmeta>`)]);
+  for (const [what, ok] of [
+    ["pictureDescription of a JPEG with an Exif ImageDescription 'Harbour at dawn' is 'Harbour at dawn'", pictureDescription(jpeg(exif('Harbour at dawn'))) === 'Harbour at dawn'],
+    ["pictureDescription of a JPEG with an XMP dc:description 'Red door' is 'Red door'", pictureDescription(jpeg(xmp('<dc:description><rdf:Alt><rdf:li xml:lang="x-default">Red door</rdf:li></rdf:Alt></dc:description>'))) === 'Red door'],
+    ["the XMP description wins over the Exif one, and Exif 'OLYMPUS DIGITAL CAMERA' gives ''", pictureDescription(jpeg(exif('Harbour at dawn'), xmp('<dc:description><rdf:Alt><rdf:li>Red door</rdf:li></rdf:Alt></dc:description>'))) === 'Red door' && pictureDescription(jpeg(exif('OLYMPUS DIGITAL CAMERA'))) === ''],
+    ["isCameraFiller('OLYMPUS DIGITAL CAMERA'), 'SONY DSC' and 'IMG_2041.JPG' are true, 'Harbour at dawn' false", isCameraFiller('OLYMPUS DIGITAL CAMERA') && isCameraFiller('SONY DSC') && isCameraFiller('IMG_2041.JPG') && !isCameraFiller('Harbour at dawn')],
+    ["pictureDescription of a JPEG with neither is ''", pictureDescription(jpeg(seg(0xe0, bytesOf('JFIF\0')))) === ''],
+    ['a long description is cut at 125 letters at a word', (() => { const d = pictureDescription(jpeg(exif('word '.repeat(40)))); return d.length <= 125 && d.endsWith('word'); })()],
+  ]) { total++; if (!ok) errors.push(`Picture description: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
