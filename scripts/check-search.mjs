@@ -24,6 +24,8 @@ import { priceOf, menuFromText, looksLikeMenu } from '../app/src/menu-paste.js';
 import { toggleMark } from '../app/src/menu-marks.js';
 import { marksOf } from '../app/src/menu-filter.js';
 import { altSuggestions, cutWords, isCameraName } from '../app/src/alt-context.js';
+import { findable, revealFor, FIND_REVEAL_SCRIPT } from '../app/src/find-reveal.js';
+import { ACCORDION_MOTION_SCRIPT } from '../app/src/accordion-motion.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -266,6 +268,22 @@ for (const [what, ok] of [
     ['a site page link gives its title, equal ones once', JSON.stringify(altSuggestions({ title: 'Menu', href: '/menu' }, () => 'Menu')) === '["Menu"]'],
     ["another site's link gives its address's last part", JSON.stringify(altSuggestions({ href: 'https://example.com/fresh-bread' })) === '["Fresh bread"]'],
   ]) { total++; if (!ok) errors.push(`Alt words: ${what}`); }
+}
+// The browser's Find on a published page (find-reveal.js, ours): a closed accordion item is pressed, a folded Read more
+// unfolds, a menu not shown gets its tab; closed accordion and menu parts are marked hidden="until-found".
+{
+  for (const [what, ok] of [
+    ["a closed accordion item is 'press'", revealFor({ kind: 'accordion', open: false }) === 'press'],
+    ['an open accordion item needs nothing', revealFor({ kind: 'accordion', open: true }) === null],
+    ["a folded Read more is 'unfold'", revealFor({ kind: 'readmore', open: false }) === 'unfold'],
+    ['an unfolded Read more needs nothing', revealFor({ kind: 'readmore', open: true }) === null],
+    ["a menu not shown is 'tab'", revealFor({ kind: 'menu', shown: false }) === 'tab'],
+    ['the shown menu needs nothing', revealFor({ kind: 'menu', shown: true }) === null],
+    ["a hidden accordion part is 'until-found'", findable({ hidden: true, kind: 'accordion' }) === 'until-found'],
+    ["a hidden menu is 'until-found'", findable({ hidden: true, kind: 'menu' }) === 'until-found'],
+    ['a shown accordion part takes no mark', findable({ hidden: false, kind: 'accordion' }) === null],
+    ['the published accordion script carries it', ACCORDION_MOTION_SCRIPT.includes(FIND_REVEAL_SCRIPT) && FIND_REVEAL_SCRIPT.includes('beforematch')],
+  ]) { total++; if (!ok) errors.push(`Find reveal: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
