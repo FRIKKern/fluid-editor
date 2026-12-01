@@ -143,6 +143,20 @@ const bigThumb = q(`const input = panel.querySelector('input[data-video-thumb-fi
 add('A 21 MB thumbnail is refused with its note', bigThumb?.note === 'That picture is over 20 MB' && !bigThumb.poster, JSON.stringify(bigThumb));
 add('A picked picture becomes the poster', q(`const c = document.createElement('canvas'); c.width = 16; c.height = 9; const blob = await new Promise((res) => c.toBlob(res)); const dt = new DataTransfer(); dt.items.add(new File([blob], 't.png', { type: 'image/png' })); const input = panel.querySelector('input[data-video-thumb-file]'); input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true })); for (let i = 0; i < 30 && !model().video.thumbSrc; i++) await sleep(100); await sleep(200); return JSON.stringify(!!block().querySelector('video').getAttribute('poster') && !!panel.querySelector('.bp-pic-img'));`));
 thumb(false);
+// Pick a frame (video-frame.js; ours, not read on the oracle): Back changes nothing; a frame scrubbed to 0:01 (the clip's
+// end when it is shorter) becomes the thumbnail as a JPEG at the clip's own size, and one undo takes it away.
+thumb(true);
+const openFrame = `panel.querySelector('[data-video-act="frame"]').click(); for (let i = 0; i < 40 && panel.querySelector('[data-frame-act="use"]')?.disabled !== false; i++) await sleep(100);`;
+const frameBack = q(`const was = JSON.stringify(model().video); ${openFrame} const opened = !!panel.querySelector('.bp-frame video'); panel.querySelector('[data-frame-act="back"]').click(); await sleep(200); return JSON.stringify({ opened, same: JSON.stringify(model().video) === was, gone: !panel.querySelector('.bp-frame') });`) || {};
+add('Pick a frame, then Back: nothing changes', frameBack.opened && frameBack.same && frameBack.gone, JSON.stringify(frameBack));
+const framePick = q(`${openFrame} const v = panel.querySelector('.bp-frame video'), s = panel.querySelector('.bp-frame-scrub'); s.value = '1'; s.dispatchEvent(new Event('input', { bubbles: true })); await sleep(400); const time = panel.querySelector('.bp-frame-time').textContent, clip = [v.videoWidth, v.videoHeight];
+  panel.querySelector('[data-frame-act="use"]').click(); for (let i = 0; i < 30 && !model().video.thumbSrc; i++) await sleep(100); await sleep(200);
+  const src = model().video.thumbSrc || ''; const img = new Image(); img.src = src; await img.decode().catch(() => {});
+  const out = { time, clip, jpeg: src.startsWith('data:image/jpeg'), size: [img.naturalWidth, img.naturalHeight], panelPic: !!panel.querySelector('.bp-pic-img'), poster: !!block().querySelector('video')?.getAttribute('poster') };
+  fe.undo(); await sleep(300); out.undone = !model().video?.thumbSrc; out.stillOn = model().video?.thumb === true; return JSON.stringify(out);`) || {};
+add('Use this frame: a JPEG at the clip\'s size', framePick.jpeg && framePick.clip?.[0] > 0 && framePick.size?.join() === framePick.clip.join() && framePick.panelPic && framePick.poster && /^0:0\d \/ 0:0\d$/.test(framePick.time), JSON.stringify(framePick));
+add('One undo takes the frame away', framePick.undone && framePick.stillOn, JSON.stringify(framePick));
+thumb(false);
 
 // Corner on the player, one undo step for a change.
 q(`document.querySelector('[data-btab="Design"]').click(); await sleep(150); const c = panel.querySelector('input[data-stack-field="corner"]'); c.value = 20; c.dispatchEvent(new Event('change', { bubbles: true })); await sleep(250); return 'true';`);

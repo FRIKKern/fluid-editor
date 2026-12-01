@@ -1324,6 +1324,15 @@ body.is-preview #reload-preview { display: inline-flex; }
 .bp-vid-meta { padding: 3px 11px 0; font-size: 12px; line-height: 15px; color: #6f6f6f; }
 .bp-vid-acts { display: flex; justify-content: space-between; align-items: center; height: 56px; padding: 0 11px; }
 .bp-vid-acts button { padding: 0; border: 0; background: none; color: #0e0e0e; font-size: 12px; font-weight: 500; letter-spacing: .5px; text-transform: uppercase; cursor: pointer; }
+.bp-frame-pick { display: block; margin: 8px 0 0; padding: 0; border: 0; background: none; color: #0e0e0e; font: inherit; font-size: 12px; font-weight: 500; letter-spacing: .5px; text-transform: uppercase; cursor: pointer; }
+.bp-frame { width: 276px; margin-top: 8px; outline: none; }
+.bp-frame-clip { height: 155px; background: #e4e4e4; }
+.bp-frame-clip video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.bp-frame-scrub { display: block; width: 100%; margin: 8px 0 0; }
+.bp-frame-time { font-size: 12px; line-height: 16px; color: #6f6f6f; font-variant-numeric: tabular-nums; }
+.bp-frame-acts { display: flex; justify-content: space-between; align-items: center; height: 40px; }
+.bp-frame-acts button { padding: 0; border: 0; background: none; color: #0e0e0e; font-size: 12px; font-weight: 500; letter-spacing: .5px; text-transform: uppercase; cursor: pointer; }
+.bp-frame-acts button:disabled { color: #a0a0a0; cursor: default; }
 .bp-vid-trash svg { display: block; width: 20px; height: 20px; }
 .bp-vselect { width: 135px; height: 44px; padding: 0 8px; box-sizing: border-box; border: 1px solid #e7e7e7; border-radius: 3px; background: #fff; font: inherit; color: #0e0e0e; }
 .bp-vtoggles { display: flex; gap: 6px; margin-top: 16px; }

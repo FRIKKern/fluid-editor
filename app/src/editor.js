@@ -3,6 +3,7 @@
 // on commit; during a gesture we change inline styles and editor layers.
 import './shortcuts-sheet.js'; // first: while its sheet is open no key reaches the editor's own listeners
 import { soloVideos } from './video-solo.js';
+import { openFrameView } from './video-frame.js';
 import { escapeHtml, embedVideo, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, bindVideoPlayer, watchShapeRects, rectPath, cornerFor, shapeFill, phoneOwn, FOLLOW_DESKTOP, setLiveView, ruleForget, quoteOf, newsletterOf, PHONE_HEIGHTS, phoneHeightAt, phoneHeightOf } from './render.js';
 import { imageShapeById } from './image-shapes.js';
 import { renewIds } from './block-ids.js';
@@ -5290,6 +5291,15 @@ blockPanel.addEventListener('click', (e) => {
   if (!a) return;
   if (a.dataset.videoAct === 'add') blockPanel.querySelector('[data-video-file]').click();
   else if (a.dataset.videoAct === 'thumb') blockPanel.querySelector('[data-video-thumb-file]').click();
+  else if (a.dataset.videoAct === 'frame') {
+    // Pick a frame (video-frame.js): the chosen frame becomes the Custom thumbnail, one undo step.
+    const host = blockPanel.querySelector('[data-video-frame-host]');
+    if (!host || host.firstChild) return;
+    openFrameView(host, B(sel.sid, sel.bid)?.video?.src, {
+      onUse: (frame) => setVideo((v) => { v.thumbSrc = frame.src; }, 'Video thumbnail'),
+      onFail: () => { note('Could not read a frame'); updateUi(); },
+    });
+  }
   else setVideo((v) => { for (const k of ['src', 'name', 'length', 'size', 'natural', 'aspect', 'autoPlay', 'loop', 'muted', 'controls']) delete v[k]; }, 'Video removed');
 });
 blockPanel.addEventListener('change', async (e) => {
