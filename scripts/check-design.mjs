@@ -33,6 +33,9 @@ import { peaksOf, wavePath, waveHtml } from '../app/src/audio-wave.js';
 import { audioHtml } from '../app/src/audio-block.js';
 import { fixedOn, fixedStyle, fixedRowHtml, FIXED_CSS } from '../app/src/section-bg-fixed.js';
 import { bgFocalStyle } from '../app/src/section-bg-look.js';
+import { CALLOUTS, calloutOf, calloutCss, calloutHtml } from '../app/src/text-callout.js';
+import { MORE_CALLOUTS } from '../app/src/callout-more.js';
+import { contrastOf } from '../app/src/theme-rows.js';
 
 // A section's Fixed background (section-bg-fixed.js): on for an Image picture, off under Slow Zoom and for a Video; the
 // section's rule fills the window from the focal point; the picture is marked data-fixed only with the switch; site.css clips it.
@@ -43,6 +46,23 @@ import { bgFocalStyle } from '../app/src/section-bg-look.js';
   if (!bgFocalStyle(sec).includes('data-fixed') || bgFocalStyle({ bgImage: 'a.jpg', bgFocal: [0.2, 0.8] }).includes('data-fixed')) throw new Error(`bgFocalStyle gives ${bgFocalStyle(sec)}`);
   if (!fixedRowHtml({ ...sec, bgZoom: {} }).includes('disabled') || !fixedRowHtml(sec).includes('checked')) throw new Error('fixedRowHtml does not turn Fixed off under Slow Zoom');
   if (!readFileSync(new URL('../app/src/site.css', import.meta.url), 'utf8').includes(FIXED_CSS)) throw new Error("site.css does not hold FIXED_CSS");
+}
+
+// The Text callouts after Success (callout-more.js): Question, Important, Example and Quote follow Success, no key twice;
+// Important draws its icon and name; each kind's title and words read at 4.5 or more on its tint; Quote has no title by default.
+{
+  const keys = CALLOUTS.map(([k]) => k), at = keys.indexOf('success');
+  if (keys.slice(at + 1, at + 5).join() !== 'question,important,example,quote' || new Set(keys).size !== keys.length) throw new Error(`CALLOUTS keys: ${keys.join()}`);
+  const imp = calloutHtml({ id: 't1', type: 'text', design: { callout: 'important' } }, '<div class="sqs-html-content"><p>x</p></div>');
+  if (!imp.includes(MORE_CALLOUTS.find(([k]) => k === 'important')[3]) || !imp.includes('<span>Important</span>') || !imp.includes('role="note"') || !imp.includes('aria-roledescription="Important"')) throw new Error(`calloutHtml Important gives ${imp.slice(0, 400)}`);
+  const rgbOf = (c) => ({ rgb: c.match(/[\d.]+/g).map(Number) });
+  for (const k of ['question', 'important', 'example', 'quote']) {
+    const css = calloutCss(undefined, k), title = contrastOf(rgbOf(css.title), rgbOf(css.bg), {}), ink = contrastOf(rgbOf(css.ink), rgbOf(css.bg), {});
+    if (!(title >= 4.5 && ink >= 4.5)) throw new Error(`calloutCss ${k}: title ${title.toFixed(2)}, words ${ink.toFixed(2)} on its tint`);
+  }
+  if (calloutOf({ callout: 'quote' }).title !== '' || calloutOf({ callout: 'quote', calloutTitle: 'Said' }).title !== 'Said') throw new Error('Quote has a title by default, or drops a typed one');
+  const q = calloutHtml({ id: 't2', type: 'text', design: { callout: 'quote' } }, '');
+  if (q.includes('<span>') || !q.includes('aria-label="Quote"') || q.includes('aria-labelledby')) throw new Error(`calloutHtml Quote gives ${q.slice(0, 400)}`);
 }
 
 // A Line with words in it (line-label.js): a separator named by them, a line piece each side, one after Left words; words escaped; no words, the plain rule.
