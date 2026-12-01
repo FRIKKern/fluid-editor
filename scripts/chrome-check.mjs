@@ -2870,6 +2870,31 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone only: ${name}: ${JSON.stringify({ m1, one, onPhone, onDesk, undone, m2, two })}`); results.push({ name: `phone only: ${name}`, same: !!ok }); }
 }
+// Tidy Section (tidy-section.js; ours): Alt+Shift+T on a selected block closes the empty rows between its section's blocks to
+// one and moves an edge one column off a block's same edge onto it, in one undo step, with a note. Real presses.
+{ const json = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = (id, area) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area, z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'center', align: 'center' } } });
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 14, mobile: 14 }, blocks: [shape('a', [2, 2, 4, 8]), shape('b', [8, 2, 10, 9]), shape('c', [8, 10, 10, 16])] }] });
+    await sleep(300); fe.select('s', 'a'); await sleep(200);
+    const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="a"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
+  const read = () => json(evalJs(S, `(() => { const bs = fe.model.sections[0].blocks, at = (id) => bs.find((x) => x.id === id)?.layout.desktop.area.join('/') ?? null;
+    return JSON.stringify({ a: at('a'), b: at('b'), c: at('c'), depth: fe.undoDepth, title: document.getElementById('undo').title, note: document.querySelector('.lock-note:not([hidden])')?.textContent || null }); })()`));
+  const start = read();
+  browser(S, 'press', 'Alt+Shift+t'); await pause(400); const tidied = read();
+  evalJs(S, `(() => { fe.undo(); return 1; })()`); await pause(250); const undone = read();
+  evalJs(S, `(() => { fe.select(null); return 1; })()`);
+  const all = { start, tidied, undone };
+  const steps = [
+    ['a on 2/2/4/8, b on 8/2/10/9, c on 8/10/10/16 to start', start.a === '2/2/4/8' && start.b === '8/2/10/9' && start.c === '8/10/10/16'],
+    ['Alt+Shift+T on a: b reads 5/2/7/8, rows closed to one gap and its edge onto a\'s', tidied.b === '5/2/7/8' && tidied.a === '2/2/4/8'],
+    ['c reads 5/10/7/16', tidied.c === '5/10/7/16'],
+    ['one undo step', tidied.depth === start.depth + 1],
+    ['the note names 3 rows and 1 edge', tidied.note === 'Closed 3 rows, lined up 1 edge' && tidied.title === 'Undo Closed 3 rows, lined up 1 edge'],
+    ['one fe.undo() gives the first areas', undone.a === start.a && undone.b === start.b && undone.c === start.c && undone.depth === start.depth],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF tidy section: ${name}: ${JSON.stringify(all)}`); results.push({ name: `tidy section: ${name}`, same: !!ok }); }
+}
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);
