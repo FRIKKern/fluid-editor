@@ -631,6 +631,16 @@ await key('Escape'); await pause(150);
   add('Preview: pressing its links keeps the editor and the view', stay?.href === at && stay?.open, JSON.stringify([stay, at]));
   await pressAt('.code-modal-close'); await pause(250);
 }
+// The Preview follows the source: scroll the source so '## 40' is its top line, and the Preview's '40' heading comes to its top.
+{
+  await freshMd(); await setMd(Array.from({ length: 60 }, (_, i) => `## ${i + 1}\n\nParagraph ${i + 1} holds a few words so the text runs well past the view.`).join('\n\n'));
+  await pressAt('#block-panel .bp-code-expand'); await pause(200);
+  await pressAt('#code-modal input[data-md-preview]'); await pause(150);
+  evalJs(S, `(() => { const f = document.querySelector('#code-modal ${MD_FIELD}'), n = f.value.split('\\n').indexOf('## 40'), row = f.closest('.bp-code').querySelectorAll('.bp-code-hl > .bp-code-l')[n]; f.scrollTop = row.offsetTop - parseFloat(getComputedStyle(f).paddingTop); return 'true'; })()`); await pause(200);
+  const sync = evalJs(S, `(() => { const p = document.querySelector('#code-modal .code-modal-preview'), h = p && [...p.querySelectorAll('h2')].find((e) => e.textContent === '40'); return JSON.stringify({ gap: h ? h.getBoundingClientRect().top - p.getBoundingClientRect().top : null, src: document.querySelector('#code-modal ${MD_FIELD}').scrollTop }); })()`);
+  add('Preview: scrolling the source brings the same block to the Preview\'s top', sync?.gap != null && sync.gap >= -2 && sync.gap <= 30 && sync.src > 0, JSON.stringify(sync));
+  await pressAt('.code-modal-close'); await pause(250);
+}
 // The editors' look, against CAP-T10LOOK: every coloured span of the same text, the number column, the band, the selection.
 const LOOK = read('CAP-T10LOOK'), LOOK_TEXT = '# h1\n## h2\nplain **bold** *ital* `code` [a](/x) ~~del~~\n* item\n1. item\n> quote\n---\n```js\nfence\n```\n<b>html</b>\n![i](/y)\n[r]: /z';
 const lookIn = (root = '#block-panel') => evalJs(S, `(() => {
