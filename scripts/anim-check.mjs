@@ -1348,7 +1348,10 @@ add('After a pick: the first block keeps its row', (await model()).length === 1)
   viewport(S, 1600, 1000);
   await fresh();
   await clickSel(act('add')); await pickTrigger('On Appear'); await clickRadio('appear-1', 300); await clickSel(act('gear')); await clickTab('Timing');
-  await clickSel(`panel.querySelector('.an-sel[data-key="reduced"]')`); await clickSel(`[...pop.querySelectorAll('[data-an-opt]')].find((e) => e.textContent === 'Fade')`);
+  console.log('DIAG78 before', JSON.stringify(q(`const e = panel.querySelector('.an-sel[data-key="reduced"]'); if (!e) return JSON.stringify({none: true, tabs: [...panel.querySelectorAll('.an-tab')].map((t) => t.textContent + (t.getAttribute('aria-selected') || '')), html: panel.innerHTML.slice(0, 3000)}); const r = e.getBoundingClientRect(); const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return JSON.stringify({ r: [r.left, r.top, r.width, r.height], ih: innerHeight, panel: [panel.getBoundingClientRect().top, panel.getBoundingClientRect().bottom, panel.scrollTop, panel.scrollHeight], top: top && (top.outerHTML.slice(0, 200)), rows: [...panel.querySelectorAll('.an-rows .an-line, .an-rows > *')].map((x) => x.textContent.trim().slice(0, 40)), model: fe.model.sections[1].blocks.at(-1).animations });`)));
+  await clickSel(`panel.querySelector('.an-sel[data-key="reduced"]')`);
+  console.log('DIAG78 after', JSON.stringify(q(`return JSON.stringify({ hidden: pop.hidden, cls: pop.className, role: pop.getAttribute('role'), aria: pop.getAttribute('aria-label'), html: pop.innerHTML.slice(0, 1500), css: pop.style.cssText });`)));
+  await clickSel(`[...pop.querySelectorAll('[data-an-opt]')].find((e) => e.textContent === 'Fade')`);
   add('less motion: Timing keeps With less motion Fade, and the preset', model()[0]?.reduced === 'Fade' && model()[0]?.preset === 'appear-1', JSON.stringify(model()[0]));
   for (let n = 0; n < 3 && !q(`return JSON.stringify(!!panel.querySelector('.an-list'));`); n++) await clickSel(`panel.querySelector('.an-back')`);
   add('less motion: the list row shows its mark', q(`return JSON.stringify(!!panel.querySelector('.an-item .an-less'));`));
