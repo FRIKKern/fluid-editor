@@ -40,6 +40,7 @@ import { diffSections, boxPressable } from '../app/src/changes-view.js';
 import { deskWidthName, tabletSideways } from '../app/src/tablet-width.js';
 import { deskWidthListHtml } from '../app/src/desk-width.js';
 import { contextMenuHtml } from '../app/src/menus.js';
+import { renamePage, updateLinks } from '../app/src/page-rename.js';
 import { foldedRows } from '../app/src/layers-fold.js';
 import { foldAt, moreLabel } from '../app/src/accordion-more.js';
 import { ACCORDION_ALL_SCRIPT } from '../app/src/accordion-all.js';
@@ -683,6 +684,27 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave with dirty false: want false');
   const list = delayListHtml(60000), checked = [...list.matchAll(/aria-checked="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
   if (!/aria-checked="true"[^>]*>After 1 minute</.test(list) || !checked.includes('After 1 minute') || !list.includes('aria-checked="false" data-ms="30000">After 30 seconds')) errors.push(`delayListHtml(60000): want 'After 1 minute' alone of the waits aria-checked true, got ${list}`);
+}
+// Rename a made page (page-rename.js, ours): 'about-us' renamed 'Our Story' moves its model and earlier saves to
+// 'our-story' and leaves no 'about-us' key; an empty name is refused; updateLinks sends /about-us and /about-us#team on.
+{
+  const kept = new Map(), mem = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) };
+  const K = 'fluid-editor:model:v2';
+  mem.setItem('fluid-editor:pages:v1', JSON.stringify([{ name: 'about-us', title: 'About Us' }]));
+  mem.setItem(`${K}:about-us`, JSON.stringify({ title: 'About Us', sections: [{ id: 's1', blocks: [] }] }));
+  mem.setItem(`${K}:about-us:saves`, '[{"at":1,"model":{"sections":[]}}]');
+  if (renamePage('about-us', '   ', mem) !== null) errors.push('renamePage to an empty name: want null (refused)');
+  const page = renamePage('about-us', 'Our Story', mem);
+  if (page?.name !== 'our-story') errors.push(`renamePage('about-us', 'Our Story'): want the name 'our-story', got ${JSON.stringify(page)}`);
+  if (JSON.parse(mem.getItem(`${K}:our-story`) || '{}').sections?.[0]?.id !== 's1' || JSON.parse(mem.getItem(`${K}:our-story`) || '{}').title !== 'Our Story') errors.push(`renamePage: want the model under our-story titled Our Story, got ${mem.getItem(`${K}:our-story`)}`);
+  if (mem.getItem(`${K}:our-story:saves`) !== '[{"at":1,"model":{"sections":[]}}]') errors.push('renamePage: the earlier saves did not move to our-story');
+  const left = [...kept.keys()].filter((k) => k.includes('about-us'));
+  if (left.length) errors.push(`renamePage: want no 'about-us' key left, got ${left.join(', ')}`);
+  if (!mem.getItem('fluid-editor:pages:v1').includes('"name":"our-story"')) errors.push(`renamePage: the made pages list does not name our-story: ${mem.getItem('fluid-editor:pages:v1')}`);
+  const model = { sections: [{ id: 's', blocks: [{ id: 'b1', type: 'button', label: 'Go', href: '/about-us' }, { id: 'b2', type: 'text', html: '<p><a href="/about-us#team">Team</a> <a href="/about-usx">Other</a></p>' }] }] };
+  const out = updateLinks(model, 'about-us', 'our-story'), blocks = out.sections[0].blocks;
+  if (blocks[0].href !== '/our-story') errors.push(`updateLinks of a Button to /about-us: want /our-story, got ${blocks[0].href}`);
+  if (blocks[1].html !== '<p><a href="/our-story#team">Team</a> <a href="/about-usx">Other</a></p>') errors.push(`updateLinks of a Text link to /about-us#team: want /our-story#team (and /about-usx kept), got ${blocks[1].html}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));

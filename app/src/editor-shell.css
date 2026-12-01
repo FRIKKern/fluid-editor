@@ -1415,6 +1415,7 @@ body.is-preview #preview .tb-close { display: block; }
 .pl-settings { border-bottom: 1px solid #ececec; }
 .pl-name-row { padding: 6px 12px; }
 .pl-name { box-sizing: border-box; width: 100%; padding: 6px 8px; border: 1px solid #d4d4d4; border-radius: 3px; font: 400 14px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.pl-rename-note { flex: none; font-size: 12px; color: #c4302b; } .pl-rename-note:empty { display: none; }
 /* The Sections list (section-outline.js, ours): a button first in the bar's right group, its rows under it. */
 .so-menu { position: relative; display: flex; }
 .section-outline { position: absolute; right: 0; top: 44px; z-index: 70; min-width: 240px; max-height: 60vh; overflow-y: auto; margin: 0; padding: 6px 0; list-style: none; background: #fff; border-radius: 3px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18); }
