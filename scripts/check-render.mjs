@@ -11,6 +11,7 @@ import { KEY, keyFor } from '../app/src/model-key.js';
 import { parseSectionCss } from './lib/parse.mjs';
 import { themeRowsCss, ROW_GROUPS } from '../app/src/theme-rows.js';
 import { siteStylesCss } from '../app/src/site-style-packs.js';
+import { tierCss } from '../app/src/button-tiers.js';
 import { assignCss } from '../app/src/assign-styles.js';
 import { ASSIGN_GROUPS } from '../app/src/assign-names.js';
 import { textHighlightCss } from '../app/src/text-highlight.js';
@@ -431,6 +432,17 @@ const linkOk = !!linkCard && linkCard[1] === '/about' && /<span class="page-link
   && linkOf({ linkPage: 'gone' }).includes('Page not found') && !linkOf({}).includes('page-link-card');
 console.log(`A Page Link set to About draws a card linking to it: ${linkOk ? 'yes' : `NO ${linkCard?.[0] ?? 'no card'}`}`);
 if (!linkOk) process.exitCode = 1;
+
+// A form's Send and Open Form buttons and the Newsletter's Sign Up take their Button Style's Site Styles rows, as a
+// Button block of that type does; with Buttons untouched there is no rule.
+const tierRule = (css, sel) => css.split('\n').find((l) => l.includes('border-radius') && l.split(' { ')[0].split(', ').includes(sel)) || '';
+const pillCss = tierCss({ buttons: { secondary: { shape: 'Pill' } } }), primCss = tierCss({ buttons: { primary: { shape: 'Square' } } });
+const pillRule = tierRule(pillCss, '.page-section .fe-form .form-submit.sqs-button-element--secondary');
+const tierOk = pillRule.includes('border-radius: 300px;') && tierRule(pillCss, '.page-section .lightbox-handle.sqs-button-element--secondary') === pillRule
+  && tierRule(pillCss, '.page-section .sqs-button-element--secondary.sqs-block-button-element') === pillRule && !pillCss.includes('newsletter-form-button')
+  && tierRule(primCss, '.page-section .newsletter-form-button').includes('border-radius: 0px;') && tierCss({}) === '';
+console.log(`A form's buttons and the Newsletter's Sign Up take their button type's look: ${tierOk ? 'yes' : `NO ${pillRule || 'no rule'}`}`);
+if (!tierOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');

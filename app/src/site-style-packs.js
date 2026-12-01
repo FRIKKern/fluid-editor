@@ -5,7 +5,7 @@ import { assignCss } from './assign-styles.js';
 import { FONT_PACK_TABS } from './font-pack-list.js';
 import { brightness } from './color-math.js';
 import { themeRowsCss } from './theme-rows.js';
-import { tierCss } from './button-tiers.js';
+import { tierCss, tierSelector } from './button-tiers.js';
 import { formCss } from './form-rows.js';
 import { siteAnimCss } from './site-anim.js';
 import { textHighlightCss } from './text-highlight.js';
@@ -172,7 +172,7 @@ function typeCss(styles) {
     const t = styles?.type?.[k];
     if (!t) continue;
     const rule = [t.family ? `font-family: ${fontFamilyCss(t.family)};` : '', t.weight ? `font-weight: ${t.weight};` : '', t.style ? `font-style: ${t.style.toLowerCase()};` : '', t.ls != null ? `letter-spacing: ${t.ls}em;` : '', t.tt ? `text-transform: ${TT[t.tt]};` : '', t.size != null ? `font-size: calc((${t.size} - 1) * 1.2vw + 1rem);` : ''].join(' ').trim();
-    out += `.sqs-button-element--${k}.sqs-block-button-element { ${rule} }\n`;
+    out += `${tierSelector(k)} { ${rule} }\n`;
   }
   const m = styles?.type?.misc;
   out += miscCss(m);
