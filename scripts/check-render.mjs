@@ -12,6 +12,7 @@ import { parseSectionCss } from './lib/parse.mjs';
 import { themeRowsCss, ROW_GROUPS } from '../app/src/theme-rows.js';
 import { siteStylesCss } from '../app/src/site-style-packs.js';
 import { visibleSections } from '../app/src/section-hide.js';
+import { embedMedia } from '../app/src/export-media.js';
 
 const verbose = process.argv.includes('--verbose');
 const root = new URL('../fixtures/', import.meta.url);
@@ -185,6 +186,20 @@ const metaOk = metaOf(exportHtml(demoModel(), '')) === demoCut
   && !/name="description"|og:description/.test(exportHtml({ header: { title: 'x' }, title: 'x', sections: [] }, ''));
 console.log(`Exported page carries a meta description: ${metaOk ? 'yes' : `NO ${JSON.stringify(metaOf(exportHtml(demoModel(), '')))}`}`);
 if (!metaOk) process.exitCode = 1;
+
+// Export puts an uploaded (blob:) video in the file as a data: address of its own type; one that cannot be read is left
+// out with no src and listed; an https video and the model itself stay as they were.
+const mediaModel = () => ({ sections: [{ ...base, blocks: [{ id: 'up', layout, type: 'video', video: { src: 'blob:x', name: 'clip.mp4' } }, { id: 'web', layout, type: 'video', video: { src: 'https://example.com/v.mp4' } }] }] });
+const mediaIn = mediaModel(), mediaWas = JSON.stringify(mediaIn);
+const mediaGood = await embedMedia(mediaIn, async () => new Blob(['abc'], { type: 'video/mp4' }));
+const mediaBad = await embedMedia(mediaIn, () => Promise.reject(new Error('gone')));
+const vidOf = (m, id) => m.sections[0].blocks.find((b) => b.id === id).video;
+const mediaOk = vidOf(mediaGood.model, 'up').src === 'data:video/mp4;base64,YWJj' && mediaGood.left.length === 0
+  && !('src' in vidOf(mediaBad.model, 'up')) && mediaBad.left.length === 1
+  && vidOf(mediaGood.model, 'web').src === 'https://example.com/v.mp4' && vidOf(mediaBad.model, 'web').src === 'https://example.com/v.mp4'
+  && JSON.stringify(mediaIn) === mediaWas;
+console.log(`Export puts an uploaded video in the file: ${mediaOk ? 'yes' : `NO ${JSON.stringify([mediaGood, mediaBad])}`}`);
+if (!mediaOk) process.exitCode = 1;
 
 // Export's page carries a tab icon from the site title: one data: SVG icon holding Y for Your Site Title. The first Image
 // block's address picture becomes og:image with a large-picture card; a page whose only picture is data: gets neither.
