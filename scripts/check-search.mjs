@@ -24,6 +24,8 @@ import { sectionMatches, markHtml, nextByLetter } from '../app/src/outline-filte
 import { demoModel } from '../app/src/demo.js';
 import { priceOf, menuFromText, looksLikeMenu } from '../app/src/menu-paste.js';
 import { toggleMark } from '../app/src/menu-marks.js';
+import { inlineMark } from '../app/src/text-inlinemark.js';
+import { moreMark } from '../app/src/inline-marks-more.js';
 import { marksOf } from '../app/src/menu-filter.js';
 import { altSuggestions, cutWords, isCameraName } from '../app/src/alt-context.js';
 import { htmlProblems, problemsHtml } from '../app/src/inject-lint.js';
@@ -416,6 +418,18 @@ for (const [what, ok] of [
     ["readingLine of a 700-word page in 'no' is '4 min lesing'", readingLine(page(700), 'no') === '4 min lesing'],
     ["readingLine of a 700-word page with 12 pictures is '4 min read · 12 pictures', with 3 no count", readingLine(page(700, 12)) === '4 min read · 12 pictures' && readingLine(page(700, 3)) === '4 min read'],
   ]) { total++; if (!ok) errors.push(`Content Link reading line: ${what}`); }
+}
+// Inline marks while writing (inline-marks-more.js, ours): ==words== asks for a highlight, `words` for inline code; a == in
+// a sum or words starting with a space stay; **words** still asks for bold.
+{
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  for (const [what, ok] of [
+    ["moreMark('see ==this==') is a highlight of 'this'", same(moreMark('see ==this=='), { kind: 'highlight', words: 'this' })],
+    ["moreMark('run `npm i`') is code of 'npm i'", same(moreMark('run `npm i`'), { kind: 'code', words: 'npm i' })],
+    ["moreMark('a == b ==') is null", moreMark('a == b ==') === null],
+    ["moreMark('==  x==') is null", moreMark('==  x==') === null],
+    ["inlineMark('**bold**') still gives bold", inlineMark('**bold**')?.name === 'bold' && inlineMark('**bold**')?.words === 'bold'],
+  ]) { total++; if (!ok) errors.push(`Inline marks: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
