@@ -1316,6 +1316,33 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF preview links: ${name}: ${JSON.stringify({ set, glided, asked, before, editing })}`); results.push({ name: `preview links: ${name}`, same: !!ok }); }
 }
+// A section with nothing to show on a phone (phone-empty.js, ours): in the Mobile view a blank section says 'Blocks are added
+// in Desktop view' with Switch to Desktop, which changes the view and opens its Add Block; a section whose two Shapes are hidden
+// on mobile says 'Every block here is hidden on mobile' with Show all, which shows both again as one undo step.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const d = document.getElementById('site-frame').contentDocument;
+    const sec = (id, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks });
+    const shape = (id) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center', hidden: true } } });
+    fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [sec('e', []), sec('h', [shape('a'), shape('b')])] }); await sleep(250);
+    const text = (sid) => d.querySelector('section[data-section-id="' + sid + '"] .fe-phone-empty-text')?.textContent || null;
+    const onDesktop = [text('e'), text('h')];
+    fe.setBp('mobile'); await sleep(400);
+    const onPhone = [text('e'), text('h')];
+    d.querySelector('section[data-section-id="h"] [data-phone-empty-act="show-all"]')?.click(); await sleep(250);
+    const shown = fe.model.sections[1].blocks.map((b) => b.layout.mobile.hidden), depth = fe.undoDepth, after = text('h');
+    d.querySelector('section[data-section-id="e"] [data-phone-empty-act="desktop"]')?.click(); await sleep(500);
+    const m = document.getElementById('add-block-menu');
+    const out = { onDesktop, onPhone, shown, depth, after, bp: fe.bp, menu: !m.hidden && m.dataset.sid === 'e', left: text('e') };
+    fe.setBp('desktop'); localStorage.clear(); return JSON.stringify(out); })()`);
+  const steps = [
+    ['the Desktop view shows no note', JSON.stringify(r.onDesktop) === '[null,null]'],
+    ['on mobile the blank section says Blocks are added in Desktop view', r.onPhone?.[0] === 'Blocks are added in Desktop view'],
+    ['on mobile the hidden-blocks section says Every block here is hidden on mobile', r.onPhone?.[1] === 'Every block here is hidden on mobile'],
+    ['Show all shows both Shapes on mobile in one undo step', JSON.stringify(r.shown) === '[false,false]' && r.depth === 1 && r.after === null],
+    ['Switch to Desktop changes the view and opens the section\'s Add Block', r.bp === 'desktop' && r.menu && r.left === null],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone empty: ${name}: ${JSON.stringify(r)}`); results.push({ name: `phone empty: ${name}`, same: !!ok }); }
+}
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);

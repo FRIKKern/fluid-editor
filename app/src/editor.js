@@ -109,7 +109,7 @@ import './code-keys.js'; import './code-pairs.js';
 import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo } from './undo-keep.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
 import { bindSsListKeys, ssRoving, ssFocusKeep, ssFocusBack } from './ss-list-keys.js';
-import { bindPageFile, fileName, saveFile } from './page-file.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindPageList, pageHref } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { openPageSettings } from './page-settings.js'; import { bindExportSite } from './export-site.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js';
+import { bindPageFile, fileName, saveFile } from './page-file.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindPageList, pageHref } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { openPageSettings } from './page-settings.js'; import { bindExportSite } from './export-site.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js';
 const $ = (id) => document.getElementById(id);
 const frame = $('site-frame');
 const panel = $('panel');
@@ -495,6 +495,27 @@ function renderSectionDom(sid) {
   refocusSelected(had);
 }
 
+// A section with nothing to show on a phone gets a note in the Mobile view (phone-empty.js); not the site footer's.
+const drawPhoneNote = (sid) => { const s = model.sections.find((x) => x.id === sid); drawPhoneEmpty(sectionEl(sid), s, bp === 'mobile' && !!s); };
+// Show all puts every block of the section back on mobile as one undo step; Switch to Desktop opens the section's Add Block.
+function phoneEmptyAct(sid, act) {
+  if (!S(sid)) return;
+  if (editing) finishTextEdit();
+  if (act === 'show-all') {
+    const before = JSON.stringify(model);
+    if (!showAllOnMobile(S(sid))) return;
+    growRows(S(sid));
+    renderSectionDom(sid);
+    commit(before, `Showed every block of ${sid} on mobile`);
+    return;
+  }
+  setBp('desktop');
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    sectionEl(sid)?.scrollIntoView({ block: 'start' });
+    select(null); hoverSid = sid; placeChrome();
+    chrome.querySelector('button[data-sc="add-block"]')?.click();
+  }));
+}
 function decorate(sid) {
   markHiddenSection(sectionEl(sid), S(sid));
   const fe = feEl(sid);
@@ -511,6 +532,7 @@ function decorate(sid) {
     el.dataset.isMatchingHeight = 'false';
   }
   drawLabels(sid);
+  drawPhoneNote(sid);
   grid.redraw([sid]); // Show Grid (grid-toggle.js): a redrawn section gets its resting grid back
 }
 
@@ -9869,7 +9891,7 @@ function setBp(next) {
   phonePeek?.draw(); // Desktop only (phone-peek.js)
   // Phones use overlay scrollbars, so the preview must not lose width to one.
   doc.documentElement.style.scrollbarWidth = bp === 'mobile' ? 'none' : '';
-  for (const sec of model.sections) drawLabels(sec.id);
+  for (const sec of model.sections) { drawLabels(sec.id); drawPhoneNote(sec.id); }
   // The panel shows this view's own values (FORMFIELDS.json, phone; CAP-L6GOTO.json).
   if (sel && designOpen === sel.bid) { const top = blockPanel.scrollTop; renderBlockPanel(); blockPanel.scrollTop = top; }
   requestAnimationFrame(() => {
@@ -10006,6 +10028,7 @@ function boot() {
     if (e.target === doc.documentElement && gesture && gesture.type !== 'pending' && e.pointerId === gesture.pointerId) onUp(e);
   });
   doc.addEventListener('dblclick', onDblClick);
+  bindPhoneEmpty(doc, phoneEmptyAct); // the Mobile view's notes in a section with nothing to show (phone-empty.js)
   doc.addEventListener('keydown', onKey); doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && document.body.classList.contains('is-preview')) setPreview(false); }); // a press on the previewed page moves keys here
   doc.addEventListener('click', (e) => {
     if (e.target.closest('a')) { e.preventDefault(); if (document.body.classList.contains('is-preview')) previewLinks.press(e.target.closest('a')); } else if (e.target.closest('[data-empty-add]')) openAddSection(null, true, e.target.closest('[data-empty-add]')); // appended: no section to place it by
