@@ -459,6 +459,33 @@ for (const [typed, z, want] of [['- apples', false, 'ul > li > p'], ['1. one', f
   browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
 }
 
+// Ours: Cmd+Shift+8, 7 and X while writing do what Bullet List, Numbered List and Strike do (text-list-keys.js). Real keys on two
+// paragraphs both selected in a new Text, then on the first word alone; Strike's aria-checked follows, and the bar's Strike takes it off.
+{ fresh();
+  const id = evalJs(S, `(() => { const s = fe.model.sections[1], had = new Set(s.blocks.map((b) => b.id)); fe.addBlock(s.id, 'Text', true); const id = s.blocks.find((b) => !had.has(b.id)).id;
+    fe.edit(s.id, id); const c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="' + id + '"] .sqs-html-content');
+    c.innerHTML = '<p style="white-space:pre-wrap;">abc</p><p style="white-space:pre-wrap;">def</p>'; c.focus(); const ps = c.querySelectorAll('p');
+    c.ownerDocument.getSelection().setBaseAndExtent(ps[0].firstChild, 0, ps[1].firstChild, 3); return JSON.stringify(id); })()`);
+  await pause(350);
+  const st = () => evalJs(S, `(() => { const c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="${id}"] .sqs-html-content');
+    return JSON.stringify({ ul: c.querySelectorAll(':scope > ul').length, ol: c.querySelectorAll(':scope > ol').length, li: c.querySelectorAll('li').length, p: c.querySelectorAll(':scope > p').length,
+      html: c.innerHTML, strike: document.querySelector('#text-bar [aria-label="Strike"]')?.getAttribute('aria-checked') }); })()`);
+  const press = async (k) => { browser(S, 'press', k); await pause(400); return st(); };
+  const bullet = await press('Meta+Shift+8'), plain = await press('Meta+Shift+8'), numbered = await press('Meta+Shift+7'), back = await press('Meta+Shift+7');
+  evalJs(S, `(() => { const c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="${id}"] .sqs-html-content'); const t = c.querySelector('p').firstChild;
+    c.ownerDocument.getSelection().setBaseAndExtent(t, 0, t, 3); return 1; })()`); await pause(350);
+  const struck = await press('Meta+Shift+x');
+  browser(S, 'click', '#text-bar [aria-label="Strike"]'); await pause(400); const unstruck = st();
+  for (const [what, ok, got] of [
+    ['Meta+Shift+8 makes one <ul> with two <li>', bullet.ul === 1 && bullet.li === 2 && bullet.p === 0, bullet],
+    ['Meta+Shift+8 again gives two <p>', plain.ul === 0 && plain.li === 0 && plain.p === 2, plain],
+    ['Meta+Shift+7 makes one <ol> with two <li>, again two <p>', numbered.ol === 1 && numbered.li === 2 && back.ol === 0 && back.p === 2, [numbered, back]],
+    ['Meta+Shift+x on abc writes the Strike markup and checks Strike', struck.html.includes('<span style="text-decoration: line-through;">abc</span>') && struck.strike === 'true', struck],
+    ["the bar's Strike then takes it off", !/line-through/.test(unstruck.html) && unstruck.strike === 'false' && unstruck.p === 2, unstruck],
+  ]) { results.push({ name: `Text list keys: ${what} (ours)`, ok }); if (!ok) console.log(`Text list keys ${what} DIFF ${JSON.stringify(got)}`); }
+  browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
+}
+
 // J14, ours: Alt+F10 while writing takes the focus to the text bar's Text Style, the selection kept; ArrowRight to Bold and
 // Enter bolds it and gives the text the focus back; Alt+F10 again, then Escape, gives the text the focus with 'abc' still
 // selected, and 'x' typed replaces it (text-bar-keys.js). Real keys in a new Text.

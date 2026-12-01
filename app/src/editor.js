@@ -64,7 +64,7 @@ import { blockMenuKeys } from './menu-keys.js';
 import { sectionChromeKeys, isChromeKey } from './chrome-keys.js';
 import { rowHandleKeys, markRowHandle } from './row-keys.js';
 import { blockToolbarKeys, isBarKey } from './bar-keys.js';
-import { textBarKeys } from './text-bar-keys.js';
+import { textBarKeys } from './text-bar-keys.js'; import { textListKey } from './text-list-keys.js';
 import { addBlockMenuKeys } from './add-block-keys.js';
 import { layoutsPanelKeys } from './layouts-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, openPhoneMenu } from './phone-overrides.js';
@@ -1889,6 +1889,9 @@ function onKey(e) {
     // Option changes e.key on macOS.
     const STYLE_KEYS = { Digit6: 'h1', Digit5: 'h2', Digit4: 'h3', Digit3: 'h4', Digit2: 'p.sqsrte-large', Digit1: 'p', Digit0: 'p.sqsrte-small', KeyM: 'pre' };
     if (mod && e.altKey && STYLE_KEYS[e.code]) { e.preventDefault(); applyFormat('style', STYLE_KEYS[e.code]); renderTextBar(); return; }
+    // Cmd+Shift+8, 7 and X do what the bar's Bullet List, Numbered List and Strike do (text-list-keys.js).
+    const listAct = textListKey(e);
+    if (listAct) { e.preventDefault(); textMenu = null; applyFormat(listAct); renderTextBar(); return; }
     if (mod && !e.altKey && !e.shiftKey && (e.code === 'KeyB' || e.code === 'KeyI')) { e.preventDefault(); applyFormat(e.code === 'KeyB' ? 'bold' : 'italic'); if (editing) syncToggles(textBar, editing.ce, win.getSelection(), editing.strikeNext); return; }
     return;
   }
