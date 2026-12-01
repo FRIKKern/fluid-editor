@@ -1,7 +1,7 @@
 {
  "check": "a new Scrolling block's Design rows and their undo",
- "pass": 1991,
- "total": 1991,
+ "pass": 2007,
+ "total": 2007,
  "results": [
   {
    "what": "Wave Intensity 150: area",
@@ -7817,6 +7817,70 @@
   },
   {
    "what": "Jump KP: mobile>open>Large text size>90>Small text size>go>Z>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KH: mobile>open>Medium text size>go>place 0 1/2/6/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump KH: mobile>open>Medium text size>go>place 0 1/2/6/10>open>Small text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KH: mobile>open>Medium text size>go>place 0 1/2/6/10>open>Small text size>go",
+   "ok": true
+  },
+  {
+   "what": "Jump KH: mobile>open>Medium text size>go>place 0 1/2/6/10>open>Small text size>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KA: mobile>open>180>go>place 1 6/2/8/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump KA: mobile>open>180>go>place 1 6/2/8/10>open>120",
+   "ok": true
+  },
+  {
+   "what": "Jump KA: mobile>open>180>go>place 1 6/2/8/10>open>120>go",
+   "ok": true
+  },
+  {
+   "what": "Jump KA: mobile>open>180>go>place 1 6/2/8/10>open>120>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KB: mobile>open>180>go>place 1 6/2/8/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump KB: mobile>open>180>go>place 1 6/2/8/10>open>0",
+   "ok": true
+  },
+  {
+   "what": "Jump KB: mobile>open>180>go>place 1 6/2/8/10>open>0>go",
+   "ok": true
+  },
+  {
+   "what": "Jump KB: mobile>open>180>go>place 1 6/2/8/10>open>0>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KE: mobile>open>180>go>place 1 4/2/6/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump KE: mobile>open>180>go>place 1 4/2/6/10>open>0",
+   "ok": true
+  },
+  {
+   "what": "Jump KE: mobile>open>180>go>place 1 4/2/6/10>open>0>go",
+   "ok": true
+  },
+  {
+   "what": "Jump KE: mobile>open>180>go>place 1 4/2/6/10>open>0>go>Z",
    "ok": true
   },
   {
