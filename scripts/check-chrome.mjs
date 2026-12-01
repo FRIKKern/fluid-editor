@@ -51,7 +51,7 @@ import { pixelSize, badgeText } from '../app/src/badge-pixels.js';
 import { fitLinks, moreHtml } from '../app/src/header-more.js';
 import { HEADER_FIT_SCRIPT } from '../app/src/header-fit.js';
 import { kindOf, allowed, keptChoices } from '../app/src/cookie-choices.js';
-import { cookieBannerHtml, COOKIE_BANNER_SCRIPT } from '../app/src/cookie-banner.js';
+import { cookieBannerHtml, bindCookieBanner, COOKIE_BANNER_SCRIPT } from '../app/src/cookie-banner.js';
 import { fileKindOf, fileLinks, fileWords } from '../app/src/file-links.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
@@ -509,6 +509,15 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (!/<button type="button" data-cookie="manage">Manage<\/button>/.test(on) || !/class="fe-cookie-panel" role="dialog" aria-modal="true" aria-labelledby=/.test(on)) errors.push('cookieBannerHtml with manage on has no Manage button or no labelled panel');
   if (off.includes('data-cookie="manage"') || off.includes('fe-cookie-panel')) errors.push('cookieBannerHtml with manage off has a Manage button or a panel');
   for (const name of ['function kindOf', 'function allowed', 'function keptChoices', 'function bindChoices', 'const KINDS']) if (!COOKIE_BANNER_SCRIPT.includes(name)) errors.push(`COOKIE_BANNER_SCRIPT does not write ${name} ahead of bindCookieBanner`);
+  // Accept with less motion asked for: a linked section background stays without src; an Embed's frame loads.
+  const frame = (cls, src) => ({ dataset: { src }, classList: { contains: (c) => cls === c }, nextElementSibling: { classList: { contains: (c) => c === 'fe-cookie-wait' }, remove() {} }, removeAttribute(n) { if (n === 'data-src') delete this.dataset.src; } });
+  const bg = frame('section-background-link', 'https://www.youtube-nocookie.com/embed/abc'), em = frame('', 'https://www.youtube-nocookie.com/embed/def');
+  const btn = () => ({ on: null, addEventListener(t, fn) { this.on = fn; } }), accept = btn(), decline = btn();
+  const banner = { hidden: false, querySelector: (s) => (s.includes('accept') ? accept : s.includes('decline') ? decline : null) };
+  const fake = { defaultView: { matchMedia: () => ({ matches: true }), navigator: {} }, querySelector: (s) => (s === '.fe-cookie-banner' ? banner : null), querySelectorAll: () => [bg, em].filter((f) => f.dataset.src) };
+  try { bindCookieBanner(fake); accept.on(); } catch (e) { errors.push(`bindCookieBanner on a fake page threw ${e.message}`); }
+  if (bg.src) errors.push(`Accept with reduced motion loads the linked section background: src ${bg.src}`);
+  if (!em.src) errors.push('Accept with reduced motion leaves an Embed frame without src');
 }
 // A published accordion of more than ten items folds after the tenth (accordion-more.js, ours): where it folds, nothing to fold
 // at ten, the button's words, and the published script carrying the helpers ahead of bindAccordionAll.

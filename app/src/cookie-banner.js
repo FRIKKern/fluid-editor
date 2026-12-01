@@ -39,7 +39,9 @@ export function bindCookieBanner(doc) {
   const frames = () => [...doc.querySelectorAll('iframe[data-src]')];
   for (const f of frames()) f.dataset.cookieKind = kindOf(f.dataset.src);
   const kindName = (kind) => (KINDS.find((k) => k.id === kind) || KINDS[KINDS.length - 1]).name;
-  const load = (f) => { const w = f.nextElementSibling; if (w && w.classList.contains('fe-cookie-wait')) w.remove(); f.src = f.dataset.src; f.removeAttribute('data-src'); };
+  // A linked background video stays behind its still for a visitor who asks for less motion or to save data (as bg-video.js).
+  const still = () => { const w = doc.defaultView; return !!(w?.matchMedia?.('(prefers-reduced-motion: reduce)').matches || w?.navigator?.connection?.saveData); };
+  const load = (f) => { if (f.classList.contains('section-background-link') && still()) return; const w = f.nextElementSibling; if (w && w.classList.contains('fe-cookie-wait')) w.remove(); f.src = f.dataset.src; f.removeAttribute('data-src'); };
   const wait = (f) => {
     if (f.nextElementSibling?.classList.contains('fe-cookie-wait')) return;
     const p = f.parentNode; if (p.nodeType === 1 && getComputedStyle(p).position === 'static') p.style.position = 'relative';
