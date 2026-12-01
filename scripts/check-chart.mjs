@@ -338,5 +338,30 @@ if (isMainThread) {
   is(`trend: trendLabel(-2.5, String) is '-2.5 a column' (${trendLabel(-2.5, String)})`, trendLabel(-2.5, String) === '-2.5 a column');
   is('trend: the tools\' page script holds trendOf, trendLabel and drawTrend', [trendOf, trendLabel, drawTrend].every((f) => CHART_TOOLS_SCRIPT.includes(`function ${f.name}(`)) && CHART_TOOLS_SCRIPT.includes("['trend', 'Trend']"));
 
+  // Insert and remove at the caret (chart-grid-insert.js): a row of 0s under or above a row, never above the header; a
+  // series named Series n after or before a column; Cmd+Backspace keeps the Remove buttons' limits.
+  const { insertRow, insertSeries, nextSeriesName, gridEditKey } = await import('../app/src/chart-grid-insert.js');
+  const two2 = [['', 'A'], ['x', '1']], two2Was = JSON.stringify(two2);
+  is(`insert: insertRow(data, 1, true) adds ['', '0'] under x (${j(insertRow(two2, 1, true))})`, j(insertRow(two2, 1, true)) === j([['', 'A'], ['x', '1'], ['', '0']]));
+  is(`insert: insertSeries(data, 1, true) adds Series 2 of 0s (${j(insertSeries(two2, 1, true))})`, j(insertSeries(two2, 1, true)) === j([['', 'A', 'Series 2'], ['x', '1', '0']]));
+  is(`insert: insertRow(data, 0, false) leaves the header first (${j(insertRow(two2, 0, false))})`, j(insertRow(two2, 0, false)) === j([['', 'A'], ['', '0'], ['x', '1']]));
+  is(`insert: insertSeries(data, 0, false) leaves the label column first (${j(insertSeries(two2, 0, false))})`, j(insertSeries(two2, 0, false)) === j([['', 'Series 2', 'A'], ['x', '0', '1']]));
+  is(`insert: nextSeriesName([['', 'Series 2', 'B']]) is 'Series 3' (${nextSeriesName([['', 'Series 2', 'B']])})`, nextSeriesName([['', 'Series 2', 'B']]) === 'Series 3');
+  is('insert: the data given is left as it was', JSON.stringify(two2) === two2Was);
+  const key = (k, mods = {}) => ({ key: k, metaKey: true, ...mods });
+  const three = [['', 'A', 'B'], ['x', '1', '2'], ['y', '3', '4']];
+  const ins = gridEditKey(key('Enter'), 1, 2, three), up = gridEditKey(key('Enter', { shiftKey: true }), 1, 2, three);
+  is(`insert: Cmd+Enter in [1,2] adds a row at 2, caret in [2,1] (${j(ins)})`, ins?.at === '2,1' && j(ins.data[2]) === j(['', '0', '0']) && ins.data.length === 4);
+  is(`insert: Cmd+Shift+Enter in [1,2] adds a row at 1, caret in [1,1] (${j(up)})`, up?.at === '1,1' && j(up.data[1]) === j(['', '0', '0']) && up.data[2][0] === 'x');
+  const after = gridEditKey(key('ArrowRight', { altKey: true }), 1, 1, three), before = gridEditKey(key('ArrowLeft', { altKey: true }), 1, 1, three);
+  is(`insert: Cmd+Alt+ArrowRight in [1,1] adds Series 3 at 2, caret in its header (${j(after)})`, after?.at === '0,2' && j(after.data[0]) === j(['', 'A', 'Series 3', 'B']));
+  is(`insert: Cmd+Alt+ArrowLeft in [1,1] adds Series 3 at 1 (${j(before)})`, before?.at === '0,1' && j(before.data[0]) === j(['', 'Series 3', 'A', 'B']));
+  const dropRow = gridEditKey(key('Backspace'), 2, 1, three), dropCol = gridEditKey(key('Backspace', { shiftKey: true }), 1, 2, three);
+  is(`remove: Cmd+Backspace in [2,1] drops y, caret in [1,1] (${j(dropRow)})`, dropRow?.at === '1,1' && j(dropRow.data) === j([['', 'A', 'B'], ['x', '1', '2']]));
+  is(`remove: Cmd+Shift+Backspace in [1,2] drops B, caret in [1,1] (${j(dropCol)})`, dropCol?.at === '1,1' && j(dropCol.data) === j([['', 'A'], ['x', '1'], ['y', '3']]));
+  const refused = [gridEditKey(key('Backspace'), 0, 1, three), gridEditKey(key('Backspace', { shiftKey: true }), 1, 0, three), gridEditKey(key('Backspace'), 1, 1, two2), gridEditKey(key('Backspace', { shiftKey: true }), 1, 1, two2)];
+  is(`remove: never the header row, the label column, the last row or the last series (${j(refused)})`, refused.every((x) => x && x.data === null));
+  is('insert: a plain Enter, Cmd+D and Alt+ArrowRight are not these keys', gridEditKey({ key: 'Enter' }, 1, 1, three) === null && gridEditKey(key('d'), 1, 1, three) === null && gridEditKey({ key: 'ArrowRight', altKey: true }, 1, 1, three) === null);
+
   parentPort.postMessage({ fails, total, lines });
 }
