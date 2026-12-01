@@ -31,13 +31,14 @@ export const outlineHtml = (sections, words) => sections.map((s, i) => {
   return `<li class="so-row${hid ? ' is-hidden' : ''}" tabindex="-1" data-sid="${esc(s.id)}" aria-label="${esc(label)}"><span class="so-thumb" aria-hidden="true"></span><span class="so-name">${esc(name)}</span>${hid ? '<span class="so-tag">Hidden</span>' : view ? `<span class="so-tag">${esc(view)}</span>` : ''}<span class="so-count">${n}</span>${eye}</li>`;
 }).join('');
 
-export function bindSectionOutline(button, list, { sections, words, move, show, toggleHidden, thumbs }) {
+export function bindSectionOutline(button, list, { sections, words, move, show, toggleHidden, thumbs, pick, picked }) {
   const rows = () => [...list.querySelectorAll('.so-row')];
   const rowOf = (sid) => rows().find((r) => r.dataset.sid === sid) || null;
   let drag = null, dragged = false;
   const draw = (focusSid, onEye = false) => {
     list.innerHTML = outlineHtml(sections(), words);
     thumbs?.(list);
+    for (const r of rows()) r.classList.toggle('is-picked', !!picked?.(r.dataset.sid)); // section-multi.js
     const row = focusSid !== undefined ? rowOf(focusSid) : null;
     if (focusSid !== undefined) ((onEye && row?.querySelector('.so-eye')) || row || rows()[0] || button).focus({ preventScroll: true });
   };
@@ -71,6 +72,7 @@ export function bindSectionOutline(button, list, { sections, words, move, show, 
     if (row && !dragged && e.target.closest('.so-eye')) { flip(row.dataset.sid); return; }
     if (!row || dragged) { dragged = false; return; }
     row.focus({ preventScroll: true });
+    if (e.shiftKey && pick) { pick(row.dataset.sid); return; } // Shift: the section joins the pick, or leaves it (section-multi.js)
     show(row.dataset.sid);
   });
   list.addEventListener('keydown', (e) => {

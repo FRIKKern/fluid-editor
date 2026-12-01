@@ -164,6 +164,12 @@ body:has(#layers-panel:not([hidden])) .sc-layers { background: #e7e7e7; }
 @keyframes sc-outline-in { from { border-color: transparent; } }
 .sc-outline-gone { position: absolute; box-sizing: border-box; z-index: 8; }
 .sc-add-gone { position: absolute; box-sizing: border-box; z-index: 8; pointer-events: none; }
+/* Several sections picked (section-multi.js, ours): a blue outline on each, with the count chip at its bottom right. */
+.section-picks { position: absolute; inset: 0; pointer-events: none; z-index: 7; overflow: hidden; }
+.sm-pick { position: absolute; box-sizing: border-box; border: 3px solid rgb(72, 148, 255); background: rgba(72, 148, 255, 0.06); }
+.sm-chip { position: absolute; right: 8px; bottom: 8px; padding: 0 10px; border-radius: 12px; background: rgb(72, 148, 255); color: #fff; font: 500 12px/24px "Helvetica Neue", Helvetica, Arial, sans-serif; }
+body.is-preview .section-picks { display: none; }
+.so-row.is-picked { box-shadow: inset 3px 0 0 rgb(72, 148, 255); }
 @keyframes sc-in { from { opacity: 0; translate: 0 -11px; } }
 @keyframes sc-out { to { opacity: 0; translate: 0 -11px; } }
 .sc-layers { width: 38px; padding: 8px; }

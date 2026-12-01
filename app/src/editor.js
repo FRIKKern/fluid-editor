@@ -130,6 +130,7 @@ import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { bindHandleFit, fitArea } from './handle-fit.js';
 import { keepSectionInView, refocusChrome } from './section-moves.js';
 import { bindSectionDrag } from './section-drag.js';
+import { sectionPicks, pickedOr, movePicked, duplicatePicked, removePicked, picksHtml } from './section-multi.js';
 import { blockFind, isFindKey } from './find-blocks.js';
 import { bindPageCheck } from './page-check.js';
 import { revealChange } from './undo-reveal.js';
@@ -1054,6 +1055,7 @@ function select(next) {
   if (document.activeElement?.matches?.('#block-panel [data-scr-text]')) document.activeElement.blur();
   if (unsettled && (next?.sid !== unsettled.sid || next?.bid !== unsettled.bid)) settleTextRows();
   sel = next;
+  if (next?.bid) sectionPicks.clear(); // a press on a block lets the picked sections go (section-multi.js)
   selMoved(sel, () => JSON.stringify(model)); // the selection a next step was made from (undo-select.js)
   if (!boxUp) leftRings = null;
   drawSelection();
@@ -8173,7 +8175,7 @@ function onSectionClick(e) {
   if (act === 'bgWidth') s.bgWidth = v;
   // Restack from Desktop: one step, and the section's own phone places stand, so the commit doesn't take it as a hand move.
   if (act === 'restack') { if (bp !== 'mobile' || s.phoneFollows !== false) return; restackFromDesktop(s); renderSectionDom(s.id); commit(before, 'Restacked the phone layout from desktop', false, before, s.id); return; }
-  if (act === 'pasteStyle' && copiedStyle) { pasteSectionStyle(s, copiedStyle); customGap = false; panelFlat = null; heightShown = null; }
+  if (act === 'pasteStyle' && copiedStyle) { for (const t of pickedOr(model.sections, s)) { pasteSectionStyle(t, copiedStyle); if (t !== s) renderSectionDom(t.id); } customGap = false; panelFlat = null; heightShown = null; }
   if (act === 'theme') s.theme = v;
   if (act === 'dividerStroke') { if (v === 'solid') delete s.dividerStroke; else s.dividerStroke = v; }
   if (act === 'dividerThickness') { secMore = { ...secMore, dividerThickness: false }; if (v === 'M') delete s.dividerThickness; else s.dividerThickness = v; }
@@ -8556,6 +8558,7 @@ function hideChrome(fade) {
   chromeOut = setTimeout(() => { chromeOut = 0; chrome.classList.remove('is-out'); chrome.hidden = true; }, 200);
 }
 function placeChrome() {
+  drawPicks();
   phonePeek?.draw(); // the section being edited, at phone width, after each step, hover and selection (phone-peek.js)
   followCopies();
   // Keys opened alone end once a block is selected or their section is gone; opened on a block, once it is let go.
@@ -8877,6 +8880,7 @@ const newId = () => Math.random().toString(16).slice(2, 14).padEnd(12, '0') + Da
 chrome.addEventListener('mousedown', (e) => e.preventDefault());
 chrome.addEventListener('click', (e) => {
   if (layoutsPress) { layoutsPress = false; return; }
+  if (e.shiftKey && e.target.closest('[data-sc-part="card"]') && !e.target.closest('button[data-sc]')) { pickSection(chromeSid()); return; }
   const btn = e.target.closest('button[data-sc]');
   const sid = chromeSid();
   if (!btn || !sid || btn.classList.contains('is-off')) return;
@@ -8916,6 +8920,7 @@ chrome.addEventListener('click', (e) => {
   if (act === 'layouts') { if (!btn.hasAttribute('data-unbuilt')) openLayouts(sid); else { note('View Layouts: not built for these blocks'); updateUi(); } return; }
   // The lock: one undo step; a locked section, or the one it would trade places with, is not moved or removed (section-lock.js).
   if (act === 'lock') { const before = JSON.stringify(model); note(toggleSectionLock(S(sid))); commit(before, btn.getAttribute('aria-label') + ' ' + sid); placeChrome(); return; }
+  if (['up', 'down', 'duplicate', 'remove'].includes(act) && sectionPicks.many(sid)) { actOnPicked(act, btn, sid); return; }
   if ((act === 'up' || act === 'down' || act === 'remove') && [S(sid), act === 'up' ? model.sections[k - 1] : act === 'down' ? model.sections[k + 1] : null].some((x) => x?.locked)) { sayHeld(); return; }
   const before = JSON.stringify(model);
   if (act === 'up' && k > 0) [model.sections[k - 1], model.sections[k]] = [model.sections[k], model.sections[k - 1]];
@@ -8942,6 +8947,42 @@ chrome.addEventListener('click', (e) => {
   if (keepSectionInView(sectionEl(act === 'duplicate' ? hoverSid : sid), frame.contentWindow)) placeChrome();
   if (e.detail === 0) refocusChrome(chrome, act);
 });
+// Several sections picked (section-multi.js): Shift+press on the card or a Sections row adds or takes out one; the footer's
+// sections never join. With two or more, Move Up, Move Down, Duplicate and Remove act on them all in one undo step.
+function pickSection(sid) {
+  if (!sid || !S(sid) || isFooterSection(model, sid)) return;
+  sectionPicks.toggle(sid);
+  placeChrome(); sectionOutline?.refresh();
+}
+function drawPicks() {
+  const layer = document.getElementById('section-picks') || stage.appendChild(Object.assign(document.createElement('div'), { id: 'section-picks', className: 'section-picks' }));
+  sectionPicks.keep(model.sections);
+  if (!sectionPicks.ids().length && !layer.firstChild) return;
+  const ids = sectionPicks.ids(), fr = frame.getBoundingClientRect(), st = stage.getBoundingClientRect();
+  const boxes = doc ? ids.map((sid) => { const q = sectionEl(sid)?.getBoundingClientRect(); return q && { sid, left: fr.left - st.left + q.left, top: fr.top - st.top + q.top, width: q.width, height: q.height }; }).filter(Boolean) : [];
+  layer.innerHTML = picksHtml(boxes, ids.length);
+}
+function actOnPicked(act, btn, sid) {
+  if (editing) finishTextEdit();
+  const before = JSON.stringify(model);
+  const n = sectionPicks.ids().length;
+  const out = act === 'up' || act === 'down' ? movePicked(model.sections, act === 'up')
+    : act === 'duplicate' ? duplicatePicked(model.sections, (s, taken) => copySectionIds(JSON.parse(JSON.stringify(s)), taken, newId))
+    : removePicked(model.sections);
+  if (out === 'held') { sayHeld(); return; }
+  if (act === 'remove') {
+    for (const s of out) { sectionsRemoved.keep(s, sectionName(s, blockWords)); if (sel?.sid === s.id) sel = null; if (editSid === s.id) editSid = null; }
+    hoverSid = null;
+  }
+  if (JSON.stringify(model) === before) return;
+  renderAll();
+  renderSectionPanel();
+  commit(before, `${btn.getAttribute('aria-label')}: ${n} sections`);
+  if (act === 'remove') { removedNote.show(`Removed ${n} sections`); return; }
+  placeChrome();
+  if (keepSectionInView(sectionEl(sid), frame.contentWindow)) placeChrome();
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sectionPicks.clear()) { placeChrome(); sectionOutline?.refresh(); } });
 // Fold, or with Alt fold every other section (section-fold.js): nothing in the page changes. A selected block in a folded
 // section lets go, as does an Edit Section panel on it.
 function foldSection(sid, others) {
@@ -9020,6 +9061,7 @@ sectionOutline = bindSectionOutline($('sections-toggle'), $('section-outline'), 
     showSection(s.id);
   },
   show: showSection,
+  pick: pickSection, picked: (sid) => sectionPicks.has(sid), // Shift+press on a row (section-multi.js)
   // A row's eye: Edit Section's Hide on Published Page switch (act 'hidden'), one undo step, the canvas fading at once.
   toggleHidden: (sid) => {
     const s = S(sid);

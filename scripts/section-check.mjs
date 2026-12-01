@@ -1076,6 +1076,48 @@ const sectionClip = [];
   console.log('Section clip'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
   evalJs(S, `fe.select(null)`);
 }
+// Several sections picked (section-multi.js, ours): on the demo cut to sections A, B, C, D, Shift+press on B's card and then
+// C's: both drawn with the picked outline, the chip reading '2 sections'. Move Down on C's card: A, D, B, C in one undo step;
+// Duplicate: 6 sections, the copies of B and C after C, in one more; one fe.undo() each gives the orders back; Escape lets go.
+const sectionMulti = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const d = await import('./src/demo.js'); const m = d.demoModel(); m.sections = m.sections.slice(0, 4); fe.load(m); await sleep(400); fe.select(null); await sleep(80);
+    const D = document.getElementById('site-frame').contentDocument, ids = fe.model.sections.map((x) => x.id), [A, B, C] = ids;
+    const el = (sid) => D.querySelector('section[data-section-id="' + sid + '"]');
+    const hover = (sid) => { el(sid).scrollIntoView({ block: 'center', behavior: 'instant' }); for (const t of ['pointerover', 'pointermove']) el(sid).querySelector('.fluid-engine').dispatchEvent(new PointerEvent(t, { bubbles: true })); };
+    const shiftCard = async (sid) => { hover(sid); await sleep(200); document.querySelector('#section-chrome [data-sc-part="card"]')?.dispatchEvent(new MouseEvent('click', { shiftKey: true, bubbles: true, cancelable: true })); await sleep(200); };
+    const order = () => fe.model.sections.map((x) => x.id);
+    const picks = () => [...document.querySelectorAll('#section-picks .sm-pick')].map((p) => [p.dataset.pickSid, p.querySelector('.sm-chip')?.textContent ?? null]);
+    const out = { ids, depth0: fe.undoDepth };
+    await shiftCard(B); await shiftCard(C);
+    out.picked = picks();
+    hover(C); await sleep(200);
+    document.querySelector('#section-chrome [data-sc="down"]')?.click(); await sleep(400);
+    out.moved = order(); out.depthMove = fe.undoDepth;
+    hover(C); await sleep(200);
+    document.querySelector('#section-chrome [data-sc="duplicate"]')?.click(); await sleep(400);
+    out.duped = order(); out.depthDup = fe.undoDepth;
+    out.blocks = fe.model.sections.map((x) => x.blocks.length);
+    fe.undo(); await sleep(300); out.undo1 = order();
+    fe.undo(); await sleep(300); out.undo2 = order();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); await sleep(150);
+    out.afterEscape = picks().length;
+    return JSON.stringify(out); })()`);
+  const [A, B, C, D] = r.ids, j = (x) => (x || []).join();
+  const copies = (r.duped || []).slice(4);
+  const diffs = [r.ids.length !== 4 && `the page has ${r.ids.length} sections`,
+    JSON.stringify(r.picked) !== JSON.stringify([[B, '2 sections'], [C, '2 sections']]) && `the picked outlines read ${JSON.stringify(r.picked)}`,
+    j(r.moved) !== [A, D, B, C].join() && `Move Down gave ${j(r.moved)}`, r.depthMove - r.depth0 !== 1 && `Move Down took ${r.depthMove - r.depth0} undo steps`,
+    (r.duped?.length !== 6 || j(r.duped.slice(0, 4)) !== [A, D, B, C].join() || copies.some((id) => r.ids.includes(id))) && `Duplicate gave ${j(r.duped)}`,
+    r.blocks && (r.blocks[4] !== r.blocks[2] || r.blocks[5] !== r.blocks[3]) && `the copies hold ${r.blocks.slice(4)} blocks, not B's and C's ${r.blocks.slice(2, 4)}`,
+    r.depthDup - r.depthMove !== 1 && `Duplicate took ${r.depthDup - r.depthMove} undo steps`,
+    j(r.undo1) !== [A, D, B, C].join() && `one undo gave ${j(r.undo1)}`, j(r.undo2) !== [A, B, C, D].join() && `one more undo gave ${j(r.undo2)}`,
+    r.afterEscape !== 0 && `after Escape ${r.afterEscape} sections are still picked`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  sectionMulti.push({ ok: !diffs.length, diffs, ...r });
+  console.log('Section pick'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, sectionNames, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, sectionClip }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, sectionNames, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, sectionClip, sectionMulti }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);
