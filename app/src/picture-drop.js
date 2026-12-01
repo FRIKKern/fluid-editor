@@ -1,0 +1,56 @@
+// A picture file dropped from the computer on a section adds an Image block at the cell under the drop.
+// Ours, not read on the oracle. The size and type are refused as Add an Image's Replace refuses them.
+import { LAST_LINE } from './render.js';
+
+const PICTURE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+export const MAX_PICTURE = 20 * 1024 * 1024;
+
+// The grid line at or before a point: the track it falls in, from a measure() of the section's grid.
+const lineAt = (starts, v) => { let i = 0; while (i + 1 < starts.length && starts[i + 1] <= v) i++; return i + 1; };
+export function dropCell(m, x, y) {
+  const rowStart = [];
+  let top = m.r.top;
+  for (const h of m.rows) { rowStart.push(top); top += h + m.rg; }
+  return [lineAt(rowStart, y), lineAt(m.colStart, x)];
+}
+// The block's area with its top left at the cell, kept inside the section's columns and rows.
+export function placeArea([row, col], [r0, c0, r1, c1], lastLine, rows) {
+  const w = c1 - c0, h = r1 - r0;
+  const c = Math.max(2, Math.min(col, lastLine - 1 - w));
+  const r = Math.max(1, Math.min(row, rows - h + 1));
+  return [r, c, r + h, c + w];
+}
+export const pictureRefusal = (file) => (file.size > MAX_PICTURE ? 'That picture is over 20 MB' : PICTURE_TYPES.includes(file.type) ? null : 'That file is not a picture');
+
+// ed: { off() the canvas takes no drop now, sectionOf(sid) the grid's measure or null, hover(sid), read(file) a picture
+// or null, refuse(text), add(sid, fill) Add Block's new Image, selected, given to fill(block, section, view) and drawn, one undo step }.
+// On the phone the new block keeps the place the phone stack gives it, as Add Block's does.
+export function bindPictureDrop(doc, ed) {
+  const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+  const sidOf = (e) => e.target.closest?.('section.page-section[data-section-id]')?.dataset.sectionId || null;
+  doc.addEventListener('dragover', (e) => {
+    if (!hasFiles(e) || ed.off()) return;
+    e.preventDefault(); // else the browser opens the file in the frame
+    const sid = sidOf(e);
+    e.dataTransfer.dropEffect = sid ? 'copy' : 'none';
+    if (sid) ed.hover(sid);
+  });
+  doc.addEventListener('drop', async (e) => {
+    if (!hasFiles(e) || ed.off()) return;
+    e.preventDefault();
+    const sid = sidOf(e), file = e.dataTransfer.files[0], m = sid && ed.sectionOf(sid);
+    if (!m || !file) return;
+    const cell = dropCell(m, e.clientX, e.clientY);
+    const no = pictureRefusal(file);
+    if (no) { ed.refuse(no); return; }
+    const pic = await ed.read(file);
+    if (!pic) { ed.refuse('That file is not a picture'); return; }
+    ed.add(sid, (b, s, bp) => {
+      Object.assign(b, { src: pic.src, aspect: pic.aspect, filename: file.name });
+      delete b.empty;
+      if (bp !== 'desktop') return;
+      b.layout.desktop.area = placeArea(cell, b.layout.desktop.area, LAST_LINE.desktop, s.rows.desktop);
+      s.rows.desktop = Math.max(s.rows.desktop, ...s.blocks.map((o) => o.layout.desktop.area[2] - 1));
+    });
+  });
+}
