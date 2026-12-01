@@ -56,6 +56,8 @@ import { cookieBannerHtml, bindCookieBanner, COOKIE_BANNER_SCRIPT } from '../app
 import { fileKindOf, fileLinks, fileWords } from '../app/src/file-links.js';
 import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
 import { barsOf, underStatus } from '../app/src/phone-bars.js';
+import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
+import { PAGE_A11Y_SCRIPT } from '../app/src/page-a11y.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -573,6 +575,23 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const hit = underStatus([high], 390).map((b) => b.id).join(','), none = underStatus([low], 390);
   if (hit !== 'b1') errors.push(`underStatus of a first-section block at 0 px at 390: want b1, got '${hit}'`);
   if (none.length) errors.push(`underStatus of a first-section block at 80 px at 390: want [], got ${JSON.stringify(none)}`);
+}
+// Phone and email links on a computer (contact-links.js, ours): a tel: or mailto: link names its number or address, the
+// address without its ?subject; a computer (no touch, a fine pointer) gets the card, a phone does not; the published page
+// and Preview both run it.
+{
+  const phone = contactOf('tel:+4712345678'), mail = contactOf('mailto:hi@a.test?subject=Hello');
+  if (phone?.kind !== 'phone' || !['+47 12 34 56 78', '+4712345678'].includes(phone.value)) errors.push(`contactOf('tel:+4712345678'): want a phone with the number, got ${JSON.stringify(phone)}`);
+  if (contactOf('tel:+47%2012%2034')?.value !== '+47 12 34') errors.push("contactOf('tel:+47%2012%2034') does not keep the number's spaces");
+  if (JSON.stringify(mail) !== JSON.stringify({ kind: 'email', value: 'hi@a.test' })) errors.push(`contactOf('mailto:hi@a.test?subject=Hello'): want { kind: 'email', value: 'hi@a.test' }, got ${JSON.stringify(mail)}`);
+  if (contactOf('https://a.test') !== null || contactOf('mailto:?subject=Hi') !== null) errors.push('contactOf of a web address or a mailto: with no address is not null');
+  if (wantsCard({ coarse: false, touch: false }) !== true || wantsCard({ coarse: true, touch: true }) !== false) errors.push('wantsCard: want true on a computer and false on a phone');
+  const mailCard = contactCardHtml(mail);
+  if (!mailCard.includes('Copy address') || !mailCard.includes('Write email') || !mailCard.includes('role="dialog" aria-label="hi@a.test"')) errors.push(`contactCardHtml of an email: want a dialog named hi@a.test with Write email and Copy address, got ${mailCard}`);
+  if (!contactCardHtml(phone).includes('Copy number') || !contactCardHtml(phone).includes('Call with an app')) errors.push('contactCardHtml of a phone has no Call with an app and Copy number');
+  const preview = readFileSync(new URL('../app/src/preview-scripts.js', import.meta.url), 'utf8');
+  if (!PAGE_A11Y_SCRIPT.includes(CONTACT_LINKS_SCRIPT) || !/PREVIEW_SCRIPTS = \[[^\]]*\bCONTACT_LINKS_SCRIPT\b/.test(preview)) errors.push('the published page or Preview does not run CONTACT_LINKS_SCRIPT');
+  try { new Function(CONTACT_LINKS_SCRIPT); } catch (e) { errors.push(`CONTACT_LINKS_SCRIPT does not parse as page source: ${e.message}`); }
 }
 if (errors.length) {
   console.error(errors.join('\n'));
