@@ -1887,6 +1887,7 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .ie-opt svg { margin-left: -5px; }
 .ie-opt:hover, .ie-opt.is-on { background: #f0f0f0; }
 .ie-opt:focus-visible { outline: 2px solid #3e6ae1; outline-offset: -2px; }
+.ie-opt:disabled { background: none; color: #bdbdbd; cursor: default; }
 .ie-straight { position: absolute; display: flex; align-items: center; justify-content: space-between; width: 306px; height: 44px; color: #0e0e0e; }
 .ie-straight .ie-range { width: 228px; }
 .ie-strength { position: absolute; width: 300px; }

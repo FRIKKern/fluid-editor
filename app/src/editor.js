@@ -4436,7 +4436,9 @@ shapePop.addEventListener('click', (e) => {
   if (e.target.closest('[data-image-edit]')) {
     const { sid, bid } = sel, b = B(sid, bid), opener = blockPanel.querySelector('[data-image-act="edit"]');
     closeShapePop();
-    openImageEditor({ src: b.src, opener, onFail: () => note('The picture could not be opened'), onSave: ({ src, aspect }) => { if (sel?.bid === bid) setShape((x) => { x.src = src; x.aspect = aspect; }, `image edit on ${bid}`); } });
+    // Fit to block in Crop takes the block's own shape as it is drawn on the canvas.
+    const r = blockEl(bid)?.getBoundingClientRect(), blockAspect = r?.width && r.height ? r.width / r.height : null;
+    openImageEditor({ src: b.src, opener, blockAspect, onFail: () => note('The picture could not be opened'), onSave: ({ src, aspect }) => { if (sel?.bid === bid) setShape((x) => { x.src = src; x.aspect = aspect; }, `image edit on ${bid}`); } });
     return;
   }
   const fxc = e.target.closest('[data-fx-clip]');
