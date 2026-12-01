@@ -10,6 +10,7 @@ import { matchAt, loadCase } from '../app/src/find-case.js';
 import { words } from '../app/src/section-layouts.js';
 import { styleRowHits } from '../app/src/ss-search.js';
 import { pagerLinks, pagerHtml } from '../app/src/page-pager.js';
+import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.js';
 import { SYMBOLS, symbolSearch } from '../app/src/text-symbols.js';
 import { emojiMatches, emojiAt } from '../app/src/md-emoji.js';
 import { pageImages } from '../app/src/sitemap-images.js';
@@ -266,6 +267,19 @@ for (const [what, ok] of [
     ['a site page link gives its title, equal ones once', JSON.stringify(altSuggestions({ title: 'Menu', href: '/menu' }, () => 'Menu')) === '["Menu"]'],
     ["another site's link gives its address's last part", JSON.stringify(altSuggestions({ href: 'https://example.com/fresh-bread' })) === '["Fresh bread"]'],
   ]) { total++; if (!ok) errors.push(`Alt words: ${what}`); }
+}
+// A Content Link card's reading line (page-link-time.js): words at 230 a minute rounded up, none under 50 words, in the
+// page's language, with the picture count past three.
+{
+  const pageOf = (n, pics = 0) => ({ sections: [{ blocks: [{ type: 'text', html: `<p>${Array(n).fill('word').join(' ')}</p>` }, ...Array.from({ length: pics }, () => ({ type: 'image', src: 'https://example.com/a.jpg' }))] }] });
+  for (const [what, ok] of [
+    ['Text and Markdown words count', pageWords({ sections: [{ blocks: [{ type: 'text', html: '<p>one two three</p>' }, { type: 'markdown', text: '# Four five' }] }] }) === 5],
+    ['460 words read in 2 min, 461 in 3', readMinutes(460) === 2 && readMinutes(461) === 3],
+    ['a 40-word page has no line', readingLine(pageOf(40), 'no') === ''],
+    ['a 700-word page in Norwegian reads 4 min lesing', readingLine(pageOf(700), 'no') === '4 min lesing'],
+    ['a 700-word page reads 4 min read', readingLine(pageOf(700)) === '4 min read'],
+    ['twelve pictures are counted, three are not', readingLine(pageOf(700, 12)) === '4 min read · 12 pictures' && readingLine(pageOf(700, 3)) === '4 min read'],
+  ]) { total++; if (!ok) errors.push(`Reading line: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
