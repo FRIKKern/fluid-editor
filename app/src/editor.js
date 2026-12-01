@@ -19,7 +19,7 @@ import { isLockKey, anyLocked, toggleLocked, lockHeldKey, dragIds, sayLocked, LO
 import { openImageEditor } from './image-editor.js';
 import { copyEffect, effectClipMenuHtml, liveEffectTiles, pastedEffect } from './effect-panel.js';
 import { EFFECTS, IMAGE_EFFECT_SCRIPT, effectData, effectDefaults, isEffectDefault, paintEffectTiles, shuffleEffect } from './image-effects.js';
-import { socialLook, ACCORDION_STYLES, ACCORDION_ICON, ACCORDION_LINE, ACCORDION_PAD, ACCORDION_WIDTH, BLEND_MODES, renderPage, renderSection, renderHeader, headerTheme, HEADER_SCRIPT, MAP_SCRIPT, exportHtml, LAST_LINE, COLS, DESIGN_DEFAULTS, STROKE_PX, designBag, designFor, ACCORDION_DESCRIPTION, ACCORDION_SCRIPT, stackAxes, kidSize, kidSizeKey, DEFAULT_SOCIAL, socialKind, splitSocialLinks, mapOf, MAP_ZOOMS, pageDescription } from './render.js';
+import { socialLook, ACCORDION_STYLES, ACCORDION_ICON, ACCORDION_LINE, ACCORDION_PAD, ACCORDION_WIDTH, BLEND_MODES, renderPage, renderFooter, renderSection, renderHeader, headerTheme, HEADER_SCRIPT, MAP_SCRIPT, exportHtml, LAST_LINE, COLS, DESIGN_DEFAULTS, STROKE_PX, designBag, designFor, ACCORDION_DESCRIPTION, ACCORDION_SCRIPT, stackAxes, kidSize, kidSizeKey, DEFAULT_SOCIAL, socialKind, splitSocialLinks, mapOf, MAP_ZOOMS, pageDescription } from './render.js';
 import * as fmt from './text-format.js';
 import { autoList } from './text-autolist.js';
 import { smartType, smartUndo, smartPunctOn, setSmartPunct } from './text-smartpunct.js';
@@ -30,6 +30,7 @@ import { distributeAreas } from './group-distribute.js';
 import { copySectionStyle, pasteSectionStyle } from './section-style-copy.js';
 import { markHiddenSection } from './section-hide.js'; import { bindShowGrid, gridShown, isGridKey } from './grid-toggle.js';
 import { overlayColorOf, writeOverlayColor, writeOverlayOpacity, wireBgFocal } from './section-bg-look.js';
+import { footerEditing, FOOTER_ACTS, isFooterSection, sectionEditable, drawFooter, bindFooterEdit } from './footer-edit.js';
 import { sectionChromeHtml, EMPTY_PAGE_HTML, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
 const showActValue = (input, s) => { const v = input.type === 'text' && sectionActValue(s, input.dataset.act); if (typeof v === 'string') input.value = v; };
 import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutsPickTop, sectionLook, layoutTheme, layoutShown, restep, words as blockWords } from './section-layouts.js';
@@ -159,7 +160,8 @@ function persist() {
 }
 
 // ---------- model helpers ----------
-const S = (sid) => model.sections.find((s) => s.id === sid);
+// A page section, else a section of the site footer (footer-edit.js).
+const S = (sid) => model.sections.find((s) => s.id === sid) || model.footer?.find((s) => s.id === sid);
 let sectionOutline = null; // the top bar's Sections list (section-outline.js), drawn again on each update
 // A block in the section, or a child of a stack there (picked from Layers, S3).
 const B = (sid, bid) => { for (const b of S(sid).blocks) { if (b.id === bid) return b; const k = b.children?.find((c) => c.id === bid); if (k) return k; } return undefined; };
@@ -405,7 +407,7 @@ function redo() {
 // After undo, redo or a reload of the model the selected block may no longer exist.
 function dropMissingSelection() {
   if (!sel) return;
-  const s = model.sections.find((x) => x.id === sel.sid);
+  const s = S(sel.sid);
   const ids = [sel.bid, ...(sel.more || [])].filter((id) => s && B(sel.sid, id));
   sel = ids.length ? { sid: sel.sid, bid: ids[0], more: ids.slice(1) } : null;
 }
@@ -454,8 +456,10 @@ function renderAll() {
   renderHeaderOnce();
   const page = doc.getElementById('page'), had = blockHadFocus(page);
   page.innerHTML = renderPage(model) || EMPTY_PAGE_HTML; // a page with no sections keeps an Add Section button (section-chrome.js)
+  drawFooter(doc, renderFooter(model)); // the site footer under the page, edited after Edit Footer (footer-edit.js)
   fitHeader();
   for (const s of model.sections) decorate(s.id);
+  if (footerEditing()) for (const s of model.footer) decorate(s.id);
   drawSelection();
   refocusSelected(had);
   updateUi();
@@ -2055,7 +2059,7 @@ function onKey(e) {
   if (!gesture && !inField && isChromeKey(e) && !document.body.classList.contains('is-preview')) {
     // With nothing selected: the section in the middle of the canvas, else the focused or the hovered one (chrome-keys.js).
     const sid = sel ? sel.sid : doc && pickSection({ doc, hoverSid });
-    if (sid && S(sid) && sectionEl(sid)) { e.preventDefault(); chromeKeys.open(sid, !sel); return; }
+    if (sid && S(sid) && sectionEl(sid) && sectionEditable(model, sid)) { e.preventDefault(); chromeKeys.open(sid, !sel); return; }
   }
   if (sel && !gesture && !inField && isBarKey(e) && !toolbar.hidden && !document.body.classList.contains('is-preview')) { e.preventDefault(); barKeys.open(); return; }
   const blockKey = !gesture && !document.body.classList.contains('is-preview') && blockKeyAction(e, sel, (bid) => B(e.target.closest('section').dataset.sectionId, bid)?.type);
@@ -7629,7 +7633,8 @@ function placeChrome() {
   const armed = gesture?.type === 'pending' && gesture.armed && gesture.pick?.sid === sid && !gesture.pick.more?.length;
   const blockSelected = !editSid && !marquee && !keyed && ((sel?.sid === sid && !sel.more?.length && !(pressFresh && (!gesture || gesture.type === 'pending'))) || armed);
   const hasLayouts = !phone && !!sectionMix(S(sid));
-  const key = `${sid}|${k}|${model.sections.length}|${phone}|${blockSelected}|${hasLayouts}`;
+  const footer = isFooterSection(model, sid);
+  const key = `${sid}|${k}|${model.sections.length}|${phone}|${blockSelected}|${hasLayouts}|${footer}`;
   const newSection = chrome.hidden || chrome.dataset.key?.split('|')[0] !== sid;
   const appears = newSection || !!chromeOut;
   // With one block selected the outline goes to the section under the pointer, on the same 0.2 s cross, and Layers
@@ -7645,7 +7650,7 @@ function placeChrome() {
   // A rebuild in place keeps the outline lit. Coming back during its fade, it runs back from where it is.
   // Selecting a block takes Add Section away, and letting the block go brings it back: both over 0.2 s (CAP-U9ADDFADE3.json).
   if (chrome.dataset.key !== key && !newSection) { if (blockSelected) addSectionAway(); chrome.classList.toggle('is-add-in', chrome.dataset.key?.split('|')[4] === 'true' && !blockSelected); }
-  if (chrome.dataset.key !== key) { if (!newSection) chrome.classList.remove('is-outline-in'); chrome.innerHTML = sectionChromeHtml({ first: k === 0, last: k === model.sections.length - 1, phone, blockSelected, layouts: hasLayouts, open: chromeOpen(sid) }); chrome.dataset.key = key; }
+  if (chrome.dataset.key !== key) { if (!newSection) chrome.classList.remove('is-outline-in'); chrome.innerHTML = sectionChromeHtml({ first: k === 0, last: k === model.sections.length - 1, phone, blockSelected, layouts: hasLayouts, open: chromeOpen(sid), footer }); chrome.dataset.key = key; }
   markChromeOpen();
   { const s = S(sid); if (s) markRowHandle(chrome, s.rows[bp], rowNeed(s)); }
   if (appears) { chrome.classList.remove('is-in'); void chrome.offsetWidth; chrome.classList.add('is-in'); }
@@ -7935,6 +7940,7 @@ chrome.addEventListener('click', (e) => {
   const sid = chromeSid();
   if (!btn || !sid || btn.classList.contains('is-off')) return;
   const act = btn.dataset.sc;
+  if (isFooterSection(model, sid) && !FOOTER_ACTS.has(act)) return; // the footer is one for the whole site (footer-edit.js)
   const k = model.sections.findIndex((x) => x.id === sid);
   // Edit Section opens with the focus on its panel, a dialog labelled 'Section editor form' (CAP-T12SECTABS.json 'opened', S1 and
   // S2, R1 and R2 alike; read again in rowC's End reads). Not read: Edit Section pressed by a key; a ring on the panel (ours draws none).
@@ -9531,7 +9537,7 @@ function onHover(e) {
 function onHoverSection(e) {
   if (document.body.classList.contains('is-preview') || (gesture && gesture.type !== 'pending')) return;
   const secEl = e.target.closest?.('section.page-section[data-section-id]');
-  const sid = secEl && model.sections.some((x) => x.id === secEl.dataset.sectionId) ? secEl.dataset.sectionId : null;
+  const sid = secEl && S(secEl.dataset.sectionId) && sectionEditable(model, secEl.dataset.sectionId) ? secEl.dataset.sectionId : null;
   if (sid && sid !== hoverSid) { hoverSid = sid; placeChrome(); }
 }
 
@@ -9808,6 +9814,8 @@ function boot() {
   bindLightboxZoom(doc, () => doc.body.classList.contains('is-preview'));
   bindLightboxGallery(doc);
   bindPhonePrefix(doc);
+  // Edit Footer and Done Editing Footer: the selection and the hovered section let go, the canvas drawn again (footer-edit.js).
+  bindFooterEdit(doc, () => { if (editing) finishTextEdit(); hoverSid = null; select(null); renderAll(); placeChrome(); });
   const pictureEd = { off: () => document.body.classList.contains('is-preview'), sectionOf: (sid) => (S(sid) && sectionEl(sid) ? measure(feEl(sid)) : null), hover: (sid, bid = null) => { const to = bid ? null : sid; if (to !== hoverSid) { hoverSid = to; placeChrome(); } setHover(bid); }, isImage: (sid, bid) => B(sid, bid)?.type === 'image', read: (f) => readPicture(f).catch(() => null), refuse: (t) => { note(t); updateUi(); }, add: (sid, fill) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); addBlock(sid, 'Image'); landedPast = false; fill(B(sid, sel.bid), S(sid), bp); renderSectionDom(sid); commit(before, 'Added an image'); },
     // A drop of several pictures: each its own Image, the ids kept apart (they share a millisecond), selected as a group.
     addMany: (sid, fills) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); const ids = fills.map((fill, n) => { addBlock(sid, 'Image'); const b = B(sid, sel.bid); b.id = `${b.id}-${n}`; fill(b, S(sid), bp); return b.id; }); landedPast = false; sel = { sid, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) }; renderSectionDom(sid); commit(before, `Added ${ids.length} images`); },

@@ -236,7 +236,7 @@ const emptyPage = [];
     buttons()[0]?.click(); await sleep(250);
     const P = document.getElementById('add-section-panel'), opened = !P.hidden;
     P.querySelector('[data-as="blank"]')?.click(); await sleep(300);
-    const secs = fe.model.sections.map((x) => x.rows.desktop), steps = fe.undoDepth - depth, drawn = D.querySelectorAll('section.page-section').length, gone = buttons().length === 0;
+    const secs = fe.model.sections.map((x) => x.rows.desktop), steps = fe.undoDepth - depth, drawn = D.querySelectorAll('main#page section.page-section').length, gone = buttons().length === 0;
     fe.undo(); await sleep(250);
     return JSON.stringify({ emptied, shown, opened, secs, steps, drawn, gone, back: fe.model.sections.length === 0 && buttons().length === 1 }); })()`);
   const ok = r.emptied && r.shown === 1 && r.opened && r.secs.length === 1 && r.secs[0] === 8 && r.steps === 1 && r.drawn === 1 && r.gone && r.back;

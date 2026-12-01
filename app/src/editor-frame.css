@@ -156,3 +156,11 @@ body.is-preview .fe-empty-page { visibility: hidden; }
 .page-section[data-fe-hidden] { outline: 2px dashed rgba(0, 0, 0, 0.35); outline-offset: -2px; }
 .page-section[data-fe-hidden] > .section-background, .page-section[data-fe-hidden] > .content-wrapper, .page-section[data-fe-hidden] > svg { opacity: 0.4; }
 .page-section[data-fe-hidden]::after { content: 'Hidden'; position: absolute; top: 6px; left: 6px; z-index: 5; padding: 2px 8px; border-radius: 3px; background: rgba(0, 0, 0, 0.7); color: #fff; font: 500 11px/16px system-ui, sans-serif; pointer-events: none; }
+/* The site footer under the page (footer-edit.js): its rule, and the part that takes no press while the other is edited. */
+.fe-footer-rule { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 22px; border-top: 1px solid #e7e7e7; background: #fafafa; color: #6b6b6b; font: 500 11px/16px system-ui, sans-serif; letter-spacing: 0.5px; text-transform: uppercase; }
+.fe-footer-rule button { padding: 6px 12px; border: 1px solid #e7e7e7; border-radius: 3px; background: #fff; color: #313131; font: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
+.fe-footer-rule button[aria-pressed="true"] { border-color: #027aff; background: #027aff; color: #fff; }
+body.is-preview .fe-footer-rule { display: none; }
+body:not(.is-preview):not(.fe-footer-on) #footer-sections, body:not(.is-preview):not(.fe-footer-on) #footer-sections *,
+body.fe-footer-on:not(.is-preview) main#page, body.fe-footer-on:not(.is-preview) main#page * { pointer-events: none !important; }
+body.fe-footer-on:not(.is-preview) main#page { opacity: 0.5; }
