@@ -2,6 +2,7 @@ import { foldsOf, fullOf, realOf, foldReplace, showRange } from './code-fold.js'
 import { matchOf } from './code-look.js';
 import { formatRange } from './code-format.js';
 import { tidyTable, addTableRow } from './md-table.js';
+import { mdRenumber } from './md-renumber.js';
 
 // Cmd+] and Cmd+[ (Ctrl on other systems) in a Code or Markdown block's editor or an Embed block's Embed data, in the panel and in the Code Editor view:
 // two spaces more, or up to two fewer, at the start of each line the selection touches (or the caret's line). Ours, not
@@ -199,7 +200,8 @@ globalThis.document?.addEventListener('keydown', (e) => {
   }
   if (f && e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
     e.preventDefault(); e.stopPropagation();
-    const r = moveLines(fullOf(f), realOf(f, f.selectionStart), realOf(f, f.selectionEnd), e.key === 'ArrowUp');
+    const m = moveLines(fullOf(f), realOf(f, f.selectionStart), realOf(f, f.selectionEnd), e.key === 'ArrowUp');
+    const r = md && m.value !== fullOf(f) ? mdRenumber(m.value, m.start, m.end) : m; // a Markdown numbered list counts on again (md-renumber.js)
     if (r.value !== fullOf(f)) write(f, r, f.selectionDirection);
     return;
   }
@@ -207,7 +209,7 @@ globalThis.document?.addEventListener('keydown', (e) => {
   if (f && lineKey && (e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey) {
     e.preventDefault(); e.stopPropagation();
     const v = fullOf(f), s = realOf(f, f.selectionStart), end = realOf(f, f.selectionEnd), dir = f.selectionDirection;
-    const r = lineKey(v, s, end);
+    const l = lineKey(v, s, end), r = md ? mdRenumber(l.value, l.start, l.end) : l;
     if (r.value === v) return;
     if (foldsOf(f)) showRange(f, ...touched(v, s, end)); // the folds over the lines open first
     write(f, r, dir);

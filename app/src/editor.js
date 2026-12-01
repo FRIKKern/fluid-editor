@@ -81,6 +81,7 @@ import { CODE_STARTER, detectMode } from './code-detect.js';
 import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, foldKey, foldAll, unfoldAll, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
 import { mdWrap, mdLines as mdLinesEdit, mdHeading, mdState, mdEnter, mdBackspace, mdKey, mdHeadingKey, mdCode, mdFence, mdCodeKey, mdLinkIn, mdSetLink, mdPasteLink, mdPasteTable, mdAddDefinition, mdChangeLink, mdRemoveLink } from './markdown-edit.js';
 import { mdShiftHeadings, mdHeadingShiftKey } from './md-heading-shift.js';
+import { mdRenumber } from './md-renumber.js';
 import { APPEAR_FROM, APPEAR_MS, APPEAR_EASE } from './quote-appear.js';
 import { usedLinks } from './link-used.js';
 import { FOCAL_SPOTS, markSpots } from './focal-presets.js';
@@ -5403,7 +5404,7 @@ for (const root of [blockPanel, codeModal]) {
     if (level != null) { e.preventDefault(); pickMdHeading(root, level); return; }
     if (!md || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
     const f = e.target, v = fullOf(f), s = realOf(f, f.selectionStart), en = realOf(f, f.selectionEnd), r = e.key === 'Enter' ? mdEnter(v, s, en) : e.key === 'Backspace' ? mdBackspace(v, s, en) : null;
-    if (r) { e.preventDefault(); writeMd(f, r); }
+    if (r) { e.preventDefault(); writeMd(f, mdRenumber(r.value, r.start, r.end)); } // a numbered list counts on again (md-renumber.js)
   });
   // Spreadsheet cells pasted make a table; a web address pasted over words in a line makes them its link. One undo step of the page.
   root.addEventListener('paste', (e) => {

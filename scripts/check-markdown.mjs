@@ -6,7 +6,8 @@
 // Runs in npm run check.
 import { readFileSync } from 'node:fs';
 import { markdownHtml, unwrapUnsafeLinks } from '../app/src/markdown.js';
-import { mdLinkIn, mdSetLink, mdChangeLink, mdPasteLink, mdPasteTable, mdCode, mdFence, mdTaskToggle } from '../app/src/markdown-edit.js';
+import { mdLinkIn, mdSetLink, mdChangeLink, mdPasteLink, mdPasteTable, mdCode, mdFence, mdTaskToggle, mdEnter } from '../app/src/markdown-edit.js';
+import { mdRenumber } from '../app/src/md-renumber.js';
 import { linkValue } from '../app/src/link-kinds.js';
 import { tidyTable, addTableRow } from '../app/src/md-table.js';
 import { mdShiftHeadings } from '../app/src/md-heading-shift.js';
@@ -211,6 +212,22 @@ if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++
     ['table tidy outside a table', tidyTable('a\n\n|a|\n|-|', 0) === null && tidyTable('```\n|a|\n|-|\n```', 5) === null, null],
     ['table row', row?.value.split('\n')[3] === '|     |     |' && row.start === first && row.end === first, row],
     ['table row outside a table', addTableRow('a|b', 1) === null, null],
+  ]) {
+    n++;
+    if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
+}
+// A numbered list numbers itself again after Enter (md-renumber.js): from its first number, a nested list on its own,
+// a list after a paragraph apart, a fence untouched; the caret stays on its words.
+{
+  const e = mdEnter('1. a\n2. b\n3. c', 4, 4), r = e && mdRenumber(e.value, e.start, e.end);
+  const two = mdRenumber('5. x\n9. y\n\npara\n\n1. z', 0, 0), fence = '```\n1. a\n3. b\n```', nest = mdRenumber('1. a\n   1. x\n   5. y\n7. b', 0, 0);
+  for (const [name, ok, seen] of [
+    ['renumber after Enter', r?.value === '1. a\n2. \n3. b\n4. c' && r.start === 8 && r.end === 8, r],
+    ['renumber from the first number, a list after a paragraph apart', two.value === '5. x\n6. y\n\npara\n\n1. z', two],
+    ['renumber leaves a fence', mdRenumber(fence, 5, 5).value === fence, null],
+    ['renumber counts a nested list on its own', nest.value === '1. a\n   1. x\n   2. y\n2. b', nest],
+    ['renumber keeps the caret on its words', mdRenumber('1. a\n9. b\n10. c', 12, 14).start === 11 && mdRenumber('1. a\n9. b\n10. c', 12, 14).end === 13, mdRenumber('1. a\n9. b\n10. c', 12, 14)],
   ]) {
     n++;
     if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
