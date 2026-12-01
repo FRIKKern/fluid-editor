@@ -104,6 +104,7 @@ import { openSaveName } from './save-section-name.js'; import { sameName, replac
 import { SUB as SS_SUB, siteStylesHtml, stylePopoverHtml, stylePopoverPosition, packFontLinks, slideKey } from './site-styles.js';
 import { cssTooBig } from './custom-css.js'; import { wireCssLint } from './css-lint.js';
 import { bindSpacingGuide } from './ss-spacing-guide.js';
+import { hitKeys } from './addsec-search.js';
 import { bindAnimPreview } from './ss-anim-preview.js';
 import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js';
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
@@ -10259,6 +10260,9 @@ function readOtherPages() {
 const rename = savedRename(addSectionPanel);
 savedTileKeys(addSectionPanel, rename);
 const search = savedSearch(addSectionPanel, () => renderAddSection());
+// Search over the category list (addsec-search.js): its words kept as Saved's are; arrow keys on the found tiles.
+const sectionFind = savedSearch(addSectionPanel, () => renderAddSection(), 'all');
+hitKeys(addSectionPanel);
 // The last Remove in Saved, kept for its Undo note: { entry, index }. The note goes after 8 s, on the next Remove
 // (which takes its place) or when the panel closes.
 let unsaved = null, unsavedTimer = 0;
@@ -10341,17 +10345,18 @@ function renderAddSection(pressed) {
   const nav = addSectionPanel.querySelector('.as-nav');
   const top = nav ? nav.scrollTop : 0;
   const had = addSectionPanel.contains(document.activeElement) ? document.activeElement : pressed;
-  const key = had?.dataset.asSearch != null ? '[data-as-search]'
+  const key = had?.dataset.asSearch != null ? `[data-as-search="${CSS.escape(had.dataset.asSearch)}"]`
+    : had?.dataset.asFindClear != null ? '[data-as-search="all"]'
     : had?.dataset.asCat != null ? `[data-as-cat="${CSS.escape(had.dataset.asCat)}"]`
     : had?.dataset.asView != null ? `[data-as-view="${CSS.escape(had.dataset.asView)}"]`
     : had?.dataset.asUnsave != null ? '[data-as-undo]'
     : had?.dataset.asFile != null ? `[data-as-file="${CSS.escape(had.dataset.asFile)}"]:not(:disabled)` : null;
   const gone = sectionsRemoved.list(model.sections);
   if (addSectionCat === 'Removed' && !gone.length) addSectionCat = 'Intro';
-  addSectionPanel.innerHTML = addSectionPanelHtml(addSectionCat, savedSections(), addSectionSize, unsaved ? unsaved.entry?.name || 'Blank section' : null, search.query, otherPages, gone);
+  addSectionPanel.innerHTML = addSectionPanelHtml(addSectionCat, savedSections(), addSectionSize, unsaved ? unsaved.entry?.name || 'Blank section' : null, search.query, otherPages, gone, sectionFind.query);
   addSectionPanel.querySelector('.as-nav').scrollTop = top;
   if (had) (addSectionPanel.querySelector(key) || addSectionPanel.querySelector('.as-close')).focus({ preventScroll: true });
-  search.restore();
+  search.restore(); sectionFind.restore();
 }
 function openAddSection(sid, below, opener, replace = false, footer = false) {
   closeFloating(); closeSectionPanel();
@@ -10359,7 +10364,7 @@ function openAddSection(sid, below, opener, replace = false, footer = false) {
   addSectionOpener = opener || null;
   addSectionCat = 'Intro';
   addSectionSize = 'medium';
-  dropUnsaved(); search.reset(); readOtherPages();
+  dropUnsaved(); search.reset(); sectionFind.reset(); readOtherPages();
   addSectionPanel.innerHTML = '';
   renderAddSection();
   addSectionPanel.hidden = false;
@@ -10375,12 +10380,13 @@ function closeAddSection(back = true) {
 }
 addSectionPanel.addEventListener('click', (e) => {
   if (e.target === addSectionPanel) { closeAddSection(); return; }
-  const a = e.target.closest('[data-as], [data-as-cat], [data-as-view], [data-as-saved], [data-as-page-section], [data-as-unsave], [data-as-undo], [data-as-rename], [data-as-file], [data-as-removed], [data-as-template], .as-item, .as-classic');
+  const a = e.target.closest('[data-as], [data-as-cat], [data-as-view], [data-as-saved], [data-as-page-section], [data-as-unsave], [data-as-undo], [data-as-rename], [data-as-file], [data-as-removed], [data-as-template], [data-as-saved-hit], [data-as-find-clear], .as-item, .as-classic');
   if (!a) return;
   e.preventDefault();
   if (a.dataset.as === 'close') { closeAddSection(); return; }
   if (a.dataset.asView) { addSectionSize = a.dataset.asView; renderAddSection(a); return; }
-  if (a.dataset.asCat) { addSectionCat = a.dataset.asCat; renderAddSection(a); return; }
+  if (a.dataset.asCat) { addSectionCat = a.dataset.asCat; sectionFind.reset(); renderAddSection(a); return; }
+  if (a.dataset.asFindClear != null) { sectionFind.reset(); renderAddSection(a); return; }
   if (a.dataset.asUnsave) {
     dropUnsaved();
     unsaved = removeSavedKeep(a.dataset.asUnsave);
@@ -10420,7 +10426,7 @@ addSectionPanel.addEventListener('click', (e) => {
   // Removed: the section as it was, its own ids kept (none of them is on the page), off the list.
   const back = a.dataset.asRemoved != null && addSectionAt && sectionsRemoved.list(model.sections).some((x) => x.id === a.dataset.asRemoved) && sectionsRemoved.take(a.dataset.asRemoved);
   if (back) insert(back, 'Put back a section');
-  const saved = a.dataset.asSaved && savedSections().find((x) => x.id === a.dataset.asSaved);
+  const savedId = a.dataset.asSaved || a.dataset.asSavedHit, saved = savedId && savedSections().find((x) => x.id === savedId);
   if (saved && addSectionAt) {
     const s = JSON.parse(JSON.stringify(saved.section));
     copySectionIds(s, model.sections, newId);

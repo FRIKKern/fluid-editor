@@ -111,7 +111,7 @@ export function savedTileKeys(panel, rename) {
   });
 }
 // The tile in the next row down (or up) whose middle is nearest this one's: rows and columns read from the drawn boxes.
-function tileAcross(tiles, at, down) {
+export function tileAcross(tiles, at, down) {
   const a = at.getBoundingClientRect(), mid = (q) => q.left + q.width / 2;
   const rows = tiles.map((t) => [t, t.getBoundingClientRect()]).filter(([, q]) => (down ? q.top >= a.bottom - 1 : q.bottom <= a.top + 1));
   if (!rows.length) return null;
@@ -123,15 +123,16 @@ function tileAcross(tiles, at, down) {
 // Saved's search box keeps its own text and caret here, so a redraw of the panel (a Remove, an Undo, a Rename's
 // end) brings them back: redraw() draws the panel with search.query, then search.restore() puts the caret back.
 // Escape in a box with text clears it; in an empty box it goes on to the panel, which closes.
-export function savedSearch(panel, redraw) {
+// which: the box's data-as-search value: '' for Saved's box, 'all' for Search over the category list (addsec-search.js).
+export function savedSearch(panel, redraw, which = '') {
   const s = { query: '', at: [0, 0] };
   const keep = (f) => { s.query = f.value; s.at = [f.selectionStart ?? f.value.length, f.selectionEnd ?? f.value.length]; };
   s.reset = () => { s.query = ''; s.at = [0, 0]; };
   s.restore = () => {
-    const f = panel.querySelector('[data-as-search]'), n = s.query.length;
+    const f = panel.querySelector(`[data-as-search="${which}"]`), n = s.query.length;
     if (f) f.setSelectionRange(Math.min(s.at[0], n), Math.min(s.at[1], n));
   };
-  const own = (e) => e.target?.matches?.('[data-as-search]');
+  const own = (e) => e.target?.matches?.('[data-as-search]') && (e.target.dataset?.asSearch ?? '') === which;
   panel.addEventListener('input', (e) => { if (own(e)) { keep(e.target); redraw(); } });
   panel.addEventListener('focusout', (e) => { if (own(e)) keep(e.target); });
   // Caught on the way down: the editor behind sees no key typed here; Tab and an Escape that closes go on.

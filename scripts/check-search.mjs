@@ -11,6 +11,7 @@ import { words } from '../app/src/section-layouts.js';
 import { styleRowHits } from '../app/src/ss-search.js';
 import { pagerLinks, pagerHtml } from '../app/src/page-pager.js';
 import { SYMBOLS, symbolSearch } from '../app/src/text-symbols.js';
+import { templateHits, hitsHtml } from '../app/src/addsec-search.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -113,5 +114,19 @@ for (const [what, ok] of [
   ['zzz: none', symbolSearch('zzz').length === 0],
   ['nothing typed: every symbol in group order', symbolSearch('').join() === SYMBOLS.map((s) => s.ch).join() && SYMBOLS.length > 40 && SYMBOLS.every((s, k) => !k || s.group === SYMBOLS[k - 1].group || !SYMBOLS.slice(0, k).some((o) => o.group === s.group))],
 ]) { total++; if (!ok) errors.push(`Special Characters: ${what}`); }
+// Add a Section's Search (addsec-search.js, ours): templates across every category by name, category or block words, any
+// case, every word needed, in list order; Saved entries by name under Saved; nothing typed finds nothing.
+{
+  const keys = (q, saved = []) => templateHits(q, saved).map((h) => h.key).join();
+  const menu = templateHits('menu', [{ name: 'Menu card', section: { blocks: [] } }]);
+  for (const [what, ok] of [
+    ["faq: the three FAQs templates in order", keys('faq') === 'faqs-accordion,faqs-side,faqs-button'],
+    ["MAP holds contact-map", keys('MAP').split(',').includes('contact-map')],
+    ["team three: team-three alone", keys('team three') === 'team-three'],
+    ["zzz: none, and its hits say No sections match with Clear", keys('zzz') === '' && hitsHtml([], 'medium').includes('No sections match') && hitsHtml([], 'medium').includes('data-as-find-clear')],
+    ["menu: the saved Menu card under Saved", menu.length === 1 && menu[0].cat === 'Saved' && menu[0].name === 'Menu card' && hitsHtml(menu, 'medium').includes('as-hit-head">Saved<')],
+    ["nothing typed: none", keys('') === '' && keys('   ') === ''],
+  ]) { total++; if (!ok) errors.push(`Add a Section search: ${what}`); }
+}
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
