@@ -4,6 +4,8 @@
 // A page full of pictures then saves until the much larger picture store is full, not when about a dozen fill local
 // storage. Reading a saved page puts the pictures back (fillPictures). Download Page File and the exports read the model
 // itself, so they keep the pictures inside.
+import { unusedHashes, storageWords, sizeWords } from './picture-storage.js';
+
 const DB = 'fe-pictures', STORE = 'pictures';
 const PIC = /data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=]{200,}/gi;
 const REF = /store:([0-9a-f]{32})/g;
@@ -74,4 +76,108 @@ export async function readSavedPage(key) {
   let m = null;
   try { m = key && JSON.parse(localStorage.getItem(key)); } catch { return null; }
   return m ? fillPictures(m) : null;
+}
+
+// Every picture in the store as hash -> its size (a data address is plain ASCII, so its length is its bytes).
+async function storedSizes() {
+  const os = (await open()).transaction(STORE, 'readonly').objectStore(STORE);
+  return new Promise((res, rej) => {
+    const out = new Map(), req = os.openCursor();
+    req.onsuccess = () => { const c = req.result; if (!c) { res(out); return; } out.set(String(c.key), typeof c.value === 'string' ? c.value.length : 0); c.continue(); };
+    req.onerror = () => rej(req.error);
+  });
+}
+// Every text this browser keeps for this site, local and session storage both (saved pages, earlier saves, drafts, Undo
+// after a reload, saved sections, the footer); throws when either cannot be read, so nothing is called unused blind.
+function keptTexts() {
+  const out = [];
+  for (const s of [localStorage, sessionStorage]) for (let i = 0; i < s.length; i++) out.push(s.getItem(s.key(i)) || '');
+  return out;
+}
+// { count, bytes, unused: [hash], unusedBytes } for the store as it is now.
+async function storeSummary() {
+  const sizes = await storedSizes();
+  const unused = unusedHashes([...sizes.keys()], keptTexts());
+  let bytes = 0, unusedBytes = 0;
+  for (const n of sizes.values()) bytes += n;
+  for (const h of unused) unusedBytes += sizes.get(h);
+  return { count: sizes.size, bytes, unused, unusedBytes };
+}
+// Deletes the stored pictures no kept text names (counted again now); resolves { count, bytes } freed. A removed
+// picture is no longer taken as stored, so the open page's next Save writes it again if it still shows it.
+async function removeUnused() {
+  const { unused, unusedBytes } = await storeSummary();
+  if (!unused.length) return { count: 0, bytes: 0 };
+  const tx = (await open()).transaction(STORE, 'readwrite'), os = tx.objectStore(STORE);
+  for (const h of unused) os.delete(h);
+  await done(tx);
+  for (const h of unused) stored.delete(h);
+  return { count: unused.length, bytes: unusedBytes };
+}
+const pictures = (n) => `${n} ${n === 1 ? 'picture' : 'pictures'}`;
+
+// The developer menu's Picture storage row (menu: #dev-pop) and its panel: the store's size, the pictures no kept page
+// uses, how full the browser says its storage is, and Remove unused pictures. Nothing in the open page changes.
+export function bindPictureStorage(menu) {
+  if (!menu) return;
+  const toggle = document.getElementById('dev-toggle');
+  const item = document.createElement('button');
+  item.className = 'btn'; item.id = 'picture-storage-open'; item.textContent = 'Picture storage';
+  menu.insertBefore(item, menu.querySelector('#page-check-open')?.nextSibling || menu.querySelector('#shortcuts-open')?.nextSibling || null);
+  const panel = document.createElement('div');
+  panel.className = 'page-check picture-storage'; panel.id = 'picture-storage'; panel.hidden = true;
+  panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Picture storage');
+  panel.innerHTML = '<div class="page-check-head"><h2>Picture storage</h2><button type="button" class="page-check-close" aria-label="Close Picture storage">×</button></div><p class="page-check-count picture-storage-size"></p><p class="page-check-count picture-storage-unused"></p><p class="page-check-count picture-storage-note" role="status" aria-live="polite"></p><div class="picture-storage-do"><button type="button" class="btn picture-storage-remove">Remove unused pictures</button></div>';
+  document.body.append(panel);
+  const $ = (c) => panel.querySelector(c), remove = $('.picture-storage-remove');
+  let opener = null, busy = false;
+  async function refresh() {
+    remove.disabled = true;
+    $('.picture-storage-size').textContent = 'Counting…';
+    $('.picture-storage-unused').textContent = '';
+    try {
+      const [s, estimate] = await Promise.all([storeSummary(), navigator.storage?.estimate?.().catch(() => null)]);
+      $('.picture-storage-size').textContent = storageWords(s.count, s.bytes, estimate);
+      $('.picture-storage-unused').textContent = s.unused.length ? `${pictures(s.unused.length)} (${sizeWords(s.unusedBytes)}) no kept page uses` : 'Every picture is used by a kept page';
+      remove.disabled = busy || !s.unused.length;
+    } catch {
+      $('.picture-storage-size').textContent = 'This browser would not let the picture store be read';
+    }
+  }
+  function open() {
+    if (!menu.hidden) { menu.hidden = true; toggle?.setAttribute('aria-expanded', 'false'); }
+    opener = document.activeElement;
+    panel.hidden = false;
+    $('.picture-storage-note').textContent = '';
+    $('.page-check-close').focus();
+    refresh();
+  }
+  function close() {
+    if (panel.hidden) return;
+    panel.hidden = true;
+    (opener?.isConnected && opener !== document.body ? opener : toggle)?.focus({ preventScroll: true });
+  }
+  remove.addEventListener('click', async () => {
+    if (busy) return;
+    busy = true; remove.disabled = true;
+    const note = $('.picture-storage-note');
+    try {
+      const s = await storeSummary();
+      if (!s.unused.length) { note.textContent = 'No unused pictures to remove'; return; }
+      if (!confirm(`Remove ${pictures(s.unused.length)} (${sizeWords(s.unusedBytes)}) that no kept page uses? This cannot be undone.`)) return;
+      const freed = await removeUnused();
+      note.textContent = freed.count ? `Removed ${pictures(freed.count)}, freed ${sizeWords(freed.bytes)}` : 'No unused pictures to remove';
+    } catch {
+      note.textContent = 'This browser would not let the pictures be removed';
+    } finally {
+      busy = false;
+      if (!panel.hidden) refresh();
+    }
+  });
+  item.addEventListener('click', open);
+  $('.page-check-close').addEventListener('click', close);
+  panel.addEventListener('keydown', (e) => {
+    e.stopPropagation(); // the panel's keys are its own
+    if (e.key === 'Escape') { e.preventDefault(); close(); }
+  });
 }

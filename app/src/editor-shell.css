@@ -2924,6 +2924,7 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .page-check-list { margin: 0; padding: 0; list-style: none; }
 .page-check-row { display: flex; flex-direction: column; width: 100%; padding: 8px 16px; border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .page-check-row:hover, .page-check-row:focus-visible { background: #f2f2f2; outline: none; }
+.picture-storage-do { padding: 4px 16px 8px; } /* Picture storage (picture-store.js, ours) shares the Check Page panel's look */
 .page-check-group h3 { margin: 10px 16px 2px; font-size: 13px; font-weight: 500; color: #666; }
 .page-check-where { font-size: 12px; color: #666; }
 /* The page map (page-map.js, ours): bands for the sections at the canvas's right edge, a box over the part in view. */

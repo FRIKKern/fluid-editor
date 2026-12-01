@@ -27,6 +27,7 @@ import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
 import { linkIssues, anchorsOf } from '../app/src/check-links.js';
 import { DEMO } from '../app/src/demo-data.js';
+import { storeRefs, unusedHashes, storageWords } from '../app/src/picture-storage.js';
 import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
 import { pageSettingsHtml } from '../app/src/page-settings.js';
 import { sectionLinkOf, headingOf, COPY_LINK_ROW } from '../app/src/section-link-copy.js';
@@ -683,6 +684,15 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave with dirty false: want false');
   const list = delayListHtml(60000), checked = [...list.matchAll(/aria-checked="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
   if (!/aria-checked="true"[^>]*>After 1 minute</.test(list) || !checked.includes('After 1 minute') || !list.includes('aria-checked="false" data-ms="30000">After 30 seconds')) errors.push(`delayListHtml(60000): want 'After 1 minute' alone of the waits aria-checked true, got ${list}`);
+}
+// Picture storage (picture-storage.js, ours): the hashes a kept text names, the stored ones none names, and the size line.
+{
+  const refs = storeRefs('{"src":"store:abc","bg":"store:def"}');
+  if (JSON.stringify(refs) !== '["abc","def"]') errors.push(`storeRefs of two references: want ['abc', 'def'], got ${JSON.stringify(refs)}`);
+  const unused = unusedHashes(['abc', 'def', 'ghi'], ['{"a":"store:abc"}', '{"b":"store:ghi"}']);
+  if (JSON.stringify(unused) !== '["def"]') errors.push(`unusedHashes(['abc', 'def', 'ghi'], texts naming abc and ghi): want ['def'], got ${JSON.stringify(unused)}`);
+  const words = storageWords(46, 38.2e6, { usage: 12, quota: 100 });
+  if (!words.includes('46 pictures') || !words.includes('38.2 MB') || !words.includes('12%')) errors.push(`storageWords(46, 38.2e6, { usage: 12, quota: 100 }): want '46 pictures', '38.2 MB' and '12%', got '${words}'`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
