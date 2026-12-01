@@ -31,7 +31,8 @@ const act = (name) => click(`panel.querySelector('[data-shape-act="${name}"]')`)
 const onoff = (key) => click(`panel.querySelector('input[data-design="${key}"]')`);
 const type = (sel, v) => { q(`const e = ${sel}; e.value = '${v}'; e.dispatchEvent(new Event('change', { bubbles: true })); await sleep(260); return 'true';`); };
 const labels = () => q(`return JSON.stringify([...panel.querySelectorAll('.sp-label, .bp-subhead, .bp-thead > span:first-child')].map((e) => e.textContent.trim()));`);
-const rowsOk = (want) => { const got = labels().filter((x) => !['Opacity', 'Rotate', 'Scale', 'Offset', 'Skew', 'Anchor', 'Columns', 'Drop Cap', 'Lines', 'Font', 'Callout'].includes(x)); return [want.join() === got.join(), got.join()]; };
+// Rows of ours, not on the oracle's Text panel, are left out of the oracle's list: Read more (7bfecbfe) and Count Up Numbers (#1096) too.
+const rowsOk = (want) => { const got = labels().filter((x) => !['Opacity', 'Rotate', 'Scale', 'Offset', 'Skew', 'Anchor', 'Columns', 'Drop Cap', 'Lines', 'Font', 'Callout', 'Read more', 'Count Up Numbers'].includes(x)); return [want.join() === got.join(), got.join()]; };
 
 openDesign();
 let r = read();
@@ -97,7 +98,7 @@ onoff('background');
 
 // Blur.
 onoff('blur');
-const blur0 = q(`return JSON.stringify({ seg: [...panel.querySelectorAll('.bp-seg2 button')].map((x) => x.textContent.trim()), on: panel.querySelector('.bp-seg2 .is-on')?.textContent.trim(), note: panel.querySelector('.bp-blur-note')?.textContent, range: (() => { const e = panel.querySelector('input[type="range"][data-design="blurPx"]'); return e && [e.min, e.max, e.step, e.value].map(Number); })(), text: panel.querySelector('input[type="text"][data-design="blurPx"]')?.value });`);
+const blur0 = q(`return JSON.stringify({ seg: [...panel.querySelectorAll('.bp-seg2[aria-label="Blur type"] button')].map((x) => x.textContent.trim()), on: panel.querySelector('.bp-seg2[aria-label="Blur type"] .is-on')?.textContent.trim(), note: panel.querySelector('.bp-blur-note')?.textContent, range: (() => { const e = panel.querySelector('input[type="range"][data-design="blurPx"]'); return e && [e.min, e.max, e.step, e.value].map(Number); })(), text: panel.querySelector('input[type="text"][data-design="blurPx"]')?.value });`);
 const b = F.blur;
 add('Blur: Element or Backdrop, note, 0 to 100', blur0.seg.join() === b.options.join() && blur0.on === b.default && blur0.note === b.note && blur0.range.join() === [b.amount.min, b.amount.max, b.amount.step, b.amount.start].join() && blur0.text === '15px', JSON.stringify(blur0));
 add('It starts as a backdrop at 15px', read().blurB === 'blur(15px)', read().blurB);
