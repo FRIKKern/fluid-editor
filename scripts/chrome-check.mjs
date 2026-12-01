@@ -2505,6 +2505,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     fe.setBp('desktop'); fe.select(null); await sleep(200);
     const sid = fe.addSection(); await sleep(400);
     const sec = () => d.querySelector('section[data-section-id="' + sid + '"]'), hints = () => sec()?.querySelectorAll('.blank-hint').length ?? -1;
+    const first = hints(); // before Text is picked into it
     const others = [...d.querySelectorAll('section[data-section-id]')].filter((x) => x.dataset.sectionId !== sid && x.querySelector('.blank-hint')).length;
     const buttons = sec()?.querySelector('.blank-hint')?.querySelectorAll('button').length ?? 0;
     sec()?.scrollIntoView({ block: 'center', behavior: 'instant' }); await sleep(300);
@@ -2518,7 +2519,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     document.getElementById('preview').click(); await sleep(500);
     const shown = [...d.querySelectorAll('.blank-hint')].filter((x) => x.getClientRects().length && getComputedStyle(x).display !== 'none').length;
     document.getElementById('preview').click(); await sleep(300);
-    const out = { first: hints(), others, buttons, opened, picked, sid2: !!sid2, shown };
+    const out = { first, others, buttons, opened, picked, sid2: !!sid2, shown };
     fe.select(null); localStorage.clear(); sessionStorage.clear(); return JSON.stringify(out); })()`);
   const v = typeof r === 'string' ? JSON.parse(r) : r;
   const steps = [
