@@ -1043,6 +1043,20 @@ export function bindVideoPlayer(document, live = () => true, calm = false) {
   document.addEventListener('keydown', (e) => {
     const held = document.activeElement?.closest?.('.vp-menu');
     if (held && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { const rows = vpRows(held), at = rows.indexOf(document.activeElement); rows[(at + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length]?.focus(); e.preventDefault(); return; }
+    // With the focus in a player (not its menu): Space or K plays and pauses, M mutes, F fullscreen, ArrowLeft and
+    // ArrowRight seek 5 s. Seek and Volume keep their arrows; Space on another button keeps its own press (ours, J14).
+    const foc = document.activeElement, kp = !held && live() && foc?.closest?.('.native-video-player');
+    if (kp && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key, range = foc.matches('input[type="range"]');
+      const v = kp.querySelector('video'), btn = foc.closest('button');
+      let did = true;
+      if (key === 'k' || (key === ' ' && (!btn || btn.dataset.vp === 'play'))) { if (v.paused) v.play(); else v.pause(); }
+      else if (key === 'm') v.muted = !v.muted;
+      else if (key === 'f') { if (document.fullscreenElement === kp) document.exitFullscreen?.(); else kp.requestFullscreen?.(); }
+      else if ((key === 'ArrowLeft' || key === 'ArrowRight') && !range) v.currentTime = Math.max(0, Math.min(v.duration || Infinity, v.currentTime + (key === 'ArrowRight' ? 5 : -5)));
+      else did = false;
+      if (did) { e.preventDefault(); return; }
+    }
     if (e.key !== 'Escape') return;
     const open = [...document.querySelectorAll('.vp-menu')].some((m) => !m.hidden);
     vpClose(); held?.closest('.native-video-player')?.querySelector('[data-vp="settings"]')?.focus();
