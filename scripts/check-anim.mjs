@@ -6,7 +6,8 @@ import { animEditorHtml } from '../app/src/anim-panel.js';
 import { loopFinished, repeatTyped } from '../app/src/anim-loop-count.js';
 import { slowedRow, speedChipHtml } from '../app/src/anim-slowmo.js';
 import { countdownText, endedAt, COUNTDOWN_SCRIPT } from '../app/src/announce-countdown.js';
-import { announcementHtml } from '../app/src/announcement-bar.js';
+import { announcementHtml, ANNOUNCEMENT_SCRIPT } from '../app/src/announcement-bar.js';
+import { messagesOf, nextIndex, changeEvery } from '../app/src/announcement-rotate.js';
 import { staggerDelays, staggerRowHtml } from '../app/src/site-anim-stagger.js';
 import { SITE_ANIM_SCRIPT, siteAnimAttr } from '../app/src/site-anim.js';
 import { scheduleOf, shownAt, scheduleAttrs, SCHEDULE_SCRIPT } from '../app/src/block-schedule.js';
@@ -71,6 +72,19 @@ const abEnd = (now) => announcementHtml({ announcement: { on: true, message: 'Sp
 is('a bar past its end is left off the page', abEnd(Date.UTC(2026, 0, 2)) === '');
 is(`a bar before its end shows the time left (${abEnd(Date.UTC(2025, 11, 29, 20, 44, 45))})`, /data-ends="\d+"/.test(abEnd(Date.UTC(2025, 11, 29, 20, 44, 45))) && abEnd(Date.UTC(2025, 11, 29, 20, 44, 45)).includes('Spring sale ends in <span class="fe-countdown" aria-hidden="true">2d 03h 15m</span>'));
 is('the countdown script parses as source', (() => { try { new Function(COUNTDOWN_SCRIPT); return true; } catch { return false; } })());
+
+// Its messages take turns (announcement-rotate.js): the first and up to four more with words, each with its link; the turn
+// wraps both ways; Change every is held to 3..15 seconds; two messages draw both, Pause and one Close, one draws no Pause.
+const msgs = messagesOf({ message: 'A', messages: [{ message: 'B', href: 'https://x.test' }, { message: '' }] });
+is(`two messages, A then B with its link (${JSON.stringify(msgs)})`, JSON.stringify(msgs) === JSON.stringify([{ message: 'A', href: '' }, { message: 'B', href: 'https://x.test' }]));
+is(`the turn wraps (${nextIndex(4, 5, 1)}, ${nextIndex(0, 5, -1)})`, nextIndex(4, 5, 1) === 0 && nextIndex(0, 5, -1) === 4 && nextIndex(1, 5, 1) === 2);
+is(`Change every 2 is 3 s and 40 is 15 s (${changeEvery(2)}, ${changeEvery(40)})`, changeEvery(2) === 3 && changeEvery(40) === 15 && changeEvery('') === 6);
+const turns = announcementHtml({ announcement: { on: true, message: 'Spring sale', messages: [{ message: 'Free shipping', href: '/shop' }] } });
+const count = (h, re) => (h.match(re) || []).length;
+is('two messages draw two words, a Pause and one Close', count(turns, /class="fe-announcement-words"/g) === 2 && turns.includes('aria-label="Pause announcements"') && count(turns, /class="fe-announcement-close"/g) === 1);
+const one = announcementHtml({ announcement: { on: true, message: 'Spring sale' } });
+is('one message draws no Pause', count(one, /class="fe-announcement-words"/g) === 1 && !one.includes('fe-announcement-pause'));
+is('the announcement script parses as source', (() => { try { new Function(ANNOUNCEMENT_SCRIPT); return true; } catch { return false; } })());
 
 // Site Styles' Stagger (site-anim-stagger.js): blocks entering together wait in reading order, capped at 1.2s; Off waits none.
 const sd = staggerDelays([{ top: 0, left: 300 }, { top: 0, left: 0 }, { top: 200, left: 0 }], 0.2);
