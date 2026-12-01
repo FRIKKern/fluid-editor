@@ -857,6 +857,26 @@ await key('Escape'); await pause(150);
   add('Preview: scrolling the source brings the same block to the Preview\'s top', sync?.gap != null && sync.gap >= -2 && sync.gap <= 30 && sync.src > 0, JSON.stringify(sync));
   await pressAt('.code-modal-close'); await pause(250);
 }
+// A press on a block in the Preview puts the source's caret at the start of the line that drew it, the focus on the
+// source, and opens a fold over that line (ours, not read on the oracle).
+{
+  await freshMd(); await setMd('# One\n\nPara a\nstill a\n\n- x\n- y');
+  await pressAt('#block-panel .bp-code-expand'); await pause(200);
+  await pressAt('#code-modal input[data-md-preview]'); await pause(150);
+  const at = () => evalJs(S, `(async () => { const { realOf, foldsOf } = await import('/src/code-fold.js'); const f = document.querySelector('#code-modal ${MD_FIELD}'); return JSON.stringify({ x: realOf(f, f.selectionStart), one: f.selectionStart === f.selectionEnd, focus: document.activeElement === f, folds: foldsOf(f)?.tops.length ?? 0 }); })()`);
+  await pressAt('#code-modal .code-modal-preview li:nth-child(2)'); await pause(150);
+  const item = at();
+  add('Preview: pressing the second list item puts the caret at the start of line 7, in the source', item?.x === 27 && item.one && item.focus, JSON.stringify(item));
+  await pressAt('#code-modal .code-modal-preview p'); await pause(150);
+  const para = at();
+  add('Preview: pressing the paragraph puts the caret at the start of line 3', para?.x === 7 && para.one && para.focus, JSON.stringify(para));
+  evalJs(S, `(async () => { const { toggleFold } = await import('/src/code-fold.js'); const f = document.querySelector('#code-modal ${MD_FIELD}'); f.focus(); f.setSelectionRange(0, 0); toggleFold(f, 6, 21); f.dispatchEvent(new Event('input', { bubbles: true })); return 'true'; })()`); await pause(150);
+  const folded = at().folds;
+  await pressAt('#code-modal .code-modal-preview p'); await pause(150);
+  const open = at();
+  add('Preview: pressing a block under a fold opens it', folded === 1 && open?.folds === 0 && open.x === 7 && open.focus, JSON.stringify({ folded, open }));
+  await pressAt('.code-modal-close'); await pause(250);
+}
 // The editors' look, against CAP-T10LOOK: every coloured span of the same text, the number column, the band, the selection.
 const LOOK = read('CAP-T10LOOK'), LOOK_TEXT = '# h1\n## h2\nplain **bold** *ital* `code` [a](/x) ~~del~~\n* item\n1. item\n> quote\n---\n```js\nfence\n```\n<b>html</b>\n![i](/y)\n[r]: /z';
 const lookIn = (root = '#block-panel') => evalJs(S, `(() => {

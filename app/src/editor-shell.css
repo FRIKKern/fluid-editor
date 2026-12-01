@@ -2186,6 +2186,10 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .bp-code-sel div { position: absolute; background: rgb(215, 212, 240); }
 .bp-code:not(:focus-within) .bp-code-sel div { background: rgb(217, 217, 217); }
 .bp-code-band { position: absolute; left: 0; right: 0; background: rgba(211, 211, 211, 0.267); }
+/* A press in the Markdown Preview flashes the band on the line it went to (md-preview.js); none with less motion asked for. */
+.bp-code-band.is-flash { animation: bp-code-band-flash 0.6s ease-out; }
+@keyframes bp-code-band-flash { from { background: rgba(2, 122, 255, 0.25); } to { background: rgba(211, 211, 211, 0.267); } }
+@media (prefers-reduced-motion: reduce) { .bp-code-band.is-flash { animation: none; } }
 .bp-code-hl { position: absolute; left: 0; top: 0; z-index: 2; box-sizing: border-box; min-width: 100%; padding: 11px 6px; color: #0e0e0e; white-space: pre; pointer-events: none; }
 .bp-code-l { min-height: 22px; }
 .bp-code.is-wrap textarea, .bp-code.is-wrap .bp-code-hl { white-space: break-spaces; word-break: break-word; overflow-wrap: anywhere; }
