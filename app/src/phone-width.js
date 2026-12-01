@@ -15,9 +15,12 @@ export function widthOptions(label, widths, name) {
   return `<div class="pw-options" role="listbox" aria-label="${label}">${widths.map((w) => `<button type="button" role="option" tabindex="-1" data-w="${w}">${name(w)}</button>`).join('')}</div>`;
 }
 
-function stored() {
-  try { const w = Number(sessionStorage.getItem(KEY)); return PHONE_WIDTHS.includes(w) ? w : DEFAULT; } catch { return DEFAULT; }
+// The width picked in the chip this session, else null (Check Page's tap rows then measure at 375).
+export function pickedPhoneWidth() {
+  try { const w = Number(sessionStorage.getItem(KEY)); return PHONE_WIDTHS.includes(w) ? w : null; } catch { return null; }
 }
+
+const stored = () => pickedPhoneWidth() ?? DEFAULT;
 
 export function bindPhoneWidth({ stage, redraw }) {
   let width = stored();
