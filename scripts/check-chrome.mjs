@@ -24,6 +24,7 @@ import { DESIGN_DEFAULTS } from '../app/src/render.js';
 import { scrollingContentHtml } from '../app/src/scrolling-panel.js';
 import { fileName, isPageModel } from '../app/src/page-file.js';
 import { versionFileName, downloadVersion } from '../app/src/save-download.js';
+import { storeRefs, unusedHashes, storageWords } from '../app/src/picture-storage.js';
 import { stepWords } from '../app/src/step-words.js';
 import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
@@ -376,6 +377,15 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const lost = await downloadVersion('page:about', at, '', { store: memory([{ at, model: page(`store:${'a'.repeat(32)}`) }]), save, fill: async (m) => m }).catch(() => null);
   if (lost?.missing !== 1 || lost.text.includes('store:')) errors.push(`downloadVersion of a save whose picture is gone: want it left out and counted 1, got ${JSON.stringify(lost)}`);
   if (await downloadVersion('page:about', at + 1, '', { store: memory([{ at, model: page('a.png') }]), save }) !== null) errors.push('downloadVersion of a time with no save: want null');
+}
+// Picture storage (picture-storage.js, ours): the hashes a kept text names, the stored ones no kept text names, and the
+// panel's words for the store's count, size and how full the browser says its storage is.
+{ const refs = storeRefs('{"src":"store:abc","bg":"store:def"}');
+  if (refs.join(' ') !== 'abc def') errors.push(`storeRefs of two references: want abc def, got ${refs.join(' ')}`);
+  const unused = unusedHashes(['abc', 'def', 'ghi'], ['{"a":"store:abc"}', '{"b":"store:ghi"}']);
+  if (unused.join(' ') !== 'def') errors.push(`unusedHashes with abc and ghi kept: want def, got ${unused.join(' ')}`);
+  const words = storageWords(46, 38.2e6, { usage: 12, quota: 100 });
+  if (!['46 pictures', '38.2 MB', '12%'].every((w) => words.includes(w))) errors.push(`storageWords(46, 38.2 MB, 12 of 100): want 46 pictures, 38.2 MB and 12%, got ${words}`);
 }
 // Check Page's Phones rows (page-check-phone.js, ours): an overlap on phones only, a block hidden in both views, a block
 // below the section's phone rows; each opens Mobile view. Stack children have no place of their own: the demo, no rows.

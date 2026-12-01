@@ -3,13 +3,16 @@
 // browser's IndexedDB, once per picture under a hash of it, and the saved page's text holds 'store:<hash>' in its place.
 // A page full of pictures then saves until the much larger picture store is full, not when about a dozen fill local
 // storage. Reading a saved page puts the pictures back (fillPictures). Download Page File and the exports read the model
-// itself, so they keep the pictures inside.
+// itself, so they keep the pictures inside. The developer menu's Picture storage (bindPictureStorage) removes the
+// pictures no kept text names.
+import { unusedHashes, storageWords, pictureWords, sizeWords } from './picture-storage.js';
 const DB = 'fe-pictures', STORE = 'pictures';
 const PIC = /data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=]{200,}/gi;
 const REF = /store:([0-9a-f]{32})/g;
 const known = new Map(); // hash -> data address, every picture stored or read in this tab
 const hashes = new Map(); // data address -> hash, so a picture is hashed once per tab
 const stored = new Set(); // hashes this tab knows are in the store
+const pending = new Set(); // hashes a save is writing now, its page not yet kept
 
 // Two 64-bit-ish mixes of the address's characters (cyrb53 with two seeds): a picture's own name, the same in every tab.
 function mix(s, seed) {
@@ -48,11 +51,12 @@ export async function stashPictures(pageJson) {
   const fresh = new Map();
   const json = pageJson.replace(PIC, (src) => { const h = hashOf(src); if (!stored.has(h)) fresh.set(h, src); return `store:${h}`; });
   if (!fresh.size) return { json };
+  for (const h of fresh.keys()) pending.add(h);
   try {
     const tx = (await open()).transaction(STORE, 'readwrite'), os = tx.objectStore(STORE);
     for (const [h, src] of fresh) os.put(src, h);
     await done(tx);
-  } catch (e) { return { fail: failOf(e) }; }
+  } catch (e) { return { fail: failOf(e) }; } finally { for (const h of fresh.keys()) pending.delete(h); }
   for (const h of fresh.keys()) stored.add(h);
   return { json };
 }
@@ -77,4 +81,87 @@ export async function readSavedPage(key) {
   let m = null;
   try { m = key && JSON.parse(localStorage.getItem(key)); } catch { return null; }
   return m ? fillPictures(m) : null;
+}
+
+// Every picture in the store: [{ h, bytes }], bytes its data address's length as stored.
+async function pictureList() {
+  const os = (await open()).transaction(STORE, 'readonly').objectStore(STORE), out = [];
+  await new Promise((res, rej) => {
+    const req = os.openCursor();
+    req.onsuccess = () => { const c = req.result; if (!c) { res(); return; } out.push({ h: String(c.key), bytes: String(c.value ?? '').length }); c.continue(); };
+    req.onerror = () => rej(req.error);
+  });
+  return out;
+}
+// Every text this browser keeps: each page, its earlier saves and draft, saved sections, the site footer, this tab's
+// undo steps. null when either storage cannot be read, so nothing is removed on a guess.
+function keptTexts() {
+  try {
+    const all = [];
+    for (const s of [localStorage, sessionStorage]) for (let i = 0; i < s.length; i++) all.push(s.getItem(s.key(i)) ?? '');
+    return all;
+  } catch { return null; }
+}
+// The pictures of list no kept text names and no save is writing now: { hs, bytes }; null when the texts cannot be read.
+function unusedOf(list) {
+  const kept = keptTexts();
+  if (!kept) return null;
+  const hs = unusedHashes(list.map((p) => p.h), kept).filter((h) => !pending.has(h)), drop = new Set(hs);
+  return { hs, bytes: list.reduce((n, p) => n + (drop.has(p.h) ? p.bytes : 0), 0) };
+}
+
+// The developer menu's Picture storage row (after Check Page) and its panel. The open page is left as it is: a picture
+// it holds that is removed here is written again on its next save.
+export function bindPictureStorage(menu) {
+  const toggle = document.getElementById('dev-toggle');
+  const item = document.createElement('button');
+  item.className = 'btn'; item.id = 'picture-storage-open'; item.textContent = 'Picture storage';
+  menu?.insertBefore(item, (menu.querySelector('#page-check-open') || menu.querySelector('#shortcuts-open'))?.nextSibling || null);
+  const panel = document.createElement('div');
+  panel.className = 'page-check'; panel.id = 'picture-storage'; panel.hidden = true;
+  panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Picture storage');
+  panel.innerHTML = '<div class="page-check-head"><h2>Picture storage</h2><button type="button" class="page-check-close" aria-label="Close Picture storage">×</button></div><p class="page-check-count picture-storage-said" role="status" aria-live="polite"></p><p class="page-check-count picture-storage-unused"></p><p class="page-check-count"><button type="button" class="btn picture-storage-remove" disabled>Remove unused pictures</button></p>';
+  document.body.append(panel);
+  const said = panel.querySelector('.picture-storage-said'), unusedLine = panel.querySelector('.picture-storage-unused'), remove = panel.querySelector('.picture-storage-remove');
+  let list = [], opener = null;
+  async function refresh(freed = '') {
+    said.textContent = freed || 'Counting pictures…'; unusedLine.textContent = ''; remove.disabled = true;
+    let estimate = null;
+    try { list = await pictureList(); } catch { said.textContent = `${freed}This browser's picture store cannot be read.`; return; }
+    try { estimate = await navigator.storage?.estimate?.(); } catch { /* the browser says nothing */ }
+    const total = list.reduce((n, p) => n + p.bytes, 0), unused = unusedOf(list);
+    said.textContent = `${freed}${storageWords(list.length, total, estimate)}.`;
+    unusedLine.textContent = !unused ? 'The saved pages cannot be read, so no picture can be removed.'
+      : unused.hs.length ? `${pictureWords(unused.hs.length, unused.bytes)} no kept page uses.` : 'Every picture is used by a kept page.';
+    remove.disabled = !unused?.hs.length;
+  }
+  async function removeUnused() {
+    let unused = unusedOf(list);
+    if (!unused?.hs.length || !window.confirm(`Remove ${pictureWords(unused.hs.length, unused.bytes)} no kept page uses? This cannot be undone.`)) return;
+    unused = unusedOf(list); // read again: a save may have kept a page while the question was open
+    if (!unused?.hs.length) { refresh(); return; }
+    try {
+      const tx = (await open()).transaction(STORE, 'readwrite'), os = tx.objectStore(STORE);
+      for (const h of unused.hs) { os.delete(h); stored.delete(h); }
+      await done(tx);
+    } catch { refresh('Nothing was removed: the picture store said no. '); return; }
+    refresh(`Removed ${unused.hs.length === 1 ? '1 picture' : `${unused.hs.length} pictures`}, ${sizeWords(unused.bytes)} freed. `);
+  }
+  function openPanel() {
+    if (!menu.hidden) { menu.hidden = true; toggle?.setAttribute('aria-expanded', 'false'); }
+    opener = document.activeElement;
+    panel.hidden = false;
+    panel.querySelector('.page-check-close').focus();
+    refresh();
+  }
+  function close() {
+    if (panel.hidden) return;
+    panel.hidden = true;
+    (opener?.isConnected && opener !== document.body ? opener : toggle)?.focus({ preventScroll: true });
+  }
+  item.addEventListener('click', openPanel);
+  remove.addEventListener('click', removeUnused);
+  panel.querySelector('.page-check-close').addEventListener('click', close);
+  panel.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close(); } });
+  return { open: openPanel, close };
 }
