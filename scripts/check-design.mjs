@@ -26,6 +26,8 @@ import { labelLineHtml } from '../app/src/line-label.js';
 import { lineHtml } from '../app/src/line-style.js';
 import { upright, uprightHtml } from '../app/src/line-vertical.js';
 import { addBlockMenuHtml } from '../app/src/menus.js';
+import { peaksOf, wavePath, waveHtml } from '../app/src/audio-wave.js';
+import { audioHtml } from '../app/src/audio-block.js';
 
 // A Line with words in it (line-label.js): a separator named by them, a line piece each side, one after Left words; words escaped; no words, the plain rule.
 {
@@ -35,6 +37,18 @@ import { addBlockMenuHtml } from '../app/src/menus.js';
   if (parts(left) !== 1 || left.indexOf(label) > left.indexOf('fe-line-part')) throw new Error(`labelLineHtml Left: ${left}`);
   if (!labelLineHtml({ lineLabel: '<b>' }).includes('&lt;b&gt;') || labelLineHtml({ lineLabel: '<b>' }).includes('<b>')) throw new Error('labelLineHtml does not escape its words');
   if (lineHtml({ thickness: 1 }) !== '<hr>' || lineHtml({ thickness: 1, lineLabel: 'OR' }) !== labelLineHtml({ thickness: 1, lineLabel: 'OR' })) throw new Error('lineHtml with no words is not the plain rule, or with words not the labelled line');
+}
+
+// An Audio block's waveform (audio-wave.js): the loudest sample of each stretch, scaled to 1, silence zeros; a bar per peak,
+// centred; no peaks no waveform, one peak an svg with one path; the player draws it round its seek input only with a file.
+{
+  const two = peaksOf(Float32Array.from([0, 0.5, -1, 0.25]), 2), quiet = peaksOf(new Float32Array(10), 5);
+  if (String(two) !== '0.5,1' || quiet.length !== 5 || quiet.some((p) => p !== 0)) throw new Error(`peaksOf gives ${two} and ${quiet}`);
+  if (wavePath([1, 0.5], 4, 10) !== 'M0 0h1v10h-1zM2 2.5h1v5h-1z') throw new Error(`wavePath gives ${wavePath([1, 0.5], 4, 10)}`);
+  const one = waveHtml({ auPeaks: [0.5] });
+  if (waveHtml({ auPeaks: [] }) !== '' || waveHtml({}) !== '' || !one.includes('<svg') || (one.match(/<path /g) || []).length !== 1) throw new Error(`waveHtml gives ${one}`);
+  const sp = { auSrc: 'data:audio/mpeg;base64,AA', auLength: 3, auPeaks: [0.5, 1] };
+  if (!/class="audio-wave-box"><input type="range" class="audio-seek"/.test(audioHtml({ sp })) || audioHtml({ sp: { ...sp, auSrc: '' } }).includes('audio-wave') || audioHtml({ sp: { ...sp, auPeaks: undefined } }).includes('audio-wave')) throw new Error('audioHtml does not draw the waveform round the seek input only for a file with peaks');
 }
 
 // An upright Line (line-vertical.js): an svg line from the top to the bottom, dashed as asked; lineHtml hands it over, a plain
