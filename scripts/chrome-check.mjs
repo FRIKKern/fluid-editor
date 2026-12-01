@@ -1688,6 +1688,31 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF find blocks: ${name}: ${JSON.stringify({ before, opened, typed, next, closed })}`); results.push({ name: `find blocks: ${name}`, same: !!ok }); }
 }
+// Find skips what cannot be reached (find-blocks.js, ours): of two Texts with 'apple', the second hidden on desktop, the
+// Desktop view reads 1 of 1 with the first selected and Enter keeps it; the Mobile view reads 1 of 2.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(async () => { fe.setBp('desktop');
+    const lay = (r, dh) => ({ desktop: { area: [r, 2, r + 2, 8], z: 1, justify: 'flex-start', align: 'flex-start', ...(dh ? { hidden: true } : {}) }, mobile: { area: [r, 2, r + 2, 10], z: 1, justify: 'flex-start', align: 'flex-start' } });
+    fe.load({ version: 1, title: 't', sections: [{ id: 'a', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 24, mobile: 24 }, blocks: [
+      { id: 't1', type: 'text', html: '<p>apple one</p>', layout: lay(1) }, { id: 't2', type: 'text', html: '<p>apple two</p>', layout: lay(4, true) }] }] }); await new Promise((r) => setTimeout(r, 300));
+    fe.select(null); const f = document.getElementById('site-frame'); f.contentWindow.scrollTo(0, 0); f.focus(); f.contentDocument.body.focus(); await new Promise((r) => setTimeout(r, 150)); return 1; })()`);
+  const read = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, bar = document.querySelector('.find-blocks');
+    return JSON.stringify({ count: bar?.querySelector('.find-blocks-count')?.textContent ?? null, picked: [...d.querySelectorAll('.fe-block[data-is-selected="true"]')].map((e) => e.dataset.blockId).join(',') }); })()`);
+  const type = () => evalJs(S, `(() => { const i = document.querySelector('.find-blocks-q'); if (!i) return 0; i.value = 'apple'; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); return 1; })()`);
+  browser(S, 'press', 'Meta+f'); await pause(250);
+  type(); await pause(300); const typed = read();
+  browser(S, 'press', 'Enter'); await pause(300); const next = read();
+  evalJs(S, `(() => { fe.setBp('mobile'); return 1; })()`); await pause(500);
+  type(); await pause(300); const mobile = read();
+  browser(S, 'press', 'Escape'); await pause(200);
+  evalJs(S, `(() => { fe.select(null); fe.setBp('desktop'); return 1; })()`);
+  const steps = [
+    ['the Desktop view reads 1 of 1 with the shown Text selected', typed.count === '1 of 1' && typed.picked === 't1'],
+    ['Enter keeps the shown Text', next.count === '1 of 1' && next.picked === 't1'],
+    ['the Mobile view reads 1 of 2', mobile.count === '1 of 2'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF find hidden: ${name}: ${JSON.stringify({ typed, next, mobile })}`); results.push({ name: `find hidden: ${name}`, same: !!ok }); }
+}
 // Every match at once (find-marks.js, ours): 'apple' rings both matching Texts, the first also as the current one, and the
 // strip by the canvas's edge holds 2 marks; a press on the second mark reads 2 of 2 with that Text selected; Escape clears all.
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);

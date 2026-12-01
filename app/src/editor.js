@@ -8662,6 +8662,7 @@ function foldSection(sid, others) {
 const findBar = blockFind(stage, {
   model: () => model,
   words: blockWords,
+  shown: (sid, b) => sectionEditable(model, sid) && !b?.layout?.[bp]?.hidden, // a block hidden in this view, or outside the part being edited, is no match
   select: (sid, bid) => { if (!S(sid) || !B(sid, bid)) return; if (folds.open(sid)) renderSectionDom(sid); select({ sid, bid }); }, // a folded section opens (section-fold.js)
   reveal: (sid) => { if (sectionEl(sid) && keepSectionInView(sectionEl(sid), frame.contentWindow)) placeChrome(); placeToolbar(); },
   back: () => { const b = sel && blockEl(sel.bid); frame.focus({ preventScroll: true }); b?.focus({ preventScroll: true }); },
