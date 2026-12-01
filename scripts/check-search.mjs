@@ -23,6 +23,7 @@ import { demoModel } from '../app/src/demo.js';
 import { priceOf, menuFromText, looksLikeMenu } from '../app/src/menu-paste.js';
 import { toggleMark } from '../app/src/menu-marks.js';
 import { marksOf } from '../app/src/menu-filter.js';
+import { htmlProblems } from '../app/src/inject-lint.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -251,5 +252,14 @@ for (const [what, ok] of [
     ["marksOf of 'Margherita (V, GF)' reads V and GF", JSON.stringify(marksOf('Margherita (V, GF)')) === '["V","GF"]'],
   ]) { total++; if (!ok) errors.push(`Menu marks: ${what}`); }
 }
+// Code Injection's checks (inject-lint.js, ours): an unclosed tag, a stray end tag or a script without its end, with the
+// line; void tags are fine; in a head box a body tag is named.
+for (const [what, ok] of [
+  ["'<div>\\n<p>hi</p>' names line 1's <div> never closed", JSON.stringify(htmlProblems('<div>\n<p>hi</p>', 'footer')) === JSON.stringify([{ line: 1, words: '<div> is never closed' }])],
+  ["'</span>' closes nothing", htmlProblems('</span>', 'footer')[0]?.words.includes('closes nothing')],
+  ["'<script>\\nx<1' has no </script>", htmlProblems('<script>\nx<1', 'footer')[0]?.words.includes('</script>')],
+  ['a meta and a br in the head are fine', htmlProblems('<meta charset="utf-8"><br>', 'head').length === 0],
+  ['a <div> in the head does not belong there', htmlProblems('<div></div>', 'head')[0]?.words.includes('does not belong in the head')],
+]) { total++; if (!ok) errors.push(`Code Injection checks: ${what}`); }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
