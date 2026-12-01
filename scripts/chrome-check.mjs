@@ -851,6 +851,36 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF undo history: ${name}: ${JSON.stringify({ start: start.depth, stepped: { ...stepped, json: 0 }, opened: { ...opened, json: 0 }, down: { ...down, json: 0 }, closed: { ...closed, json: 0 }, picked: { ...picked, json: picked.json === start.json }, redone: { ...redone, json: redone.json === stepped.json } })}`); results.push({ name: `undo history: ${name}`, same: !!ok }); }
 }
+// The Redo history (step-labels.js, ours): the same three named steps, then Cmd+Z three times; a right press on Redo lists
+// them nearest first, the move on top; Escape gives the focus back to Redo; the third row redoes all three, the block hidden again.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const start = (evalJs(S, `(() => { const s = fe.model.sections.find((x) => x.blocks.some((b) => b.type === 'text')), b = s.blocks.find((x) => x.type === 'text');
+    fe.normalize(s.id); fe.select(s.id, b.id); return JSON.stringify({ json: JSON.stringify(fe.model), depth: fe.undoDepth, bid: b.id }); })()`));
+  const keys = (list) => evalJs(S, `(async () => { const key = (o) => { document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...o })); return new Promise((r) => setTimeout(r, 200)); };
+    for (const o of ${JSON.stringify(list)}) await key(o); return '1'; })()`);
+  keys([{ key: 'ArrowDown', code: 'ArrowDown' }, { key: 'd', code: 'KeyD', metaKey: true }, { key: 'H', code: 'KeyH', metaKey: true, shiftKey: true }]);
+  const read = () => (evalJs(S, `(() => { const m = document.getElementById('redo-history');
+    return JSON.stringify({ open: !!m && !m.hidden, rows: m ? [...m.querySelectorAll('[role=menuitem]')].map((r) => r.textContent.trim()) : [], at: m ? [...m.querySelectorAll('[role=menuitem]')].indexOf(document.activeElement) : -1,
+      onRedo: document.activeElement?.id === 'redo', depth: fe.undoDepth, json: JSON.stringify(fe.model) }); })()`));
+  const stepped = read();
+  const z = { key: 'z', code: 'KeyZ', metaKey: true }; keys([z, z, z]); await pause(200);
+  const undone = read();
+  const right = () => evalJs(S, `(() => { document.getElementById('redo').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); return '1'; })()`);
+  right(); await pause(150); const opened = read();
+  evalJs(S, `(() => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); return '1'; })()`); await pause(100);
+  const closed = read();
+  right(); await pause(150);
+  evalJs(S, `(() => { document.querySelectorAll('#redo-history [role=menuitem]')[2].click(); return '1'; })()`); await pause(600);
+  const picked = read();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['three Cmd+Z undo the three named steps', stepped.depth === start.depth + 3 && undone.depth === start.depth && undone.json === start.json],
+    ['a right press on Redo lists the three, the move first', opened.open && opened.rows.length === 3 && opened.rows[0].startsWith(`Keyboard moved ${start.bid} to `) && opened.rows[1] === 'Duplicated a block' && opened.rows[2] === 'Hid on desktop with Cmd+Shift+H' && opened.at === 0],
+    ['Escape closes and gives the focus to Redo', !closed.open && closed.onRedo && closed.depth === undone.depth],
+    ['the third row redoes all three, the block hidden on desktop again', !picked.open && picked.depth === stepped.depth && picked.json === stepped.json],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF redo history: ${name}: ${JSON.stringify({ start: start.depth, stepped: { ...stepped, json: 0 }, undone: { ...undone, json: undone.json === start.json }, opened: { ...opened, json: 0 }, closed: { ...closed, json: 0 }, picked: { ...picked, json: picked.json === stepped.json } })}`); results.push({ name: `redo history: ${name}`, same: !!ok }); }
+}
 // Earlier saves (save-versions.js, ours): a real ArrowDown, Save, another ArrowDown, Save; a right press on Save lists the two
 // saves newest first; the second row puts the first save's page back as one undo step with Save on; one Undo gives the
 // twice-moved block back.

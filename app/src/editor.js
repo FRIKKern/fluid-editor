@@ -9621,6 +9621,9 @@ $('redo').addEventListener('click', redo);
 // Not in Preview, nor with a text edit open: its typing is a step the list does not show.
 undoHistoryMenu({ button: $('undo'), stack: undoStack, off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'),
   undoSteps: (n) => { undoClosedLink = null; for (let i = 0; i < n && undoStack.length; i++) undo(true); updateUi(); } });
+// Redo's the same: its list runs from the next step Redo would bring back; a pick redoes up to that one.
+undoHistoryMenu({ side: 'redo', button: $('redo'), stack: redoStack, off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'),
+  undoSteps: (n) => { for (let i = 0; i < n && redoStack.length; i++) redo(); updateUi(); } });
 function isDirty() { return JSON.stringify(model) !== savedJson || !!(editing && !editing.atMark && editing.ce.innerHTML !== B(editing.sid, editing.bid).html); } guardLeave(window, isDirty); // leave-guard.js
 $('save').addEventListener('click', () => {
   if (editing) finishTextEdit(); // The words still in the edit go in, as with Exit

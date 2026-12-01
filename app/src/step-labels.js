@@ -33,31 +33,32 @@ export function nameSteps(undoBtn, redoBtn, undoStack, redoStack, typing) {
   redoBtn.title = redoName ? `Redo ${redoName}` : 'Redo';
 }
 
-// The Undo history menu (ours): a right press on Undo, or Shift+F10 or the menu key on it, lists up to the last HISTORY_ROWS
-// undo steps by name, newest first, an unnamed one as 'Edit'. Picking row k undoes k steps, each onto the redo stack as
-// one Undo would, so Redo walks forward again. ArrowUp and ArrowDown go round the rows, Enter picks, Escape closes and
-// gives the focus back to Undo; a press elsewhere closes it. off(): no menu (Preview, a text edit open); empty history: none.
+// The Undo and Redo history menus (ours): a right press on Undo (side 'undo') or Redo (side 'redo'), or Shift+F10 or the
+// menu key on it, lists up to the last HISTORY_ROWS steps that button would take by name, nearest first, an unnamed one as
+// 'Edit'. Picking row k takes k steps, each onto the other stack as one press would, so the other button walks back again.
+// ArrowUp and ArrowDown go round the rows, Enter picks, Escape closes and gives the focus back to the button; a press
+// elsewhere closes it. off(): no menu (Preview, a text edit open, a drag); nothing to take: none.
 export const HISTORY_ROWS = 15;
-export function stepNames(stack, n = HISTORY_ROWS) {
+export function stepNames(stack, n = HISTORY_ROWS, side = 'undo') {
   const out = [];
   for (let i = stack.length - 1; i >= 0 && out.length < n; i--) {
-    const kept = names.undo[i];
+    const kept = names[side][i];
     out.push((kept && kept.entry === stack[i] && kept.label) || 'Edit');
   }
   return out;
 }
 const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-export function undoHistoryMenu({ button, stack, off, undoSteps }) {
+export function undoHistoryMenu({ button, stack, off, undoSteps, side = 'undo' }) {
   const menu = document.createElement('div');
-  Object.assign(menu, { className: 'cm-menu', id: 'undo-history', hidden: true });
-  menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Undo history');
+  Object.assign(menu, { className: 'cm-menu', id: `${side}-history`, hidden: true });
+  menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', side === 'redo' ? 'Redo history' : 'Undo history');
   menu.style.cssText = 'position:fixed;width:auto;min-width:174px;max-width:320px;z-index:30';
   document.body.append(menu);
   const rows = () => [...menu.querySelectorAll('[role="menuitem"]')];
   const close = (back) => { if (menu.hidden) return; menu.hidden = true; if (back) button.focus(); };
   const open = () => {
     if (off() || button.disabled || !stack.length) return;
-    menu.innerHTML = stepNames(stack).map((name, k) => `<button type="button" class="cm-item" role="menuitem" tabindex="-1" data-steps="${k + 1}" title="${esc(name)}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</span></button>`).join('');
+    menu.innerHTML = stepNames(stack, HISTORY_ROWS, side).map((name, k) => `<button type="button" class="cm-item" role="menuitem" tabindex="-1" data-steps="${k + 1}" title="${esc(name)}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</span></button>`).join('');
     const r = button.getBoundingClientRect();
     menu.style.left = `${Math.round(r.left)}px`; menu.style.top = `${Math.round(r.bottom + 4)}px`;
     menu.hidden = false;
