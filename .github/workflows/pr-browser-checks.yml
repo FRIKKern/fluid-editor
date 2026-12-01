@@ -1,0 +1,86 @@
+# A few headless browser checks on every pull request to main, so a change that breaks what they cover is red before it
+# merges, not after. browser-checks.yml still runs all of them after every push to main; this runs three of them, on Linux,
+# with the same steps and the same red or green: scripts/ci-count.mjs against the result file the PR's merge commit stores.
+# Picked (2026-12-01) for what broke main after a merge, against their time on a hosted Linux runner: chrome-check (about
+# 10 min; Save under a hidden box, a published Code block that never drew, undo after reload), coverage-check (about
+# 2.5 min) and t11-check (about 5 min). The three run side by side, so a push waits about 11 min; a newer push to the PR
+# cancels the run still going.
+# The job names are browser-checks' own, so a red one can be matched with the same job red on main.
+# pull_request, never pull_request_target: the PR's code runs with a read-only token and no secrets.
+# Run more on a branch by hand: gh workflow run browser-checks --ref <branch> -f checks=<name>
+name: pr-browser-checks
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: pr-browser-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  check:
+    name: ${{ matrix.check }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    # The check's own limit is on its step, so Count still reports a check that ran out of time. About twice its usual time.
+    timeout-minutes: ${{ matrix.joblimit }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { check: chrome-check, minutes: 20, joblimit: 25, os: ubuntu-24.04 }
+          - { check: t11-check, minutes: 12, joblimit: 17, os: ubuntu-24.04 }
+          - { check: coverage-check, minutes: 8, joblimit: 13, os: ubuntu-24.04 }
+    env:
+      FLUID_PORT: 5178
+      CDP_PORT: 9333
+      FLUID_SURFACE: cdp:9333
+      TMPDIR: /tmp/
+    # The steps below are browser-checks' check job on Linux: change both together.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 22 }
+      # setup-chrome's apt-get update fails on any source that errors, so every apt source but Ubuntu's is set aside first.
+      - name: Ubuntu's apt sources only
+        run: |
+          shopt -s nullglob
+          for f in /etc/apt/sources.list.d/*; do
+            if [ "$(basename "$f")" != ubuntu.sources ]; then sudo mv "$f" "$RUNNER_TEMP/"; echo "set aside $f"; fi
+          done
+      - id: chrome
+        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+        with: { chrome-version: 157, install-dependencies: true }
+      # The runner's user namespaces are locked down (AppArmor), so Chrome's sandbox can't start: a throwaway VM runs
+      # without it. Linux Chrome turns a touch drag the page doesn't take into Back or a reload; a Mac doesn't.
+      - name: Chrome
+        env: { CHROME_BIN: '${{ steps.chrome.outputs.chrome-path }}' }
+        run: |
+          printf '#!/bin/sh\nexec "%s" %s "$@"\n' "$CHROME_BIN" '--no-sandbox --overscroll-history-navigation=0 --pull-to-refresh=0' > "$RUNNER_TEMP/chrome"
+          chmod +x "$RUNNER_TEMP/chrome"
+          echo "CHROME=$RUNNER_TEMP/chrome" >> "$GITHUB_ENV"
+          "$CHROME_BIN" --version
+      - name: Run ${{ matrix.check }}
+        timeout-minutes: ${{ matrix.minutes }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          node scripts/serve.mjs > "$RUNNER_TEMP/out/serve.log" 2>&1 &
+          for i in $(seq 50); do curl -fs "http://127.0.0.1:$FLUID_PORT/" > /dev/null && break; sleep 0.2; done
+          node scripts/headless.mjs
+          set -o pipefail
+          touch "$RUNNER_TEMP/started"
+          start=$(date +%s) code=0
+          npm run ${{ matrix.check }} 2>&1 | tee "$RUNNER_TEMP/out/${{ matrix.check }}.log" || code=$?
+          echo "exit $code, took $(( $(date +%s) - start )) s"
+          echo "$code" > "$RUNNER_TEMP/code"
+      # Red: the check failed with a result other than the one the PR stores, wrote none, or wrote fewer rows.
+      - name: Count against the stored result
+        if: always()
+        run: |
+          cp parity/${{ matrix.check }}.json "$RUNNER_TEMP/out/" 2>/dev/null || true
+          node scripts/ci-count.mjs ${{ matrix.check }} "$(cat "$RUNNER_TEMP/code" 2>/dev/null)" "$RUNNER_TEMP/started"
+      - if: failure() || cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.check }} (${{ matrix.os }})
+          path: ${{ runner.temp }}/out/
+          retention-days: 14
