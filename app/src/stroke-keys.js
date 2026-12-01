@@ -50,8 +50,21 @@ export function strokeArrows(panel) {
 }
 // Tab from the Corner field after typing goes to the next stop as drawn before the value lands, which the redraw would drop
 // to the body: on a Video at 0, typing 20 then Tab reaches the Uniform/Individual choice, not the Reset button the value brings
-// (CAP-T12VIDEOCORNER.json, sessions 1 and 2). Shift+Tab after typing, and a Text's or the Stack's field, take the same rule: not read.
-const stopKey = (x) => (x.dataset.stack ? `[data-stack="${x.dataset.stack}"]` : x.dataset.btab ? `[data-btab="${x.dataset.btab}"]` : x.getAttribute('aria-label') ? `[aria-label="${CSS.escape(x.getAttribute('aria-label'))}"]` : null);
+// (CAP-T12VIDEOCORNER.json, sessions 1 and 2). Shift+Tab after typing goes to the stop before it, found again among the stops
+// that share its key by place (a fill and a stroke both have a Color swatch: Shift+Tab goes to the stroke's). With 0 typed over
+// 20, Tab goes to the row's Reset, which stays hidden (tabindex -1) until the focus leaves it; Tab from it goes on to the choice
+// (CAP-T12CORNERTAB.json, sessions 1 to 4). A Text's or the Stack's field takes the same rule: not read.
+const stopKey = (x) => (x.dataset.stack ? `[data-stack="${x.dataset.stack}"]` : x.dataset.btab ? `[data-btab="${x.dataset.btab}"]` : x.dataset.shapeAct ? `[data-shape-act="${x.dataset.shapeAct}"]` : x.getAttribute('aria-label') ? `[aria-label="${CSS.escape(x.getAttribute('aria-label'))}"]` : null);
+const hiddenReset = (panel) => {
+  const at = panel.querySelector('input[data-stack-field="corner"]')?.closest('.st-corner-field');
+  if (!at) return null;
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'st-corner-reset'; b.tabIndex = -1; b.textContent = '×'; b.style.cssText = 'opacity:0;pointer-events:none';
+  b.setAttribute('aria-label', 'Reset to default value'); b.setAttribute('aria-hidden', 'true');
+  b.addEventListener('blur', () => setTimeout(() => b.remove()), { once: true });
+  at.append(b);
+  return b;
+};
 export function cornerFieldTab(panel) {
   panel.addEventListener('keydown', (e) => {
     const f = e.target;
@@ -59,9 +72,11 @@ export function cornerFieldTab(panel) {
     const all = [...panel.querySelectorAll('button, input, select, textarea, [tabindex]')].filter((x) => x.tabIndex >= 0 && !x.disabled && x.getClientRects().length);
     const next = all[all.indexOf(f) + (e.shiftKey ? -1 : 1)], key = next && stopKey(next);
     if (!key) return;
+    const nth = [...panel.querySelectorAll(key)].indexOf(next);
     e.preventDefault();
     f.dispatchEvent(new Event('change', { bubbles: true }));
-    panel.querySelector(key)?.focus({ preventScroll: true });
+    const to = panel.querySelectorAll(key)[nth] || (key === '[data-stack="cornerreset"]' ? hiddenReset(panel) : null);
+    to?.focus({ preventScroll: true });
   });
 }
 // The Background switch (a checkbox): the first Space or Enter after Edit opened the panel does nothing; then each Space turns

@@ -1138,6 +1138,44 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   const errs = evalJs(S, `(() => JSON.stringify(window.__bgErrs ?? null))()`);
   add('Background Text: Space and Enter on the switch raise no page error', Array.isArray(errs) && errs.length === 0, JSON.stringify(errs));
 }
+// Tab and Shift+Tab straight after typing in a Video's Corner field (CAP-T12CORNERTAB.json; task-93ce55f27a40484d). With a fill
+// and a solid stroke on, Shift+Tab after 20 goes to the stroke's Color swatch (not the fill's) and Tab to the choice. With 0
+// typed over 20, Tab goes to the Corner row's Reset, hidden now (tabindex -1), and on to the choice; Shift+Tab to No Stroke.
+// Each run on a new Video, a real press on Edit, the Design tab by a script click with the focus put on it; F and T turn the
+// fill and the solid stroke on by script clicks and put the focus on Solid Stroke (the oracle's set-up keys are not compared).
+// Typing as in #905's rows. Per step: where the focus is, the choice's tabindexes, and the focus in the panel.
+{
+  const CT = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12CORNERTAB.json', import.meta.url))).runs;
+  const now = () => evalJs(S, `(() => { const a = document.activeElement, p = document.getElementById('block-panel'), r = [...p.querySelectorAll('[role=radio][data-stack^="corners:"]')]; const where = !a || a === document.body ? 'body' : a.getAttribute('role') === 'tab' ? 'tab ' + a.textContent.trim() : a.matches('[data-stack-field="corner"]') ? 'Corner field ' + a.value : a.matches('input[type="text"][data-design="strokePx"]') ? 'Thickness field ' + a.value : a.matches('[data-stack^="corners:"]') ? (a.dataset.stack === 'corners:1' ? 'Individual' : 'Uniform') : a.matches('.st-corner-reset') ? (a.tabIndex < 0 ? 'hidden Reset' : 'Reset') : a.matches('[data-shape-act="strokeColor"]') ? 'stroke Color' : a.matches('[data-shape-act="bgColor"]') ? 'fill Color' : a.getAttribute('aria-label') || '?' + (a.textContent || '').trim().slice(0, 30); return JSON.stringify({ panel: !p.hidden && p.contains(a), where, ti: r.map((x) => x.getAttribute('tabindex')).join() }); })()`);
+  const where = (q) => { const f = q.focus; if (f[0] === 'BODY') return 'body'; if (f[1] === 'tab') return `tab ${f[2]}`; if (f[0] === 'INPUT' && f[8] === 'text' && ['Corner', 'Thickness'].includes(f[12])) return `${f[12]} field ${f[10]}`; if (/corner radii/.test(f[3] || '')) return f[3].split(' ')[0]; if (f[3] === 'Reset to default value') return f[6] === '-1' ? 'hidden Reset' : 'Reset'; if (f[3] === 'Color' && f[12] === 'Color' && !f[2]) return 'stroke Color'; if (f[2] === 'Color' && !f[3]) return 'fill Color'; return f[3] || `?${f[2]}`; };
+  const from = { F: 'ArrowRight on Stroke', T: 'ArrowRight on Stroke' };
+  const wantOf = (k, run) => { const i = from[k] ? run.steps.findIndex(([n]) => n === from[k]) : 0; return run.steps.slice(i).map(([n, q]) => [n, where(q), q.corner.map((x) => x[2]).join(), q.focus[7]]); };
+  const play = async (k, names) => {
+    const c = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Video', true); await sleep(400); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); document.getElementById('site-frame').contentDocument.querySelectorAll('.page-section')[1].scrollIntoView(); await sleep(300); fe.select(s.id, b.id); await sleep(300); const r = document.querySelector('#block-toolbar [data-tb="edit"]').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+    mouse(S, 'move', c[0], c[1]); await pause(250); mouse(S, 'down', c[0], c[1], { buttons: 1 }); await pause(40); mouse(S, 'up', c[0], c[1]); await pause(1000);
+    evalJs(S, `(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const p = document.getElementById('block-panel'); p.querySelector('[data-btab="Design"]').click(); await sleep(400); ${from[k] ? `p.querySelector('[aria-label="Add fill"]').click(); await sleep(400); p.querySelector('[aria-label="Solid Stroke"]').click(); await sleep(400); p.querySelector('[aria-label="Solid Stroke"]').focus();` : `p.querySelector('[data-btab="Design"]').focus();`} return 'true'; })()`);
+    await pause(300);
+    const seq = [];
+    for (const n of names) {
+      const typed = /^typed (\d+)$/.exec(n);
+      if (typed) browser(S, 'fill', '#block-panel input[data-stack-field="corner"]', typed[1]);
+      else if (/^(Tab|Tour)/.test(n)) browser(S, 'press', 'Tab');
+      else if (/^(Shift\+Tab|Back)/.test(n)) browser(S, 'press', 'Shift+Tab');
+      await pause(typed ? 300 : n === 'wait 1.5 s' ? 1500 : / after /.test(n) ? 900 : 450);
+      const q = now(); seq.push([n, q.where, q.ti, q.panel]);
+    }
+    browser(S, 'press', 'Escape'); await pause(400);
+    evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+    return seq;
+  };
+  const rows = { F: 'fill and stroke: Shift+Tab after typing goes to the stroke Color', T: 'fill and stroke: Tab after typing goes to the choice', Z: '0 over 20: Tab goes to the hidden Reset, then the choice', Y: '0 over 20: Shift+Tab after typing goes to No Stroke' };
+  for (const [k, row] of Object.entries(rows)) {
+    const runs = Object.entries(CT).filter(([n]) => n.endsWith(` ${k}`) || (k === 'Z' && n.endsWith(' R'))).map(([n, run]) => [n, wantOf(n.endsWith(' R') ? 'R' : k, run)]);
+    const got = {};
+    for (const [n, w] of runs) got[n] = await play(n.endsWith(' R') ? 'R' : k, w.map((x) => x[0]));
+    add(`Corner Video, ${row}`, runs.length >= 2 && runs.every(([n, w]) => JSON.stringify(w) === JSON.stringify(got[n])), JSON.stringify(runs.map(([n, w]) => [n, got[n], w])));
+  }
+}
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nBlock design: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);
