@@ -25,6 +25,7 @@ import { fileName } from '../app/src/page-file.js';
 import { stepWords } from '../app/src/step-words.js';
 import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
+import { linkIssues, anchorsOf } from '../app/src/check-links.js';
 import { DEMO } from '../app/src/demo-data.js';
 import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
 import { pageSettingsHtml } from '../app/src/page-settings.js';
@@ -617,6 +618,20 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const away = resetPlan(fake({ step: '2', redirect: '/thanks' }));
   if (away !== null) errors.push(`resetPlan of a form with data-redirect: want null, got ${JSON.stringify(away)}`);
   try { new Function(SEND_ANOTHER_SCRIPT); } catch (e) { errors.push(`SEND_ANOTHER_SCRIPT does not parse: ${e.message}`); }
+}
+// Check Page's links that lead nowhere (check-links.js, ours): a #section not on the page, a site address that names
+// no page, an email link with no address or not an address, a phone link with under 3 digits. Outside links give nothing.
+{ const ctx = { anchors: ['about'], pages: ['about'] };
+  const cases = [['#pricing', { anchors: ['about'], pages: [] }, 'not on this page'], ['#about', { anchors: ['about'], pages: [] }, null],
+    ['/shop', { anchors: [], pages: ['about'] }, 'not a page of this site'], ['/about#team', ctx, null], ['/', ctx, null],
+    ['mailto:', ctx, 'no address'], ['mailto:bob', ctx, 'not an address'], ['mailto:bob@example.com', ctx, null],
+    ['tel:1', ctx, 'no number'], ['tel:+47 22 33 44 55', ctx, null], ['https://example.com', ctx, null]];
+  for (const [href, c, want] of cases) {
+    const got = linkIssues(href, c);
+    if (want === null ? got !== null : !String(got).includes(want)) errors.push(`linkIssues('${href}'): want ${want === null ? 'null' : `a row holding '${want}'`}, got ${JSON.stringify(got)}`);
+  }
+  const ids = anchorsOf({ sections: [{ anchor: 'pricing', blocks: [{ type: 'text', html: '<h2 id="team">Team</h2>' }] }] });
+  if (ids.join(' ') !== 'pricing team') errors.push(`anchorsOf: want 'pricing team', got '${ids.join(' ')}'`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));

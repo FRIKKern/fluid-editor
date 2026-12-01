@@ -1,7 +1,8 @@
 // Check Page (ours, not read on the oracle): the developer menu's Check Page, or Cmd+Alt+K (Ctrl+Alt+K off a Mac), opens
 // a panel listing what a visitor with a screen reader or weak sight trips on: an Image with no alt text, a Button with no
 // words or no address, a link in a Text with no words or no address, a heading level skipped (an H1 then an H3), more than
-// one H1, and text under 4.5:1 against what it sits on (contrastOf, the rule behind Edit Color Theme's marks). A row names
+// one H1, a link that leads nowhere (check-links.js: a #section not on the page, a site page that does not exist, a
+// malformed email or phone link), and text under 4.5:1 against what it sits on (contrastOf, the rule behind Edit Color Theme's marks). A row names
 // the block and its section; pressing it selects the block, brings it into view and opens the panel tab that fixes it
 // (Image > Content with the alt field focused). Under a Phones heading come the phone rows (page-check-phone.js), whose
 // press opens Mobile view first. refresh() redraws it after every step, undo and redo too. It changes nothing.
@@ -9,6 +10,9 @@ import { needsAlt } from './alt-hint.js';
 import { contrastOf } from './theme-rows.js';
 import { sectionName } from './section-outline.js';
 import { phoneIssues } from './page-check-phone.js';
+import { linkIssues, anchorsOf } from './check-links.js';
+import { SITE_PAGES } from './link-suggest.js';
+import { madePages } from './page-list.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const kind = (b) => (b.type ? b.type[0].toUpperCase() + b.type.slice(1) : 'Block');
@@ -54,6 +58,8 @@ function lowestContrast(el, sectionEl, win) {
 export function pageIssues(model, words, { doc, win, blockEl } = {}) {
   const out = [];
   let level = 0, h1 = 0;
+  const links = { anchors: anchorsOf(model), pages: [...SITE_PAGES.map((p) => p.toLowerCase()), ...madePages().map((p) => p.name)] };
+  const LINK = '[data-link="open"], [data-link="edit"]';
   for (const s of model.sections || []) {
     const where = sectionName(s, words), sEl = doc?.querySelector(`section[data-section-id="${s.id}"]`);
     for (const b of ordered(s)) {
@@ -61,14 +67,17 @@ export function pageIssues(model, words, { doc, win, blockEl } = {}) {
       if (b.type === 'image' && needsAlt(b)) row('Picture without alt text', 'Content', 'input[data-content="alt"]');
       if (b.type === 'button') {
         if (!String(b.label || '').trim()) row('Button with no words', 'Content', 'input[data-content="label"]');
-        else if (!String(b.href || '').trim()) row('Button with no address', 'Content', '[data-link="open"], [data-link="edit"]');
+        else if (!String(b.href || '').trim()) row('Button with no address', 'Content', LINK);
       }
+      const bad = (b.type === 'button' || b.type === 'image') && linkIssues(b.href, links);
+      if (bad) row(bad, 'Content', LINK);
       const h = html(b);
       if (!h) continue;
       const parsed = new DOMParser().parseFromString(h, 'text/html').body;
       for (const a of parsed.querySelectorAll('a')) {
         if (!a.textContent.trim() && !a.querySelector('img[alt]:not([alt=""])')) row('Empty link');
         else if (!String(a.getAttribute('href') || '').trim()) row('Link with no address');
+        else { const bad = linkIssues(a.getAttribute('href'), links); if (bad) row(bad); }
       }
       for (const el of parsed.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
         const n = Number(el.tagName[1]);
