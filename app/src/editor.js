@@ -169,7 +169,7 @@ import { readMoreValue } from './text-readmore.js';
 import { countSecsValue } from './count-up.js';
 import { calloutTitleValue } from './text-callout.js';
 import { dupArea, pasteAreas, bindPasteGhost } from './paste-ghost.js';
-import { colGapOf } from './text-columns.js';
+import { colGapOf, textCols } from './text-columns.js';
 import { blockMenuKeys } from './menu-keys.js'; import { sectionMenuHtml, cellShift, bindSectionPages } from './section-menu.js'; import { canSplit, splitAt, mergeNext } from './section-split.js';
 import { copySectionLink } from './section-link-copy.js';
 import { insertRows, removeRow, removeEmptyRows, emptyRows, rowBlocker, bindRowCount } from './row-insert.js';
@@ -11433,7 +11433,8 @@ function setBp(next, keep = false) {
   const place = keep ? readPlace(doc, sel && blockEl(sel.bid)) : null;
   bp = next; keepView(page, bp); // a reload opens this view again (model-key.js)
   setLiveView(bp);
-  for (const s of model.sections) if (s.blocks.some((b) => b.designMobile)) renderSectionDom(s.id);
+  // A Text in columns draws one column on the phone (text-columns.js columnsCss), so its section draws again too.
+  for (const s of model.sections) if (s.blocks.some((b) => b.designMobile || (b.type === 'text' && textCols(b.design)))) renderSectionDom(s.id);
   for (const s of model.sections) markViewHidden(sectionEl(s.id), s, bp); // faded in the view it is hidden in
   $('bp-desktop').classList.toggle('is-on', bp === 'desktop');
   $('bp-mobile').classList.toggle('is-on', bp === 'mobile');

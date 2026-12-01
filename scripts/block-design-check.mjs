@@ -209,8 +209,11 @@ sameT('Field: Reset is a black chip, as read', pa.reset, [175, 14, 16, 16, TF.re
 sameT('Field: its cross, 22 wide, 3 out', pa.glyph, [-3, 22]);
 sameT('Single: <> hidden at rest, on the place read', pa.arrows, ['0', 149, 8, TF.arrows.color]);
 add('Pair: a letter and no <>', pb.arrows === null && pb.letter === 'X' && pb.letterColor === TF.letter.color, JSON.stringify([pb.arrows, pb.letter, pb.letterColor]));
+// Its place read again: part('sx') scrolled the panel, so the place read before it is stale and the mouse would miss the field.
+pa = part('rotate');
 mouse(S, 'move', pa.at[0] + 20, pa.at[1] + 22); await pause(120);
-add('Hover: <> on, no ring', part('rotate').arrows[0] === '1' && part('rotate').outline.startsWith('none'), JSON.stringify(part('rotate')));
+const hv = part('rotate');
+add('Hover: <> on, no ring', hv.arrows[0] === '1' && hv.outline.startsWith('none'), JSON.stringify(hv));
 await realPress([pa.at[0] + 20, pa.at[1] + 22]); mouse(S, 'move', 5, 500); await pause(120);
 pa = part('rotate');
 add('Focus, mouse away: <> stays, fill stays', pa.focus && pa.arrows[0] === '1' && pa.bg === TF.field.background, JSON.stringify(pa));
@@ -244,7 +247,8 @@ await fresh2();
 const STAYS = '.sp-tabs, .bp-sub, .bp-ishape-head, .an-foot';
 const covered = `const stays = [...panel.querySelectorAll(${JSON.stringify(STAYS)})]; const coverOf = (e) => { const r = e.getBoundingClientRect(); if (!r.width || !r.height) return null; const o = stays.find((t) => { if (t.contains(e)) return false; const q = t.getBoundingClientRect(); return Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 1 && r.left < q.right && r.right > q.left; }); return o ? (e.getAttribute('aria-label') || e.dataset.design || e.dataset.afield || e.textContent.trim().slice(0, 20) || e.tagName) + ' under ' + o.className : null; };`;
 const FOCUSABLE = `[...panel.querySelectorAll('button, input:not([type=hidden]), select, textarea, [tabindex="0"]')].filter((e) => e.getBoundingClientRect().width > 0 && !e.disabled)`;
-async function neverUnder(name, overflow = true) {
+// minStops: the fewest Tab stops a walk must make, so a walk with nothing to check fails.
+async function neverUnder(name, overflow = true, minStops = 3) {
   const scrolls = q(`return JSON.stringify(panel.scrollHeight - panel.clientHeight);`);
   if (overflow) add(`${name}: the panel scrolls`, scrolls > 0, scrolls);
   const bad = q(`${covered} const out = []; let n = 0; for (const e of ${FOCUSABLE}) { if (e.closest(${JSON.stringify(STAYS)})) continue; panel.scrollTop = panel.scrollHeight; e.scrollIntoView({ block: 'nearest' }); await sleep(10); const a = coverOf(e); if (a) out.push(a); panel.scrollTop = 0; e.scrollIntoView({ block: 'nearest' }); await sleep(10); const b = coverOf(e); if (b) out.push(b); n++; } panel.scrollTop = 0; return JSON.stringify({ out, n });`);
@@ -258,7 +262,7 @@ async function neverUnder(name, overflow = true) {
     if (h.out) break;
     if (h.c) under.push(h.c);
   }
-  add(`${name}: Tab, ${steps} stops`, !under.length && steps > 2, under.slice(0, 3).join(' ; '));
+  add(`${name}: Tab, ${steps} stops`, !under.length && steps >= minStops, under.slice(0, 3).join(' ; '));
   // And back up with Shift+Tab, from the bottom: that is where a row can meet the tabs.
   q(`const all = ${FOCUSABLE}; all.at(-1).focus(); await sleep(30); return 'true';`);
   const back = []; let up = 0;
@@ -268,7 +272,7 @@ async function neverUnder(name, overflow = true) {
     if (h.out) break;
     if (h.c) back.push(h.c);
   }
-  add(`${name}: Shift+Tab, ${up} stops`, !back.length && up > 2, back.slice(0, 3).join(' ; '));
+  add(`${name}: Shift+Tab, ${up} stops`, !back.length && up >= minStops, back.slice(0, 3).join(' ; '));
   q(`document.activeElement?.blur?.(); panel.scrollTop = 0; return 'true';`);
 }
 const addOpen = (name) => q(`const s = fe.model.sections[1]; fe.addBlock(s.id, ${JSON.stringify(name)}); await sleep(300); const b = s.blocks.at(-1); fe.select(s.id, b.id); await sleep(150); if (panel.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(350); return JSON.stringify(b.id);`);
@@ -282,7 +286,8 @@ await neverUnder('Form field list, a Back row, no tabs');
 addOpen('Image');
 q(`fe.model.sections[1].blocks.at(-1).mode = 'shape'; const s = fe.model.sections[1]; fe.select(s.id, s.blocks[0].id); await sleep(100); fe.select(s.id, s.blocks.at(-1).id); await sleep(150); if (panel.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(300); panel.querySelector('[data-btab="Design"]')?.click(); await sleep(200); return 'true';`);
 await click(`panel.querySelector('[data-image-nav="shape"]')`);
-await neverUnder('Image Shape, a Back row, no tabs');
+// Back, the Basic/Abstract tabs and the shape grid are one Tab stop each (roving tabindex, shape-grid-keys.js): from Back, two stops.
+await neverUnder('Image Shape, a Back row, no tabs', true, 2);
 addOpen('Shape');
 await click(`panel.querySelector('[data-btab="Animation"]')`);
 await click(`panel.querySelector('[data-anim="add"]')`);
