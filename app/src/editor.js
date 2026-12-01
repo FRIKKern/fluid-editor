@@ -23,7 +23,7 @@ import { runPropsKey, sayProps } from './props-keys.js';
 import { removeSelection } from './block-cut.js'; import { blockTrash } from './block-trash.js';
 import { undoToast } from './undo-toast.js';
 import { isPlaceKey, PLACE_STEP } from './paste-place.js';
-import { isLockKey, anyLocked, toggleLocked, lockHeldKey, blocksStack, dragIds, sayLocked, LOCK_ICON, LOCK_NOTE } from './block-lock.js';
+import { isLockKey, anyLocked, toggleLocked, lockHeldKey, blocksStack, dragIds, sayLocked, phoneMoveHeld, LOCK_ICON, LOCK_NOTE } from './block-lock.js';
 import { setSectionOf, toggleSectionLock, SECTION_LOCK_NOTE } from './section-lock.js';
 import { openImageEditor } from './image-editor.js';
 import { copyEffect, effectClipMenuHtml, liveEffectTiles, pastedEffect } from './effect-panel.js';
@@ -968,7 +968,7 @@ toolbar.addEventListener('click', (e) => {
   }
   const before = JSON.stringify(model);
   if (act === 'z+' || act === 'z-') zSwap(sid, b, act === 'z+');
-  if (act === 'up' || act === 'down') moveInStack(sid, b, act === 'up');
+  if ((act === 'up' || act === 'down') && !moveInStack(sid, b, act === 'up')) return;
   if (act === 'duplicate') duplicateBlock(sid, bid);
   if (act === 'remove' && anyLocked([b])) { note(sayLocked()); return; }
   if (act === 'remove') { removeOne(sid, bid); sel = null; }
@@ -7657,17 +7657,20 @@ function zSwap(sid, b, up) {
 function phoneStack(sid) {
   return S(sid).blocks.filter((o) => o.layout.mobile && !o.layout.mobile.hidden).sort((x, y) => x.layout.mobile.area[0] - y.layout.mobile.area[0] || x.layout.mobile.area[1] - y.layout.mobile.area[1]);
 }
+// A lock on either block holds the swap (block-lock.js), with the note; it returns false then.
 function moveInStack(sid, b, up) {
   const stack = phoneStack(sid);
   const k = stack.indexOf(b);
   const other = stack[up ? k - 1 : k + 1];
-  if (!other) return;
+  if (!other) return true;
+  if (phoneMoveHeld(b, other)) { note(sayLocked()); return false; }
   const [upper, lower] = up ? [other, b] : [b, other];
   const U = upper.layout.mobile.area, Lw = lower.layout.mobile.area;
   const gap = Lw[0] - U[2];
   const uh = U[2] - U[0], lh = Lw[2] - Lw[0];
   lower.layout.mobile.area = [U[0], Lw[1], U[0] + lh, Lw[3]];
   upper.layout.mobile.area = [U[0] + lh + gap, U[1], U[0] + lh + gap + uh, U[3]];
+  return true;
 }
 
 function alignGroup(kind) {
@@ -7914,7 +7917,7 @@ panel.addEventListener('click', (e) => {
   const b = B(sel.sid, sel.bid);
   const L = lay(b);
   if (btn.dataset.act === 'z+' || btn.dataset.act === 'z-') zSwap(sel.sid, b, btn.dataset.act === 'z+');
-  if (btn.dataset.act === 'up' || btn.dataset.act === 'down') moveInStack(sel.sid, b, btn.dataset.act === 'up');
+  if ((btn.dataset.act === 'up' || btn.dataset.act === 'down') && !moveInStack(sel.sid, b, btn.dataset.act === 'up')) return;
   if (btn.dataset.act === 'justify') L.justify = btn.dataset.v;
   if (btn.dataset.act === 'align') alignGroup(btn.dataset.v);
   if (btn.dataset.act === 'stack') stackBlocks();
