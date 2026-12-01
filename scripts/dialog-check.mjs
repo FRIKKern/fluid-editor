@@ -418,6 +418,18 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
     add(`Chart Line ${k} (${vals.join(', ')}): ticks ${want.from} to ${want.to} by ${want.step}`, JSON.stringify(got) === JSON.stringify(exp), JSON.stringify(got));
   }
 }
+{
+  // Cells copied from a spreadsheet, pasted into New York's label: the block lands there rightward and downward, the grid
+  // grows a second series (its name empty, San Francisco's value 0), one undo step; Cmd+Z puts the plain data back.
+  const { id } = await fresh('Chart');
+  const got = q(`const c = dl.querySelector('[data-dl-cell="1,0"]'); if (!c) return 'null'; c.focus(); const dt = new DataTransfer(); dt.setData('text/plain', 'A\\t5\\t6\\nB\\t7\\t8'); const ev = new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }); c.dispatchEvent(ev); await sleep(300);
+    const b = fe.model.sections[1].blocks.find((o) => o.id === '${id}'); return JSON.stringify([ev.defaultPrevented, b.chartData ?? null, document.activeElement.dataset.dlCell ?? null, dl.querySelectorAll('[data-dl-cell^="0,"]').length]);`);
+  add('Chart paste: tab-separated cells fill from the cell, a series grows', JSON.stringify(got) === JSON.stringify([true, [['Label', 'Population', ''], ['A', '5', '6'], ['B', '7', '8'], ['San Francisco', '150', '0']], '1,0', 2]), JSON.stringify(got));
+  q(`document.activeElement?.blur(); return 'true';`);
+  browser(S, 'press', 'Meta+z'); await pause(400);
+  const back = q(`const b = fe.model.sections[1].blocks.find((o) => o.id === '${id}'); return JSON.stringify([b.chartData ?? null, dl.querySelector('[data-dl-cell="1,0"]')?.value ?? null]);`);
+  add('Chart paste: one Cmd+Z puts the old data back', JSON.stringify(back) === JSON.stringify([null, 'New York']), JSON.stringify(back));
+}
 writeFileSync(new URL('../parity/dialog-check.json', import.meta.url), `${JSON.stringify({ pass, total, results }, null, 1)}\n`);
 console.log(`\n${pass} of ${total}`);
 process.exit(total && pass === total ? 0 : 1);

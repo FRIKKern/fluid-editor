@@ -81,6 +81,17 @@ const csvLine = (l) => {
   return cells;
 };
 export const parseCsv = (text) => text.split(/\r?\n/).filter((l) => l.trim()).map(csvLine);
+// Cells copied from a spreadsheet: lines of tab-separated values, laid over the data from the cell at [r, k] rightward and
+// downward. Past the grid's edge it grows as the two + do: a row of 0s with an empty label, a series of 0s with an empty name.
+export const pasteCells = (data, [r, k], text) => {
+  const block = text.replace(/\r?\n$/, '').split(/\r?\n/).map((l) => l.split('\t'));
+  const width = Math.max(data[0]?.length ?? 0, k + Math.max(...block.map((l) => l.length)));
+  const out = data.map((row) => [...row]);
+  while (out.length < r + block.length) out.push(['']);
+  out.forEach((row, i) => { while (row.length < width) row.push(i ? '0' : ''); });
+  block.forEach((l, i) => l.forEach((v, j) => { out[r + i][k + j] = v.trim(); }));
+  return out;
+};
 
 export const DIALOGS = {
   Instagram: {
