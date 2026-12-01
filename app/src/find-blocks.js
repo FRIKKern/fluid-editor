@@ -6,12 +6,13 @@
 // Its Replace toggle opens a second box: Replace (Enter there) swaps the words in the current match's block and steps on,
 // Replace All (Cmd+Enter there) every match on the page, each one undo step. Text keeps its tags (bold, links) round the
 // new words; Code, Markdown and Scrolling blocks are found but not replaced, and the bar says so. Its All pages switch
-// lists the other pages holding the words (find-pages.js). Its Match Case and Whole Word switches (Alt+C, Alt+W, kept for
-// the next bar) narrow every match, and Replace keeps to them (find-case.js). Its Look in menu adds link addresses, alt
+// lists the other pages holding the words (find-pages.js). Its Match Case, Whole Word and Pattern switches (Alt+C, Alt+W,
+// Alt+R, kept for the next bar) narrow every match, and Replace keeps to them, Pattern filling $1 and $& (find-case.js). Its Look in menu adds link addresses, alt
 // text and button labels to the words (find-lookin.js). ArrowUp and ArrowDown in its box step through the last ten
 // searches, Alt+ArrowDown or its clock button lists them (find-recent.js).
 import { quoteOf } from './render.js';
-import { matchAt, caseHtml, loadCase, saveCase } from './find-case.js';
+import { matchAt, spansAt, putFor, caseHtml, loadCase, saveCase } from './find-case.js';
+import { patternProblem } from './find-pattern.js';
 import { drawMarks } from './find-marks.js';
 import { keepSearch, stepRecent, recentListHtml, recentHtml, readRecent, writeRecent } from './find-recent.js';
 import { findText, lookText, foundWhere, replaceInPlaces, loadLookIn, saveLookIn, lookInHtml } from './find-lookin.js';
@@ -35,9 +36,9 @@ export function findBlocks(model, q, words, shown = () => true, how = {}, places
 
 // Swaps every place needle starts in text (find-case.js matchAt, as the switches say) for put.
 function swap(text, needle, put, how) {
-  const at = matchAt(text, needle, how);
+  const at = spansAt(text, needle, how);
   let out = text;
-  for (const i of [...at].reverse()) out = out.slice(0, i) + put + out.slice(i + needle.length);
+  for (const s of [...at].reverse()) out = out.slice(0, s.at) + putFor(put, s, how) + out.slice(s.at + s.len);
   return [out, at.length];
 }
 // The same in HTML, through its text nodes so the tags stay: a match over two nodes leaves its new words in the first.
@@ -49,15 +50,15 @@ function swapHtml(html, needle, put, how) {
   const starts = [];
   let p = 0;
   for (const n of nodes) { starts.push(p); p += n.data.length; }
-  const at = matchAt(nodes.map((n) => n.data).join(''), needle, how);
+  const at = spansAt(nodes.map((n) => n.data).join(''), needle, how);
   if (!at.length) return [html, 0];
-  for (const s of [...at].reverse()) {
-    const e = s + needle.length;
+  for (const m of [...at].reverse()) {
+    const s = m.at, e = s + m.len, p = putFor(put, m, how);
     let first = true;
     nodes.forEach((n, k) => {
       const a = starts[k];
       if (a >= e || a + n.data.length <= s) return;
-      n.data = n.data.slice(0, Math.max(s, a) - a) + (first ? put : '') + n.data.slice(Math.min(e, a + n.data.length) - a);
+      n.data = n.data.slice(0, Math.max(s, a) - a) + (first ? p : '') + n.data.slice(Math.min(e, a + n.data.length) - a);
       first = false;
     });
   }
@@ -92,12 +93,13 @@ const isNextKey = (e) => (e.metaKey || e.ctrlKey) && !e.altKey && e.code === 'Ke
 // top on the page, { box, top }, or null for a block hidden in this view (find-marks.js draws them); site, optional, gives
 // the All pages switch's list for a new bar (find-pages.js siteFind), how() the switches' { caseOn, wordOn }.
 export function blockFind(stage, ed) {
-  let bar = null, layer = null, hits = [], at = 0, site = null, how = { caseOn: false, wordOn: false }, places = ['words'];
+  let bar = null, layer = null, hits = [], at = 0, site = null, how = { caseOn: false, wordOn: false, regexOn: false }, places = ['words'];
   let recentAt = -1, typed = '';
   const box = () => bar.querySelector('.find-blocks-q');
   const count = () => bar.querySelector('.find-blocks-count');
   const SKIP = 'Code, Markdown and Scrolling blocks are not replaced';
   function show(said = '') {
+    if (!said && how.regexOn) said = patternProblem(box().value.trim());
     count().textContent = !box().value.trim() ? '' : hits.length ? `${at + 1} of ${hits.length}` : 'No results';
     if (hits.length && !said) { const b = blockOf(ed.model(), hits[at]); said = b ? foundWhere(b, ed.words, places, box().value.trim(), how) : ''; }
     bar.querySelector('.find-blocks-note').textContent = said;
@@ -118,7 +120,7 @@ export function blockFind(stage, ed) {
   }
   const reach = () => findBlocks(ed.model(), box().value, ed.words, ed.shown, how, places);
   function search() { hits = reach(); at = 0; show(); site?.search(); }
-  // Match Case or Whole Word flipped: kept for the next bar, and the matches found again.
+  // Match Case, Whole Word or Pattern flipped: kept for the next bar, and the matches found again.
   function flip(k) {
     how = { ...how, [k]: !how[k] };
     bar.querySelector(`[data-find-case="${k}"]`)?.setAttribute('aria-pressed', String(how[k]));
@@ -255,7 +257,7 @@ export function blockFind(stage, ed) {
           if (e.altKey) { if (e.key === 'ArrowDown') showRecent(rl.hidden, true); } else recall(e.key === 'ArrowUp' ? 1 : -1);
           return;
         }
-        if (e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey && (e.code === 'KeyC' || e.code === 'KeyW')) { e.preventDefault(); flip(e.code === 'KeyC' ? 'caseOn' : 'wordOn'); return; }
+        if (e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey && (e.code === 'KeyC' || e.code === 'KeyW' || e.code === 'KeyR')) { e.preventDefault(); flip({ KeyC: 'caseOn', KeyW: 'wordOn', KeyR: 'regexOn' }[e.code]); return; }
         if (isNextKey(e)) { e.preventDefault(); step(e.shiftKey ? -1 : 1); return; }
         if (isFindKey(e)) { e.preventDefault(); box().select(); }
       });

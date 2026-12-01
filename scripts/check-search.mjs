@@ -7,6 +7,7 @@ import { SEARCH_WORDS } from '../app/src/search-words.js';
 import { nearTypes } from '../app/src/add-block-fuzzy.js';
 import { siteFindRows } from '../app/src/find-pages.js';
 import { matchAt, loadCase } from '../app/src/find-case.js';
+import { matchSpans, fillWith, patternProblem } from '../app/src/find-pattern.js';
 import { lookText, replaceInPlaces, loadLookIn } from '../app/src/find-lookin.js';
 import { keepSearch, stepRecent, readRecent } from '../app/src/find-recent.js';
 import { words } from '../app/src/section-layouts.js';
@@ -113,8 +114,21 @@ for (const [what, ok] of [
   ["Whole Word: only the word, [10]", at('Start the art', 'art', { wordOn: true }) === '[10]'],
   ["Match Case: 'art' in 'Art and art', [8]", at('Art and art', 'art', { caseOn: true }) === '[8]'],
   ["Whole Word past an accented letter: 'café' in 'é café', [2]", at('é café', 'café', { wordOn: true }) === '[2]'],
-  ['a storage that throws: both off', JSON.stringify(loadCase({ getItem() { throw new Error('no'); } })) === '{"caseOn":false,"wordOn":false}'],
+  ['a storage that throws: all off', JSON.stringify(loadCase({ getItem() { throw new Error('no'); } })) === '{"caseOn":false,"wordOn":false,"regexOn":false}'],
 ]) { total++; if (!ok) errors.push(`Find Match Case and Whole Word: ${what}`); }
+// Find's Pattern switch (find-pattern.js, ours): the box read as a regular expression, each match its own length and
+// groups; Replace fills $1 and $&; an empty match finds nothing; a pattern that does not read finds nothing, never throws.
+{
+  const sp = (t, q, how) => matchSpans(t, q, { regexOn: true, ...how }), mail = sp('a@old.example', '(\\w+)@old')[0];
+  for (const [what, ok] of [
+    ["matchSpans('Mon Tue Wed', 'Mon|Tue') gives at 0 and 4, each len 3", JSON.stringify(sp('Mon Tue Wed', 'Mon|Tue').map((m) => [m.at, m.len])) === '[[0,3],[4,3]]'],
+    ["matchSpans('a@old.example', '(\\w+)@old')[0].groups[0] is 'a'", mail?.groups[0] === 'a'],
+    ["fillWith('$1@new', that span) is 'a@new'", fillWith('$1@new', mail) === 'a@new'],
+    ["matchSpans('bbb', 'a*') is []", sp('bbb', 'a*').length === 0],
+    ["patternProblem('(ab') is 'Pattern not valid' and matchSpans('(ab', '(ab') is []", patternProblem('(ab') === 'Pattern not valid' && sp('(ab', '(ab').length === 0],
+    ["matchAt('Tea tea', 'TEA', { regexOn, caseOn }) is []", at('Tea tea', 'TEA', { regexOn: true, caseOn: true }) === '[]'],
+  ]) { total++; if (!ok) errors.push(`Find pattern: ${what}`); }
+}
 // Find's Look in (find-lookin.js, ours): link addresses, alt text and button labels besides the words; Replace in an
 // address leaves the link's words as they were.
 {

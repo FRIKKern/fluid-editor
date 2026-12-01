@@ -5,7 +5,7 @@
 // there are unsaved changes, as the Pages menu asks) with the Find bar open on the same words and the first match
 // selected. The page being edited keeps its own '1 of 3'; Replace stays on this page only, and the list says so.
 import { findBlocks, findText } from './find-blocks.js';
-import { matchAt } from './find-case.js';
+import { spansAt } from './find-case.js';
 import { loadOtherPages } from './page-sections.js';
 import { sitePages, madePages, pageHref } from './page-list.js';
 
@@ -14,9 +14,9 @@ const plain = (t) => String(t).replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').rep
 
 // The words round the first place needle stands in text (as the switches say): some before, more after, '…' where cut.
 function snippet(text, needle, how) {
-  const t = plain(text), i = matchAt(t, needle, how)[0] ?? -1;
+  const t = plain(text), m = spansAt(t, needle, how)[0], i = m?.at ?? -1;
   if (i < 0) return t.length > 60 ? `${t.slice(0, 60)}…` : t;
-  const a = Math.max(0, i - 24), e = Math.min(t.length, i + needle.length + 36);
+  const a = Math.max(0, i - 24), e = Math.min(t.length, i + m.len + 36);
   return `${a ? '…' : ''}${t.slice(a, e)}${e < t.length ? '…' : ''}`;
 }
 
