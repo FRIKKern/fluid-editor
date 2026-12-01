@@ -619,6 +619,10 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 [data-is-open] > .accordion-item__dropdown { display: block; }
 /* A pressed item's dropdown slides (accordion-motion.js); while it shrinks shut it stays shown. Less motion: no arrow turn. */
 .accordion-item__dropdown[data-accordion-moving] { display: block; }
+/* A closed dropdown the browser's Find can reach (find-reveal.js): drawn as a block whose content-visibility hides it; open or
+   sliding, it shows whole at once, before the script lifts the attribute. */
+.accordion-item__dropdown[hidden="until-found"] { display: block; }
+[data-is-open] > .accordion-item__dropdown[hidden="until-found"], .accordion-item__dropdown[data-accordion-moving][hidden="until-found"] { content-visibility: visible; }
 @media (prefers-reduced-motion: reduce) { .arrow-container { transition: none; } }
 .accordion-item__description { box-sizing: border-box; width: var(--accordion-desc-width, 70%); max-width: 100%; white-space: pre-line; padding: var(--accordion-desc-pad, 0 0 30px); }
 :where(.accordion-item__description) { font-size: 16px; line-height: 22.4px; }
@@ -1435,6 +1439,7 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
   .accordion-item__dropdown { display: block !important; height: auto !important; }
   .accordion-item[hidden] { content-visibility: visible !important; } .accordion-more { display: none !important; }
   .menu-block .menus > .menu[hidden] { display: block; }
+  .accordion-item__dropdown[hidden="until-found"], .menu-block .menus > .menu[hidden="until-found"] { content-visibility: visible !important; }
   .audio-tr-toggle { display: none; }
   .audio-tr-text, .audio-tr-text[hidden] { display: block; position: static; max-height: none; overflow: visible; box-shadow: none; padding: 0; }
   .menu-block .menus > .menu + .menu { margin-top: 80px; }
