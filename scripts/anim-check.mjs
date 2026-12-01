@@ -232,6 +232,18 @@ add('List actions: no Duplicate', q(`return JSON.stringify(!!pop.querySelector('
 
 // Apply to section (ours, not read): Text A (row 1, col 1) with an On Appear row at Delay 0s, B (row 1, col 7) and C (row 4,
 // col 1); a Stagger of 0.15s gives B 0.15s and C 0.3s, A's pose and time otherwise, as one undo step named for it.
+// Stage ghosts (ours, not read): the row's first and last poses as transforms, from rest to End on a timed row, from Start
+// on On Scroll; the stage's name says how far it moves.
+{ const { poseTransform, ghostsOf, pathLine, ghostLabel } = await import('../app/src/anim-ghost.js'), { REST } = await import('../app/src/animations.js');
+  const hover = { trigger: 'hover', end: ['100%', '45°', '100%', '100%', '120px', '0px', '0°', '0°'], ease: 'Out', duration: '0.4s', delay: '0s' };
+  const scroll = { trigger: 'scroll', start: ['100%', '0°', '100%', '100%', '-50%', '0px', '0°', '0°'], end: [...REST], action: 'Scrolls' };
+  add('stage ghosts: rest is no move, turn, scale or skew', poseTransform(REST) === 'translate(0px, 0px) rotate(0deg) scale(1, 1) skewX(0deg) skewY(0deg)', poseTransform(REST));
+  const g = ghostsOf(hover);
+  add('stage ghosts: On Hover goes from rest to its End', g.from.startsWith('translate(0px, 0px)') && g.to.startsWith('translate(120px, 0px) rotate(45deg)'), JSON.stringify(g));
+  add('stage ghosts: On Scroll starts at its Start', ghostsOf(scroll).from.startsWith('translate(-50%, 0px)') && ghostsOf(scroll).to.startsWith('translate(0px, 0px)'), JSON.stringify(ghostsOf(scroll)));
+  add('stage ghosts: a dotted path 120 px long, none at rest', pathLine(g.fromPose, g.toPose).includes('width:120px') && pathLine(REST, REST) === '', pathLine(g.fromPose, g.toPose));
+  add('stage ghosts: named From 0 px to 120 px, turning 45 degrees', ghostLabel(hover) === 'From 0 px to 120 px, turning 45 degrees', ghostLabel(hover)); }
+
 { const { staggerRows } = await import('../app/src/animations.js');
   const blk = (id, area) => ({ id, layout: { desktop: { area } } });
   add('staggerRows: by row, then column, a step more each', JSON.stringify(staggerRows([blk('c', [4, 1, 6, 6]), blk('b', [1, 7, 3, 12]), blk('d', [4, 7, 6, 12])], { trigger: 'appear', delay: '0.2s' }, 0.1).map((x) => [x.block.id, x.row.delay])) === JSON.stringify([['b', '0.3s'], ['c', '0.4s'], ['d', '0.5s']]));

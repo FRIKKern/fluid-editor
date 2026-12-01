@@ -1534,6 +1534,17 @@ body.is-preview #reload-preview { display: inline-flex; }
 .an-tdel:hover, .an-tdel:focus-visible { background: #e7e7e7; color: #0e0e0e; }
 .an-tile.is-saved:focus-within { box-shadow: inset 0 0 0 2px #0e0e0e; }
 .an-stage { flex: none; width: 276px; height: 70px; margin: 0 22px; border-radius: 6px; background: #f2f2f2; touch-action: none; overflow: hidden; /* the square is clipped to it (CAP-T15STAGE7-LOOP12.json held shot) */ display: flex; align-items: center; justify-content: center; }
+/* Ghosts of the row's first and last poses on the stage, and the dotted path between them (anim-ghost.js, ours). The
+   switch sits in no height of its own, over the stage's foot corner, so the tabs stay where they were read. */
+.an-editor .an-stage { position: relative; }
+.an-stage .an-sq { position: relative; z-index: 1; }
+.an-ghost { position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; box-sizing: border-box; border: 1px dashed rgba(14, 14, 14, 0.35); pointer-events: none; }
+.an-ghost.is-to { border-style: solid; border-color: rgba(14, 14, 14, 0.25); background: rgba(14, 14, 14, 0.05); }
+.an-ghost-path { position: absolute; height: 0; border-top: 1px dotted rgba(14, 14, 14, 0.45); transform-origin: 0 0; pointer-events: none; }
+.an-stage.no-ghosts .an-ghost, .an-stage.no-ghosts .an-ghost-path { display: none; }
+.an-ghosts { flex: none; position: relative; height: 0; margin: 0 22px; }
+.an-ghosts label { position: absolute; right: 4px; bottom: 3px; z-index: 2; display: flex; align-items: center; gap: 3px; font: 10px/12px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #6b6b6b; cursor: pointer; }
+.an-ghosts input { width: 10px; height: 10px; margin: 0; }
 /* The scrub bar of a timed row (anim-panel.js, ours): in the 11px under the stage, its negative margin keeps the tabs where they were read. */
 .an-scrub { display: flex; align-items: center; gap: 6px; flex: none; width: 276px; height: 11px; margin: 0 22px -11px; }
 .an-scrub input { flex: 1; min-width: 0; height: 11px; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; }
