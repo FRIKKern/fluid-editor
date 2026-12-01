@@ -15,7 +15,7 @@ const LEARN = '<button type="button" class="dl-learn" tabindex="0">Learn more</b
 const START = 'Start by selecting one of your pages below:';
 const NONE = 'There are no collections.';
 
-// Row kinds: text (12px), help (11px grey), label, select, field, check, slider (a count over its track), num (a
+// Row kinds: text (12px), help (11px grey), label, select, palette (Chart's, our own list), field, check, slider (a count over its track), num (a
 // number left of its track), empty, notice, heading, pages, layouts, grid, area, button.
 // key: the block value a live row changes. out: ruled out by 0005, faded.
 const galleryDesign = (title) => {
@@ -174,7 +174,7 @@ export const DIALOGS = {
         { k: 'field', y: 210, key: 'chartCaption', name: 'Caption' },
         { k: 'check', y: 276, key: 'chartLegend', text: 'Show Legend' },
         { k: 'label', y: 320, text: 'Color Palette' },
-        { k: 'select', y: 342, key: 'chartPalette', options: PALETTE_NAMES },
+        { k: 'palette', y: 342, key: 'chartPalette' },
       ],
       'Import / Export': [
         { k: 'heading', y: 100, text: 'Import or Export Chart Data' },
@@ -259,6 +259,8 @@ function rowHtml(r, cw, b, pages) {
       const cur = v ?? r.options[0];
       return `<div class="${cls}" ${at(r.y, 44)}><span class="dl-sel-text">${esc(cur)}</span>${CHEVRON}<select aria-label="${esc(cur)}"${data}${dis}>${r.options.map((o) => `<option${o === cur ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
     }
+    // Closed it looks as a select does; a press, ArrowDown or ArrowUp opens paletteListHtml under it (bindChartPaletteList).
+    case 'palette': return `<div class="dl-row dl-select dl-palette" ${at(r.y, 44)}><span class="dl-sel-text">${esc(v)}</span>${CHEVRON}<button type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="dl-pal-list" aria-label="Color Palette: ${esc(v)}" data-dl-pal="${esc(v)}"></button></div>`;
     case 'field': return `<div class="${cls}" ${at(r.y, 44)}><input type="text"${data}${r.key ? ` value="${esc(v)}"` : ''} placeholder="${esc(r.placeholder || '')}" aria-label="${esc(r.name || r.placeholder || 'Field')}"${dis}>${r.code ? '<svg class="dl-code" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M7 6l-4 4 4 4M13 6l4 4-4 4M11 4.5l-2 11"/></svg>' : ''}</div>`;
     case 'check': return `<div class="${cls}" ${at(r.y, null)}><button type="button" role="checkbox" class="dl-box${v ? ' is-on' : ''}" aria-checked="${!!v}" aria-label="${esc(r.text)}"${data}${dis}>${v ? TICK : ''}</button><div class="dl-check-label">${esc(r.text)}</div>${r.help ? `<div class="dl-check-help" style="height:${r.helpH || 22}px">${esc(r.help)}</div>` : ''}</div>`;
     case 'slider': {
@@ -329,4 +331,83 @@ export function dialogHtml(b, tab, pages = []) {
   // and before it the panel stops 2 short of scrolling. Nothing shows there; the 79 is inferred from the scroll.
   const end = Math.max(...rows.map((r) => r.y + (r.k === 'pages' ? 49.5 * pages.length : r.k === 'grid' ? 44 * (chartRows(dialogValue(b, r.key)).length + 1) + 2 + 79 : r.h ?? 44)));
   return `<div class="dl-title" style="width:${cw}px">${esc(d.title)}</div>${tabs}${rows.map((r) => rowHtml(r, cw, b, pages)).join('')}<div class="dl-end" style="top:${end + 33}px"></div>`;
+}
+
+// Chart's Color Palette list (ours: the oracle's is a native menu of names only). Each option shows its name and its three
+// swatches, the stored one ticked. Pointing at an option, or moving to it with ArrowDown, ArrowUp, Home, End or a typed letter
+// (the next name starting with it, going round, as in the block menus), draws the chart on the canvas in it; the pointer
+// leaving the list, Escape, Tab or the focus going elsewhere puts the stored one back. A press or Enter picks it: pick(name),
+// one undo step. The focus stays on the row's button throughout.
+const PAL_TICK = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 6.5l2.5 2.5L10 3"/></svg>';
+export const paletteListHtml = (cur) => `<div class="dl-pal-list" id="dl-pal-list" role="listbox" aria-label="Color Palette">${PALETTE_NAMES.map((n, i) => `<div class="dl-pal-opt" id="dl-pal-${i}" role="option" aria-selected="${n === cur}" data-dl-pal-opt="${esc(n)}"><span class="dl-pal-tick">${n === cur ? PAL_TICK : ''}</span><span class="dl-pal-name">${esc(n)}</span><span class="dl-pal-sw">${CHART_PALETTES[n].map((c) => `<i style="background-color:${c}"></i>`).join('')}</span></div>`).join('')}</div>`;
+// Repaints a drawn chart from one palette to another without a redraw: each bar, line, point, slice and legend swatch keeps
+// the place it had in the palette it was drawn in.
+function paintChart(el, from, to) {
+  if (!el?.isConnected) return;
+  const one = (e, tag, get, set) => { let k = e.dataset[tag]; if (k == null) { k = from.indexOf(get()); if (k < 0) return; e.dataset[tag] = k; } set(to[k]); };
+  for (const e of el.querySelectorAll('.fe-chart svg [fill]')) one(e, 'palFill', () => e.getAttribute('fill'), (c) => e.setAttribute('fill', c));
+  for (const e of el.querySelectorAll('.fe-chart svg [stroke]')) one(e, 'palStroke', () => e.getAttribute('stroke'), (c) => e.setAttribute('stroke', c));
+  for (const e of el.querySelectorAll('.chart-block-legend li > span')) one(e, 'palBg', () => e.style.backgroundColor, (c) => { e.style.backgroundColor = c; });
+}
+// chart() gives the selected chart's element and stored palette name; close() is for the editor's own Escape.
+export function bindChartPaletteList(dialogEl, chart, pick) {
+  let open = null;
+  const live = () => { if (open && !open.list.isConnected) open = null; return open; };
+  const opts = () => [...open.list.querySelectorAll('[role="option"]')];
+  const preview = (name) => { const c = open?.chart; if (c) paintChart(c.el, CHART_PALETTES[c.palette], CHART_PALETTES[name ?? c.palette]); };
+  const show = (i, key = true) => {
+    const all = opts();
+    open.at = (i + all.length) % all.length;
+    all.forEach((o, k) => o.classList.toggle('is-active', k === open.at));
+    open.btn.setAttribute('aria-activedescendant', all[open.at].id);
+    if (key) all[open.at].scrollIntoView({ block: 'nearest' });
+    preview(all[open.at].dataset.dlPalOpt);
+  };
+  const close = () => {
+    if (!live()) return false;
+    preview(null);
+    const { btn, list } = open;
+    open = null;
+    list.remove(); btn.setAttribute('aria-expanded', 'false'); btn.removeAttribute('aria-activedescendant');
+    return true;
+  };
+  const start = (btn) => {
+    const c = chart();
+    if (!c) return;
+    btn.closest('.dl-row').insertAdjacentHTML('beforeend', paletteListHtml(c.palette));
+    open = { btn, list: btn.closest('.dl-row').querySelector('.dl-pal-list'), chart: c, at: 0 };
+    btn.setAttribute('aria-expanded', 'true');
+    show(Math.max(0, PALETTE_NAMES.indexOf(c.palette)));
+  };
+  const choose = (name) => {
+    const was = open.chart.palette;
+    close();
+    if (name !== was) pick(name);
+    dialogEl.querySelector('[data-dl-pal]')?.focus({ preventScroll: true });
+  };
+  dialogEl.addEventListener('mousedown', (e) => { if (e.target.closest?.('.dl-pal-list')) e.preventDefault(); });
+  dialogEl.addEventListener('click', (e) => {
+    const o = e.target.closest?.('[data-dl-pal-opt]');
+    if (o && live()) { choose(o.dataset.dlPalOpt); return; }
+    const btn = e.target.closest?.('[data-dl-pal]');
+    if (btn && !close()) start(btn);
+  });
+  dialogEl.addEventListener('mouseover', (e) => { const o = e.target.closest?.('[data-dl-pal-opt]'); if (o && live()) show(opts().indexOf(o), false); });
+  dialogEl.addEventListener('mouseout', (e) => { if (live() && e.target.closest?.('.dl-pal-list') && !open.list.contains(e.relatedTarget)) preview(null); });
+  dialogEl.addEventListener('focusout', (e) => { if (live() && e.target === open.btn) close(); });
+  const isLetter = (e) => e.key.length === 1 && /\S/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey;
+  dialogEl.addEventListener('keydown', (e) => {
+    const btn = e.target.closest?.('[data-dl-pal]');
+    if (!btn) return;
+    if (!live()) { if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; start(btn); }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') show(open.at + (e.key === 'ArrowDown' ? 1 : -1));
+    else if (e.key === 'Home' || e.key === 'End') show(e.key === 'Home' ? 0 : PALETTE_NAMES.length - 1);
+    else if (e.key === 'Enter' || e.key === ' ') choose(PALETTE_NAMES[open.at]);
+    else if (isLetter(e)) {
+      const c = e.key.toLowerCase(), n = PALETTE_NAMES.length;
+      for (let i = 1; i <= n; i++) if (PALETTE_NAMES[(open.at + i) % n].toLowerCase().startsWith(c)) { show(open.at + i); break; }
+    } else { if (e.key === 'Tab') close(); return; }
+    e.preventDefault(); e.stopPropagation();
+  });
+  return { close };
 }

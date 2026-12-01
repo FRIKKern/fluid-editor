@@ -27,6 +27,16 @@
 .dl-sel-text { position: absolute; top: 11px; left: 11px; right: 33px; height: 22px; overflow: hidden; white-space: nowrap; }
 .dl-chev { position: absolute; top: 16px; right: 16px; }
 .dl-select select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font: inherit; }
+/* Chart's Color Palette list (ours): under its row, each option its name and three swatches, the stored one ticked. */
+.dl-palette > button { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; outline: 0; background: none; cursor: pointer; }
+.dl-pal-list { position: absolute; top: 44px; left: 0; right: 0; z-index: 1; max-height: 264px; overflow: hidden auto; background: #fff; border-radius: 0 0 3px 3px; box-shadow: rgba(0, 0, 0, .18) 0 4px 12px; }
+.dl-pal-opt { position: relative; display: flex; align-items: center; height: 44px; padding: 0 11px 0 33px; cursor: pointer; }
+.dl-pal-opt.is-active { background: #ececec; }
+.dl-pal-tick { position: absolute; top: 16px; left: 11px; width: 12px; height: 12px; }
+.dl-pal-tick svg { display: block; }
+.dl-pal-name { flex: 1; overflow: hidden; white-space: nowrap; }
+.dl-pal-sw { display: flex; }
+.dl-pal-sw i { display: block; width: 22px; height: 22px; }
 .dl-field input { width: 100%; height: 100%; box-sizing: border-box; padding: 0 11px; border: 0; outline: 0; background: #fff; color: #3e3e3e; font: inherit; }
 .dl-field input::placeholder { color: #c4c4c4; }
 .dl-code { position: absolute; top: 12px; right: 13px; color: #a1a1a1; }

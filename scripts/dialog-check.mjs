@@ -121,6 +121,8 @@ for (const [tile, d] of Object.entries(D.dialogs)) {
 // The rows in scope (0005): each changes the block, one undo step each, as CAP-ROWSFLICKR.json and CAP-ROWSINSTAGRAM.json read.
 const pick = (sel, v) => q(`const c = dl.querySelector('${sel}'); if (!c) return 'null'; if (c.tagName === 'SELECT' || c.type === 'range') { c.value = ${JSON.stringify(v)}; c.dispatchEvent(new Event('input', { bubbles: true })); c.dispatchEvent(new Event('change', { bubbles: true })); } else c.click(); await sleep(300); return JSON.stringify({ undo: document.getElementById('undo').disabled });`);
 const undo = () => q(`document.getElementById('undo').click(); await sleep(300); return 'true';`);
+// Chart's Color Palette is our own list: a press on the row opens it, a press on an option picks it.
+const palPick = (name) => q(`const b = dl.querySelector('[data-dl-pal]'); if (!b) return 'null'; b.click(); await sleep(100); const o = dl.querySelector('[data-dl-pal-opt="${name}"]'); if (!o) return 'null'; o.click(); await sleep(300); return 'true';`);
 const R = read('CAP-ROWSFLICKR.json').tabs.Design.rows, rowOf = (n) => R.find((r) => r.name === n).change;
 const areaOf = (ch) => ch.find((c) => c.startsWith('area')).match(/> (.*)$/)[1].replace(/ /g, '');
 const contentOf = (ch) => Number(ch.find((c) => c.startsWith('DIV.targeted')).split(',').at(-1));
@@ -280,8 +282,24 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   add('Chart Show Legend: 43.8 high under the picture, rows 11', s.area === areaOf(ch('Design', 2)) && Math.abs(s.content - contentIn(ch('Design', 2))) <= 1 && Math.abs(p.legend - 43.8) <= 0.3, `${s.area} ${s.content} ${p.legend}`);
   add('Chart legend: Population, a swatch 3 down in Grayscale 1', p.ul === 'bar-legend' && p.items.length === 1 && p.items[0][0] === 'Population' && p.items[0][1] === sw.css.backgroundColor && Math.abs(p.items[0][2] - (sw.box[1] - li.box[1])) <= 0.3, JSON.stringify(p.items));
   q(`dl.querySelector('[data-dl-tab="Design"]').click(); await sleep(150); return 'true';`);
-  const off = q(`return JSON.stringify([...dl.querySelectorAll('select[data-dl="chartPalette"] option')].filter((o) => o.disabled).length);`);
-  pick('select[data-dl="chartPalette"]', 'Primary');
+  // The Color Palette list (ours): 14 options, each its three swatches. ArrowDown to Primary draws the canvas chart in it while
+  // the block keeps Grayscale; Escape puts it back and leaves the dialog open; Enter stores Primary, and one undo gives Grayscale.
+  {
+    const bar = `(d.querySelector('.fe-block[data-block-id="${id}"] .fe-chart-bar')?.getAttribute('fill') ?? null)`, stored = `(fe.model.sections[1].blocks.find((o) => o.id === '${id}').chartPalette ?? 'Grayscale')`;
+    const key = (k) => `dl.querySelector('[data-dl-pal]')?.dispatchEvent(new KeyboardEvent('keydown', { key: '${k}', bubbles: true, cancelable: true })); await sleep(150);`;
+    const pl = q(`const btn = dl.querySelector('[data-dl-pal]'); if (!btn) return JSON.stringify({ none: true }); btn.focus(); btn.click(); await sleep(150);
+      const warm = dl.querySelector('[data-dl-pal-opt="Warm"]'), out = { n: dl.querySelectorAll('.dl-pal-list [role="option"]').length, warm: warm ? [...warm.querySelectorAll('.dl-pal-sw i')].map((i) => getComputedStyle(i).backgroundColor) : [] };
+      ${key('ArrowDown')} out.down = [${bar}, ${stored}, dl.querySelector('.dl-pal-opt.is-active')?.dataset.dlPalOpt ?? null];
+      ${key('Escape')} out.esc = [${bar}, !!dl.querySelector('.dl-pal-list'), !dl.hidden];
+      btn.click(); await sleep(150); ${key('ArrowDown')} ${key('Enter')} out.enter = [${stored}, ${bar}];
+      document.activeElement?.blur(); fe.undo(); await sleep(400); out.undo = [${stored}, ${bar}];
+      return JSON.stringify(out);`);
+    const want = { n: 14, warm: ['rgb(153, 0, 0)', 'rgb(226, 71, 45)', 'rgb(233, 148, 48)'], down: ['rgb(240, 82, 59)', 'Grayscale', 'Primary'], esc: ['rgb(121, 121, 121)', false, true], enter: ['Primary', 'rgb(240, 82, 59)'], undo: ['Grayscale', 'rgb(121, 121, 121)'] };
+    add('Chart Color Palette list: swatches, a preview, Escape, Enter, one undo', JSON.stringify(pl) === JSON.stringify(want), JSON.stringify(pl));
+    q(`dl.querySelector('[data-dl-tab="Design"]').click(); await sleep(150); return 'true';`);
+  }
+  const off = q(`const b = dl.querySelector('[data-dl-pal]'); if (!b) return 'null'; b.click(); await sleep(100); const n = [...dl.querySelectorAll('.dl-pal-list [role="option"]')].filter((o) => o.getAttribute('aria-disabled') === 'true').length; b.click(); await sleep(100); return JSON.stringify(n);`);
+  palPick('Primary');
   p = parts();
   add('Chart Color Palette Primary: swatch and bars, none of the 14 off', p.items[0]?.[1] === 'rgb(240, 82, 59)' && p.bars.length > 0 && p.bars.every((f) => f === 'rgb(240, 82, 59)') && off === 0, `${JSON.stringify(p.items)} ${p.bars.length} bars ${p.bars} ${off}`);
   q(`dl.querySelector('[data-dl-tab="Data"]').click(); await sleep(150); return 'true';`);
@@ -308,7 +326,7 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
     const want = [...PAL.palettes.map((x) => [x.name === 'default' ? 'Grayscale' : x.name, x.items.slice(0, 3).map((i) => i[1])]).filter(([n], k, a) => a.findIndex(([m]) => m === n) === k), ['Primary', ['rgb(240, 82, 59)', 'rgb(247, 180, 19)', 'rgb(36, 128, 196)']]];
     q(`dl.querySelector('[data-dl-tab="Design"]').click(); await sleep(150); return 'true';`);
     let ok = 0; const miss = [];
-    for (const [name, cols] of want) { pick('select[data-dl="chartPalette"]', name); const bars = parts().bars; if (JSON.stringify(bars) === JSON.stringify(cols)) ok++; else miss.push(`${name} ${bars}`); }
+    for (const [name, cols] of want) { palPick(name); const bars = parts().bars; if (JSON.stringify(bars) === JSON.stringify(cols)) ok++; else miss.push(`${name} ${bars}`); }
     add(`Chart Color Palette: the ${want.length} palettes' colours on the flipped bars`, ok === want.length && want.length === 14, `${ok} of ${want.length}; ${miss.slice(0, 3).join('; ')}`);
     q(`dl.querySelector('[data-dl-tab="Data"]').click(); await sleep(150); return 'true';`);
   }
