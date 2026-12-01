@@ -143,10 +143,12 @@ body.show-inspector:not(.is-replay) .panel { display: block; }
 .ks-tools { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; }
 .ks-tools .ks-search { flex: 1; min-width: 0; width: auto; margin: 0; }
 .ks-os { display: flex; flex: none; border: 1px solid #d4d4d4; border-radius: 3px; }
-.ks-os-btn, .ks-print { flex: none; height: 34px; padding: 0 11px; border: 0; background: none; color: #797979; font: inherit; font-weight: 500; cursor: pointer; }
+.ks-os-btn, .ks-print, .ks-press { flex: none; height: 34px; padding: 0 11px; border: 0; background: none; color: #797979; font: inherit; font-weight: 500; cursor: pointer; }
 .ks-os-btn[aria-pressed="true"] { background: #0e0e0e; color: #fff; }
-.ks-print { height: 36px; color: #0e0e0e; }
-.ks-print:hover, .ks-os-btn[aria-pressed="false"]:hover { color: #0e0e0e; text-decoration: underline; }
+.ks-print, .ks-press { height: 36px; color: #0e0e0e; }
+.ks-press { border: 1px solid #d4d4d4; border-radius: 3px; }
+.ks-press[aria-pressed="true"] { border-color: #0e0e0e; background: #0e0e0e; color: #fff; }
+.ks-print:hover, .ks-press[aria-pressed="false"]:hover, .ks-os-btn[aria-pressed="false"]:hover { color: #0e0e0e; text-decoration: underline; }
 .ks-none { margin: 0 0 16px; color: #797979; }
 .ks-group[hidden], .ks-row[hidden], .ks-none[hidden] { display: none; }
 .ks-row { margin: 0 -6px; padding: 0 6px; border-radius: 3px; cursor: pointer; }
