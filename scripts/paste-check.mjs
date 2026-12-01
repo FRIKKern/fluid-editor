@@ -92,6 +92,22 @@ for (const [name, o] of Object.entries(F)) {
   results.push({ name: 'onto the page', ok });
   console.log('onto the page'.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
 }
+// One web address pasted over selected words links them; a javascript: one adds no link. Ours, not read on the oracle.
+for (const [url, linked] of [['https://example.com', true], ['javascript:alert(1)', false]]) {
+  goto(S, `${BASE}/index.html`); await pause(2000);
+  const got = evalJs(S, `(() => { const s = fe.model.sections[2]; const b = s.blocks.find((x) => x.type === 'text' && x.html.includes('On desktop the smallest'));
+    fe.edit(s.id, b.id);
+    const f = document.getElementById('site-frame'); const d = f.contentDocument, W = f.contentWindow;
+    const ce = d.querySelector('.fe-block[data-block-id="' + b.id + '"] .sqs-html-content');
+    ce.innerHTML = '<p>see the docs</p>'; const t = ce.firstChild.firstChild; const r = d.createRange(); r.setStart(t, 8); r.setEnd(t, 12);
+    const sel = W.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    const dt = new W.DataTransfer(); dt.setData('text/plain', ${JSON.stringify(url)});
+    ce.dispatchEvent(new W.ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    const out = { html: ce.innerHTML, text: ce.textContent }; fe.finishEdit(); return JSON.stringify(out); })()`);
+  const ok = linked ? got.html.includes('<a href="https://example.com">docs</a>') && got.text === 'see the docs' : !got.html.includes('<a');
+  results.push({ name: `link ${url}`, ok });
+  console.log(`link ${linked ? 'https' : 'javascript'}`.padEnd(13), ok ? 'match' : `DIFF ${JSON.stringify(got)}`);
+}
 // Into a heading, a list item, a quote and monospace and over a selection, typing after, with real keys and
 // presses. CAP-E5WHERE's selections held Shift, so they stop at its first pasteHere; CAP-E5WHERE2 has them.
 for (const name of FULL ? ['CAP-E5HEAD', 'CAP-E5HEAD2', 'CAP-E5WHERE', 'CAP-E5WHERE2'] : ['CAP-E5HEAD']) {

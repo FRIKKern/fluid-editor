@@ -12,7 +12,7 @@ import { socialLook, ACCORDION_STYLES, ACCORDION_ICON, ACCORDION_LINE, ACCORDION
 import * as fmt from './text-format.js';
 import { autoList } from './text-autolist.js';
 import { LINK_ENDINGS } from './link-endings.js';
-import { cleanPaste, insertPaste } from './paste.js'; import { bindTextPaste } from './text-paste.js';
+import { cleanPaste, insertPaste, linkPaste } from './paste.js'; import { bindTextPaste } from './text-paste.js';
 import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js';
 import { copySectionStyle, pasteSectionStyle } from './section-style-copy.js';
 import { sectionChromeHtml, EMPTY_PAGE_HTML, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
@@ -2126,6 +2126,18 @@ function onPaste(e) {
   if (!ed) return;
   e.preventDefault();
   const dt = e.clipboardData;
+  // One web address over selected words links them, one step of the text's undo (paste.js linkPaste).
+  const sel = win.getSelection(), href = linkPaste(dt.getData('text/plain'), sel);
+  if (href) {
+    const range = sel.getRangeAt(0);
+    textStep(ed, ed.ce.innerHTML, ed.area);
+    if (fmt.setLink(doc, ed.ce, sel, range, href)) {
+      onTextInput();
+      textStep(ed, ed.ce.innerHTML, ed.area);
+      renderTextBar();
+      return;
+    }
+  }
   insertPaste(doc, ed.ce, win.getSelection(), cleanPaste(doc, dt.getData('text/html'), dt.getData('text/plain')), dt.getData('text/plain'));
   onTextInput();
 }
