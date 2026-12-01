@@ -1550,8 +1550,19 @@ function onDown(e) {
   const bid = blk.dataset.blockId;
   // Shift-click adds or removes a block from the selection, as on the oracle (X8).
   if (e.shiftKey && sel && sel.sid === sid) { shiftPick(sid, bid); return; }
-  // Cmd+click selects the next block underneath, by z; it only selects (pick-under.js).
-  if (isPickUnder(e)) { pressedAfterEscape = false; pressFresh = false; const s = S(sid); select({ sid, bid: pickUnder({ els: doc.elementsFromPoint(e.clientX, e.clientY), fe: feEl(sid), blocks: s.blocks, lay, sel, sid }) || bid }); return; }
+  // Cmd+click selects the next block underneath, by z; it only selects (pick-under.js). When the pick is the pressed block
+  // itself (none under it to go to), Cmd held from the press still drags it past 10px, freed from the center snap
+  // (drag-free.js); let go short of that, it is only picked.
+  if (isPickUnder(e)) {
+    pressedAfterEscape = false; pressFresh = false;
+    const s = S(sid), to = pickUnder({ els: doc.elementsFromPoint(e.clientX, e.clientY), fe: feEl(sid), blocks: s.blocks, lay, sel, sid }) || bid;
+    select({ sid, bid: to });
+    if (to === bid && !anyLocked([B(sid, bid)])) {
+      const r = (blockEl(bid) || blk).getBoundingClientRect();
+      gesture = { type: 'pending', sid, bid, pointerId: e.pointerId, t0: e.timeStamp, wasSelected: false, pick: null, alt: false, shiftFree: true, x0: e.clientX, y0: e.clientY, grabX: e.clientX - r.left, grabY: e.clientY - r.top, before: JSON.stringify(model) };
+    }
+    return;
+  }
   const wasSelected = !pressedAfterEscape && sel && sel.sid === sid && sel.bid === bid && !sel.more?.length;
   pressedAfterEscape = false;
   const keep = sel && sel.sid === sid && [sel.bid, ...(sel.more || [])].includes(bid) && sel.more?.length;
@@ -1736,6 +1747,7 @@ function keyAcross(dir) {
   if (to.locked) { sayHeld(); return; }
   const before = JSON.stringify(model), areas = keyAreas(ids, from, to);
   if (!areas || !moveAcross(ids, areas, from, to)) { note('A block in a stack stays in its section'); return; }
+  sel = null; // its blocks have left `from`: drawn there, the old selection reads a block that is gone (drawSelection)
   renderSectionDom(from.id);
   renderSectionDom(to.id);
   select({ sid: to.id, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) });
