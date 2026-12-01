@@ -1277,10 +1277,14 @@ export function exportHtml(model, siteCss) {
   liveView = null;
   try { return exportPage(model, siteCss); } finally { liveView = was; }
 }
+// Every block the page shows: its sections' and the site footer's. Animation rows are looked up here, on page.html and in the file.
+export function pageBlocks(model) {
+  return [...(model.sections || []), ...(model.footer || [])].flatMap((sec) => sec.blocks || []);
+}
 // Block animations play in the file as on the published page (page.html): each block's rows as JSON, and the player.
 function motionScript(model) {
   const rows = {};
-  for (const sec of model.sections || []) for (const b of sec.blocks || []) if (b.animations?.some((a) => !a.off)) rows[b.id] = b.animations.filter((a) => !a.off); // an off row stays out of the file
+  for (const b of pageBlocks(model)) if (b.animations?.some((a) => !a.off)) rows[b.id] = b.animations.filter((a) => !a.off); // an off row stays out of the file
   if (!Object.keys(rows).length) return '';
   return `
 (() => { ${MOTION_SCRIPT}

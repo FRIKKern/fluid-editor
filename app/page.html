@@ -15,7 +15,7 @@
 <div id="header-slot"></div>
 <main id="page" tabindex="-1"></main>
 <script type="module">
-import { renderPage, renderHeader, headerTheme, renderFooter, pageMetaHtml, HEADER_SCRIPT, MENU_SCRIPT, ACCORDION_SCRIPT, VIDEO_SCRIPT, SHAPE_SCRIPT, MAP_SCRIPT } from './src/render.js';
+import { renderPage, renderHeader, headerTheme, renderFooter, pageBlocks, pageMetaHtml, HEADER_SCRIPT, MENU_SCRIPT, ACCORDION_SCRIPT, VIDEO_SCRIPT, SHAPE_SCRIPT, MAP_SCRIPT } from './src/render.js';
 import { demoModel } from './src/demo.js';
 import { IMAGE_EFFECT_SCRIPT } from './src/image-effects.js';
 import { siteStylesHead } from './src/site-style-packs.js';
@@ -103,7 +103,7 @@ new Function(MENU_TABS_SCRIPT)(); // a Menu block's names switch which menu it s
 bindPhonePrefix(document); // a phone field's +code follows its country
 // Block animations play here as they do in Preview: Loop, On Appear, On Scroll, Follow, On Hover, On Press.
 const phone = matchMedia('(max-width: 767px)');
-const rowsOf = (id) => { for (const sec of model.sections || []) { const b = (sec.blocks || []).find((x) => x.id === id); if (b) return b.animations && b.animations.map((a) => rowOn(a, phone.matches ? 'mobile' : 'desktop')); } return null; };
+const rowsOf = (id) => { const b = pageBlocks(model).find((x) => x.id === id); return b ? b.animations && b.animations.map((a) => rowOn(a, phone.matches ? 'mobile' : 'desktop')) : null; }; // footer blocks too
 // Hover and Press rest too while the visitor asks for less motion.
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 bindTriggers(document, rowsOf, () => !calm.matches);
