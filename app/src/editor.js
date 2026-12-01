@@ -312,6 +312,10 @@ const leaveField = () => {
   // Intensity on the desktop; CAP-T12RANGEUNDO.json S, T and P: Item Spacing, Text Size's range, Wave Intensity in the phone view).
   const r = document.activeElement?.closest?.('#block-panel input[type="range"][data-scr-range]');
   if (r) return { q: `input[type="range"][data-scr-range="${r.dataset.scrRange}"]`, text: null, range: true };
+  // A Code or Markdown block's field the same (ours, not read): held, it kept the text undone away on show, and the next
+  // key wrote it back. Its blur takes typing not yet a step as one first (the field's change), so the Undo takes that.
+  const c = document.activeElement?.closest?.('#block-panel textarea[data-content="code"], #block-panel textarea[data-content="markdown"]');
+  if (c) { const q = `textarea[data-content="${c.dataset.content}"]`; c.blur(); return { q, text: null }; }
   const f = document.activeElement?.closest?.('#block-panel input[data-afield], #block-panel input[type="text"][data-design]');
   if (!f) return null;
   const q = f.dataset.afield ? `input[data-afield="${f.dataset.afield}"]` : `input[type="text"][data-design="${f.dataset.design}"]`;
