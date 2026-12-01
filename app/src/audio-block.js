@@ -5,12 +5,14 @@
 // published page and in Export HTML (AUDIO_SCRIPT); the editor's canvas draws it and keeps it still. After the time, a
 // Speed button ('1x') opens the video player's Speed list (video-keys.js RATES); the pick is kept in this browser and the
 // next Audio played starts at it. Two or more on a page play one after another (audio-next.js). A transcript opens under
-// the player (audio-transcript.js). An uploaded file's seek bar draws its waveform (audio-wave.js).
+// the player (audio-transcript.js). An uploaded file's seek bar draws its waveform (audio-wave.js). Published, the Speed menu ends
+// with Copy link at the current time, and #block-<id>&t=83 opens the page with that sound at 1:23 (audio-time-link.js).
 import { MEDIA_SESSION_SCRIPT } from './media-session.js';
 import { RATES } from './video-keys.js';
 import { AUDIO_NEXT_SCRIPT } from './audio-next.js';
 import { transcriptHtml, TRANSCRIPT_SCRIPT } from './audio-transcript.js';
 import { waveHtml, readPeaks } from './audio-wave.js';
+import { AUDIO_TIME_LINK_SCRIPT } from './audio-time-link.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const AUDIO_MAX = 20 * 1024 * 1024;
@@ -71,7 +73,7 @@ export function bindAudioPlayers(doc, off = () => false, rates = RATES) {
   const rate = (p, r) => { p.a.defaultPlaybackRate = r; p.a.playbackRate = r; keep(r); draw(p); };
   const step = (p, up) => { const now = p.a.playbackRate; rate(p, up ? rates.find((x) => x > now + 1e-9) ?? rates[rates.length - 1] : [...rates].reverse().find((x) => x < now - 1e-9) ?? rates[0]); };
   const shut = (p, back) => { if (!p.menu || p.menu.hidden) return; p.menu.hidden = true; p.speed.setAttribute('aria-expanded', 'false'); if (back) p.speed.focus(); };
-  const items = (p) => [...p.menu.querySelectorAll('.audio-rate')];
+  const items = (p) => [...p.menu.querySelectorAll('.audio-rate, .audio-link')]; // the link row (audio-time-link.js) last
   const draw = (p) => {
     const d = Number.isFinite(p.a.duration) ? p.a.duration : Number(p.seek.max) || 0, t = p.a.currentTime || 0, on = !p.a.paused, title = p.box.dataset.title;
     p.time.textContent = `${fmt(t)} / ${fmt(d)}`;
@@ -86,7 +88,7 @@ export function bindAudioPlayers(doc, off = () => false, rates = RATES) {
     const r = p.a.playbackRate;
     p.speed.textContent = `${r}x`;
     p.speed.setAttribute('aria-label', `Speed ${r}x`);
-    for (const x of items(p)) x.setAttribute('aria-checked', String(Number(x.dataset.auRate) === r));
+    for (const x of p.menu.querySelectorAll('.audio-rate')) x.setAttribute('aria-checked', String(Number(x.dataset.auRate) === r));
   };
   const toggle = (p) => { if (p.a.paused) p.a.play().catch(() => {}); else p.a.pause(); };
   const go = (p, t) => { const d = Number.isFinite(p.a.duration) ? p.a.duration : 0; p.a.currentTime = Math.max(0, d ? Math.min(d, t) : t); draw(p); };
@@ -158,4 +160,4 @@ export function bindAudioPlayers(doc, off = () => false, rates = RATES) {
   });
   for (const a of doc.querySelectorAll('.audio-player audio')) if (a.readyState > 0) draw(partsOf(a));
 }
-export const AUDIO_SCRIPT = `(${bindAudioPlayers})(document, undefined, ${JSON.stringify(RATES)});\n${MEDIA_SESSION_SCRIPT}\n${AUDIO_NEXT_SCRIPT}\n${TRANSCRIPT_SCRIPT}`;
+export const AUDIO_SCRIPT = `(${bindAudioPlayers})(document, undefined, ${JSON.stringify(RATES)});\n${MEDIA_SESSION_SCRIPT}\n${AUDIO_NEXT_SCRIPT}\n${TRANSCRIPT_SCRIPT}\n${AUDIO_TIME_LINK_SCRIPT}`;

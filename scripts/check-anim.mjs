@@ -32,6 +32,8 @@ import { swingAt, SWING_MS } from '../app/src/compare-hint.js';
 import { IMAGE_COMPARE_SCRIPT } from '../app/src/image-compare.js';
 import { resumeWorth, keptPlaces } from '../app/src/audio-resume.js';
 import { AUDIO_NEXT_SCRIPT } from '../app/src/audio-next.js';
+import { audioTimeAt } from '../app/src/audio-time-link.js';
+import { AUDIO_SCRIPT } from '../app/src/audio-block.js';
 import { cssOutline, jsOutline, htmlOutline, filterOutline } from '../app/src/code-outline.js';
 
 let fails = 0, total = 0;
@@ -254,6 +256,14 @@ is('keptPlaces drops a place older than 30 days', Object.keys(keptPlaces('{"p|a1
 is('keptPlaces keeps a place from yesterday', keptPlaces('{"p|a1":{"t":760,"at":0}}', 86400000)['p|a1']?.t === 760);
 is('keptPlaces reads broken text as none', Object.keys(keptPlaces('{', 0)).length === 0);
 is('AUDIO_NEXT_SCRIPT parses and holds bindAudioResume', (() => { try { new Function(AUDIO_NEXT_SCRIPT); return AUDIO_NEXT_SCRIPT.includes('bindAudioResume'); } catch { return false; } })());
+
+// A published Audio's time link (audio-time-link.js): #block-<id>&t=83 (or t=1m23s) names that block at 83 s; another block's id is none.
+is(`audioTimeAt('#block-a1&t=83', ['block-a1']) is { id: 'block-a1', t: 83 } (${JSON.stringify(audioTimeAt('#block-a1&t=83', ['block-a1']))})`, JSON.stringify(audioTimeAt('#block-a1&t=83', ['block-a1'])) === '{"id":"block-a1","t":83}');
+is("audioTimeAt('#block-a1&t=1m23s', ['block-a1']).t is 83", audioTimeAt('#block-a1&t=1m23s', ['block-a1'])?.t === 83);
+is("audioTimeAt('#block-a1&t=1:23', ['block-a1']).t is 83", audioTimeAt('#block-a1&t=1:23', ['block-a1'])?.t === 83);
+is("audioTimeAt('#block-zz&t=5', ['block-a1']) is null", audioTimeAt('#block-zz&t=5', ['block-a1']) === null);
+is("audioTimeAt('#block-a1', ['block-a1']) is null (no time)", audioTimeAt('#block-a1', ['block-a1']) === null);
+is('AUDIO_SCRIPT parses and holds bindAudioTimeLinks', (() => { try { new Function(AUDIO_SCRIPT); return AUDIO_SCRIPT.includes('bindAudioTimeLinks'); } catch { return false; } })());
 
 // code outline: the Code Editor view's Outline for a Code block (code-outline.js), read from its Mode, lines from 1.
 {
