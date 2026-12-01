@@ -10,6 +10,7 @@ import { wrapCss } from '../app/src/type-wrap.js';
 import { headerFixedCss, scrollBackState } from '../app/src/header-fixed.js';
 import { shadowCss } from '../app/src/button-shadow.js';
 import { cssProblems } from '../app/src/css-lint.js';
+import { pixelateInto } from '../app/src/image-redact.js';
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
@@ -66,6 +67,17 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (colon.length !== 1 || colon[0].line !== 1 || !colon[0].text.includes('needs a colon')) throw new Error(`cssProblems misses a colon: ${JSON.stringify(colon)}`);
   const semi = cssProblems('a {\n  color: red\n  margin: 0;\n}');
   if (JSON.stringify(semi) !== JSON.stringify([{ line: 3, text: 'a declaration before this one needs a semicolon' }])) throw new Error(`cssProblems misses a semicolon: ${JSON.stringify(semi)}`);
+}
+
+// Edit image's Blur box (image-redact.js): a 4 by 4 picture, left half black and right half white, pixelated in one
+// 4 px square is all mid grey; a box partly off the picture leaves the pixels outside it; a box with no width, all.
+{
+  const pic = () => Uint8ClampedArray.from({ length: 64 }, (_, i) => (i % 4 === 3 ? 255 : (i >> 2) % 4 < 2 ? 0 : 255));
+  const all = pixelateInto(pic(), 4, 4, [0, 0, 4, 4], 4);
+  for (let i = 0; i < 64; i += 4) if (all[i] !== 128 || all[i + 1] !== 128 || all[i + 2] !== 128) throw new Error(`pixelateInto over the whole picture gives ${[...all.slice(i, i + 3)]} at pixel ${i / 4}`);
+  const part = pixelateInto(pic(), 4, 4, [2, 2, 10, 10], 2);
+  if (part[0] !== 0 || part[1] !== 0 || part[2] !== 0) throw new Error(`pixelateInto off its box changes pixel (0,0) to ${[...part.slice(0, 3)]}`);
+  if (JSON.stringify([...pixelateInto(pic(), 4, 4, [1, 1, 0, 2], 2)]) !== JSON.stringify([...pic()])) throw new Error('pixelateInto with a box of no width changes the picture');
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
