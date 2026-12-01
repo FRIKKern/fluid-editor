@@ -53,6 +53,7 @@ import { HEADER_FIT_SCRIPT } from '../app/src/header-fit.js';
 import { kindOf, allowed, keptChoices } from '../app/src/cookie-choices.js';
 import { cookieBannerHtml, COOKIE_BANNER_SCRIPT } from '../app/src/cookie-banner.js';
 import { fileKindOf, fileLinks, fileWords } from '../app/src/file-links.js';
+import { keptDelay, leaveSave, delayListHtml, DEFAULT_DELAY } from '../app/src/autosave-delay.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -529,6 +530,19 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const image = '<a class="sqs-block-image-link" href="/menu.pdf"><img alt="Menu"></a>';
   if (fileLinks(image) !== image) errors.push('fileLinks changed an Image link');
   if (fileWords('Menu', 'PDF') !== 'Menu, PDF file') errors.push(`fileWords('Menu', 'PDF'): want 'Menu, PDF file', got '${fileWords('Menu', 'PDF')}'`);
+}
+// Autosave's wait and leave save (autosave-delay.js, ours): a kept wait, a wrong or a blocked store at the default, a leave
+// that saves only when unsaved and nothing is held, and the list marking the picked wait.
+{
+  const holding = (v) => ({ getItem: () => v });
+  if (keptDelay(holding('60000')) !== 60000) errors.push(`keptDelay of '60000': want 60000, got ${keptDelay(holding('60000'))}`);
+  if (keptDelay(holding('abc')) !== DEFAULT_DELAY) errors.push(`keptDelay of 'abc': want the default, got ${keptDelay(holding('abc'))}`);
+  if (keptDelay({ getItem() { throw new Error('blocked'); } }) !== DEFAULT_DELAY) errors.push('keptDelay of a store that throws: want the default');
+  if (leaveSave({ on: true, leave: true, dirty: true, busy: false }) !== true) errors.push('leaveSave unsaved and idle: want true');
+  if (leaveSave({ on: true, leave: true, dirty: true, busy: true }) !== false) errors.push('leaveSave while busy: want false');
+  if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave when saved: want false');
+  const list = delayListHtml(60000);
+  if (!/aria-checked="true">After 1 minute</.test(list) || (list.match(/role="menuitemradio"[^>]*aria-checked="true"/g) || []).length !== 1) errors.push(`delayListHtml(60000): want only 'After 1 minute' checked, got ${list}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
