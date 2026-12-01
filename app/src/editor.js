@@ -67,7 +67,7 @@ import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, followDesktopEdit,
 import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with the find bar's marks
 import { tabArrows } from './tab-keys.js';
 import { stepPreview } from './step-preview.js';
-import { bindKeyLift } from './key-lift.js';
+import { bindKeyLift } from './key-lift.js'; import { bindBlockNav } from './block-nav.js';
 import { strokeArrows, choiceArrows, cornerFieldTab, backgroundKeys, bgKeysFresh, thickKeys } from './stroke-keys.js';
 import { blockKeyAction } from './block-keys.js'; import { nextInOrder, tabFrom } from './block-tab.js'; import { selectAllPick } from './select-all.js'; import { sameKind, selectKindLabel } from './select-kind.js';
 import { zKeyStep, zEndOrder, groupArrange, arrangeEnds } from './z-keys.js'; import { keepLabel, labelOf, nameSteps, pushStep, showStepsAs, undoHistoryMenu } from './step-labels.js'; import { stepWords } from './step-words.js'; import { holdSel, keepSel, passSel, selMoved } from './undo-select.js';
@@ -11287,6 +11287,10 @@ function boot() {
     chrome.querySelector('button[data-sc="add-block"]')?.click();
   });
   doc.addEventListener('keydown', regionKey, true); // F6 from the canvas (region-keys.js)
+  // Home and End: the section's first and last block; PageUp and PageDown: the first block of the section above or below (block-nav.js).
+  bindBlockNav(doc, { sel: () => sel, busy: () => !!gesture || !!editing || document.body.classList.contains('is-preview'), view: () => bp,
+    sections: () => [...model.sections, ...(model.footer || [])].filter((s) => sectionEditable(model, s.id)),
+    select: (sid, bid) => select({ sid, bid }), blockEl, sectionEl });
   keyLift = bindKeyLift(doc, { sel: () => sel, busy: () => !!gesture || !!editing || document.body.classList.contains('is-preview'), locked: () => anyLocked(selBlocks()), heldLock: () => note(sayLocked()), parentStack, model: () => JSON.stringify(model), commit, say: (t) => { keySay.textContent = t; },
     restore: (sid, before) => { const i = model.sections.findIndex((s) => s.id === sid), was = JSON.parse(before).sections.find((s) => s.id === sid); if (i < 0 || !was) return; model.sections[i] = was; renderSectionDom(sid); updateUi(); } }, [document]); // before onKey (key-lift.js)
   doc.addEventListener('keydown', onKey); doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && document.body.classList.contains('is-preview')) setPreview(false); }); // a press on the previewed page moves keys here

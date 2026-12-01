@@ -2326,6 +2326,27 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF block tab: ${name}: ${JSON.stringify({ seen, phone, onPhone })}`); results.push({ name: `block tab: ${name}`, same: !!ok }); }
 }
+// Home and End on the focused selected block select the section's first and last block in reading order; PageDown and
+// PageUp the first block of the next or previous section, scrolled into view (block-nav.js; ours, not read on the oracle).
+{ const read = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, top = d.querySelector('section[data-section-id="s2"]')?.getBoundingClientRect().top;
+    return JSON.stringify({ sel: fe.sel?.bid ?? null, sid: fe.sel?.sid ?? null, focus: d.activeElement?.dataset?.blockId ?? null, s2InView: top != null && top >= -1 && top < d.defaultView.innerHeight }); })()`);
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = (id, desktop, mobile) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area: desktop, z: 1, justify: 'center', align: 'center' }, mobile: { area: mobile, z: 1, justify: 'center', align: 'center' } } });
+    const sec = (id, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 16, mobile: 16 }, blocks });
+    fe.load({ version: 1, title: 't', sections: [sec('s1', [shape('a', [2, 2, 4, 6], [1, 2, 3, 10]), shape('b', [6, 10, 8, 14], [4, 2, 6, 10])]), sec('s2', [shape('c', [3, 2, 5, 6], [1, 2, 3, 10])])] }); await sleep(300);
+    const f = document.getElementById('site-frame'); fe.select('s1', 'b'); await sleep(200); f.focus(); f.contentDocument.querySelector('.fe-block[data-block-id="b"]').focus(); await sleep(100); return 1; })()`);
+  const seen = {};
+  for (const key of ['Home', 'End', 'PageDown', 'PageUp']) { browser(S, 'press', key); await pause(200); seen[key] = read(); }
+  evalJs(S, `(() => { fe.select(null); return 1; })()`);
+  const at = (r, sid, id) => r.sid === sid && r.sel === id && r.focus === id;
+  const steps = [
+    ['Home from b selects and focuses a', at(seen.Home, 's1', 'a')],
+    ['End: b', at(seen.End, 's1', 'b')],
+    ["PageDown: c, with s2's top in view", at(seen.PageDown, 's2', 'c') && seen.PageDown.s2InView],
+    ['PageUp: a', at(seen.PageUp, 's1', 'a')],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF block nav: ${name}: ${JSON.stringify(seen)}`); results.push({ name: `block nav: ${name}`, same: !!ok }); }
+}
 // Space lifts the focused selected block: the arrows move it with no step per press, Space drops it as one step and Escape
 // puts it back with none (key-lift.js; ours, not read on the oracle). Real key presses.
 { evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
