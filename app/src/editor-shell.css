@@ -1579,8 +1579,8 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .ie-save { left: 9px; width: 76px; background: #0e0e0e; color: #fff !important; font-weight: 500 !important; }
 .ie-cancel { left: 94px; width: 73px; }
 .ie-hist { width: 37px; display: grid; place-items: center; }
-.ie-hist[aria-label="Undo"] { left: 170px; }
-.ie-hist[aria-label="Redo"] { left: 214px; }
+.ie-hist[data-ie="undo"] { left: 170px; }
+.ie-hist[data-ie="redo"] { left: 214px; }
 .ie-compare { left: 258px; }
 .ie-compare[aria-pressed="true"] { background: #f0f0f0; }
 .ie-hist:disabled { color: #c4c4c4 !important; cursor: default !important; }

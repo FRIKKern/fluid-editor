@@ -82,6 +82,8 @@ const rows = R(`[...E.querySelectorAll('.ie-row')].map((r) => { const i = r.quer
 add('Adjust: seven rows', JSON.stringify(rows.map((r) => r.slice(0, 3))) === JSON.stringify(F.adjust.rows.map((r) => r.slice(0, 3))), JSON.stringify(rows));
 add('Adjust: row tops', rows.every((r, i) => Math.abs(r[3] - F.adjust.rows[i][3]) <= 1 && Math.abs(r[4] - F.adjust.range[0]) <= 2 && r[6] === F.adjust.range[2]), JSON.stringify(rows));
 add('Reset is off, Undo and Redo off', JSON.stringify(state()) === '{"undo":false,"redo":false,"reset":false}', JSON.stringify(state()));
+const histNames = () => R(`[E.querySelector('[data-ie="undo"]'), E.querySelector('[data-ie="redo"]')].map((b) => b.getAttribute('aria-label') + '|' + b.title)`);
+add('With nothing to undo the buttons read Undo and Redo', JSON.stringify(histNames()) === '["Undo|Undo","Redo|Redo"]', JSON.stringify(histNames()));
 add('Reset box', near(R(`B(E.querySelector('[data-ie="reset"]'))`), F.adjust.reset), JSON.stringify(R(`B(E.querySelector('[data-ie="reset"]'))`)));
 add('Picture drawn', near(pixel(0.25, 0.25), [0xc0, 0x40, 0x30], 3), JSON.stringify(pixel(0.25, 0.25)));
 // A slider, by real drag.
@@ -134,6 +136,16 @@ const dbl = [field('Brightness'), field('Contrast')];
 await press(`E.querySelector('[data-ie="undo"]')`, 300);
 add('Double-click a slider puts only it back to 0, one undo step', JSON.stringify(dbl) === '["0","20"]' && field('Brightness') === '40' && field('Contrast') === '20', JSON.stringify([dbl, field('Brightness')]));
 await press(`E.querySelector('[data-ie="reset"]')`, 300);
+// Undo and Redo name the step they would undo or redo.
+await set('input[type=range][aria-label="Contrast"]', 20);
+await press(`E.querySelector('[data-ie-tab="crop"]')`, 400);
+await press(`E.querySelector('[data-ie-ratio="1:1"]')`, 250);
+const named1 = histNames();
+await press(`E.querySelector('[data-ie="undo"]')`, 250);
+const named2 = histNames();
+add('Undo and Redo name their step', named1[0] === 'Undo Crop 1:1|Undo Crop 1:1' && JSON.stringify(named2) === '["Undo Contrast|Undo Contrast","Redo Crop 1:1|Redo Crop 1:1"]', JSON.stringify([named1, named2]));
+await press(`E.querySelector('[data-ie="undo"]')`, 250);
+await press(`E.querySelector('[data-ie-tab="adjust"]')`, 400);
 
 // Crop.
 await press(`E.querySelector('[data-ie-tab="crop"]')`, 400);
