@@ -22,6 +22,8 @@ import { siteStylesHtml } from '../app/src/site-styles.js';
 import { DESIGN_DEFAULTS } from '../app/src/render.js';
 import { scrollingContentHtml } from '../app/src/scrolling-panel.js';
 import { fileName } from '../app/src/page-file.js';
+import { kindOf, allowed, keptChoices } from '../app/src/cookie-choices.js';
+import { cookieBannerHtml } from '../app/src/cookie-banner.js';
 import { stepWords } from '../app/src/step-words.js';
 import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
@@ -478,6 +480,15 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (resize !== '6 × 3 · 480 × 216 px') errors.push(`badgeText of a resize: want '6 × 3 · 480 × 216 px', got '${resize}'`);
   if (!move.includes('col 6, row 2') || !move.includes('480 × 216 px')) errors.push(`badgeText of a move: want '480 × 216 px' and 'col 6, row 2', got '${move}'`);
   if (badgeText(t, false, null) !== '6 × 3' || badgeText(t, true, null) !== '6 × 3 · col 6, row 2') errors.push(`badgeText with no pixels: want '6 × 3' and '6 × 3 · col 6, row 2', got '${badgeText(t, false, null)}' and '${badgeText(t, true, null)}'`);
+}
+// The Cookie Banner's choices per kind (cookie-choices.js, ours): each frame's kind, what a kept choice allows, and Manage.
+{
+  for (const [src, want] of [['https://www.youtube-nocookie.com/embed/x', 'videos'], ['https://open.spotify.com/embed/track/y', 'music'], ['https://maps.google.com/maps?q=a&output=embed', 'maps'], ['https://codepen.io/a/embed/b', 'other']]) if (kindOf(src) !== want) errors.push(`kindOf('${src}'): want ${want}, got ${kindOf(src)}`);
+  if (allowed('accept', 'maps') !== true || allowed({ videos: true }, 'maps') !== false) errors.push(`allowed: want 'accept' to allow maps and { videos: true } not, got ${allowed('accept', 'maps')} and ${allowed({ videos: true }, 'maps')}`);
+  const none = keptChoices('decline');
+  if (!Object.keys(none).length || Object.values(none).some((v) => v !== false)) errors.push(`keptChoices('decline'): want every kind false, got ${JSON.stringify(none)}`);
+  if (!/<button[^>]*data-cookie="manage"[^>]*>Manage</.test(cookieBannerHtml({ cookieBanner: { on: true, manage: true } }))) errors.push('cookieBannerHtml with Manage choices on has no Manage button');
+  if (cookieBannerHtml({ cookieBanner: { on: true } }).includes('data-cookie="manage"')) errors.push('cookieBannerHtml with Manage choices off has a Manage button');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
