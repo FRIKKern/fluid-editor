@@ -1,7 +1,7 @@
 // The published page's structured data for search engines (ours; schema.org's shape): one ld+json script in the head.
 // A WebSite named by the site title, with the Social Links' addresses as sameAs; a WebPage with the page title and its
 // description; and per Map block with a Business Name a LocalBusiness with the block's address (and, with the site's Hours set, its openingHours
-// 'Mo 09:00-18:00', map-hours.js); FAQ accordions add a FAQPage. Text that could close
+// 'Mo 09:00-18:00', map-hours.js); FAQ accordions add a FAQPage, and the page's videos VideoObjects (video-schema.js). Text that could close
 // the script is escaped: < becomes \u003c.
 //
 //   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[WebSite, WebPage, LocalBusiness…]}</script>
@@ -10,6 +10,7 @@ import { placeOf, cityParts } from './map-place.js';
 import { safeUrl } from './markdown.js';
 import { openingHoursSpec, siteHours } from './map-hours.js';
 import { faqSchema } from './faq-schema.js';
+import { videoSchema } from './video-schema.js';
 
 export { cityParts };
 
@@ -32,7 +33,7 @@ export function pageSchemaHtml(model) {
   const places = blocks.filter((b) => b.type === 'map').map((b) => business(b, opening)).filter(Boolean);
   // An FAQ accordion's items, as the page shows them: a hidden section's and the site footer's are left out (faq-schema.js).
   const faq = faqSchema((model?.sections || []).filter((s) => !s.hidden).flatMap((s) => s.blocks || []));
-  const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': [site, page, ...places, ...(faq ? [faq] : [])] })
+  const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': [site, page, ...places, ...(faq ? [faq] : []), ...videoSchema(model)] })
     .replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   return `<script type="application/ld+json">${json}</script>`;
 }

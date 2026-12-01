@@ -14,6 +14,8 @@ import { SYMBOLS, symbolSearch } from '../app/src/text-symbols.js';
 import { emojiMatches, emojiAt } from '../app/src/md-emoji.js';
 import { pageImages } from '../app/src/sitemap-images.js';
 import { sitemapXml } from '../app/src/export-sitemap.js';
+import { isoDuration, videoSchema } from '../app/src/video-schema.js';
+import { pageSchemaHtml } from '../app/src/page-schema.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -144,6 +146,24 @@ for (const [what, ok] of [
     ['a page with no picture writes its <url> as before', xml.includes('<url><loc>https://example.com/</loc></url>')],
     ['decorative background and hidden section left out', JSON.stringify(pageImages('https://example.com', 'index.html', bg)) === '["https://example.com/images/kept.jpg"]'],
   ]) { total++; if (!ok) errors.push(`Image sitemap: ${what}`); }
+}
+// The page's videos in its structured data (video-schema.js, ours): a YouTube embed gives a VideoObject with its player
+// and still; a Video block whose file and thumbnail are data: has no address and gives none.
+{
+  const yt = { title: 'Studio', sections: [{ blocks: [{ type: 'embed', id: 'e1', embedUrl: 'https://youtu.be/abc123XYZ', description: 'Tour' }] }] };
+  const data = { title: 'Studio', sections: [{ blocks: [{ type: 'video', id: 'v1', video: { src: 'data:video/mp4;base64,AA', thumb: true, thumbSrc: 'data:image/png;base64,AA', length: '1:05' } }] }] };
+  const items = videoSchema(yt, undefined);
+  for (const [what, ok] of [
+    ['isoDuration(65) is PT1M5S', isoDuration(65) === 'PT1M5S'],
+    ['isoDuration(3725) is PT1H2M5S', isoDuration(3725) === 'PT1H2M5S'],
+    ['a YouTube embed gives one VideoObject', items.length === 1 && items[0]['@type'] === 'VideoObject'],
+    ['its embedUrl holds the video', String(items[0]?.embedUrl).includes('abc')],
+    ['its thumbnailUrl is the YouTube still', String(items[0]?.thumbnailUrl).includes('img.youtube.com/vi/abc')],
+    ["its description is the block's", items[0]?.description === 'Tour'],
+    ['a data: video and thumbnail give none', videoSchema(data, undefined).length === 0],
+    ['a hidden section gives none', videoSchema({ ...yt, sections: [{ ...yt.sections[0], hidden: true }] }, undefined).length === 0],
+    ['the page schema holds VideoObject', pageSchemaHtml(yt).includes('VideoObject')],
+  ]) { total++; if (!ok) errors.push(`Video schema: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);

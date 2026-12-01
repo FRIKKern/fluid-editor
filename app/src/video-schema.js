@@ -1,0 +1,60 @@
+// The page's videos in its structured data (ours; schema.org's VideoObject): each Video block with a file at an address,
+// and each Embed block playing a YouTube or Vimeo link, in a shown section. name is the block's Title, else the page
+// title and 'video 2'; description the block's, else the page's; thumbnailUrl the Custom thumbnail at an address, or
+// YouTube's still; contentUrl the file, or embedUrl the player; duration the clip (its Start at to End at part when
+// trimmed); uploadDate the page's last Save. A data: file or picture has no address, so it is left out; a video with
+// neither a thumbnail nor a description adds nothing, as search engines refuse it. page-schema.js escapes the text.
+import { embedPlayer } from './embed-players.js';
+import { parseTime } from './video-trim.js';
+import { savedTime } from './export-sitemap.js';
+import { pageDescription } from './render.js';
+
+const address = (u) => (/^https?:\/\/[^\s]+$/i.test(String(u || '').trim()) ? String(u).trim() : null);
+const text = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+
+// 65 is 'PT1M5S', 3725 'PT1H2M5S'; nothing for no length.
+export function isoDuration(secs) {
+  const x = Math.floor(Number(secs));
+  if (!(x > 0)) return null;
+  const h = Math.floor(x / 3600), m = Math.floor(x / 60) % 60, s = x % 60;
+  return `PT${h ? `${h}H` : ''}${m ? `${m}M` : ''}${s ? `${s}S` : ''}`;
+}
+
+// The clip's seconds as it plays: End at (else its length) less Start at.
+function clipSeconds(v) {
+  const len = parseTime(v.length), end = v.end > 0 ? v.end : len, start = v.start > 0 ? v.start : 0;
+  return Number.isFinite(end) && end > start ? end - start : null;
+}
+
+// Block b's VideoObject, the page's video number n, or null.
+export function videoItem(b, model, n, at) {
+  let url, thumb, duration = null;
+  if (b.type === 'video' && !b.html && b.video?.src) {
+    url = { contentUrl: address(b.video.src) };
+    thumb = b.video.thumb && address(b.video.thumbSrc);
+    duration = isoDuration(clipSeconds(b.video));
+  } else if (b.type === 'embed' && b.embedAs !== 'code') {
+    const p = embedPlayer(b.embedUrl);
+    if (p?.kind !== 'video') return null;
+    url = { embedUrl: p.src };
+    const yt = /youtube-nocookie\.com\/embed\/([\w-]+)/.exec(p.src)?.[1];
+    thumb = (b.embedThumb && address(b.embedThumbSrc)) || (yt ? `https://img.youtube.com/vi/${yt}/hqdefault.jpg` : null);
+  } else return null;
+  if (!url.contentUrl && !url.embedUrl) return null;
+  const description = text(b.description) || pageDescription(model || {});
+  if (!thumb && !description) return null;
+  const name = text(b.title) || `${text(model?.title) || 'Page'} video ${n}`;
+  const uploadDate = Number.isFinite(at) ? new Date(at).toISOString() : null;
+  return { '@type': 'VideoObject', name, ...(description && { description }), ...(thumb && { thumbnailUrl: thumb }), ...url, ...(duration && { duration }), ...(uploadDate && { uploadDate }) };
+}
+
+// The open page's name (?page=about), whose Save time is read; none is the demo.
+const openPage = () => { try { return new URLSearchParams(globalThis.location?.search || '').get('page') || ''; } catch { return ''; } };
+
+// The page's VideoObjects, in page order; a hidden section's are left out.
+export function videoSchema(model, at = savedTime(openPage())) {
+  const blocks = (model?.sections || []).filter((s) => !s.hidden).flatMap((s) => s.blocks || []);
+  const out = [];
+  for (const b of blocks) { const v = videoItem(b, model, out.length + 1, at); if (v) out.push(v); }
+  return out;
+}
