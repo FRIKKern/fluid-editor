@@ -35,6 +35,7 @@ import { rowKeys, rowMatches, printSheetHtml } from '../app/src/shortcuts-os.js'
 import { comboOf, rowsWithCombo, freeText } from '../app/src/shortcuts-catch.js';
 import { filterSteps, agoText } from '../app/src/history-filter.js';
 import { alertKind } from '../app/src/md-alerts.js';
+import { alertHead } from '../app/src/md-alert-fold.js';
 import { markdownHtml } from '../app/src/markdown.js';
 import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
 import { pairsFor } from '../app/src/font-pairs.js';
@@ -435,12 +436,21 @@ for (const [what, ok] of [
 // an unknown marker and a plain quote stay quotes.
 {
   const tip = markdownHtml('> [!TIP]\n> Bring water');
+  const fold = markdownHtml('> [!NOTE]- More\n> Hidden words'), titled = markdownHtml('> [!TIP] Packing list\n> Water');
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   for (const [what, ok] of [
     ["alertKind('[!Warning]') is 'warning'", alertKind('[!Warning]') === 'warning'],
     ["alertKind('[!FOO]') is null", alertKind('[!FOO]') === null],
     ["markdownHtml('> [!TIP]\\n> Bring water') is a tip callout titled Tip holding <p>Bring water</p>, no <blockquote>", tip.includes('fe-callout-tip') && tip.includes('<span>Tip</span>') && tip.includes('<p>Bring water</p>') && !tip.includes('<blockquote>') && !tip.includes('[!TIP]')],
     ["markdownHtml('> [!FOO]\\n> x') stays a quote with its words", /<blockquote>[^]*\[!FOO\]/.test(markdownHtml('> [!FOO]\n> x'))],
     ["markdownHtml('> plain words') holds <blockquote>", markdownHtml('> plain words').includes('<blockquote>') && !markdownHtml('> plain words').includes('fe-callout')],
+    ["alertHead('[!TIP] Packing list') is { kind: 'tip', title: 'Packing list', fold: null }", same(alertHead('[!TIP] Packing list'), { kind: 'tip', title: 'Packing list', fold: null })],
+    ["alertHead('[!NOTE]-') has fold 'shut'", alertHead('[!NOTE]-')?.fold === 'shut'],
+    ["alertHead('[!warning]+ Mind the gap') is { kind: 'warning', title: 'Mind the gap', fold: 'open' }", same(alertHead('[!warning]+ Mind the gap'), { kind: 'warning', title: 'Mind the gap', fold: 'open' })],
+    ["alertHead('[!FOO] x') is null", alertHead('[!FOO] x') === null],
+    ["markdownHtml('> [!NOTE]- More\\n> Hidden words') is a shut <details> with a <summary> titled More", fold.includes('<details') && fold.includes('<summary') && fold.includes('More') && fold.includes('Hidden words') && !fold.includes(' open')],
+    ["markdownHtml('> [!NOTE]+ More\\n> x') is an open <details>", markdownHtml('> [!NOTE]+ More\n> x').includes('<details class="fe-alert-fold" open>')],
+    ["markdownHtml('> [!TIP] Packing list\\n> Water') is a tip titled Packing list, named 'Tip: Packing list', no <blockquote>", titled.includes('<span>Packing list</span>') && titled.includes('aria-label="Tip: Packing list"') && !titled.includes('<blockquote>')],
   ]) { total++; if (!ok) errors.push(`Markdown alerts: ${what}`); }
 }
 // Site Styles' Pairs with samples (font-pair-preview.js, ours): the heading in the Headings font over a paragraph line in the
