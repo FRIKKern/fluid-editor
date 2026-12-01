@@ -856,6 +856,7 @@ toolbar.addEventListener('click', (e) => {
     const before = JSON.stringify(model);
     const ids = [bid, ...sel.more];
     if (/^(gremove|align:|distribute:|match:|swap$)/.test(act) && anyLocked(ids.map((id) => B(sid, id)))) { note(sayLocked()); return; }
+    if (act === 'gremove') { removeSel(); return; } // the Delete key's path: removeOne, the note with its Undo, 'Removed 2 blocks'
     if (act === 'stack') stackBlocks();
     if (act === 'z+' || act === 'z-') groupZSwap(sid, ids, act === 'z+');
     if (act.startsWith('align:')) alignGroup(act.slice(6));
@@ -863,7 +864,6 @@ toolbar.addEventListener('click', (e) => {
     if (act.startsWith('match:')) matchGroup(act.slice(6));
     if (act === 'swap') swapGroup();
     if (act === 'gduplicate') ids.forEach((id, n) => duplicateBlock(sid, id, `-${n}`));
-    if (act === 'gremove') { S(sid).blocks = S(sid).blocks.filter((o) => !ids.includes(o.id)); sel = null; }
     renderSectionDom(sid);
     commit(before, act === 'swap' ? `Swapped ${ids.length} blocks` : `${btn.getAttribute('aria-label')} on ${ids.length} blocks`);
     return;
@@ -9939,8 +9939,7 @@ contextMenu.addEventListener('click', (e) => {
   if (act === 'paste-place') { if (!readClip()) return; pasteBlocks(sid, null, true); renderSectionDom(sid); commit(before, PLACE_STEP); return; }
   if (act === 'paste') pasteBlocks(sid);
   if (act === 'duplicate') duplicateBlock(sid, sel.bid);
-  if (act === 'delete' && anyLocked(selBlocks())) { note(sayLocked()); return; }
-  if (act === 'delete') { const ids = [sel.bid, ...(sel.more || [])]; S(sid).blocks = S(sid).blocks.filter((b) => !ids.includes(b.id)); sel = null; }
+  if (act === 'delete') { removeSel(); return; } // the Delete key's path (block-cut.js): lock check, the note with its Undo
   if (act === 'stack') stackBlocks();
   if (act.startsWith('z-')) arrangeIds(sid, menuIds(), act.slice(2));
   if (act === 'hide-desktop' || act === 'hide-mobile') hideBlocks(sid, [sel.bid, ...(sel.more || [])], act === 'hide-desktop' ? 'desktop' : 'mobile');

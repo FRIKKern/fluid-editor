@@ -98,6 +98,45 @@ const ga = evalJs(S, `(async () => {
 add('J14: Arrange > Move to front on a group of two puts both above the third, keeping their order, in one undo step', !ga.off && ga.moved.z.c < ga.moved.z.a && ga.moved.z.a < ga.moved.z.b && ga.moved.steps === 1 && ga.moved.closed, JSON.stringify({ off: ga.off, moved: ga.moved }));
 add('J14: with the group at the front Move to front is grey and Move to back is not; one undo gives 1, 2 and 3', ga.front.off && !ga.front.back && JSON.stringify(ga.undone) === '{"a":1,"b":2,"c":3}', JSON.stringify({ front: ga.front, undone: ga.undone }));
 
+// J14 (ours, block-cut.js): Shapes a on 2/2/4/6 and b on 2/10/4/14, both selected. The block menu's Delete on a takes both
+// off through the Delete key's path: the Removed note with its Undo, a step named 'Removed 2 blocks'; the note's Undo
+// brings both back. The group toolbar's Remove on both again shows the note too.
+const gd = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const L = (a) => ({ desktop: { area: a, z: 1 }, mobile: { area: [a[0], 2, a[2], 10], z: 1 } });
+  const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.rows = { desktop: 30, mobile: 30 };
+  s.blocks = [{ id: 'a', type: 'shape', layout: L([2, 2, 4, 6]) }, { id: 'b', type: 'shape', layout: L([2, 10, 4, 14]) }];
+  fe.load(next); await sleep(200);
+  for (const id of ['context-menu', 'arrange-menu']) document.getElementById(id).hidden = true;
+  const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, cm = document.getElementById('context-menu');
+  d.querySelector('section[data-section-id="' + s.id + '"]').scrollIntoView({ block: 'center' }); await sleep(100);
+  const block = (id) => d.querySelector('.fe-block[data-block-id="' + id + '"]');
+  const ids = () => fe.model.sections[1].blocks.map((b) => b.id).join();
+  const toast = () => { const t = document.querySelector('#stage .undo-toast'); return t && !t.hidden ? { text: t.querySelector('span').textContent, undo: t.querySelector('button')?.textContent || null } : null; };
+  const step = () => (document.querySelector('#panel pre.log')?.textContent || '').split('\\n')[0];
+  const group = async () => {
+    fe.select(s.id, 'a'); await sleep(60);
+    const r = block('b').getBoundingClientRect(), c = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, shiftKey: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+    block('b').dispatchEvent(new W.PointerEvent('pointerdown', { ...c, buttons: 1 })); d.dispatchEvent(new W.PointerEvent('pointerup', { ...c, buttons: 0 })); await sleep(100);
+    return [fe.sel?.bid, ...(fe.sel?.more || [])].join();
+  };
+  const grouped = await group(), depth = fe.undoDepth;
+  const q = block('a').getBoundingClientRect();
+  block('a').dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: q.left + 5, clientY: q.top + 5, button: 2 })); await sleep(80);
+  cm.querySelector('[data-cm="delete"]')?.click(); await sleep(150);
+  const menu = { ids: ids(), toast: toast(), step: step(), steps: fe.undoDepth - depth, closed: cm.hidden };
+  document.querySelector('#stage .undo-toast button')?.click(); await sleep(150);
+  const back = { ids: ids(), toast: toast(), depth: fe.undoDepth === depth };
+  const again = await group();
+  document.querySelector('#block-toolbar [data-tb="gremove"]')?.click(); await sleep(150);
+  const bar = { grouped: again, ids: ids(), toast: toast(), step: step() };
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  return JSON.stringify({ grouped, menu, back, bar });
+})()`);
+add('J14: the block menu\'s Delete on a group of two shows the Removed note with Undo, a step named Removed 2 blocks', gd.grouped === 'a,b' && gd.menu.ids === '' && gd.menu.toast?.text === 'Removed 2 blocks' && gd.menu.toast?.undo === 'Undo' && gd.menu.step === 'Removed 2 blocks' && gd.menu.steps === 1 && gd.menu.closed, JSON.stringify({ grouped: gd.grouped, menu: gd.menu }));
+add('J14: the note\'s Undo brings both blocks back and hides the note', gd.back.ids === 'a,b' && gd.back.toast === null && gd.back.depth, JSON.stringify(gd.back));
+add('J14: the group toolbar\'s Remove shows the Removed note too', gd.bar.grouped === 'a,b' && gd.bar.ids === '' && gd.bar.toast?.text === 'Removed 2 blocks' && gd.bar.step === 'Removed 2 blocks', JSON.stringify(gd.bar));
+
 // J08 with J14 (ours, not read on the oracle): two blocks on one area, Layers open, the second (back) row focused, Alt+ArrowUp.
 // The rows swap, the block that was behind paints on top, the focus stays on its row, one undo step, and one Cmd+Z puts
 // both back. ArrowDown, Home and End then move the focus through the rows.
