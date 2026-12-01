@@ -770,6 +770,8 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-embed-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .fe-embed-play { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; }
 .fe-embed-play svg { width: 28px; height: 28px; fill: #fff; }
+/* A Video or Embed block's Description, under its player (block-caption.js): Paragraph 3, line breaks kept; the player keeps its box. Ours. */
+.fe-block-caption { flex: none; margin: 12px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
 /* Embed and video placeholders (T7, T10): the editor shows them, the published page does not. */
 .sqs-embed-container .sqs-blockStatus, .sqs-code-container .sqs-blockStatus, .sqs-block-markdown .sqs-blockStatus, .removed-script, .sqs-block-video-placeholder--empty, .fluid-image-component-empty-state-node { display: none; }
 .sqs-block-code .sqs-code-container > :first-child, .sqs-block-markdown .sqs-block-content > :first-child { margin-top: 0; } /* the first paragraph sits at the top of the block (CAP-T10PULL.json) */

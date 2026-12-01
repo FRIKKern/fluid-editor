@@ -287,6 +287,22 @@ const hideOk = sectionCount(hidePage) === 2 && !hidePage.includes('hide-b') && v
 console.log(`A hidden section stays out of the export: ${hideOk ? 'yes' : `NO ${sectionCount(hidePage)} ${sectionCount(shownPage)}`}`);
 if (!hideOk) process.exitCode = 1;
 
+// A Video or Embed block's Description draws as a caption after its player, named by the player's aria-describedby;
+// none without one, and markup in it stays text.
+const capOf = (block) => renderSection({ ...base, blocks: [{ id: 'cap', layout, ...block }] }, { sections: [] });
+const capVideo = capOf({ type: 'video', video: { src: 'clip.mp4' }, description: 'Our studio, 2024' });
+const capEmbed = capOf({ type: 'embed', html: '<iframe src="https://example.com/map"></iframe>', description: 'Map of town' });
+const capUrl = capOf({ type: 'embed', embedUrl: 'https://youtu.be/dQw4w9WgXcQ', description: 'Map of town' });
+const capRight = (html, text) => {
+  const cap = html.match(/<p class="fe-block-caption[^"]*" id="([^"]+)">([^<]*)<\/p>/);
+  return !!cap && cap[2] === text && html.indexOf(cap[0]) > html.search(/<video\b|<iframe\b/) && html.includes(`aria-describedby="${cap[1]}"`);
+};
+const capOk = capRight(capVideo, 'Our studio, 2024') && capRight(capEmbed, 'Map of town') && capRight(capUrl, 'Map of town')
+  && !/fe-block-caption|aria-describedby/.test(capOf({ type: 'video', video: { src: 'clip.mp4' } }) + capOf({ type: 'embed', html: '<p>x</p>' }) + capOf({ type: 'video', video: { src: 'clip.mp4' }, description: '' }))
+  && capOf({ type: 'video', video: { src: 'clip.mp4' }, description: '<b>x</b>' }).includes('>&lt;b&gt;x&lt;/b&gt;</p>');
+console.log(`A Video or Embed Description draws as its caption: ${capOk ? 'yes' : 'NO'}`);
+if (!capOk) process.exitCode = 1;
+
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
   process.exitCode = 1;

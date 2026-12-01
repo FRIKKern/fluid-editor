@@ -35,6 +35,7 @@ import { SITE_ANIM_SCRIPT, siteAnimStyle, siteAnimAttr } from './site-anim.js';
 import { ACCORDION_MOTION_SCRIPT } from './accordion-motion.js';
 import { newTabLinks } from './new-tab-links.js';
 import { stillOf } from './embed-still.js';
+import { captionAttrs, captionHtml } from './block-caption.js';
 import { pageIconHtml } from './page-icon.js';
 import { visibleSections } from './section-hide.js';
 import { newsletterFormTag, newsletterPostHtml } from './newsletter-post.js';
@@ -664,14 +665,14 @@ function blockInner(b, model) {
         const inner = pic
           ? `<button type="button" class="fe-embed-thumb" aria-label="${pic === b.embedThumbSrc ? 'Play' : 'Play video'}" data-embed-player="${escapeHtml(frame.replace(player, `${player}${player.includes('?') ? '&' : '?'}autoplay=1`))}"><img src="${escapeHtml(pic)}" alt=""${lazyAttrs()}><span class="fe-embed-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></button>`
           : frame;
-        return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-embed embed-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-embed-container"><div class="fe-embed-video">${inner}</div></div></div></div>`;
+        return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-embed embed-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-embed-container"><div class="fe-embed-video"${captionAttrs(b)}>${inner}</div>${captionHtml(b)}</div></div></div>`;
       }
       const status = `<div class="sqs-blockStatus"${b.embedInvalid ? ' data-state="invalid"' : ''}><div class="sqs-blockStatus-box"><div class="sqs-blockStatus-box-title">Embed Block</div><div class="sqs-blockStatus-box-message">${b.embedInvalid ? 'Enter a valid embed URL or code.' : 'Add an embed URL or code.'}</div></div></div>`;
-      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-embed embed-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-embed-container">${b.html ? withoutScripts(b.html) : status}</div></div></div>`;
+      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-embed embed-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-embed-container">${!b.html ? status : captionAttrs(b) ? `<div${captionAttrs(b)}>${withoutScripts(b.html)}</div>${captionHtml(b)}` : withoutScripts(b.html)}</div></div></div>`;
     }
     case 'video':
       {
-      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-video video-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${b.html ? `<div>${b.html}</div>` : b.video?.src ? `<div>${videoPlayerHtml(b)}</div>` : `<div class="${videoBoxClass(b)}">${VIDEO_PLACEHOLDER}</div>`}</div></div>`;
+      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-video video-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${b.html ? `<div${captionAttrs(b)}>${b.html}</div>${captionHtml(b)}` : b.video?.src ? `<div${captionAttrs(b)}>${videoPlayerHtml(b)}</div>${captionHtml(b)}` : `<div class="${videoBoxClass(b)}">${VIDEO_PLACEHOLDER}</div>`}</div></div>`;
     }
     // A Markdown block (parity/findings/CAP-T10PRE.json, CAP-T10MD.json): its placeholder shows in the editor and in Preview (CAP-T10MD9.json); hidden on the published page, inferred.
     case 'markdown':
