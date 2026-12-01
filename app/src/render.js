@@ -18,6 +18,7 @@ import { tileOf, tileHtml } from './standin-tiles.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { MAP_PAN_SCRIPT, placeMap } from './map-pan.js';
 import { mapNameAttrs, mapPinHtml } from './map-place.js';
+import { htmlLangAttrs, seoHeadHtml } from './page-seo.js';
 import { pageSchemaHtml } from './page-schema.js';
 import { LIGHTBOX_SCRIPT } from './lightbox.js';
 import { LIGHTBOX_GALLERY_SCRIPT } from './lightbox-gallery.js';
@@ -1314,10 +1315,10 @@ export function pageDescription(model) {
 }
 // The head tags that carry it, with the title as og:title; an empty page gets no description tags. Beside them the tab
 // icon and link-preview picture (page-icon.js); `base`, page.html's own address, makes a site-path picture absolute.
-// Last, the structured data search engines read (page-schema.js). A page marked noindex (page-missing.js) asks them to skip it.
+// Last, the structured data search engines read (page-schema.js). A page marked noindex (page-missing.js), or hidden from search (page-seo.js), asks them to skip it.
 export function pageMetaHtml(model, base) {
   const title = escapeHtml(model.title || 'Page'), d = escapeHtml(pageDescription(model));
-  return `<meta property="og:title" content="${title}">${model.noindex ? '\n<meta name="robots" content="noindex">' : ''}${d ? `\n<meta name="description" content="${d}">\n<meta property="og:description" content="${d}">` : ''}\n${pageIconHtml(model, base)}\n${pageSchemaHtml(model)}`;
+  return `<meta property="og:title" content="${title}">${model.noindex ? '\n<meta name="robots" content="noindex">' : ''}${seoHeadHtml(model)}${d ? `\n<meta name="description" content="${d}">\n<meta property="og:description" content="${d}">` : ''}\n${pageIconHtml(model, base)}\n${pageSchemaHtml(model)}`;
 }
 
 // slug: the page's own name ('home' for the demo), whose header link the file marks aria-current, as page.html does.
@@ -1347,7 +1348,7 @@ phone.addEventListener('change', () => startPageMotion(document, rowsOf, { calm:
 }
 function exportPage(model, siteCss, slug) {
   return `<!doctype html>
-<html lang="en">
+<html ${htmlLangAttrs(model)}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

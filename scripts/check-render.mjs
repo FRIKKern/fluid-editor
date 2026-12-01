@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { sectionCss, renderSection, renderPage, renderHeader, headerTheme, exportHtml, setLiveView, socialKind, socialHtml } from '../app/src/render.js';
+import { pageLang } from '../app/src/page-seo.js';
 import { demoModel } from '../app/src/demo.js';
 import { siteFiles, zipFiles, crc32 } from '../app/src/export-site.js';
 import { exportFiles } from '../app/src/export-pictures.js';
@@ -209,6 +210,14 @@ const metaOk = metaOf(exportHtml(demoModel(), '')) === demoCut
   && !/name="description"|og:description/.test(exportHtml({ header: { title: 'x' }, title: 'x', sections: [] }, ''));
 console.log(`Exported page carries a meta description: ${metaOk ? 'yes' : `NO ${JSON.stringify(metaOf(exportHtml(demoModel(), '')))}`}`);
 if (!metaOk) process.exitCode = 1;
+
+// Page Settings' Hide from Search Engines puts robots noindex in the file, and its Language sets <html lang>, with
+// dir="rtl" for Arabic and Hebrew; the plain demo stays lang="en" with no robots tag; an unknown code is English.
+const seoPage = exportHtml({ ...demoModel(), hideFromSearch: true, lang: 'ar' }, ''), plainPage = exportHtml(demoModel(), '');
+const seoOk = seoPage.startsWith('<!doctype html>\n<html lang="ar" dir="rtl">') && seoPage.includes('name="robots" content="noindex"')
+  && plainPage.includes('<html lang="en">') && !plainPage.includes('name="robots"') && pageLang({ lang: 'xx' }) === 'en';
+console.log(`Export carries Hide from Search Engines and the page's Language: ${seoOk ? 'yes' : `NO ${seoPage.slice(0, 60)}`}`);
+if (!seoOk) process.exitCode = 1;
 
 // Export puts an uploaded (blob:) video in the file as a data: address of its own type; one that cannot be read is left
 // out with no src and listed; an https video and the model itself stay as they were.

@@ -18,6 +18,7 @@
 import { renderPage, renderHeader, headerTheme, renderFooter, pageBlocks, pageMetaHtml, HEADER_SCRIPT, MENU_SCRIPT, ACCORDION_SCRIPT, VIDEO_SCRIPT, SHAPE_SCRIPT, MAP_SCRIPT } from './src/render.js';
 import { demoModel } from './src/demo.js';
 import { missingModel } from './src/page-missing.js';
+import { pageLang, pageDir } from './src/page-seo.js';
 import { visibleSections } from './src/section-hide.js';
 import { IMAGE_EFFECT_SCRIPT } from './src/image-effects.js';
 import { siteStylesHead } from './src/site-style-packs.js';
@@ -79,6 +80,7 @@ const PAGES = new Set(['home', 'services', 'about', 'contact']);
 let headNodes = [], headerOff = null;
 const draw = () => {
   if (model.title) document.title = model.title;
+  document.documentElement.lang = pageLang(model); document.documentElement.dir = pageDir(model); // page-seo.js
   for (const n of headNodes) n.remove();
   const mark = document.head.lastChild;
   document.head.insertAdjacentHTML('beforeend', pageMetaHtml(model, location.href));
