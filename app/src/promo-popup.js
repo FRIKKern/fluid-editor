@@ -6,12 +6,14 @@
 // Bar is. On the published page and in Export HTML the pop-up opens as a modal dialog when its trigger fires, named by its
 // Title, holding the focus; Close, Escape, a press on the shade or Back close it, under the lightbox's scroll lock (the
 // root's feScroll and feUnlock). It shows once per visitor per period, kept in this browser.
+// A Layout (promo-layouts.js) picks Card, Side panel, Bar or Full screen; Side panel and Bar are non-modal regions instead.
 import { newsletterFormTag, newsletterPostHtml } from './newsletter-post.js';
 import { THANKS } from './form-thanks.js';
 import { promoCodeOf, promoCodeHtml } from './promo-code.js';
+import { layoutOf, modal, layoutCss, layoutRowHtml } from './promo-layouts.js';
 
 export const PROMO_KEY = 'fluid-editor:promo:v1';
-export const PROMO_DEFAULTS = { on: false, title: '', words: '', image: '', action: 'button', label: 'Learn more', href: '', post: { message: THANKS }, trigger: { seconds: 5 }, days: 7, pages: 'all', page: '', code: '', codeAfterSignUp: false };
+export const PROMO_DEFAULTS = { on: false, title: '', words: '', image: '', action: 'button', label: 'Learn more', href: '', post: { message: THANKS }, trigger: { seconds: 5 }, days: 7, pages: 'all', page: '', code: '', codeAfterSignUp: false, layout: 'card' };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const safeLink = (u) => (/^(https?:\/\/|\/|#|mailto:|tel:)/i.test(String(u || '').trim()) ? String(u).trim() : '');
 const safePicture = (u) => (/^(https?:\/\/|\/|data:image\/)/i.test(String(u || '').trim()) ? String(u).trim() : '');
@@ -52,9 +54,10 @@ export function promoPopupHtml(model, script = false) {
     ? `<div class="newsletter-form-wrapper newsletter-form-wrapper--layoutStack newsletter-form-wrapper--alignCenter">${newsletterFormTag(b)}<div class="newsletter-form-body"><div class="newsletter-form-fields-wrapper form-fields"><div class="newsletter-form-field-wrapper form-item field email required"><label class="newsletter-form-field-label title">Email Address</label><input class="newsletter-form-field-element field-element" type="email" placeholder="Email Address" aria-label="Email Address" autocomplete="email" required></div></div> <div class="newsletter-form-button-wrapper submit-wrapper"><button class="newsletter-form-button" type="submit"><span class="newsletter-form-button-label">Sign Up</span></button></div></div>${newsletterPostHtml(b, promoCodeHtml(p, true))}</form></div>`
     : href ? `<a class="fe-promo-button" href="${esc(href)}">${esc(p.label || 'Learn more')}</a>` : '';
   const after = p.trigger.scroll != null ? `p:${p.trigger.scroll}` : `s:${p.trigger.seconds}`;
-  const name = p.title.trim() ? ' aria-labelledby="fe-promo-title"' : ' aria-label="Pop-up"';
-  return `<div class="fe-promo" hidden data-after="${after}" data-days="${p.days}" data-mark="${markOf(`${p.title}|${words}|${p.action}${p.code ? `|${p.code}` : ''}`)}"><style>${CSS}</style><div class="fe-promo-shade"></div>`
-    + `<div class="fe-promo-box" role="dialog" aria-modal="true"${name}><button type="button" class="fe-promo-close" aria-label="Close">×</button>`
+  const name = p.title.trim() ? ' aria-labelledby="fe-promo-title"' : ' aria-label="Pop-up"', lay = layoutOf(p), shut = modal(lay); // Side panel and Bar: no shade, no hold
+  return `<div class="fe-promo fe-promo-${lay}" hidden data-after="${after}" data-days="${p.days}" data-mark="${markOf(`${p.title}|${words}|${p.action}${p.code ? `|${p.code}` : ''}`)}"><style>${CSS}
+${layoutCss()}</style>${shut ? '<div class="fe-promo-shade"></div>' : ''}`
+    + `<div class="fe-promo-box" ${shut ? 'role="dialog" aria-modal="true"' : 'role="region"'}${name}><button type="button" class="fe-promo-close" aria-label="Close">×</button>`
     + `${pic ? `<img class="fe-promo-pic" src="${esc(pic)}" alt="">` : ''}${p.title.trim() ? `<h2 class="fe-promo-title" id="fe-promo-title">${esc(p.title.trim())}</h2>` : ''}`
     + `${words ? `<div class="fe-promo-words">${words.split(/\n+/).map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : ''}${promoCodeHtml(p)}${act}</div></div>`
     + (script ? `<script>${PROMO_SCRIPT}</script>` : '');
@@ -69,6 +72,7 @@ export function bindPromoPopup(doc) {
   try { const k = JSON.parse(w.localStorage.getItem(KEY)); if (k && k.mark === mark && Date.now() - k.at < age) return; } catch {}
   const ac = new AbortController(), signal = ac.signal;
   w.feOffPromo = ac;
+  const held = !!box.querySelector('[aria-modal="true"]'); // a Side panel or Bar leaves the page usable: no scroll lock, no Back step, no focus hold
   let from = null, pushed = false, going = 0, timer = 0, locked = false;
   const lock = () => { // the lightbox's lock (lightbox.js): one count on the root, the last to close puts the page back
     locked = true;
@@ -87,23 +91,27 @@ export function bindPromoPopup(doc) {
     if (!box.isConnected || !box.hidden || signal.aborted) return;
     ac.abort(); w.feOffPromo = null; // it fires once
     try { w.localStorage.setItem(KEY, JSON.stringify({ mark, at: Date.now() })); } catch {}
-    from = doc.activeElement; box.hidden = false; lock();
+    from = doc.activeElement; box.hidden = false;
+    if (!held) return;
+    lock();
     if (!w.frameElement) { w.history.pushState({ fePromo: true }, ''); pushed = true; }
     box.querySelector('.fe-promo-close').focus();
   };
   const close = (popped) => {
     if (box.hidden) return;
+    const inside = box.contains(doc.activeElement);
     box.hidden = true;
     if (pushed) { pushed = false; if (!popped) { going++; w.history.back(); } }
     if (locked) { locked = false; r.feUnlock?.(); }
+    if (!held && !inside) return; // the visitor is elsewhere on the page: leave the focus there
     if (from && from !== doc.body && from.isConnected) from.focus(); else doc.activeElement?.blur?.();
   };
   w.feClosePromo = () => close();
   box.querySelector('.fe-promo-close').addEventListener('click', () => close());
-  box.querySelector('.fe-promo-shade').addEventListener('click', () => close());
+  box.querySelector('.fe-promo-shade')?.addEventListener('click', () => close());
   box.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
-    if (e.key !== 'Tab') return;
+    if (e.key !== 'Tab' || !held) return;
     const all = [...box.querySelectorAll('button, a[href], input')].filter((x) => x.getClientRects().length), i = all.indexOf(doc.activeElement);
     e.preventDefault();
     all[i < 0 ? 0 : (i + (e.shiftKey ? -1 : 1) + all.length) % all.length]?.focus();
@@ -131,7 +139,7 @@ export function openPromoPopup({ read, save, back }) {
   host.className = 'page-settings';
   host.innerHTML = `<div class="ps-shade" data-ps="cancel"></div><div class="ps-dialog" role="dialog" aria-modal="true" aria-labelledby="pp-head"><h2 class="ps-head" id="pp-head">Promotional Pop-up</h2>
 <label class="ps-switch"><input type="checkbox" data-k="on" role="switch"${now.on ? ' checked' : ''}>On</label>
-${field('title', 'Title', now.title)}<label class="ps-label">Words<textarea class="ps-desc" data-k="words" rows="3">${esc(now.words)}</textarea></label>${field('code', 'Code', now.code)}<span class="ps-hidden-note" data-for="code-error" role="alert" style="color:#c00" hidden></span>${field('image', 'Picture link', now.image)}
+${field('title', 'Title', now.title)}<label class="ps-label">Words<textarea class="ps-desc" data-k="words" rows="3">${esc(now.words)}</textarea></label>${field('code', 'Code', now.code)}<span class="ps-hidden-note" data-for="code-error" role="alert" style="color:#c00" hidden></span>${field('image', 'Picture link', now.image)}${layoutRowHtml(now)}
 ${pick('action', 'Action', [['button', 'Button'], ['email', 'Email sign-up']], now.action === 'email' ? 'email' : 'button')}
 ${field('label', 'Button label', now.label)}${field('href', 'Button link', now.href)}<label class="ps-switch" data-for="after"><input type="checkbox" data-k="after"${now.codeAfterSignUp ? ' checked' : ''}>Show code after sign-up</label><label class="ps-label" data-for="message">Message after sign-up<textarea class="ps-desc" data-k="message" rows="2">${esc(now.post?.message ?? THANKS)}</textarea></label>
 ${pick('when', 'Trigger', [['seconds', 'After a number of seconds'], ['scroll', 'After scrolling a share of the page']], scroll ? 'scroll' : 'seconds')}
@@ -146,7 +154,7 @@ ${pick('pages', 'Pages', [['all', 'All pages'], ['this', 'This page only']], now
     const n = +v('amount').value, when = v('when').value, code = promoCodeOf({ code: v('code').value }), bad = host.querySelector('[data-for="code-error"]');
     if (keep && code.error) { bad.textContent = code.error; bad.hidden = false; v('code').focus(); return; } // Save waits
     const next = { on: v('on').checked, title: v('title').value.trim(), words: v('words').value.trim(), image: v('image').value.trim(), action: v('action').value, label: v('label').value.trim() || PROMO_DEFAULTS.label, href: v('href').value.trim(), post: { message: v('message').value.trim() || THANKS }, code: code.code || '', codeAfterSignUp: v('after').checked,
-      trigger: when === 'scroll' ? { scroll: num(n, 50, 1, 100) } : { seconds: num(n, 5, 0, 3600) }, days: num(v('days').value, 7, 0, 3650), pages: v('pages').value };
+      trigger: when === 'scroll' ? { scroll: num(n, 50, 1, 100) } : { seconds: num(n, 5, 0, 3600) }, days: num(v('days').value, 7, 0, 3650), pages: v('pages').value, layout: layoutOf({ layout: v('layout').value }) };
     host.remove(); back?.focus?.();
     if (keep && JSON.stringify(next) !== JSON.stringify(Object.fromEntries(Object.keys(next).map((k) => [k, now[k]])))) save(next);
   };

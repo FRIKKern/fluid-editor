@@ -16,6 +16,8 @@ import { checkoutOf, checkoutHref, buyRowHtml } from '../app/src/product-buy.js'
 import { listMarkerCss, setListMarker } from '../app/src/list-markers.js';
 import { simulate, hardPairs } from '../app/src/palette-cvd.js';
 import { pixelateInto } from '../app/src/image-redact.js';
+import { layoutOf, modal, layoutCss } from '../app/src/promo-layouts.js';
+import { promoPopupHtml } from '../app/src/promo-popup.js';
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
@@ -129,6 +131,19 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   const part = pixelateInto(pic(), 4, 4, [2, 2, 10, 10], 2);
   if (String([...part.slice(0, 4)]) !== '0,0,0,255') throw new Error(`pixelateInto [2, 2, 10, 10] changes pixel (0, 0): ${[...part.slice(0, 4)]}`);
   if (String(pixelateInto(pic(), 4, 4, [1, 1, 0, 3], 2)) !== String(pic())) throw new Error('pixelateInto a zero width box changes the picture');
+}
+
+// The Promotional Pop-up's Layout (promo-layouts.js): a known layout is kept, an odd one is the Card; Card and Full screen are
+// modal, Side panel and Bar are not; a Side panel turns into a bottom sheet on phones; a Bar is a region without aria-modal.
+{
+  if (layoutOf({ layout: 'side' }) !== 'side' || layoutOf({ layout: 'odd' }) !== 'card' || layoutOf({}) !== 'card') throw new Error(`layoutOf side gives ${layoutOf({ layout: 'side' })}, odd gives ${layoutOf({ layout: 'odd' })}`);
+  if (modal('full') !== true || modal('card') !== true || modal('bar') !== false || modal('side') !== false) throw new Error('modal: Card and Full screen hold the page, Side panel and Bar do not');
+  const css = layoutCss();
+  if (!css.includes('.fe-promo-side') || !/@media \(max-width:767px\)\{\.fe-promo-side\{inset:auto 0 0 0/.test(css)) throw new Error('layoutCss has no Side panel, or no 767px rule making it a bottom sheet');
+  const bar = promoPopupHtml({ promoPopup: { on: true, title: 'Sale', layout: 'bar' } });
+  if (!bar.includes('role="region"') || bar.includes('aria-modal') || bar.includes('class="fe-promo-shade"') || !bar.includes('class="fe-promo fe-promo-bar"')) throw new Error('a Bar pop-up is not a region without aria-modal and shade');
+  const card = promoPopupHtml({ promoPopup: { on: true, title: 'Sale' } });
+  if (!card.includes('role="dialog" aria-modal="true"') || !card.includes('class="fe-promo-shade"') || !card.includes('class="fe-promo fe-promo-card"')) throw new Error('a Card pop-up is no longer a modal dialog');
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
