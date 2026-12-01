@@ -6,6 +6,8 @@ import { BASE } from './lib/base.mjs';
 import { renderSection } from '../app/src/render.js';
 import { hoursLine } from '../app/src/map-hours.js';
 import { clockIn } from '../app/src/map-hours-zone.js';
+import { drawFrom } from '../app/src/line-draw.js';
+import { COUNT_UP_SCRIPT } from '../app/src/count-up.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/T11.json', import.meta.url)));
@@ -50,6 +52,7 @@ const stroke = () => q(`const l = block('${id}').querySelector('.fe-line line'),
 const lineSet = (k, v) => click(`panel.querySelector('[data-line-set="${k}"][data-v="${v}"]')`, 300);
 const pubLine = () => { const s = q(`return JSON.stringify(fe.model.sections[1]);`); const h = renderSection(s, { sections: [] }); const i = h.indexOf(`id="block-${id}"`), j = i < 0 ? -1 : h.indexOf('</svg>', i), m = j < 0 ? '' : h.slice(i, j); return m ? { dash: (m.match(/stroke-dasharray="([^"]*)"/) || [])[1] || '', cap: (m.match(/stroke-linecap="([^"]*)"/) || [])[1] } : null; };
 add('Line style: Style and Ends rows', q(`return JSON.stringify(['lineStyle:solid', 'lineStyle:dashed', 'lineStyle:dotted', 'lineEnds:square', 'lineEnds:round'].every((k) => { const [a, v] = k.split(':'); return !!panel.querySelector('[data-line-set="' + a + '"][data-v="' + v + '"]'); }));`));
+add('Line draw: Draw in row with Off, From start, From middle', q(`return JSON.stringify(['off', 'start', 'middle'].every((v) => !!panel.querySelector('[data-line-set="lineDraw"][data-v="' + v + '"]')));`));
 lineSet('lineStyle', 'dashed');
 const dashed = stroke(), pubDashed = pubLine();
 add('Line style: Dashed 4px draws dashes of 12, gaps of 8', dashed.dash === '12 8' && dashed.cap === 'butt' && dashed.width === '4', JSON.stringify(dashed));
@@ -65,6 +68,14 @@ lineSet('lineStyle', 'solid'); lineSet('lineEnds', 'square');
 q(`const next = JSON.parse(JSON.stringify(fe.model)); delete next.sections[1].blocks.find((x) => x.id === '${id}').thickness; fe.load(next); await sleep(300); return 'true';`);
 const solid = stroke();
 add('Line style: Solid draws the 1px rule as before', solid.hr === true && !q(`const b = fe.model.sections[1].blocks.find((x) => x.id === '${id}'); return JSON.stringify(!!(b.lineStyle || b.lineEnds));`), JSON.stringify(solid));
+
+// Draw in (line-draw.js): published, the line's svg carries data-draw only with the row on; words draw from the middle; the page
+// script that grows it rides on COUNT_UP_SCRIPT and parses as source.
+const ldSec = q(`return JSON.stringify(fe.model.sections[1]);`), ldLine = (v) => { const s2 = JSON.parse(JSON.stringify(ldSec)), b = s2.blocks.find((x) => x.id === id); if (v) b.lineDraw = v; else delete b.lineDraw; return renderSection(s2, { sections: [] }); };
+add('Line draw: From start marks the published svg', ldLine('start').includes('data-draw="start"'));
+add('Line draw: unset has no data-draw', !ldLine(null).includes('data-draw'));
+add('Line draw: drawFrom start, middle, words', drawFrom('middle', false) === 'middle' && drawFrom('start', true) === 'middle' && drawFrom('start', false) === 'start' && drawFrom('off', false) === '');
+add('Line draw: page script parses and holds bindLineDraw', (() => { try { new Function(COUNT_UP_SCRIPT); return COUNT_UP_SCRIPT.includes('bindLineDraw'); } catch { return false; } })());
 
 // Social Links
 ({ id } = await fresh('Social Links'));
