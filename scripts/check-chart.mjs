@@ -242,6 +242,19 @@ if (isMainThread) {
   // Proof that the round trip comparison can fail: a bare comma split loses the cell.
   is('a bare comma split would fail the round trip', JSON.stringify(chartCsv(d).split('\n').map((l) => l.split(','))) !== JSON.stringify(d));
 
+  // Import tables (chart-import-tables.js): a Markdown table, an HTML table, a semicolon CSV; plain CSV keeps its reader.
+  const { tableKindOf, readMarkdownTable, readHtmlTable, readDelimited } = await import('../app/src/chart-import-tables.js');
+  const j = JSON.stringify, md = readMarkdownTable('| City | Sales |\n|:--|--:|\n| Oslo | 12 |');
+  is(`import: readMarkdownTable gives [['City', 'Sales'], ['Oslo', '12']] (${j(md)})`, j(md) === j([['City', 'Sales'], ['Oslo', '12']]));
+  const ht = readHtmlTable('<table><tr><th>A</th><th>B</th></tr><tr><td><b>x</b></td><td>3</td></tr></table>');
+  is(`import: readHtmlTable gives [['A', 'B'], ['x', '3']] (${j(ht)})`, j(ht) === j([['A', 'B'], ['x', '3']]));
+  const span = readHtmlTable('<table><tr><td colspan="2">Q &amp; A</td></tr><tr><td>1</td><td>2</td><td>3</td></tr></table>');
+  is(`import: a colspan cell repeats and a short row is padded (${j(span)})`, j(span) === j([['Q & A', 'Q & A', ''], ['1', '2', '3']]));
+  is(`import: tableKindOf('a;b\\n1;2') is 'semicolon' (${tableKindOf('a;b\n1;2')})`, tableKindOf('a;b\n1;2') === 'semicolon');
+  is(`import: readDelimited('a;b\\n1;2', ';') gives [['a', 'b'], ['1', '2']] (${j(readDelimited('a;b\n1;2', ';'))})`, j(readDelimited('a;b\n1;2', ';')) === j([['a', 'b'], ['1', '2']]));
+  is(`import: tableKindOf('a,b\\n1,2') is 'csv' (${tableKindOf('a,b\n1,2')})`, tableKindOf('a,b\n1,2') === 'csv');
+  is(`import: parseCsv reads a Markdown table and a tab block (${j(parseCsv('| City | Sales |\n|---|---|\n| Oslo | 12 |'))})`, j(parseCsv('| City | Sales |\n|---|---|\n| Oslo | 12 |')) === j(md) && j(parseCsv('a\tb\n1\t2')) === j([['a', 'b'], ['1', '2']]));
+
   // Chart Data's totals line (chart-stats.js): a cell that is no number is left out and counted, an empty one left out.
   const { seriesStats, statsHtml } = await import('../app/src/chart-stats.js');
   const st = seriesStats([['', 'A', 'B'], ['x', '10', 'n/a'], ['y', '30', '4']]);
