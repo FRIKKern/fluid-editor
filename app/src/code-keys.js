@@ -1,4 +1,5 @@
-import { foldsOf, fullOf, realOf, foldReplace } from './code-fold.js';
+import { foldsOf, fullOf, realOf, foldReplace, showRange } from './code-fold.js';
+import { matchOf } from './code-look.js';
 
 // Cmd+] and Cmd+[ (Ctrl on other systems) in a Code or Markdown block's editor, in the panel and in the Code Editor view:
 // two spaces more, or up to two fewer, at the start of each line the selection touches (or the caret's line). Ours, not
@@ -75,4 +76,23 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault(); e.stopPropagation();
   const r = indentLines(fullOf(f), realOf(f, f.selectionStart), realOf(f, f.selectionEnd), way === 'out');
   if (r.value !== fullOf(f)) write(f, r, f.selectionDirection);
+}, true);
+
+// Cmd+Shift+\ (Ctrl elsewhere): the caret to the partner of the bracket or tag beside it, the pair the editor marks; a
+// fold over it opens and its line comes into sight. Nothing moves with no pair or with a selection. Ours, not read on the oracle.
+document.addEventListener('keydown', (e) => {
+  const f = e.target.matches?.(FIELD) ? e.target : null;
+  if (!f || !(e.code === 'Backslash' || e.key === '\\' || e.key === '|') || !(e.metaKey || e.ctrlKey) || !e.shiftKey || e.altKey) return;
+  e.preventDefault(); e.stopPropagation();
+  if (f.selectionStart !== f.selectionEnd) return;
+  const to = matchOf(fullOf(f), realOf(f, f.selectionStart), f.closest('.bp-code')?.dataset.lang);
+  if (to == null) return;
+  const folded = foldsOf(f);
+  showRange(f, to, to);
+  if (folded) f.dispatchEvent(new Event('input', { bubbles: true }));
+  document.dispatchEvent(new Event('selectionchange')); // editor.js paints the band on the caret's line now
+  const band = f.closest('.bp-code').querySelector('.bp-code-band');
+  if (!band || band.hidden) return;
+  const top = parseFloat(band.style.top), h = parseFloat(band.style.height) || 22;
+  if (top < f.scrollTop || top + h > f.scrollTop + f.clientHeight) f.scrollTop = Math.max(0, top - f.clientHeight / 3);
 }, true);

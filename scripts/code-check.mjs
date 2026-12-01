@@ -10,6 +10,7 @@ import { evalJs, goto, viewport, pause, ensureVisible, browser, drag, mouse } fr
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { lookJs } from './lib/sample-look.mjs';
+import { matchOf as jumpOf } from '../app/src/code-look.js';
 
 const FULL = process.argv.includes('--full');
 // Any other argument is refused before the browser is used: a misspelt --full would run the short way, write nothing and exit 0.
@@ -863,6 +864,16 @@ await matchCase('HTML, the name', 'html', '<p>x</p>', 2, MODES.reads['html match
 await matchCase('HTML, the end', 'html', '<p>x</p>', 8, MODES.reads['html match, the end'].panelCss);
 await modeIs('html'); await setText(CODE_FIELD, '<p>x</p>'); evalJs(S, `(() => { document.querySelector('#block-panel ${CODE_FIELD}').select(); return 'true'; })()`); await pause(120);
 add('Match: a selection marks nothing (inferred)', matchOf().length === 0, JSON.stringify(matchOf()));
+// Cmd+Shift+\\ takes the caret to the marked partner and back (code-keys.js, ours).
+{
+  await modeIs('css'); await setText(CODE_FIELD, 'a { b: c; }'); fCaret(3); await pause(120);
+  const at = () => evalJs(S, `(() => { const f = document.querySelector('#block-panel ${CODE_FIELD}'); return JSON.stringify([f.selectionStart, f.selectionEnd]); })()`);
+  await key('Meta+Shift+Backslash'); const there = at();
+  await key('Meta+Shift+Backslash'); const back = at();
+  add('Cmd+Shift+\\ to the partner and back', there.join() === '10,10' && back.join() === '3,3', JSON.stringify([there, back]));
+  const tagTo = jumpOf('<div><p></p></div>', 2, 'html');
+  add('matchOf: a div\'s name to its end tag\'s', tagTo === 15, String(tagTo));
+}
 await freshMd();
 for (const [what, text, at, name, only] of [['Markdown, a bracket', '[a](/x)', 1, 'caret after a bracket', 2], ['Markdown, a tag\'s name', '<b>x</b>', 2, 'caret in a tag', 1], ['Markdown, none to match', '(a', 1, 'no match', 1]]) {
   await setMd(text); caret(at); evalJs(S, `(() => { document.querySelector('#block-panel ${MD_FIELD}').dispatchEvent(new Event('select')); return 'true'; })()`); await pause(120);

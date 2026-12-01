@@ -378,6 +378,18 @@ export function matchMarks(s, head, lang) {
   return (head > 0 && bracketAt(s, head - 1)) || bracketAt(s, head) || [];
 }
 
+// Where Cmd+Shift+\ takes the caret (code-keys.js): beside a bracket, to the same side of its partner's within the pair
+// or outside it; in a tag's name, to the same place in its partner's; on a tag's own brackets, to its other end. null
+// with no pair.
+export function matchOf(s, head, lang) {
+  const m = matchMarks(s, head, lang);
+  if (m.length !== 2) return null;
+  const [[a, b], [c, d]] = m;
+  if (s[a] === '<') return head === d ? a : d;
+  if (PAIRS[s[a]]) return c + (b - head);
+  return c + (head - a);
+}
+
 const READERS = { markdown: markMarkdown, html: (p) => markHtml(p, 0, p.text.length), css: (p) => markCss(p, 0, p.text.length), javascript: (p) => markJs(p, 0, p.text.length) };
 // Each line as HTML. head is the caret, for the matching marks, or null with a selection. more: other [from, to, class] marks.
 export function codeLines(text, lang, head = null, more = []) {
