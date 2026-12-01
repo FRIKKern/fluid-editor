@@ -13,6 +13,7 @@ import { imageShapeById } from './image-shapes.js';
 import { renewIds, copySectionIds } from './block-ids.js';
 import { dropCopies, DRAG_COPY_LABEL } from './drag-copy.js'; import { bindMeasureGaps } from './measure-gaps.js'; import { heldGap, clearGap, newSectionAreas, dressLike, NEW_SECTION_LABEL } from './drop-new-section.js';
 import { dragAxis } from './drag-axis.js';
+import { showSpacing, clearSpacing } from './drag-spacing.js';
 import { duplicateGroup } from './group-dup.js';
 import { isBesideKey, besideArea } from './duplicate-beside.js'; import { bindTidy, tidy } from './tidy-section.js';
 import { keepsShape, ratioOf, shapeRows } from './resize-ratio.js';
@@ -1200,12 +1201,19 @@ function flagNeighbours(g, t) {
     if (marks) setMarks(marks, { near: !mine && gapC <= 1 && gapR <= 1, w, h });
   }
   setMarks(g.tind, { w: anyW, h: anyH });
+  markSpacing(g, t);
   if (gridShown()) boldNumbers(feEl(g.sid), t); // Show Grid: the held block's columns and rows in bold
   // The target's size in columns and rows, and for a move where it lands (gesture-badge.js).
   showSizeBadge(g.tind, t, g.type === 'move');
   // The center line turns solid yellow when the target is centered (GUIDES.json).
   // A held block sets this itself in updateMove, from where it is and not from its target.
   if (g.type !== 'move') g.line?.classList.toggle('is-centered', t[1] + t[3] === 2 * centerLine());
+}
+
+// Gaps from the target (a group's box) equal to another gap are marked; the held blocks are not measured (drag-spacing.js).
+function markSpacing(g, t) {
+  const held = new Set([g.bid, ...(g.members || []), ...(g.more || []).map((o) => o.id)]);
+  showSpacing(feEl(g.sid), t, S(g.sid).blocks.filter((o) => !held.has(o.id)).map((o) => lay(o).area));
 }
 
 function setMarks(el, { near = false, w = false, h = false }) {
@@ -1224,6 +1232,7 @@ function marksLayer(fe, cls, area, z) {
 
 function clearFlags(sid) {
   clearSizeBadge(feEl(sid));
+  clearSpacing(feEl(sid));
   for (const el of feEl(sid).querySelectorAll(':scope > .fe-block')) {
     el.dataset.isNearDraggedBlock = 'false';
     el.dataset.isMatchingWidth = 'false';
@@ -1869,7 +1878,7 @@ function beginMove(e) {
   const g = prepare(e, 'move');
   g.more = (sel?.more || []).map((id) => ({ id, orig: [...lay(B(g.sid, id)).area] }));
   // A group's ring is around all its blocks from the start.
-  if (g.more.length) { const box = boxOf([g.orig, ...g.more.map((o) => o.orig)]); setArea(g.tind, box); showSizeBadge(g.tind, box, true); }
+  if (g.more.length) { const box = boxOf([g.orig, ...g.more.map((o) => o.orig)]); setArea(g.tind, box); showSizeBadge(g.tind, box, true); markSpacing(g, box); }
   const el = blockEl(g.bid);
   el.classList.add('is-dragging');
 }

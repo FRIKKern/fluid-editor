@@ -367,6 +367,28 @@ for (const mode of ['plain', 'held', 'late']) {
   total++; if (!diffs.length) pass++; else console.log(`DIFF ${mode} center drag: ${diffs.join('; ')}`);
   results.push({ kind: `center snap, Meta ${mode === 'plain' ? 'not held' : mode === 'held' ? 'held from the press' : 'pressed late'}`, leg: 'drop', ok: !diffs.length });
 }
+// Ours, not read on the oracle (drag-spacing.js): Shapes a on 2/2/4/6 and c on 2/14/4/18; a real mouse drag of b from 6/2/8/6
+// to 2/8/4/12, still held, marks two equal gaps reading '2 col' (a to b, b to c); one column further right, none; the let-go
+// leaves none, and b on 2/9/4/13.
+{ const shape = (id, area) => ({ id, type: 'shape', layout: { desktop: { area, z: 1 }, mobile: { area: [1, 2, 3, 10], z: 1 } }, content: {} });
+  const spot = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, phoneFollows: false, blocks: ${JSON.stringify([shape('a', [2, 2, 4, 6]), shape('c', [2, 14, 4, 18]), shape('b', [6, 2, 8, 6])])} }] });
+    await sleep(400); fe.select(null); const f = document.getElementById('site-frame'), o = f.getBoundingClientRect(), q = f.contentDocument.querySelector('.fe-block[data-block-id="b"]').getBoundingClientRect(), m = fe.measure('s');
+    return JSON.stringify({ x: o.left + q.left + q.width / 2, y: o.top + q.top + q.height / 2, col: m.colStart[2] - m.colStart[1], row: m.pitch }); })()`);
+  const path = Array.from({ length: 13 }, (_, k) => [spot.x + 6 * spot.col * k / 12, spot.y - 4 * spot.row * k / 12]);
+  moves(S, path, { gapMs: 25, held: true, keep: true }); await pause(300);
+  const read = `JSON.stringify({ marks: [...document.getElementById('site-frame').contentDocument.querySelectorAll('.fe-spacing-mark')].map((e) => e.textContent), at: document.getElementById('site-frame').contentDocument.querySelector('.fe-transform-indicator')?.style.gridArea.replace(/ /g, '') ?? null })`;
+  const held = evalJs(S, read);
+  const next = [path.at(-1)[0] + spot.col, path.at(-1)[1]];
+  mouse(S, 'move', ...next, { buttons: 1 }); await pause(300);
+  const moved = evalJs(S, read);
+  mouse(S, 'up', ...next); await pause(400);
+  const after = evalJs(S, read), area = evalJs(S, `fe.model.sections[0].blocks.find((b) => b.id === 'b').layout.desktop.area.join('/')`);
+  const diffs = [held.at !== '2/8/4/12' && `held on ${held.at}, want 2/8/4/12`, (held.marks.length !== 2 || held.marks.some((t) => t !== '2 col')) && `marks while held ${JSON.stringify(held.marks)}, want two '2 col'`,
+    moved.marks.length && `marks one column further ${JSON.stringify(moved.marks)} on ${moved.at}, want none`, after.marks.length && `${after.marks.length} marks left after the let-go`, String(area) !== '2/9/4/13' && `b on ${area}, want 2/9/4/13`].filter(Boolean);
+  total++; if (!diffs.length) pass++; else console.log(`DIFF equal gaps: ${diffs.join('; ')}`);
+  results.push({ kind: 'equal gaps marked while held', leg: 'held, moved and let go', ok: !diffs.length });
+}
 viewport(S, 1600, 1000);
 console.log(`Snap points: ${pass} of ${total} walks match`);
 writeFileSync(new URL('../parity/snap-check.json', import.meta.url), JSON.stringify({ check: 'where a held drag or resize takes the next line', tolerance: 1, pass, total, results }, null, 2) + '\n');
