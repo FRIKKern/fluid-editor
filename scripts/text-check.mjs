@@ -20,6 +20,9 @@ const FULL = process.argv.includes('--full');
 const stray = process.argv.slice(2).find((a) => a !== '--full');
 if (stray !== undefined) { console.error(`text-check refused, nothing ran: unknown argument ${stray}; it takes only --full`); process.exit(2); }
 // A clean editor as soon as it has booted: its stored page gone.
+// The editor offers a closed tab's unsaved changes back in a bar over the canvas (draft-keep.js, c77e2161); the rows below open
+// the page as a first visit, so the drafts the earlier rows' steps left go first.
+const dropDrafts = () => evalJs(S, `(() => { try { for (const k of Object.keys(localStorage)) if (k.endsWith(':draft')) localStorage.removeItem(k); } catch {} return 'true'; })()`);
 const fresh = () => { goto(S, `${BASE}/index.html?replay`); waitFor(S, 'window.fe'); evalJs(S, `(() => { localStorage.clear(); return 'true'; })()`); goto(S, `${BASE}/index.html`); waitFor(S, 'window.fe'); };
 const F = JSON.parse(readFileSync(new URL('../parity/findings/TEXTOPS.json', import.meta.url)));
 const C = JSON.parse(readFileSync(new URL('../parity/findings/TEXTCOLOR.json', import.meta.url)));
@@ -169,7 +172,7 @@ fresh();
 const band = evalJs(S, `(async () => { ${openWord}
   bar.querySelector('button[data-fmt="highlight"]').click(); await sleep(100);
   const sp = ce.querySelector('.sqsrte-text-highlight'); return JSON.stringify(sp ? W.getComputedStyle(sp).backgroundImage : null); })()`);
-const bandOk = typeof band === 'string' && (band.match(/rgba?\([^)]*\)/g) || []).some((c) => !/,\s*0\)$/.test(c));
+const bandOk = typeof band === 'string' && (band.match(/rgba?\([^)]*\)/g) || []).some((c) => !/^rgba\([^)]*,\s*0\)$/.test(c));
 results.push({ name: 'Highlight background shows (ours)', ok: bandOk });
 if (!bandOk) console.log('Highlight background', `DIFF want a colour that is not transparent, ours ${JSON.stringify(band)}`);
 
@@ -284,7 +287,7 @@ for (const file of ['CAP-E4ENDS2', 'CAP-E4ENDS3']) {
 // stays after Cmd+Z (CAP-79ONTOP.json), by real keys. Typed into the top one, then the one under it.
 { const O = JSON.parse(readFileSync(new URL('../parity/findings/CAP-79ONTOP.json', import.meta.url))).reads;
   const two = async () => {
-    goto(S, `${BASE}/index.html`); await pause(1200);
+    dropDrafts(); goto(S, `${BASE}/index.html`); await pause(1200);
     evalJs(S, `(async () => { const next = JSON.parse(JSON.stringify(fe.model)); next.sections = next.sections.slice(0, 1); next.sections[0].blocks = []; next.sections[0].rows = { desktop: 8, mobile: 8 }; fe.setBp('desktop'); fe.load(next); await new Promise((r) => setTimeout(r, 300)); for (let i = 0; i < 2; i++) fe.addBlock(fe.model.sections[0].id, 'Text', true); return 1; })()`);
     browser(S, 'press', 'Escape'); await pause(200);
   };
@@ -305,7 +308,7 @@ for (const file of ['CAP-E4ENDS2', 'CAP-E4ENDS3']) {
   const LOREM = 'lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua ut enim ad minim veniam quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore';
   const now = () => evalJs(S, `JSON.stringify([fe.model.sections[0].blocks.map((b) => b.layout.desktop.area.join('/')).sort(), fe.model.sections[0].rows.desktop])`);
   for (const [c, type] of [['b', 'Button'], ['s', 'Social Links']]) {
-    goto(S, `${BASE}/index.html`); await pause(1200);
+    dropDrafts(); goto(S, `${BASE}/index.html`); await pause(1200);
     evalJs(S, `(async () => { const next = JSON.parse(JSON.stringify(fe.model)); next.sections = next.sections.slice(0, 1); next.sections[0].blocks = []; next.sections[0].rows = { desktop: 8, mobile: 8 }; fe.setBp('desktop'); fe.load(next); await new Promise((r) => setTimeout(r, 300)); fe.addBlock(fe.model.sections[0].id, ${JSON.stringify(type)}, true); fe.addBlock(fe.model.sections[0].id, 'Text', true); return 1; })()`);
     browser(S, 'press', 'Escape'); await pause(200);
     // Pressed where the other block doesn't cover the Text, then Write, as on the oracle.
@@ -335,7 +338,7 @@ for (const file of ['CAP-E4ENDS2', 'CAP-E4ENDS3']) {
 { const barNow = () => evalJs(S, `(() => { const f = document.getElementById('site-frame'), W = f.contentWindow, ce = f.contentDocument.querySelector('[contenteditable="true"]'), sl = W.getSelection(); return JSON.stringify({ bar: !document.getElementById('text-bar').hidden, open: !!ce, caret: sl.rangeCount > 0, y: Math.round(W.scrollY) }); })()`);
   for (const mode of ['pull', 'top', 'press']) {
     const top = mode === 'top';
-    goto(S, `${BASE}/index.html`); await pause(1200);
+    dropDrafts(); goto(S, `${BASE}/index.html`); await pause(1200);
     evalJs(S, `(async () => { const next = JSON.parse(JSON.stringify(fe.model)); next.sections = next.sections.slice(0, 2); next.sections[0].blocks = []; next.sections[0].rows = { desktop: 8, mobile: 8 }; Object.assign(next.sections[1], { blocks: [], rows: { desktop: 8, mobile: 8 } }); fe.setBp('desktop'); fe.load(next); await new Promise((r) => setTimeout(r, 300)); fe.addBlock(fe.model.sections[0].id, 'Text', true); return 1; })()`);
     browser(S, 'press', 'Escape'); await pause(200);
     evalJs(S, `(() => { const f = document.getElementById('site-frame').contentDocument, s = fe.model.sections[0], id = s.blocks.at(-1).id; fe.edit(s.id, id); f.querySelector('.fe-block[data-block-id="' + id + '"] .sqs-html-content').focus(); return 1; })()`); await pause(300);
@@ -376,7 +379,7 @@ for (const file of ['CAP-E4ENDS2', 'CAP-E4ENDS3']) {
   const secH = () => evalJs(S, `Math.round(document.getElementById('site-frame').contentDocument.querySelector('main#page .page-section').getBoundingClientRect().height * 10) / 10`);
   // Its third Cmd+Z and let go are short enough to show the section's 66vh floor: the window first.
   sized('Y2 rows');
-  goto(S, `${BASE}/index.html`); await pause(1200);
+  dropDrafts(); goto(S, `${BASE}/index.html`); await pause(1200);
   evalJs(S, `(async () => { const next = JSON.parse(JSON.stringify(fe.model)); next.sections = next.sections.slice(0, 2); next.sections[0].blocks = []; next.sections[0].rows = { desktop: 8, mobile: 8 }; Object.assign(next.sections[1], { blocks: [], rows: { desktop: 8, mobile: 8 } }); fe.setBp('desktop'); fe.load(next); await new Promise((r) => setTimeout(r, 300)); fe.addBlock(fe.model.sections[0].id, 'Text', true); return 1; })()`);
   browser(S, 'press', 'Escape'); await pause(200);
   evalJs(S, `(() => { const f = document.getElementById('site-frame').contentDocument, s = fe.model.sections[0], id = s.blocks.at(-1).id; fe.edit(s.id, id); f.querySelector('.fe-block[data-block-id="' + id + '"] .sqs-html-content').focus(); return 1; })()`); await pause(300);
@@ -402,7 +405,7 @@ for (const file of ['CAP-E4ENDS2', 'CAP-E4ENDS3']) {
 { const O = JSON.parse(readFileSync(new URL('../parity/findings/CAP-Y2SOFTROWS.json', import.meta.url))).reads;
   const at = (id, fx = 0.5) => evalJs(S, `(() => { const f = document.getElementById('site-frame'), r = f.getBoundingClientRect(), q = f.contentDocument.querySelector('.fe-block[data-block-id="${id}"]').getBoundingClientRect(); return JSON.stringify([r.left + q.left + q.width * ${fx}, r.top + q.top + q.height / 2]); })()`);
   const now = (id) => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, g = d.querySelector('main#page .page-section .fluid-engine'); return JSON.stringify([d.defaultView.getComputedStyle(g).gridTemplateRows.split(' ').length, d.querySelector('.fe-block[data-block-id="${id}"]').style.gridArea.split(' / ').join('/') || fe.model.sections[0].blocks.find((b) => b.id === '${id}').layout.desktop.area.join('/')]); })()`);
-  goto(S, `${BASE}/index.html`); await pause(1200);
+  dropDrafts(); goto(S, `${BASE}/index.html`); await pause(1200);
   const id = evalJs(S, `(async () => { fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 8, mobile: 2 }, phoneFollows: true, blocks: [] }] }); await new Promise((r) => setTimeout(r, 300)); const s = fe.model.sections[0]; fe.addBlock(s.id, 'Line', true); fe.addBlock(s.id, 'Text', true); return JSON.stringify(s.blocks.find((b) => b.type === 'text').id); })()`);
   browser(S, 'press', 'Escape'); await pause(200);
   for (const dx of [588, 59]) { const p = at(id); drag(S, p, [p[0] + dx, p[1]], { steps: 12, holdMs: 200 }); await pause(200); browser(S, 'press', 'Escape'); await pause(200); }
@@ -427,7 +430,7 @@ for (const file of ['CAP-E4ENDS2', 'CAP-E4ENDS3']) {
   // The oracle's watch: the state before the change, and after it, with the time after the last key.
   const want = (n) => { const w = O[`${n} watch`], last = w.keys.filter((k) => k[1] === 'down').at(-1)[0], st = (row, open) => [row[1], row[2].find((b) => b[1].startsWith('1/13/'))[1], !row[2][0][1].startsWith('1/13/'), open]; return { before: st(w.seen[0], true), after: st(w.seen.at(-1), true), ms: w.seen.findIndex((r, k) => k && r[0] > last) >= 0 ? w.seen.find((r, k) => k && r[0] > last)[0] - last : null }; };
   const setup = async () => {
-    goto(S, `${BASE}/index.html`); await pause(1200);
+    dropDrafts(); goto(S, `${BASE}/index.html`); await pause(1200);
     const id = evalJs(S, `(async () => { fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 8, mobile: 2 }, phoneFollows: true, blocks: [] }] }); await new Promise((r) => setTimeout(r, 300)); const s = fe.model.sections[0]; fe.addBlock(s.id, 'Line', true); fe.addBlock(s.id, 'Text', true); return JSON.stringify(s.blocks.find((b) => b.type === 'text').id); })()`);
     browser(S, 'press', 'Escape'); await pause(200);
     for (const dx of [588, 59]) { const p = at(id); drag(S, p, [p[0] + dx, p[1]], { steps: 12, holdMs: 200 }); await pause(200); browser(S, 'press', 'Escape'); await pause(200); }
@@ -464,7 +467,7 @@ for (const file of ['CAP-E4ENDS2', 'CAP-E4ENDS3']) {
 }
 // Y2: Cmd+A and Backspace that empty the Heading 1 above take the undo's rows, less the height lost: 30 rows to 2, a row
 // short (CAP-Y2REDOPULL.json, CAP-Y2REDOPULL2.json, 4 reads). The typing rule alone gives 3.
-{ goto(S, `${BASE}/index.html`); await pause(1200);
+{ dropDrafts(); goto(S, `${BASE}/index.html`); await pause(1200);
   evalJs(S, `(async () => { const next = JSON.parse(JSON.stringify(fe.model)); next.sections = next.sections.slice(0, 2); next.sections[0].blocks = []; next.sections[0].rows = { desktop: 8, mobile: 8 }; fe.setBp('desktop'); fe.load(next); await new Promise((r) => setTimeout(r, 300)); fe.addBlock(fe.model.sections[0].id, 'Text', true); return 1; })()`);
   browser(S, 'press', 'Escape'); await pause(200);
   evalJs(S, `(() => { const f = document.getElementById('site-frame').contentDocument, s = fe.model.sections[0], id = s.blocks.at(-1).id; fe.edit(s.id, id); f.querySelector('.fe-block[data-block-id="' + id + '"] .sqs-html-content').focus(); return 1; })()`); await pause(300);
