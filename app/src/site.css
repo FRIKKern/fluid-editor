@@ -724,6 +724,17 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-form .file-list-name { min-width: 0; overflow-wrap: anywhere; }
 .fe-form .file-list-remove { flex: none; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 .fe-form .file-list-more { opacity: .7; }
+/* A Rating (form-rating.js; ours): its radios are stars. Up to the picked one they fill in Field Border's colour, and a hover
+   fills up to the star under the pointer. The radio itself is clear over its star, so it keeps the press and the focus. */
+.fe-form .rating-stars { display: inline-flex; margin-top: 6px; color: hsla(var(--ff-edge), var(--ff-edge-a, 1)); }
+.fe-form .rating-star { position: relative; display: block; padding: 0 2px; cursor: pointer; }
+.fe-form .rating-star input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.fe-form .rating-star svg { display: block; fill: transparent; stroke: currentColor; transition: fill .1s cubic-bezier(.33, 1, .68, 1); }
+.fe-form .rating-stars:has(:checked) .rating-star svg { fill: currentColor; }
+.fe-form .rating-star:has(:checked) ~ .rating-star svg { fill: transparent; }
+.fe-form .rating-stars:hover .rating-star svg { fill: currentColor; }
+.fe-form .rating-star:hover ~ .rating-star svg { fill: transparent; }
+.fe-form .rating-star:has(:focus-visible) { outline: 2px solid var(--form-ring); outline-offset: 1px; border-radius: 4px; }
 .fe-form .form-button-wrapper { margin: 0; }
 .fe-form .form-button-wrapper--align-center { text-align: center; }
 .fe-form .form-button-wrapper--align-right { text-align: right; }
