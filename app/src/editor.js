@@ -7519,6 +7519,37 @@ siteStyles.addEventListener('pointerdown', (e) => {
   const key = pal.swatch;
   colorDrag(e, (x, y) => mapOrHue(kind, x, y, hslToRgb(palette()[key]), (rgb) => withColors({ [key]: rgbToHsl(rgb) })));
 });
+// The keys on a focused map, hue or opacity handle (J14; ours, not read on the oracle): the map's Left and Right move
+// saturation and Up and Down brightness by 1 percent, a track's arrows move it 1 step, 10 with Shift, Home and End to its
+// ends. Each press is one undo step, and the focus stays on the handle through the redraw.
+const COLOR_KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+const HANDLE_OF = { map: '[data-cmap] .ss-handle', hue: '[data-chue] .ss-handle', alpha: '[data-calpha] .ss-handle' };
+function colorKey(e, rgb, hue, a) {
+  const h = e.target.closest?.('.ss-handle[role="slider"]');
+  const kind = h && (h.closest('[data-cmap]') ? 'map' : h.closest('[data-chue]') ? 'hue' : h.closest('[data-calpha]') ? 'alpha' : null);
+  if (!kind || e.metaKey || e.ctrlKey || e.altKey) return null;
+  const n = e.shiftKey ? 10 : 1, [dx, dy] = COLOR_KEYS[e.key] || [0, 0], c = (x, hi) => Math.min(hi, Math.max(0, x));
+  if (kind === 'map') {
+    if (!dx && !dy) return null;
+    const [hh, s, v] = rgbToHsv(rgb);
+    return { kind, rgb: hsvToRgb(hh, c(s + (dx * n) / 100, 1), c(v + (dy * n) / 100, 1)) };
+  }
+  const hi = kind === 'hue' ? 360 : 100, now = kind === 'hue' ? hue : Math.round(a * 100);
+  const to = e.key === 'Home' ? 0 : e.key === 'End' ? hi : dx || dy ? c(now + (dx || dy) * n, hi) : null;
+  if (to === null) return null;
+  return kind === 'hue' ? { kind, hue: Number(to.toFixed(2)) } : { kind, a: to / 100 };
+}
+const refocusHandle = (root, kind) => root.querySelector(HANDLE_OF[kind])?.focus({ preventScroll: true });
+siteStyles.addEventListener('keydown', (e) => {
+  if (ssView !== 'EditPalette') return;
+  const key = pal.swatch, now = palette()[key], [h, s, l] = now.split(',').map(parseFloat);
+  const out = colorKey(e, hslToRgb(now), h, 1);
+  if (!out) return;
+  e.preventDefault(); e.stopPropagation();
+  // The hue steps in the hsl value itself, so a press moves it the whole step and no byte rounding eats it.
+  setPalette({ [key]: out.kind === 'hue' ? `${out.hue},${s}%,${l}%` : rgbToHsl(out.rgb) }, 'color');
+  refocusHandle(siteStyles, out.kind);
+});
 // The font list (U12, CAP-U12FONTLIST.json). It lives outside the panel, so a pick's redraw keeps its place.
 const fontList = $('ss-font-list');
 function closeFontList() {
@@ -7627,6 +7658,16 @@ dotPop.addEventListener('pointerdown', (e) => {
     if (kind === 'alpha') { setRow(i, { ...v, a: Math.round(100 * Math.min(1, Math.max(0, (px - 11) / (r.width - 22)))) / 100 }); return; }
     mapOrHue(kind, x, y, rgb, (out) => setRow(i, { rgb: out, a: v.a ?? 1 }));
   });
+});
+dotPop.addEventListener('keydown', (e) => {
+  if (!dot) return;
+  const i = dot.row, v = rowNow(i), rgb = v.rgb || hslToRgb(palette()[v.role]), [h, s, l] = rgbToHslParts(rgb);
+  const out = colorKey(e, rgb, h, v.a ?? 1);
+  if (!out) return;
+  e.preventDefault(); e.stopPropagation();
+  if (out.kind === 'alpha') changeRow('row opacity', () => setRow(i, { ...v, a: out.a }));
+  else changeRow('row color', () => setRow(i, { rgb: out.rgb || hueToRgb(out.hue, s, l), a: v.a ?? 1 }));
+  refocusHandle(dotPop, out.kind);
 });
 dotPop.addEventListener('change', (e) => {
   const v = rowNow(dot.row);

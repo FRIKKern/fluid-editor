@@ -248,6 +248,7 @@ input.sp-val { width: 32px; padding: 0; border: 0; background: none; font: inher
 .ss-map { position: relative; width: 276px; height: 240px; cursor: crosshair; touch-action: none; }
 .ss-hue { position: relative; width: 276px; height: 22px; margin-top: 11px; border-radius: 3px; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); touch-action: none; }
 .ss-handle { position: absolute; top: 50%; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, .6); transform: translate(-50%, -50%); pointer-events: none; }
+.ss-handle:focus-visible { outline: 2px solid #1a73e8; outline-offset: 2px; }
 .ss-hex { position: relative; display: flex; height: 44px; margin: 6px 0 22px; font-size: 14px; }
 .ss-format { flex: none; display: flex; align-items: center; justify-content: space-between; width: 69px; height: 44px; padding: 0 11px; box-sizing: border-box; border: 0; border-radius: 3px; background: #f2f2f2; color: inherit; font: inherit; cursor: pointer; }
 .ss-hex.is-RGB .ss-format { width: 73px; }
